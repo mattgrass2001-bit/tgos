@@ -153,6 +153,34 @@ This is not a crash. The PC is asking whether to trust the key that TGOS's syste
 No such screen or menu line? Use the other way in
 [section 7.2](install-and-recovery.md#72-bad-shim-signature-the-kernels-key-is-missing).
 
+## A program crashed
+
+From version 0.9 on, a notice tells you when a program that you opened crashes: "Kate crashed". Click it, or open the **TGOS Security Dashboard** and choose **Problems** at the top.
+
+1. Start the program again. What you hadn't saved can be lost; many programs offer to bring it back.
+2. If the notice names a cause, such as a full memory or the graphics card, do what it says first.
+3. If it keeps crashing, look for an update of the program, or install it again. To tell its makers, copy the report from the page Problems.
+
+| What the notice says | What to do |
+|---|---|
+| "The taskbar crashed and came back" | Nothing. Your programs keep running |
+| "A part of the desktop crashed: Steam and games may have closed" | Start them again |
+| "The desktop crashed and came back" | Start your programs again, and check that your last changes were saved. If it happens again, restart the PC |
+
+**No notice came?** A program that crashes again within the hour is only listed on the page Problems, and so is one that crashes day after day. Nothing is said when only a part of a program crashed, such as one tab of a browser, or when the program had already finished.
+
+## Steam does not open, or shows an error before its window comes
+
+Steam updates itself in your home folder, apart from TGOS. Going back a version of TGOS leaves that update as it is, so try these first.
+
+1. Restart the PC, open Steam once and wait five minutes: it may still be installing its own update.
+2. Reset Steam. Open a terminal, type `ujust fix-reset-steam`, press Enter, read what it says and press Enter once more. It deletes Steam's own files, downloads them again and opens Steam. You sign in again.
+   Your games, saves, controller layouts, music and added Proton versions stay. Anything else that you put into Steam's folder (`~/.local/share/Steam`) yourself is deleted. It is
+   [the step in Bazzite's handbook](https://docs.bazzite.gg/Installing_and_Managing_Software/ujust/) too.
+3. If it still does not open, type `steam` in the terminal. The last lines often name the reason: send them along when you [ask for help](#what-to-send-when-you-ask-for-help).
+
+It began right after an update of TGOS, and none of this helped? Then [go back a version](#a-game-or-something-else-stopped-working-after-an-update).
+
 ## "My game closed, and I don't know why"
 
 From version 0.9 on, TGOS looks for the reason when a game from Steam or Epic's launcher closes, with or without an anti-cheat. The version after 0.9 does it for games from Heroic too.
@@ -175,7 +203,7 @@ From version 0.9 on, TGOS looks for the reason when a game from Steam or Epic's 
 | "after the PC woke up" | Start it again. Next time, close the game before the PC sleeps |
 | "without saying why" | Start it again and watch for a message in the game's own window. If you closed it yourself, ignore the notice |
 
-**No notice came?** You get none when the game ended normally, was stopped in Steam or Heroic, or has no anti-cheat and closed without an error. A game from Heroic that closes without a word gets none either: Heroic keeps no note of errors. `ujust tgos-why` says what is known. A crash after a longer time of play stands only on the page Problems, because some games crash whenever they are closed. A game or tool that ends with the same error again and again gets one notice a day.
+**No notice came?** You get none when the game ended normally, was stopped in Steam or Heroic, or has no anti-cheat and closed without an error. A game from Heroic that closes without a word gets none either: Heroic keeps no note of errors. `ujust tgos-why` says what is known. A game that crashed while it was closing stands only on the page Problems. The same crash gets one notice a day, and after the third day none for two weeks. A notice waits while a program fills the screen or the PC is locked; if you switch the PC off before that, it comes at your next login.
 Words in quotation marks where a game's name belongs are the name that a file on this PC gives it, not advice from TGOS.
 
 You do not want these notices? `ujust tgos-why notices-off`, or the button at the bottom of the page Problems. That also turns off the ones about the graphics card.

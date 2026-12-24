@@ -64,7 +64,7 @@ KNOWN_WORDS = {
     ("usr/libexec/tgos/tgos-update-kargs", ""): "TGOS's own (D-060): it gives an update that the updater loaded the difference between the two versions' kargs.d, as bootc "
                                                 "does, and takes a protected parameter away only when the new version gives it another value (kept_protected)",
 }
-MARK = "TGOS does not use Bazzite's rollback and rebase helper"
+MARK = "TGOS replaces Bazzite's rollback and rebase helper"
 RECIPE = re.compile(r"^@?([A-Za-z_][A-Za-z0-9_-]*)(?:[ \t][^\n]*?)?:(?!=)")          # name, parameters (WHAT="" too), colon; not an assignment (:=)
 
 

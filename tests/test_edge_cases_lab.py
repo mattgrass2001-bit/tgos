@@ -2377,6 +2377,16 @@ class Desk:
             return 0, PAGES[next((x for x in self.lacks if x in PAGES), "")]
         if command == ec.ANNOUNCEMENTS:
             return 0, "1 notify-send" if "a quiet login" in self.lacks else ""
+        if command == ec.THE_NAME:
+            return 0, "TGOS 0.9.0 pre-release"
+        if command == ec.THE_GREETING:
+            return 0, "Welcome to Bazzite" if "a greeting" in self.lacks else "Welcome to TGOS Handbook of Bazzite, which TGOS is built on"
+        if command == "/usr/libexec/bazzite-fetch-image":
+            return 0, "TGOS 0.9.0 " if "its number" in self.lacks else "TGOS 0.9.0 pre-release "
+        if command == ec.THE_ABOUT_PAGE:
+            return 0, "Name=TGOS|Variant=" + ("Desktop Edition" if "its credit" in self.lacks else "Version 0.9.0 pre-release, built on Bazzite 45 Desktop Edition")
+        if command == ec.THE_NEWS:
+            return 0, "" if "news" in self.lacks else "<title>TGOS 0.1.10</title> <title>TGOS 0.1.9</title>"
         if command == ec.THE_KEY_REMAPPER:
             return 0, "active not there" if "a rule that sees the service" in self.lacks else "active there"
         if command == ec.THE_SEAL:
@@ -2390,7 +2400,7 @@ A_PAGE = ["This virtual machine passed the checks", "It passed all 15 security c
 PAGES = {"": "\n".join(A_PAGE), "a page": "Traceback (most recent call last):\nImportError: x", "an answer": "\n".join(["This virtual machine couldn't be checked", "x", *A_PAGE[2:4], "[notes]"]),
          "calm notes": "\n".join([*A_PAGE[:-1], "  warn: Security fixes | y"]), "calm parts": "\n".join([*A_PAGE[:4], "  fail: Secure Boot | It's off.", *A_PAGE[5:]]),
          "nothing to do": "\n".join([*A_PAGE[:3], "  warn: Restart the PC | An update waits.", *A_PAGE[3:]]), "a word about the seal": "\n".join([*A_PAGE[:-2], A_PAGE[-1]])}
-DESKS = ("a-start-without-warnings", "a-start-without-a-monitor", "two-protons-at-once", "another-person-at-the-screen", "the-sound-devices-go", "hours-at-the-screen-for-the-key")
+DESKS = ("a-start-without-warnings", "the-system-says-its-own-name", "a-start-without-a-monitor", "two-protons-at-once", "another-person-at-the-screen", "the-sound-devices-go", "hours-at-the-screen-for-the-key")
 
 
 @pytest.mark.parametrize("name, lacks, said", [
@@ -2409,6 +2419,10 @@ DESKS = ("a-start-without-warnings", "a-start-without-a-monitor", "two-protons-a
     ("a-start-without-warnings", "calm notes", "the page has nothing to warn of:   warn: Security fixes | y"),
     ("a-start-without-warnings", "calm parts", "the page has nothing to warn of:   fail: Secure Boot | It's off."),
     ("a-start-without-warnings", "nothing to do", "the page has nothing to warn of:   warn: Restart the PC | An update waits."),
+    ("the-system-says-its-own-name", "a greeting", "the greeting in a terminal: Welcome to Bazzite"),
+    ("the-system-says-its-own-name", "its number", "`fastfetch` calls the image 'TGOS 0.9.0 ', and it is TGOS 0.9.0 pre-release"),
+    ("the-system-says-its-own-name", "its credit", "the page About this System: Name=TGOS|Variant=Desktop Edition"),
+    ("the-system-says-its-own-name", "news", "at the address of the updater's news: nothing"),
     ("two-protons-at-once", "a Proton of its own", "each with a Wine of its own"),
     ("another-person-at-the-screen", "a program that goes on", "and the program goes on drawing"),
     ("another-person-at-the-screen", "a lock that opens", "the first person is at the screen again, in the same desktop: Class=user LockedHint=yes"),
@@ -2559,7 +2573,8 @@ def healthy(name, tmp_path, monkeypatch):
                "a-restart-past-a-lock": lambda: Lock(v), "a-restored-backup-is-older-than-the-withdrawal": lambda: Restored(v, monkeypatch),
                OWN: lambda: OwnPackages(v, monkeypatch),
                "a-pc-that-goes-off-without-a-word": lambda: WentOff(v, monkeypatch), "a-notice-waits-for-a-full-screen-program": lambda: FullScreen(v, monkeypatch),
-               "what-a-player-is-told-when-a-game-closes": lambda: ClosedGames(v, monkeypatch), "heroics-games-close": lambda: Heroic(v, monkeypatch), "what-heroic-writes-when-a-game-closes": lambda: Heroic(v, monkeypatch), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
+               "what-a-player-is-told-when-a-game-closes": lambda: ClosedGames(v, monkeypatch), "heroics-games-close": lambda: Heroic(v, monkeypatch), "what-heroic-writes-when-a-game-closes": lambda: Heroic(v, monkeypatch),
+               **dict.fromkeys(("a-program-that-crashes", "logged-out-and-in-again", "a-part-of-the-desktop-crashes", "a-launcher-that-writes-its-log-in-another-way"), lambda: Crashing(v, monkeypatch)), "a-notice-that-nobody-saw": lambda: Unseen(v, monkeypatch), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
                "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v),
@@ -2618,7 +2633,12 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     ("a-pc-that-goes-off-without-a-word", "lab-notices.service; journalctl"), ("a-pc-that-goes-off-without-a-word", "-u tgos-crash-report.service"), ("a-pc-that-goes-off-without-a-word", "avc: +denied"),
     ("a-pc-that-goes-off-without-a-word", "[t]gos-dashboard --page problems"), ("a-notice-waits-for-a-full-screen-program", "lab-notices.service; journalctl"), ("a-notice-waits-for-a-full-screen-program", "local/state/tgos/crash-told"),
     ("a-notice-waits-for-a-full-screen-program", "Inhibited"), ("a-notice-waits-for-a-full-screen-program", "--(update|crash)-notice"), ("a-notice-waits-for-a-full-screen-program", "is-active tgos-crash-notice.service"),
-    ("what-a-player-is-told-when-a-game-closes", "lab-notices.service; journalctl"), ("what-a-player-is-told-when-a-game-closes", "tgos why --list"), ("heroics-games-close", "tgos why --json"), ("heroics-games-close", "stat -c %Y ~/lab-alive"), ("heroics-games-close", "lab-notices.service; journalctl"), ("weeks-without-an-update", "lab-notices.service; journalctl"),
+    ("a-program-that-crashes", "member=Notify$"), ("a-program-that-crashes", "grep ' lab-tool '"), ("a-program-that-crashes", "tgos why --list"), ("a-program-that-crashes", "pgrep -c -u tgos"), ("a-part-of-the-desktop-crashes", "member=Notify$"),
+    ("a-notice-that-nobody-saw", "member=Notify$"), ("a-notice-that-nobody-saw", "tgos/waiting"), ("a-notice-that-nobody-saw", "Inhibited"), ("a-notice-that-nobody-saw", "tgos why --list"), ("a-notice-that-nobody-saw", "--timestamp=unix"),
+    ("a-part-of-the-desktop-crashes", "-x plasmashell | xargs"), ("a-part-of-the-desktop-crashes", "grep ' Xwayland '"), ("a-launcher-that-writes-its-log-in-another-way", "member=Notify$"),
+    ("a-launcher-that-writes-its-log-in-another-way", "tgos why"),
+    ("what-a-player-is-told-when-a-game-closes", "lab-notices.service; journalctl"), ("what-a-player-is-told-when-a-game-closes", "tgos why --list"), ("weeks-without-an-update", "lab-notices.service; journalctl"),
+    ("heroics-games-close", "tgos why --json"), ("heroics-games-close", "stat -c %Y ~/lab-alive"), ("heroics-games-close", "lab-notices.service; journalctl"),
     ("weeks-without-an-update", "/run/tgos/update-notice.json"), ("weeks-without-an-update", "update-tries.json"), ("weeks-without-an-update", "/dev/tcp/registry"), ("a-damaged-signature-rule", "sudo cat /etc/containers/policy.json"),
     ("a-disk-that-had-errors-is-told-of", "/devinfo/1/error_stats"), ("a-disk-that-had-errors-is-told-of", "lab-notices.service; journalctl"), ("a-disk-that-had-errors-is-told-of", "findmnt -no SOURCE"), ("a-disk-that-had-errors-is-told-of", "sudo dmsetup load"),
     ("a-damaged-signature-rule", "sudo truncate"), ("a-damaged-signature-rule", "policy.json.damaged"), ("a-damaged-signature-rule", "bootc switch --enforce"), ("a-damaged-signature-rule", "-u tgos-update-rule.service"),
@@ -3467,12 +3487,15 @@ def test_the_cases_of_the_keys_hold_together(name, tmp_path, monkeypatch):
                 self.load("dev-build" if m[1] else self.stable)
             if m := re.search(r"bootc switch .*:(\S+) 2>&1", command):
                 self.load(self.stable if m[1] == "stable" else list(kc.VERSIONS)[int(m[1][-1])])
+            if "bootc upgrade" in command:
+                self.load(self.stable)
+                return 0, "" if self.staged else f"error: Upgrading: {kc.OTHER_KEY} ASN.1 encoded signature"
             if command == "sudo cat /etc/containers/policy.json":
                 return 0, kc.rules(kc.VERSIONS[self.now][0], {"transports": {"docker": {"ghcr.io/ublue-os": []}}})[kc.RULE_FILES[0]].decode()
             if "cat tgos-updates.pub" in command:
                 return 0, "".join(f"key {k}\n" for k in kc.VERSIONS[self.now][0]).strip()
             if kc.OLDER in command:                                  # what the journal says of each; test_key_refusals.py asks the real programs
-                return 0, {"unsigned": kc.NO_SIGNATURE, "mixed-up": "Signature for digest sha256:0 does not match"}.get(self.stable, kc.OLDER if self.now == "six" else kc.OTHER_KEY)
+                return 0, {"unsigned": kc.NO_SIGNATURE, "mixed-up": "Signature for digest sha256:0 does not match"}.get(self.stable, kc.OLDER if (self.now, self.stable) in (("six", "four"), ("seven", "one-more")) else kc.OTHER_KEY)
             return (3 if "tgos status" in command else 0), ""
 
         def restart(self):
@@ -4736,13 +4759,17 @@ class Cards:
 
     def __init__(self, v, **change):
         self.v, self.locked, self.login, self.stick, self.on, self.waits, self.starts = v, False, False, False, set(), set(), 0
-        self.card_at_once = self.stick_at_once = self.never = self.left = self.no_card = self.no_lock = self.only_logind = self.hint = self.remembers = self.deaf_after = False
+        self.card_at_once = self.stick_at_once = self.never = self.left = self.no_card = self.no_lock = self.only_logind = self.hint = self.remembers = self.deaf_after = self.writable = self.repaired = False
         self.__dict__.update(change)
         v.qmp = self.qmp
 
     def restarted(self):
         self.on, self.waits = set(), set()
         self.come("labcard", self.card_at_once)
+        self.come("labasleep", False)
+        if self.repaired and self.login:
+            with (self.v.dir / "edge-labasleep.raw").open("r+b") as f:
+                f.write(b"repaired")
 
     def come(self, name, at_once):
         (self.on if at_once or self.open() else self.waits).add(name)
@@ -4778,8 +4805,8 @@ class Cards:
             self.on -= {"steamgames"}
         if "findmnt" in command:
             name = re.search("LABEL=([a-z]+)", command)[1]
-            return 0, f"/run/media/tgos/{name} ext4" if name in self.on else ""
-        if command == "test -b /dev/disk/by-label/labcard":
+            return 0, f"/run/media/tgos/{name} {'ext4' if name != 'labasleep' else 'fuseblk rw,nosuid' if self.writable else 'fuseblk ro,nosuid'}" if name in self.on else ""
+        if command.startswith("test -b /dev/disk/by-label/labcard"):
             return int(self.no_card), ""
         if "systemctl list-units --failed" in command and "gos-wait-for-unlock" in command:
             return 0, "77 /usr/bin/bash /usr/libexec/tgos/tgos-wait-for-unlock sda" if "steamgames" in self.waits else ""
@@ -4788,16 +4815,19 @@ class Cards:
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"card_at_once": True}, "nobody has logged in, and the SD card is not mounted: /run/media"), ({"stick_at_once": True}, "with the screen locked the PC sees the disk and does not mount it: /run/media"),
-    ({"never": True}, "is mounted once the screen is unlocked: before no, after no"), ({"left": True}, "nothing waits for it any more: 77"), ({"no_card": True}, "the PC sees the SD card"),
+    ({"never": True}, "is mounted once the screen is unlocked: before no, after no"), ({"left": True}, "nothing waits for it any more: 77"), ({"no_card": True}, "the PC sees both SD cards"),
     ({"no_lock": True}, "`loginctl lock-sessions`: Class=user LockedHint=no"),
     ({"only_logind": True}, "a disk still waits, because Plasma's lock screen is there: /run/media"),
     ({"remembers": True}, "logind has started again and does not know that the screen is locked: Class=user LockedHint=yes"),
     ({"deaf_after": True}, "and it is mounted once the screen is unlocked: no"),
+    ({"writable": True}, "the card of the Windows that is asleep is mounted read-only: /run/media/tgos/labasleep fuseblk rw"),
+    ({"repaired": True}, "after three starts, one of them with a login, nothing on that Windows' card has changed"),
 ], ids=["healthy", "a card at the login screen", "a disk while locked", "never mounted again", "the waiting goes on", "no card", "the screen does not lock",
-        "logind's word alone counts", "logind keeps the hint", "never mounted again after logind's new start"])
+        "logind's word alone counts", "logind keeps the hint", "never mounted again after logind's new start", "the sleeping Windows' card is writable", "the sleeping Windows' card is repaired"])
 def test_the_case_of_the_card_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))
+    monkeypatch.setattr(ec.sleeping_windows, "volume", lambda path, name, asleep, mib: path.write_text(f"{name} {asleep}"))
     v = Dry(tmp_path)
     v.disks = Cards(v, **change)
     ec.a_card_waits_until_the_pc_is_unlocked(v)
@@ -5926,6 +5956,167 @@ class Heroic(Told):
         return super().ssh(command)
 
 
+class Crashing(Told):
+    """D-405, D-406: programs that crash, with systemd's records, the desktop that starts its own parts again, and TGOS's messages. `mail` has the sender in front of the title."""
+    FAULTS = ("silent", "kde_too", "twice", "tells_a_part", "tells_leaving", "tells_the_ended", "tells_the_closed", "tells_the_background", "tells_the_other_account", "each_time", "again_after_the_start", "loses_reports", "keeps_the_command", "blind_to_a_flatpak", "tells_the_logout", "stays_logged_in", "falls_silent",
+              "no_watcher", "no_record", "stays_away", "wrong_part", "blind_without_the_log", "calls_the_end_a_crash", "no_times", "no_compiler")
+    SAYS = {"plasmashell": "The taskbar crashed and came back", "Xwayland": "A part of the desktop crashed: Steam and games may have closed", "kwin_wayland": "The desktop crashed and came back"}
+
+    def __init__(self, v, monkeypatch, **change):
+        super().__init__(v, monkeypatch, **change)
+        self.records, self.reports, self.pids, self.runs, self.of, self.checked = [], [], {"plasmashell": 1200, "kwin_wayland": 1100}, "", {}, ""
+
+    def login(self):
+        self.send("KDE Connect: A phone is near")
+        if self.again_after_the_start and self.reports:
+            self.send("TGOS: " + self.reports[0])
+
+    def crash(self, name, signal=11, code=1, uid=1000, title="", tells=True):
+        if not self.no_record:
+            self.records.append(f"{uid} {name} signal {signal} code {code} app-x@1.service")
+        if title:
+            self.reports.append(title)
+        if tells and not self.silent:
+            for _ in range(1 + self.twice):
+                self.send(f"TGOS: {title or name}", 8)
+            if self.kde_too:
+                self.send(f"KWin: {name} has crashed", 1)
+
+    def page(self):
+        return [{"title": t, "summary": "x"} for t in self.reports[::-1]][self.loses_reports:]
+
+    def tool(self, how):
+        if how == "crashes":
+            again = any(t.startswith('"Lab Tool crashes"') for t in self.reports)
+            self.crash("lab-tool", title='"Lab Tool crashes" crashed' + " again" * again, tells=(not again or self.each_time) and not (self.falls_silent and self.records))
+        elif how == "leaves":
+            self.crash("lab-tool", 6, -6, title='"Lab Tool leaves" crashed while closing', tells=self.tells_leaving)
+        elif how == "part":
+            self.crash("lab-tool", tells=self.tells_a_part)
+        self.runs = how if how in ("part", "waits", "slow", "screen") else ""
+
+    def ssh(self, command):
+        who, text = program_in(command)
+        if command == ec.EVERY_NOTICE:
+            return 0, "\n".join(["active" if self.listens else "inactive"] + ['   string "{}"\n   uint32 0\n   string "x"\n   string "{}"\n   string "y"\n--'.format(*title.split(": ", 1)) for title in self.sent()])
+        if ec.CRASHES_OF in command:
+            name = re.search(r"grep ' (\S+) '$", command)[1]
+            return 0, "\n".join(r for r in self.records if f" {name} " in r)
+        if command.startswith("gcc "):
+            return (127, "gcc: command not found") if self.no_compiler else (0, "x")
+        if found := re.search(r"kioclient exec \S*lab-tool-(\w+)\.desktop$", command):
+            self.tool(found[1])
+        elif command.startswith("sleep 5; pkill -ABRT"):
+            assert self.runs == "waits"
+            self.crash("lab-tool", 6, 0, tells=self.tells_the_ended)
+        elif command.startswith("sleep 5; systemctl --user stop 'app-lab*slow@"):
+            assert self.runs == "slow"
+            self.crash("lab-tool", 6, 0, tells=self.tells_the_closed)
+        elif "--unit=lab-behind" in command:
+            self.crash("lab-tool", tells=self.tells_the_background)
+        elif command == ec.AGAIN_AT_ONCE:
+            self.crash("lab-tool", title="" if self.blind_to_a_flatpak else '"Lab Flatpak" crashed', tells=not self.blind_to_a_flatpak)
+        elif command == "systemctl --user is-active app-flatpak-org.tgos.Lab-222.scope":
+            return 0, "active"
+        elif command.endswith("org.kde.Shutdown.logout"):
+            assert self.runs == "screen"
+            self.pids["plasmashell"] += 1000 * (not self.stays_logged_in)
+            self.crash("lab-tool", 6, -6, title='"Lab Tool screen" crashed' if self.tells_the_logout else "", tells=self.tells_the_logout)
+        elif command == "pgrep -u tgos -x plasmashell | xargs" or "p=$(pgrep -u tgos -x plasmashell | xargs)" in command:
+            return 0, str(self.pids["plasmashell"])
+        elif command.startswith(ec.OF_KWINS_UNIT):
+            return 0, "1.0 x\n2.0 x\n3"
+        elif "pkill -SEGV -u tgos -x kate" in command:
+            self.crash("kate", 11, -6, title="Kate crashed")
+        elif who == "lab-second":
+            assert "lab-tool crashes" in text
+            self.crash("lab-tool", uid=1001, tells=self.tells_the_other_account)
+        elif who:
+            n, seconds, crashes, app = re.match(r"set -- (\d+) (\d+) ([01]) (\d+)\n", text).groups()
+            assert "tracked process" not in text and '\\"event\\"' in text and ("log=/dev/null" in text) == (n == "3")
+            self.of[app] = crashes == "1"
+            if (crashes == "1" or self.calls_the_end_a_crash) and not (self.blind_without_the_log and n == "3"):
+                self.send(f"TGOS: Steam's game {app} crashed after {seconds} seconds", 30)
+        elif found := re.fullmatch(r"tgos why (\d+)", command):
+            return 0, ("crashed after 20 seconds" if self.of[found[1]] else "closed after 20 seconds without saying why") + "\nSteam's own log doesn't have this start, so " + "the times are from the system's records." * (not self.no_times)
+        elif command == "systemctl --user is-active tgos-game-watch.service":
+            return 0, "failed" if self.no_watcher else "active"
+        elif command == "pgrep -c -u tgos -x lab-tool":
+            return 0, "1" if self.runs in ("part", "screen") else "0"
+        elif command.startswith("grep -rlE 'COREDUMP"):
+            return 0, "/home/tgos/.local/state/tgos/problems/x.json" if self.keeps_the_command else ""
+        elif command == "id -u":
+            return 0, "1000"
+        elif "--unit=lab-x11" in command:
+            self.pids["Xwayland"] = 1300
+        elif found := re.fullmatch(r"pgrep -u 1000 -x (\w+) \| xargs", command):
+            return 0, str(self.pids.get(found[1], ""))
+        elif found := re.fullmatch(r"kill -SEGV (\d+)", command):
+            name = next(n for n, pid in self.pids.items() if pid == int(found[1]))
+            self.crash(name, title="The desktop crashed" if self.wrong_part else self.SAYS[name])
+            self.pids[name] = "" if self.stays_away or name == "Xwayland" else self.pids[name] + 1000
+        else:
+            return super().ssh(command)
+        return 0, ""
+
+
+class Unseen(Crashing):
+    """D-408: a notice waits behind the lock or a full screen, and the next login tells what nobody saw."""
+    FAULTS = ("shows_at_the_lock", "never", "loses_at_the_logout", "loses_at_the_restart", "without_when", "tells_twice", "again_later", "still_waits", "keeps_none", "other_seconds", "stays_locked", "stays_logged_in",
+              "no_record", "no_compiler", "loses_reports")
+    locked, kept, bodies, last = False, None, {}, ""
+
+    def tells(self, later=True):
+        if self.kept:
+            title, self.kept = f'"Lab Tool {self.kept}" crashed', self.kept if self.still_waits else None
+            self.bodies = {**self.bodies, title: "That was at 20:15. It hit an error." if later and not self.without_when else "It hit an error at 20:15."}
+            for _ in range(1 + self.tells_twice):
+                self.send(f"TGOS: {title}", 8)
+
+    def login(self):
+        self.last = self.kept or self.last
+        if self.again_later and self.last and not self.kept:
+            self.kept = self.last
+        self.tells()
+
+    def restarted(self):
+        super().restarted()
+        self.kept = None if self.loses_at_the_restart else self.kept
+
+    def ssh(self, command):
+        if command == ec.EVERY_NOTICE:
+            state, said = super().ssh(command)[1].partition("\n")[::2]
+            return 0, "\n".join([state] + [f'   string "TGOS"\n   uint32 0\n   string "x"\n   string "{t[6:]}"\n   string "{self.bodies.get(t[6:], "")}"\n--' for t in self.sent() if t.startswith("TGOS: ")])
+        if command == ec.WAITING:
+            return 0, str(int(self.kept is not None and not self.keeps_none))
+        if "loginctl lock-sessions" in command:
+            self.locked = True
+        elif "loginctl unlock-sessions" in command:
+            self.locked = self.stays_locked
+            if not self.never:
+                self.tells(later=False)
+        elif "-p LockedHint" in command:
+            return 0, f"Class=user\nLockedHint={'yes' if self.locked else 'no'}"
+        elif "--unit=lab-game bash -c" in command:
+            self.window = True
+        elif command.startswith("for i in $(seq 30); do [ \"$(busctl --user get-property"):
+            return 0, "b true" if self.window else "b false"
+        elif found := re.search(r"kioclient exec \S*lab-tool-(\w+)\.desktop$", command):
+            assert self.locked or self.window
+            self.crash("lab-tool", title=f'"Lab Tool {found[1]}" crashed', tells=False)
+            self.kept = found[1]
+            if self.shows_at_the_lock:
+                self.tells()
+        elif command.endswith("org.kde.Shutdown.logout"):
+            self.window, self.kept, self.pids["plasmashell"] = False, None if self.loses_at_the_logout else self.kept, self.pids["plasmashell"] + 1000 * (not self.stays_logged_in)
+            self.tells()
+        elif "--timestamp=unix" in command:
+            return 0, "InactiveExitTimestamp=" + ("Thu 2026-12-24 20:15:00 UTC" if self.other_seconds else "@1798143240")
+        else:
+            return super().ssh(command)
+        return 0, ""
+
+
 class SickDisk(Told):
     """D-395: a second disk whose damaged file is counted at each reading, and a home folder on a third one, which takes no more data from one moment on."""
     ICON = ""                                              # notify-send's icon is among the hints
@@ -6126,6 +6317,40 @@ def test_the_lab_sees_what_a_player_is_not_told(change, says, tmp_path, monkeypa
     v = Dry(tmp_path)
     v.disks = ClosedGames(v, monkeypatch, **change)
     finds("what-a-player-is-told-when-a-game-closes", v.disks, change, says)
+
+
+@pytest.mark.parametrize("case, change, says", [
+    ("a-program-that-crashes", {}, None), ("a-program-that-crashes", {"silent": True}, "one message on the screen tells of it"), ("a-program-that-crashes", {"kde_too": True}, "one message on the screen tells of it"),
+    ("a-program-that-crashes", {"twice": True}, "one message on the screen tells of it"), ("a-program-that-crashes", {"draws": False}, "one message on the screen tells of it"), ("a-program-that-crashes", {"no_watcher": True}, "the watcher runs"),
+    ("a-program-that-crashes", {"each_time": True}, "crashes a second time: no message from anybody"), ("a-program-that-crashes", {"tells_a_part": True}, "a part of a program crashes"), ("a-program-that-crashes", {"tells_leaving": True}, "a program had finished"),
+    ("a-program-that-crashes", {"tells_the_ended": True}, "a program is ended from outside"), ("a-program-that-crashes", {"tells_the_closed": True}, "the system closes a program"), ("a-program-that-crashes", {"tells_the_background": True}, "runs in the background"),
+    ("a-program-that-crashes", {"tells_the_other_account": True}, "a program of another account"), ("a-program-that-crashes", {"again_after_the_start": True}, "after a restart nothing of it is told again"), ("a-program-that-crashes", {"loses_reports": True}, "the page Problems has the crashes"),
+    ("a-program-that-crashes", {"keeps_the_command": True}, "no report holds a program's command line"), ("a-program-that-crashes", {"no_record": True}, "the system has 1 record of a crash of lab-tool"), ("a-program-that-crashes", {"no_compiler": True}, "ended early: the lab's program"),
+    ("a-program-that-crashes", {"blind_to_a_flatpak": True}, "is started again at once, and one message tells of it"),
+    ("logged-out-and-in-again", {}, None), ("logged-out-and-in-again", {"tells_the_logout": True}, "after the login nothing tells of a crash"), ("logged-out-and-in-again", {"stays_logged_in": True}, "the person has logged out and in again"),
+    ("logged-out-and-in-again", {"falls_silent": True}, "a program that crashes in the new session is told"), ("logged-out-and-in-again", {"no_record": True}, "the system has 1 record of a crash of lab-tool"),
+    ("a-part-of-the-desktop-crashes", {}, None), ("a-part-of-the-desktop-crashes", {"silent": True}, "plasmashell crashed, and one message"), ("a-part-of-the-desktop-crashes", {"kde_too": True}, "Xwayland crashed, and one message"),
+    ("a-part-of-the-desktop-crashes", {"wrong_part": True}, "plasmashell crashed, and one message"), ("a-part-of-the-desktop-crashes", {"stays_away": True}, "it runs again"), ("a-part-of-the-desktop-crashes", {"twice": True}, "kwin_wayland crashed, and one message"),
+    ("a-launcher-that-writes-its-log-in-another-way", {}, None), ("a-launcher-that-writes-its-log-in-another-way", {"blind_without_the_log": True}, "game 570 crashes, and there is no log at all"),
+    ("a-launcher-that-writes-its-log-in-another-way", {"calls_the_end_a_crash": True}, "game 730 ends without an error"), ("a-launcher-that-writes-its-log-in-another-way", {"no_times": True}, "says that the times are the system's")])
+def test_the_lab_sees_a_crash_that_is_told_wrongly(case, change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Crashing(v, monkeypatch, **change)
+    finds(case, v.disks, change, says)
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"shows_at_the_lock": True}, "while the screen is locked: no message from anybody"), ({"never": True}, "once the screen is open the notice comes"), ({"keeps_none": True}, "its notice is kept: 0"),
+    ({"still_waits": True}, "so nothing waits any more: 1"), ({"loses_at_the_logout": True}, "the next login has the notice"), ({"loses_at_the_restart": True}, "the login after the restart has the notice"),
+    ({"without_when": True}, "it says when that was"), ({"tells_twice": True}, "the next login has the notice"), ({"again_later": True}, "after one more restart nothing is told again"), ({"other_seconds": True}, "in seconds"),
+    ({"stays_locked": True}, "`loginctl unlock-sessions`"), ({"stays_logged_in": True}, "the person has logged out and in again"), ({"no_record": True}, "the system has 1 record of a crash"), ({"loses_reports": True}, "the page Problems has all three"),
+    ({"no_compiler": True}, "the lab's program cannot be built")])
+def test_the_lab_sees_a_notice_that_nobody_gets_to_see(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Unseen(v, monkeypatch, **change)
+    finds("a-notice-that-nobody-saw", v.disks, change, says)
 
 
 @pytest.mark.parametrize("change, says", [

@@ -266,7 +266,7 @@ their logs hold the player's name and ids and are never published as they are), 
 | `lab/stop-an-update.py` | `tight`, `rounds N KIND`, `restart N KIND`, `walk`, `listen`, `who`; root, inside the VM | what the case `an-update-is-stopped-while-it-is-loaded` runs in its PC: it stops an update in the moment when the kernel switches fs-verity on for its largest file, or has just been given all of it (KI-285). Not for a real PC: it fills the disk and restarts |
 | `lab/long-run.py` | `part KEPT HOURS ALL_HOURS [--every 60]` | days without a restart (case 5.13) on machines that last a few hours each: at the end of a part the VM stands still, and its memory goes into a file for the next one ([Runs longer than a job](#runs-longer-than-a-job)) |
 | `lab/install-cases.py` | `list`, or `run [--iso ISO] CASE...\|all` | the cases that install (3.1, 3.2, 3.3, 3.5, 5.3, 9.12, 11.10): the unchanged ISO as a USB stick in the VM `tgos-install`, which it makes anew for each case, and the answers on a second drive with the label `OEMDRV`; `evidence/edge-cases-1.0/vm/CASE.txt`, pictures of the screen beside it |
-| `lab/key-cases.py` | `make STORE ROOT`, `run STORE [--from SNAPSHOT] CASE...\|all` | the cases that change the update keys (9.4 to 9.8, 9.1): `make` makes the signing keys and small versions on the unpacked image ROOT, `run` serves them to `tgos-dev`, which must have version `one`. The project's own keys are never used |
+| `lab/key-cases.py` | `make STORE ROOT`, `run STORE [--from SNAPSHOT] CASE...\|all` | the cases that change the update keys (9.4 to 9.8, 9.1, 9.15): `make` makes the signing keys and small versions on the unpacked image ROOT, `run` serves them to `tgos-dev`, which must have version `one`. The project's own keys are never used |
 | `lab/github/run.sh` | `machine`, `ready TAG CASE...`, `cases CASE...` | the three scripts above on one of GitHub's machines ([The lab on GitHub's machines](#the-lab-on-githubs-machines)). LAB ONLY: it changes the machine it runs on |
 | `lab/updates-back-test.sh` | `--from SNAPSHOT [IMAGE]` | reverts `tgos-dev` to SNAPSHOT (for example `m6-protected-0.1.8`; the snapshot is kept), serves two versions made from IMAGE (default `localhost/tgos:dev`, which must have `back`: 0.1.8's candidate 4 has none; GitHub's developer build has it) one after the other at one lab address, and runs `ujust tgos-updates back` in six cases: the newer version running, the daily update after it (and back while it runs), the older version starting next, the newer one started once from the boot menu, "try it once more", and the older one started from the boot menu; a seventh case restarts the VM while the daily update still runs after bootc loaded the skipped version, with rpm-ostree's service ended (E-173, D-086); an eighth publishes a third version that fails a lab-only health check, lets greenboot go back by itself and checks that the next daily update removes it again (E-087, D-036); `evidence/fixes/updates-back/lab-TAG/vm.txt` (TAG: IMAGE's); ran once on 2026-12-15 (VIRTUAL, E-170): 81 checks ok, 3 failed (case 1's line order, and KI-116 in cases 7 and 8; [record](../evidence/fixes/updates-back/README.md#the-lab-run-virtual-2026-12-15)); again on 2026-12-15 on `dev` at `ca69862` with E-178's fixes (VIRTUAL, E-201): 88 of 88 checks ([record](../evidence/fixes/updates-back/e201/README.md)) |
 | `lab/rpmostree-shutdown-test.sh` | `--from SNAPSHOT [--guide] [IMAGE] [PACKAGE]` | reverts `tgos-dev` to SNAPSHOT, serves two versions made from IMAGE (default `localhost/tgos:0.1.8`) at the lab address `tgos:rpmostree-test`, layers PACKAGE (default `cowsay`) so that the daily update takes rpm-ostree's path, lets greenboot take the later version back, and then restarts the VM while the daily update holds that version loaded, up to four times until greenboot's shutdown unit names it; it watches the next two starts (KI-116, D-089) | `evidence/fixes/rpmostree-shutdown/IMAGE-TAG[-guide]/vm.txt`; ran on 2026-12-15 (VIRTUAL, E-202): 0.1.8 made the failed version the default again, `dev` at `ca69862` passed; with `--guide` it then follows the guide's way out for 0.1.8 (E-203: it worked, [record](../evidence/fixes/rpmostree-shutdown/0.1.8-guide/README.md)) ([record](../evidence/fixes/rpmostree-shutdown/README.md)) |
@@ -274,6 +274,7 @@ their logs hold the player's name and ids and are never published as they are), 
 | `lab/takeback-image.sh` | `OLD-TAG FLOOR` | builds OLD-TAG's code on its own base, dated FLOOR, and pushes it signed to the lab registry as `tgos:VERSION-floor`; `evidence/M5/takeback/OLD-TAG/`; ran on 2026-12-15 (VIRTUAL, E-200) |
 | `lab/count-starts-test.sh` | `--from SNAPSHOT [IMAGE]` | reverts `tgos-dev` to SNAPSHOT, serves three versions made from IMAGE (default `localhost/tgos:dev`, which must have `tgos-failed-updates arm`) at the lab address `tgos:count-test`: one with, LAB ONLY, `systemd.unit=emergency.target` in its kargs.d, whose every start is reset from outside, and one that a lab-only health check fails; checks greenboot's count of starts with `arm` (KI-10, D-112, E-224) and the order at the shutdowns | `evidence/fixes/count-starts/lab-TAG/vm.txt` (TAG: IMAGE's); ran on 2026-12-15 (VIRTUAL, E-204): PASS, 31 checks ([record](../evidence/fixes/count-starts/vm-e204/README.md)) |
 | `tools/unpack-base.py` | `FOLDER [desktop\|nvidia]` | downloads the base pinned in `lab/bases.sh` from its registry, checks every part against the digest and unpacks it (11 GB, up to 15 GB while it runs, about a minute; in FOLDER.partial until it is complete), so that a check can read or run the base's files without a PC or the lab (E-290). Links that lead out of FOLDER may arrive as plain files, and `tar` says so |
+| `tools/kernel-words.py` | `ROOT` | an unpacked base: does its kernel still have the texts by which `tgos why` and the crash report know a graphics card that stopped, a full memory, a wake-up and a reset? Names each one that is gone, and ends with 1 then. A second; `compare-bases` runs it for both kernels (E-815). NVIDIA's driver isn't in the desktop base and isn't looked at |
 | `tools/tested-images.py` | `show VERSION NAME`, `keys VERSION`, `before VERSION`, `add VERSION NAME=DIGEST...`, `pcs VERSION`, `shipped`, `shipped-dev` | reads and writes `release/tested-images.json` |
 | `tools/update-keys.py` | `make`, `make --one-stick`, `sign VERSION DIGEST DIGEST`, `check`, `copy`, `finish` | **only the maintainer, by hand** (CONTRIBUTING.md, rule 6): the private keys for updates, on two USB sticks, or on one and in a closed file for a cloud drive. It asks at a terminal and refuses to run without one. [The guide](update-keys.md) |
 | `tools/new-update-keys.py` | `[--check]` | puts the public keys of `release/update-keys.json` into the image, `data/update-source.json` and `tools/switch-from-bazzite.py`; only when each has a good proof and the source has a version number that is not published yet ([D-360](decisions.md#d-360)) |
@@ -849,6 +850,7 @@ it out here, in the test's `KINDS` and in the next notes.
    and `met` on a counted protected start of the version. Only the maintainer restarts it. On a PC with added packages `bootc switch`
    drops them (E-203); D-140 gives the `rpm-ostree rebase` there (done for 0.1.9, with the new kernel parameters added by hand:
    [record](../evidence/M5/0.1.9/real-pc/README.md); for 0.1.10 none were new, [record](../evidence/M5/0.1.10/real-pc/README.md)) and back.
+   **For the first version with the new keys:** its [way back](update-keys.md#before-the-first-version-with-the-new-keys-goes-to-all-pcs-its-way-back) is made and has passed its release run before step 6 ([D-362](decisions.md#d-362)). No other version needs that.
 6. "Run workflow" by hand with `version` set to the version, on the version's tag (the job reads that commit's
    `release/tested-images.json`). For 0.1.7, run 48602246947 moved `stable` of both images at 17:23 UTC; for 0.1.9, run 51180893573
    at 22:05 UTC; for 0.1.10, run 51459879746 at 23:10 UTC.
@@ -877,7 +879,7 @@ is told to the person as an update that does not come ([D-396](decisions.md#d-39
 not have it yet. Start it on `dev` or on the newer version's tag: the list in the older tag does not know the newer version. It also takes PCs with 0.1.10 or an earlier version back, except two kinds of
 PC that the workflow's header and [install-and-recovery.md §6](install-and-recovery.md#6-updates) name. On GitHub this has
 never been done **[UNTESTED]**; it was shown with the real programs against a test registry (E-055,
-[record](../evidence/fixes/updates/taken-back/README.md)).
+[record](../evidence/fixes/updates/taken-back/README.md)). A version with new keys refuses the versions before it, also by hand. What to do on such a day is in [update-keys.md](update-keys.md#before-the-first-version-with-the-new-keys-goes-to-all-pcs-its-way-back).
 
 What "older" means for a PC with local rpm-ostree changes (KI-09): rpm-ostree compares the time stamps of the two images, and an
 image's time stamp is its Bazzite base's creation time, because `lab/image-build.sh` builds with the base's `SOURCE_DATE_EPOCH`;
@@ -903,6 +905,8 @@ number than one that came after 0.1.10, because the PCs that run that one keep i
 
 `python3 -I tools/base-news.py` says in a few seconds whether there is a newer base, and with which kernel. With `--records` and a clone of the kernel project's CVE records (about 700 MB) it also counts the published flaws that this kernel repairs (E-549, [record](../evidence/fixes/base-news/README.md)).
 For the version after 0.1.10 it also names the newest Linux of the same series, and `.github/workflows/base-news.yml` runs it each morning and keeps an issue open while there is a newer base ([D-342](decisions.md#d-342)). GitHub starts that run from `main` only, and it looks at the bases of `dev`.
+In the same way `python3 -I tools/launcher-news.py` fetches today's Steam and Epic Games Launcher (about 260 MB, ten seconds on a fast line) and says whether they still write the lines that `tgos why` reads. `.github/workflows/launcher-news.yml` runs it each Friday
+and keeps an issue open while something is missing ([D-407](decisions.md#d-407)). When it does, change the reader in `src/tgos/gamelogs.py` first and then the sentences in the tool, with a test for the old and the new form: players have both for a while.
 
 **In one step** (E-663, [record](../evidence/fixes/kernel-in-time/README.md)):
 
@@ -958,13 +962,15 @@ already holds for the image.
 
 Before the entries, compare the two bases: a line `NAME compare-bases VERSION` in `lab/github/request.txt` on a `wip/` branch does it on
 GitHub's machines ([the lab there](#the-lab-on-githubs-machines)), and `lab/compare-bases/compare.sh` holds the steps. It ends with an error when something would stop the
-build. Four of its findings need a person, because the build passes with them (E-500):
+build. These of its findings need a person, because the build passes with them (E-500):
 
 - "only old: extra/..." or "hardware ids gone": a driver dropped out of the base. Say so in the notes, and look why ([KI-277](known-issues.md)).
 - "RECORD IS BEHIND": bootupd's record names another boot loader than the base has. The build corrects it ([D-230](decisions.md#d-230)).
 - A new program under "programs that run with more rights than the person who starts them": the build stops until somebody has read it and put it on the list in `image/build/root-programs.py` ([D-231](decisions.md#d-231)).
 - The change logs of the kernel between the two versions, for faults that came as well as for those that went ([KI-276](known-issues.md)). Bazzite's kernel is not the kernel project's:
   a change that is missing in the change log may be in Bazzite's kernel all the same ([KI-191](known-issues.md)).
+- "missing in amdgpu.ko" and the like, at the end of `kernel.txt`: the new kernel says something in other words than `tgos why` knows (`tools/kernel-words.py`, E-815). Nothing breaks, but that cause would no longer be named.
+  Look in the new kernel's source for the new words, and teach the reader both.
 - `flaws.txt`, the published flaws of both kernels by the kernel project's CVE records: how many the new kernel repairs, which it still has, which came with it, and in which part of the kernel each one sits
   (E-541). Begin with the group "programs", and with parts that a program without root can make the kernel load. A module that few people need can be closed ([D-221](decisions.md#d-221)).
 
@@ -976,6 +982,9 @@ python3 -I tools/kernel-flaws.py --records RECORDS --base ROOT --closed image/fi
 ```
 
 It finds the parts by the kernel's own build files, which Bazzite's image holds in `/usr/src/kernels`. It goes by the version's number, so a fix that Fedora or Bazzite took in early still counts as open, and a flaw without a CVE is not there at all.
+
+After the first build on the new base, look for `NOTE` in the build's lines (`image-build.txt` of the lab, the last step of the build on GitHub). `own-name: NOTE` names each text about the system that the new base words
+otherwise, and each new one that says Bazzite ([D-420](decisions.md#d-420)): change it in `EDITS` of `image/build/own-name.py`, or put it on `KEEP` with the reason. `quiet-start: NOTE` names a repair of the start's log that no longer fits.
 
 When the driver for Fanatec wheels comes back, `udev-check.py` will stop at two lines of `71-fanatec.rules`: read them, then add them to its list.
 

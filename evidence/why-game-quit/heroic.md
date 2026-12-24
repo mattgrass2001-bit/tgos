@@ -1,4 +1,4 @@
-# Why a game from Heroic closed: what Heroic writes, and what TGOS makes of it (E-800, E-801)
+# Why a game from Heroic closed: what Heroic writes, and what TGOS makes of it (E-800 to E-802)
 
 Steam and Epic's launcher write down how a game ended. Heroic doesn't: it gets the game's exit code and drops it ([E-792](other-launchers.md)). This record says what is in its logs all the same,
 which of it TGOS goes by, and what stays unknown. Decisions: [D-400](../../docs/decisions.md#d-400), [D-401](../../docs/decisions.md#d-401). For the version after 0.9.
@@ -58,6 +58,21 @@ For a Windows game that was added by hand the length includes the time that Hero
 ![The notice about the Windows game that crashed](heroic/the-notice.png)
 
 The sentences themselves: [examples](examples.md), from "A game of Heroic's crashed" on.
+
+## Beside the notices for any other program (E-802, UNIT)
+
+Since 0.9 TGOS also tells of any program that crashes ([D-405](../../docs/decisions.md#d-405)), by systemd's list alone. A game from Heroic is such a program too, so both parts were put together. What holds now, each with a test in `tests/test_why_heroic.py`:
+
+| A program of the game crashed | Who tells it |
+|---|---|
+| and Heroic's log has the end, at once or some seconds later | the game's own report, once |
+| and the log has no end while Heroic runs | nobody: the game goes on without that program |
+| and Heroic is gone too | a notice with the game's name, "Heroic had started it" |
+| because Heroic was closed and ended the game | nobody |
+| long after the game's end, in Heroic's unit | nobody: it was left behind |
+| but it had been started without Heroic, or days after a start that has no end because the PC went off | a notice about that program |
+| and Heroic writes its logs in a form that TGOS doesn't know | a notice about that program; `tgos why` and the page Problems say that they can't read Heroic's logs |
+| and it was gamescope or `wineserver`, which run around the game | the game's own report, with that program's name and the setting of Heroic's that can help |
 
 ## What stays unknown
 

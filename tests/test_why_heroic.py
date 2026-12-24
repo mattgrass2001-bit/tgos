@@ -14,7 +14,11 @@ from pathlib import Path
 
 import pytest
 
+import test_why_program as any_program
 from test_why_game import ENTRIES, T0, journal, kernel_log, pc, steam_lines  # noqa: F401
+from test_why_game import pc as quiet  # noqa: F401  (a fixture)
+from test_why_program import LAST, NOW
+from test_why_program import pc as any_pc  # noqa: F401  (a fixture)
 from tgos import gamelogs as L
 from tgos import problems as P
 from tgos import whygame as W
@@ -201,7 +205,7 @@ def test_a_crash_at_a_stop_in_words_that_tgos_does_not_know_brings_no_notice(her
     else:
         heroic.says(line, at=T0 + 39)
     f, w, text = why(heroic.home)
-    assert w.cause == "crash" and w.save and w.notify == notice and ("If you were just closing it, nothing's wrong" in text) != notice
+    assert w.cause == "crash" and w.save and w.notify == notice and ("on the way out. If not, start it again" in text) != notice
 
 
 def test_a_stop_before_a_long_script_counts(heroic):
@@ -227,8 +231,11 @@ def test_a_second_press_of_stop_changes_nothing(heroic):
 def test_an_earlier_crash_is_named_behind_the_stop(heroic):
     heroic.ran(title="Rust", lasted=900)
     heroic.stop(at=T0 + 899)
+    early = crash(5, 11, T0 + 200, "Game.exe", str(heroic.home / "Games/Heroic/Quail/Game.exe"))
     f, w, text = why(heroic.home, crash(5, 11, T0 + 400, "Game.exe", str(heroic.home / "Games/Heroic/Quail/Game.exe")))
-    assert w.cause == "stopped" and not w.notify and f"It was stopped in Heroic: with the Stop button, or because Heroic was closed. One of its processes had crashed at {W.clock(T0 + 400)}." in text
+    assert w.save and not w.notify and "a part of it had crashed" in w.title and "What was left of it was closed after that." in text          # what stood on the screen can have been a window about the crash
+    f, w, text = why(heroic.home, early)
+    assert w.cause == "stopped" and not w.notify and f"It was stopped in Heroic: with the Stop button, or because Heroic was closed. One of its processes had crashed at {W.clock(T0 + 200)}." in text
 
 
 def test_a_crash_before_the_stop_wins(heroic):
@@ -280,7 +287,7 @@ def test_a_crash_that_systemd_recorded_belongs_to_the_game_by_its_file(heroic):
     assert "It left no crash report." in text
 
 
-def test_a_crash_of_another_program_is_not_the_games(heroic, tmp_path):
+def test_a_crash_outside_the_games_folder_is_not_the_games(heroic, tmp_path):
     folder = heroic.home / "Games/Heroic/Quail"
     inside = {"python3": folder / "python3", "winedevice.exe": folder / "pfx/drive_c/windows/winedevice.exe"}
     heroic.ran(prefix=False)
@@ -294,9 +301,9 @@ def test_a_crash_of_another_program_is_not_the_games(heroic, tmp_path):
     heroic.ran(prefix=False, folder=tmp_path / "link")            # a folder of games that is a link to another drive
     assert why(heroic.home, crash(5, 11, T0 + 14, "GameThread", str(inside["python3"])))[1].cause == "crash"
     s = why(heroic.home)[0].session                               # Heroic can have been opened from Steam: then its games run in Steam's unit too
-    assert L.heroics_crash(s, "app-steam-app5-9.scope", "python3", str(inside["python3"]), T0 + 14.0)
+    assert L.belongs(s, L.Record(5, 11, "app-steam-app5-9.scope", "python3", str(inside["python3"])))
     s.heroic.store, s.heroic.folder = "heroic", L.Path("/home/u/Downloads")
-    assert not L.heroics_crash(s, "app-steam-app5-9.scope", "game", "/home/u/Downloads/game", T0 + 14.0) and L.heroics_crash(s, "x.scope", "game", "/home/u/Downloads/game", T0 + 14.0)
+    assert not L.belongs(s, L.Record(5, 11, "app-steam-app5-9.scope", "game", "/home/u/Downloads/game")) and L.belongs(s, L.Record(5, 11, "x.scope", "game", "/home/u/Downloads/game"))
 
 
 def test_a_folder_that_holds_much_else_counts_only_itself(heroic):
@@ -317,7 +324,7 @@ def test_a_folder_that_holds_much_else_counts_only_itself(heroic):
 def test_a_list_of_crashes_that_cannot_be_read_is_said_without_a_claim_about_errors(heroic):
     heroic.ran(lasted=4000)
     f, w, text = why(heroic.home, lambda argv, **k: types.SimpleNamespace(returncode=1, stdout="", stderr="no"))
-    assert f.signal is None and "Heroic doesn't note whether a game ended with an error, and this account couldn't read the system's list of crashes." in text
+    assert f.signal is None and "Heroic doesn't note whether a game ended with an error. TGOS couldn't read the system's list of crashes." in text
 
 
 def test_a_start_that_heroic_refused_is_told_in_its_words(heroic):
@@ -545,7 +552,7 @@ def test_a_script_after_the_game_makes_no_helper_the_game(heroic, monkeypatch, a
     assert f.signal == 0 and f.crashed_before == T0 + 5 and f.lasted == 101 and w.cause != "crash"
     heroic.stop(at=T0 + 99)
     f, w, text = why(heroic.home, helper)
-    assert w.cause == "stopped" and not w.notify and "One of its processes had crashed at" in text
+    assert w.cause != "crash" and not w.notify and "a part of it had crashed" in text
     heroic.ran(prefix=False, lasted=4001, after=after)
     (folder / "helper").write_text("")
     line = "Out of memory: Killed process 991 (helper) total-vm:20971520kB, anon-rss:12582912kB, file-rss:0kB, shmem-rss:0kB, UID:%d pgtables:30000kB oom_score_adj:200" % os.getuid()
@@ -690,7 +697,7 @@ def test_the_system_closed_the_game_because_the_memory_was_full(heroic, monkeypa
     heroic.ran(lasted=900)
     (heroic.home / "Games/Heroic/Quail/GameX-Win64-Shipping.exe").write_text("")
     line = "Out of memory: Killed process 991 ({}) total-vm:20971520kB, anon-rss:12582912kB, file-rss:0kB, shmem-rss:0kB, UID:%d pgtables:30000kB oom_score_adj:200" % os.getuid()
-    for name, sure in (("GameX-Win64-Shi", True), ("firefox", False)):
+    for name, sure in (("GameX-Win64-Shi", True), ("GameThread", True), ("firefox", False)):          # the second: what a game calls its first thread
         f, w, _ = why(heroic.home, journal(kernel=[(T0 + 895, line.format(name))]))
         assert w.cause == "memory" and w.notify == sure and f.memory.game == sure, name
 
@@ -752,6 +759,44 @@ def test_the_watcher_tells_each_end_once(heroic, watcher):
     heroic.ran(start=T0 + 60)
     w.look()
     assert len(told) == 2
+
+
+def test_a_watcher_that_was_started_again_tells_what_ended_meanwhile(heroic, monkeypatch):
+    told = []
+    monkeypatch.setattr(W, "SETTLE", 0)
+    monkeypatch.setattr(W, "RELAUNCH", 0)
+    monkeypatch.setattr(time, "time", lambda: T0 + 100.0)
+    heroic.ran("Before", start=T0 - 500, lasted=20)
+    heroic.ran(lasted=90)
+    w = W.Watcher(heroic.home, lambda s: told.append(s.app))
+    w.missed = T0 + 55.0                                          # so far back, for the time in which nobody listened (watch)
+    w.look()
+    w.look()
+    assert told == ["Quail_legendary"]
+
+
+def test_the_same_for_a_game_of_steams(heroic, pc, monkeypatch):  # noqa: F811
+    told = []
+    monkeypatch.setattr(W, "SETTLE", 0)
+    monkeypatch.setattr(W, "RELAUNCH", 0)
+    pc.ran("252490", T0, 90)
+    for missed, seen in ((T0 + 95.0, []), (T0 + 55.0, ["252490"])):
+        w = W.Watcher(pc.home, lambda s: told.append(s.app))
+        w.missed = missed
+        w.look()
+        assert told == seen
+
+
+def test_heroic_that_steam_started_is_not_the_game_that_runs(heroic, pc, watcher):  # noqa: F811
+    w, told = watcher
+    w.look()
+    start = steam_lines("3123456789", T0 + 10, 4)[0].replace("/x/.local/share/Steam/ubuntu12_32/reaper", '"/x/reaper" SteamLaunch AppId=9 -- "/opt/Heroic/heroic"')
+    pc.log.write_text(start + "\n")
+    w.look()
+    assert w.runs() is None and [s.is_heroic for _, log in w.steam.values() for s in log.running.values()] == [True]
+    heroic.ran(lasted=None)
+    w.look()
+    assert w.runs().app == "Quail_legendary"
 
 
 def test_a_copy_of_heroics_folder_that_is_put_back_is_no_news(heroic, watcher):
@@ -1095,7 +1140,7 @@ def test_a_crash_that_two_wrote_down(quail):
     texts = [why(quail.home)[2]]
     quail.ran(lasted=40, output=wine())
     texts.append(why(quail.home, run=crash(5, 11, T0 + 39, "Quail.exe", "/x/wine64-preloader"))[2])
-    assert all("recorded the crash (signal 11" in x and QUOTED in x and "doesn't need" not in x for x in texts)
+    assert all(re.search(r'recorded the crash( of "Quail.exe")? \(signal 11', x) and QUOTED in x and "doesn't need" not in x for x in texts)
 
 
 def test_the_shells_words_are_the_reason_if_wines_are_about_something_else(quail):
@@ -1155,3 +1200,113 @@ def test_a_hostile_log_costs_no_time(quail):
     begun = time.perf_counter()
     assert L.wine_said(many, L.Heroic(folder=quail.home / "Games/Heroic/Quail")).program == "Quail.exe"
     assert time.perf_counter() - begun < 2
+
+
+# --- beside the notices for any other program (D-405) ---------------------------------------------------------------------------------------------
+
+HGL = "com.heroicgameslauncher.hgl"
+UNIT = f"app-flatpak-{HGL}-4711.scope"
+RUNS = {UNIT: ("active", 0, "")}
+
+
+@pytest.fixture
+def both(monkeypatch, any_pc):  # noqa: F811
+    """A PC with Heroic in its menu, a Linux game of its own that began 100 seconds ago, and what the system wrote down."""
+    pc = any_pc
+    monkeypatch.setattr(any_program.X, "OF_PLAYER", re.compile(re.escape(str(pc.home))))
+    any_program.as_installed(monkeypatch, pc)
+    pc.menu(HGL, "Heroic Games Launcher", "flatpak/exports/share/applications", "Categories=Game;", f"/usr/bin/flatpak run --command=heroic-run --file-forwarding {HGL} @@u %u @@")
+    monkeypatch.setattr(L, "pc_started", lambda: NOW - 7200)
+    pc.heroic, pc.began = Heroic(pc.home), NOW - 100
+    pc.game = str(pc.home / "Games/Heroic/Quail/quail.x86_64")
+    pc.crash = lambda at=NOW, **k: any_program.dump(**{"unit": UNIT, "comm": "quail.x86_64", "exe": pc.game, "at": at, **k})
+    pc.ran = lambda lasted=100.0, **k: pc.heroic.ran(prefix=False, start=pc.began, lasted=lasted, **k)
+    return pc
+
+
+def told(pc, *rows, **k):
+    return [p.title for p in pc.check(*rows, **k)]
+
+
+def test_the_crash_of_a_game_of_heroics_is_told_once(both, capsys):
+    both.ran()
+    assert told(both, both.crash(), units=RUNS) == [] and "the game's own report says it" in capsys.readouterr().out
+    got = []
+    assert W.check(f"heroic-Quail_legendary-{int(both.began)}", both.home, ENTRIES, lambda p, *_: got.append(p.title), both.journal, lambda _: None) == 0
+    assert got == ['"Game X" crashed after 100 seconds']
+    assert told(both, both.crash(), units=RUNS) == [] and [p.title for p in both.saved()] == got
+
+
+def test_a_crash_after_hours_of_play_is_told_too(both):
+    """As for a game of Steam's: the system recorded it, and it was not while the game was closing."""
+    both.began = NOW - 5000
+    both.ran(5000.0)
+    both.journal = any_program.journalctl(both.crash())
+    f, w, _ = why(both.home, both.journal)
+    assert w.cause == "crash" and w.notify and f.signal == 11
+    f, w, _ = why(both.home, any_program.journalctl(both.crash(at=NOW + 20)))       # what the game left behind crashed only then
+    assert w.cause == "normal" and f.signal == 0
+
+
+def test_a_game_that_crashed_when_heroic_was_gone_too(both):
+    """Then Heroic never writes the end into the game's log."""
+    both.ran(None)
+    said = both.check(both.crash())
+    assert [p.title for p in said] == ['"Game X" crashed'] and "Heroic had started it." in said[0].summary
+
+
+@pytest.mark.parametrize("words", ("[INFO]:    [Backend]:         Trying to kill Quail", "[INFO]:    [Backend]:         Trying to kill legendary", "[INFO]:    [Backend]:         Ending Quail"))
+def test_a_game_that_crashed_because_heroic_was_closed_is_told_nobody(both, words):
+    """Heroic ends the games that it has started, and some crash on that."""
+    both.ran(None)
+    both.heroic.says(words, at=NOW - 1)
+    assert told(both, both.crash()) == []
+
+
+def test_a_program_of_a_game_that_goes_on_is_told_nobody(both):
+    """Heroic writes the end down as soon as the game has ended. As long as Heroic runs and there is none, the game goes on."""
+    both.ran(None)
+    slept = []
+    assert told(both, both.crash(), units=RUNS, sleep=slept.append) == [] and 60 <= sum(slept) <= 150
+    assert LAST(both.home, run=both.journal, ask=any_program.systemd(units=RUNS)) is None
+
+
+def test_the_end_of_a_game_comes_into_its_log_a_moment_after_the_crash(both, capsys):
+    both.ran(None)
+    assert told(both, both.crash(), units=RUNS, sleep=lambda _: both.ran(101.0)) == [] and "the game's own report says it" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("unit, title", ((UNIT, []), ("app-quail.x86_64@0123456789abcdef0123456789abcdef.service", ['"quail.x86_64" crashed'])))
+def test_what_a_game_left_behind_is_told_nobody_but_a_start_without_heroic_is(both, unit, title):
+    both.began = NOW - 4000
+    both.ran(400.0)
+    assert told(both, both.crash(unit=unit), units=RUNS) == title
+
+
+def test_a_start_that_the_pc_did_not_survive_is_over(both):
+    """Its log never gets an end. What crashes days later in the game's folder was started in another way."""
+    both.began = NOW - 90000
+    both.ran(None)
+    assert told(both, both.crash(unit="app-quail.x86_64@0123456789abcdef0123456789abcdef.service")) == ['"quail.x86_64" crashed']
+
+
+def test_a_log_in_a_new_form_leaves_the_systems_word(both, monkeypatch, capsys):
+    """D-406: the crash is told as that of any other program, and `tgos why` says that Heroic's logs can't be read."""
+    log = both.ran(None)
+    assert not L.heroic_unread(both.home)
+    log.write_text("2030-01-01 game=Quail started\nhello\n")
+    said = both.check(both.crash(), units=RUNS)
+    assert [p.title for p in said] == ['"quail.x86_64" crashed'] and "Heroic Games Launcher had started it." in said[0].summary
+    assert L.heroic_unread(both.home) and W.UNREAD_HEROIC in any_program.games.why(monkeypatch, capsys, "--home", str(both.home))[1].out
+    both.heroic.ran("Other", start=NOW)                          # the newest one counts: an old game's log can be from a version of Heroic that wrote it in yet another way
+    os.utime(log, (NOW - 9000,) * 2)
+    assert not L.heroic_unread(both.home)
+
+
+@pytest.mark.parametrize("comm, summary", (("gamescope-wl", "switch everything there off"), ("wineserver", "pick another Wine Version")))
+def test_a_program_around_a_game_of_heroics_took_it_with_it(both, comm, summary):
+    both.ran()
+    row = both.crash(comm=comm, exe=f"/usr/lib/extensions/vulkan/gamescope/bin/{comm}")
+    assert told(both, row, units=RUNS) == []
+    f, w, text = why(both.home, both.journal)
+    assert f.around_it == comm and w.notify and f'"{comm}" crashed' in w.title and summary in w.summary and "Steam" not in w.summary + " ".join(w.todo)

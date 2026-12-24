@@ -82,7 +82,7 @@ def test_two_looks_at_the_folders_differ_when_a_report_came(tmp_path, monkeypatc
     assert looks[0] == [] and [len(x) for x in looks] == [0, 1, 2, 2] and looks[2] != looks[3] == P.files(tmp_path, {})
 
 
-@pytest.mark.parametrize("change", [{"format": "tgos-problem/2"}, {"id": "other"}, {"kind": "x"}, {"kind": ["game_quit"]}, {"time": "yesterday"}, {"time": None},
+@pytest.mark.parametrize("change", [{"format": "tgos-report/1"}, {"id": "other"}, {"kind": "X y"}, {"kind": "system_crash"}, {"kind": ["game_quit"]}, {"time": "yesterday"}, {"time": None},
                                     {"title": ""}, {"title": 5}, {"summary": None}])
 def test_what_is_no_report_is_named_and_left_out(tmp_path, change):
     write(tmp_path, one().to_json() | change, name=one().id)
@@ -194,3 +194,38 @@ def test_what_cannot_be_read_is_named_from_both_folders(tmp_path):
     write(tmp_path / "sys", "{", name="roots")
     _found, bad = P.read_all(tmp_path, {}, tmp_path / "sys", ME)
     assert len(bad) == 2 and any("mine" in b for b in bad) and any("roots" in b for b in bad)
+
+
+def test_a_report_from_a_day_when_the_clock_was_ahead_is_not_the_newest_for_years(tmp_path):
+    folder = tmp_path / ".local/state/tgos/problems"
+    now, later = time.time(), time.time() + 3 * 365 * 86400
+    ahead = one(0, kind=next(iter(P.KINDS_OF_ROOT)), id=P.make_id("ahead", int(later)), time=P.utc(later))
+    for n, age in ((1, 3000), (2, 1000)):
+        P.save(one(n, id=P.make_id(f"n{n}", int(now - age)), time=P.utc(now - age)), folder)
+    file = write(tmp_path / "sys", ahead.to_json())
+    os.utime(file, (now - 2000, now - 2000))
+    order = lambda: [p.title for p in P.read_all(tmp_path, {}, tmp_path / "sys", ME)[0]]  # noqa: E731
+    assert order() == ["Report 2", "Report 0", "Report 1"]           # by the time at which its file was written
+    os.utime(file, (now + 9e6, now + 9e6))
+    assert order()[-1] == "Report 0"
+
+
+def test_reports_keep_their_order_while_the_clock_is_behind(tmp_path, monkeypatch):
+    """An empty clock battery: until the network sets the clock, every report on the disk is from "later", and was written before now."""
+    now = time.time()
+    for n in range(4):
+        r = one(n, kind=next(iter(P.KINDS_OF_ROOT)), id=P.make_id(f"n{n}", int(now - n * 3600)), time=P.utc(now - n * 3600))
+        file = write(tmp_path / "sys", r.to_json())
+        os.utime(file, (now - 9 * 365 * 86400 + n * 60, ) * 2)
+    monkeypatch.setattr(P.time, "time", lambda: now - 8 * 365 * 86400)
+    assert [p.title for p in P.read_all(tmp_path, {}, tmp_path / "sys", ME)[0]] == ["Report 0", "Report 1", "Report 2", "Report 3"]
+
+
+def test_a_synced_report_keeps_its_name_too(tmp_path, monkeypatch):
+    synced = []
+    real = os.fsync
+    monkeypatch.setattr(os, "fsync", lambda fd: (synced.append(os.path.basename(os.readlink(f"/proc/self/fd/{fd}"))), real(fd))[1])
+    P.save(one(1), tmp_path / "mine", sync=True)
+    assert synced[-1] == "mine" and len(synced) == 3
+    P.save(one(2), tmp_path / "mine")
+    assert len(synced) == 3
