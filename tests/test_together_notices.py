@@ -73,15 +73,14 @@ def shown(monkeypatch):
     return got
 
 
-def by_notify_send(tmp_path, program, others: dict[str, str], *argv, code=0) -> tuple[str, str, int]:
+def by_notify_send(tmp_path, program, others: dict[str, str], *argv) -> tuple[str, str, int]:
     """The same for a program of the image that shows its notice with tgos-show-notice, which calls notify-send."""
     places = tmp_path / "bin"
     places.mkdir(exist_ok=True)
     for name, does in {**others, "notify-send": f'printf "%s\\n" "$@" >{tmp_path}/sent'}.items():
         (places / name).write_text(f"#!/bin/bash\n{does}\n")
         (places / name).chmod(0o755)
-    p = subprocess.run(["bash", str(program), *argv], env={"PATH": f"{places}:/usr/bin:/bin", "XDG_RUNTIME_DIR": str(tmp_path)}, timeout=30)
-    assert p.returncode == code
+    subprocess.run(["bash", str(program), *argv], env={"PATH": f"{places}:/usr/bin:/bin", "XDG_RUNTIME_DIR": str(tmp_path)}, check=True, timeout=30)
     *how, title, body = (tmp_path / "sent").read_text().splitlines()
     return title, body, URGENT if "--urgency=critical" in how else ORDINARY
 
@@ -169,8 +168,8 @@ def every_notice(tmp_path, monkeypatch, shown) -> dict[str, tuple[str, str, int]
     (tmp_path / "keyboards").write_text("Reference Keyboard 42\n")
     out["a keyboard, after the unlocking"] = by_notify_send(tmp_path, REPO / "image/files/usr/libexec/tgos/tgos-keyboard-notice",
                                                            {"loginctl": f"[[ $1 == show-seat ]] && echo c2 || echo {os.getuid()}"}, str(tmp_path / "keyboards"))
-    damaged = {"systemd-run": 'while [[ $1 != */tgos-show-notice ]]; do shift; done; exec bash "$@"', "fsck.exfat": f"echo 'ERROR: /{RECORD}: the checksum is wrong'; exit 4"}
-    out["a card with errors"] = by_notify_send(tmp_path, CARD, damaged, "exfat", "/dev/mmcblk0p1", "REFERENCE", code=4)
+    damaged = {"systemd-run": 'while [[ $1 != */tgos-show-notice ]]; do shift; done; exec bash "$@"'}
+    out["a card with errors"] = by_notify_send(tmp_path, CARD, damaged, "open", "4", "REFERENCE")
     return out
 
 
@@ -263,8 +262,9 @@ def longest_notices(tmp_path, monkeypatch, shown):
     (tmp_path / "keyboards").write_text("".join(f"{x * 40}\n" for x in "WMNO"))                                                      # tgos-devices-while-locked cuts a name to 40 characters
     title, body, _ = by_notify_send(tmp_path, REPO / "image/files/usr/libexec/tgos/tgos-keyboard-notice", {"loginctl": f"[[ $1 == show-seat ]] && echo c2 || echo {os.getuid()}"}, str(tmp_path / "keyboards"))
     yield "a keyboard, after the unlocking", title, body, BESIDE_AN_ICON
-    damaged = {"systemd-run": 'while [[ $1 != */tgos-show-notice ]]; do shift; done; exec bash "$@"', "fsck.vfat": "exit 4"}
-    yield "a card with errors", *by_notify_send(tmp_path, CARD, damaged, "vfat", "/dev/mmcblk0p1", "ABCDEFGHIJK", code=4)[:2], BESIDE_AN_ICON
+    damaged = {"systemd-run": 'while [[ $1 != */tgos-show-notice ]]; do shift; done; exec bash "$@"'}
+    for how, code in itertools.product(("open", "closed"), "45"):
+        yield "a card with errors", *by_notify_send(tmp_path, CARD, damaged, how, code, "W" * 64)[:2], BESIDE_AN_ICON                 # tgos-card-check cuts a name to 32 letters
 
 
 def kept(p: P.Problem) -> P.Problem:

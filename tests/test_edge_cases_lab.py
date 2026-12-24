@@ -5998,7 +5998,7 @@ class ClosedGames(Told):
 class SickDisk(Told):
     """D-395: a second disk whose damaged file is counted at each reading, and a home folder on a third one, which takes no more data from one moment on."""
     ICON = ""                                              # notify-send's icon is among the hints
-    FAULTS = "no_timer", "says_it_of_a_healthy_disk", "silent", "names_no_disk", "each_time", "again_after_the_login", "not_damaged", "forgets", "never_moves", "stays_writable", "no_word_of_it", "not_drawn", "blames_another", "twice"
+    FAULTS = "no_timer", "says_it_of_a_healthy_disk", "silent", "names_no_disk", "each_time", "again_after_the_login", "not_damaged", "forgets", "never_moves", "stays_writable", "no_word_of_it", "not_drawn", "two_orders", "twice", "lost"
     count, damaged, home, read_only, remembered = 0, False, "/dev/vda3[/home]", False, 0
 
     def restarted(self):
@@ -6015,11 +6015,10 @@ class SickDisk(Told):
         """All of it is one command, and so is the answer."""
         self.mail, self.read_only = [], not self.stays_writable
         if self.read_only and not self.no_word_of_it:
-            for _ in range(1 + self.twice):
-                self.send("TGOS can't save your files right now")
-                self.send(f"The disk {'vda' if self.blames_another else 'vdc'} couldn't save some data")
+            for title in ["TGOS can't save your files right now"] * (1 + self.twice) + ["The disk vdc couldn't save some data"] * self.two_orders:
+                self.send(title)
         errors = "write_errs 0 read_errs 0" if self.stays_writable else "write_errs 7 read_errs 0"
-        return f"bash: line 3: warning: something else came first\nnow: {'rw' if self.stays_writable else 'ro'} {errors} flush_errs 0 corruption_errs 0 generation_errs 0 vdc\ndisk-errors.json read-only-told\n"
+        return f"bash: line 3: warning: something else came first\nnow: {'rw' if self.stays_writable else 'ro'} {errors} flush_errs 0 corruption_errs 0 generation_errs 0 vdc\nread-only-told\ncopied now: a-picture-of-the-player\n"
 
     def qmp(self, command, filename="", **more):
         super().qmp(command, filename=filename, **more)
@@ -6035,9 +6034,11 @@ class SickDisk(Told):
             return int(self.no_timer), ""
         if "sudo dmsetup load lab-dies" in command:
             return 0, self.dies() + self.heard(command)
+        if "sudo dmsetup create lab-dies; sudo mkdir -p /tmp/files" in command:
+            return 0, f"as usual: mount: can't read superblock\nrescued: {'No such file or directory' if self.lost else 'a-picture-of-the-player'}"
         if command == "systemctl --user start tgos-disk-errors.service":
             self.looks()
-        elif command.endswith("sudo mount --bind /var/mnt/dies ~"):
+        elif "sudo mount --bind /var/mnt/dies ~" in command:
             self.home = self.home if self.never_moves else "/dev/mapper/lab-dies"
             self.mail = []
         elif command.startswith("findmnt -no SOURCE,OPTIONS --mountpoint ~"):
@@ -6055,7 +6056,7 @@ class SickDisk(Told):
     ({}, None), ({"no_timer": True}, "the timer starts the check"), ({"says_it_of_a_healthy_disk": True}, "healthy disks are not told of"), ({"silent": True}, "the damaged file is told of"),
     ({"names_no_disk": True}, "the damaged file is told of"), ({"not_damaged": True}, "the damaged file is told of"), ({"each_time": True}, "is not told again"), ({"again_after_the_login": True}, "and nothing is said"),
     ({"forgets": True}, "after a restart the counts are still there"), ({"never_moves": True}, "the home folder lies on a third disk"), ({"stays_writable": True}, "makes the home folder read-only"),
-    ({"no_word_of_it": True}, "the desktop has taken the urgent message"), ({"not_drawn": True}, "the desktop has taken the urgent message"), ({"blames_another": True}, "one about this disk, both once"), ({"twice": True}, "one about this disk, both once")])
+    ({"no_word_of_it": True}, "the desktop has taken the urgent message"), ({"not_drawn": True}, "the desktop has taken the urgent message"), ({"two_orders": True}, "it is the only one"), ({"twice": True}, "it is the only one"), ({"lost": True}, "the help page's command opens it")])
 def test_the_lab_sees_a_disk_that_is_told_of_wrongly(change, says, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)

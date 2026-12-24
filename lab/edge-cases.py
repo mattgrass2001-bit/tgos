@@ -6977,19 +6977,26 @@ def page_problems(v: Edge, name: str) -> list[dict]:
 
 
 DIES = """dev=$(readlink -f /dev/disk/by-id/virtio-labdies); s=$(sudo blockdev --getsz $dev); u=$(findmnt -no UUID --mountpoint ~)
-printf '0 %s error\n%s 8 linear %s %s\n' $((s - 8)) $((s - 8)) $dev $((s - 8)) | sudo dmsetup load lab-dies && sudo dmsetup suspend --nolockfs lab-dies && sudo dmsetup resume lab-dies
+echo "0 $s flakey $dev 0 0 1 1 error_writes" | sudo dmsetup load lab-dies && sudo dmsetup suspend --nolockfs lab-dies && sudo dmsetup resume lab-dies
 (head -c 5M /dev/urandom >~/lab-more; sync -f ~) 2>/dev/null; sleep 3
 echo "now: $(findmnt -no OPTIONS --mountpoint ~ | cut -d, -f1) $(cat /sys/fs/btrfs/$u/devinfo/1/error_stats | xargs) $(basename $dev)"
-for i in 1 2; do systemctl --user start tgos-disk-errors.service; done; ls $XDG_RUNTIME_DIR/tgos | xargs"""      # one command, because the next connection reads the keys in the home folder. Not frozen meanwhile: at the thaw btrfs reads its super block, and gives up without an error that it counts
+for i in 1 2; do systemctl --user start tgos-disk-errors.service; done; ls $XDG_RUNTIME_DIR/tgos | xargs
+echo "copied now: $(sudo cp ~/lab-kept /var/mnt/lab/copy 2>&1 && cat /var/mnt/lab/copy)"; true"""      # one command, because the next connection reads the keys in the home folder. Not frozen meanwhile: at the thaw btrfs reads its super block, and gives up without an error that it counts
+
+
+RESCUED = """dev=/dev/disk/by-id/virtio-labdies; echo "0 $(sudo blockdev --getsz $dev) flakey $dev 0 0 1 1 error_writes" | sudo dmsetup create lab-dies; sudo mkdir -p /tmp/files
+echo "as usual: $(sudo mount /dev/mapper/lab-dies /tmp/files 2>&1 && echo opened && sudo umount /tmp/files)"
+sudo mount -o ro,rescue=all /dev/mapper/lab-dies /tmp/files; echo "rescued: $(cat /tmp/files/lab-kept 2>&1)"; true"""
 
 
 @case("KI-425 D-395", 20)
 def a_disk_that_had_errors_is_told_of(v: Edge):
-    """A file on a second disk is damaged by hand. Reading it is told once, and not again at the next login. Then the home folder lies on a third disk, which from one moment on takes no more data: btrfs itself makes it read-only. That is told
-    at once, and the errors that btrfs counted for this disk too."""
+    """A file on a second disk is damaged by hand. Reading it is told once, and not again at the next login. Then the home folder lies on a third disk, which from one moment on refuses every write: btrfs itself makes it read-only. That is
+    told at once, with one notice, also when btrfs has counted the errors. The PC restarts, the disk still refuses every write, and the command of the help page opens it: the player's file is there."""
     v.off()
     more, dies = disk(v, "errors", "1G"), disk(v, "dies", "8G")
-    v.start(" ".join(f"-drive file={f},if=none,id={name},format=qcow2 -device virtio-blk-pci,drive={name},serial=lab{name}" for name, f in (("errors", more), ("dies", dies))))
+    drives = " ".join(f"-drive file={f},if=none,id={name},format=qcow2 -device virtio-blk-pci,drive={name},serial=lab{name}" for name, f in (("errors", more), ("dies", dies)))
+    v.start(drives)
     d, mapped = "/dev/disk/by-id/virtio-laberrors", "/dev/mapper/lab-dies"
     opens_by_itself(v, "tgos")
     listen(v)
@@ -7014,7 +7021,7 @@ def a_disk_that_had_errors_is_told_of(v: Edge):
     v.r.check((said := look()) == [] and counts()[1::2] != ["0"] * 5, f"after a restart the counts are still there, and nothing is said: {counts()} {said}")
 
     v.out(f"echo \"0 $(sudo blockdev --getsz /dev/disk/by-id/virtio-labdies) linear /dev/disk/by-id/virtio-labdies 0\" | sudo dmsetup create lab-dies; sudo mkfs.btrfs -q {mapped}; sudo mkdir -p /var/mnt/dies; sudo mount {mapped} /var/mnt/dies; "
-          "sudo cp -a ~/. /var/mnt/dies; sync; sudo mount --bind /var/mnt/dies ~")
+          "sudo cp -a ~/. /var/mnt/dies; sync; sudo mount --bind /var/mnt/dies ~; echo a-picture-of-the-player >~/lab-kept; sync")
     v.r.check((said := look()) == [] and (now := v.answer("findmnt -no SOURCE,OPTIONS --mountpoint ~")).startswith(f"{mapped} rw,"), f"the home folder lies on a third disk, and nothing is said: {now} {said}")
     no_urgent_message(v, "no urgent message is on the screen before")
     said = v.answer(DIES + "; " + HEARD)
@@ -7022,11 +7029,14 @@ def a_disk_that_had_errors_is_told_of(v: Edge):
     v.r.check(bool(re.match(r"now: ro write_errs [1-9]", now)), f"the third disk takes no more data, and btrfs makes the home folder read-only: {now}")
     name = now.rpartition(" ")[2]
     v.r.check(titles[:1] == ["TGOS can't save your files right now"] and v.urgent_message() >= URGENT, f"the desktop has taken the urgent message, and it is on the screen: {titles}")
-    v.r.check(len(titles) == 2 and bool(re.fullmatch(f"The disk {name} couldn't (save some data|read some of its data)", titles[1])), f"and one about this disk, both once: {titles}")
+    v.r.check(len(titles) == 1, f"it is the only one, although btrfs has counted errors of the disk {name} (MX-01): {titles}")
+    v.r.say(f"the player's file, {''.join(re.findall('^copied now: .*$', said, re.M))!r}")
     v.picture("a-disk-that-takes-no-more-data")
     v.cut()
-    v.start()
+    v.start(drives)
     v.runs("older", "the next start")
+    said = v.answer(RESCUED)
+    v.r.check("rescued: a-picture-of-the-player" in said, f"the disk still refuses every write, and the help page's command opens it: {said}")
     v.verdict()
     v.off()
     more.unlink()
