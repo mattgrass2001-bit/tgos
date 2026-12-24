@@ -10,6 +10,7 @@ rejected: [D-415 to D-418](../../docs/decisions.md#d-415). What was seen where: 
 |---|---|---|
 | Color schemes `TGOSLight`, `TGOSDark` | `files/usr/share/color-schemes` | `draw/colors.py` |
 | The same colors for programs made with GTK 4 (the store, the dashboard, many from Flathub) | `files/etc/skel/.config/gtk-4.0/kde_window_geometry.css` | `draw/colors.py` |
+| The theme for programs made with GTK 3 (Disks, Firewall, Lutris, boxes of scripts) | not kept here: `install.sh` runs the program | `draw/gtk3.py` |
 | Icon themes `TGOS`, `TGOS-Dark` | not kept here: `install.sh` runs the program | `draw/icons.py`, and `draw/lines.py` for its outlines |
 | Plasma style `tgos` (bar, pop-ups, buttons, fields) | `files/usr/share/plasma/desktoptheme/tgos` | `draw/style.py` |
 | Wallpapers | `files/usr/share/wallpapers` | `draw/wallpapers.py` (needs numpy, scipy, Pillow and `cjxl`) |
@@ -78,7 +79,22 @@ KDE's own modules for all of them. A bar that somebody arranged without the pane
 
 ## Programs made with GTK 4
 
+The measures (corners, heights, weights, times) and the few words of the store and the dashboard that need a rule of their own are in `draw/gtk4.css`; `draw/colors.py` puts the colors
+before them. A window made with GTK 4 draws its frame itself, so its corner, shadow and buttons have the numbers of the frame of every other window.
+
 They read their colors from the account's own folder and from nowhere else. Bazzite puts a small file for round corners there (`kde_window_geometry.css`), which every
 account's `gtk.css` reads. Ours has its name and adds the colors. An account from before the look gets it at its next login if it has Bazzite's file as it came; a file
 that somebody has changed stays. The colors for light and dark stand in queries (`@media (prefers-color-scheme: ...)`), so an open window follows the switch between the
 two, and a program with an older GTK, which does not know them, keeps its own colors. The accent color is the one from the settings.
+
+## Programs made with GTK 3
+
+Disks, Firewall, Input Remapper, Web Apps, Lutris and the boxes that scripts open with `zenity` or `yad`. `draw/gtk3.py` writes their theme while the image is built, from the rules
+of [adw-gtk3](https://github.com/lassekongo83/adw-gtk3) (`draw/adw-gtk3.css`, kept as it came) with the colors, corners, weights and times of the look, and `draw/gtk3.css` behind them.
+
+- **It has the name of KDE's theme, `Breeze`, and stands in its place** ([D-520](../../docs/decisions.md#d-520)). KDE hands its colors and its window buttons to a theme of that name only. The theme names KDE's colors
+  and has none of its own, so an open window follows the switch between light and dark and another accent color.
+- GTK leaves out a rule that it cannot read and tells nobody. `check.py` therefore lets the image's own GTK 3 and GTK 4 read both sets of rules, and the build stops at the first line that they do not understand.
+- `:not(#x)` in a selector is always true. It makes a rule count more than those of adw-gtk3, which name every state; GTK 3 has no `!important`.
+- `@theme_selected_bg_color` is what programs paint under a chosen thing themselves. It is the pale blue of a chosen line in a table and not the accent color: Disks writes on it in the color of its other words.
+- A GTK 3 program from Flathub cannot see this theme. Flathub has a copy of KDE's for them: our colors, KDE's shapes (KI-650).

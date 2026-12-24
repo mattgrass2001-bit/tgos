@@ -37,10 +37,12 @@ NAMES = {"window_bg_color": "theme_bg_color", "window_fg_color": "theme_fg_color
 # edges and shades are the text's color, thinner; "borders" and the like are names that programs ask for
 SHADES = {**dict.fromkeys(("headerbar_border_color", "headerbar_shade_color", "headerbar_darker_shade_color", "sidebar_shade_color", "sidebar_border_color", "card_shade_color", "popover_shade_color",
                            "shade_color", "borders", "unfocused_borders"), .1), "scrollbar_outline_color": 0}
-OLD_NAMES = {"theme_fg_color": "window_fg_color", "theme_text_color": "view_fg_color", "theme_bg_color": "window_bg_color", "theme_base_color": "view_bg_color", "theme_selected_bg_color": "accent_bg_color",
-             "theme_selected_fg_color": "accent_fg_color", "theme_unfocused_fg_color": "window_fg_color", "theme_unfocused_text_color": "view_fg_color", "theme_unfocused_bg_color": "window_bg_color",
-             "theme_unfocused_base_color": "view_bg_color", "theme_unfocused_selected_bg_color": "accent_bg_color", "theme_unfocused_selected_fg_color": "accent_fg_color", "insensitive_bg_color": "window_bg_color",
+OLD_NAMES = {"theme_fg_color": "window_fg_color", "theme_text_color": "view_fg_color", "theme_bg_color": "window_bg_color", "theme_base_color": "view_bg_color",
+             "theme_unfocused_fg_color": "window_fg_color", "theme_unfocused_text_color": "view_fg_color", "theme_unfocused_bg_color": "window_bg_color",
+             "theme_unfocused_base_color": "view_bg_color", "insensitive_bg_color": "window_bg_color",
              "insensitive_base_color": "view_bg_color", "content_view_bg": "view_bg_color", "text_view_bg": "view_bg_color"}
+# the ground of what is chosen, for programs that draw it themselves, and the words on it: as in our own tables. Disks writes on it in the color of its other words
+CHOSEN = {f"theme_{when}selected_{part}_color": said for when in ("", "unfocused_") for part, said in (("bg", "mix(@theme_base_color_breeze, @theme_selected_bg_color_breeze, 0.22)"), ("fg", "@theme_text_color_breeze"))}
 
 CORNERS = {"24px": "8px", "15px": "12px", "14px": "10px", "12px": "8px", "10px": "8px", "9px": "8px", "6px": "4px", "5px": "8px", "9.5px": "8px", "4.5px": "4px", "3px": "4px", "2px": "4px", "999px": "8px", "9999px": "8px", "99px": "8px"}
 SIZES = {"24pt": "135%", "20pt": "135%", "16pt": "135%", "15pt": "135%", "13pt": "100%", "11pt": "100%", "10pt": "100%", "9pt": "90%", "1rem": "100%", "0.75rem": "90%", "small": "90%", "smaller": "90%"}
@@ -58,7 +60,7 @@ def defines(c):
 def names(css):
     """The names of the rules and of programs, all led back to KDE's. A name that the rules use and that stands nowhere stops the build."""
     lines = [f"@define-color {name} @{of}_breeze;" for name, of in NAMES.items()] + [f"@define-color {name} alpha(@theme_fg_color_breeze, {part});" for name, part in SHADES.items()]
-    lines += [f"@define-color {name} @{of};" for name, of in OLD_NAMES.items()] + ["@define-color insensitive_fg_color alpha(@theme_fg_color_breeze, 0.45);", "@define-color muted mix(@theme_fg_color_breeze, @theme_bg_color_breeze, 0.34);"]
+    lines += [f"@define-color {name} @{of};" for name, of in OLD_NAMES.items()] + [f"@define-color {name} {said};" for name, said in CHOSEN.items()] + ["@define-color insensitive_fg_color alpha(@theme_fg_color_breeze, 0.45);", "@define-color muted mix(@theme_fg_color_breeze, @theme_bg_color_breeze, 0.34);"]
     known = {line.split()[1] for line in lines} | {f"{name}_breeze" for name in KDE}
     missing = set(re.findall(r"@(\w+)", re.sub(r"@(keyframes|import|define-color)", "", css))) - known
     if missing:

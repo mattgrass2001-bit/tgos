@@ -59,6 +59,11 @@ cursor-handle { min-width: 20px; min-height: 20px; border-radius: 100%; backgrou
 
 /* the list beside the pages of a window stands on the window's own ground, as in Files */
 leaflet > box list:not(.content):not(.frame), leaflet > scrolledwindow list:not(.content):not(.frame), flap list:not(.content):not(.frame) { background-color: transparent; }
+/* and so does the one of Disks, which is a table */
+leaflet > box > scrolledwindow { padding: 2px 8px; }
+leaflet > box > scrolledwindow treeview.view { background-color: @window_bg_color; }
+leaflet > box > scrolledwindow treeview.view:hover { background-color: alpha(@window_fg_color, 0.075); border-radius: 8px; }
+leaflet > box > scrolledwindow treeview.view:selected, leaflet > box > scrolledwindow treeview.view:selected:focus { background-color: alpha(@window_fg_color, 0.1); color: @window_fg_color; border-radius: 8px; }
 
 /* Lists: at the side the chosen line is gray, in a table blue. The mark of a long list is thin until the pointer is on it */
 .view:selected, .view:selected:focus, treeview.view:selected, treeview.view:selected:focus, iconview:selected, flowbox flowboxchild:selected { background-color: alpha(@accent_bg_color, 0.22); }

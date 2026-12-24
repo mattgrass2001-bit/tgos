@@ -316,6 +316,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-420](#d-420) | What the system says about itself says TGOS; Bazzite is named where it is the credit and where a program goes by the name; the names in the start wait until after 0.9 | accepted, for version 0.9; VIRTUAL (the first login), the rest UNIT | 2026-12-24 |
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
+| [D-520](#d-520) | Programs made with GTK 3 get a theme of our own under the name of KDE's, from the rules of adw-gtk3 | accepted, with [D-415](#d-415); UNIT | 2026-12-24 |
 
 ## Records
 
@@ -9218,3 +9219,16 @@ does (2026-12-22)**
 - **Consequences:** a built-in eMMC disk opens with a click **[UNTESTED]**, as Windows' partition on an SSD does. A card with NTFS that a sleeping Windows still uses is read-only until Windows was shut down completely, and so is one that was pulled out of a running
   Windows without "Eject", until it was in Windows once more. The base's service for built-in drives still mounts the named ext4 and btrfs partitions of SSDs and hard disks at each start.
 - **Evidence:** E-870, [record](../evidence/fixes/windows-on-a-built-in-disk/README.md), `tests/test_card_wait.py`, `tests/test_sleeping_windows.py`, the VM case `a-card-waits-until-the-pc-is-unlocked`.
+
+### D-520
+
+**Programs made with GTK 3 get a theme of our own under the name of KDE's (2026-12-24)**
+
+- **Status:** accepted, with D-415.
+- **Context:** Disks, Firewall, Input Remapper, Web Apps, Lutris and the boxes that scripts open with `zenity` or `yad` are made with GTK 3. They showed KDE's theme `Breeze`: the colors of the look, but corners of 3, lines around every button and frames unlike all other windows.
+- **Decision:** a theme with the shapes of the look stands in the place of `Breeze` and keeps its name. KDE writes its colors (`~/.config/gtk-3.0/colors.css`) and the pictures of its window buttons for that name only (`gtkconfig.so`), and GTK 3 has no other way to follow a change of colors while a window is open.
+  The rules are those of adw-gtk3 6.4 (LGPL-2.1-or-later), which gives GTK 3 the shapes of GTK 4. They are kept as they came; a program exchanges colors, corners, weights, sizes and times while the image is built and adds what the look asks for beyond them. The build stops when the base's GTK cannot read a line, or when KDE has renamed a color.
+- **Rejected:** (1) A theme with a name of our own: the colors would stand still at each switch between light and dark, and Flatpak looks for a theme by that name and finds none. (2) Changing KDE's theme by rules in each account (`~/.config/gtk-3.0/gtk.css`): KDE writes that file, and an account keeps what a later version no longer wants.
+  (3) Writing all rules here: GTK 3 has several hundred of them, and adw-gtk3's have been in use for years.
+- **Consequences:** somebody who chooses "Breeze" for these programs in the settings gets TGOS's shapes. A GTK 3 program from Flathub takes the copy of KDE's theme from there and keeps KDE's shapes ([KI-650](known-issues.md)).
+- **Evidence:** `tests/test_look_apps.py`, E-1040, [record](../evidence/the-look/apps/README.md).
