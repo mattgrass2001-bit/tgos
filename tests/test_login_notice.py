@@ -70,7 +70,8 @@ def test_what_only_tgos_asks_for_is_not_told_as_a_demand_of_the_anti_cheats():
     old, unsigned = (status("not_met", ["K-1"]) for _ in range(2))
     old["checks"].append(check("K-1", "fail", remediation=f"Install it. {REMEDIATION['old_grub']}"))
     unsigned["checks"].append(check("K-1", "fail", remediation="Start the distribution's kernel."))
-    for st, what in ((old, "the version of the boot program"), (status("not_met", ["K-6"], ["K-10"]), "the start options and the start files")):
+    for st, what in ((old, "the version of the boot program"), (status("not_met", ["K-6"], ["K-10"]), "the start options and the start files"),
+                     (status("not_met", ["PM-2"]), "a part of Protected Gaming Mode")):             # the PC is in that mode when this is said
         n = notice.notice_for(st)
         assert n.title == "TGOS: this PC doesn't meet the security requirements"
         assert n.body == f"Not met: {what}. Only TGOS asks for this, so it may not matter to your games. The TGOS Security Dashboard says what to do."
