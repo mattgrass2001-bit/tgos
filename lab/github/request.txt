@@ -9,12 +9,8 @@
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # "kernel-layer [ROUNDS]" and "kernel-layer-whole [audit] [seal] [check]" for a kernel whose code is sealed from outside the VM (lab/kernel-layer/).
 # A push that changes this file starts them; an empty list starts nothing.
-silent-chip on-this-build updates a-security-chip-that-linux-cannot-use
-update-without-chip on-this-build updates an-update-that-cannot-use-the-chip an-update-that-cannot-use-the-chip-and-starts-in-general-mode
-old-menus on-this-build updates a-chip-that-stops-with-an-update-under-a-menu-of-grub2-mkconfig a-chip-that-stops-with-an-update-under-a-menu-that-does-not-count
-refusing-chip on-this-build a-security-chip-that-stops-answering
-ordinary-starts on-this-build general-mode-chosen-and-taken-back a-single-version-that-fails-its-check
-updates-as-before on-this-build updates cuts-with-a-broken-update
-from-ae80e48f to-this-build-from-dev-gae80e48 an-old-version-takes-the-newest an-old-version-without-a-chip-gets-the-repair
-from-0110 to-this-build-from-0.1.10 an-old-version-takes-the-newest an-old-version-without-a-chip-gets-the-repair
 new-installation installs-on-this-build a-new-installation-without-an-answer-from-the-chip a-new-encrypted-installation-without-an-answer-from-the-chip
+starts on-this-build general-mode-chosen-and-taken-back a-single-version-that-fails-its-check a-security-chip-that-stops-answering
+updates on-this-build updates a-security-chip-that-linux-cannot-use an-update-that-cannot-use-the-chip
+from-0110 to-this-build-from-0.1.10 an-old-version-takes-the-newest
+from-ae80e48f to-this-build-from-dev-gae80e48 an-old-version-takes-the-newest
