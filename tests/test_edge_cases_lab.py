@@ -322,7 +322,7 @@ class TwoGames:
 
     def __init__(self, v, monkeypatch, **change):
         self.v, self.posts, self.results, self.signs, self.kept = v, [], {}, Ed25519PrivateKey.generate(), "- 0x81000001"
-        self.same = self.one_after_the_other = self.busy = self.no_check = self.no_log = self.leaves_a_key = self.unsigned = self.physical = self.swapped = False
+        self.no_chip = self.old_check = self.same = self.one_after_the_other = self.busy = self.no_check = self.no_log = self.leaves_a_key = self.unsigned = self.physical = self.swapped = False
         self.__dict__.update(change)
         self.key = base64.b64encode(self.signs.public_key().public_bytes_raw()).decode()
         monkeypatch.setattr(v, "lab", lambda script, *a, **kw: Dry.lab(v, script, *a, **kw).replace('"x"', f'"{self.key}"'))
@@ -353,7 +353,10 @@ class TwoGames:
             begin, end = "/v1/sessions", "/v1/sessions/0a1b/evidence"
             self.posts += [begin, end, begin, end] if self.one_after_the_other else [begin, begin, end, end]
             self.kept += "\n- 0x81000002" * self.leaves_a_key
-            return 0, f"3\n{2 if self.busy else 3}\n{'exit-code' if self.no_check else 'success'}"
+            self.measured = 1000 * len(self.posts) - 500 * self.old_check
+            return 0, f"{1000 * len(self.posts)}\n3\n{2 if self.busy else 3}\n{'exit-code' if self.no_check else 'success'}\n{1000 * len(self.posts) + 4}"
+        if command.startswith("jq -c '[.meta.generated_at, .meta.tpm_clock != null"):
+            return 0, f'[{self.measured},' + ('false,"tpm2_readclock failed: the TPM is busy",""]' if self.no_chip else 'true,"",""]')
         if got := re.fullmatch(r"cat /tmp/lab-games/(\d)\.json", command):
             return 0, self.results[got[1]]
         return None
@@ -361,6 +364,7 @@ class TwoGames:
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"busy": True}, "round 1: two attestations and a check at once all end well"), ({"no_check": True}, "round 1: two attestations and a check at once all end well"),
+    ({"no_chip": True}, "round 1: the check began in these seconds, and the TPM answered it"), ({"old_check": True}, "round 1: the check began in these seconds, and the TPM answered it"),
     ({"same": True}, "round 1: each result answers its own game's question"), ({"swapped": True}, "round 1: each result answers its own game's question"), ({"unsigned": True}, "round 1: each result answers its own game's question"),
     ({"physical": True}, "round 1: a game that wants a real security chip refuses"), ({"one_after_the_other": True}, "in 0 of 3 rounds the second attestation began before"),
     ({"leaves_a_key": True}, "the TPM keeps the same keys as before"), ({"no_log": True}, "the verifier's log cannot be read")])
@@ -377,7 +381,8 @@ class TwoKeyboards:
 
     def __init__(self, v, monkeypatch, **change):
         self.v, self.starts, self.clock, self.down, self.second, self.since = v, 1, 0.0, {"built in": set(), "USB": set()}, False, None
-        self.adds_up = self.goes_on = self.does_nothing = self.sticks = self.not_plugged = self.cut_short = self.loses_the_change = self.a_crash = self.waits = self.there = False
+        self.adds_up = self.goes_on = self.does_nothing = self.sticks = self.not_plugged = self.cut_short = self.loses_the_change = self.a_crash = self.waits = self.there = self.not_again = False
+        self.plugs = 0
         self.__dict__.update(change)
         monkeypatch.setattr(ec.time, "sleep", self.sleeps)
 
@@ -391,7 +396,8 @@ class TwoKeyboards:
 
     def qmp(self, command, events=(), **what):
         if command == "device_add":
-            self.second = not self.not_plugged
+            self.plugs += 1
+            self.second = not self.not_plugged and not (self.not_again and self.plugs == 3)
         elif command == "device_del":
             self.second = False
             self.down["USB"] = set() if not self.sticks else self.down["USB"]
@@ -424,7 +430,7 @@ class TwoKeyboards:
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"adds_up": True}, "that restarts nothing"), ({"goes_on": True}, "that restarts nothing either"), ({"sticks": True}, "it was pulled out with the keys down, and none counts as pressed"),
     ({"not_plugged": True}, "two of the keys are held on one keyboard and the third on another"), ({"does_nothing": True}, "restart"), ({"cut_short": True}, "they restart the PC in order"),
-    ({"loses_the_change": True}, "the change that waited for the restart is there"), ({"a_crash": True}, "TGOS does not call it a crash")])
+    ({"not_again": True}, "all three are held on the second keyboard, which is there again"), ({"loses_the_change": True}, "the change that waited for the restart is there"), ({"a_crash": True}, "TGOS does not call it a crash")])
 def test_the_lab_sees_keys_that_count_across_keyboards(change, says, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)
@@ -1047,7 +1053,7 @@ class Twice:
         self.v, self.menu, self.loaded, self.once, self.skips = v, [self.OLDER + ".0", self.AS_INSTALLED + ".0"], None, None, False
         self.runs, self.pinned = self.menu[0], set()
         self.no_parameter = self.no_choice = self.no_package = self.silent = self.takes_the_old_yes = self.drops_it = self.takes_the_first = self.other_starts = self.comes_again = self.half = False
-        self.goes_by_the_commit = self.stays = False
+        self.goes_by_the_commit = self.stays = self.names_the_other = self.names_the_commit = self.other_words = self.no_update = self.unsaid = self.moved = False
         self.why = self.CHANGED
         self.__dict__.update(change)
 
@@ -1060,8 +1066,9 @@ class Twice:
 
     def question(self):
         """Its words, and what root is asked for after a yes to it."""
-        keep = self.runs if self.runs.startswith(self.OLDER) else next(x for x in self.menu if x.startswith(self.OLDER))
-        return self.GOOD[0], keep, self.loaded or ""
+        ones = [x for x in self.menu if x.startswith(self.OLDER)]
+        keep = self.runs if self.runs.startswith(self.OLDER) else ones[-1 if self.names_the_other else 0]
+        return self.GOOD[0] + "!" * (self.other_words and self.moved), keep[:64] if self.names_the_commit else keep, self.loaded or ""
 
     def ssh(self, command):
         if "kargs --append=lab.way=1" in command and not self.no_parameter:
@@ -1070,10 +1077,16 @@ class Twice:
         if "ostree admin pin 1" in command:
             self.pinned = {self.menu[1]}
         if "start uupd.service" in command:
+            if self.no_update and self.skips:
+                return 0, "Job for uupd.service failed because the control process exited with error code.\nexit 1"
             self.loaded = self.loaded or (self.GOOD + ".0" if self.v.served == "good" and (self.comes_again or not self.skips) else None)
+            return 0, "exit 0"
+        if command == ec.LAST_ABOUT_AN_UPDATE:
+            return 0, "" if self.unsaid else "ghcr.io/x names version 2 now, which was left with `ujust tgos-updates back` on 2026-12-24. It was not loaded: the next version that is published is loaded as usual."
         if "sudo python3 -I - 2" in command and not self.no_choice:
             self.once = self.menu[2]
         if "ostree admin set-default" in command and not self.stays:
+            self.moved = True
             for place in re.findall(r"set-default (\d)", command):
                 self.menu.insert(0, self.menu.pop(int(place)))
         if "rpm-ostree install cowsay" in command and not self.no_package:
@@ -1109,7 +1122,8 @@ class Twice:
     ({"goes_by_the_commit": True}, "the yes to that question starts neither"), ({"stays": True}, "have changed places while the question is on the screen"),
     ({"takes_the_old_yes": True}, "the yes to that question starts neither"), ({"drops_it": True}, "the yes to that question changes neither"), ({"half": True}, "the yes to that question starts neither"),
     ({"why": "An update is being loaded right now."}, "the yes to that question starts neither"), ({"silent": True}, "the next question names the package"),
-    ({"other_starts": True}, "exactly that one starts"), ({"comes_again": True}, 'the update "good" is not loaded'),
+    ({"other_starts": True}, "exactly that one starts"), ({"comes_again": True}, 'the update "good" is not loaded'), ({"no_update": True}, "the daily update ran to its end"), ({"unsaid": True}, "because it was left, and TGOS says so"),
+    ({"names_the_other": True}, "the question is about the one of the two that comes first"), ({"names_the_commit": True}, "the question is about the one of the two that comes first"), ({"other_words": True}, "they are back in their places, and the question is the same"),
     ({"no_parameter": True}, "one version is there twice"), ({"no_choice": True}, "the older version as it was installed runs"), ({"no_package": True}, "a package is loaded while the question is on the screen")])
 def test_the_lab_sees_which_of_two_installations_a_yes_is_for(change, says, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
@@ -1125,7 +1139,7 @@ class Checked:
     def __init__(self, v, **change):
         self.v, self.now, self.shows, self.run_no, self.held, self.others, self.broken = v, 1000, 900, 1, False, "as it was", False
         self.refused = self.click_changes = self.never_stands = self.half = self.loses_update = self.joins = self.goes_on = self.sleep_changes = False
-        self.nobody_checks = self.no_sleep = self.forgets = self.joins_old = self.over = self.ends_not = False
+        self.nobody_checks = self.no_sleep = self.forgets = self.joins_old = self.over = self.ends_not = self.unreadable = self.crashes = self.crashed = False
         self.__dict__.update(change)
 
     def check(self):
@@ -1133,7 +1147,8 @@ class Checked:
         self.shows = self.now
 
     def state(self):
-        return f"{self.others}, loaded: {self.v.next}"
+        files = "".join(f"{hashlib.sha256((self.others + name).encode()).hexdigest()}  /{name}\n" for name in ("run/ostree/staged-deployment", "etc/passwd", "etc/group", "etc/shadow", "etc/gshadow"))
+        return "sudo: a password is required" if self.unreadable else f"{files}  default {self.v.next}.0 (staged)\n* default older.0\nboot_success=1\n11111111-2222-3333-4444-555555555555"
 
     def ssh(self, command):
         who, text = program_in(command)
@@ -1150,8 +1165,8 @@ class Checked:
             return 0, "ended-0"
         if command == "date +%s":
             return 0, str(self.now)
-        if command.startswith("jq .meta.generated_at"):
-            return (0, str(self.shows)) if not self.broken else (5, "jq: parse error: Unfinished JSON term")
+        if command.startswith("jq -c '[.meta.generated_at, .meta.error, .verdict != null]'"):
+            return (0, f'[{self.shows},"RuntimeError: tgos status crashed",false]' if self.crashed else f'[{self.shows},"",true]') if not self.broken else (5, "jq: parse error: Unfinished JSON term")
         if command.startswith("sudo sha256sum /run/ostree/staged-deployment"):
             return 0, self.state()
         if command == "sha256sum /run/tgos/status.json":
@@ -1171,13 +1186,14 @@ class Checked:
                 self.run_no += 1
             elif not self.joins:
                 self.check()
+                self.crashed = self.crashes
             self.others = "with another GRUB" if self.sleep_changes else self.others
         if command.startswith("systemctl is-failed -q lab-sleep"):
             return (0 if self.no_sleep else 1), ""
         if "PM: suspend exit" in command:
             return 0, str(self.woke) if not self.no_sleep else ""
         if "-P InvocationID tgos-status.service" in command:
-            return 0, f"{self.run_no:032x}" if not self.forgets else ""
+            return 0, (f"{self.run_no:032x}" if not self.forgets else "") + ("\nfailed\nexit-code" if self.crashed else "\ninactive\nsuccess")
         return None
 
 
@@ -1186,6 +1202,7 @@ class Checked:
     ({"over": True}, "one that is broken off in the middle"), ({"ends_not": True}, "one that is broken off in the middle"), ({"click_changes": True}, "and changes nothing of the update"),
     ({"never_stands": True}, "ended early: no check stands still"), ({"half": True}, "one that is broken off in the middle"), ({"loses_update": True}, "one that is broken off in the middle"),
     ({"no_sleep": True}, "the PC slept while a check was under way"), ({"joins": True}, "after it another check ran"),                         # 0.1.10: the start after the sleep joined the check that was held up
+    ({"unreadable": True}, "the loaded update, GRUB's memory and the accounts can be read"), ({"crashes": True}, "after it another check ran to its end"),
     ({"forgets": True}, "after it another check ran"), ({"goes_on": True}, "the dashboard shows one that began after the PC woke up"), ({"nobody_checks": True}, "the dashboard shows one that began after the PC woke up"),
     ({"sleep_changes": True}, "the loaded update, GRUB's memory, the accounts and what runs are as before")])
 def test_the_lab_sees_an_old_check_after_a_sleep_and_a_check_that_changes_something(change, says, tmp_path, monkeypatch):
@@ -1203,7 +1220,7 @@ class Rights:
         self.v, self.words, self.admins, self.next, self.said, self.refused, self.yes = v, {}, ["tgos", "lab-admin"], "", {}, [], False
         self.posts, self.open_window, self.verdict = [], True, "met_on_virtual_tpm"
         self.keeps = self.keeps_rights = self.any_word = self.does_nothing = self.no_question = self.unlogged = self.waits = self.later = self.twice = self.stays_online = self.never_back = self.no_log = self.broken = self.nothing_waits = False
-        self.no_desktop = self.locked = self.owner_refused = self.unasked = self.changes_anyway = self.slow = False
+        self.no_desktop = self.locked = self.owner_refused = self.unasked = self.changes_anyway = self.slow = self.owner_changes_nothing = False
         self.__dict__.update(change)
         was = ec.run
         monkeypatch.setattr(ec, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, self.log()) if a[0] == "journalctl" else was(*a, **k))
@@ -1231,7 +1248,7 @@ class Rights:
             self.refused.append("Operator of unix-session:2 FAILED to authenticate to gain authorization for action org.tgos.mode.switch for unix-process:1:2 [bash] (owned by unix-user:lab-admin)")
             return asks + "FAILED ====", 127
         self.yes = True
-        if not self.does_nothing:
+        if not self.does_nothing and not (self.owner_changes_nothing and who == "tgos"):
             self.next = "next_entry=tgos-general-0" if mode == "general" else ""
         return asks + "COMPLETE ====", 0
 
@@ -1283,7 +1300,7 @@ class Rights:
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"keeps": True}, "the next change in the same window asks again"),                               # 0.1.10: a yes was good for five minutes
     ({"any_word": True}, "the next change in the same window asks again"), ({"keeps_rights": True}, "now their password is refused"), ({"changes_anyway": True}, "the next change in the same window asks again"),
-    ({"no_desktop": True}, "an administrator's desktop is open"), ({"locked": True}, "an administrator's desktop is open"), ({"unasked": True}, "the administrator's password changes the mode"), ({"owner_refused": True}, "the owner's password changes the mode in it"),
+    ({"no_desktop": True}, "an administrator's desktop is open"), ({"locked": True}, "an administrator's desktop is open"), ({"unasked": True}, "the administrator's password changes the mode"), ({"owner_refused": True}, "the owner's password changes the mode in it"), ({"owner_changes_nothing": True}, "the owner's password changes the mode in it"),
     ({"does_nothing": True}, "the administrator's password changes the mode"), ({"no_question": True}, "the administrator's password changes the mode"),
     ({"open_window": False}, "and the window is still open"), ({"unlogged": True}, "polkit's own log has the two refusals"),
     ({"waits": True}, 'without a network "Run attestation" fails at once'), ({"stays_online": True}, 'without a network "Run attestation" fails at once'), ({"nothing_waits": True}, 'without a network "Run attestation" fails at once'), ({"slow": True}, 'without a network "Run attestation" fails at once'), ({"broken": True}, 'without a network "Run attestation" fails at once'),
@@ -3983,7 +4000,8 @@ def test_the_case_of_input_remappers_helper_sees_what_is_wrong(change, says, tmp
 class OlderUpdate:
     """A PC whose updates go to an older version (KI-350): "asks" is whether TGOS leaves it out before the update, "removes" and "leaves" what it does when the update, or a person, has loaded it."""
 
-    def __init__(self, v, asks=True, removes=True, says=True, tells=True, leaves=True, forgets=True):
+    def __init__(self, v, asks=True, removes=True, says=True, tells=True, leaves=True, forgets=True, runs=True):
+        self.runs = runs
         self.v, self.asks, self.removes, self.says, self.tells, self.leaves, self.forgets, self.by_hand, self.asking = v, asks, removes, says, tells, leaves, forgets, False, asks
 
     def ssh(self, command):
@@ -3994,8 +4012,12 @@ class OlderUpdate:
             self.asking = self.asks
         if "bootc upgrade" in command:
             self.by_hand = True
+        elif "start uupd.service" in command and self.by_hand and not self.runs:
+            return 0, "Job for uupd.service failed because the control process exited with error code.\nexit 1"
         elif "start uupd.service" in command and v.now == "good" and v.served == "older":
             v.next = "older" if self.by_hand and self.leaves or not self.by_hand and not self.asking and not self.removes else "good"
+            return 0, "exit 0"
+        elif "start uupd.service" in command and v.now == "older" and self.by_hand:
             return 0, "exit 0"
         if "the update loaded version" in command:
             if self.asking:
@@ -4013,8 +4035,9 @@ class OlderUpdate:
 
 @pytest.mark.parametrize("change, says", [({}, ()), ({"asks": False}, ("TGOS asked first",)), ({"removes": False}, ('the update "older" is not loaded', "TGOS removed it")),
                                           ({"asks": False, "removes": False}, ('the update "older" is not loaded', "TGOS asked first", "the next start", "TGOS removed it", "as it would by itself", 'the update "older" is loaded')), ({"says": False}, ("says why",)), ({"tells": False}, ("is told at the login",)),
-                                          ({"leaves": False}, ('the update "older" is loaded', "loaded by hand")), ({"forgets": False}, ("on the list no more",))],
-                         ids=["healthy", "does not ask", "does not remove", "as before", "status", "no notice", "takes it from the person", "stays on the list"])
+                                          ({"leaves": False}, ('the update "older" is loaded', "loaded by hand")), ({"forgets": False}, ("on the list no more",)),
+                                          ({"runs": False}, ("the daily update ran to its end",))],
+                         ids=["healthy", "does not ask", "does not remove", "as before", "status", "no notice", "takes it from the person", "stays on the list", "the last update never ran"])
 def test_the_case_of_an_older_version_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)

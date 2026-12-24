@@ -460,9 +460,12 @@ class Edge(Vm):
         self.r.say("--- what went wrong on the console since the last restart:\n" + "\n".join(wrong[:150]))
         self.r.say("--- the console since the last restart:\n" + self.console())
 
-    def update(self, name: str, arrives: bool = True) -> None:
+    def update(self, name: str, arrives: bool = True, ends_well: bool = False) -> None:
+        """ENDS_WELL where the loaded version says nothing about whether the update ran: when nothing new may come, or when it is loaded already."""
         self.serve(name)
-        self.r.say("uupd.service: " + self.out("sudo systemctl reset-failed uupd.service; sudo timeout 1800 systemctl start uupd.service; echo exit $?", 2000))
+        self.r.say("uupd.service: " + (said := self.out("sudo systemctl reset-failed uupd.service; sudo timeout 1800 systemctl start uupd.service; echo exit $?", 2000)))
+        if ends_well:
+            self.r.check(said.strip() == "exit 0", f"the daily update ran to its end: {said.strip()}")
         loaded = any(e["staged"] and e["digest"] == self.images[name] for e in self.menu())
         self.r.check(loaded == arrives, f"the update \"{name}\" is {'loaded' if arrives else 'not loaded'} ({self.names()})")
 
@@ -1342,6 +1345,7 @@ def sleep_with_a_loaded_update(v: Edge):
 
 
 TRIGGER = "pkexec /usr/libexec/tgos/tgos-dashboard-trigger"          # what the dashboard's two buttons start
+LAST_ABOUT_AN_UPDATE = "sudo journalctl -b -u uupd.service -o cat --no-pager | grep -E 'names version|the update loaded version' | tail -1 | cut -c1-700"      # what TGOS said when it looked at what the registry names
 
 
 @case("13.2 KI-414 KI-415 D-373", 20)
@@ -1353,11 +1357,11 @@ def a_check_beside_a_loaded_update_and_a_sleep(v: Edge):
     state = "sudo sha256sum /run/ostree/staged-deployment /etc/passwd /etc/group /etc/shadow /etc/gshadow; sudo ostree admin status; sudo grub2-editenv - list; " + BOOT_ID
 
     def measured() -> int:
-        """When the check began that the dashboard shows."""
-        said = v.answer(f"jq .meta.generated_at {shows}")
-        if not said.isdigit():
+        """When the check began that the dashboard shows. One that failed leaves a new file too, without a verdict."""
+        said = v.answer(f"jq -c '[.meta.generated_at, .meta.error, .verdict != null]' {shows}")
+        if not (found := re.fullmatch(r'\[(\d+),"",true\]', said)):
             raise Failed(f"there is no check to show: {said}")
-        return int(said)
+        return int(found[1])
 
     def clicks(what: str) -> None:
         """The dashboard's button "Check again"."""
@@ -1380,6 +1384,8 @@ def a_check_beside_a_loaded_update_and_a_sleep(v: Edge):
     v.update("good")
     v.out("for i in $(seq 60); do case $(systemctl show -P ActiveState uupd.service) in inactive|failed) break;; *) sleep 1;; esac; done")
     before = v.answer(state)
+    v.r.check(len(re.findall(r"^[0-9a-f]{64}  /", before, re.M)) == 5 and "(staged)" in before and bool(re.search(r"^boot_success=", before, re.M)) and bool(re.fullmatch(r"[0-9a-f-]{36}", before.split("\n")[-1])),
+              "the loaded update, GRUB's memory and the accounts can be read" + f":\n{before}")
     clicks("beside the loaded update")
     v.r.check(v.answer(state) == before, "and changes nothing of the update, GRUB's memory and the accounts")
 
@@ -1392,8 +1398,9 @@ def a_check_beside_a_loaded_update_and_a_sleep(v: Edge):
     was = held()
     v.r.check(v.sleep(20), "the PC slept while a check was under way")
     woke = v.answer("sudo journalctl -k -b -o short-unix --no-pager | grep 'PM: suspend exit' | tail -1 | cut -d. -f1")
-    now = v.answer(f"for i in $(seq 60); do [ \"$(systemctl show -P InvocationID {unit})\" != {was} ] && [ \"$(systemctl show -P ActiveState {unit})\" = inactive ] && break; sleep 2; done; systemctl show -P InvocationID {unit}")
-    v.r.check(bool(re.fullmatch("[0-9a-f]{32}", now)) and now != was, f"after it another check ran, not the one that was held up: {now}, {was}")
+    now = v.answer(f"for i in $(seq 60); do [ \"$(systemctl show -P InvocationID {unit})\" != {was} ] && [ \"$(systemctl show -P ActiveState {unit})\" = inactive ] && break; sleep 2; done; "
+                   f"systemctl show -P InvocationID {unit}; systemctl show -P ActiveState {unit}; systemctl show -P Result {unit}").split()
+    v.r.check(len(now) == 3 and bool(re.fullmatch("[0-9a-f]{32}", now[0])) and now[0] != was and now[1:] == ["inactive", "success"], f"after it another check ran to its end, not the one that was held up: {now}, {was}")
     v.r.check(woke.isdigit() and (when := measured()) >= int(woke), f"and the dashboard shows one that began after the PC woke up: {when - int(woke) if woke.isdigit() else woke} s")
     v.r.check((now := v.answer(state)) == before, "the loaded update, GRUB's memory, the accounts and what runs are as before" + ("" if now == before else f":\n{before}\n---\n{now}"))
     clicks("after the sleep")
@@ -1491,7 +1498,9 @@ def two_installations_of_one_version(v: Edge):
     v.restart()
     v.r.check(menu()[0] == plain and runs() == [plain, "as-installed"], f"exactly that one starts from then on: {runs()}")
     v.runs("older", "after the restart")
-    v.update("good", arrives=False)
+    v.update("good", arrives=False, ends_well=True)
+    said = v.out(LAST_ABOUT_AN_UPDATE)
+    v.r.check("which was left with `ujust tgos-updates back`" in said and "It was not loaded" in said, f"because it was left, and TGOS says so: {said}")
     v.verdict()
 
 
@@ -3425,12 +3434,11 @@ def input_remappers_window_and_its_helper_of_root(v: Edge):
 def an_older_version_does_not_come_by_itself(v: Edge):
     """The PC runs the newer of two versions, and its address goes back to the older one, whose signature is as good. TGOS asks before the daily update what it would load, leaves
     this one out and says so at the next start. When the update loads it all the same, TGOS removes it. When a person loads it by hand, the update leaves it, and it starts."""
-    last = "sudo journalctl -b -u uupd.service -o cat --no-pager | grep -E 'names version|the update loaded version' | tail -1 | cut -c1-700"
     v.update("good")
     v.restart()
     v.runs("good", "the newer version")
     v.update("older", arrives=False)
-    said = v.out(last)
+    said = v.out(LAST_ABOUT_AN_UPDATE)
     v.r.check("is older than the running version" in said and "It was not loaded" in said, f"TGOS asked first, and nothing was loaded: {said}")
     listed = v.out("ujust tgos-updates status 2>&1 | grep -A2 'Versions that updates skip'")
     v.r.check(", older than " in listed, f"`ujust tgos-updates status` says why: {listed}")
@@ -3440,12 +3448,12 @@ def an_older_version_does_not_come_by_itself(v: Edge):
     v.r.check(told.startswith("older_offered "), f"the person is told at the login: {told}")
     v.out(f"sudo mkdir -p /run/systemd/system/uupd.service.d; printf '[Service]\\n{DO_NOT_ASK}\\n' | sudo tee /run/systemd/system/uupd.service.d/90-lab.conf; sudo systemctl daemon-reload")
     v.update("older", arrives=False)                       # as when the registry names it only after the question
-    said = v.out(last)
+    said = v.out(LAST_ABOUT_AN_UPDATE)
     v.r.check("is older than the running version" in said and "It was removed again" in said, f"without the question the update brought it, and TGOS removed it: {said}")
     v.out("sudo rm /run/systemd/system/uupd.service.d/90-lab.conf; sudo systemctl daemon-reload")
     v.r.say(v.out("sudo bootc upgrade 2>&1 | tail -3", 1800))
     v.r.check(v.names().startswith("+older"), f"by hand bootc takes the older version, as it would by itself ({v.names()})")
-    v.update("older")                                      # the daily update leaves what a person loaded
+    v.update("older", ends_well=True)                      # the daily update leaves what a person loaded
     v.restart()
     v.runs("older", "the version that was loaded by hand")
     left = v.out("sudo jq '.entries + (.offered // []) | length' /var/lib/tgos/failed-updates.json")
@@ -4641,12 +4649,17 @@ def two_games_ask_the_chip_at_once(v: Edge):
         v.r.check(before.endswith("end"), f"the keys that the TPM keeps: {before}")
         for n in (1, 2, 3):
             questions, had = [os.urandom(32).hex() for _ in range(2)], len(asked())
-            said = v.answer("rm -rf /tmp/lab-games; mkdir /tmp/lab-games; cd /tmp/lab-games; " + " ".join(
+            said = v.answer("rm -rf /tmp/lab-games; mkdir /tmp/lab-games; cd /tmp/lab-games; date +%s; " + " ".join(
                 f"( sudo tgos attest --verifier http://10.0.2.2:8089 --verifier-key {attest.key} --allow-insecure-http --json --challenge {q} >{i}.json 2>{i}.txt; echo $? >{i}.exit ) &" for i, q in enumerate(questions))
-                + " sudo systemctl start tgos-status.service; wait; cat 0.exit 1.exit; systemctl show -P Result tgos-status.service").split()
+                + " sudo systemctl start tgos-status.service; wait; cat 0.exit 1.exit; systemctl show -P Result tgos-status.service; date +%s").split()
             results = [v.answer(f"cat /tmp/lab-games/{i}.json") for i in (0, 1)]
-            if not v.r.check(said == [str(MET_IN_A_VM)] * 2 + ["success"], f"round {n}: two attestations and a check at once all end well: {said}"):
+            if not v.r.check(said[1:-1] == [str(MET_IN_A_VM)] * 2 + ["success"], f"round {n}: two attestations and a check at once all end well: {said}"):
                 v.r.say(v.out("tail -n 5 /tmp/lab-games/*.txt"))
+            # A check to which the TPM does not answer ends well too, and says so in its file.
+            check = v.answer("jq -c '[.meta.generated_at, .meta.tpm_clock != null, .meta.tpm_clock_error, .meta.error]' /run/tgos/status.json")
+            found = re.fullmatch(r'\[(\d+),true,"",""\]', check)
+            began, ended = (said[0], said[-1]) if len(said) > 1 and (said[0] + said[-1]).isdigit() else (0, 0)
+            v.r.check(bool(found) and int(began) <= int(found[1]) <= int(ended), f"round {n}: the check began in these seconds, and the TPM answered it: {check}, {began} to {ended}")
             own = [judged(results[i], questions[i])[0] for i in (0, 1)]
             others = [judged(results[i], questions[1 - i]) for i in (0, 1)]
             v.r.check(own == [0, 0] and all(code != 0 and "challenge" in words for code, words in others), f"round {n}: each result answers its own game's question and not the other's: {own}, {others}")
@@ -5894,7 +5907,11 @@ def the_three_keys_on_a_second_keyboard(v: Edge):
 
     v.r.say(v.out("sudo rpm-ostree kargs --append=lab.keys=1 2>&1 | tail -1; sync", 1800))       # a change that waits for the restart, as an update does
     plug()
-    keys(v, 12, *LEFT_KEYS)                                                                    # much longer than five seconds: with a dead screen nobody sees when it is enough
+    press(True, *LEFT_KEYS)
+    wait(1)
+    are_held(["USB 29 56 111"], "all three are held on the second keyboard, which is there again")
+    wait(11)                                                                                   # much longer than five seconds: with a dead screen nobody sees when it is enough
+    press(False, *LEFT_KEYS)
     v.another_start(boot)
     ends = v.answer("sudo journalctl -b -1 --no-pager -o cat | grep -E 'Reached target .*(Reboot|Shutdown)|Ctrl-Alt-Del was pressed|systemd-shutdown|Journal stopped' | tail -8; echo end")
     v.r.check("Reached target reboot.target" in ends and "Ctrl-Alt-Del was pressed" not in ends, f"held for twelve seconds on the second keyboard they restart the PC in order:\n{ends}")
