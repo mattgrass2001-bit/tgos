@@ -6178,7 +6178,7 @@ class ClosedGames(Told):
 class Crashing(Told):
     """D-405, D-406: programs that crash, with systemd's records, the desktop that starts its own parts again, and TGOS's messages. `mail` has the sender in front of the title."""
     FAULTS = ("silent", "kde_too", "twice", "tells_a_part", "tells_leaving", "tells_the_ended", "tells_the_closed", "tells_the_background", "tells_the_other_account", "each_time", "again_after_the_start", "loses_reports", "keeps_the_command", "blind_to_a_flatpak", "tells_the_logout", "stays_logged_in", "falls_silent",
-              "no_watcher", "no_record", "stays_away", "wrong_part", "blind_without_the_log", "calls_the_end_a_crash", "no_times", "no_compiler")
+              "no_watcher", "no_record", "stays_away", "wrong_part", "locks_itself", "blind_without_the_log", "calls_the_end_a_crash", "no_times", "no_compiler")
     SAYS = {"plasmashell": "The taskbar crashed and came back", "Xwayland": "A part of the desktop crashed: Steam and games may have closed", "kwin_wayland": "The desktop crashed and came back"}
 
     def __init__(self, v, monkeypatch, **change):
@@ -6237,6 +6237,8 @@ class Crashing(Told):
             self.crash("lab-tool", title="" if self.blind_to_a_flatpak else '"Lab Flatpak" crashed', tells=not self.blind_to_a_flatpak)
         elif command == "systemctl --user is-active app-flatpak-org.tgos.Lab-222.scope":
             return 0, "active"
+        elif command.endswith("-p Class -p LockedHint"):
+            return 0, f"LockedHint={'yes' if self.locks_itself else 'no'}\nClass=user"
         elif command.endswith("org.kde.Shutdown.logout"):
             assert self.runs == "screen"
             self.pids["plasmashell"] += 1000 * (not self.stays_logged_in)
@@ -6543,7 +6545,7 @@ def test_the_lab_sees_what_a_player_is_not_told(change, says, tmp_path, monkeypa
     ("a-program-that-crashes", {"twice": True}, "one message on the screen tells of it"), ("a-program-that-crashes", {"draws": False}, "one message on the screen tells of it"), ("a-program-that-crashes", {"no_watcher": True}, "the watcher runs"),
     ("a-program-that-crashes", {"each_time": True}, "crashes a second time: no message from anybody"), ("a-program-that-crashes", {"tells_a_part": True}, "a part of a program crashes"), ("a-program-that-crashes", {"tells_leaving": True}, "a program had finished"),
     ("a-program-that-crashes", {"tells_the_ended": True}, "a program is ended from outside"), ("a-program-that-crashes", {"tells_the_closed": True}, "the system closes a program"), ("a-program-that-crashes", {"tells_the_background": True}, "runs in the background"),
-    ("a-program-that-crashes", {"tells_the_other_account": True}, "a program of another account"), ("a-program-that-crashes", {"again_after_the_start": True}, "after a restart nothing of it is told again"), ("a-program-that-crashes", {"loses_reports": True}, "the page Problems has the crashes"),
+    ("a-program-that-crashes", {"tells_the_other_account": True}, "a program of another account"), ("a-program-that-crashes", {"locks_itself": True}, "the same program crashes a second time: the screen was open"), ("a-program-that-crashes", {"again_after_the_start": True}, "after a restart nothing of it is told again"), ("a-program-that-crashes", {"loses_reports": True}, "the page Problems has the crashes"),
     ("a-program-that-crashes", {"keeps_the_command": True}, "no report holds a program's command line"), ("a-program-that-crashes", {"no_record": True}, "the system has 1 record of a crash of lab-tool"), ("a-program-that-crashes", {"no_compiler": True}, "ended early: the lab's program"),
     ("a-program-that-crashes", {"blind_to_a_flatpak": True}, "is started again at once, and one message tells of it"),
     ("logged-out-and-in-again", {}, None), ("logged-out-and-in-again", {"tells_the_logout": True}, "after the login nothing tells of a crash"), ("logged-out-and-in-again", {"stays_logged_in": True}, "the person has logged out and in again"),

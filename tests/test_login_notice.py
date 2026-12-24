@@ -30,8 +30,9 @@ REAL_SHOW = notice.show
 
 @pytest.fixture(autouse=True)
 def home(monkeypatch, tmp_path):
-    """A notice about an update that nobody has seen yet is kept in the home folder."""
+    """A notice about an update that nobody has seen yet is kept in the home folder. And the time that a notice waits here isn't added to the next test's."""
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setattr(notice, "away", [0.0])
 
 
 def check(cid, status="pass", title=None, **extra):
