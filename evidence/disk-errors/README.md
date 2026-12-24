@@ -72,7 +72,7 @@ When a disk refuses new data, btrfs counts write errors and makes the file syste
 | UNIT | `tests/test_disk_errors.py`: write errors, a home folder that is read-only, and a second disk with a read error at the same time: one urgent notice with the order copy, restart, stick, and one about the second disk. After the restart the counts that btrfs could still save are told |
 | Real btrfs, no whole PC | A file system in a file whose store ran full, in a container with Linux 6.18: btrfs made it read-only, the id that the program got is the one in `/sys/fs/btrfs`, and two runs of the program brought one notice. The files that had been saved before could be read |
 | Real ext4, no whole PC | The same container: after an error that was set off by hand (`trigger_fs_error`) `statvfs()` still says that the file system can be written to, a new file is refused, and the program sees that it stopped |
-@@MX-VM@@
+| VIRTUAL, the whole image | The home folder lies on a disk that takes no more data: btrfs counts 10 errors and makes it read-only, and the one urgent notice comes and no second one. The player's file can still be copied to another disk. After a restart an ordinary mount of the disk fails, and the command of the help page opens it, with the file where the page says. 17 of 18 checks passed ([log](vm/a-disk-that-takes-no-more-data-one-notice.txt)). The one that failed asked whether the notice is on the screen in the moment in which it was sent. The picture that the case took a third of a second later has it, whole ([the notice](vm/one-notice.png)). The case now looks once each second |
 
 ## 5. An SSD that loses its connection
 

@@ -9,5 +9,4 @@
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # "kernel-layer [ROUNDS]" and "kernel-layer-whole [audit] [seal] [check]" for a kernel whose code is sealed from outside the VM (lab/kernel-layer/).
 # A push that changes this file starts them; an empty list starts nothing.
-stick installs text-mode-next-to-windows too-little-free-space started-the-old-bios-way
-stick-old installs-0.1.10 text-mode-next-to-windows too-little-free-space started-the-old-bios-way
+final on-this-build built-in-drives-at-the-start a-disk-that-had-errors-is-told-of cards-with-errors-and-cards-of-others a-card-waits-until-the-pc-is-unlocked another-linux-on-the-disk-of-tgos
