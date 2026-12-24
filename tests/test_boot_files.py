@@ -695,12 +695,16 @@ def test_after_an_outage_of_its_folder_the_verifier_judges_as_before(tmp_path, a
 def test_a_folder_of_lists_that_is_a_link_to_nothing_has_no_whole_list(tmp_path):
     """The disk is not mounted when the verifier starts: the operator's lists are missing, and nobody else's are used."""
     from tgos.policy.bootfiles import boot_files_for
+    from tgos.policy.deployment import deployments_for
+    from tgos.policy.kernelfixes import kernel_fixes_for
+    from tgos.policy.kernelmodules import kernel_modules_for
     shutil.copytree(ROOT / "data/wellknown-keys", tmp_path / "wellknown-keys")
     wk = WellKnownKeys.load(tmp_path / "wellknown-keys")
     assert wk.shims.builds and boot_files_for(wk).entries, "control: no such folder"
     (tmp_path / "reference").symlink_to(tmp_path / "disk/reference")
     wk = WellKnownKeys.load(tmp_path / "wellknown-keys")
-    assert not wk.shims.builds and set(wk.own_lists) == set(NAMES) and k10(raw(), wk=wk).evidence["cause"] == "list unreadable"
+    assert not wk.shims.builds and k10(raw(), wk=wk).evidence["cause"] == "list unreadable"
+    assert not (measured.grub_allowlist_for(wk) or deployments_for(wk).entries or kernel_modules_for(wk).kernels) and kernel_fixes_for(wk).problem == "it is missing"
 
 
 @pytest.mark.parametrize("named", [".", "keys", "op/../op/wellknown-keys", "op/wellknown-keys/"])
@@ -872,7 +876,9 @@ def test_a_verifier_with_an_older_list_says_that_the_list_may_be_older(tmp_path,
 
 def test_a_verifier_that_does_not_know_a_newer_grub_does_not_speak_of_the_start_files(wk_copy):
     """A newer release can bring a newer GRUB. K-1 names it, and K-10 has compared nothing: no word about an initramfs built on the PC."""
-    wk_copy.grubs = measured.GrubAllowlist([], "an older list")
+    published = measured.GrubAllowlist.load(measured.DEFAULT_GRUB_ALLOWLIST)._by_digest
+    wk_copy.grubs = measured.GrubAllowlist([b for d, b in published.items() if bytes.fromhex(d) not in raw(V018)], "an older list")
+    assert 0 < len(wk_copy.grubs) < len(published), "control"
     c, v = local(raw(V018), vec=V018, wk=wk_copy, mode="remote")
     k = c["K-10"]
     assert k.status == FAIL and k.evidence["cause"] == "no kernel" and v["state"] == "not_met", k.detail
