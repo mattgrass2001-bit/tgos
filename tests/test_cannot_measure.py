@@ -159,7 +159,7 @@ def test_a_disk_that_comes_late_is_waited_for_and_one_that_never_comes_is_not_fo
     (pc.disks / UUID).unlink()
     assert pc.run() == ""
     waits = [c for c in pc.read("calls").splitlines() if c == "sleep 1"]
-    assert len(waits) == 10 + 30
+    assert len(waits) == 30 + 30                                      # an internal disk on a slow PC took more than ten (E-901)
     pc.stand_in("sleep", f"touch {pc.disks / UUID}")
     assert pc.run() == "tgos-general-0"
 
