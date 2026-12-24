@@ -177,14 +177,14 @@ def test_status_and_the_page_say_it_for_the_rest_of_this_start_and_what_to_do(de
     u = upd.view(CommandResult(argv=[], returncode=0, stdout=out, stderr=""))
     assert u.not_written == words and u.news() == [words, *([u.ready] if again else [])] and bool(u.ready) == again
     desk.BOOT_ID.write_text("another-start\n")                             # the note of an earlier start counts no more
-    assert desk.last_not_written() == ""
+    assert desk.in_note("why") == ""
 
 
 @pytest.mark.parametrize("bad", ["{", "[]", '{"boot_id": "%s", "why": 3}' % DESK_BOOT, '{"boot_id": "%s"}' % DESK_BOOT])
 def test_a_note_that_says_something_else_says_nothing(desk, bad):  # noqa: F811
     desk.note_file().parent.mkdir(parents=True)
     desk.note_file().write_text(bad)
-    assert desk.last_not_written() == ""
+    assert desk.in_note("why") == ""
 
 
 @pytest.mark.parametrize("why", [None, 3, "", "a\nb", "x" * 301])

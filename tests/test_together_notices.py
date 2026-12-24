@@ -122,7 +122,7 @@ def every_notice(tmp_path, monkeypatch, shown) -> dict[str, tuple[str, str, int]
         c |= {"detail": RECORD, "remediation": RECORD, "evidence": {**c.get("evidence", {}), "log": RECORD}}
     sent("this PC doesn't meet the requirements", notice.show(notice.notice_for(result | {"error": RECORD})))
     kinds = re.findall(r'kind == "(\w+)"', (REPO / "src/tgos/dashboard/notice.py").read_text())
-    assert len(kinds) == 11
+    assert len(kinds) == 12
     for kind in kinds:
         note = {"format": notice.UPDATE_FORMAT, "kind": kind, "left": "0.1.11", "now": "0.1.10", "log": RECORD, "image": RECORD}
         sent(f"update: {kind}", notice.show(notice.update_notice_for(note | ({"why": "the disk was full"} if kind == "not_written" else {}))))
@@ -150,7 +150,7 @@ def every_notice(tmp_path, monkeypatch, shown) -> dict[str, tuple[str, str, int]
     return out
 
 
-REFERENCE = {"this PC doesn't meet the requirements": "Secure Boot", "the graphics card, in a game": "Reference Racer", "the graphics card, at the login": "stopped responding", "a game that closed": "Reference Racer",
+REFERENCE = {"update: check_failed": "didn't pass its checks", "this PC doesn't meet the requirements": "Secure Boot", "the graphics card, in a game": "Reference Racer", "the graphics card, at the login": "stopped responding", "a game that closed": "Reference Racer",
              "a disk that fails": "EXAMPLE HDD", "a disk with warning signs": "EXAMPLE SSD", "two copies of the system's disk": "/dev/sda", "a keyboard, after the unlocking": "Reference Keyboard 42"}
 
 

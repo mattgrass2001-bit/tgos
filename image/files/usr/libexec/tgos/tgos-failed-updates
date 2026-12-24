@@ -204,7 +204,8 @@ HELD = "nothing newer: "                                    # how `follows` begi
 SAME = "the same build as now, with other packages, another address or other kernel parameters"   # a loaded or next deployment of the running image
 # The note for the person's desktop (E-222, D-110): src/tgos/dashboard/notice.py reads this format, and only from a file that root alone
 # can have written, for this start's boot id.
-NOTE_FORMAT = "tgos-update-notice/1"
+NOTE_FORMAT, CHECK_FAILED = "tgos-update-notice/1", "check_failed"              # the second: the kind of the note that no passed check left
+FAILED_CHECK = re.compile(r"required script (?:\S*/)?(\S{1,80}) failed!")          # greenboot 0.16.4 to 0.16.7 (src/greenboot.rs)
 # ostree writes a loaded version into the boot menu at the very end of the shutdown. When that fails, the only trace is a stamp in /boot, and this
 # unit of ostree's reads it at the next start, removes it and fails with the reason (ot-admin-builtin-boot-complete.c; KI-250).
 BOOT_COMPLETE, NOT_WRITTEN = "ostree-boot-complete.service", re.compile(r"failed on previous boot: (.+)")
@@ -1467,6 +1468,20 @@ def rest() -> int:
     return 0
 
 
+def check_failed() -> None:
+    """After greenboot's unit has failed for good, and the PC runs on (KI-227): a note for the login and the page, where `record` leaves the one of a healthy
+    start (E-760). Only a new terminal showed it before, in greenboot's words. Nothing when the unit only stops at a shutdown, or greenboot restarts the PC."""
+    if os.environ.get("SERVICE_RESULT", "success") == "success" or stopping():
+        return
+    try:
+        names = FAILED_CHECK.findall(run(JOURNAL, 5))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        names = []
+    write_json(note_file(), {"format": NOTE_FORMAT, "boot_id": BOOT_ID.read_text().strip(), "kind": CHECK_FAILED, "left": "", "now": "", "trouble":
+               f"This PC runs, but something in it isn't right{f' ({names[-1]})' if names else ''}. Restart it once. If this comes again, run `ujust update` in "
+               "Konsole and restart it: a newer version can repair it."})
+
+
 def at_rest(counting: str) -> bool:
     """Whether GRUB's count is below the values at which it starts the second entry (`rest`)."""
     return counting.startswith("-") and counting != "-1"
@@ -1593,7 +1608,7 @@ def checked_now() -> bool:
         me = BOOT_ID.read_text().strip()
     except (OSError, ValueError):
         return False
-    return isinstance(doc, dict) and doc.get("format") == NOTE_FORMAT and bool(me) and doc.get("boot_id") == me
+    return isinstance(doc, dict) and doc.get("format") == NOTE_FORMAT and bool(me) and doc.get("boot_id") == me and doc.get("kind") != CHECK_FAILED
 
 
 def arm() -> int:
@@ -2100,18 +2115,18 @@ def next_words(d: dict, running: dict, source: dict) -> dict:
     return {"version": SAME if same else words(d), "same": same, "follows": follows(d, source)}
 
 
-def last_not_written() -> str:
-    """`not_written`, from `record`'s note of this start: the person at the screen may not read the journal."""
+def in_note(key: str, kind: str = "") -> str:
+    """A text in the note of this start (of KIND, if one is asked for), "" without one: the person at the screen may not read the journal."""
     try:
         doc = json.loads(note_file().read_text())
-        why = doc.get("why") if doc.get("boot_id") == BOOT_ID.read_text().strip() else ""
+        text = doc.get(key) if doc.get("boot_id") == BOOT_ID.read_text().strip() and kind in ("", doc.get("kind")) else ""
     except (OSError, ValueError, AttributeError):
         return ""
-    return why if isinstance(why, str) else ""
+    return text if isinstance(text, str) else ""
 
 
 def could_not_be_written(why: str, deps: list[dict]) -> str:
-    """`last_not_written` as a sentence for `status` and the page, with what to do; "" for ""."""
+    """`not_written`'s reason WHY as a sentence for `status` and the page, with what to do; "" for ""."""
     if not why:
         return ""
     new = loaded(deps) is not None                          # it is here again, and the next restart tries it
@@ -2151,7 +2166,8 @@ def facts() -> dict:
         out["source_error"] = f"({SOURCE} cannot be read: {exc}; addresses are shown as they are)"
     if running is None:
         return out | {"error": "rpm-ostree names no running version."}
-    out |= {"running": words(running), "follows": follows(running, source), "loaded": None, "next": None, "not_written": could_not_be_written(last_not_written(), deps)}
+    out |= {"running": words(running), "follows": follows(running, source), "loaded": None, "next": None, "not_written": could_not_be_written(in_note("why"), deps),
+            "check": f"This start didn't pass its checks. {check}" if (check := in_note("trouble", CHECK_FAILED)) else ""}
     if staged is not None:
         out["loaded"] = next_words(staged, running, source)
     elif nxt is not None and nxt is not running:            # by identity: all developer builds have one version number
@@ -2207,6 +2223,8 @@ def show_status() -> int:
               f"Updates then follow: {f['next']['follows']}.")
     else:
         print("Nothing is loaded for the next start.")
+    if f["check"]:
+        print(f["check"])
     if f["not_written"]:
         print(f["not_written"])
     if f["trouble"]:
@@ -2421,7 +2439,10 @@ def main(argv: list[str]) -> int:
         if argv[1] == "unfinalized":
             return unfinalized()
         if argv[1] == "rest":
-            return rest()
+            try:
+                return rest()
+            finally:
+                check_failed()
         if argv[1] == "offered":
             return offered(argv[2])
         if argv[1] == "arm":

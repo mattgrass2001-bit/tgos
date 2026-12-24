@@ -131,6 +131,9 @@ def update_notice_for(note: dict) -> LoginNotice | None:
         weeks, trouble = note.get("weeks"), _version(note.get("trouble"), 300)
         return LoginNotice(f"The daily update hasn't worked for {weeks if type(weeks) is int and 2 <= weeks < 1000 else 'some'} weeks",
                            f"This PC still runs {now or 'the version it had'}. {trouble or 'The Updates page of the TGOS Security Dashboard says what to do.'}", page="updates")
+    if kind == "check_failed":                              # greenboot's check failed for good, and the PC runs on (KI-227, E-760)
+        return LoginNotice("This start of TGOS didn't pass its checks", _version(note.get("trouble"), 300) or
+                           "The Updates page of the TGOS Security Dashboard says what to do.", page="updates")
     if kind == "change_not_started":                        # the running version with a package or the like that was added on this PC: no update (E-760)
         lost = lost if len(lost) <= 120 else lost[:117] + "..."
         return LoginNotice("TGOS started without your last change to it",

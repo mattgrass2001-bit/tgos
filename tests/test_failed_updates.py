@@ -1198,7 +1198,7 @@ def test_the_page_gets_what_status_says_and_what_back_would_do(fu, capsys, monke
     doc = page(fu, capsys, [dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD, checksum="e" * 64)])
     assert doc == {
         "format": "tgos-updates-status/1", "source_error": "", "error": "", "running": "TGOS 0.1.9",
-        "follows": "the tested versions of the desktop image", "loaded": None, "next": None, "updating": False, "not_written": "",
+        "follows": "the tested versions of the desktop image", "loaded": None, "next": None, "updating": False, "not_written": "", "check": "",
         "skipped_list": "read", "skipped": [], "take": "", "daily": "Daily update: on, next run Wed 2026-12-16 04:00:00 CST; last run ended Tue 2026-12-15 04:03:12 CST, without an error.",
         "trouble": "", "back": {"possible": True, "leave": "0.1.9", "keep": "0.1.8", "restart": True, "drop": False, "missing": "", "instead": "", "done": False, "failed": False,
                  "digest": BAD, "checksum": "e" * 64 + ".0", "drop_checksum": ""}}
@@ -1618,6 +1618,42 @@ def test_a_failed_run_that_nobody_noted_is_still_said(fu, capsys):
     """The first days with this program, or a /var/lib/tgos that the person may not read."""
     lines = looked(fu, capsys, [dep(v("0.1.8"), GOOD, booted=True)], {"uupd.timer": ON, "uupd.service": FAILED_RUN})
     assert "The last update didn't work. TGOS tries again by itself. To see why, run `ujust update` in Konsole." in lines
+
+
+# --- a start that did not pass greenboot's check, and the PC runs on (KI-227, E-760) ------------------------------------------------------------------------------------------
+RED = ("ERROR greenboot::greenboot > required script error:\nERROR greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh failed!\n"
+       "ERROR greenboot            > Greenboot error: ...\n")
+
+
+@pytest.mark.parametrize("journal, name", [(RED, " (02_watchdog.sh)"), (NORMAL, "")])
+def test_a_start_that_did_not_pass_its_checks_is_told_and_counts_as_none_that_did(desk, monkeypatch, capsys, journal, name):
+    pc = on(desk, PC([dep(v("0.1.9"), GOOD, booted=True)], journal=journal))
+    pc.shows, desk.SOURCE = TIMER_ON, REPO / "data/update-source.json"
+    monkeypatch.setenv("SERVICE_RESULT", "exit-code")
+    monkeypatch.setattr(desk, "rest", lambda: 1 / 0)                                         # whatever becomes of it
+    assert desk.main(["x", "rest"]) == 1 and told(desk)["kind"] == "check_failed" and not desk.checked_now()
+    from tgos.dashboard import notice, updates
+    from tgos.dashboard.actions import CommandResult
+    n = notice.update_notice_for(told(desk))
+    assert (n.title, n.page) == ("This start of TGOS didn't pass its checks", "updates") and n.body == (
+        f"This PC runs, but something in it isn't right{name}. Restart it once. If this comes again, run `ujust update` in Konsole and restart it: a newer version can repair it.")
+    assert desk.main(["x", "status", "--json"]) == 0
+    seen = updates.view(CommandResult([], 0, capsys.readouterr().out, ""))
+    assert seen.news() == ["This start didn't pass its checks. " + n.body]
+    assert desk.main(["x", "status"]) == 0 and seen.check in capsys.readouterr().out.splitlines()
+    desk.main(["x", "record"])                                                               # a healthy start says nothing of it
+    assert desk.checked_now() and desk.in_note("trouble", "check_failed") == ""
+
+
+def test_a_check_that_passed_or_a_pc_that_restarts_leaves_no_such_note(desk, monkeypatch):
+    pc = on(desk, PC([dep(v("0.1.9"), GOOD, booted=True)], journal=RED))
+    monkeypatch.setattr(desk, "rest", lambda: 0)
+    assert desk.main(["x", "rest"]) == 0                                                     # started by hand
+    monkeypatch.setenv("SERVICE_RESULT", "success")                                           # the unit stops at a shutdown
+    assert desk.main(["x", "rest"]) == 0
+    monkeypatch.setenv("SERVICE_RESULT", "exit-code")
+    pc.state = "stopping"                                                                    # greenboot restarts the PC and counts on
+    assert desk.main(["x", "rest"]) == 0 and not desk.note_file().exists()
 
 
 # --- the daily update ----------------------------------------------------------------------------------------------------------------------------------------------------------
