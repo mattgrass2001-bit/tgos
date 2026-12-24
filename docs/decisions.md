@@ -8302,7 +8302,7 @@ does (2026-12-22)**
 
 **Any program that a person started and that crashes gets one notice in plain words, with a cause only where there is evidence of one; what only looks like a crash gets none (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-810). LEVEL. It changes [D-257](#d-257) (only games of two launchers were explained) and the first rejected alternative of [D-385](#d-385).
+- **Status:** accepted, for version 0.9 (E-810, E-816). LEVEL. It changes [D-257](#d-257) (only games of two launchers were explained) and the first rejected alternative of [D-385](#d-385).
 - **Context:** a program that crashes on Linux just disappears. KDE's own crash window (DrKonqi) is not in the image, and it speaks to developers. TGOS explained only games of Steam and of Epic's launcher, which it knows by their logs.
 - **Decision:**
   1. **systemd's list of crashes is the source,** not a list of programs. The watcher of [D-256](#d-256) listens to it, and nothing about a program has to be known beforehand. It asks for a fixed list of fields, and never for the command line, the environment or the open files, which the record has too.
@@ -8314,30 +8314,32 @@ does (2026-12-22)**
   5. **Not more often than it helps:** the same program with the same signal once an hour and three times a day, four notices about programs in ten minutes, and after the third day with crashes in two weeks none, which the third day's notice says. Of several notices that waited behind a full screen only the last is shown, and none after an hour.
      Reports about programs have places of their own on the page Problems (15, and 3 of one program), so that they push none about a game out.
   6. **A cause only with evidence:** the graphics card, a full memory, a wake-up, a full disk, or a crash inside the graphics driver. Else the notice says what happened and what to do.
+  7. **Only systemd's own records count.** Any program can write a line into the journal with any words, but not the journal's own fields about who wrote it. So a record of a crash has to come from `systemd-coredump`, and the end of a unit from the person's systemd.
+  8. **A report holds no secret.** It can be sent to others, so passwords, keys, the questions in web addresses and the names of home folders are taken out of a program's last words.
 - **Rejected alternatives and why:**
   1. DrKonqi in the image. It opens a window with a stack trace for a report to KDE, and knows nothing of the PC's memory or graphics card.
   2. A notice for every record of a crash. In thirty days of a real PC (E-811) at least 13 of 29 were of no use to anybody.
   3. To read the crashed program's memory dump for a better cause. It holds passwords and messages, it can be several GB, and its libraries' names are in the record already.
   4. The end of a program with an error code. systemd writes one down for each, and most mean nothing: many programs end with 1 when they are closed.
 - **Consequences:** [D-385](#d-385) said that nobody can tell a crash from one while closing. For a program whose calls systemd could write down one can now, and the same holds for games. A Windows program whose crash Wine catches leaves no record, and gets no notice ([KI-450](known-issues.md)).
-- **Evidence:** E-810 to E-812, E-814, [record](../evidence/any-program-crash/README.md), `tests/test_why_program.py`.
+- **Evidence:** E-810 to E-812, E-814, E-816, [record](../evidence/any-program-crash/README.md), `tests/test_why_program.py`.
 
 ### D-406
 
 **When a launcher changes its log, systemd's own records of the game's unit take its place, and what can't be read is said to be unknown (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-810, E-814). LEVEL.
+- **Status:** accepted, for version 0.9 (E-810, E-814, E-816). LEVEL.
 - **Context:** `tgos why` reads lines that Valve and Epic write for themselves. Neither promises to keep them, and both launchers update themselves. With other words in the log, a game that crashed would have closed without a word from TGOS, and nobody would have noticed.
 - **Decision:**
-  1. **A second witness for Steam.** Steam puts each start of a game into a unit of systemd's, named after the game's number. The watcher listens to the end of these units. If Steam's log doesn't have that end 20 seconds later, the game is explained from systemd's records: its start, its end and its crash, without an exit code. The report says where the times are from.
+  1. **A second witness for Steam.** Steam puts each start of a game into a unit of systemd's, named after the game's number. The watcher listens to the end of these units. If Steam's log doesn't have that end 20 seconds later, the game is explained from systemd's records: its start, its end and its crash, without an exit code. The report says where the times are from. That holds too when only one of Steam's two lines is gone: a start and an end in the log count only together.
   2. **Reading with a loose hand:** a line needs the few words and numbers that are used, and what stands around them can change. A number that can't be read is unknown, and never 0.
   3. **A sentence about what is missing only where it can be known:** "no error" if the launcher wrote an exit code, "no crash report" if the PC records crashes and the account may read them. Easy Anti-Cheat's log with an unknown end leads to no guess about the PC's security.
-  4. **A log in which nothing is known any more is named:** `tgos why` and the page Problems say that Epic's launcher writes a new form. Epic's launcher has no unit for each game, so there is no second witness for an end without a crash.
+  4. **A log in which nothing is known any more is named:** `tgos why` and the page Problems say that Epic's launcher writes a new form. Epic's launcher has no unit for each game, so there is no second witness for an end without a crash. A crash is told by its own record, also when the log has the start and never gets the end.
 - **Rejected alternatives and why:**
   1. To use only systemd's records. They have no exit code, and nothing for Epic's launcher.
   2. Patterns that are fetched from the internet, so that a repair needs no update. A new way for text from outside into a program that reads logs, for a case that comes perhaps once in years.
   3. To guess the new form of a line by its look. A wrong guess tells a player that a game crashed which ended well.
-- **Evidence:** E-811 (88 starts of a real PC, each with its unit), E-812, E-814, [record](../evidence/any-program-crash/README.md#when-a-launcher-changes-its-log), `tests/test_why_game.py`.
+- **Evidence:** E-811 (88 starts of a real PC, each with its unit), E-812, E-814, E-816, [record](../evidence/any-program-crash/README.md#when-a-launcher-changes-its-log), `tests/test_why_game.py`.
 
 ### D-407
 
