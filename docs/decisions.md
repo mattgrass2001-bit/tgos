@@ -9096,7 +9096,7 @@ does (2026-12-22)**
 
 **A developer build has the number of the version it leads up to and is called its pre-release (2026-12-24)**
 
-- **Status:** accepted, from the first developer build with the number 0.9.0. The names are shown by unit tests (UNIT); the way from 0.1.10 to such a build and back is E-845.
+- **Status:** accepted, from the first developer build with the number 0.9.0. The names, and the way from 0.1.10 to such a build and back, are shown in two lab VMs (VIRTUAL, E-845).
 - **Context:** the developer branch `dev` is where software goes before its tests are done, and `main` gets it when they are. The developer builds kept the number of the last release until the next release was prepared, so a build with nearly all of 0.9 called
   itself 0.1.10 on the page Updates and in the terminal's greeting, and the boot menu gave no number at all. Somebody who tries it could not tell it from the tested 0.1.10 there.
 - **Decision:**
@@ -9117,4 +9117,4 @@ does (2026-12-22)**
   short test: another place to publish and to keep apart, for one PC. (3) To hold the development PC on single builds that were tried in a VM: it would see each change a day or more later, and trying things early is what the builds are for.
 - **Consequences:** `ujust tgos-updates back` and the button on the page Updates choose between two version numbers, so they do not go from a pre-release to the tested version, which follows another address, nor from one build to the other. There the boot menu and `ujust tgos-updates` are the way back
   ([guide](install-and-recovery.md#6-updates)).
-- **Evidence:** E-845, `tests/test_pre_release.py`, `tests/test_load_dev_build.py`, a second review of the way back.
+- **Evidence:** E-845, `tests/test_pre_release.py`, `tests/test_load_dev_build.py`, three reviews of the load program, the last of which stopped it about 1,200 times at every step of a played PC, and the [record](../evidence/developer-builds/README.md) of the VMs.
