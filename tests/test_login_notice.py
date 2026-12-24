@@ -60,6 +60,7 @@ def test_an_unverified_check_counts_and_a_long_list_is_cut():
     n = notice.notice_for(many)
     assert n.body.startswith("Not met: Secure Boot, the memory protection IOMMU, the kernel lock, X-9 and more. ")      # an id without words is named as it is
     assert "more" not in notice.notice_for(status("not_met", ["SB-1", "IO-1", "K-3", "K-4"])).body
+    assert notice.notice_for(status("not_met", ["MB-2", "K-6"])).body.startswith("Not met: a complete record of the start and the start options. ")      # what is missing, not what is there
     assert notice.notice_for({"verdict": {"state": "not_met"}, "checks": "garbage"}).body.startswith("Games with")
 
 

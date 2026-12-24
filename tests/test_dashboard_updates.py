@@ -208,6 +208,7 @@ def test_what_is_said_after_a_restart_was_asked_for():
     for res in (CommandResult(upd.RESTART_COMMAND, 1, "", "Operation inhibited by \"fwupd\""), CommandResult(upd.RESTART_COMMAND, None, spawn_error="x")):
         out = upd.interpret_restart(res)
         assert not out.ok and out.message.startswith("The PC didn't restart. Another program may be blocking it right now,")
+        assert "Don't switch the PC off. Wait until that's done" in out.message        # it can be a new firmware that is being written
         assert "nothing was changed" not in out.message                   # after going back, the older version starts next all the same
 
 

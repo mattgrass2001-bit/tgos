@@ -726,6 +726,9 @@ def test_an_old_result_in_general_mode_says_how_it_was(cases):
     """The restart since then normally brought Protected Gaming Mode back: what the PC lacks now is not known."""
     v = hides_nothing(model(cases["General mode"], age=4000))
     assert v.old and v.button == "refresh" and v.text.endswith("It didn't meet the security requirements: 3 protections were off in that mode. Check now to see where it stands."), v.text
+    for name in ("General mode", "met"):
+        file = S.build(model(cases[name], "file", age=4000))
+        assert not file.old and "Check now" not in file.text and not file.button, file.text                            # there is no button for another PC
 
 
 def test_the_line_above_the_notes_leaves_out_the_one_that_changes_the_result():

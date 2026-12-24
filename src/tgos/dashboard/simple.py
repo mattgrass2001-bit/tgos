@@ -652,7 +652,7 @@ def build(m: DashboardModel) -> SimpleView:
     met = v.state in ("met", "met_on_virtual_tpm") and not (c.failed or c.open)
     needs = f"{counted(count, 'thing needs', 'things need')} your attention: see below." if count else ""
     refuse = "Until that's fixed, games that check this may refuse to start."
-    now = "" if other else " Check now to see where it stands."
+    now = " Check now to see where it stands."          # only with an old result, and a file is never called old
     if c.failed and not c.open and not {*c.failed} - {*whygame.OWN}:
         refuse = f"Only TGOS asks for {'this, so it' if len(c.failed) == 1 else 'these, so they'} may not matter to your games."
     if not v.available:

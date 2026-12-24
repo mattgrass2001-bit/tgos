@@ -889,6 +889,8 @@ def test_the_simple_page_shows_all_that_simple_py_says(app, screen, measured, mo
     import test_dashboard_simple as T
     s = screen("--page", "overview")
     monkeypatch.setattr(s.win, "build_simple_games", lambda _box: None)                                           # the longest page, and not the one that is read here
+    about = app.simple.about_notes
+    monkeypatch.setattr(app.simple, "about_notes", lambda found: f"{about(found)} {[x.title for x in found]}")    # said about the notes of this page, and not about none
     for name, age in [(n, 20) for n in [*T.CASES, None]] + [("met", 4000), ("General mode", 4000)]:
         measured.now, measured.age = name, age
         s.win.reload()
@@ -897,7 +899,7 @@ def test_the_simple_page_shows_all_that_simple_py_says(app, screen, measured, mo
         assert v.title in said and v.text in said and sign(app, box) == ("unknown" if v.look not in app.STATUS_ICON else v.look), name
         (top,) = [x for x in labels(box) if x.props.get("label") == v.title]                                       # green and red are for the two clear results only
         assert {c for n, a in top.calls if n == "add_css_class" for c in a if c in app.STATUS_CSS.values()} == ({app.STATUS_CSS[v.look]} if v.look in ("pass", "fail") else set()), (name, v.look)
-        assert not v.notes or "None of this changes the result above. If there's something for you to do, the note says so." in said
+        assert not v.notes or f"None of this changes the result above. If there's something for you to do, the note says so. {[x.title for x in v.notes]}" in said
         assert "Turn on Advanced at the top right" in said[-1]
         lines = [*v.attention, *v.parts, *v.notes]
         for x in lines:
