@@ -108,6 +108,7 @@ def pc(tmp_path, monkeypatch):
     monkeypatch.setattr(W, "_started_before", lambda s: False)
     monkeypatch.setattr(W, "_long_ago", lambda s: False)
     monkeypatch.setattr(W.whyprogram, "last", lambda *a, **k: None)                                  # nor its list of crashes (tests/test_why_program.py)
+    monkeypatch.setattr(W.whyprogram, "unseen", lambda: "")
     monkeypatch.setattr(L, "seen_by_systemd", lambda *a, **k: [])                                    # nor its records of Steam's units
     monkeypatch.setattr(L, "blind_spot", lambda *a, **k: "")                                         # nor what this PC does with crashes
     monkeypatch.setattr(W.graphics, "can_read", lambda: False)                                      # nor its journal (tests/test_graphics.py has the graphics card)
@@ -3307,12 +3308,21 @@ def test_why_an_empty_list_of_crashes_can_say_nothing(tmp_path, monkeypatch):
         assert "--output=json" in argv                                            # with "cat" and one field, a record that lacks the field prints nothing: seen in the lab
         return types.SimpleNamespace(returncode=0, stdout=lines[0], stderr="")
     monkeypatch.setattr(L, "CORE_PATTERN", pattern)
+    monkeypatch.setattr(L, "IN_MEMORY", tmp_path / "journal")
+    monkeypatch.setattr(L, "MACHINE_ID", tmp_path / "machine-id")
     monkeypatch.setattr(L, "blind_spot", BLIND)
     s, lines = L.Session("steam", "5", T0, T0 + 20), ["a line\n"]
-    for text, want in (("|/usr/lib/systemd/systemd-coredump %P\n", ""), ("@@/run/systemd/coredumpd/kernel\n", ""), ("|/bin/false\n", L.NOT_RECORDED), ("core\n", L.NOT_RECORDED)):
+    for text, want in (("|/usr/lib/systemd/systemd-coredump %P\n", ""), ("@@/run/systemd/coredumpd/kernel\n", ""), ("|/bin/false\n", L.NOT_RECORDED), ("core\n", L.NOT_RECORDED),
+                       ("/var/lib/systemd/coredump/core-%e-%p\n", L.NOT_RECORDED)):
         pattern.write_text(text)
         assert L.blind_spot(s.end, run) == want
     pattern.write_text("|/usr/lib/systemd/systemd-coredump\n")
+    (tmp_path / "machine-id").write_text("0123abcd\n")
+    (tmp_path / "journal/0123abcd").mkdir(parents=True)                           # the journal of this start stays in memory: only an administrator can open that folder
+    assert L.blind_spot(s.end, run) == ""
+    monkeypatch.setattr(os, "access", lambda path, mode: path != tmp_path / "journal/0123abcd")
+    assert L.blind_spot(s.end, run) == L.NOT_READ
+    (tmp_path / "journal/0123abcd").rmdir()
     lines[0] = ""                                                                 # the journal begins later, is damaged, or this account may not read it
     assert L.crash_of(s, run) == L.Crash(None, blind=L.TOO_OLD) and f"--until=@{T0 + 20}" in asked[-1]
 
@@ -3339,6 +3349,24 @@ def test_a_journal_that_gives_no_answer_is_asked_once_more(pc):
     told = []
     assert W.check(f"steam-5-{T0}", pc.home, ENTRIES, told.append, run, slept.append) == 0
     assert slept == [W.JOURNAL_AGAIN] and [p.title for p in told] == ['"Zed" crashed after 90 seconds']
+
+
+@pytest.mark.parametrize("late,waits", [(1, 1), (2, 1), (3, 1), (0, 0)])
+def test_the_kernels_lines_are_asked_for_once_more_too(pc, monkeypatch, late, waits):
+    """They hold the reason: the memory was full. The first LATE answers take too long."""
+    monkeypatch.setattr(W.graphics, "can_read", lambda: True)
+    pc.game("5", "Zed")
+    pc.ran("5", lasted=40, code=137)
+    line = "Killed process 5000 (zed) total-vm:9000000kB, anon-rss:8000000kB, file-rss:0kB, shmem-rss:0kB, UID:%d pgtables:9kB oom_score_adj:0" % os.getuid()
+    answer, left, slept, told = journal(kernel=((T0 + 39, "Out of memory: " + line),)), [late], [], []
+
+    def run(argv, **k):
+        if "_TRANSPORT=kernel" in argv and left[0]:
+            left[0] -= 1
+            raise subprocess.TimeoutExpired(argv, 20)
+        return answer(argv, **k)
+    assert W.check(f"steam-5-{T0}", pc.home, ENTRIES, told.append, run, slept.append) == 0
+    assert [p.title for p in told] == ['"Zed" closed after 40 seconds: the PC ran out of memory'] and len(slept) <= waits
 
 
 def test_an_end_of_long_ago_is_no_news(pc, monkeypatch, capsys):
