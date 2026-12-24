@@ -45,6 +45,7 @@ Front {
     function choose(at: int): void { state.loginState = 0; state.userListIndex = at; clear(); message = ""; typing() }
     onStepped: by => { if (!typed && people.count > 1) { choose((state.userListIndex + by + people.count) % people.count) } }
     onSent: {
+        if (night.opacity > 0.5) { return }                         // Enter only woke the page
         const who = typed ? typedName : person?.name ?? "";
         if (who) {
             message = "";
@@ -94,6 +95,7 @@ Front {
         while (one && one !== page) { one = one.parent }
         if (!one && page.works) { page.typing() }
     }
+    onWorksChanged: Qt.callLater(typing)
 
     corner.sessions: desktops.count > 1 ? Array.from({ length: desktops.count }, (_, at) => ({ text: desktops.objectAt(at)?.display ?? "", on: at === state.sessionIndex, go: () => state.sessionIndex = at })) : []
     Instantiator { id: desktops; model: Login.SessionModel; delegate: QtObject { required property string display } }

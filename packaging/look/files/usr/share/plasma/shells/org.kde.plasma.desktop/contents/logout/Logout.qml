@@ -16,6 +16,9 @@ Item {
     signal lockScreenRequested()
     signal cancelSoftwareUpdateRequested()
 
+    // and one that is there and does not work goes, too. Escape always takes everything back
+    Timer { interval: 1000; running: page.item?.works === false; onTriggered: page.source = "KDE.qml" }
+    Keys.onEscapePressed: root.cancelRequested()
     Loader {
         id: page
         anchors.fill: parent

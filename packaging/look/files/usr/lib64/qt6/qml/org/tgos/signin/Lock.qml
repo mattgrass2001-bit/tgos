@@ -15,9 +15,9 @@ Item {
 
     readonly property string domain: "plasma_shell_org.kde.plasma.desktop"
     property bool awake: false
-    property bool asked: false           // the password check waits for an answer
+    // LockScreen.qml takes KDE's page when this is not so for three seconds
+    readonly property bool works: typeof authenticator.respond === "function" && typeof authenticator.startAuthenticating === "function" && (width === 0 || front.width > 0) && !!front.words.wrong
     property bool waiting: false         // something was sent, and the check has not asked for it yet
-    property bool sent: false            // it has its answer and has not decided yet
     property bool open: false            // it said yes without asking for anything
     property var way: ({ passwordField: true, expectingPrompt: true, showPrompt: false })
 
@@ -33,14 +33,17 @@ Item {
         rest.restart();
     }
     function sleep(): void {
-        awake = false;
-        waiting = sent = asked = false;
-        authenticator.stopAuthenticating();
+        awake = waiting = false;
+        stop();
         front.corner.close();
         front.secretShown = false;
         if (Keyboards.KWinVirtualKeyboard.visible) {
             Keyboards.KWinVirtualKeyboard.active = false;
         }
+    }
+    function stop(): void {
+        Shared.asked = Shared.sent = Shared.more = false;
+        authenticator.stopAuthenticating();
     }
     function forget(): void { Shared.secret = ""; front.clear() }
     function say(text: string, bad: bool): void {
@@ -52,9 +55,9 @@ Item {
     }
     // The answer goes out when the check asks for it. It is not ready for a moment after the page wakes and for two seconds after a wrong password: what is sent then waits
     function answer(): void {
-        if (asked) {
-            asked = waiting = false;
-            sent = true;
+        if (Shared.asked) {
+            Shared.asked = waiting = false;
+            Shared.sent = true;
             authenticator.respond(front.secret);
         } else {
             waiting = true;
@@ -63,7 +66,7 @@ Item {
     }
     function wrong(): void {
         const now = !front.bad || front.message !== front.words.wrong;
-        sent = false;
+        Shared.sent = Shared.more = false;
         if (now) {
             say(front.words.wrong, true);
             forget();
@@ -74,11 +77,12 @@ Item {
 
     Connections {
         target: authenticator
+        function onAuthenticatorChanged() { Shared.asked = Shared.sent = Shared.more = root.waiting = root.open = false }      // another way was chosen, with a check of its own
         function onLoginFailedDelayStarted(kind) { if (kind === 0) { root.wrong() } }        // at once; the check itself says it two seconds later
         function onFailed(kind) {
             if (kind === 0) {
-                root.asked = false;
-                if (root.sent) { root.wrong() }
+                Shared.asked = Shared.more = false;
+                if (Shared.sent) { root.wrong() }
                 authenticator.startAuthenticating();
             }
         }
@@ -98,27 +102,43 @@ Item {
         function onNoninteractiveError(kind, one) { root.say(one.errorMessage, true); quiet.restart() }
     }
     function prompted(text: string, show: bool): void {
-        asked = true;
+        if (Shared.sent) {               // one answer was not enough
+            Shared.sent = false;
+            Shared.more = true;
+            forget();
+            Qt.callLater(front.typing);
+        }
+        Shared.asked = true;
         if (waiting) {
-            Qt.callLater(() => { if (root.asked && root.waiting) { root.answer() } });        // an answer inside this signal is lost, and the check waits for it for good (KI-630)
-        } else if (show) {
+            Qt.callLater(() => { if (Shared.asked && root.waiting) { root.answer() } });      // an answer inside this signal is lost, and the check waits for it for good (KI-630)
+        } else if (show || Shared.more) {
             say(text, false);
         }
     }
 
     // asks the check to be ready for as long as somebody is there: it needs a moment to start, and a check that has ended starts anew
     Timer {
-        interval: root.asked ? 1000 : 150
+        interval: Shared.asked ? 1000 : 150
         running: root.awake && !authenticator.unlocked
         repeat: true
         onTriggered: authenticator.startAuthenticating()
     }
+    // The wheel never turns for good. A check that does not ask is started anew, each time with more patience; one that does not decide is told of, and given up after a minute
+    Timer {
+        property int patience: 4000
+        interval: patience
+        running: root.waiting && !Shared.sent && !authenticator.inPasswordDelay
+        repeat: true
+        onTriggered: { patience = Math.min(2 * patience, 32000); root.stop(); authenticator.startAuthenticating() }
+    }
+    Timer { interval: 12000; running: Shared.sent; onTriggered: root.say(front.words.slow, false) }
+    Timer { interval: 60000; running: Shared.sent; onTriggered: { root.stop(); root.forget(); front.typing(); authenticator.startAuthenticating() } }
     Timer { id: quiet; interval: 6000; onTriggered: { front.message = ""; front.bad = false } }
     Timer {
         id: rest
         interval: 10000
         running: root.awake
-        onTriggered: if (front.secret !== "" || root.sent || root.waiting || root.open || front.corner.open || Keyboards.KWinVirtualKeyboard.visible) { restart() } else { root.sleep() }
+        onTriggered: if (front.secret !== "" || Shared.sent || root.waiting || root.open || front.corner.open || Keyboards.KWinVirtualKeyboard.visible) { restart() } else { root.sleep() }
     }
 
     Sessions.SessionManagement {
@@ -149,15 +169,31 @@ Item {
         name: kscreenlocker_userName
         picture: kscreenlocker_userImage ? "file://" + kscreenlocker_userImage.split("/").map(encodeURIComponent).join("/") : ""
         asksSecret: root.way.passwordField && !root.open
-        busy: root.sent || root.waiting
+        busy: Shared.sent || root.waiting
         question: i18nd("plasma_login", "Password")
         buttonText: asksSecret || root.open ? i18ndc(root.domain, "@action:button no-password unlock", "Unlock") : ""
         hint: access.slowKeysEnabled ? i18ndc(root.domain, "@info:status", "Slow Keys are enabled")
             : authenticator.authenticatorTypes & ScreenLocker.Authenticator.Fingerprint ? words.finger : ""
 
         onWoken: root.wake()
-        onSent: if (root.open) { Qt.quit() } else { root.answer() }
-        onSecretChanged: { Shared.secret = secret; if (secret !== "") { root.wake(); if (bad) { message = ""; bad = false } } }
+        onSent: {
+            if (root.open) {
+                Qt.quit();
+            } else if (secret !== "" || root.way.showPrompt || Shared.more || !root.way.passwordField) {
+                root.answer();
+            } else {
+                root.wake();             // Enter with nothing typed only wakes the page: the check would count it as a wrong password
+                front.typing();
+            }
+        }
+        onSecretChanged: {
+            const here = secret !== Shared.secret;               // typed on this screen. The others only show the same dots: one that woke up would take the keyboard away
+            Shared.secret = secret;
+            if (secret !== "") {
+                if (here) { root.wake() }
+                if (bad) { message = ""; bad = false }
+            }
+        }
         Keys.onEscapePressed: { root.forget(); root.sleep() }        // kscreenlocker turns the screen off
         Keys.onPressed: event => { root.wake(); event.accepted = false }
 
@@ -194,7 +230,6 @@ Item {
                     function take(): void {
                         if (taken) {
                             root.way = { passwordField, expectingPrompt, showPrompt };
-                            root.asked = root.waiting = root.sent = root.open = false;
                             Qt.callLater(front.typing);
                         }
                     }

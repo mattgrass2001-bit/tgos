@@ -22,6 +22,8 @@ FocusScope {
     readonly property bool halts: sdtype === ShutdownType.ShutdownTypeHalt
     readonly property var turn: softwareUpdatePending && restarts ? rebootUpdateRequested : softwareUpdatePending && halts ? haltUpdateRequested : restarts ? rebootRequested : halts ? haltRequested : logoutRequested
     property int seconds: 30
+    // Logout.qml takes KDE's page when this is not so for a second
+    readonly property bool works: typeof turn === "function" && (list ? choices.count > 0 && choices.itemAt(0)?.height > 0 : now.text !== "" && now.height > 0 && cancel.text !== "")
 
     function word(text: string): string { return text.replace("&", "") }
 
@@ -168,6 +170,6 @@ FocusScope {
     }
 
     opacity: 0
-    Component.onCompleted: { Shared.held = false; appear.start() }
+    Component.onCompleted: appear.start()
     NumberAnimation { id: appear; target: page; property: "opacity"; to: 1; duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
 }

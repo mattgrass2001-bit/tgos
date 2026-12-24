@@ -28,8 +28,24 @@ Item {
         anchors.fill: parent
         z: 1
         visible: stands
+        enabled: stands                  // a page out of sight must not keep the keyboard
         source: "file:///usr/share/tgos/sign-in/SignIn.qml"
-        onStandsChanged: console.info(stands ? "tgos-sign-in: the page stands" : "tgos-sign-in: KDE's own page")
+        onStandsChanged: {
+            console.info(stands ? "tgos-sign-in: the page stands" : "tgos-sign-in: KDE's own page");
+            if (!stands) { Qt.callLater(footer.typing) }
+        }
+    }
+
+    // KDE's page takes the keyboard when it comes, and ours had it since
+    function typing(): void {
+        let one = page.stands ? null : footer.parent;
+        for (let tries = 0; one && tries < 40; tries++) {
+            one = one.nextItemInFocusChain();
+            if (one && one.echoMode !== undefined) {
+                one.forceActiveFocus();
+                return;
+            }
+        }
     }
 
     Instantiator {

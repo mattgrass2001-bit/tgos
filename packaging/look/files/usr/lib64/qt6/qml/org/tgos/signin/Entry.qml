@@ -1,6 +1,7 @@
 // One field to type into, for a name or a secret, with what belongs to it at its end: an eye, and the arrow that sends it
 import QtQuick
 import QtQuick.Templates as T
+import org.kde.config as KConfig
 import org.kde.kirigami as Kirigami
 import org.tgos.look
 
@@ -43,6 +44,10 @@ T.TextField {
         }
     }
 
+    // nobody leaves a password on the screen by walking away
+    Timer { id: hide; interval: 10000; running: field.shown; onTriggered: field.shown = false }
+    onTextChanged: if (shown) { hide.restart() }
+
     background: Rectangle {
         radius: 8
         color: Qt.alpha(Kirigami.Theme.textColor, field.activeFocus ? 0.16 : field.hovered ? 0.14 : 0.1)
@@ -68,7 +73,7 @@ T.TextField {
         anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
         spacing: 2
         Push {
-            visible: field.secret && field.text !== ""
+            visible: field.secret && field.text !== "" && KConfig.KAuthorized.authorize("lineedit_reveal_password")
             implicitHeight: 28
             radius: 4
             iconSize: 16

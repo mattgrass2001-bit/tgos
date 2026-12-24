@@ -9,7 +9,9 @@ Item {
     implicitWidth: 800
     implicitHeight: 600
 
+    Timer { interval: 3000; running: page.item?.works === false; onTriggered: page.source = "KDE.qml" }
     Loader {
+        id: page
         anchors.fill: parent
         focus: true
         source: "file:///usr/lib64/qt6/qml/org/tgos/signin/Lock.qml"
