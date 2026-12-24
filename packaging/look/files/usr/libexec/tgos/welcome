@@ -406,7 +406,7 @@ class Welcome:
         if held:
             self.on.grab_focus()                                     # the button that had it is gone
         if state == "failed":
-            self.say_heroic("Heroic isn't installed yet. Check the network, then try again.")
+            self.say_heroic("Not installed yet. Check the network, then try again.")
         elif state == "there" and self.stack.get_mapped():
             self.window.announce("Heroic is installed", Gtk.AccessibleAnnouncementPriority.MEDIUM)
         if self.over and state != "busy":
@@ -478,7 +478,7 @@ class Welcome:
     def tell_later(self):
         there = self.heroic.state == "there"
         said = ("Heroic is installed", "You'll find it in the start menu.") if there else ("Heroic isn't installed", "Check the network, then get it from the Store.")
-        subprocess.Popen(["/usr/libexec/tgos/tgos-show-notice", "--urgency=normal", f"--icon={HEROIC if there else 'dialog-warning'}", *said], stdin=subprocess.DEVNULL, start_new_session=True)
+        subprocess.Popen(["/usr/libexec/tgos/tgos-show-notice", "--urgency=normal", f"--icon={'applications-games' if there else 'dialog-warning'}", *said], stdin=subprocess.DEVNULL, start_new_session=True)
         self.end()
 
 
