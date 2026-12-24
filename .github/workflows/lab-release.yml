@@ -10,7 +10,7 @@ name: Lab, release run
 # "after security-suite" runs the whole security suite on such a build, without the rest of a release run: for a change to the suite itself.
 on:
   push:
-    branches: ["wip/**", "release/**"]
+    branches: ["wip/**", "release/**", "claude/project-thread-i8h4gk-suiterun"]
     paths: ["lab/github/release.txt"]
 
 permissions:
