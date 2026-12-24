@@ -128,6 +128,7 @@ import os
 import re
 import subprocess
 import sys
+import syslog
 import tempfile
 import time
 from pathlib import Path
@@ -194,6 +195,9 @@ STAGED = Path("/run/ostree/staged-deployment")               # ostree's mark of 
 OSTREE_BOOTED = Path("/run/ostree-booted")
 MOUNTS = Path("/proc/mounts")
 EDITENV_WAIT = 10
+# How `status` fails: rpm-ostree is busy, does not start or answers something else. And what a person who wanted a change is told then.
+UNREAD = (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError)
+NO_ANSWER = "The update system doesn't answer right now. Nothing changed. Try again in a minute."
 SOURCE = Path("/usr/lib/tgos/data/update-source.json")      # TGOS's addresses (data/update-source.json): the tested and the developer ones
 DAILY = ("uupd.timer", "uupd.service")                     # Bazzite's daily update; `systemctl disable --now` of the timer ends it
 HELD = "nothing newer: "                                    # how `follows` begins for a PC on hold; src/tgos/dashboard/updates.py knows it (ON_HOLD)
@@ -272,6 +276,19 @@ def status() -> dict:
 
 def deployments() -> list[dict]:
     return status()["deployments"]
+
+
+def patiently(times: int) -> list[dict]:
+    """`deployments`, asked up to TIMES times. rpm-ostree can be too slow for its 30 s once: another program held ostree's lock for 18 to 66 s at
+    starts that follow a way back (KI-281)."""
+    while True:
+        times -= 1
+        try:
+            return deployments()
+        except UNREAD:
+            if times < 1:
+                raise
+            time.sleep(5)
 
 
 def ask(cmd: list[str], timeout: int = 10) -> str:
@@ -388,9 +405,10 @@ def put_first() -> None:
 
 def record() -> int:
     said, grub = greenboot_said()
+    deps = patiently(4)                                     # a way back is noted in this start or never: one slow answer must not cost it
     if grub:
         put_first()
-    deps = deployments()
+        deps = patiently(4)
     entries = load()
     running = next((d for d in deps if d.get("booted") is True), None)
     # The version that should have started instead, if one did not; and the same if no other entry has its image. Of two entries of one image,
@@ -2179,7 +2197,11 @@ def show_status() -> int:
 def back() -> int:
     """As the person: say what `back` does, ask, and run back-now as root."""
     entries = failed_here(load(quiet=True))                 # the person may not read the list; root reads it again in back-now
-    doc = status()
+    try:
+        doc = status()
+    except UNREAD:
+        print(NO_ANSWER)
+        return 1
     p = plan(doc, {e["digest"] for e in entries})
     if isinstance(p, str):
         print(p)
@@ -2229,7 +2251,7 @@ def now_starts() -> str:
     """What starts next now, in words, after something went wrong."""
     try:
         deps = deployments()
-    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError):
+    except UNREAD:
         return "What starts next can't be read right now: `rpm-ostree status` shows it."
     first, staged = next_start(deps), loaded(deps)
     if staged is not None:
@@ -2250,12 +2272,17 @@ def back_now(bad_digest: str, good_entry: str, drop_entry: str = "") -> int:
     one, by ostree's rule), and note the bad one for the updates."""
     entries = load()
     skipped = {e["digest"] for e in failed_here(entries)}
-    p = plan(status(), skipped)
+    try:
+        doc = status()
+    except UNREAD:
+        print(NO_ANSWER)
+        return 1
+    p = plan(doc, skipped)
     if isinstance(p, str):
         print(p)
         return 1
     if digest(p["bad"]) != bad_digest or entry_of(p["good"]) != good_entry or goes(p) != drop_entry:
-        if digest(next((d for d in deployments() if entry_of(d) == good_entry), None)) in skipped:
+        if digest(next((d for d in doc["deployments"] if entry_of(d) == good_entry), None)) in skipped:
             print(f"Nothing changed. The version you were asked about is one that updates skip on this PC; only an administrator can read that "
                   f"list. The version to go back to is {name(p['good'])}: run `sudo {SELF} back`.")
             return 1
@@ -2268,7 +2295,12 @@ def back_now(bad_digest: str, good_entry: str, drop_entry: str = "") -> int:
         # does; ostree drops a loaded update that is not first. Right before, the status is read and planned again, and no update may
         # run, so that the index is the one planned (review R-4, S-1). The count comes before that look, because it asks bootc, which takes a while.
         count_again(good)                                   # before the menu is turned round, and again after it, whatever became of it (D-176)
-        doc = status()
+        try:
+            doc = status()
+        except UNREAD:
+            count_again()
+            print(NO_ANSWER)
+            return 1
         again = plan(doc, skipped)
         if isinstance(again, str) or again != p:
             count_again()
@@ -2284,7 +2316,10 @@ def back_now(bad_digest: str, good_entry: str, drop_entry: str = "") -> int:
                   "versions wasn't changed.")
             return 1
         count_again()
-        after_deps = deployments()
+        try:
+            after_deps = patiently(2)
+        except UNREAD:                                      # ostree said that it is done, and the list below still has to be written: without it the
+            after_deps = [good]                             # next daily update would bring the version back that was left
         if entry_of(next_start(after_deps) or {}) != entry_of(good) or loaded(after_deps) is not None:
             print(f"{name(good)} couldn't be made the next start. {now_starts()} The list of skipped versions wasn't changed."
                   + ("" if loaded(after_deps) else f" {MEANWHILE} Run it again."))
@@ -2334,7 +2369,12 @@ def main(argv: list[str]) -> int:
         if argv[1] == "back-now":
             return back_now(*argv[2:])
         if argv[1] == "put-first":
-            if updating() or status().get("transaction"):   # `rpm-ostree install` by hand too: a package does not come again by itself
+            try:
+                runs = updating() or status().get("transaction")                # `rpm-ostree install` by hand too: a package does not come again by itself
+            except UNREAD:
+                print(NO_ANSWER)
+                return 1
+            if runs:
                 print(RUNS)
                 return 1
             put_first()
@@ -2356,7 +2396,12 @@ def main(argv: list[str]) -> int:
                 tried(unit)
         return record() if argv[1] == "record" else before(unit)
     except Exception as exc:  # noqa: BLE001 - never stop a start or an update; say why instead
-        log(3, f"{argv[1]}: {exc!r}")
+        if argv[1] in ("back", "back-now", "put-first"):    # a person reads this; the reason is for the journal
+            syslog.openlog("tgos-failed-updates")
+            syslog.syslog(syslog.LOG_ERR, f"{argv[1]}: {exc!r}")
+            print("That didn't work. `ujust tgos-updates status` in Konsole shows what starts next.")
+        else:
+            log(3, f"{argv[1]}: {exc!r}")
         return 1
 
 

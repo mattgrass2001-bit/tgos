@@ -1270,6 +1270,58 @@ def test_back_says_how_to_keep_the_running_one_of_two_entries_of_one_version(fu,
     assert fu.back() == 1 and capsys.readouterr().out.startswith("There is no other version in the boot menu")
 
 
+def slow_at(pc, *turns):
+    """rpm-ostree's status does not come in time at these TURNS (1: the first question)."""
+    run, asked = pc.run, []
+
+    def slow(cmd, timeout=30):
+        if cmd[:2] == ["rpm-ostree", "status"]:
+            asked.append(cmd)
+            if len(asked) in turns:
+                raise subprocess.TimeoutExpired(cmd, timeout)
+        return run(cmd, timeout)
+    return slow
+
+
+@pytest.mark.parametrize("turns, done", [([1], False), ([2], False), ([3], True), (range(3, 99), True)], ids=["first", "right before the move", "after the move", "never again after it"])
+def test_going_back_while_the_update_system_is_slow_does_all_of_it_or_nothing(fu, monkeypatch, capsys, turns, done):
+    """E-760: the window showed Python's TimeoutExpired, and a slow answer after the move left the version off the list, so that the next daily update brought it back."""
+    pc = on(fu, PC([dep(v("0.1.10"), BAD, booted=True), dep(v("0.1.9"), GOOD, checksum="e" * 64)]))
+    fu.run = slow_at(pc, *turns)
+    counted = []
+    monkeypatch.setattr(fu, "count_again", lambda turning_to=None: counted.append(turning_to))
+    monkeypatch.setattr(fu.os, "geteuid", lambda: 0)
+    rc = fu.main(["x", "back-now", BAD, "e" * 64 + ".0"])
+    said = capsys.readouterr().out
+    assert (rc, pc.next_start() == GOOD, listed(fu) == [BAD]) == ((0, True, True) if done else (1, False, False))
+    assert said.startswith("Done. Restart the computer now: ") if done else said == fu.NO_ANSWER + "\n"
+    assert not counted or counted[-1] is None                                                # whatever was counted for the move is counted anew after it
+
+
+def test_nobody_who_asks_to_go_back_is_answered_with_python(fu, monkeypatch, capsys):
+    journal = []
+    monkeypatch.setattr(fu.syslog, "syslog", lambda prio, msg: journal.append(msg))
+    pc = on(fu, PC([dep(v("0.1.10"), BAD, booted=True), dep(v("0.1.9"), GOOD)]))
+    monkeypatch.setattr(fu.os, "geteuid", lambda: 0)
+    for word in (["back"], ["put-first"], ["back-now", BAD, "a" * 64 + ".0"]):
+        fu.run = slow_at(pc, 1)
+        assert fu.main(["x", *word]) == 1 and capsys.readouterr().out == "The update system doesn't answer right now. Nothing changed. Try again in a minute.\n"
+    assert journal == []
+    monkeypatch.setattr(fu, "plan", lambda *_: 1 / 0)
+    assert fu.main(["x", "back"]) == 1
+    assert capsys.readouterr().out == "That didn't work. `ujust tgos-updates status` in Konsole shows what starts next.\n"
+    assert journal == ["back: ZeroDivisionError('division by zero')"] and fu.logged == []
+
+
+def test_a_way_back_is_noted_although_the_update_system_is_slow_at_first(desk):
+    """E-760. `record` ended at the first slow answer, and nothing was listed, told or counted, also not later (locks of 18 to 66 s: KI-281)."""
+    pc = on(desk, PC([dep(v("0.1.9"), GOOD, booted=True), dep(v("0.1.10"), BAD)], journal=BACK))
+    desk.run = slow_at(pc, 1, 2)
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == [BAD] and told(desk)["kind"] == "went_back"
+    desk.run = slow_at(pc, *range(1, 99))                                                      # it never answers: that is said, and the start goes on
+    assert desk.main(["x", "record"]) == 1 and "TimeoutExpired" in desk.logged[-1][1]
+
+
 def test_what_the_page_sends_to_back_now_is_what_back_now_accepts(fu, capsys, monkeypatch):
     """Both ends together: the two versions of the page's document are the arguments that the root part takes, and it does it."""
     from tgos.dashboard import updates
