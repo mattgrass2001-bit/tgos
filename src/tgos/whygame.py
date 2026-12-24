@@ -94,7 +94,7 @@ PLAIN = {
 WARNED = {"TPM-1": "A TPM 2.0 answers, but nothing shows that it's a real chip", "SB-1": "Secure Boot is on, but its main key is a test key that's publicly known"}
 OLD_LOADER = "The PC started with an old boot program that has known security holes"         # K-1 on a signed GRUB that the list refuses by now (D-332)
 # In a few words, in the order in which a notice names them: first what a player can know and change.
-SHORT = {"SB-1": "Secure Boot", "TPM-1": "the security chip (TPM)", "IO-1": "the memory protection (IOMMU)", "PM-2": "Protected Gaming Mode", "K-3": "the system lock",
+SHORT = {"SB-1": "Secure Boot", "TPM-1": "the security chip (TPM)", "IO-1": "the memory protection (IOMMU)", "PM-2": "a part of Protected Gaming Mode", "K-3": "the system lock",
          "K-4": "the lock against swapping the system", "K-2": "the lock against unsigned drivers", "K-5": "the guard for system programs", "SB-3": "the added Secure Boot keys",
          "SB-2": "the signatures of the start", "K-1": "the signature of the system", "MB-1": "the record of the start", "MB-2": "a complete record of the start", "K-6": "the start options",
          "K-10": "the start files"}

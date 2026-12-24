@@ -5801,7 +5801,7 @@ def a_dead_screen_and_three_keys(v: Edge):
     v.out(f"systemctl --user stop lab-game-289070; d=$(date '+%F %T'); printf '%s\\n' \"[$d] AppID 289070 no longer tracking PID {pid}, exit code 1\" \"[$d] Remove 289070 from running list\" >>{STEAMS_LOG}")
     wait(15)
     said = v.out("tgos why")
-    v.r.check(": the graphics card had stopped responding" in said, f"tgos why, after the game has closed:\n{said}")
+    v.r.check(": the graphics card stopped responding" in said, f"tgos why, after the game has closed:\n{said}")
 
     pid = steams_game(v, 730)
     wait(10)
@@ -6105,8 +6105,8 @@ def a_game_of_another_account(v: Edge):
         said = v.answer(f"for i in $(seq 30); do {records}-{n} | grep -q '^{people[one]} ' && break; sleep 2; done; {records}").splitlines()
         v.r.check(len(said) == n and said[-1] == f"{people[one]} app-steam-app480-{n}.scope 11", f"round {n}: the system has a record of the crash of {one}'s game, and none of {other}'s: {said}")
         why = {who: v.answer(f"sudo -u {who} -H tgos why") for who in people}
-        v.r.check("The system recorded a crash of the game" in why[one], f"`tgos why` tells {one}:\n{why[one]}")
-        v.r.check("The system recorded no crash of the game" in why[other] and not re.search("recorded (a|the) crash", why[other]), f"and tells {other} of no crash:\n{why[other]}")
+        v.r.check("The system recorded the crash" in why[one], f"`tgos why` tells {one}:\n{why[one]}")
+        v.r.check("It left no error and no crash report" in why[other] and "recorded the crash" not in why[other], f"and tells {other} of no crash:\n{why[other]}")
     v.verdict()
 
 

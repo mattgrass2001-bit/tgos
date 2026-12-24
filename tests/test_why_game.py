@@ -934,7 +934,7 @@ def test_a_gap_in_the_firmwares_log_hides_no_other_failure():
 
 def test_the_notice_reads_like_a_sentence():
     said = lambda *ids: W.words(W.short(list(ids)))  # noqa: E731
-    assert said("K-3", "K-4", "K-5", "IO-1", "PM-2") == "the memory protection (IOMMU), Protected Gaming Mode, the system lock, the lock against swapping the system and more"
+    assert said("K-3", "K-4", "K-5", "IO-1", "PM-2") == "the memory protection (IOMMU), a part of Protected Gaming Mode, the system lock, the lock against swapping the system and more"
     assert said("K-3", "SB-1") == "Secure Boot and the system lock"                                                      # what a player knows comes first
     assert not any("kernel" in x for x in W.SHORT.values())
     assert set(W.SHORT.values()) == {W.SHORT[i] for i in ALL} and len(set(W.SHORT.values())) == len(ALL)                # no two checks under one name
