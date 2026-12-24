@@ -46,7 +46,8 @@ The desktop does not open a stick by itself: click it in the file manager, or "M
 **The present keys** are in the folder where they were made. The program asks for it, only reads there, and stops if one of the two is missing. What the files are called does not matter. If the folder is on a drive that is not open yet, open it in
 the file manager first. Copies made for this step are deleted as soon as `make` is done.
 
-The program makes `main`, `spare` and `developer`. It shows a passphrase for each stick, once, and asks for it again from the paper. It writes each stick, waits until the stick was taken out
+The program makes `main`, `spare` and `developer`. It shows a passphrase for each stick, once, and asks for it again from the paper. Write the day next to it, so that a later paper is not taken for this one. **Do not copy a passphrase with the mouse:** the desktop remembers copied text, on the disk too. And never put the text of that window
+into a chat while a passphrase is on it. It writes each stick, waits until the stick was taken out
 and plugged in again, reads every key back, opens it with the typed passphrase, and lets it sign. Two partitions of one stick do not count as two sticks. Only when both sticks are good does it
 write `update-keys.json` and send the developer key to GitHub. That file has only public halves, and a proof for each: a text that the private half has signed.
 
@@ -143,13 +144,14 @@ Do these two as well. They close the way by which a key was most likely to leave
 
 ## Once a year: check
 
-`python3 -I …/update-keys.py check` on each stick, with its paper. It also says whether these are the keys that the project has.
+`python3 -I …/update-keys.py check` on each stick, with its paper. It also says whether these are the keys that the project has. **When it says that the project has other keys, throw nothing away.** The stick may come from a `make` that was stopped, or from before a change of keys. But whoever has the GitHub login can also change what the project has, and
+each stick has `first-main`, which PCs with 0.1.6 to 0.1.10 need for good. Find out first which it is.
 
 On a stick that was made with `--one-stick`, or from such a file, `check` then asks for the file as well: download it from the cloud drive at that moment, in a private window of the browser and once without the phone, to see that the way in for an emergency works. A download from before does not
 count, because it says nothing about the cloud drive today. If you can, type the passphrase from the paper that lies in the other house. When the file is good, the stick notes the day.
 
 - **The working stick fails:** make a new one from the safe copy ([below](#a-new-stick-from-a-copy-that-is-left)).
-- **The safe copy fails:** if the PC still has a download of the file that `check --keys FILE` on the working stick finds good, upload that one again. Else the keys have only one copy left. [Double the working stick](#a-new-stick-from-a-copy-that-is-left) the same day, and then do
+- **The safe copy fails:** if the PC still has a download of the file that `check --keys FILE` on the working stick finds good, upload that one again. Else the keys have only one copy left, and `check` says so after `skip`. [Double the working stick](#a-new-stick-from-a-copy-that-is-left) the same day, and then do
   what the [table](#when-something-goes-wrong) says for a lost safe copy.
 
 ## A new stick from a copy that is left
@@ -164,11 +166,11 @@ Take the program from a commit that was reviewed, as for `make`, or from another
 
 | From | To | What the new stick has |
 |---|---|---|
-| the safe copy | `working` (the program asks) | `main` and `first-main` only, so the spare does not go to every release. It has a **new** passphrase: tear up the old paper "working" |
-| the safe copy | `safe` | every key, with the passphrase of the safe copy |
+| the safe copy | `working` (the program asks) | `main` and `first-main` only, so the spare does not go to every release. It has a **new** passphrase: tear up the paper "working" with the earlier day |
+| the safe copy | `safe` | every key, with the passphrase of the safe copy. Only this one can sign with `spare` |
 | the working stick | a second working stick | the same two keys with the same passphrase. **No spare,** so it does not replace the safe copy |
 
-The program has the new stick plugged in again and reads it back. The copy that it was made from is only read. When it stops half way, it says which folder on the new stick is not finished. `sign` does not take the file itself.
+The program has the new stick plugged in again and reads it back. The copy that it was made from is only read. When it stops half way, it deletes what it was writing, or says which folder on the new stick is not finished. When the project has other keys, it says so and asks before it goes on, because a copy does no harm. `sign` does not take the file itself.
 
 A stick that was made from the file does not know the file byte for byte, unless the program ran from the stick that was made with it. `check` and `finish` then compare the keys in the file with those on the stick instead.
 
@@ -177,7 +179,7 @@ A stick that was made from the file does not know the file byte for byte, unless
 | What | What to do |
 |---|---|
 | The working stick is lost or broken, and its paper is safe | Make a [new working stick from the safe copy](#a-new-stick-from-a-copy-that-is-left) and sign with that. New keys are not needed: nobody opens the lost stick without the paper |
-| The working stick **and** its passphrase may be in other hands | Sign the next version with the safe stick (from the file: with a new stick made of it), `--with spare --with first-spare`, and ship new keys in it. Tell people on `ujust tgos-updates hold` to end it, and nobody should go back past that version ([D-177](decisions.md#d-177)) |
+| The working stick **and** its passphrase may be in other hands | Sign the next version with the safe stick (from the file: with a new stick made of it, and there the answer is `safe`, because a `working` one has no spare), `--with spare --with first-spare`, and ship new keys in it. Tell people on `ujust tgos-updates hold` to end it, and nobody should go back past that version ([D-177](decisions.md#d-177)) |
 | The safe stick is lost, or the file is gone from the cloud drive | First [double the working stick](#a-new-stick-from-a-copy-that-is-left), because it is the only copy now. It still signs, but there is no spare any more, so new keys should come with one of the next versions. The program cannot do that yet ([KI-400](known-issues.md)) |
 | Somebody else was in the cloud drive's account, and the passphrase "safe" was never online | No PC is at risk now. Change the way into the account, and run `check` on the working stick, which compares the file. The thief may have a copy for good, so the next change of keys should not wait for years |
 | The safe copy **and** its passphrase may be in other hands | The gravest case: the thief has `main` and `spare`. Close the GitHub account first, because without it they can hand nothing out. Then ship new keys at once, in a version signed with `main` ([KI-400](known-issues.md)) |

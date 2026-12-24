@@ -8220,7 +8220,8 @@ does (2026-12-22)**
   3. The working stick keeps the file's SHA-256. So `check` and `finish` see every change, also in the pages that are no keys. Both want the file downloaded once more, because a download of last month does not show that the cloud drive still has it. The stick notes the day on
      which the file was last good. `sign` shows it at each release and asks for a check after 60 days, because a file can vanish from a cloud drive without a sign.
   4. The file has no program in it, and nothing in it is run or unpacked by hand: whoever gets into its place could change it. A new stick is made from it with `copy`, which writes the keys anew and reads the stick back. A new working stick gets the main keys only, and a new passphrase, so that the
-     spare does not go to every release and a lost stick stays closed. `copy` also doubles a working stick, for the day on which the safe copy is gone. Without the old stick the file can only be compared with the
+     spare does not go to every release and a lost stick stays closed. `copy` also doubles a working stick, for the day on which the safe copy is gone. No text of the program calls a stick worthless because the project has other keys:
+     a stolen GitHub login can cause that. Without the old stick the file can only be compared with the
      project's public keys. A changed key can then make the program refuse it, or hang; it cannot pass for a good one, and not take more than 1 GB of memory. A stick that was made
      without the old one says that it does not know the file (an empty `safe_file` in its `keys.json`), and does not note what it could not compare.
   5. The passphrase "safe" goes on two papers, both tried at once, for two houses: after a fire the file is all that is left, and worth nothing without it.

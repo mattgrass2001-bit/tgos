@@ -4,16 +4,21 @@ from __future__ import annotations
 
 import base64
 import builtins
+import fcntl
 import gzip
 import hashlib
 import io
 import json
 import os
+import pty
 import re
+import select
 import shutil
 import struct
 import subprocess
+import sys
 import tarfile
+import termios
 import threading
 import time
 import urllib.error
@@ -709,7 +714,7 @@ def test_every_signature_asks_for_the_safe_copy(world):
     stick = one_stick(world)
     world.publish("0.9.0", world.make("--one-stick")["public"])
     assert sign(world, stick=0) == 0 and f"was last seen good on {time.strftime('%Y-%m-%d')}" in world.said[-1] and "PLEASE LOOK" not in world.said[-1]
-    for text in ("2025-01-01\n", "", "\xff", "99999-01-01"):
+    for text in ("2025-01-01\n", "", "\xff", "99999-01-01", "2199-01-01"):                                            # the last one: a wrong clock
         (stick / uk.SEEN).write_text(text)
         assert sign(world, stick=0) == 0 and "PLEASE LOOK NOW" in world.said[-1]
     (stick / uk.SEEN).unlink()
@@ -732,7 +737,7 @@ def test_a_new_working_stick_comes_from_the_file(world):
     world.wrong = 3
     assert uk.main(["copy", "--keys", str(world.on_the_pc)]) == 1 and "three wrong tries" in world.said[-1] and not new.exists()
     world.wrong = 0
-    assert uk.main(["copy", "--keys", str(world.on_the_pc)]) == 0 and "The new working stick is good" in world.said[-1] and "Tear up the old paper" in world.said[-1], world.said[-1]
+    assert uk.main(["copy", "--keys", str(world.on_the_pc)]) == 0 and "The new working stick is good" in world.said[-1] and 'Tear up the paper "working" with the earlier day' in world.said[-1], world.said[-1]
     assert "never write an installer onto it" in world.said[-1] and world.disks[world.sticks[0]].endswith("+")         # and it was read again, after it was out
     stick = uk.Stick(new)
     assert stick.kind == "working" and stick.public == public and {f.stem for f in new.glob("*.key")} == set(uk.WORK)  # no spare goes to every release
@@ -785,6 +790,25 @@ def test_a_new_stick_comes_from_a_stick(world, source, kind, spare):
     assert stick.kind == kind and stick.public == public and (new / "spare.key").exists() == spare
     assert {f: f.read_bytes() for f in before} == before
     assert set(stick.open(uk.as_written(world.papers[kind]))) == set(uk.SAFE if spare else uk.WORK)
+
+
+def test_a_stop_while_a_stick_is_written_leaves_no_half_folder(world):
+    world.make()
+    new, real, written = new_stick(world, "third", "7"), uk.write, []
+    world.mp.setattr(uk, "write", lambda f, d: (_ for _ in ()).throw(KeyboardInterrupt) if len(written) == 2 else (written.append(f), real(f, d)))
+    assert uk.main(["copy", "--keys", str(world.sticks[0] / uk.FOLDER)]) == 1 and "stopped by you" in world.said[-1] and len(written) == 2 and not new.exists()
+
+
+def test_a_changed_project_does_not_keep_the_last_copy_from_being_doubled(world):
+    """Whoever has the GitHub login can put other keys there."""
+    doc = world.make()
+    new, real = new_stick(world, "third", "7"), world.answer
+    world.pages[f"{uk.RAW}/dev/release/update-keys.json"] = json.dumps(doc | {"public": doc["public"] | {"main": doc["public"]["spare"]}}).encode()
+    world.mp.setattr(uk.time, "sleep", lambda _: out_and_in(world, world.sticks[2]))
+    world.mp.setattr(builtins, "input", lambda q: "no" if "does no harm" in q else real(q))
+    assert uk.main(["copy", "--keys", str(world.sticks[1] / uk.FOLDER)]) == 1 and "stopped, as asked" in world.said[-1] and not new.exists()
+    world.mp.setattr(builtins, "input", real)
+    assert uk.main(["copy", "--keys", str(world.sticks[1] / uk.FOLDER)]) == 0 and any("Delete nothing and throw nothing away" in t for t in world.said) and uk.Stick(new).kind == "working"
 
 
 def test_a_copy_that_stops_says_what_to_do(world):
@@ -1058,6 +1082,8 @@ def test_finish_takes_the_old_key_from_github_only_after_both_sticks_were_good(w
     (world.tmp / "safe kept").rename(safe)
     world.disks[world.sticks[0]], was = world.disks[world.sticks[1]], world.disks[world.sticks[0]]
     assert missing()                                                                                                  # two partitions of one stick
+    del world.disks[world.sticks[0]]
+    assert missing()                                                                                                  # a disk of the PC that is mounted where sticks are
     world.disks[world.sticks[0]] = was
     world.mp.setattr(builtins, "input", lambda q: "yes" if "Delete the secret" in q else world.answer(q))              # not the word that was asked for
     assert world.tool(1, "finish") == 1 and "stopped, as asked" in world.said[-1]
@@ -1085,6 +1111,75 @@ def test_check_says_whether_the_project_has_these_keys(world):
     assert world.tool(0, "check") == 0 and "the keys that the project has" in world.said[-1]
     world.pages[page] = json.dumps(doc | {"public": doc["public"] | {"spare": doc["public"]["main"]}}).encode()
     assert world.tool(0, "check") == 1 and "OTHER keys than this stick" in world.said[-1]
+    assert "Delete nothing and throw nothing away" in world.said[-1] and "somebody" in world.said[-1] and "worth nothing" not in world.said[-1]       # a stolen login can cause this
+    for other in (b"[]", b"{}", b"x"):
+        world.pages[page] = other
+        assert world.tool(0, "check") == 0 and "NOT compared" in world.said[-1]
+
+
+def on_the_screen(sent: str, width: int) -> list[str]:
+    """What a terminal of that WIDTH shows after SENT. A line that is exactly full goes on in the next one only with its next letter, as in xterm and Konsole."""
+    rows, y, x = [""], 0, 0
+    for part in re.findall(r"\x1b\[\d*[A-Z]|.", sent, re.S):
+        if part.startswith("\x1b"):
+            number, what = int(part[2:-1] or 0), part[-1]
+            if what == "A":
+                y, x = max(0, y - max(1, number)), min(x, width - 1)
+            elif what in "JK":
+                keep = 0 if number == 2 else x
+                rows[y] = rows[y][:keep]
+                rows[y + 1:] = [] if what == "J" and number == 0 else rows[y + 1:]
+            else:
+                raise AssertionError(part)
+        elif part == "\r":
+            x = 0
+        elif part == "\n":
+            y += 1
+        else:
+            if x == width:
+                y, x = y + 1, 0
+            rows += [""] * (y + 1 - len(rows))
+            rows[y] = rows[y][:x].ljust(x) + part + rows[y][x + 1:]
+            x += 1
+        rows += [""] * (y + 1 - len(rows))
+    return rows
+
+
+@pytest.mark.parametrize("width, end", [(w, b"\n") for w in (200, 80, 40, 28, 27, 20)] + [(80, b"\x04" * 3), (40, b"\x04" * 3), (80, b"\x03"), (40, b"\x03")])
+def test_a_passphrase_does_not_stay_on_the_screen(width, end):
+    """On a real terminal, whatever its width is. END: Enter, Ctrl and D, Ctrl and C."""
+    question = "Passphrase of the NEW working stick (KINGSTON), from the paper: "
+    code = f"""if True:
+        import fcntl, importlib.util, sys, termios
+        fcntl.ioctl(0, termios.TIOCSCTTY, 0)
+        spec = importlib.util.spec_from_file_location("uk", {str(REPO / 'tools/update-keys.py')!r})
+        uk = importlib.util.module_from_spec(spec); spec.loader.exec_module(uk)
+        print("before")
+        try:
+            print("got", len(uk.typed({question!r})))
+        except KeyboardInterrupt:
+            print("stopped")
+        """
+    ours, its = pty.openpty()
+    fcntl.ioctl(its, termios.TIOCSWINSZ, struct.pack("4H", 24, width, 0, 0))
+    p = subprocess.Popen([sys.executable, "-I", "-c", code], stdin=its, stdout=its, stderr=its, start_new_session=True, env={k: v for k, v in os.environ.items() if k not in ("COLUMNS", "LINES")})
+    os.close(its)
+    sent, typing = "", [b"7733-8844-9955-6622-5511", end]
+    while True:
+        if select.select([ours], [], [], 0.3 if typing else 30)[0]:
+            try:
+                sent += os.read(ours, 4096).decode()
+            except OSError:                                                                                          # it has ended
+                break
+        elif not typing:
+            break
+        elif {2: "from the paper: ", 1: "5511"}[len(typing)] in sent:                                                # it has asked, or shown what was typed, and waits
+            os.write(ours, typing.pop(0))
+    os.close(ours)
+    assert p.wait(30) == 0 and "7733-8844" in sent                                                                   # it was visible while it was typed
+    shown = on_the_screen(sent, width)
+    assert not any(part in line for line in shown for part in ("77", "88", "99", "66", "55")), shown
+    assert shown[0] == "before" and re.search("stopped$" if end == b"\x03" else "got 2[34]$", "".join(shown)), shown
 
 
 def test_without_gh_the_developer_key_is_shown_from_memory_and_then_forgotten(world):

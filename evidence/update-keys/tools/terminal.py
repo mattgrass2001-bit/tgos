@@ -3,10 +3,10 @@
 
   terminal.py SCRATCH-FOLDER UNPACKED-BASE
 
-First `make` for two sticks, then `make --one-stick` and `copy`. Two loop-mounted file systems stand for the sticks. They are really taken away and mounted again when the program asks for it. "gh" is a stand-in that writes down what it is asked.
+First `make` for two sticks, then `make --one-stick` and `copy`. A window of 80 columns. Two loop-mounted file systems stand for the sticks. They are really taken away and mounted again when the program asks for it. "gh" is a stand-in that writes down what it is asked.
 Every key is made here: a copy of the program gets the test keys in the place of the first keys of TGOS, and takes a loop device for a USB stick (`usb_disk()` looks for "/usb" in the
 device's path; nothing else is changed). The answers are typed by this script. A folder stands for the cloud drive."""
-import json, os, pathlib, pty, re, select, shutil, subprocess, sys, time, zipfile
+import fcntl, json, os, pathlib, pty, re, select, shutil, struct, subprocess, sys, termios, time, zipfile
 S, B = sys.argv[1], sys.argv[2]
 T, REPO = B + "/tmp/keytest", pathlib.Path(__file__).resolve().parents[3]
 for d in (f"{B}/dev", f"{B}/run/media/t/SAFE", f"{B}/run/media/t/WORK", f"{B}/run/user/0", T + "/bin", T + "/home", T + "/old"):
@@ -31,7 +31,7 @@ def run(args,rules):
     if pid==0:
         os.chroot(B); os.chdir("/"); os.environ.clear(); os.environ.update(HOME="/tmp/keytest/home",PATH="/tmp/keytest/bin:/usr/bin",TERM="xterm",LANG="C.UTF-8")
         os.execv("/usr/bin/python3",["python3","-I",*args])
-    buf=""; end=time.time()+60
+    fcntl.ioctl(fd,termios.TIOCSWINSZ,struct.pack("4H",24,80,0,0)); buf=""; end=time.time()+60
     while time.time()<end:
         if select.select([fd],[],[],1)[0]:
             try: d=os.read(fd,65536).decode(errors="replace")

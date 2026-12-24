@@ -223,7 +223,7 @@ def last_seen(stick: Stick) -> str:
     """A file can vanish from a cloud drive without a sign, so every release asks for it."""
     try:
         day = (stick.folder / SEEN).read_text().strip()
-        old = time.time() - time.mktime(time.strptime(day, "%Y-%m-%d")) > 60 * 86400
+        old = not -2 * 86400 < time.time() - time.mktime(time.strptime(day, "%Y-%m-%d")) < 60 * 86400      # a day in the future comes from a wrong clock
     except (OSError, ValueError, OverflowError):
         day, old = "", True
     return (f"The safe copy in the cloud drive was last seen good on {day}." if day else "This stick has not seen the safe copy in the cloud drive yet.") + (
@@ -278,9 +278,11 @@ def write_stick(top: Path, *what) -> Stick:
     try:
         for name, data in (closed(*what) | {"update-keys.py": Path(__file__).read_bytes()}).items():
             write(folder / name, data)
-    except OSError as e:
+    except BaseException as e:                                      # Ctrl and C too: half a folder would look like keys
         shutil.rmtree(folder, ignore_errors=True)
-        raise Stop(f"the stick could not be written ({e.strerror}). Nothing is left on it") from None
+        if isinstance(e, OSError):
+            raise Stop(f"the stick could not be written ({e.strerror}). Nothing is left on it") from None
+        raise
     return Stick(folder)
 
 
@@ -306,8 +308,14 @@ def write(file: Path, data: bytes) -> None:
 # --- the person ---------------------------------------------------------------------------------------------------------------------------------------------------------------
 def typed(question: str) -> str:
     """Something secret, typed from paper. It is visible while it is typed, because nobody types twenty letters blindly, and then disappears."""
-    text = input(question)
-    print("\033[1A\033[2K", end="", flush=True)
+    mark = "  > "                                                   # on a line of its own, so that it needs one line in every window that is not very narrow
+    try:
+        text = input(f"{question}\n{mark}")
+    except BaseException:                                           # Ctrl and C: what was typed is still on this line
+        print("\r\033[J", end="", flush=True)
+        raise
+    lines = -(-len(mark + text) // (shutil.get_terminal_size().columns or 80))
+    print(f"\033[{lines}A\r\033[J", end="", flush=True)
     return text
 
 
@@ -407,8 +415,9 @@ def is_stick(folder: Path, number: str) -> bool:
 
 def give_passphrase(kind: str, name: str, papers: tuple[str, ...] = ("paper",)) -> bytes:
     new = new_passphrase()
-    say(f"\nThe passphrase of the {name.replace(kind, kind.upper())}. Write it on {'paper' if len(papers) == 1 else 'TWO papers'} now, with the word \"{kind}\". Without it the {name} is worth nothing, and nobody can help.\n"
-        f"Only on paper: no photo of it, and no note on a phone or online.\n\n      {new}\n")
+    say(f"\nThe passphrase of the {name.replace(kind, kind.upper())}. Write it on {'paper' if len(papers) == 1 else 'TWO papers'} now, with the word \"{kind}\" and the day, {time.strftime('%Y-%m-%d')}. Without it the {name} is worth nothing, and nobody can help.\n"
+        "Only on paper: no photo of it, and no note on a phone or online. Do not copy it with the mouse (the desktop remembers copied text), and never put the text of this window into a chat\n"
+        f"while it is there.\n\n      {new}\n")
     input(f"Press Enter when it is on {'paper' if len(papers) == 1 else 'both papers'}. It then disappears from the screen: ")
     print("\033[2J\033[3J\033[H", end="", flush=True)
     for paper in papers:
@@ -816,17 +825,23 @@ def check(a) -> None:
         if file := downloaded(digest, since):
             tried(file)
             return seen(stick)
-    say("The safe copy that is a file was NOT checked.")
+    say("The safe copy that is a file was NOT checked. If it is gone from the cloud drive, this stick is the only copy: look whether this PC still has a download of the file and upload that again,\n"
+        f"and make a second stick today:   python3 -I update-keys.py copy --keys {stick.folder}")
 
 
 def copy(a) -> None:
     source = stick_at(a.keys)
     keys, kind = ask_passphrase(source), source.kind
-    compare(source)
+    try:
+        compare(source)
+    except Stop as e:                                               # whoever changes the project must not be able to keep the last copy from being doubled
+        say(f"\n{e}.")
+        ask("\nA copy of these keys does no harm. Make it?", "yes")
     if kind == "safe":
         say("\nWhat is the new stick for?\n"
             "  working   for the releases, because that stick is lost or broken. It gets the main keys only, and a new passphrase.\n"
-            "  safe      a second safe copy, for another place. It gets every key, and has the passphrase of the safe copy.")
+            "  safe      a second safe copy, for another place. It gets every key, and has the passphrase of the safe copy.\n"
+            "            Take this too when the working stick AND its paper may be in other hands: only this one has the spare key.")
         while (kind := input("Type working or safe: ").strip().lower()) not in ("working", "safe"):
             pass
     phrase = give_passphrase("working", "working stick") if kind != source.kind else source.passphrase
@@ -840,7 +855,7 @@ def copy(a) -> None:
             say(f"\nThe new stick is not finished. Delete the folder {FOLDER} on the NEW stick ({top.name}), and start again. The copy that it was made from is as it was.")
         raise
     say(f"The new {kind} stick is good. The copy that it was made from is as it was."
-        + ("\nTear up the old paper \"working\": with it, the lost stick could still be opened." if kind != source.kind else "\nIt has no spare, because the copy that it was made from has none." if kind == "working" else "")
+        + ("\nTear up the paper \"working\" with the earlier day: with it, the lost stick could still be opened." if kind != source.kind else "\nIt has no spare, because the copy that it was made from has none." if kind == "working" else "")
         + (f"\n{STICK_RULES}" if kind == "working" else "\nIt belongs in another place than the working stick and than its paper \"safe\"."))
 
 
@@ -849,10 +864,11 @@ def compare(stick: Stick) -> None:
     try:
         with urllib.request.urlopen(f"{RAW}/dev/release/update-keys.json", timeout=60) as r:
             public = json.load(r)["public"]
-    except OSError as e:
-        return say(f"NOT compared with the project's keys ({e}). Before the project has them, that is as it should be.")
-    if public != stick.public:
-        raise Stop("the project has OTHER keys than this stick. It comes from a `make` that was stopped, or from before a change of keys, and is worth nothing for the next version")
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        return say(f"NOT compared with the project's keys ({type(e).__name__}: {e}). Before the project has them, that is as it should be.")
+    if public != stick.public:                                      # whoever has the GitHub login can cause this, and the first main key is needed for good. So never call the stick worthless
+        raise Stop("the project has OTHER keys than this stick. Delete nothing and throw nothing away. Either this stick comes from a `make` that was stopped, or from before a change of keys, or somebody\n"
+                   "has changed the project. Find out which first")
     say("They are the keys that the project has.")
 
 
@@ -880,7 +896,7 @@ def finish(a) -> None:
         f"\nNow the {'safe' if first.kind == 'working' else 'working'} stick. Plug it in too, and leave this one in. {OPEN}")
     while True:
         input("Press Enter when it is downloaded, or plugged in and open: " if digest is not None else "Press Enter when it is plugged in and open: ")
-        second = next((s for d in ([Path(a.other)] if a.other else drives()) if (d / FOLDER / "keys.json").exists() and usb_disk(d) != usb_disk(first.folder) and (s := Stick(d / FOLDER))
+        second = next((s for d in ([Path(a.other)] if a.other else drives()) if (d / FOLDER / "keys.json").exists() and usb_disk(d) not in (None, usb_disk(first.folder)) and (s := Stick(d / FOLDER))
                        and s.public == first.public and "safe" in (s.kind, first.kind)), None)        # one has all keys; a copy of the safe stick may stand in for the working one
         if not second and digest is not None:
             second = downloaded(digest, since)
