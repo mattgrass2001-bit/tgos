@@ -1,0 +1,224 @@
+/* TGOS's page for the lock. LockScreen.qml, the file that kscreenlocker knows, loads it, and takes KDE's page when it can't be loaded. This file only draws: KWin holds the lock and
+   kscreenlocker asks for the password. */
+import QtQuick
+import org.kde.kirigami as Kirigami
+import org.kde.kscreenlocker as ScreenLocker
+import org.kde.plasma.private.accessibility as Accessibility
+import org.kde.plasma.private.sessions as Sessions
+import org.kde.plasma.workspace.keyboardlayout as Keyboards
+import org.tgos.look
+import org.tgos.signin
+
+Item {
+    id: root
+    property bool viewVisible: false
+
+    readonly property string domain: "plasma_shell_org.kde.plasma.desktop"
+    property bool awake: false
+    property bool asked: false           // the password check waits for an answer
+    property bool waiting: false         // something was sent, and the check has not asked for it yet
+    property bool sent: false            // it has its answer and has not decided yet
+    property bool open: false            // it said yes without asking for anything
+    property var way: ({ passwordField: true, expectingPrompt: true, showPrompt: false })
+
+    LayoutMirroring.enabled: Application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.childrenInherit: true
+
+    function wake(): void {
+        if (!awake) {
+            awake = true;
+            Window.window?.requestActivate();
+            authenticator.startAuthenticating();
+        }
+        rest.restart();
+    }
+    function sleep(): void {
+        awake = false;
+        waiting = sent = asked = false;
+        authenticator.stopAuthenticating();
+        front.corner.close();
+        front.secretShown = false;
+        if (Keyboards.KWinVirtualKeyboard.visible) {
+            Keyboards.KWinVirtualKeyboard.active = false;
+        }
+    }
+    function forget(): void { Shared.secret = ""; front.clear() }
+    function say(text: string, bad: bool): void {
+        if (text) {
+            front.message = text;
+            front.bad = bad;
+            wake();
+        }
+    }
+    // The answer goes out when the check asks for it. It is not ready for a moment after the page wakes and for two seconds after a wrong password: what is sent then waits
+    function answer(): void {
+        if (asked) {
+            asked = waiting = false;
+            sent = true;
+            authenticator.respond(front.secret);
+        } else {
+            waiting = true;
+            authenticator.startAuthenticating();
+        }
+    }
+    function wrong(): void {
+        const now = !front.bad || front.message !== front.words.wrong;
+        sent = false;
+        if (now) {
+            say(front.words.wrong, true);
+            forget();
+            front.typing();
+        }
+        quiet.restart();
+    }
+
+    Connections {
+        target: authenticator
+        function onLoginFailedDelayStarted(kind) { if (kind === 0) { root.wrong() } }        // at once; the check itself says it two seconds later
+        function onFailed(kind) {
+            if (kind === 0) {
+                root.asked = false;
+                if (root.sent) { root.wrong() }
+                authenticator.startAuthenticating();
+            }
+        }
+        function onSucceeded() {
+            authenticator.stopAuthenticating();
+            if (!root.way.expectingPrompt || authenticator.hadPrompt) {
+                Qt.quit();
+            } else {
+                root.open = true;            // no password is set: one press opens
+                front.typing();
+            }
+        }
+        function onPromptChanged() { if (authenticator.prompt) { root.prompted(authenticator.prompt, true) } }
+        function onPromptForSecretChanged() { if (authenticator.promptForSecret) { root.prompted(authenticator.promptForSecret, root.way.showPrompt) } }
+        function onInfoMessageChanged() { root.say(authenticator.infoMessage, false) }
+        function onErrorMessageChanged() { root.say(authenticator.errorMessage, true) }
+        function onNoninteractiveError(kind, one) { root.say(one.errorMessage, true); quiet.restart() }
+    }
+    function prompted(text: string, show: bool): void {
+        asked = true;
+        if (waiting) {
+            Qt.callLater(() => { if (root.asked && root.waiting) { root.answer() } });        // an answer inside this signal is lost, and the check waits for it for good (KI-630)
+        } else if (show) {
+            say(text, false);
+        }
+    }
+
+    // asks the check to be ready for as long as somebody is there: it needs a moment to start, and a check that has ended starts anew
+    Timer {
+        interval: root.asked ? 1000 : 150
+        running: root.awake && !authenticator.unlocked
+        repeat: true
+        onTriggered: authenticator.startAuthenticating()
+    }
+    Timer { id: quiet; interval: 6000; onTriggered: { front.message = ""; front.bad = false } }
+    Timer {
+        id: rest
+        interval: 10000
+        running: root.awake
+        onTriggered: if (front.secret !== "" || root.sent || root.waiting || root.open || front.corner.open || Keyboards.KWinVirtualKeyboard.visible) { restart() } else { root.sleep() }
+    }
+
+    Sessions.SessionManagement {
+        id: session
+        onAboutToSuspend: root.forget()
+    }
+    Accessibility.AccessibilityStatus { id: access }
+    ScreenLocker.ActiveScreenMonitor {
+        lockscreenState: ScreenLocker.LockscreenState
+        window: root.Window.window
+        onActiveChanged: if (!active && root.awake) { root.sleep() }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        hoverEnabled: true
+        onPressed: { root.wake(); front.typing() }
+        onPositionChanged: root.wake()
+    }
+
+    Front {
+        id: front
+        anchors.fill: parent
+        focus: true
+        awake: root.awake
+        ownPicture: String(wallpaper?.configuration?.Image ?? "").includes("/wallpapers/TGOS")
+        showsTime: config.alwaysShowClock && (root.awake || !config.hideClockWhenIdle)
+        name: kscreenlocker_userName
+        picture: kscreenlocker_userImage ? "file://" + kscreenlocker_userImage.split("/").map(encodeURIComponent).join("/") : ""
+        asksSecret: root.way.passwordField && !root.open
+        busy: root.sent || root.waiting
+        question: i18nd("plasma_login", "Password")
+        buttonText: asksSecret || root.open ? i18ndc(root.domain, "@action:button no-password unlock", "Unlock") : ""
+        hint: access.slowKeysEnabled ? i18ndc(root.domain, "@info:status", "Slow Keys are enabled")
+            : authenticator.authenticatorTypes & ScreenLocker.Authenticator.Fingerprint ? words.finger : ""
+
+        onWoken: root.wake()
+        onSent: if (root.open) { Qt.quit() } else { root.answer() }
+        onSecretChanged: { Shared.secret = secret; if (secret !== "") { root.wake(); if (bad) { message = ""; bad = false } } }
+        Keys.onEscapePressed: { root.forget(); root.sleep() }        // kscreenlocker turns the screen off
+        Keys.onPressed: event => { root.wake(); event.accepted = false }
+
+        corner.choices: [
+            { text: i18ndc(root.domain, "@action:button", "Slee&p").replace("&", ""), icon: "system-suspend-symbolic", here: session.canSuspend, go: () => session.suspend() },
+            { text: i18ndc(root.domain, "@action:button", "&Hibernate").replace("&", ""), icon: "system-hibernate-symbolic", here: session.canHibernate, go: () => session.hibernate() },
+            { text: i18ndc(root.domain, "@action:button", "Switch &User").replace("&", ""), icon: "system-switch-user-symbolic", here: session.canSwitchUser, go: () => session.switchUser() },
+        ].filter(one => one.here)
+
+        // the ways to open that were turned on, for example a finger or a card. With the password alone there is nothing to choose
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: ways.count > 1
+            spacing: 6
+            Repeater {
+                id: ways
+                model: ScreenLocker.AuthenticatorModel
+                Push {
+                    id: one
+                    required property int type
+                    required property bool passwordField
+                    required property bool expectingPrompt
+                    required property string tooltip
+                    required property bool showPrompt
+                    required property bool functional
+                    readonly property bool taken: authenticator.authenticator === type
+                    text: tooltip
+                    framed: taken
+                    enabled: functional
+                    onClicked: { root.forget(); front.message = ""; authenticator.authenticator = type; front.typing() }
+                    onTakenChanged: take()
+                    onFunctionalChanged: if (!functional) { root.say(i18ndc(root.domain, "@info:status", "This authentication method is not functioning correctly. Please try another method, and check your system configuration."), true) }
+                    Component.onCompleted: take()
+                    function take(): void {
+                        if (taken) {
+                            root.way = { passwordField, expectingPrompt, showPrompt };
+                            root.asked = root.waiting = root.sent = root.open = false;
+                            Qt.callLater(front.typing);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // nobody needs these two to come in: what is playing, and the short message for the volume and the brightness, which kscreenlocker finds by its name
+    Loader {
+        anchors { left: parent.left; bottom: parent.bottom; margins: front.edge }
+        width: Math.min(320, front.corner.x - 2 * front.edge)
+        active: config.showMediaControls
+        opacity: front.corner.opacity
+        enabled: root.awake
+        source: "file:///usr/lib64/qt6/qml/org/tgos/signin/Playing.qml"
+    }
+    Loader {
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: front.edge }
+        active: root.viewVisible
+        source: "file:///usr/lib64/qt6/qml/org/tgos/signin/Told.qml"
+    }
+    Connections { target: Shared; function onSecretChanged() { if (front.secret !== Shared.secret) { front.secret = Shared.secret } } }
+
+    Component.onCompleted: { appear.start(); front.typing() }
+    NumberAnimation { id: appear; target: root; property: "opacity"; from: 0; to: 1; duration: Kirigami.Units.veryLongDuration; easing.type: Easing.OutCubic }
+}

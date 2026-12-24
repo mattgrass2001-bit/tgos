@@ -16,12 +16,13 @@ import pytest
 LOOK = Path(__file__).resolve().parent.parent / "packaging/look"
 FILES = LOOK / "files"
 SHELL = "usr/share/plasma/shells/org.kde.plasma.desktop/contents"
-LOCK, FRAME = FILES / SHELL / "lockscreen/LockScreen.qml", FILES / SHELL / "logout/Logout.qml"
+HOLDER, FRAME = FILES / SHELL / "lockscreen/LockScreen.qml", FILES / SHELL / "logout/Logout.qml"
 SIGN_IN = FILES / "usr/share/tgos/sign-in"
 SHIM = SIGN_IN / "org/kde/plasma/workspace/loginlockscreen/Footer.qml"
 PARTS = FILES / "usr/lib64/qt6/qml/org/tgos/signin"
+LOCK = PARTS / "Lock.qml"
 SPLASH = FILES / "usr/share/plasma/look-and-feel/org.tgos.dark.desktop/contents/splash/Splash.qml"
-PAGES = sorted([*PARTS.glob("*.qml"), *SIGN_IN.rglob("*.qml"), LOCK, FRAME])
+PAGES = sorted([*PARTS.glob("*.qml"), *SIGN_IN.rglob("*.qml"), HOLDER, FRAME])
 UNITS = FILES / "usr/lib/systemd/user"
 LETTERS, START = FILES / "usr/libexec/tgos/letters", FILES / "usr/libexec/tgos/sign-in"
 
@@ -43,7 +44,7 @@ def imports(path):
 # --- nobody is locked out
 
 
-@pytest.mark.parametrize("file", [SHIM, FRAME], ids=["sign-in", "restart"])
+@pytest.mark.parametrize("file", [SHIM, HOLDER, FRAME], ids=["sign-in", "lock", "restart"])
 def test_what_stands_between_kdes_page_and_ours_needs_nothing_but_qt(file):
     assert imports(file) == {"QtQuick"}, "when that is missing, neither our page nor KDE's comes"
     assert "Kirigami" not in bare(file) and "tgos" not in re.sub(r"/\*.*?\*/", "", bare(file), flags=re.S).lower()
@@ -58,26 +59,35 @@ def test_kdes_page_at_the_sign_in_goes_out_of_sight_only_while_ours_works():
     assert "Loader.Error" not in shim, "a page that is still loading is no page either"
 
 
-def test_the_field_of_the_lock_stands_in_its_own_file():
-    """kscreenlocker shows the page inside itself when this file can't be loaded. An error behind a Loader would leave a locked PC without a field."""
+def test_the_locks_field_stands_behind_one_loader_that_has_a_way_back():
+    """An error behind any other Loader would leave a locked PC without a field, and KDE's page would not come (UI-14)."""
     text = bare(LOCK)
     assert re.search(r"(?m)^    Front \{", text) and "Field {" in bare(PARTS / "Front.qml")
     assert "Loader" not in bare(PARTS / "Front.qml") and "Loader" not in bare(PARTS / "Field.qml")
     behind = re.findall(r'source: "file:///usr/lib64/qt6/qml/org/tgos/signin/(\w+)\.qml"', LOCK.read_text())
     assert text.count("Loader {") == len(behind) == 2 and set(behind) == {"Playing", "Told"}, "only what nobody needs to come in"
     listed = (PARTS / "qmldir").read_text()
-    assert not [name for name in ("Playing", "Told", "Charge", "Power") if re.search(rf"(?m)^{name} ", listed)], "a mistake in one of them would take the whole module along"
+    assert not [name for name in ("Playing", "Told", "Charge", "Power", "Lock") if re.search(rf"(?m)^{name} ", listed)], "a mistake in one of them would take the whole module along"
 
 
-def test_kdes_page_for_restarting_stays_beside_ours_also_when_the_look_is_put_in_twice(tmp_path):
-    there = tmp_path / SHELL / "logout"
-    there.mkdir(parents=True)
-    (there / "Logout.qml").write_text("// KDE's\n")
+def test_the_lock_never_answers_inside_the_signal_that_asks():
+    """kscreenlocker loses such an answer and waits for it for good: the wheel turns, and the right password opens nothing (KI-630)."""
+    asked = re.search(r"function prompted\(.*?\n    \}\n", bare(LOCK), re.S)[0]
+    assert re.search(r"if \(waiting\) \{\s*Qt\.callLater\(\(\) => ", asked) and asked.count("answer()") == 1
+
+
+@pytest.mark.parametrize("name, ours", [("lockscreen/LockScreen.qml", HOLDER), ("logout/Logout.qml", FRAME)], ids=["lock", "restart"])
+def test_kdes_page_stays_beside_ours_also_when_the_look_is_put_in_twice(tmp_path, name, ours):
+    kdes = tmp_path / SHELL / name
+    kdes.parent.mkdir(parents=True)
+    kdes.write_text("// KDE's\n")
     for _ in range(2):
         done = subprocess.run(["bash", LOOK / "install.sh", tmp_path], capture_output=True, text=True)
         assert done.returncode == 0, done.stderr
-        assert (there / "KDE.qml").read_text() == "// KDE's\n" and (there / "Logout.qml").read_text() == FRAME.read_text()
-    assert 'source = "KDE.qml"' in FRAME.read_text() and "Loader.Error" in FRAME.read_text()
+        assert (kdes.parent / "KDE.qml").read_text() == "// KDE's\n" and kdes.read_text() == ours.read_text()
+    text = ours.read_text()
+    assert 'source = "KDE.qml"' in text and "Loader.Error" in text
+    assert text.count('endsWith("KDE.qml")') == 2, "a Loader gives the name back as it was written, without a folder: with one asked for, the page says that it is ours"
 
 
 def test_the_frame_for_restarting_passes_every_wish_on():
@@ -255,7 +265,7 @@ def test_a_page_that_does_not_stand_stops_the_build(tmp_path, monkeypatch, name,
 
 
 def test_every_page_says_that_it_stands_and_the_image_build_asks_for_it():
-    text = {"tgos-lock": LOCK, "tgos-sign-in": SHIM, "tgos-power": FRAME}
+    text = {"tgos-lock": HOLDER, "tgos-sign-in": SHIM, "tgos-power": FRAME}
     assert set(text) == set(check.PAGES) and all(f'"{name}: the page stands"' in file.read_text() for name, file in text.items())
     assert (LOOK / "install.sh").read_text().rstrip().endswith('[ -n "$DESTDIR" ] || python3 -I -B "$HERE/check.py" pages /')
 

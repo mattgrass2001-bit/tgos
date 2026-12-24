@@ -25,7 +25,7 @@ GTK = "etc/skel/.config/gtk-4.0"
 SHELL, SIGN_IN, GREETER = "usr/share/plasma/shells/org.kde.plasma.desktop/contents", "usr/share/tgos/sign-in", "usr/libexec/plasma-login-greeter"
 USER = "usr/lib/systemd/user"
 NEEDED = {"the program that shows the sign-in page": GREETER, "the program of the lock": "usr/libexec/kscreenlocker_greet", "the program that asks before a restart": "usr/libexec/ksmserver-logout-greeter",
-          "KDE's own page for restarting": f"{SHELL}/logout/KDE.qml", "KDE's row at the sign-in": f"{MODULES}/org/kde/plasma/workspace/loginlockscreen/Footer.qml",
+          "KDE's own page for the lock": f"{SHELL}/lockscreen/KDE.qml", "KDE's own page for restarting": f"{SHELL}/logout/KDE.qml", "KDE's row at the sign-in": f"{MODULES}/org/kde/plasma/workspace/loginlockscreen/Footer.qml",
           "the program that holds the sign-in screen": "usr/bin/startplasma-login-wayland", "the sign-in page's service": f"{USER}/plasma-login.service",
           "the sign-in screen's KWin": f"{USER}/plasma-login-kwin_wayland.service", "the sign-in screen's target": f"{USER}/plasma-login-wayland.target", "the desktop's target": f"{USER}/plasma-core.target",
           "the list of keyboard layouts": "usr/share/X11/xkb/rules/evdev.lst", "the accounts service": "usr/libexec/accounts-daemon", "jq": "usr/bin/jq", "busctl": "usr/bin/busctl", "pkill": "usr/bin/pkill"}

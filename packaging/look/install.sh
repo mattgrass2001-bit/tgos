@@ -12,9 +12,11 @@ LOOKS="$DESTDIR/usr/share/plasma/look-and-feel"
 
 python3 -I -B "$HERE/check.py" before "${DESTDIR:-/}"
 
-# KDE's page for restarting and shutting down stays beside ours, which takes it when it can't show its own
-kde="$DESTDIR/usr/share/plasma/shells/org.kde.plasma.desktop/contents/logout"
-[ ! -e "$kde/Logout.qml" ] || grep -q tgos-power "$kde/Logout.qml" || mv "$kde/Logout.qml" "$kde/KDE.qml"
+# KDE's pages for the lock and for restarting stay beside ours, which take them when they can't show their own
+kde="$DESTDIR/usr/share/plasma/shells/org.kde.plasma.desktop/contents"
+for page in lockscreen/LockScreen logout/Logout; do
+  [ ! -e "$kde/$page.qml" ] || grep -q 'tgos-' "$kde/$page.qml" || mv "$kde/$page.qml" "$kde/${page%/*}/KDE.qml"
+done
 
 cd "$HERE/files"
 while IFS= read -r -d '' file; do

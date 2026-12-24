@@ -21,13 +21,13 @@ Item {
         anchors.fill: parent
         focus: true
         source: "file:///usr/lib64/qt6/qml/org/tgos/signin/Power.qml"
-        onStatusChanged: if (status === Loader.Error && !String(source).endsWith("/KDE.qml")) { source = "KDE.qml" }
+        onStatusChanged: if (status === Loader.Error && !String(source).endsWith("KDE.qml")) { source = "KDE.qml" }
         onLoaded: {
             for (const name of ["logout", "halt", "haltUpdate", "suspend", "reboot", "reboot2", "rebootUpdate", "cancel", "lockScreen", "cancelSoftwareUpdate"]) {
                 const one = name === "reboot2" ? "rebootRequested2" : name + "Requested";
                 item[one]?.connect(root[one]);
             }
-            console.info(String(source).endsWith("/KDE.qml") ? "tgos-power: KDE's own page" : "tgos-power: the page stands");
+            console.info(String(source).endsWith("KDE.qml") ? "tgos-power: KDE's own page" : "tgos-power: the page stands");
         }
     }
 }
