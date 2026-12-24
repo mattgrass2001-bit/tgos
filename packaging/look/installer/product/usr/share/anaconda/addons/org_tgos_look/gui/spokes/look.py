@@ -19,6 +19,7 @@ OURS = "/usr/share/anaconda/pixmaps/tgos/"
 WIDTH, HEIGHT, EDGE = 1040, 760, 16     # the card, and what stays free around it on a small screen
 FADE = 200                              # ms, from page to page
 DISK = 200                              # the width of a disk's card
+LONG = 80                               # letters: the longest line in a question
 SIGNS = {"anaconda-selected-icon": "tgos-chosen", "dialog-warning": "tgos-needed"}      # Anaconda's two little signs on an entry, and ours
 SIDE = .15                              # of the window's width: Anaconda keeps it free for Fedora's sidebar
 FIXED = re.compile(r"""\s*(?:fgcolor|foreground|color|size)=(['"])(black|white|dark grey|grey|gray|red|green|large)\1""")
@@ -103,8 +104,8 @@ def gone(widget):
 
 
 def capitals(text):
-    """Whether a heading is in capitals only. Scripts without capitals are not."""
-    return text == text.upper() != text.lower()
+    """Whether a heading is in capitals only. Scripts without capitals are not, and neither is "0 B"."""
+    return text == text.upper() != text.lower() and sum(c.isalpha() for c in text) > 3 and not any(c.isdigit() for c in text)
 
 
 def sentence(text):
@@ -243,6 +244,16 @@ class Look:
         dialog.set_decorated(False)
         looks(dialog, "tgos-question")
         self.letters(dialog)
+        for widget in walk(dialog):
+            if isinstance(widget, Gtk.Label):
+                if widget.get_style_context().has_class("tgos-head"):
+                    widget.set_text(sentence(widget.get_text()))
+                if len(widget.get_text()) > LONG and not 0 < widget.get_max_width_chars() <= LONG:      # one line of it would be wider than a small screen
+                    widget.set_properties(wrap=True, max_width_chars=LONG, xalign=0)
+            elif isinstance(widget, Gtk.LevelBar):
+                widget.set_valign(Gtk.Align.CENTER)
+        if isinstance(dialog, Gtk.Dialog) and (answers := [w for w in walk(dialog.get_action_area()) if isinstance(w, Gtk.Button) and w.get_visible()]):
+            looks(answers[-1], "suggested-action")
 
     @guarded
     def arrive(self, stack, what):
@@ -327,6 +338,9 @@ class Look:
                             row.set_margin_start(row.get_margin_start() - inset)
             elif isinstance(part, Gtk.ButtonBox):
                 part.set_spacing(6)
+            elif isinstance(part, Gtk.Revealer):       # what is missing or wrong: above the buttons
+                box.child_set_property(part, "pack-type", Gtk.PackType.START)
+                box.reorder_child(part, 2)
         bar.set_margin_bottom(24)
         layout.set_properties(halign=Gtk.Align.END, valign=Gtk.Align.CENTER)
         named(layout, "anaconda-layout-label").set_width_chars(-1)
@@ -412,9 +426,6 @@ class Look:
         for child in box.get_children():
             if isinstance(child, Gtk.Label):            # "nothing is written yet" stands below the page's name, on every page
                 child.hide()
-            elif isinstance(child, Gtk.Revealer):       # what is missing: above the buttons
-                box.child_set_property(child, "pack-type", Gtk.PackType.START)
-                box.reorder_child(child, 2)
             elif isinstance(child, Gtk.ButtonBox):
                 child.set_homogeneous(False)
 

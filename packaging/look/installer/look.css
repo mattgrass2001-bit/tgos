@@ -28,7 +28,7 @@ dialog.tgos-question, messagedialog.tgos-question, window.tgos-question { backgr
 #anaconda-name-label, .tgos-page { font-size: 13.5pt; font-weight: 600; }
 .tgos-head { font-weight: 600; }
 #tgos-line, .dim-label, label.dim-label { color: @mute; opacity: 1; }
-#layout-indicator, #layout-indicator box, #anaconda-layout-label { color: @mute; background: none; border: none; font-weight: 400; }
+AnacondaLayoutIndicator, #layout-indicator, #layout-indicator box, #anaconda-layout-label { color: @mute; background: none; border: none; font-weight: 400; }
 #anaconda-layout-icon { color: @mute; }
 label { text-shadow: none; }
 label link, label link:hover, label link:visited { color: @link; }

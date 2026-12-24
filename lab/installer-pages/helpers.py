@@ -34,11 +34,11 @@ def press(*names):
     """Presses the button of that name in the window at the front."""
     windows = sorted(tops(), key=lambda w: type(w).__name__ == "MainWindow")
     for w in windows:
-        for x in walk(w):
-            if isinstance(x, Gtk.Button) and x.get_mapped() and (plain(x.get_label()) in names or Gtk.Buildable.get_name(x) in names):
+        for x in walk(w if w is not main() else page()):
+            if isinstance(x, (Gtk.Button, Gtk.ToolButton)) and x.get_mapped() and (plain(x.get_label()) in names or Gtk.Buildable.get_name(x) in names):
                 if not x.get_sensitive():
                     return "off"
-                x.clicked()
+                x.emit("clicked")
                 return "pressed"
     return "none"
 
@@ -67,7 +67,8 @@ def pick(*names):
 
 
 def part(name):
-    return next(x for w in tops() for x in walk(w) if Gtk.Buildable.get_name(x) == name)
+    """By the name in Anaconda's own files: first in a question, then on the page that is shown."""
+    return next(x for w in sorted(tops(), key=lambda w: w is main()) for x in walk(w if w is not main() else page()) if Gtk.Buildable.get_name(x) == name)
 
 
 def texts(everything=False):

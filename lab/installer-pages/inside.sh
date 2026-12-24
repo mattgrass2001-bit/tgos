@@ -5,7 +5,8 @@ cd /root
 chmod 700 /run/user/0; mkdir -p /run/dbus /var/lib/dbus /run/systemd/system; dbus-uuidgen --ensure
 dbus-daemon --system --fork --nopidfile
 dbus-daemon --session --fork --nopidfile --address=$DBUS_SESSION_BUS_ADDRESS
-for d in hostnamed localed timedated; do /usr/lib/systemd/systemd-$d >/tmp/$d.log 2>&1 & done
+# they leave when nobody asks for a while, and here is no systemd that starts them again
+for d in hostnamed localed timedated; do while :; do /usr/lib/systemd/systemd-$d >/tmp/$d.log 2>&1; sleep .05; done & done
 NetworkManager >/tmp/nm.log 2>&1
 ip link set lo up; ip link add enp5s0 type veth peer name other; ip link set enp5s0 up; ip link set other up
 

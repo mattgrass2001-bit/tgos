@@ -15,7 +15,8 @@ from colors import DARK, LIGHT                          # noqa: E402
 from icons import DRAWN, line                           # noqa: E402
 
 HERE = Path(__file__).resolve().parent.parent / "installer"
-BUSY = '<path d="M21 12a9 9 0 1 1-6.219-8.56" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'       # Lucide's loader-circle: an open ring that turns
+# an open ring that turns, 2 wide with round ends (Lucide's loader-circle), as an outline: GTK fills every path of a sign
+BUSY = "M22 12A10 10 0 1 1 15.09 2.489A1 1 0 0 1 14.472 4.391A8 8 0 1 0 20 12A1 1 0 0 1 22 12Z"
 
 # Anaconda's names for its signs that stand for no drawing on the desktop, and the ones that mean something else here
 SIGNS = {"avatar-default": "user", "network-transmit-receive": "globe", "accessories-character-map": "languages", "object-select": "check", "drive-removable-media": "usb", "drive-harddisk": "hard-drive", "view-conceal": "eye-off", "view-reveal": "eye"}
@@ -51,7 +52,7 @@ def signs(out, c):
                 (out / folder / f"{name}-symbolic.svg").write_text(line(drawing, {"Text": "#" + c["text"]}).replace('viewBox="0 0 24 24"', f'width="16" height="16" viewBox="{box}"'))
         for disk in "drive-harddisk", "drive-removable-media":
             (out / folder / f"{disk}.svg").write_text((out / folder / f"{disk}-symbolic.svg").read_text())
-    (out / "small" / "process-working-symbolic.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24">{BUSY.replace("currentColor", "#" + c["text"])}</svg>\n')
+    (out / "small" / "process-working-symbolic.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"><path fill="#{c["text"]}" d="{BUSY}"/></svg>\n')
     (out / "entry" / "tgos-chosen.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#{c["select"]}"/>'
                                                    '<path d="M5 8.2 7.2 10.4 11.2 5.9" fill="none" stroke="#fff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>\n')
     (out / "entry" / "tgos-needed.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M8 2.200 14.200 13H1.800Z" fill="#{c["warn"]}" stroke="#{c["warn"]}" '
