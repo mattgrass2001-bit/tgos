@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import sys
+import threading
 import time
 import traceback
 from pathlib import Path
@@ -25,7 +26,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gtk, Pango  # noqa: E40
 
 from .. import __version__  # noqa: E402
 from .. import games as _games  # noqa: E402
-from .. import problems, whygame  # noqa: E402
+from .. import others, problems, whygame  # noqa: E402
 from . import actions as act  # noqa: E402
 from . import plain, simple  # noqa: E402
 from . import updates as upd  # noqa: E402
@@ -409,6 +410,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.slept = 0.0                                # ... and how long the PC had slept
         self.asked_for: tuple | None = None             # the snapshot that this window has already asked root to replace by itself
         self.reports: list | None = None                # what the saved reports looked like when the page Problems was built
+        self.somebody_else = False                      # is another account logged in on this PC?
         self.opened: set[str] = set()                   # ... and what its reader opened there
         self.updates = upd.UpdatesView()
         self.updates_reading = self.updates_again = False
@@ -642,6 +644,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             inp.now = a.now
         self.inputs = inp
         self.read_library()
+        self.look_for_others()
         self.model = build_model(self.with_library(inp))
         self.built_at = self.looked_at = time.time()
         self.render()
@@ -1754,12 +1757,25 @@ class DashboardWindow(Adw.ApplicationWindow):
                 self.alert("Attestation failed", out.message)
         self.run_command(argv, done)
 
+    def look_for_others(self) -> threading.Thread:
+        def look():
+            self.somebody_else = others.somebody_else()
+        t = threading.Thread(target=look, daemon=True)
+        t.start()
+        return t
+
+    def save_first(self) -> str:
+        """For each question before a restart, which ends the programs of everybody who is logged in. logind answers in about a hundredth of a second. The press doesn't wait for it any longer
+        than for a few pictures: then what was known before counts."""
+        self.look_for_others().join(0.1)
+        return "Save your work first." + (f" {others.LOSES}" if self.somebody_else else "")
+
     def on_mode(self, target: str):
         st = self.action_state(f"mode_{target}")
         if self.busy or self.dialog_open() or not st or not st.enabled:
             return
         name = "Protected Gaming Mode" if target == "protected" else "General (developer) mode"
-        body = "The PC restarts right away. Save your work first.\n\n"
+        body = f"The PC restarts right away. {self.save_first()}\n\n"
         if not self.advanced:
             name = simple.MODE_NAMES[target]
             body += simple.MODE_WORDS[target]
@@ -1830,7 +1846,7 @@ class DashboardWindow(Adw.ApplicationWindow):
                 if not out.ok:
                     self.alert("Nothing was changed" if res.returncode in (126, 127) else "Going back didn't finish", out.message if self.advanced else simple.WHY_NOT.get(out.why, out.message))
                 elif u.back_restart:
-                    self.ask("Restart now?", f"{out.message} {upd.SOON.format(keep=u.keep)}\n\nSave your work first.", "Restart now",
+                    self.ask("Restart now?", f"{out.message} {upd.SOON.format(keep=u.keep)}\n\n{self.save_first()}", "Restart now",
                              self._restart, no="Later")
                 else:
                     self.toast(out.message)
@@ -1839,7 +1855,7 @@ class DashboardWindow(Adw.ApplicationWindow):
 
     def on_restart(self):
         if not self.busy:
-            self.ask("Restart the PC?", f"The PC restarts right away. Save your work first.\n\n{self.updates.restart}", "Restart now",
+            self.ask("Restart the PC?", f"The PC restarts right away. {self.save_first()}\n\n{self.updates.restart}", "Restart now",
                      self._restart)
 
     def _restart(self):

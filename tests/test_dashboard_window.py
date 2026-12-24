@@ -10,6 +10,7 @@ import importlib
 import json
 import re
 import sys
+import threading
 import time
 import types
 from pathlib import Path
@@ -272,6 +273,7 @@ class Screen:
                             lambda s, fn: (screen.watches if s == app.WATCH_SECONDS else screen.timers).append((s, fn)) or 1, raising=False)
         monkeypatch.setattr(app.DashboardWindow, "build_later", lambda win: [win.build_page(n) for n in list(win.unbuilt)])          # and not one by one
         monkeypatch.setattr(app, "AT_ONCE", 1000)
+        monkeypatch.setattr(app.others, "somebody_else", lambda: False)
         self.win = app.DashboardWindow(Thing(), dash_main.parse_args(["--no-auto-refresh", "--no-library", *(argv or ("--page", "updates"))]))
 
     def finish(self, rc=0, out=None, err="", doc=None):
@@ -360,6 +362,48 @@ def test_after_going_back_the_page_is_read_again_and_a_restart_offered(screen):
     assert s.ran[-1] == REBOOT
     s.finish(1, err="Operation inhibited")
     assert s.dialog.said()[0] == "Not restarted" and not s.win.busy
+
+
+def restart_questions(s):
+    """What each question before a restart says."""
+    s.click("Go back to")
+    s.dialog.answer("yes")
+    s.finish(0)
+    said = [s.dialog.said()[1]]
+    s.dialog.answer("cancel")
+    s.finish(doc=DOC | {"next": NEXT, "back": BACK | {"done": True}})
+    s.click("Restart now")
+    said.append(s.dialog.said()[1])
+    s.dialog.answer("cancel")
+    s.win.action_state = lambda _aid: types.SimpleNamespace(enabled=True)
+    for advanced in (False, True):
+        s.win.advanced = advanced
+        for target in ("protected", "general"):
+            s.win.on_mode(target)
+            said.append(s.dialog.said()[1])
+            s.dialog.answer("cancel")
+    return said
+
+
+def test_each_restart_question_says_who_else_loses_work(app, screen, monkeypatch):
+    s = screen()
+    assert all("Save your work first." in x and "Somebody else" not in x for x in restart_questions(s))
+    s = screen()
+    monkeypatch.setattr(app.others, "somebody_else", lambda: True)
+    said = restart_questions(s)
+    assert len(said) == 6 and all(f"Save your work first. {app.others.LOSES}" in x for x in said)
+
+
+def test_a_question_does_not_wait_for_a_slow_login_service(app, screen, monkeypatch):
+    s = screen(next=NEXT, back=None)
+    answer = threading.Event()
+    monkeypatch.setattr(app.others, "somebody_else", lambda: answer.wait(20) and False)
+    s.win.somebody_else = True                          # the last answer
+    began = time.monotonic()
+    s.win.on_restart()
+    took = time.monotonic() - began
+    answer.set()
+    assert took < 2 and app.others.LOSES in s.dialog.said()[1]
 
 
 def test_the_question_after_going_back_restarts(screen):
