@@ -435,6 +435,7 @@ def files(s: Session) -> str:
     return "open it without Steam and watch for a message" if by_hand(s) else "check the game's files in Steam" if s.launcher == "steam" else "install the game again"
 
 
+MODS_TOO = "If you use mods, switch them off first: they're often the reason, and installing the game again can remove them."
 OPTIONS = "Take them out and start it again: in Steam, open the game's Properties > General."
 MODS = "If you use mods, switch them off first: they're often the reason, and this check can remove them."
 
@@ -443,6 +444,7 @@ def again(s: Session, when: str = "") -> list[str]:
     """How to do what a summary asks for after a crash or an end without a reason, and what to try after that. `when`: only then."""
     has_files = s.launcher == "steam" and not by_hand(s)
     return [*([f"{when or 'How to '}check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. {MODS}"] if has_files else [f"{when}{files(s)}."] if when else []),
+            *([MODS_TOO] if s.launcher != "steam" else []),
             *(["Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility."] if s.launcher == "steam" and s.proton else [])]
 
 
@@ -572,11 +574,11 @@ def explain(f: Facts) -> Why:
             how = ("try it without that: in Steam, open the game's Properties > General and look at its launch options." if not proton else
                    "try another Proton version: in Steam, open the game's Properties > Compatibility." if s.launcher == "steam" else "look for an update of Epic's launcher.")
             return Why("crash", "recorded", titled(f, f" closed{when}: \"{f.around_it}\" crashed", f" closed: a {'part of Proton' if proton else 'program around it'} crashed"),
-                       told(f"\"{f.around_it}\", {'a part of Proton' if proton else 'which runs around the game'}, crashed and took the game with it. Start it again. If it keeps happening, {how}",
-                            else_ or "If you were just closing it, nothing's wrong."), _recorded(f), [*_runtime(f), *(_fixes(f) if else_ else [])], True, True)
+                       told(f"\"{f.around_it}\", {'a part of Proton' if proton else 'which runs around the game'}, crashed and took the game with it. {whyprogram.CLOSING} If not, start it again. If it keeps happening, {how}", else_),
+                       _recorded(f), [*_runtime(f), *(_fixes(f) if else_ else [])], True, True)
         fine = "" if not acs or shut else "Easy Anti-Cheat had already let it start, so this looks like an ordinary crash." if loaded else (
             "This looks like an ordinary crash, not like a failed security check." if early and not else_ else "")
-        do = (f"Start it again. If it keeps crashing, {files(s)}." if f.timed and f.lasted <= AT_START * 3 or not f.timed else f"Start it again. If it keeps crashing, {files(s)}. {CLOSING_IT}" if early else
+        do = (f"Start it again. If it keeps crashing, {files(s)}." if f.timed and f.lasted <= AT_START * 3 else f"Start it again. If it keeps crashing, {files(s)}. {CLOSING_IT}" if early else
               f"{CLOSING_IT} If not, start it again, and if it keeps crashing, {files(s)}.")
         return Why("crash", "recorded", titled(f, f" crashed{when}"), told(else_, use[0]) if shut else told(fine, do, else_), _recorded(f),
                    use or [*_runtime(f), *again(s), *(_fixes(f) if else_ else [])], True, soon or bool(f.signal))
@@ -990,7 +992,7 @@ def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=game
     if crash.record:
         f.stopping = s.end is not None and crash.at >= s.end - AFTER
         f.around_it = gamelogs.quoted(crash.record.comm, 40) if gamelogs.AROUND_IT.match(crash.record.comm) else ""
-        f.leaving = f.timed and s.lasted > AT_START and gamelogs.was_leaving(gamelogs.stack(crash.record, run))
+        f.leaving = (s.lasted > AT_START or not f.timed) and gamelogs.was_leaving(gamelogs.stack(crash.record, run))
     f.graphics, f.graphics_other, f.graphics_read = stopped_card(s, f.shut or s.end, bool(f.signal), run)
     f.memory, f.woke, f.card_full = just_before(s, f.shut or s.end, run)
     if f.memory and f.shut:
@@ -1411,6 +1413,16 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
     if not w.save:
         print(f"{f.name} ended{length(f)}: nothing to explain.")
         return 0
+    lately = problems.user_dir(home).parent / "game-told"
+    before = _lately(lately)
+    # once a day: a small tool that always ends with an error, a game that crashes on the way out. Another error is news. One that keeps the game from starting is told each time, and the third short start in a row once.
+    often = f"{s.launcher}-{s.app}-{w.cause}-{s.exit_code}-{f.signal or s.signal}" if w.cause in ("error", "crash") and s.lasted > AT_START and f.tries != TRIES and not (anti_cheats(f) and s.lasted <= SOON) else ""
+    crashes = f"{s.launcher}-{s.app}-crash-" if often and w.cause == "crash" else ""          # ... and as for a program, the third day's notice about its crashes is the last one for a while
+    was = [(at, what) for at, what in told_lately(lately, whyprogram.DAYS) if crashes and what.startswith(crashes)]
+    over = any(what == f"{crashes}last" for _, what in was)
+    room = LONGEST_BODY - len(p.summary) - len(whyprogram.LAST_TIME) >= 40                    # for that sentence, the time after a wait, and "Click to see more."
+    if crashes and w.notify and room and not over and len({time.localtime(at)[:3] for at, _ in [*was, (time.time(), "")]}) >= whyprogram.ON_DAYS:
+        p.summary = f"{p.summary} {whyprogram.LAST_TIME}"
     print(problems.as_text(p), flush=True)                       # the user's journal keeps it too; at once, because the notice waits for a click
     try:
         problems.save(p, problems.user_dir(home), sync=True)     # whatever ended the game can take the whole PC with it a moment later
@@ -1418,31 +1430,30 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
             problems.remove(problems.user_dir(home), lambda x: x.kind == "graphics" and f.graphics.at - 1 <= problems.seconds(x.time) <= f.graphics.last + 1)
     except (OSError, ValueError) as exc:
         print(f"tgos why: the report couldn't be saved: {exc}", file=sys.stderr)
-    lately = problems.user_dir(home).parent / "game-told"
-    before = _lately(lately)
     for i in {x.partition(" ")[2] for x in before if x.startswith(f"report-{name} ")}:           # the crash was told before the launcher had written the end down
         problems.remove(problems.user_dir(home), lambda x: x.id == i)
-    # once a day: a small tool that always ends with an error, a game that crashes on the way out. Another error is news. One that keeps the game from starting is told each time, and the third short start in a row once.
-    often = f"{s.launcher}-{s.app}-{w.cause}-{s.exit_code}-{f.signal or s.signal}" if w.cause in ("error", "crash") and s.lasted > AT_START and f.tries != TRIES and not (anti_cheats(f) and s.lasted <= SOON) else ""
-    if w.notify and notices_on(home) and not (often and often in before) and f"start-{name}" not in before:
+    if w.notify and notices_on(home) and not over and not (often and often in before) and f"start-{name}" not in before:
         if w.cause == "graphics":
             (tell or functools.partial(_tell_card, urgent=False, still=lambda: not started_again()))(p, lambda: graphics.note(home, f.graphics, "game"))     # so that the next login does not tell it again
         else:
-            told = lambda: [_note(lately, x) for x in (f"start-{name}", often) if x]  # noqa: E731
+            seen = [x for x in (f"start-{name}", often, f"{crashes}last" if whyprogram.LAST_TIME in p.summary else "") if x]
             if tell:
                 tell(p)
-                told()
+                for x in seen:
+                    _note(lately, x)
             else:
-                tell_or_keep(home, p, told, lambda: not started_again())
+                tell_or_keep(home, p, None, lambda: not started_again(), note=seen)
     return 0
 
 
-def tell_or_keep(home: Path, p: Problem, on_sent=None, still=lambda: True, earlier: bool = False) -> None:
-    """The notice about a report. It can wait for hours behind a program that fills the screen. If the session ends meanwhile, the file about it is left, and the next login tells it (kept)."""
+def tell_or_keep(home: Path, p: Problem, on_sent=None, still=lambda: True, earlier: bool = False, note: list[str] = ()) -> None:
+    """The notice about a report. It can wait for hours behind a program that fills the screen. If the session ends meanwhile, the file about it is left, and the next login tells it (kept). NOTE: what counts as told
+    once it is on the screen (told_lately). The file holds that too."""
     mark = _kept_in(home) / p.id
     with contextlib.suppress(OSError):
         mark.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         mark.touch(mode=0o600)
+        mark.write_text("".join(f"{x}\n" for x in note), "utf-8")
 
     def done() -> None:
         with contextlib.suppress(OSError):
@@ -1450,7 +1461,14 @@ def tell_or_keep(home: Path, p: Problem, on_sent=None, still=lambda: True, earli
 
     def news() -> bool:
         return still() or done() or False
-    _tell_card(p, lambda: (done(), on_sent and on_sent()), urgent=False, still=news, **({"earlier": True} if earlier else {}))
+
+    def sent() -> None:
+        done()
+        for x in note:
+            _note(problems.user_dir(home).parent / "game-told", x)
+        if on_sent:
+            on_sent()
+    _tell_card(p, sent, urgent=False, still=news, **({"earlier": True} if earlier else {}))
 
 
 def _kept_in(home: Path) -> Path:
@@ -1473,7 +1491,7 @@ def kept(home: Path, tell=tell_or_keep) -> int:
     if newest is None:
         print("No notice was left over from the last session.")
     else:
-        tell(home, newest, earlier=True)
+        tell(home, newest, earlier=True, note=[x for x in gamelogs.tail(files[newest.id]) if x])
     return 0
 
 
@@ -1594,12 +1612,15 @@ def _body(p: Problem, before: str = "") -> str:
 def _tell_card(p: Problem, on_sent=None, urgent: bool = True, still=lambda: True, earlier: bool = False) -> None:
     """The notice about the card. The desktop may just be drawing itself anew, or not be ready after a login, so it is tried for a while, as long as it is `still` news. EARLIER: it was in the session before, so it says when."""
     from .dashboard import notice
-    at = problems.seconds(p.time)
-    yesterday = time.localtime(at)[:3] != time.localtime()[:3] and 0 <= time.time() - at < OLD_NEWS
-    late = _body(p, f"That was {'yesterday ' * yesterday}at {graphics.clock(at)}. ") if at else ""
-    what = notice.LoginNotice(p.title, earlier and late or _body(p), page="problems", on_screen=ON_SCREEN, urgent=urgent, late=late)
+    at, since = problems.seconds(p.time), notice.boot_clock()
+
+    def late() -> str:
+        now = time.time()                                        # when it is shown: the PC can have slept since
+        day = "" if time.localtime(at)[:3] == time.localtime(now)[:3] else "yesterday " if 0 <= now - at < OLD_NEWS else f"on {notice.on_the_clock(at, day_only=True)} "
+        return _body(p, f"That was {day}at {graphics.clock(at)}. ")
+    what = notice.LoginNotice(p.title, late() if earlier and at else _body(p), page="problems", on_screen=ON_SCREEN, urgent=urgent, late=late if at else None)
     for attempt in range(notice.TRIES):
-        if (attempt and not still()) or notice.show(what, on_open=open_page, on_sent=on_sent, still=still):
+        if (attempt and not still()) or notice.show(what, on_open=open_page, on_sent=on_sent, still=still, since=since):
             return
         if attempt + 1 < notice.TRIES:
             time.sleep(notice.STEP * 2)

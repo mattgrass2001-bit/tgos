@@ -2642,6 +2642,26 @@ def test_what_ends_so_whenever_it_is_closed_is_told_once_a_day(pc, monkeypatch, 
     assert ends_so_each_time(pc, monkeypatch, [200000], **{**how, "code": 127, "lasted": 1, "core": 0}) == ['"Tool" couldn\'t start']          # that is no way to close it
 
 
+@pytest.mark.parametrize("lasted", [100, 3000])
+def test_a_game_that_crashes_whenever_it_is_closed_falls_silent_after_a_word_about_it(pc, monkeypatch, lasted):
+    pc.game("5", "Tool")
+    day = 86400
+    told = [ends_so_each_time(pc, monkeypatch, [n * day], lasted=lasted, code=0, core=(11, 6)[n % 2]) for n in range(18)]
+    assert [len(x) for x in told] == [1] * 3 + [0] * 13 + [1] * 2                                    # for two weeks, and it is news again
+    said = [W.whyprogram.LAST_TIME in p.summary for p in sorted(P.read_all(pc.home)[0], key=lambda p: p.time)]
+    assert len(said) == P.KEEP_OF_ONE and not any(said)                                             # the silent ones don't say it
+    last = pc.game("6", "Other") and [ends_so_each_time(pc, monkeypatch, [(20 + n) * day], lasted=4, code=0, core=11) for n in range(5)]
+    assert [len(x) for x in last] == [1] * 5                                                        # one that dies at its start is told at each try
+
+
+def test_the_third_days_notice_about_a_games_crash_says_that_it_is_the_last(pc, monkeypatch):
+    pc.game("5", "Tool")
+    for n in range(3):
+        ends_so_each_time(pc, monkeypatch, [n * 86400], lasted=90, code=0, core=11)
+        p = max(P.read_all(pc.home)[0], key=lambda p: p.time)
+        assert W._body(p).endswith(f"{W.whyprogram.LAST_TIME} Click to see more.") is (n == 2)
+
+
 def test_another_error_of_the_same_game_is_told(pc, monkeypatch):
     """It was closed at noon with its harmless code, and in the evening it crashes."""
     pc.game("5", "Tool")
@@ -3413,14 +3433,75 @@ def test_a_notice_that_had_to_wait_says_when_it_was(monkeypatch):
     long = "This sentence is one of many. " * 20
     W._tell_card(P.Problem("game_quit", "x", P.utc(T0), "Title", long, text_file="x.txt"), urgent=False)
     (n,) = seen
-    at = time.strftime("%H:%M", time.localtime(T0))
-    assert n.late.startswith(f"That was at {at}. This sentence") and max(len(n.late), len(n.body)) <= W.LONGEST_BODY and n.late.endswith(" Click to see more.") and "That was" not in n.body
+    at, late = time.strftime("%H:%M", time.localtime(T0)), n.late()
+    assert late.startswith(f"That was on {notice.on_the_clock(T0, day_only=True)} at {at}. This sentence") and max(len(late), len(n.body)) <= W.LONGEST_BODY and late.endswith(" Click to see more.") and "That was" not in n.body
+
+
+@pytest.mark.parametrize("awake,asleep,says", [(60, 0, ""), (1200, 0, "That was at 19:03. "), (480, 14 * 3600, "That was yesterday at 19:03. "), (480, 60 * 3600, "That was on December 22 at 19:03. ")])
+def test_a_notice_that_waited_while_the_pc_slept_says_the_day_too(monkeypatch, awake, asleep, says):
+    """A game closes behind Steam's Big Picture, the PC sleeps, and Big Picture is left on another day. The clock of Python that nobody can set stands still while a PC sleeps."""
+    from test_login_notice import fakes
+
+    from tgos.dashboard import notice
+    ended = time.mktime((2026, 12, 22, 19, 3, 0, 0, 0, -1))
+    clock, gi, real = [ended], fakes(), notice.show
+    monkeypatch.setattr(W.time, "time", lambda: clock[0])
+    monkeypatch.setattr(W.time, "monotonic", lambda: min(clock[0], ended + awake))
+    monkeypatch.setattr(W.time, "clock_gettime", lambda which: clock[0] if which == time.CLOCK_BOOTTIME else 0.0)
+    gi[1].bus.full = [True] * (awake // notice.LOOK)
+
+    def sleep(seconds):
+        clock[0] += seconds + (asleep if len(gi[1].bus.full) == 5 else 0)
+    monkeypatch.setattr(notice, "show", lambda n, **k: real(n, gi, sleep=sleep, **k))
+    W._tell_card(P.Problem("game_quit", "x", P.utc(ended), "t", "Start it again.", text_file="x.txt"), urgent=False)
+    assert [c[4].value[4] for c in gi[1].bus.calls] == [f"{says}Start it again. Click to see more."]
+
+
+def test_a_notice_whose_first_try_failed_after_a_long_wait_says_when_it_was(monkeypatch):
+    from test_login_notice import fakes
+
+    from tgos.dashboard import notice
+    began, real, bodies = time.time(), notice.show, []
+    clock = [began]
+    monkeypatch.setattr(W.time, "time", lambda: clock[0])
+    monkeypatch.setattr(W.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(notice, "boot_clock", lambda: clock[0])
+
+    def show(n, **k):
+        gi = fakes(fail=OSError("the desktop starts anew") if not bodies else None)
+        clock[0] += 0 if bodies else 5 * 3600
+        ok = real(n, gi, clock=lambda: clock[0], **k)
+        bodies.append([c[4].value[4] for c in gi[1].bus.calls])
+        return ok
+    monkeypatch.setattr(notice, "show", show)
+    W._tell_card(P.Problem("game_quit", "x", P.utc(began), "t", "Start it again."), urgent=False)
+    assert bodies[0] == [] and bodies[1][0].startswith("That was ")
 
 
 def test_the_step_that_checks_a_games_files_warns_whoever_uses_mods():
     for s in (L.Session("steam", "5", T0), L.Session("steam", "5", T0, proton=True)):
         assert W.MODS in W.again(s)[0] and W.MODS in W.again(s, "If there's no message, ")[0]
     assert W.MODS not in " ".join(W.again(L.Session("epic", "x", T0), "If there's no message, "))
+
+
+@pytest.mark.parametrize("how", [dict(crash=11), dict(crash=11, leaving=True), dict(code=1), dict(code=127, lasted=1), {}], ids=["a crash", "while closing", "an error", "no start", "no reason"])
+def test_whoever_is_told_to_install_a_game_again_reads_about_mods(how):
+    _, p = notice_of(OPEN, "Game X", launcher="epic", **how)
+    text = " ".join(P.as_text(p).split())
+    assert "install the game again" in text and "If you use mods, switch them off first" in text and "this check" not in text
+
+
+@pytest.mark.parametrize("launched,lasted,comm,stack,says,told", [
+    (True, 90, "gamescope-wl", "", W.whyprogram.CLOSING, 1), (False, 90, "zed", "", W.CLOSING_IT, 1), (False, 7200, "zed", "", W.CLOSING_IT, 1),
+    (False, 90, "zed", "#1  0x00007f __run_exit_handlers (libc.so.6 + 0x1)\n", "already finished", 0), (False, 7200, "gamescope-wl", "#1  0x00007f __run_exit_handlers (libc.so.6 + 0x1)\n", "already finished", 0)])
+def test_whoever_was_just_closing_the_game_reads_that_nothing_is_wrong(pc, launched, lasted, comm, stack, says, told):
+    """A program around the game that crashes while both close, and a game that Steam found running: nobody knows since when."""
+    pc.game("5", "Zed")
+    pc.ran("5", lasted=lasted)
+    s = W.sessions(pc.home)[-1]
+    s.launched = launched
+    f, w, p = W.look_into(s, pc.home, ENTRIES, recorded(crash(T0 + lasted, comm=comm, stack=stack)))
+    assert (w.cause, w.notify) == ("crash", bool(told)) and says in p.summary and f.timed is launched
 
 
 # --- launch options, programs added by hand, a full graphics card, new names of Steam's units (E-815) ------------------------------------------------------
@@ -3548,7 +3629,7 @@ def test_a_library_on_a_network_drive_that_does_not_answer_holds_nothing_up(pc, 
     assert L.installed(pc.home, "9").gone and share in looked                         # Steam's list has it there
 
 
-def left_over(pc, monkeypatch, tmp_path, kind="game_quit", age=600, still=lambda: True):
+def left_over(pc, monkeypatch, tmp_path, kind="game_quit", age=600, still=lambda: True, **k):
     """A notice still waits behind a full screen when the session ends."""
     at = time.time() - age
     p = P.Problem(kind, P.make_id(("program/" if kind == "program" else "game/") + f"Zed{age}", int(at)), P.utc(at), f'"Zed" crashed {age}', "Start it again.")
@@ -3559,7 +3640,7 @@ def left_over(pc, monkeypatch, tmp_path, kind="game_quit", age=600, still=lambda
         raise SystemExit
     with monkeypatch.context() as m, pytest.raises(SystemExit):
         m.setattr(W, "_tell_card", end)
-        W.tell_or_keep(pc.home, p, still=still)
+        W.tell_or_keep(pc.home, p, still=still, **k)
     return p
 
 
@@ -3604,6 +3685,13 @@ def test_such_a_notice_is_told_until_somebody_sees_it_and_not_if_notices_are_off
     assert next_login(pc, monkeypatch) == []
     W.set_notices(pc.home, True)
     assert next_login(pc, monkeypatch) == []
+
+
+def test_what_the_next_login_tells_counts_as_told_only_then(pc, monkeypatch, tmp_path):
+    file = P.user_dir(pc.home).parent / "game-told"
+    left_over(pc, monkeypatch, tmp_path, "program", note=["program-Zed-11", "last-program-Zed"])
+    assert W._lately(file) == [] and len(next_login(pc, monkeypatch, seen=False)) == 1 and W._lately(file) == []
+    assert len(next_login(pc, monkeypatch)) == 1 and W._lately(file) == ["program-Zed-11", "last-program-Zed"]
 
 
 def test_a_notice_that_is_no_news_any_more_is_not_kept(pc, monkeypatch):

@@ -412,6 +412,13 @@ def test_a_notice_that_is_no_news_any_more_after_the_wait_is_not_shown():
     assert gi[1].bus.calls == [] and told == [] and slept
 
 
+def test_whoever_waits_with_old_news_ends_soon():
+    """Else each crash behind a game would leave a program that waits for hours."""
+    gi, slept = held(*[True] * 1000)
+    assert notice.show(notice.LoginNotice("t", "b"), gi, still=lambda: sum(slept) < 100, sleep=slept.append)
+    assert gi[1].bus.calls == [] and 100 <= sum(slept) <= 160
+
+
 @pytest.mark.parametrize("which", ["login", "update", "crash"])
 def test_a_session_that_ends_while_a_notice_waits_has_not_told_it(monkeypatch, tmp_path, which):
     """The next login says it."""

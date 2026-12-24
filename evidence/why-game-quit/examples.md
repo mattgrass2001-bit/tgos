@@ -663,6 +663,10 @@ Reason from: recorded. Saved, with a notice.
 
 A file that it needs is most likely missing or damaged. Start it again. If that doesn't help, install the game again.
 
+What you can do
+---------------
+  If you use mods, switch them off first: they're often the reason, and installing the game again can remove them.
+
 Details
 -------
   It ran from 05:03:44 to 05:03:45 (1 second).
@@ -1176,6 +1180,10 @@ Game X crashed after 14 seconds
 
 This looks like an ordinary crash, not like a failed security check. Start it again. If it keeps crashing, install the game again.
 
+What you can do
+---------------
+  If you use mods, switch them off first: they're often the reason, and installing the game again can remove them.
+
 Details
 -------
   The game's launcher recorded the crash (signal 11: the program used a wrong memory address).
@@ -1338,6 +1346,7 @@ It shut down normally, by its own log. Start it again and watch for a message in
 What you can do
 ---------------
   If there's no message, install the game again.
+  If you use mods, switch them off first: they're often the reason, and installing the game again can remove them.
 
 Details
 -------
@@ -1409,7 +1418,7 @@ Game X closed after 90 seconds: "gamescope-wl" crashed
 ======================================================
 2026-12-16 05:05
 
-"gamescope-wl", which runs around the game, crashed and took the game with it. Start it again. If it keeps happening, try it without that: in Steam, open the game's Properties > General and look at its launch options.
+"gamescope-wl", which runs around the game, crashed and took the game with it. If you were just closing it, nothing's wrong. If not, start it again. If it keeps happening, try it without that: in Steam, open the game's Properties > General and look at its launch options.
 
 Details
 -------
@@ -1619,7 +1628,7 @@ Kate crashed
 ============
 2026-12-16 05:04
 
-It hit an error at 05:04 and had to stop. Start it again. If it keeps crashing, restart the PC. From now on, its crashes only show up under Problems.
+It hit an error at 05:04 and had to stop. Start it again. If it keeps crashing, restart the PC. For the next two weeks, crashes like this only show up under Problems.
 
 What you can do
 ---------------
