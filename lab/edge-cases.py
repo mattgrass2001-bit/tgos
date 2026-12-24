@@ -2059,6 +2059,52 @@ def two_controllers_with_the_same_ids(v: Edge):
     v.verdict()
 
 
+# Made-up devices for KI-570 to KI-572: a name, the bus (3 is USB, 5 Bluetooth), the maker's and the model's number, the keys and buttons, and the sticks, wheels or pedals.
+KEYS = list(range(1, 84))
+TYPING = {"Lab Elite 2": (5, 0x45e, 0xb22, [*KEYS, 304, 305, 307, 308, 310, 311, 314, 315, 316, 317, 318], [0, 1, 2, 5, 9, 10, 16, 17], True),
+          "Lab pedals": (3, 0x1209, 0x7a57, [], [0, 1, 2], True), "Lab handbrake": (3, 0x1209, 0x7a58, [], [0], True),
+          "Lab Elite 2 without buttons": (5, 0x45e, 0xb22, KEYS, [], False), "Lab keyboard": (3, 0x1209, 0x7a59, KEYS, [], False),
+          "Lab keyboard with a knob": (3, 0x1209, 0x7a5a, KEYS, [32], False)}
+TYPING_DEVICES = """import fcntl, os, struct, time
+def comes(name, bus, maker, model, keys, axes):
+    fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
+    for kind, codes, bit in ((1, keys, 0x40045565), (3, axes, 0x40045567)):
+        if codes: fcntl.ioctl(fd, 0x40045564, kind)
+        for c in codes: fcntl.ioctl(fd, bit, c)
+    for axis in axes: fcntl.ioctl(fd, 0x401c5504, struct.pack("<Hxx6i", axis, 0, 0, 1023, 0, 0, 0))
+    fcntl.ioctl(fd, 0x405c5503, struct.pack("<4H80sI", bus, maker, model, 0x522, name.encode(), 0))
+    fcntl.ioctl(fd, 0x5501)
+    return fd
+held = [comes(name, *what[:5]) for name, what in DEVICES.items()]
+time.sleep(100000)
+"""
+
+
+@case("KI-570", 8)
+def controllers_that_also_type(v: Edge):
+    """Made-up devices with the numbers and buttons of an Xbox Elite Series 2, of pedals and of a handbrake without a button: a program of the person at the screen may read them, as every game has to. It may read no
+    keyboard, also none that gives itself the controller's number. Then `gamemoderun` with a setting in front of the game, as Steam's launch options have it."""
+    made = base64.b64encode(f"DEVICES = {TYPING!r}\n{TYPING_DEVICES}".encode()).decode()
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop is open")
+    v.out(f"sudo modprobe uinput; echo {made} | base64 -d | sudo tee /var/lab-typing.py >/dev/null; sudo systemd-run --unit=lab-typing python3 /var/lab-typing.py; sleep 5; sudo udevadm settle")
+    asks = """import glob
+for path in glob.glob("/sys/class/input/event*/device/name"):
+    if (name := open(path).read().strip()).startswith("Lab "):
+        try: open("/dev/input/" + path.split("/")[4], "r+b", 0).close(); print(name + ": opened")
+        except PermissionError: print(name + ": refused")
+"""
+    said = v.out(f"echo {base64.b64encode(asks.encode()).decode()} | base64 -d >lab-reads.py; systemd-run --user --pipe --wait -q python3 -I $PWD/lab-reads.py 2>&1")
+    got = dict(line.split(": ", 1) for line in said.splitlines() if ": " in line)
+    for name, (*_what, may) in TYPING.items():
+        v.r.check(got.get(name) == ("opened" if may else "refused"), f"{name}: a program {'may read it' if may else 'may not read it'} ({got.get(name, said[-200:])})")
+    v.r.say(v.out("for n in $(grep -l '^Lab ' /sys/class/input/event*/device/name | cut -d/ -f5); do cat /sys/class/input/$n/device/name; udevadm info /dev/input/$n | grep -E 'ID_INPUT|CURRENT_TAGS'; done"))
+    said = v.out("systemd-run --user --pipe --wait -q --expand-environment=no gamemoderun LAB_SETTING='two words' sh -c 'echo \"$LAB_SETTING, $0\"' 'the game' 2>&1 | tail -1")
+    v.r.check(said == "two words, the game", f"a setting between gamemoderun and the game reaches the game: {said}")
+    v.verdict()
+
+
 # A made-up controller that does what /run/lab-pad.do says: "gone", "rest" or "play". Its sticks go from 0 to 255 and rest at 128, as those of many real ones, and Linux says 0 of them until the first report. It reports nothing
 # until TGOS's program has opened it, as a real one on a cable, and from then on its sticks tremble, by less than the program counts (D-057). When it goes in the middle of play, its button is held down.
 # /run/lab-pad.txt says what happened when, in seconds since the start of the PC, as /proc/uptime and the journal count them.

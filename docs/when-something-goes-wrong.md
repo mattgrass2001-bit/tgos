@@ -180,6 +180,15 @@ Words in quotation marks where a game's name belongs are the name that a file on
 
 You do not want these notices? `ujust tgos-why notices-off`, or the button at the bottom of the page Problems. That also turns off the ones about the graphics card.
 
+## "The games on my other drive are gone"
+
+Steam and `tgos games` see the games on a drive only while the drive is open. A USB drive stays closed after the login until something opens it.
+
+1. Open the drive in the file manager. Then restart Steam: click **Steam** at the top left, then **Exit**, and start it again.
+2. To have it opened at every login: **System Settings** > **Disks & Cameras** > **Device Auto-Mount**, and choose "On Login" for that drive
+   ([KDE's help](https://docs.kde.org/stable_kf6/en/plasma-desktop/kcontrol/solid-device-automounter/index.html)).
+3. Still missing? `ujust check-game-drives` in a terminal looks at each drive of Steam and says what keeps it from working.
+
 ## "A game says my PC does not meet the requirements" or TGOS says NOT MET
 
 Click the first icon in the bottom bar, type `TGOS` and open the **TGOS Security Dashboard**. It says at the top whether this PC meets the
