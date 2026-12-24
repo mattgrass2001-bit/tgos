@@ -40,6 +40,11 @@ def test_the_guide_says_how_windows_comes_back_and_readme_says_to_make_the_stick
     for needle in ("This erases TGOS and every file on its disk", "Media Creation Tool", "I don't have a product key", "Delete nothing on another disk", "if TGOS's disk is not in the list, delete nothing"):
         assert needle in said, needle
     assert "first make a Windows installation stick" in " ".join(README.split())
+    # Microsoft's page says "Disk 0": the warning about the number stands in the step that deletes, and the link after the steps.
+    flat = " ".join(said.split())
+    assert "go by the size, not by the number" in flat
+    assert flat.index("go by the size, not by the number") < flat.index("support.microsoft.com")
+    assert "do that only if Disk 0 is TGOS's disk" in flat
 
 
 def test_every_encrypted_drive_has_its_key_and_the_right_windows_and_disk_are_picked():
