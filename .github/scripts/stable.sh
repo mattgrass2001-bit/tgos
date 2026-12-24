@@ -12,6 +12,6 @@ box -e TOKEN -e OWNER -e VERSION="$VERSION" -e BACK_FROM="$BACK_FROM" -e ATTEMPT
   -v "$REPO/.github/scripts/registry.sh:/registry.sh:ro" -v "$REPO/.github/scripts/stable-in-container.sh:/run.sh:ro" --tmpfs /keys:mode=0700 --entrypoint bash "$TOOLS" /run.sh
 { echo "### \`stable\` is now $VERSION"; echo
   echo "PCs with an earlier version get it with their next daily update. A PC with a later version keeps that one, unless it has 0.1.10 or an earlier version (D-304)."; echo
-  if [[ -n "$BACK_FROM" ]]; then echo "Left to do now: put the word \"withdrawn\" into the name of $BACK_FROM's release, or PCs say that a newer version does not reach them (D-396)."
+  if [[ -n "$BACK_FROM" ]]; then echo "Left to do now: put the word \"withdrawn\" into the name of $BACK_FROM's release, or PCs say that a newer version does not reach them (D-396). Today also what docs/build-and-test.md says below \"A withdrawn version\": the notes, the release page, README, the guide and the help page, or people go on downloading its installer."
   else echo "Left to do today (docs/build-and-test.md, \"Publishing a version\", steps 7 to 10): the update test, \`main\`, the release page with the installer, README and the guide."; fi
 } >>"$GITHUB_STEP_SUMMARY"

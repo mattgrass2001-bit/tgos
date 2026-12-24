@@ -1182,7 +1182,7 @@ def on_github(tmp_path: Path, script: str, tip: str = "", **env) -> tuple[subpro
 @linux
 def test_the_person_who_goes_back_names_the_version_that_is_taken_back(tmp_path):
     r, started, page = on_github(tmp_path / "1", "stable.sh", VERSION="0.1.9", BACK_FROM="0.1.10", GITHUB_RUN_ATTEMPT="2")
-    assert r.returncode == 0 and "BACK_FROM=0.1.10\n" in started and "ATTEMPT=2\n" in started and "the word \"withdrawn\" into the name of 0.1.10's release" in page, r.stderr
+    assert r.returncode == 0 and "BACK_FROM=0.1.10\n" in started and "ATTEMPT=2\n" in started and "the word \"withdrawn\" into the name of 0.1.10's release" in page and "below \"A withdrawn version\": the notes" in page, r.stderr
     r, started, page = on_github(tmp_path / "2", "stable.sh", VERSION="0.1.10")
     assert r.returncode == 0 and "BACK_FROM=\n" in started and "ATTEMPT=1\n" in started and "README and the guide" in page and "withdrawn" not in page
     for n, back in enumerate(("0.1.9", "0.1.10", "latest", "0.1.11; rm -rf /")):                                               # 0.1.10 is the later number
