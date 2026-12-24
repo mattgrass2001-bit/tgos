@@ -44,7 +44,7 @@ spec.loader.exec_module(ic)
 spec = importlib.util.spec_from_file_location("key_cases", REPO / "lab/key-cases.py")
 kc = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(kc)
-IMAGES = {n: "sha256:" + str(i) * 64 for i, n in enumerate(("older", "good", "hang", "big", "kernel", "clash", "before", "before-next"), 1)}
+IMAGES = {n: "sha256:" + str(i) * 64 for i, n in enumerate(("older", "good", "hang", "big", "kernel", "clash", "before", "before-next", "no-driver"), 1)}
 
 
 def rows():
@@ -1008,7 +1008,7 @@ class Dry(ec.Edge):
         if self.updates_its_boot_loader:
             self.older_grub = self.old_menu = False
         self.modules.loaded, self.modules.now = set(), dict(self.modules.sysctl) if self.modules.sysctl_works else {}
-        self.last, self.now = (self.now, self.next) if self.next not in (self.now, "hang") else (self.last, self.now)
+        self.last, self.now = (self.now, self.next) if self.next not in (self.now, "hang", "no-driver") else (self.last, self.now)
         self.next = self.now
         if self.updates_its_boot_loader and self.now != "before":
             self.grub = "b"                                                       # and an older version leaves it there
@@ -1102,11 +1102,11 @@ def without_a_vm(tmp_path, monkeypatch):
 
 class SilentChip:
     """KI-535: GRUB's choice for one start, and a chip that answers, is missing, or refuses once its program was ended. A Protected Gaming Mode start that cannot be measured says so, chooses General mode and restarts."""
-    FAULTS = "loops", "goes_back", "tells_nothing", "goes_on", "met", "keeps_general", "no_words", "no_restart", "starts_the_system"
+    FAULTS = "loops", "goes_back", "tells_nothing", "goes_on", "met", "keeps_general", "no_words", "no_restart", "starts_the_system", "names_boot", "keeps_the_update"
 
     def __init__(self, v, monkeypatch, **change):
         assert set(change) <= set(self.FAULTS)
-        self.v, self.faults, self.chosen, self.said, self.chip, self.on, self.ends = v, change, "", "", True, True, False
+        self.v, self.faults, self.chosen, self.said, self.chip, self.on, self.ends, self.dead = v, change, "", "", True, True, False, False
         (v.dir / "run").mkdir()
         (v.dir / "run/swtpm.pid").write_text("4711")
         monkeypatch.setattr(ec.os, "kill", self.kill)
@@ -1141,6 +1141,10 @@ class SilentChip:
             if self.mode == "general" or self.chip or self.has("goes_on"):
                 break
             self.not_measured("isn't answering")
+        if self.dead:                                                             # each start of the update ends, and GRUB goes back; KEEPS_THE_UPDATE: its General mode is chosen at once
+            self.said, self.dead = "\n]3008;type=boot\nBooting `TGOS'\n" * (2 if self.has("keeps_the_update") else 5), False
+            self.mode = "general" if self.has("keeps_the_update") else "protected"
+            self.v.now = "no-driver" if self.has("keeps_the_update") else self.v.now
         if self.mode == "general" and (not self.chip and not self.has("goes_back") or self.has("keeps_general")):
             self.chosen = "tgos-general-0"
 
@@ -1158,6 +1162,7 @@ class SilentChip:
     def ssh(self, command):
         if command in ("sudo systemctl reboot", "sudo tgos mode protected --reboot"):
             self.chosen = "" if "protected" in command else self.chosen
+            self.dead = self.v.next == "no-driver"
             Dry.restart(self.v)                                                   # a loaded update runs next
             self.restart()
             return 0, ""
@@ -1168,7 +1173,9 @@ class SilentChip:
         if command.startswith("sudo grub2-editenv - list"):
             return 0, f"next_entry={self.chosen}" if self.chosen else "" if "grep -v" in command else "boot_success=1"
         if command == "sudo tgos mode status":
-            return 0, "Next boot: general" + ("" if self.has("tells_nothing") else ". This PC's security chip (TPM) isn't answering, and Protected Gaming Mode needs it")
+            return 0, "Next boot: general" + ("" if self.has("tells_nothing") else " - The BIOS says this PC has a security chip (TPM), but it isn't answering. Protected Gaming Mode needs it")
+        if "/boot/loader/entries/*.conf /etc/fstab" in command:
+            return 0, "options root=UUID=1 rw" + (" boot=UUID=2" if self.has("names_boot") else "") + "\nUUID=2 /boot auto ro 0 0\n0"
         if command == "sudo tgos status":
             return (3, "MET") if self.chip and self.mode == "protected" or self.has("met") else (1, "The firmware names a TPM 2.0 that gives no answer.")
         return None
@@ -2639,7 +2646,7 @@ def healthy(name, tmp_path, monkeypatch):
                "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops,
-               "a-security-chip-that-linux-cannot-use": lambda: SilentChip(v, monkeypatch), "a-security-chip-that-stops-answering": lambda: SilentChip(v, monkeypatch),
+               "a-security-chip-that-linux-cannot-use": lambda: SilentChip(v, monkeypatch), "a-security-chip-that-stops-answering": lambda: SilentChip(v, monkeypatch), "an-update-that-cannot-use-the-chip": lambda: SilentChip(v, monkeypatch),
                "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "an-open-network-with-the-name-of-the-one-at-home": lambda: SameName(v), "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
     return v
 
@@ -6127,7 +6134,8 @@ def finds(name, stand_in, change, says):
 
 @pytest.mark.parametrize("name, fault, says", [
     *(("a-security-chip-that-linux-cannot-use", *x) for x in ((None, None), ("loops", "(at most 2)"), ("goes_back", "the next start is General mode again"), ("tells_nothing", "`tgos mode status` says why"),
-                                                               ("goes_on", "it runs in General mode"), ("met", "tgos status says not met"), ("keeps_general", "nothing is chosen for the next start any more"))),
+                                                               ("goes_on", "it runs in General mode"), ("met", "tgos status says not met"), ("keeps_general", "nothing is chosen for the next start any more"), ("names_boot", "only /etc/fstab names /boot"))),
+    *(("an-update-that-cannot-use-the-chip", *x) for x in ((None, None), ("keeps_the_update", "the update's four starts end"), ("names_boot", "only /etc/fstab names /boot"))),
     *(("a-security-chip-that-stops-answering", *x) for x in ((None, None), ("no_words", "it says so, and that General mode comes next"), ("no_restart", "ends with a restart"), ("loops", "the PC comes to rest"),
                                                               ("starts_the_system", "nothing of the system was started"), ("keeps_general", "nothing is chosen for the next start any more")))])
 def test_the_lab_sees_a_pc_that_does_not_cope_with_a_silent_chip(name, fault, says, tmp_path, monkeypatch):

@@ -41,6 +41,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .. import problems
+from ..policy.checks import REMEDIATION
 from . import sources
 from .model import _by_id, _id_list, build_mode, check_rows
 from .updates import UNTIL_THEN
@@ -101,14 +102,14 @@ def notice_for(status: dict) -> LoginNotice | None:
         for cid in _id_list(verdict.get(key)) or []:      # a list of another shape names nothing; the notice still comes (KI-69)
             if cid not in names:
                 names.append(cid)
+    if REMEDIATION["tpm_silent"] in (by["TPM-1"].remediation if "TPM-1" in by else ""):     # why the PC restarted at its last start (KI-535); a restart would not end General mode
+        return LoginNotice("No answer from the security chip (TPM)",
+                           "The BIOS says this PC has one. Protected Gaming Mode can't start without it, so TGOS uses General mode until the chip answers. Games that check your PC's "
+                           "security may refuse to start. The TGOS Security Dashboard says what to do.")
     if build_mode(by).current == "general":
         return LoginNotice("This PC is in General (developer) mode",
                            "Games that check your PC's security may refuse to start in it. To play them, restart the PC: that takes you back to Protected Gaming Mode.")
     from ..whygame import OLD_LOADER_SHORT, OWN, SHORT, old_loader, read_checks, words          # here: whygame reads the logs of games, which most logins do not need
-    if read_checks(status).chip_silent:                    # why the PC restarted at its last start (KI-535)
-        return LoginNotice("This PC's security chip (TPM) isn't answering",
-                           "Protected Gaming Mode can't start without it, so TGOS uses General mode until it works again. Games that check your PC's security may refuse to start. "
-                           "The TGOS Security Dashboard says what to do.")
     unproven = read_checks(status).unproven                # only because another check failed: with the TPM off, Secure Boot is not "not met" (E-760)
     names = [cid for cid in names if cid not in unproven] or names
     called = [OLD_LOADER_SHORT if old_loader(cid, by[cid].remediation if cid in by else "") else SHORT.get(cid, cid) for cid in names]

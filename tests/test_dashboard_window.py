@@ -933,9 +933,12 @@ def test_without_an_answer_from_the_chip_the_question_says_that_the_pc_comes_bac
     s.win.on_mode("protected")
     assert s.dialog.said()[1].endswith("If the security chip (TPM) still isn't answering, the PC says so and restarts in General mode again.")
     s.dialog.answer("cancel")
-    s.win.on_mode("general")
-    assert "isn't answering" not in s.dialog.said()[1]
-    s.dialog.answer("cancel")
+    for advanced in (False, True):                                        # and it stays in General mode then (review of D-460)
+        s.win.advanced = advanced
+        s.win.on_mode("general")
+        said = s.dialog.said()[1]
+        assert said.endswith("TGOS stays in it until the security chip (TPM) answers.") and "return" not in said and "until the next restart" not in said
+        s.dialog.answer("cancel")
     measured.now = "General mode"
     s = screen("--page", "overview")
     s.win.on_mode("protected")

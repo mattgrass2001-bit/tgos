@@ -840,7 +840,7 @@ Last checked 20 s ago.
 
 What needs your attention
   ✘ No working TPM 2.0 security chip was found (TPM-1)
-      What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. The BIOS says this PC has a security chip (TPM), but it isn't answering. Shut the PC down completely, then start it again. If that doesn't help, make sure in the BIOS settings that the TPM 2.0 is on (it's also called Intel PTT or AMD fTPM), and install the newest BIOS. If the chip worked until the last TGOS update, go back to the version before it, on the Updates page.
+      What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. The BIOS says this PC has a security chip (TPM), but it isn't answering. Shut the PC down completely, then start it again. If that doesn't help, make sure in the BIOS settings that the TPM 2.0 is on (it's also called Intel PTT or AMD fTPM), and install the newest BIOS. If the chip worked until the last TGOS update, go back to the version before it, on the Updates page. If the PC has no TPM 2.0 chip, General mode is the way to use TGOS on it.
   ? 10 more checks have no proof yet
       That's because without the security chip (TPM) nothing can prove them. Fix that first, then check again. The Advanced view names them.
 

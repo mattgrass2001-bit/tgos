@@ -10,6 +10,7 @@
 # "kernel-layer [ROUNDS]" and "kernel-layer-whole [audit] [seal] [check]" for a kernel whose code is sealed from outside the VM (lab/kernel-layer/).
 # A push that changes this file starts them; an empty list starts nothing.
 silent-chip on-this-checkout updates a-security-chip-that-linux-cannot-use
+update-without-chip on-this-checkout updates an-update-that-cannot-use-the-chip
 refusing-chip on-this-checkout a-security-chip-that-stops-answering
 ordinary-starts on-this-checkout general-mode-chosen-and-taken-back a-single-version-that-fails-its-check
 updates-as-before on-this-checkout updates cuts-with-a-broken-update

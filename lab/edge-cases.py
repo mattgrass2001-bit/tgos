@@ -6,7 +6,7 @@
 
 IMAGE (default localhost/tgos:dev, from lab/image-build.sh) must have D-176. Images are made from it, LAB ONLY, and served signed with the
 lab's key at registry.tgos.lab:5000/tgos:edge-cases: "older" (IMAGE itself), "good" and "kernel" (newer numbers, "kernel" with other boot
-files), "hang" (each start stops in the emergency shell), "big" (1 GB more) and "clash" (it has a file of the package cowsay). The VM tgos-dev is reverted to SNAPSHOT (for example
+files), "hang" (each start stops in the emergency shell), "no-driver" (its kernel does not use the TPM), "big" (1 GB more) and "clash" (it has a file of the package cowsay). The VM tgos-dev is reverted to SNAPSHOT (for example
 m6-protected-0.1.8), follows that address with its daily timer off, and gets the snapshot `edge-base`, from which each case begins and
 which is deleted at the end. One VM runs at a time, with the memory that vm-start.sh gives it; nothing but tgos-dev and new files under
 its folder is changed. `cut` ends QEMU at once, as a power cut does: what the guest had not written to its disk is lost.
@@ -5169,7 +5169,7 @@ def in_general_mode(v: Edge, what: str, most: int, picture: str = "", restart: s
     v.r.say(v.out("cat /proc/cmdline; systemd-analyze; systemctl is-active greenboot-success.target; ls -d /sys/firmware/acpi/tables/TPM2 /sys/class/tpmrm/*") + f"\n{env}\n{mode}")
     v.r.check("tgos.mode=general" in v.out("cat /proc/cmdline"), f"{what}: it runs in General mode")
     v.r.check("next_entry=tgos-general-0" in env, f"{what}: the next start is General mode again")
-    v.r.check("security chip (TPM) isn't answering" in mode, f"{what}: `tgos mode status` says why")
+    v.r.check("The BIOS says this PC has a security chip (TPM), but it isn't answering" in mode, f"{what}: `tgos mode status` says why")
     rc, status = v.ssh("sudo tgos status")
     v.r.say(status[:1500] + "\n...\n" + status[-700:])
     v.r.check(rc == 1 and "The firmware names a TPM 2.0 that gives no answer" in status, f"{what}: tgos status says not met (exit {rc}) and what to do")
@@ -5188,11 +5188,20 @@ def protected_again(v: Edge, what: str) -> None:
         v.verdict()
 
 
+def as_the_installer_leaves_it(v: Edge) -> None:
+    """`bootc install`, which made this VM's disk, names /boot on the kernel's line (boot=UUID=...). TGOS's installer does not (evidence/**/tgos-iso-install.txt): there only /etc/fstab does, which a start cannot
+    read before the system is mounted. The entries of updates take the line over."""
+    v.out(f"{WRITABLE.format('/boot')}; sudo sed -i -E '/^options /s/ boot=UUID=[^ ]+//' /boot/loader/entries/*.conf; {AS_BEFORE.format('/boot')}; sudo tgos bootentries regenerate")
+    left = v.out("grep -hE '^options |^[^#]* /boot ' /boot/loader/entries/*.conf /etc/fstab; sudo grep -c ' boot=UUID=' /boot/grub2/custom.cfg")
+    v.r.check(" boot=UUID=" not in left and left.endswith("\n0") and re.search(r"(?m)^UUID=\S+ /boot ", left) is not None, f"only /etc/fstab names /boot: {left}")
+
+
 @case("KI-535", 40)
 def a_security_chip_that_linux_cannot_use(v: Edge):
     """The firmware names a TPM 2.0, and Linux finds none. A PC with one version, as after an installation, where no count ends anything. Then: the next start, an update, a try of Protected Gaming Mode, and a chip
     that answers again."""
     v.r.say(v.out("sudo grub2-editenv - list; ls -l /sys/firmware/acpi/tables/TPM2 /dev/tpm*"))
+    as_the_installer_leaves_it(v)
     v.off()
     v.console_from = v.console_length()
     v.start(wait=False, **chip_that_does_not_answer(v))
@@ -5210,10 +5219,31 @@ def a_security_chip_that_linux_cannot_use(v: Edge):
     protected_again(v, "with a chip that answers again")
 
 
+@case("KI-535", 20)
+def an_update_that_cannot_use_the_chip(v: Edge):
+    """The kernel of an update has no driver for this PC's TPM. That looks like a chip that gives no answer, but the version is the reason: after four starts the version before runs again, in Protected Gaming Mode."""
+    as_the_installer_leaves_it(v)
+    v.update("no-driver")
+    v.console_from = v.console_length()
+    v.ssh("sudo systemctl reboot", 60)
+    wait(5)
+    began, stays = starts_until_it_stays(v, 8, 1200)
+    the_starts(v)
+    v.r.check(stays and len(began) == 5, f"the update's four starts end, and the fifth stays; starts began after {began} s")
+    if stays:
+        v.runs("older", "the version before")
+        v.r.check("tgos.mode=protected" in v.out("cat /proc/cmdline"), "it runs in Protected Gaming Mode")
+        v.r.check("next_entry=" not in v.out("sudo grub2-editenv - list | grep -v '^next_entry=$'"), "General mode is not chosen for the next start")
+        v.verdict()
+        v.restart()
+        v.runs("older", "the next start")
+
+
 @case("KI-535", 30)
 def a_security_chip_that_stops_answering(v: Edge):
     """The VM's usual TPM, whose program is ended right after Linux has found it: the chip is there and refuses every measurement (KI-151). The start must end, say why and choose General mode. QEMU ends when it
     has to reset a TPM whose program is gone, so here the restart is the end of the VM, and the case starts it again: with a chip that answers, and after a second time with one that has failed for good."""
+    as_the_installer_leaves_it(v)
     for what in ("a chip that refuses once", "a chip that fails for good"):
         v.off()
         v.console_from = v.console_length()
@@ -7828,6 +7858,7 @@ def hours_at_the_login_screen(v: Edge):
 # --- the run --------------------------------------------------------------------------------------------------------------------------
 
 KINDS = {"older": "", "good": "", "hang": "RUN printf 'kargs = [\"systemd.unit=emergency.target\"]\\n' > /usr/lib/bootc/kargs.d/99-tgos-lab-edge.toml",
+         "no-driver": "RUN printf 'kargs = [\"initcall_blacklist=init_tis,crb_acpi_driver_init\"]\\n' > /usr/lib/bootc/kargs.d/99-tgos-lab-edge.toml",
          "big": "RUN head -c 1G /dev/urandom > /usr/share/tgos-lab-big",
          "kernel": "RUN for f in /usr/lib/modules/*/initramfs.img; do head -c 512 /dev/zero >> $f; done",
          "clash": "RUN echo 'a file of the image, not of the package' > /usr/bin/cowsay"}

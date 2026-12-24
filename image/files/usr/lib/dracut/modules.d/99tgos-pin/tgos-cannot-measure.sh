@@ -14,8 +14,11 @@
 # Left alone, so that the PC only restarts as before:
 # - a unit that ended well (the initrd stops them before the switch to the system);
 # - a system whose init does not open (INIT_MISSING below; KI-152): General mode would run the same broken system;
-# - a chip that is there while GRUB counts the starts (greenboot's boot_counter): the version could be the reason, and the count
-#   ends with the previous version (D-135). When the count is over, or there is none, the choice is made.
+# - a start that GRUB counts because it is one of an update's first ones (greenboot's boot_counter, with the update's name in
+#   tgos_counted): the version could be the reason, for example a kernel without a driver for this chip. The count ends with the
+#   previous version (D-112). Not where the boot menu holds one version, because a power cut came before the update was written there:
+#   GRUB's second entry is the firmware's settings then. In every other count the version has passed the check here before
+#   ("running:"), or its check failed (no name). In all these cases the choice is made at once.
 #
 # It runs only the initrd's own programs. From /boot it reads two text files and writes one, GRUB's environment, in place: as many
 # bytes as before, so the file never has another size or place on the disk.
@@ -28,6 +31,8 @@ CHIPS=/sys/class/tpmrm       # where Linux lists a TPM 2.0 that programs can use
 CMDLINE=/proc/cmdline
 FSTAB=/sysroot/etc/fstab
 DEVICES=/dev/disk/by-uuid
+PARTITIONS=/sys/class/block
+NODES=/dev
 BOOT=/run/tgos-boot
 SCREEN=/dev/tty1
 DEVICE_WAIT=10               # seconds for the disk with /boot: systemd's barrier can fail before udev has found it
@@ -52,22 +57,13 @@ set -f
 cmdline=""
 IFS= read -r cmdline 2> /dev/null < "$CMDLINE" || true
 
-# The block device of /boot, in $device: the kernel's word boot=, which bootc writes, or else the system's own /etc/fstab, which the
-# installer writes. Only a UUID or a device's path; anything else is not looked for.
-boot_device() {
-    local w what="" from to rest waited=0
-    for w in $cmdline; do
-        case "$w" in boot=*) what=${w#boot=} ;; esac
-    done
-    if [ -z "$what" ] && [ -f "$FSTAB" ]; then
-        while read -r from to rest; do
-            case "$from" in "#"*) ;; *) [ "$to" = /boot ] && what=$from ;; esac
-        done < "$FSTAB"
-    fi
-    case "$what" in
+# Wait for the block device that $1 (UUID=... or a path) names, in $device. Anything else is not looked for.
+found() {
+    local waited=0
+    case "$1" in
         UUID=|UUID=*[!0-9a-fA-F-]*) return 1 ;;
-        UUID=*) device=$DEVICES/${what#UUID=} ;;
-        /dev/*) device=$what ;;
+        UUID=*) device=$DEVICES/${1#UUID=} ;;
+        /dev/*) device=$1 ;;
         *) return 1 ;;
     esac
     while ! [ -b "$device" ]; do
@@ -75,6 +71,52 @@ boot_device() {
         sleep 1
         waited=$((waited + 1))
     done
+}
+
+# The block device of /boot, in $device: the kernel's word boot=, which bootc writes, or else the system's own /etc/fstab, which the
+# installer writes. systemd's barrier fails before the root file system is mounted, and nothing names /boot there after an
+# installation from the ISO. But GRUB says which partition of a disk it read the kernel from, BOOT_IMAGE=(hd1,gpt2)/..., and the disk is
+# taken to be the one with the system (its hd1 means nothing here): one partition is looked at, no other. It has to be TGOS's own /boot,
+# with a General mode entry for this very start, which is read without a write to that file system.
+boot_device() {
+    local w what="" part="" system="" unlocked="" from to rest p q n
+    for w in $cmdline; do
+        case "$w" in
+            boot=*) what=${w#boot=} ;;
+            "BOOT_IMAGE=("*",gpt"[0-9]*")"*) part=${w#*,gpt}; part=${part%%")"*} ;;
+            root=UUID=*) system=${w#root=} ;;
+            rd.luks.uuid=*) [ -n "$unlocked" ] || { unlocked=${w#rd.luks.uuid=}; unlocked=UUID=${unlocked#luks-}; } ;;       # an encrypted disk, not unlocked yet
+        esac
+    done
+    if [ -z "$what" ] && [ -f "$FSTAB" ]; then
+        while read -r from to rest; do
+            case "$from" in "#"*) ;; *) [ "$to" = /boot ] && what=$from ;; esac
+        done < "$FSTAB"
+    fi
+    if [ -n "$what" ]; then
+        found "$what"
+        return
+    fi
+    [ -n "$part" ] && found "${unlocked:-$system}" || return 1
+    set +f
+    for p in "$PARTITIONS"/*/partition; do
+        p=${p%/partition}
+        [ "$NODES/${p##*/}" -ef "$device" ] || continue
+        for q in "$p"/../*/partition; do                 # the disk of $p, and its partitions
+            IFS= read -r n 2> /dev/null < "$q" || continue
+            [ "$n" = "$part" ] || continue
+            q=${q%/partition}
+            device=$NODES/${q##*/}
+            set -f
+            mkdir -p "$BOOT" && mount -t ext4 -o ro,noload,nosuid,nodev,noexec "$device" "$BOOT" 2> /dev/null || return 1
+            general_entry
+            n=$?
+            umount "$BOOT" && return "$n"
+            return 1
+        done
+    done
+    set -f
+    return 1
 }
 
 # The id of the General mode entry for the deployment that this start runs, in $entry: the one in TGOS's block of custom.cfg whose
@@ -99,24 +141,39 @@ general_entry() {
     return 1
 }
 
+# Whether the boot menu holds more than one version (ostree writes a file for each).
+another_version() {
+    local f n=0
+    set +f
+    for f in "$BOOT"/loader/entries/*.conf; do
+        [ -e "$f" ] && n=$((n + 1))
+    done
+    set -f
+    [ "$n" -gt 1 ]
+}
+
 # Choose $entry for the next start. GRUB's environment is a text of a fixed size (1024 bytes): a first line, name=value lines, then
-# "#" to the end. 0: chosen. 1: could not be done. 2: left alone, because GRUB counts and the chip is there.
+# "#" to the end. 0: chosen. 1: could not be done. 2: left alone, because GRUB counts an update's first starts. 4: the menu has no
+# entry for it.
 choose() {
-    local env="$BOOT/grub2/grubenv" old new="" line size pad
+    local env="$BOOT/grub2/grubenv" old new="" line size pad counts="" new_here=""
     [ -f "$env" ] && ! [ -L "$env" ] || return 1
     { old=$(< "$env"); } 2> /dev/null || return 1
     size=${#old}
     [ "$size" -ge 1024 ] && [ "${old%%$'\n'*}" = "$SIGNATURE" ] || return 1
     while IFS= read -r line; do
         case "$line" in
-            boot_counter=[0-9]*) [ -z "$chip" ] || return 2 ;;
+            boot_counter=[0-9]*) counts=1 ;;
+            tgos_counted=|tgos_counted=running:*) ;;
+            tgos_counted=*) new_here=1 ;;
         esac
         case "$line" in
             ""|"#"*|next_entry=*) ;;
             *) new="$new$line"$'\n' ;;
         esac
     done <<< "$old"
-    general_entry || return 1
+    [ -n "$counts" ] && [ -n "$new_here" ] && another_version && return 2
+    general_entry || return 4
     new="$SIGNATURE"$'\n'"${new}next_entry=$entry"$'\n'
     [ "${#new}" -le "$size" ] || return 1
     printf -v pad '%*s' $((size - ${#new})) ""
@@ -132,19 +189,21 @@ if boot_device && mkdir -p "$BOOT" && mount -o nosuid,nodev,noexec "$device" "$B
     umount "$BOOT" || chosen=1                   # writes it to the disk
 fi
 if [ "$chosen" = 2 ]; then
-    log "this start could not be measured, although the security chip (TPM) is there; restarting, and GRUB counts the start"
+    log "this start could not be measured; restarting, and GRUB counts the first starts of this update"
     exit 0
 fi
 
-if [ -e "$TPM2_TABLE" ] && [ -z "$chip" ]; then
-    text="This PC's security chip (TPM) isn't answering."
+if [ -e "$TPM2_TABLE" ] && [ -z "$chip" ]; then      # what the firmware says: nothing here knows whether there is a chip
+    text="The BIOS says this PC has a security chip (TPM), but it isn't answering."
 else
     text="This PC's security chip (TPM) didn't record this start."
 fi
 if [ "$chosen" = 0 ]; then
     text="$text"$'\n'"Protected Gaming Mode needs it, so TGOS starts in General mode instead."$'\n'"The PC restarts in $SHOWN seconds."
 else
-    text="$text"$'\n'"Protected Gaming Mode can't start without it."$'\n'"The PC restarts in $SHOWN seconds. Then choose General mode in the boot menu."
+    other="General mode"
+    [ "$chosen" != 4 ] || other="another entry"  # as at the very first start after a switch from another system
+    text="$text"$'\n'"Protected Gaming Mode can't start without it."$'\n'"The PC restarts in $SHOWN seconds. Then choose $other in the boot menu."
 fi
 log "${text//$'\n'/ }"
 { printf '\n%s\n' "$text" > "$SCREEN"; } 2> /dev/null || true

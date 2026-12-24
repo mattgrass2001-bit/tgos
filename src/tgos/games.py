@@ -109,6 +109,7 @@ SEE_STATUS_HERE = "`ujust tgos-status` shows whether this PC meets what it check
 SWITCH_HERE = "`ujust tgos-mode protected`"
 NOT_PROTECTED = f" This PC {{}}, so the game may refuse to start: restart into Protected Gaming Mode first ({SWITCH_HERE})."
 NOT_IN_IT = "isn't in Protected Gaming Mode"
+NO_CHIP = "Protected Gaming Mode can't start on this PC right now, because the security chip (TPM) isn't answering. `ujust tgos-status` says what to do."
 # The game list's trust_signals (bench/gen_game_matrix.py TRUST_KINDS and TRUST_SIGNALS; a test compares the labels).
 TRUST_KINDS = {
     "said_missing_on_linux": "Says Linux lacks it",
@@ -1120,6 +1121,12 @@ def current_mode(cmdline_path: Path = Path("/proc/cmdline")) -> str | None:
         return None
 
 
+def no_chip() -> bool:
+    """Whether a restart would not lead to Protected Gaming Mode, because the security chip gives no answer (KI-535)."""
+    from .mode import chip_silent
+    return chip_silent()
+
+
 # --------------------------------------------------------------------------------------------------------------
 # tgos games
 # --------------------------------------------------------------------------------------------------------------
@@ -1272,7 +1279,7 @@ def _print_found(found: list[dict], text: str, mode: str | None, details: bool, 
             w(f"    {state}: {how}.")
         elif may_be(e, rep):
             w("    You installed something with this name. Other programs have it too, so check whether it's this game.")
-        w(f"    {clean(a.text)}")
+        w(f"    {clean(a.text, 1000)}")
         for t in trust_statements(e):
             w(f"    Publisher on {', '.join(t.signal_names)}: {t.label[0].lower() + t.label[1:]} ({t.by}, {t.date})")
             if details:
@@ -1299,20 +1306,24 @@ def cli_main(args) -> int:
         print(f"{path}: {exc}", file=sys.stderr)
         return 2
     home = Path(args.home) if args.home else Path.home()
-    rep = match(read_library(home, seconds=CLI_SECONDS), entries, current_mode())
-    rep.game_list = path
+    mode, stuck = current_mode(), no_chip()
+    told = None if stuck else mode                               # no advice sends the player into a restart then: it would come back here
+    rep = match(read_library(home, seconds=CLI_SECONDS), entries, told)
+    rep.mode, rep.game_list = mode, path
     rep.problems.extend(list_problems)
     if args.find is not None:
-        mode, found = rep.mode, find_entries(entries, args.find)
+        found = find_entries(entries, args.find)
         if args.json:
             here = {m.id: {"fully_installed": m.fully_installed, "launcher": m.launcher, "through": m.through, "name": m.steam_name, "by_name": m.by_name,
                            "via": m.via} for m in rep.listed}
             print(json.dumps({"format": FOUND_FORMAT, "game_list": path, "find": args.find, "mode": mode, "found": [
-                _entry_dict(e, mode) | {"installed": here.get(str(e["id"])), "installed_unsure": may_be(e, rep)} for e in found],
+                _entry_dict(e, told) | {"installed": here.get(str(e["id"])), "installed_unsure": may_be(e, rep)} for e in found],
                 "installed_not_listed": find_not_listed(rep, args.find),
                 "problems": rep.problems, "note": promise_note(entries)}, indent=2, ensure_ascii=False))
         else:
-            _print_found(found, args.find, mode, args.details, rep)
+            _print_found(found, args.find, told, args.details, rep)
+            if stuck:
+                print(NO_CHIP)
             for p in rep.problems:
                 print(f"Couldn't read: {p}")
             print(f"{promise_note(entries)}\nGame list: {path}")
@@ -1320,8 +1331,10 @@ def cli_main(args) -> int:
     if args.json:
         d = rep.to_dict()
         if args.all:
-            d["all"] = [_entry_dict(e, rep.mode) for e in entries]
+            d["all"] = [_entry_dict(e, told) for e in entries]
         print(json.dumps(d, indent=2, ensure_ascii=False))
     else:
+        if stuck:
+            print(NO_CHIP)
         _print_report(rep, entries, args.all, args.details)
     return 0 if rep.found else 1

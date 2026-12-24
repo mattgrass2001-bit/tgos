@@ -43,12 +43,12 @@ REPORT_HELP = ("Reporting it", f"Go to {PROJECT}/issues and press \"New issue\".
 
 
 MODE_NAMES = {"protected": "Protected Gaming Mode", "general": "General mode"}
+UNTIL_NEXT = "It only lasts until the next restart, which takes you back to Protected Gaming Mode."
 MODE_WORDS = {
     "protected": "Your PC will start in Protected Gaming Mode, the mode for games that check its security.",
-    "general": "General mode is for working on the system itself. Games that check your PC's security may refuse to start in it. It only lasts until the next restart, which takes you back to "
-               "Protected Gaming Mode.",
+    "general": f"General mode is for working on the system itself. Games that check your PC's security may refuse to start in it. {UNTIL_NEXT}",
 }
-COMES_BACK = "If the security chip (TPM) still isn't answering, the PC says so and restarts in General mode again."       # beside the first one, when it isn't now (KI-535)
+STAYS_GENERAL = "TGOS stays in it until the security chip (TPM) answers."          # instead of that, when it isn't answering now (KI-535)
 ABOUT = ("It shows whether this PC meets the security requirements: what Epic publishes for Easy Anti-Cheat on Linux, plus a few things that only TGOS asks for. TGOS checks this itself. "
          "Whether a game lets you play is up to its publisher and its anti-cheat.")
 
@@ -118,7 +118,7 @@ SENTENCES = {
     REMEDIATION["tpm"]: "Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.",
     REMEDIATION["tpm_silent"]: "The BIOS says this PC has a security chip (TPM), but it isn't answering. Shut the PC down completely, then start it again. If that doesn't help, make sure in the BIOS "
                                "settings that the TPM 2.0 is on (it's also called Intel PTT or AMD fTPM), and install the newest BIOS. If the chip worked until the last TGOS update, "
-                               "go back to the version before it, on the Updates page.",
+                               "go back to the version before it, on the Updates page. If the PC has no TPM 2.0 chip, General mode is the way to use TGOS on it.",
     REMEDIATION["no_mark_general"]: RESTART,
     REMEDIATION["no_mark"]: RESTORE_IF,
     REMEDIATION["no_record"]: "Install TGOS updates and restart normally. Then have the PC checked again. If that doesn't help, report it to TGOS.",

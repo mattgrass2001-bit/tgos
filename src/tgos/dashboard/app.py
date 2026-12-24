@@ -26,6 +26,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gtk, Pango  # noqa: E40
 from .. import __version__  # noqa: E402
 from .. import games as _games  # noqa: E402
 from .. import problems, whygame  # noqa: E402
+from ..mode import COMES_BACK  # noqa: E402
 from . import actions as act  # noqa: E402
 from . import plain, simple  # noqa: E402
 from . import updates as upd  # noqa: E402
@@ -1315,17 +1316,18 @@ class DashboardWindow(Adw.ApplicationWindow):
             return
         name = "Protected Gaming Mode" if target == "protected" else "General (developer) mode"
         body = "The PC restarts right away. Save your work first.\n\n"
+        silent = self.model is not None and simple.checks_of(self.model).chip_silent
         if not self.advanced:
             name = simple.MODE_NAMES[target]
-            body += simple.MODE_WORDS[target]
+            body += simple.MODE_WORDS[target].replace(simple.UNTIL_NEXT, simple.STAYS_GENERAL) if silent else simple.MODE_WORDS[target]
         elif target == "general":
-            body += ("The next boot uses the General (developer) entry ONCE: no protected kernel parameters, so games "
-                     "that require the protected platform will not run. Later boots return to Protected Gaming Mode.")
+            body += ("The next boot uses the General (developer) entry: no protected kernel parameters, so games "
+                     f"that require the protected platform will not run. {simple.STAYS_GENERAL if silent else 'Later boots return to Protected Gaming Mode.'}")
         else:
             body += ("Any pending one-shot selection is cleared and the default entry, Protected Gaming Mode, boots. "
                      "After the restart the dashboard shows the mode that was actually measured.")
-        if target == "protected" and self.model and simple.checks_of(self.model).chip_silent:
-            body += f" {simple.COMES_BACK}"
+        if target == "protected" and silent:
+            body += f" {COMES_BACK}"
 
         def respond(_d, response):
             if response == "restart" and self.busy:

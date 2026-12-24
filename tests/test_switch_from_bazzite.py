@@ -352,3 +352,24 @@ def test_epic_guides_parameters_given_twice_with_tgos_still_meet(mode, first):
     argv = STOCK_ARGV + (EPIC + PROTECTED if first == "bazzite" else PROTECTED + EPIC)
     mb, c, v = appraise(argv, mode)
     assert v["state"] == "met", (v, {i: (c[i].status, c[i].detail) for i in v["failing"] + v["unverified"]})
+
+
+# --- a security chip that the firmware names and Linux cannot use (KI-535, D-460) --------------------------------------------------------
+@pytest.mark.parametrize("table, devices", [(True, None), (True, []), (True, ["tpmrm0"]), (False, None), (False, ["tpmrm0"])])
+def test_a_chip_that_gives_no_answer_stops_the_switch(tmp_path, root, capsys, table, devices):
+    """TGOS's first start is Protected Gaming Mode and cannot be measured then, and TGOS writes its General mode entry only in a start that works: the PC would restart without end."""
+    from tgos import mode
+    pc = PC(tmp_path)
+    if table:
+        (tmp_path / "sys/firmware/acpi/tables").mkdir(parents=True)
+        (tmp_path / "sys/firmware/acpi/tables/TPM2").write_bytes(b"TPM2")
+    for d in devices or []:
+        (tmp_path / "sys/class/tpmrm" / d).mkdir(parents=True)
+    if devices == []:
+        (tmp_path / "sys/class/tpmrm").mkdir(parents=True)
+    silent = mode.chip_silent(*(tmp_path / str(p).lstrip("/") for p in (mode.TPM2_TABLE, mode.TPM_DEVICES)))
+    assert silent is (table and not devices) and (sw.chip_problem(tmp_path) is not None) is silent
+    assert sw.main(["--yes"], pc, input, tmp_path) == (1 if silent else 0)
+    said = capsys.readouterr().out
+    assert ("Stop: The BIOS says this PC has a security chip (TPM), but it isn't answering." in said) is silent and ("Nothing was changed." in said) is silent
+    assert (pc.at_switch is None) is silent

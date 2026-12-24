@@ -495,6 +495,9 @@ def explain(f: Facts) -> Why:
     missing = [EPIC_NAMES.get(n, "") for n in f.ready.failing] if found else asked
     general = c.mode == "general" and not c.virtual and any(i in OF_THE_MODE for i in missing)
     lacks = are_not_on(found or short(asked), missing, "Epic's launcher" if found else "TGOS", general, bool(found) and all(i in c.passed for i in missing)) if found or asked else ""
+    if c.chip_silent and "TPM-1" in missing and switches(missing):                    # its switch may well be on (KI-535)
+        off = [i for i in missing if i != "TPM-1"]
+        lacks = f"{upper(SHORT['TPM-1'])} isn't answering" + (f", and {words(short(off))} {'isn' if len(off) == 1 else 'aren'}'t on." if off else ".")
     no_record = ["Windows games can crash without leaving a record."] if s.proton and f.signal == 0 and not f.shut else []
     use = [USE_WINDOWS if is_steamos(f, kind) else ONLY_WINDOWS, *_windows_too(f)] if shut else []
 
@@ -621,7 +624,8 @@ def _not_ready(f: Facts, found: list[str], asked: list[str], ids: list[str], lac
     else:
         title = f"its anti-cheat needs {words(names)}" if switches(ids) else ""
         say = "Epic's launcher found that." if title and passed and len(passed) == len(ids) else lacks
-        do = (f"You can turn {'it' if len(names) == 1 else 'them'} on yourself, but read the steps first: the order matters." if switches(ids) and any(i in c.failed for i in ids) else _next(f, ids))
+        do = ("The steps say what to do." if c.chip_silent and "TPM-1" in ids else
+              f"You can turn {'it' if len(names) == 1 else 'them'} on yourself, but read the steps first: the order matters." if switches(ids) and any(i in c.failed for i in ids) else _next(f, ids))
     not_set_up = "this PC isn't fully set up for its anti-cheat"
     reason = [SILENT + (f" Epic's launcher had checked this PC just before, and wrote: {', '.join(clean(n, 40) for n in f.ready.failing)}." if found else
                         " Epic publishes what Easy Anti-Cheat needs on Linux, and TGOS checks for the same things.")]

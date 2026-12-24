@@ -29,6 +29,7 @@ from tgos.dashboard import plain, simple as S
 from tgos.dashboard.model import AttestationConfig, Inputs, build_model
 from tgos.dashboard.sources import load_games
 from tgos.eventlog import tcg, uefi
+from tgos.mode import COMES_BACK
 from tgos.policy import checks as C, measured
 
 REPO = Path(__file__).resolve().parents[1]
@@ -91,7 +92,7 @@ CASES = {
     "SELinux was switched off by a start option": lambda: line(STOCK_ARGV + PROTECTED + ["enforcing=0"], selinux="permissive"),
     "a start option with quotation marks": lambda: line(STOCK_ARGV + PROTECTED + ["acpi_osi=!Windows 2020"]),
     "an unsigned driver, and no security chip": lambda: WG.status_by_tgos(tpm_present=False, tpm_version=None, tainted=1 << 13),
-    "the security chip gives no answer": lambda: WG.status_by_tgos(tpm_present=False, tpm_version=None, tpm2_table_present=True, kexec_load_disabled=0),
+    "the security chip gives no answer": lambda: WG.status_by_tgos(tpm_present=False, tpm_version=None, tpm_silent=True, kexec_load_disabled=0),
     "one check gave no answer": lambda: changed(pc(), "K-5", status="unknown", remediation=""),
     "warnings about the hardware": lambda: pc() | HARDWARE,
     "the record doesn't match the security chip": lambda: pc(context={"log_bound": False, "log_detail": "Event log replay mismatch in PCR [4]"}),
@@ -510,7 +511,7 @@ def sentences() -> str:
     out += ["## Checks that do not change the result"] + [f"**{i}, {st}: {t[0]}** {t[1]} {t[2]}".rstrip() for (i, st), t in S.CHECKS.items()]
     out += ["## Warnings about the hardware"] + [f"**{i}: {t[0]}** {t[1]} {t[2]}".rstrip() for i, t in S.NOTES.items()]
     out += ["## Titles, modes and games"] + [f"- {k}: {v}" for table in (S.MODE_NAMES, S.MODE_WORDS, S.MODE_OFF, S.HEADLINES, S.KINDS, S.KIND_LOOK) for k, v in table.items()]
-    out += [f"- {t[0]}: {', '.join(t[1])}: {t[2]}" for t in S.PARTS] + [f"- {t}" for t in (*S.BY_ADVICE.values(), S.ABOUT, S.GAMES_INTRO, S.STRICT_IN_GENERAL, S.RESTORE_IF, S.COMES_BACK)]
+    out += [f"- {t[0]}: {', '.join(t[1])}: {t[2]}" for t in S.PARTS] + [f"- {t}" for t in (*S.BY_ADVICE.values(), S.ABOUT, S.GAMES_INTRO, S.STRICT_IN_GENERAL, S.RESTORE_IF, COMES_BACK, S.STAYS_GENERAL)]
     out += ["## How to do it, and when it did not work"] + [f"- {a}: {b}" for a, b in (S.KONSOLE_HELP, S.BLUE_HELP, S.BLUE_CHECKS, S.BIOS_HELP)]
     out += [f"- {t}" for t in (S.NOT_ENFORCED, S.KEYS[0], S.TOO_MANY_KEYS[0], *S.DID_NOT_WORK.values(), *S.WHY_NOT.values(), S.RESTARTS)]
     return "\n\n".join(out) + "\n"
