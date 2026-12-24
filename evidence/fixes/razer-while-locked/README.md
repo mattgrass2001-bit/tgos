@@ -6,7 +6,7 @@
 
 From version 0.9 on a keyboard or mouse that is plugged in while the PC is locked gets the kernel's plain driver, and the driver for its model only after the unlocking ([record](../usb-while-locked/README.md)). The kernel has a switch for that, `ignore_special_drivers`.
 
-For about 230 keyboards, mice and other devices by Razer the base has a rule of openrazer's. It starts the program `razer_mount` for each device that comes. The program takes the device away from the plain driver and gives it to openrazer's (`razerkbd`, `razermouse`). While the switch is on, the
+For 119 keyboards, 113 mice, 7 headsets and 28 other devices by Razer the base has a rule of openrazer's. It starts the program `razer_mount` for each device that comes. The program takes the device away from the plain driver and gives it to openrazer's (`razerkbd`, `razermouse`). While the switch is on, the
 kernel refuses the second step. Then the device had no driver at all and typed nothing: a Razer keyboard that somebody plugged in to unlock the PC was dead. So was a Razer device of the PC's own that came back after a sleep or from a KVM switch, when another new keyboard or mouse had come
 during the same lock. A keyboard that stayed plugged in was never touched.
 
@@ -14,7 +14,7 @@ during the same lock. A keyboard that stayed plugged in was never touched.
 
 Two layers, and each is enough by itself for these devices:
 
-1. **`tgos-devices-while-locked` gives a keyboard or mouse without a driver its plain one back** while the switch is on. It does so once for each device, or such a rule and the program could do and undo it without end. What the administrator had switched off before the locking stays off. This also covers a rule or program that nobody here has read, such
+1. **`tgos-devices-while-locked` gives a keyboard or mouse without a driver its plain one back** while the switch is on. It does so up to five times for each device, or such a rule and the program could do and undo it without end, and it says so in the journal. What had no driver before the locking stays without one. This also covers a rule or program that nobody here has read, such
    as an openrazer that a person installs.
 2. **The build changes `razer_mount`** (`image/build/quiet-start.py`): it ends at once while the switch is on. So the device is not taken away in the first place, not even for a moment. After the unlocking the device comes anew, the program runs again, and openrazer's driver has it.
 
@@ -22,7 +22,7 @@ No guard is weaker. The keyboard gets the driver that every new keyboard gets at
 
 ## Found on the way: a rule for a wheel that ran without end
 
-`72-logitech-g923-rebind.rules` of the base does the same for Logitech's wheel G923, with one step more: when the other driver refuses, it gives the plain one back. It also listens to the news that a driver was given. So at a locked PC it heard of its own last step as something new and began again: 11 to 18 times in a few seconds in the small VM,
+`72-logitech-g923-rebind.rules` of the base does the same for Logitech's wheel G923, with one step more: when the other driver refuses, it gives the plain one back. It also listens to the news that a driver was given. So at a locked PC it heard of its own last step as something new and began again: more than ten times in a few seconds in the small VM,
 and on until the unlocking. The build puts the same question in front of it. Now it runs twice and ends.
 
 ## Seen
@@ -37,14 +37,25 @@ VIRTUAL: a small virtual PC with the base's own kernel (7.3.9-ogc1.1), openrazer
 | The same with the changed `razer_mount` and the older program | plain driver, types | |
 | The same with both | | plain driver, types |
 | After the unlocking | `razerkbd`, types | `razerkbd`, types |
+| Something takes the keyboard away four times in all at the locked PC | | plain driver, types |
+| Something takes it away again and again | | no driver after the sixth time; `razerkbd` after the unlocking |
 | The rule for the wheel G923 at the locked PC | runs without end | ends after 2 runs |
 
-The 28 checks of [E-552](../usb-while-locked/README.md) passed again in the small VM with the changed program. UNIT: `tests/test_devices_while_locked.py` has a rule that takes a keyboard away, once and again, and a keyboard that was switched off on purpose; `tests/test_start_without_warnings.py` runs the two changed programs of the base.
+The 28 checks of [E-552](../usb-while-locked/README.md) passed again in the small VM with the changed program ([output](small-vm/e552-again.txt)). UNIT: `tests/test_devices_while_locked.py` has a rule that takes a keyboard away, once and again, and a keyboard that was switched off on purpose; `tests/test_start_without_warnings.py` runs the two changed programs of the base.
 
-The whole-PC case `a-usb-device-waits-until-the-pc-is-unlocked` of `lab/edge-cases.py` has such a rule for QEMU's keyboard since this change, with the base's `udev` and `razer_mount`.
+The whole-PC case `a-usb-device-waits-until-the-pc-is-unlocked` of `lab/edge-cases.py` has such a rule for QEMU's keyboard since this change, with the base's `udev` and `razer_mount`. On GitHub's machine with KVM the [first version](vm/first-version.txt) of the program, beside the base's own `razer_mount`, passed 45 of 46 checks: the rule took the keyboard away a second time, and it stayed dead.
+
+## Review
+
+An independent reviewer repeated the runs, planted 38 faults and found no way to a driver that was closed before. The first version did not hold in three points:
+
+- It gave the driver back once. A second program that takes the keyboard away then left it dead: 10 of 10 keyboards in the small VM, and the one in the whole-PC case. It is five times now.
+- A device that no driver can read was tried again at every look until the unlocking, with an error of the kernel each time. These tries count now too.
+- Five of the planted faults showed gaps in the tests: a keyboard with several parts, the kernel's switch being off, the name of that switch in the two places, and two checks of the lab that could pass without testing anything. They have tests now.
 
 ## What this does not do
 
 - **No real Razer device was tried [UNTESTED]**, and no wheel.
 - A wheel G923 at a PC that is *not* locked was not looked at. Its rule could run in circles there too if the driver refuses one of the wheel's parts.
-- A second program that takes the same keyboard away again after TGOS has given the plain driver back wins. The keyboard is then dead until it is plugged in again or the PC is restarted.
+- A program that takes the same keyboard away more than five times wins. The keyboard is then dead until it is plugged in again or the PC is restarted.
+- Somebody who takes a keyboard's driver away on purpose *after* the locking gets it back too, while a new keyboard or mouse has come. The program cannot tell the two apart ([D-471](../../../docs/decisions.md#d-471)).

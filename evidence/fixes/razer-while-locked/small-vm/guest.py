@@ -25,8 +25,9 @@ USB, HID, PROGRAM = Path("/sys/bus/usb"), Path("/sys/bus/hid"), "/usr/libexec/tg
 FAILED, NUMBER = [], 0
 
 
-def udev(version: str, g923: bool = False) -> int:
-    """Starts VERSION's program for each HID device that comes, and writes a line for it: razer_mount at "add"; the rule for the wheel G923, which also listens to "bind", as if its numbers were these keyboards'."""
+def udev(version: str, g923: bool = False, more: int = 0) -> int:
+    """Starts VERSION's program for each HID device that comes, and writes a line for it: razer_mount at "add"; the rule for the wheel G923, which also listens to "bind", as if its numbers were these keyboards'.
+    MORE: so many times something else takes the device away from the plain driver after that, as soon as it is back there."""
     if pid := os.fork():
         time.sleep(1)
         return pid
@@ -41,6 +42,14 @@ def udev(version: str, g923: bool = False) -> int:
                 done = subprocess.run(["/usr/bin/sh", "-c", rule.replace("%k", name)] if g923 else ["/usr/bin/sh", f"/{version}-razer_mount", "razerkbd", name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 with open("/tmp/udev", "a") as f:
                     f.write(f"{what} exit {done.returncode}\n")
+                for _ in range(more):
+                    for _ in range(50):
+                        if (HID / "drivers/hid-generic" / name).exists():
+                            (HID / "drivers/hid-generic/unbind").write_text(name)
+                            with open("/tmp/udev", "a") as f:
+                                f.write("taken away again\n")
+                            break
+                        time.sleep(0.1)
 
 
 def host(what: str, **arguments) -> None:
@@ -119,6 +128,15 @@ try:
         screen(True)
         check(f"{title}: unlocked: the keyboard has openrazer's driver", f"{drivers(first + 1)}, {types()}", "usbhid razerkbd, types")
         os.killpg(rules, 9)
+    for more, port, wanted in ((3, 7, "usbhid hid-generic, types"), (9, 8, "usbhid no driver, does not type")):
+        rules = udev("base", more=more)
+        screen(False)
+        got = f"{keyboard(port)}, {types()}"
+        ran = runs().count("taken away again")
+        check(f"locked: a new keyboard that is taken away {more + 1} times", f"{got}; taken away {ran + 1} times", f"{wanted}; taken away {min(more, 5) + 1} times")
+        os.killpg(rules, 9)
+        screen(True)
+        check(f"locked: a new keyboard that is taken away {more + 1} times, and unlocked", f"{drivers(port)}, {types()}", "usbhid razerkbd, types")
     for version, port in (("base", 3), ("image", 6)):
         rules = udev(version, g923=True)
         screen(False)

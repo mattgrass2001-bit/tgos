@@ -80,6 +80,7 @@ def test_the_notice_about_fcitx5_comes_only_to_a_person_who_has_used_it(base):
 @pytest.mark.parametrize("switch, goes_on", [("0\n", True), ("1\n", False), (None, True)], ids=["the PC is unlocked", "it is locked", "no such switch"])
 def test_a_program_of_the_base_leaves_a_new_keyboard_its_plain_driver_while_the_pc_is_locked(base, switch, goes_on):
     """KI-551. evidence/fixes/razer-while-locked has the whole programs, with the real kernel and openrazer's driver."""
+    assert f'PLAIN = Path("{quiet.LOCKED}")' in (REPO / "image/files/usr/libexec/tgos/tgos-devices-while-locked").read_text()      # the switch that the program turns
     quiet.edit(base)
     if switch:
         (base / "switch").write_text(switch)

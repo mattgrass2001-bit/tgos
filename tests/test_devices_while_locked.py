@@ -32,7 +32,7 @@ class Kernel:
 
     def __init__(self, root: Path):
         self.root, self.number, self.log, self.by_numbers, self.refuses, self.special, self.had = root, 1, [], {}, set(), {}, set()
-        self.phones, self.heard = {}, set()
+        self.phones, self.heard, self.broken = {}, set(), set()
         self.hid, self.plain = root.parent / "hid", root.parent / "ignore_special_drivers"
         self.plain.write_text("0\n")
         for d in (root / "devices", root / "drivers", self.hid / "devices", self.hid / "drivers/hid-generic", self.hid / "drivers/special"):
@@ -146,6 +146,7 @@ class Kernel:
         self.number += 1
         h = parent / f"0003:{numbers}:0001.{self.number:04X}"
         h.mkdir()
+        self.numbered(h)
         (h / "numbers").write_text(numbers)
         (self.hid / "devices" / h.name).symlink_to(h)
         self.probe_hid(h)
@@ -182,8 +183,8 @@ class Kernel:
             return True
         if where in ("hid/drivers/hid-generic/bind", "hid/drivers/special/bind"):
             h = self.hid / "devices" / value / "driver"
-            if "special" in where and self.plain.read_text().strip() == "1" or h.is_symlink():
-                return False                                                      # ENODEV, EBUSY
+            if "special" in where and self.plain.read_text().strip() == "1" or h.is_symlink() or value in self.broken:
+                return False                                                      # ENODEV, EBUSY; EINVAL when nobody can read what the device says of itself
             h.symlink_to(path.parent)
             return True
         if where == "hid/drivers_probe":
@@ -318,38 +319,71 @@ def test_a_new_keyboard_has_the_plain_driver_until_the_pc_is_unlocked(pc):
     assert [w for w in pc.log if w[0] == "drivers/usbhid/unbind"][3:] == [("drivers/usbhid/unbind", "1-4:1.0")]      # at this unlocking no keyboard started again
 
 
+def parts_for_hid(pc, port: str) -> list:
+    return sorted(h for i in (pc.root / "devices").glob(f"{port}:*") for h in i.glob("0003:*"))
+
+
 def openrazer(pc, port: str) -> None:
     """What the base's /usr/lib/udev/razer_mount does with each new HID device of a Razer keyboard or mouse: it takes it away from the plain driver and gives it to its own one, which the kernel refuses while its switch is on."""
-    h = next((pc.root / "devices" / f"{port}:1.0").glob("0003:*"))
-    if (h / "driver").readlink().name == "hid-generic":
-        pc.write(pc.hid / "drivers/hid-generic/unbind", h.name)
-        pc.write(pc.hid / "drivers/special/bind", h.name)
+    for h in parts_for_hid(pc, port):
+        if uw.driver(h) == "hid-generic":
+            pc.write(pc.hid / "drivers/hid-generic/unbind", h.name)
+            pc.write(pc.hid / "drivers/special/bind", h.name)
 
 
-def test_a_keyboard_that_a_rule_takes_away_from_the_plain_driver_gets_it_back(pc):
+def hid_drivers(pc) -> dict:
+    return {h.resolve().parent.name: uw.driver(h) for h in (pc.hid / "devices").iterdir()}
+
+
+def test_a_keyboard_that_a_rule_takes_away_from_the_plain_driver_gets_it_back(pc, capsys):
     """KI-551: without that nobody could type at the lock screen with a new Razer keyboard."""
     pc.special = {"1532": True}
     pc.plug("1-1", KEYS, ids=("1532", "0001"), says=b"of the house")
     pc.plug("1-2", KEYS)
-    pc.write(pc.hid / "drivers/hid-generic/unbind", next((pc.root / "devices/1-2:1.0").glob("0003:*")).name)      # the administrator's wish
+    pc.write(pc.hid / "drivers/hid-generic/unbind", parts_for_hid(pc, "1-2")[0].name)      # the administrator's wish
     pc.door.close()
-    pc.plug("1-3", KEYS, ids=("1532", "0001"))
+    pc.plug("1-3", KEYS * 3, ids=("1532", "0001"))                                # as real ones: keys, more keys, a mouse
     pc.door.look()
+    capsys.readouterr()
     openrazer(pc, "1-3")
-    assert not uw.driver(next((pc.root / "devices/1-3:1.0").glob("0003:*")))
+    assert {uw.driver(h) for h in parts_for_hid(pc, "1-3")} == {""} and len(parts_for_hid(pc, "1-3")) == 3
     pc.door.look()                                                                # the kernel's news of it wakes the program
+    assert capsys.readouterr().out.splitlines() == [f"{h.name} had lost its driver, and has the plain one again" for h in parts_for_hid(pc, "1-3")]
     pc.pull("1-1")
     pc.plug("1-1", KEYS, ids=("1532", "0001"), says=b"of the house")
     pc.door.look()
     openrazer(pc, "1-1")
     pc.door.look()
-    drivers = lambda: {h.resolve().parent.name: uw.driver(h) for h in (pc.hid / "devices").iterdir()}
-    assert drivers() == {"1-1:1.0": "hid-generic", "1-2:1.0": "", "1-3:1.0": "hid-generic"}
-    openrazer(pc, "1-3")                                                          # a rule that does so again and again
-    pc.door.look()
-    assert drivers()["1-3:1.0"] == "" and sum(w == "hid/drivers/hid-generic/bind" for w, _ in pc.log) == 2
+    assert hid_drivers(pc) == {"1-1:1.0": "hid-generic", "1-2:1.0": "", "1-3:1.0": "hid-generic", "1-3:1.1": "hid-generic", "1-3:1.2": "hid-generic"}
     pc.door.open()
-    assert drivers() == {"1-1:1.0": "special", "1-2:1.0": "", "1-3:1.0": "special"}
+    assert hid_drivers(pc) == {"1-1:1.0": "special", "1-2:1.0": "", "1-3:1.0": "special", "1-3:1.1": "special", "1-3:1.2": "special"}
+
+
+def test_a_rule_and_the_program_do_not_take_turns_without_end(pc):
+    """A rule that takes a keyboard away each time that it gets a driver, and a keyboard that no driver can read: the kernel says an error for each try."""
+    pc.door.close()
+    pc.plug("1-1", KEYS)
+    pc.plug("1-2", KEYS)
+    pc.door.look()
+    taken, broken = (parts_for_hid(pc, port)[0].name for port in ("1-1", "1-2"))
+    pc.broken.add(broken)
+    pc.write(pc.hid / "drivers/hid-generic/unbind", broken)
+    for n in range(12):
+        if uw.driver(pc.hid / "devices" / taken):
+            pc.write(pc.hid / "drivers/hid-generic/unbind", taken)
+        pc.door.look()
+        assert uw.driver(pc.hid / "devices" / taken) == ("hid-generic" if n < uw.AGAIN else ""), n
+    tries = [name for w, name in pc.log if w == "hid/drivers/hid-generic/bind"]
+    assert tries.count(taken) == tries.count(broken) == uw.AGAIN and 3 <= uw.AGAIN <= 10
+
+
+def test_with_the_switch_off_no_keyboard_is_given_a_driver(pc):
+    """Then the kernel gives each its own, and one without any is not this program's business. A locked PC to which no new keyboard has come has the switch off too."""
+    pc.plug("1-1", KEYS)
+    pc.door.close()
+    pc.write(pc.hid / "drivers/hid-generic/unbind", parts_for_hid(pc, "1-1")[0].name)
+    pc.door.look()
+    assert pc.plain.read_text().strip() == "0" and hid_drivers(pc) == {"1-1:1.0": ""} and "hid/drivers/hid-generic/bind" not in dict(pc.log)
 
 
 def test_a_keyboard_that_came_in_the_sleep_starts_again_with_the_plain_driver(pc):

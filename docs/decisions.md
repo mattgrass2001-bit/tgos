@@ -311,7 +311,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-396](#d-396) | A newer version that is out and that the update server does not offer counts as an update that did not work; the month warning waits for 90 days on a PC with added packages too | accepted, for version 0.9, adds to [D-387](#d-387); UNIT | 2026-12-24 |
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
 | [D-470](#d-470) | A protected start passes over a line for debugfs in `/etc/fstab` and does not stop at it | accepted, for version 0.9, adds to [D-348](#d-348); VIRTUAL | 2026-12-24 |
-| [D-471](#d-471) | A keyboard or mouse that a rule takes away from the plain driver at a locked PC gets it back, once; two programs of the base leave it alone there | accepted, for version 0.9, adds to [D-273](#d-273); VIRTUAL | 2026-12-24 |
+| [D-471](#d-471) | A keyboard or mouse that a rule takes away from the plain driver at a locked PC gets it back, up to five times; two programs of the base leave it alone there | accepted, for version 0.9, adds to [D-273](#d-273); VIRTUAL | 2026-12-24 |
 
 ## Records
 
@@ -7339,7 +7339,7 @@ does (2026-12-22)**
 - **Consequences:** a headset, a stick, a printer or an Xbox controller that is plugged in at the lock screen works a moment later, after the unlocking. PCs at whose screen nobody logs in have to switch it off to use a new device. A small service runs on every PC; it sleeps until a device comes or `logind` says something,
   and looks at the screen every 30 seconds.
 - **Limits:** when the PC falls asleep in the moment in which it is locked, the sleep can come before the switches are closed. What is plugged in during that sleep can have a driver at the wake-up until the program looks, and loses it then ([D-372](#d-372)). The same holds for [D-274](#d-274) to [D-276](#d-276).
-- **Added to by** [D-471](#d-471): a keyboard that a rule of the base takes away from the plain driver gets it back.
+- **Added to by** [D-471](#d-471): a HID device that loses the plain driver at a locked PC gets it back, also when somebody took it away on purpose after the locking.
 - **Evidence:** E-552, E-724, [record](../evidence/fixes/usb-while-locked/README.md), `tests/test_devices_while_locked.py`, the VM case `a-usb-device-waits-until-the-pc-is-unlocked`.
 
 ### D-274
@@ -9131,27 +9131,27 @@ does (2026-12-22)**
 - **Status:** accepted, for version 0.9 (E-920). VIRTUAL.
 - **Context:** since [D-348](#d-348) the guard of the memory refuses every mount of debugfs in Protected Gaming Mode. systemd's own unit for the folder is passed over there. But from a line in `/etc/fstab` systemd makes another unit under the same name, without a condition, and the start needs it. So a line that somebody
   once added for a tool, and that works in 0.1.10, ended every protected start in emergency mode (KI-550).
-- **Decision:** two drop-ins with `ConditionKernelCommandLine=!tgos.mode=protected`, one for `sys-kernel-debug.mount` and one for every mount below it. systemd reads drop-ins from `/usr/lib` for the units that it makes from `/etc/fstab` too, and a condition that is not met fails nothing.
+- **Decision:** drop-ins with `ConditionKernelCommandLine=!tgos.mode=protected` for `sys-kernel-debug.mount` and for every mount below it, and the same two for the units that a line with `x-systemd.automount` makes. systemd reads drop-ins from `/usr/lib` for the units that it makes from `/etc/fstab` too, and a condition that is not met fails nothing.
 - **Rejected alternatives and why:**
   1. *The guard lets the first process mount it.* Then root could read the graphics card's memory again, which is what D-348 closed.
   2. *Change the person's `/etc/fstab`*, or add `nofail` there. The file is theirs, and General Mode needs the line.
-  3. *A generator of our own* that looks for debugfs at any folder. It would run at every start for a line that we have found in no guide. The gap is written down in KI-550.
+  3. *A generator of our own* that looks for debugfs at any folder. It would run at every start for a line that hardly anybody has. The gap is written down in KI-550.
 - **Consequences:** a tool that wants debugfs finds an empty folder in Protected Gaming Mode, as on a PC without the line. The help page says so.
 - **Evidence:** E-920, [record](../evidence/fixes/debugfs-line/README.md), `tests/test_debugfs_line.py`.
 
 ### D-471
 
-**At a locked PC a keyboard keeps the plain driver, whatever a rule of the base does (2026-12-24)**
+**At a locked PC a keyboard that loses the plain driver gets it back (2026-12-24)**
 
 - **Status:** accepted, for version 0.9 (E-921). VIRTUAL; **[UNTESTED]** with a real Razer device.
 - **Context:** while the PC is locked, the kernel gives new HID devices the plain driver alone ([D-273](#d-273)). openrazer's program in the base takes Razer's devices away from it and gives them to its own driver, which the kernel refuses then. The device stayed without a driver: a dead keyboard at the lock screen (KI-551).
 - **Decision:**
-  1. `tgos-devices-while-locked` binds a HID device without a driver to `hid-generic` again while the switch is on, once for each device. A device that had no driver before the locking stays without one.
+  1. `tgos-devices-while-locked` binds a HID device without a driver to `hid-generic` again while the switch is on, up to five times for each device, and says so in the journal. A device that had no driver before the locking stays without one.
   2. The build changes openrazer's `razer_mount` and the rule for Logitech's wheel G923, so that both end at once while the switch is on. The second one ran without end at a locked PC.
 - **Rejected alternatives and why:**
-  1. *Let openrazer's drivers in at a locked PC.* Then a device that says it is one of about 230 models chooses a driver that few people have read. That is what D-273 closed.
+  1. *Let openrazer's drivers in at a locked PC.* Then a device that says it is one of 267 models chooses a driver that few people have read. That is what D-273 closed.
   2. *Only the change in the build.* It knows two programs. A person's own copy of openrazer, or a rule that a later base brings, would do the same again.
   3. *Only the first part.* It is enough for the keyboard, but its driver goes and comes once for nothing, and the wheel's rule goes on without end.
-  4. *Give the driver back as often as it is taken.* Then such a rule and the program could go on for ever.
-- **Consequences:** no new driver can be reached at a locked PC. After the unlocking the device comes anew, and its own driver has it.
+  4. *Give the driver back as often as it is taken.* Then such a rule and the program could go on for ever. *Only once*, as the first version did, was too little: a second program that takes the keyboard away leaves a PC that nobody can unlock.
+- **Consequences:** no new driver can be reached at a locked PC. After the unlocking the device comes anew, and its own driver has it. This narrows item 6 of D-273: while the switch is on, a HID device that somebody switches off *after* the locking gets the plain driver back too. The program cannot tell that from what openrazer does. Whoever wants a keyboard off for good switches it off while the PC is unlocked, or keeps its USB part off (`authorized`), which stays.
 - **Evidence:** E-921, [record](../evidence/fixes/razer-while-locked/README.md), `tests/test_devices_while_locked.py`, `tests/test_start_without_warnings.py`.

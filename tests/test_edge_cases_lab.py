@@ -4464,7 +4464,7 @@ class Memory:
         if monkeypatch:
             monkeypatch.setattr(ec, "run", self.run)
         self.v, self.guard, self.tries, self.maps, self.wrong, self.crash, self.gdb, self.other, self.refusals, self.inside = v, "on", 0, "yes", {}, "Signal: 11 (SEGV)\n#0  0x00007f string_at (ctypes)", True, None, "", False
-        self.lines = "Result=success\nActiveState=inactive\n\nResult=success\nActiveState=inactive"
+        self.lines = "\n\n".join(f"Result=success\nActiveState=inactive\nFragmentPath=/run/systemd/generator/{unit}.mount" for unit in ("sys-kernel-debug", "sys-kernel-debug-tracing"))
         self.drivers, self.unit, self.unmarked, self.windows, self.epic = False, "", "", "RESULT: PASS | xproc_mem pass", "installer exit code: 0\nuninstaller exit code: 0"
         self.__dict__.update(change)
 
@@ -4509,8 +4509,9 @@ class Memory:
     ({"wrong": {("root in the place of Easy Anti-Cheat", False, True): "EPERM"}}, "in the place of Easy Anti-Cheat reads a game's memory"), ({"wrong": {("root", False, False): "EPERM"}}, "General Mode: root reads a game's memory"),
     ({"maps": "EACCES"}, "sees its maps as crash reports do"), ({"crash": "Signal: 11 (SEGV)\n(no stack)"}, "a crash is reported with its stack"), ({"gdb": False}, "a debugger runs a program that it starts"),
     ({"other": True}, "Protected Gaming Mode: root's debugger with a program that runs already"), ({"drivers": True}, "Protected Gaming Mode: root and the drivers' debugging files"),
-    ({"unit": "failed"}, "systemd mounts them only where that is allowed"), ({"lines": "Result=exit-code\nActiveState=failed\n\nResult=success\nActiveState=inactive"}, "in /etc/fstab the PC starts, without the two"),
-    ({"lines": "Result=success\nActiveState=inactive\n\nResult=success\nActiveState=inactive\n/sys/kernel/debug debugfs debugfs rw"}, "in /etc/fstab the PC starts, without the two"),
+    ({"unit": "failed"}, "systemd mounts them only where that is allowed"), ({"lines": "Result=exit-code\nActiveState=failed\nFragmentPath=/run/systemd/generator/sys-kernel-debug.mount\n\nResult=success\nActiveState=inactive\nFragmentPath=/run/systemd/generator/sys-kernel-debug-tracing.mount"}, "in /etc/fstab the PC starts, without the two"),
+    ({"lines": "Result=success\nActiveState=inactive\nFragmentPath=/run/systemd/generator/sys-kernel-debug.mount\n\nResult=success\nActiveState=inactive\nFragmentPath=/run/systemd/generator/sys-kernel-debug-tracing.mount\n/sys/kernel/debug debugfs debugfs rw"}, "in /etc/fstab the PC starts, without the two"),
+    ({"lines": "Result=success\nActiveState=inactive\nFragmentPath=/usr/lib/systemd/system/sys-kernel-debug.mount\n\nResult=success\nActiveState=inactive\nFragmentPath="}, "in /etc/fstab the PC starts, without the two"),
     ({"refusals": 'avc:  denied  { bpf } for  pid=1285 comm="kmscon" capability=39  scontext=x tclass=capability2 permissive=0'}, None),
     ({"refusals": 'avc:  denied  { bpf } for  pid=1285 comm="tgos-memory-gua" capability=39  scontext=x tclass=capability2 permissive=0'}, "SELinux refused nothing of it"),
     ({"refusals": 'avc:  denied  { prog_load } for  pid=1 comm="systemd" scontext=x tclass=bpf permissive=0'}, "SELinux refused nothing of it")])

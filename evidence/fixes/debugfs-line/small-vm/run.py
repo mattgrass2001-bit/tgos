@@ -26,7 +26,9 @@ LINES = {
     "a line with nofail": "debugfs /sys/kernel/debug debugfs defaults,nofail 0 0",
     "a line, and one for tracefs below it": f"{LINE}|tracefs /sys/kernel/debug/tracing tracefs defaults 0 0",
     "a line that mounts when somebody looks": "debugfs /sys/kernel/debug debugfs x-systemd.automount 0 0",
+    "a line, and one for tracefs below it that mounts when somebody looks": f"{LINE}|tracefs /sys/kernel/debug/tracing tracefs x-systemd.automount 0 0",
     "a line for another folder": "debugfs /debug debugfs defaults 0 0",
+    "a line, and one that shows a part of it at another folder": f"{LINE}|/sys/kernel/debug/tracing /debug none bind 0 0",
     "no line": "",
 }
 STARTS, STOPS = "starts", "EMERGENCY MODE"
@@ -36,10 +38,15 @@ EXPECTED = {
     "a line with nofail": (STARTS, STARTS, f"{STARTS}, debugfs is there"),
     "a line, and one for tracefs below it": (STOPS, STARTS, f"{STARTS}, debugfs is there, tracefs below it"),
     "a line that mounts when somebody looks": (STARTS, STARTS, f"{STARTS}, debugfs is there"),
+    "a line, and one for tracefs below it that mounts when somebody looks": (STOPS, STARTS, f"{STARTS}, debugfs is there, tracefs below it"),
     "a line for another folder": (STOPS, STOPS, f"{STARTS}, debugfs is there"),
+    "a line, and one that shows a part of it at another folder": (STOPS, STOPS, f"{STARTS}, debugfs is there, tracefs below it"),
     "no line": (STARTS, STARTS, f"{STARTS}, debugfs is there"),
 }
 PROTECTED = guard.WORDS
+DROP_INS = tuple(f"sys-kernel-debug{below}.{kind}.d" for below in ("", "-") for kind in ("mount", "automount"))
+# whether each file is needed: a start in Protected Gaming Mode without it
+WITHOUT = {"sys-kernel-debug.mount.d": "a line", "sys-kernel-debug-.mount.d": "a line, and one for tracefs below it", "sys-kernel-debug-.automount.d": "a line, and one for tracefs below it that mounts when somebody looks"}
 INIT = r'''#!/usr/bin/python3 -I
 import ctypes, os, re, subprocess, sys
 libc = ctypes.CDLL(None, use_errno=True)
@@ -101,12 +108,11 @@ def files(base: Path) -> dict:
     return found
 
 
-def start(base: Path, kernel: Path, folder: Path, title: str, words: str, repair: bool) -> str:
+def start(base: Path, kernel: Path, folder: Path, title: str, words: str, repair: tuple) -> str:
     more = files(base) | {"tgos-memory-guard": folder / "tgos-memory-guard", "fstab": (LINES[title].replace("|", "\n") + "\n").encode()}
-    if repair:
-        for d in ("sys-kernel-debug.mount.d", "sys-kernel-debug-.mount.d"):
-            more |= {f"usr/lib/systemd/system/{d}/{f.name}": f for f in (UNITS / d).glob("*.conf")}
-    archive = folder / re.sub(r"\W", "-", f"{title} {words[:20]} {repair}")
+    for d in repair:
+        more |= {f"usr/lib/systemd/system/{d}/{f.name}": f for f in (UNITS / d).glob("*.conf")}
+    archive = folder / re.sub(r"\W", "-", f"{title} {words[:20]} {sum(1 << DROP_INS.index(d) for d in repair)}")
     guard.vm.initrd(base, archive, INIT.encode(), more)
     try:
         said = re.sub(r"\x1b\[[0-9;:]*m", "", guard.vm.start(kernel, archive, words))
@@ -128,16 +134,17 @@ def main() -> int:
         raise SystemExit(__doc__)
     base = Path(sys.argv[1]).resolve()
     kernel, = (base / "usr/lib/modules").glob("*/vmlinuz")
-    ways = {"Protected Gaming Mode, before the repair": (PROTECTED, False), "Protected Gaming Mode": (PROTECTED, True), "General Mode": ("tgos.mode=general", True)}
+    ways = {"Protected Gaming Mode, before the repair": (PROTECTED, ()), "Protected Gaming Mode": (PROTECTED, DROP_INS), "General Mode": ("tgos.mode=general", DROP_INS)}
     out, wrong = [], 0
     with tempfile.TemporaryDirectory() as name:
         folder = Path(name)
         guard.build(base, kernel, folder)
-        asked = [(title, way) for title in LINES for way in ways]
-        with ThreadPoolExecutor(3) as pool:
+        ways |= {f"Protected Gaming Mode, without {d}": (PROTECTED, tuple(x for x in DROP_INS if x != d)) for d in WITHOUT}
+        asked = [(title, way) for title in LINES for way in list(ways)[:3]] + [(title, f"Protected Gaming Mode, without {d}") for d, title in WITHOUT.items()]
+        with ThreadPoolExecutor(4) as pool:
             answers = pool.map(lambda one: start(base, kernel, folder, one[0], *ways[one[1]]), asked)
             for (title, way), said in zip(asked, answers):
-                got, wanted = ended(said), EXPECTED[title][list(ways).index(way)]
+                got, wanted = ended(said), EXPECTED[title][list(ways).index(way)] if way in list(ways)[:3] else STOPS
                 wrong += got != wanted
                 out.append((f"{'as expected' if got == wanted else 'WRONG'}: {title}: {way}: {got}", said))
                 print(out[-1][0], flush=True)
