@@ -130,7 +130,8 @@ Each row once, all on one PC ([held-usb-keyboard.txt](held-usb-keyboard.txt); pu
 The case that stays in the lab's list now holds the keys for twelve seconds, with a change that waits. On the build without the repair it failed at these two checks ([held-before-the-repair.txt](held-before-the-repair.txt)). A third check failed there for a reason of its own: the case asked the kernel for the pressed keys before the USB keyboard had
 said all three. It waits a second now.
 
-Now `/usr/lib/systemd/system.conf.d/90-tgos-restart-keys.conf` sets `none` ([D-290](../../../docs/decisions.md#d-290), item 5). {AFTER}
+Now `/usr/lib/systemd/system.conf.d/90-tgos-restart-keys.conf` sets `none` ([D-290](../../../docs/decisions.md#d-290), item 5). In a whole PC with this change over the developer build of the day, the keys held for twelve seconds on a USB keyboard
+restarted the PC in order, and the change that waited was there: 15 of 15 checks ([held-with-the-repair.txt](held-with-the-repair.txt)). The case of E-582, with a dead screen and with a program that forbids a shutdown, passed as before (25 of 25).
 
 ## What nobody has seen yet
 
