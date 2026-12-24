@@ -26,3 +26,4 @@ AI tools did all three steps ([the method](../../docs/overview.md#method)). It i
 |---|---|---|---|---|---|---|
 | [round-1-crash-messages.md](round-1-crash-messages.md) | Messages about crashes | `dev` 59f3635f and the open work for a notice about any program | 97 | 87 | 77 (68 by a run) | 10 |
 | [round-2-updates.md](round-2-updates.md) | Updates, the way back, the boot menu and the boot loader | `dev` 59f3635f, `v0.1.10` | 74 | 67 | 61 (54 by a run) | 6 |
+| [round-3-install-and-disks.md](round-3-install-and-disks.md) | Installing, the first starts, the disks over the years, leaving TGOS | `dev` 59f3635f, `v0.1.10` | 79 | 72 | 70 (54 by a run) | 2 |
