@@ -25,6 +25,10 @@ password, nothing shows while you type.
 **Going back a version keeps your home folder:** your files, and the games and saves in it. System settings changed since the
 update (a new password, a Wi-Fi network saved for all users) go back to how they were. An account that was made since then comes along if the version you go back to is 0.9 or newer. With an older one, see ["An account is missing"](#an-account-is-missing).
 
+**An older version for one start:** pick its line in the boot menu. The next restart brings the newer version back. When the version that you picked is 0.9 or newer, the settings that you changed in the other
+one come back too, if you restart within a week. In 0.1.10 and older ones the daily update can replace the newer version, and a password, an account or a Wi-Fi network from there is then gone: read
+[the rule for them](install-and-recovery.md#61-an-older-version-for-one-start) first. To stay with the older version, press **Keep TGOS ...** on the page **Updates** there.
+
 ## "A game (or something else) stopped working after an update"
 
 1. Open the **TGOS Security Dashboard** (click the first icon in the bottom bar and type `TGOS`) and choose **Updates** at the top.
@@ -449,6 +453,7 @@ A click on the notice opens the dashboard's page **Updates**. It has the details
 | A package that you added does not fit | `sudo rpm-ostree uninstall NAME`, then `ujust update` |
 | A newer version is out, but the update server didn't offer it at the last update | Run `ujust update` and restart. If the page Updates still says it, load the version by its number. [Updates](install-and-recovery.md#6-updates) has the steps, and says how to get back to daily updates |
 | This PC's update system is damaged | See ["The update system doesn't answer"](#the-update-system-doesnt-answer) |
+| Updates wait for a restart | Restart the PC within a week. You picked another version in the boot menu, and updates go on in the one that you use otherwise. After a week they go on here, and the settings that you changed in the other one are lost ([more](install-and-recovery.md#61-an-older-version-for-one-start)) |
 | Only that it did not work | Run `ujust update`. The last lines say why |
 
 ## "An account is missing"

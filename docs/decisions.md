@@ -319,6 +319,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-418](#d-418) | One status panel in the place of five signs in the tray, and a short message of our own for volume and brightness | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-24 |
 | [D-420](#d-420) | What the system says about itself says TGOS; Bazzite is named where it is the credit and where a program goes by the name; the names in the start wait until after 0.9 | accepted, for version 0.9; VIRTUAL (the first login), the rest UNIT | 2026-12-24 |
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
+| [D-430](#d-430) | While a version that somebody picked in the boot menu runs, updates wait for the one that starts next, on seven days at most, and that one is never loaded once more | accepted, for version 0.9, adds to [D-305](#d-305); UNIT, VIRTUAL | 2026-12-24 |
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
 | [D-480](#d-480) | A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts; the first is the Xbox Elite Series 2 over Bluetooth | accepted, beside [D-077](#d-077); UNIT | 2026-12-24 |
 | [D-481](#d-481) | Pedals and handbrakes without buttons count as game controllers by what they have, not by a list of models | accepted; UNIT | 2026-12-24 |
@@ -8394,6 +8395,58 @@ does (2026-12-22)**
   4. *Leave the support links, since Bazzite's people know most of the system.* They cannot tell which part a report is about, and it costs them time.
 - **Consequences:** each new base may bring new texts, and somebody has to read the notes in the build's log. Bazzite's news is no longer shown in System Updater; what of it matters for TGOS has to stand in TGOS's release notes. An account that exists already keeps the old name in its list of autostart programs.
 - **Evidence:** E-835, E-836, [record](../evidence/own-name/README.md), `tests/test_own_name.py`.
+
+### D-430
+
+**While a version that somebody picked in the boot menu runs, updates wait for the one that starts next (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-855). UNIT, VIRTUAL. It adds to [D-305](#d-305): the same question before an update has two more reasons to leave it out.
+- **Context:** each version on the disk has an `/etc` of its own. What an update loads gets the `/etc` of the version that *runs*, with the changes of its own image (ostree does that when the PC shuts down), and of the versions that neither run nor start next only pinned ones stay.
+  Normally the version that runs is also the one that starts next. It is not when somebody picks another line in the boot menu for one start. The daily update then loaded the newest version once more, or one that is newer still, with the settings of the picked version,
+  and the version that had the settings since the last update was removed: a changed password was the old one again, and accounts and Wi-Fi networks that were made since were gone, without a word ([KI-490](known-issues.md)).
+- **Decision:**
+  1. **An update waits** while another version starts next and the settings in use are not in the one that runs. They are in the last version that ran without being picked. When that one starts next, the update waits; also when it is still in the boot menu below
+     a first line that has never run: that line is an update or an added package, was loaded in that version and has its settings. `tgos-failed-updates offered` answers "not wanted" then, before it asks the registry, for `bootc` and for `rpm-ostree`.
+     Which version ran last by itself is known since 0.1.9: `last-start.json` ([D-156](#d-156)). From 0.9 on it names the entry of the boot menu too, not the image alone: a kernel parameter puts the same image there once more. A version that is made the next start while it runs
+     (`back`, `ujust tgos-updates`) is noted at once, not at its next start. Bazzite and TGOS up to 0.1.8 write no such note, so where one of them starts next, it counts as the version in use. A version whose daily update ran in a start without a passed check, because
+     greenboot's check is switched off or gave `record` no answer, has a small note of its own (`used-unchecked.json`). Nothing waits and no day counts where the address of the version that runs names that version itself.
+  2. **On seven days at most.** Who stays in the picked version for so long uses that one's settings, and a PC must not go without repairs for ever. Days on which an update waited count, so a PC that was off loses none. They begin anew once the version that starts
+     next has run for a quarter of an hour (`tgos-in-use.timer`), whether or not an update works there, and after half a year without one that waited, so a PC that is used once a month gets its updates too. A shorter start of that version does not count: who picks the older one at every
+     start and misses that once restarts soon, and would stay without updates. `ujust tgos-updates back` in the older version ends the wait at once: that version starts next then.
+  3. **The version that starts next is never loaded once more,** also after the seven days. It is on the PC already.
+  4. **The person is told:** the page Updates and `ujust tgos-updates status` say that updates wait for a restart, why, and that the settings are lost after seven days. After these days they say that
+     the next new version replaces the other one, and once it is loaded, that the restart does. That comes from the state of the PC: the last update worked, and its note says nothing. `ujust update` shows the reason too.
+  5. **`after` stays the second look.** Where the question had no answer (`rpm-ostree` did not say what is on the PC), an update that would take that place is removed again, as a version that failed here is. It leaves what a person loaded meanwhile: `offered` notes its answer for this run, and without one
+     only another image at the address of one of the two versions passes for the update's. Each run of an updater has an answer of its own (by systemd's id of the run), because the daily update and the updater app can run at the same time. The look needs an answer to `before`, and it does not work when the PC shuts down during the update and `rpm-ostree`'s service has ended: nobody can say then what starts next, and the update stays.
+  6. **The version with the settings makes up for the update.** `uupd.timer` starts one update a day for all versions on the PC together. If that one had to wait in the picked version, it is started after the same quarter of an hour in the version with the settings, if none has
+     run there since the start, or somebody who looks at the older version each morning would get no update for a week, and then one that loses the settings. Not when automatic updates are off.
+  7. **A start of the third line leaves no trace.** With a pinned version there are three lines or more. GRUB starts the first one by itself, or the second, and no other, so somebody picked a line below these, for this one start. greenboot cannot tell: it makes every version that it did not
+     expect the first line for good, and its passed check ends the count of the first line's starts. So `unfinalized` sets aside what greenboot counts before the check (`boot_counter`, `fallback` and `greenboot_next_deployment_id`, in `tgos_picked` of GRUB's environment), and it is put back
+     once the check has passed or failed, or at the next start when the power went before that. The next start is the one that would have come without that pick: an update keeps what is left of its four starts, and one that has used them up gives way to the second line.
+     The place comes from ostree's own files in `/boot/loader/entries` (the title's `(ostree:2)`, in the file with the `ostree=` that the kernel was started with), which no program has to answer; `rpm-ostree` is asked when they do not say it. Such a start puts no version on the list of
+     failed ones, except the one in the second line when this PC had noted already that it left it.
+- **What does not wait:** before the restart that `ujust tgos-updates back` asks for, the version that runs is the one with the settings. The same when an update, a package or a kernel parameter was written into the boot menu and never started ([KI-417](known-issues.md)): the update takes that entry's place.
+  What a person has loaded by hand in the picked version has taken the place already. And who makes the picked version the next start and then turns the boot menu round again, before any restart, counts as using the picked one.
+- **Rejected alternatives and why:**
+  1. To leave out only the version that starts next. The first draft. The same loss comes with the next version that is published, and on the developer builds that is nearly every day.
+  2. To wait only if the other version's `/etc` has files that the running one lacks. A PC writes some of these files by itself, so the answer would nearly always be yes, and which files count would have to be kept up with each Bazzite.
+  3. To pin the other version (`ostree admin pin`) and let the update come. The new version would still have the old settings, and the person would have to find the right line in the boot menu. Three versions need the room of three on `/boot` too.
+  4. To carry the settings over. ostree merges by whole files; two versions that were both used have no order.
+  5. To wait without an end. Somebody who picks the older version at every start would get no repair any more.
+  6. To count the days anew at every start of the version with the settings, or only after an update that worked there. With the first, somebody who picks the older version at every start and misses it once gets no update for another week, each time. With the second, the settings of a newer
+     version without a network, or whose updates fail, were lost after seven short visits to the older one, although it was used every day.
+  7. To remove greenboot's mark alone when the third line runs, and to turn the first two lines round there when the count had ended. The form before this one: a start that is meant to change nothing changed the boot menu, a version that works could get on the list of failed ones, and an
+     update could get more than its four starts. Random walks through the boot menu, by a second model of the PC, found all three.
+  8. To count the week from the first update that waited. Of two short visits more than a week apart the second would lose the settings at once where the version in use has no such program (0.1.10) and leaves the note.
+- **Consequences:** the repair works when the version that was *picked* has it. 0.1.10 and earlier ones do not wait, also beside version 0.9; [the guide](install-and-recovery.md#61-an-older-version-for-one-start) says what to do there. What a person loads by hand in the picked version (`sudo bootc upgrade`,
+  `sudo rpm-ostree install NAME`) still takes the other version's place, as the guide says; `ujust tgos-updates dev`, `nvidia` and `desktop` ask first.
+- **Limits,** each found by the walks through every power cut or by random walks (UNIT):
+  1. When the power goes in the second between greenboot's passed check of a third line, which clears the count, and TGOS putting it back, the next starts of the first line are not counted. If that one never finishes starting, GRUB does not go on to the second line by itself.
+  2. When the power goes during that check and GRUB cannot load the first line at all, the PC waits at the boot menu until the count has ended, at four starts.
+  3. `bootc rollback` or `rpm-ostree rollback` by hand in the picked version, and then the other line at the very next start: nothing has noted then which one is in use.
+  4. A visit of the version with the settings that is always shorter than a quarter of an hour does not end the days.
+  5. 0.1.10 or earlier as the version in use does not end them either, and `ujust tgos-updates back` in it is noted only at its next start.
+- **Evidence:** E-855, [record](../evidence/older-version-once/README.md), `tests/test_ask_first.py`, `tests/test_settings_model.py` (every order of starts, picks, updates and packages), `lab/edge-cases.py the-older-version-once-and-the-daily-update` and `the-older-version-from-the-third-line`.
 
 ### D-335
 

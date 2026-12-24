@@ -58,11 +58,18 @@ def test_an_ordinary_start_beside_a_version_with_a_package_says_nothing(desk):
     assert "lost" not in told(desk) and not any("vlc" in m for _p, m in desk.logged)
 
 
-def test_a_third_version_chosen_in_the_boot_menu_is_not_called_this_one_without_the_package(desk):
-    """greenboot had gone back to 0.1.9, and the person then took 0.1.8, which never had to do with the package."""
-    on(desk, PC([dep(v("0.1.9"), GOOD), with_packages(dep(v("0.1.10"), BAD), "vlc"), dep(v("0.1.8"), NEXT, booted=True)], journal=BACK))
+@pytest.mark.parametrize("left", ["", BAD])
+def test_a_third_version_chosen_in_the_boot_menu_is_not_called_this_one_without_the_package(desk, left):
+    """greenboot had gone back to 0.1.9, and the person then took 0.1.8, which never had to do with the package. Said only when it is noted what was left (LEFT), and of 0.1.9."""
+    pc = on(desk, PC([dep(v("0.1.9"), GOOD), with_packages(dep(v("0.1.10"), BAD), "vlc"), dep(v("0.1.8"), NEXT, booted=True)], journal=BACK))
+    pc.grubenv |= {"tgos_left": left} if left else {}
     assert desk.main(["x", "record"]) == 0
-    assert "without that change" not in notice.update_notice_for(told(desk)).body and "lost" not in told(desk)
+    if not left:
+        assert notice.update_notice_for(told(desk)) is None and desk.load() == []
+        return
+    body = notice.update_notice_for(told(desk)).body
+    assert "0.1.8" not in body and "0.1.9" in body and AGAIN in body and "without that change" not in body, body
+    assert [e["digest"] for e in desk.load()] == [BAD]
 
 
 def test_the_page_names_what_the_notice_has_no_room_for_until_something_is_loaded(desk):

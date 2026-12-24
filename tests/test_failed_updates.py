@@ -223,7 +223,7 @@ def fu(tmp_path, monkeypatch):
     clock = {"now": 1000.0}                                 # the waits at shutdown take no real time
     monkeypatch.setattr(m, "time", type("T", (), {"monotonic": staticmethod(lambda: clock["now"]),
                                                   "sleep": staticmethod(lambda s: clock.__setitem__("now", clock["now"] + s)),
-                                                  "time": staticmethod(time.time), "strftime": staticmethod(time.strftime),
+                                                  "time": staticmethod(time.time), "localtime": staticmethod(time.localtime), "strftime": staticmethod(time.strftime),
                                                   "gmtime": staticmethod(time.gmtime)}))
     m.clock = clock
     return m
@@ -480,7 +480,7 @@ def started(fu, deps, journal=NORMAL):
 def test_the_first_start_of_a_newer_version_is_told_once(desk):
     old, new = dep(v("0.1.8"), GOOD), dep(v("0.1.9"), BAD)
     assert started(desk, [dep(v("0.1.8"), GOOD, booted=True)]) == ("none", "", "0.1.8")
-    assert noted(desk) == {"format": "tgos-last-start/1", "digest": GOOD, "version": v("0.1.8")}
+    assert noted(desk) == {"format": "tgos-last-start/1", "digest": GOOD, "version": v("0.1.8"), "entry": desk.entry_of(old)}
     assert desk.last_file() == desk.STATE.parent / "last-start.json" and stat.S_IMODE(desk.last_file().stat().st_mode) == 0o644
     assert started(desk, [new | {"booted": True}, old]) == ("updated", "0.1.8", "0.1.9")
     assert started(desk, [new | {"booted": True}, old]) == ("none", "", "0.1.9")          # its second start
@@ -1083,7 +1083,7 @@ def test_status_says_plainly_when_rpm_ostree_does_not_answer(fu, capsys, fault, 
     assert capsys.readouterr().out.splitlines() == [
         "What updates do on this PC. Nothing is changed.",
         f"The state of updates can't be read right now: the system's update service (rpm-ostree) {why}. Try again in a minute. If it's the same then, restart the PC. "
-        "If that doesn't help either, the help page says how to repair it.",
+        "If that doesn't help either, run `ujust tgos-updates repair` in Konsole.",
         f"The help page: {fu.HELP_PAGE}"]
     assert fu.logged == []
 
@@ -1538,7 +1538,7 @@ def test_weeks_without_an_update_are_told_once_a_week_with_the_reason(days):
     (gave_up('error: Pulling: Creating importer: failed to invoke method OpenImage: Signature for identity "ghcr.io/mattgrass2001-bit/tgos-dev:latest" is not accepted\n'), "exit-code", "couldn't be verified", "Restart the PC."),
     (gave_up("error: Pulling: None of the signatures were accepted, reasons: Signature for identity x is not accepted; y\n"), "exit-code", "couldn't be verified", "Restart the PC."),
     (gave_up("error: something that nobody has seen yet"), "exit-code", "The last update didn't work.", "To see why, run `ujust update`"),
-    (gave_up("error: Reading deployment 0: No such metadata object 3f0a.commit"), "exit-code", "update system is damaged", "how to repair it"),
+    (gave_up("error: Reading deployment 0: No such metadata object 3f0a.commit"), "exit-code", "update system is damaged", "ujust tgos-updates repair"),
     ("", "exit-code", "The last update didn't work.", "To see why, run `ujust update`"),                                        # uupd did not even begin
 ])
 def test_the_notice_and_the_page_say_the_same_reason_and_step(desk, days, capsys, said, result, why, step):
@@ -1733,6 +1733,7 @@ def test_a_pc_that_was_off_or_had_a_wrong_clock_begins_anew(desk, days):
 def test_a_new_version_ends_the_row_and_other_news_of_the_start_go_first(desk, days):
     days.live(14, OFFLINE)
     days.deps = [dep(v("0.1.10"), NEXT, booted=True), dep(v("0.1.9"), GOOD)]
+    desk.note_file().unlink()                                                                   # a new start: /run is empty
     assert kinds(days.live(1, OFFLINE)) == ["updated"] and not desk.tries_file().exists()
     assert set(kinds(days.live(14, OFFLINE))) == {"none"}
     days.journal = BACK
