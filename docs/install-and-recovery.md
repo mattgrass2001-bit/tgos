@@ -728,8 +728,16 @@ when that one starts next.
 - **To stay with the older version,** run `ujust tgos-updates back` in it, or press the button on the page Updates. Updates go on at once then.
 - **Between a tested version and a developer build** `back` changes nothing, because the two follow different addresses. In the tested version run `ujust tgos-updates`, in the developer build `ujust tgos-updates dev`: the version that
   runs starts next, nothing is loaded, and updates go on. `ujust tgos-updates hold` keeps the version that runs too, but it stops all updates ([§6](#6-updates)).
-- **0.1.10 and earlier versions do not wait.** When you pick one of them, let the day's update run in the newer version first: the page Updates names the next run, and when that is shortly after 4 a.m., today's is done.
-  Restart into the newer version before that. If that day's update brought a new version, the restart runs that one, and the older version is gone from the menu ([how this was tried](../evidence/older-version-once/README.md)).
+- **0.1.10 and earlier versions do not wait.** To pick one of them, do it in this order ([how this was tried](../evidence/older-version-once/README.md)):
+  1. **Let the day's update run in the newer version first.** It runs once a day: at 4 a.m., or within about 15 minutes after the next start if the PC was off then. The dashboard's page Updates and `ujust tgos-updates status` name the
+     next run, or say that it runs now. When it has ended and the next one is shortly after 4 a.m., none comes before that.
+  2. **If the page shows a version that is loaded for the next start, restart normally into that one first.** The version that you ran until now is then the older one in the boot menu, and the one before it is gone.
+  3. Restart, and pick the older version in the boot menu.
+  4. **Restart into the newer version before the time that the page named.** After midnight that is the same night.
+
+  **You switched automatic updates off?** That setting can be missing in the older version, and its daily update runs then. Switch them on for this in the newer version (`sudo systemctl enable --now uupd.timer`), go through the steps, and switch them off again afterwards.
+
+  **Leave 0.1.8 out of this.** Once picked, it stays the version that starts next ([D-135](decisions.md#d-135)).
 - **Load nothing by hand in the version that you picked** if you want the other one back. `sudo bootc upgrade` and `sudo rpm-ostree install NAME` take its place in every version, `ujust update` and the updater app do so in 0.1.10 and
   earlier ones, and `sudo rpm-ostree cleanup -p` removes it.
 

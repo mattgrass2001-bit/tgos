@@ -42,7 +42,9 @@ would never have been updated, and that the daily update and the updater app, wh
 
 It does not wait, so the update must not come while it runs. The daily update runs once a day, at 4 a.m. or when the PC is switched on later, and all versions on the PC share the note of its last run. So let it run in the newer version first, then pick 0.1.10
 and restart before 4 a.m. With 0.1.10 as published the daily update had run by its timer in the newer version, the older one was picked, its timer was due at 4 a.m. and no update ran, and after the restart the password, the account and the network were
-there ([the-days-update-first-with-0.1.10](the-days-update-first-with-0.1.10.txt): 12 of 12 checks passed).
+there ([the-days-update-first-with-0.1.10](the-days-update-first-with-0.1.10.txt): 12 of 12 checks passed). To have the update come at once, the run set the note of its last run back by two days and took the timer's random delay away in the newer version.
+The lab's PC has the timer switched off, so the run switched it on in both versions. The older version was watched for a minute, and its timer named 4 a.m. of the next day. 0.1.8 stays the next start once it was picked
+([D-135](../../docs/decisions.md#d-135)), so the guide leaves it out.
 
 ## What was not shown
 
@@ -51,3 +53,4 @@ there ([the-days-update-first-with-0.1.10](the-days-update-first-with-0.1.10.txt
 - **An update of TGOS's own.** The versions are copies of the tested image with another number, signed with a key of the lab.
 - **A PC with added packages in the VM.** There the daily update goes through `rpm-ostree`. The question is the same program for both, and is shown for both in the unit tests only.
 - **The older version that has no repair, beside one that has it.** 0.1.10 does not wait, also beside version 0.9.
+- **0.1.9 as the older version, a whole evening in the older version, and automatic updates that were switched off in the newer one,** for the guide's steps. They were read in the code.
