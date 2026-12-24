@@ -114,6 +114,7 @@ medium, rare, shown by a run, about a part that is being built
 
 medium, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 376, seen in a VM (E-704, [D-362](../../docs/decisions.md#d-362)); not on a real PC
 - **When:** 0.9.0 ships the new update keys (D-360) and is withdrawn; stable goes back to 0.1.10. A PC that has no older entry on its disk runs 'sudo bootc upgrade', as the texts tell it.
 - **What happens:** 0.9.0 ships the new keys, stable goes back to 0.1.10, and a PC without an older entry (for example a fresh installation of 0.9.0) runs `sudo bootc upgrade` as the texts say. The signature is refused and the PC stays on 0.9.0 until a version with a higher number comes, which is the planned way back (D-304).
 - **Smallest repair:** Say at docs/install-and-recovery.md:636 and in the two journal lines that the command works only when both versions have the same keys, and that after 0.9.0 the way back is the next higher number. Keep a build of the older content under a higher number ready when 0.9.0 becomes stable.
@@ -344,6 +345,7 @@ low, now and then, shown by a run, 0.1.10 has it
 
 low, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 373 (E-837, UNIT)
 - **When:** A new base whose KAboutData_OS.json names 24 people instead of 23.
 - **What happens:** The word 'Maintainer' is changed only when it stands there exactly 23 times. With another number the build goes on with a note in its log, and the page about TGOS lists Bazzite's people as 'Maintainer', though its text still says that the people named there make Bazzite; the address for bugs is TGOS's, as intended.
 - **Smallest repair:** For this one edit, change every 'Maintainer' and ask only for at least one, instead of exactly 23. A stop of the build is not needed and was rejected in D-420.
@@ -454,6 +456,7 @@ low, rare, shown by a run, 0.1.10 has it
 
 low, rare, shown by a run, new since 0.1.10
 
+- **State:** repaired (E-705); waits until the new update keys are made
 - **When:** The window is closed or the power fails at the question 'Send it now with the program gh?' of 'update-keys.py make', or Enter is pressed at the way by hand before the secret was saved.
 - **What happens:** The two copies and update-keys.json look finished, but the private half of the developer key is gone and nothing says so at that moment. The first push with the new keys then stops with a message that names the missing secret, and no PC gets such a build; the cost is a second run of `make` and a halt of the developer builds until then.
 - **Smallest repair:** Turn SIGHUP and SIGTERM into the same exception as Ctrl+C in main(), and write update-keys.json only after to_github() has returned. After the way by hand, ask `gh secret list` for the name if gh is there.
@@ -464,6 +467,7 @@ low, rare, shown by a run, new since 0.1.10
 
 low, rare, shown by a run, new since 0.1.10
 
+- **State:** repaired (E-705); waits until the new update keys are made
 - **When:** The new keys are shipped. Somebody runs 'make' again instead of 'copy', on another PC or in another folder.
 - **What happens:** If update-keys.json is not in the folder that `make` writes to, and the folder with the old keys still exists, a second run succeeds and sends a new developer key to GitHub; its only question is 'Send it now?'. The next build of dev then fails with a clear message, but tgos-dev:latest has moved already, so PCs on developer builds refuse it until this is repaired; tested versions are not touched.
 - **Smallest repair:** Let `make` read release/update-keys.json from dev before it begins, as compare() does, and stop with the name of `copy` when the project has keys already.
@@ -554,6 +558,7 @@ low, rare, read in the code, new since 0.1.10
 
 low, rare, shown by a run, new since 0.1.10
 
+- **State:** repaired (E-705); waits until the new update keys are made
 - **When:** A stick is lost, 'copy' makes a new one, and then other digests are signed as the same version.
 - **What happens:** After a lost stick and 'copy', the new stick signs a second, different pair of images under a version number that the old stick had signed. That needs a changed list at the version's tag first; only the stick's own last check is missing then.
 - **Smallest repair:** Let 'sign' fetch release/signatures/VERSION.json from the project and stop when it names other digests. Taking signed.json along in 'copy' helps only when the working stick itself is copied, not when it is lost.
@@ -564,6 +569,7 @@ low, rare, shown by a run, new since 0.1.10
 
 low, rare, shown by a run, new since 0.1.10
 
+- **State:** repaired (E-705); waits until the new update keys are made
 - **When:** The USB stick turns read-only while the keys are written to it.
 - **What happens:** The stick turns read-only while the keys are written: deleting fails silently and the program still says 'Nothing is left on it'. The encrypted files stay on the stick, which is of use only to somebody who also has the paper with the passphrase.
 - **Smallest repair:** After rmtree, look whether the folder is still there. If it is, say which folder is left, that the stick should be destroyed, and that the paper of this run should be torn up.
@@ -574,6 +580,7 @@ low, rare, shown by a run, new since 0.1.10
 
 low, rare, shown by a run, new since 0.1.10
 
+- **State:** repaired (E-705); waits until the new update keys are made
 - **When:** A USB stick with Btrfs or LUKS is open during 'make', 'copy' or 'finish'.
 - **What happens:** With such a stick `make` and `copy` answer 'There is no USB stick that is open' at each press of Enter, without naming the drive that they left out. Nothing is lost: Ctrl and C ends it, no key was written, and a stick with FAT, exFAT or ext4 works.
 - **Smallest repair:** When a drive under /run/media is left out, print its name and that it is not seen as a USB stick with an ordinary file system (Btrfs and encrypted sticks are not), and say the same in docs/update-keys.md.
@@ -624,6 +631,7 @@ low, rare, shown by a run, new since 0.1.10
 
 low, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 373 (E-837, UNIT)
 - **When:** The newest release is withdrawn or not stable yet, or GitHub answers with an error.
 - **What happens:** While a withdrawn version is the newest release, its notes appear without the word 'withdrawn', which stands only in the release's name. When GitHub answers with an error, for example its request limit, the person sees a jq error and an empty page.
 - **Smallest repair:** Print the release's name above the text, take the first release whose name does not say 'withdrawn', and print one sentence when the answer is not a list.

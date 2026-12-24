@@ -14,6 +14,7 @@ holds a release, rare, shown by a run, 0.1.10 has it
 
 high, now and then, shown by a run, 0.1.10 has it
 
+- **State:** repaired in pull request 375 (E-960, UNIT); not seen with the device
 - **When:** Pair an Xbox Elite Series 2 (045E:0B22) over Bluetooth with any controller firmware except 5.17 (for example 5.23), then start Steam or a game. The cable is not affected.
 - **What happens:** The controller has a keyboard part, so udev calls it a keyboard and TGOS's rule 72 takes both its event node and its hidraw node from the player; in Bazzite both are given. Only the old node /dev/input/js0 stays, which few old programs read, so 'dead in every game' is nearly right; the cable is not affected.
 - **Smallest repair:** Ship a TGOS hardware database entry for id-input:modalias:input:b0005v045Ep0B22* with ID_INPUT_JOYSTICK=1 (all firmware) and list it in udev-check.py's KNOWN_HWDB, with the corrected reason that this controller does have a keyboard part. Decide separately whether its hidraw node also stays, as for Valve's controllers, and correct docs/linux-annoyances.md:407.
@@ -114,6 +115,7 @@ medium, now and then, shown by a run, 0.1.10 has it
 
 medium, now and then, shown by a run, 0.1.10 has it
 
+- **State:** repaired in pull request 375 (E-961, UNIT)
 - **When:** A Steam launch option copied from a guide or ProtonDB with a setting behind gamemoderun: `gamemoderun MANGOHUD=1 %command%` or `gamemoderun PROTON_USE_WINED3D=1 %command%`.
 - **What happens:** A Steam launch option has NAME=value between gamemoderun and %command%, which GameMode's own script allows. TGOS's stand-in tries to start a program called "MANGOHUD=1", ends with 127, and the game closes at once.
 - **Smallest repair:** When the first word looks like NAME=value, or GAMEMODERUNEXEC is set, end with `exec env -- $GAMEMODERUNEXEC "$@"`; otherwise keep the plain exec.
@@ -134,6 +136,7 @@ medium, now and then, shown by a run, 0.1.10 has it
 
 medium, now and then, shown by a run, 0.1.10 has it
 
+- **State:** repaired in pull request 375 (E-960, UNIT); not seen with the device
 - **When:** Pair an Xbox Elite Series 2 over Bluetooth, also with firmware 5.17. Steam wants its hidraw node, which the base gives in 60-steam-input.rules:199-200 and 71-microsoft-gdu.rules:19.
 - **What happens:** The controller's single HID device also declares a keyboard, so TGOS takes its hidraw node from the player's programs. With firmware 5.17 the controller still works through its event node, paddles probably included; trigger rumble, battery level and profile over Microsoft's own protocol are probably lost (read in SDL, not tried with Steam).
 - **Smallest repair:** Extend D-077 by a short list of exact controllers (045E:0B22 first) whose descriptor has a Game Pad application collection beside the keyboard, with a decision record. Correct docs/linux-annoyances.md:407 and the reason text in udev-check.py.
@@ -144,6 +147,7 @@ medium, now and then, shown by a run, 0.1.10 has it
 
 medium, now and then, read in the code, 0.1.10 has it
 
+- **State:** repaired in pull request 375 (E-960, UNIT); not seen with the device
 - **When:** A Thrustmaster wheel with the base's hid-tmff2 or hid-t150 driver (T300RS, T248, TX, TS-PC, TS-XW, T150, TMX) or the HORI truck wheel 0f0d:017a is connected on the desktop; no game is needed.
 - **What happens:** The helper that counts controller input opens the wheel within about 3 seconds of its connection and keeps it open. By the driver's own help a T300RS, T248, TX, TS-PC or TS-XW then draws more power and runs its fan without a game; the T150 and TMX also get an 'open' command, whose effect is not known; the HORI wheel in its mode 'auto' decides on the axes for Wine by TGOS's helper instead of the game.
 - **Smallest repair:** Add tmff2, hid-tmff-new, hid-t150 and hid-hori-control-systems to DRIVERS_NOT_OPENED, and say in D-057 that these wheels do not keep the screen awake by themselves.
@@ -194,6 +198,7 @@ medium, rare, shown by a run, 0.1.10 has it
 
 medium, rare, shown by a run, 0.1.10 has it
 
+- **State:** repaired in pull request 375 (E-960, UNIT); not seen with the device
 - **When:** Plug in pedals with only the axes X, Y, Z and no button (reported: Thrustmaster T-Rudder 044f:b679, VRS DirectForce Pro), or a home-made handbrake with one axis X or Z.
 - **What happens:** udev takes a device with X, Y and Z and no button for a motion sensor, and one with fewer than two further axes or buttons for nothing, so the player's programs get no access to its event node and SDL does not count it as a joystick. It is the same in Bazzite and with systemd elsewhere; TGOS neither causes it nor names it.
 - **Smallest repair:** Add a small reviewed hwdb file for 044f:b679 and other confirmed models (ID_INPUT_ACCELEROMETER=0, ID_INPUT_JOYSTICK=1), let image/build/udev-check.py know these lines, and put one line for other pedals on the help page with a warning against the group input. The lasting repair belongs in systemd's hardware database.
