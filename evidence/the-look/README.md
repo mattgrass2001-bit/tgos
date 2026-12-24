@@ -20,6 +20,7 @@ KWin drew with the processor there, so nothing is known about how smooth it is o
 | [1](https://github.com/mattgrass2001-bit/tgos/actions/runs/51641649881) | `bc4bb939` | Two checks failed, for one reason: the case started the program that applies a look outside the desktop's session, and there it crashed. It starts it inside now. |
 | [2](https://github.com/mattgrass2001-bit/tgos/actions/runs/51647234707) | `ec6067af` | KWin leaves the glass out on a PC that it takes for one without a graphics card. The case switches it on. The start menu's upper corners were drawn wrong. |
 | [3](https://github.com/mattgrass2001-bit/tgos/actions/runs/51654079160) | `1572832c` | The corners again, and this time the cause (below). The way back from a page of the status panel has the name "Back", the case still pressed the page's name; five checks after it failed for the same reason. The order of an old account's bar was right on the picture and wrong in the check, which read the parts in the order in which they were made. |
+| [4](https://github.com/mattgrass2001-bit/tgos/actions/runs/51661823426) | `bc2fe305` | Nothing: all 38 checks passed, with windows and pop-ups that move, the search for a page of the settings, and the way to KDE's own desktop and back. The start menu's corners are right in dark, in light and after the way back. |
 
 ### The start menu's corners
 
@@ -37,6 +38,24 @@ A second line of work read the first two states and tried to break them: 40 find
 - **The start menu.** Enter right after typing started the first program of an unfinished list: "kate" and Enter opened the updater. The choice moved because better results came in above it. A game hidden in Steam was shown. A picture that was cut off was shown half.
 - **Another KDE.** A later base that lacks a module, a font, an icon or a part of the bar would have given a desktop with holes. The build stops now.
 - **Movement.** Animations that run on the clock of the first screen were too fast on a second, slower one. None of that kind is left, and a test refuses them.
+
+## What a second review found
+
+A reviewer who had not written it went through the state `faeeecdc` and tried it in the container: 14 findings. None costs a file or the desktop. All are repaired, each was tried again in the container, and what a test can see has one:
+
+- A program whose volume had been turned down from above 100% jumped back to 100% once the Sound page had been open.
+- In the lists of networks and Bluetooth devices the arrow keys reached the first line only. After connecting a device the keyboard's mark stood on another one, because the list sorts itself again. The mark could be out of sight.
+- On two screens the message for the brightness was cut off after one line. With the status panel on the desktop, the messages for volume and brightness stayed away.
+- The keyboard's light could not be set with the arrow keys. On a low screen the last lines of the panel were out of reach.
+- "display" and Enter in the start menu ran a program with that name. The search takes no commands now.
+- An update of the look did not reach an account that had changed between light and dark, a browser that somebody had unpinned came back, and with two screens both got one picture.
+- The build went on when a file could not be copied, or when a later KDE had renamed what our files use. It stops now: `check.py` looks up every type, property and signal that our files name.
+
+Not tried: the line for a phone or a modem as the way into the internet.
+
+## Programs made with GTK 4
+
+The dashboard ran with the base's GTK 4.24 and libadwaita 1.10 in the container, in dark, in light, and with a change between the two while it was open: background, text, accent and buttons are the look's. An older GTK, as an old Flatpak may bring it, was not tried.
 
 ## Tried on the real Plasma in the container
 
