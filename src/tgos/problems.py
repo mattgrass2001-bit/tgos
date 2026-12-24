@@ -46,9 +46,8 @@ MAX_SECTIONS, MAX_LINES = 12, 60
 SHOWN = 30                   # reports on the dashboard's page; the newest of root's are always among them
 SHOWN_OF_ROOT = 5
 NEW = ".new-"                 # how the name of a file begins until it is written whole
-ABOUT = ("TGOS looks at what Steam and Epic's launcher write down about a game's start and end. After the end it looks at messages of the anti-cheat that lie in "
-         "files, at the system's list of crashes, at what the kernel writes about the graphics card, and at its own security checks. It only reads files, and never touches a game. It says how sure it is, and it "
-         "says so when it does not know.")
+ABOUT = ("When a game closes, TGOS looks for the reason in what Steam or Epic's launcher, the anti-cheat and the graphics driver wrote down, in the system's list of crashes, and in its own security "
+         "checks. It only reads files and never touches a game. It tells you how sure it is, and when it doesn't know.")
 
 
 @dataclass

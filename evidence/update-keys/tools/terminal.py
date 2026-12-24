@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""tools/update-keys.py `make` and `check` with the Python and skopeo of an unpacked base (tools/unpack-base.py), on a real terminal (E-700). As root, in a throw-away machine:
+"""tools/update-keys.py `make` and `check` with the Python and skopeo of an unpacked base (tools/unpack-base.py), on a real terminal (E-700, E-703). As root, in a throw-away machine:
 
   terminal.py SCRATCH-FOLDER UNPACKED-BASE
 
-Two loop-mounted file systems stand for the sticks. They are really taken away and mounted again when the program asks for it. "gh" is a stand-in that writes down what it is asked.
+First `make` for two sticks, then `make --one-stick` and `copy`. A window of 80 columns. Two loop-mounted file systems stand for the sticks. They are really taken away and mounted again when the program asks for it. "gh" is a stand-in that writes down what it is asked.
 Every key is made here: a copy of the program gets the test keys in the place of the first keys of TGOS, and takes a loop device for a USB stick (`usb_disk()` looks for "/usb" in the
-device's path; nothing else is changed). The answers are typed by this script."""
-import json, os, pathlib, pty, re, select, subprocess, sys, time
+device's path; nothing else is changed). The answers are typed by this script. A folder stands for the cloud drive."""
+import fcntl, json, os, pathlib, pty, re, select, shutil, struct, subprocess, sys, termios, time, zipfile
 S, B = sys.argv[1], sys.argv[2]
 T, REPO = B + "/tmp/keytest", pathlib.Path(__file__).resolve().parents[3]
 for d in (f"{B}/dev", f"{B}/run/media/t/SAFE", f"{B}/run/media/t/WORK", f"{B}/run/user/0", T + "/bin", T + "/home", T + "/old"):
@@ -31,7 +31,7 @@ def run(args,rules):
     if pid==0:
         os.chroot(B); os.chdir("/"); os.environ.clear(); os.environ.update(HOME="/tmp/keytest/home",PATH="/tmp/keytest/bin:/usr/bin",TERM="xterm",LANG="C.UTF-8")
         os.execv("/usr/bin/python3",["python3","-I",*args])
-    buf=""; end=time.time()+60
+    fcntl.ioctl(fd,termios.TIOCSWINSZ,struct.pack("4H",24,80,0,0)); buf=""; end=time.time()+60
     while time.time()<end:
         if select.select([fd],[],[],1)[0]:
             try: d=os.read(fd,65536).decode(errors="replace")
@@ -46,11 +46,18 @@ def run(args,rules):
                 break
     return os.waitstatus_to_exitcode(os.waitpid(pid,0)[1])
 def paper(m): papers[m[1].lower()]=m[2]; return ""
-def out(m): umount(m[1]); time.sleep(1.5); mount(m[1])
-rc=run(["/tmp/keytest/update-keys.py","make"],[(r"Type yes and press Enter[^:]*: ",lambda m:"yes"),(r"folder with the present keys[^:]*: ",lambda m:"'/tmp/keytest/old'"),
- (r"passphrase of the (\w+) stick.*?\n\s{6}(\S+)\s.*?from the screen: ",paper),(r"Type it from the paper \((\w+) stick\): ",lambda m:papers[m[1]].lower().replace("-"," ")),
+def out(m): k={"SAFE":"safe","WORK":"working"}.get(m[2],m[1]); umount(k); time.sleep(1.5); mount(k)
+def upload(m): shutil.copy(D+"/"+os.listdir(D)[0],T+"/cloud/"); return ""
+def download(m):
+    print("  files in Downloads before this download:",len(os.listdir(D))); time.sleep(0.1); n=os.listdir(T+"/cloud")[0]
+    for f in os.listdir(D): os.remove(D+"/"+f)
+    shutil.copy(T+"/cloud/"+n,D); return ""
+answers=[(r"Type yes and press Enter[^:]*: ",lambda m:"yes"),(r"folder with the present keys[^:]*: ",lambda m:"'/tmp/keytest/old'"),
+ (r"passphrase of the (\w+) (?:stick|copy).*?\n\s{6}(\S+)\s.*?from the screen: ",paper),(r"Type it from the (?:first |second )?paper \((\w+) (?:stick|copy)\): ",lambda m:papers[m[1]].lower().replace("-"," ")),
  (r"Press Enter when it is plugged in and open: ",lambda m:""),(r"  1  (\w+) .*?nothing to look again: ",lambda m:"1"),
- (r"take the (\w+) stick out[^\n]*plug it in again\.",out),(r"Passphrase of the (\w+) stick, from the paper: ",lambda m:papers[m[1]]),(r"Send it now[^\]]*\] ",lambda m:"")])
+ (r"take the (?:NEW )?(\w+) stick (?:\((\w+)\) )?out[^\n]*plug it in again\.",out),(r"Passphrase of the (?:NEW )?(\w+) (?:stick|copy)[^:]*: ",lambda m:papers[m[1]]),(r"Send it now[^\]]*\] ",lambda m:""),
+ (r"Press Enter when the upload is complete[^:]*: ",upload),(r"Press Enter when it is downloaded(?:[^)]*\) |, or type skip: )",download),(r"Type working or safe: ",lambda m:new)]
+rc=run(["/tmp/keytest/update-keys.py","make"],answers)
 print("Python and skopeo of the base:", ch("python3","-c","import platform;print(platform.python_version())",text=True).stdout.strip(), ch("skopeo","--version",text=True).stdout.split()[2])
 print("make: exit",rc)
 print("sticks:",{k:sorted(os.listdir(d+"/TGOS-update-keys")) for k,(_,d) in sticks.items()})
@@ -59,5 +66,21 @@ doc=json.load(open(T+"/home/update-keys.json")); print("public halves:",list(doc
 for k,(_,d) in sticks.items():
     print("check",k,": exit",run([d.removeprefix(B)+"/TGOS-update-keys/update-keys.py","check"],[(r"Passphrase of the (\w+) stick, from the paper: ",lambda m:papers[m[1]])]))
 print("check with the other paper: exit",run(["/run/media/t/WORK/TGOS-update-keys/update-keys.py","check"],[(r"Passphrase of the (\w+) stick, from the paper: ",lambda m:papers["safe"])]))
-for k in sticks: umount(k)
+print("--- make --one-stick, and a new stick from the file")
+D=T+"/home/Downloads"; P="/run/media/t/WORK/TGOS-update-keys/update-keys.py"
+for k in sticks: shutil.rmtree(sticks[k][1]+"/TGOS-update-keys")
+umount("safe"); os.remove(T+"/home/update-keys.json"); os.makedirs(D); os.makedirs(T+"/cloud"); new="working"
+print("make: exit",run(["/tmp/keytest/update-keys.py","make","--one-stick"],answers))
+print("stick:",sorted(os.listdir(sticks["working"][1]+"/TGOS-update-keys")))
+print("file:",os.listdir(T+"/cloud"),{i.filename:i.file_size for i in zipfile.ZipFile(T+"/cloud/"+os.listdir(T+"/cloud")[0]).infolist()})
+F="/tmp/keytest/home/Downloads/"+os.listdir(D)[0]
+print("check of the stick, and of a new download: exit",run([P,"check"],answers))
+print("check of the file with the other paper: exit",run([P,"check","--keys",F],[(r"Passphrase of the (\w+) (?:stick|copy), from the paper: ",lambda m:papers["working"])]))
+umount("working"); mount("safe"); old=papers["working"]
+print("the stick is lost. copy of the file onto a new working stick, with the program from elsewhere: exit",run(["/tmp/keytest/update-keys.py","copy","--keys",F],answers))
+N="/run/media/t/SAFE/TGOS-update-keys/"
+print("new stick:",sorted(os.listdir(B+N)),"| another passphrase:",papers["working"]!=old,"| check of it, and of a new download: exit",run([N+"update-keys.py","check"],answers))
+print("the old file is lost. copy of that stick onto another one: exit",(subprocess.run(["mkfs.ext4","-q","-F",sticks["working"][0]],check=True),mount("working"),run([N+"update-keys.py","copy","--keys",N],answers))[-1])
+print("third stick:",sorted(os.listdir(sticks["working"][1]+"/TGOS-update-keys")))
+umount("safe"); umount("working")
 subprocess.run(["umount",B+"/sys"],check=True)

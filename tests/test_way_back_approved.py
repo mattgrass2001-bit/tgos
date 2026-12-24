@@ -19,8 +19,8 @@ from tgos.dashboard import updates
 from tgos.dashboard.actions import CommandResult
 
 A, B, C, D = (x * 64 for x in "1234")                       # commits
-SKIPS = "Until then this PC is without the repairs of 0.1.10, and a game that asks for a newer version can refuse it."
-GONE = "What was loaded in that moment is not loaded any more: the next daily update loads an update again, and a package has to be added again."
+SKIPS = "Until then this PC doesn't have the fixes in 0.1.10, and a game that asks for a newer version may turn this PC away."
+GONE = "What was loaded at that moment isn't loaded any more: the next daily update loads an update again, and a package has to be added again."
 
 
 def entry(number, image, commit, serial=0, **more):
@@ -56,7 +56,7 @@ def test_the_running_one_of_two_entries_of_one_commit_is_kept(fu, monkeypatch, c
     runs, parameter = entry("0.1.9", GOOD, B, booted=True, pinned=True), entry("0.1.9", GOOD, B, serial=1)
     pc = on(fu, PC([entry("0.1.10", BAD, A), *([runs, parameter] if running_first else [parameter, runs])]))
     seen, args = question(fu, capsys, pc)
-    assert updates.question(seen)[1].startswith("TGOS 0.1.9, which runs now, also starts from now on")
+    assert updates.question(seen)[1].startswith("TGOS 0.1.9 is running now, and this PC keeps starting with it. Updates skip")
     rc, out = approve(fu, monkeypatch, capsys, args)
     assert rc == 0 and "no restart is needed" in out and listed(fu) == [BAD], out
     assert ids(pc)[0] == runs["id"], f"{ids(pc)[0]} starts next, not {runs['id']}"
@@ -174,7 +174,7 @@ def test_an_update_that_goes_while_ostree_waits_for_its_lock_is_told(fu, monkeyp
     fu.run = run
     rc, out = approve(fu, monkeypatch, capsys, args)
     assert rc == 1 and ids(pc) == left and listed(fu) == [], out
-    assert "could not be made the next start" in out and GONE in out, out
+    assert "couldn't be made the next start" in out and GONE in out, out
 
 
 def test_the_question_says_what_the_older_version_lacks(fu, monkeypatch, capsys):

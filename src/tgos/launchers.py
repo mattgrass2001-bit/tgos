@@ -251,7 +251,7 @@ def read_yaml(path: Path):
     try:
         import yaml
     except ImportError:
-        raise VdfError("PyYAML is not installed") from None
+        raise VdfError("PyYAML isn't installed") from None
     raw = G.read_small(path, MAX_YAML_BYTES)
     base = getattr(yaml, "CBaseLoader", yaml.BaseLoader)
 
@@ -295,7 +295,7 @@ def database(path: Path, seconds: float):
     try:
         import sqlite3
     except ImportError:
-        raise VdfError("Python's sqlite3 module is not installed") from None
+        raise VdfError("Python's sqlite3 module isn't installed") from None
     session = os.environ.get("XDG_RUNTIME_DIR", "")               # a copy that is left because this program was killed goes with the login's end
     with tempfile.TemporaryDirectory(prefix="tgos-games-", dir=session if os.access(session, os.W_OK) else None) as tmp:
         copy = Path(tmp) / "copy.db"
@@ -898,5 +898,5 @@ def read_all(home: Path, steam_roots: list[Path], steam_folders: list[Path], lib
             guarded(str(root), read_prefix, r, root)
             done += 1
     except OutOfTime:
-        problems.append(f"Reading the launchers' lists took longer than {seconds:g} s; {len(r.prefixes) - done} of {len(r.prefixes)} Wine prefixes were not read")
+        problems.append(f"Reading the launchers' lists took longer than {seconds:g} s; {len(r.prefixes) - done} of {len(r.prefixes)} Wine prefixes weren't read")
     r.settle()

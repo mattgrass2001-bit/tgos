@@ -2,7 +2,7 @@
 # What the menu entry "Waydroid" runs (image/build/waydroid-menu.py puts it there; D-240). Without Waydroid's settings its service does not
 # start, so Waydroid's own window for the first set-up could only fail. This says what to do instead.
 if [[ ! -e /var/lib/waydroid/waydroid.cfg ]]; then
-  exec kdialog --title Waydroid --icon waydroid --msgbox "Android apps are not set up on this PC yet.
+  exec kdialog --title Waydroid --icon waydroid --msgbox "Android apps aren't set up on this PC yet.
 
 Open a terminal and type:
 

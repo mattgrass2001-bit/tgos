@@ -1,7 +1,7 @@
 # The keys that sign TGOS's updates
 
 Every PC with TGOS takes an update only with a signature of a key that its running version names. This page says which keys there are, where
-they are, how a version is signed, and what to do when a key is lost or stolen. The reasons are in [D-360](decisions.md#d-360), the risk in
+they are, how a version is signed, and what to do when a key is lost or stolen. The reasons are in [D-360](decisions.md#d-360) and [D-361](decisions.md#d-361), the risk in
 the [threat model, R8](threat-model.md#r8--compromised-signing-key--open-by-nature).
 
 **State on 2026-12-23:** the tools are ready and tried with test keys (UNIT, VIRTUAL). The new keys do not exist yet, so everything is still as before: the
@@ -18,21 +18,24 @@ Every step below that uses a real key is **[UNTESTED]**.
 | `first-spare` | nothing | PCs with 0.1.6 to 0.1.10 | safe stick only |
 | `developer` | the developer builds | PCs with the version after 0.1.10 and later, and only for `tgos-dev` and `tgos-nvidia-dev` | GitHub (secret `TGOS_DEV_SIGNING_KEY`) |
 
+Who has only one USB stick keeps the safe copy as a closed file in a cloud drive ([below](#with-one-usb-stick)). In this table it is the safe stick.
+
 Which PCs with TGOS on them a thief could give a false update. With a key alone they still need a way to hand it out, as a rule the right to publish under the project's address:
 
 | Stolen | Today | After all steps of this page, for PCs with the version after 0.1.10 |
 |---|---|---|
 | a login of the GitHub account, or a token that can push | every PC: a workflow can read the main key, and the same login can publish | only PCs that chose the developer builds |
 | the files on the development PC | every PC: both keys are there | only PCs that chose the developer builds: the token for GitHub is there |
-| the working stick without its passphrase | (there is none) | none |
+| the working stick or the safe copy without its passphrase | (there is none) | none |
 | the working stick with its passphrase, and the GitHub login | (there is none) | every PC, until a version signed with `spare` replaces the key |
+| the safe copy with its passphrase, and the GitHub login | (there is none) | every PC, and `spare` is no way out, because the thief has it too |
 
 **New installations are another matter.** With the GitHub login a thief can also replace the installer, `tools/switch-from-bazzite.py` or this guide. A PC that is installed from those trusts the thief's keys from its first start. No signing key
 can stop that ([below](#what-this-does-not-solve)).
 
 ## Once: make the keys
 
-About ten minutes. It needs two USB sticks (the files on them stay), paper, and a PC with TGOS. Nothing is deleted. Take the program from the commit that was reviewed, not from a checkout that has moved on: `git log -1` has to name it.
+About ten minutes. It needs two USB sticks (the files on them stay), paper, and a PC with TGOS. A USB hard disk, or a memory card in a USB reader, counts as a stick; for one stick there is [another way](#with-one-usb-stick). Nothing is deleted. Take the program from the commit that was reviewed, not from a checkout that has moved on: `git log -1` has to name it.
 
 ```
 python3 -I tools/update-keys.py make
@@ -43,16 +46,51 @@ The desktop does not open a stick by itself: click it in the file manager, or "M
 **The present keys** are in the folder where they were made. The program asks for it, only reads there, and stops if one of the two is missing. What the files are called does not matter. If the folder is on a drive that is not open yet, open it in
 the file manager first. Copies made for this step are deleted as soon as `make` is done.
 
-The program makes `main`, `spare` and `developer`. It shows a passphrase for each stick, once, and asks for it again from the paper. It writes each stick, waits until the stick was taken out
+The program makes `main`, `spare` and `developer`. It shows a passphrase for each stick, once, and asks for it again from the paper. Write the day next to it, so that a later paper is not taken for this one. **Do not copy a passphrase with the mouse:** the desktop remembers copied text, on the disk too. And never put the text of that window
+into a chat while a passphrase is on it. It writes each stick, waits until the stick was taken out
 and plugged in again, reads every key back, opens it with the typed passphrase, and lets it sign. Two partitions of one stick do not count as two sticks. Only when both sticks are good does it
 write `update-keys.json` and send the developer key to GitHub. That file has only public halves, and a proof for each: a text that the private half has signed.
 
 **When `make` stops half way,** nothing is lost: the present keys are as they were. The new ones are worth nothing. Delete the folder `TGOS-update-keys` on the stick that the program names, tear up the papers, and start again.
 
-Afterwards:
+### With one USB stick
+
+```
+python3 -I tools/update-keys.py make --one-stick
+```
+
+The stick becomes the working stick. The safe copy becomes one file, `TGOS-safe-copy-XXXXXX.zip`, which goes to a cloud drive. Every key in it is closed with the passphrase "safe". It needs three papers: two with the passphrase "safe", one with "working".
+The six letters and digits in the name are different for every run, and the program shows them, so nobody takes the file of a stopped run for the good one.
+
+1. The program makes the working stick first, as above. Then it writes the file into the folder for downloads.
+2. Upload it in the browser to a cloud drive that you use already. Two-step login should be on for that account. Not to GitHub, and not only onto a phone, which is mostly where the stick is: one fire would take both.
+3. The program deletes the PC's own copy. Download the file again, in a private window of the browser, into the same folder. The private window shows that the file is really there and that the login works. The program takes it only when it came to this PC after that and is the same file, byte for byte. Then it opens it with the passphrase from the paper and lets every key sign.
+   It cannot see where the file was in between. So do not lay a copy by before you upload it.
+
+When a `make --one-stick` stops half way, delete the file in the cloud drive too.
+
+From then on:
+
+- **Never delete the file in the cloud drive.** The download on the PC can go into a second cloud drive, at another company. Then one closed account is no loss. After that it is not needed on the PC any more.
+- **Never keep the passphrase "safe" where the file is, or anywhere online:** no photo of the paper, no note on the phone, no password manager that is synced. The file and that passphrase together are all four keys.
+- **One paper "safe" goes into another house, with what gets you into the cloud drive without the PC and the phone.** After a fire the stick, the PC and the phone may be gone, and then both are needed: the way into the account, and the passphrase. At Google these are the [backup codes](https://support.google.com/accounts/answer/1187538), at Apple a [recovery key](https://support.apple.com/109345) or a
+  [recovery contact](https://support.apple.com/102641). The password of the
+  account does not belong on the same paper.
+- **The stick is for the releases only.** Move other files off it. Do not write an installer onto it, which erases it, and do not plug it into other PCs. Its paper "working" lies somewhere else than the stick.
+
+What this gives up, compared with a second stick:
+
+- The file is not offline. Whoever gets into the account can copy it, and nobody would notice. From then on only the passphrase protects it. It is made at random with 100 bits, which is out of reach of guessing, but it cannot be changed for a copy that is already gone.
+- When the account is lost or closed, or the file is deleted there, the safe copy is lost without a sign. So the stick notes the day on which the file last came back and was good. `sign` shows it at every release, and asks for a [check](#once-a-year-check) when that was more than 60 days ago.
+- The program sees a stick leave and come back. For the file it has to believe that it was away.
+
+**A second stick later** needs no new keys: [`copy`](#a-new-stick-from-a-copy-that-is-left) makes a safe stick from the file. The file can stay in the cloud drive as a third copy. Deleting it helps only against a thief who comes later:
+a copy that somebody took before stays good, with the same passphrase.
+
+### Afterwards
 
 - The working stick stays at hand, not in the PC. The safe stick and its paper go to two other places. `to-print.txt` on the safe stick is the same keys
-  for paper, in case the stick fails; it is worth nothing without the passphrase.
+  for paper, in case the stick fails; it is worth nothing without the passphrase. A printed page is the last way out: it has to be typed into files again, `openssl` can open those, and `update-keys.py` cannot, because the page lacks `keys.json`.
 - The project puts `update-keys.json` into `release/` and runs `tools/new-update-keys.py` on a commit whose version is not published yet. It writes the
   public keys into the image, `data/update-source.json` and `tools/switch-from-bazzite.py`, and refuses a key without a good proof.
 - **From that commit until its version is published,** a PC on developer builds cannot go back to the tested versions with `ujust tgos-updates`: `stable` has no signature that it accepts.
@@ -86,14 +124,14 @@ puts the signatures next to the images and judges them as a PC of every version 
 
 The program runs from the stick and not from a checkout, because whoever can push can change a checkout. A new program for the stick is copied there only after its change was reviewed.
 
-## Once, when 0.1.10 is on `stable`: take the old key off GitHub and off the PC
+## Once, when the developer builds have the new keys: take the old key off GitHub and off the PC
 
 ```
 python3 -I /run/media/$USER/STICK/TGOS-update-keys/update-keys.py finish
 ```
 
-It stops unless PCs get 0.1.10 or later and the newest developer builds have the new keys. Then it checks both sticks with their passphrases, and only after that deletes the
-secret `TGOS_SIGNING_KEY`. **GitHub cannot give a key back.** The last step is by hand: delete the folder with the old keys on the PC, and every other copy (another system on the same PC, the bin, a backup, a cloud folder).
+It stops unless PCs get 0.1.10 or later (they do since 2026-12-23) and the newest developer builds have the new keys. It runs from the working stick. It checks both copies with their passphrases (a safe copy that is a file has to be downloaded again for it, which shows that the cloud drive still has it; a safe stick that was made from the file does as well), and only after that deletes the
+secret `TGOS_SIGNING_KEY`. **GitHub cannot give a key back.** The last step is by hand: delete the **old** folder, the one that was given to `make`, on the PC, and every other copy of that folder (another system on the same PC, the bin, a backup, a cloud folder). `TGOS-safe-copy-….zip` in the cloud drive and `TGOS-update-keys` on a stick are the new keys. They stay.
 
 From then on a PC that runs a developer build from before the change, or 0.1.10 or an earlier version, cannot take a developer build: it does not know their key. It can follow the tested versions (`ujust tgos-updates`), and it can go to the developer
 builds again when it runs the version after 0.1.10. A test that starts from an old installer and takes today's developer build (case 9.12) has to run before `finish`.
@@ -106,19 +144,46 @@ Do these two as well. They close the way by which a key was most likely to leave
 
 ## Once a year: check
 
-`python3 -I …/update-keys.py check` on each stick, with its paper. It also says whether these are the keys that the project has.
+`python3 -I …/update-keys.py check` on each stick, with its paper. It also says whether these are the keys that the project has. **When it says that the project has other keys, throw nothing away.** The stick may come from a `make` that was stopped, or from before a change of keys. But whoever has the GitHub login can also change what the project has, and
+each stick has `first-main`, which PCs with 0.1.6 to 0.1.10 need for good. Find out first which it is.
 
-- **The working stick fails:** copy the folder of the safe stick to a new one. It then has the safe stick's passphrase, and the spare is on it too.
-- **The safe stick fails:** a copy of the working stick does **not** replace it, because the spare is not on that. Type the printed page into files again, or do what the table says for a lost safe stick.
+On a stick that was made with `--one-stick`, or from such a file, `check` then asks for the file as well: download it from the cloud drive at that moment, in a private window of the browser and once without the phone, to see that the way in for an emergency works. A download from before does not
+count, because it says nothing about the cloud drive today. If you can, type the passphrase from the paper that lies in the other house. When the file is good, the stick notes the day.
+
+- **The working stick fails:** make a new one from the safe copy ([below](#a-new-stick-from-a-copy-that-is-left)).
+- **The safe copy fails:** if the PC still has a download of the file that `check --keys FILE` on the working stick finds good, upload that one again. Else the keys have only one copy left, and `check` says so after `skip`. [Double the working stick](#a-new-stick-from-a-copy-that-is-left) the same day, and then do
+  what the [table](#when-something-goes-wrong) says for a lost safe copy.
+
+## A new stick from a copy that is left
+
+For a stick that is lost or broken, and for a second stick when there was only one. The copy that is left can be a stick (its folder `TGOS-update-keys`) or the file, downloaded from the cloud drive:
+
+```
+python3 -I tools/update-keys.py copy --keys "$HOME/Downloads/TGOS-safe-copy-XXXXXX.zip"
+```
+
+Take the program from a commit that was reviewed, as for `make`, or from another good stick. There is none in the file, on purpose: whoever gets into the cloud drive could change it. A program that lies in the file is not from this project.
+
+| From | To | What the new stick has |
+|---|---|---|
+| the safe copy | `working` (the program asks) | `main` and `first-main` only, so the spare does not go to every release. It has a **new** passphrase: tear up the paper "working" with the earlier day |
+| the safe copy | `safe` | every key, with the passphrase of the safe copy. Only this one can sign with `spare` |
+| the working stick | a second working stick | the same two keys with the same passphrase. **No spare,** so it does not replace the safe copy |
+
+The program has the new stick plugged in again and reads it back. The copy that it was made from is only read. When it stops half way, it deletes what it was writing, or says which folder on the new stick is not finished. When the project has other keys, it says so and asks before it goes on, because a copy does no harm. `sign` does not take the file itself.
+
+A stick that was made from the file does not know the file byte for byte, unless the program ran from the stick that was made with it. `check` and `finish` then compare the keys in the file with those on the stick instead.
 
 ## When something goes wrong
 
 | What | What to do |
 |---|---|
-| The working stick is lost or broken, and its paper is safe | Sign with the safe stick, and copy its whole folder to a new stick, which then has the same passphrase (`finish` and `check` accept that). New keys are not needed: nobody opens the lost stick without the paper |
-| The working stick **and** its passphrase may be in other hands | Sign the next version with the safe stick, `--with spare --with first-spare`, and ship new keys in it. Tell people on `ujust tgos-updates hold` to end it, and nobody should go back past that version ([D-177](decisions.md#d-177)) |
-| The safe stick is lost | The working stick still signs, but there is no spare any more. Make new keys and ship them with the next version |
-| Both are lost, and the printed page too | No PC gets an update any more. That is why there are two sticks, two papers and a page |
+| The working stick is lost or broken, and its paper is safe | Make a [new working stick from the safe copy](#a-new-stick-from-a-copy-that-is-left) and sign with that. New keys are not needed: nobody opens the lost stick without the paper |
+| The working stick **and** its passphrase may be in other hands | Sign the next version with the safe stick (from the file: with a new stick made of it, and there the answer is `safe`, because a `working` one has no spare), `--with spare --with first-spare`, and ship new keys in it. Tell people on `ujust tgos-updates hold` to end it, and nobody should go back past that version ([D-177](decisions.md#d-177)) |
+| The safe stick is lost, or the file is gone from the cloud drive | First [double the working stick](#a-new-stick-from-a-copy-that-is-left), because it is the only copy now. It still signs, but there is no spare any more, so new keys should come with one of the next versions. The program cannot do that yet ([KI-400](known-issues.md)) |
+| Somebody else was in the cloud drive's account, and the passphrase "safe" was never online | No PC is at risk now. Change the way into the account, and run `check` on the working stick, which compares the file. The thief may have a copy for good, so the next change of keys should not wait for years |
+| The safe copy **and** its passphrase may be in other hands | The gravest case: the thief has `main` and `spare`. Close the GitHub account first, because without it they can hand nothing out. Then ship new keys at once, in a version signed with `main` ([KI-400](known-issues.md)) |
+| Both copies are lost, and the printed page too | No PC gets an update any more. That is why there are two copies in two places, and papers in two places |
 | The developer key is stolen (a GitHub login or token) | First cut the thief off: revoke every token, session and key of the account, look at collaborators, branches, tags and workflow runs. Then a new developer key in the next version. Tested versions were never at risk |
 | A signature on a wrong image | It cannot be taken back. The image must not get the name `stable`: publish a higher version |
 

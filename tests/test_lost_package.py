@@ -11,7 +11,7 @@ from test_failed_updates import BACK, BAD, GOOD, NEXT, PC, dep, desk, fu, grub_s
 from tgos.dashboard import notice
 
 GRUB, ENDED = grub_says(BAD), {"boot_counter": "-1", "tgos_counted": BAD}
-AGAIN = "does not have what you changed with rpm-ostree since: package vlc. Make such a change again if you need it (sudo rpm-ostree install NAME for a package)."
+AGAIN = "doesn't have what you changed with rpm-ostree since: package vlc. If you still need it, make the change again (sudo rpm-ostree install NAME for a package)."
 
 
 def with_packages(d, *names):
@@ -29,7 +29,7 @@ def came_back(fu, left, runs, journal=BACK, grubenv=None):
 
 @pytest.mark.parametrize("before, loaded, lost", [([], [], False), (["mpv"], ["mpv"], False), ([], ["vlc"], True), (["mpv"], ["mpv", "vlc"], True)],
                          ids=["no package", "the package is in both", "a package was added", "one more was added"])
-@pytest.mark.parametrize("journal, grubenv, says", [(BACK, {}, "did not pass its checks at the start"), (GRUB, ENDED, "did not finish starting"),
+@pytest.mark.parametrize("journal, grubenv, says", [(BACK, {}, "didn't pass its checks at the start"), (GRUB, ENDED, "didn't finish starting"),
                                                      (GRUB, {}, "instead of the update 0.1.10")], ids=["failed its checks", "the count ended", "GRUB chose"])
 def test_a_package_that_went_with_the_update_is_named(desk, before, loaded, lost, journal, grubenv, says):
     left, runs = with_packages(dep(v("0.1.10"), BAD), *loaded), with_packages(dep(v("0.1.9"), GOOD, booted=True), *before)
@@ -38,7 +38,7 @@ def test_a_package_that_went_with_the_update_is_named(desk, before, loaded, lost
     assert ("package vlc: added on this PC and not in the running version" in log and f"0.1.9 {AGAIN}" in body) if lost else "vlc" not in log + body, (log, body)
 
 
-@pytest.mark.parametrize("journal, grubenv, says", [(BACK, {}, "did not pass its checks at the start"), (GRUB, ENDED, "did not finish starting, several times in a row")])
+@pytest.mark.parametrize("journal, grubenv, says", [(BACK, {}, "didn't pass its checks at the start"), (GRUB, ENDED, "didn't finish starting, several times in a row")])
 def test_a_package_that_itself_kept_the_pc_from_starting_is_no_update(desk, journal, grubenv, says):
     left, runs = with_packages(dep(v("0.1.10"), BAD), "vlc"), dep(v("0.1.10"), BAD, booted=True, checksum="a" * 64)
     log, body = came_back(desk, left, runs, journal, grubenv)
@@ -74,4 +74,4 @@ def test_a_note_with_something_else_there_is_the_notice_without_it(bad):
 
 def test_a_long_list_of_packages_still_reaches_the_notice(desk):
     _log, body = came_back(desk, with_packages(dep(v("0.1.10"), BAD), *(f"package-number-{n}" for n in range(40))), dep(v("0.1.9"), GOOD, booted=True))
-    assert "since: package package-number-0, " in body and "... Make such a change again" in body
+    assert "since: package package-number-0, " in body and "... If you still need it, make the change again" in body

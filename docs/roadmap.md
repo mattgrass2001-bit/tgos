@@ -243,11 +243,11 @@ Each half has a page of its own with the state of each case: [release-criteria-0
 
 What 0.9 still needs is in one table there, [What is left](release-criteria-0.9.md#what-is-left). In order:
 
-1. the change to TGOS that a case asks for: a memory shortage in a game (12.3);
-2. the cases that are left, on GitHub's machines ([how](build-and-test.md#the-lab-on-githubs-machines)); nobody's PC is needed;
-3. the freeze, one pass of everything on the version itself, and the release. [When testing ends](release-criteria-0.9.md#when-testing-ends) says how much is tested then, and which
+1. the one case that is left, seven days without a restart, which runs on GitHub's machines until about 2026-12-30 ([how](build-and-test.md#the-lab-on-githubs-machines)); no case
+   asks for a change to TGOS any more (since 2026-12-24);
+2. the freeze, one pass of everything on the version itself, and the release. [When testing ends](release-criteria-0.9.md#when-testing-ends) says how much is tested then, and which
    faults hold the release;
-4. before `stable` moves to 0.9: two attestations on the development PC, which show the TPM's new proof on a real chip (task 15).
+3. before `stable` moves to 0.9: two attestations on the development PC, which show the TPM's new proof on a real chip (task 15).
 
 Done when: every case of 0.9's page says **shown**, its release criteria hold on the version that is released (the seven days without a restart are not repeated on it), and the notes name what only 1.0 can show.
 
@@ -266,8 +266,8 @@ Decisions still to be made, and actions only the maintainer can take. None of th
 | Start the lab after a restart of the development PC (root) | Automated work has no root; the lab is down after every restart | [status.md](status.md#the-lab) |
 | Run the restart tests on the real PC (task 1) | Only the maintainer can restart that PC | [HANDOFF-restart-tests.md](../HANDOFF-restart-tests.md) |
 | Record a whole match of more titles: Goose Goose Duck, Enlisted (task 5; Fortnite is done, E-122); and run `sudo tgos status` before and after the next one | Needs accounts and a person | [games record](../evidence/physical/games-2026-12-11.md) |
-| Make the new update keys on two USB sticks: `python3 -I tools/update-keys.py make`, about ten minutes, before the next version is frozen. Nothing is deleted | A stolen key is a stolen update channel (threat-model R8). Without this step the next version ships the old keys, and the gap stays | [update-keys.md](update-keys.md#once-make-the-keys), KI-13 |
-| When 0.1.10 is on `stable` and the new keys are in the source: `update-keys.py finish` from the working stick. It checks both sticks and then deletes GitHub's old key. Then delete the old folder on the PC | Until then whoever has a push token can read the main key | [update-keys.md](update-keys.md#once-when-0110-is-on-stable-take-the-old-key-off-github-and-off-the-pc), KI-14 |
+| Make the new update keys on two USB sticks: `python3 -I tools/update-keys.py make`, about ten minutes, before the next version is frozen. With one stick: `make --one-stick`, and a cloud drive for the second copy ([D-361](decisions.md#d-361)). Nothing is deleted | A stolen key is a stolen update channel (threat-model R8). Without this step the next version ships the old keys, and the gap stays | [update-keys.md](update-keys.md#once-make-the-keys), KI-13 |
+| When the new keys are in the newest developer builds (0.1.10 is on `stable` since 2026-12-23, as it has to be): `update-keys.py finish` from the working stick. It checks both copies and then deletes GitHub's old key. Then delete the old folder on the PC | Until then whoever has a push token can read the main key | [update-keys.md](update-keys.md#once-when-the-developer-builds-have-the-new-keys-take-the-old-key-off-github-and-off-the-pc), KI-14 |
 | Sign each later version from the working stick | GitHub cannot do it any more ([D-360](decisions.md#d-360)) | [update-keys.md](update-keys.md#at-every-release-sign-it) |
 | Fedora's and Bazzite's names and logos in the image | Must be settled before TGOS is given to other people | [known-issues.md](known-issues.md#open-decisions), KI-16 |
 | Whether to file the reports and fixes for other projects, and from which account | Drafts, not filed: two fixes for Mesa and one for KWin, whose text must be written by a person, by hand (their rules forbid text by an AI); a kernel patch for Bluetooth gamepads, which needs a sign-off; a patch for greenboot and one for Xwayland, which need a sign-off; comments on Xwayland and drm/amd issues for KI-80 and KI-82; a report to the board maker. Filing needs accounts | [upstream/README.md](upstream/README.md), E-126, E-330 to E-332, E-334, E-400, E-401 |

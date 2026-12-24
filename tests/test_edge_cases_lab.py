@@ -29,6 +29,7 @@ spec = importlib.util.spec_from_file_location("edge_cases", REPO / "lab/edge-cas
 ec = importlib.util.module_from_spec(spec)
 sys.modules["edge_cases"] = ec
 spec.loader.exec_module(ec)
+STAYS_OFF = "If it crashes again before a normal shutdown, it won't restart by itself."
 spec = importlib.util.spec_from_file_location("install_cases", REPO / "lab/install-cases.py")
 ic = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ic)
@@ -231,7 +232,7 @@ class Crashes:
             return 0, json.dumps({"kernel.panic": "10" if self.on else "0", "store": "efi_pstore" if self.on else "(null)", "allow": self.allow, "room": 9000 if self.fills else 90000,
                                   "dumps": {"dump-type0-1": "600 root root"} if self.dumps else {}, "files": files, "archived by systemd": {str(n): "" for n in range(self.archived)}, "reports": self.reports})
         if self.WORDS in command:
-            return 0, f"Each time TGOS 0.1.11 was running. {ec.STAYS_OFF if self.open >= 3 and not self.on else ''}" if self.reports else ""
+            return 0, f"Each time TGOS 0.1.11 was running. {STAYS_OFF if self.open >= 3 and not self.on else ''}" if self.reports else ""
         if "--unit=lab-crash " in command:
             self.dies("panic", 10 if self.on else 0)
         elif command == "sudo systemctl poweroff" and self.late:
@@ -356,11 +357,11 @@ class DeadScreen:
             there = 0 if not self.told else len(self.stops) + (self.starts > 1) - (len(self.stops) == 2 and not self.second)
             return (0 if f'" = {there} ]' in command else 1), ""
         elif "-u 'tgos-game-check@graphics-" in command:
-            return 0, "The graphics card stopped answering" + (" before the PC was restarted" if "login" in command else "") if self.told else ""
+            return 0, "The graphics card stopped responding" + (" before the PC was restarted" if "login" in command else "") if self.told else ""
         elif "-u lab-notices" in command:
             return 0, "2 member=Notify" if self.kept else "1 member=CloseNotification 1 member=Notify 1 member=NotificationClosed"
         elif command == "tgos why":
-            return 0, "Game X closed after 45 seconds: the graphics card had stopped answering" if self.told else "Game X closed\nTGOS found no line of the graphics driver that says that the card stopped answering before the end."
+            return 0, "Game X closed after 45 seconds: the graphics card had stopped responding" if self.told else "Game X closed\nTGOS found no line of the graphics driver that says that the card stopped responding before the end."
         elif "kwin_wayland" in command:
             return 0, "Tsl" if self.frozen else "Ssl"
         elif ec.LEAVE in command:
@@ -3956,7 +3957,7 @@ def test_a_dashboard_that_ends_with_the_notice_does_not_pass(tmp_path, monkeypat
     assert v.r.bad == 1
 
 
-@pytest.mark.parametrize("says, bad", [("", 1), (ec.STAYS_OFF, 1), (None, 2)])
+@pytest.mark.parametrize("says, bad", [("", 1), (STAYS_OFF, 1), (None, 2)])
 def test_a_notice_that_is_wrong_about_the_next_crash_does_not_pass(says, bad, tmp_path, monkeypatch):
     """It never says that the PC stays off, it always says so, or it says nothing at all."""
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)

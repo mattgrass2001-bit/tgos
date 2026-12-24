@@ -100,9 +100,9 @@ def _spawn_failed(res: CommandResult) -> Outcome | None:
         return None
     prog = res.argv[0] if res.argv else "?"
     if prog == PKEXEC:
-        return Outcome(False, "pkexec (polkit) is not available, so the dashboard cannot obtain administrator rights. "
+        return Outcome(False, "pkexec (polkit) isn't available, so the dashboard can't get administrator rights. "
                               f"Run `sudo {' '.join(res.argv[1:])}` in a terminal instead. ({res.spawn_error})")
-    return Outcome(False, f"Could not start {prog}: {res.spawn_error}")
+    return Outcome(False, f"Couldn't start {prog}: {res.spawn_error}")
 
 
 def _is_trigger(res: CommandResult) -> bool:
@@ -122,7 +122,7 @@ def _pkexec_denied(res: CommandResult) -> Outcome | None:
                               "from the dashboard. Nothing was changed."
                               + (f" ({_tail(res.stderr, 2)})" if res.stderr.strip() else ""), why="not here")
     if res.returncode == 127:
-        return Outcome(False, "Not authorized by polkit, or the tgos command was not found. Nothing was changed."
+        return Outcome(False, "Not authorized by polkit, or the tgos command wasn't found. Nothing was changed."
                               + (f" ({_tail(res.stderr, 2)})" if res.stderr.strip() else ""),
                        why="password" if "Not authorized" in (res.stderr or "") else "")                # what pkexec says of a wrong password too
     return None

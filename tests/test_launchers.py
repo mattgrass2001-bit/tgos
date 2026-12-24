@@ -143,7 +143,7 @@ def test_fortnite_from_epics_own_linux_launcher_is_found(tmp_path):
     rep = report(tmp_path)
     (m,) = rep.listed
     assert (m.id, m.launcher, m.launcher_id, m.fully_installed, m.by_name, m.advice.kind) == ("fortnite", "epic", "Fortnite", True, False, "verified")
-    assert m.through == G.PROGRAMS["epic-linux"] == "Epic Games Launcher for Linux" and "TGOS has not recorded a start of it another way" not in m.advice.text      # Epic's own way
+    assert m.through == G.PROGRAMS["epic-linux"] == "Epic Games Launcher for Linux" and "TGOS hasn't recorded a start of it another way" not in m.advice.text      # Epic's own way
     assert rep.found and rep.programs == ["Epic Games Launcher for Linux"] and not rep.problems
     assert rep.other_sources == ["~/.local/share/com.epicgames.eglv2/installations.jsonl"]
 
@@ -168,7 +168,7 @@ def test_epics_log_with_broken_lines_or_no_file_at_all(tmp_path):
     path = epic_linux(tmp_path, epic_record(1, "Fortnite", folder(tmp_path / "Fortnite")), rel=L.EPIC_LINUX[1])        # the Flatpak's place
     path.write_bytes(path.read_bytes() + b"\xff\xfe{\n" + b"[" * 100000 + b"\n" + json.dumps(epic_record(2, "Sugar", folder(tmp_path / "rl"))).encode() + b"\n")
     rep = report(tmp_path)
-    assert [m.id for m in rep.listed] == ["fortnite", "rocket-league"] and len(rep.problems) == 1 and "2 lines are not JSON" in rep.problems[0]
+    assert [m.id for m in rep.listed] == ["fortnite", "rocket-league"] and len(rep.problems) == 1 and "2 lines aren't JSON" in rep.problems[0]
     assert str(tmp_path) not in rep.problems[0]
     path.unlink()
     path.symlink_to("/dev/zero")
@@ -477,7 +477,7 @@ def test_broken_files_of_every_launcher_are_problems_never_errors(tmp_path):
     for p in bad:
         p.rmdir()
         p.symlink_to("/etc/hostname")
-    assert all("cannot open" in p or "/bottles/x" in p for p in read(home).problems) and len(read(home).problems) == len(bad)
+    assert all("can't open" in p or "/bottles/x" in p for p in read(home).problems) and len(read(home).problems) == len(bad)
     for p in bad:
         p.unlink()
         os.mkfifo(p)
@@ -516,7 +516,7 @@ def test_when_the_time_is_over_the_rest_is_named_and_what_was_read_counts(tmp_pa
     monkeypatch.setattr(L.time, "monotonic", lambda: clock[0])
     monkeypatch.setattr(L, "read_prefix", lambda r, root: (clock.__setitem__(0, clock[0] + 1), r.tick()))
     lib = read(tmp_path, seconds=1.5)
-    assert [o.id for o in lib.others] == ["Fortnite"] and "2 of 3 Wine prefixes were not read" in lib.problems[-1]
+    assert [o.id for o in lib.others] == ["Fortnite"] and "2 of 3 Wine prefixes weren't read" in lib.problems[-1]
     monkeypatch.setattr(L, "read_lutris", lambda r: (clock.__setitem__(0, clock[0] + 5), r.tick()))
     lib = read(tmp_path, seconds=1.5)
     assert [o.id for o in lib.others] == ["Fortnite"] and "read: Lutris, Faugus Launcher, GOG, itch, Bottles, Steam's shortcuts, Wine prefixes" in lib.problems[-1]
@@ -657,7 +657,7 @@ def test_r5_a_name_that_says_too_little_is_not_called_unknown(user, capsys, tmp_
     out = run(capsys, "--home", str(tmp_path))[1]
     assert f'{G.UNSURE}:\n  "Rust"; "Squad"\n' in out and "Not on TGOS's list (1)" in out
     out = run(capsys, "--home", str(tmp_path), "--find", "rust")[1]
-    assert "TGOS cannot tell whether it is this game" in out and "not on TGOS's list" not in out
+    assert "TGOS can't tell whether it's this game" in out and "not on TGOS's list" not in out
 
 
 def test_r8_epic_games_that_another_launcher_installs_for_heroic(tmp_path):
@@ -869,7 +869,7 @@ def test_s1_whatever_goes_wrong_in_one_launcher_the_others_are_read(tmp_path, mo
     at = 0
     monkeypatch.setattr(L, "read_all", broken)
     lib, note = S.read_library_in_time(str(tmp_path), seconds=30)
-    assert [a.name for a in lib.apps] == ["ELDEN RING"] and note.startswith("Only Steam's games are shown: the lists of the other launchers could not be read: KeyError") and str(tmp_path) not in note
+    assert [a.name for a in lib.apps] == ["ELDEN RING"] and note.startswith("Only Steam's games are shown: the lists of the other launchers couldn't be read: KeyError") and str(tmp_path) not in note
 
 
 def test_s2_a_long_path_that_leads_nowhere_costs_no_time(tmp_path):
@@ -932,7 +932,7 @@ def test_s5_without_steam_a_slow_launcher_does_not_mean_that_there_are_no_games(
     monkeypatch.setattr(L, "read_all", lambda *a: gate.wait(60))
     lib, note = S.read_library_in_time(str(tmp_path), seconds=0.2)
     gate.set()
-    assert lib is None and "were not read" in note
+    assert lib is None and "weren't read" in note
 
 
 def test_s6_the_clock_is_looked_at_while_epics_titles_are_read(tmp_path):

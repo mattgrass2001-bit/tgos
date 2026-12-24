@@ -274,6 +274,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-347](#d-347) | Only a debugger writes to read-only memory through `/proc/PID/mem` in Protected Gaming Mode | accepted for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-348](#d-348) | Nobody mounts debugfs in Protected Gaming Mode, where AMD's graphics driver shows root the card's memory | accepted for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-325](#d-325) | The dashboard opens in a simple view in everyday words; the switch "Advanced" shows every check and its proof, and is remembered. The simple view is never milder than the result, and it cuts no advice | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
+| [D-326](#d-326) | What a player reads in the dashboard, its notices and `tgos why` is short and casual ("It's on"); the top of the simple view has at most four short sentences | accepted, for the version after 0.1.10 | 2026-12-23 |
 | [D-330](#d-330) | A start without TGOS's mark on the measured line is no longer `met`: nothing then says which kernel and initrd ran, so K-10 is unknown there, on every system | accepted, for the version after 0.1.10; amends D-009 and D-106; UNIT | 2026-12-23 |
 | [D-331](#d-331) | A PC's own report of its IOMMU and BPF LSM no longer makes a pass: the record that the initrd of 0.1.9 and later writes decides, and 0.1.6 to 0.1.8 are believed until 2027-01-21 | accepted, for the version after 0.1.10; amends D-219 and D-121; UNIT | 2026-12-23 |
 | [D-332](#d-332) | A listed GRUB with published flaws can be refused from a day on, at the earliest 30 days after a stable version that brings a repaired one; the day is 2027-01-22 | accepted, for the version after 0.1.10; amends D-183; UNIT | 2026-12-23 |
@@ -283,6 +284,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-355](#d-355) | A PC counts as a virtual machine by its own signs too, not only by systemd's word, and a real security chip in a virtual machine no longer gives `met` |
 | [D-356](#d-356) | No virtual machine is disguised in the lab; to test a machine that systemd does not report, the test changes systemd's answer |
 | [D-360](#d-360) | No key for tested versions stays on GitHub or on a PC: they are signed by hand from a USB stick, and the developer builds have a key of their own | accepted for the version after 0.1.10, changes [D-012](#d-012); UNIT, VIRTUAL with test keys; the real keys are unchanged so far | 2026-12-23 |
+| [D-361](#d-361) | With one USB stick, the safe copy of the keys for updates is a closed file in a cloud drive. Two sticks stay the better way | accepted, for the version after 0.1.10; UNIT with test keys | 2026-12-23 |
 | [D-370](#d-370) | An attack of the security suite counts only when it was refused for its own reason; anything else is "not tested" and holds a release. The judge names the build by its image and digest | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-376](#d-376) | Going back, and making the running version the next start, do what the person approved: the very entry, the loaded copy that goes, and no place in the boot menu from before the password | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-377](#d-377) | A version that was only offered stands apart in the list of skipped versions, because released programs skip everything under `entries` | accepted, for the version after 0.1.10; UNIT, with the released programs | 2026-12-23 |
@@ -8037,6 +8039,27 @@ does (2026-12-22)**
 - **Rejected:** a second program for beginners (two programs can disagree). Asking at the first start which view a person wants (somebody who does not know the terms cannot answer that). Keeping the Advanced view for people who used the
   dashboard before (one click brings it back, and stays). Hiding the notes that do not count (SB-5 is a real gap). A click on each line for its details (the page would be the Advanced view again).
 - **Evidence:** E-630, [record](../evidence/simple-dashboard/README.md), `tests/test_dashboard_simple.py`, `tests/test_dashboard_window.py`.
+- **Continued by** [D-326](#d-326): shorter, and in the language that people talk.
+
+### D-326
+
+**What a player reads is short and casual: "It's on", not "It is on" (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-631). UNIT.
+- **Context:** the first pictures of the simple view ([D-325](#d-325)) had a paragraph of four sentences under the headline: how many checks count, who published them, that three more are TGOS's own, whose result this is, and which page
+  says more. A player needs none of that to know how it stands. And sentences such as "It is on." are correct, but nobody talks like that.
+- **Decision:**
+  1. The top of the page says how it stands and what that means for games, in at most four short sentences and 260 characters. When all is well: "It passed all 15 security checks that count. Whether a game lets you play is still up to its publisher."
+     Where the checks come from, and that the result is TGOS's own, is in the Advanced view and in "About".
+  2. What holds for every line of a list is said once, in its heading. Under "Good to know" that is: nothing here changes the result, and a note with something to do says so. Checks that do not count, gave no answer and leave nothing to do
+     are counted in one line ("3 more checks gave no answer") when there are two or more; the Advanced view names them. A failed check, a warning, and an unclear one with something to do keep a line of their own.
+  3. Everything that the program itself says to a player uses the short forms ("it's", "isn't", "can't") and everyday words: the four pages of the simple view, the questions and the notices, `tgos why` and `tgos games`, the reports about crashes,
+     and the messages about a failing disk, a copied disk and a keyboard at the locked PC. A test reads the texts in the code and names each long form.
+  4. A technical name is left out where a plain one says the same. The notice at the login names "Secure Boot and the memory protection IOMMU", not "SB-1 (UEFI Secure Boot enabled), IO-1 (IOMMU enabled and strict (DMA protection))".
+- **What does not change:** what is said about this PC. No problem, no command, no warning and no "likely, not proven" went away, and the page is as strict as before (the tests of D-325). One sentence is no longer said where it was wrong: that games may refuse to start, when all that fails is a demand of TGOS's own. Words of the policy engine and of other programs stay as they
+  are where they are searched for or quoted. `tgos status` and the Advanced view keep their exact language. The documents do too.
+- **Rejected:** a program that shortens every text when it is drawn (it would also change quoted words). Short forms in the policy engine's own texts (other programs, the lab and the evidence compare them).
+- **Evidence:** E-631, [record](../evidence/simple-dashboard/README.md), `tests/test_dashboard_simple.py`.
 
 ### D-335
 
@@ -8183,6 +8206,7 @@ does (2026-12-22)**
      A stolen GitHub login can still upload an image, but no PC accepts it as a tested version.
   3. **A new main key and a new spare** replace the first two in the same version, because those must count as possibly copied. The first main key signs along, so PCs with 0.1.6 to 0.1.10 keep getting updates.
   4. **Two sticks with two passphrases on paper.** The working stick has the main keys. The safe stick has all of them and lies somewhere else. The program makes the passphrases (20 characters, 100 bits), so that a found stick is worth nothing.
+     With one stick, the safe copy is a file ([D-361](#d-361)).
   5. **What is signed comes from the PC that ran the release run.** The person types both digests, whole; the program compares them with the list on GitHub, reads the images, and refuses to sign when they would make PCs trust any other key. (Twelve
      characters were enough at first. A review showed that another image with the same twelve is found in hours.) After a release run on GitHub's machines there is no second source, and the guide says so.
   6. **Nothing is removed before both sticks were read back and opened.** `finish` deletes GitHub's old key only after that, only when `stable` is 0.1.10 or later and the newest developer builds have the new keys, and only after a typed word. It does not wait for the version
@@ -8205,6 +8229,33 @@ does (2026-12-22)**
   - What it does not solve is listed in the [guide](update-keys.md#what-this-does-not-solve).
 - **Evidence:** E-700 (the plan, the program and the base's own `skopeo` and `bootc`), E-701 (GitHub's scripts), E-702 (a whole TGOS in a VM); [record](../evidence/update-keys/README.md); `tests/test_update_keys.py`, `tests/test_update_source.py`.
 
+### D-361
+
+**With one USB stick, the safe copy of the keys for updates is a closed file in a cloud drive (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10. UNIT with test keys (E-703); not done with the real keys **[UNTESTED]**. It adds a second way to point 4 of [D-360](#d-360), whose first way stays the better one.
+- **Context:** [D-360](#d-360) asks for two USB sticks. When only one is at hand, the new keys would not be made before the next version is frozen, and that version would ship the old keys, which one stolen GitHub login can read. The gap would stay for every PC.
+- **Decision:**
+  1. `make --one-stick` writes the working copy on the stick, and the safe copy into one file, `TGOS-safe-copy-XXXXXX.zip` with the start of its SHA-256 in the name, for a cloud drive. The keys in it are closed one by one with the passphrase "safe" (100 bits, only on paper). The place learns what the file is for, its date and the public
+     keys, and it holds the closed keys; without the passphrase it cannot open them.
+  2. The program deletes the PC's own copy and wants the file back. It takes only a file that came to this PC after that and is the same, byte for byte, then opens it and tries every key. This is weaker than taking a stick out: the program cannot see where the file was.
+  3. The working stick keeps the file's SHA-256. So `check` and `finish` see every change, also in the pages that are no keys. Both want the file downloaded once more, because a download of last month does not show that the cloud drive still has it. The stick notes the day on
+     which the file was last good. `sign` shows it at each release and asks for a check after 60 days, because a file can vanish from a cloud drive without a sign.
+  4. The file has no program in it, and nothing in it is run or unpacked by hand: whoever gets into its place could change it. A new stick is made from it with `copy`, which writes the keys anew and reads the stick back. A new working stick gets the main keys only, and a new passphrase, so that the
+     spare does not go to every release and a lost stick stays closed. `copy` also doubles a working stick, for the day on which the safe copy is gone. No text of the program calls a stick worthless because the project has other keys:
+     a stolen GitHub login can cause that. Without the old stick the file can only be compared with the
+     project's public keys. A changed key can then make the program refuse it, or hang; it cannot pass for a good one, and not take more than 1 GB of memory. A stick that was made
+     without the old one says that it does not know the file (an empty `safe_file` in its `keys.json`), and does not note what it could not compare.
+  5. The passphrase "safe" goes on two papers, both tried at once, for two houses: after a fire the file is all that is left, and worth nothing without it.
+- **What it gives up:** the safe copy is not offline. A stolen login of the cloud drive gives a copy that nobody notices, and then the passphrase is all that protects it, for good. The copy also depends on an account and on the way into it; a second cloud drive makes that less likely to matter. Two sticks from the start have neither weakness. A second
+  stick that is made from the file later ends the dependence on the account, but not the first one.
+- **Rejected alternatives and why:**
+  1. *Both copies on one stick.* One lost or broken stick would end the updates of every PC for good.
+  2. *The second copy on the development PC, or only on a phone.* They are in one house with the stick, and often in one place. On the PC, every program of that account could also copy the file and wait for the passphrase.
+  3. *The second copy on GitHub.* The login that D-360 protects against could read and delete it, and the repository is public.
+  4. *Only the printed page.* It is offline, but four keys have to be typed again without a mistake, and nobody has tried it. It stays the last resort.
+  5. *Waiting for a second stick.* Better for the safe copy, worse for every PC if the freeze comes first. A version that shipped the old keys cannot be changed.
+- **Evidence:** E-703; [record](../evidence/update-keys/README.md#with-one-usb-stick-e-703); `tests/test_update_keys.py`.
 
 ### D-370
 
@@ -8645,7 +8696,7 @@ does (2026-12-22)**
 - **Decision:**
   1. An entry of `grub-allowlist.json` that names missing fixes can carry `refusal`: the first day, the release that brings the repaired GRUB, and the day on which that release became stable. A first day that is less than 30 days
      after that is an error, so the list cannot be written too early by mistake (`src/tgos/policy/refusal.py`; D-331 uses the same rule).
-  2. From that day on K-1 fails such a start and says why and what to do. Before it, SB-5 names the day.
+  2. From that day on K-1 fails such a start and says why and what to do. Before it, SB-5 names the day. The dashboard's plain words for SB-5 name it too (E-631); once the day has come, the simple view tells it with K-1, and no longer as a note.
   3. The day is the verifier's, in UTC. A PC that judges itself uses its own clock. That is no weakness beyond the known one: a local result convinces nobody else.
   4. Where several lists are installed, the earliest day counts. A refusal in the judge's own list that cannot be read stops the judge; in an additional list it makes SB-5 `unknown`.
   5. `tools/refvalues.py grub-refuse --release VERSION --stable-since DAY` writes the field for every listed build that lacks fixes. It is a task of the [roadmap](roadmap.md) for the day on which 0.1.10 becomes stable, and the

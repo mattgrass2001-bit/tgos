@@ -96,7 +96,7 @@ def test_the_notice_about_a_crash_names_nobody_and_the_report_still_explains_it(
     assert say() == 0
     ((title, body, urgency),) = shown
     assert named(f"{title} {body}") == [] and urgency == ORDINARY                           # so it does not cover what is shared in full screen (D-251)
-    assert "22 December at 15:37" in body and ("The core of the system" in body or "hardware error" in title)            # the harmless reference: when, and what kind
+    assert "December 22 at 15:37" in body and ("The core of the system" in body or "hardware error" in title)            # the harmless reference: when, and what kind
     (report,), bad = P.read_folder(folder, os.geteuid(), by_root=True)
     assert bad == [] and named(P.as_text(report)) == []
     monkeypatch.setattr(P.read_all, "__defaults__", ({}, folder, os.geteuid()))
@@ -120,7 +120,7 @@ def every_notice(tmp_path, monkeypatch, shown) -> dict[str, tuple[str, str, int]
     result = status("not_met", ["SB-1"])
     for c in result["checks"]:
         c |= {"detail": RECORD, "remediation": RECORD, "evidence": {**c.get("evidence", {}), "log": RECORD}}
-    sent("this PC does not meet the requirements", notice.show(notice.notice_for(result | {"error": RECORD})))
+    sent("this PC doesn't meet the requirements", notice.show(notice.notice_for(result | {"error": RECORD})))
     kinds = re.findall(r'kind == "(\w+)"', (REPO / "src/tgos/dashboard/notice.py").read_text())
     assert len(kinds) == 9
     for kind in kinds:
@@ -150,7 +150,7 @@ def every_notice(tmp_path, monkeypatch, shown) -> dict[str, tuple[str, str, int]
     return out
 
 
-REFERENCE = {"this PC does not meet the requirements": "SB-1", "the graphics card, in a game": "Reference Racer", "the graphics card, at the login": "stopped answering", "a game that closed": "Reference Racer",
+REFERENCE = {"this PC doesn't meet the requirements": "Secure Boot", "the graphics card, in a game": "Reference Racer", "the graphics card, at the login": "stopped responding", "a game that closed": "Reference Racer",
              "a disk that fails": "EXAMPLE HDD", "a disk with warning signs": "EXAMPLE SSD", "two copies of the system's disk": "/dev/sda", "a keyboard, after the unlocking": "Reference Keyboard 42"}
 
 
@@ -369,7 +369,7 @@ def after_a_save_that_failed(pc, start, quoted, shown, capsys, saved: bool) -> N
     assert private(out.out + out.err + repr(shown) + "".join(p.name + p.read_text() for p in left)) == [] and list(pc.temp.iterdir()) == []
     assert len(shown) == 1 and quoted in shown[0][1] and quoted in out.out             # the player is told all the same
     reports, bad = P.read_all(pc.home)
-    assert bad == [] and len(reports) == saved and ("could not be saved" in out.err) != saved
+    assert bad == [] and len(reports) == saved and ("couldn't be saved" in out.err) != saved
 
 
 def test_a_report_that_may_not_be_written_whole_leaves_no_half_file(pc, monkeypatch, capsys):
