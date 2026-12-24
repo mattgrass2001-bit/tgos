@@ -260,13 +260,16 @@ def open_dashboard(page: str = "overview") -> None:
                      start_new_session=True)
 
 
-def wait_for_the_desktop(held, sleep=time.sleep) -> bool:
-    """Wait while `held()` is true: a program fills the screen, "Do Not Disturb" is on, or nobody sees this desktop. False if it still is after HELD seconds."""
+def wait_for_the_desktop(held, sleep=time.sleep, still=None) -> bool:
+    """Wait while `held()` is true: a program fills the screen, "Do Not Disturb" is on, or nobody sees this desktop. False if it still is after HELD seconds. What is no news any more by `still()`, asked once a minute,
+    has no more to wait for."""
     if held() is not True:
         return True
     free = 0
-    for _ in range(HELD // LOOK):
+    for n in range(1, HELD // LOOK + 1):
         sleep(LOOK)
+        if still and n % (60 // LOOK) == 0 and not still():
+            return True
         free = free + 1 if held() is False else 0           # None: the desktop is starting anew
         if free == 2:                                       # not for the moment between a game and the launcher behind it
             return True
@@ -303,7 +306,7 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
                 return True                                 # another person's session is in front
             return ask(lambda: bus, name, path, *get, GLib.Variant("(ss)", (name, "Inhibited")), GLib.VariantType("(v)"))
         began = clock()
-        seen = notice.urgent or wait_for_the_desktop(held, sleep)
+        seen = notice.urgent or wait_for_the_desktop(held, sleep, still)
         if notice.late and clock() - began > LATE:
             notice = replace(notice, body=notice.late)
         if still and not still():

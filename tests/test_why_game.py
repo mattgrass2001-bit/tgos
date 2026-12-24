@@ -3510,7 +3510,7 @@ def test_a_library_on_a_network_drive_that_does_not_answer_holds_nothing_up(pc, 
     assert L.installed(pc.home, "9").gone and share in looked                         # Steam's list has it there
 
 
-def left_over(pc, monkeypatch, tmp_path, kind="game_quit", age=600, still=lambda: True):
+def left_over(pc, monkeypatch, tmp_path, kind="game_quit", age=600, still=lambda: True, **k):
     """A notice still waits behind a full screen when the session ends."""
     at = time.time() - age
     p = P.Problem(kind, P.make_id(("program/" if kind == "program" else "game/") + f"Zed{age}", int(at)), P.utc(at), f'"Zed" crashed {age}', "Start it again.")
@@ -3521,7 +3521,7 @@ def left_over(pc, monkeypatch, tmp_path, kind="game_quit", age=600, still=lambda
         raise SystemExit
     with monkeypatch.context() as m, pytest.raises(SystemExit):
         m.setattr(W, "_tell_card", end)
-        W.tell_or_keep(pc.home, p, still=still)
+        W.tell_or_keep(pc.home, p, still=still, **k)
     return p
 
 
@@ -3566,6 +3566,13 @@ def test_such_a_notice_is_told_until_somebody_sees_it_and_not_if_notices_are_off
     assert next_login(pc, monkeypatch) == []
     W.set_notices(pc.home, True)
     assert next_login(pc, monkeypatch) == []
+
+
+def test_what_the_next_login_tells_counts_as_told_only_then(pc, monkeypatch, tmp_path):
+    file = P.user_dir(pc.home).parent / "game-told"
+    left_over(pc, monkeypatch, tmp_path, "program", note=["program-Zed-11", "last-program-Zed"])
+    assert W._lately(file) == [] and len(next_login(pc, monkeypatch, seen=False)) == 1 and W._lately(file) == []
+    assert len(next_login(pc, monkeypatch)) == 1 and W._lately(file) == ["program-Zed-11", "last-program-Zed"]
 
 
 def test_a_notice_that_is_no_news_any_more_is_not_kept(pc, monkeypatch):

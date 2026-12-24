@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 import test_why_game as games
+from test_login_notice import fakes
 from test_why_game import ENTRIES, epic_lines, steam_lines, zulu
 from test_why_game import pc as quiet  # noqa: F401  (a fixture)
 
@@ -23,6 +24,7 @@ from tgos import gamelogs as L
 from tgos import problems as P
 from tgos import whygame as W
 from tgos import whyprogram as X
+from tgos.dashboard import notice
 
 NOW = float(int(time.time())) - 60
 HEX = "0123456789abcdef0123456789abcdef"
@@ -480,6 +482,62 @@ def test_of_several_notices_that_wait_only_the_last_one_is_shown(firefox, monkey
     assert [(title, still()) for title, still in waiting] == [("Firefox crashed", False), ("Discord crashed", True)]
     monkeypatch.setattr(X.time, "time", lambda: NOW + 100 + X.STALE)
     assert not waiting[1][1]()
+
+
+class Desktop:
+    """The real notices on a desktop that a program fills in these times, FULL, in seconds after NOW. There is one clock: whoever waits moves it, and what else happens meanwhile, LATER, is done on the way."""
+
+    def __init__(self, pc, monkeypatch, *full):
+        self.pc, self.full, self.now, self.shown, self.later, real = pc, full, NOW, [], [], notice.show
+        monkeypatch.setattr(W.time, "time", lambda: self.now)
+
+        def show(n, **k):
+            gi = fakes()
+            gi[1].bus.full = self
+            ok = real(n, gi, sleep=self.sleep, clock=lambda: self.now, **k)
+            self.shown += [(round(self.now - NOW), c[4].value[3]) for c in gi[1].bus.calls]
+            return ok
+        monkeypatch.setattr(notice, "show", show)
+
+    def pop(self, _):
+        return any(a <= self.now - NOW < b for a, b in self.full)
+
+    def sleep(self, seconds):
+        self.now += seconds
+        while self.later and self.later[0][0] <= self.now - NOW:
+            self.crash(**self.later.pop(0)[1])
+
+    def crash(self, **k):
+        """A program crashes now, and is looked at."""
+        at = self.now
+        self.now += 9
+        X.check(X.INSTANCE.fullmatch(f"program-{int(at)}-{int(at) + 2}"), self.pc.home, None, journalctl(dump(at=at, **k)), systemd(), lambda _: None)
+
+
+DISCORD = dict(unit=f"app-discord@{HEX}.service", comm="Discord", exe="/usr/bin/Discord")
+
+
+def test_a_notice_that_nobody_saw_makes_no_program_fall_silent(firefox, monkeypatch):
+    """Three evenings behind a game that goes on for two hours, then two days without one."""
+    day = 86400
+    d = Desktop(firefox, monkeypatch, *((n * day, n * day + 7200) for n in range(3)))
+    for n in range(5):
+        d.now = NOW + n * day
+        d.crash()
+    assert [(at // day, title) for at, title in d.shown] == [(3, "Firefox crashed"), (4, "Firefox crashed")] and len(firefox.saved()) == P.KEEP_OF_ONE_PROGRAM
+
+
+def test_a_program_whose_notice_gave_way_to_a_later_one_is_told_at_its_next_crash(firefox, monkeypatch):
+    firefox.menu("discord", "Discord", "usr/applications")
+    d = Desktop(firefox, monkeypatch, (0, 600))
+    d.later = [(300, DISCORD)]
+    d.crash()
+    assert [title for _, title in d.shown] == ["Discord crashed"]
+    d.now = NOW + 1800
+    d.crash(pid=101)
+    d.now += 600
+    d.crash(pid=102)                                                                # that one was seen
+    assert [title for _, title in d.shown] == ["Discord crashed", "Firefox crashed again"]
 
 
 def test_reports_about_programs_do_not_push_those_about_games_out(tmp_path):

@@ -1425,21 +1425,24 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
         if w.cause == "graphics":
             (tell or functools.partial(_tell_card, urgent=False, still=lambda: not started_again()))(p, lambda: graphics.note(home, f.graphics, "game"))     # so that the next login does not tell it again
         else:
-            told = lambda: [_note(lately, x) for x in (f"start-{name}", often) if x]  # noqa: E731
+            seen = [x for x in (f"start-{name}", often) if x]
             if tell:
                 tell(p)
-                told()
+                for x in seen:
+                    _note(lately, x)
             else:
-                tell_or_keep(home, p, told, lambda: not started_again())
+                tell_or_keep(home, p, None, lambda: not started_again(), note=seen)
     return 0
 
 
-def tell_or_keep(home: Path, p: Problem, on_sent=None, still=lambda: True, earlier: bool = False) -> None:
-    """The notice about a report. It can wait for hours behind a program that fills the screen. If the session ends meanwhile, the file about it is left, and the next login tells it (kept)."""
+def tell_or_keep(home: Path, p: Problem, on_sent=None, still=lambda: True, earlier: bool = False, note: list[str] = ()) -> None:
+    """The notice about a report. It can wait for hours behind a program that fills the screen. If the session ends meanwhile, the file about it is left, and the next login tells it (kept). NOTE: what counts as told
+    once it is on the screen (told_lately). The file holds that too."""
     mark = _kept_in(home) / p.id
     with contextlib.suppress(OSError):
         mark.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         mark.touch(mode=0o600)
+        mark.write_text("".join(f"{x}\n" for x in note), "utf-8")
 
     def done() -> None:
         with contextlib.suppress(OSError):
@@ -1447,7 +1450,14 @@ def tell_or_keep(home: Path, p: Problem, on_sent=None, still=lambda: True, earli
 
     def news() -> bool:
         return still() or done() or False
-    _tell_card(p, lambda: (done(), on_sent and on_sent()), urgent=False, still=news, **({"earlier": True} if earlier else {}))
+
+    def sent() -> None:
+        done()
+        for x in note:
+            _note(problems.user_dir(home).parent / "game-told", x)
+        if on_sent:
+            on_sent()
+    _tell_card(p, sent, urgent=False, still=news, **({"earlier": True} if earlier else {}))
 
 
 def _kept_in(home: Path) -> Path:
@@ -1470,7 +1480,7 @@ def kept(home: Path, tell=tell_or_keep) -> int:
     if newest is None:
         print("No notice was left over from the last session.")
     else:
-        tell(home, newest, earlier=True)
+        tell(home, newest, earlier=True, note=[x for x in gamelogs.tail(files[newest.id]) if x])
     return 0
 
 

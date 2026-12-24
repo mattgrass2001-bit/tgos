@@ -736,14 +736,21 @@ def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subp
     if not fresh or sum(what == "program" and now - at < MANY_SECONDS for at, what in today) >= AT_ONCE:
         print("Such a crash was told not long ago, so there's no notice this time.")
         return 0
-    for what in ("program", *(x.key for x in all_), *(f"start-{x}" for x in starts if x), *([f"last-{lead.key}"] if LAST_TIME in p.summary else [])):           # noted first: the next crash can come while this notice waits for a game to end
+    for what in ("program", *(f"start-{x}" for x in starts if x)):           # noted first: the next crash can come while this notice waits for a game to end
         whygame._note(path, what)
+    seen = [*(x.key for x in all_), *([f"last-{lead.key}"] if LAST_TIME in p.summary else [])]         # ... and these when it is on the screen: a notice that nobody saw makes no program fall silent
     mine_ = [at for at, what in whygame.told_lately(path) if what == "program"][-1:]
 
     def still() -> bool:
         """Of several notices that wait behind a full screen the last one is shown, and none after an hour: the page Problems has them all."""
         return time.time() - now < STALE and [at for at, what in whygame.told_lately(path) if what == "program"][-1:] == mine_
-    (tell or (lambda p, sent: whygame.tell_or_keep(home, p, sent, still)))(p, lambda: a.card and graphics.note(home, a.card, "program"))
+    card = lambda: a.card and graphics.note(home, a.card, "program")  # noqa: E731
+    if tell:
+        tell(p, card)
+        for what in seen:
+            whygame._note(path, what)
+    else:
+        whygame.tell_or_keep(home, p, card, still, note=seen)
     return 0
 
 
