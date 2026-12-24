@@ -78,5 +78,5 @@ def test_the_lab_asks_githubs_registry_and_judges_the_way_back():
     assert 'developer-*) pc "${2#developer-}" ;;' in run
     assert 'if [[ $1 == developer-* ]]; then real_registry && "$REPO/lab/github-dev-test.sh" tgos-dev "${1#developer-}" "${@:2}"; return; fi' in run     # never the lab's own registry
     back = test[test.index('step "back: $OLD chosen'):]
-    assert test.index("sudo ostree admin pin 0") < test.index("sudo ujust tgos-updates dev 2>&1") and "python3 -I /var/tmp/load-dev-build.py --digest $DIGEST 2>&1; echo rc" in test and "timeout -s TERM 20 python3" in test and back.count('healthy "$s"') == 3 and "$OLD runs again, starts next" in back
+    assert test.index("sudo ostree admin pin 0") < test.index("sudo ujust tgos-updates dev 2>&1") and "python3 -I /var/tmp/load-dev-build.py --digest $DIGEST 2>&1; echo rc" in test and "timeout -s TERM 20 python3" in test and back.count('healthy "$s"') == 4 and "$OLD runs again, starts next" in back
     assert test.rstrip().endswith('| tee -a "$OUT"') and 'RESULT: FAIL" | tee -a "$OUT"; exit 1' in test

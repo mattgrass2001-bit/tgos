@@ -44,10 +44,16 @@ reboot_wait() {
     new=$(gssh 'cat /proc/sys/kernel/random/boot_id' 2>/dev/null || true)
     [[ -n "$new" && "$new" != "$old" ]] && break
   done
-  [[ -n "$new" && "$new" != "$old" ]] || echo "+++ FAILED: the PC did not restart"          # a refused restart, too (KI-286)
-  gssh 'timeout 300 systemctl is-system-running --wait' 2>&1 | tail -1 || true
+  if [[ -z "$new" || "$new" == "$old" ]]; then          # a refused restart, too (KI-286)
+    echo "+++ FAILED: the PC did not restart. The end of its console:"; tail -c 3000 "$LAB_ROOT/vms/$VM/logs/serial.log" | tr -d '\r' || true
+    timeout 300 "$REPO/lab/vm-stop.sh" "$VM" 2>&1 | tail -1 || true
+    exit 1
+  fi
+  settled
 }
-healthy() { expect "$1" "greenboot: active$" "the start passed its check"; expect "$1" "failed units: $" "no unit failed"; expect "$1" "this start lacks: $" "it has every protected kernel parameter of its version"; expect "$1" "tgos status: exit 3" "the verdict: met on a virtual TPM"; }
+settled() { gssh 'timeout 300 systemctl is-system-running --wait' 2>&1 | tail -1 || true; }          # greenboot's check has ended
+healthy() { expect "$1" "greenboot: active$" "the start passed its check"; expect "$1" "failed units: $" "no unit failed"; expect "$1" "this start lacks: $" "it has every protected kernel parameter of its version"; expect "$1" "tgos status: exit 3" "the verdict: met on a virtual TPM"
+  if ! grep -q "^--- failed units: $" <<<"$1" || ! grep -q "^--- greenboot: active$" <<<"$1"; then gssh 'systemctl --failed --no-pager; sudo journalctl -b -p warning --no-pager | tail -40' 2>&1 || true; fi; }
 for _ in $(seq 1 90); do          # a merge to dev is published about 45 minutes later: the machine may be ready before
   IFS=$'\t' read -r DIGEST VERSION BUILD < <(skopeo inspect --no-creds --no-tags "docker://$DEV" | python3 -I -c 'import json, sys
 d = json.load(sys.stdin); print(d["Digest"], d["Labels"]["org.opencontainers.image.version"], d["Labels"]["org.opencontainers.image.revision"], sep="\t")')
@@ -65,6 +71,7 @@ expect "$VERSION" "-tgos\.${VER//./\\.}\$" "it has the number of this checkout, 
 step "the PC before: version $OLD"
 "$REPO/lab/vm-start.sh" "$VM" --sb on --tpm on --iommu on --wait-ssh 600 2>&1 | tail -1
 vm_oom "$VM"
+settled
 gssh 'sudo systemctl disable --now uupd.timer' >/dev/null 2>&1        # no daily run during the test
 if [[ -n "$PKG" ]]; then TESTED="${TESTED%:*}:$OLD"; gssh "sudo rpm-ostree rebase ostree-image-signed:docker://$TESTED --install $PKG 2>&1 | tail -3"; reboot_wait; fi
 s=$(state); echo "$s"
@@ -79,6 +86,8 @@ step "the developer build"
 if [[ -n "$PKG" ]]; then
   gssh 'cat > /var/tmp/load-dev-build.py' < "$REPO/tools/load-dev-build.py"
   gssh "sudo rpm-ostree rebase ostree-image-signed:docker://${TESTED%:*}:stable 2>&1 | tail -1"        # a copy that follows "stable" waits for the restart, as after a release (D-140)
+  # 0.1.10 gives the copy's files their fs-verity now, and two minutes into the start; it holds ostree's lock at the end. Without this wait the 20 seconds could pass before the build is loaded.
+  gssh 'sleep 20; for _ in $(seq 1 240); do s=$(systemctl show -P ActiveState tgos-verity-migrate.service); [[ $(cut -d. -f1 /proc/uptime) -gt 180 && $s == @(inactive|failed) ]] && break; sleep 5; done; echo "tgos-verity-migrate: $s"'
   o=$(gssh "timeout -s TERM 20 python3 -I /var/tmp/load-dev-build.py --digest $DIGEST 2>&1; echo rc=\$?; echo \"builds that would start next: \$(sudo rpm-ostree status --json | grep -c tgos-dev:latest)\"")
   echo "$o"; expect "$o" "^Taken back: " "stopped while rpm-ostree loads, the program takes the build back"; expect "$o" "start next: 0\$" "and it does not start next"
   load_build
@@ -135,6 +144,9 @@ if [[ -n "$PKG" ]]; then
   step "the build once more, and back from the running build with load-dev-build.py --back"
   load_build
   reboot_wait
+  s=$(state); echo "$s"
+  expect "$s" "^--- 0: booted .*-tgos\.${VER//./\\.} ${DIGEST:0:19} .*$DEV packages: $PKG\$" "$BUILD runs again and follows $DEV, with the package $PKG"
+  healthy "$s"
   o=$(gssh "grep ^BUILD_ID= /etc/os-release; python3 -I /var/tmp/load-dev-build.py --back 2>&1; echo rc=\$?"); echo "$o"
   expect "$o" "^BUILD_ID=\"TGOS ${VER//./\\.} $BUILD " "the build runs again"
   expect "$o" "^rc=0\$" "it makes $OLD the next start"

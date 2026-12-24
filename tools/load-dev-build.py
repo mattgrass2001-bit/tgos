@@ -59,8 +59,12 @@ def stopped(number: int, _frame) -> None:
     sys.exit(128 + number)
 
 
-def out(cmd: list[str], why: str = "") -> str:
-    p = subprocess.run(cmd, capture_output=True, text=True, check=False)
+def out(cmd: list[str], why: str = "", patience: int = 1200) -> str:
+    """What a command prints. rpm-ostree refuses at once while another program holds ostree's lock, which every `bootc status` does for a moment (KI-283) and `ostree admin post-copy` for
+    minutes: then again."""
+    end = time.monotonic() + patience
+    while (p := subprocess.run(cmd, capture_output=True, text=True, check=False)).returncode != 0 and "ransaction in progress" in p.stderr and time.monotonic() < end:
+        time.sleep(5)
     if p.returncode != 0:
         fd, name = tempfile.mkstemp(prefix="load-dev-build-", suffix=".txt")          # 0600
         with open(fd, "w") as f:
@@ -178,7 +182,7 @@ def take_back(address: str, seconds: int = 1800) -> bool:
         try:
             if not any(d.get("staged") and follows(d) == address for d in deployments()):
                 return True
-            out(["sudo", "rpm-ostree", "cleanup", "-p"])
+            out(["sudo", "rpm-ostree", "cleanup", "-p"], patience=0)
         except (Stop, ValueError, KeyError, OSError):
             if time.monotonic() > end:
                 return False

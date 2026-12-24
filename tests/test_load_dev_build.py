@@ -38,7 +38,7 @@ class PC:
         self.kargs = ["root=UUID=x", "ostree=/ostree/boot.1/x", *WORDS, "quiet"]
         self.toml = WORDS + ADDED
         self.files = {"10-tgos-protected.toml": self.toml, "10-bazzite-plymouth.toml": ["quiet", "rhgb"]}
-        self.units, self.calls, self.fail, self.game, self.build, self.lost, self.busy = {}, [], "", 1, {}, "", 0
+        self.units, self.calls, self.fail, self.game, self.build, self.lost, self.busy = {}, [], "", 1, {}, "", {}
 
     def loads(self):
         self.deps = [version(DEV, NEW, staged=True, **{"finalization-locked": True, **self.build}), *[d for d in self.deps if not d.get("staged")]]
@@ -50,6 +50,9 @@ class PC:
         text = ""
         if self.fail and self.fail in line:
             return SimpleNamespace(returncode=1, stdout="", stderr="it failed: needed by secret-package")
+        if waits := [w for w, times in self.busy.items() if w in line and times]:
+            self.busy[waits[0]] -= 1
+            return SimpleNamespace(returncode=1, stdout="", stderr="error: System transaction in progress")
         if cmd[0] == "pgrep":
             return SimpleNamespace(returncode=self.game, stdout="", stderr="")
         if cmd[:2] == ["systemctl", "show"]:
@@ -199,6 +202,15 @@ def test_a_build_that_cannot_be_loaded_leaves_the_copy_and_names_no_package(pc, 
     assert pc.deps[0]["staged"] and ldb.follows(pc.deps[0]) == f"{IMAGE}:stable" and "secret-package" not in said and "nothing newer" not in said
     kept, = tmp_path.glob("load-dev-build-*.txt")
     assert "secret-package" in kept.read_text() and kept.stat().st_mode & 0o777 == 0o600
+
+
+def test_it_waits_while_another_program_holds_the_lock(pc, monkeypatch, capsys):
+    """rpm-ostree refuses at once while another program holds ostree's lock (KI-283). The build must not stay loaded without its parameters because of that."""
+    pc.busy = {"sudo rpm-ostree rebase": 2, "sudo rpm-ostree kargs": 3}
+    assert go(monkeypatch) == 0 and set(ADDED) <= set(pc.kargs) and "LOADED" in capsys.readouterr().out
+    pc.busy, pc.lost = {"cleanup": 3}, "quiet"                          # and the way back waits, too
+    pc.deps, pc.kargs = pc.deps[1:], [w for w in pc.kargs if w not in ADDED]
+    assert go(monkeypatch) == 1 and pc.deps[0]["booted"] and "Taken back" in capsys.readouterr().out
 
 
 # rpm-ostree as its client and its service are: the service goes on when the client is gone, and refuses a second change meanwhile (D-061).
