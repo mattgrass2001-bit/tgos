@@ -55,8 +55,9 @@ nothing.
 
 1. Install Python 3.11 or newer, for example from the Microsoft Store.
 2. Get the project folder: on [the project's page](https://github.com/mattgrass2001-bit/tgos) press the green **Code** button,
-   then **Download ZIP**, and unpack the file. Open the folder `tgos-main` in File Explorer. Only `src`, `tools` and `data` in
-   it are needed for this check.
+   then **Download ZIP**, and unpack the file. Open the folder `tgos-main` in File Explorer. If you see only another folder
+   `tgos-main` in it, open that one too, until you see the folders `src`, `tools` and `data`. Only these three are needed for
+   this check.
 3. Click into the address bar at the top, type `powershell` and press Enter.
 4. In the window that opens, type `python tools\check-windows-pc.py` and press Enter.
 
@@ -200,10 +201,12 @@ Set up the firmware (§1) first.
      - **Only the disk for TGOS may have the black check mark** ([picture](../evidence/M5/0.1.5/by-hand/09-only-the-disk-for-tgos-marked.png)). If the
        PC has one disk, it is marked already. If it has several, none is marked at first: click the one for TGOS. A click on a
        marked disk takes the mark away again. Check the name and the size of the marked disk. Disks without a mark are not
-       touched. Two disks of the same model and size differ here in their free space, and a disk's serial number shows when the pointer rests on
-       it ([picture](../evidence/edge-cases-1.0/vm/pictures/two-equal-disks-4-pointer-on-disk-1.png)). The installer does not show
-       Windows' disk numbers. **A disk that Windows is on or starts from must not be erased** (§1, "If another system stays on the
-       PC").
+       touched. Two disks of the same model and size can look the same here: "free" means space without any partition, not the free space
+       that Windows shows. A disk's serial number shows when the pointer rests on it
+       ([picture](../evidence/edge-cases-1.0/vm/pictures/two-equal-disks-4-pointer-on-disk-1.png)); compare it with the label on the
+       disk. **If you are not sure which disk is which, switch the PC off, unplug the disks that Windows is on and starts from, and
+       start the installer again:** nothing is written before **Begin Installation**. The installer does not show Windows' disk
+       numbers. **A disk that Windows is on or starts from must not be erased** (§1, "If another system stays on the PC").
      - **Next to Windows on the same disk:** only if the disk has 64 GB or more of unallocated space (in Windows: Disk Management,
        "Shrink Volume"; back up first). Mark that disk, leave "Automatic" and press **Done**: TGOS takes the empty space. **No window about
        missing space may come up. If one does, press "Cancel & add more disks": "Delete all" would delete Windows** (only when you
@@ -220,8 +223,10 @@ Set up the firmware (§1) first.
        still runs, type `lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINTS,MODEL` in a terminal and take a photo: TGOS's two partitions are the
        one with `/boot` (about 2 GB) and the large one with `/sysroot` (with an encrypted disk, the `crypto_LUKS` line above it).
        If TGOS no longer starts, type the same line in the stick's repair console ([§7](#7-recovery), "Nothing boots, and you want
-       to save your files first"): TGOS's two partitions are the ones at `/mnt/sysimage/boot` and `/mnt/sysimage`. **Without a
-       photo, delete nothing.**
+       to save your files first"): TGOS's two partitions are the ones at `/mnt/sysimage/boot` and `/mnt/sysimage`, if the console
+       opened TGOS. With another Linux on the PC it may ask which system to open (choose TGOS), or open the other one without
+       asking. So type `cat /mnt/sysroot/etc/os-release` too: **if it has no line `NAME="TGOS"`, these are not TGOS's partitions.**
+       **Without a photo of TGOS's partitions, delete nothing.**
        In the installer, mark that disk, tick **Free up space by removing or shrinking existing partitions** and press **Done**.
        Press **Reclaim space** if a window "Installation Options" comes. In the window "Reclaim Disk Space", click the line of one
        of TGOS's two partitions (compare **Name** and **File System** with your photo) and press **Delete** below the list, then the
@@ -967,7 +972,9 @@ to do then. These steps are **[UNTESTED]** as a whole.
    and the large one with `/sysroot` (with an encrypted disk, the `crypto_LUKS` line above it).
 3. Put **Windows Boot Manager** first in the boot order, in the firmware setup (§1), or in Windows: right-click **Command Prompt**
    in the Start menu, choose **Run as administrator**, and type `bcdedit /set {fwbootmgr} displayorder {bootmgr} /addfirst`.
-   Restart and see that Windows starts by itself.
+   Restart and see that Windows starts by itself. **If the firmware lists no Windows Boot Manager, delete nothing yet:** follow
+   [§7.6](#76-windows-no-longer-starts-after-a-disk-was-erased) up to step 9, which gives Windows its entry back, then go on here
+   with step 4.
 4. In Disk Management (right-click the Start button), find the disk in your photo and delete only the two partitions whose sizes
    and places match it. Windows shows no drive letter and no file system for them. Another Linux and some recovery partitions of
    PC makers look the same: **without a photo, or when a size does not match, delete nothing.** Never delete an EFI System
@@ -1012,9 +1019,12 @@ drive C: was on another disk, Windows and your files are still there: only the s
 3. Start the PC from the stick and choose the language. Then choose **Repair my PC** (older sticks: **Repair your computer**),
    **Troubleshoot**, **Advanced options** and **Command Prompt**. Install nothing.
 4. Find the drive with Windows; its letter can differ here. Type `dir C:\Windows`, then `dir D:\Windows` and so on, until one
-   shows a list of files. If a drive is locked, unlock it first with your 48-digit key and that drive's letter:
-   `manage-bde -unlock C: -RecoveryPassword YOUR-KEY`. If no drive shows the list and none is locked, Windows was on the erased
-   disk: these steps cannot bring it back.
+   shows a list of files. **Leave out `X:`: that is the repair system on the stick, not your Windows.** If a drive answers that it
+   is locked, unlock it before you try the next letter, with your 48-digit key and that drive's letter:
+   `manage-bde -unlock C: -RecoveryPassword YOUR-KEY`. If no drive shows the list and none is locked, type `diskpart`, then
+   `list disk`, then `exit`, and compare the list with the disks in your PC. **If a disk is missing from the list, the stick may
+   lack its driver (often Intel VMD or RST), and Windows can still be on that disk: install and erase nothing, and ask for help.**
+   If every disk is listed, Windows was on the erased disk: these steps cannot bring it back.
 5. Find an EFI partition: type `diskpart`, then `list disk`, and for each disk except the stick `select disk N` and
    `list partition`. The EFI partition has the type **System** and is usually 100 to 600 MB. **If no disk in the PC has one, type
    `exit`, stop and ask for help.** Do not format, create or delete anything: your files are still there.
