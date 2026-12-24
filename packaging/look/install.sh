@@ -29,6 +29,8 @@ done
 # new name an account would have none after a way back to a version without the look
 rm -f "$DESTDIR/usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.kickoff.so"
 
+python3 -I -B "$HERE/names.py" "${DESTDIR:-/}"
+
 # the base's own settings that name another look. /etc/xdg is what every account starts from
 python3 -I - "$DESTDIR" <<'PY'
 import re

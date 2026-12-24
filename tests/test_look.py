@@ -567,3 +567,41 @@ def test_the_menus_files_name_only_what_is_there():
     assert not colors, "colors come from the scheme, or the menu can't be read in the other one"
     fixed = [(p.name, d) for p in ui.glob("*.qml") for d in re.findall(r"duration: \d+", p.read_text()) if p.name != "Skeleton.qml"]
     assert not fixed, "movements follow the system's speed, and stop where a person turned them off"
+
+
+DOLPHIN = """# a comment
+[Desktop Entry]
+Name=Dolphin
+Name[de]=Dolphin
+Name[en_GB]=Dolphin
+Exec=dolphin %u
+GenericName=File Manager
+GenericName[de]=Dateiverwaltung
+GenericName[en_GB]=File Manager
+Actions=new;
+
+[Desktop Action new]
+Name=New Window
+Name[de]=Neues Fenster
+"""
+
+
+def test_a_program_of_the_system_is_named_after_what_it_does():
+    names = program(LOOK / "names.py")
+    text = names.named(DOLPHIN, "Files")
+    entry, action = text.split("\n[Desktop Action new]\n")
+    assert entry == "# a comment\n[Desktop Entry]\nName=Files\nName[de]=Dateiverwaltung\nGenericName=Dolphin\nExec=dolphin %u\nActions=new;\n"
+    assert action == DOLPHIN.split("\n[Desktop Action new]\n")[1], "the menu of its icon was changed too"
+    assert names.named(text, "Files") == text, "a second run loses the other languages"
+    assert names.hidden(names.hidden(DOLPHIN)).count("NoDisplay=true") == 1
+    assert len(set(names.NAMES.values())) == len(names.NAMES), "two programs have one name"
+
+
+def test_the_names_are_written_where_a_base_has_the_program_and_nowhere_else(tmp_path):
+    names, apps = program(LOOK / "names.py"), tmp_path / "usr/share/applications"
+    apps.mkdir(parents=True)
+    (apps / "org.kde.dolphin.desktop").write_text(DOLPHIN)
+    (apps / "org.kde.kmenuedit.desktop").write_text(DOLPHIN)
+    names.main(tmp_path)
+    assert sorted(p.name for p in apps.iterdir()) == ["org.kde.dolphin.desktop", "org.kde.kmenuedit.desktop"]
+    assert "Name=Files\n" in (apps / "org.kde.dolphin.desktop").read_text() and "NoDisplay=true\n" in (apps / "org.kde.kmenuedit.desktop").read_text()
