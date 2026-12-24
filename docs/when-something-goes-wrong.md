@@ -22,6 +22,10 @@ password, nothing shows while you type.
 **Going back a version keeps your home folder:** your files, and the games and saves in it. System settings changed since the
 update (a new password, a Wi-Fi network saved for all users) go back to how they were.
 
+**An older version for one start:** the daily update must not run while it does. It replaces the newer version, and a password, an account or a Wi-Fi network that you changed there is then gone. So let the day's update run in the
+newer version first, pick the older line in the boot menu then, and restart before 4 a.m. Do not do this with 0.1.8: once picked, it stays the version that starts next.
+[The guide](install-and-recovery.md#61-an-older-version-for-one-start) has the steps.
+
 ## "A game (or something else) stopped working after an update"
 
 1. Open the **TGOS Security Dashboard** (click the first icon in the bottom bar and type `TGOS`) and choose **Updates** at the top.
