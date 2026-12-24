@@ -4,11 +4,13 @@
 export LC_ALL=C
 service=org.freedesktop.Notifications
 # While a program fills the screen, or "Do Not Disturb" is on, Plasma hides a notice that isn't urgent and never shows it later. So it waits, six hours at most, until two looks in a row
-# find the screen free, as in tgos.dashboard.notice: between a game and its launcher the screen is free for a moment.
+# find the screen free, as in tgos.dashboard.notice: between a game and its launcher the screen is free for a moment. The screens of console mode count as free: they show our notices themselves.
 hidden=0
+held() { [[ $(busctl --user get-property $service /org/freedesktop/Notifications $service Inhibited 2>/dev/null) == "b true" ]] && ! console; }
+console() { [[ $(busctl --user --auto-start=no call org.tgos.ConsoleService /org/tgos/Pad org.freedesktop.DBus.Properties Get ss org.tgos.Pad1 Front 2>/dev/null) == "v b true" ]]; }      # get-property would start it
 if [[ $1 != --urgency=critical ]]; then
   for ((i = free = 0; i < 4320; i++)); do
-    if [[ $(busctl --user get-property $service /org/freedesktop/Notifications $service Inhibited 2>/dev/null) == "b true" ]]; then free=0; else ((++free < 2)) || break; fi
+    if held; then free=0; else ((++free < 2)) || break; fi
     sleep 5
   done
   ((free == 2)) || hidden=1

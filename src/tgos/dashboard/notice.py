@@ -288,10 +288,14 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
             Gio, GLib = gi_modules
         bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
 
-        def held() -> bool | None:
+        def says(who: str, where: str, face: str, what: str, how) -> bool | None:
             with contextlib.suppress(Exception):            # no such property: another desktop than Plasma, or none yet
-                return bus.call_sync(name, path, "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", (name, "Inhibited")), GLib.VariantType("(v)"),
-                                     Gio.DBusCallFlags.NONE, 10000, None).unpack()[0]
+                return bus.call_sync(who, where, "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", (face, what)), GLib.VariantType("(v)"),
+                                     how, 10000, None).unpack()[0]
+
+        def held() -> bool | None:                          # the screens of console mode fill the screen too, but they show our notices themselves
+            hidden = says(name, path, name, "Inhibited", Gio.DBusCallFlags.NONE)
+            return False if hidden and says("org.tgos.ConsoleService", "/org/tgos/Pad", "org.tgos.Pad1", "Front", Gio.DBusCallFlags.NO_AUTO_START) else hidden
         began = clock()
         seen = notice.urgent or wait_for_the_desktop(held, sleep)
         if notice.late and clock() - began > LATE:

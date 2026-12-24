@@ -670,22 +670,16 @@ def epic_titles(folder: Path, tick=lambda: None) -> dict[tuple[str, str], tuple[
     return out
 
 
-def read_epic_log(folder: Path, lib: Library, problems: list[str], program: str = "", local=None, tick=lambda: None) -> None:
-    """The list of installed games of Epic's newer launcher: its version for Linux (December 2026), and the one for Windows, which keeps the
-    same file in %LOCALAPPDATA%\\com.epicgames.eglv2. installations.jsonl gets one JSON object per change: a header line first, then for an
-    installation its installationId, artifactId, namespace, itemId, dir, complete and, once a version is there, version. The last line of an
-    installationId counts. On Linux the format was read from the file of one real PC and from the launcher's own strings
-    (evidence/games/launchers-2026-12-22/), where `deleted` was seen only; for Windows it is as NonSteamLaunchers reads it
-    (NSLGameScanner.py, "Epic Games Scanner"). `local` turns `dir` into a path of this system."""
+def epic_records(folder: Path, problems: list[str], tick=lambda: None) -> list[dict] | None:
+    """The last state of every installation in installations.jsonl, in the file's order; None when there is no such file. What they mean: read_epic_log."""
     path = folder / EPIC_LOG
     try:
         if not path.is_file():
-            return
+            return None
         lines = read_small(path, MAX_LOG_BYTES).split(b"\n")
     except (OSError, VdfError) as exc:
         problems.append(f"{path}: {exc}")
-        return
-    lib.other_sources.append(str(path))
+        return None
     state: dict[str, dict] = {}
     broken = 0
     for i, line in enumerate(lines):
@@ -708,8 +702,22 @@ def read_epic_log(folder: Path, lib: Library, problems: list[str], program: str 
             state[key] = {**state.get(key, {}), **record}
     if broken:
         problems.append(f"{path}: {broken} lines aren't JSON; the others were read")
+    return list(state.values())
+
+
+def read_epic_log(folder: Path, lib: Library, problems: list[str], program: str = "", local=None, tick=lambda: None) -> None:
+    """The list of installed games of Epic's newer launcher: its version for Linux (December 2026), and the one for Windows, which keeps the
+    same file in %LOCALAPPDATA%\\com.epicgames.eglv2. installations.jsonl gets one JSON object per change: a header line first, then for an
+    installation its installationId, artifactId, namespace, itemId, dir, complete and, once a version is there, version. The last line of an
+    installationId counts. On Linux the format was read from the file of one real PC and from the launcher's own strings
+    (evidence/games/launchers-2026-12-22/), where `deleted` was seen only; for Windows it is as NonSteamLaunchers reads it
+    (NSLGameScanner.py, "Epic Games Scanner"). `local` turns `dir` into a path of this system."""
+    state = epic_records(folder, problems, tick)
+    if state is None:
+        return
+    lib.other_sources.append(str(folder / EPIC_LOG))
     titles = epic_titles(folder, tick) if state else {}
-    for game in state.values():
+    for game in state:
         tick()
         app, space, where = (game.get(k) if isinstance(game.get(k), str) else "" for k in ("artifactId", "namespace", "dir"))
         if not app or game.get("parentInstallationId") or game.get("isFab") is True or app.startswith("UE_"):

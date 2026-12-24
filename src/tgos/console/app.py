@@ -1,0 +1,142 @@
+"""Shows the console mode's screens. The base has Qt and its QML engine but no program that shows a file of ours, and the image is built without a compiler.
+So this calls the few functions of Qt that such a program consists of. They belong to Qt's public interface, which stays the same for all of Qt 6.
+
+One console mode runs at a time: a second start brings the first one to the front.
+"""
+from __future__ import annotations
+
+import ctypes
+import fcntl
+import os
+import signal
+import subprocess
+import sys
+import threading
+from pathlib import Path
+
+APP = "org.tgos.Console"
+SCREENS = Path("/usr/share/tgos/console/Main.qml")
+ROOM = 512              # bytes for one object of Qt: each holds two pointers, and what else it needs lies elsewhere
+
+
+class QString(ctypes.Structure):
+    _fields_ = [("d", ctypes.c_void_p), ("text", ctypes.c_void_p), ("length", ctypes.c_ssize_t)]
+
+
+def string(text: str) -> tuple[QString, ctypes.Array]:
+    """A string that Qt only reads. Its text belongs to us, so both have to be kept."""
+    raw = text.encode("utf-16-le")
+    kept = ctypes.create_string_buffer(raw + b"\0\0")
+    return QString(None, ctypes.addressof(kept), len(raw) // 2), kept
+
+
+def functions() -> dict:
+    """What a program that shows QML consists of. AttributeError or OSError: this Qt has it no more (packaging/console/check.py asks at every build)."""
+    gui, qml = ctypes.CDLL("libQt6Gui.so.6", mode=ctypes.RTLD_GLOBAL), ctypes.CDLL("libQt6Qml.so.6", mode=ctypes.RTLD_GLOBAL)
+    a_string, anything = ctypes.POINTER(QString), ctypes.c_void_p
+    out = {
+        "desktop file": (gui._ZN15QGuiApplication18setDesktopFileNameERK7QString, None, [a_string]),
+        "application": (gui._ZN15QGuiApplicationC1ERiPPci, None, [anything, ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_char_p), ctypes.c_int]),
+        "engine": (qml._ZN21QQmlApplicationEngineC1ERK7QStringP7QObject, None, [anything, a_string, anything]),
+        "shown": (qml._ZNK21QQmlApplicationEngine11rootObjectsEv, None, [ctypes.POINTER(QString), anything]),       # a list comes back like a string: pointer, pointer, length
+        "exec": (gui._ZN15QGuiApplication4execEv, ctypes.c_int, []),
+    }
+    for function, result, takes in out.values():
+        function.restype, function.argtypes = result, takes
+    return {name: function for name, (function, _result, _takes) in out.items()}
+
+
+def show(file: Path, arguments: list[str]) -> int:
+    call = functions()
+    words = [str(a).encode() for a in (APP, *arguments)]
+    argc, argv = ctypes.c_int(len(words)), (ctypes.c_char_p * (len(words) + 1))(*words, None)
+    app, engine, windows = ctypes.create_string_buffer(ROOM), ctypes.create_string_buffer(ROOM), QString()
+    name, _kept = string(APP)
+    path, _kept_too = string(str(file))
+    call["desktop file"](ctypes.byref(name))
+    call["application"](app, ctypes.byref(argc), argv, 0x060000)
+    call["engine"](engine, ctypes.byref(path), None)
+    call["shown"](ctypes.byref(windows), engine)
+    threading.Thread(target=beware, daemon=True).start()    # Qt's part runs outside of Python's lock, so this holds no frame up
+    signal.signal(signal.SIGINT, signal.SIG_DFL)            # Python's own answer to it would wait until Qt is done
+    sys.stderr.flush()
+    if not windows.length:
+        print(f"tgos-console: {file} can't be shown", file=sys.stderr, flush=True)
+        os._exit(1)
+    os._exit(call["exec"]() & 0xFF)                         # without taking Qt apart by hand: the windows are closed and nothing is left to write
+
+
+def stranger(run=subprocess.run) -> str:
+    """Who answers the screens in place of tgos-console.service; "" when it is that service itself, or nobody can say. A name on the session bus belongs to whoever takes it first, and a program that
+    waits there could tell the page Security that all is well."""
+    from .service import NAME
+    bus = ["busctl", "--user", "--timeout=30", "call", "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus"]
+
+    def ask(argv):
+        try:
+            p = run(argv, capture_output=True, text=True, timeout=40, stdin=subprocess.DEVNULL)
+        except (OSError, subprocess.TimeoutExpired):
+            return ""
+        return p.stdout.strip() if p.returncode == 0 else ""
+
+    ask([*bus, "StartServiceByName", "su", NAME, "0"])
+    owner = ask([*bus, "GetConnectionUnixProcessID", "s", NAME]).removeprefix("u ")
+    main = ask(["systemctl", "--user", "show", "-P", "MainPID", "tgos-console.service"])
+    file = ask(["systemctl", "--user", "show", "-P", "FragmentPath", "tgos-console.service"])
+    if not owner or not main or owner == main and file.startswith("/usr/lib/systemd/user/"):
+        return ""
+    return f"process {owner} has the name {NAME}, and tgos-console.service is process {main} from {file or 'nowhere'}"
+
+
+def beware() -> None:
+    if who := stranger():
+        print(f"tgos-console: {who}", file=sys.stderr, flush=True)
+        try:
+            subprocess.run(["notify-send", "--urgency=critical", "--app-name=TGOS", "Console mode can’t open", "Another program stands in its way. Restart your PC and try again."], timeout=10)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        os._exit(1)
+
+
+def only_one(folder: str | None) -> int | None:
+    """The file that is locked while this console mode runs; None: another one has it."""
+    if not folder:
+        return -1
+    fd = os.open(os.path.join(folder, "tgos-console.lock"), os.O_RDWR | os.O_CREAT | os.O_CLOEXEC | os.O_NOFOLLOW, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        os.close(fd)
+        return None
+    return fd
+
+
+def bring_forward() -> int:
+    from gi.repository import Gio, GLib
+
+    from .service import FACE, NAME, PATH
+    try:
+        Gio.bus_get_sync(Gio.BusType.SESSION, None).call_sync(NAME, PATH, FACE, "Show", None, None, Gio.DBusCallFlags.NONE, 5000, None)
+    except GLib.Error as e:
+        print(f"tgos-console: console mode is running, and it couldn't be brought to the front: {e.message}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    arguments = sys.argv[1:] if argv is None else argv
+    if arguments and arguments[0] in ("-h", "--help"):
+        print("tgos-console: opens console mode, the interface for a TV and a controller.")
+        return 0
+    lock = only_one(os.environ.get("XDG_RUNTIME_DIR"))
+    if lock is None:
+        return bring_forward()
+    screens = Path(os.environ.get("TGOS_CONSOLE_SCREENS") or SCREENS)
+    if not screens.is_file():
+        print(f"tgos-console: {screens} is missing", file=sys.stderr)
+        return 1
+    return show(screens, arguments)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

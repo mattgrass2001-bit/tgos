@@ -9,14 +9,15 @@ import pytest
 HELPERS = Path(__file__).resolve().parents[1] / "image/files/usr/libexec/tgos"
 
 
-def ran(tmp_path, *argv, full=(), refused=0, always=False, limits=False) -> tuple[int, list[str]]:
-    """The program's exit status and what it did, in order: "sleep N", "sent ..." and "refused". `full` holds the desktop's answers about a full-screen program, one for each look."""
+def ran(tmp_path, *argv, full=(), refused=0, always=False, limits=False, console="exit 1") -> tuple[int, list[str]]:
+    """The program's exit status and what it did, in order: "sleep N", "sent ..." and "refused". `full` holds the desktop's answers about a full-screen program, one for each look, and
+    `console` is what the bus says when it is asked whether console mode is in front."""
     (tmp_path / "bin").mkdir()
     (tmp_path / "looks").write_text("".join(f"{x}\n" for x in full))
     (tmp_path / "refused").write_text("x" * refused)
     for name, does in {
             **({"timeout": f'echo "limit $1" >>{tmp_path}/did; shift; exec "$@"'} if limits else {}),
-            "busctl": 'echo "b true"' if always else f'read -r now <{tmp_path}/looks || exit 1; sed -i 1d {tmp_path}/looks; echo "$now"',
+            "busctl": f'[[ $* == *" org.tgos.Pad1 Front" ]] && {{ [[ $* == *"--auto-start=no call "* ]] || echo "started it" >>{tmp_path}/did; {console}; exit; }}\n' + ('echo "b true"' if always else f'read -r now <{tmp_path}/looks || exit 1; sed -i 1d {tmp_path}/looks; echo "$now"'),
             "sleep": f'echo "sleep $1" >>{tmp_path}/did',
             "notify-send": f'if [[ -s {tmp_path}/refused ]]; then truncate -s -1 {tmp_path}/refused; echo refused >>{tmp_path}/did; exit 1; fi; echo "sent $*" >>{tmp_path}/did'}.items():
         (tmp_path / "bin" / name).write_text(f"#!/bin/bash\n{does}\n")
@@ -31,6 +32,13 @@ SENT = "sent --app-name=TGOS --hint=string:desktop-entry:org.tgos.Dashboard "
 
 def test_an_ordinary_notice_waits_until_no_program_fills_the_screen(tmp_path):
     assert ran(tmp_path, "--urgency=normal", "T", "B", full=["b true"] * 3 + ["b false"] * 2) == (0, ["sleep 5"] * 4 + [SENT + "--urgency=normal T B"])
+
+
+@pytest.mark.parametrize("console, waits", [('echo "v b true"', 0), ('echo "v b false"', 3), ("exit 1", 3)], ids=["in front", "behind a game", "not there"])
+def test_the_screens_of_console_mode_show_it_themselves(tmp_path, console, waits):
+    """They fill the screen, so the desktop hides an ordinary notice. A person on the couch may not see the desktop for weeks."""
+    code, did = ran(tmp_path, "--urgency=normal", "T", "B", full=["b true"] * 2 + ["b false"] * 2, console=console)
+    assert code == 0 and did == ["sleep 5"] * (waits or 1) + [SENT + "--urgency=normal T B"]
 
 
 def test_the_moment_between_a_game_and_its_launcher_is_not_enough(tmp_path):

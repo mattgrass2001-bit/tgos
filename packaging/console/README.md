@@ -1,0 +1,21 @@
+# Console mode: its files
+
+What [console mode](../../docs/console-mode.md) is made of. The image build runs `install.sh`, as it does for every folder here. **A version without console mode is a build without this folder:** nothing else refers to it, and the code in `src/tgos/console` then lies there unused.
+
+| File | What it is |
+|---|---|
+| `qml/Main.qml` | The window: a sheet of 1920 by 1080 points, scaled to the screen. Every press comes in here, whether from a controller or a keyboard, and goes to what is on top |
+| `qml/Home.qml`, `Library.qml`, `GamePage.qml`, `Starting.qml` | The home screen, every installed game, the page of one game, and what stands there between Play and the game |
+| `qml/Menu.qml`, `Question.qml`, `Choice.qml`, `Typing.qml`, `Toast.qml` | What lies over them: the menu, a question, a list to choose from, the keyboard, a short notice |
+| `qml/Settings.qml`, `*Page.qml`, `Page.qml` | The settings, a file for each page |
+| `qml/Windows.qml`, `Pad.qml`, `Service.qml`, `Sound.qml`, `Session.qml`, `Calm.qml` | The ways to the system: KDE's list of windows, the controller, our service, sound, power, reduced motion. Each is loaded on its own, so one that fails takes nothing else along |
+| `qml/Look.qml`, `lines.js`, `Line.qml` | Colors and corners, and the line drawings ([Lucide](https://lucide.dev), `LICENSE.lucide`) |
+| `qml/Spring.qml`, `Nudge.qml` | The movements. A spring can turn around at any moment and keeps its speed at every refresh rate; a nudge answers a press that leads nowhere |
+| `launcher.py.in` | `/usr/bin/tgos-console` and the service's program |
+| `org.tgos.ConsoleService.service`, `tgos-console.service` | The session bus starts the service when the screens ask for it |
+| `check.py` | Stops the build when the base lacks something that console mode needs |
+
+To look at it on an installed TGOS: `tgos-console`, or with the screens of a checkout, `TGOS_CONSOLE_SCREENS=$PWD/packaging/console/qml/Main.qml tgos-console`. With `list=file:///absolute/path/games.json` it shows that list instead of this PC's games
+(`PYTHONPATH=src python3 -m tgos.console.library > games.json` writes one, and `QML_XHR_ALLOW_FILE_READ=1` has to be set). The arrow keys, Enter, Escape, X, Y and M stand for the controller.
+
+Its tests: `tests/test_console.py`, `tests/test_pad.py`, `tests/test_library.py`; `bench/consoleperf.py` for speed, on the PC it runs on; and the lab cases `the-console-mode-with-a-controller` and `random-presses-in-the-console-mode` ([`lab/edge-cases.py`](../../lab/edge-cases.py)) for the installed system.

@@ -1,0 +1,3 @@
+singleton When When.qml
+singleton Look Look.qml
+singleton OutputNames OutputNames.qml
