@@ -254,7 +254,7 @@ class PC(sb.PC):
         self.regenerate()                                                                 # after ostree has written its menu: a power cut in between leaves the old folder's name
 
 
-def walk(folder: Path, first="A", updates=("N",), no_driver=(), grub="static", chip_changes=2, power_cuts=False, back=False, seconds=1e9, script=CANNOT_MEASURE) -> dict:
+def walk(folder: Path, first="A", updates=("N",), no_driver=(), grub="static", chip_changes=2, power_cuts=False, back=False, seconds=1e9, script=CANNOT_MEASURE, until_endless=False) -> dict:
     """Every state in which a PC can be left, from a first healthy start on, and from each of them whether it comes to a running system by itself ("endless": it doesn't within 40 starts), and, with a chip that works,
     into Protected Gaming Mode within five whole sessions ("stays general").
 
@@ -283,7 +283,7 @@ def walk(folder: Path, first="A", updates=("N",), no_driver=(), grub="static", c
                 return True, said
         return False, said
 
-    while queue and time.time() - since < seconds:
+    while queue and time.time() - since < seconds and not (until_endless and endless):
         s = queue.popleft()
         disk, cut, changes = s
         well, said = by_itself(disk)
