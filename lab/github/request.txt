@@ -9,4 +9,8 @@
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # "kernel-layer [ROUNDS]" and "kernel-layer-whole [audit] [seal] [check]" for a kernel whose code is sealed from outside the VM (lab/kernel-layer/).
 # A push that changes this file starts them; an empty list starts nothing.
-the-two-repairs on-this-checkout the-three-keys-on-a-second-keyboard a-dead-screen-and-three-keys what-programs-get-of-virtual-machines what-a-program-can-make-the-kernel-load
+stricter-locked a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked a-card-waits-until-the-pc-is-unlocked a-new-sd-card-waits-until-the-pc-is-unlocked a-keyboard-at-a-locked-pc-is-named-after-the-unlocking a-firmware-without-the-2023-certificate another-language
+stricter-network updates network-goes-at-99-percent the-ship-of-theseus
+stricter-keys keys a-key-is-revoked-while-its-update-is-loaded off-during-two-changes-of-keys no-key-for-tested-versions-on-github
+stricter-week installs the-first-week-without-the-internet
+stricter-starts fifty-starts
