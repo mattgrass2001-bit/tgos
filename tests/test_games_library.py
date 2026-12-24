@@ -346,18 +346,19 @@ def test_the_dashboard_and_tgos_games_read_one_game_list():
 
 # --- ujust tgos-games ----------------------------------------------------------------------------------------------------------------------------
 RECIPE_CASES = [("", 0, "games", 0), ("", 1, "games", 0), ("all", 1, "games --all", 0), ("details", 0, "games --details", 0),
-                ("", 2, "games", 2), ("--json; touch pwned", 0, None, 2), ("x$(touch pwned)", 0, None, 2), ("it's `touch pwned`", 0, None, 2)]
+                ("", 2, "games", 2), ("counter strike", 1, "games --find=counter strike", 0), ("--json; touch pwned", 0, "games --find=--json; touch pwned", 0),
+                ("x$(touch pwned)", 0, "games --find=x$(touch pwned)", 0), ("it's `touch pwned`", 0, "games --find=it's `touch pwned`", 0)]
 
 
 @pytest.mark.parametrize("what, rc, argv, recipe", RECIPE_CASES)
 def test_the_games_recipe(tmp_path, what, rc, argv, recipe):
-    """No password (no pkexec), only the words it knows, a word is never run as code, and "no Steam library" (exit 1) is no failure of the
+    """No password (no pkexec), a word is never run as code, and "no Steam library" (exit 1) is no failure of the
     recipe. just's quote() is modelled with shlex.quote (both wrap in single quotes); test_the_games_recipe_with_just runs the real just."""
     import shlex
     import stat
     import subprocess
     text = (REPO / "image/files/usr/share/ublue-os/just/60-custom.just").read_text(encoding="utf-8")
-    body = text.split('\ntgos-games WHAT="":\n', 1)[1].split("\n\n", 1)[0]
+    body = text.split('\ntgos-games *WHAT:\n', 1)[1].split("\n\n", 1)[0]
     assert "pkexec" not in body.replace("Not through pkexec", "") and "{{ WHAT }}" not in body
     body = body.replace("{{ quote(WHAT) }}", shlex.quote(what)).replace("/usr/bin/tgos", str(tmp_path / "tgos"))
     script = tmp_path / "recipe"
@@ -368,7 +369,7 @@ def test_the_games_recipe(tmp_path, what, rc, argv, recipe):
         f.chmod(f.stat().st_mode | stat.S_IXUSR)
     r = subprocess.run(["bash", str(script)], capture_output=True, text=True, cwd=tmp_path)
     assert r.returncode == recipe and not (tmp_path / "pwned").exists(), (r.returncode, r.stdout, r.stderr)
-    assert r.stdout.strip() == (argv if argv else "usage: ujust tgos-games [all|details]")
+    assert r.stdout.strip() == argv
 
 
 @pytest.mark.parametrize("what, rc, argv, recipe", RECIPE_CASES)
@@ -387,7 +388,7 @@ def test_the_games_recipe_with_just(tmp_path, what, rc, argv, recipe):
     fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
     r = subprocess.run([just, "--justfile", str(tmp_path / "justfile"), "tgos-games", what], capture_output=True, text=True, cwd=tmp_path)
     assert r.returncode == recipe and not (tmp_path / "pwned").exists(), (r.returncode, r.stdout, r.stderr)
-    assert r.stdout.strip() == (argv if argv else "usage: ujust tgos-games [all|details]")
+    assert r.stdout.strip() == argv
 
 
 # --- the independent tester's findings (evidence/games/prover/PROVER.md) ------------------------------------------------------------------------

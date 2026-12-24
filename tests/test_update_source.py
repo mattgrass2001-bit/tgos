@@ -242,7 +242,7 @@ def test_the_updater_follows_the_systems_rule_and_not_one_in_roots_home(unit):
 
 @linux
 @pytest.mark.parametrize("tool, rc, says", [("works", 0, "stays as the previous version"), ("complains", 0, "stays as the previous version"),
-                                            ("refuses", 1, "The order did not change (see the message above).")])
+                                            ("refuses", 1, "The order did not change (see the message above)."), ("cancelled", 126, "You closed the password window, so nothing was changed.")])
 def test_the_helper_judges_the_change_of_order_by_the_order(tmp_path, tool, rc, says):
     """A tool can change the order and still report an error (bootc 1.17.1 did, when /sysroot/ostree/bootc was missing), or be refused (a cancelled password dialog). The
     order decides what the helper says. It has tgos-failed-updates use `ostree admin set-default` (tests/test_way_back_approved.py): `bootc rollback` refuses when the other version has local rpm-ostree changes, and the
@@ -474,8 +474,8 @@ ASKED = "Without hold, the next start would run "
     ("nvidia", "desktop", NORMAL, "", 0, SWITCH + "tgos-nvidia:stable", [], [ASKED, FIRST]),
     ("desktop", "nvidia-open", NORMAL, "", 0, SWITCH + "tgos:stable", [], [ASKED]),
     ("hold", "desktop", [dep(V6, "tgos:stable", booted=True)], "", 0, SWITCH + "tgos:0.1.6", ["stays on version 0.1.6", "Restart the computer now."], [ASKED, GOES]),
-    # hold in the newest version: the restart removes the previous one, so it asks, and says what to do if the running version is the bad one (fourth review, REV4-R2)
-    ("hold", "desktop", NORMAL, "y\n", 0, SWITCH + "tgos:0.1.6", [GOES + named(V5, "tgos:stable") + ".", "answer no: start the previous version from the boot menu", "stays on version 0.1.6"], [ASKED]),
+    # hold in the newest version: the restart removes the previous one, so it asks, and names the way back if the running version is the bad one (fourth review, REV4-R2)
+    ("hold", "desktop", NORMAL, "y\n", 0, SWITCH + "tgos:0.1.6", [GOES + named(V5, "tgos:stable") + ".", "This keeps TGOS 0.1.6 and stops all updates.", "Did TGOS 0.1.6 cause the trouble? Answer no and run: ujust tgos-updates back.", "stays on version 0.1.6"], [ASKED]),
     ("hold", "desktop", NORMAL, "n\n", 1, None, [GOES, "Nothing changed."], []),
     ("hold", "desktop", NORMAL, "", 1, None, ["Nothing changed."], []),
     ("hold", "nvidia-open", NORMAL, "y\n", 0, SWITCH + "tgos-nvidia:0.1.6", ["stays on version 0.1.6"], [ASKED]),
@@ -495,13 +495,15 @@ ASKED = "Without hold, the next start would run "
      [f"{ASKED}the loaded update {named(V7, 'tgos:stable')}.", f"The next restart removes: {named(V7, 'tgos:stable')}."], [named(V5, "tgos:stable")]),
     # tgos-keep-version may keep an older version that comes after the running one (D-157), and never a newer one that comes before it
     ("hold", "desktop", [dep(V6, "tgos:stable", booted=True, digest=DIGEST), dep(V5, "tgos:stable", digest="sha256:" + "e" * 64)], "y\n", 0, SWITCH + "tgos:0.1.6",
-     [f"{GOES}{named(V5, 'tgos:stable')}.\nBut {named(V5, 'tgos:stable')} stays, to go back to, if it is the older version, updates do not skip it, and there is room for it."], []),
+     [f"The next restart may remove: {named(V5, 'tgos:stable')}."], [GOES]),
+    ("hold", "desktop", [dep(V7, "tgos:stable", digest="sha256:" + "f" * 64), dep(V6, "tgos:stable", booted=True, digest=DIGEST), dep(V5, "tgos:stable", digest="sha256:" + "e" * 64)],
+     "y\n", 0, SWITCH + "tgos:0.1.6", [f"{GOES}{named(V7, 'tgos:stable')}.\nThe next restart may also remove: {named(V5, 'tgos:stable')}."], ["cause the trouble"]),
     ("hold", "desktop", [dep(V7, "tgos:stable", booted=True, digest=DIGEST), dep(V6, "tgos:stable", digest="sha256:" + "e" * 64),
-                         dep(V5, "tgos:stable", digest="sha256:" + "f" * 64, pinned=True)], "y\n", 0, SWITCH + "tgos:0.1.6", [GOES], ["to go back to"]),   # that one is kept
+                         dep(V5, "tgos:stable", digest="sha256:" + "f" * 64, pinned=True)], "y\n", 0, SWITCH + "tgos:0.1.6", [GOES], ["may "]),   # that one is kept
     ("hold", "desktop", [dep(V6, "tgos:stable", booted=True, digest=DIGEST), dep(V6, "tgos:stable", checksum="less", digest=DIGEST),
-                         dep(V5, "tgos:stable", digest="sha256:" + "e" * 64, pinned=True)], "y\n", 0, SWITCH + "tgos:0.1.6", [GOES], ["to go back to"]),
+                         dep(V5, "tgos:stable", digest="sha256:" + "e" * 64, pinned=True)], "y\n", 0, SWITCH + "tgos:0.1.6", [GOES], ["may "]),
     ("hold", "desktop", [dep(V7, "tgos:stable", digest="sha256:" + "e" * 64), dep(V6, "tgos:stable", booted=True, digest=DIGEST)], "y\n", 0, SWITCH + "tgos:0.1.6",
-     [GOES + named(V7, "tgos:stable")], ["to go back to"]),
+     [GOES + named(V7, "tgos:stable")], ["may "]),
     # the same image loaded again with a new origin (hold twice before the restart): nothing to ask
     ("hold", "desktop", [dep(V6, "tgos:0.1.6", staged=True), dep(V6, "tgos:stable", booted=True)], "", 0, SWITCH + "tgos:0.1.6", [], [ASKED]),
     # the running version already follows the address (HOLD-NOOP): bootc switch would change nothing, so the running one becomes the next start
@@ -552,7 +554,8 @@ ASKED = "Without hold, the next start would run "
     ("dev", "desktop", NORMAL, "n\n", 1, None, [DEV_ASKS, "Nothing changed."], []),
     ("dev", "desktop", NORMAL, "", 1, None, ["Nothing changed."], []),
     ("dev", "desktop", ON_DEV, "", 0, SWITCH + "tgos-dev:latest", [], [DEV_ASKS]),
-    ("hold", "desktop", ON_DEV, "y\n", 0, SWITCH + "tgos-dev@" + DIGEST, [GOES, "stays on this developer build until you run: ujust tgos-updates dev"], [DEV_ASKS, "stays on version"]),
+    ("hold", "desktop", ON_DEV, "y\n", 0, SWITCH + "tgos-dev@" + DIGEST, ["This keeps the developer build that runs now", "The next restart may remove: " + named(V6, "tgos:stable"),
+     "Answer no and run: ujust tgos-updates (that brings the tested versions back).", "stays on this developer build until you run: ujust tgos-updates dev"], [DEV_ASKS, "stays on version", GOES]),
     ("hold", "desktop", [dep(V7, "tgos-dev:latest", booted=True), dep(V6, "tgos:stable")], "", 1, None, ["cannot be held"], []),                   # no digest in the status
     ("hold", "desktop", [dep(V6, "tgos:stable"), dep(V7, "tgos-dev@" + DIGEST, booted=True, digest=DIGEST)], "y\n", 0, FIRST,
      ["already follows ghcr.io/mattgrass2001-bit/tgos-dev@" + DIGEST, "stays on this developer build"], [SWITCH]),                                  # HOLD-NOOP for a held developer build
@@ -648,8 +651,10 @@ def test_a_switch_that_fails_is_not_called_done(tmp_path, tool, rc, word):
     """Fifth review, R5M-02: no test let the privileged command fail, so a helper that calls a failed switch done would have passed. And the hands-on session of 0.1.6: before the
     packages were public, `hold` passed on bootc's long message and said nothing in plain words. Now: one plain sentence, the command's own status, and no word of success."""
     done = ["stays on version", "stays on this developer build", "Restart the computer now.", "no restart is needed", "starts next"]
-    test_the_helper_for_updates(tmp_path, word, "desktop", NORMAL if word != "hold" else [dep(V6, "tgos:stable", booted=True)], "y\n", rc, None,
-                                ["Nothing changed. The message above says why."], done, tool=tool)
+    says, never = "You closed the password window, so nothing was changed.", "Nothing changed. The message above says why. Usual reasons: no internet connection"
+    if tool == "refuses":
+        says, never = never, says
+    test_the_helper_for_updates(tmp_path, word, "desktop", NORMAL if word != "hold" else [dep(V6, "tgos:stable", booted=True)], "y\n", rc, None, [says], [*done, never], tool=tool)
 
 
 # --- the tested images ------------------------------------------------------------------------------------------------------------------------------------------------------

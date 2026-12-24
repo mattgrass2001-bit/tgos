@@ -99,8 +99,8 @@ def test_the_restore_recipe_adds_exactly_the_parameters_of_the_image(tmp_path, k
     out = r.stdout.splitlines()
     from tgos import bootentries as be
     want = be.load_kargs_toml(toml, arch="x86_64")
-    assert r.returncode == 0 and out[:3] == ["SHELL=/usr/bin/bash", "rpm-ostree", "kargs"], (out, r.stderr)
-    assert out[3:-1] == [f"--append-if-missing={k}" for k in want] and len(want) == 19 and "module_blacklist=ryzen_smu" in want and "proc_mem.force_override=ptrace" in want and "tgos.mode=protected" in want and "systemd.import_credentials=no" in want and "ima_policy=critical_data" in want
+    assert r.returncode == 0 and out[:4] == ["SHELL=/usr/bin/bash", "rpm-ostree", "kargs", "--unchanged-exit-77"], (out, r.stderr)
+    assert out[4:-1] == [f"--append-if-missing={k}" for k in want] and len(want) == 19 and "module_blacklist=ryzen_smu" in want and "proc_mem.force_override=ptrace" in want and "tgos.mode=protected" in want and "systemd.import_credentials=no" in want and "ima_policy=critical_data" in want
 
 
 # --- HW-1, HW-2, HW-3: the firmware's log ---------------------------------------------------------------------------------------------------
@@ -194,13 +194,13 @@ def test_a_refused_restart_changes_nothing(system, monkeypatch, capsys, before, 
     monkeypatch.setattr(md.subprocess, "run", refuse)
     assert md.main([action, "--reboot", "--boot", str(boot), "--sysroot", str(sysroot)]) == 1
     err = capsys.readouterr().err
-    assert "restart was refused" in err and "systemd-inhibit" in err, err
+    assert "can't restart right now" in err and "Don't switch the PC off" in err and "try again" in err and "systemd-inhibit" in err and "returned non-zero" not in err, err
     assert interpret_mode(action, CommandResult(["pkexec"], 1, "", err)).why == "blocked"                            # the dashboard knows it by these words
     after = md.read_grubenv(boot / "grub2" / "grubenv")
     if action == "general":
-        assert after == env and "undone" in err, (after, err)
+        assert after == env and "Nothing was changed." in err, (after, err)
     else:
-        assert "next_entry" not in after and "uses the default boot entry" in err, (after, err)
+        assert "next_entry" not in after and "The next start is Protected Gaming Mode." in err and "Nothing was changed" not in err, (after, err)
 
 
 def test_general_mode_that_was_selected_before_is_not_called_undone(system, monkeypatch, capsys):  # noqa: F811
@@ -210,7 +210,7 @@ def test_general_mode_that_was_selected_before_is_not_called_undone(system, monk
     monkeypatch.setattr(md.subprocess, "run", lambda argv, **kw: (_ for _ in ()).throw(subprocess.CalledProcessError(1, argv)))
     assert md.main(["general", "--reboot", "--boot", str(boot), "--sysroot", str(sysroot)]) == 1
     err = capsys.readouterr().err
-    assert "already selected before and stays selected" in err and "undone" not in err, err
+    assert "already selected before and stays selected" in err and "Nothing was changed" not in err, err
     assert interpret_mode("general", CommandResult(["pkexec"], 1, "", err)).why == "armed"
 
 
@@ -230,7 +230,7 @@ def test_a_failed_undo_says_that_general_mode_is_armed(system, monkeypatch, caps
     monkeypatch.setattr(md.subprocess, "run", lambda argv, **kw: (_ for _ in ()).throw(subprocess.CalledProcessError(1, argv)))
     assert md.main(["general", "--reboot", "--boot", str(boot), "--sysroot", str(sysroot)]) == 1
     err = capsys.readouterr().err
-    assert "restart was refused" in err and "General mode stays selected" in err and "sudo tgos mode protected" in err, err
+    assert "can't restart right now" in err and "General mode stays selected" in err and "sudo tgos mode protected" in err and "Nothing was changed" not in err and "returned non-zero" not in err, err
     assert interpret_mode("general", CommandResult(["pkexec"], 1, "", err)).why == "armed"
 
 

@@ -87,6 +87,7 @@ def test_mode_status_tells_a_normal_user_once_what_to_do(tmp_path, monkeypatch, 
     (boot / "grub2").mkdir(parents=True)
     (boot / "loader" / "entries").mkdir(parents=True)
     monkeypatch.setattr(be, "readable_dir", lambda d: False)
+    monkeypatch.setattr(md, "_read_cmdline", lambda p: "root=x tgos.mode=protected")
     assert md.main(["status", "--boot", str(boot), "--sysroot", str(tmp_path / "sysroot")]) == 0
     out = capsys.readouterr()
     assert out.out.count("sudo tgos mode status") == 1 and len(out.out.splitlines()) == 2 and "?" not in out.out, out.out

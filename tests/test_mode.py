@@ -66,7 +66,7 @@ def test_select_protected_clears_pending_selection(system):  # noqa: F811
     _env_file(boot, {"next_entry": "tgos-general-0", "boot_success": "1"})
     out = md.select("protected", boot, sysroot, remount=lambda p: pytest.fail("no remount"))
     assert md.read_grubenv(boot / "grub2" / "grubenv") == {"boot_success": "1"}
-    assert any("Protected Gaming Mode" in n for n in out["notes"])
+    assert any("Protected Gaming Mode" in n for n in out["notes"]) and out["warning"] == ""
 
 
 def test_choosing_general_and_changing_ones_mind_leaves_the_environment_as_it_was(system):  # noqa: F811
@@ -86,7 +86,7 @@ def test_select_protected_warns_when_default_entry_unprotected(system):  # noqa:
     p = boot / "loader.1" / "entries" / "ostree-2.conf"
     p.write_text(p.read_text().replace(" tgos.mode=protected", ""))
     out = md.select("protected", boot, sysroot, remount=lambda q: q)
-    assert any(n.startswith("WARNING") for n in out["notes"])
+    assert "has lost its protection settings" in out["warning"] and not any("Protected Gaming Mode" in n for n in out["notes"])
 
 
 def test_status_next_boot(system, tmp_path):  # noqa: F811
@@ -179,7 +179,7 @@ def test_status_for_a_non_root_user_on_a_root_only_grub_dir_says_so(tmp_path, mo
     st = mode_mod.status(boot, tmp_path / "sysroot", cmdline_path=tmp_path / "missing-cmdline")
     assert st["root_only"] is True
     assert st["general_entries_up_to_date"] is None
-    assert st["next_boot"]["mode"] == "unknown" and "root only" in st["next_boot"]["note"]
+    assert st["next_boot"]["mode"] == "unknown" and st["next_boot"]["note"] == "only shown to an administrator (sudo tgos mode status)"
 
 
 def test_general_refused_when_the_default_deployment_is_not_tgos(system):  # noqa: F811
