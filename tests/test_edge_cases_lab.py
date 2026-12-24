@@ -731,7 +731,7 @@ class Dry(ec.Edge):
             (Path(kw["VERIFIER_STATE"]) / "results" / "evidence-0.json").write_text("{}")
         return 'Running\n{"public_key": "x"}\n' if script == "verifier-start.sh" else ""
 
-    programs = {"xwininfo -root -tree": '0x20000a "Sign in to Steam": ("steamwebhelper" "steam")', "pgrep -c steamwebhelper": "7",
+    programs = {"tgos-disk-health errors;": "The disk vda couldn't read some of its data\nIt may be failing.", "xwininfo -root -tree": '0x20000a "Sign in to Steam": ("steamwebhelper" "steam")', "pgrep -c steamwebhelper": "7",
                 "cat $HOME/lab-prefix/drive_c/said.txt": "Microsoft Windows 10.0.19045", "podman run --rm quay.io/podman/hello": "!... Hello Podman World ...!",
                 "firewall-cmd --state": "running\nsuccess", "lab quay.io/prometheus/busybox:latest true": (126, "nftables error: Operation not permitted"), "curl -s -m 20": "lab-page", "wget -T 20": "lab-page", "modprobe xt_TEE": "", "journalctl -b -o cat --no-pager -u tgos-verity-migrate.service": "stopped early: systemd asked it to stop, the next start does the rest", "-j TEE": (1, "Extension TEE revision 0 not supported"), "nmcli con up lab1": "table ip nm-shared-lab1 masquerade", "ip -br link": "waydroid0 UP",
                 "pgrep -u tgos -x plasmashell; pgrep": "1200\n1100\n0", "| xargs echo scores:": "scores: 100 200 100 100",
@@ -2559,7 +2559,7 @@ def healthy(name, tmp_path, monkeypatch):
                "a-restart-past-a-lock": lambda: Lock(v), "a-restored-backup-is-older-than-the-withdrawal": lambda: Restored(v, monkeypatch),
                OWN: lambda: OwnPackages(v, monkeypatch),
                "a-pc-that-goes-off-without-a-word": lambda: WentOff(v, monkeypatch), "a-notice-waits-for-a-full-screen-program": lambda: FullScreen(v, monkeypatch),
-               "what-a-player-is-told-when-a-game-closes": lambda: ClosedGames(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
+               "what-a-player-is-told-when-a-game-closes": lambda: ClosedGames(v, monkeypatch), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
                "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v),
@@ -2620,6 +2620,7 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     ("a-notice-waits-for-a-full-screen-program", "Inhibited"), ("a-notice-waits-for-a-full-screen-program", "--(update|crash)-notice"), ("a-notice-waits-for-a-full-screen-program", "is-active tgos-crash-notice.service"),
     ("what-a-player-is-told-when-a-game-closes", "lab-notices.service; journalctl"), ("what-a-player-is-told-when-a-game-closes", "tgos why --list"), ("weeks-without-an-update", "lab-notices.service; journalctl"),
     ("weeks-without-an-update", "/run/tgos/update-notice.json"), ("weeks-without-an-update", "update-tries.json"), ("weeks-without-an-update", "/dev/tcp/registry"), ("a-damaged-signature-rule", "sudo cat /etc/containers/policy.json"),
+    ("a-disk-that-had-errors-is-told-of", "/devinfo/1/error_stats"), ("a-disk-that-had-errors-is-told-of", "lab-notices.service; journalctl"), ("a-disk-that-had-errors-is-told-of", "os.statvfs"), ("a-disk-that-had-errors-is-told-of", "read-only-told"),
     ("a-damaged-signature-rule", "sudo truncate"), ("a-damaged-signature-rule", "policy.json.damaged"), ("a-damaged-signature-rule", "bootc switch --enforce"), ("a-damaged-signature-rule", "-u tgos-update-rule.service"),
     ("the-three-keys-on-a-second-keyboard", "base64 -d | sudo python3 -I -"), ("the-three-keys-on-a-second-keyboard", "is-system-running"), ("the-three-keys-on-a-second-keyboard", "journalctl -b -1"), ("the-three-keys-on-a-second-keyboard", "lab.keys=1 /proc/cmdline")])
 def test_a_lost_connection_is_not_the_answer_nothing(name, part, tmp_path, monkeypatch):
@@ -5873,6 +5874,63 @@ class ClosedGames(Told):
             self.closes("730", 0)
             return 0, "4711"
         return super().ssh(command)
+
+
+class SickDisk(Told):
+    """D-395: a second disk whose damaged file is counted at each reading, and a home folder that can go read-only."""
+    FAULTS = "no_timer", "says_it_of_a_healthy_disk", "silent", "names_no_disk", "each_time", "again_after_the_login", "not_damaged", "forgets", "stays_writable", "no_word_of_it"
+    count, damaged, read_only, marked, remembered = 0, False, False, False, 0
+
+    def restarted(self):
+        super().restarted()
+        self.count, self.remembered = 0 if self.forgets else self.count, -1 if self.again_after_the_login and self.count else self.remembered
+
+    def looks(self):
+        title = "There is damaged data on the disk" + " vdb" * (not self.names_no_disk)
+        if self.count > self.remembered and not self.silent and (not self.remembered or self.each_time or self.remembered < 0) or self.says_it_of_a_healthy_disk and not self.damaged:
+            self.send(title, 0, 9999)
+            self.remembered = self.count
+        if self.read_only and not self.no_word_of_it:
+            self.marked = True
+
+    def qmp(self, command, filename="", **more):
+        super().qmp(command, filename=filename, **more)
+        if command == "screendump" and self.marked:
+            head, _, pixels = Path(filename).read_bytes().partition(b"255\n")
+            Path(filename).write_bytes(head + b"255\n" + b"\xf6\x74\x00" * (len(pixels) // 3))
+
+    def ssh(self, command):
+        self.damaged = self.damaged or "printf DAMAGE" in command and not self.not_damaged
+        if "cat /var/mnt/lab/text >/dev/null" in command:
+            self.count += 2 * self.damaged
+        if "-P ExecMainExitTimestamp tgos-disk-errors.service" in command:
+            return int(self.no_timer), ""
+        if command == "systemctl --user start tgos-disk-errors.service":
+            self.looks()
+        elif "/devinfo/1/error_stats" in command:
+            return 0, f"write_errs 0\nread_errs 0\nflush_errs 0\ncorruption_errs {self.count}\ngeneration_errs 0"
+        elif command.startswith("basename $(readlink -f /dev/disk/by-id/virtio-laberrors"):
+            return 0, "vdb"
+        elif "/proc/sysrq-trigger" in command:
+            self.read_only = not self.stays_writable
+        elif command.startswith("findmnt -no OPTIONS -T ~"):
+            return 0, f"ro\n{self.read_only}"
+        elif command.startswith("test -e") and "read-only-told" in command:
+            return int(not self.marked), ""
+        else:
+            return super().ssh(command)
+        return 0, ""
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"no_timer": True}, "the timer starts the check"), ({"says_it_of_a_healthy_disk": True}, "healthy disks are not told of"), ({"silent": True}, "the damaged file is told of"),
+    ({"names_no_disk": True}, "the damaged file is told of"), ({"not_damaged": True}, "the damaged file is told of"), ({"each_time": True}, "is not told again"), ({"again_after_the_login": True}, "and nothing is said"),
+    ({"forgets": True}, "after a restart the counts are still there"), ({"stays_writable": True}, "the home folder is read-only"), ({"no_word_of_it": True}, "the desktop has taken the urgent message")])
+def test_the_lab_sees_a_disk_that_is_told_of_wrongly(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = SickDisk(v, monkeypatch, **change)
+    finds("a-disk-that-had-errors-is-told-of", v.disks, change, says)
 
 
 class Weeks(Told):

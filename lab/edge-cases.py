@@ -1805,6 +1805,9 @@ def a_disk_with_read_errors(v: Edge):
     v.r.check(errors.isdigit() and int(errors) > 0, f"the kernel saw read errors: {errors or 'the PC did not start'}")
     rc, text = v.ssh("sudo tgos status")
     v.r.check(rc == MET_IN_A_VM, f"tgos status with a disk that fails: exit {rc}" + ("" if rc == MET_IN_A_VM else f"\n{text[-1500:]}"))
+    # Nobody has logged in at the screen, so the last step to the desktop is a stand-in.
+    said = v.out("d=$(mktemp -d); printf '#!/bin/bash\nprintf \"%%s\\n\" \"$@\" >>%s/sent\n' $d >$d/notify-send; chmod +x $d/notify-send; PATH=$d:$PATH /usr/libexec/tgos/tgos-disk-health errors; tail -n 2 $d/sent; rm -r $d")
+    v.r.check(bool(re.search(r"^The disk .*couldn't read some of its data$", said, re.M)), f"the person is told of the disk (KI-425):\n{said}")
     v.r.say(v.out("sudo btrfs device stats /sysroot; sudo btrfs scrub start -B /var 2>&1 | tail -9; "
                   "for u in $(systemctl --failed --no-legend --plain | cut -d' ' -f1); do echo \"--- $u\"; sudo journalctl -b -u $u -o cat --no-pager | tail -20; done"))
     v.cut()
@@ -6826,6 +6829,50 @@ def page_problems(v: Edge, name: str) -> list[dict]:
     v.picture(name)
     v.r.check(v.yes("pgrep -u tgos -f '[t]gos-dashboard --page problems' >/dev/null"), "the dashboard is open on the page Problems")
     return json.loads(v.answer("tgos why --list --json"))["problems"]
+
+
+@case("KI-425 D-395", 20)
+def a_disk_that_had_errors_is_told_of(v: Edge):
+    """A file on a second disk is damaged by hand. Reading it is told once, and not again at the next login. Then the kernel makes every file system read-only, as btrfs does when a disk takes no more data: that is told at once."""
+    v.off()
+    more, d = disk(v, "errors", "1G"), "/dev/disk/by-id/virtio-laberrors"
+    v.start(f"-drive file={more},if=none,id=more,format=qcow2 -device virtio-blk-pci,drive=more,serial=laberrors")
+    opens_by_itself(v, "tgos")
+    listen(v)
+    v.restart()
+    desktop_is_open(v)
+    v.out(f"sudo mkfs.btrfs -q {d}; sudo mkdir -p /var/mnt/lab; sudo mount {d} /var/mnt/lab; yes tgos-lab-text | head -c 20M | sudo tee /var/mnt/lab/text >/dev/null; sudo umount /var/mnt/lab; sudo mount {d} /var/mnt/lab")
+    v.r.check(v.yes("for i in $(seq 240); do [ -n \"$(systemctl --user show -P ExecMainExitTimestamp tgos-disk-errors.service)\" ] && exit 0; sleep 1; done; exit 1"), "the timer starts the check soon after the login")
+    about = lambda: [t for t in told(v) if "disk" in t]
+    look = lambda: (v.out("systemctl --user start tgos-disk-errors.service"), wait(5), about())[-1]
+    counts = lambda: v.answer("cat /sys/fs/btrfs/$(lsblk -no UUID " + d + ")/devinfo/1/error_stats").split()
+    v.r.check((said := look()) == [] and counts()[1::2] == ["0"] * 5, f"healthy disks are not told of: {said} {counts()}")
+    v.out(f"sudo umount /var/mnt/lab; n=$(sudo grep -abo -m1 tgos-lab-text {d} | head -1 | cut -d: -f1); printf DAMAGE | sudo dd of={d} bs=1 seek=$((n + 8192)) conv=notrunc,fsync status=none; "
+          f"sudo mount {d} /var/mnt/lab; cat /var/mnt/lab/text >/dev/null")
+    v.r.check((said := look()) == ["There is damaged data on the disk " + v.answer(f"basename $(readlink -f {d})")], f"the damaged file is told of: {said} {counts()}")
+    v.picture("a-disk-with-damaged-data")
+    before = counts()
+    v.out("cat /var/mnt/lab/text >/dev/null")
+    v.r.check((said := look()) != [] and len(said) == 1 and counts() != before, f"reading it again counts again and is not told again: {counts()} {said}")
+    v.restart()
+    desktop_is_open(v)
+    v.out(f"sudo mount {d} /var/mnt/lab")
+    v.r.check((said := look()) == [] and counts()[1::2] != ["0"] * 5, f"after a restart the counts are still there, and nothing is said: {counts()} {said}")
+    no_urgent_message(v, "no urgent message is on the screen before")
+    mark = "$XDG_RUNTIME_DIR/tgos/read-only-told"
+    v.out("echo u | sudo tee /proc/sysrq-trigger")
+    wait(5)
+    v.r.check(v.answer("findmnt -no OPTIONS -T ~; python3 -Ic 'import os; print(bool(os.statvfs(os.path.expanduser(\"~\")).f_flag & os.ST_RDONLY))'").endswith("True"), "the home folder is read-only")
+    v.out("systemctl --user start tgos-disk-errors.service")
+    wait(5)
+    v.r.check(v.yes(f"test -e {mark}") and v.urgent_message() >= URGENT, "the desktop has taken the urgent message, and it is on the screen")
+    v.picture("a-disk-that-takes-no-more-data")
+    v.cut()
+    v.start()
+    v.runs("older", "the next start")
+    v.verdict()
+    v.off()
+    more.unlink()
 
 
 @case("12.1 D-386", 15)
