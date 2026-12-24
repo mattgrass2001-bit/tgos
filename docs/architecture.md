@@ -14,7 +14,7 @@ requirements** of modern anti-cheat — above all Epic's Easy Anti-Cheat (EAC) L
 security mechanisms, never by circumventing, patching, deceiving or disabling any anti-cheat, never by
 impersonating Windows, and never by fabricating attestation.
 
-This document describes TGOS as built in the code and lab. Much of its lab evidence is from 0.1.7; what 0.1.8 and 0.1.9 (the current
+This document describes TGOS as built in the code and lab. Much of its lab evidence is from 0.1.7; what 0.1.8, 0.1.9 and 0.1.10 (the current
 release, [status.md](status.md#versions)) added is marked where it applies. It
 distinguishes throughout:
 
@@ -66,11 +66,11 @@ requirements; it is **not** "EAC-approved" — Epic's service makes its own deci
 ## 2. Base distribution (decision D-002)
 
 TGOS is a **bootc-derived image built `FROM ghcr.io/ublue-os/bazzite`**, pinned by digest
-`sha256:c2644983…` (Bazzite 45.20261207; 0.1.7 used `sha256:b0c3d992…`, 45.20261125), keeping the Universal-Blue-signed kernel and out-of-tree modules
+`sha256:f4657136…` (Bazzite 45.20261221, for the version after 0.1.9; 0.1.8 and 0.1.9 use `sha256:c2644983…`, 45.20261207, and 0.1.7 `sha256:b0c3d992…`, 45.20261125), keeping the Universal-Blue-signed kernel and out-of-tree modules
 and the Fedora shim/GRUB **byte-for-byte**. Rationale and alternatives are in
 [research/R8](../research/R8-distro-evaluation.md); the short version:
 
-- Bazzite's kernel (`7.3.6-ogc4.1.fc45`; 0.1.7 had `7.3.5-ogc3.1.fc45`) and every out-of-tree module (NVIDIA, xone, openrazer, v4l2loopback,
+- Bazzite's kernel (`7.3.9-ogc1.1.fc45`; 0.1.8 and 0.1.9 have `7.3.6-ogc4.1.fc45`, 0.1.7 `7.3.5-ogc3.1.fc45`) and every out-of-tree module (NVIDIA, xone, openrazer, v4l2loopback,
   nct6687d, …) are signed by the **Universal Blue** key (`/etc/pki/akmods/certs/akmods-ublue.der`, SPKI
   `d4a2d02f…`), which is on Epic's well-known list. This solves the NVIDIA-module problem that defeats stock
   Fedora, where RPM Fusion akmods are signed by a *local* MOK that is not well-known
@@ -198,7 +198,8 @@ Switching modes is **reboot-only**. There is no in-place transition into a prote
   `/proc/cmdline` with the measured `kernel_cmdline`. A difference (kexec or tampering after boot) fails the check. A
   match is reported as *unknown*, because the attester supplies `/proc/cmdline`: MB-3 can reveal a mismatch, never prove
   a match. It does not count in the verdict. After a kexec from General mode the verdict fails anyway, on the measured
-  General command line.
+  General command line. Kernels since 7.3.8 do not hand the event log to a kernel started by kexec: the agent then has
+  nothing to send, and the local status fails without a measured line (MB-1, K-2, K-3, K-4; E-502).
 
 > A distinct path is a root attacker *appending* a forged `kernel_cmdline:` event to PCR 8 after a General-mode
 > boot. It is closed in four layers:
@@ -556,7 +557,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   repository (secret scanning and push protection, private vulnerability reporting, rules for `main` and the version tags) are on
   since 2026-12-11 ([state](../evidence/M4/0.1.7/github-protections-2026-12-11.txt)). There is no
   fixed schedule: Bazzite's security fixes reach a TGOS PC only when the project publishes a version with them. 0.1.7, like 0.1.6, was built on
-  45.20261125; 0.1.8 moved to 45.20261207 with kernel 7.3.6-ogc4.1 (§2).
+  45.20261125; 0.1.8 moved to 45.20261207 with kernel 7.3.6-ogc4.1, and the version after 0.1.9 moves to 45.20261221 with kernel 7.3.9-ogc1.1 (§2).
   The installer ISO of 0.1.8 has been published since 2026-12-16, in three parts ([D-100](decisions.md#d-100)). The repository is under Apache-2.0 since 2026-12-15 ([D-098](decisions.md#d-098)).
 - **GRUB after a rollback** — bootupd updates GRUB on the EFI partition but never downgrades it, so an older deployment may
   run with a newer GRUB than its own reference list knows. Local status therefore also accepts GRUB builds listed by any
@@ -697,9 +698,9 @@ does not stop the verdict.
 one start **[VERIFIED, physical]** (E-064, [record](../evidence/physical/first-start-2026-12-10.md)). All 14 counted checks pass
 there, in `tgos status` and in `tgos attest` with `hardware_trust` `physical`; the verifier ran on the same PC. The check that
 runs during the start said `not_met`, because PM-2 found the boot splash still running: a fault of 0.1.7, repaired in 0.1.8
-(shown in a VM, VIRTUAL, E-073, not yet on the real PC; [record](../evidence/fixes/real-pc/status/README.md)); the start of 2026-12-14 showed it again ([record](../evidence/physical/start-2026-12-14.txt)). The attacks of
+(shown in a VM, VIRTUAL, E-073, and on the development PC with 0.1.8, 0.1.9 and 0.1.10, PHYSICAL, E-280, E-492, E-497; [record](../evidence/fixes/real-pc/status/README.md)); the start of 2026-12-14 showed it again ([record](../evidence/physical/start-2026-12-14.txt)). The attacks of
 the security suite that need no restart were repeated there with the real TPM: 13 passed, 0 failed **[VERIFIED, physical]**
-(E-067, [record](../evidence/physical/security-2026-12-11.md)). Not shown yet: `met` at a second start, General mode, the
+(E-067, [record](../evidence/physical/security-2026-12-11.md)). `met` at a second start was shown with 0.1.9 (E-492). Not shown yet: General mode, the
 negative tests that need a restart or must run just before one (N-08a), and any other PC (AMD fTPM, a discrete TPM, an
 NVIDIA card). The protocol for those tests is [physical-validation.md](physical-validation.md).
 

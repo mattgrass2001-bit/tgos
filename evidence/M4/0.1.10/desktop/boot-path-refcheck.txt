@@ -1,0 +1,4 @@
+# boot-path reference check (2026-12-23T15:07:19Z): Authenticode of the image's EFI payload vs data/reference
+OK      c04b03e2b6e7b0f5deea29b3699625668ad6fdfac3b16b73a93bb066ea1ca30e  efi/grub2/1:2.12-84.fc45/EFI/fedora/grubx64.efi  (grub-allowlist.json)
+OK      9d5c8223265f3119cbc44155abbb58717e998338f41a4edeacb4b0b94357821f  efi/shim/16.1-7/EFI/fedora/shimx64.efi  (shim-allowlist.json)
+missing: 0

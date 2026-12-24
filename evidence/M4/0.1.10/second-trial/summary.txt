@@ -1,0 +1,21 @@
+# TGOS 0.1.10 release build, 2026-12-23T03:44:20+00:00 (lab/release-build.sh; LAB registry and LAB signing key)
+verifier code: /srv/tgos-lab/snap/release-0.1.10
+update helper with the real programs: RESULT: PASS (241 facts in 28 scenarios, each with at least its number)
+desktop:     localhost/tgos:0.1.10 id a6e0fe4669d1ecd67bd8e54c595591cae4db3fcc99deed6650a0f0146a4830c6 registry sha256:bb4002d5ddde461ac665eb114ecc695b748f559be0b9c88865269128bb2d5060
+nvidia-open: localhost/tgos-nvidia:0.1.10 id 2b291b75820717744ec193c9d5828e634de72b0c72baa2ce5e3bc9e35cb10333 registry sha256:aa8b9dd7f51bf91a8aa41f1d213b0f0b5ca2a917118681c6f1f65b91437e4fd3
+unit tests:  11255 passed, 33 skipped in 1232.22s (0:20:32)
+RESULT: PASS
+
+# TGOS 0.1.10 release test on tgos-dev, stages update,fallback,runtime,suite,leave,nvidia, started 2026-12-23T03:44:21+00:00 (VIRTUAL lab)
+# TGOS 0.1.10 release test on tgos-dev, stages update,fallback,runtime,suite,leave,nvidia, finished 2026-12-23T04:59:49+00:00 (VIRTUAL lab)
+unsigned and foreign-signed images refused: RESULT: PASS (6/6 facts)
+update 0.1.9 -> 0.1.10, rollback, roll-forward: RESULT: FAIL (10/12 facts)
+deployment of 0.1.10 read for K-11 (updated VM): RESULT: PASS (2/2 facts)
+0.1.10 does not come up: back to 0.1.9 by itself: RESULT: PASS (6/6 facts)
+no service started again and again: RESULT: PASS (4/4 facts)
+runtime enforcement: RESULT: FAIL (see above)
+security suite: RESULT: FAIL (2/3 facts)
+leaving TGOS: RESULT: PASS (10/10 facts)
+NVIDIA-open image: RESULT: FAIL (5/6 facts)
+deployment of the NVIDIA image 0.1.10 read for K-11: RESULT: PASS (2/2 facts)
+RELEASE TEST: FAIL

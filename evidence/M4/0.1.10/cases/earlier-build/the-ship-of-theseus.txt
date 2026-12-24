@@ -1,0 +1,42 @@
+the-ship-of-theseus: cases 11.2. VIRTUAL. 2026-12-23 00:27:01Z, seed 1797983070, 2c76e08d3a7659418256f39741e50dc1a9e98070
+Mem:            5888         754        4552          12         822        5133
+sr0   1024M
+zram0  2.9G
+vda     44G
+enp0s2
+lo
++++ ok: a start with another network card: no service is started again and again
+a start with another network card: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: a start with another network card (boot menu: *older | 0.1.9; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d greenboot_next_deployment_id=sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d boot_counter=4)
++++ ok: tgos status: exit 3
+Mem:            3878         733        2561          12         817        3145
+sr0   1024M
+zram0  1.9G
+vda     44G
+enp0s2
+lo
++++ ok: a start with another memory: no service is started again and again
+a start with another memory: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: a start with another memory (boot menu: *older | 0.1.9; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d greenboot_next_deployment_id=sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d boot_counter=4)
++++ ok: tgos status: exit 3
+Mem:            3878         725        2572          12         813        3152
+sr0     1024M
+zram0    1.9G
+nvme0n1   44G
+enp0s2
+lo
++++ ok: a start with another disk: no service is started again and again
+a start with another disk: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: a start with another disk (boot menu: *older | 0.1.9; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d greenboot_next_deployment_id=sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d boot_counter=4)
++++ ok: tgos status: exit 3
+Mem:            3878         744        2551          12         816        3133
+sr0     1024M
+zram0    1.9G
+nvme0n1   44G
+enp0s2
+lo
++++ ok: a start with another TPM: no service is started again and again
+a start with another TPM: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: a start with another TPM (boot menu: *older | 0.1.9; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d greenboot_next_deployment_id=sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (12 checks passed, 0 failed)

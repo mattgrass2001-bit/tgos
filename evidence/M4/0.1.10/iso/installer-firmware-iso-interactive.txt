@@ -1,0 +1,26 @@
+# ISO: tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso (6911623168 bytes)
+# images/pxeboot/initrd.img: 271536076 bytes, sha256 a57d02e368f5f12428276c47323f722043d6d7a7352e14f0dae55e7a007a89bc
+kernel: 7.3.10-300.fc45.x86_64; graphics drivers: amdgpu i915 nouveau radeon xe
+      MediaTek Wi-Fi drivers: mt7921s
+PASS  initrd: firmware files for amdgpu: 584
+PASS  initrd: firmware files for radeon: 148
+PASS  initrd: firmware files for i915: 46
+PASS  initrd: firmware files for xe: 10
+PASS  initrd: firmware files for nvidia (discrete): 222
+      folders under nvidia/: ad102 ga100 ga102 ga103 ga104 ga106 ga107 gb100 gb202 gh100 gm200 gm204 gm206 gp100 gp102 gp104 gp106 gp107 gp108 gv100 tu102 tu104 tu106 tu116 tu117
+# images/install.img: 1374724096 bytes, sha256 078f49322b5aabb71c435b3cc929e99035cbeed534bd4b0fff6681622b6dfc6c
+kernel: 7.3.10-300.fc45.x86_64; graphics drivers: amdgpu i915 nouveau radeon xe
+      MediaTek Wi-Fi drivers: mt7921e mt7921s mt7921u mt7925e mt7925u
+PASS  install.img: firmware files for amdgpu: 593
+PASS  install.img: firmware files for radeon: 148
+PASS  install.img: firmware files for i915: 124
+PASS  install.img: firmware files for xe: 14
+PASS  install.img: firmware files for nvidia (discrete): 224
+PASS  install.img: firmware files for mediatek Wi-Fi: 4
+      folders under nvidia/: ad102 ga100 ga102 ga103 ga104 ga106 ga107 gb100 gb202 gh100 gk20a gm200 gm204 gm206 gm20b gp100 gp102 gp104 gp106 gp107 gp108 gp10b gv100 tegra124 tegra186 tegra194 tegra210 tegra234 tegra264 tu102 tu104 tu106 tu10x tu116 tu117
+      packages in the rpm database: 922
+PASS  install.img: package amd-gpu-firmware: 20261124-1.fc45
+PASS  install.img: package intel-gpu-firmware: 20261124-1.fc45
+PASS  install.img: package mt7xxx-firmware: 20261124-1.fc45
+PASS  install.img: package nvidia-gpu-firmware: 20261124-1.fc45
+RESULT: PASS, the installer has the graphics firmware of AMD, Intel and NVIDIA cards and MediaTek's Wi-Fi firmware

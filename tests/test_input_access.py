@@ -7,8 +7,10 @@ takes a tag from the current tags only, and the uaccess helper asks every tag th
 """
 from __future__ import annotations
 
+import fnmatch
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -22,6 +24,7 @@ from test_update_source import REPO, module
 FILES = Path(os.environ.get("TGOS_TEST_IMAGE_FILES") or REPO / "image" / "files")
 BUILD = REPO / "image" / "build"
 RULE = FILES / "usr/lib/udev/rules.d/72-tgos-input-access.rules"
+HORI = FILES / "usr/lib/udev/rules.d/99-tgos-hori-keyboard.rules"
 HELPER = FILES / "usr/libexec/tgos/tgos-hid-keyboard"
 POLICY = FILES / "usr/share/dbus-1/system.d/inputremapper.Control.conf"
 linux = pytest.mark.skipif(sys.platform != "linux", reason="the C library's fnmatch and /sys paths")
@@ -140,6 +143,7 @@ class Node:
     """A device node: its own subsystem, name, properties and attributes, its parents (nearest first), and its folder in a made-up /sys."""
     def __init__(self, subsystem, kernel, env=(), attrs=(), parents=(), syspath=None):
         self.subsystem, self.kernel, self.env, self.attrs, self.parents, self.syspath = subsystem, kernel, {"MAJOR": "13", **dict(env)}, dict(attrs), list(parents), syspath
+        self.driver, self.mode, self.ran = "", "0660", []                   # apply_rules sets the last two: the node's mode, and the programs that udev runs after the last rule
 
 
 def usb(vendor, product):
@@ -169,7 +173,7 @@ def apply_rules(rules_dir: Path, node: Node, action="add", programs=None):
                 elif key in ("SUBSYSTEMS", "KERNELS", "ATTRS"):
                     continue                                                                          # (below: all on one parent)
                 else:
-                    values = {"ACTION": [action], "SUBSYSTEM": [node.subsystem], "KERNEL": [node.kernel], "ENV": [node.env.get(attr, "")], "TAG": sorted(current),
+                    values = {"ACTION": [action], "DRIVER": [node.driver], "SUBSYSTEM": [node.subsystem], "KERNEL": [node.kernel], "ENV": [node.env.get(attr, "")], "TAG": sorted(current),
                               "RESULT": [result or ""], "ATTR": [node.attrs[attr]] if attr in node.attrs else None}[key]
                     if values is None:                                                                # a missing attribute fits neither == nor !=
                         hit = False
@@ -198,6 +202,10 @@ def apply_rules(rules_dir: Path, node: Node, action="add", programs=None):
                     node.env[attr] = value
                 elif key == "RUN" and attr == "builtin":
                     run.append(value)
+                elif key == "RUN":
+                    node.ran = [value] if op in ("=", ":=") else [*node.ran, value]
+                elif key == "MODE" and op in ("=", ":="):
+                    node.mode = value
                 elif key == "GOTO":
                     labels = [j for j, t in enumerate(lines) if any(k == "LABEL" and v == value for k, _, _, _, v in t)]
                     i = labels[0] if labels and labels[0] >= i else i
@@ -356,11 +364,146 @@ def test_the_rules_file_passes_udevadm_verify_where_there_is_one():
         pytest.skip("no udevadm")
     if not version[:3].isdigit() or int(version[:3]) < 254:
         pytest.skip(f"udevadm {version!r} has no verify")
-    r = subprocess.run(["udevadm", "verify", "--resolve-names=never", str(RULE)], capture_output=True, text=True, timeout=60)
+    r = subprocess.run(["udevadm", "verify", "--resolve-names=never", str(RULE), str(HORI)], capture_output=True, text=True, timeout=60)
     assert r.returncode == 0, r.stdout + r.stderr
 
 
 # --- 3. the build's checks -----------------------------------------------------------------------------------------------------------------------------------------------
+
+
+# The lines of the base's 99-hori-wheel.rules (45.20261221) that open something, for the wheel and for the shifter
+HORI_SETTINGS = "range wheel_deadzone wheel_sensitivity throttle_sensitivity brake_sensitivity clutch_sensitivity ffb_strength ffb_vibration stick_level swap keymap virtual_mouse"
+HORI_BASE = "".join(f'SUBSYSTEM=="input", ATTRS{{idVendor}}=="0f0d", ATTRS{{idProduct}}=="{p}", MODE="0666", ENV{{ID_INPUT_JOYSTICK}}="1", ENV{{ID_CLASS}}="joystick", TAG+="uaccess"\n'
+                    f'SUBSYSTEM=="hid", DRIVER=="hid-hori-control-systems", ATTRS{{idVendor}}=="0f0d", ATTRS{{idProduct}}=="{p}", RUN+="/bin/sh -c \'cd /sys%p && chmod 666 {names}\'", '
+                    f'RUN+="/usr/local/bin/hori-tcs-keymap apply"\n' for p, names in (("0186", "keymap"), ("017a", HORI_SETTINGS)))
+MOUSE = {"ID_INPUT": "1", "ID_INPUT_MOUSE": "1"}
+STICK = {"ID_INPUT": "1", "ID_INPUT_JOYSTICK": "1"}
+
+
+# ... and what the base of 0.1.8 and 0.1.9 (45.20261207) has for the wheel's settings, with its typing error
+HORI_OLD = ('SUBSYSTEM=="hid", DRIVER=="hid-hori-control-systems", ATTRS{idVendor}=="0f0d", ATTRS{idProduct}=="017a", RUN+="/bin/sh -c \'cd /sys%p && chmod 666 range wheel_deadzone '
+            'wheel_sensitivity throttle_sensitivity brake_sensitivity clutch_sensitivity ffb_strength ffb_vibration stick_level swapp\'"\n')
+
+
+def without_keymap(rule: Path) -> None:
+    """The step of build.sh that takes `keymap` out of the base's rule."""
+    step = re.search(r"^horis_rule=.*\nif .*\n", (REPO / "image/build/build.sh").read_text(), re.M)[0]
+    subprocess.run(["bash", "-euo", "pipefail", "-c", step.replace("horis_rule=/usr/lib/udev/rules.d/99-hori-wheel.rules", f"horis_rule={shlex.quote(str(rule))}")], check=True)
+
+
+def hori_rules(tmp_path: Path) -> Path:
+    d = rules_root(tmp_path, **{"99-hori-wheel.rules": HORI_BASE})
+    without_keymap(d / "99-hori-wheel.rules")
+    shutil.copy(HORI, d / HORI.name)
+    return d
+
+
+@linux
+@pytest.mark.parametrize("product, kernel, name, env, mode", [
+    ("017a", "event5", "HORI Truck Control System Wheel Keyboard", KEYBOARD, "0660"),
+    ("0186", "event6", "HORI Truck Control System Shifter Keyboard", KEYBOARD, "0660"),
+    ("017a", "event7", "HORI Truck Control System Virtual Mouse", MOUSE, "0660"),
+    ("017a", "mouse1", "HORI Truck Control System Virtual Mouse", MOUSE, "0660"),
+    # the names alone, should input_id say nothing of the node, and what input_id says alone, should a later driver choose other names
+    ("017a", "event5", "HORI Truck Control System Wheel Keyboard", {"ID_INPUT": "1"}, "0660"),
+    ("017a", "event7", "HORI Truck Control System Virtual Mouse", {"ID_INPUT": "1"}, "0660"),
+    ("017a", "event5", "HORI Truck Control System Virtual Keyboard 2", KEYBOARD, "0660"),
+    ("0186", "event5", "Another name", KEYBOARD, "0660"), ("0186", "mouse2", "Another name", MOUSE, "0660"),
+    # games read these
+    ("017a", "event4", "HORI Truck Control System Wheel", STICK, "0666"), ("017a", "js0", "HORI Truck Control System Wheel", STICK, "0666"),
+    ("0186", "event4", "HORI CO.,LTD. HORI TRUCK CONTROL SYSTEM SHIFTER", STICK, "0666"),
+])
+@pytest.mark.parametrize("action", ["add", "change", "bind"])
+def test_the_keyboard_and_mouse_of_horis_driver_are_closed_again(tmp_path, product, kernel, name, env, mode, action):
+    """hid-hori 1.1.3 (the base of 0.1.10) makes them below the wheel, whose rule opens every node below it to every account. The names stand in the driver's source
+    and in the base's module; the real udevadm gave the same modes (evidence/M4/0.1.10/base/hori-nodes.txt)."""
+    parents = [("input", "input9", {"name": name}), ("hid", f"0003:0F0D:{product.upper()}.0001", {}), ("usb", "1-1:1.0", {}), usb("0f0d", product)]
+    node = Node("input", kernel, env, {}, parents)
+    current, _, _ = apply_rules(hori_rules(tmp_path), node, action)
+    assert node.mode == mode and ("uaccess" in current) == (mode == "0666")
+    node = Node("input", kernel, env, {}, [("input", "input9", {"name": "Another Keyboard"}), ("hid", "x", {}), usb("0f0d", "0092")])
+    assert apply_rules(tmp_path / "root/usr/lib/udev/rules.d", node, action) and node.mode == "0660"            # another device of HORI's: no rule of theirs reaches it
+
+
+@linux
+@pytest.mark.parametrize("product, names", [("017a", HORI_SETTINGS), ("0186", "keymap")])
+@pytest.mark.parametrize("action", ["add", "change", "bind"])
+def test_the_keys_of_horis_buttons_are_the_administrators(tmp_path, product, names, action):
+    """`keymap` says what key a button types, with Ctrl, Alt and Meta; the base opens it to every account. It has to keep the driver's own mode from the first moment: a program
+    that opened it in between would keep its handle after a chmod."""
+    hid = tmp_path / "sys/hid"
+    hid.mkdir(parents=True)
+    for name in names.split():
+        (hid / name).write_text("0")
+        (hid / name).chmod(0o644)
+    node = Node("hid", f"0003:0F0D:{product.upper()}.0001", {}, {}, [("usb", "1-1:1.0", {}), usb("0f0d", product)])
+    node.driver = "hid-hori-control-systems"
+    apply_rules(hori_rules(tmp_path), node, action)
+    assert node.ran.pop() == "/usr/local/bin/hori-tcs-keymap apply" and len(node.ran) == (product == "017a") and not any("keymap" in cmd for cmd in node.ran)
+    for cmd in node.ran:
+        subprocess.run(shlex.split(cmd.replace("/sys%p", str(hid))), check=True)
+    assert {name: (hid / name).stat().st_mode & 0o777 for name in names.split()} == {name: 0o644 if name == "keymap" else 0o666 for name in names.split()}
+    node.ran, node.driver = [], "hid-generic"
+    apply_rules(tmp_path / "root/usr/lib/udev/rules.d", node, action)
+    assert node.ran == []
+
+
+@linux
+def test_the_step_of_the_build_takes_one_word_and_nothing_else(tmp_path):
+    rule = tmp_path / "99-hori-wheel.rules"
+    rule.write_text(HORI_BASE)
+    without_keymap(rule)
+    once = rule.read_text()
+    assert once == HORI_BASE.replace(", RUN+=\"/bin/sh -c 'cd /sys%p && chmod 666 keymap'\"", "").replace(" keymap", "")
+    without_keymap(rule)
+    assert rule.read_text() == once                                          # (an image that is built on a build of TGOS)
+    rule.write_text(HORI_OLD)
+    without_keymap(rule)
+    assert rule.read_text() == HORI_OLD
+    rule.unlink()
+    without_keymap(rule)
+    assert not rule.exists()
+
+
+@linux
+def test_the_older_base_can_still_be_built_on(tmp_path):
+    """D-088: when a base is bad, the way back is the one before it."""
+    root = image_root(tmp_path, **{"99-hori-wheel.rules": HORI_OLD})
+    shutil.copy(HORI, root / "usr/lib/udev/rules.d" / HORI.name)
+    assert uc.check(root) == []
+
+
+@linux
+def test_the_build_asks_for_horis_rule_while_the_base_opens_the_wheel(tmp_path):
+    root = image_root(tmp_path, **{"99-hori-wheel.rules": HORI_BASE})
+    assert len([x for x in uc.check(root) if "that nobody read (D-231)" in x]) == 2          # `keymap`, for the wheel and for the shifter
+    without_keymap(root / "usr/lib/udev/rules.d/99-hori-wheel.rules")
+    d = root / "usr/lib/udev/rules.d"
+    missing = "TGOS's rule that closes the keyboard of HORI's wheel is missing, masked or hidden by another file (KI-83, D-231)"
+    assert [x for x in uc.check(root) if missing in x] and len(uc.check(root)) == 1
+    shutil.copy(HORI, d / HORI.name)
+    assert uc.check(root) == []
+    (etc := root / "etc/udev/rules.d").mkdir(parents=True)
+    (etc / HORI.name).write_text("# another file of this name hides it\n")
+    assert len(uc.check(root)) == 1 and missing in uc.check(root)[0]
+    (etc / HORI.name).unlink()
+    (d / HORI.name).unlink()
+    (d / "99-hori-wheel.rules").unlink()
+    assert uc.check(root) == []                                              # a base without that rule needs none of ours
+
+
+@linux
+@pytest.mark.parametrize("before, after", [
+    ("chmod 666 keymap'", "chmod 666 keymap report_descriptor'"), ("swap keymap", "swap ../../../../authorized keymap"), ("chmod 666 keymap'", "chmod 777 keymap'"),
+    ("cd /sys%p && chmod 666 keymap'", "chmod 666 /dev/input/*'"), ("hori-tcs-keymap apply", "hori-tcs-keymap apply && x"), ("/usr/local/bin/hori-tcs-keymap apply", "/usr/bin/hori")])
+def test_a_base_that_opens_more_of_horis_wheel_stops_the_build(tmp_path, before, after):
+    assert before in HORI_BASE
+    root = image_root(tmp_path, **{"99-hori-wheel.rules": HORI_BASE.replace(before, after)})
+    without_keymap(root / "usr/lib/udev/rules.d/99-hori-wheel.rules")
+    shutil.copy(HORI, root / "usr/lib/udev/rules.d" / HORI.name)
+    assert uc.check(root) and all("that nobody read (D-231)" in x or "gives away" in x or "runs a program" in x for x in uc.check(root))
+
+
 def image_root(tmp_path: Path, **rules) -> Path:
     root = tmp_path / "image"
     d = root / "usr/lib/udev/rules.d"

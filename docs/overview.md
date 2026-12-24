@@ -15,8 +15,8 @@ On one physical PC the claim holds for Epic's EAC Linux v2, as judged by TGOS's 
 vendor, and several of them ask for things that only Windows has ([what is missing](anti-cheat-trust-gap.md)). No vendor has
 reviewed or accepted TGOS. It is a research prototype.
 
-The current version is **0.1.9**, released on 2026-12-22 on Bazzite 45.20261207 with kernel 7.3.6-ogc4.1
-([versions](status.md#versions), [release notes](../release/notes-0.1.9.md)).
+The current version is **0.1.10**, released on 2026-12-23 on Bazzite 45.20261221 with kernel 7.3.9-ogc1.1
+([versions](status.md#versions), [release notes](../release/notes-0.1.10.md)).
 
 ## What has been shown
 
@@ -26,13 +26,13 @@ THEORETICAL ([definitions](status.md#verification-levels)). Numbers such as E-06
 
 | Result | Level | Record |
 |---|---|---|
-| The published requirements of EAC Linux v2 are met in Protected Gaming Mode: the local check and an attestation signed by the PC's real TPM (Intel PTT) both give `met`. The verifier ran on the same PC | PHYSICAL, one PC: 0.1.7, 0.1.8 and 0.1.9 | E-064, E-280, E-492 ([first start](../evidence/physical/first-start-2026-12-10.md), [0.1.9](../evidence/M5/0.1.9/real-pc/README.md)) |
+| The published requirements of EAC Linux v2 are met in Protected Gaming Mode: the local check and an attestation signed by the PC's real TPM (Intel PTT) both give `met`. The verifier ran on the same PC | PHYSICAL, one PC: 0.1.7 to 0.1.10 | E-064, E-280, E-492, E-497 ([first start](../evidence/physical/first-start-2026-12-10.md), [0.1.10](../evidence/M5/0.1.10/real-pc/README.md)) |
 | Fortnite ran 8 online matches in Protected Gaming Mode, each in its own EAC session, with no violation and no kick; two short Blitz matches were played to their end. TGOS's own verdict at match time was not recorded. The check during both starts had said `not_met`; the saved result of the second start shows that this came from a fault in 0.1.7's own check (KI-01) | PHYSICAL, one PC, 0.1.7 | E-122 ([record](../evidence/physical/fortnite-2026-12-13-and-14.md)) |
 | Goose Goose Duck (EAC) joined an online room for seconds; the native client of Unturned (BattlEye) stayed connected to our own server on the same PC for almost 15 minutes, with nobody playing | PHYSICAL, one PC, 0.1.7 | E-065 ([record](../evidence/physical/games-2026-12-11.md)) |
 | Attacks on the attestation that need no restart were all refused: another TPM's keys, old or changed evidence, a forged result | PHYSICAL, one PC, 0.1.7 | E-067 ([record](../evidence/physical/security-2026-12-11.md)) |
-| The release run: signed updates, refusal of unsigned images, rollback, the way back to Bazzite, an unattended installation and the [security suite](../evidence/M6/tgos-dev-0.1.9/security-report.md) (30 passed, 0 failed, 5 cannot run in a VM; at its second run, after a test had failed on a slow VM and was changed to wait, KI-270). The verdict is `met_on_virtual_tpm`, the best that a virtual TPM can get | VIRTUAL, 0.1.9 | E-286 ([judged results](../evidence/M5/0.1.9/judged-stages.txt)) |
+| The release run: signed updates, refusal of unsigned images, rollback, the way back to Bazzite, an unattended installation and the [security suite](../evidence/M6/tgos-dev-0.1.10/security-report.md) (30 passed, 0 failed, 5 cannot run in a VM). The verdict is `met_on_virtual_tpm`, the best that a virtual TPM can get | VIRTUAL, 0.1.10 | E-509 ([judged results](../evidence/M5/0.1.10/judged-stages.txt)) |
 | The daily update of an installed system finds a new version on GitHub, checks its signature, and the version runs after a restart. The test started the update service at once instead of waiting for its timer | VIRTUAL, with GitHub's real registry and the real keys | E-059, E-495 ([log](../evidence/M5/0.1.9/github-update.txt)) |
-| GitHub builds both images again and signs them only if they are bit-identical to the tested ones | UNIT (a build check, nothing booted) | E-491 ([record](../evidence/M4/0.1.9/github-publish.txt)) |
+| GitHub builds both images again and signs them only if they are bit-identical to the tested ones | UNIT (a build check, nothing booted) | E-496 ([record](../evidence/M4/0.1.10/github-publish.txt)) |
 
 ## What has not been shown
 
@@ -40,9 +40,9 @@ THEORETICAL ([definitions](status.md#verification-levels)). Numbers such as E-06
   its fTPM and its IOMMU, a separate TPM chip and an NVIDIA card have not been tried.
 - **The failure cases on real hardware that need a restart:** Secure Boot off, a foreign key, General mode, changed kernel
   parameters. They are VIRTUAL so far ([restart tests](status.md#restart-tests-in-the-repository-not-in-the-image)).
-- **An installation of 0.1.8 or 0.1.9 from its ISO on a real PC.** Both were installed interactively in a VM only.
+- **An installation of 0.1.8, 0.1.9 or 0.1.10 from its ISO on a real PC.** All three were installed from it in VMs only.
 - **On a real PC, the way back to an earlier version, and a new version loaded by the daily timer.** The way back ran in VMs only,
-  and the PC's changes to 0.1.8 and 0.1.9 were started by hand (E-148, E-492).
+  and the PC's changes to 0.1.8, 0.1.9 and 0.1.10 were started by hand (E-148, E-492, E-497).
 - **A vendor's own judgement.** Epic decides on its servers. The verifier here is a development verifier and is not fit for a
   public service ([threat model](threat-model.md)).
 - **Other games.** 71 of the 124 titles in the [game matrix](game-compatibility-matrix.md) have an open Linux path. No vendor
@@ -128,7 +128,7 @@ decisions, never for an exception. Please report a weakness in private ([SECURIT
 | [lab/](../lab) | The test lab in one container: QEMU/KVM with OVMF Secure Boot and software TPMs, VM lifecycle, image and ISO builds, release build and test, tests with real games |
 | [tools/](../tools) | Tools for a user's PC (`check-windows-pc.py`, `switch-from-bazzite.py`, `write-usb.ps1`, `first-start-report.py` and others), for maintenance (reference values, TPM roots, key lists, the link check), and for other verifiers (`evidence-files.py`, `check-evidence-files.py`: TGOS's evidence as files for tpm2-tools, checked without TGOS's code) |
 | [.github/](../.github) | The workflows that build both images again, compare their digests with `release/tested-images.json`, sign them and move `stable` |
-| [tests/](../tests) | Unit tests, and the [security suite](../tests/system/securitysuite) with 35 system tests ([report for 0.1.9](../evidence/M6/tgos-dev-0.1.9/security-report.md)) |
+| [tests/](../tests) | Unit tests, and the [security suite](../tests/system/securitysuite) with 35 system tests ([report for 0.1.10](../evidence/M6/tgos-dev-0.1.10/security-report.md)) |
 | [bench/](../bench) | Compatibility and performance measurements |
 | [research/](../research), [docs/](.) | Research R1 to R9 with sources; the documents listed above |
 | [evidence/](../evidence) | The raw output behind the results |

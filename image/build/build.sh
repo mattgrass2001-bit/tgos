@@ -3,7 +3,8 @@
 # /ctx is a read-only bind mount of the build context (repo subset: image/, src/tgos, data/, packaging/).
 # Every step fails the build on error. Nothing here touches the kernel, modules, shim or GRUB: the Universal Blue-signed
 # kernel/akmods and Fedora-signed shim/GRUB stay byte-for-byte as in the base (D-002). The initramfs is TGOS's own since
-# D-115 (section 7c): the base's dracut procedure plus the dracut module tgos-pin.
+# D-115 (section 7c): the base's dracut procedure plus the dracut module tgos-pin. bootupd's two records of which shim and GRUB
+# the base carries are written again where the base has them wrong (section 0, D-230).
 set -xeuo pipefail
 
 CTX=${CTX:-/ctx}
@@ -15,13 +16,21 @@ TGOS_VARIANT=${TGOS_VARIANT:?}
 REPORT_DIR=/usr/share/tgos/build
 install -d -m 0755 "$REPORT_DIR"
 
-# Fingerprint of the protected boot path BEFORE our changes (compared again at the end). TGOS builds its own initramfs
-# (D-115, section 7c), so the fingerprint leaves out initramfs.img; the kernel, modules, shim and GRUB must stay the base's.
+# --- 0. bootupd's record of the boot loader (KI-275, D-230) ------------------------------------------------------------
+# Fingerprint of the protected boot path BEFORE our changes (compared again at the end): every file, folder and link with its mode, owner and
+# content. TGOS builds its own initramfs (D-115, section 7c), so the fingerprint leaves out initramfs.img; the kernel, modules, shim and GRUB
+# must stay the base's. bootupd's two records are left out too: the program below may write them, and they are compared by themselves.
 boot_path_digest() {
-  find /usr/lib/modules /usr/lib/efi /usr/lib/bootupd /usr/lib/ostree-boot /boot -xdev -type f ! -name initramfs.img 2>/dev/null \
-    | LC_ALL=C sort | xargs -r sha256sum | sha256sum | cut -d' ' -f1
+  local root=${1:-/} tops=(usr/lib/modules usr/lib/efi usr/lib/bootupd usr/lib/ostree-boot boot)
+  local but=(! -name initramfs.img ! -path usr/lib/bootupd/updates/EFI.json ! -path usr/lib/bootupd/updates/BIOS.json)
+  (cd "$root" && { find "${tops[@]}" -xdev "${but[@]}" -printf '%y %m %U:%G %p %l\n' &&
+                   find "${tops[@]}" -xdev -type f "${but[@]}" -print0 | xargs -0r sha256sum; } | LC_ALL=C sort | sha256sum | cut -d' ' -f1)
 }
+records_digest() { (cd "${1:-/}" && stat -c '%F %a %u:%g %n' usr/lib/bootupd/updates/{EFI,BIOS}.json && sha256sum usr/lib/bootupd/updates/{EFI,BIOS}.json) | sha256sum | cut -d' ' -f1; }
 BOOT_BEFORE=$(boot_path_digest)
+# bootupd compares its record, and never the files, with what is on the PC: with a record older than the files, a new GRUB reaches no PC.
+python3 "$CTX/image/build/bootupd-record.py"
+RECORDS_BEFORE=$(records_digest)
 
 # --- 1. runtime dependencies (present in the base today; installed only if missing) ----
 # e2fsprogs (D-115): the initramfs's tgos-pin reads fs-verity with `lsattr` (its V flag) before it requires fs-verity for the
@@ -134,6 +143,10 @@ for inst in "$CTX"/packaging/*/install.sh; do
   DESTDIR=/ TGOS_PYTHONPATH=/usr/lib/tgos/src TGOS_BIN=/usr/bin/tgos bash "$inst" /
 done
 shopt -u nullglob
+# The list of the icons in this folder, once more, now with TGOS's own. Since KDE Frameworks 6.33 Plasma looks an icon up only in that list, and in an image it always counts as
+# current, because every file has the same time. The base's list does not know TGOS's icon: the notices, the task bar and the menu showed a blank sheet (E-522).
+gtk-update-icon-cache --force --quiet /usr/share/icons/hicolor
+grep -aqF org.tgos.Dashboard /usr/share/icons/hicolor/icon-theme.cache || { echo "TGOS's icon is not in the list of icons" >&2; exit 1; }
 python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
 
 # --- 7b. checks of the whole image, after the packaging hooks: what they install is judged too (prover of 0.1.8, F3) ------
@@ -141,6 +154,10 @@ python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
 # (image/files/usr/bin/bazzite-rollback-helper), and a base in which anything else rolls back, rebases or switches stops the build
 # (third review of 0.1.6, F1 and F2; fourth review, BUILD-CHECK-NARROW).
 python3 "$CTX/image/build/rollback-check.py"
+# The base's rule for HORI's truck wheel opens the driver's file `keymap`, which says what key a button types, to every account (KI-83, D-231). Only that word goes: the file
+# then keeps the mode that the driver gives it, 0644, and the wheel's other settings stay open. udev-check.py stops the build if one of the rules still names it.
+horis_rule=/usr/lib/udev/rules.d/99-hori-wheel.rules
+if [[ -f $horis_rule ]]; then sed -i -e "s|, RUN+=\"/bin/sh -c 'cd /sys%p && chmod 666 keymap'\"||" -e "/chmod 666 /s/ keymap\b//" "$horis_rule"; fi
 # No udev rule may give input devices to everybody, or run a program as root for a device that any program can make up (Bazzite 45.20261207 opened /dev/uhid).
 python3 "$CTX/image/build/udev-check.py"
 # 72-tgos-input-access.rules takes the tag "uaccess" from keyboards and mice. udev 260 and older still find a tag that a rule took away when the device has no database entry
@@ -155,6 +172,14 @@ python3 "$CTX/image/build/polkit-check.py"
 # No program may make the kernel load the modules that TGOS closes: `tls`, whose flaw in kernel 7.3.6 makes any program root (CVE-2026-145930), and four protocols that no game
 # uses (KI-261, D-220).
 python3 "$CTX/image/build/modules-check.py"
+# Two programs of the base lose the right to run as root for everybody, and the build stops at any other one that nobody has read (D-231).
+python3 "$CTX/image/build/root-programs.py"
+# Shells ran `brew` out of the first account's folder for everybody who logs in, also for root, and sudo looked there too. Now only for the folder's owner (KI-324, D-278). The daily update,
+# which is root, leaves Homebrew to a service that is not (D-279); uupd itself is asked whether it understood that.
+python3 "$CTX/image/build/homebrew-owner.py"
+visudo -cf /etc/sudoers
+sh -n /usr/libexec/tgos/tgos-own-homebrew; bash -n /usr/libexec/tgos/tgos-homebrew-update
+[[ $(uupd config-dump | jq .modules.brew.disable) == true ]] || { echo "uupd still updates Homebrew as root: read how it is told what to update now (KI-324)" >&2; exit 1; }
 
 # No start may hold an ordering cycle. systemd breaks one by leaving jobs out of the start, says so only in the journal, and chooses the jobs itself: with one wrong
 # After= planted in a TGOS unit it left out NetworkManager, tuned and greenboot's check (E-321). `systemd-analyze verify` names a cycle and still exits with 0. The
@@ -216,6 +241,10 @@ grep -q -- '--skip-ms-2023-cert-check' <<< "$(/usr/bin/bootupctl update --help)"
 # KDE's compositors get tgos-desktop-cache before they start (KI-229). A drop-in for a unit that KDE renamed would do nothing, in silence.
 bash -n /usr/libexec/tgos/tgos-desktop-cache; type chattr lsattr >/dev/null
 for u in plasma-kwin_wayland plasma-login-kwin_wayland; do [[ -f /usr/lib/systemd/user/$u.service ]] || { echo "KDE has no user unit $u.service any more: find the compositor's new name (KI-229)" >&2; exit 1; }; done
+# With a full disk the journal stays in memory (KI-235). A drop-in for another unit, or for one that does more than the move to the disk, would be wrong in silence.
+bash -n /usr/libexec/tgos/tgos-journal-room; type df stat tail >/dev/null
+u=/usr/lib/systemd/system/systemd-journal-flush.service
+[[ "$(grep '^Exec' "$u" | sort | tr '\n' ' ')" == "ExecStart=journalctl --flush ExecStop=journalctl --smart-relinquish-var " ]] || { echo "$u no longer only moves the journal to the disk: read it again for tgos-journal-room (KI-235, D-198)" >&2; exit 1; }
 # greenboot's line for the login goes to memory, or a full disk ends its check before it began (tmpfiles.d/tgos-greenboot-motd.conf, KI-252). For another
 # path that link would do nothing, in silence, and without /run/motd.d greenboot could not write at all.
 grep -qaF '/etc/motd.d/boot-status' /usr/libexec/greenboot/greenboot || { echo "greenboot writes its line for the login somewhere else: adapt tgos-greenboot-motd.conf (KI-252)" >&2; exit 1; }
@@ -253,6 +282,8 @@ gb=$(rpm -q --qf '%{VERSION}' greenboot)
 # trigger with grub2-editenv. It makes /boot writable for a moment as greenboot does, in greenboot's unit, which has PrivateMounts=yes.
 grep -qx 'PrivateMounts=yes' /usr/lib/systemd/system/greenboot-healthcheck.service || { echo "greenboot-healthcheck.service has no PrivateMounts=yes: 20-tgos-unfinalized.conf was written for greenboot's unit with it (D-089)" >&2; exit 1; }
 command -v grub2-editenv >/dev/null || { echo "grub2-editenv is missing: tgos-failed-updates unfinalized cannot clear greenboot's trigger" >&2; exit 1; }
+# greenboot's check starts after TuneD (D-234). systemd ignores an After= on a unit that is not there, so a base that names it otherwise has to be read again.
+[[ -f /usr/lib/systemd/system/tuned.service ]] || { echo "the base has no tuned.service: read 30-tgos-after-tuned.conf again (KI-281, D-234)" >&2; exit 1; }
 # `tgos-failed-updates arm` (KI-10, D-112) runs as a second ExecStop= of greenboot's trigger unit, after greenboot's own one (which writes
 # the trigger that it reads), and writes GRUB's environment in that unit's mount namespace. It also relies on that unit stopping before
 # ostree-finalize-staged.service.
@@ -352,6 +383,7 @@ rm -rf /var/tmp/tgos-initramfs
 BOOT_AFTER=$(boot_path_digest)
 echo "boot path digest before=$BOOT_BEFORE after=$BOOT_AFTER" | tee "$REPORT_DIR/boot-path-digest.txt"
 [[ "$BOOT_BEFORE" == "$BOOT_AFTER" ]] || { echo "boot payload changed by the TGOS build - refusing" >&2; exit 1; }
+[[ "$RECORDS_BEFORE" == "$(records_digest)" ]] || { echo "bootupd's records changed after bootupd-record.py - refusing" >&2; exit 1; }
 
 # --- 8b. the kernel and the initramfs are a published pair (K-10, D-106) -------------------------------------
 # The image's own list (data/reference/boot-files.json) must name this variant's kernel and initramfs as they are here, by their PCR 4 and

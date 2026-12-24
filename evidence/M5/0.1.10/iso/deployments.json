@@ -1,0 +1,13 @@
+[
+  {
+    "deployment": "fc0f14c87035b7ef5441fe639058a64df9bd235f48ede98e01b93109a86addc1.0",
+    "stateroot": "default",
+    "booted": true,
+    "image": "tgos",
+    "tgos_version": "0.1.10",
+    "image_version": "45.20261221-tgos.0.1.10",
+    "build_id": "release",
+    "cfs_sha256": "74ad452c56f0a7cb955e632a6a51c29958f2f06285ffa32c9bb8b38288f4002b",
+    "problem": ""
+  }
+]

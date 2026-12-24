@@ -9,7 +9,8 @@
 #   * updates come from the project's own address and must be signed with the project's key (image/build/update-source.py)
 # The kernel, modules (Universal Blue-signed) and shim/GRUB (Microsoft->Fedora chain) are NOT touched; build.sh asserts that by
 # hashing the boot payload before and after. The one exception is the initramfs, which TGOS builds itself (D-115,
-# image/build/build-initramfs.sh). No new signing keys.
+# image/build/build-initramfs.sh); bootupd's two records of the shim's and GRUB's versions are written again where the base has them
+# wrong (D-230, image/build/bootupd-record.py). No new signing keys.
 #
 # Build: lab/image-build.sh (syncs the repo subset into a clean context and records digest + lint output).
 # The build needs no network: the base already ships every runtime dependency (build.sh would dnf-install only
@@ -35,10 +36,10 @@ ARG BASE_VERSION
 ARG BASE_REVISION
 # desktop = Bazzite desktop (AMD/Intel graphics); nvidia-open = Bazzite's NVIDIA (open kernel modules) variant.
 ARG TGOS_VARIANT=desktop
-ARG TGOS_VERSION=0.1.9
+ARG TGOS_VERSION=0.1.10
 ARG TGOS_IMAGE_VERSION
 # The date of this TGOS version. Bazzite's updater warns every day once the running image is older than a month; without a date of its own every TGOS would be as old as its Bazzite.
-ARG TGOS_RELEASED=2026-12-22T00:00:00Z
+ARG TGOS_RELEASED=2026-12-23T00:00:00Z
 ARG TGOS_BUILD_ID=dev
 # sha256 over the build context's file list (lab/image-build.sh): part of the RUN cache key, so any change in the
 # bind-mounted context invalidates the cached layer.

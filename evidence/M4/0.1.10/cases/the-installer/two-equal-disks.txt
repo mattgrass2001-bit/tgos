@@ -1,0 +1,52 @@
+two-equal-disks: cases 3.1. VIRTUAL. 2026-12-23 18:31:12Z, tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso (sha256 89598fa01c931c01095f297bf7795f9203d9399763c99586aa0402e781a40c5c), 0be38d067cf982bb976ebf949206cd96852bfa1d
+picture: two-equal-disks-1-language.png
+picture: two-equal-disks-2-overview.png
+picture: two-equal-disks-3-destination.png
+picture: two-equal-disks-4-pointer-on-disk-1.png
+picture: two-equal-disks-5-pointer-on-disk-2.png
++++ ok: the installer has written nothing to the other disk before it was told to
+    TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+installation on the second disk: the installer has finished after 594 s
++++ ok: installation on the second disk: the installation goes through
++++ ok: every byte of the other disk is as before
++++ ok: both disks in the PC, the first start: the start is healthy
++++ ok: both disks in the PC, the first start: tgos status: exit 3
++++ ok: both disks in the PC, the first start: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
++++ ok: both disks in the PC, the next start: the start is healthy
++++ ok: both disks in the PC, the next start: tgos status: exit 3
++++ ok: both disks in the PC, the next start: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
+NAME        MODEL          SERIAL       SIZE FSTYPE MOUNTPOINTS
+sr0         QEMU DVD-ROM   QM00005     1024M
+zram0                                   2,9G swap   [SWAP]
+nvme0n1     QEMU NVMe Ctrl TGOSLAB0001   44G
+├─nvme0n1p1                             100M vfat
+├─nvme0n1p2                              16M
+└─nvme0n1p3                            43,9G ntfs
+nvme1n1     QEMU NVMe Ctrl TGOSLAB0002   44G
+├─nvme1n1p1                             600M vfat   /boot/efi
+├─nvme1n1p2                               2G ext4   /boot
+└─nvme1n1p3                            41,4G btrfs  /var/home
+                                                    /var
+                                                    /sysroot/ostree/deploy/default/var
+                                                    /sysroot
+                                                    /etc
+NAME        MODEL          SERIAL       SIZE FSTYPE MOUNTPOINTS
+sr0         QEMU DVD-ROM   QM00005     1024M
+zram0                                   2,9G swap   [SWAP]
+nvme1n1     QEMU NVMe Ctrl TGOSLAB0002   44G
+├─nvme1n1p1                             600M vfat   /boot/efi
+├─nvme1n1p2                               2G ext4   /boot
+└─nvme1n1p3                            41,4G btrfs  /var/home
+                                                    /var
+                                                    /sysroot/ostree/deploy/default/var
+                                                    /sysroot
+                                                    /etc
+nvme0n1     QEMU NVMe Ctrl TGOSLAB0001   44G
+├─nvme0n1p1                             100M vfat
+├─nvme0n1p2                              16M
+└─nvme0n1p3                            43,9G ntfs
++++ ok: the two in other places: the start is healthy
++++ ok: the two in other places: tgos status: exit 3
++++ ok: the two in other places: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
++++ ok: and after three starts too
+RESULT: PASS (13 checks passed, 0 failed)

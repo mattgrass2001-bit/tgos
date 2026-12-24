@@ -1,0 +1,17 @@
+network-goes-at-99-percent: cases 2.1. VIRTUAL. 2026-12-23 00:03:24Z, seed 1797983074, 2c76e08d3a7659418256f39741e50dc1a9e98070
+--- the layer that is new has 1073766634 bytes
+--- Started lab-cut.service - [systemd-run] /usr/sbin/bash -c "c=\$(ip -o route show default | sed -E \"s/.* dev ([^ ]+).*/\\1/\"); f=/sys/class/net/\$c/statistics/rx_bytes\na=\$(cat \$f); while [ \$(( \$(cat \$f) - a )) -lt 1063028967 ]; do sleep 0.01; done; ip link set \$c down; echo cut at \$(( \$(cat \$f) - a )) bytes; sleep 5; systemctl reboot".
+cut at 1063976077 bytes
+lab-cut.service: Deactivated successfully.
+Stopped lab-cut.service - [systemd-run] /usr/sbin/bash -c "c=\$(ip -o route show default | sed -E \"s/.* dev ([^ ]+).*/\\1/\"); f=/sys/class/net/\$c/statistics/rx_bytes\na=\$(cat \$f); while [ \$(( \$(cat \$f) - a )) -lt 1063028967 ]; do sleep 0.01; done; ip link set \$c down; echo cut at \$(( \$(cat \$f) - a )) bytes; sleep 5; systemctl reboot".
+lab-cut.service: Consumed 7.055s CPU time over 32.601s wall clock time, 2.9M memory peak.
++++ ok: the network went at 99 % of the download, then a restart: no service is started again and again
+the network went at 99 % of the download, then a restart: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the network went at 99 % of the download, then a restart (boot menu: *older | 0.1.9; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d greenboot_next_deployment_id=sha256:4b60909f36e31179681b8d8730b23124e5fe5aca18fbe3d42f4c39b4fbade00d boot_counter=4)
++++ ok: nothing of the update is in the boot menu
+uupd.service: exit 0
++++ ok: the update "big" is loaded (+big | *older | 0.1.9)
++++ ok: the update arrives at the next try: no service is started again and again
+the update arrives at the next try: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the update arrives at the next try (boot menu: *big | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:93c295dfd13210238f8f392e927940d3474df4c6fb8c6ae081a3def6463e0dd4 greenboot_next_deployment_id=sha256:93c295dfd13210238f8f392e927940d3474df4c6fb8c6ae081a3def6463e0dd4 boot_counter=4)
+RESULT: PASS (6 checks passed, 0 failed)

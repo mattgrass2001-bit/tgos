@@ -1,0 +1,13 @@
+# TGOS 0.1.10 release test on tgos-dev, stages update,fallback,runtime,suite,leave,nvidia, started 2026-12-23T15:29:34+00:00 (VIRTUAL lab)
+# TGOS 0.1.10 release test on tgos-dev, stages update,fallback,runtime,suite,leave,nvidia, finished 2026-12-23T17:00:27+00:00 (VIRTUAL lab)
+unsigned and foreign-signed images refused: RESULT: PASS (6/6 facts)
+update 0.1.9 -> 0.1.10, rollback, roll-forward: RESULT: PASS (12/12 facts)
+deployment of 0.1.10 read for K-11 (updated VM): RESULT: PASS (2/2 facts)
+0.1.10 does not come up: back to 0.1.9 by itself: RESULT: PASS (6/6 facts)
+no service started again and again: RESULT: PASS (4/4 facts)
+runtime enforcement: RESULT: PASS (every runtime check)
+security suite: RESULT: PASS (3/3 facts)
+leaving TGOS: RESULT: PASS (10/10 facts)
+NVIDIA-open image: RESULT: PASS (6/6 facts)
+deployment of the NVIDIA image 0.1.10 read for K-11: RESULT: PASS (2/2 facts)
+RELEASE TEST: PASS

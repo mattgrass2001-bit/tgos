@@ -1,0 +1,17 @@
+#!/usr/bin/bash
+# Whether the journal of this start can go to the disk (KI-235, docs/decisions.md D-198). Runs before `journalctl --flush` in systemd-journal-flush.service.
+export LC_ALL=C
+# At each start systemd moves the journal from memory to /var/log/journal, and nothing else that writes to it goes on meanwhile. On a btrfs without a
+# free block the kernel looks for room anew at every page of the new journal file, although that file's room is reserved. Seen in a VM (E-424): the service
+# waited its whole 90 seconds, the journal hung for minutes, and with it the login screen. So with little room the journal stays in memory for this
+# start, as systemd leaves it when the new file cannot be made. The next start with room writes to the disk again.
+#
+# Exit code 75 skips the service (see its 20-tgos-room.conf), and it is not a failed unit then. Whatever cannot be read here is left to systemd.
+folder=${1:-/var/log/journal}
+needs=$((64 * 1024))                                       # KB: a new file of 8 MB for the system and one for each person, and room to write on
+[[ $(stat -f -c %T -- "$folder" 2>/dev/null) == btrfs ]] || exit 0
+free=$(df --output=avail -k -- "$folder" 2>/dev/null | tail -n 1)
+[[ $free =~ ^\ *[0-9]+$ ]] || exit 0
+((free < needs)) || exit 0
+echo "<4>The disk is full ($((free / 1024)) MB are free): the system's log of this start stays in memory and is gone after a restart. To keep it, delete something large and run: sudo systemctl start systemd-journal-flush"
+exit 75

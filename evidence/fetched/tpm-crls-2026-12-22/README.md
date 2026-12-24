@@ -10,3 +10,6 @@ starting without a list: 96 CRLs stored and 182 entries, as before. No certifica
 out. The 26 refused CRLs are the same kinds as before: the 24 of NSING and Nations Technologies with an empty issuer alternative name
 list, and two copies of Intel's `EK_Platform.crl`. `tests/test_tpm_revocation.py` rebuilds the list from these files and checks that it
 is byte-for-byte the stored one.
+
+Fetched once more on 2026-12-23 at 00:43 UTC for 0.1.10, in the same way: all 122 files are the same bytes as here. So the list stays as it is,
+and no second copy is kept.

@@ -1,0 +1,42 @@
+
+=================== [16:50:48Z] guest policy: the lab update key is required for registry.tgos.lab:5000/tgos-nvidia
+[{"type": "sigstoreSigned", "keyPath": "/etc/pki/containers/tgos-lab-updates.pub", "signedIdentity": {"type": "matchRepository"}}]
+
+=================== [16:50:49Z] bootc switch --enforce-container-sigpolicy registry.tgos.lab:5000/tgos-nvidia:0.1.10
+Deploying...done (43 seconds)
+Pruned images: 0 (layers: 0, objsize: 6.2 kB)
+Queued for next boot: ostree-image-signed:docker://registry.tgos.lab:5000/tgos-nvidia:0.1.10
+  Version: 45.20261221-tgos.0.1.10
+  Digest: sha256:f47b972e023bfde4ab1b9a5b336e1acd1736cf4bca4c81ee41f373c17500708d
+rc=0
+
+=================== [16:58:30Z] reboot into the NVIDIA image
+new boot reached ssh after 100s; system state: degraded
+
+=================== [17:00:15Z] NVIDIA image: state
+--- os-release: NAME="TGOS" VERSION="45.20261221-tgos.0.1.10 (Bazzite 45.20261221, KDE)" VARIANT_ID="bazzite-nvidia-open" BUILD_ID="TGOS 0.1.10 release on Bazzite Stable (F45.20261221)" IMAGE_VERSION="45.20261221-tgos.0.1.10" 
+booted    registry.tgos.lab:5000/tgos-nvidia:0.1.10 45.20261221-tgos.0.1.10 sha256:f47b972e023b
+--- /proc/cmdline: BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-754a98b365c8f5d824dca630bc391925e72ab6ab756cac1496482310f5d43f3d/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/754a98b365c8f5d824dca630bc391925e72ab6ab756cac1496482310f5d43f3d/0 bluetooth.disable_ertm=1
+--- lockdown: none [integrity] confidentiality sig_enforce=Y kexec_load_disabled=1 ptrace_scope=1 iommu types:       6 DMA 
+--- failed units (this VM has no NVIDIA card): nvidia-cdi-refresh.path nvidia-cdi-refresh.service 
+nvidia-cdi-refresh.path: Started nvidia-cdi-refresh.path - Trigger CDI refresh on NVIDIA driver or toolkit install / upgrade events. nvidia-cdi-refresh.path: Failed with result 'unit-start-limit-hit'. 
+nvidia-cdi-refresh.service: nvidia-cdi-refresh.service: Failed with result 'start-limit-hit'. Failed to start nvidia-cdi-refresh.service - Refresh NVIDIA CDI specification file. 
+--- NVIDIA modules and their signers
+module nvidia          620.85.02 | signer: ublue kernel | sig_key: 7D:F8:7A:F5:DE:E7:38:D9:FA:C2:
+module nvidia_modeset  620.85.02 | signer: ublue kernel | sig_key: 7D:F8:7A:F5:DE:E7:38:D9:FA:C2:
+module nvidia_drm      620.85.02 | signer: ublue kernel | sig_key: 7D:F8:7A:F5:DE:E7:38:D9:FA:C2:
+module nvidia_uvm      620.85.02 | signer: ublue kernel | sig_key: 7D:F8:7A:F5:DE:E7:38:D9:FA:C2:
+module nvidia_peermem  620.85.02 | signer: ublue kernel | sig_key: 7D:F8:7A:F5:DE:E7:38:D9:FA:C2:
+--- display devices: 00:04.0 VGA compatible controller [0300]: Red Hat, Inc. Virtio 1.0 GPU [1af4:1050] (rev 01);
+--- loading nvidia in Protected Gaming Mode
+modprobe: ERROR: could not insert 'nvidia': No such device
+[    8.622076] NVRM: No NVIDIA GPU found.
+[    8.625640] nvidia-nvlink: Unregistered Nvlink Core, major device number 506
+[    9.099490] nvidia-nvlink: Nvlink Core is being initialized, major device number 506
+[    9.099503] NVRM: No NVIDIA GPU found.
+[    9.103307] nvidia-nvlink: Unregistered Nvlink Core, major device number 506
+[   53.201970] nvidia-nvlink: Nvlink Core is being initialized, major device number 506
+[   53.201989] NVRM: No NVIDIA GPU found.
+[   53.206282] nvidia-nvlink: Unregistered Nvlink Core, major device number 506
+--- local status: met_on_virtual_tpm [] []
+--- attestation: met_on_virtual_tpm | trust: virtual | authenticated: authenticated | measured mode: protected | seal: ok

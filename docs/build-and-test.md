@@ -55,7 +55,7 @@ in Protected Gaming Mode (E-066, [record](../evidence/fixes/real-pc/lab/README.m
   the same range inside broke its network (E-066).
 
 The container may use KVM, tun, fuse and loop devices only, a private network behind podman's NAT, a read-only `/sys`, and
-memory up to `LAB_MEMORY` (default 70 % of the PC's). This guards against mistakes in test scripts, not against hostile
+memory up to `LAB_MEMORY` without swap (default 7 GiB, or 70 % of the PC's when that is less). This guards against mistakes in test scripts, not against hostile
 software: root in the container is root on the PC (header of [lab/host-container.sh](../lab/host-container.sh)).
 
 Until 0.1.7 the lab ran in WSL on Windows, and every release up to 0.1.7 was made there (DEVELOPMENT.md section 2). Some
@@ -68,14 +68,33 @@ scripts run as written here.
 - A folder for all lab data, on ext4, xfs or btrfs. `start` refuses a folder with less than 100 GB free
   (`LAB_MIN_FREE_GB`, default 100); `LAB_MIN_FREE_GB=20` is enough for the [quick start](#quick-start). The
   script's header asks for 200 GB or more.
-- Memory. `lab/host-container.sh` passes `LAB_MEM_RESERVE_MB` (the PC's memory less 70 %, plus 4,500 MB), and
-  `lab/vm-start.sh` takes it off the PC's memory: with the default limit the VMs get the container's limit less 4.5 GB, which
-  stay for builds. A different `LAB_MEMORY` needs a matching `LAB_MEM_RESERVE_MB`. On a PC with 16 GB that is about 6.3 GB
-  for VMs, enough for one VM of the default 6,144 MiB; this is arithmetic, no lab on such a PC is on record. A VM that does
-  not fit starts with what is left if that is at least `LAB_VM_MIN_MB` (default 2048); otherwise it waits up to
-  `LAB_VM_WAIT` seconds (default 2400) for another VM to stop.
+- Memory. The lab gets `LAB_MEMORY` MiB, 7,168 unless told otherwise ([D-281](decisions.md#d-281)), and its VMs together that much less
+  `LAB_BUILD_MB` (default 1,024), which stay for the registry, the verifier and builds; `lab/host-container.sh memory` prints the numbers. That
+  is enough for one VM of the default 6,144 MiB. A VM that does not fit starts with what is left if that is at least `LAB_VM_MIN_MB` (default
+  2048), and `logs/boots.log` of the VM says how much it got; otherwise it waits up to `LAB_VM_WAIT` seconds (default 2400) for another VM to
+  stop. A lab that exists keeps the limit it was started with.
+- The person at the PC comes first (KI-326). `build`, `start`, `again` and `run` refuse while a game runs (`LAB_DURING_GAME=1` to do it all the
+  same; `run bash`, `run lab/vm-stop.sh` and `run lab/vm-ssh.sh` always work). A VM waits until a quarter of the PC's memory stays free beside it
+  (`LAB_KEEP_FREE_MB`); it does not shrink for that. When the PC has no memory left, the kernel ends the lab's programs before the person's.
 - Internet for the downloads: Fedora's cloud images, the Bazzite base, bootc-image-builder and Fedora's repositories for the
   ISOs. The image build itself runs without network (`--network=none`).
+
+### Commands on the PC itself
+
+Every command that is run on the PC for the project and that could hold more than about 200 MB goes through `tools/capped.sh`, which has no exception for
+"it only reads":
+
+```
+tools/capped.sh python3 -I my-analysis.py       # 1024 MiB, no swap; the kernel ends it at the limit, and nothing else
+tools/capped.sh 4096 COMMAND...                 # the most it gives; refused while a game or the lab runs
+sudo tools/capped.sh COMMAND...                 # for a command that needs root
+```
+
+All of the project's work on the development PC together stays within 8 GB: the limits of these commands and the lab's never add up to
+more than 8,192 MiB, and those of the commands to 1,024 MiB while a game runs; one that does not fit any more is refused. A command that runs
+already when a game starts keeps its limit, so stop it. `sudo`, `podman` and `flatpak` start their program outside of the limit: `capped.sh`
+refuses them as its first word, but cannot see them inside a script. The journal is never read whole into a program: a week of it was over two million entries and took 27 GB as Python objects
+(E-560). Give `journalctl` the filter (`-u`, `-t`, `--since`, `-n`) and read its output line by line.
 
 ### Start and stop
 
@@ -103,7 +122,7 @@ The container survives a restart of the PC, stopped: it is not run with `--rm`. 
 `slow-disk.sh`, put them together again first (`up`, below). Then start the same container again:
 
 ```
-sudo podman start tgos-lab
+sudo lab/host-container.sh again
 ```
 
 **[UNVERIFIED]**: this repository has no record of it. `stop` and then `start` would make a new container instead and lose
@@ -235,19 +254,20 @@ their logs hold the player's name and ids and are never published as they are), 
 | `lab/release_judge.py` | `update\|negative\|fallback\|leave\|nvidia\|suite\|build\|deployments ...` | decides each stage from the facts the scripts recorded |
 | `lab/record-deployments.sh` | `VM FILE` | runs a copy of `tools/deployments.py read` in a running VM and keeps its JSON in FILE (E-284); `lab/release-test.sh` and `lab/image-install-test.sh` call it |
 | `lab/github-scripts-test.sh` | `[--scripts DIR] [--out FILE]` | runs the scripts that sign and publish on GitHub against a throw-away registry; `evidence/M4/VERSION/github-scripts.txt` |
-| `lab/github-update-test.sh` | `OLD-UNATTENDED-ISO [--by-itself]` | deletes `tgos-iso`, installs the previous version in it and lets it update from GitHub's registry; `evidence/M5/VERSION/github-update.txt` |
+| `lab/github-update-test.sh` | `OLD-UNATTENDED-ISO [--by-itself]`, or `--installed VM [--by-itself]` | deletes `tgos-iso`, installs the previous version in it and lets it update from GitHub's registry; with `--installed`, VM has the previous version already; `evidence/M5/VERSION/github-update.txt` |
 | `lab/github-nvidia-test.sh` | `[VM]` (`tgos-iso`) | `ujust tgos-updates nvidia` from GitHub, and back; `evidence/M5/VERSION/github-nvidia.txt` |
 | `lab/bazzite-switch-test.sh` | `[STOCK-UNATTENDED-ISO]` | deletes `tgos-iso`, installs a stock Bazzite in it (builds that ISO if none is given) and runs `tools/switch-from-bazzite.py` as guide §2.1 says, with a refused switch under other keys, and back with `bootc rollback`; `evidence/fixes/first-boot/bazzite-switch.txt`; its first run passed (E-147, VIRTUAL) |
 | `lab/cloud/` ([README](../lab/cloud/README.md)) | see there | the same kinds of cases on a machine without KVM, for example a cloud container: PCs that run the image's real programs in namespaces and can lose their power at any moment (`soft-edge.py`, UNIT), and a whole PC in QEMU's emulation (VIRTUAL, slow); `evidence/update-recovery-edges/`; ran on 2026-12-22 (E-450, E-451) |
 | `lab/edge-cases.py` | `list`, or `run --from SNAPSHOT [--installed] [--image IMAGE [--before IMAGE]] [--rounds 5] [--hours 168] [--seed N] CASE...\|p0\|all` | the edge cases for 1.0 that need a VM ([release-criteria-1.0.md](release-criteria-1.0.md)): images made from IMAGE (default `localhost/tgos:dev`) at the lab registry, `tgos-dev` reverted for each case; with `--installed` the version that the VM has is tested and no image is made; with `--before` the VM has an older version or the other edition and gets IMAGE as its update. `evidence/edge-cases-1.0/vm/CASE.txt` |
+| `lab/long-run.py` | `part KEPT HOURS ALL_HOURS [--every 60]` | days without a restart (case 5.13) on machines that last a few hours each: at the end of a part the VM stands still, and its memory goes into a file for the next one ([Runs longer than a job](#runs-longer-than-a-job)) |
 | `lab/install-cases.py` | `list`, or `run [--iso ISO] CASE...\|all` | the cases that install (3.1, 3.2, 3.3, 3.5, 5.3, 9.12, 11.10): the unchanged ISO as a USB stick in the VM `tgos-install`, which it makes anew for each case, and the answers on a second drive with the label `OEMDRV`; `evidence/edge-cases-1.0/vm/CASE.txt`, pictures of the screen beside it |
 | `lab/key-cases.py` | `make STORE ROOT`, `run STORE [--from SNAPSHOT] CASE...\|all` | the cases that change the update keys (9.4 to 9.8, 9.1): `make` makes four signing keys and ten small versions on the unpacked image ROOT, `run` serves them to `tgos-dev`, which must have version `one`. The project's own keys are never used |
 | `lab/github/run.sh` | `machine`, `ready TAG CASE...`, `cases CASE...` | the three scripts above on one of GitHub's machines ([The lab on GitHub's machines](#the-lab-on-githubs-machines)). LAB ONLY: it changes the machine it runs on |
-| `lab/updates-back-test.sh` | `--from SNAPSHOT [IMAGE]` | reverts `tgos-dev` to SNAPSHOT (for example `m6-protected-0.1.8`; the snapshot is kept), serves two versions made from IMAGE (default `localhost/tgos:dev`, which must have `back`: 0.1.8's candidate 4 has none; GitHub's developer build has it) one after the other at one lab address, and runs `ujust tgos-updates back` in six cases: the newer version running, the daily update after it (and back while it runs), the older version starting next, the newer one started once from the boot menu, "try it once more", and the older one started from the boot menu; a seventh case restarts the VM while the daily update still runs after bootc loaded the skipped version, with rpm-ostree's service ended (E-173, D-086); an eighth publishes a third version that fails a lab-only health check, lets greenboot go back by itself and checks that the next daily update removes it again (E-087, D-036); `evidence/fixes/updates-back/vm.txt`; ran once on 2026-12-15 (VIRTUAL, E-170): 81 checks ok, 3 failed (case 1's line order, and KI-116 in cases 7 and 8; [record](../evidence/fixes/updates-back/README.md#the-lab-run-virtual-2026-12-15)); again on 2026-12-15 on `dev` at `ca69862` with E-178's fixes (VIRTUAL, E-201): 88 of 88 checks ([record](../evidence/fixes/updates-back/e201/README.md)) |
+| `lab/updates-back-test.sh` | `--from SNAPSHOT [IMAGE]` | reverts `tgos-dev` to SNAPSHOT (for example `m6-protected-0.1.8`; the snapshot is kept), serves two versions made from IMAGE (default `localhost/tgos:dev`, which must have `back`: 0.1.8's candidate 4 has none; GitHub's developer build has it) one after the other at one lab address, and runs `ujust tgos-updates back` in six cases: the newer version running, the daily update after it (and back while it runs), the older version starting next, the newer one started once from the boot menu, "try it once more", and the older one started from the boot menu; a seventh case restarts the VM while the daily update still runs after bootc loaded the skipped version, with rpm-ostree's service ended (E-173, D-086); an eighth publishes a third version that fails a lab-only health check, lets greenboot go back by itself and checks that the next daily update removes it again (E-087, D-036); `evidence/fixes/updates-back/lab-TAG/vm.txt` (TAG: IMAGE's); ran once on 2026-12-15 (VIRTUAL, E-170): 81 checks ok, 3 failed (case 1's line order, and KI-116 in cases 7 and 8; [record](../evidence/fixes/updates-back/README.md#the-lab-run-virtual-2026-12-15)); again on 2026-12-15 on `dev` at `ca69862` with E-178's fixes (VIRTUAL, E-201): 88 of 88 checks ([record](../evidence/fixes/updates-back/e201/README.md)) |
 | `lab/rpmostree-shutdown-test.sh` | `--from SNAPSHOT [--guide] [IMAGE] [PACKAGE]` | reverts `tgos-dev` to SNAPSHOT, serves two versions made from IMAGE (default `localhost/tgos:0.1.8`) at the lab address `tgos:rpmostree-test`, layers PACKAGE (default `cowsay`) so that the daily update takes rpm-ostree's path, lets greenboot take the later version back, and then restarts the VM while the daily update holds that version loaded, up to four times until greenboot's shutdown unit names it; it watches the next two starts (KI-116, D-089) | `evidence/fixes/rpmostree-shutdown/IMAGE-TAG[-guide]/vm.txt`; ran on 2026-12-15 (VIRTUAL, E-202): 0.1.8 made the failed version the default again, `dev` at `ca69862` passed; with `--guide` it then follows the guide's way out for 0.1.8 (E-203: it worked, [record](../evidence/fixes/rpmostree-shutdown/0.1.8-guide/README.md)) ([record](../evidence/fixes/rpmostree-shutdown/README.md)) |
 | `lab/layered-update-test.sh` | `VERSION [PACKAGE [TAKEBACK]]` | on `tgos-dev` from `m6-protected-0.1.7`, with PACKAGE (default `cowsay`) layered: the daily update from the lab registry's `stable` to VERSION, then `stable` goes back to 0.1.7; with TAKEBACK also to that take-back image; `evidence/M5/VERSION/layered-update/` (or `layered-update-TAKEBACK/`); ran on 2026-12-15 (VIRTUAL, E-145, E-200) |
 | `lab/takeback-image.sh` | `OLD-TAG FLOOR` | builds OLD-TAG's code on its own base, dated FLOOR, and pushes it signed to the lab registry as `tgos:VERSION-floor`; `evidence/M5/takeback/OLD-TAG/`; ran on 2026-12-15 (VIRTUAL, E-200) |
-| `lab/count-starts-test.sh` | `--from SNAPSHOT [IMAGE]` | reverts `tgos-dev` to SNAPSHOT, serves three versions made from IMAGE (default `localhost/tgos:dev`, which must have `tgos-failed-updates arm`) at the lab address `tgos:count-test`: one with, LAB ONLY, `systemd.unit=emergency.target` in its kargs.d, whose every start is reset from outside, and one that a lab-only health check fails; checks greenboot's count of starts with `arm` (KI-10, D-112, E-224) and the order at the shutdowns | `evidence/fixes/count-starts/vm-e204/vm.txt`; ran on 2026-12-15 (VIRTUAL, E-204): PASS, 31 checks ([record](../evidence/fixes/count-starts/vm-e204/README.md)) |
+| `lab/count-starts-test.sh` | `--from SNAPSHOT [IMAGE]` | reverts `tgos-dev` to SNAPSHOT, serves three versions made from IMAGE (default `localhost/tgos:dev`, which must have `tgos-failed-updates arm`) at the lab address `tgos:count-test`: one with, LAB ONLY, `systemd.unit=emergency.target` in its kargs.d, whose every start is reset from outside, and one that a lab-only health check fails; checks greenboot's count of starts with `arm` (KI-10, D-112, E-224) and the order at the shutdowns | `evidence/fixes/count-starts/lab-TAG/vm.txt` (TAG: IMAGE's); ran on 2026-12-15 (VIRTUAL, E-204): PASS, 31 checks ([record](../evidence/fixes/count-starts/vm-e204/README.md)) |
 | `tools/unpack-base.py` | `FOLDER [desktop\|nvidia]` | downloads the base pinned in `lab/bases.sh` from its registry, checks every part against the digest and unpacks it (11 GB, up to 15 GB while it runs, about a minute; in FOLDER.partial until it is complete), so that a check can read or run the base's files without a PC or the lab (E-290). Links that lead out of FOLDER may arrive as plain files, and `tar` says so |
 | `tools/tested-images.py` | `show VERSION NAME`, `keys VERSION`, `before VERSION`, `add VERSION NAME=DIGEST...`, `shipped` | reads and writes `release/tested-images.json` |
 | `tools/deployments.py` | `read [--sysroot DIR]`, `add --image NAME --release VERSION (--sysroot DIR [--deployment ID] \| --cfs-sha256 HEX)`, `verify` | reads the deployments of a system; writes `data/reference/deployments.json` ([Publishing a version](#publishing-a-version) step 4) |
@@ -388,6 +408,12 @@ keys keys all
 | `on-VERSION` | a PC with that published version |
 | `on-dev-gCOMMIT` | a PC with the developer build of that commit (`g` and seven digits); `updates` may follow |
 | `on-this-checkout` | a PC with the newest developer build and this branch's own files over it (`lab/github/this-checkout.sh`), for a change that has no build yet; `updates` may follow. What the branch takes away from the image stays in it, so it does not replace a run on the real build |
+| `published-VERSION` (alone, no cases after it) | a PC with that published version, which then uses GitHub's real registry: `lab/github-update-test.sh` and `lab/github-nvidia-test.sh`, step 7 of [Publishing a version](#publishing-a-version). The branch must have the version that `stable` gives |
+| `on-this-build` | a PC with the whole image, built on that machine from this branch on the desktop base of `lab/bases.sh`, which comes in with Universal Blue's signature only: for a new base, before it is on `dev`. The digest differs from GitHub's build |
+| `memory` | no PC: a small VM with the Bazzite base's kernel that runs out of memory while stand-ins for a game and the desktop draw frames, for each `SCENARIO.SETTING` that follows ([bench/memshort/run.py](../bench/memshort/run.py)) |
+| `to-this-build` | a PC with the newest developer build, and a registry with the image built from this branch, for the cases marked `--before`: the update across a change of the base |
+| `to-this-build-from-VERSION` | the same, but the PC has that published version: the update of a PC that skipped the versions between |
+| `compare-bases VERSION` | no PC: the two Bazzite bases of that version against those of this branch (`lab/compare-bases/`); the output is in the log, packed |
 | `keys` | a PC whose update keys were made on that machine |
 | `from-VERSION`, `from-nvidia` | a PC with that published version, or with the newest developer build of the NVIDIA edition, and a registry with versions made from it and from the newest developer build, for the cases that `lab/edge-cases.py list` marks `--before` |
 
@@ -396,6 +422,70 @@ need machines too. Each case's output stands at the end of the job's log, pictur
 published, and the workflow has no secrets and read access only. The PC in the VM is made in the way that the cloud lab uses
 (`lab/cloud/install-disk.sh`), so it did not go through Anaconda, except in the `installs` cases. Before a branch is merged,
 `request.txt` goes back to its comments only.
+
+### The release run on GitHub's machines
+
+**[UNTESTED]** as a whole; the first trials run since 2026-12-22.
+
+[.github/workflows/lab-release.yml](../.github/workflows/lab-release.yml) makes [the whole release run](#a-release) on one of these machines, in the
+same container that the lab has on a PC (`lab/host-container.sh`), so nobody's PC is needed for it. One line with the version before in
+[lab/github/release.txt](../lab/github/release.txt), pushed on a branch `release/...` or `wip/...`, starts it:
+
+```
+0.1.9
+```
+
+[lab/github/release-run.sh](../lab/github/release-run.sh) builds the container, installs the published image of that version on `tgos-dev` (by its digest in
+`release/tested-images.json`), waits until its files have fs-verity and `tgos status` says `met_on_virtual_tpm`, takes the snapshot `m6-protected-VERSION`, and
+runs `lab/release-all.sh` from it. The lab's keys are made there and go with the machine. A second machine builds the same version, installs it, and runs the three tests
+that otherwise follow the run in the same VM: `lab/count-starts-test.sh`, `lab/updates-back-test.sh` and `lab/rpmostree-shutdown-test.sh`.
+Three artifacts stay for two weeks:
+
+| Artifact | What it holds |
+|---|---|
+| `records-run`, `records-after` | `evidence.tar.zst`, every file of the repository that the run made or changed (`evidence/`, `release/tested-images.json`); `deleted.txt`, those that it took away, mostly records of an earlier candidate; `lab-logs.tar.zst`, the logs of the VMs and builds, also of a run that stopped |
+| `installer` | the installer for users in parts of less than 2 GiB, with its SHA-256; only of a run in which every step passed |
+
+Then:
+
+1. Unpack `evidence.tar.zst` of both parts in a checkout of the same commit, delete the files that `deleted.txt` names, look at the records, scan them for personal
+   data ([recording results](#recording-results)), and commit them.
+2. Compare the image id of the three tests' `vm.txt` with the desktop image's in `evidence/M4/VERSION/release.txt`. It must be the same, because both machines build the same
+   commit. Another id means that the tests ran on another image than the one that is released.
+3. Put the installer together: `cat NAME.part* >NAME && sha256sum -c NAME.sha256`.
+4. Before the branch is merged, `release.txt` goes back to its comments only.
+
+A run that stopped begins again from the start, on a new machine: "Re-run" on GitHub takes the same commit, and a push with a fix must also change `release.txt`.
+
+What is different from a run in the lab:
+
+- `m6-protected-VERSION` is the published image installed anew, not a PC that came to that version by updates. The update of a PC with a longer history is what the 1.0 cases
+  `from-VERSION` and the development PC show.
+- Nothing stays behind for later: no `…-LAB-unattended.iso`, no snapshot of the new version, no frozen code under `/srv/tgos-lab/snap/`, no image in the lab's storage. A step
+  that needs one of them ([publishing a version](#publishing-a-version), step 7, takes the ISO and the frozen code's verifier) makes it again from a worktree of the tag
+  **[UNTESTED]**: `lab/verifier-start.sh 8080`; the published image, pulled by its digest and tagged `localhost/tgos:VERSION`, then
+  `lab/image-iso.sh --iso-unattended --image localhost/tgos:VERSION`; the VM and its snapshot as [in an empty lab](#in-an-empty-lab).
+
+### Runs longer than a job
+
+GitHub ends a job after six hours. [.github/workflows/lab-long.yml](../.github/workflows/lab-long.yml) carries a VM from one machine to the next:
+at the end of a part QEMU stops it and writes its memory into a file, and the next part goes on with that file and the disk. The system in
+the VM sees no sleep and no restart. Its clock stands still in between, so only the hours in which it runs are counted, and the lab sets the
+PC's time of day right after each move. A move between two real machines of different age or maker would not work: the VM gets a processor of
+one kind (`EPYC-Rome`) that GitHub's AMD machines can all give, and a part that gets one of GitHub's Intel machines ends at once and leaves the state for the next one.
+
+One line in [lab/github/long.txt](../lab/github/long.txt) starts it: the kind, all hours, the hours of one part, and the minutes between two looks (60
+if left out).
+
+```
+pc 168 5.2
+prompt 12 5
+```
+
+`pc` is a PC with its desktop open that is not restarted (`lab/long-run.py`), `prompt` the disk's password prompt that nobody answers
+(`evidence/edge-cases-1.0/tools/password_prompt.py`). The states are artifacts of the run. They are deleted after a day (the disk as installed after ten)
+and hold the published developer build and keys that were made for this one VM. The last part's log has the whole result. A PC that ends or
+hangs in the middle ends the run as failed; only a machine that could not begin or go on is replaced by the next one.
 
 ## The image and the ISOs
 
@@ -478,7 +568,7 @@ lab shell is root.
 
 ### The run
 
-In the lab shell, for the version after 0.1.8:
+On one of GitHub's machines ([how](#the-release-run-on-githubs-machines)), or in the lab shell, for the version after 0.1.8:
 
 ```
 bash lab/release-all.sh --from m6-protected-0.1.8
@@ -487,7 +577,7 @@ bash lab/release-all.sh --from m6-protected-0.1.8
 It stops at the first failed step. It writes no log of the whole run: keep its output as `evidence/M5/VERSION/release-run.log`,
 as for [0.1.6](../evidence/M5/0.1.6/release-run.log) and [0.1.7](../evidence/M5/0.1.7/release-run.log). In those logs the
 line `##### TIME start: release-all.sh ... (commit ...)` and the last line, `##### chain exit 0`, come from the person who ran
-it; no script writes them.
+it in the lab; on GitHub's machines `lab/github/release-run.sh` writes the file and both lines.
 
 ### The steps
 
@@ -565,6 +655,7 @@ those digests. The images are at `ghcr.io/OWNER/tgos` and `ghcr.io/OWNER/tgos-nv
 | a pull request that is opened, pushed to or whose title or text is edited | `.github/workflows/pull-request-text.yml`: its title and text must not link to a chat with an AI tool or carry its id ([CONTRIBUTING.md](../CONTRIBUTING.md), rule 4), read with `tools/chatlinks.py`; read access only, no secret | a failed check until the text is corrected, and a warning when a commit message has such a link |
 | a push to a branch `release/...` (a candidate for a release, pinned at a commit of `dev` for the lab's release run) | `.github/workflows/image-check.yml`: the same two builds with every check, built as the tag will be (build id `release`, not `dev-g...`), read access only, no secret, nothing uploaded (since 2026-12-15) | the candidate's GitHub build; a later push to `dev` cannot cancel it, so `dev` need not be held still while it runs |
 | a push to a branch `claude/...` or `wip/...` that changes `lab/github/request.txt` | `.github/workflows/lab.yml`: one machine for each line, with a TGOS PC in a VM ([The lab on GitHub's machines](#the-lab-on-githubs-machines)); read access only, no secret, nothing uploaded | the cases' output in the log |
+| a push to a branch `release/...` or `wip/...` that changes `lab/github/release.txt` | `.github/workflows/lab-release.yml`: the whole release run and the tests after it, on two machines ([the release run](#the-release-run-on-githubs-machines)); read access only, no secret | the records and the installer, two weeks |
 | a push to any other branch, a pull request from a fork | nothing | |
 
 Runs for tags and runs by hand go one at a time. Pushes to `dev` have a group of their own, in which a newer push cancels
@@ -681,11 +772,11 @@ and `main`: a verifier acts on it once its own list has it, and a PC's `tgos sta
    **[UNTESTED]**: no run of this step is on record.
    Since [D-140](decisions.md#d-140) this PC is the development PC, and `stable` moves only after `tgos attest` there gave K-10's pass
    and `met` on a counted protected start of the version. Only the maintainer restarts it. On a PC with added packages `bootc switch`
-   refuses (KI-08); D-140 gives the `rpm-ostree rebase` there (done for 0.1.9, with the new kernel parameters added by hand:
-   [record](../evidence/M5/0.1.9/real-pc/README.md)) and back.
+   drops them (E-203); D-140 gives the `rpm-ostree rebase` there (done for 0.1.9, with the new kernel parameters added by hand:
+   [record](../evidence/M5/0.1.9/real-pc/README.md); for 0.1.10 none were new, [record](../evidence/M5/0.1.10/real-pc/README.md)) and back.
 6. "Run workflow" by hand with `version` set to the version, on the version's tag (the job reads that commit's
    `release/tested-images.json`). For 0.1.7, run 48602246947 moved `stable` of both images at 17:23 UTC; for 0.1.9, run 51180893573
-   at 22:05 UTC.
+   at 22:05 UTC; for 0.1.10, run 51459879746 at 23:10 UTC.
 7. In the lab, what a PC gets from GitHub now (VIRTUAL, with GitHub's real registry and keys; both need `stable` to give the
    tested images):
 
@@ -693,6 +784,11 @@ and `main`: a verifier acts on it once its own list has it, and a PC's `tgos sta
    bash lab/github-update-test.sh OLD-UNATTENDED-ISO --by-itself
    bash lab/github-nvidia-test.sh
    ```
+
+   Or on one of GitHub's machines, which needs nobody's PC and no ISO: "Lab cases" (`lab.yml`), "Run workflow" on a branch that has
+   the released version, with `cases` set to `published-0.1.8` (the previous version; [The lab on GitHub's
+   machines](#the-lab-on-githubs-machines)). For 0.1.9 both passed there, 33 and 17 checks in 48 minutes (E-495). Copy the output
+   from the job's log into `evidence/M5/VERSION/`.
 
    OLD-UNATTENDED-ISO is the previous version's `…-LAB-unattended.iso`; `--by-itself` is for a previous version that already
    follows the published address (0.1.6 and later). For 0.1.7 both passed, 33 and 17 checks, from 17:23 UTC on (E-059 c and d).
@@ -766,6 +862,29 @@ Since D-115 the base's entry names the kernel that TGOS boots; the initramfs tha
 build before the release run ([Publishing a version](#publishing-a-version)). Until then every TGOS build adds its own
 initramfs to the image's copy of the list, under the name `image build VERSION`, and only for a kernel that the list
 already holds for the image.
+
+Before the entries, compare the two bases: a line `NAME compare-bases VERSION` in `lab/github/request.txt` on a `wip/` branch does it on
+GitHub's machines ([the lab there](#the-lab-on-githubs-machines)), and `lab/compare-bases/compare.sh` holds the steps. It ends with an error when something would stop the
+build. Four of its findings need a person, because the build passes with them (E-500):
+
+- "only old: extra/..." or "hardware ids gone": a driver dropped out of the base. Say so in the notes, and look why ([KI-277](known-issues.md)).
+- "RECORD IS BEHIND": bootupd's record names another boot loader than the base has. The build corrects it ([D-230](decisions.md#d-230)).
+- A new program under "programs that run with more rights than the person who starts them": the build stops until somebody has read it and put it on the list in `image/build/root-programs.py` ([D-231](decisions.md#d-231)).
+- The change logs of the kernel between the two versions, for faults that came as well as for those that went ([KI-276](known-issues.md)). Bazzite's kernel is not the kernel project's:
+  a change that is missing in the change log may be in Bazzite's kernel all the same ([KI-191](known-issues.md)).
+- `flaws.txt`, the published flaws of both kernels by the kernel project's CVE records: how many the new kernel repairs, which it still has, which came with it, and in which part of the kernel each one sits
+  (E-541). Begin with the group "programs", and with parts that a program without root can make the kernel load. A module that few people need can be closed ([D-221](decisions.md#d-221)).
+
+The same for any unpacked base, and for a question between two releases, such as how much a waiting kernel update would repair, without a comparison:
+
+```
+git clone --depth 1 https://git.kernel.org/pub/scm/linux/security/vulns.git RECORDS
+python3 -I tools/kernel-flaws.py --records RECORDS --base ROOT --closed image/files/usr/lib/modprobe.d --other 7.3.10
+```
+
+It finds the parts by the kernel's own build files, which Bazzite's image holds in `/usr/src/kernels`. It goes by the version's number, so a fix that Fedora or Bazzite took in early still counts as open, and a flaw without a CVE is not there at all.
+
+When the driver for Fanatec wheels comes back, `udev-check.py` will stop at two lines of `71-fanatec.rules`: read them, then add them to its list.
 
 To refuse a released kernel (a vulnerable one, threat-model R10), set `withdrawn` of its entries to the reason by hand,
 run `tools/bootfiles.py verify`, and publish a version and a verifier with the changed list.

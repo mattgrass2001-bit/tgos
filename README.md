@@ -7,7 +7,7 @@
 **A free operating system for gaming PCs.**<br>
 Built on Linux, for the online games that check your PC before they let you play.
 
-[**Download**](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.9) ·
+[**Download**](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.10) ·
 [**How to install**](#install-tgos) ·
 [**Games**](#will-my-games-work) ·
 [**Help**](docs/when-something-goes-wrong.md)
@@ -17,7 +17,7 @@ Built on Linux, for the online games that check your PC before they let you play
 </div>
 
 > [!NOTE]
-> **TGOS is an early prototype.** Version 0.1.9 has run on one real PC so far, which got it as an update. The installer that you
+> **TGOS is an early prototype.** Version 0.1.10 has run on one real PC so far, which got it as an update. The installer that you
 > download here was tried in virtual PCs only, and so were many of the features. Try it on a spare PC, not on the one you
 > depend on.
 
@@ -71,6 +71,9 @@ You need:
 
 - a PC with an **Intel or AMD processor**, not a Steam Deck or another handheld
 - an **AMD or Intel graphics card**. NVIDIA cards are untested, so do not start with a PC that has one
+- **not one of these ASUS boards for now**: PRIME B350-PLUS, PRIME A320M-K, PRIME A320I-K, PRIME 450-PLUS. People report that Linux of this
+  age stops there right after the boot menu, with a dark screen. Other ASUS boards for older AMD Ryzen processors may do the same. The
+  [release page](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.10) says what to do
 - **64 GB** of free disk space or more, best on a disk of its own
 - **Secure Boot**, a **TPM 2.0** security chip, and **VT-d** (Intel) or **IOMMU** (AMD). PCs made for Windows 11 usually have all
   of these, but they may be switched off. The guide says where to find them
@@ -85,7 +88,7 @@ free program Python and changes nothing.
 
 1. **Save what you need.** The installation erases the disk that you choose, unless you give TGOS an empty part of it. If Windows
    stays on the PC, have its [BitLocker recovery key](https://aka.ms/myrecoverykey) ready.
-2. **Download TGOS** from the [release page](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.9). It comes in four parts.
+2. **Download TGOS** from the [release page](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.10). It comes in four parts.
    The guide shows how to join them.
 3. **Put it on the USB stick.** This erases the stick. The guide names the free programs that do it.
 4. **Start the PC from the stick,** with Secure Boot switched on. Choose your language, the disk, your name and a password. It took

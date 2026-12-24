@@ -1,0 +1,69 @@
+# phase general: General boot (target's non-protected entry)
+# declared: {"boot_mode": "general", "secure_boot": "on", "vtpm": "on", "viommu": "on"}
+# boot selection: {"mechanism": "tgos mode general (one-shot selection)", "output": "/boot is mounted read-only; remounted read-write in a private mount namespace\nnext boot (once): tgos-general-0 = TGOS (Bazzite-based) (ostree:0) - General (developer) mode", "reboot_cmd": "tgos mode general --reboot"}
+# target boot state after selection:
+{
+  "current_mode": "protected",
+  "kernel_cmdline": "BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1",
+  "next_boot": {
+    "mode": "general",
+    "entry": "tgos-general-0",
+    "note": ""
+  },
+  "next_entry": "tgos-general-0",
+  "default_entry": {
+    "file": "ostree-2.conf",
+    "title": "TGOS (Bazzite-based) (ostree:0)",
+    "version": "2",
+    "ostree_index": 0,
+    "tgos_mode": "protected",
+    "options": "root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 systemd.import_credentials=no ima_policy=critical_data tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1",
+    "tgos_deployment": true,
+    "general_id": "tgos-general-0",
+    "no_general_entry_reason": null
+  },
+  "general_entries": [
+    {
+      "id": "tgos-general-0",
+      "title": "TGOS (Bazzite-based) (ostree:0) - General (developer) mode"
+    },
+    {
+      "id": "tgos-general-1",
+      "title": "TGOS (Bazzite-based) (ostree:1) - General (developer) mode"
+    }
+  ],
+  "general_entries_up_to_date": true,
+  "root_only": false,
+  "grubenv": "/boot/grub2/grubenv",
+  "switch": {
+    "polkit_action": "org.tgos.mode.switch",
+    "general": "pkexec /usr/libexec/tgos/tgos-mode general [--reboot]",
+    "protected": "pkexec /usr/libexec/tgos/tgos-mode protected [--reboot]"
+  },
+  "errors": []
+}
+# cleanup: boot_success=0
+tgos_counted=running:sha256:648775324734646b6210fcfba704e256224b59d42f9a1c38fa43b1e1d91fc9c5
+greenboot_next_deployment_id=sha256:648775324734646b6210fcfba704e256224b59d42f9a1c38fa43b1e1d91fc9c5
+boot_counter=4
+# uefi vars: unchanged
+# transition: in-guest reboot: tgos mode general --reboot  (scheduled via systemd-run; ssh back with a new boot_id after 43s; system state running)
+# boot_id before: 9b648793-3e4a-4e0d-b713-dce409625176
+
+kernel=7.3.9-ogc1.1.fc45.x86_64
+cmdline=BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=c8ab592d-55c9-47aa-9e1d-a92c474aba2e rootflags=subvol=/root rw boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 quiet rhgb console=tty0 console=ttyS0 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0 bluetooth.disable_ertm=1 tgos.mode=general
+sb_state=SecureBoot enabled 
+secureboot_efivar=1
+setupmode_efivar=0
+tpm_dev=yes
+dmar_table=yes
+iommu_groups=0
+iommu_types=
+lockdown=[none] integrity confidentiality
+kexec_load_disabled=0
+boot_id=ac88a37b-9613-423a-8cb1-d5410a83cb1e
+mok_enrolled=C=US, ST=Massachusetts, L=Cambridge, O=Red Hat, Inc., OU=Fedora Secure Boot CA 20200709, CN=fedoraca;O=Universal Blue, OU=kernel signing, CN=ublue kernel/emailAddress=security@universal-blue.org;
+dmesg_security=Unknown kernel command line parameters "rhgb boot=UUID=538d45b7-2546-4774-9b89-794a51f852c2 ostree=/ostree/boot.1/default/a9efbdebfd5cc19f3995b27a6fda16b000452b45d99492ad61bcd9016cf3fabc/0", will be passed to user space.;DMAR-IR: Enabled IRQ remapping in x2apic mode;iommu: Default domain type: Translated;iommu: DMA domain TLB invalidation policy: lazy mode;
+virt=kvm
+
+# precondition problems: none

@@ -1,0 +1,9 @@
+# GitHub "Image checks" run 51338908445 on release/0.1.10-candidate-4 at 4b267bac, https://github.com/mattgrass2001-bit/tgos/actions/runs/51338908445: the ids and digests that it built (from the job logs). The commit that the release run used, 9647aeef, differs from 4b267bac only in a test file and in the file that starts the run (`lab/github/release.txt`). "tested in the lab: not recorded" because the release run had not ended.
+build tgos with every check | 2026-12-23T13:09:38.1042067Z [lab 13:09:38] built localhost/tgos:0.1.10 id=554b39e93eb56c173f72dd2bc8a72e636f9e710081c32764e044cd09d42f426a digest=sha256:d58a24988522f3950b7f1d508dd66938d8234854beee943f50aac9c0f366923f in 104s
+build tgos with every check | 2026-12-23T13:10:29.4686117Z - built on GitHub: `sha256:221fb451b233c1b4900556e849d68af84f3297f3976f57afcf1e1df5e10b4319`
+build tgos with every check | 2026-12-23T13:10:29.4686893Z - tested in the lab: `not recorded`
+build tgos with every check | 2026-12-23T13:10:29.4904177Z manifest sha256:221fb451b233c1b4900556e849d68af84f3297f3976f57afcf1e1df5e10b4319
+build tgos-nvidia with every check | 2026-12-23T13:12:08.2863727Z [lab 13:12:08] built localhost/tgos-nvidia:0.1.10 id=237dd41cf21c5caf93f26f15d6c7e9275a9d3bc8f2464955a415f1ace155eb5c digest=sha256:fbb3bc95d4cf03988204aa75bc1a09ae9e38459493b76920ca49a726bf33b10a in 174s
+build tgos-nvidia with every check | 2026-12-23T13:13:24.6035739Z - built on GitHub: `sha256:e07207a3777448271fd3c37f17aeac7e45574dd7b1fa9346562b003456a90ebf`
+build tgos-nvidia with every check | 2026-12-23T13:13:24.6036668Z - tested in the lab: `not recorded`
+build tgos-nvidia with every check | 2026-12-23T13:13:24.6316178Z manifest sha256:e07207a3777448271fd3c37f17aeac7e45574dd7b1fa9346562b003456a90ebf

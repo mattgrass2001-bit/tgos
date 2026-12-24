@@ -1,0 +1,259 @@
+
+=================== [16:32:56Z] two versions from localhost/tgos:0.1.10: older 45.20261221-tgos.0.1.10 and failing 45.20261221-tgos.0.1.11 (the same files, the next TGOS number, made a day later; lab labels)
+--- this checkout: c31b4a8730db39e50b3012a4c040e7a5d64de7ed; localhost/tgos:0.1.10: 554b39e93eb56c173f72dd2bc8a72e636f9e710081c32764e044cd09d42f426a release 2026-12-21 04:44:46 +0000 UTC
+--- the program under test in localhost/tgos:0.1.10: b4b6517f33a7da3f 11 10-network-online.conf 20-tgos-unfinalized.conf 30-tgos-after-tuned.conf greenboot-0.16.7-0.fc45.x86_64 
+--- older: 45.20261221-tgos.0.1.10, made 2026-12-21 04:44:46 +0000 UTC
+--- failing: 45.20261221-tgos.0.1.11, made 2026-12-22 04:44:46 +0000 UTC
+2026/12/23 16:32:57 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+--- registry.tgos.lab:5000/tgos:rpmostree-test serves the older version: sha256:183314a6e58150c03edb2e8e62d51abed557e2e23ed1c2f9efb1f387e75bb20d
+
+=================== [16:34:14Z] tgos-dev from the snapshot m6-protected-0.1.10, with the lab's rule for registry.tgos.lab:5000/tgos and without its daily timer
+[lab 16:34:14] reverted tgos-dev to m6-protected-0.1.10
+[lab 16:34:57] ssh is up after ~15s
+--- system state: running
+
+=================== [16:34:59Z] trust configuration in tgos-dev (what a published TGOS image would ship in /etc)
+policy for registry.tgos.lab:5000/tgos: [{"type": "sigstoreSigned", "keyPath": "/etc/pki/containers/tgos-lab-updates.pub", "signedIdentity": {"type": "matchRepository"}}]
+default: [{'type': 'reject'}] | docker catch-all: [{'type': 'insecureAcceptAnything'}]
+Removed '/etc/systemd/system/timers.target.wants/uupd.timer'.
+--- boot menu: *0.1.10#d58a24988522@localhost/tgos:dev | 0.1.10#d58a24988522@localhost/tgos:dev
+
+=================== [16:35:05Z] 1: the PC follows registry.tgos.lab:5000/tgos:rpmostree-test (older), then cowsay is layered with rpm-ostree install; restarts
+Queued for next boot: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:rpmostree-test
+  Version: 45.20261221-tgos.0.1.10
+  Digest: sha256:183314a6e58150c03edb2e8e62d51abed557e2e23ed1c2f9efb1f387e75bb20d
+rc=0
+--- after the restart: running
+--- boot menu: *0.1.10#183314a6e581 | 0.1.10#d58a24988522@localhost/tgos:dev
++++ ok: the older version 0.1.10 runs and follows registry.tgos.lab:5000/tgos:rpmostree-test
+package cowsay is not installed
+Added:
+  cowsay-3.8.4-6.fc45.noarch
+  perl-File-Find-1.44-527.fc45.noarch
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+--- after the restart: running
+          LayeredPackages: cowsay
+cowsay-3.8.4-6.fc45.noarch
+error: Upgrading: Deployment contains local rpm-ostree modifications; cannot upgrade via bootc. You can run `rpm-ostree reset` to undo the modifications.
+greenboot-0.16.7-0.fc45.x86_64
++++ ok: cowsay is layered
++++ ok: bootc refuses the system, so uupd takes rpm-ostree's path
+--- boot menu: *0.1.10#183314a6e581 | 0.1.10#183314a6e581 | 0.1.10#d58a24988522@localhost/tgos:dev
++++ ok: the older version still runs
+
+=================== [16:45:19Z] 2: the failing version 0.1.11 is published; the daily update loads it; it fails its health check; greenboot goes back; TGOS notes it
+2026/12/23 16:45:19 INFO Not using native diff for overlay, this may cause degraded performance for building images: kernel has CONFIG_OVERLAY_FS_REDIRECT_DIR enabled
+--- registry.tgos.lab:5000/tgos:rpmostree-test serves the failing version: sha256:6dcbf1f239c3556a3ca2c1cabdac9285da1bd76704b8e71b623c979a86bc833e
+-rwxr-xr-x. 1 root root 683 Dec 23 16:46 /etc/greenboot/check/required.d/50-tgos-lab-rpmostree-test.sh
+GREENBOOT_MAX_BOOT_ATTEMPTS=3
++++ ok: the lab's health check is in place
+uupd.service: exit 0
+{"level":"DEBUG","msg":"Using rpm-ostree fallback as system driver"}
+{"level":"INFO","msg":"Updates Completed Successfully"}
++++ ok: uupd took rpm-ostree's path
+--- boot menu: +0.1.11#6dcbf1f239c3 | *0.1.10#183314a6e581 | 0.1.10#183314a6e581 | 0.1.10#d58a24988522@localhost/tgos:dev
++++ ok: the daily update loaded the failing version 0.1.11
+--- after 275 s: running
+--- greenboot-healthcheck.service: active
+--- the lab's health check at each start (time, digest, result, boot id):
+2026-12-23T16:53:52Z sha256:6dcbf1f239c3556a3ca2c1cabdac9285da1bd76704b8e71b623c979a86bc833e fail 1cc014ec-6804-4b61-907a-a60a246d5b51
+2026-12-23T16:54:31Z sha256:6dcbf1f239c3556a3ca2c1cabdac9285da1bd76704b8e71b623c979a86bc833e fail f0d60ed6-d2bf-4a69-9c53-59d691e9f6ca
+2026-12-23T16:55:09Z sha256:6dcbf1f239c3556a3ca2c1cabdac9285da1bd76704b8e71b623c979a86bc833e fail 783d5789-0303-44f9-98f2-170f0f86f0fd
+2026-12-23T16:55:48Z sha256:6dcbf1f239c3556a3ca2c1cabdac9285da1bd76704b8e71b623c979a86bc833e fail e5f2f7a8-747d-431b-87ed-f959527d7559
+2026-12-23T16:56:55Z sha256:183314a6e58150c03edb2e8e62d51abed557e2e23ed1c2f9efb1f387e75bb20d pass a767d4cb-bf24-4953-9e54-3004da88af51
++++ ok: the failing version started and failed its health check
++++ ok: the last start was the older version, healthy
+--- boot menu: *0.1.10#183314a6e581 | 0.1.11#6dcbf1f239c3
++++ ok: greenboot went back to the older version by itself, and it starts next
+--- skipped: 0.1.11#6dcbf1f239c3/greenboot
++++ ok: the failing version is on the list, noted by greenboot's way back
+
+=================== [16:57:02Z] 3 (control): the daily update loads the failing version again and TGOS removes it at once, without a shutdown
+uupd.service: exit 0
+--- boot menu: *0.1.10#183314a6e581 | 0.1.11#6dcbf1f239c3
++++ ok: nothing is loaded for the next start
+the update loaded version 45.20261221-tgos.0.1.11 (registry.tgos.lab:5000/tgos:rpmostree-test, sha256:6dcbf1f239c3) again, which failed its start-up health check on this PC on 2026-12-23T16:56:55Z and was taken back by greenboot. It was removed again; the next version that is published is loaded as usual.
++++ ok: TGOS removed it, as KI-55's fix does on this path
+
+=================== [17:01:06Z] 4: the daily update loads it again, and the PC shuts down while the updater still runs (rpm-ostree's service still runs too)
+--- try 1 of 4
+ExecStart=/bin/sh -c "/usr/bin/uupd --log-level=debug --json; exec /usr/bin/sleep 900"
+loaded for the next start (rpm-ostree): sha256:6dcbf1f239c3556a3ca2c1cabdac9285da1bd76704b8e71b623c979a86bc833e
+loaded checksum: 6a07845a805364dac60cd41519b966b17539a2c30a6f7d3a30f7e1f6ec2509dd
+uupd.service: activating
+rpm-ostreed.service: active
+since: 2026-12-23 17:04:35
+boot: a767d4cb-bf24-4953-9e54-3004da88af51
+Connection to 127.0.0.1 closed by remote host.
++++ ok: the daily update loaded the failing version again
++++ ok: and the updater still runs
+--- the loaded deployment's checksum: 6a07845a805364dac60cd41519b966b17539a2c30a6f7d3a30f7e1f6ec2509dd
+--- after the restart: Connection to 127.0.0.1 closed by remote host.
+--- the shutdown (the journal of the start before this one, from 2026-12-23 17:04:35 UTC on):
+2026-12-23T17:06:52.922908+00:00 tgos systemd[1]: Starting tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization...
+2026-12-23T17:06:53.049030+00:00 tgos systemd[1]: Finished tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization.
+2026-12-23T17:07:02.590785+00:00 tgos systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+2026-12-23T17:07:03.217326+00:00 tgos greenboot[1475]: none
+2026-12-23T17:07:03.596354+00:00 tgos greenboot[1472]:  INFO  greenboot::handler > System detected as rpm-ostree (status.booted.image is null or absent)
+2026-12-23T17:07:03.630121+00:00 tgos rpm-ostree[1365]: client(id:cli dbus:1.31 unit:greenboot-healthcheck.service uid:0) added; new total=1
+2026-12-23T17:07:03.641545+00:00 tgos rpm-ostree[1365]: client(id:cli dbus:1.31 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+2026-12-23T17:07:03.910610+00:00 tgos greenboot[1472]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+2026-12-23T17:07:03.910610+00:00 tgos greenboot[1472]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+2026-12-23T17:07:03.954939+00:00 tgos rpm-ostree[1365]: client(id:cli dbus:1.34 unit:greenboot-healthcheck.service uid:0) added; new total=1
+2026-12-23T17:07:03.965719+00:00 tgos rpm-ostree[1365]: client(id:cli dbus:1.34 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+2026-12-23T17:07:03.980455+00:00 tgos greenboot[1472]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+2026-12-23T17:07:03.980455+00:00 tgos greenboot[1472]:  INFO  greenboot::greenboot > Device:        /dev/watchdog0
+2026-12-23T17:07:03.980455+00:00 tgos greenboot[1472]: Identity:      iTCO_wdt [version 2]
+2026-12-23T17:07:03.980455+00:00 tgos greenboot[1472]: Timeout:       30 seconds
+2026-12-23T17:07:03.980455+00:00 tgos greenboot[1472]: Timeleft:       0 seconds
+2026-12-23T17:07:03.980455+00:00 tgos greenboot[1472]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+2026-12-23T17:07:03.980455+00:00 tgos greenboot[1472]: KEEPALIVEPING  Keep alive ping reply          0           0
+2026-12-23T17:07:03.980455+00:00 tgos greenboot[1472]: MAGICCLOSE     Supports magic close char      0           0
+2026-12-23T17:07:03.980455+00:00 tgos greenboot[1472]: SETTIMEOUT     Set timeout (in seconds)       0           0
+2026-12-23T17:07:03.980455+00:00 tgos greenboot[1472]: Device:        /dev/watchdog0
+2026-12-23T17:07:03.980455+00:00 tgos greenboot[1472]: Identity:      iTCO_wdt [version 2]
+2026-12-23T17:07:03.980455+00:00 tgos greenboot[1472]: Timeout:       30 seconds
+2026-12-23T17:07:03.980455+00:00 tgos greenboot[1472]: Timeleft:       0 seconds
+2026-12-23T17:07:03.980455+00:00 tgos greenboot[1472]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+2026-12-23T17:07:03.980455+00:00 tgos greenboot[1472]: KEEPALIVEPING  Keep alive ping reply          0           0
+2026-12-23T17:07:03.980455+00:00 tgos greenboot[1472]: MAGICCLOSE     Supports magic close char      0           0
+2026-12-23T17:07:03.980455+00:00 tgos greenboot[1472]: SETTIMEOUT     Set timeout (in seconds)       0           0
+2026-12-23T17:07:03.980804+00:00 tgos greenboot[1472]:  INFO  greenboot::greenboot > running required check /etc/greenboot/check/required.d/50-tgos-lab-rpmostree-test.sh
+2026-12-23T17:07:04.013600+00:00 tgos rpm-ostree[1365]: client(id:cli dbus:1.35 unit:greenboot-healthcheck.service uid:0) added; new total=1
+2026-12-23T17:07:04.026326+00:00 tgos rpm-ostree[1365]: client(id:cli dbus:1.35 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+2026-12-23T17:07:04.061951+00:00 tgos greenboot[1472]:  ERROR greenboot::greenboot > required script error:
+2026-12-23T17:07:04.061951+00:00 tgos greenboot[1472]:  ERROR greenboot::greenboot > required script /etc/greenboot/check/required.d/50-tgos-lab-rpmostree-test.sh failed!
+2026-12-23T17:07:04.061951+00:00 tgos greenboot[1472]:  ERROR greenboot            > Greenboot error: required health-check failed, skipping remaining scripts
+2026-12-23T17:07:04.062222+00:00 tgos greenboot[1472]:  INFO  greenboot            > Initial /boot mount state: rw
+2026-12-23T17:07:04.062222+00:00 tgos greenboot[1472]:  INFO  greenboot            > /boot is already rw; no remount needed
+2026-12-23T17:07:04.142205+00:00 tgos greenboot[1472]:  INFO  greenboot::grub      > Set grubenv: boot_success=0
+2026-12-23T17:07:04.210567+00:00 tgos greenboot[1472]:  INFO  greenboot            > Boot counter is 1, rebooting to try again
+2026-12-23T17:07:04.285510+00:00 tgos greenboot[1472]:  INFO  greenboot::handler   > restarting the system
+2026-12-23T17:07:04.294148+00:00 tgos systemd-logind[1147]: reboot requested from client PID 1631 ('systemctl') (unit greenboot-healthcheck.service)...
+2026-12-23T17:07:04.333516+00:00 tgos greenboot[1472]: Error: greenboot healthcheck failed
+2026-12-23T17:07:04.338518+00:00 tgos systemd[1]: greenboot-healthcheck.service: Main process exited, code=exited, status=1/FAILURE
+2026-12-23T17:07:04.778484+00:00 tgos systemd[1]: greenboot-healthcheck.service: Failed with result 'exit-code'.
+2026-12-23T17:07:04.778917+00:00 tgos systemd[1]: Stopped greenboot-healthcheck.service - Greenboot Health Checks Runner.
+2026-12-23T17:07:04.779081+00:00 tgos systemd[1]: greenboot-healthcheck.service: Consumed 1.010s CPU time over 2.187s wall clock time, 46.1M memory peak.
+2026-12-23T17:07:05.236111+00:00 tgos systemd[1]: Stopping tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization...
+2026-12-23T17:07:05.327147+00:00 tgos tgos-failed-updates[1741]: greenboot's check has not passed in this start (no note of `record` for it): the next starts are not counted (D-135)
+2026-12-23T17:07:05.363585+00:00 tgos systemd[1]: tgos-bootentries-finalize.service: Deactivated successfully.
+2026-12-23T17:07:05.363973+00:00 tgos systemd[1]: Stopped tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization.
++++ FAILED: TGOS removed the loaded version at the shutdown (no 'It was removed again' above)
++++ seen: try 1: greenboot's shutdown unit did not name the loaded version (it read the deployments after the cleanup, or not at all)
+--- boot menu: rpm-ostree status cannot be read: Expecting value: line 1 column 1 (char 0)
+rpm-ostree status cannot be read
++++ FAILED: the older version runs, the failing version is not loaded (expected it to begin with '*0.1.10#183314a6e581 | 0.1.11#6dcbf1f239c3')
+--- try 2 of 4
+kex_exchange_identification: read: Connection reset by peer
++++ FAILED: the daily update loaded the failing version again (no 'loaded for the next start (rpm-ostree): sha256:6dcbf1f239c3556a3ca2c1cabdac9285da1bd76704b8e71b623c979a86bc833e' above)
++++ FAILED: and the updater still runs (no 'uupd.service: activating' above)
+--- the loaded deployment's checksum: none
+--- after the restart: running
+--- the shutdown (the journal of the start before this one, from  UTC on):
+
++++ FAILED: TGOS removed the loaded version at the shutdown (no 'It was removed again' above)
++++ seen: try 2: greenboot's shutdown unit did not name the loaded version (it read the deployments after the cleanup, or not at all)
+--- boot menu: *0.1.10#183314a6e581 | 0.1.11#6dcbf1f239c3
++++ ok: the older version runs, the failing version is not loaded
+--- try 3 of 4
++++ seen: in this try TGOS's cleanup waits until greenboot has named a version (lab only)
+ExecStart=/bin/sh -c "/usr/bin/uupd --log-level=debug --json; exec /usr/bin/sleep 900"
+loaded for the next start (rpm-ostree): sha256:6dcbf1f239c3556a3ca2c1cabdac9285da1bd76704b8e71b623c979a86bc833e
+loaded checksum: 39681b82117783077ab3f26155e7b4d4f1c461c8623c8b43f94877a4ae310cd1
+uupd.service: activating
+rpm-ostreed.service: active
+since: 2026-12-23 17:12:25
+boot: 1bb42376-33a3-4318-870d-7f7ae3264e86
+Connection to 127.0.0.1 closed by remote host.
++++ ok: the daily update loaded the failing version again
++++ ok: and the updater still runs
+--- the loaded deployment's checksum: 39681b82117783077ab3f26155e7b4d4f1c461c8623c8b43f94877a4ae310cd1
+--- after the restart: running
+--- the shutdown (the journal of the start before this one, from 2026-12-23 17:12:25 UTC on):
+2026-12-23T17:12:25.187978+00:00 tgos systemd[1]: Stopped target greenboot-success.target - GreenBoot Healthcheck Success Target.
+2026-12-23T17:12:25.213120+00:00 tgos systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+2026-12-23T17:12:25.302719+00:00 tgos greenboot[3426]: none
+2026-12-23T17:12:25.656801+00:00 tgos greenboot[3423]:  INFO  greenboot::handler > System detected as rpm-ostree (status.booted.image is null or absent)
+2026-12-23T17:12:25.662922+00:00 tgos systemd[1]: uupd.service: Main process exited, code=killed, status=15/TERM
+2026-12-23T17:12:25.717194+00:00 tgos rpm-ostree[1351]: client(id:cli dbus:1.111 unit:greenboot-set-rollback-trigger.service uid:0) added; new total=1
+2026-12-23T17:12:25.854739+00:00 tgos greenboot[3423]:  INFO  greenboot          > Setting rollback trigger for deployment: 39681b82117783077ab3f26155e7b4d4f1c461c8623c8b43f94877a4ae310cd1
+2026-12-23T17:12:25.854739+00:00 tgos greenboot[3423]:  INFO  greenboot          > Initial /boot mount state: rw
+2026-12-23T17:12:25.854739+00:00 tgos greenboot[3423]:  INFO  greenboot          > /boot is already rw; no remount needed
+2026-12-23T17:12:25.749915+00:00 tgos rpm-ostree[1351]: client(id:cli dbus:1.111 unit:greenboot-set-rollback-trigger.service uid:0) vanished; remaining=0
+2026-12-23T17:12:26.088485+00:00 tgos greenboot[3423]:  INFO  greenboot::grub    > Set grubenv: greenboot_next_deployment_id=39681b82117783077ab3f26155e7b4d4f1c461c8623c8b43f94877a4ae310cd1
+2026-12-23T17:12:26.190157+00:00 tgos rpm-ostree[1351]: client(id:cli dbus:1.112 unit:uupd.service uid:0) added; new total=1
+2026-12-23T17:12:26.224409+00:00 tgos rpm-ostree[1351]: client(id:cli dbus:1.112 unit:uupd.service uid:0) vanished; remaining=0
+2026-12-23T17:12:26.275713+00:00 tgos rpm-ostree[1351]: client(id:cli dbus:1.113 unit:uupd.service uid:0) added; new total=1
+2026-12-23T17:12:26.287081+00:00 tgos rpm-ostree[1351]: client(id:cli dbus:1.113 unit:uupd.service uid:0) vanished; remaining=0
+2026-12-23T17:12:26.308731+00:00 tgos greenboot[3423]:  INFO  greenboot::grub    > Set grubenv: fallback=1
+2026-12-23T17:12:26.308975+00:00 tgos greenboot[3423]:  INFO  greenboot          > Rollback trigger set successfully.
+2026-12-23T17:12:26.322060+00:00 tgos rpm-ostree[1351]: client(id:cli dbus:1.114 unit:uupd.service uid:0) added; new total=1
+2026-12-23T17:12:26.338712+00:00 tgos rpm-ostree[1351]: Initiated txn Cleanup for client(id:cli dbus:1.114 unit:uupd.service uid:0): /org/projectatomic/rpmostree1/default
+2026-12-23T17:12:26.344836+00:00 tgos rpm-ostree[1351]: Process [pid: 3545 uid: 0 unit: uupd.service] connected to transaction progress (1/64 peers)
+2026-12-23T17:12:26.414051+00:00 tgos systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+2026-12-23T17:12:26.414952+00:00 tgos systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+2026-12-23T17:12:47.552438+00:00 tgos rpm-ostree[1351]: Txn Cleanup on /org/projectatomic/rpmostree1/default successful
+2026-12-23T17:12:47.556093+00:00 tgos rpm-ostree[1351]: Process [pid: 3545 uid: 0 unit: uupd.service] disconnected from transaction progress
+2026-12-23T17:12:47.558489+00:00 tgos rpm-ostree[1351]: client(id:cli dbus:1.114 unit:uupd.service uid:0) vanished; remaining=0
+2026-12-23T17:12:47.583420+00:00 tgos rpm-ostree[1351]: client(id:cli dbus:1.116 unit:uupd.service uid:0) added; new total=1
+2026-12-23T17:12:47.589923+00:00 tgos rpm-ostree[1351]: client(id:cli dbus:1.116 unit:uupd.service uid:0) vanished; remaining=0
+2026-12-23T17:12:47.593130+00:00 tgos tgos-failed-updates[3525]: the update loaded version 45.20261221-tgos.0.1.11 (registry.tgos.lab:5000/tgos:rpmostree-test, sha256:6dcbf1f239c3) again, which failed its start-up health check on this PC on 2026-12-23T16:56:55Z and was taken back by greenboot. It was removed again; the next version that is published is loaded as usual.
+2026-12-23T17:12:47.658305+00:00 tgos systemd[1]: uupd.service: Failed with result 'signal'.
+2026-12-23T17:12:47.658778+00:00 tgos systemd[1]: Stopped uupd.service - Universal Blue Update Oneshot Service.
+2026-12-23T17:12:47.659060+00:00 tgos systemd[1]: uupd.service: Consumed 1.026s CPU time over 3min 55.891s wall clock time, 44.7M memory peak.
+2026-12-23T17:12:47.659075+00:00 tgos systemd[1]: uupd.service: Triggering OnFailure= dependencies.
+2026-12-23T17:12:47.660641+00:00 tgos systemd[1]: uupd.service: Failed to enqueue OnFailure=tgos-update-retry.timer job, ignoring: Transaction for tgos-update-retry.timer/start is destructive (imports.target has 'stop' job queued, but 'start' is included in transaction).
+2026-12-23T17:12:47.662361+00:00 tgos systemd[1]: Stopping greenboot-healthcheck.service - Greenboot Health Checks Runner...
+2026-12-23T17:12:48.034946+00:00 tgos systemd[1]: greenboot-healthcheck.service: Deactivated successfully.
+2026-12-23T17:12:48.035394+00:00 tgos systemd[1]: Stopped greenboot-healthcheck.service - Greenboot Health Checks Runner.
+2026-12-23T17:12:48.424646+00:00 tgos tgos-failed-updates[3625]: a count of starts or greenboot's trigger is in GRUB's environment (boot_counter='', greenboot_next_deployment_id='39681b82117783077ab'): left as it is; the next starts are not counted anew (D-135)
+2026-12-23T17:12:48.435914+00:00 tgos systemd[1]: Stopping ostree-finalize-staged.service - OSTree Finalize Staged Deployment...
+2026-12-23T17:12:48.517599+00:00 tgos ostree[3643]: No deployment staged for finalization or soft reboot
+2026-12-23T17:12:48.520662+00:00 tgos systemd[1]: ostree-finalize-staged.service: Deactivated successfully.
+2026-12-23T17:12:48.520998+00:00 tgos systemd[1]: Stopped ostree-finalize-staged.service - OSTree Finalize Staged Deployment.
+2026-12-23T17:12:48.521613+00:00 tgos systemd[1]: Stopping ostree-finalize-staged-hold.service - Hold /boot Open for OSTree Finalize Staged Deployment...
+2026-12-23T17:12:48.523353+00:00 tgos systemd[1]: Stopping tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization...
+2026-12-23T17:12:48.523672+00:00 tgos systemd[1]: ostree-finalize-staged-hold.service: Deactivated successfully.
+2026-12-23T17:12:48.523974+00:00 tgos systemd[1]: Stopped ostree-finalize-staged-hold.service - Hold /boot Open for OSTree Finalize Staged Deployment.
+2026-12-23T17:12:48.528180+00:00 tgos kernel: audit: type=1131 audit(1798045968.519:582): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+2026-12-23T17:12:48.528243+00:00 tgos kernel: audit: type=1131 audit(1798045968.523:583): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged-hold comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+2026-12-23T17:12:48.614404+00:00 tgos systemd[1]: tgos-bootentries-finalize.service: Deactivated successfully.
+2026-12-23T17:12:48.614804+00:00 tgos systemd[1]: Stopped tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization.
+2026-12-23T17:12:48.619324+00:00 tgos kernel: audit: type=1131 audit(1798045968.613:584): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-bootentries-finalize comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
++++ ok: TGOS removed the loaded version at the shutdown
++++ ok: greenboot's shutdown unit named the loaded version as the next start: the race this test is about happened (try 3)
+--- greenboot at this start, and grubenv:
+greenboot's trigger names 39681b82117783077ab as the next start, but 0dd384ec6409b450c53 runs and is the boot menu's first entry: the update was not written into the boot menu at the last shutdown (or is named another way now). The trigger (greenboot_next_deployment_id, fallback) is cleared, so that greenboot does not take this start for GRUB's fallback and make the boot menu's other entry the nex
+ INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+ INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+boot_success=1 tgos_left=6a07845a805364dac60cd41519b966b17539a2c30a6f7d3a30f7e1f6ec2509dd 
++++ ok: TGOS cleared greenboot's trigger before greenboot's check (D-089)
++++ ok: greenboot did not take this start for GRUB's fallback
+--- the lab's health check:
+2026-12-23T16:53:52Z sha256:6dcbf1f239c3556a3ca2c1cabdac9285da1bd76704b8e71b623c979a86bc833e fail 1cc014ec-6804-4b61-907a-a60a246d5b51
+2026-12-23T16:54:31Z sha256:6dcbf1f239c3556a3ca2c1cabdac9285da1bd76704b8e71b623c979a86bc833e fail f0d60ed6-d2bf-4a69-9c53-59d691e9f6ca
+2026-12-23T16:55:09Z sha256:6dcbf1f239c3556a3ca2c1cabdac9285da1bd76704b8e71b623c979a86bc833e fail 783d5789-0303-44f9-98f2-170f0f86f0fd
+2026-12-23T16:55:48Z sha256:6dcbf1f239c3556a3ca2c1cabdac9285da1bd76704b8e71b623c979a86bc833e fail e5f2f7a8-747d-431b-87ed-f959527d7559
+2026-12-23T16:56:55Z sha256:183314a6e58150c03edb2e8e62d51abed557e2e23ed1c2f9efb1f387e75bb20d pass a767d4cb-bf24-4953-9e54-3004da88af51
+2026-12-23T17:05:46Z sha256:6dcbf1f239c3556a3ca2c1cabdac9285da1bd76704b8e71b623c979a86bc833e fail ca554b25-c1d7-429f-90cf-07debef4f5cc
+2026-12-23T17:06:23Z sha256:6dcbf1f239c3556a3ca2c1cabdac9285da1bd76704b8e71b623c979a86bc833e fail ebb89deb-838a-4461-b350-9245937bfe8b
+2026-12-23T17:07:04Z sha256:6dcbf1f239c3556a3ca2c1cabdac9285da1bd76704b8e71b623c979a86bc833e fail 692aeb94-bf66-4074-806a-5d51807205e7
+2026-12-23T17:07:42Z sha256:6dcbf1f239c3556a3ca2c1cabdac9285da1bd76704b8e71b623c979a86bc833e fail 58e6d56b-3a32-4cdc-86ff-06c379425006
+2026-12-23T17:08:44Z sha256:183314a6e58150c03edb2e8e62d51abed557e2e23ed1c2f9efb1f387e75bb20d pass 1bb42376-33a3-4318-870d-7f7ae3264e86
+2026-12-23T17:13:24Z sha256:183314a6e58150c03edb2e8e62d51abed557e2e23ed1c2f9efb1f387e75bb20d pass 4bc1703b-2a48-42c9-9b62-d018c7a837f3
++++ ok: this start runs the older version
+--- boot menu: *0.1.10#183314a6e581 | 0.1.11#6dcbf1f239c3
++++ ok: the older version runs and starts next; the failing version is not the next start
+--- skipped: 0.1.11#6dcbf1f239c3/greenboot
++++ ok: the failing version is still on the list
+--- after the restart: running
+--- the lab's health check, the start after one more restart: 2026-12-23T17:14:12Z sha256:183314a6e58150c03edb2e8e62d51abed557e2e23ed1c2f9efb1f387e75bb20d pass b8614982-a477-4c4e-9901-c4bb0176ff3e
++++ ok: the start after it ran the older version, not the failing one
+--- boot menu: *0.1.10#183314a6e581 | 0.1.11#6dcbf1f239c3
++++ ok: the older version runs
++++ ok: the lab's health check is removed
+Current boot: protected
+tgos status: exit 3
+[lab 17:14:25] tgos-dev stopped
+RESULT: FAIL

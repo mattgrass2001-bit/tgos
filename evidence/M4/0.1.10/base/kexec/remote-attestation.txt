@@ -1,0 +1,4 @@
+exit 2
+
+--- stderr ---
+attestation failed: cannot read the firmware's event log /sys/kernel/security/tpm0/binary_bios_measurements: No such file or directory

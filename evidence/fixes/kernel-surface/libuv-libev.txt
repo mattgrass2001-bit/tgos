@@ -1,0 +1,13 @@
+kernel.io_uring_disabled=0, user 0: libuv 1.52.1: stat says 0; ring in use: yes; libev: backend 4 (4 is epoll, 128 io_uring)
+kernel.io_uring_disabled=0, user 0, UV_USE_IO_URING=1: libuv 1.52.1: stat says 0; ring in use: yes; libev: backend 4 (4 is epoll, 128 io_uring)
+kernel.io_uring_disabled=0, user 65534: libuv 1.52.1: stat says 0; ring in use: yes; libev: backend 4 (4 is epoll, 128 io_uring)
+kernel.io_uring_disabled=0, user 65534, UV_USE_IO_URING=1: libuv 1.52.1: stat says 0; ring in use: yes; libev: backend 4 (4 is epoll, 128 io_uring)
+kernel.io_uring_disabled=1, user 0: libuv 1.52.1: stat says 0; ring in use: yes; libev: backend 4 (4 is epoll, 128 io_uring)
+kernel.io_uring_disabled=1, user 0, UV_USE_IO_URING=1: libuv 1.52.1: stat says 0; ring in use: yes; libev: backend 4 (4 is epoll, 128 io_uring)
+kernel.io_uring_disabled=1, user 65534: libuv 1.52.1: stat says 0; ring in use: no; libev: backend 4 (4 is epoll, 128 io_uring)
+kernel.io_uring_disabled=1, user 65534, UV_USE_IO_URING=1: libuv 1.52.1: stat says 0; ring in use: no; libev: backend 4 (4 is epoll, 128 io_uring)
+kernel.io_uring_disabled=2, user 0: libuv 1.52.1: stat says 0; ring in use: no; libev: backend 4 (4 is epoll, 128 io_uring)
+kernel.io_uring_disabled=2, user 0, UV_USE_IO_URING=1: libuv 1.52.1: stat says 0; ring in use: no; libev: backend 4 (4 is epoll, 128 io_uring)
+kernel.io_uring_disabled=2, user 65534: libuv 1.52.1: stat says 0; ring in use: no; libev: backend 4 (4 is epoll, 128 io_uring)
+kernel.io_uring_disabled=2, user 65534, UV_USE_IO_URING=1: libuv 1.52.1: stat says 0; ring in use: no; libev: backend 4 (4 is epoll, 128 io_uring)
+set back to 0
