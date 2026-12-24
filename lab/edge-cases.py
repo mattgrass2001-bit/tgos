@@ -7053,6 +7053,68 @@ def a_disk_that_had_errors_is_told_of(v: Edge):
     dies.unlink()
 
 
+BUILT_IN = ("one", "two", "other", "linux")                    # built-in SATA disks, for the base's program leaves out what it takes for a VM's own disk (vda)
+WHERE_THEY_ARE = "for m in /run/media/system/*; do mountpoint -q \"$m\" && echo \"$(cat \"$m/who\") $m\"; done; true"
+SAYS_THE_DRIVES = "journalctl -b -o cat --no-pager -u ublue-os-media-automount.service; systemctl show -P Result ublue-os-media-automount.service"
+# A second Linux whose memory is in its swap: an ext4 that was not unmounted, a swap with the kernel's mark for a hibernated system, and a btrfs.
+SLEEPS = r"""d=$(readlink -f /dev/disk/by-id/ata-QEMU_HARDDISK_lablinux); printf 'label: gpt\nsize=200M\nsize=200M\nsize=200M\n' | sudo sfdisk -q $d; sudo udevadm settle; sudo mkfs.ext4 -q -L Asleep ${d}1; sudo mkswap -q ${d}2; sudo mkfs.btrfs -q -L Asleep-too ${d}3
+for n in 1 3; do sudo mount $d$n /mnt; echo asleep$n | sudo tee /mnt/who >/dev/null; sudo mkdir -p /mnt/SteamLibrary/steamapps; sudo umount /mnt; done
+sudo debugfs -w -R 'feature needs_recovery' ${d}1 >/dev/null 2>&1; printf 'S1SUSPEND\0' | sudo dd of=${d}2 bs=1 seek=4086 conv=notrunc,fsync status=none; sync; sudo udevadm trigger --settle $d ${d}1 ${d}2 ${d}3; lsblk -no FSTYPE ${d}2"""
+WAKES = "d=$(readlink -f /dev/disk/by-id/ata-QEMU_HARDDISK_lablinux); sudo mkswap -q ${d}2; sudo e2fsck -p ${d}1 >/dev/null; sync; sudo udevadm trigger --settle ${d}1 ${d}2; lsblk -no FSTYPE ${d}2"
+
+
+@case("KI-506 KI-507", 20)
+def built_in_drives_at_the_start(v: Edge):
+    """Two built-in drives with one name and a third one are all mounted at the start, each in a folder that stays the same when the kernel finds the drives in another order. Beside a hibernated Linux what it may still use is
+    left alone, and is mounted again once it has been shut down. `ujust check-game-drives` says where a library is now, and why another one is not there."""
+    v.off()
+    files = {name: disk(v, name, "1G") for name in BUILT_IN}
+
+    def start(*order: str) -> None:
+        v.start(" ".join(f"-drive file={files[name]},if=none,id={name},format=qcow2 -device ide-hd,drive={name},bus=ide.{port},serial=lab{name}" for port, name in enumerate(order, 2)))
+
+    def places() -> dict:
+        v.yes("for i in $(seq 60); do [ -e /run/media/system/Other/who ] && exit 0; sleep 1; done; exit 1")
+        wait(5)
+        return dict(line.split(" ", 1) for line in v.answer(WHERE_THEY_ARE).splitlines() if " " in line)
+
+    def says(library: str, number: str) -> str:
+        """The number stands in Steam's list and in the library's own folder."""
+        return v.answer(f"printf '\"libraryfolders\" {{ \"0\" {{ \"path\" \"%s\" \"contentid\" \"%s\" }} }}' {library} {number} >/tmp/lab.vdf; /usr/libexec/tgos/tgos-game-drives --vdf /tmp/lab.vdf 2>&1; true")
+    start(*BUILT_IN)
+    for number, (name, label) in enumerate((("one", "Games"), ("two", "Games"), ("other", "Other")), 1):
+        v.out(f"d=$(readlink -f /dev/disk/by-id/ata-QEMU_HARDDISK_lab{name}); printf 'label: gpt\nsize=900M\n' | sudo sfdisk -q $d; sudo udevadm settle; sudo mkfs.ext4 -q -L {label} ${{d}}1; sudo mount ${{d}}1 /mnt; "
+              f"echo {name} | sudo tee /mnt/who >/dev/null; sudo mkdir -p /mnt/SteamLibrary/steamapps; "
+              f"printf '\"libraryfolder\" {{ \"contentid\" \"{number}\" }}' | sudo tee /mnt/SteamLibrary/libraryfolder.vdf >/dev/null; sudo umount /mnt; sync")
+    v.restart()
+    first = places()
+    v.r.say(v.answer(SAYS_THE_DRIVES))
+    v.r.check(set(first) == {"one", "two", "other"} and first["other"] == "/run/media/system/Other", f"all three drives are mounted: {first}")
+    games = sorted(place for name, place in first.items() if name != "other")
+    v.r.check(len(games) == 2 and games[0] == "/run/media/system/Games" and bool(re.fullmatch("/run/media/system/Games-[0-9a-f]{8}", games[1])), f"one of the two is where it always was, the other one has a folder of its own: {games}")
+    said = says("/run/media/tgos/Games1/SteamLibrary", "2")
+    v.r.check(f"This library is now at \"{first.get('two')}/SteamLibrary\"." in said, f"a library that was added when the file manager had mounted the drive is found, and none of the others that have its name: {said}")
+    v.off()
+    start("two", "other", "one", "linux")
+    v.r.check((now := places()) == first, f"after the cables were changed each drive is where it was: {now}")
+
+    v.r.check((mark := v.answer(SLEEPS).splitlines()[-1:]) == ["swsuspend"], f"the PC has a swap with the mark of a hibernated Linux: {mark}")
+    v.restart()
+    now, journal = places(), v.answer(SAYS_THE_DRIVES)
+    v.r.say(journal)
+    v.r.check(now == first, f"nothing of the hibernated Linux is mounted, and the other drives are: {now}")
+    v.r.check(journal.count("another Linux on this PC is hibernated") == 2 and journal.endswith("success"), "the journal says why, of both")
+    said = says("/run/media/system/Asleep/SteamLibrary", "4")
+    v.r.check("may still be using" in said and "(Asleep, 200M)" in said and "Start the other Linux, shut it down" in said, f"and so does the check of the games drives: {said}")
+    v.r.check((mark := v.answer(WAKES).splitlines()[-1:]) == ["swap"], f"the other Linux was started and shut down: {mark}")
+    v.restart()
+    v.r.check((now := places()) == first | {"asleep1": "/run/media/system/Asleep", "asleep3": "/run/media/system/Asleep-too"}, f"now its drives are mounted too: {now}")
+    v.verdict()
+    v.off()
+    for file in files.values():
+        file.unlink()
+
+
 @case("12.1 D-386", 15)
 def a_notice_waits_for_a_full_screen_program(v: Edge):
     """A window fills the screen, as a game does, when two ordinary messages come due: root has written by hand that the PC crashed and that it was updated. While the window is there nothing is sent, shown or noted as told. A few

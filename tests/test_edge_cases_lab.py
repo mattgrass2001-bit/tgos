@@ -2559,7 +2559,7 @@ def healthy(name, tmp_path, monkeypatch):
                "a-restart-past-a-lock": lambda: Lock(v), "a-restored-backup-is-older-than-the-withdrawal": lambda: Restored(v, monkeypatch),
                OWN: lambda: OwnPackages(v, monkeypatch),
                "a-pc-that-goes-off-without-a-word": lambda: WentOff(v, monkeypatch), "a-notice-waits-for-a-full-screen-program": lambda: FullScreen(v, monkeypatch),
-               "what-a-player-is-told-when-a-game-closes": lambda: ClosedGames(v, monkeypatch), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
+               "what-a-player-is-told-when-a-game-closes": lambda: ClosedGames(v, monkeypatch), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "built-in-drives-at-the-start": lambda: BuiltIn(v), "a-damaged-signature-rule": lambda: SignatureRule(v),
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
                "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "another-linux-on-the-disk-of-tgos": lambda: second_linux(v, monkeypatch), "cards-with-errors-and-cards-of-others": lambda: cards_of_others(v, monkeypatch),
@@ -2624,6 +2624,7 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     ("cards-with-errors-and-cards-of-others", "findmnt -nro"), ("cards-with-errors-and-cards-of-others", "stat -c '%a %U'"), ("cards-with-errors-and-cards-of-others", "touch /run/media"), ("cards-with-errors-and-cards-of-others", "lab-notices.service; journalctl"),
     ("cards-with-errors-and-cards-of-others", "sudo -u lab-second env"),
     ("another-linux-on-the-disk-of-tgos", "S1SUSPEND"), ("another-linux-on-the-disk-of-tgos", "swapon --show"),
+    ("built-in-drives-at-the-start", "mountpoint -q"), ("built-in-drives-at-the-start", "-u ublue-os-media-automount.service"), ("built-in-drives-at-the-start", "tgos-game-drives --vdf"), ("built-in-drives-at-the-start", "lsblk -no FSTYPE"),
     ("a-damaged-signature-rule", "sudo truncate"), ("a-damaged-signature-rule", "policy.json.damaged"), ("a-damaged-signature-rule", "bootc switch --enforce"), ("a-damaged-signature-rule", "-u tgos-update-rule.service"),
     ("the-three-keys-on-a-second-keyboard", "base64 -d | sudo python3 -I -"), ("the-three-keys-on-a-second-keyboard", "is-system-running"), ("the-three-keys-on-a-second-keyboard", "journalctl -b -1"), ("the-three-keys-on-a-second-keyboard", "lab.keys=1 /proc/cmdline")])
 def test_a_lost_connection_is_not_the_answer_nothing(name, part, tmp_path, monkeypatch):
@@ -6068,6 +6069,69 @@ def test_the_lab_sees_a_disk_that_is_told_of_wrongly(change, says, tmp_path, mon
     v = Dry(tmp_path)
     v.disks = SickDisk(v, monkeypatch, **change)
     finds("a-disk-that-had-errors-is-told-of", v.disks, change, says)
+
+
+class BuiltIn:
+    """Built-in drives, the folders that the start gives them, and a second Linux on one of them."""
+    FAULTS = "stops_at_the_second", "one_folder_for_both", "forgets", "wakes_it", "silent", "names_one", "blames_nobody", "does_not_look", "stays_away"
+
+    def __init__(self, v, **change):
+        assert set(change) <= set(self.FAULTS), "a fault that this PC doesn't know"
+        self.v, self.drives, self.order, self.known, self.mounted, self.journal, self.linux = v, {}, [], {}, {}, "", ""
+        self.__dict__.update({fault: False for fault in self.FAULTS} | change)
+        v.start = self.start
+
+    def start(self, extra="", **kw):
+        self.v.asked.append(("vm-start.sh", "--extra", extra))
+        self.order = re.findall(r"serial=lab(\w+)", extra)
+        self.restarted()
+
+    def restarted(self):
+        self.mounted, self.journal, taken = {}, "", set()
+        self.known = {} if self.forgets else self.known
+        for name in sorted((n for n in self.order if n in self.drives), key=lambda n: n not in self.known):
+            label = self.drives[name]
+            place = self.known.get(name) or (label if label not in taken or self.one_folder_for_both else f"{label}-0000000{len(taken)}")
+            taken.add(place)
+            self.known[name], self.mounted[name] = place, f"/run/media/system/{place}"
+            if self.stops_at_the_second and len(self.mounted) == 1 and len(self.drives) > 1:
+                break
+        for name, label in {"asleep1": "Asleep", "asleep3": "Asleep-too"}.items() if self.linux else ():
+            if self.linux == "wakes" and not self.stays_away or self.wakes_it:
+                self.mounted[name] = f"/run/media/system/{label}"
+            elif not self.silent and not (self.names_one and name == "asleep3"):
+                self.journal += f"Skipping /dev/sdd1: another Linux on this PC is hibernated (/dev/sdd2) and may still use it.\n"
+
+    def ssh(self, command):
+        if made := re.search(r"-L (\w+) \$\{d\}1; sudo mount \$\{d\}1 /mnt; echo (\w+) ", command):
+            self.drives[made[2]] = made[1]
+        elif command == ec.WHERE_THEY_ARE:
+            return 0, "\n".join(f"{name} {place}" for name, place in self.mounted.items())
+        elif command == ec.SAYS_THE_DRIVES:
+            return 0, self.journal + "success"
+        elif command in (ec.SLEEPS, ec.WAKES):
+            self.linux = "sleeps" if command == ec.SLEEPS else "wakes"
+            return 0, "swsuspend" if command == ec.SLEEPS else "swap"
+        elif "tgos-game-drives --vdf" in command:
+            if "Asleep" in command:
+                return 0, "PROBLEM: The folder is not there." + " It may still be using /dev/sdd1 (Asleep, 200M). Start the other Linux, shut it down, and start TGOS again." * (not self.blames_nobody)
+            return 0, "PROBLEM: The folder is not there." + f" This library is now at \"{self.mounted.get('two')}/SteamLibrary\"." * (not self.does_not_look)
+        elif "/run/media/system/Other/who" in command:
+            return int("other" not in self.mounted), ""
+        else:
+            return None
+        return 0, ""
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"stops_at_the_second": True}, "all three drives are mounted"), ({"one_folder_for_both": True}, "the other one has a folder of its own"), ({"forgets": True}, "each drive is where it was"),
+    ({"wakes_it": True}, "nothing of the hibernated Linux is mounted"), ({"silent": True}, "the journal says why"), ({"names_one": True}, "the journal says why"), ({"blames_nobody": True}, "so does the check of the games drives"), ({"does_not_look": True}, "is found"),
+    ({"stays_away": True}, "now its drives are mounted too")])
+def test_the_lab_sees_built_in_drives_that_are_not_where_they_were(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = BuiltIn(v, **change)
+    finds("built-in-drives-at-the-start", v.disks, change, says)
 
 
 class Weeks(Told):

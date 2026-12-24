@@ -58,12 +58,15 @@ def box(tmp_path, monkeypatch):
     home.mkdir()
     lib.mkdir()
     real = Path(os.path.realpath(lib))
+    (tmp_path / "no-drives").mkdir()                                             # the drives of the machine that runs the tests are not asked (tests/test_built_in_drives.py has some)
+    (tmp_path / "no-drives" / "lsblk").write_text("#!/bin/sh\necho '{\"blockdevices\": []}'\n")
+    (tmp_path / "no-drives" / "lsblk").chmod(0o755)
 
     def run(libs, mounts, old=False, extra=()):
         (tmp_path / "l.vdf").write_text(vdf(*[str(l) for l in libs], old=old))
         (tmp_path / "mi").write_text("\n".join([ROOT_LINE, *mounts]) + "\n")
         return subprocess.run([sys.executable, "-I", "-c", WITH_ROOM, str(HELPER), "--vdf", str(tmp_path / "l.vdf"), "--mountinfo", str(tmp_path / "mi"), "--home", str(home), *extra],
-                              capture_output=True, text=True, timeout=30, env={"PATH": os.environ["PATH"], "LC_ALL": "C"})
+                              capture_output=True, text=True, timeout=30, env={"PATH": f"{tmp_path / 'no-drives'}:{os.environ['PATH']}", "LC_ALL": "C"})
     return SimpleNamespace(home=home, lib=lib, real=real, run=run, tmp=tmp_path)
 
 
@@ -138,7 +141,7 @@ def test_a_linux_format_with_nothing_wrong_is_clean_and_says_where_it_looked(box
 def test_read_only_is_found_in_the_mount_options_and_in_the_file_system_options(box):
     for opts, sup in (("ro,relatime", "rw"), ("rw,relatime", "ro")):
         done = box.run([box.lib], [mount_line(str(box.real), "ext4", opts, sup)])
-        assert done.returncode == 1 and "mounted read-only" in done.stdout and "READ-ONLY" in done.stdout, (opts, sup, done.stdout)
+        assert done.returncode == 1 and "mounted read-only" in done.stdout and "READ-ONLY" in done.stdout and "Windows" not in done.stdout, (opts, sup, done.stdout)
 
 
 def test_noexec_is_a_problem_and_nosuid_is_not(box):
@@ -305,7 +308,7 @@ def test_wrong_use_is_exit_2(box, args):
 
 # --- it changes nothing -------------------------------------------------------------------------------------------------------------------
 
-def test_it_changes_nothing_and_starts_no_program(box):
+def test_it_changes_nothing_and_starts_no_program_but_lsblk(box):
     log = box.tmp / "called"
     bin_dir = box.tmp / "bin"
     bin_dir.mkdir()
@@ -324,7 +327,8 @@ def test_it_changes_nothing_and_starts_no_program(box):
     assert done.returncode == 1
     assert snapshot() == before and (box.lib / "keep").read_text() == "x" and not log.exists()
     src = HELPER.read_text()
-    assert not re.search(r"\bsubprocess\b|os\.system|os\.popen|os\.exec|os\.remove|os\.unlink|os\.chmod|os\.chown|shutil\.(rmtree|move|copy)|open\([^)]*[\"']w", src)
+    assert re.findall(r"subprocess\.(?:run|call|check_\w+|Popen|getoutput|getstatusoutput)\(\S*", src) == ['subprocess.run(["lsblk",'], "it only asks which drives there are"
+    assert not re.search(r"os\.system|os\.popen|os\.exec|os\.remove|os\.unlink|os\.chmod|os\.chown|shutil\.(rmtree|move|copy)|open\([^)]*[\"']w", src)
 
 
 # --- real shapes of the files: a layout like Bazzite's, a byte order mark, deep nesting, control characters ---------------------------------------
@@ -544,7 +548,7 @@ def test_control_characters_are_hidden_everywhere_they_are_printed_and_other_let
     assert "\\x1b[31m" in out and "Spiele Größe ★" in out
 
 
-def test_it_writes_nothing_and_starts_nothing_in_any_branch_not_only_in_one(box, monkeypatch, capsys):
+def test_it_writes_nothing_and_starts_only_lsblk_in_any_branch_not_only_in_one(box, monkeypatch, capsys):
     """Every audit event of Python that writes, creates, removes, renames or starts something, over runs that reach every branch of the check."""
     import sys as _sys
     m = load()
@@ -580,7 +584,7 @@ def test_it_writes_nothing_and_starts_nothing_in_any_branch_not_only_in_one(box,
     finally:
         active[0] = False
     capsys.readouterr()
-    assert events == [], events
+    assert [(event, what[0]) for event, what in events] == [("subprocess.Popen", "lsblk")], events            # asked once, for the folders that are not there
 
 
 # --- the recipe and the image ---------------------------------------------------------------------------------------------------------

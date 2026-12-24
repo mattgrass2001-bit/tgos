@@ -226,6 +226,8 @@ rescan_rule=/usr/lib/udev/rules.d/99-sdcard-rescan.rules
 if [[ -f $rescan_rule && -x /usr/libexec/hwsupport/sdcard-rescan.sh ]]; then sed -i 's|/usr/lib/hwsupport/sdcard-rescan|/usr/libexec/hwsupport/sdcard-rescan|' "$rescan_rule"; fi
 # The base has root mount an SD card, and a disk with the name "steamgames", as soon as it is plugged in. They wait until the PC is unlocked (KI-318, D-271).
 python3 "$CTX/image/build/card-wait.py"
+# At each start the base has root mount the built-in drives. One that cannot be mounted no longer stops the others, two may have one name, and what a hibernated Linux may use is left alone.
+python3 "$CTX/image/build/built-in-drives.py"
 # input-remapper's helper of root opens only pipes that belong to the person, and writes no file (KI-110, D-277).
 python3 "$CTX/image/build/remapper-pipes.py"
 # What lies in Homebrew's folder runs by itself only for the folder's owner (KI-324, D-278). The daily update leaves Homebrew to a service that is never root (D-279); uupd itself is asked

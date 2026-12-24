@@ -311,6 +311,10 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-396](#d-396) | A newer version that is out and that the update server does not offer counts as an update that did not work; the month warning waits for 90 days on a PC with added packages too | accepted, for version 0.9, adds to [D-387](#d-387); UNIT | 2026-12-24 |
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
+| [D-441](#d-441) | Each built-in drive is mounted for itself, and none that a hibernated Linux may still use | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
+| [D-442](#d-442) | The installer stops before it writes, and says what is wrong in plain words | accepted, for version 0.9; @@INST-LEVEL@@ | 2026-12-24 |
+| [D-443](#d-443) | Nothing on a card is deleted, opened to everybody or taken from the person at the screen without a question | accepted, for version 0.9, adds to [D-440](#d-440); VIRTUAL | 2026-12-24 |
+| [D-444](#d-444) | Nothing on TGOS's disk is taken into use because of its type in the partition table | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
 
 ## Records
 
@@ -2232,7 +2236,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Context:** Games on a second drive fail in several ways: the drive is not mounted at login, it is NTFS, it is read-only, it belongs to root, or it was mounted with `noexec`. A cure would mean writing `/etc/fstab` or a mount unit, or changing
   an owner, for a drive that a program cannot identify in a cloud container and that may hold Windows' data.
 - **Decision:** `ujust check-game-drives` only reads Steam's list of libraries and the table of mounts, and prints what is wrong and the command to run (`chown`, an `/etc/fstab` entry with `nofail`). It changes nothing, starts nothing and asks
-  for no password; a test runs it, over runs that reach every branch, under an audit hook that fails on any write, rename, removal or started program.
+  for no password; a test runs it, over runs that reach every branch, under an audit hook that fails on any write, rename, removal or started program. Since version 0.9 it starts one program, `lsblk`, when a folder is not there ([D-441](#d-441)).
 - **Rejected alternatives and why:** (1) A recipe that mounts the drive at every start (an `/etc/fstab` line or a unit): a wrong line can stop a start, the drive may be a Windows drive that must not be touched (CONTRIBUTING.md rule 5), and nobody
   has tried it on a TGOS PC. (2) A recipe that changes the owner of the library: on a drive that holds other things it changes more than the games. (3) No check, only a paragraph: the causes look alike to the person (Steam shows "not installed" for most of them).
 - **Consequences:** The person runs the printed command. The recipe is useful only where Steam's list exists. Whether the messages are right on a PC is [UNTESTED] (KI-76).
@@ -9133,13 +9137,38 @@ does (2026-12-22)**
   2. `card-wait.py` takes `ntfsfix` out of the base's script. The driver `lowntfs-3g` looks for a sleeping Windows by itself and mounts read-only then.
   3. The build stops when the base's script does not have exactly that one `ntfsfix`.
 - **Rejected alternatives and why:**
-  1. A rule of udev's in the place of the base's. A change of the base's rule would then go past the build's check of the five files, and a rule cannot be tried as easily as a program.
+  1. A rule of udev's in the place of the base's. A change of the base's rule would then go past the build's check of the base's files, and a rule cannot be tried as easily as a program.
   2. The property `HOTPLUG` of `lsblk`, or `removable` in `/sys`. In a VM both say 0 for a USB disk when the mainboard does not say what its port is for. Games on a USB disk would then stay away on some PCs.
   3. `ntfsfix` only when Windows is not asleep. It would still mark each sound disk as damaged, and what the driver itself does not write to (a journal that Windows left open) may belong to a Windows that is asleep.
   4. Not mounting NTFS cards at all. People keep games on them.
 - **Consequences:** a built-in eMMC disk opens with a click **[UNTESTED]**, as Windows' partition on an SSD does. A card with NTFS that a sleeping Windows still uses is read-only until Windows was shut down completely, and so is one that was pulled out of a running
-  Windows without "Eject", until it was in Windows once more. The base's service for built-in drives still mounts the named ext4 and btrfs partitions of SSDs and hard disks at each start.
+  Windows without "Eject", until it was in Windows once more. If that Windows is gone for good, one `ntfsfix` by hand ends it, and `ujust check-game-drives` says so. A card that was pulled out while many files were written to it may not open any more; before, `ntfsfix`
+  repaired that at the next start. A notice says who can repair it. A Steam library on a partition of its own on a built-in eMMC disk is missing after each start until the drive is opened. The base's service for built-in drives still mounts the named ext4 and btrfs partitions of SSDs and hard disks at each start.
 - **Evidence:** E-870, [record](../evidence/fixes/windows-on-a-built-in-disk/README.md), `tests/test_card_wait.py`, `tests/test_sleeping_windows.py`, the VM case `a-card-waits-until-the-pc-is-unlocked`.
+
+### D-441
+
+**Each built-in drive is mounted for itself, and none that a hibernated Linux may still use (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-871). UNIT with the base's own script, and VIRTUAL in a small VM with the base's kernel, udev, systemd and service@@DRIVES-SHORT@@
+- **Context:** the base mounts every built-in ext4 and btrfs partition with a name at each start, as root, in `/run/media/system`. It mounted the drives of a second Linux that was hibernated, whose memory still held what it had open there. It ended at the first drive that could not be mounted, such as the second
+  of two drives with one name ([KI-506](known-issues.md)). It left out partitions with a number above 9, and mounted the second disk of a system that lies on two disks once more ([KI-507](known-issues.md)).
+- **Decision:**
+  1. `image/build/built-in-drives.py` changes the base's script, and the build stops when that script is another one.
+  2. While a swap on any disk of the PC holds a hibernated Linux, no btrfs is mounted, and no ext4 that was not closed properly. The journal names the drive and the reason, and so does `ujust check-game-drives`.
+  3. A drive that is refused does not stop the others. The second drive with a name gets a folder with eight characters of its file system's UUID. `/var/lib/tgos/drive-places.json` keeps who has which, for built-in drives only.
+  4. A btrfs over several disks has one folder, and the file system of the running system has none. A partition may have any number.
+  5. `ujust check-game-drives` looks for a missing library on the mounted drives, by the number that Steam gives each library. It names a drive that needs a name or a partition.
+- **Rejected alternatives and why:**
+  1. A program of our own in the place of the base's. It would repeat the choice of the drives, their options and the unit, and `ujust automounting` switches the base's service.
+  2. To look only at the disk that has the swap. The sleeping Linux can have drives on other disks open.
+  3. To leave out every ext4 while there is such a swap. An image that nobody will ever wake would then keep clean games drives away.
+  4. To take an ext4 that was last mounted at `/` and is not closed for a sign of a hibernation into a swap file. A power cut leaves the same marks.
+  5. To leave out every btrfs that is mounted somewhere already. A person's pool in `/etc/fstab` is mounted a second time today, and Steam's list may have that place.
+  6. To call a folder with the same name the missing library. Nearly every library is called `SteamLibrary`.
+- **Consequences:** a hibernation into a swap file or an encrypted swap is not seen, nor a swap on a disk that the kernel finds only after the service has looked. A btrfs games drive stays away while the PC has an old image in a swap; the check names the partition to delete. A drive that is left alone still opens with one click in the
+  file manager. The second of two drives with one name is at a new place, so its library has to be added to Steam once.
+- **Evidence:** E-871, [record](../evidence/fixes/built-in-drives/README.md), `tests/test_built_in_drives.py`, the VM case `built-in-drives-at-the-start`.
 
 ### D-443
 
@@ -9155,7 +9184,8 @@ does (2026-12-22)**
   2. The top folder is opened to everybody, and gets Steam's folders, only when the card is as good as empty or has Steam's games on it (`tgos-card-folders free`).
   3. While another person than the first account is at the screen, a card stays closed. They open it in the file manager, without a password. It opens by itself when the first account is at the screen.
   4. A built-in disk with the name `steamgames` and ext4 or btrfs is mounted at the start as in every version before. One that comes later waits for the unlocked screen like a USB disk.
-  5. Beside a hibernated Linux no card and no disk with that name is repaired or mounted by itself, because that Linux may still have it open. An ext4 that was closed properly is. The other built-in drives have the same rule ([D-441](#d-441)).
+  5. A card with NTFS is not looked at. When it cannot be opened a notice says so, and that Windows or the app Disks can repair it.
+  6. Beside a hibernated Linux no card and no disk with that name is repaired or mounted by itself, because that Linux may still have it open. An ext4 that was closed properly is. The other built-in drives have the same rule ([D-441](#d-441)).
 - **Rejected alternatives and why:**
   1. A question before the repair. The script runs before anybody can answer, and a player cannot weigh it without knowing which files are concerned. The notice comes when the files can be copied.
   2. Read-only for every card that `fsck.fat -n` finds something on. Its exit code is the same for the mark "was pulled out" and for a damaged file. Many cards have that mark, and all of them would be read-only from then on. So the program goes by the words of dosfstools 4.2.
