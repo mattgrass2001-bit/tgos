@@ -31,7 +31,7 @@ spec = importlib.util.spec_from_file_location("edge_cases", REPO / "lab/edge-cas
 ec = importlib.util.module_from_spec(spec)
 sys.modules["edge_cases"] = ec
 spec.loader.exec_module(ec)
-STAYS_OFF = "If it crashes again before a normal shutdown, it won't restart by itself."
+STAYS_OFF = "If it crashes again, it won't restart by itself: hold the power button to turn it off."
 spec = importlib.util.spec_from_file_location("install_cases", REPO / "lab/install-cases.py")
 ic = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ic)
@@ -234,7 +234,7 @@ class Crashes:
             return 0, json.dumps({"kernel.panic": "10" if self.on else "0", "store": "efi_pstore" if self.on else "(null)", "allow": self.allow, "room": 9000 if self.fills else 90000,
                                   "dumps": {"dump-type0-1": "600 root root"} if self.dumps else {}, "files": files, "archived by systemd": {str(n): "" for n in range(self.archived)}, "reports": self.reports})
         if self.WORDS in command:
-            return 0, f"Each time TGOS 0.1.11 was running. {STAYS_OFF if self.open >= 3 and not self.on else ''}" if self.reports else ""
+            return 0, f"The last time was on December 22 at 15:37. {STAYS_OFF if self.open >= 3 and not self.on else ''}" if self.reports else ""
         if "--unit=lab-crash " in command:
             self.dies("panic", 10 if self.on else 0)
         elif command == "sudo systemctl poweroff" and self.late:
@@ -4561,7 +4561,7 @@ def test_a_notice_that_is_wrong_about_the_next_crash_does_not_pass(says, bad, tm
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)
     real = v.crashes.ssh
-    monkeypatch.setattr(v.crashes, "ssh", lambda c: (0, "" if says is None else f"Each time TGOS 0.1.11 was running. {says}") if v.crashes.WORDS in c else real(c))
+    monkeypatch.setattr(v.crashes, "ssh", lambda c: (0, "" if says is None else f"The last time was on December 22 at 15:37. {says}") if v.crashes.WORDS in c else real(c))
     ec.CASES["crashes-in-a-row"][0](v)
     assert v.r.bad == bad
 

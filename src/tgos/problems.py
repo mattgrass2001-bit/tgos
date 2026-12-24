@@ -153,7 +153,8 @@ def parse(data: object, file_id: str) -> Problem:
         raise ValueError("of an unknown kind")
     if not isinstance(when, str) or not TIME.fullmatch(when):
         raise ValueError("it has no time")
-    if not OLDEST <= seconds(when) <= time.time() + AHEAD:
+    # Root wrote its report on this PC: a time ahead of now means only that the clock was wrong, then or now (E-760).
+    if seconds(when) < OLDEST or kind in KINDS_OF_USER and seconds(when) > time.time() + AHEAD:
         raise ValueError("its time is not a possible one")
     title, summary = data.get("title"), data.get("summary")
     if not isinstance(title, str) or not isinstance(summary, str) or not clean(title, MAX_TITLE):

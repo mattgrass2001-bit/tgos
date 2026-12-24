@@ -62,6 +62,8 @@ EARLY_PANIC = Path("/run/tgos-panic-restart")               # what TGOS set ther
 CHECK_WAIT = 120                                           # seconds; the check waits up to 60 s for the network
 CRASHES_IN_A_ROW = re.compile(r"no: [0-9]+ starts in a row ended without a shutdown\n?")
 TOLD_KEPT = 20                    # ids of reports in a user's crash-told
+REPORTS_KEPT = 10                 # as many crashes tgos-crash-report keeps
+FAULTS = {"too_hot": "This PC switched itself off because it got too hot", "machine_check": "This PC stopped because of a hardware error"}      # the titles of its reports
 
 
 @dataclass
@@ -346,7 +348,7 @@ def crashes(folder: Path = problems.SYSTEM_DIR, read=sources.read_root_json) -> 
             continue
         crash = data.get("crash")
         if isinstance(crash, dict):
-            found.append({"id": name, "when": when, "version": _version(crash.get("version")), "reason": crash.get("reason"),
+            found.append({"id": name, "when": when, "version": _version(crash.get("version")), "reason": str(crash.get("reason")),
                           **{k: crash.get(k) is True for k in ("notice", "panic", "last_restart")}})
     return sorted(found, key=lambda c: c["when"], reverse=True)
 
@@ -376,31 +378,43 @@ def stays_stopped(answer: Path = CRASH_ANSWER, setting: Path = KERNEL_PANIC, ear
 
 
 def crash_notice_for(found: list[dict], version: str, now: float, told: frozenset = frozenset(), stopped: bool = False) -> tuple[LoginNotice, str] | None:
-    """What to say about the newest crash that is not in `told`, and the id of its report, or None. `version`: the TGOS that runs now. `stopped`: another
-    crash in this start would stop the PC (stays_stopped)."""
-    news = [c for c in found if c["notice"] and c["id"] not in told and -problems.AHEAD <= now - c["when"] <= CRASH_DAYS * 86400]
+    """What to say about the crashes that are not in `told`, and the id of the report that it is about, or None. A fault of the hardware goes before a later crash: an unstable PC crashes in
+    many ways, and only one of them says so. `version`: the TGOS that runs now. `stopped`: another crash in this start would stop the PC (stays_stopped)."""
+    news = [c for c in found if c["notice"] and c["id"] not in told and now - c["when"] <= CRASH_DAYS * 86400]        # one with a time ahead of now is news too: the clock was wrong
     if not news:
         return None
     last = news[0]
-    at = on_the_clock(last["when"])
-    of_version = [c for c in found if c["notice"] and c["panic"] and version and c["version"] == version and c["when"] <= last["when"]]
-    if last["reason"] == "machine_check":
-        title = "The processor reported a hardware error"
-        body = (f"This PC had to stop on {at}. The cause is usually hardware: an overclock or undervolt, a memory profile (XMP or EXPO), heat, the power supply "
-                "or a failing part. Turn off any overclock first.")
-    elif last["panic"] and last["version"] == version and len(of_version) > 1:
-        title = f"This PC has crashed {len(of_version)} times since {on_the_clock(of_version[-1]['when'], day_only=True)}"
-        body = (f"Each time TGOS {version} was running. If this began with that version, the Updates page says whether this PC can go back. If not, look at heat "
-                "and overclocking first, including memory profiles (XMP or EXPO).")
-    elif last["panic"]:
-        title = "This PC crashed and had to restart"
-        body = (f"The core of the system (the kernel) stopped with an error on {at}. Anything that wasn't saved is lost. Click to see the report.")
+    c = next((c for c in news if c["reason"] in FAULTS), last)
+    of_version = [x for x in found if x["notice"] and x["panic"] and version and x["version"] == version and x["when"] <= last["when"]]
+    at, times, often = on_the_clock(c["when"]), len(of_version), ""
+    if last["panic"] and last["version"] == version and times > 1:
+        first = on_the_clock(of_version[-1]["when"], day_only=True)
+        one_day = first == on_the_clock(last["when"], day_only=True)
+        often = f"{'crashed' if one_day else 'has crashed'} {'at least ' if times >= REPORTS_KEPT else ''}{times} times {'on' if one_day else 'since'} {first}"
+    see = "Click to see what to do."
+    if c["reason"] == "too_hot":                            # the PC noted that it happened, and not when
+        title, say = FAULTS["too_hot"], ["Anything you hadn't saved is gone. Check that all fans turn, that no dust blocks the air and that the PC has room around it."]
+    elif c["reason"] == "machine_check":
+        title, when = FAULTS["machine_check"], f"It was on {at}." if c["panic"] else ""
+        say = [f"It {often}, and the hardware reported an error." if often else when, "That's usually an overclock, a memory profile (XMP or EXPO), heat, the power supply or a failing part."]
+    elif often:
+        title, say = f"This PC {often}", [f"The last time was {'at ' + at.partition(' at ')[2] if one_day else 'on ' + at}."]
+        if all(x["reason"] == "out_of_memory" for x in of_version):
+            say.append("Each time there was no memory left. Close big programs before you play, web browsers with many tabs first.")
+        else:
+            say.append(f"If it began with the update to TGOS {version}, the Updates page says whether this PC can go back. If not, check for heat and overclocking.")
     else:
-        title = "This PC stopped without being shut down"
-        body = (f"Before that, on {at}, the system reported an internal error. TGOS can't tell whether the two are related. Click to see the report.")
-    if stopped and last["reason"] != "machine_check":       # after a hardware error the kernel restarts the PC in any case
-        body += " If it crashes again before a normal shutdown, it won't restart by itself."
-    return LoginNotice(title, body, page="problems", on_screen=STAYS), last["id"]
+        see = "Click to see the report."
+        title, say = "This PC stopped without being shut down", [f"The system hit an internal error on {at}, and after that the PC stopped. That error can be why."]
+        if last["panic"]:
+            title, say = "This PC crashed and had to restart", [f"The system hit an error on {at} and stopped. Anything you hadn't saved is gone."]
+            if version and last["version"] not in ("", version):
+                say.append(f"TGOS {last['version']} was running then, and this PC runs {version} now.")
+            if not stopped:
+                say.append("If it was just this once, you don't need to do anything.")
+    if stopped and c["reason"] not in FAULTS:               # after a hardware error the kernel restarts the PC in any case
+        say.append("If it crashes again, it won't restart by itself: hold the power button to turn it off. One normal restart sets that back.")
+    return LoginNotice(title, " ".join(x for x in (*say, see) if x), page="problems", on_screen=STAYS), c["id"]
 
 
 def told_path(home: Path, env=os.environ) -> Path:
