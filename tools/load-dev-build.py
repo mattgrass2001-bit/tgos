@@ -263,7 +263,8 @@ def load(image: str, address: str, want: str, wait: int) -> None:
         raise
     hold = "" if follows(run) == f"{image}:stable" else " hold"
     say(f"LOADED: {version} ({build}) starts at the next restart. {run.get('version')} stays in the boot menu.\n"
-        f"Back from it while it runs: this program with --back. If it does not start: choose {run.get('version')} in the boot menu and run there at once: ujust tgos-updates{hold}")
+        f"Back from it while it runs: this program with --back. If it does not start: choose {run.get('version')} in the boot menu and run there at once: ujust tgos-updates{hold}\n"
+        "If that says that the added packages are not taken along, answer n: the version that runs is the next start already.")
 
 
 def back(image: str) -> None:

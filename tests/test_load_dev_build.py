@@ -128,13 +128,13 @@ def test_it_loads_the_build_with_its_parameters_and_keeps_the_running_version(pc
     assert [ldb.digest(d) for d in pc.deps[:2]] == [NEW, OLD] and pc.deps[0]["staged"] and pc.deps[1]["pinned"]
     assert pc.kargs[-2:] == ADDED and changed(pc)[-1] == "sudo ostree admin lock-finalization --unlock"        # locked until everything was looked at
     said = capsys.readouterr().out
-    assert "LOADED: 45-tgos.0.9.0 (dev-g1234567)" in said and said.rstrip().endswith("run there at once: ujust tgos-updates hold") and "cowsay" not in said
+    assert "LOADED: 45-tgos.0.9.0 (dev-g1234567)" in said and "run there at once: ujust tgos-updates hold\n" in said and "answer n:" in said and "cowsay" not in said
 
 
 def test_the_way_back_that_it_names_is_the_one_of_the_address(pc, monkeypatch, capsys):
     """0.1.10's `ujust tgos-updates` makes the running version the next start only when it follows the address that is asked for (run in the review: it offers bootc switch else)."""
     pc.deps[0]["container-image-reference"] = f"{SIGNED}{IMAGE}:stable"
-    assert go(monkeypatch) == 0 and capsys.readouterr().out.rstrip().endswith("run there at once: ujust tgos-updates")
+    assert go(monkeypatch) == 0 and "run there at once: ujust tgos-updates\n" in capsys.readouterr().out
 
 
 def test_a_loaded_copy_of_the_running_version_gives_its_parameters(pc, monkeypatch):
