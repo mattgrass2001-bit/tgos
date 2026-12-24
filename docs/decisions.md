@@ -5378,7 +5378,8 @@ patched packages (2026-12-22).**
   greenboot's way back followed a failed count, and a single failing version came to rest at `boot_counter=-2`. Not run: both
   entries with D-176's code (E-273's step 4b). Not shown: a PC, power cuts (every restart was clean), a count with `tgos_left`,
   `rest` not written in the failed start (as after a power cut), the count's PCR 8 events, what a version at rest shows on the desktop. It amends [D-112](#d-112) and [D-135](#d-135).
-- **Changed by** E-760: `tgos mode` makes a damaged memory of the boot menu whole too, so that the switch works at once.
+- **Changed by** E-760: `tgos mode` makes a damaged memory of the boot menu whole too, so that the switch works at once. **Changed by** [D-430](#d-430) (item 7): a start of the third line of the boot menu leaves the count as it was,
+  and the first line's starts are counted when the second one is picked beside an update that never got into the menu.
 - **Decided:** 2026-12-22 (E-352), from the list of edge cases ([release-criteria-0.9.md](release-criteria-0.9.md), section 1) and its principle to
   test combinations of failures. Two independent reviews found seven faults in the first version and five in
   the second; each is handled ([review](../evidence/edge-cases-1.0/review.md)). **Amended** on the same day (E-356): the PC comes to rest with a count of
@@ -8421,7 +8422,9 @@ does (2026-12-22)**
      expect the first line for good, and its passed check ends the count of the first line's starts. So `unfinalized` sets aside what greenboot counts before the check (`boot_counter`, `fallback` and `greenboot_next_deployment_id`, in `tgos_picked` of GRUB's environment), and it is put back
      once the check has passed or failed, or at the next start when the power went before that. The next start is the one that would have come without that pick: an update keeps what is left of its four starts, and one that has used them up gives way to the second line.
      The place comes from ostree's own files in `/boot/loader/entries` (the title's `(ostree:2)`, in the file with the `ostree=` that the kernel was started with), which no program has to answer; `rpm-ostree` is asked when they do not say it. Such a start puts no version on the list of
-     failed ones, except the one in the second line when this PC had noted already that it left it.
+     failed ones, except the one in the second line when this PC had noted already that it left it. `ujust tgos-updates` in that start, which makes this version the first line, counts the starts anew before and after it turns the menu round, as `back` does.
+     One thing changes with two lines too ([D-176](#d-176)): when the count was for an update that never got into the menu, and the second line was picked at that restart, the starts of the first line are counted from there on. Before, the count was only cleared, and a first line that had
+     stopped starting beside a second one that fails its check went on for good.
 - **What does not wait:** before the restart that `ujust tgos-updates back` asks for, the version that runs is the one with the settings. The same when an update, a package or a kernel parameter was written into the boot menu and never started ([KI-417](known-issues.md)): the update takes that entry's place.
   What a person has loaded by hand in the picked version has taken the place already. And who makes the picked version the next start and then turns the boot menu round again, before any restart, counts as using the picked one.
 - **Rejected alternatives and why:**
@@ -8440,11 +8443,16 @@ does (2026-12-22)**
 - **Limits,** each found by the walks through every power cut or by random walks (UNIT):
   1. When the power goes in the second between greenboot's passed check of a third line, which clears the count, and TGOS putting it back, the next starts of the first line are not counted. If that one never finishes starting, GRUB does not go on to the second line by itself.
   2. When the power goes during that check and GRUB cannot load the first line at all, the PC waits at the boot menu until the count has ended, at four starts.
-  3. `bootc rollback` or `rpm-ostree rollback` by hand in the picked version, and then the other line at the very next start: nothing has noted then which one is in use.
+  3. `bootc rollback` or `rpm-ostree rollback` by hand in the picked version, and then the other line at the very next start: nothing has noted then which one is in use. By hand in the third line, when the count of the first one had ended, and then a reset instead of a restart: GRUB starts the
+     second line until somebody picks another one. `ujust tgos-updates` and its `back` do it without both.
   4. A visit of the version with the settings that is always shorter than a quarter of an hour does not end the days.
   5. 0.1.10 or earlier as the version in use does not end them either, and `ujust tgos-updates back` in it is noted only at its next start.
   6. Where no update works in the version with the settings (no network there, a package that fits no newer version), and the other one is picked on the other days, no update comes at all: it waits in one and fails in the other. Both say so, on the page Updates and after two weeks at the login.
      `ujust tgos-updates back` in the picked version brings them.
+  7. Where neither of the first two lines starts any more, the third one has to be picked at each start, until `ujust tgos-updates back` in it makes it the first one. greenboot's own step did that at the first pick. It cannot be told apart from an update that used up its starts beside a version that
+     works, and there that step costs the settings.
+  8. GRUB counts before anything else runs. A start of the third line that ends before greenboot's check still takes one of the first line's four starts.
+  9. An update that is loaded in the third line, and that ostree then cannot write into the boot menu, takes the place of the first line's count. If that line never starts, it gets four starts more, and it is told but not put on the list.
 - **Evidence:** E-855, [record](../evidence/older-version-once/README.md), `tests/test_ask_first.py`, `tests/test_settings_model.py` (every order of starts, picks, updates and packages), `lab/edge-cases.py the-older-version-once-and-the-daily-update` and `the-older-version-from-the-third-line`.
 
 ### D-335

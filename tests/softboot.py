@@ -110,6 +110,7 @@ class PC:
         self.names_updates = True                           # greenboot can ask rpm-ostree at a shutdown (not with layered packages: KI-186)
         self.bootc_silent = False                           # bootc does not answer while the PC shuts down
         self.bootc_misses = 0                               # nor on this many questions of the next start
+        self.record_silent = False                          # `record` gets no answer from rpm-ostree, so this start has no note that its check passed
         self.entries_misses = False                         # ostree's files in the boot menu cannot be read
         self.elsewhere = ()                                 # versions that belong to another system on this PC (another stateroot)
         self.began = []                                     # units that were started
@@ -305,8 +306,9 @@ class PC:
             self.tgos_if_there("rest")
             return "unchecked"
         if self.kinds[self.booted] == "ok":
-            self.checked = True
-            self.tgos("record")                                                           # green.d
+            self.checked = not self.record_silent
+            if self.checked:
+                self.tgos("record")                                                       # green.d
             self.set(**{SUCCESS: "1"})
             self.unset(COUNT)
             if ID in env:
@@ -354,6 +356,13 @@ class PC:
             what = self.fu.plan(self.fu.status(), {e["digest"] for e in self.listed})
             return isinstance(what, dict) and self.fu.back_now(digest_of(what["bad"]), self.fu.entry_of(what["good"])) == 0
 
+    def keep(self):
+        """`ujust tgos-updates` (its part that runs as root): the running version becomes the first entry. Returns whether it is that now, by this."""
+        was, self.fu.updating = list(self.menu), lambda: False
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert self.fu.main(["tgos-failed-updates", "put-first"]) == 0
+        return self.menu != was
+
     def shut_down(self, load=None, written=True, locked=False):
         """A restart in order. load: the version that is loaded (staged) for the next start; written: ostree writes it into the boot menu
         (or that fails); locked: its finalization is locked, as `tgos-failed-updates after` does for a listed version."""
@@ -372,7 +381,7 @@ class PC:
 
 
 def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failing_writes=True, window=False, rollback_fails=False, names_updates=True,
-         back=False, by_hand=True, bootc_silent=False, pins=()):
+         back=False, keep=False, by_hand=True, bootc_silent=False, pins=()):
     """Every state that a PC can be left in, from a first healthy start on, and from each of them whether it finds back by itself.
 
     What can happen: a start, by itself or with the other version chosen in the boot menu, whole or with the power gone before any one of
@@ -382,6 +391,7 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
     cuts: how many starts in a row may be cut off, or spent by hand on a version that does not work, before one passes the check. Four of
     them end a count, whatever version runs (D-112, D-135).
     back: a person goes back to the older version in any healthy session (`ujust tgos-updates back`).
+    keep: a person makes the running version the first entry in any healthy session (`ujust tgos-updates`).
     by_hand: a person also chooses another version in the boot menu.
     pins: versions that stay in the boot menu below the two that an update leaves there.
     window: also cut the power between greenboot's passing check, which clears the count, and `arm-next`, which starts it again.
@@ -499,16 +509,15 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
                     reach(f"{how}: {running} {r}; restart with {load} loaded {x or ''}: power loss before write {n + 1}", now(0 if rested else s[2]))
                     continue
                 reach(f"{how}: {running} {r}; restart with {load} loaded {x or ''}", now(0 if rested else s[2]))
-            for n in range(20) if back and checked else ():
+            for word, n in ((w, n) for w, wanted in (("back", back), ("keep", keep)) if wanted and checked for n in range(20)):
                 restore(session, n)
                 pc.booted, pc.checked = running, checked
                 try:
-                    if pc.back():
+                    if getattr(pc, word)():
                         pc.shut_down()
-                        reach(f"{how}: {running} {r}; back; restart", now(0 if rested else s[2]))
-                    break
+                        reach(f"{how}: {running} {r}; {word}; restart", now(0 if rested else s[2]))
                 except PowerLoss:
-                    reach(f"{how}: {running} {r}; back; restart: power loss before write {n + 1}", now(0 if rested else s[2]))
+                    reach(f"{how}: {running} {r}; {word}; restart: power loss before write {n + 1}", now(0 if rested else s[2]))
         env = dict(s[0][1])
         for v, kind in (turns or {}).items():
             # Only while GRUB counts: the moment without a count is the window above.

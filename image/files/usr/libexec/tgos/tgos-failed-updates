@@ -123,7 +123,8 @@ usual. This program never stops a start or an update: whatever goes wrong in it 
                 the boot menu now are counted at once (`arm-next`), also when a power cut comes before the restart.
 
   put-first     as root, for `ujust tgos-updates` and its `hold` (D-376): the running version becomes the boot menu's first entry. The place is read
-                here, after the password, and nothing is done when an update or rpm-ostree runs, or something is loaded: ostree would drop it.
+                here, after the password, and nothing is done when an update or rpm-ostree runs, or something is loaded: ostree would drop it. Its next starts
+                are counted at once, as for `back`.
 
   status        `ujust tgos-updates status` (E-223, D-111): what updates do on this PC, in words, and nothing is changed. The running
                 version and the address it follows (the tested versions, the developer builds, or held on one version or build), a
@@ -2090,11 +2091,13 @@ def arm_next(turning_to: dict | None = None) -> int:
         return 0
     if STAGED.exists() and stopping():
         return 0                                            # an update is loaded: `arm` counts its starts, or nothing does (D-112)
-    if not checked_now():
-        log(5, "greenboot's check has not passed in this start (no note of `record` for it): the next starts are not counted (D-135)")
-        return 0
     read_afresh(GRUBENV)
     env = grub_vars()
+    if not checked_now():
+        log(5, "greenboot's check has not passed in this start (no note of `record` for it): the next starts are not counted (D-135)")
+        if PICKED in env:                                   # all the same: `record` had no answer, or greenboot ended before its check
+            put_back(env)
+        return 0
     if PICKED in env and turning_to is not None:
         env = put_back(env)                                 # `count_next` leaves the count of an update as it is: it holds until the menu is turned round, and the next start of this version ends it
         if env.get(COUNT[0], "") not in ("", str(attempts() + 1)) and not at_rest(env[COUNT[0]]):
@@ -2732,6 +2735,22 @@ def count_again(turning_to: dict | None = None) -> None:
         log(4, f"the next starts could not be counted ({exc!r}); the shutdown tries it again")
 
 
+def keep_running_one() -> None:
+    """`put_first` as a person's wish. In the third line the count of the first line may be at its end, and with that GRUB starts the second line, which the first one is once the menu is turned round: so the
+    starts are counted anew before it and after it, as in `back_now`."""
+    try:
+        deps = patiently(2)
+    except UNREAD:
+        deps = []                                           # `put_first` asks again
+    now = next((d for d in deps if d.get("booted") is True), None)
+    turns = now is not None and loaded(deps) is None and next_start(deps) is not now
+    if turns:
+        count_again(now)
+    put_first()
+    if turns:
+        count_again()
+
+
 def back_now(bad_digest: str, good_entry: str, drop_entry: str = "") -> int:
     """As root: check that nothing changed since the question, then put the good version first (which drops a loaded copy of the bad
     one, by ostree's rule), and note the bad one for the updates."""
@@ -2843,7 +2862,7 @@ def main(argv: list[str]) -> int:
             if runs:
                 print(RUNS)
                 return 1
-            put_first()
+            keep_running_one()
             try:
                 stays(patiently(2))
             except UNREAD as exc:                           # `before` of the next update asks again

@@ -48,7 +48,7 @@ def test_a_broken_update_followed_by_a_good_one(kind):
 
 
 # --- the boot menu's third line, which a pinned version makes (KI-490, D-430) --------------------------------------------------------------------------------------------
-@pytest.mark.parametrize("how", [{}, {"saves_success": False}, {"names_updates": False}, {"bootc_silent": True}, {"back": True}, {"failing_writes": True}], ids=lambda how: next(iter(how), "as usual"))
+@pytest.mark.parametrize("how", [{}, {"saves_success": False}, {"names_updates": False}, {"bootc_silent": True}, {"back": True}, {"keep": True}, {"failing_writes": True}], ids=lambda how: next(iter(how), "as usual"))
 @pytest.mark.parametrize("kind", ["ok", *BROKEN, "unchecked"])
 def test_a_third_line_leaves_no_trace(kind, how):
     """A person may pick each of the three lines, and the power may go before any write. `walk` compares what is there before and after a whole start of the third line."""
@@ -208,6 +208,55 @@ def test_a_third_line_that_is_kept():
     pc.shut_down()
     assert pc.env["tgos_counted"] == "running:" + digest("O") and pc.env[ID] == digest("O") and "tgos_picked" not in pc.env
     assert pc.start() == "healthy" and pc.booted == "O"
+
+
+@pytest.mark.parametrize("silent", [False, True], ids=["reset", "bootc is silent at the restart"])
+@pytest.mark.parametrize("starts", [1, 2, 4, 5])
+def test_a_third_line_that_is_kept_at_the_end_of_a_count(starts, silent):
+    """N used up its starts, or some of them. O is picked and made the first line, and the session ends without a clean restart. GRUB must not go on with the old count: at its end it starts the second line,
+    which is N now, and N never gets as far as to end it."""
+    pc = PC({"A": "ok", "O": "ok", "N": "dies"}, ["A", "O"], pins=("O",))
+    assert pc.start() == "healthy"
+    pc.shut_down("N")
+    if starts == 5:
+        pc.kinds["A"] = "dies"
+    assert [pc.start() for _ in range(starts)] == ["dies"] * starts
+    assert pc.start(2) == "healthy" and pc.booted == "O" and pc.keep() and pc.menu == ["O", "N", "A"]
+    if silent:
+        pc.bootc_silent = True
+        pc.shut_down()
+    assert [(pc.start(), pc.booted) for _ in range(3)] == [("healthy", "O")] * 3
+
+
+@pytest.mark.parametrize("ends", ["reset", "restart", "hibernation"])
+def test_a_third_line_whose_check_nobody_noted(ends):
+    """greenboot's check passed and cleared the count, and `record` got no answer. The starts of N go on from where they were all the same."""
+    pc = PC({"A": "ok", "O": "ok", "N": "dies"}, ["A", "O"], pins=("O",))
+    assert pc.start() == "healthy"
+    pc.shut_down("N")
+    assert pc.start() == "dies"
+    was, pc.record_silent = dict(pc.env), True
+    assert pc.start(2) == "healthy" and pc.booted == "O" and not pc.checked and {k: pc.env.get(k) for k in was} == was
+    if ends == "hibernation":
+        assert pc.grub() == 0 and pc.env != was
+        pc.tgos("arm-next")
+        assert {k: pc.env.get(k) for k in was} == was
+    elif ends == "restart":
+        pc.shut_down()
+    pc.record_silent = False
+    assert [pc.start() for _ in range(4)] == ["dies"] * 3 + ["healthy"] and pc.booted == "A" and [e["digest"] for e in pc.listed] == [digest("N")]
+
+
+def test_the_second_line_picked_beside_an_update_that_was_not_written():
+    """Two lines. The count was the update's, which never came into the menu, and O is picked at that restart. From here on the starts are A's: A never gets as far as its check any more, and O fails it. The PC
+    comes to rest in O. When the count was cleared alone, it went on between the two."""
+    pc = PC({"A": "ok", "O": "ok", "N": "ok"}, ["A", "O"])
+    assert pc.start() == "healthy"
+    pc.shut_down("N", written=False)
+    pc.kinds.update(A="dies", O="fails")
+    assert pc.start(1) == "again" and pc.booted == "O" and pc.menu == ["A", "O"] and pc.env["tgos_counted"] == "running:" + digest("A")
+    said = [(pc.start(), pc.booted) for _ in range(12)]
+    assert said[-4:] == [("stays", "O")] * 4 and said.count(("dies", "A")) <= 4, said
 
 
 @pytest.mark.parametrize("text, place", [("TGOS 45.20261224-tgos.0.1.10 (ostree:0)", "0"), ("TGOS (Bazzite-based) (ostree:12)", "12"), ("Fedora (ostree:default:2)", "2"), ("Fedora (ostree:2:default)", "2"),
