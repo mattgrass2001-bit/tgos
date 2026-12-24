@@ -5,9 +5,6 @@ import org.kde.bluezqt as BluezQt
 import org.kde.kcmutils as Settings
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.plasmoid
-import org.kde.plasma.private.batterymonitor as Power
-import org.kde.plasma.private.bluetooth as Bluetooth
-import org.kde.plasma.private.brightnesscontrolplugin as Brightness
 import org.tgos.look
 
 FocusScope {
@@ -33,10 +30,14 @@ FocusScope {
         made[page] = true;
         madeChanged();
         board.page = page;
+        look();
         settling.restart();
         board.forceActiveFocus();
     }
     function close(): void { status.expanded = false }
+    // The line to a network's own page comes with the panel or a page, never under a pointer that is about to press the line below it
+    property bool signIn: false
+    function look(): void { signIn = status.net.needsSignIn }
     function settings(module: string): void {
         Settings.KCMLauncher.openSystemSettings(module);
         close();
@@ -69,8 +70,10 @@ FocusScope {
         target: board.status
         function onExpandedChanged() {
             if (board.status.expanded) {
+                board.look();
                 board.forceActiveFocus();
             } else {
+                board.status.typing = false;
                 afterwards.restart();
             }
         }
@@ -127,14 +130,22 @@ FocusScope {
                             onClicked: board.go("sound")
                         }
                     }
-                    Slide {
-                        Layout.fillWidth: true
-                        Layout.rightMargin: 32
-                        visible: board.status.light.available
-                        iconName: "brightness-high-symbolic"
-                        name: i18ndc("plasma_applet_org.kde.plasma.brightness", "Display brightness", "Brightness")
-                        source: board.status.light.percent
-                        onMoved: value => board.status.light.set(value)
+                    Repeater {
+                        id: screens
+                        model: board.status.screens.isBrightnessAvailable ? board.status.screens.displays : null
+                        delegate: Slide {
+                            required property string label
+                            required property string displayName
+                            required property int brightness
+                            required property int maxBrightness
+                            Layout.fillWidth: true
+                            Layout.rightMargin: 32
+                            title: screens.count > 1 ? label : ""
+                            iconName: "brightness-high-symbolic"
+                            name: [i18ndc("plasma_applet_org.kde.plasma.brightness", "Display brightness", "Brightness"), title].filter(t => t).join(", ")
+                            source: maxBrightness > 0 ? 100 * brightness / maxBrightness : 100
+                            onMoved: value => board.status.screens.set(displayName, maxBrightness, value)
+                        }
                     }
                     Slide {
                         Layout.fillWidth: true
@@ -147,13 +158,13 @@ FocusScope {
                         onMoved: value => board.status.keys.brightness = Math.round(value / 100 * board.status.keys.brightnessMax)
                     }
 
-                    Rectangle { Layout.fillWidth: true; Layout.margins: 6; implicitHeight: 1; color: Kirigami.Theme.textColor; opacity: 0.1 }
+                    Rectangle { Layout.fillWidth: true; Layout.margins: 6; Layout.leftMargin: 10; Layout.rightMargin: 10; implicitHeight: 1; color: Kirigami.Theme.textColor; opacity: 0.1 }
 
                     Line {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Layout.maximumHeight: 58
-                        iconName: board.status.net.icon + "-symbolic"
+                        iconName: board.status.net.picture + "-symbolic"
                         text: board.status.net.name
                         value: board.status.net.sign.connecting ? board.words.connecting : board.status.net.value
                         leads: true
@@ -163,7 +174,7 @@ FocusScope {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Layout.maximumHeight: 58
-                        visible: board.status.net.needsSignIn
+                        visible: board.signIn
                         iconName: "internet-web-browser"
                         text: i18nd("plasma_applet_org.kde.plasma.networkmanagement", "Open Network Login Page…")
                         onClicked: { Qt.openUrlExternally(board.status.net.status.networkCheckUrl); board.close() }
@@ -185,10 +196,10 @@ FocusScope {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Layout.maximumHeight: 58
-                        visible: board.status.battery.hasBatteries || modes.isPowerProfileDaemonInstalled
-                        iconName: board.status.battery.hasBatteries ? board.status.battery.icon + "-symbolic" : "battery-profile-performance-symbolic"
-                        text: board.status.battery.hasBatteries ? i18nd("plasma_engine_soliddevice", "Battery") : board.words.powerMode
-                        value: board.status.battery.hasBatteries ? board.status.battery.percent + "%" : board.modeName(modes.activeProfile)
+                        readonly property var battery: board.status.battery
+                        iconName: battery.hasInternalBatteries ? battery.icon + "-symbolic" : "battery-profile-performance-symbolic"
+                        text: board.powerName
+                        value: battery.hasInternalBatteries ? battery.percent + "%" : board.status.awake.isManuallyInhibited ? board.words.stayAwake : board.modeName(board.status.modes.activeProfile)
                         leads: true
                         onClicked: board.go("power")
                     }
@@ -209,8 +220,8 @@ FocusScope {
                         iconName: "weather-clear-night-symbolic"
                         text: i18ndc("plasma_applet_org.kde.plasma.brightness", "@action:button", "Dark Mode")
                         switches: true
-                        on: Brightness.DarkModeControl.darkMode
-                        onClicked: Brightness.DarkModeControl.darkMode = !on
+                        on: board.status.shade.shown
+                        onClicked: board.status.shade.turn()
                     }
                 }
             }
@@ -229,14 +240,13 @@ FocusScope {
         Sheet { name: "sound"; sourceComponent: SoundPage { panel: board } }
         Sheet { name: "network"; sourceComponent: NetworkPage { panel: board } }
         Sheet { name: "bluetooth"; sourceComponent: BluetoothPage { panel: board } }
-        Sheet { name: "power"; sourceComponent: PowerPage { panel: board; power: modes } }
+        Sheet { name: "power"; sourceComponent: PowerPage { panel: board } }
 
         // the second press of a double click on a line is not meant for the page that came
         MouseArea { anchors.fill: parent; visible: settling.running; acceptedButtons: Qt.AllButtons }
     }
 
-    Power.PowerProfilesControl { id: modes; isSilent: board.status.opened }
-
+    readonly property string powerName: status.battery.hasInternalBatteries ? i18nd("plasma_engine_soliddevice", "Battery") : status.modes.isPowerProfileDaemonInstalled ? words.powerMode : i18nd("plasma_applet_org.kde.plasma.battery", "Power Management")
     function modeName(profile: string): string {
         const domain = "plasma_applet_org.kde.plasma.battery";
         return profile === "power-saver" ? i18nd(domain, "Power Save") : profile === "performance" ? i18nd(domain, "Performance") : profile === "balanced" ? i18nd(domain, "Balanced") : "";

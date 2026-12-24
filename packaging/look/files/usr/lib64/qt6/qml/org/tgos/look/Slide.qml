@@ -1,11 +1,13 @@
-// A slider with a sign that can be pressed. It follows `source`, but never while it is being dragged.
+// A slider with a sign that can be pressed. It follows `source`, but never while it is being dragged, and what was asked for last counts until the PC has
+// followed or half a second is over: of a held arrow key every step counts, and a slider that was let go doesn't jump back first.
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Templates as T
 import org.kde.kirigami as Kirigami
 
-RowLayout {
+GridLayout {
     id: slide
+    property string title                 // above it, when there are several
     property string iconName
     property string name
     property string iconText: name       // what a press on the sign does
@@ -14,14 +16,40 @@ RowLayout {
     property real to: 100
     property real step: 5                // what an arrow key or a notch of the wheel moves
     property bool faded: false           // muted
+    property bool turns: true            // by the wheel; not on a page that the wheel scrolls
+    property real asked: NaN
+    readonly property real standing: isNaN(asked) ? source : asked
     readonly property alias pressed: knob.pressed
     signal moved(real value)
     signal released
     signal iconPressed
 
-    spacing: 6
-    implicitHeight: 36
+    function ask(value: real): void {
+        asked = value;
+        patience.restart();
+        moved(value);
+    }
+    onSourceChanged: if (Math.abs(source - asked) < 0.6) { asked = NaN }
+    Timer { id: patience; interval: 500; onTriggered: slide.asked = NaN }
 
+    columns: 2
+    columnSpacing: 6
+    rowSpacing: -4
+
+    Text {
+        Layout.columnSpan: 2
+        Layout.fillWidth: true
+        Layout.leftMargin: 46
+        Layout.topMargin: 4
+        visible: text !== ""
+        text: slide.title
+        textFormat: Text.PlainText
+        color: Kirigami.Theme.textColor
+        font: Kirigami.Theme.defaultFont
+        elide: Text.ElideMiddle
+        horizontalAlignment: Text.AlignLeft
+        renderType: Text.NativeRendering
+    }
     Push {
         visible: slide.iconPressable
         iconName: slide.iconName
@@ -49,23 +77,23 @@ RowLayout {
         Accessible.name: slide.name
         Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration } }
 
-        Binding on value { value: slide.source; when: !knob.pressed; restoreMode: Binding.RestoreNone }
-        onMoved: slide.moved(value)
+        Binding on value { value: slide.standing; when: !knob.pressed; restoreMode: Binding.RestoreNone }
+        onMoved: slide.ask(value)
         onPressedChanged: if (!pressed) { slide.released() }
         // a value that is neither dragged nor the system's own came from a screen reader. Asked a moment later: when `source` and `to` change together, one of them is new first
         onValueChanged: Qt.callLater(heard)
         function heard(): void {
-            if (!pressed && Math.abs(value - Math.max(from, Math.min(to, slide.source))) > 1) { slide.moved(value); slide.released() }
+            if (!pressed && Math.abs(value - Math.max(from, Math.min(to, slide.standing))) > 1) { slide.ask(value); slide.released() }
         }
 
         function by(part: real): void {
-            const next = Math.max(from, Math.min(to, value + part * slide.step));
-            slide.moved(next);
+            slide.ask(Math.max(from, Math.min(to, slide.standing + part * slide.step)));
         }
         Keys.onLeftPressed: { by(mirrored ? 1 : -1); slide.released() }
         Keys.onRightPressed: { by(mirrored ? -1 : 1); slide.released() }
         WheelHandler {
             property real turned: 0
+            enabled: slide.turns
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
             onWheel: wheel => {
                 turned += (wheel.angleDelta.y || -wheel.angleDelta.x) * (wheel.inverted ? -1 : 1);

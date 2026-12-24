@@ -9,6 +9,8 @@ Item {
     property bool waiting: false
     property string iconName
     property string text
+    property string more                 // a second sentence
+    default property alias buttons: buttons.data
     anchors.fill: parent
 
     Column {
@@ -40,5 +42,17 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
         }
+        Text {
+            Layout.fillWidth: true
+            Layout.topMargin: -6
+            visible: text !== ""
+            text: nothing.more
+            textFormat: Text.PlainText
+            color: Kirigami.Theme.disabledTextColor
+            font: Kirigami.Theme.smallFont
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+        }
+        RowLayout { id: buttons; Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 6; spacing: 6; visible: children.length > 0 }
     }
 }

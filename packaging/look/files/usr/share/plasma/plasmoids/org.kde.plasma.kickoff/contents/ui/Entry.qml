@@ -48,7 +48,7 @@ Item {
         x: entry.tile ? Math.round((entry.width - width) / 2) : LayoutMirroring.enabled ? entry.width - width - 10 : 10
         y: entry.tile ? 10 : Math.round((entry.height - height) / 2)
         scale: area.pressed ? 0.9 : 1
-        Behavior on scale { NumberAnimation { duration: area.pressed ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: area.pressed ? Easing.OutQuad : Easing.OutBack } }
+        Behavior on scale { NumberAnimation { duration: area.pressed ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: area.pressed ? Easing.OutQuad : Easing.OutCubic } }
     }
 
     // a result of the search can come without a sign of its own

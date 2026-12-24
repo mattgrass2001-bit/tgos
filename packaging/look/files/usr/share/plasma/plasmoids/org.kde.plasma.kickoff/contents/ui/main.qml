@@ -223,7 +223,7 @@ PlasmoidItem {
             height: width
             source: Plasmoid.icon
             scale: button.pressed ? 0.86 : 1
-            Behavior on scale { NumberAnimation { duration: button.pressed ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: button.pressed ? Easing.OutQuad : Easing.OutBack } }
+            Behavior on scale { NumberAnimation { duration: button.pressed ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: button.pressed ? Easing.OutQuad : Easing.OutCubic } }
         }
     }
 

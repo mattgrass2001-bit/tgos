@@ -1,6 +1,7 @@
 module org.tgos.look
 Bar 1.0 Bar.qml
 Busy 1.0 Busy.qml
+Field 1.0 Field.qml
 Knob 1.0 Knob.qml
 Line 1.0 Line.qml
 Page 1.0 Page.qml

@@ -19,10 +19,20 @@ Page {
     default property alias content: middle.data
     property alias foot: extra.data
     signal switched(bool on)
+    property var before: on => true      // may stop a change, to ask first
+    property Flickable scrolls: null
+
+    function turn(on: bool): void {
+        wanted = on;
+        patience.restart();
+        switched(on);
+    }
 
     here: panel.page === name
     fromSide: 24
     onOnChanged: patience.stop()
+    // what is connected or in use stands at the top
+    onHereChanged: if (here && scrolls) { scrolls.contentY = 0 }
 
     Timer { id: patience; interval: 8000 }
 
@@ -44,7 +54,7 @@ Page {
             Accessible.name: sub.title
             switches: true
             on: sub.shown
-            onClicked: { sub.wanted = !sub.shown; patience.restart(); sub.switched(sub.wanted) }
+            onClicked: if (sub.before(!sub.shown)) { sub.turn(!sub.shown) }
         }
     }
     Item {
@@ -55,7 +65,7 @@ Page {
         id: foot
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         spacing: 2
-        Rectangle { Layout.fillWidth: true; Layout.leftMargin: 6; Layout.rightMargin: 6; implicitHeight: 1; color: Kirigami.Theme.textColor; opacity: 0.1 }
+        Rectangle { Layout.fillWidth: true; Layout.leftMargin: 10; Layout.rightMargin: 10; implicitHeight: 1; color: Kirigami.Theme.textColor; opacity: 0.1 }
         ColumnLayout { id: extra; spacing: 2; Layout.fillWidth: true }
         Line { Layout.fillWidth: true; iconName: "configure"; text: i18nd("kcm_bluetooth", "Settings"); onClicked: sub.panel.settings(sub.module) }
     }

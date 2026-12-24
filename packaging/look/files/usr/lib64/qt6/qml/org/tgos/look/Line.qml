@@ -15,9 +15,10 @@ T.AbstractButton {
     property bool on: false
     property bool busy: false
     property bool open: false
+    property bool ends: false            // the end of its name matters, as with two devices of one maker
 
     implicitWidth: 200
-    implicitHeight: about !== "" ? 52 : 40
+    implicitHeight: about !== "" ? Math.max(52, small.implicitHeight + 36) : 40
     leftPadding: 10
     rightPadding: 10
     // for the ones who hear the screen. What is seen follows `on`, so that a switch never shows a state that the system does not have
@@ -42,8 +43,8 @@ T.AbstractButton {
             visible: line.iconName !== ""
             Layout.preferredWidth: 22
             Layout.preferredHeight: 22
-            scale: line.down ? 0.9 : 1
-            Behavior on scale { NumberAnimation { duration: line.down ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: line.down ? Easing.OutQuad : Easing.OutBack } }
+            scale: line.down ? 0.92 : 1
+            Behavior on scale { NumberAnimation { duration: line.down ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: line.down ? Easing.OutQuad : Easing.OutCubic } }
         }
         ColumnLayout {
             spacing: 1
@@ -54,14 +55,17 @@ T.AbstractButton {
                 textFormat: Text.PlainText
                 color: Kirigami.Theme.textColor
                 font: Kirigami.Theme.defaultFont
-                elide: Text.ElideRight
+                elide: line.ends ? Text.ElideMiddle : Text.ElideRight
                 horizontalAlignment: Text.AlignLeft
                 renderType: Text.NativeRendering
             }
             Text {
+                id: small
                 Layout.fillWidth: true
                 visible: line.about !== ""
                 text: line.about
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
                 textFormat: Text.PlainText
                 color: Kirigami.Theme.disabledTextColor
                 font: Kirigami.Theme.smallFont
