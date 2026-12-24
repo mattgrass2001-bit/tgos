@@ -285,6 +285,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-356](#d-356) | No virtual machine is disguised in the lab; to test a machine that systemd does not report, the test changes systemd's answer |
 | [D-360](#d-360) | No key for tested versions stays on GitHub or on a PC: they are signed by hand from a USB stick, and the developer builds have a key of their own | accepted for the version after 0.1.10, changes [D-012](#d-012); UNIT, VIRTUAL with test keys; the real keys are unchanged so far | 2026-12-23 |
 | [D-361](#d-361) | With one USB stick, the safe copy of the keys for updates is a closed file in a cloud drive. Two sticks stay the better way | accepted, for the version after 0.1.10; UNIT with test keys | 2026-12-23 |
+| [D-362](#d-362) | The way back from the version with the new update keys is made and tested before that version goes to all PCs: 0.1.10 under a higher number, with the new keys. It is not signed ahead | accepted, for version 0.9; UNIT, VIRTUAL with test keys | 2026-12-24 |
 | [D-370](#d-370) | An attack of the security suite counts only when it was refused for its own reason; anything else is "not tested" and holds a release. The judge names the build by its image and digest | accepted, for the version after 0.1.10; UNIT, the suite also VIRTUAL | 2026-12-23 |
 | [D-376](#d-376) | Going back, and making the running version the next start, do what the person approved: the very entry, the loaded copy that goes, and no place in the boot menu from before the password | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-377](#d-377) | A version that was only offered stands apart in the list of skipped versions, because released programs skip everything under `entries` | accepted, for the version after 0.1.10; UNIT, with the released programs | 2026-12-23 |
@@ -309,6 +310,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-389](#d-389) | When the PC went off by itself, TGOS says why where the processor has noted it; heat and a hardware error get a notice | accepted, for version 0.9, adds to [D-251](#d-251); UNIT | 2026-12-24 |
 | [D-395](#d-395) | A disk that could not read, save or keep some data is told of, from btrfs's own counts; and a home folder that has gone read-only, at once | accepted, for version 0.9, adds to [D-056](#d-056); UNIT, VIRTUAL | 2026-12-24 |
 | [D-396](#d-396) | A newer version that is out and that the update server does not offer counts as an update that did not work; the month warning waits for 90 days on a PC with added packages too | accepted, for version 0.9, adds to [D-387](#d-387); UNIT | 2026-12-24 |
+| [D-405](#d-405) | Any program that a person started and that crashes gets one notice in plain words; what only looks like a crash gets none | accepted, for version 0.9, changes [D-257](#d-257) and [D-385](#d-385); UNIT, VIRTUAL | 2026-12-24 |
+| [D-406](#d-406) | When a launcher changes its log, systemd's own records of the game's unit take its place, and what can't be read is said to be unknown | accepted, for version 0.9; UNIT, VIRTUAL | 2026-12-24 |
+| [D-407](#d-407) | Once a week a workflow looks whether today's Steam and today's Epic launcher still write the lines that TGOS reads | accepted; one run against both launchers | 2026-12-24 |
 | [D-420](#d-420) | What the system says about itself says TGOS; Bazzite is named where it is the credit and where a program goes by the name; the names in the start wait until after 0.9 | accepted, for version 0.9; VIRTUAL (the first login), the rest UNIT | 2026-12-24 |
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
@@ -7933,6 +7937,7 @@ does (2026-12-22)**
 **The explanation says how it knows (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-530). UNIT.
+- **Changed by** [D-405](#d-405) and [D-406](#d-406): any other program that crashes is told too, and systemd's records stand in for a log of Steam's that has changed.
 - **Changed by** [D-385](#d-385): the title has the reason, what is sure and what is a guess is said once in the text (item 3's section and the list under "How sure" are gone), there are new reasons, and more ends get a notice (item 6).
 - **Context:** the example that the work began with is Call of Duty, which closes on Linux without a word. The game makes its own checks and tells nobody their results. TGOS has a list of its own checks. Put side by side without a word, a player would read them as the
   game's, and a failed one as the reason.
@@ -8147,7 +8152,7 @@ does (2026-12-22)**
   6. **At the login a stop of the last seven days is told,** not only of the last day, once, and not when the notice about a crash of the whole PC tells the same event.
   7. **The advice about the card begins with what costs nothing:** ray tracing and frame generation off, an overclock or undervolt undone. If it happens again: heat, and the memory profile (XMP or EXPO) in the BIOS settings, with the way there and the warning about BitLocker before it.
 - **Rejected alternatives and why:**
-  1. A notice for each crash of a game, whenever it comes. Some games crash whenever they are closed, and nobody can tell the two apart from outside. A later crash is saved for the page Problems.
+  1. A notice for each crash of a game, whenever it comes. Some games crash whenever they are closed, and nobody can tell the two apart from outside. A later crash is saved for the page Problems. (Since [D-405](#d-405) the recorded calls tell the two apart where systemd could write them down.)
   2. "Restart the PC" after ten seconds, corrected by a second notice. Whoever follows the first one loses a game that would have gone on.
   3. To count every line of the kernel about a group of programs at a limit ("Memory cgroup out of memory") as a full memory. A service or a container can have a limit of its own with memory to spare. Only an app of the desktop's counts (a group whose name begins with `app-` or `dbus-`), because TGOS itself limits the one that fills the memory ([D-280](#d-280)). The first version counted none, and so missed what a full memory looks like on TGOS.
   4. To take any program of the person's that was closed right before the end for the game, where no log lists the game's processes. The first version did, and a browser tab that the kernel closed became "the system closed the game". Now such a program has to be named like the game, or it was closed
@@ -8301,6 +8306,63 @@ does (2026-12-22)**
 - **Consequences:** an installed PC contacts `api.github.com` once a day besides the registry `ghcr.io`, which is GitHub's too. It sends no account and nothing about the PC but its address in the network and curl's version. Who controls both the packages and the releases of the project's account is not noticed.
   When a version is taken back, the name of its release has to say "withdrawn" ([publishing](build-and-test.md#publishing-a-version)). A person who loads the version by its number is on hold after that, and TGOS does not ask on such a PC; the guide says so. It has not run in a VM or on a PC **[UNTESTED]**.
 - **Evidence:** E-791, [record](../evidence/stuck-updates/README.md), `tests/test_failed_updates.py`, `tests/test_ask_first.py`.
+
+### D-405
+
+**Any program that a person started and that crashes gets one notice in plain words, with a cause only where there is evidence of one; what only looks like a crash gets none (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-810, E-812, E-816). UNIT and VIRTUAL. It changes [D-257](#d-257) (only games of two launchers were explained) and the first rejected alternative of [D-385](#d-385).
+- **Context:** a program that crashes on Linux just disappears. KDE's own crash window (DrKonqi) is not in the image, and it speaks to developers. TGOS explained only games of Steam and of Epic's launcher, which it knows by their logs.
+- **Decision:**
+  1. **systemd's list of crashes is the source,** not a list of programs. The watcher of [D-256](#d-256) listens to it, and nothing about a program has to be known beforehand. It asks for a fixed list of fields, and never for the command line, the environment or the open files, which the record has too.
+  2. **A person is told of what they saw go:** a program with a unit of the desktop's own and an entry in the app menu, a program that a launcher started, and three programs of the desktop itself (taskbar, KWin, Xwayland). The name is the one of the app menu.
+     Services, terminals, containers and a part of a program that goes on are silent. Whether a program goes on is asked of its own unit. Only a program on Chrome's base from Flathub has a unit for each page, so only there another unit that ran before the crash counts too.
+  3. **No crash is made of what is none:** a signal that another program sent (systemd's end of a program that doesn't close, KWin's of one that doesn't respond), a unit that systemd was stopping, KDE's "Terminate", a program that loses its screen because KWin was asked to stop at a logout, and a crash after the program had finished its work, which the recorded calls show. The last one is saved without a notice.
+  4. **One notice for one event.** What crashes within seconds is one notice; the desktop's own part leads, because it takes others with it. A crash that belongs to a game is in the game's report. Epic's launcher can write a game's end long after the crash, so that line is awaited for two minutes, and a report that was saved before it is replaced. A program closed for lack of memory stays KDE's ([D-282](#d-282)).
+     KWin's own message about Xwayland is switched off in `/etc/xdg/kwin.notifyrc`.
+  5. **Not more often than it helps:** the same program with the same signal once an hour and three times a day, four notices about programs in ten minutes, and none after a notice on the third day with crashes in two weeks, or on a later one, that says so. The desktop's own parts are told on every day, because KWin's own message is off. While the disk is full, what was told is kept in memory. Of several notices that waited behind a full screen only the last is shown, and none after an hour.
+     Reports about programs have places of their own on the page Problems (15, and 3 of one program), so that they push none about a game out.
+  6. **A cause only with evidence:** the graphics card, a full memory, a wake-up, a full disk, or a crash inside the graphics driver. Else the notice says what happened and what to do.
+  7. **Only systemd's own records count.** Any program can write a line into the journal with any words, but not the journal's own fields about who wrote it. So a record of a crash has to come from `systemd-coredump`, and the end of a unit from the person's systemd.
+  8. **A report holds no secret.** It can be sent to others, so passwords, keys, the questions in web addresses and the names of home folders are taken out of a program's last words.
+- **Rejected alternatives and why:**
+  1. DrKonqi in the image. It opens a window with a stack trace for a report to KDE, and knows nothing of the PC's memory or graphics card.
+  2. A notice for every record of a crash. In thirty days of a real PC (E-811) at least 13 of 29 were of no use to anybody.
+  3. To read the crashed program's memory dump for a better cause. It holds passwords and messages, it can be several GB, and its libraries' names are in the record already.
+  4. The end of a program with an error code. systemd writes one down for each, and most mean nothing: many programs end with 1 when they are closed.
+- **Consequences:** [D-385](#d-385) said that nobody can tell a crash from one while closing. For a program whose calls systemd could write down one can now, and the same holds for games. A Windows program whose crash Wine catches leaves no record, and gets no notice ([KI-450](known-issues.md)).
+- **Evidence:** E-810 to E-812, E-814, E-816, [record](../evidence/any-program-crash/README.md), `tests/test_why_program.py`.
+
+### D-406
+
+**When a launcher changes its log, systemd's own records of the game's unit take its place, and what can't be read is said to be unknown (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-810, E-812, E-814, E-816). UNIT and VIRTUAL.
+- **Context:** `tgos why` reads lines that Valve and Epic write for themselves. Neither promises to keep them, and both launchers update themselves. With other words in the log, a game that crashed would have closed without a word from TGOS, and nobody would have noticed.
+- **Decision:**
+  1. **A second witness for Steam.** Steam puts each start of a game into a unit of systemd's, named after the game's number. The watcher listens to the end of these units. If Steam's log doesn't have that end 20 seconds later, the game is explained from systemd's records: its start, its end and its crash, without an exit code. The report says where the times are from. That holds too when only one of Steam's two lines is gone: a start and an end in the log count only together.
+  2. **Reading with a loose hand:** a line needs the few words and numbers that are used, and what stands around them can change. A number that can't be read is unknown, and never 0.
+  3. **A sentence about what is missing only where it can be known:** "no error" if the launcher wrote an exit code, "no crash report" if the PC records crashes and the account may read them. Easy Anti-Cheat's log with an unknown end leads to no guess about the PC's security.
+  4. **A log in which nothing is known any more is named:** `tgos why` and the page Problems say that Epic's launcher writes a new form. Epic's launcher has no unit for each game, so there is no second witness for an end without a crash. A crash is told by its own record, also when the log has the start and never gets the end.
+- **Rejected alternatives and why:**
+  1. To use only systemd's records. They have no exit code, and nothing for Epic's launcher.
+  2. Patterns that are fetched from the internet, so that a repair needs no update. A new way for text from outside into a program that reads logs, for a case that comes perhaps once in years.
+  3. To guess the new form of a line by its look. A wrong guess tells a player that a game crashed which ended well.
+- **Evidence:** E-811 (88 starts of a real PC, each with its unit), E-812, E-814, E-816, [record](../evidence/any-program-crash/README.md#when-a-launcher-changes-its-log), `tests/test_why_game.py`.
+
+### D-407
+
+**Once a week a workflow looks whether today's Steam and today's Epic launcher still write the lines that TGOS reads (2026-12-24)**
+
+- **Status:** accepted (E-813). GitHub starts it only once the file is on `main`.
+- **Context:** the first person to notice a changed log should not be a player whose game closed.
+- **Decision:** [`tools/launcher-news.py`](../tools/launcher-news.py) fetches what both makers give a new player today and looks for the sentences in the programs themselves. Steam's have gaps for the numbers; the gaps are filled, and TGOS's own reader has to understand the result.
+  `.github/workflows/launcher-news.yml` runs it on Fridays and keeps one issue open while something is missing, as [D-342](#d-342) does for the base. Nothing of the two programs is started or kept.
+- **Rejected alternatives and why:**
+  1. To start the launchers and a game on GitHub. It needs an account of a person.
+  2. A report from players' PCs. TGOS sends nothing home.
+- **Consequences:** how Epic's launcher puts a whole line together can't be read out of the program, so only its words and names of fields are checked.
+- **Evidence:** E-813, `tests/test_launcher_news.py`.
 
 ### D-420
 
@@ -8521,6 +8583,27 @@ does (2026-12-22)**
   4. *Only the printed page.* It is offline, but four keys have to be typed again without a mistake, and nobody has tried it. It stays the last resort.
   5. *Waiting for a second stick.* Better for the safe copy, worse for every PC if the freeze comes first. A version that shipped the old keys cannot be changed.
 - **Evidence:** E-703; [record](../evidence/update-keys/README.md#with-one-usb-stick-e-703); `tests/test_update_keys.py`.
+
+### D-362
+
+**The way back from the version with the new update keys is made before that version goes to all PCs (2026-12-24)**
+
+- **Status:** accepted, for version 0.9. The commands were tried with keys made for the test (UNIT), and a PC in a VM took a version with the new keys and a higher number (VIRTUAL, E-704). No real version was made this way yet **[UNTESTED]**. It completes [D-304](#d-304) for the one version that changes the keys ([D-360](#d-360)).
+- **Context:** D-304 takes a bad version back with the older content under a higher number, and lets a person go back sooner with `ujust tgos-updates back` or `sudo bootc upgrade`. The version with the new keys refuses 0.1.10, which only the first keys have signed. So the second command ends with an error about the signature, and on a
+  PC that was installed with that version there is no older one on the disk for the first command. Such a PC stays on the bad version until a higher number comes. Making one takes two builds and a release run, some hours, on a day on which every hour counts.
+- **Decision:**
+  1. Before `stable` moves to the first version with the new keys, its take-back exists on a branch: 0.1.10 with the next number, the new public keys and the part of D-360 that an image needs for them, with its boot files listed and its release run passed ([the commands](update-keys.md#before-the-first-version-with-the-new-keys-goes-to-all-pcs-its-way-back)).
+  2. It has no tag and no signature until the day on which it is needed. Then what is left is GitHub's build of the tag, the signature by hand, and the last steps of every release.
+  3. The journal and the guide say what an error about the signature means, and that the next version is the way on.
+- **Rejected alternatives and why:**
+  1. *Sign 0.1.10 with the new main key too.* Then `sudo bootc upgrade` would work. But a PC that goes back to 0.1.10 trusts the first keys again, and these count as possibly copied. Whoever has one of them and the GitHub login could offer 0.1.10 and wait for a person to follow the guide. That is the hole that the new keys close.
+  2. *Sign the take-back ahead, so that nobody has to be at the stick on that day.* A signature is good for ever. If it lies on GitHub, a thief needs only the GitHub login to give every PC the older content, without the repairs made since, under a number that every PC takes. If it is kept on the stick, that takes the file as well.
+     But then somebody has to be at the stick on that day all the same, and only typing the passphrase is saved.
+  3. *A small version before it that brings nothing but the new keys.* Then `stable` could go back to that one. It is the same work, needs a release and a restart of every PC for nothing when all goes well, and the PCs that already run the bad version still wait for a higher number (D-304).
+  4. *Only the commands, without a build and a release run ahead.* It saves some hours of GitHub's machines now and costs the same hours on the day, when they matter.
+- **Consequences:** one more release run for the first version with the new keys, and for no other: later versions have the same keys. The next ordinary version gets the number after it. The take-back has the update program of 0.1.10, which does not compare numbers (D-304 came later). So as long as PCs run it, whoever has the GitHub login can lead them to an
+  older version that their keys have signed, and that is the withdrawn one. PCs with 0.1.10 are in the same state today, with 0.1.6 to 0.1.9. D-304's part was left out to keep the content the one that was tested, and the next ordinary version should follow soon.
+- **Evidence:** E-704, [record](../evidence/update-keys/README.md#a-way-back-from-the-version-with-the-new-keys-e-704).
 
 ### D-370
 
@@ -9128,7 +9211,7 @@ does (2026-12-22)**
 
 **A developer build has the number of the version it leads up to and is called its pre-release (2026-12-24)**
 
-- **Status:** accepted, from the first developer build with the number 0.9.0. The names are shown by unit tests (UNIT); the way from 0.1.10 to such a build and back is E-845.
+- **Status:** accepted, from the first developer build with the number 0.9.0. The names, and the way from 0.1.10 to such a build and back, are shown in two lab VMs (VIRTUAL, E-845).
 - **Context:** the developer branch `dev` is where software goes before its tests are done, and `main` gets it when they are. The developer builds kept the number of the last release until the next release was prepared, so a build with nearly all of 0.9 called
   itself 0.1.10 on the page Updates and in the terminal's greeting, and the boot menu gave no number at all. Somebody who tries it could not tell it from the tested 0.1.10 there.
 - **Decision:**
@@ -9137,18 +9220,19 @@ does (2026-12-22)**
      The tested version has the same number without the word; its line in the boot menu stays `TGOS (Bazzite-based)`, without a number. One place does not say it: the dashboard's box "About" has the number alone. The desktop's "About this System", `fastfetch` and System Updater say it since [D-420](#d-420).
   3. A pre-release gets no page among the project's releases on GitHub. From 0.9 on installed PCs read that page and would tell their owners of an update that does not come ([D-396](#d-396)).
   4. The development PC follows the developer builds, so that they are used while the tests still run. `tools/load-dev-build.py` loads its first one: that PC has added packages, which `bootc switch` would drop, and `rpm-ostree rebase` does not bring a version's kernel parameters (KI-08), so the program adds them. It pins the last tested version first, which therefore
-     stays in the boot menu however many builds follow. For the first build of a new version a VM goes the
+     stays in the boot menu however many builds follow. Until everything is checked the build is loaded locked (`--lock-finalization`), so that a shutdown or a closed window in the middle, which does not stop rpm-ostree's service, cannot leave a build that lacks its parameters as the next start. For the first build of a new version a VM goes the
      whole way first: from the last tested version to the build, a start that passes its checks, and back (`lab/github-dev-test.sh`). The builds after it come by the daily update, untested.
 - **What a pre-release does not change:** it is no release. The release run, the page of [criteria](release-criteria-0.9.md) and [D-140](#d-140)'s start of the published version on the development PC come before `stable` moves, as before.
 - **The change of the signing keys ([D-360](#d-360)):** from the first developer build that ships new keys until its version is `stable`, `ujust tgos-updates` cannot load the last tested version there, because that one is not signed with the new keys. The pinned version has its own keys, and the ways back below do not load it again.
-- **The way back on the development PC:** while a build runs, `python3 -I tools/load-dev-build.py --back`: the pinned version starts next, with its packages, and nothing is loaded. When a build does not start, the pinned version's line in the boot menu, and there **at once** `ujust tgos-updates hold`,
-  because that PC follows the version's own address (D-140); a PC that follows `stable` uses `ujust tgos-updates`. Until then the daily update still follows the first entry of the boot menu, the developer builds, and loads a newer one with the settings of the older version that runs. If it
-  has done so before the command, the command offers `bootc switch`, which drops added packages: answer no, and use `--back` there too.
+- **The way back on the development PC:** while a build runs, `python3 -I tools/load-dev-build.py --back`: the pinned version starts next, with its packages, and nothing is loaded. When a build does not start, the pinned version's line in the boot menu, and there `ujust tgos-updates hold` if that version follows its own address
+  (`tgos:0.1.10`, as after D-140's step 2), or `ujust tgos-updates` if it follows `stable`; the other of the two would offer `bootc switch`. The load program names the right one at its end. A version that follows its own address gets no newer one: `sudo rpm-ostree rebase` to `:stable` (D-140) ends that. **At once**, because until that command has run the daily update still follows the first entry of the boot menu, the developer builds, and loads a newer one with the settings of the older version that runs. If it
+  has done so before the command, the command offers `bootc switch`, which drops added packages: answer no, and use `--back` there too. The same question comes when the build did not start at all: 0.1.10 has made itself the first entry by then ([D-158](#d-158)), and nothing is left to do, so the answer is
+  no there, too (read in 0.1.10's recipe and run with played boot menus, UNIT).
 - **Rejected:** (1) A number of its own, such as `0.9.0-pre.1`: the programs that compare versions, the lists of boot files and the lab read three numbers, and GitHub's build of the tag has to give the image that was tested. (2) A third address between `dev` and `stable` for builds that passed a
   short test: another place to publish and to keep apart, for one PC. (3) To hold the development PC on single builds that were tried in a VM: it would see each change a day or more later, and trying things early is what the builds are for.
 - **Consequences:** `ujust tgos-updates back` and the button on the page Updates choose between two version numbers, so they do not go from a pre-release to the tested version, which follows another address, nor from one build to the other. There the boot menu and `ujust tgos-updates` are the way back
   ([guide](install-and-recovery.md#6-updates)).
-- **Evidence:** E-845, `tests/test_pre_release.py`, `tests/test_load_dev_build.py`, a second review of the way back.
+- **Evidence:** E-845, `tests/test_pre_release.py`, `tests/test_load_dev_build.py`, three reviews of the load program, the last of which stopped it about 1,200 times at every step of a played PC, and the [record](../evidence/developer-builds/README.md) of the VMs.
 
 ### D-440
 
@@ -9230,3 +9314,29 @@ does (2026-12-22)**
   looked at were out of date ([record](../evidence/games-refresh-2026-12-24/README.md#4-proton-versions)). Builds by others than Valve stay out ([D-150](#d-150)). (3) A status of its own for "partly open": the status is about the anti-cheat's Linux path, and that is closed.
 - **Consequences:** each field ages and is looked at in the next refresh of the list.
 - **Evidence:** E-963, `tests/test_games_library.py` (`test_what_is_known_about_single_games_is_said`), `bench/tests/test_bench.py` (`test_what_a_player_is_told_besides_the_status_names_its_source`).
+
+### D-445
+
+**Removing TGOS is a written order of steps, Windows first; the boot files stay as they are (2026-12-24)**
+
+- **Status:** accepted.
+- **Context:** the guide asks to put TGOS first in the firmware's boot order. A person who wants only Windows again and deletes TGOS's partitions in Windows ends at `grub>`, and TGOS's boot menu cannot start Windows from there by itself
+  (E-880). Nothing on any page said how to remove TGOS.
+- **Decision:** the guide's section 7.5 and the help page give the order: start Windows first from the firmware, delete TGOS's two partitions, then on a shared EFI partition copy `bootmgfw.efi` to the fallback path before `EFI\fedora` is deleted.
+- **Rejected:** (1) A GRUB configuration that starts Windows when TGOS's `/boot` is missing: it changes the signed chain's configuration that bootupd writes, and a start through GRUB changes PCR 7, so BitLocker would ask for its key (E-880). (2) Telling
+  the person to type `exit` at `grub>`: the same change of PCR 7. (3) A program on Windows that does the removal: it would delete partitions and boot files without a person seeing each one.
+- **Consequences:** whoever deletes the partitions first still meets `grub>` (KI-515); the pages name it.
+- **Evidence:** E-880, [record](../evidence/remove-tgos/README.md).
+
+### D-446
+
+**Advice that changes the firmware or its keys names the disk's passphrase beside Windows' recovery key (2026-12-24)**
+
+- **Status:** accepted; the sentences are checked by unit tests (UNIT).
+- **Context:** a disk opened by the security chip (`ujust setup-luks-tpm-unlock`) is bound to Secure Boot's state and keys. After a BIOS or `fwupdmgr` update or a removed key the start asks for the passphrase, which a person with a PIN may not
+  have typed for a year. The advice named BitLocker's key only (IN-02).
+- **Decision:** the sentence that names BitLocker's key names the passphrase too: in the policy engine's notes and in the dashboard's simple view. It is said whether or not this PC's disk is encrypted ("With BitLocker or an encrypted disk").
+- **Rejected:** (1) Say it only when TGOS finds a disk that the chip opens: a wrong "no" costs the files, and the advice is also read on another device before the firmware is changed. (2) A second sentence in the engine's note: the dashboard cuts a note
+  at 800 characters, and the longest one already had 749.
+- **Consequences:** every advice about the firmware is one sentence longer in the dashboard. The TPM's and one board's warning were shortened to stay below 800 characters.
+- **Evidence:** E-881, `tests/test_passphrase_advice.py`.

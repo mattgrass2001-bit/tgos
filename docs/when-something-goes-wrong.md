@@ -20,7 +20,7 @@ Type a command and press Enter. To paste, use the window's **Paste** button (Ctr
 password, nothing shows while you type.
 
 **The BIOS settings** are the PC's own settings, also called firmware setup. **If Windows is on this PC, get its BitLocker recovery key first,** usually at
-<https://aka.ms/myrecoverykey>: Windows may ask for it afterwards. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use another key: look in the manual.
+<https://aka.ms/myrecoverykey> ([where else it can be](install-and-recovery.md#11-windows-recovery-key)): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use another key: look in the manual.
 
 **Going back a version keeps your home folder:** your files, and the games and saves in it. System settings changed since the
 update (a new password, a Wi-Fi network saved for all users) go back to how they were.
@@ -154,6 +154,22 @@ This is not a crash. The PC is asking whether to trust the key that TGOS's syste
 No such screen or menu line? Use the other way in
 [section 7.2](install-and-recovery.md#72-bad-shim-signature-the-kernels-key-is-missing).
 
+## A program crashed
+
+From version 0.9 on, a notice tells you when a program that you opened crashes: "Kate crashed". Click it, or open the **TGOS Security Dashboard** and choose **Problems** at the top.
+
+1. Start the program again. What you hadn't saved can be lost; many programs offer to bring it back.
+2. If the notice names a cause, such as a full memory or the graphics card, do what it says first.
+3. If it keeps crashing, look for an update of the program, or install it again. To tell its makers, copy the report from the page Problems.
+
+| What the notice says | What to do |
+|---|---|
+| "The taskbar crashed and came back" | Nothing. Your programs keep running |
+| "A part of the desktop crashed: Steam and games may have closed" | Start them again |
+| "The desktop crashed and came back" | Start your programs again, and check that your last changes were saved. If it happens again, restart the PC |
+
+**No notice came?** A program that crashes again within the hour is only listed on the page Problems, and so is one that crashes day after day. Nothing is said when only a part of a program crashed, such as one tab of a browser, or when the program had already finished.
+
 ## "My game closed, and I don't know why"
 
 From version 0.9 on, TGOS looks for the reason when a game from Steam or Epic's launcher closes, with or without an anti-cheat.
@@ -177,7 +193,7 @@ From version 0.9 on, TGOS looks for the reason when a game from Steam or Epic's 
 | "after the PC woke up" | Start it again. Next time, close the game before the PC sleeps |
 | "without saying why" | Start it again and watch for a message in the game's own window. If you closed it yourself, ignore the notice |
 
-**No notice came?** You get none when the game ended normally, was stopped in Steam, or has no anti-cheat and closed without an error. A crash after a longer time of play stands only on the page Problems, because some games crash whenever they are closed. A game or tool that ends with the same error again and again gets one notice a day.
+**No notice came?** You get none when the game ended normally, was stopped in Steam, or has no anti-cheat and closed without an error. A crash after a longer time of play stands only on the page Problems, because some games crash whenever they are closed. The same holds for a game that crashed while it was closing. A game or tool that ends with the same error again and again gets one notice a day.
 Words in quotation marks where a game's name belongs are the name that a file on this PC gives it, not advice from TGOS.
 
 You do not want these notices? `ujust tgos-why notices-off`, or the button at the bottom of the page Problems. That also turns off the ones about the graphics card.
@@ -204,7 +220,7 @@ The three usual causes of a check that is not met:
 1. **It says General mode.** Restart. General mode never meets the requirements.
 2. **A firmware update switched something off:** Secure Boot, the TPM (the PC's security chip) or the IOMMU (VT-d or AMD-Vi).
    Switch it on again in the firmware setup (BIOS). **If Windows is on this PC, first get its BitLocker recovery key**, usually at
-   <https://aka.ms/myrecoverykey>. How to get in: [What the PC needs](install-and-recovery.md#1-what-the-pc-needs).
+   <https://aka.ms/myrecoverykey>, and have an encrypted disk's passphrase ready. How to get in: [What the PC needs](install-and-recovery.md#1-what-the-pc-needs).
 3. **A kernel parameter** (start option) was added or removed, for example by a tuning guide. Do what the dashboard says. If it
    says a parameter was lost, run `ujust tgos-restore-parameters` and restart.
 
@@ -286,16 +302,83 @@ after some hours; until then a new one cannot be set.
 1. Restart. In the boot menu, stay on the entry that you want and press `e`.
 2. Go to the line that begins with `linux` and press the End key. Type a space and then
    `systemd.setenv=SYSTEMD_CRYPTSETUP_USE_TOKEN_MODULE=0`. The keyboard is an American one here: on a German keyboard `_` is Shift and `ß`, and `=` is the
-   key to the right of `ß`.
-3. Press Ctrl and X together. The start asks for the passphrase.
+   key to the right of `ß`. Y and Z are swapped on a German keyboard, and other keyboards differ in more keys: compare the line
+   on the screen letter by letter.
+3. Press Ctrl and X together. The start asks for the passphrase. If it still asks for the PIN, a letter is wrong: try again.
 4. Run `ujust setup-luks-tpm-unlock` and choose a new PIN. Then restart: until then TGOS says NOT MET (check K-6), because of the word that you typed.
 
+**You have the PIN, but you no longer know the passphrase.** Make a new passphrase now, while the PIN still works, and before
+you change anything in the BIOS settings. After a Windows update that changes Secure Boot's lists, a firmware (BIOS) update, a
+cleared security chip, a change of Secure Boot or of its keys, or with another mainboard, only a passphrase may open the disk.
+
+**At the start, TGOS knows only one keyboard layout: the one that you chose at the installation.** `cat /proc/cmdline` shows it
+after `vconsole.keymap=`; `us`, or nothing, means the American one. If you use another layout now, switch to that one before
+step 1, and use only letters and digits. **[UNTESTED]**
+
+1. Start TGOS with your PIN, open a terminal and type `sudo systemd-cryptenroll --unlock-tpm2-device=auto --password`.
+2. It asks for your password, then for the PIN, then twice for a new passphrase. Write the passphrase down and keep it somewhere
+   else than on this PC. If it asks for the PIN a second time, press Ctrl and C and check the keyboard layout: each wrong PIN
+   counts against the security chip, which makes everybody wait after many of them.
+3. Check the new passphrase: type `lsblk -f`, find the line with `crypto_LUKS`, and type
+   `sudo cryptsetup -v open --test-passphrase --disable-external-tokens /dev/NAME`, with the name from that line in place of NAME.
+   `Command successful.` means that the passphrase is right. The test changes nothing.
+
+Your old passphrase still works too. A second encrypted disk needs the command of step 1 with its name at the end, for example
+`/dev/sdb1`, and the test of step 3.
+
 **You have neither the PIN nor the passphrase.** Then nobody can open the disk.
+
+## "My password is not accepted"
+
+First, look at the login screen: is Caps Lock on, and is the keyboard layout the one that you used for your password? With two
+layouts, a button at the bottom switches them, and the eye in the password field shows what you type.
+
+If you no longer know it, set a new one. Your files stay as they are.
+
+1. Restart. At the boot menu, tap an arrow key, choose the line `TGOS (Bazzite-based) (ostree:0)` that ends in
+   `General (developer) mode`, and press `e`.
+2. Go to the line that begins with `linux`, press the End key, type a space and then `rescue`.
+3. Press Ctrl and X together. An encrypted disk asks for its passphrase, or for the PIN if you set one. At "Press Enter for system maintenance (or press
+   Control-D to continue):" press **Enter**.
+4. Type `ls /var/home` to see the user names, then `passwd NAME` with yours in place of NAME, and type the new password twice.
+   The keyboard is the one that you chose at the installation.
+5. Type `reboot`.
+
+Passwords that KDE Wallet saved stay locked with the old password. If your boot menu asks for a password of its own when you press
+`e`, that is one that somebody set on this PC.
+
+## "A black screen says grub>", or you want only Windows again
+
+**`grub>` means that TGOS's start program found no boot menu.** Mostly TGOS's partitions were deleted, or their disk is not
+connected; a damaged TGOS boot partition shows the same screen. To start Windows, type `fwsetup` and press Enter, or restart and
+choose Windows in the one-time boot menu (often F8, F11 or F12).
+
+- **You want only Windows again:** do not only delete TGOS's partitions. Follow [Removing TGOS and keeping
+  Windows](install-and-recovery.md#75-removing-tgos-and-keeping-windows), in that order. If you already deleted them, Windows is
+  still there.
+- **You deleted nothing:** check the disk's cable. If `grub>` stays, save your files and install TGOS again
+  ([Recovery](install-and-recovery.md#7-recovery)).
+
+## "Windows no longer starts" after installing TGOS or erasing a disk
+
+First choose **Windows Boot Manager** in the one-time boot menu (often F8, F11 or F12). If Windows starts, only the boot order
+changed. If it does not: Windows starts from a small partition that can be on another disk than drive C:. If that disk was erased,
+Windows and your files are still there, and its start files can be written again: [the
+steps](install-and-recovery.md#76-windows-no-longer-starts-after-a-disk-was-erased).
+
+## "A Windows drive is read-only in TGOS"
+
+Windows keeps its drives locked after a shutdown with Fast Startup, which is on by default, or after hibernation. In Windows, turn
+Fast Startup off (Control Panel, Power Options, "Choose what the power buttons do", "Change settings that are currently
+unavailable") and shut Windows down. Then start TGOS again. A disk, stick or card that was pulled out of a running Windows without
+"Eject" is read-only too: plug it into Windows once more and eject it there. Do not force a drive to mount for writing: that can
+damage files that Windows was still using.
 
 ## "Windows starts instead of TGOS"
 
 1. Get the BitLocker recovery key first ([here](#four-things-to-know-first)).
-2. In the firmware setup, put TGOS first in the boot order. The entry is called "Bazzite".
+2. In the firmware setup, put TGOS first in the boot order. The entry is called "Bazzite", or "Fedora" after the firmware lost its
+   entries. If there is neither, choose the disk that holds TGOS in the one-time boot menu.
 
 ## "A notice says TGOS was updated, went back, started the previous version, or that an update didn't work"
 
@@ -363,10 +446,11 @@ its one-time boot menu key (often F8, F11 or F12), with Secure Boot on.
 
 **If you want your files first:** choose "Troubleshooting", "Rescue a TGOS system", type `1`, press Enter. An encrypted disk
 asks for its passphrase (US keyboard layout). Press Enter again for a command line. Your files are in `/mnt/sysimage/home`.
-Copying them off needs some Linux knowledge, so ask for help. `exit` restarts.
+Copy them to another disk, not to the stick that you started from. That needs some Linux knowledge, so ask for help. `exit` restarts.
 
-**Reinstalling erases the disk you choose, with all files on it.** With Windows on the same disk, a wrong click can delete
-Windows. Read [Install from the ISO](install-and-recovery.md#2-install-from-the-iso) before you start.
+**Reinstalling erases the disk you choose, with all files on it,** also your files in TGOS: they lie on the same partition as the
+system. With Windows on the same disk, delete only TGOS's two partitions; a wrong click can delete Windows. Read [Install from the
+ISO](install-and-recovery.md#2-install-from-the-iso) before you start.
 
 ## Still on 0.1.8?
 

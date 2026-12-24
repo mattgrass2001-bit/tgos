@@ -1,0 +1,17 @@
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0000 "Bazzite" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/\EFI\fedora\shimx64.efi
+BdsDxe: starting Boot0000 "Bazzite" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/\EFI\fedora\shimx64.efi
+error: ../../grub-core/commands/search.c:grub_search_fs_uuid:527:no such device:
+22222222-2222-4222-8222-222222222222.
+[0m[30m[40m[2J[01;01H[0m[37m[40merror: ../../grub-core/commands/boot.c:grub_loader_boot:196:you need to load the kernel first.
+[0m[30m[40m[2J[01;01H[0m[37m[40m[02;42HGRUB version 2.12
+
+   Minimal BASH-like line editing is supported. For the first word, TAB lists possible        
+   command completions. Anywhere else TAB lists possible device or file completions. To       
+   enable less(1)-like paging, "set pager=1".                                                 
+
+
+grub> [09;07Hl[09;08H[09;08Hs[09;09H
+(memdisk) (proc) (hd0) (hd0,gpt3) (hd0,gpt2) (hd0,gpt1) (cd0) 
+grub> [11;07He[11;08H[11;08Hc[11;09H[11;09Hh[11;10H[11;10Ho[11;11H[11;11H [11;12H[11;12H$[11;13H[11;13Hp[11;14H[11;14Hr[11;15H[11;15He[11;16H[11;16Hf[11;17H[11;17Hi[11;18H[11;18Hx[11;19H[11;19H [11;20H[11;20H$[11;21H[11;21Hb[11;22H[11;22Ho[11;23H[11;23Ho[11;24H[11;24Ht[11;25H[11;25H [11;26H[11;26H$[11;27H[11;27HB[11;28H[11;28HO[11;29H[11;29HO[11;30H[11;30HT[11;31H[11;31H_[11;32H[11;32HU[11;33H[11;33HU[11;34H[11;34HI[11;35H[11;35HD[11;36H
+((hd0,gpt1)/EFI/fedora)/boot/grub2 22222222-2222-4222-8222-222222222222
+grub> 
