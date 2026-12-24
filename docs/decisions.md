@@ -1919,8 +1919,8 @@ Open decisions that only the maintainer can take are not recorded here until the
   closed as fixed in 6.6.0 "when using the 'allow using as pointer and keyboard' setting"), this service should go.
 - **Evidence:** [image/files/usr/libexec/tgos/tgos-controller-activity](../image/files/usr/libexec/tgos/tgos-controller-activity),
   [tests/test_controller_activity.py](../tests/test_controller_activity.py), [on-the-pc.txt](../evidence/fixes/controller-activity/on-the-pc.txt)
-  (PHYSICAL with a made-up controller), E-127, [the review](../evidence/fixes/controller-activity/README.md). Not yet seen with a real
-  controller, nor started by the image.
+  (PHYSICAL with a made-up controller), E-127, [the review](../evidence/fixes/controller-activity/README.md). Started by the
+  image, with a made-up controller and Plasma's own lock, in a VM (VIRTUAL, E-740). Not yet seen with a real controller.
 
 ### D-050
 
@@ -7012,7 +7012,7 @@ does (2026-12-22)**
 - **Context:** the firewall's usual zone, Fedora's `FedoraWorkstation`, lets every other computer in from port 1025 up, on every network. At home that is wanted: people host games, stream from one PC to another and pair their phone. In a hotel or a café the same ports are open to
   strangers ([KI-310](known-issues.md), [record](../evidence/fixes/open-wifi/README.md)). [D-242](#d-242) closed the one program of the base that answered them; what the PC's owner starts still does.
 - **Decision:** a script of NetworkManager (`pre-up.d/90-tgos-open-wifi`) puts a Wi-Fi network that needs no password into firewalld's own zone `public`, before NetworkManager calls the network ready. "No password" means no key at all, or the newer encryption without one (OWE, "Enhanced
-  Open"). It leaves alone: a network with a password, one that has a zone of its own in its settings, the PC as a hotspot, and a firewall whose usual zone the PC's owner has changed. The change is not written into the network's settings; NetworkManager keeps it for as long as the PC is connected, also when firewalld loads its settings again. The build stops when the base has another usual zone.
+  Open"). It leaves alone: a network with a password, one that has a zone of its own in its settings, the PC as a hotspot, and a firewall whose usual zone the PC's owner has changed. The change is not written into the network's settings; NetworkManager keeps it for as long as the PC is connected, and gives it out again after firewalld has loaded its settings again. The build stops when the base has another usual zone.
 - **Rejected alternatives and why:**
   1. `public` as the usual zone everywhere, as Fedora Server and other distributions have it. Games hosted at home, Remote Play and KDE Connect would stop without saying why ([D-242](#d-242), point 4).
   2. Ask at each new network, as Windows does ("public or private"). People do not know what the question means, and a notice at the wrong moment is one more annoyance. A network without a password is the case where the answer is clear.
@@ -7022,7 +7022,10 @@ does (2026-12-22)**
   network works with the usual zone, and the journal says why. A Wi-Fi with one password for all guests keeps the usual zone.
 - **Later (E-725):** when `firewalld` gives no answer, because it starts again or is off for now, the script reads the usual zone in its file and tells NetworkManager all the same, which gives the zone out when `firewalld` is back. One moment stays: when the PC goes from such a network to another one on
   the same card while the script is still busy, the other one can get `public` until the next connection. Nothing is opened by that. A repair needs two more questions and a step back at each connection, and nobody has seen that NetworkManager lets the script go on then.
-- **Evidence:** E-389, E-725, [record](../evidence/fixes/open-wifi/README.md), `tests/test_open_wifi.py`, the VM case `a-wifi-network-without-a-password`.
+- **Later (E-742): three moments stay, and are named.** Until NetworkManager calls the network ready, the usual zone holds, as this decision says. It also holds each time firewalld loads its settings again, for about 30 to 75 ms in a VM, because firewalld asks for the zone in the saved network, which has none. And while firewalld
+  itself is started again there is no firewall at all for a part of a second, on every network and with every zone, and then the usual zone for a moment (together about half a second in namespaces, UNIT). We tried to give NetworkManager the zone in the saved network, in memory. The firewalld of the base (2.5.2) passes over such a network, so a reload stays open; only the later connections of the same start of the PC would gain, and an open network at home that is given a password would keep `public` for good.
+  So the script stays. The moments at a connection and at a reload would be gone with `public` as the usual zone and a script that gives `FedoraWorkstation` to every other network; the one while firewalld is started again would stay. That is another design, and one for a version after 0.9. [The measurements](../evidence/fixes/open-wifi/README.md#later-the-moment-while-the-firewall-loads-its-settings-again-e-742).
+- **Evidence:** E-389, E-725, E-740, E-742, [record](../evidence/fixes/open-wifi/README.md), `tests/test_open_wifi.py`, the VM cases `a-wifi-network-without-a-password` and `an-open-network-with-the-name-of-the-one-at-home`.
 
 ### D-263
 
@@ -8331,7 +8334,7 @@ does (2026-12-22)**
 
 **A version that was only offered stands apart in the list of skipped versions (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-730). UNIT, with the programs of the tags v0.1.8, v0.1.9 and v0.1.10.
+- **Status:** accepted, for the version after 0.1.10 (E-730). UNIT, with the programs of the tags v0.1.8, v0.1.9 and v0.1.10; a package that is lost with a failed version, in a VM: VIRTUAL, E-740.
 - **Context:** every version on a PC reads the same `/var/lib/tgos/failed-updates.json`. [D-304](#d-304) notes an older version there that an update offered. The released programs do not know the word `"by": "older"`: they skip everything under `entries` as a version that failed on this PC. A person who goes back to one of them, past
   a version that was only offered, would never get that good version, and would read that it had failed. D-304 is in no release yet, so the file can still be written in another way.
 - **Decision:** offers stand under the key `offered` of the same file, and `entries` holds only versions that failed or were left on this PC. The program reads both. The name of the format stays, because the released programs read the file by it.
