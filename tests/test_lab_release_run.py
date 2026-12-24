@@ -102,6 +102,7 @@ def test_the_workflow_reads_only_and_takes_a_version_or_names_of_tests_and_nothi
     after = '[{"part":"after","name":"the tests after it"}]'
     for text, rc, out in (("# a comment\n", 0, "old=\nparts=\ntests=\n"), ("# a comment\n0.1.9\n", 0, f"old=0.1.9\nparts={both}\ntests=\n"),
                           ("after rpmostree-shutdown-test\n", 0, f"old=\nparts={after}\ntests=rpmostree-shutdown-test\n"),
+                          ("after security-suite\n", 0, f"old=\nparts={after}\ntests=security-suite\n"),
                           ("after count-starts-test updates-back-test\n", 0, f"old=\nparts={after}\ntests=count-starts-test updates-back-test\n"),
                           ("0.1.9; id\n", 1, ""), ("0.1.8\n0.1.9\n", 1, ""), ("after\n", 1, ""), ("after id\n", 1, ""), ("after count-starts-test;id\n", 1, ""),
                           ("0.1.9\nafter count-starts-test\n", 1, ""), ("after count-starts-test\nid\n", 1, "")):
@@ -119,6 +120,16 @@ def test_the_tests_after_a_run_are_all_three_or_those_that_are_named(copy):
         r = script(copy, "after", *words)
         assert "".join(x + "\n" for x in r.stdout.split("\n") if x.startswith("in the lab")) == of(*names) and r.returncode == rc, r.stdout + r.stderr
         assert ("FAILED: count-starts-test\n" in r.stdout) == (rc == 1)
+
+
+@needs_tools
+@pytest.mark.parametrize("rc", [0, 1])
+def test_the_security_suite_runs_only_when_it_is_named_and_its_failure_fails_the_job(copy, rc):
+    (copy / "lab/host-container.sh").write_text(f'#!/bin/bash\necho "in the lab: ${{*:4}}"; exit {rc}\n')
+    r = script(copy, "after", "security-suite")
+    assert [x for x in r.stdout.split("\n") if x.startswith("in the lab")] == ["in the lab: lab/release-test.sh 9.8.7 --stages suite"]
+    assert r.returncode == rc and ("FAILED: security-suite\n" in r.stdout) == (rc == 1), r.stdout + r.stderr
+    assert "release-test.sh" not in script(copy, "after").stdout
 
 
 @needs_tools
