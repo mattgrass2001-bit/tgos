@@ -2562,6 +2562,114 @@ def test_the_first_week_without_the_internet_is_one(wrong, bad, tmp_path, monkey
     assert "${LAB_NET:+,$LAB_NET}" in (REPO / "lab/vm-start.sh").read_text()
 
 
+class Look:
+    """The desktop with TGOS's own look, as a screen reader finds it. LACKS: what of it did not come."""
+
+    MENU = "button|Hades|Steam||", "button|Portal|Steam||", "button|Files|||", "button|Settings|||", "button|All apps|||", "button|Power|||"
+    PANEL = "slider|Audio Volume|||", "button|Sound|Line Out||", "button|Network|Wired||", "check box|Do Not Disturb||{}|", "check box|Dark Mode||{}|"
+    PAGES = {"Sound": ("button|Back|||", "check box|Line Out||on|", "button|Settings|||"), "Network": ("button|Back|||", "label|Wired|||", "button|Settings|||")}
+
+    def __init__(self, v, monkeypatch, *lacks):
+        self.lacks, self.shows, self.light, self.locked, self.old = lacks, (1280, 800), False, False, False
+        self.open, self.quiet, self.volume, self.kdes, self.typed = "", False, "0.62", False, ""
+        monkeypatch.setattr(ec, "Monitor", lambda path: self)
+        monkeypatch.setattr(v, "screen", lambda: (*self.shows, b""))
+        monkeypatch.setattr(v, "click", lambda x, y: setattr(self, "open", "" if "the status panel" in lacks else "panel"))
+        monkeypatch.setattr(ec, "keys", lambda v, pause, *names: self.keys(names))
+
+    def size(self, width, height):
+        self.shows = (1920, 1080) if "a big screen" in self.lacks and width > 1920 else (width, height)
+
+    def keys(self, names):
+        self.typed = "" if names == ("meta_l",) else self.typed + "".join(names).replace("spc", " ")
+        self.open = {("meta_l",): "menu", ("esc",): self.open if "a panel that closes" in self.lacks else ""}.get(names, self.open)
+
+    def reader(self, name, value):
+        if not name:
+            lines = {"": (), "menu": self.MENU[2 if "the games" in self.lacks else 0:], "all apps": ("button|Pinned|||", "button|Archives|||")[:1 if "all apps" in self.lacks else 2],
+                     "panel": [x.format("on" * (self.quiet if "Disturb" in x else not self.light)) for x in self.PANEL]}
+            if self.typed == "global theme" and "the page that the help names" not in self.lacks:
+                return "button|Global Theme|||"
+            return "\n".join(("button|Start|||", *(self.PAGES.get(self.open) or lines[self.open])))
+        if name in self.PAGES and name not in self.lacks and self.open == "panel":
+            self.open = name
+        elif name == "Back" and "a way back" not in self.lacks:
+            self.open = "panel"
+        elif name in ("All apps", "Pinned"):
+            self.open = "all apps" if name == "All apps" else "menu"
+        elif name == "Do Not Disturb" and "quiet" not in self.lacks:
+            self.quiet = not self.quiet
+        elif name == "Dark Mode" and "the switch for dark" not in self.lacks:
+            self.light = not self.light
+        elif value and "the volume" not in self.lacks:
+            self.volume = f"0.{value}"
+        return "True"
+
+    def ssh(self, command):
+        if asked := re.fullmatch(r"python3 -W ignore ~/lab-reader.py ?(?:'(.*)'|(\w*)) ?(\d*)", command):
+            return 0, self.reader(asked[1] or asked[2], asked[3])
+        if "plasma-org.kde.plasma.desktop-appletsrc" in command and "base64 -d" in command:
+            self.old = True
+        if "--resetLayout" in command and "the way back" not in self.lacks:
+            self.kdes = "breezedark" in command
+            self.old = self.old and not self.kdes
+        if "plasma-apply-lookandfeel" in command:
+            self.light = "org.tgos.light" in command and "light" not in self.lacks
+            return 0, ""
+        if command == ec.THE_BAR and self.kdes:
+            return 0, "bottom | 44 | fill | true | kickoff pager icontasks marginsseparator systemtray digitalclock showdesktop"
+        if command == ec.THE_BAR:
+            lacks = "the bar" in self.lacks or "the bar in light" in self.lacks and self.light or "the bar of an old account" in self.lacks and self.old
+            return 0, "bottom | 46 | fill | false | kickoff pager icontasks" if lacks else ec.BAR
+        if "before-tgos-look" in command:
+            return 0, "0\n1" if "the old pins" in self.lacks else "1\n1"
+        if "wpctl" in command:
+            return 0, f"Volume: {self.volume}"
+        if command.endswith(" Inhibited"):
+            return 0, f"b {'true' if self.quiet else 'false'}"
+        if "--group $1" in command:
+            return 0, "\n".join(["TGOSDark", "breeze-dark" if "icons" in self.lacks else "TGOS-Dark", "org.tgos.dark.desktop", "Adwaita Sans,10,-1,5,400,0,0,0,0,0", "tgos"])
+        if command.startswith("kreadconfig6 --file kdeglobals"):
+            return 0, "TGOSLight" if self.light else "TGOSDark"
+        if "-t plasmashell -t ksplashqml" in command:
+            return 0, "      1 file:///usr/share/plasma/look-and-feel/org.tgos.dark.desktop/contents/splash/Splash.qml:3: Cannot open image" if "a picture of the splash" in self.lacks else ""
+        if "-p NRestarts --value plasma-plasmashell.service" in command:
+            return 0, "Thu 2026-12-24 18:35:01 UTC 2101 1000 1000 SIGSEGV present /usr/bin/plasmashell 9.1M" if "a desktop that stays" in self.lacks else ""
+        if "isEffectLoaded blur" in command:
+            return 0, "false" if "glass" in self.lacks else "true"
+        if command == "pgrep -x konsole":
+            return int("a menu for the keyboard" in self.lacks), ""
+        if command == "pgrep -x ark":
+            return int("a menu for the fast" in self.lacks), ""
+        if "loadedEffects" in command:
+            return 0, json.dumps({"type": "as", "data": ["blur", "scale", "squash", "slidingpopups", "fadingpopups", *["maximize"] * ("movement" not in self.lacks)]})
+        if re.match(r"sudo loginctl (un)?lock-sessions", command):
+            self.locked = "unlock" not in command
+            return 0, ""
+        if command.endswith("-p Class -p LockedHint"):
+            return 0, f"LockedHint={'yes' if self.locked else 'no'}\nClass=user"
+        if "-x plasmashell" in command:
+            return 0, "100"
+        return None
+
+
+@pytest.mark.parametrize("lacks, said", [
+    ("the bar", "one floating bar in the order of the design"), ("icons", "the account has the look's settings"), ("light", "light is chosen"), ("the bar in light", "the bar is the same in light"),
+    ("a big screen", "the bar is on a screen of 3840x2160 points: 1920x1080"), ("glass", "KWin blurs what is behind the bar"), ("the games", "the start menu shows the games that were played last"),
+    ("movement", "but not by maximize"), ("a menu for the fast", "a fast typist gets the program"), ("all apps", "every program is in the list of all apps"), ("a menu for the keyboard", "with the keyboard alone"), ("the status panel", "a click on the signs in the bar opens the status panel"),
+    ("the volume", "the volume is what the slider says"), ("quiet", "Do Not Disturb goes on and off"), ("Sound", "the page Sound"), ("Network", "the page Network"), ("a way back", "and back"),
+    ("the switch for dark", "a press on Dark Mode gives TGOSLight"), ("a panel that closes", "Escape closes the panel"), ("a picture of the splash", "the desktop has nothing to say against the look's files"),
+    ("a desktop that stays", "no program of the desktop has crashed"), ("the bar of an old account", "its panel is the floating bar"), ("the old pins", "what was pinned there stays"),
+    ("the page that the help names", "the start menu finds the page of the settings"), ("the way back", "KDE's own desktop comes back when somebody chooses it"),
+])
+def test_a_desktop_without_a_part_of_the_look_does_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Look(v, monkeypatch, lacks)
+    ec.CASES["the-look-on-the-desktop"][0](v)
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
 def healthy(name, tmp_path, monkeypatch):
     """The PC of this case, on which nothing is wrong."""
     without_a_vm(tmp_path, monkeypatch)
@@ -2577,7 +2685,7 @@ def healthy(name, tmp_path, monkeypatch):
                **dict.fromkeys(("a-program-that-crashes", "logged-out-and-in-again", "a-part-of-the-desktop-crashes", "a-launcher-that-writes-its-log-in-another-way"), lambda: Crashing(v, monkeypatch)), "a-notice-that-nobody-saw": lambda: Unseen(v, monkeypatch), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
-               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v),
+               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops,
                "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "an-open-network-with-the-name-of-the-one-at-home": lambda: SameName(v), "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
@@ -2602,6 +2710,7 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
 
 
 @pytest.mark.parametrize("name, part", [
+    *(("the-look-on-the-desktop", part) for part in ("python3 -W ignore", "wpctl", "isEffectLoaded", "loadedEffects", "pgrep -x ark", "NRestarts", "-t ksplashqml", "before-tgos-look")),
     ("fifty-starts", "systemctl --failed --no-legend"), ("a-network-folder-that-is-not-there", "NRestarts"), ("an-update-while-the-files-get-fs-verity", "base64 -d <<<"), ("an-update-while-the-files-get-fs-verity", 'grep "avc:  denied"'), ("a-month-without-the-internet", "/dev/tcp/registry"), ("full-disk", "avc: +denied"), ("services-go-and-come", "ActiveState systemd-journald"),
     ("the-desktop-on-a-full-disk", "test -e /run/systemd/journal/flushed"), ("a-network-folder-that-is-not-there", "findmnt /var/mnt/nas"), ("the-dashboard-ends", "pgrep -f bin/tgos-dashboard"),
     ("what-a-program-can-make-the-kernel-load", MODULES), ("what-a-program-can-make-the-kernel-load", "socket.socket(2"), ("what-a-program-can-make-the-kernel-load", "type bond"), ("networks-that-people-use", "PREROUTING -j TEE"), ("steam-and-a-windows-program-start", MODULES), ("steam-and-a-windows-program-start", CLOSED),

@@ -7270,6 +7270,279 @@ def a_calm_page(v: Edge, what: str, new: bool) -> None:
     v.r.check(not wrong, what + (f": {wrong}" if wrong else ""))
 
 
+
+SHELL = "qdbus-qt6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell."
+# the parts in the order of the screen: widgets() gives them in the order in which they were made
+THE_BAR = SHELL + """evaluateScript 'panels().forEach(p => { p.currentConfigGroup = ["General"]; const at = String(p.readConfig("AppletOrder", "")).split(";").map(Number); const place = w => (at.indexOf(w.id) + 1 || 99); print([p.location, p.height, p.lengthMode, p.floating, p.widgets().sort((a, b) => place(a) - place(b)).map(w => w.type.split(".").pop()).join(" ")].join(" | ")) })'"""
+LOOKS = "org.tgos.dark.desktop", "org.tgos.light.desktop"
+SIZES = (1280, 720), (1920, 1080), (3440, 1440), (3840, 2160)
+
+
+A_GAME = """'"AppState"{"appid" "%d" "name" "%s" "StateFlags" "4" "LastPlayed" "%d" "installdir" "%s"}'"""
+
+BAR = "bottom | 52 | fill | true | kickoff pager panelspacer icontasks panelspacer systemtray volume digitalclock"
+# What a screen reader finds in the bar and what stands above it, and what it presses. A person who cannot see uses the desktop in this way, and it tells what a picture does not: every name, and how each switch stands.
+SCREEN_READER = r"""
+import sys
+import gi
+gi.require_version("Atspi", "2.0")
+from gi.repository import Atspi as A
+
+def below(x, depth=0):
+    yield x
+    for i in range(min(x.get_child_count(), 400) if depth < 40 else 0):
+        try:
+            child = x.get_child_at_index(i)
+        except Exception:
+            continue                                     # it went away meanwhile
+        if child:
+            yield from below(child, depth + 1)
+
+desktop, seen = A.get_desktop(0), []
+for i in range(desktop.get_child_count()):
+    program = desktop.get_child_at_index(i)
+    if program and "plasmashell" in (program.get_name() or ""):
+        for x in below(program):
+            has = x.get_state_set().contains
+            if has(A.StateType.SHOWING) and x.get_name():
+                seen.append((x, has))
+if len(sys.argv) == 1:
+    for x, has in seen:
+        print(x.get_role_name(), " ".join(x.get_name().split()), " ".join((x.get_description() or "").split()), "on" if has(A.StateType.CHECKED) else "", "" if has(A.StateType.ENABLED) else "gray", sep="|")
+else:
+    x = next((x for x, has in reversed(seen) if x.get_name() == sys.argv[1] and has(A.StateType.ENABLED) and x.get_n_actions()), None)
+    if x and len(sys.argv) == 3:
+        print(x.get_value_iface().set_current_value(float(sys.argv[2])))
+    elif x:
+        print(x.do_action([x.get_action_name(i).lower() for i in range(x.get_n_actions())].index("press")))
+"""
+# the desktop of an account that was made with KDE's own panel, as version 0.1.10 leaves it
+OLD_PANEL = """[Containments][1]
+formfactor=0
+lastScreen=0
+location=0
+plugin=org.kde.plasma.folder
+wallpaperplugin=org.kde.image
+
+[Containments][1][Wallpaper][org.kde.image][General]
+Image=/usr/share/wallpapers/convergence.jxl
+
+[Containments][2]
+formfactor=2
+lastScreen=0
+location=4
+plugin=org.kde.panel
+
+""" + "".join(f"[Containments][2][Applets][{n}]\nimmutability=1\nplugin=org.kde.plasma.{kind}\n\n" for n, kind in (
+    (3, "kickoff"), (4, "pager"), (5, "icontasks"), (6, "marginsseparator"), (7, "systemtray"), (23, "digitalclock"), (24, "showdesktop"))) + """[Containments][2][Applets][5][Configuration][General]
+launchers=applications:org.kde.konsole.desktop,preferred://filemanager
+"""
+
+
+def heard(v: Edge) -> dict[str, tuple[str, str, str, str]]:
+    """Name -> kind, description, "on", "gray" of whatever the desktop shows now."""
+    said = v.answer("python3 -W ignore ~/lab-reader.py", 60)
+    return {x[1]: (x[0], *x[2:5]) for x in (line.split("|") for line in said.splitlines()) if len(x) == 5}
+
+
+def press(v: Edge, name: str, *value: float) -> bool:
+    done = v.answer(f"python3 -W ignore ~/lab-reader.py {shlex.quote(name)} {' '.join(map(str, value))}", 60) == "True"
+    wait(2)
+    return done
+
+
+def the_status_panel(v: Edge) -> None:
+    """Every page of it, and that a press does what the line says."""
+    v.click(1700, 1046)
+    wait(3)
+    v.picture("look-13-status")
+    now = heard(v)
+    lines = "Audio Volume", "Sound", "Network", "Do Not Disturb", "Dark Mode"
+    v.r.check(all(x in now for x in lines), "a click on the signs in the bar opens the status panel: " + "; ".join(f"{k} {' '.join(filter(None, x))}" for k, x in now.items() if x[0] in ("slider", "check box") or k in lines))
+    press(v, "Audio Volume", 40)
+    louder = v.answer("wpctl get-volume @DEFAULT_AUDIO_SINK@")
+    v.r.check(bool(re.fullmatch(r"Volume: 0\.(39|40|41)", louder)), f"the volume is what the slider says: {louder}")
+    quiet = "busctl --user get-property org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications Inhibited"
+    said = []
+    for _ in range(2):
+        press(v, "Do Not Disturb")
+        said += [heard(v).get("Do Not Disturb", ("",) * 4)[2], v.answer(quiet)]
+    v.r.check(said == ["on", "b true", "", "b false"], f"Do Not Disturb goes on and off: {said}")
+    for name, inside in (("Sound", "Line Out|Output|Speakers|Audio"), ("Network", "Wired|Ethernet|Settings")):
+        there = press(v, name)
+        now = heard(v)
+        v.picture(f"look-13-status-{name.lower()}")
+        v.r.check(there and "Settings" in now and "Dark Mode" not in now and any(re.search(inside, x) for x in now), f"the page {name}: " + "; ".join(k for k, x in now.items() if x[0] in ("button", "check box", "slider"))[-300:])
+        press(v, "Back")
+        v.r.check("Dark Mode" in heard(v), "and back")
+    scheme = "kreadconfig6 --file kdeglobals --group General --key ColorScheme; grep -h ^ColorScheme= ~/.config/kdedefaults/kdeglobals | tail -1"
+    for wanted, state in (("TGOSLight", ""), ("TGOSDark", "on")):
+        press(v, "Dark Mode")
+        wait(6)
+        now = heard(v).get("Dark Mode", ("",) * 4)[2]
+        v.r.check(wanted in v.answer(scheme) and now == state, f"a press on Dark Mode gives {wanted}, and the switch stands {now or 'off'}")
+        v.picture(f"look-13-status-{wanted[4:].lower()}")
+    keys(v, 0.1, "esc")
+    wait(2)
+    v.r.check("Dark Mode" not in heard(v), "Escape closes the panel")
+
+
+@case("D-415", 40)
+def the_look_on_the_desktop(v: Edge):
+    """TGOS's own look as a person meets it: the login screen, the picture while the desktop loads, the floating bar, the start menu with its games, its search and its keyboard, the status panel and what
+    its switches do, windows beside and over the bar, light and dark, a message, the lock screen and the screen for shutting down, and the bar on four sizes of screen. Then the same with an account that has
+    KDE's own panel. The pictures are for eyes; the checks are for what a picture does not show. KWin draws with the processor here, and by itself it leaves the glass and the movement of windows out in a PC without a graphics card."""
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
+          "mkdir -p ~/.config/environment.d; printf 'KWIN_COMPOSE=O2\\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\\nQT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\\n' > ~/.config/environment.d/lab.conf; kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "
+          f"echo {base64.b64encode(SCREEN_READER.encode()).decode()} | base64 -d > ~/lab-reader.py; mkdir -p ~/.local/share/Steam/steamapps/common/Portal ~/.local/share/Steam/steamapps/common/Hades; "
+          + "".join(f"echo {A_GAME % (app, name, 1797000000 + app // 10, name)} > ~/.local/share/Steam/steamapps/appmanifest_{app}.acf; " for app, name in ((400, "Portal"), (1145360, "Hades"))))
+    v.off()
+    screen_and_sound = f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE} -audiodev none,id=snd -device usb-audio,audiodev=snd"
+    v.start(screen_and_sound)
+    monitor = Monitor(v.dir / "run/vnc.sock")
+    monitor.size(1920, 1080)
+    wait(20)
+    v.picture("look-01-login")
+    type_the_password(v)
+    for i in range(6):
+        v.picture(f"look-02-loading-{i}")
+        time.sleep(1.5)
+    v.r.check(len(desktops_of(v, "tgos")) == 1, "the desktop is open")
+    wait(30)
+    v.picture("look-03-desktop")
+    v.r.check(v.answer("qdbus-qt6 org.kde.KWin /Effects org.kde.kwin.Effects.isEffectLoaded blur") == "true", "the glass is there: KWin blurs what is behind the bar")
+    loaded = v.answer("busctl --user --json=short get-property org.kde.KWin /Effects org.kde.kwin.Effects loadedEffects")
+    still = [x for x in ("scale", "squash", "maximize", "slidingpopups", "fadingpopups") if f'"{x}"' not in loaded]
+    v.r.check(not still, "windows and pop-ups move when they open, close and grow" + (f", but not by {', '.join(still)}" if still else ""))
+    bar = v.answer(THE_BAR)
+    v.r.check(bar == BAR, f"one floating bar in the order of the design: {bar}")
+    settings = v.answer("for x in 'General ColorScheme' 'Icons Theme' 'KDE LookAndFeelPackage' 'General font'; do set -- $x; XDG_CONFIG_DIRS=$HOME/.config/kdedefaults:/etc/xdg kreadconfig6 --file kdeglobals --group $1 --key $2; done; "
+                        "XDG_CONFIG_DIRS=$HOME/.config/kdedefaults:/etc/xdg kreadconfig6 --file plasmarc --group Theme --key name")
+    v.r.check(settings.splitlines()[:3] + settings.splitlines()[4:] == ["TGOSDark", "TGOS-Dark", LOOKS[0], "tgos"] and "Adwaita Sans" in settings, "the account has the look's settings: " + " | ".join(settings.splitlines()))
+    keys(v, 0.1, "meta_l")
+    wait(5)
+    v.picture("look-04-start-menu")
+    now = heard(v)
+    shown = [x for x in now if x in ("Hades", "Portal")]
+    v.r.check(shown == ["Hades", "Portal"], f"the start menu shows the games that were played last: {shown}")
+    v.r.check(all(x in now for x in ("Files", "Settings", "All apps", "Power")), "and the pinned programs, all apps and the way to switch off: " + ", ".join(k for k, x in now.items() if x[0] == "button"))
+    press(v, "All apps")
+    now = heard(v)
+    v.picture("look-04-start-menu-all-apps")
+    v.r.check("Pinned" in now and "Archives" in now, "every program is in the list of all apps: " + ", ".join(k for k, x in now.items() if x[0] == "button")[-300:])
+    press(v, "Pinned")
+    keys(v, 0.1, "down")
+    wait(2)
+    v.picture("look-04-start-menu-keyboard")
+    for letter in "konsole":
+        keys(v, 0.05, letter)
+    wait(3)
+    v.picture("look-04-start-menu-search")
+    keys(v, 0.1, "ret")
+    wait(8)
+    v.r.check(v.yes("pgrep -x konsole"), "a program can be found and opened with the keyboard alone")
+    v.picture("look-04-terminal")
+    keys(v, 0.1, "meta_l")
+    wait(2)
+    for key in (*"archives", "ret"):                                  # QEMU presses one after the other, each for a tenth of a second: nobody waits for the list
+        v.qmp("send-key", keys=[{"type": "qcode", "data": key}])
+    wait(8)
+    v.r.check(v.yes("pgrep -x ark"), "a fast typist gets the program of that name, too")
+    v.out("pkill -x ark")
+    the_status_panel(v)
+    v.out("pkill -x konsole; systemd-run --user -q --collect --unit=lab-files dolphin; sleep 3; systemd-run --user -q --collect --unit=lab-more-files dolphin --new-window; sleep 3; systemd-run --user -q --collect --unit=lab-page tgos-dashboard")
+    wait(20)
+    v.picture("look-05-windows")
+    v.out("systemctl --user stop lab-page; systemd-run --user -q --collect --unit=lab-settings systemsettings")
+    wait(15)
+    v.picture("look-05-settings")
+    v.out("systemctl --user stop lab-settings")
+    wait(3)
+    keys(v, 0.1, "meta_l", "pgup")
+    wait(4)
+    v.picture("look-06-maximized")
+    keys(v, 0.1, "meta_l", "pgup")
+    choose = "systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a "                    # it needs the desktop's surroundings, which a shell over the network does not have
+    v.out(f"{choose}{LOOKS[1]}; notify-send -a TGOS -i org.tgos.Dashboard -t 60000 'An update is ready' 'It is used at the next restart.'")
+    wait(8)
+    v.picture("look-07-light")
+    v.r.check("TGOSLight" in v.answer("kreadconfig6 --file kdeglobals --group General --key ColorScheme; cat ~/.config/kdedefaults/kdeglobals"), "light is chosen")
+    v.r.check(v.answer(THE_BAR) == bar, "the bar is the same in light")
+    v.out(SHELL + "activateLauncherMenu")
+    wait(4)
+    v.picture("look-08-light-menu")
+    keys(v, 0.1, "esc")
+    v.out(f"{choose}{LOOKS[0]}; systemctl --user stop lab-files lab-more-files")
+    wait(5)
+    for width, height in SIZES:
+        monitor.size(width, height)
+        wait(10)
+        v.picture(f"look-09-{width}x{height}")
+        wide, high, _ = v.screen()
+        v.r.check((wide, high) == (width, height) and v.answer(THE_BAR) == bar, f"the bar is on a screen of {width}x{height} points: {wide}x{high}")
+    monitor.size(1920, 1080)
+    wait(5)
+    v.out("qdbus-qt6 org.kde.LogoutPrompt /LogoutPrompt org.kde.LogoutPrompt.promptAll")
+    wait(6)
+    v.picture("look-10-shut-down")
+    keys(v, 0.1, "esc")
+    wait(2)
+    screen(v, "lock-sessions", "Class=user LockedHint=yes")
+    wait(5)
+    v.picture("look-11-locked")
+    keys(v, 0.1, "shift")
+    wait(4)
+    v.picture("look-12-locked-password")
+    said = v.answer("journalctl --user -b --no-pager -o cat -t plasmashell -t ksplashqml -t kscreenlocker_greet -t kwin_wayland | grep -iE 'tgos|kickoff|plasma.volume|splash|svg|theme' | sort | uniq -c | sort -rn | head -40")
+    v.r.check(not re.search(r"(?i)(tgos|kickoff|plasma.volume).*(error|fail|invalid|cannot|not found|unavailable|undefined|binding loop|unable)|(error|fail|invalid|cannot).*(tgos|kickoff|plasma.volume)", said), "the desktop has nothing to say against the look's files" + (f":\n{said}" if said else ""))
+    fell = v.answer("systemctl --user show -p NRestarts --value plasma-plasmashell.service | grep -vx 0; coredumpctl -q --no-pager list 2>/dev/null")
+    v.r.check(not fell, "no program of the desktop has crashed" + (f":\n{fell}" if fell else ""))
+    keys(v, 0.1, "esc")
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+
+    v.off()
+    v.start(screen_and_sound)
+    v.out(f"cd ~/.config; rm -f plasmashellrc tgos/look-1; echo {base64.b64encode(OLD_PANEL.encode()).decode()} | base64 -d > plasma-org.kde.plasma.desktop-appletsrc")
+    monitor = Monitor(v.dir / "run/vnc.sock")
+    monitor.size(1920, 1080)
+    wait(20)
+    type_the_password(v)
+    v.r.check(len(desktops_of(v, "tgos")) == 1, "an account with KDE's own panel: the desktop is open")
+    wait(20)
+    v.picture("look-14-old-account")
+    bar = v.answer(THE_BAR)
+    v.r.check(bar == BAR, f"its panel is the floating bar: {bar}")
+    pinned = v.answer("grep -c ^launchers=applications:org.kde.konsole.desktop,preferred://filemanager$ ~/.config/plasma-org.kde.plasma.desktop-appletsrc; ls ~/.config | grep -c before-tgos-look")
+    v.r.check(pinned == "1\n1", f"what was pinned there stays, and the file as it was is kept: {' '.join(pinned.split())}")
+    keys(v, 0.1, "meta_l")
+    wait(4)
+    for letter in "global theme":
+        keys(v, 0.05, letter.replace(" ", "spc"))
+    wait(4)
+    found = heard(v)
+    v.r.check("Global Theme" in found, "the start menu finds the page of the settings that the help page names: " + ", ".join(k for k, x in found.items() if x[0] == "button"))
+    keys(v, 0.1, "ret")
+    wait(15)
+    v.picture("look-16-global-theme")
+    v.out("pkill -x systemsettings")
+    v.out(f"{choose}org.kde.breezedark.desktop --resetLayout")                                         # the page Global Theme of the settings does the same with "Desktop layout"
+    wait(10)
+    v.picture("look-16-kdes-own-desktop")
+    other = v.answer(THE_BAR)
+    v.r.check(other != BAR and "kickoff" in other, f"KDE's own desktop comes back when somebody chooses it: {other}")
+    v.off()
+    v.start(screen_and_sound)
+    type_the_password(v)
+    v.r.check(len(desktops_of(v, "tgos")) == 1, "with KDE's own desktop: the desktop is open after a restart")
+    wait(15)
+    v.r.check(v.answer(THE_BAR) == other, "and the look leaves it alone")
+    v.out(f"{choose}{LOOKS[0]} --resetLayout")
+    wait(10)
+    v.picture("look-17-back-to-the-look")
+    bar = v.answer(THE_BAR)
+    v.r.check(bar == BAR, f"and TGOS's own desktop comes back the same way: {bar}")
+
+
 SATA = "-blockdev driver=null-co,node-name=lab-sata,size=1073741824,read-zeroes=on -device ide-hd,drive=lab-sata,bus=ide.3"
 ASKED_FOR_HEALTH = ("for d in /sys/class/block/sd*; do udevadm info -q property $d | grep -E '^(DEVNAME|ID_ATA|ID_ATA_FEATURE_SET_SMART|ID_ATA_FEATURE_SET_SMART_ENABLED|ID_ATA_SMART_ACCESS)=' "
                     "| sort | xargs; done")
