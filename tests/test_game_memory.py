@@ -1121,6 +1121,13 @@ def test_the_desktop_is_never_the_kernels_choice_before_a_game_or_steam():
     assert ours == {UNITS / f"plasma-{x}.service.d/30-tgos-memory.conf" for x in ("kwin_wayland", "plasmashell")}
 
 
+def test_systemd_oomd_may_end_apps_and_no_part_of_the_desktop():
+    """The base's file for every slice has it watch the session's, the background's and the one that holds them all too. In a VM it ended the window manager there while an app filled the memory (KI-561)."""
+    ours = {f.parent.name: read(f) for f in UNITS.rglob("*") if f.is_file() and "ManagedOOM" in f.read_text()}
+    assert ours == {f"{s}.slice.d": {"Slice": {"ManagedOOMMemoryPressure": "auto"}} for s in ("-", "session", "background")}                  # not app.slice: there it is the last help
+    assert all(f.name > "10-oomd-per-slice-defaults.conf" for s in ours for f in (UNITS / s).iterdir())                                       # the later name counts
+
+
 def test_no_other_file_of_the_image_changes_these_units():
     ours = {UNITS / "app-steam-.scope.d/50-tgos-memory.conf", UNITS / "app-steam@.service.d/50-tgos-memory.conf"}
     folders = {"service.d", "scope.d", "app-.scope.d", "app-.service.d", "app-steam-.scope.d", "app-steam@.service.d", "tgos-game-memory.service.d", "tgos-game-.service.d", "tgos-.service.d"}

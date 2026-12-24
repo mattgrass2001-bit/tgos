@@ -21,6 +21,7 @@ import sys
 import tarfile
 import threading
 import time
+import types
 from pathlib import Path
 
 import pytest
@@ -2562,6 +2563,104 @@ def test_the_first_week_without_the_internet_is_one(wrong, bad, tmp_path, monkey
     assert "${LAB_NET:+,$LAB_NET}" in (REPO / "lab/vm-start.sh").read_text()
 
 
+class Untouched:
+    """A PC that nobody touches: Plasma sends it to sleep after three minutes, but not while TGOS's program holds that off for an open game (KI-560). CHANGE says what is wrong with it."""
+
+    def __init__(self, v, monkeypatch, **change):
+        self.v, self.t, self.input, self.count, self.asleep, self.program, self.game, self.log = v, 1000.0, 1000.0, 0, False, True, False, []
+        self.idle_program = self.holds_forever = self.asks_and_sleeps = self.never = self.crash = False
+        self.gap = None                                                           # the connection is lost once, at this time, and the PC does not sleep
+        self.__dict__.update(change)
+        monkeypatch.setattr(ec, "time", types.SimpleNamespace(**{**vars(ec.time), "sleep": self.passes, "time": lambda: self.t}))
+        v.qmp = self.key
+
+    def held(self):
+        return self.program and not self.idle_program and (self.game or self.holds_forever)
+
+    def passes(self, seconds):
+        for _ in range(int(seconds)):
+            self.t += 1
+            if self.held():
+                self.log.append("This PC doesn't go to sleep by itself for now: a game is open")
+                self.input = self.t if not self.asks_and_sleeps else self.input
+            if self.t - self.input >= 180 and not self.asleep and not self.never:
+                self.asleep = True
+
+    def key(self, command, **arguments):
+        self.count, self.asleep, self.input = self.count + self.asleep, False, self.t
+
+    def ssh(self, command):
+        if command == "true":
+            lost = self.gap is not None and self.t > self.gap
+            self.gap = None if lost else self.gap
+            return (255 if self.asleep or lost else 0), ""
+        if command.startswith("cat /sys/power/suspend_stats/success"):
+            return 0, str(self.count)
+        if "tgos-stay-awake.service" in command and " stop " in command:
+            self.program = False
+        if "sleep 7200" in command:
+            self.game = True
+        if command == "systemctl --user start tgos-stay-awake.service":
+            self.program = True
+        if command.startswith("systemctl --user is-active tgos-stay-awake.service"):
+            return 0, f"{'active' if self.program else 'inactive'} active\na(ssssu) " + ('1 "sleep" "TGOS" "A game is open or this PC is still working" "block" 3' if self.held() else "0")
+        if command.startswith("systemctl --user stop app-steam-app"):
+            self.game = False
+        if command.startswith("journalctl --user -b -o cat --no-pager -u tgos-stay-awake"):
+            return 0, "\n".join([*dict.fromkeys(self.log), "This PC may go to sleep by itself", *(["Traceback (most recent call last):"] if self.crash else [])])
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"gap": 1500}, None), ({"idle_program": True}, "with it the PC stays awake"), ({"asks_and_sleeps": True}, "with it the PC stays awake"), ({"holds_forever": True}, "when the game has ended"),
+    ({"never": True}, "without the program the PC goes to sleep"), ({"crash": True}, "and the journal says so")])
+def test_the_case_of_a_pc_at_work_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Untouched(v, monkeypatch, **change)
+    ec.CASES["a-pc-at-work-stays-awake"][0](v)
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
+
+
+class Oomd:
+    """A PC whose session stands still for lack of memory, with systemd-oomd (KI-561). CHANGE says what is wrong."""
+
+    def __init__(self, **change):
+        self.watched, self.ends, self.marks, self.desktop_goes, self.missing, self.more = ["system.slice", "app.slice"], True, None, False, False, []
+        self.__dict__.update(change)
+        self.unit, self.said, self.pid = "", [], 900
+
+    def ssh(self, command):
+        if "oomctl" in command:
+            return 0, "\n".join(self.watched)
+        if "systemd-run" in command and "/frames" in command:
+            self.unit = "app-org.example.Other-1.scope" if "Other" in command else "app-steam-app236390-4711.scope"
+        if "for h in 1200 1000 800 600" in command and self.ends:
+            self.said += [f"Marked {unit} for killing due to memory pressure for app.slice being 92.92% > 80.00% for > 20s with reclaim activity" for unit in (*self.more, self.marks or self.unit)]
+            self.pid += self.desktop_goes
+            return 0, "at 1000 MB"
+        if "for h in 1200 1000 800 600" in command:
+            return 0, ""
+        if "-u systemd-oomd | grep '^Marked '" in command:
+            return 0, "\n".join(self.said)
+        if "for u in plasma-kwin_wayland plasma-plasmashell" in command:
+            return 0, "plasma-kwin_wayland 0 0" if self.missing else "\n".join(f"{u} {self.pid} 0" for u in ("plasma-kwin_wayland", "plasma-plasmashell", "plasma-kded6", "plasma-powerdevil", "plasma-polkit-agent", "pipewire", "wireplumber", "dbus-broker"))
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"watched": ["system.slice", "user@1000.service", "app.slice", "session.slice"]}, "systemd-oomd watches"), ({"ends": False}, "an app that fills the memory is ended, and the game goes on (no)"), ({"marks": "dconf.service"}, "an app that fills the memory"), ({"more": ["app-steam-app236390-4711.scope"]}, "an app that fills the memory"), ({"more": ["dconf.service"]}, None),
+    ({"desktop_goes": True}, "each part of the desktop is the same"), ({"missing": True}, "each part of the desktop is the same")])
+def test_the_case_of_systemd_oomd_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Oomd(**change)
+    ec.CASES["a-long-shortage-ends-an-app-and-not-the-desktop"][0](v)
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
+
+
 class Look:
     """The desktop with TGOS's own look, as a screen reader finds it. LACKS: what of it did not come."""
 
@@ -2687,7 +2786,7 @@ def healthy(name, tmp_path, monkeypatch):
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
                "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
-               "an-update-is-stopped-while-it-is-loaded": Stops,
+               "an-update-is-stopped-while-it-is-loaded": Stops, "a-pc-at-work-stays-awake": lambda: Untouched(v, monkeypatch), "a-long-shortage-ends-an-app-and-not-the-desktop": Oomd,
                "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "an-open-network-with-the-name-of-the-one-at-home": lambda: SameName(v), "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
     return v
 

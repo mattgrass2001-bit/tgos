@@ -58,6 +58,7 @@ Impact is how many users meet it and how much it spoils a session. Effort is the
 | 18 | A pop or click from the speakers or headphones when sound starts after a pause: the kernel powers the PC's analog sound chip down after 1 to 10 seconds | Medium: some mainboards and laptops, all day | A small script in Bazzite's TuneD profiles | In 0.1.9, UNIT; the base's own TuneD tried with made-up chips: [18](#18-a-pop-when-sound-starts-after-a-pause) |
 | 19 | The picture stutters or stands still when a game fills the graphics card's memory: since Linux 7.3 the game pushes the desktop's pictures off the card | Medium to high: large textures, or many programs open next to the game | A small user service | In 0.1.9. Its setting was measured on a Radeon with a test program (PHYSICAL): 5 of 5 turns bad without it, 0 of 5 with it; the service itself is UNIT: [D-206](decisions.md#d-206), [record](../evidence/fixes/vram-full/README.md) |
 | 20 | The picture stands still for seconds, and a program closes, when something takes all the memory while a game runs | High when it happens; how often it does is not known | A small user service | For the version after 0.1.10, VIRTUAL, with stand-ins for the game: [D-280](decisions.md#d-280), [record](../evidence/fixes/memory-shortage/README.md) |
+| 21 | The PC goes to sleep in the middle of a download, a login queue or a long cutscene: Plasma counts 15 minutes without input and doesn't look at what the PC does | High: every long Steam download on a PC with Plasma's defaults | A small user service | For version 0.9, VIRTUAL: [D-475](decisions.md#d-475), [record](../evidence/fixes/stay-awake/README.md) |
 
 ## Already handled by the base or by Fedora
 
@@ -79,7 +80,7 @@ These came up in the research and need nothing from TGOS. "Seen" means TGOS has 
   laptop that runs games on the weak GPU, and the abandoned `iwd` back end: Bazzite has a service or a switch for each
   (its [issues page](https://docs.bazzite.gg/General/issues_and_resolutions/index.html)).
 - **`/dev/ntsync` for Proton:** Bazzite ships it (research note R7-11).
-- **The screen locks or the PC sleeps while a game is played with a controller.** Not handled by the base: item 16. (An earlier version of this page said
+- **The screen locks or the PC sleeps while a game is played with a controller.** Not handled by the base: items 16 and 21. (An earlier version of this page said
   Plasma 6.6 had fixed it. KWin's `gamecontroller` plugin, which counts controller input, is off by default in 6.6, on in 6.7.0 only, and off again from
   6.7.1; its activity counting comes with the pointer emulation below. KDE bug 328987 is closed as fixed in 6.6.0 "when using the 'allow using as pointer
   and keyboard' setting".)
@@ -647,7 +648,7 @@ A `prime-run` would not have helped the people in those threads, and it could br
   ([bug 2248071](https://bugzilla.redhat.com/show_bug.cgi?id=2248071)) was rejected as a Fedora 40 blocker and closed when Fedora 41 ended, and its upstream issue was open when that bug page was last updated (2024-05-10); a Fedora 44 user with 16 GB reports the same freeze with default zram
   ([thread](https://discussion.fedoraproject.org/t/serious-oom-problems-with-zram-installing-fedora-44-with-zswap/189385)). Adding `earlyoom` would put another program in the image, and no source shows that it works better; a threshold chosen without a PC that runs out of memory could kill games sooner. So **nothing was changed**.
   *Later:* on 2026-12-22 it happened there by itself (E-560, [record](../evidence/physical/memory-shortage-2026-12-22.md)): 87 % of the running game's memory went into the swap, and `systemd-oomd` ended nothing (KI-325).
-  Since then it was provoked in virtual PCs. TGOS keeps a running game out of the swap in the version after 0.1.10 ([D-280](decisions.md#d-280)); oomd's limit and the zram size stay.
+  Since then it was provoked in virtual PCs. TGOS keeps a running game out of the swap in the version after 0.1.10 ([D-280](decisions.md#d-280)); oomd's limit and the zram size stay, and since version 0.9 oomd may end apps only ([D-476](decisions.md#d-476)).
   What a run needs: a PC with 16 or 32 GB, a game and a memory hog, with `cat /proc/pressure/memory`, `oomctl`, `zramctl`, `swapon --show` and `journalctl -u systemd-oomd` saved before, during and after the freeze.
   Then a change to oomd's limit or to the zram size can be chosen from numbers (KI-77).
 - The Denuvo lock after more than five Proton changes in a day: the game's choice.

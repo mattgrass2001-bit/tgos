@@ -320,6 +320,8 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-420](#d-420) | What the system says about itself says TGOS; Bazzite is named where it is the credit and where a program goes by the name; the names in the start wait until after 0.9 | accepted, for version 0.9; VIRTUAL (the first login), the rest UNIT | 2026-12-24 |
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
+| [D-475](#d-475) | A PC at work doesn't go to sleep by itself: a small program looks what the PC does and asks Plasma to wait. The setting for the sleep stays | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
+| [D-476](#d-476) | systemd-oomd may end a person's apps, and no part of the desktop | accepted, for version 0.9, adds to [D-280](#d-280); VIRTUAL | 2026-12-24 |
 | [D-480](#d-480) | A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts; the first is the Xbox Elite Series 2 over Bluetooth | accepted, beside [D-077](#d-077); UNIT | 2026-12-24 |
 | [D-481](#d-481) | Pedals and handbrakes without buttons count as game controllers by what they have, not by a list of models | accepted; UNIT | 2026-12-24 |
 
@@ -9306,6 +9308,75 @@ does (2026-12-22)**
 - **Consequences:** a built-in eMMC disk opens with a click **[UNTESTED]**, as Windows' partition on an SSD does. A card with NTFS that a sleeping Windows still uses is read-only until Windows was shut down completely, and so is one that was pulled out of a running
   Windows without "Eject", until it was in Windows once more. The base's service for built-in drives still mounts the named ext4 and btrfs partitions of SSDs and hard disks at each start.
 - **Evidence:** E-870, [record](../evidence/fixes/windows-on-a-built-in-disk/README.md), `tests/test_card_wait.py`, `tests/test_sleeping_windows.py`, the VM case `a-card-waits-until-the-pc-is-unlocked`.
+### D-445
+
+**Removing TGOS is a written order of steps, Windows first; the boot files stay as they are (2026-12-24)**
+
+- **Status:** accepted.
+- **Context:** the guide asks to put TGOS first in the firmware's boot order. A person who wants only Windows again and deletes TGOS's partitions in Windows ends at `grub>`, and TGOS's boot menu cannot start Windows from there by itself
+  (E-880). Nothing on any page said how to remove TGOS.
+- **Decision:** the guide's section 7.5 and the help page give the order: start Windows first from the firmware, delete TGOS's two partitions, then on a shared EFI partition copy `bootmgfw.efi` to the fallback path before `EFI\fedora` is deleted.
+- **Rejected:** (1) A GRUB configuration that starts Windows when TGOS's `/boot` is missing: it changes the signed chain's configuration that bootupd writes, and a start through GRUB changes PCR 7, so BitLocker would ask for its key (E-880). (2) Telling
+  the person to type `exit` at `grub>`: the same change of PCR 7. (3) A program on Windows that does the removal: it would delete partitions and boot files without a person seeing each one.
+- **Consequences:** whoever deletes the partitions first still meets `grub>` (KI-515); the pages name it.
+- **Evidence:** E-880, [record](../evidence/remove-tgos/README.md).
+
+### D-446
+
+**Advice that changes the firmware or its keys names the disk's passphrase beside Windows' recovery key (2026-12-24)**
+
+- **Status:** accepted; the sentences are checked by unit tests (UNIT).
+- **Context:** a disk opened by the security chip (`ujust setup-luks-tpm-unlock`) is bound to Secure Boot's state and keys. After a BIOS or `fwupdmgr` update or a removed key the start asks for the passphrase, which a person with a PIN may not
+  have typed for a year. The advice named BitLocker's key only (IN-02).
+- **Decision:** the sentence that names BitLocker's key names the passphrase too: in the policy engine's notes and in the dashboard's simple view. It is said whether or not this PC's disk is encrypted ("With BitLocker or an encrypted disk").
+- **Rejected:** (1) Say it only when TGOS finds a disk that the chip opens: a wrong "no" costs the files, and the advice is also read on another device before the firmware is changed. (2) A second sentence in the engine's note: the dashboard cuts a note
+  at 800 characters, and the longest one already had 749.
+- **Consequences:** every advice about the firmware is one sentence longer in the dashboard. The TPM's and one board's warning were shortened to stay below 800 characters.
+- **Evidence:** E-881, `tests/test_passphrase_advice.py`.
+
+### D-475
+
+**A PC at work doesn't go to sleep by itself (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-950). VIRTUAL: a whole TGOS with KDE in a virtual PC; no real PC has slept or stayed awake with it yet.
+- **Context:** Plasma puts a PC on mains power to sleep after 15 minutes without a key, a mouse or a controller ([KI-560](known-issues.md)). It doesn't look at what the PC does, only at a list of programs that ask it to wait. Browsers, video players, Heroic, Lutris and many games ask.
+  Steam's downloads and other games don't. So a download of an hour stops after a quarter of it, and a player who waits in a login queue comes back to a PC that sleeps and a place in the queue that is lost.
+- **Decision:** the user unit `tgos-stay-awake.service` runs [`tgos-stay-awake`](../image/files/usr/libexec/tgos/tgos-stay-awake) in the desktop session.
+  1. *What counts as work.* A game that Steam started is open, or in the last ten minutes the PC moved 30 MB in the network, read and wrote 600 MB on its disks (without the swap, which lies in the memory), or used 300 seconds of a processor core. A PC that is only switched on, with a
+     chat and some pages open, stays below that. The ten minutes are there for a download that pauses. At least five of them must have a part of the work, or a large mail or a short job every quarter of an hour would keep the PC awake for good. To stay awake, three quarters of each bound in two of the
+     minutes are enough, so that work near a bound doesn't change Plasma's list again and again.
+  2. *What it does.* It asks Plasma to hold off the sleep (`org.freedesktop.PowerManagement.Inhibit`), as a video player does. Plasma shows that in its battery menu under the name TGOS, and the person can say no there for good. It makes one entry and keeps it, because each change makes Plasma count its times anew.
+  3. *What stays.* Plasma's 15 minutes, counted anew when the program lets go: a minute after the end of a game, and four to ten after the end of other work, whose last minutes still count. "Sleep" in the menu, the power button and the lid. The screen locks and goes dark after its own times.
+  4. *On battery it holds nothing.* A laptop that somebody forgets has to save its battery. The program asks UPower, as Plasma does itself for its choice between the two times.
+  5. *What is left behind.* If the program ends, Plasma drops the entry by itself. It waits for Plasma's answer as long as that takes: with a limit of five seconds an answer that came late, as in a shortage of memory, left an entry whose number nobody knew, and the PC would not have slept until
+     the next login. One case stays: the program is ended while Plasma's program hasn't read its call yet. Such an entry is there until Plasma's program starts anew.
+- **Rejected alternatives and why:**
+  1. *No sleep by itself on mains power* (two lines in `/etc/xdg/powerdevilrc`). The simplest way. But then a PC that does nothing runs all night, every night, and most people never look at that setting. The 15 minutes are right for a PC with nothing to do.
+  2. *A longer time.* An hour helps the login queue and not the download of 150 GB.
+  3. *A lock of systemd's for the sleep* (`systemd-inhibit --what=sleep`). It refuses "Sleep" in the menu and the lid too. The one for idle times (`--what=idle`) is not read by Plasma for the sleep.
+  4. *Plasma's own command* (`kde-inhibit --power`). It shows "Running Script" as the reason, runs a second program for as long as it holds, and doesn't notice a restart of Plasma's program.
+  5. *Only Steam's games and downloads, from Steam's logs.* It would leave out every other launcher, a browser's download, a copy between two disks and a video that is being encoded.
+  6. *To press a key for the person* (`SimulateUserActivity`, as for controllers, [D-057](#d-057)). The screen would never lock while a download runs.
+- **Consequences:** a game that is left open keeps the PC awake for good, and so does a program that works in the background day and night, or for five minutes and more out of every 20. A copy slower than about 1 MB/s doesn't count as work. The bounds are reasoned and not measured on PCs. To switch it off for one person: `systemctl --user mask --now tgos-stay-awake.service`.
+- **Evidence:** E-950, [record](../evidence/fixes/stay-awake/README.md), `tests/test_stay_awake.py`, the VM case `a-pc-at-work-stays-awake`.
+
+### D-476
+
+**systemd-oomd may end a person's apps, and no part of the desktop (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-951). VIRTUAL, with stand-ins for the desktop's programs, the game and the app that fills the memory.
+- **Context:** `systemd-oomd` ends one program when all of a slice stood still for more than 80 % of 20 seconds for lack of memory. Fedora's default lets it do that in every slice of a person's session. It chooses the control group whose memory the kernel scans most, and never looks at the
+  scores of [D-280](#d-280) ([KI-561](known-issues.md)). In a virtual PC with the base's kernel and systemd, another app filled the memory beside a game: KDE's window manager ended first in three of three rounds, and on a PC the whole session ends with it.
+- **Decision:** `systemd-oomd` watches a person's apps (`app.slice`), and nothing else of the session: `ManagedOOMMemoryPressure=auto` for `-.slice`, `session.slice` and `background.slice` of a person's systemd (`50-tgos-memory.conf` in their drop-in folders). In the same shortage the app that fills
+  the memory ended after 45 to 49 seconds, and the desktop and the game went on.
+- **Rejected alternatives and why:**
+  1. *The game, Steam and the window manager last, TGOS's own programs never* (`ManagedOOMPreference=avoid` and `omit`). That was the first version of this decision. A second review ran it: when the game itself fills the memory, everything else of the person ends before it, again and again, because the
+     desktop's programs start again by themselves. The game was still there after 425 seconds and 13 ends of others.
+  2. *`omit` for the desktop's programs.* It does the same as the decision with one mark for each of some twenty programs, and a new one in the next Plasma would have none.
+  3. *To switch `systemd-oomd` off for the session.* It is the last help against a standstill that the kernel doesn't end, and [D-280](#d-280)'s limit works only while a Steam game runs.
+- **Consequences:** a program of the desktop that fills the memory by itself is left to the kernel, which ends the largest one when nothing is left. A game that fills the memory by itself ends, as before. KDE shows its notice for apps that it started, not for Steam and its games (`OOMPolicy=continue`).
+- **Evidence:** E-951, [record](../evidence/fixes/oomd-only-apps/README.md), `tests/test_game_memory.py`, the VM case `a-long-shortage-ends-an-app-and-not-the-desktop`.
+
 ### D-480
 
 **A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts (2026-12-24)**
@@ -9335,29 +9406,3 @@ does (2026-12-22)**
 - **Consequences:** the player's programs can read such a device, as every controller. The service of [D-057](#d-057) counts a pressed pedal as activity.
 - **Evidence:** E-960, [record](../evidence/fixes/controllers-with-keys/README.md), `tests/test_input_access.py` (`test_ki571_`).
 
-
-### D-445
-
-**Removing TGOS is a written order of steps, Windows first; the boot files stay as they are (2026-12-24)**
-
-- **Status:** accepted.
-- **Context:** the guide asks to put TGOS first in the firmware's boot order. A person who wants only Windows again and deletes TGOS's partitions in Windows ends at `grub>`, and TGOS's boot menu cannot start Windows from there by itself
-  (E-880). Nothing on any page said how to remove TGOS.
-- **Decision:** the guide's section 7.5 and the help page give the order: start Windows first from the firmware, delete TGOS's two partitions, then on a shared EFI partition copy `bootmgfw.efi` to the fallback path before `EFI\fedora` is deleted.
-- **Rejected:** (1) A GRUB configuration that starts Windows when TGOS's `/boot` is missing: it changes the signed chain's configuration that bootupd writes, and a start through GRUB changes PCR 7, so BitLocker would ask for its key (E-880). (2) Telling
-  the person to type `exit` at `grub>`: the same change of PCR 7. (3) A program on Windows that does the removal: it would delete partitions and boot files without a person seeing each one.
-- **Consequences:** whoever deletes the partitions first still meets `grub>` (KI-515); the pages name it.
-- **Evidence:** E-880, [record](../evidence/remove-tgos/README.md).
-
-### D-446
-
-**Advice that changes the firmware or its keys names the disk's passphrase beside Windows' recovery key (2026-12-24)**
-
-- **Status:** accepted; the sentences are checked by unit tests (UNIT).
-- **Context:** a disk opened by the security chip (`ujust setup-luks-tpm-unlock`) is bound to Secure Boot's state and keys. After a BIOS or `fwupdmgr` update or a removed key the start asks for the passphrase, which a person with a PIN may not
-  have typed for a year. The advice named BitLocker's key only (IN-02).
-- **Decision:** the sentence that names BitLocker's key names the passphrase too: in the policy engine's notes and in the dashboard's simple view. It is said whether or not this PC's disk is encrypted ("With BitLocker or an encrypted disk").
-- **Rejected:** (1) Say it only when TGOS finds a disk that the chip opens: a wrong "no" costs the files, and the advice is also read on another device before the firmware is changed. (2) A second sentence in the engine's note: the dashboard cuts a note
-  at 800 characters, and the longest one already had 749.
-- **Consequences:** every advice about the firmware is one sentence longer in the dashboard. The TPM's and one board's warning were shortened to stay below 800 characters.
-- **Evidence:** E-881, `tests/test_passphrase_advice.py`.

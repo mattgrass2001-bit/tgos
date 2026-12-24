@@ -1,0 +1,72 @@
+# A PC at work doesn't go to sleep by itself (KI-560, D-475, E-950)
+
+**The fault.** Plasma puts a PC on mains power to sleep after 15 minutes without a key, a mouse or a controller. It doesn't look at what the PC does. A long Steam download stops, and a game in which
+the player waits (a login queue, a long cutscene, an autopilot) loses its connection, unless the program itself asks Plasma to wait. Read in PowerDevil 6.8.4 and in the base: the default is there in
+TGOS 0.1.10 and in Bazzite, and neither has a setting of its own for it.
+
+**The change.** [`tgos-stay-awake`](../../../image/files/usr/libexec/tgos/tgos-stay-awake), a small program in the person's session, looks once a minute whether a game that Steam started is open, or whether the network,
+the disks or the processors had work in the last ten minutes. While that is so it asks Plasma to hold off the sleep, with the call that a video player uses. Why a program and not a setting: [D-475](../../../docs/decisions.md#d-475).
+
+## What was read (THEORETICAL)
+
+In the source of PowerDevil 6.8.4, KIdleTime and kde-cli-tools:
+
+| Question | Answer |
+|---|---|
+| After how long does Plasma sleep? | 15 minutes on mains power, 10 on battery, 5 on a low battery; never by itself in a virtual machine |
+| What does an entry in the list of blocked actions hold off? | Only the sleep after idle time. "Sleep" in the menu, the power button and the lid go another way and don't look at the list |
+| When does it begin to count? | 5 seconds after the call |
+| What does a change of the list do? | It counts the idle times of the screen and the sleep anew. So the program makes one entry and leaves it alone, and the PC sleeps 15 minutes after the program lets go, not at once. The screen doesn't light up |
+| On mains power or on battery? | What UPower says (`OnBattery`), for Plasma and for the program: the battery of a mouse is none, and a UPS is one |
+| What if the program ends, or Plasma's? | The entry goes when its program leaves the bus. After a restart of Plasma's program the list is empty; the program notices the new owner of the name and makes the entry again |
+| Can the person say no? | Yes: Plasma's battery menu lists the entry under the name TGOS and can block it for good |
+
+## With the base's own programs in a container
+
+[`container/`](container/): the unpacked base of the image, its own `kwin_wayland` (without a screen) and its own `org_kde_powerdevil`, a stand-in for logind and UPower that writes down each call of `Suspend`, and `tgos-stay-awake` with shorter times (the
+difference is at the head of [`output.txt`](container/output.txt)). Plasma's sleep was set to 20 seconds. What the PC does came from made-up files. Lines of other programs that found no service in the container are left out of the output. Times in seconds:
+
+| Time | What happened | `Suspend` |
+|---|---|---|
+| 3093.2 | PowerDevil starts, nothing is at work, the program runs | at 3114.0, 20 s later |
+| 3128.3 to 3188.3 | a game is open for 60 seconds | none by itself |
+| 3143.3 | PowerDevil is ended and started again: the entry is there again | none |
+| 3172.3 | "Sleep" as from the menu, while the entry is there | at once |
+| 3188.3 | the game ends, the program lets go a second later | at 3209.0, 20 s after that |
+| 3225.3 | a game is open and the PC runs on its battery: no entry. On mains power again, there is one | none |
+| 3244.4 | the processors are at work for 45 seconds | none |
+| 3289.5 | the program is ended, and its entry is gone | at 3310.0, 20 s after that |
+
+The program needed 31 MiB of memory.
+
+**Answers that come late.** [`late.sh`](container/late.sh) lets Plasma's program or the bus stand still for 14 seconds, as in a shortage of memory, while the program asks for the entry or gives it back. The first version waited five seconds for an answer. After the three rounds
+Plasma's list had two entries of a program that knew of none, and the PC didn't sleep any more. This version waits as long as it takes: the list is empty after each round, and the PC sleeps 20 seconds later ([`late-output.txt`](container/late-output.txt)).
+In the first round both show a `Suspend` at the end of the standstill: Plasma's idle time was over before its program could read the call.
+
+## Tests
+
+`tests/test_stay_awake.py` (116): each kind of work alone and each just below its bound; a download that pauses; short jobs now and then, which are no work; numbers that go up and down around a bound; the swap; a device that comes in between; the battery; the restart of
+Plasma's program at each moment; an answer that is late; no answer; the unit and its link. 68 of them fail with the first version. The lab's case `a-pc-at-work-stays-awake` does the same with a whole PC: without the program it sleeps with a game open, with it the PC stays awake, and after the game it
+sleeps.
+
+## What two reviews found
+
+The first one found eight faults, all repaired: a late answer that left an entry for good (above); a large mail every quarter of an hour kept the PC awake for good, and a load near a bound changed the list again and again; what a game had done kept the PC awake for ten more minutes; the swap counted as work of the
+disks; a look that came a little late cut the ten minutes to nine; a UPS counted as mains power; the help page named the wrong symbol for a PC without a battery and said 15 minutes for a download too. What the review read in Plasma and systemd agreed with the table above, and the unit with its
+restrictions ran under the base's own systemd.
+
+The second one found five more in the repaired version, all repaired: a job of one to four minutes every 10 to 20 minutes, a backup or an indexer for example, still kept the PC awake for good (now five of the ten minutes need their part of the work, and two to stay awake); the journal's last line named the
+first kind of work and not the present one, and the help page points there; three tests about late answers passed with the fault that they were written for, because their stand-in for the bus gave a wrong name; two texts were not exact. 31 of the 116 tests fail with that version.
+
+## Limits
+
+- On battery nothing is held: a laptop that is left alone saves its battery, and a download stops there after 10 minutes.
+- After a download or a copy the PC sleeps later than after a game: 4 to 10 minutes in which the work still counts, and then Plasma's 15.
+- If the program is ended while Plasma's program hasn't read its call yet, the entry stays until Plasma's program starts anew. Both must stand still at that moment.
+- The bounds (30 MB in the network, 600 MB on the disks, 300 seconds of one processor core, each in ten minutes) are reasoned, not measured on PCs. A PC with a busy program in the background stays awake for as long as that works.
+- A game that is left open keeps the PC awake for good. A paused game can't be told from a login queue from outside.
+- Games of Heroic, Lutris and others count by their work (network and processors), not by their name. Heroic and Lutris ask Plasma themselves.
+- The screen still locks and goes dark after its own times.
+- A job of five minutes and more out of every 20 keeps the PC awake for good.
+- A copy slower than about 1 MB/s doesn't count as work of the disks.
+- No real PC has slept or stayed awake with it.
