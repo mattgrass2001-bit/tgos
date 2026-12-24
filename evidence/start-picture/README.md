@@ -49,6 +49,12 @@ case fails when `plymouthd` takes 3 seconds of the processor or more in a whole 
 - Without `lock.png`, `entry.png` or `bullet.png` it gives the theme up and shows text. The build cannot go on without them.
 - From the 20th letter on it draws a cut dot on the field's left edge: more letters than fit.
 
+## The boot menu
+
+It stays GRUB's own text, gray on black, and nothing of it changes ([D-525](../../docs/decisions.md#d-525)): a graphical one is refused by the start proof ([D-124](../../docs/decisions.md#d-124)), and the colors that a text screen has would be a strong blue or none. Black before a black start is what fits.
+Pictures of the base's GRUB 2.12-84 on OVMF with made-up entries that carry the real titles (UNIT): [100 by 31](pictures/boot-menu-100x31.png), and [80 by 25](pictures/boot-menu-80x25.png), the text screen that every UEFI firmware has. Every line of a tested
+version is whole there; a developer build's line for General mode loses the last two letters.
+
 ## Not shown
 
 - A real PC, a real monitor, a graphics card's own driver, two screens. A picture for a scale of 2 is drawn by Plymouth from the same files, so the shield's edges are softer on a 4K screen.

@@ -259,3 +259,14 @@ def test_the_initramfs_gets_the_letters_of_the_look(tmp_path, old):
         assert str(link.readlink()) == new and fonts == {new[1:]}, "one font, and Plymouth's name leads to it"
     else:
         assert said.returncode == 1 and "Plymouth" in said.stdout
+
+
+def test_every_line_of_the_boot_menu_can_be_told_from_the_others_on_a_plain_text_screen():
+    """The menu stays GRUB's text (D-124, D-525). A screen of 80 by 25 has room for 74 letters of a line and cuts the rest off (seen with the base's GRUB, evidence/start-picture)."""
+    from tgos import bootentries
+    names = "TGOS (Bazzite-based)", "TGOS 0.9.0 pre-release (Bazzite-based)"
+    lines = [f"{name} (ostree:{n}){more}" for name in names for n in range(3) for more in ("", bootentries.TITLE_SUFFIX)] + [bootentries.KEY_ENTRY_TITLE, "UEFI Firmware Settings"]
+    seen = [line[:74] for line in lines]
+    assert len(set(seen)) == len(lines)
+    assert all(line == whole for line, whole in zip(seen, lines) if "pre-release" not in whole), "a tested version's lines are whole"
+    assert all("- General (developer)" in line for line, whole in zip(seen, lines) if whole.endswith(bootentries.TITLE_SUFFIX))
