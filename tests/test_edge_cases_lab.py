@@ -2560,7 +2560,7 @@ def healthy(name, tmp_path, monkeypatch):
                OWN: lambda: OwnPackages(v, monkeypatch),
                "a-pc-that-goes-off-without-a-word": lambda: WentOff(v, monkeypatch), "a-notice-waits-for-a-full-screen-program": lambda: FullScreen(v, monkeypatch),
                "what-a-player-is-told-when-a-game-closes": lambda: ClosedGames(v, monkeypatch),
-               **dict.fromkeys(("a-program-that-crashes", "a-part-of-the-desktop-crashes", "a-launcher-that-writes-its-log-in-another-way"), lambda: Crashing(v, monkeypatch)), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
+               **dict.fromkeys(("a-program-that-crashes", "logged-out-and-in-again", "a-part-of-the-desktop-crashes", "a-launcher-that-writes-its-log-in-another-way"), lambda: Crashing(v, monkeypatch)), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
                "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v),
@@ -5886,7 +5886,7 @@ class ClosedGames(Told):
 
 class Crashing(Told):
     """D-405, D-406: programs that crash, with systemd's records, the desktop that starts its own parts again, and TGOS's messages. `mail` has the sender in front of the title."""
-    FAULTS = ("silent", "kde_too", "twice", "tells_a_part", "tells_leaving", "tells_the_ended", "tells_the_closed", "tells_the_background", "tells_the_other_account", "each_time", "again_after_the_start", "loses_reports", "keeps_the_command",
+    FAULTS = ("silent", "kde_too", "twice", "tells_a_part", "tells_leaving", "tells_the_ended", "tells_the_closed", "tells_the_background", "tells_the_other_account", "each_time", "again_after_the_start", "loses_reports", "keeps_the_command", "blind_to_a_flatpak", "tells_the_logout", "stays_logged_in", "falls_silent",
               "no_watcher", "no_record", "stays_away", "wrong_part", "blind_without_the_log", "calls_the_end_a_crash", "no_times", "no_compiler")
     SAYS = {"plasmashell": "The taskbar crashed and came back", "Xwayland": "A part of the desktop crashed: Steam and games may have closed", "kwin_wayland": "The desktop crashed and came back"}
 
@@ -5916,12 +5916,12 @@ class Crashing(Told):
     def tool(self, how):
         if how == "crashes":
             again = any(t.startswith('"Lab Tool crashes"') for t in self.reports)
-            self.crash("lab-tool", title='"Lab Tool crashes" crashed' + " again" * again, tells=not again or self.each_time)
+            self.crash("lab-tool", title='"Lab Tool crashes" crashed' + " again" * again, tells=(not again or self.each_time) and not (self.falls_silent and self.records))
         elif how == "leaves":
             self.crash("lab-tool", 6, -6, title='"Lab Tool leaves" crashed while closing', tells=self.tells_leaving)
         elif how == "part":
             self.crash("lab-tool", tells=self.tells_a_part)
-        self.runs = how if how in ("part", "waits", "slow") else ""
+        self.runs = how if how in ("part", "waits", "slow", "screen") else ""
 
     def ssh(self, command):
         who, text = program_in(command)
@@ -5942,6 +5942,18 @@ class Crashing(Told):
             self.crash("lab-tool", 6, 0, tells=self.tells_the_closed)
         elif "--unit=lab-behind" in command:
             self.crash("lab-tool", tells=self.tells_the_background)
+        elif command == ec.AGAIN_AT_ONCE:
+            self.crash("lab-tool", title="" if self.blind_to_a_flatpak else '"Lab Flatpak" crashed', tells=not self.blind_to_a_flatpak)
+        elif command == "systemctl --user is-active app-flatpak-org.tgos.Lab-222.scope":
+            return 0, "active"
+        elif command.endswith("org.kde.Shutdown.logout"):
+            assert self.runs == "screen"
+            self.pids["plasmashell"] += 1000 * (not self.stays_logged_in)
+            self.crash("lab-tool", 6, -6, title='"Lab Tool screen" crashed' if self.tells_the_logout else "", tells=self.tells_the_logout)
+        elif command == "pgrep -u tgos -x plasmashell | xargs" or "p=$(pgrep -u tgos -x plasmashell | xargs)" in command:
+            return 0, str(self.pids["plasmashell"])
+        elif command.startswith(ec.OF_KWINS_UNIT):
+            return 0, "1.0 x\n2.0 x\n3"
         elif "pkill -SEGV -u tgos -x kate" in command:
             self.crash("kate", 11, -6, title="Kate crashed")
         elif who == "lab-second":
@@ -5958,7 +5970,7 @@ class Crashing(Told):
         elif command == "systemctl --user is-active tgos-game-watch.service":
             return 0, "failed" if self.no_watcher else "active"
         elif command == "pgrep -c -u tgos -x lab-tool":
-            return 0, "1" if self.runs == "part" else "0"
+            return 0, "1" if self.runs in ("part", "screen") else "0"
         elif command.startswith("grep -rlE 'COREDUMP"):
             return 0, "/home/tgos/.local/state/tgos/problems/x.json" if self.keeps_the_command else ""
         elif command == "id -u":
@@ -6185,6 +6197,9 @@ def test_the_lab_sees_what_a_player_is_not_told(change, says, tmp_path, monkeypa
     ("a-program-that-crashes", {"tells_the_ended": True}, "a program is ended from outside"), ("a-program-that-crashes", {"tells_the_closed": True}, "the system closes a program"), ("a-program-that-crashes", {"tells_the_background": True}, "runs in the background"),
     ("a-program-that-crashes", {"tells_the_other_account": True}, "a program of another account"), ("a-program-that-crashes", {"again_after_the_start": True}, "after a restart nothing of it is told again"), ("a-program-that-crashes", {"loses_reports": True}, "the page Problems has the crashes"),
     ("a-program-that-crashes", {"keeps_the_command": True}, "no report holds a program's command line"), ("a-program-that-crashes", {"no_record": True}, "the system has 1 record of a crash of lab-tool"), ("a-program-that-crashes", {"no_compiler": True}, "ended early: the lab's program"),
+    ("a-program-that-crashes", {"blind_to_a_flatpak": True}, "is started again at once, and one message tells of it"),
+    ("logged-out-and-in-again", {}, None), ("logged-out-and-in-again", {"tells_the_logout": True}, "after the login nothing tells of a crash"), ("logged-out-and-in-again", {"stays_logged_in": True}, "the person has logged out and in again"),
+    ("logged-out-and-in-again", {"falls_silent": True}, "a program that crashes in the new session is told"), ("logged-out-and-in-again", {"no_record": True}, "the system has 1 record of a crash of lab-tool"),
     ("a-part-of-the-desktop-crashes", {}, None), ("a-part-of-the-desktop-crashes", {"silent": True}, "plasmashell crashed, and one message"), ("a-part-of-the-desktop-crashes", {"kde_too": True}, "Xwayland crashed, and one message"),
     ("a-part-of-the-desktop-crashes", {"wrong_part": True}, "plasmashell crashed, and one message"), ("a-part-of-the-desktop-crashes", {"stays_away": True}, "it runs again"), ("a-part-of-the-desktop-crashes", {"twice": True}, "kwin_wayland crashed, and one message"),
     ("a-launcher-that-writes-its-log-in-another-way", {}, None), ("a-launcher-that-writes-its-log-in-another-way", {"blind_without_the_log": True}, "game 570 crashes, and there is no log at all"),

@@ -7268,11 +7268,22 @@ def a_game_of_another_account(v: Edge):
 # A program of the player's own, with an entry in the app menu. Its word says how it ends. A crash is a real one: the program writes to the memory at 0.
 LAB_TOOL = r"""
 #include <signal.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/socket.h>
+#include <sys/un.h>
 #include <unistd.h>
 int main(int n, char **word) {
     if (n < 2) return 2;
+    if (!strcmp(word[1], "screen")) {                                  /* it aborts when the desktop closes its connection */
+        struct sockaddr_un to = {AF_UNIX};
+        int s = socket(AF_UNIX, SOCK_STREAM, 0);
+        snprintf(to.sun_path, sizeof to.sun_path, "%s/%s", getenv("XDG_RUNTIME_DIR"), getenv("WAYLAND_DISPLAY"));
+        if (connect(s, (struct sockaddr *)&to, sizeof to)) return 3;
+        read(s, &to, 1);
+        abort();
+    }
     if (!strcmp(word[1], "slow")) signal(SIGTERM, SIG_IGN);            /* it does not close when it is asked to */
     if (!strcmp(word[1], "leaves")) atexit(abort);                     /* it has finished, and crashes while it cleans up */
     signal(SIGCHLD, SIG_IGN);                                          /* nothing stays of a process of it that is gone */
@@ -7332,7 +7343,7 @@ def nothing_more(v: Edge, before: list[str], why: str, seconds: int = 45) -> Non
 @case("D-405", 25)
 def a_program_that_crashes(v: Edge):
     """Programs crash that TGOS has never heard of: one of the player's own out of the app menu, and KDE's editor Kate. Each brings one message with its name, a report on the page Problems, and no second message from KDE.
-    What only looks like a crash brings none: a second crash within the hour, a part of a program that goes on, a program that was ended from outside, one that the system closes because it does not close by itself,
+    So does one with the units of a Flatpak that is started again at once. What only looks like a crash brings none: a second crash within the hour, a part of a program that goes on, a program that was ended from outside, one that the system closes because it does not close by itself,
     one that had finished its work, one without an entry in the menu, and one of another account. After a restart none of it is told again."""
     opens_by_itself(v, "tgos")
     listen(v)
@@ -7362,34 +7373,42 @@ def a_program_that_crashes(v: Edge):
     now = everybody_told(v)
     v.r.check(now == [*titles, "TGOS: Kate crashed"], f"KDE's editor crashes, and one message tells of it: {now[len(titles):]}")
     titles = now
+    v.out(AGAIN_AT_ONCE)
+    wait(45)
+    now = everybody_told(v)
+    v.r.check(now == [*titles, 'TGOS: "Lab Flatpak" crashed'], f"a program from a Flatpak crashes and is started again at once, and one message tells of it: {now[len(titles):]}")
+    v.r.check(v.answer("systemctl --user is-active app-flatpak-org.tgos.Lab-222.scope") == "active", "it runs again")
+    v.r.say(record_of(v, "lab-tool", 3))
+    v.out("systemctl --user stop app-flatpak-org.tgos.Lab-222.scope")
+    titles = now
 
     from_the_menu(v, f"{menu}part.desktop")
     nothing_more(v, titles, "a part of a program crashes, and the rest goes on", 60)
-    v.r.say(record_of(v, "lab-tool", 3))
+    v.r.say(record_of(v, "lab-tool", 4))
     v.r.check(v.answer("pgrep -c -u tgos -x lab-tool") == "1", "the rest of it still runs")
     v.out("pkill -u tgos -x lab-tool; true")
     from_the_menu(v, f"{menu}leaves.desktop")
     nothing_more(v, titles, "a program had finished and crashes while it cleans up")
-    v.r.say(record_of(v, "lab-tool", 4))
+    v.r.say(record_of(v, "lab-tool", 5))
     from_the_menu(v, f"{menu}waits.desktop")
     v.out("sleep 5; pkill -ABRT -u tgos -x lab-tool")
     nothing_more(v, titles, "a program is ended from outside, as KDE does with one that does not respond")
-    v.r.check(" signal 6 code 0 " in (said := record_of(v, "lab-tool", 5)), f"the record shows that another program sent the signal: {said}")
+    v.r.check(" signal 6 code 0 " in (said := record_of(v, "lab-tool", 6)), f"the record shows that another program sent the signal: {said}")
     from_the_menu(v, f"{menu}slow.desktop")
     v.out("sleep 5; systemctl --user stop 'app-lab*slow@*.service'")
     nothing_more(v, titles, "the system closes a program that does not close by itself")
-    v.r.say(record_of(v, "lab-tool", 6))
+    v.r.say(record_of(v, "lab-tool", 7))
     v.out("systemd-run --user --quiet --collect --unit=lab-behind ~/Games/lab-tool crashes")
     nothing_more(v, titles, "a program that runs in the background crashes")
-    record_of(v, "lab-tool", 7)
+    record_of(v, "lab-tool", 8)
     v.out("sudo install -D -o lab-second -m 0755 ~/Games/lab-tool /home/lab-second/Games/lab-tool")
     v.out(program_of("lab-second", "exec ~/Games/lab-tool crashes", "--unit=app-lab-second"))
     nothing_more(v, titles, "a program of another account crashes")
-    record_of(v, "lab-tool", 8)
+    record_of(v, "lab-tool", 9)
 
     v.r.say("==> what the checks wrote <==\n" + v.answer(CHECKED))
     page = [p["title"] for p in page_problems(v, "crashed-programs-on-the-page-problems")]
-    v.r.check(page == ['"Lab Tool leaves" crashed while closing', "Kate crashed", '"Lab Tool crashes" crashed again', '"Lab Tool crashes" crashed'], f"the page Problems has the crashes of this person's programs, the newest first: {page}")
+    v.r.check(page == ['"Lab Tool leaves" crashed while closing', '"Lab Flatpak" crashed', "Kate crashed", '"Lab Tool crashes" crashed again', '"Lab Tool crashes" crashed'], f"the page Problems has the crashes of this person's programs, the newest first: {page}")
     v.r.say("==> tgos why kate <==\n" + v.answer("tgos why kate"))
     kept = v.answer("grep -rlE 'COREDUMP|/home/tgos/Games/lab-tool crashes' ~/.local/state/tgos; true")
     v.r.check(not kept, f"no report holds a program's command line: {kept or 'none'}")
@@ -7398,6 +7417,49 @@ def a_program_that_crashes(v: Edge):
     wait(60)
     v.r.check(not (again := [x for x in everybody_told(v) if "crashed" in x]), f"after a restart nothing of it is told again: {again}")
     v.r.check([p["title"] for p in page_problems(v, "crashed-programs-after-a-restart")] == page, "and the page Problems still has all of it")
+    v.verdict()
+
+
+# A program with the units that Flatpak makes: one for each start. The second start comes right after the crash, before the system has written its record.
+AGAIN_AT_ONCE = ("base64 -d <<<" + base64.b64encode(b"[Desktop Entry]\nType=Application\nName=Lab Flatpak\nExec=flatpak run org.tgos.Lab\n").decode() + " >~/.local/share/applications/org.tgos.Lab.desktop; "
+                 "systemd-run --user --quiet --collect --unit=lab-starts bash -c 'systemd-run --user --quiet --scope --unit=app-flatpak-org.tgos.Lab-111 ~/Games/lab-tool crashes; "
+                 "exec systemd-run --user --quiet --scope --unit=app-flatpak-org.tgos.Lab-222 ~/Games/lab-tool waits'")
+OF_KWINS_UNIT = "journalctl --user -b -o short-unix --no-pager MESSAGE_ID=de5b426a63be47a7b6ac3eaac82e2f6f USER_UNIT=plasma-kwin_wayland.service | tail -n 1"
+
+
+@case("D-405", 20)
+def logged_out_and_in_again(v: Edge):
+    """At a logout the desktop goes, and a program that loses its screen with it aborts, as many do. The next login comes within seconds. Nothing tells of a crash there, and the page Problems has none. A program
+    that crashes in the new session is told."""
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\nRelogin=true\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    listen(v)
+    lab_tool(v, "screen", "crashes")
+    v.restart()
+    desktop_is_open(v)
+    keys(v, 0.2, "shift")
+    from_the_menu(v, "~/.local/share/applications/lab-tool-screen.desktop")
+    wait(20)
+    v.r.check(v.answer("pgrep -c -u tgos -x lab-tool") == "1", "the program runs")
+    old, before = v.answer("pgrep -u tgos -x plasmashell | xargs"), everybody_told(v)
+    v.out("qdbus-qt6 org.kde.Shutdown /Shutdown org.kde.Shutdown.logout")
+    new = v.answer(f"for i in $(seq 120); do p=$(pgrep -u tgos -x plasmashell | xargs); [ -n \"$p\" ] && [ \"$p\" != '{old}' ] && break; sleep 1; done; echo $p")
+    v.r.check(new.isdigit() and new != old, f"the person has logged out and in again: the desktop was {old} and is {new}")
+    said = record_of(v, "lab-tool", 1)
+    v.r.check(" signal 6 code -6 " in said, f"the program aborted when its screen went: {said}")
+    v.r.say("==> KWin was asked to stop, the crash, and the start of the new watcher <==\n" + v.answer(f"{OF_KWINS_UNIT}; sudo journalctl -b -o short-unix --no-pager MESSAGE_ID=fc2e22bc6ee647b6b90729ab34a250b1 "
+              "| grep -m 1 lab-tool; date -d \"$(systemctl --user show -P ExecMainStartTimestamp tgos-game-watch.service)\" +%s"))
+    wait(60)
+    v.picture("logged-in-again")
+    told_ = [x for x in everybody_told(v)[len(before):] if "crash" in x]
+    v.r.check(not told_, f"after the login nothing tells of a crash: {told_}")
+    v.r.say("==> what the checks wrote <==\n" + v.answer(CHECKED))
+    before = everybody_told(v)
+    from_the_menu(v, "~/.local/share/applications/lab-tool-crashes.desktop")
+    wait(45)
+    now = everybody_told(v)[len(before):]
+    v.r.check(now == ['TGOS: "Lab Tool crashes" crashed'], f"a program that crashes in the new session is told: {now}")
+    page = [p["title"] for p in page_problems(v, "logged-in-again-on-the-page-problems")]
+    v.r.check(page == ['"Lab Tool crashes" crashed'], f"the page Problems has that one alone: {page}")
     v.verdict()
 
 
