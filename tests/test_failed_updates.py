@@ -223,7 +223,7 @@ def fu(tmp_path, monkeypatch):
     clock = {"now": 1000.0}                                 # the waits at shutdown take no real time
     monkeypatch.setattr(m, "time", type("T", (), {"monotonic": staticmethod(lambda: clock["now"]),
                                                   "sleep": staticmethod(lambda s: clock.__setitem__("now", clock["now"] + s)),
-                                                  "time": staticmethod(time.time), "strftime": staticmethod(time.strftime),
+                                                  "time": staticmethod(time.time), "localtime": staticmethod(time.localtime), "strftime": staticmethod(time.strftime),
                                                   "gmtime": staticmethod(time.gmtime)}))
     m.clock = clock
     return m

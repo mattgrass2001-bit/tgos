@@ -397,7 +397,7 @@ def test_but_never_the_version_that_starts_next_once_more(fu, monkeypatch):
 
 
 def test_the_week_begins_anew(fu, monkeypatch):
-    """For another version that starts next, and more than a week after the last update that waited: 0.1.10 does not remove the note when it runs in between."""
+    """For another version that starts next, and more than four weeks after the last update that waited: 0.1.10 does not remove the note when it runs in between."""
     clock = [1766000000.0]
     monkeypatch.setattr(fu.time, "time", lambda: clock[0])
 
@@ -407,7 +407,7 @@ def test_the_week_begins_anew(fu, monkeypatch):
             clock[0] += 86400
     pc = picked(fu, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
     waits(6)
-    clock[0] += 8 * 86400
+    clock[0] += 28 * 86400
     waits(6)
     pc.deps[0]["serial"] = 1                                                                # the same image once more, with a kernel parameter, and it ran
     fu.last_file().write_text(json.dumps(json.loads(fu.last_file().read_text()) | {"entry": fu.entry_of(pc.deps[0])}))
@@ -424,6 +424,32 @@ def test_days_on_which_an_update_waited_count(fu, monkeypatch):
         assert not day(fu, pc), n
         clock[0] += step
     assert day(fu, pc)
+
+
+@pytest.mark.parametrize("gaps", [[24], [19, 29], [7 * 24], [7 * 24 + 1], [14 * 24]], ids=["daily", "at irregular hours", "once a week", "a bit later each week", "every second weekend"])
+def test_the_eighth_day_brings_the_update_however_the_pc_is_used(desk, monkeypatch, gaps):
+    clock = [1766000000.0]
+    monkeypatch.setattr(desk.time, "time", lambda: clock[0])
+    pc = picked(desk, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
+    for n in range(1, 20):
+        assert desk.main(["x", "record"]) == 0
+        if day(desk, pc):
+            break
+        clock[0] += gaps[n % len(gaps)] * 3600
+    assert n == 8
+
+
+def test_the_note_of_an_update_that_a_shutdown_ends_stays_with_a_list_too(fu, monkeypatch):
+    """With a failed version on the list `after` asks rpm-ostree at a shutdown as well."""
+    pc = picked(fu, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
+    assert not day(fu, pc)
+    pc = on(fu, Net([dep(NEW, BAD, booted=True), dep(OLD, GOOD)]))
+    fu.save([{"digest": "sha256:" + "9" * 64, "version": OLD, "failed_at": "2026-12-20T10:00:00Z"}])
+    assert fu.main(["x", "before", "uupd"]) == 0
+    pc.state = "stopping"
+    assert fu.main(["x", "after", "uupd"]) == 0 and fu.waits_file().exists()
+    pc.state = "running"
+    assert fu.main(["x", "before", "uupd"]) == 0 and fu.main(["x", "after", "uupd"]) == 0 and not fu.waits_file().exists()
 
 
 @pytest.mark.parametrize("ends", [True, False], ids=["ran to its end", "ended by a shutdown"])
@@ -487,7 +513,7 @@ def test_the_page_updates_says_what_to_do(desk, monkeypatch):
     monkeypatch.setenv("SERVICE_RESULT", "success")
     assert not day(desk, pc) and desk.tries()["why"] == "waits"
     assert desk.daily()[1] == "Updates wait for a restart, because an update from this version would lose the settings that you changed in the one that starts next. " \
-        "Restart the PC within seven days: after that updates go on, and those settings are lost."
+        "Restart the PC: after seven days of waiting updates go on, and those settings are lost."
     assert not any(c[0] == "curl" for c in pc.calls)
     pc.deps = [dep(NEW, BAD, booted=True), dep(OLD, GOOD)]
     assert desk.main(["x", "record"]) == 0 and desk.tries() == {} and desk.daily()[1] == ""
@@ -521,6 +547,8 @@ def test_rpm_ostree_is_slow_once(fu, monkeypatch):
     monkeypatch.setattr(fu, "run", lambda cmd, timeout=120: (_ for _ in ()).throw(subprocess.TimeoutExpired(cmd, 30)) if cmd[:2] == ["rpm-ostree", "status"] and slow and slow.pop() else real(cmd, timeout))
     monkeypatch.setattr(fu.time, "sleep", naps.append)
     assert fu.main(["x", "offered", "bootc"]) == UNWANTED and naps == [5]
+    slow.append(True)
+    assert fu.main(["x", "before", "uupd"]) == 0 and naps == [5, 5] and fu.before_file("uupd").exists()
 
 
 def test_an_update_that_nobody_noted_stays(fu):
@@ -547,6 +575,93 @@ def test_what_a_person_loads_while_the_update_runs_stays(fu, what, answers):
     pc.deps.insert(0, dict(BY_HAND[what]))
     assert fu.main(["x", "after", "uupd"]) == 0
     assert (pc.deps[0] == BY_HAND[what]) == (answers or what != "upgrade")                    # the same address, another image: without an answer nobody can tell it from the update
+
+
+def test_each_run_has_an_answer_of_its_own(fu, monkeypatch):
+    """Yesterday's is none for today's update, and one of the updater app's is none for the daily update that runs beside it."""
+    pc = picked(fu, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
+    assert not day(fu, pc) and not list(fu.BEFORE.glob("update-asked*"))
+    fu.answered("waits")                                                                     # the PC lost its power, or `after` was killed
+    assert fu.main(["x", "before", "uupd"]) == 0
+    upgrade(pc, "bootc", NEXT, NEWER)
+    assert fu.main(["x", "after", "uupd"]) == 0 and lies_there(pc, BAD)
+
+    def run(which, *args):
+        monkeypatch.setenv("INVOCATION_ID", which * 32)
+        return fu.main(["x", *args])
+    assert run("a", "before", "uupd") == 0 and run("a", "offered", "bootc") == UNWANTED      # the daily update is at the apps
+    assert run("b", "before", "uupd-manual") == 0 and run("b", "after", "uupd-manual") == 0  # uupd's lock ends the second one at once
+    pc.deps.insert(0, dict(BY_HAND["upgrade"]))
+    assert run("a", "after", "uupd") == 0 and pc.next_start() == NEXT
+    pc.deps.pop(0)
+    assert run("a", "before", "uupd") == 0
+    upgrade(pc, "bootc", NEXT, NEWER)                                                        # no answer; and while `after` waits for rpm-ostree, the second one asks
+    fu.remember({"digest": NEXT, "info": None, "refused": False})
+    assert run("b", "before", "uupd-manual") == 0 and run("b", "offered", "bootc") == UNWANTED
+    assert run("a", "after", "uupd") == 0 and run("b", "after", "uupd-manual") == 0 and lies_there(pc, BAD)
+
+
+def test_an_update_that_could_not_be_removed_is_removed_by_the_next_run(fu, monkeypatch):
+    """It is no person's, although it is loaded when the next question comes."""
+    pc = picked(fu, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
+    real, broken = pc.run, [True]
+    monkeypatch.setattr(fu, "run", lambda cmd, timeout=120: (_ for _ in ()).throw(subprocess.TimeoutExpired(cmd, 120)) if broken and cmd[:3] == ["ostree", "admin", "set-default"] else real(cmd, timeout))
+    assert fu.main(["x", "before", "uupd"]) == 0
+    upgrade(pc, "bootc", NEXT, NEWER)
+    assert fu.main(["x", "after", "uupd"]) == 1 and pc.next_start() == NEXT
+    broken.clear()
+    assert not day(fu, pc, unit="uupd-manual") and lies_there(pc, BAD)
+
+
+@pytest.mark.parametrize("names", [(BAD, NEW), (NEXT, NEWER)], ids=["left", "goes on"])
+def test_after_the_seven_days_too_what_a_person_loads_stays(fu, monkeypatch, names):
+    """The person runs `sudo bootc upgrade`, and gets the version that starts next once more: they asked for it."""
+    clock = [1766000000.0]
+    monkeypatch.setattr(fu.time, "time", lambda: clock[0])
+    pc = picked(fu, (NEW, BAD), (OLD, GOOD), names)
+    for _ in range(7):
+        assert not day(fu, pc)
+        clock[0] += 86400
+    assert fu.main(["x", "before", "uupd"]) == 0
+    assert fu.main(["x", "offered", "bootc"]) == (UNWANTED if names[0] == BAD else 0) and fu.answered() == ("left" if names[0] == BAD else "goes on")
+    pc.deps.insert(0, dep(NEW, BAD, staged=True))
+    assert fu.main(["x", "after", "uupd"]) == 0 and pc.deps[0]["staged"]
+
+
+@pytest.mark.parametrize("whose", ["running", "first", "neither"])
+def test_without_an_answer_the_address_tells_an_update_from_a_persons_load(fu, whose):
+    """A developer build starts next, and the tested version was picked. bootc follows the running version's address, rpm-ostree the first entry's."""
+    dev, held = BY_HAND["dev"]["container-image-reference"], BY_HAND["hold"]["container-image-reference"]
+    pc = picked(fu, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
+    pc.deps[0]["container-image-reference"] = dev
+    assert fu.main(["x", "before", "uupd"]) == 0
+    pc.deps.insert(0, dep(NEWER, NEXT, staged=True) | {"container-image-reference": {"running": REF, "first": dev, "neither": held}[whose]})
+    assert fu.main(["x", "after", "uupd"]) == 0 and lies_there(pc, BAD) == (whose != "neither")
+
+
+def test_the_notes_that_cannot_be_written_or_removed_stop_nothing(fu, monkeypatch):
+    """A full or read-only disk: what must not start is still removed, and `put-first` has done its work."""
+    pc = pc_with(fu, dep(NEW, BAD), running=OLD, names=(BAD, NEW))
+    failed(fu, pc)
+    fu.waits_file().mkdir()
+    assert fu.main(["x", "before", "uupd"]) == 0
+    upgrade(pc, "bootc", BAD, NEW)
+    assert fu.main(["x", "after", "uupd"]) == 0 and pc.next_start() == GOOD and any("update-waits.json cannot be removed" in m for p, m in fu.logged if p == 4)
+    fu.waits_file().rmdir()
+    fu.save([])
+    pc = picked(fu, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
+    monkeypatch.setattr(fu, "updating", lambda: False)
+    real = fu.write_json
+    monkeypatch.setattr(fu, "write_json", lambda p, d: (_ for _ in ()).throw(OSError(28, "No space left on device")) if p == fu.last_file() else real(p, d))
+    assert fu.main(["x", "put-first"]) == 0 and pc.deps[0]["booted"] and any("is the version in use now could not be noted" in m for p, m in fu.logged if p == 4)
+
+
+def test_put_first_does_its_work_when_rpm_ostree_is_silent_afterwards(fu, monkeypatch):
+    pc = picked(fu, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
+    monkeypatch.setattr(fu, "updating", lambda: False)
+    monkeypatch.setattr(fu.time, "sleep", lambda s: None)
+    monkeypatch.setattr(fu, "patiently", lambda times: (_ for _ in ()).throw(subprocess.TimeoutExpired(["rpm-ostree"], 30)))
+    assert fu.main(["x", "put-first"]) == 0 and pc.deps[0]["booted"] and any("whether the running version starts next could not be read" in m for p, m in fu.logged if p == 4)
 
 
 @pytest.mark.parametrize("answers", [True, False], ids=["an answer", "no answer"])

@@ -244,7 +244,7 @@ TROUBLE = {
                 "In Konsole, `rpm-ostree status` lists what you added (LayeredPackages). Remove it with `sudo rpm-ostree uninstall NAME`, then run `ujust update`."),
     "policy": ("The last update didn't work, because this PC's rules for signed updates are damaged.", False, "Restart the PC, then run `ujust update` in Konsole."),
     "waits": ("Updates wait for a restart, because an update from this version would lose the settings that you changed in the one that starts next.", False,
-              "Restart the PC within seven days: after that updates go on, and those settings are lost."),
+              "Restart the PC: after seven days of waiting updates go on, and those settings are lost."),
     "behind": ("A newer version of TGOS is out, but the update server didn't offer it at the last update.", True, "The help page on the Updates page of the TGOS Security Dashboard says how to load it."),
     "failed": ("The last update didn't work.", True, "To see why, run `ujust update` in Konsole."),
 }
@@ -1158,8 +1158,17 @@ def waits_file() -> Path:
     return STATE.with_name("update-waits.json")
 
 
+def no_wait() -> None:
+    """Whatever waited is over: the next wait counts from its first day."""
+    try:
+        waits_file().unlink(missing_ok=True)
+    except OSError as exc:                                  # `after` still has to remove what may not start
+        log(4, f"{waits_file()} cannot be removed ({exc})")
+
+
 def answer_file() -> Path:
-    return BEFORE / "update-asked"
+    """One for each run of an updater: systemd gives `before`, the updater with all that it starts, and `after` the same id. The daily update and the updater app can run at the same time."""
+    return BEFORE / ("update-asked-" + re.sub("[^0-9a-f]", "", os.environ.get("INVOCATION_ID", "")))
 
 
 def answered(now: str = "") -> str:
@@ -1196,16 +1205,17 @@ def in_use(deps: list[dict], now: dict | None) -> dict | None:
 
 def waits_for(deps: list[dict], now: dict | None) -> dict | None:
     """The version that starts next, while an update has to wait for it (KI-490, D-430), that is on WAIT days. Days on which an update waited, not the time since the first: the PC may have been off, and a
-    version without this program (0.1.10) does not remove the note when it runs. More than WAIT days without an update that waited begin anew, and so does an update that ran to its end where
-    nothing has to wait (`after`). A start of the other version alone does not, or somebody who picks this one at every start would never get an update."""
+    version without this program (0.1.10) does not remove the note when it runs. Four weeks without an update that waited begin anew (a PC that is used once a week still gets its updates), and so does
+    an update that ran to its end where nothing has to wait (`after`). A start of the other version alone does not, or somebody who picks this one at every start would never get an update."""
     first = in_use(deps, now)
     if first is None:
         return None
     note, mine, t = waits_note(), entry_of(first), int(time.time())
-    if note.get("for") != mine or t - note["last"] > WAIT * DAY:
+    if note.get("for") != mine or t - note["last"] > 4 * WAIT * DAY:
         note = {"format": WAITS_FORMAT, "for": mine, "days": 0, "last": 0}
-    if note["days"] == 0 or t - note["last"] >= 20 * 3600 or t < note["last"]:              # the daily update comes up to 15 minutes later or earlier; or the clock went back
-        note |= {"days": note["days"] + (t >= note["last"]), "last": t}
+    today, that_day = (time.localtime(x - 4 * 3600)[:3] for x in (t, note["last"]))         # uupd.timer's days begin at 4 a.m.: it runs once in each, at whatever hour the PC is on
+    if note["days"] == 0 or today != that_day:
+        note |= {"days": note["days"] + (t >= note["last"]), "last": t}                     # not when the clock went back
         try:
             write_json(waits_file(), note)
         except OSError as exc:                              # it waits all the same: no room for this note is none for an update either
@@ -1215,8 +1225,8 @@ def waits_for(deps: list[dict], now: dict | None) -> dict | None:
 
 def an_update(new: dict, now: dict | None, first: dict) -> bool:
     """Whether an updater can have loaded NEW where `offered` had no answer: another image than NOW's, at the address of NOW (bootc) or of FIRST, which starts next (rpm-ostree). A person who runs
-    `ujust tgos-updates hold` or `rpm-ostree install` during the update means what is loaded then. Of what bootc named at a shutdown nobody knows what it would replace."""
-    return bool(digest(new)) and "read-by" not in new and digest(new) != digest(now) and address(new) in (address(now or {}), address(first))
+    `ujust tgos-updates hold` or `rpm-ostree install` during the update means what is loaded then."""
+    return bool(digest(new)) and digest(new) != digest(now) and address(new) in (address(now or {}), address(first))
 
 
 def stays(deps: list[dict]) -> None:
@@ -1247,8 +1257,8 @@ def asked(tool: str) -> str:
     """The answer, in the words of `answered`; "" where it is not known what the address names."""
     deps = patiently(2)                                     # a daily update that runs right after the start meets others at work
     now = next((d for d in deps if d.get("booted") is True), None)
-    if loaded(deps) is not None:
-        waits_file().unlink(missing_ok=True)                # the place of the version that would start next is taken already,
+    if (there := loaded(deps)) is not None and still(there, still_note(), now) is None:     # one that `after` has not removed yet, or could not, is no person's
+        no_wait()                                           # the place of the version that would start next is taken already,
         answered("goes on")                                 # by a person since `before`, perhaps: `after` must leave it
     elif (first := waits_for(deps, now)) is not None:
         log(4, f"no update was looked for: version {name(now or {})} was picked in the boot menu, and {name(first)} starts next. An update from here would take that one's place with the settings of this "
@@ -1321,14 +1331,14 @@ def after_locked(unit: str, entries: dict) -> int:
     new = loaded(deps)
     now = next((d for d in deps if d.get("booted") is True), None) or running_then(note)
     if deps and waits_file().exists() and in_use(deps, now) is None and not stopping():
-        waits_file().unlink(missing_ok=True)                # updates go on here, and this one ran to its end
+        no_wait()                                           # updates go on here, and this one ran to its end
     e = entries.get(digest(new), {})
     seen = new | {"version": e.get("version"), "container-image-reference": e.get("image")} if e and not new.get("version") else new      # bootc, with local changes
     if e.get("by") == OLDER and not older(seen, now):
         del entries[digest(new)]                            # this PC went back meanwhile; `record` takes it off the list when it runs
     if note and digest(new) and digest(new) != was and unsaid(entries.get(digest(new)), now) and older(new, now):       # no note: perhaps a person loaded it
         entries[digest(new)] = note_older(new, now)
-    if note and not was and info is None and not answered() and (instead := in_use(deps, now)) is not None and an_update(new, now, instead) and digest(new) not in entries and \
+    if note and not was and info is None and (not answered() or still(new, still_note(), now) is not None) and (instead := in_use(deps, now)) is not None and an_update(new, now, instead) and digest(new) not in entries and \
             (waits_for(deps, now) is not None or digest(instead) == digest(new)):
         entries[digest(new)] = {"by": FIRST, "place": name(instead)}
     if digest(new) not in entries:
@@ -2641,6 +2651,7 @@ def main(argv: list[str]) -> int:
                 return after(unit)
             finally:
                 tried(unit)
+                answer_file().unlink(missing_ok=True)
         return record() if argv[1] == "record" else before(unit)
     except Exception as exc:  # noqa: BLE001 - never stop a start or an update; say why instead
         if argv[1] in ("back", "back-now", "put-first"):    # a person reads this; the reason is for the journal

@@ -32,10 +32,16 @@ the repair shows the rest of the way too:
 3. A person who wants to stay with the older version says so with `ujust tgos-updates back`: the next daily update comes at once.
 
 The rules around it are shown one by one with stand-ins (UNIT, `tests/test_ask_first.py`): the seven days after which updates go on, a version or a kernel parameter that never ran, notes that are damaged or cannot be written, a clock that went
-back, and the second look after the update, for when the question had no answer. 55 of the 179 tests there fail with the program of before.
+back, and the second look after the update, for when the question had no answer. 69 of the 194 tests there fail with the program of before.
 
 A second review tried to break the first draft and found, among smaller things, three faults that are repaired: the second look removed what a person loaded while the update still ran (`ujust tgos-updates hold`, a package), updates waited for a
 kernel parameter with which the PC does not start, and the week was counted from an earlier visit. Each has tests of its own now.
+
+## What helps with 0.1.10 as the older version
+
+It does not wait, so the update must not come while it runs. The daily update runs once a day, at 4 a.m. or when the PC is switched on later, and all versions on the PC share the note of its last run. So let it run in the newer version first, then pick 0.1.10
+and restart before 4 a.m. With 0.1.10 as published the daily update had run by its timer in the newer version, the older one was picked, its timer was due at 4 a.m. and no update ran, and after the restart the password, the account and the network were
+there ([the-days-update-first-with-0.1.10](the-days-update-first-with-0.1.10.txt): 12 of 12 checks passed).
 
 ## What was not shown
 
