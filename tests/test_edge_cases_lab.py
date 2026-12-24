@@ -2548,6 +2548,55 @@ def test_the_first_week_without_the_internet_is_one(wrong, bad, tmp_path, monkey
     assert "${LAB_NET:+,$LAB_NET}" in (REPO / "lab/vm-start.sh").read_text()
 
 
+class Look:
+    """The desktop with TGOS's own look. LACKS: what of it did not come."""
+
+    BAR = "bottom | 52 | fill | true | kickoff pager panelspacer icontasks panelspacer systemtray digitalclock"
+
+    def __init__(self, v, monkeypatch, *lacks):
+        self.lacks, self.shows, self.light, self.locked = lacks, (1280, 800), False, False
+        monkeypatch.setattr(ec, "Monitor", lambda path: self)
+        monkeypatch.setattr(v, "screen", lambda: (*self.shows, b""))
+
+    def size(self, width, height):
+        self.shows = (1920, 1080) if "a big screen" in self.lacks and width > 1920 else (width, height)
+
+    def ssh(self, command):
+        if "plasma-apply-lookandfeel" in command:
+            self.light = "org.tgos.light" in command and "light" not in self.lacks
+            return 0, ""
+        if command == ec.THE_BAR:
+            return 0, "bottom | 46 | fill | false | kickoff pager icontasks" if "the bar" in self.lacks or "the bar in light" in self.lacks and self.light else self.BAR
+        if "--group $1" in command:
+            return 0, "\n".join(["TGOSDark", "breeze-dark" if "icons" in self.lacks else "TGOS-Dark", "org.tgos.dark.desktop", "Adwaita Sans,10,-1,5,400,0,0,0,0,0", "tgos"])
+        if command.startswith("kreadconfig6 --file kdeglobals"):
+            return 0, "TGOSLight" if self.light else "TGOSDark"
+        if "-t plasmashell -t ksplashqml" in command:
+            return 0, "      1 file:///usr/share/plasma/look-and-feel/org.tgos.dark.desktop/contents/splash/Splash.qml:3: Cannot open image" if "a picture of the splash" in self.lacks else ""
+        if "-p NRestarts --value plasma-plasmashell.service" in command:
+            return int("a desktop that stays" in self.lacks), ""
+        if command.startswith("sudo loginctl lock-sessions"):
+            self.locked = True
+            return 0, ""
+        if command.endswith("-p Class -p LockedHint"):
+            return 0, f"LockedHint={'yes' if self.locked else 'no'}\nClass=user"
+        if "-x plasmashell" in command:
+            return 0, "100"
+        return None
+
+
+@pytest.mark.parametrize("lacks, said", [
+    ("the bar", "one floating bar in the order of the design"), ("icons", "the account has the look's settings"), ("light", "light is chosen"), ("the bar in light", "the bar is the same in light"),
+    ("a big screen", "the bar is on a screen of 3840x2160 points: 1920x1080"), ("a picture of the splash", "the desktop has nothing to say against the look's files"), ("a desktop that stays", "no program of the desktop has crashed"),
+])
+def test_a_desktop_without_a_part_of_the_look_does_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Look(v, monkeypatch, lacks)
+    ec.CASES["the-look-on-the-desktop"][0](v)
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
 def healthy(name, tmp_path, monkeypatch):
     """The PC of this case, on which nothing is wrong."""
     without_a_vm(tmp_path, monkeypatch)
@@ -2562,7 +2611,7 @@ def healthy(name, tmp_path, monkeypatch):
                "what-a-player-is-told-when-a-game-closes": lambda: ClosedGames(v, monkeypatch), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
-               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v),
+               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops,
                "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "an-open-network-with-the-name-of-the-one-at-home": lambda: SameName(v), "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
