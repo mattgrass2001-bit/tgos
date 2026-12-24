@@ -725,6 +725,20 @@ def test_epics_lines_are_read_by_one_of_their_two_marks(start, end, app):
     assert log.odd == (app == L.NAMELESS)
 
 
+@pytest.mark.parametrize("code,fault", [("-1073741819", 0xC0000005), ("3221225477", 0xC0000005), ("3221226505", 0xC0000409), ("5", 0), ("0", 0), ("139", 0)])
+def test_the_code_of_a_windows_program_that_crashed(code, fault):
+    """The words are those in the program of Epic's launcher 0.139.0 (E-813); such a line was not seen in a log yet."""
+    log = L.EpicLog()
+    log.feed(f"{zulu(NOW - 60)}  INFO {START}")
+    s = log.feed(f"{zulu(NOW)}  INFO Game session ended exit_code={code} exit_code_hex=0x{int(code) & 0xFFFFFFFF:08X} category=Launch.SessionEnded app_id=fn:4fe7:Fortnite")
+    f = W.Facts(s, "Fortnite", signal=0)
+    w = W.explain(f)
+    assert s.fault == fault and (w.cause == "crash") == bool(fault)
+    if fault:
+        text = P.as_text(W.report(f, w))
+        assert w.title == "Fortnite crashed after 60 seconds" and f"The game's launcher recorded the crash (code 0x{fault:08X}: the program " in text and "noted the code" not in text
+
+
 def test_a_game_of_epics_without_a_readable_name_is_still_explained(pc):
     s = L.Session("epic", L.NAMELESS, NOW - 9, NOW, None, proton=True)
     assert W.identify(s, pc.home, ENTRIES)[0] == "A game from Epic's launcher"

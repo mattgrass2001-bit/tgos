@@ -482,7 +482,7 @@ def explain(f: Facts) -> Why:
     loaded = any(x.who == "Easy Anti-Cheat" for x in let_in)
     failed = not f.shut and (s.exit_code not in (None, 0) or bool(s.signal))          # after its orderly end the launcher only waits for what is left over
     stopped = not f.signal and failed and (s.exit_code in STOPPED or s.signal in FROM_OUTSIDE)
-    crashed = bool(f.signal) or s.signal in gamelogs.SIGNALS
+    crashed = bool(f.signal) or s.signal in gamelogs.SIGNALS or bool(s.fault)
     no_start = early and failed and s.exit_code in NO_START and s.lasted <= AT_START  # its program never ran: nothing of the game can have refused anything
 
     # What this PC misses of the things that Epic publishes for Easy Anti-Cheat on Linux. What Epic's launcher looks at itself and finds in order is no reason.
@@ -580,7 +580,9 @@ def _recorded(f: Facts) -> list[str]:
     """Who says that the game crashed."""
     if f.signal:
         return [f"The system recorded the crash (signal {f.signal}{': ' + gamelogs.SIGNALS[f.signal] if f.signal in gamelogs.SIGNALS else ''})."]
-    n = f.session.signal
+    n, code = f.session.signal, f.session.fault
+    if code:
+        return [f"The game's launcher recorded the crash (code 0x{code:08X}: {gamelogs.WINDOWS_FAULTS[code]})."]
     return [f"The game's launcher recorded the crash (signal {n}: {gamelogs.SIGNALS[n]})."] if n in gamelogs.SIGNALS else []
 
 
@@ -812,7 +814,7 @@ def details(f: Facts, w: Why) -> list[str]:
         out.append(f"At {clock(f.graphics_before)} the graphics card had a problem while the game ran, and a notice said so then.")
     if f.memory and w.cause != "memory":
         out.append(_full(f.memory))
-    if s.exit_code not in (None, 0) and f"code {s.exit_code}" not in said:
+    if s.exit_code not in (None, 0) and f"code {s.exit_code}" not in said and not s.fault:
         out.append(f"Its launcher noted the code {s.exit_code}. A normal end is 0.")
     out += [_wrote(x) for x in f.said if x.words.rstrip(".") not in f"{said} {' '.join(w.reason)}"]
     if f.ready is not None and not f.ready.failing and w.cause in ("refused", "unknown", "error"):

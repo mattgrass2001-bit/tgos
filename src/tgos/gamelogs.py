@@ -102,6 +102,12 @@ class Session:
     by_system: bool = False          # Steam's log does not have it: the times are those of the unit that Steam made for the game, by systemd's records
 
     @property
+    def fault(self) -> int:
+        """The code of a Windows program that crashed, else 0. It can stand in a log as a negative number."""
+        code = (self.exit_code or 0) & 0xFFFFFFFF
+        return code if code in WINDOWS_FAULTS else 0
+
+    @property
     def lasted(self) -> float:
         return max(0.0, (self.end if self.end is not None else self.start) - self.start)
 
@@ -561,6 +567,9 @@ WITH_THE_DESKTOP = 30               # seconds: a game that ends so soon after th
 # In the words of somebody who does not write programs: each goes on after "signal 11: ".
 SIGNALS = {4: "the program used an instruction that this processor doesn't know", 5: "the program stopped itself at an error", 6: "the program gave up by itself",
            7: "the program couldn't read its own data", 8: "the program tried an impossible calculation", 11: "the program used a wrong memory address"}
+# The codes with which a Windows program ends at a fault that nobody caught. Newer versions of Epic's launcher write the whole code (their program says "exit_code_hex"); of Steam's only the lowest byte is left.
+WINDOWS_FAULTS = {0xC0000005: SIGNALS[11], 0xC000001D: SIGNALS[4], 0x80000003: SIGNALS[5], 0xC0000409: SIGNALS[5], 0xC0000374: "the program's memory was damaged", 0xC00000FD: "the program called itself without end",
+                  0xC0000094: SIGNALS[8], 0xE06D7363: "the program hit an error that it didn't expect", 0xE0434352: "the program hit an error that it didn't expect"}
 COREDUMP = "MESSAGE_ID=fc2e22bc6ee647b6b90729ab34a250b1"          # systemd: SD_MESSAGE_COREDUMP
 CRASH_FIELDS = "COREDUMP_PID,COREDUMP_SIGNAL,COREDUMP_USER_UNIT,COREDUMP_COMM,COREDUMP_EXE,COREDUMP_TIMESTAMP,_UID"
 EPIC_ITSELF = re.compile(r"(?i)epic.?games.?laun|webkit")     # the launcher's own processes: the AppImage, its program, and the parts that draw its window

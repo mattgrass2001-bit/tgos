@@ -1,0 +1,119 @@
+"""tools/launcher-news.py: do today's Steam and Epic's launcher still write their logs in the form that TGOS reads (E-813)?"""
+import hashlib
+import importlib.util
+import io
+import json
+import os
+import shutil
+import subprocess
+import zipfile
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("launcher_news", REPO / "tools/launcher-news.py")
+ln = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ln)
+
+# As they stand in Steam's library of 2026-12-24 (client version 1792618285), beside others like them.
+SENTENCES = ("Game %s going away; no longer tracking PID %d", 'AppID %s adding PID %d as a tracked process "%s"', "AppID %s adding PID %d as a tracked process", "AppID %s no longer tracking PID %d, exit code %d",
+             "Remove %d from running list\n", "Remove %d from running list(pid)\n", "AppID %s PID %u was launched outside Steam, using container PID %u as root\n", "gameprocess_log")
+UNIT = "app-steam-app%s-%d.scope"
+WORDS = "".join(x for marks in ln.WORDS.values() for x in marks)
+
+
+def package(tmp_path, change=lambda x: x, unit=UNIT) -> Path:
+    p = tmp_path / "bins.zip"
+    with zipfile.ZipFile(p, "w") as z:
+        z.writestr("ubuntu12_32/steamclient.so", b"\x7fELF" + b"\0" * 9 + "\0".join(change(x) for x in SENTENCES).encode() + b"\0rest\0")
+        z.writestr("ubuntu12_32/steam-launch-wrapper", b"\x7fELF\0unix:path=%s\0" + unit.encode() + b"\0")
+        z.writestr("linux64/steamclient.so.txt", b"")
+    return p
+
+
+def test_steam_as_it_is(tmp_path):
+    assert ln.steam(package(tmp_path)) == []
+
+
+@pytest.mark.parametrize("old,new,part", [
+    ("as a tracked process \"", "as a process \"", "adding PID"), ("AppID %s adding", "App %s: adding", "adding PID"), ("AppID %s adding PID %d", "AppID %s (%d) adding PID %d", "adding PID"),
+    (", exit code %d", ", result %d", "exit code"), ("exit code %d", "exit code 0x%s", "exit code"), ("Remove %d from running list\n", "%d has ended\n", "from running list"),
+    ("Remove %d from", "Remove app %d from", "from running list"), ("was launched outside Steam", "was started elsewhere", "launched outside"), ("gameprocess_log", "games_log", "gameprocess_log"),
+])
+def test_a_changed_sentence_of_steams_is_found(tmp_path, old, new, part):
+    said = ln.steam(package(tmp_path, lambda x: x.replace(old, new)))
+    assert said and all(part in x for x in said), said
+
+
+def test_another_name_for_the_units_is_found(tmp_path):
+    assert ln.steam(package(tmp_path, unit="app-steam-%s-%d.scope")) == ["Steam: the unit of a game has another name than app-steam-app<number>-<number>.scope"]
+
+
+def test_the_words_of_epics_launcher(tmp_path):
+    f = tmp_path / "EpicGamesLauncher"
+    f.write_bytes(b"\x7fELF" + WORDS.encode())
+    assert ln.epic(f) == []
+    f.write_bytes(b"\x7fELF" + WORDS.replace("Spawning game process", "Launching the game").replace("IommuDisabled", "Iommu").encode())
+    assert ln.epic(f) == ["Epic's launcher: the start of a game: missing in the program: 'Spawning game process'", "Epic's launcher: the names of what Easy Anti-Cheat needs: missing in the program: 'IommuDisabled'"]
+
+
+@pytest.mark.skipif(not (shutil.which("mksquashfs") and shutil.which("unsquashfs")), reason="squashfs-tools are not installed")
+def test_the_program_comes_out_of_the_appimage(tmp_path):
+    root = tmp_path / "in/usr/bin"
+    root.mkdir(parents=True)
+    (root / "EpicGamesLauncher").write_bytes(WORDS.encode() * 50)
+    (root / "xdg-open").write_text("#!/bin/sh")
+    subprocess.run(["mksquashfs", str(tmp_path / "in"), str(tmp_path / "fs"), "-quiet", "-no-progress", "-processors", "1"], check=True, stdout=subprocess.DEVNULL)
+    (tmp_path / "x.AppImage").write_bytes(b"\x7fELF" + b"hsqs" * 9 + b"\0" * 4096 + (tmp_path / "fs").read_bytes())           # the word stands in the small program in front of it too
+    assert ln.program(tmp_path / "x.AppImage", tmp_path).name == "EpicGamesLauncher"
+    assert ln.main(["--epic", str(tmp_path / "x.AppImage"), "--steam", str(package(tmp_path))]) == 0
+
+
+def test_steams_package_is_the_one_that_its_list_names(tmp_path, monkeypatch):
+    data = package(tmp_path).read_bytes()
+    lists = {"steam_client_ubuntu12": f'"ubuntu12"\n{{\n"version" "17"\n"bins_all" {{ "file" "x" "sha2" "y" }}\n"bins_ubuntu12"\n{{\n"file" "bins.zip.1"\n"sha2" "{hashlib.sha256(data).hexdigest()}"\n}}\n}}'.encode(), "bins.zip.1": data}
+
+    class Answer(io.BytesIO):
+        def geturl(self):
+            return "https://x/"
+    monkeypatch.setattr(ln.urllib.request, "urlopen", lambda url, timeout: Answer(lists[url.rsplit("/", 1)[1]]))
+    assert ln.steams_package(tmp_path / "out") == "17" and ln.steam(tmp_path / "out") == []
+    lists["bins.zip.1"] = data + b"x"
+    with pytest.raises(ValueError):
+        ln.steams_package(tmp_path / "out")
+
+
+def test_what_could_not_be_looked_at_is_no_news(tmp_path, monkeypatch, capsys):
+    def none(*_a, **_k):
+        raise OSError("no network")
+    monkeypatch.setattr(ln.urllib.request, "urlopen", none)
+    assert ln.main([]) == 2 and "Steam: could not be looked at: OSError" in capsys.readouterr().err
+    assert ln.main(["--steam", str(package(tmp_path, lambda x: x.replace("Remove", "Drop")))]) == 1
+    assert "Steam, version from a file: its log has changed:\n- Steam: no sentence with \"from running list\"" in capsys.readouterr().out
+    (tmp_path / "bins.zip").write_bytes(b"nothing")
+    assert ln.main(["--steam", str(tmp_path / "bins.zip")]) == 2
+
+
+@pytest.mark.parametrize("news, there, right, asked", [
+    (0, "", 0, []), (0, "7", 0, ["-X PATCH repos/o/r/issues/7 -f state=closed"]), (1, "", 0, ["-X POST repos/o/r/issues -f title=Steam or Epic's launcher writes its log in a new way -f body=```text\nSteam: its log"]),
+    (1, "7", 0, ["-X PATCH repos/o/r/issues/7 -f body=```text\nSteam: its log"]), (2, "7", 1, None), ("broken", "7", 1, None)], ids=["nothing", "it is read again", "a new one", "still", "not found out", "the program is broken"])
+def test_the_one_issue(tmp_path, news, there, right, asked):
+    (tmp_path / "launcher-news-issue.sh").write_text((REPO / "tools/launcher-news-issue.sh").read_text())
+    (tmp_path / "launcher-news.py").write_text("def broken(:" if news == "broken" else f"print('Steam: its log'); raise SystemExit({news})")
+    listed = [{"number": 5, "title": "Another issue"}] + [{"number": int(n), "title": "Steam or Epic's launcher writes its log in a new way"} for n in [there] if n]
+    (tmp_path / "listed").write_text(json.dumps(listed))
+    (tmp_path / "gh").write_text(f"""#!/bin/bash
+echo "$*" >>"{tmp_path}/asked"
+[[ "$2" != *state=open* ]] || jq -r "$4" "{tmp_path}/listed"
+""")
+    (tmp_path / "gh").chmod(0o755)
+    p = subprocess.run(["bash", tmp_path / "launcher-news-issue.sh"], env=os.environ | {"PATH": f"{tmp_path}:{os.environ['PATH']}", "GITHUB_REPOSITORY": "o/r"}, capture_output=True, text=True, timeout=30)
+    assert p.returncode == right, p
+    calls = [x for x in ((tmp_path / "asked").read_text() if (tmp_path / "asked").exists() else "").split("api ") if x][1:]
+    assert len(calls) == len(asked or []) and all(c.startswith(a) for c, a in zip(calls, asked or []))
+
+
+def test_the_workflow():
+    text = (REPO / ".github/workflows/launcher-news.yml").read_text()
+    assert "schedule:" in text and "ref: dev" in text and "bash tools/launcher-news-issue.sh" in text and "contents: read" in text and "contents: write" not in text and "squashfs-tools" in text
