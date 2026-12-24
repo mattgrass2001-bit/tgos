@@ -7121,7 +7121,7 @@ def heroics_games_close(v: Edge):
             press(v, f"Playing (Stop) ({name_there})")
         v.r.check(heroic_ended(v, name, 180), f"{name}: {how}, and Heroic notes the end")
         wait(15)                                           # the watcher looks every few seconds, and the check waits for the crash's record
-        alive = int(v.out(f"systemctl --user stop lab-alive-{name}.service; stat -c %Y ~/lab-alive 2>/dev/null") or pressed)
+        alive = int(v.answer(f"systemctl --user stop lab-alive-{name}.service; stat -c %Y ~/lab-alive 2>/dev/null || echo {pressed}"))
         found, said = json.loads(v.answer("tgos why --json")), v.answer("tgos why")
         v.r.say(said)
         began, ended = (seconds(found[x]) - at for x, at in (("started", pressed), ("ended", alive)))
@@ -7133,6 +7133,7 @@ def heroics_games_close(v: Edge):
         v.r.check(len(new) == 1 and re.fullmatch(title, new[0]) is not None if title else new == [], f"{'one notice says so' if title else 'no notice comes'}: {new}")
         before = titles
         v.picture(name)
+    wait(20)
     v.r.check((titles := told(v)) == before, f"and none came a second time: {titles}")
 
 

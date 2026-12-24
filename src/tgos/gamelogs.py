@@ -14,6 +14,9 @@ The formats are those of a real PC (evidence/why-game-quit/README.md):
   Wine catches the fault and ends normally.
 * the Epic Games Launcher for Linux, its own log: which of Easy Anti-Cheat's requirements it finds missing ("EAC readiness checked"), a game's
   start, and its end. Its line about a start also holds the player's sign-in token. That line is matched up to the game's name, and never copied.
+* Heroic, `games/<app>_<runner>/launch.log`: a file of its own for the last start of each game (evidence/why-game-quit/heroic.md). Its first line names the game and its last one
+  says that the log ends. The times have no date and no zone, so the start and the end are those of the folder and of the file. How the game ended is not in it. Its line with the
+  start command holds the player's environment variables, which can hold a password. That line is never matched, kept or shown.
 * Easy Anti-Cheat, `anticheatlauncher.log` in the game's Proton folder: how its launcher ended, with a number and words.
 * Fortnite's own log: "Sanction state updated", Epic's servers' answer about the PC.
 
