@@ -44,7 +44,7 @@ The last three starts leave out one of the first three files each, and each ends
 
 An independent review found the case with `x-systemd.automount` below the folder, which the first version did not cover, and repeated the others.
 
-The whole-PC case `memory-of-games` of `lab/edge-cases.py` has the line and the one for tracefs below it in `/etc/fstab` for its last restart since this change. UNIT: `tests/test_debugfs_line.py` holds the words of the four files.
+The whole-PC case `memory-of-games` of `lab/edge-cases.py` has the line and the one for tracefs below it in `/etc/fstab` for its last restart since this change. On GitHub's machine with KVM the whole image, built from this branch, passed all 34 checks ([output](vm/whole-image.txt)). UNIT: `tests/test_debugfs_line.py` holds the words of the four files.
 
 ## What this does not do
 

@@ -44,7 +44,7 @@ VIRTUAL: a small virtual PC with the base's own kernel (7.3.9-ogc1.1), openrazer
 
 The 28 checks of [E-552](../usb-while-locked/README.md) passed again in the small VM with the changed program ([output](small-vm/e552-again.txt)). UNIT: `tests/test_devices_while_locked.py` has a rule that takes a keyboard away, once and again, and a keyboard that was switched off on purpose; `tests/test_start_without_warnings.py` runs the two changed programs of the base.
 
-The whole-PC case `a-usb-device-waits-until-the-pc-is-unlocked` of `lab/edge-cases.py` has such a rule for QEMU's keyboard since this change, with the base's `udev` and `razer_mount`. On GitHub's machine with KVM the [first version](vm/first-version.txt) of the program, beside the base's own `razer_mount`, passed 45 of 46 checks: the rule took the keyboard away a second time, and it stayed dead.
+The whole-PC case `a-usb-device-waits-until-the-pc-is-unlocked` of `lab/edge-cases.py` has such a rule for QEMU's keyboard since this change, with the base's `udev` and `razer_mount`. On GitHub's machine with KVM the [first version](vm/first-version.txt) of the program, beside the base's own `razer_mount`, passed 45 of 46 checks: the rule took the keyboard away a second time, and it stayed dead. The version now passed all 46, in the whole image built from this branch ([output](vm/whole-image.txt)) and beside the base's own `razer_mount` ([output](vm/program-alone.txt)).
 
 ## Review
 
