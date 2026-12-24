@@ -324,7 +324,8 @@ enrolled as MOKs and are not in the boot chain. A fresh 0.1.7 installation has t
    automatic way back of a version that failed its health check: hold the version that came back. Since 0.1.8 the updates skip the failed version by themselves.
    Each version brings its own helper: a 0.1.6 started from the boot menu runs the helper of 0.1.6, with the known issues that
    are fixed in 0.1.7 (install-and-recovery.md §6 lists them and the ways around them on 0.1.6). Since 0.1.7 `hold` asks also in the
-   newest version, because the restart would remove the previous one: answer no there if the newest version is the bad one
+   newest version, because the restart would remove the previous one: answer no there if the newest version is the bad one,
+   and since 0.1.9 run `ujust tgos-updates back` there instead: it goes back and skips only that version
    (0.1.6 asks nothing there, and the restart removes the previous version). Since 0.1.7 the plain `ujust tgos-updates`, run
    in a version that you started from the boot menu and that already follows the tested versions, makes that version the next
    start if the next start would run a version from another address, for example after a developer build did not start
@@ -382,12 +383,14 @@ are listed, on virtual hardware. The Wine test, the parameter review and the rev
 |---|---|---|---|
 | 0 | met | met | signature valid for the pinned key, result within its lifetime, every `--challenge`/`--expect-ak-name`/`--expect-ek-pseudonym` matches ; the output ends with the signed verdict and `hardware_trust` (0.1.8), and 0 does not mean `met` unless `--require-met` was given (since 0.1.9, with `--require-pass CHECK`; [D-128](decisions.md#d-128)) |
 | 1 | not met | not met | signature invalid, result expired or without a valid expiry time, a mismatch, or (since 0.1.9) a `--require-met`, `--require-pass`, `--require-min-release` or `--require-baseline` not met (for 0.9 the first and the last also need a key that the TPM certified, [D-365](decisions.md#d-365)) |
-| 2 | wrong command line | error or refusal: verifier unreachable or refusing, plain http not allowed, malformed answer (since 0.1.8 also one that cannot be shown, such as a missing or non-text field, a key twice, nesting too deep or an unpaired surrogate), wrong pinned key (also one in another base64 spelling), and any unexpected error (a traceback would exit 1, which means "not met") | file or `--challenge` unreadable (since 0.1.8 also a file with a key twice in an object, nesting too deep or an unpaired surrogate; since 0.1.9 also an empty `--challenge`, `--expect-ak-name` or `--expect-ek-pseudonym`, which was skipped before, KI-137, and a `--require-pass` value that is not one check's id) |
+| 2 | wrong command line; in version 0.9 also any unexpected error, never 1 | error or refusal: verifier unreachable or refusing, plain http not allowed, malformed answer (since 0.1.8 also one that cannot be shown, such as a missing or non-text field, a key twice, nesting too deep or an unpaired surrogate), wrong pinned key (also one in another base64 spelling), and any unexpected error (a traceback would exit 1, which means "not met") | file or `--challenge` unreadable (since 0.1.8 also a file with a key twice in an object, nesting too deep or an unpaired surrogate; in version 0.9 also a pinned key that is no key; since 0.1.9 also an empty `--challenge`, `--expect-ak-name` or `--expect-ek-pseudonym`, which was skipped before, KI-137, and a `--require-pass` value that is not one check's id) |
 | 3 | met, but only on a virtual TPM; in version 0.9 also in a virtual machine that uses a real one ([D-355](decisions.md#d-355)) | the same | - |
 | 4 | not run as root | - | - |
 | 5 | - | result **not authenticated** (no verifier key pinned), whatever verdict it carries | no verifier key pinned |
 
-`tgos mode` and `tgos bootentries`: 0 done; 1 failed or refused, and for `tgos bootentries status` also "not up to date";
+In version 0.9 every command also ends with 130 after Ctrl and C, and with 141 when the program that read its output ended first.
+
+`tgos mode` and `tgos bootentries`: 0 done; 1 failed or refused (in version 0.9 also `tgos mode protected` when the next start would not be protected, because the start option for it is lost or another system starts next), and for `tgos bootentries status` also "not up to date";
 since 0.1.8 `tgos bootentries status` returns 1 also when `TGOS-KERNEL-KEY.cer` on the EFI partition is missing, different
 from the image's certificate or not a regular file (a PC without an EFI partition, or a user who cannot read it, does not
 count; UNIT, [record](../evidence/fixes/real-pc/menu/FIXES.md)); 2 not run as root, or wrong command line. The two `status` actions do not need root, but may then be unable to read the boot
