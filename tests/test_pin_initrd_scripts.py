@@ -648,6 +648,8 @@ def test_no_pin_script_reads_a_changing_file_line_by_line():
         for no, line in enumerate(script.read_text().splitlines(), 1):
             code = line.split("#", 1)[0]
             if re.match(r"\s*done\b", code) and "<" in code:
+                if script.name == "tgos-cannot-measure.sh" and re.search(r'< "\$(f|file)"$', code):       # its names for a file of /boot's menu (entry_with, goes_on_with)
+                    continue
                 still = r"<\s*(/proc/cmdline|tree\.(was|is)|\"\$SYSROOT/etc/(passwd|fstab)\"( \|\|.*)?|\"\$(FSTAB|BOOT/grub2/custom\.cfg|conf)\")\s*$"      # E-650, KI-535: files at rest
                 assert "<<<" in code or re.search(still, code), f"{script.name}:{no}: {line}"
 

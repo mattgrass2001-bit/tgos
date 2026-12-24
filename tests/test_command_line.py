@@ -247,6 +247,8 @@ def switch(system, monkeypatch, capsys):  # noqa: F811
     monkeypatch.setattr(mode, "STAGED", boot.parent / "staged-deployment")
 
     def run(argv, **kw):
+        if argv[:2] == ["sync", "-f"]:                              # each written file goes to the disk at once (D-176)
+            return
         assert argv == ["systemctl", "reboot"]
         run_.restarts.append(argv)
         if run_.refuse == "Ctrl+C":
