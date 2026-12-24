@@ -13,6 +13,7 @@ NAMES = {
     "org.kde.dolphin": "Files", "org.kde.konsole": "Terminal", "systemsettings": "Settings", "io.github.kolunmi.Bazaar": "Store", "org.kde.spectacle": "Screenshot", "org.kde.kwrite": "Text Editor",
     "org.kde.kate": "Code Editor", "org.kde.ark": "Archives", "org.kde.filelight": "Disk Usage", "org.kde.kfind": "Find Files", "org.kde.kinfocenter": "About This PC", "org.kde.khelpcenter": "Help",
     "org.kde.kwalletmanager": "Passwords", "org.kde.krdc": "Remote Desktop", "org.kde.krfb": "Desktop Sharing", "org.kde.plasma.emojier": "Emoji", "org.tgos.Dashboard": "Security",
+    "org.kde.koko": "Photos", "org.kde.haruna": "Videos", "org.kde.elisa": "Music", "org.kde.okular": "PDF Viewer",
 }
 # tools for the people who write KDE, and a helper that has no window. They still start by their command
 HIDDEN = "org.kde.kdebugsettings", "org.kde.kjournaldbrowser", "org.kde.kmenuedit", "com.gerbilsoft.rom-properties.rp-config", "waydroid-container-restart"
@@ -30,6 +31,19 @@ SHORT = {
         "cs": "Vzdálená plocha", "da": "Fjernskrivebord", "de": "Remotedesktop", "es": "Escritorio remoto", "fi": "Etätyöpöytä", "fr": "Bureau à distance", "it": "Desktop remoto", "ja": "リモートデスクトップ",
         "ko": "원격 데스크톱", "nb": "Eksternt skrivebord", "nl": "Extern bureaublad", "pl": "Pulpit zdalny", "pt": "Ambiente de trabalho remoto", "pt_BR": "Área de trabalho remota",
         "ru": "Удалённый рабочий стол", "sv": "Fjärrskrivbord", "tr": "Uzak masaüstü", "uk": "Віддалений стіл", "zh_CN": "远程桌面", "zh_TW": "遠端桌面"},
+    "Photos": {
+        "cs": "Fotky", "da": "Fotos", "de": "Fotos", "es": "Fotos", "fi": "Kuvat", "fr": "Photos", "it": "Foto", "ja": "写真", "ko": "사진", "nb": "Bilder", "nl": "Foto's", "pl": "Zdjęcia", "pt": "Fotografias",
+        "pt_BR": "Fotos", "ru": "Фотографии", "sv": "Foton", "tr": "Fotoğraflar", "uk": "Світлини", "zh_CN": "照片", "zh_TW": "相片"},
+    "Videos": {
+        "cs": "Videa", "da": "Videoer", "de": "Videos", "es": "Vídeos", "fi": "Videot", "fr": "Vidéos", "it": "Video", "ja": "ビデオ", "ko": "동영상", "nb": "Videoer", "nl": "Video's", "pl": "Filmy", "pt": "Vídeos",
+        "pt_BR": "Vídeos", "ru": "Видео", "sv": "Videor", "tr": "Videolar", "uk": "Відео", "zh_CN": "视频", "zh_TW": "影片"},
+    "Music": {
+        "cs": "Hudba", "da": "Musik", "de": "Musik", "es": "Música", "fi": "Musiikki", "fr": "Musique", "it": "Musica", "ja": "ミュージック", "ko": "음악", "nb": "Musikk", "nl": "Muziek", "pl": "Muzyka", "pt": "Música",
+        "pt_BR": "Música", "ru": "Музыка", "sv": "Musik", "tr": "Müzik", "uk": "Музика", "zh_CN": "音乐", "zh_TW": "音樂"},
+    "PDF Viewer": {
+        "cs": "Prohlížeč PDF", "da": "PDF-fremviser", "de": "PDF-Betrachter", "es": "Visor de PDF", "fi": "PDF-katselin", "fr": "Lecteur PDF", "it": "Lettore PDF", "ja": "PDF ビューアー", "ko": "PDF 뷰어",
+        "nb": "PDF-leser", "nl": "PDF-lezer", "pl": "Przeglądarka PDF", "pt": "Leitor de PDF", "pt_BR": "Leitor de PDF", "ru": "Просмотр PDF", "sv": "PDF-läsare", "tr": "PDF görüntüleyici", "uk": "Перегляд PDF",
+        "zh_CN": "PDF 阅读器", "zh_TW": "PDF 閱讀器"},
 }
 
 

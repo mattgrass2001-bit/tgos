@@ -1,9 +1,10 @@
 #!/usr/bin/python3 -I
-"""Says how a program comes to TGOS when somebody opens the installer of another system (D-533): a Windows program (.exe, .msi, .msix), or a packet for another Linux (.deb, .rpm).
+"""Says how a program comes to TGOS when somebody opens a file that nothing here opens (D-533): a Windows program (.exe, .msi, .msix), a packet for another Linux (.deb, .rpm), or a letter,
+a table or slides, as long as there is no office program.
 
     open-installer FILE
 
-It reads only the file's name, runs nothing and changes nothing. A program that somebody has added for such files, as Bottles is one for .exe, is asked before this one.
+It reads only the file's name, runs nothing and changes nothing. A program that somebody has added for such files, as Bottles is one for .exe and LibreOffice one for .docx, is asked before this one.
 """
 import importlib.machinery
 import importlib.util
@@ -27,6 +28,7 @@ KNOWN = (
     (r"kdenlive", "Kdenlive", "org.kde.kdenlive"), (r"libreoffice", "LibreOffice", "org.libreoffice.LibreOffice"), (r"vscode|code[-_](x64|amd64|user)|code_\d", "Visual Studio Code", "com.visualstudio.code"),
     (r"qbittorrent", "qBittorrent", "org.qbittorrent.qBittorrent"), (r"bitwarden", "Bitwarden", "com.bitwarden.desktop"), (r"openrgb", "OpenRGB", "org.openrgb.OpenRGB"),
 )
+OFFICE = ".doc", ".docx", ".odt", ".rtf", ".xls", ".xlsx", ".ods", ".ppt", ".pptx", ".odp"
 WINDOWS = ".exe", ".msi", ".msix", ".appx"
 DRIVERS = r"whql|adrenalin|nvidia[-_ ]?app|geforce|radeon|amd[-_ ]?(chipset|software)|realtek|chipset|intel.*(graphics|gfx|wifi)|vc_?redist|directx|dxwebsetup|dotnet|windowsdesktop-runtime"
 
@@ -49,6 +51,8 @@ def answer(name: str) -> dict:
     """What the window says of a file with this name, and what its buttons open: ("app", desktop file), ("store", id) or ("search", words)."""
     if not name:
         return {"title": "Programs come from the Store", "text": "Search there, press Install, and the program is in the start menu.", "main": ("Open the Store", "app", STORE), "other": None}
+    if name.lower().endswith(OFFICE):
+        return {"title": "LibreOffice opens this file", "text": "It's free, it's in the Store, and it works with files from Word, Excel, and PowerPoint.", "main": ("Show LibreOffice", "store", "org.libreoffice.LibreOffice"), "other": None}
     windows = name.lower().endswith(WINDOWS)
     if name.lower().endswith((".dll", ".sys", ".drv", ".cpl", ".ocx", ".scr", ".efi")):
         return {"title": "This file belongs to a Windows program", "text": "It works together with the game or program it came with. There's nothing to open here.", "main": None, "other": None}

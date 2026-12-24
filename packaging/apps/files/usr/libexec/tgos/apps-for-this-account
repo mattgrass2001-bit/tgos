@@ -13,6 +13,7 @@ import importlib.util
 import os
 import pwd
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -93,6 +94,15 @@ def keep(own: Path, chosen: dict[str, str], alias: dict[str, str]) -> list[str]:
     return [x.partition("=")[0] for x in new]
 
 
+def activities(config: Path) -> bool:
+    """Who has more than one activity keeps the page of Settings for them, which tidy.py takes out of sight."""
+    file = config / "kactivitymanagerdrc"
+    used = file.is_file() and len(group(file.read_text(errors="replace"), "activities")) > 1
+    if used:
+        subprocess.run(["kwriteconfig6", "--file", config / "kdeglobals", "--group", "KDE Control Module Restrictions", "--key", "kcm_activities", "true"], timeout=5)
+    return used
+
+
 def first_administrator() -> bool:
     """Whether this is the PC's first account, and one that may add programs."""
     me = pwd.getpwuid(os.getuid())
@@ -100,13 +110,14 @@ def first_administrator() -> bool:
     return me.pw_uid == min(people, default=None) and grp.getgrnam("wheel").gr_gid in os.getgrouplist(me.pw_name, me.pw_gid)
 
 
-def main(config: Path) -> str:
+def main(config: Path, folders: list[Path] | None = None) -> str:
     loader = importlib.machinery.SourceFileLoader("web_browser", str(Path(__file__).with_name("web-browser")))
     browser = importlib.util.module_from_spec(importlib.util.spec_from_loader("web_browser", loader))
     sys.dont_write_bytecode = True
     loader.exec_module(browser)
-    folders = browser.data_folders()
+    folders = folders or browser.data_folders()
     if (config / "plasma-org.kde.plasma.desktop-appletsrc").is_file():
+        activities(config)
         alias = aliases(folders)
         kinds = [k for k, apps in group(LIST.read_text(), "Default Applications").items() if OURS.fullmatch(apps[0]) and not apps[0].startswith("zz.")]
         places = [Path(x) for x in (os.environ.get("XDG_CONFIG_DIRS") or "/etc/xdg").split(":") if x.startswith("/")] + [x / "applications" for x in folders]

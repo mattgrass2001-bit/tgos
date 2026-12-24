@@ -19,3 +19,5 @@ while IFS= read -r -d '' link; do
   mkdir -p "$DESTDIR/${link%/*}"
   cp -P --remove-destination "$link" "$DESTDIR/$link"
 done < <(find . -type l -print0)
+
+python3 -I -B "$HERE/tidy.py" "${DESTDIR:-/}"
