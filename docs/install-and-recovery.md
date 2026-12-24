@@ -100,7 +100,7 @@ is on and starts from, which you must not give to TGOS as a whole disk. The note
 - **Before you give TGOS a whole disk, check that Windows does not start from it.** Windows starts from a small partition, the EFI
   System Partition, which can be on another disk than drive C:, often one that was in the PC while Windows was installed. If
   that disk is erased, Windows no longer starts ([§7.6](#76-windows-no-longer-starts-after-a-disk-was-erased)). The check above
-  names the disks; when it names two, Windows needs both. Without the check, shut down, unplug the disk that you want for TGOS,
+  names the disks. When it says that Windows is on one disk and starts from another, Windows needs both. Without the check, shut down, unplug the disk that you want for TGOS,
   and see that Windows still starts. Unplugging the Windows disk during the installation does not protect a partition on the disk
   for TGOS.
 - **Windows' drives in TGOS:** after a shutdown with Fast Startup, which is on by default, or after hibernation, Windows keeps its
@@ -219,6 +219,9 @@ Set up the firmware (§1) first.
      - **Installing TGOS again next to Windows** (same disk). This erases your files in TGOS, so copy them off first. While TGOS
        still runs, type `lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINTS,MODEL` in a terminal and take a photo: TGOS's two partitions are the
        one with `/boot` (about 2 GB) and the large one with `/sysroot` (with an encrypted disk, the `crypto_LUKS` line above it).
+       If TGOS no longer starts, type the same line in the stick's repair console ([§7](#7-recovery), "Nothing boots, and you want
+       to save your files first"): TGOS's two partitions are the ones at `/mnt/sysimage/boot` and `/mnt/sysimage`. **Without a
+       photo, delete nothing.**
        In the installer, mark that disk, tick **Free up space by removing or shrinking existing partitions** and press **Done**.
        Press **Reclaim space** if a window "Installation Options" comes. In the window "Reclaim Disk Space", click the line of one
        of TGOS's two partitions (compare **Name** and **File System** with your photo) and press **Delete** below the list, then the
@@ -976,9 +979,10 @@ to do then. These steps are **[UNTESTED]** as a whole.
    dir S:\EFI
    ```
 
-   The list must show `Microsoft`: if it does not, type `mountvol S: /D` and stop. (If `S:` is in use, take another letter in all
-   lines.) If the list shows `fedora`, TGOS put its start program on this partition. Put Windows' own file back where the firmware
-   looks when it has no entry, then delete TGOS's folder:
+   If `mountvol S: /S` gives an error, `S:` is in use: take another free letter in all these lines. The list must show
+   `Microsoft`: if it does not, type `mountvol S: /D` and stop. **If another Linux on this PC (Fedora, Bazzite, Nobara ...)
+   starts from this partition, `fedora` is its folder:** type neither of the next two lines, only `mountvol S: /D`. Otherwise
+   `fedora` is TGOS's. Put Windows' own file back where the firmware looks when it has no entry, then delete TGOS's folder:
 
    ```bat
    copy /y S:\EFI\Microsoft\Boot\bootmgfw.efi S:\EFI\Boot\bootx64.efi
@@ -986,14 +990,13 @@ to do then. These steps are **[UNTESTED]** as a whole.
    ```
 
    Type the second line only when the first says `1 file(s) copied.`: with `fedora` deleted and TGOS's file still in place, a PC
-   whose firmware has no Windows entry restarts without end. Leave `EFI\Microsoft` alone, and leave `fedora` if another Linux on
-   this PC starts from it. End with `mountvol S: /D`.
+   whose firmware has no Windows entry restarts without end. Leave `EFI\Microsoft` alone. End with `mountvol S: /D`.
 6. Restart: Windows starts. The entry "Bazzite" can stay in the firmware's list. If TGOS had a disk of its own, that entry still
    leads to `grub>`: leave Windows first.
 
 **Already at `grub>`?** Windows is still there. Type `fwsetup`, press Enter and put Windows Boot Manager first, or restart and
 choose it in the one-time boot menu (§1). Then go on from step 5. If the firmware lists no Windows entry, follow
-[§7.6](#76-windows-no-longer-starts-after-a-disk-was-erased).
+[§7.6](#76-windows-no-longer-starts-after-a-disk-was-erased) up to step 9, then go on here from step 5.
 
 ### 7.6 Windows no longer starts after a disk was erased
 
@@ -1010,11 +1013,12 @@ drive C: was on another disk, Windows and your files are still there: only the s
    **Troubleshoot**, **Advanced options** and **Command Prompt**. Install nothing.
 4. Find the drive with Windows; its letter can differ here. Type `dir C:\Windows`, then `dir D:\Windows` and so on, until one
    shows a list of files. If a drive is locked, unlock it first with your 48-digit key and that drive's letter:
-   `manage-bde -unlock C: -RecoveryPassword YOUR-KEY`.
+   `manage-bde -unlock C: -RecoveryPassword YOUR-KEY`. If no drive shows the list and none is locked, Windows was on the erased
+   disk: these steps cannot bring it back.
 5. Find an EFI partition: type `diskpart`, then `list disk`, and for each disk except the stick `select disk N` and
    `list partition`. The EFI partition has the type **System** and is usually 100 to 600 MB. **If no disk in the PC has one, type
    `exit`, stop and ask for help.** Do not format, create or delete anything: your files are still there.
-6. With its disk still selected, type `select partition N`, `assign letter=S` and `exit`.
+6. Type `select disk N` again for the disk with the EFI partition, then `select partition N`, `assign letter=S` and `exit`.
 7. Write the start files, with the letter of your Windows drive in place of `C:`:
 
    ```bat
@@ -1027,7 +1031,8 @@ drive C: was on another disk, Windows and your files are still there: only the s
    Windows starts; it may ask for the recovery key once.
 9. Give Windows its own start entry again: in Windows, open **Command Prompt** as administrator and type `bcdboot C:\Windows`.
    Restart, open the one-time boot menu and choose **Windows Boot Manager**. Go on only when Windows starts that way.
-10. **If TGOS or another Linux starts from that partition too,** give it its file back. In the administrator Command Prompt:
+10. **If TGOS or a Fedora-based Linux starts from that partition too,** give it its file back. In the administrator Command
+    Prompt:
 
     ```bat
     mountvol S: /S
@@ -1036,7 +1041,8 @@ drive C: was on another disk, Windows and your files are still there: only the s
     mountvol S: /D
     ```
 
-    If the list shows no `fedora`, nothing changes. To start TGOS by itself again, put "Bazzite" first in the boot order (§1). If
+    If `mountvol S: /S` gives an error, `S:` is in use: take another free letter in all these lines. If the list shows no
+    `fedora`, leave the file as it is. To start TGOS by itself again, put "Bazzite" first in the boot order (§1). If
     there is no "Bazzite", choose TGOS's disk in the one-time boot menu once: TGOS starts and adds an entry "Fedora".
 
 From now on Windows starts from that partition: erasing its disk stops Windows again.

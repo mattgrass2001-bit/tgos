@@ -282,8 +282,9 @@ after some hours; until then a new one cannot be set.
 **You have the PIN, but you no longer know the passphrase.** Make a new passphrase now, while the PIN still works: after a change
 of Secure Boot or with another mainboard, only a passphrase opens the disk.
 
-**At the start, TGOS knows only one keyboard layout: the one that you chose at the installation.** If you use another one, switch
-to the installation's layout before step 1. `cat /proc/cmdline` names it after `vconsole.keymap=`.
+**At the start, TGOS knows only one keyboard layout: the one that you chose at the installation.** `cat /proc/cmdline` shows it
+after `vconsole.keymap=`; `us`, or nothing, means the American one. If you use another layout now, switch to that one before
+step 1, and use only letters and digits. **[UNTESTED]**
 
 1. Start TGOS with your PIN, open a terminal and type `sudo systemd-cryptenroll --unlock-tpm2-device=auto --password`.
 2. It asks for your password, then for the PIN, then twice for a new passphrase. Write the passphrase down and keep it somewhere
@@ -303,7 +304,7 @@ Your old passphrase still works too. A second encrypted disk needs the command o
 First, look at the login screen: is Caps Lock on, and is the keyboard layout the one that you used for your password? With two
 layouts, a button at the bottom switches them, and the eye in the password field shows what you type.
 
-If you no longer know it, set a new one. Your files stay as they are.
+If you no longer know it, set a new one. Your files stay as they are. **[UNTESTED]**
 
 1. Restart. At the boot menu, tap an arrow key, choose the line `TGOS (Bazzite-based) (ostree:0)` that ends in
    `General (developer) mode`, and press `e`.

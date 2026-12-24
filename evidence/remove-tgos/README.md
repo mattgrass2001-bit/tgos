@@ -54,7 +54,7 @@ finds a file that differs and leaves bootupd's check on, so no boot loader updat
 
 ## The guide's Windows steps on a Windows machine
 
-Level: **VIRTUAL**: GitHub's `windows-latest` (Windows Server 2025, build 26100, a Hyper-V virtual machine, UEFI), in a temporary workflow. Nothing was restarted, and
+Level: **VIRTUAL**: GitHub's `windows-latest` (Windows Server 2025, build 26100, a Hyper-V virtual machine, UEFI), in a temporary workflow (commits d92688a4, 44c22294 and 135b5d04 of pull request 365; removed before the merge). Nothing was restarted, and
 no disk of the machine was erased. The output of the steps: [run 1](windows/run-1.txt), [run 3](windows/run-3.txt), [run 4](windows/run-4.txt).
 
 | What | What happened |
