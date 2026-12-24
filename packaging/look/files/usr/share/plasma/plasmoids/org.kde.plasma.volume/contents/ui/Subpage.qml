@@ -41,7 +41,7 @@ Page {
         width: parent.width
         spacing: 4
         Push {
-            text: i18ndc("systemsettings", "@action:button go back", "Back")
+            text: Say.it(i18ndc("systemsettings", "@action:button go back", "Back"))
             iconName: Application.layoutDirection === Qt.RightToLeft ? "go-next-symbolic" : "go-previous-symbolic"
             iconSize: 18
             onClicked: sub.panel.go("home")

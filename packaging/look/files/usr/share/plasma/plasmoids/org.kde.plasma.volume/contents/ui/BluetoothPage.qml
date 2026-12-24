@@ -82,7 +82,7 @@ Subpage {
         visible: list.count === 0 && !page.asking
         waiting: page.turning && page.wanted
         iconName: page.on ? "network-bluetooth-symbolic" : "network-bluetooth-inactive-symbolic"
-        text: page.on ? i18nd(page.domain, "No devices paired") : page.title + " · " + page.panel.words.off
+        text: page.on ? Say.it(i18nd(page.domain, "No devices paired")) : page.title + " · " + page.panel.words.off
     }
     Nothing {
         visible: page.asking
@@ -96,7 +96,7 @@ Subpage {
         Layout.fillWidth: true
         enabled: page.on
         iconName: "list-add"
-        text: i18ndc(page.domain, "@action:button", "Pair Device…")
+        text: Say.it(i18ndc(page.domain, "@action:button", "Pair Device…"))
         onClicked: { Bluetooth.LaunchApp.launchWizard(); page.panel.close() }
     }
 }

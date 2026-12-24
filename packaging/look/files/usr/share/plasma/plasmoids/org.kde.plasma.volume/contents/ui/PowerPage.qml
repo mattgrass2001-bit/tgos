@@ -96,7 +96,7 @@ Subpage {
                 iconName: "system-suspend-inhibited"
                 text: page.panel.words.stayAwake
                 // the law of the EU asks for this sentence
-                about: on ? i18ndc(page.domain, "@label corresponding to Manually Block Sleep and Screen Locking toggle", "This will result in higher energy consumption.") : ""
+                about: on ? Say.it(i18ndc(page.domain, "@label corresponding to Manually Block Sleep and Screen Locking toggle", "This will result in higher energy consumption.")) : ""
                 switches: true
                 on: page.awake.isManuallyInhibited
                 onClicked: on ? page.awake.uninhibit() : page.awake.inhibit(text)

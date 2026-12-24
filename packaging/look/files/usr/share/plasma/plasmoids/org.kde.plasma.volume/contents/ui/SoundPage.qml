@@ -98,17 +98,17 @@ Subpage {
             width: view.width - (view.interactive ? 10 : 0)
             spacing: 2
 
-            Head { visible: outputs.count > 0; text: i18ndc(page.domain, "@title:group listview section header", "Output Devices") }
+            Head { visible: outputs.count > 0; text: Say.it(i18ndc(page.domain, "@title:group listview section header", "Output Devices")) }
             Repeater { model: outputs; delegate: Device {} }
 
-            Head { visible: inputs.count > 0; text: i18ndc(page.domain, "@title:group listview section header", "Input Devices") }
+            Head { visible: inputs.count > 0; text: Say.it(i18ndc(page.domain, "@title:group listview section header", "Input Devices")) }
             Repeater { model: inputs; delegate: Device { speaks: false } }
             Slide {
                 Layout.fillWidth: true
                 Layout.rightMargin: 8
                 visible: inputs.count > 0 && page.source_ !== null
                 iconName: Sound.AudioIcon.forVolume(source, faded, "microphone-sensitivity")
-                name: i18ndc(page.domain, "@title:group listview section header", "Input Devices")
+                name: Say.it(i18ndc(page.domain, "@title:group listview section header", "Input Devices"))
                 iconText: faded ? i18ndc(page.domain, "@action:button", "Unmute") : i18ndc(page.domain, "@action:button", "Mute")
                 iconPressable: true
                 turns: false

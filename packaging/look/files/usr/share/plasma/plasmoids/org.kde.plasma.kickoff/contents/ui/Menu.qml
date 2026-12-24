@@ -310,7 +310,7 @@ FocusScope {
             visible: search.text !== ""
             focusPolicy: Qt.NoFocus
             iconName: "edit-clear"
-            text: i18nd("libplasma6", "Clear search")
+            text: Say.it(i18nd("libplasma6", "Clear search"))
             onClicked: { search.text = ""; search.forceActiveFocus() }
         }
     }

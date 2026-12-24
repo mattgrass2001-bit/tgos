@@ -1,5 +1,6 @@
 """TGOS's own look (packaging/look): the drawn files are the drawing programs' output, everything can be read, every name leads to a file, and an old account keeps what its owner arranged."""
 import configparser
+import functools
 import gzip
 import hashlib
 import importlib.util
@@ -9,6 +10,7 @@ import os
 import re
 import shutil
 import sqlite3
+import struct
 import subprocess
 import sys
 import time
@@ -324,6 +326,26 @@ def test_a_base_whose_settings_are_written_in_another_way_stops_the_build(file, 
     assert done.returncode and ("Settings that the look did not get" in done.stderr or "the look did not get into it" in done.stderr)
 
 
+def translated(texts):
+    """A catalog in GNU's form that has something to say for each of these."""
+    pairs = sorted((f"{context}\x04{text}" if context else text, "?" + text) for context, text in texts)
+    pairs = [(b"", b"Content-Type: text/plain; charset=UTF-8\n")] + [(a.encode(), b.encode()) for a, b in pairs]
+    at, table, body = 28 + 16 * len(pairs), [], b""
+    for side in 0, 1:
+        for pair in pairs:
+            table += [len(pair[side]), at + len(body)]
+            body += pair[side] + b"\0"
+    return struct.pack(f"<7I{len(table)}I", 0x950412de, 0, len(pairs), 28, 28 + 8 * len(pairs), 0, 0, *table) + body
+
+
+@functools.cache
+def catalogs():
+    found = {}
+    for name, context, text in check.borrowed(sorted((LOOK / "files").rglob("*.qml"))):
+        found.setdefault(name, []).append((context, text))
+    return {name: translated(texts) for name, texts in found.items()}
+
+
 @pytest.fixture
 def base(installed, tmp_path):
     """A base that has all that the look relies on, as empty files."""
@@ -344,6 +366,11 @@ def base(installed, tmp_path):
     (root / check.MODULES / "QtQuick").mkdir(exist_ok=True)
     (root / check.MODULES / "QtQuick/plugins.qmltypes").write_text("\n".join(check.used(sorted((LOOK / "files").rglob("*.qml")))[0]))
     (root / check.GTK / "gtk.css").write_text("@import 'colors.css';\n@import 'kde_window_geometry.css';\n")
+    for language in check.LANGUAGES:
+        for name, said in catalogs().items():
+            file = root / f"usr/share/locale/{language}/LC_MESSAGES/{name}.mo"
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_bytes(said)
     (root / check.OSD / "plasmashell_osd.qmltypes").write_text('exports: ["org.kde.plasma.workspace.osd/OsdWindow 254.0"]')
     return root
 
@@ -386,6 +413,30 @@ def test_the_build_stops_when_kde_has_renamed_something_that_our_files_use(name,
         assert check.after(base) == [], "a role of a model: no list says which ones there are"
     else:
         assert check.after(base) == [f'"{name}", which our QML files use and no module of KDE has']
+
+
+def test_the_build_stops_when_kde_has_no_words_for_a_text_that_we_borrow(base):
+    """The desktop would say it in English, whatever language somebody reads, and nothing else would tell."""
+    name, language = "plasma_applet_org.kde.plasma.battery", "de"
+    file = base / f"usr/share/locale/{language}/LC_MESSAGES/{name}.mo"
+    file.write_bytes(file.read_bytes().replace(b"\0Power Management", b"\0Power management"))
+    assert check.after(base) == ['"Power Management" of plasma_applet_org.kde.plasma.battery in de']
+    file.unlink()
+    assert len(check.after(base)) >= 5, "a catalog that has gone"
+
+
+def test_our_own_words_stand_where_kde_has_none(base):
+    """Say.it() is around exactly the texts that Say.qml has words for."""
+    asked = {text for f in QMLS for text in re.findall(r'Say\.it\(i18nd\w?\([^()]*"([^"]+)"\)\)', f.read_text())}
+    ours = {lang: set(re.findall(r'"([^"]+)": "', words)) for lang, words in re.findall(r'(?s)"(\w+)": \{(.*?)\}', (PARTS / "Say.qml").read_text())}
+    assert set(ours) <= set(check.LANGUAGES) and set.union(*ours.values()) == asked
+    everything = {(context, text): name for name, context, text in check.borrowed(QMLS)}
+    for lang, texts in ours.items():
+        for (context, text), name in everything.items():
+            if text in texts:
+                file = base / f"usr/share/locale/{lang}/LC_MESSAGES/{name}.mo"
+                file.write_bytes(file.read_bytes().replace(text.encode() + b"\0", b"#" * len(text.encode()) + b"\0"))
+    assert check.after(base) == []
 
 
 def test_enter_in_the_start_menu_runs_no_command():
@@ -554,6 +605,24 @@ def test_what_a_person_arranged_stays(what, text, tmp_path):
     _, order = account.Panels(before).parts("2")
     assert [k for k in kinds if k != "volume"] == [before.get(f"[Containments][2][Applets][{n}]", "plugin").rsplit(".", 1)[-1] for n in order]
     assert shell.text() == SHELL and not (tmp_path / "plasmashellrc.before-tgos-look").exists()
+
+
+@pytest.mark.parametrize("kind", ["networkmanagement", "bluetooth", "battery", "brightness"])
+def test_a_part_that_the_status_panel_replaces_leaves_no_empty_square(kind, tmp_path):
+    """Inside the tray KDE leaves it out by itself, and takes it back in a version without the look."""
+    inside = f"[Containments][60]\nplugin=org.kde.plasma.private.systemtray\n\n[Containments][60][Applets][61]\nplugin=org.kde.plasma.{kind}\n\n"
+    lying = f"[Containments][1][Applets][62]\nplugin=org.kde.plasma.{kind}\n\n[Containments][1][Applets][62][Configuration]\nPreloadWeight=0\n\n[Containments][1][Applets][6]\nplugin=org.kde.plasma.notes\n\n"
+    text = DESKTOP.format("/x.png") + lying + panel({**BASE, 30: kind, 31: "panelspacer"}, order=[3, 30, 5, 31, 7, 23]) + inside
+    desktop, _ = start(tmp_path, text)
+    assert bar(desktop) == ["kickoff", "icontasks", "panelspacer", "systemtray", "volume", "digitalclock", "pager", "marginsseparator", "showdesktop"]
+    left = [head for head, _ in desktop.groups if desktop.get(head, "plugin") == f"org.kde.plasma.{kind}"]
+    assert left == ["[Containments][60][Applets][61]"] and "PreloadWeight" not in desktop.text() and "org.kde.plasma.notes" in desktop.text()
+    assert not account.without_the_gone(desktop), "once"
+
+
+def test_the_parts_that_go_are_the_same_everywhere():
+    listed = re.search(r"(?m)^for kde in (.*); do$", (LOOK / "install.sh").read_text())[1].split()
+    assert set(listed) == set(check.REPLACED) == {k.rsplit(".", 1)[1] for k in account.GONE} | {"kickoff", "volume"}
 
 
 def test_every_panel_with_a_tray_gets_the_status_panel(tmp_path):
@@ -1323,7 +1392,7 @@ def names(recent, home):
     return [g["name"] for g in recent.recent(home)]
 
 
-def program(folder, name, *schemes):
+def desktop_file(folder, name, *schemes):
     (folder / "applications").mkdir(parents=True, exist_ok=True)
     (folder / f"applications/{name}.desktop").write_text("[Desktop Entry]\nName=x\nMimeType=" + "".join(f"x-scheme-handler/{x};" for x in schemes) + "\n")
 
@@ -1338,7 +1407,7 @@ def test_fortnite_from_epics_own_launcher_is_in_the_row(entry, recent, tmp_path)
     began = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(NOW - 3600))
     (base / "logs/EpicGamesLauncher_2026-12-24_10-00-00.log").write_text("".join(f"{EPIC_BEGAN % (began, n)}\n" for n in ("Fortnite", "Gone")))
     if entry:
-        program(tmp_path / ".local/share", entry)
+        desktop_file(tmp_path / ".local/share", entry)
     found = recent.recent(tmp_path)
     assert found[:-1] == ([{"name": "Fortnite", "open": f"app:{entry}", "picture": "", "through": "Epic Games Launcher"}] if entry else []) and found[-1]["name"] == "Older"
 
@@ -1381,7 +1450,7 @@ def test_a_game_opens_in_the_copy_of_lutris_that_it_is_from(registered, expected
     lutris_database(tmp_path / ".var/app/net.lutris.Lutris/data/lutris", (7, "Flathub's", None))
     folders = {"system": tmp_path / "usr/share", "flathub": tmp_path / "flatpak/exports/share", "other": tmp_path / "other"}
     for name in registered:
-        program(folders[name], "net.lutris.Lutris" if name != "other" else "browser", "lutris" if name != "other" else "https")
+        desktop_file(folders[name], "net.lutris.Lutris" if name != "other" else "browser", "lutris" if name != "other" else "https")
     monkeypatch.setenv("XDG_DATA_DIRS", ":".join(map(str, folders.values())))
     assert names(recent, tmp_path) == {"both": ["The system's", "Flathub's"], "none": []}.get(expected, [expected])
 
@@ -1389,10 +1458,10 @@ def test_a_game_opens_in_the_copy_of_lutris_that_it_is_from(registered, expected
 def test_a_launcher_that_was_removed_takes_its_games_along(recent, tmp_path, monkeypatch):
     heroic_game(tmp_path, "Quail", "Heroic's", iso(NOW - 5))
     steam_game(tmp_path, 11, "Steam's")
-    program(tmp_path / "usr/share", "steam", "steam", "steamlink")
+    desktop_file(tmp_path / "usr/share", "steam", "steam", "steamlink")
     monkeypatch.setenv("XDG_DATA_DIRS", str(tmp_path / "usr/share"))
     assert names(recent, tmp_path) == ["Steam's"]
-    program(tmp_path / ".local/share", "heroic", "heroic")
+    desktop_file(tmp_path / ".local/share", "heroic", "heroic")
     assert names(recent, tmp_path) == ["Heroic's", "Steam's"]
 
 
@@ -1493,7 +1562,7 @@ def test_our_menu_and_our_status_panel_stand_in_the_place_of_kdes(tmp_path):
 def test_every_language_has_every_word(package, named):
     text = (package / "contents/ui/words.js").read_text()
     keys = re.findall(r'"(\w+)"', text.split("const KEYS")[1].split("]")[0])
-    lists = re.findall(r"^    (\w+): (\[.*\]),$", text, re.M)
+    lists = re.findall(r"^    (\w+): (\[.*\]),$", text.split("const KEYS")[0], re.M)
     assert len(lists) >= 20 and len(dict(lists)) == len(lists)
     for language, words in lists:
         words = json.loads(words)
@@ -1593,10 +1662,19 @@ def test_a_program_of_the_system_is_named_after_what_it_does():
 def test_no_language_gets_a_sentence_for_a_name():
     names = program(LOOK / "names.py")
     spoken = set(re.findall(r"^    (\w+): \[", (MENU / "contents/ui/words.js").read_text(), re.M)) - {"en"}
-    assert set(names.SHORT) < set(names.NAMES.values()) and all(set(said) == spoken and max(map(len, said.values())) <= 27 for said in names.SHORT.values())
+    assert set(names.SHORT) < set(names.NAMES.values()) and all(set(said) <= spoken and max(map(len, said.values())) <= 27 for said in names.SHORT.values())
     entry = "[Desktop Entry]\nName=Spectacle\nGenericName=Screenshot Tool\nGenericName[de]=Dienstprogramm für Bildschirmfotos\nGenericName[el]=Στιγμιότυπα\n"
     said = names.named(entry, "Screenshot")
     assert "Name[de]=Bildschirmfoto\n" in said and "Name[el]=Στιγμιότυπα\n" in said and "Dienstprogramm" not in said
+
+
+def test_the_build_stops_when_a_language_has_no_name_for_a_program(base):
+    file = base / "usr/share/applications/io.github.kolunmi.Bazaar.desktop"
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text("[Desktop Entry]\nName=Bazaar\nGenericName=App Store\n\n[Desktop Action new]\nName=New\nName[de]=Neu\n")
+    assert len(check.after(base)) == len(check.LANGUAGES)
+    program(LOOK / "names.py").main(base)
+    assert check.after(base) == []
 
 
 def test_the_names_are_written_where_a_base_has_the_program_and_nowhere_else(tmp_path):

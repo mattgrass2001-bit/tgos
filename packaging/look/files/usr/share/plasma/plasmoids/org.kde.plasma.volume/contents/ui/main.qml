@@ -96,7 +96,7 @@ PlasmoidItem {
         readonly property bool joined: there && (wired || elsewhere || wireless.wifiSSID !== "")
         readonly property string value: cutOff ? root.words.noInternet : !joined ? (there && hasWifi && !wifiOn ? root.words.off : notConnected) : wired || elsewhere ? connected : wireless.wifiSSID
         // what the page and the tooltip say when there is more to say
-        readonly property string trouble: !there ? i18ndc("plasmanetworkmanagement-libs", "@info:status", "NetworkManager service is not running") : airplane ? i18nd("plasma_applet_org.kde.plasma.networkmanagement", "Airplane mode is enabled") : cutOff ? root.words.noInternet : ""
+        readonly property string trouble: !there ? Say.it(i18ndc("plasmanetworkmanagement-libs", "@info:status", "NetworkManager service is not running")) : airplane ? i18nd("plasma_applet_org.kde.plasma.networkmanagement", "Airplane mode is enabled") : cutOff ? root.words.noInternet : ""
         readonly property string about: name + ": " + (joined && wifi ? [wireless.wifiSSID, trouble].filter(t => t).join(" · ") : trouble || value)
         readonly property bool needsSignIn: there && status.connectivity === 2           // NetworkManager's "portal": a hotel's or a café's page wants an answer first
 
@@ -301,7 +301,7 @@ PlasmoidItem {
     }
     Plasmoid.contextualActions: [
         Way { module: "kcm_networkmanagement"; icon.name: "network-wired-symbolic"; text: i18nd("plasma_applet_org.kde.plasma.networkmanagement", "&Configure Network Connections…") },
-        Way { module: "kcm_bluetooth"; icon.name: "network-bluetooth-symbolic"; visible: BluezQt.Manager.adapters.length > 0; text: i18ndc("plasma_applet_org.kde.plasma.bluetooth", "@action:inmenu", "Configure &Bluetooth…") },
+        Way { module: "kcm_bluetooth"; icon.name: "network-bluetooth-symbolic"; visible: BluezQt.Manager.adapters.length > 0; text: Say.it(i18ndc("plasma_applet_org.kde.plasma.bluetooth", "@action:inmenu", "Configure &Bluetooth…")) },
         Way { module: "kcm_pulseaudio"; icon.name: "audio-volume-high-symbolic"; text: i18nd("plasma_applet_org.kde.plasma.volume", "&Configure Audio Devices…") },
         Way { module: "kcm_powerdevilprofilesconfig"; icon.name: "battery-profile-performance-symbolic"; text: i18nd("plasma_applet_org.kde.plasma.battery", "&Configure Power Management…") }
     ]

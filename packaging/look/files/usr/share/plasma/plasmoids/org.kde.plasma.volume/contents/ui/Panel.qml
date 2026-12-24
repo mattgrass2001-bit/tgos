@@ -142,7 +142,7 @@ FocusScope {
                             Layout.rightMargin: 32
                             title: screens.count > 1 ? label : ""
                             iconName: "brightness-high-symbolic"
-                            name: [i18ndc("plasma_applet_org.kde.plasma.brightness", "Display brightness", "Brightness"), title].filter(t => t).join(", ")
+                            name: [Say.it(i18ndc("plasma_applet_org.kde.plasma.brightness", "Display brightness", "Brightness")), title].filter(t => t).join(", ")
                             source: maxBrightness > 0 ? 100 * brightness / maxBrightness : 100
                             onMoved: value => board.status.screens.set(displayName, maxBrightness, value)
                         }
@@ -152,7 +152,7 @@ FocusScope {
                         Layout.rightMargin: 32
                         visible: board.status.keys.isBrightnessAvailable
                         iconName: "input-keyboard-brightness"
-                        name: i18nd("plasma_applet_org.kde.plasma.brightness", "Keyboard Backlight")
+                        name: Say.it(i18nd("plasma_applet_org.kde.plasma.brightness", "Keyboard Backlight"))
                         step: Math.max(5, 100 / Math.max(1, board.status.keys.brightnessMax))        // most keyboards have three levels
                         source: board.status.keys.brightnessMax > 0 ? 100 * board.status.keys.brightness / board.status.keys.brightnessMax : 0
                         onMoved: value => board.status.keys.brightness = Math.round(value / 100 * board.status.keys.brightnessMax)
@@ -218,7 +218,7 @@ FocusScope {
                         Layout.fillHeight: true
                         Layout.maximumHeight: 58
                         iconName: "weather-clear-night-symbolic"
-                        text: i18ndc("plasma_applet_org.kde.plasma.brightness", "@action:button", "Dark Mode")
+                        text: Say.it(i18ndc("plasma_applet_org.kde.plasma.brightness", "@action:button", "Dark Mode"))
                         switches: true
                         on: board.status.shade.shown
                         onClicked: board.status.shade.turn()
