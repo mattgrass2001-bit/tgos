@@ -254,7 +254,7 @@ class PC:
             return ""
         if cmd[0] == "journalctl":
             return "\n".join(self.journal) if cmd[3] == "0" else self.last_said[cmd[3] != "-1"]
-        if cmd[0] == "sync":
+        if cmd[0] == "sync" or cmd[:3] == ["/usr/bin/tgos", "bootentries", "regenerate"]:
             return ""
         if cmd[:3] == ["systemctl", "--no-block", "start"]:
             self.began.append(cmd[3])

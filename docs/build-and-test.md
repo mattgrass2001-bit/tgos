@@ -446,6 +446,7 @@ keys keys all
 | none | a PC with the newest developer build (`tgos-dev:latest`), installed on a disk with `bootc install`, and two starts |
 | `updates` | the same, and a registry with versions made from that image, for the cases that load an update |
 | `installs` | the installer ISO, built from the newest developer build with `lab/image-iso.sh` |
+| `installs-on-this-build` | an installer made from the whole image, built on the machine from the branch |
 | `installs-VERSION` | the published installer of that version, checked against the SHA-256 in `release/` |
 | `installs-VERSION-of-run-ID` | the same before it is published: the installer that the release run with that number keeps for two weeks |
 | `on-VERSION` | a PC with that published version |

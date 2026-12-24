@@ -14,7 +14,8 @@ What it does, in this order, and nothing else:
   2. It stops, with the reason, if TGOS cannot follow from here: another variant than Bazzite's KDE desktop (`bazzite`) or its
      image for NVIDIA's open driver (`bazzite-nvidia-open`); a Bazzite on a newer Fedora than TGOS, or versions it cannot read;
      a PC that already follows TGOS; a /etc/containers/policy.json that is missing, not valid, or accepts every image by default
-     (`bootc switch --enforce-container-sigpolicy` refuses that). It names local rpm-ostree changes (packages from
+     (`bootc switch --enforce-container-sigpolicy` refuses that); a security chip that the firmware names and Linux cannot use
+     (KI-535): TGOS's first start cannot be measured then, and it has no General mode entry yet to go to. It names local rpm-ostree changes (packages from
      `rpm-ostree install`, overrides, initramfs settings such as `ujust setup-luks-tpm-unlock`), also one loaded for the next
      start: `bootc switch` writes a new origin with nothing but the image, so they are not taken along.
   3. After a yes: TGOS's rule for its updates into /etc/containers/policy.json (every image under TGOS's namespace only with a
@@ -161,6 +162,16 @@ def plan(bootc: dict, rpm: dict, published: str | None) -> tuple[str | None, lis
     elif target:
         notes.append(f"TGOS {published} will replace Bazzite {version or '(version unknown)'}.")
     return (f"{target}:{TAG}" if target else None), problems, notes
+
+
+def chip_problem(root: Path) -> str | None:
+    """A TPM 2.0 that the firmware names and Linux has no device for, as tgos.mode.chip_silent sees it (a test compares them)."""
+    devices = root / "sys/class/tpmrm"
+    if not (root / "sys/firmware/acpi/tables/TPM2").exists() or devices.is_dir() and any(devices.iterdir()):
+        return None
+    return ("The BIOS says this PC has a security chip (TPM), but it isn't answering. TGOS's first start would restart again and again. Shut the PC down completely, start it "
+            "again, then try this again. If that doesn't help, install TGOS with its installer: that one can start in General mode. Or turn the TPM off in the BIOS settings "
+            "first. If this PC also has Windows, get its BitLocker recovery key before you do that: https://aka.ms/myrecoverykey")
 
 
 def policy_problem(text: str | None) -> str | None:
@@ -310,6 +321,8 @@ def main(argv: list[str] | None = None, runner=run, ask=input, root: Path = Path
         problem = f"{POLICY} could not be read ({exc})."
     if problem:
         problems.append(problem + " Nothing in it was changed; look at it by hand.")
+    if chip := chip_problem(root):
+        problems.append(chip)
     notes += old_menu_notes(root) + secure_boot_notes(sb_state, enrolled) + password_note(pw)
     for n in notes:
         log(f"Note: {n}")

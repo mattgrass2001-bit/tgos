@@ -39,9 +39,10 @@
 # --graceful (measure nothing, succeed) only when the firmware has no TPM 2.0, that is no ACPI TPM2 table: then TPM-1
 # fails and the verdict is not_met anyway. Where the firmware has one, a measurement that fails stops the start, or PCR 11
 # could still be zero when root gets control, and root could extend the whole sequence itself (review RV40-1; E-231 C
-# case 5b, VIRTUAL: with --graceful and no TPM both units went on). The TPM drivers are built into the kernel
-# (CONFIG_TCG_TPM, _TIS, _CRB =y), so a TPM that the firmware has is there in the initrd, unless kernel parameters hide it,
-# which K-6 judges on protected boots.
+# case 5b, VIRTUAL: with --graceful and no TPM both units went on). The drivers of a PC's usual TPMs are built into the kernel
+# (CONFIG_TCG_TPM, _TIS, _CRB =y). The firmware can still name a TPM that Linux finds no device for: one that failed, or that the
+# board only lists (KI-535). Then nothing can be measured, the start ends here like any other failed measurement, and
+# tgos-cannot-measure, which the unit runs before the restart, leads the PC to General mode instead of round and round.
 set -u
 set -f                       # no pathname expansion of command-line words
 PCREXTEND=/usr/lib/systemd/systemd-pcrextend
@@ -77,7 +78,7 @@ measure() {
         # 'quiet', so the reason can be read there (the release thread's review).
         { echo "<3>$msg" > /dev/kmsg; } 2> /dev/null || true
         "$PCREXTEND" ${GRACEFUL:+"$GRACEFUL"} "$1"
-        exit 1
+        exit 3                       # tgos-cannot-measure knows this case by it: General mode would run the same broken system
     fi
     echo "tgos-measure-deployment: measuring '$1' into PCR 11${GRACEFUL:+ (no TPM 2.0 in the firmware: --graceful)}"
     exec "$PCREXTEND" ${GRACEFUL:+"$GRACEFUL"} "$1"

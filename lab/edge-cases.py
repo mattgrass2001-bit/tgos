@@ -6,7 +6,7 @@
 
 IMAGE (default localhost/tgos:dev, from lab/image-build.sh) must have D-176. Images are made from it, LAB ONLY, and served signed with the
 lab's key at registry.tgos.lab:5000/tgos:edge-cases: "older" (IMAGE itself), "good" and "kernel" (newer numbers, "kernel" with other boot
-files), "hang" (each start stops in the emergency shell), "big" (1 GB more) and "clash" (it has a file of the package cowsay). The VM tgos-dev is reverted to SNAPSHOT (for example
+files), "hang" (each start stops in the emergency shell), "no-driver" (its kernel does not use the TPM, and its initramfs is another one), "big" (1 GB more) and "clash" (it has a file of the package cowsay). The VM tgos-dev is reverted to SNAPSHOT (for example
 m6-protected-0.1.8), follows that address with its daily timer off, and gets the snapshot `edge-base`, from which each case begins and
 which is deleted at the end. One VM runs at a time, with the memory that vm-start.sh gives it; nothing but tgos-dev and new files under
 its folder is changed. `cut` ends QEMU at once, as a power cut does: what the guest had not written to its disk is lost.
@@ -141,8 +141,8 @@ class Vm:
             raise Failed(f"{script} {' '.join(map(str, args))}: {p.stdout[-600:]}")
         return p.stdout
 
-    def start(self, extra: str = "", wait: bool = True, sb: str = "on", **env) -> None:
-        self.lab("vm-start.sh", self.name, "--sb", sb, "--tpm", "on", "--iommu", "on", *(["--extra", extra] if extra else []), **env)
+    def start(self, extra: str = "", wait: bool = True, sb: str = "on", tpm: str = "on", **env) -> None:
+        self.lab("vm-start.sh", self.name, "--sb", sb, "--tpm", tpm, "--iommu", "on", *(["--extra", extra] if extra else []), **env)
         if wait:
             self.up()
 
@@ -430,6 +430,10 @@ class Vm:
                 last = alike
         return "\n".join(lines[-most:])
 
+    def verdict(self, want: int = MET_IN_A_VM) -> None:
+        rc, text = self.ssh("sudo tgos status")
+        self.r.check(rc == want, f"tgos status: exit {rc}" + ("" if rc == want else "\n" + text[-1500:]))
+
     def failed_units(self, what: str) -> None:
         """No check, for a VM lacks things that some units want: which ones failed, and what the journal says of them and of devices that did not come."""
         if failed := self.out("systemctl --failed --plain --no-legend | cut -d' ' -f1 | xargs"):
@@ -508,10 +512,6 @@ class Edge(Vm):
             self.r.check(said.strip() == "exit 0", f"the daily update ran to its end: {said.strip()}")
         loaded = any(e["staged"] and e["digest"] == self.images[name] for e in self.menu())
         self.r.check(loaded == arrives, f"the update \"{name}\" is {'loaded' if arrives else 'not loaded'} ({self.names()})")
-
-    def verdict(self, want: int = MET_IN_A_VM) -> None:
-        rc, text = self.ssh("sudo tgos status")
-        self.r.check(rc == want, f"tgos status: exit {rc}" + ("" if rc == want else "\n" + text[-1500:]))
 
     def fill(self, folder: str, leave: int) -> None:
         """All of FOLDER's file system but LEAVE bytes is taken. `/boot` is mounted read-only (E-207)."""
@@ -5483,6 +5483,287 @@ def general_mode_chosen_and_taken_back(v: Edge):
     v.verdict()
 
 
+# A security chip that the firmware names and Linux cannot use (KI-535): the VM has no TPM, its firmware has the TPM2 table and this device in its tables:
+#   DefinitionBlock ("", "SSDT", 2, "TGOS", "NOCHIP", 1) { Device (\_SB.TPM) { Name (_HID, "MSFT0101") Name (_STA, 0x0F)
+#     Name (_CRS, ResourceTemplate () { Memory32Fixed (ReadWrite, 0xFED40000, 0x00005000) }) } }
+# Linux's driver finds it, gets no sense out of it and gives up ("tpm_tis MSFT0101:00: ... init failed with error -19"), as on the PCs where it refuses a real one.
+NO_CHIP_DEVICE = "U1NEVF4AAAACGFRHT1MAAE5PQ0hJUAAAAQAAAElOVEwoBiMgW4I4XC5fU0JfVFBNXwhfSElEDU1TRlQwMTAxAAhfU1RBCg8IX0NSUxERCg6GCQABAADU/gBQAAB5AA=="
+
+
+def chip_that_does_not_answer(v: Edge) -> dict:
+    """What `start` needs for a PC whose security chip Linux cannot use."""
+    (v.dir / "tpm2.body").write_bytes(struct.pack("<HHQI", 0, 0, 0, 6))              # client platform, no control area, memory mapped (FIFO)
+    (v.dir / "tpm.aml").write_bytes(base64.b64decode(NO_CHIP_DEVICE))
+    return {"tpm": "off", "extra": f"-acpitable sig=TPM2,rev=4,oem_id=TGOS,oem_table_id=NOCHIP,data={v.dir}/tpm2.body -acpitable file={v.dir}/tpm.aml"}
+
+
+def starts_until_it_stays(v: Edge, most: int, limit: float, picture: str = "", seen: tuple[float, ...] = ()) -> tuple[list[float], bool]:
+    """From now on: how many seconds after the first one each start began, and whether the PC reached its login within LIMIT seconds and before start number MOST. PICTURE: a name for pictures of the
+    first two starts, one for each time the screen looks different. SEEN: when the first starts began, where somebody has watched them already."""
+    since, began, shots, last = time.time(), [*seen], 0, b""
+    while time.time() - since < limit * SLOWER:
+        starts = v.starts(100000, repeats=True)
+        began += [time.time()] * (len(starts) - len(began))
+        if len(began) >= most:
+            return [round(t - began[0]) for t in began], False
+        if starts and v.ssh("true", 5)[0] == 0:
+            v.up()
+            return [round(t - began[0]) for t in began], True
+        if picture and began and len(began) < 3 and shots < 16:
+            now = v.screen()[2]
+            if sum(a != b for a, b in zip(now[::997], last[::997])) > 3 or len(now) != len(last):
+                shots += 1
+                v.picture(f"{picture}-{shots}")
+                v.r.say(f"  that was {time.time() - began[-1]:.0f} s after start {len(began)} began")
+                last = now
+        time.sleep(1)
+    return [round(t - began[0]) for t in began], False
+
+
+def the_starts(v: Edge) -> None:
+    """What the console said of the TPM in each start since the last look."""
+    v.r.say("\n".join(f"--- start {n + 1}\n" + "\n".join(x for x in s.splitlines() if re.search(r"(?i)tpm|tgos|restart|Command line|Reached target|measure|Dependency|Timed out", x))
+                      for n, s in enumerate(v.starts(100000)[:4])))
+
+
+def in_general_mode(v: Edge, what: str, at: int, picture: str = "", restart: str = "", most: int = 0, seen: tuple[float, ...] = (), again: bool | None = None) -> bool:
+    """After RESTART, or a start that has just begun: the PC comes to rest in General mode with its start number AT (or a later one up to MOST), stays there for the next start too, says why, and names no chip.
+    SEEN: as in starts_until_it_stays, for an encrypted disk, whose password `opened` (lab/install-cases.py) types a minute after each start began. AGAIN: whether a version whose last start was recorded is among them."""
+    if restart:
+        v.console_from = v.console_length()
+        v.ssh(restart, 60)
+        wait(5)
+    began, stays = starts_until_it_stays(v, max(at, most) + 4, 900, picture, seen)
+    the_starts(v)
+    if not v.r.check(stays and at <= len(began) <= max(at, most), f"{what}: the PC comes to rest at start {len(began)} ({f'{at} to {most}' if most else at}); its starts began after {began} s"):
+        if not stays:
+            return False
+    if len(began) > 1:                                    # a start in Protected Gaming Mode was before it
+        said = v.console(100000)
+        v.r.check("The BIOS says this PC has a security chip (TPM), but it isn't answering" in said and "TGOS starts in General mode instead" in said, f"{what}: the start that ends says why, and what comes next")
+        v.r.check(("TGOS tries one more time" in said) == (at == 3 if again is None else again), f"{what}: the first start that isn't recorded after one that was is tried again, once")
+        v.r.check(began[1] <= (180 if seen else 100) * SLOWER, f"{what}: it takes {began[1]} s, with 10 s for the chip and 30 s for the message (systemd's own wait is 90 s)")
+    env, mode, took = v.out("sudo grub2-editenv - list"), v.out("sudo tgos mode status"), v.out("systemd-analyze")
+    v.r.say(v.out("cat /proc/cmdline; systemctl is-active greenboot-success.target; ls -d /sys/firmware/acpi/tables/TPM2 /sys/class/tpmrm/*") + f"\n{took}\n{env}\n{mode}")
+    v.r.check(v.out("ls /sys/class/tpmrm 2>/dev/null; true") == "" and v.ssh("test -e /sys/firmware/acpi/tables/TPM2")[0] == 0, f"{what}: the firmware names a chip, and Linux has none")
+    whole = re.search(r"= (?:(\d+)min )?([\d.]+)s", took)
+    v.r.check(whole is not None and 60 * int(whole[1] or 0) + float(whole[2]) < 80 * SLOWER, f"{what}: the General start waits for the chip for 10 s only: {whole and whole[0]}")
+    v.r.check("tgos.mode=general" in v.out("cat /proc/cmdline"), f"{what}: it runs in General mode")
+    v.r.check("next_entry=tgos-general-0" in env, f"{what}: the next start is General mode again")
+    v.r.check("The BIOS says this PC has a security chip (TPM), but it isn't answering" in mode, f"{what}: `tgos mode status` says why")
+    rc, status = v.ssh("sudo tgos status")
+    v.r.say(status[:1500] + "\n...\n" + status[-700:])
+    v.r.check(rc == 1 and "The firmware names a TPM 2.0 that gives no answer" in status, f"{what}: tgos status says not met (exit {rc}) and what to do")
+    return True
+
+
+def protected_again(v: Edge, what: str, then=lambda: None, refused: bool = False) -> None:
+    """The chip answers: the General start that was chosen before is the last one, and the next is Protected Gaming Mode. THEN: what that one needs. REFUSED: the chip was there when the last protected start was
+    not recorded."""
+    began, stays = starts_until_it_stays(v, 4, 900)
+    if v.r.check(stays and len(began) == 1, f"{what}: the first start ends well; starts began after {began} s"):
+        v.r.say(v.out("cat /proc/cmdline; sudo grub2-editenv - list; sudo tgos mode status"))
+        v.r.check("next_entry=" not in v.out("sudo grub2-editenv - list | grep -v '^next_entry=$'"), f"{what}: nothing is chosen for the next start any more")
+        if "tgos.mode=general" in v.out("cat /proc/cmdline"):
+            v.r.check(("didn't record the last start in Protected Gaming Mode" in v.out("sudo tgos mode status")) == refused, f"{what}: `tgos mode status` says why this is General mode only where the chip refused")
+            v.console_from = v.console_length()
+            v.ssh("sudo systemctl reboot", 60)
+            then()
+            began, stays = starts_until_it_stays(v, 4, 900)
+            v.r.check(stays and len(began) == 1, f"{what}: the next start ends well; starts began after {began} s")
+        v.r.check("tgos.mode=protected" in v.out("cat /proc/cmdline"), f"{what}: the PC is back in Protected Gaming Mode")
+        recorded(v, what)
+        v.verdict()
+
+
+AFTER_THE_CHECK = f"for i in $(seq {round(60 * SLOWER)}); do [ $(systemctl show -P ActiveState tgos-count-after-check.service) = activating ] || break; sleep 1; done"
+
+
+def recorded(v: Edge, what: str) -> None:
+    """The initramfs leaves a version's starts to GRUB's count only where the version before could be measured (D-460). `tgos mode --after-check` notes which one was."""
+    noted = v.out(f"{AFTER_THE_CHECK}; sudo grub2-editenv - list | grep ^tgos_start_measured=")
+    runs = re.search(r"/([0-9a-f]{64})/", v.out("cat /proc/cmdline"))
+    v.r.check(re.fullmatch(r"tgos_start_measured=[0-9a-f,]{64,}", noted) is not None and runs is not None and runs[1] in noted, f"{what}: it is noted that the chip recorded this version's start ({noted})")
+
+
+def as_the_installer_leaves_it(v: Edge) -> None:
+    """`bootc install`, which made this VM's disk, names /boot on the kernel's line (boot=UUID=...). TGOS's installer does not (evidence/**/tgos-iso-install.txt): there only /etc/fstab does, which a start cannot
+    read before the system is mounted. ostree= is the first word there. The entries of updates take the line over. A real installation: a_new_installation_without_an_answer_from_the_chip (lab/install-cases.py)."""
+    v.out(f"{WRITABLE.format('/boot')}; sudo sed -i -E -e '/^options /s/ boot=UUID=[^ ]+//' -e 's/^options (.*) (ostree=[^ ]+)/options \\2 \\1/' /boot/loader/entries/*.conf; {AS_BEFORE.format('/boot')}; sudo tgos bootentries regenerate")
+    left = v.out("grep -hE '^options |^[^#]* /boot ' /boot/loader/entries/*.conf /etc/fstab; sudo grep -c ' boot=UUID=' /boot/grub2/custom.cfg")
+    v.r.check(" boot=UUID=" not in left and left.endswith("\n0") and re.search(r"(?m)^UUID=\S+ /boot ", left) is not None and not re.search(r"(?m)^options (?!ostree=)", left), f"only /etc/fstab names /boot, as after an installation from the ISO: {left}")
+
+
+@case("KI-535", 40)
+def a_security_chip_that_linux_cannot_use(v: Edge):
+    """The firmware names a TPM 2.0, and Linux finds none. A PC with one version, as after an installation, where no count ends anything. Then: the next start, an update, a try of Protected Gaming Mode, and a chip
+    that answers again."""
+    v.r.say(v.out("sudo grub2-editenv - list; ls -l /sys/firmware/acpi/tables/TPM2 /dev/tpm*"))
+    as_the_installer_leaves_it(v)
+    recorded(v, "with a chip that answers")
+    v.off()
+    v.console_from = v.console_length()
+    v.start(wait=False, **chip_that_does_not_answer(v))
+    if not in_general_mode(v, "without a chip that answers", 3, "no-chip"):
+        return
+    in_general_mode(v, "the next start", 1, "general", "sudo systemctl reboot")
+    if "good" in v.images:                                # not with --installed
+        v.update("good")
+        in_general_mode(v, "the start of an update", 1, restart="sudo systemctl reboot")
+        v.runs("good", "the update runs in General mode")
+    in_general_mode(v, "Protected Gaming Mode, chosen by hand", 2, restart="sudo tgos mode protected --reboot")
+    v.off()
+    v.console_from = v.console_length()
+    v.start(wait=False)
+    protected_again(v, "with a chip that answers again")
+
+
+@case("KI-535", 20)
+def an_update_that_cannot_use_the_chip(v: Edge):
+    """The kernel of an update has no driver for this PC's TPM. That looks like a chip that gives no answer, but the version is the reason: after four starts the version before runs again, in Protected Gaming Mode."""
+    as_the_installer_leaves_it(v)
+    recorded(v, "before the update")
+    v.update("no-driver")
+    ends_in_the_version_before(v)
+
+
+@case("KI-535", 25)
+def an_update_that_cannot_use_the_chip_and_starts_in_general_mode(v: Edge):
+    """The same, and General mode is chosen for the next start while the update is loaded. That start passes greenboot's check, so the version counts as one that works. General mode must not stay there: the next
+    start is tried in Protected Gaming Mode, and GRUB's count ends in the version before."""
+    as_the_installer_leaves_it(v)
+    recorded(v, "before the update")
+    v.update("no-driver")
+    v.r.say(v.out("sudo tgos mode general"))
+    v.console_from = v.console_length()
+    v.ssh("sudo systemctl reboot", 60)
+    wait(5)
+    began, stays = starts_until_it_stays(v, 4, 900)
+    if not v.r.check(stays and len(began) == 1 and "tgos.mode=general" in v.out("cat /proc/cmdline"), f"the update's first start is the General one that was chosen; starts began after {began} s"):
+        return
+    v.runs("no-driver", "the update")
+    v.r.check("next_entry=" not in v.out(f"{AFTER_THE_CHECK}; sudo grub2-editenv - list | grep -v '^next_entry=$'"), "General mode doesn't stay in it")
+    ends_in_the_version_before(v)
+
+
+def ends_in_the_version_before(v: Edge) -> None:
+    """The restart into a version that cannot use the chip, and what comes after it."""
+    v.console_from = v.console_length()
+    v.ssh("sudo systemctl reboot", 60)
+    wait(5)
+    began, stays = starts_until_it_stays(v, 8, 1200)
+    the_starts(v)
+    v.r.check(stays and len(began) == 5, f"the update's four starts end, and the fifth stays; starts began after {began} s")
+    words = ["".join(k for k, x in (("again ", "TGOS tries this version again. If that doesn't help, it goes back by itself."), ("back ", "TGOS goes back to the version that worked before.")) if x in s).strip() for s in v.starts(100000, repeats=True)]
+    v.r.check(words[:4] == ["again", "again", "again", "back"] and not any(words[4:]), f"each of the four says so: {words}")
+    if stays:
+        v.runs("older", "the version before")
+        v.r.check("tgos.mode=protected" in v.out("cat /proc/cmdline"), "it runs in Protected Gaming Mode")
+        v.r.check("next_entry=" not in v.out("sudo grub2-editenv - list | grep -v '^next_entry=$'"), "General mode is not chosen for the next start")
+        v.verdict()
+        v.restart()
+        v.runs("older", "the next start")
+
+
+def the_chip_stops_with_an_update(v: Edge, how: str, menu: str, at: int, again: bool, version: str) -> None:
+    """The chip answers until an update is written, and never again. HOW makes the boot menu, whose words are MENU then. The PC has to come to rest at start AT, in VERSION."""
+    as_the_installer_leaves_it(v)
+    recorded(v, "before the update")
+    v.r.say(v.out(f"{WRITABLE.format('/boot')}; {how}; sync; {AS_BEFORE.format('/boot')}"))
+    v.r.check((words := v.out("sudo grep -oE '/etc/grub.d/00_header|boot_counter|custom.cfg' /boot/grub2/grub.cfg | sort -u | xargs")) == menu, f"the boot menu is the one that this case needs ({words})")
+    v.update("good")
+    v.off()
+    v.console_from = v.console_length()
+    v.start(wait=False, **chip_that_does_not_answer(v))
+    if in_general_mode(v, "the update, and no answer from the chip any more", at, again=again):
+        v.runs(version, "the PC at rest")
+        in_general_mode(v, "the next start", 1, restart="sudo systemctl reboot")
+
+
+@case("KI-535", 35)
+def a_chip_that_stops_with_an_update_under_a_menu_of_grub2_mkconfig(v: Edge):
+    """`ujust regenerate-grub` writes the boot menu with grub2-mkconfig. The end of a count goes over the chosen entry there, while bootupd's menu reads the choice last (D-460). The update's four starts end, the
+    version before tries once more and chooses General mode, which has to start then."""
+    the_chip_stops_with_an_update(v, "sudo grub2-mkconfig -o /etc/grub2-efi.cfg 2>&1 | tail -3", "/etc/grub.d/00_header boot_counter custom.cfg", 7, True, "older")
+
+
+@case("KI-535", 25)
+def a_chip_that_stops_with_an_update_under_a_menu_that_does_not_count(v: Edge):
+    """bootupd's menu from before greenboot's lines were in it (UP-11 in docs/edge-cases.md). Nothing takes the count down there, so waiting for its end would never end."""
+    the_chip_stops_with_an_update(v, "sudo sed -i '/^# Check if boot_counter/,/^fi$/d' /boot/grub2/grub.cfg", "custom.cfg", 3, False, "good")
+
+
+@case("KI-535", 25, before=True)
+def an_old_version_without_a_chip_gets_the_repair(v: Edge):
+    """A PC whose chip gives no answer, with a version that restarts without end there (0.1.9 and 0.1.10): somebody has to choose General mode at every start. Its daily update brings the version with the
+    repair. GRUB counts that one's first starts, and the count would end in the old version again."""
+    v.r.say(v.out("grep ^OSTREE_VERSION= /usr/lib/os-release; sudo tgos mode general"))
+    v.off()
+    v.start(**chip_that_does_not_answer(v))
+    v.r.check("tgos.mode=general" in v.out("cat /proc/cmdline"), "the old version runs in General mode, chosen by hand")
+    v.update("older")
+    if not in_general_mode(v, "the new version's first starts", 2, restart="sudo systemctl reboot"):
+        return
+    v.runs("older", "the new version")
+    in_general_mode(v, "the start after it", 1, restart="sudo systemctl reboot")
+    v.runs("older", "the new version stays")
+    v.off()
+    v.console_from = v.console_length()
+    v.start(wait=False)
+    protected_again(v, "with a chip that answers again")
+
+
+@case("KI-535", 30)
+def a_security_chip_that_stops_answering(v: Edge):
+    """The VM's usual TPM, whose program is ended right after Linux has found it: the chip is there and refuses every measurement (KI-151). The start must end, say why and choose General mode. QEMU ends when it
+    has to reset a TPM whose program is gone, so here the restart is the end of the VM, and the case starts it again: with a chip that answers, and after a second time with one that has failed for good."""
+    as_the_installer_leaves_it(v)
+    recorded(v, "with a chip that answers")
+    refused(v, "a chip that refuses once", "TGOS tries one more time.")
+    v.start(wait=False)
+    began, stays = starts_until_it_stays(v, 4, 900)
+    v.r.check(stays and len(began) == 1 and "tgos.mode=protected" in v.out("cat /proc/cmdline"), f"after a chip that refused once: the next start is Protected Gaming Mode as usual; starts began after {began} s")
+    recorded(v, "after a chip that refused once")
+    v.verdict()
+    refused(v, "a chip that fails for good", "TGOS tries one more time.")
+    refused(v, "a chip that fails for good, again", "TGOS starts in General mode instead.")
+    v.start(wait=False, **chip_that_does_not_answer(v))
+    in_general_mode(v, "a chip that fails for good", 1)
+    v.off()
+    v.console_from = v.console_length()
+    v.start(wait=False)
+    protected_again(v, "after a chip that failed", refused=True)
+
+
+def refused(v: Edge, what: str, then: str) -> None:
+    """A start whose chip refuses from the initramfs on, up to its restart, which is the end of the VM. THEN: what it says comes next."""
+    v.off()
+    v.console_from = v.console_length()
+    v.start(wait=False, extra="-action reboot=shutdown")
+    end = time.time() + 120 * SLOWER
+    while "type=boot" not in v.console(100000) and time.time() < end:                      # the initramfs's systemd says that it begins; Linux has its TPM by then
+        time.sleep(0.02)
+    os.kill(int((v.dir / "run/swtpm.pid").read_text()), 9)
+    since, shots, last = time.time(), 0, b""
+    while v.running() and time.time() - since < 300 * SLOWER:
+        try:
+            now = v.screen()[2]
+        except (OSError, ValueError, Failed):              # QEMU ends
+            break
+        if shots < 6 and (len(now) != len(last) or sum(a != b for a, b in zip(now[::997], last[::997])) > 3):
+            shots, last = shots + 1, now
+            v.picture(f"refused-{shots}")
+        time.sleep(1)
+    wait(5)
+    the_starts(v)
+    said = v.console(100000)
+    v.r.check(not v.running(), f"{what}: the start that is not measured ends with a restart, {time.time() - since:.0f} s after the TPM's program was ended")
+    v.r.check("didn't record this start" in said and then in said, f"{what}: it says so, and what comes next: {then}")
+    v.r.check("Switch Root" not in said, f"{what}: nothing of the system was started")
+    v.off()
+    v.console_from = v.console_length()
+
+
 @case("7.12", 15)
 def a_slow_disk(v: Edge):
     v.off()
@@ -8948,6 +9229,8 @@ def hours_at_the_login_screen(v: Edge):
 # --- the run --------------------------------------------------------------------------------------------------------------------------
 
 KINDS = {"older": "", "good": "", "hang": "RUN printf 'kargs = [\"systemd.unit=emergency.target\"]\\n' > /usr/lib/bootc/kargs.d/99-tgos-lab-edge.toml",
+         "no-driver": "RUN printf 'kargs = [\"initcall_blacklist=init_tis,crb_acpi_driver_init\"]\\n' > /usr/lib/bootc/kargs.d/99-tgos-lab-edge.toml; "
+                      "for f in /usr/lib/modules/*/initramfs.img; do head -c 512 /dev/zero >> $f; done",             # another kernel has another initramfs too, by which TGOS tells versions apart (D-460)
          "big": "RUN head -c 1G /dev/urandom > /usr/share/tgos-lab-big",
          "kernel": "RUN for f in /usr/lib/modules/*/initramfs.img; do head -c 512 /dev/zero >> $f; done",
          "clash": "RUN echo 'a file of the image, not of the package' > /usr/bin/cowsay"}

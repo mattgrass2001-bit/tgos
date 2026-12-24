@@ -119,6 +119,9 @@ class PC:
             moved = [self.deps[i]] + self.deps[:i] + self.deps[i + 1:]
             self.deps = moved[:1] + [d for d in moved[1:] if d.get("staged") is not True]
             return ""
+        if cmd == ["/usr/bin/tgos", "bootentries", "regenerate", "--quiet"]:       # after the menu was turned round (review of D-460)
+            self.general_entries_of = [d["checksum"] for d in self.deps]
+            return ""
         if cmd == ["bootc", "status", "--format=json"]:
             # bootc reads ostree itself, without rpm-ostree's service. A deployment with local rpm-ostree changes has no image and is
             # "incompatible" (crates/lib/src/spec.rs, BootEntry; uupd's drv/system/system.go reads the same fields).
@@ -2951,8 +2954,12 @@ def restart(pc):
 
 
 def acted(pc):
-    """The commands that may change something (questions left out: rpm-ostree's status, systemctl, GRUB's environment listed)."""
-    return [c for c in pc.calls if c[:3] != ["rpm-ostree", "status", "--json"] and c[0] != "systemctl"
+    """The commands that may change something (questions left out: rpm-ostree's status, systemctl, GRUB's environment listed). Whenever the order of the boot menu was changed,
+    General mode's entries were written anew after that, and are not listed here."""
+    turned = [n for n, c in enumerate(pc.calls) if c[:3] == ["ostree", "admin", "set-default"]]
+    anew = [n for n, c in enumerate(pc.calls) if c[:3] == ["/usr/bin/tgos", "bootentries", "regenerate"]]
+    assert len(turned) == len(anew) and all(a < b for a, b in zip(turned, anew)), pc.calls
+    return [c for c in pc.calls if c[:3] != ["rpm-ostree", "status", "--json"] and c[0] not in ("systemctl", "/usr/bin/tgos")
             and c != ["grub2-editenv", "/boot/grub2/grubenv", "list"]]
 
 

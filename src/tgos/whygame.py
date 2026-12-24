@@ -153,6 +153,7 @@ class Checks:
     blind: list[str] = field(default_factory=list)           # those of `failed` that failed only because the measured start options are missing
     restarted: bool = False                                  # there is no result because the game ran before this start of the PC
     rests: dict[str, str] = field(default_factory=dict)      # those of `open` that the engine took back because another check failed, each with that one
+    refused: bool = False                                    # a chip that is there did not record the last try of Protected Gaming Mode, so this is General mode (D-460)
 
     @property
     def vm(self) -> str:
@@ -177,6 +178,17 @@ class Checks:
             if root in self.failed and root not in out:
                 out |= {i: why for i in self.failed + self.open if i in those and i not in out and (i == "MB-1" or (root == "SB-1" and i in ("SB-2", "K-1")) or i in self.open + self.blind)}
         return out | {i: out.get(root, NOT_PROVEN[root]) for i, root in self.rests.items() if i in self.open and i not in out and (root in self.failed or root in out)}
+
+    @property
+    def chip_silent(self) -> bool:
+        """The firmware names a security chip that gives no answer. No start in Protected Gaming Mode is possible then (KI-535, D-460), so a restart does not end General
+        mode. Mostly `mode` is not known either, without the chip's record of the start. A chip that failed only after the start has left one."""
+        from .policy.checks import REMEDIATION
+        return "TPM-1" in self.failed and REMEDIATION["tpm_silent"] in str(self.fixes.get("TPM-1", ""))
+
+    @property
+    def mode_fix(self) -> str:
+        return TRY_AGAIN if self.refused else MODE_FIX
 
     @property
     def own(self) -> tuple[str, ...]:
@@ -289,6 +301,7 @@ def read_checks(status: object, boot_id: str | None = None) -> Checks:
     pm1 = by.get("PM-1", {}).get("evidence")
     mode = pm1.get("mode") if isinstance(pm1, dict) else None
     out.mode = mode if isinstance(mode, str) and mode in ("protected", "general", "unmarked") else ""
+    out.refused = out.mode == "general" and meta.get("last_protected_start_not_recorded") is True
     at = meta.get("generated_at")
     out.at = float(at) if isinstance(at, (int, float)) and not isinstance(at, bool) and 0 < at < 1e11 else 0.0
     return out
@@ -347,6 +360,7 @@ CLOSING_IT = "If you were just closing it, nothing's wrong: some games crash on 
 USE_WINDOWS = "To play it, use Windows."
 ONLY_WINDOWS = f"No setting on this PC changes that. {USE_WINDOWS}"
 MODE_FIX = "Restart the PC to get back to Protected Gaming Mode. Then start the game again."
+TRY_AGAIN = "Shut the PC down completely, then switch it on to try Protected Gaming Mode again. Then start the game again."       # the last try was not recorded by the chip
 LOOK = "Start it again and watch for a message in the game's own window."
 STEPS = "You can fix that yourself, step by step."
 OPEN_BIOS = "To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual."
@@ -501,12 +515,16 @@ def explain(f: Facts) -> Why:
     no_start = early and failed and s.exit_code in NO_START and s.lasted <= AT_START  # its program never ran: nothing of the game can have refused anything
 
     # What this PC misses of the things that Epic publishes for Easy Anti-Cheat on Linux. What Epic's launcher looks at itself and finds in order is no reason.
-    asked = [i for i in c.failed if i not in c.own and i not in c.unproven and not (f.ready and not f.ready.failing and i in EPIC_NAMES.values())] if v2 and not f.eac_unclear else []
+    asked = [i for i in c.failed if i not in c.own and i not in c.unproven and not (f.ready and not f.ready.failing and i in EPIC_NAMES.values())
+             and not (c.chip_silent and c.mode == "general" and i in OF_THE_MODE)] if v2 and not f.eac_unclear else []               # General mode is what the chip leaves (D-460)
     found = epic_words(f.ready.failing) if v2 and f.ready and f.ready.failing and not f.eac_unclear else []
     shut = early and shut_out and not let_in and not offline(f)       # one that ran for longer does open: Rust and Apex Legends refuse only online play
     missing = [EPIC_NAMES.get(n, "") for n in f.ready.failing] if found else asked
-    general = c.mode == "general" and not c.virtual and any(i in OF_THE_MODE for i in missing)
+    general = c.mode == "general" and not c.chip_silent and not c.virtual and any(i in OF_THE_MODE for i in missing)
     lacks = are_not_on(found or short(asked), missing, "Epic's launcher" if found else "TGOS", general, bool(found) and all(i in c.passed for i in missing)) if found or asked else ""
+    if c.chip_silent and "TPM-1" in missing and switches(missing):                    # its switch may well be on (KI-535)
+        off = [i for i in missing if i != "TPM-1"]
+        lacks = f"{upper(SHORT['TPM-1'])} isn't answering" + (f", and {words(short(off))} {'isn' if len(off) == 1 else 'aren'}'t on." if off else ".")
     no_record = ["Windows games can crash without leaving a record."] if s.proton and f.signal == 0 and not f.shut else []
     use = [USE_WINDOWS if is_steamos(f, kind) else ONLY_WINDOWS, *_windows_too(f)] if shut else []
 
@@ -534,7 +552,7 @@ def explain(f: Facts) -> Why:
         return Why("runtime", "likely", closed(f, "a part of its anti-cheat is missing"), f"It needs a free tool from Steam that isn't installed. {LIKELY} {_runtime(f)[0]}",
                    [_wrote(refused)] if refused else [], [], True, soon)
     if refused and (early or not f.timed or refused.who == "Fortnite"):               # a game that ran on for longer did not end because of it
-        return _refused(f, refused, kind, use, lacks, MODE_FIX if general else _next(f, missing), v2)
+        return _refused(f, refused, kind, use, lacks, c.mode_fix if general else _next(f, missing), v2)
     if f.graphics and not f.shut and not no_start:                                    # also before `stopped`: a game that stands still is ended with Steam's button
         else_ = apart()
         tool = f"The game also needs Steam's free tool \"{f.missing_runtime}\", and that isn't installed." if f.missing_runtime and early and not (let_in or shut) else ""
@@ -656,13 +674,14 @@ def _not_ready(f: Facts, found: list[str], asked: list[str], ids: list[str], lac
     if vm:
         title, say, do = ("its anti-cheat doesn't support virtual machines", "This looks like a virtual machine." if c.by_signs else "TGOS is running in a virtual machine.", c.not_here)
     elif general:
-        title, say, do = "TGOS is in General mode", lacks, MODE_FIX
+        title, say, do = "TGOS is in General mode", lacks, c.mode_fix
         if other := [i for i in c.failed if (i not in OF_THE_MODE and i not in c.unproven and i not in c.own) or _more_than_a_restart(c, i)]:
             do += f" A restart doesn't fix {words(short(other, 2, c.fixes))}: read the steps."
     else:
         title = f"its anti-cheat needs {words(names)}" if switches(ids) else ""
         say = "Epic's launcher found that." if title and passed and len(passed) == len(ids) else lacks
-        do = (f"You can turn {'it' if len(names) == 1 else 'them'} on yourself, but read the steps first: the order matters." if switches(ids) and any(i in c.failed for i in ids) else _next(f, ids))
+        do = ("The steps say what to do." if c.chip_silent and "TPM-1" in ids else
+              f"You can turn {'it' if len(names) == 1 else 'them'} on yourself, but read the steps first: the order matters." if switches(ids) and any(i in c.failed for i in ids) else _next(f, ids))
     not_set_up = "this PC isn't fully set up for its anti-cheat"
     reason = [SILENT + (f" Epic's launcher had checked this PC just before, and wrote: {', '.join(clean(n, 40) for n in f.ready.failing)}." if found else
                         " Epic publishes what Easy Anti-Cheat needs on Linux, and TGOS checks for the same things.")]
@@ -730,8 +749,8 @@ def _fixes(f: Facts) -> list[str]:
     for i in failed:
         if i in c.fixes and i not in unproven and (not general or i not in OF_THE_MODE or _more_than_a_restart(c, i)):
             steps.setdefault(plainly(c.fixes[i], "TPM-1" in c.failed), []).append(i)
-    todo = [f"{'How to turn on' if switches(ids) else 'About'} {words(['the boot program' if old_loader(i, c.fixes[i]) else SHORT[i] for i in ids])}: {fix}" for fix, ids in steps.items()]
-    return [MODE_FIX, *todo] if general else todo or [f"{THE_DASHBOARD} says what to do about each failed check."]
+    todo = [f"{'How to turn on' if switches(ids) and not ('TPM-1' in ids and c.chip_silent) else 'About'} {words(['the boot program' if old_loader(i, c.fixes[i]) else SHORT[i] for i in ids])}: {fix}" for fix, ids in steps.items()]
+    return [c.mode_fix, *todo] if general and not c.chip_silent else todo or [f"{THE_DASHBOARD} says what to do about each failed check."]
 
 
 def _refused(f: Facts, said: Said, kind: str, use: list[str], lacks: str, then: str, v2: bool) -> Why:
@@ -868,7 +887,7 @@ def _beside(c: Checks, said: str) -> dict[str, str]:
     out: dict[str, str] = {}
     for i in (*c.failed, *c.open, *c.warned):
         fix = plainly(c.fixes.get(i, ""), "TPM-1" in c.failed)
-        if fix and i not in c.unproven and fix not in said and not (MODE_FIX in said and i in OF_THE_MODE and not _more_than_a_restart(c, i)):
+        if fix and i not in c.unproven and fix not in said and not (c.mode_fix in said and i in OF_THE_MODE and not _more_than_a_restart(c, i)):
             out[i] = "same step as above." if fix in out.values() else fix
     return out
 

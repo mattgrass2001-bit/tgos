@@ -801,31 +801,42 @@ def read_cfg(path: Path) -> str:
         return ""
 
 
-def atomic_write(path: Path, content: str, mode: int = 0o644) -> None:
+def atomic_write(path: Path, content: str | bytes, mode: int = 0o644) -> None:
+    """Replace the file, and have it where GRUB reads it: GRUB takes /boot's ext4 without its journal, and a new file is in that journal alone for about half a minute, so
+    after a power cut GRUB would read the old one (D-176). A full /boot has no room for a second file. One that keeps its size is then written in place."""
+    data = content if isinstance(content, bytes) else content.encode(_CFG_IO["encoding"], _CFG_IO["errors"])
     path.parent.mkdir(parents=True, exist_ok=True)
+    size = None
     try:
-        mode = path.stat().st_mode & 0o7777
+        mode, size = path.stat().st_mode & 0o7777, path.stat().st_size
     except FileNotFoundError:
         pass
-    fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.tgos-", dir=str(path.parent))
+    tmp = ""
     try:
-        with os.fdopen(fd, "w", **_CFG_IO) as f:
-            f.write(content)
+        fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.tgos-", dir=str(path.parent))
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
             f.flush()
             os.fsync(f.fileno())
         os.chmod(tmp, mode)
         os.replace(tmp, path)
-    except BaseException:
-        try:
-            os.unlink(tmp)
-        except FileNotFoundError:
-            pass
-        raise
+    except BaseException as exc:
+        if tmp:
+            with contextlib.suppress(FileNotFoundError):
+                os.unlink(tmp)
+        if not isinstance(exc, OSError) or exc.errno != errno.ENOSPC or size != len(data):
+            raise
+        with open(path, "r+b") as f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
     dfd = os.open(str(path.parent), os.O_RDONLY | os.O_DIRECTORY)
     try:
         os.fsync(dfd)
     finally:
         os.close(dfd)
+    with contextlib.suppress(OSError, subprocess.SubprocessError):      # written it is; only the half minute is left then
+        subprocess.run(["sync", "-f", str(path)], timeout=30, check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 # --------------------------------------------------------------------------------------------------------------

@@ -302,6 +302,77 @@ Good to know
       Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
 ```
 
+## General mode, because the chip didn't record the start
+
+The Advanced view says: NOT MET.
+
+```
+✘ This PC is in General mode
+It doesn't meet the security requirements: 3 protections are off in this mode, so some games may refuse to start. The security chip (TPM) didn't record the last start in Protected Gaming Mode. Shut the PC down completely, then switch it on to try again.
+[Check now]
+Last checked 20 s ago.
+
+What was checked
+  ✔ Secure Boot
+      It's on, and this PC booted using only properly signed software.
+  ✔ Security chip (TPM)
+      It's working, and it recorded how this PC started.
+  ✘ The system's core (kernel)
+      It's not fully protected in General mode.
+  ✘ Memory protection
+      It's not fully protected in General mode.
+  ! Protected Gaming Mode
+      It's off: this is General mode.
+
+Good to know
+  ! Security fixes of the boot loader (SB-5)
+      The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. From January 22, 2027 on, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
+  ! The memory protection isn't in its strictest setting (IO-2)
+      For a brief moment, a device could still reach memory that it already gave back. Protected Gaming Mode uses the strictest setting.
+  - Security fixes of the kernel (K-15)
+      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
+```
+
+## General mode, and the chip gives no answer any more
+
+The Advanced view says: NOT MET.
+
+```
+✘ This PC is in General mode
+It doesn't meet the security requirements: 3 protections are off in this mode, so some games may refuse to start. 1 thing needs your attention: see below.
+[Check now]
+Last checked 20 s ago.
+
+What needs your attention
+  ✘ No working TPM 2.0 security chip was found (TPM-1)
+      What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. The BIOS says this PC has a security chip (TPM), but it isn't answering. Shut the PC down completely, then start it again. If that doesn't help, make sure in the BIOS settings that the TPM 2.0 is on (it's also called Intel PTT or AMD fTPM), and install the newest BIOS. If the chip worked until the last TGOS update, go back to the version before it, on the Updates page. If the PC has no TPM 2.0 chip, General mode is the way to use TGOS on it.
+  ? 1 more check has no proof yet
+      That's because without the security chip (TPM) nothing can prove it. Fix that first, then check again. The Advanced view names it.
+
+How to do it
+  The BIOS settings: These are the PC's own settings (also called firmware setup). Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+
+What was checked
+  ✔ Secure Boot
+      It's on, and this PC booted using only properly signed software.
+  ✘ Security chip (TPM)
+      It needs your attention: see above.
+  ✘ The system's core (kernel)
+      It's not fully protected in General mode.
+  ✘ Memory protection
+      It's not fully protected in General mode.
+  ! Protected Gaming Mode
+      It's off: it can't start without the security chip (TPM).
+
+Good to know
+  ! Security fixes of the boot loader (SB-5)
+      The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. From January 22, 2027 on, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
+  ! The memory protection isn't in its strictest setting (IO-2)
+      For a brief moment, a device could still reach memory that it already gave back. Protected Gaming Mode uses the strictest setting.
+  - Security fixes of the kernel (K-15)
+      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
+```
+
 ## General mode, IOMMU off in the BIOS
 
 The Advanced view says: NOT MET.
@@ -826,6 +897,38 @@ What was checked
       It's on, so devices can't freely read the PC's memory.
   ? Protected Gaming Mode
       TGOS can't tell whether it's on.
+```
+
+## The security chip gives no answer
+
+The Advanced view says: NOT MET.
+
+```
+✘ This PC doesn't meet the security requirements
+1 thing needs your attention: see below. Until that's fixed, games that check this may refuse to start.
+[Check now]
+Last checked 20 s ago.
+
+What needs your attention
+  ✘ No working TPM 2.0 security chip was found (TPM-1)
+      What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. The BIOS says this PC has a security chip (TPM), but it isn't answering. Shut the PC down completely, then start it again. If that doesn't help, make sure in the BIOS settings that the TPM 2.0 is on (it's also called Intel PTT or AMD fTPM), and install the newest BIOS. If the chip worked until the last TGOS update, go back to the version before it, on the Updates page. If the PC has no TPM 2.0 chip, General mode is the way to use TGOS on it.
+  ? 10 more checks have no proof yet
+      That's because without the security chip (TPM) nothing can prove them. Fix that first, then check again. The Advanced view names them.
+
+How to do it
+  The BIOS settings: These are the PC's own settings (also called firmware setup). Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+
+What was checked
+  ? Secure Boot
+      It couldn't be checked: see above.
+  ✘ Security chip (TPM)
+      It needs your attention: see above.
+  ? The system's core (kernel)
+      It couldn't be checked: see above.
+  ✔ Memory protection
+      It's on, so devices can't freely read the PC's memory.
+  ! Protected Gaming Mode
+      It's off: it can't start without the security chip (TPM).
 ```
 
 ## One check gave no answer

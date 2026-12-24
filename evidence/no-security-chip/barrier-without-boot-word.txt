@@ -1,0 +1,19 @@
+The serial console of a start on 2026-12-24, 20:47 UTC, VIRTUAL, without KVM (a PC emulated in software, several times slower than a real one). The installed system is the developer build of 2026-12-24 (ae80e48) with this repair's initramfs.
+Its boot entry has no boot= word, as after an installation from the ISO, and its /etc/fstab names /boot. The TPM's program was ended as soon as systemd ran in the initramfs. Escape sequences, progress lines and lines about other services are left out.
+
+Hostname set to <tgos>.
+systemd-pcrphase-initrd.service: Main process exited, code=exited, status=1/FAILURE
+[  OK  ] Found device dev-disk-by\x2duuid-e…4c0184-e933-4924-a737-222663c24447.
+tgos-cannot-measure: This PC's security chip (TPM) didn't record this start. Protected Gaming Mode needs it, so TGOS starts in General mode instead. The PC restarts in 30 seconds.
+[  OK  ] Found device dev-tpm0.device - /dev/tpm0.
+This PC's security chip (TPM) didn't record this start.
+Protected Gaming Mode needs it, so TGOS starts in General mode instead.
+The PC restarts in 30 seconds.
+M[FAILED] Failed to start systemd-pcrphase-i…service - TPM PCR Barrier (initrd).
+systemd-pcrphase-initrd.service: Consumed 5.178s CPU time over 57.870s wall clock time, 1.8M memory peak.
+Forcibly rebooting: unit systemd-pcrphase-initrd.service failed
+[  !!  ] Forcibly rebooting: unit systemd-pc…d.service failed, proceeding in 5s
+[   86.135639] reboot: Restarting system
+
+The next start, with the TPM's program running again; GRUB's line:
+Booting `TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode'

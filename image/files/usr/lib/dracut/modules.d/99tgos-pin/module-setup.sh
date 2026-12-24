@@ -6,6 +6,10 @@
 #   (overlayfs verity=require on every file behind /usr). Other boots keep the base's config.
 # - tgos-measure-deployment.service: measures the mounted deployment's composefs image into PCR 11 between systemd's
 #   enter-initrd and leave-initrd barriers (systemd-pcrphase-initrd.service), on tgos.mode=protected boots.
+# - tgos-cannot-measure (KI-535, D-460): what both of them run when a measurement failed, before the PC restarts: it chooses General
+#   mode for the next start and says why on the screen. After a version whose last start was recorded it lets the PC try once more first,
+#   and it leaves a version's starts to GRUB where GRUB goes back by itself to one that the chip could record.
+# - tgos-tpm-wait.conf (KI-535): a start waits 10 s for a security chip that gives no answer, not 90.
 # - tgos-read-settings (E-650): counts the local settings that differ from the ones the system came with, for a word that
 #   tgos-measure-deployment measures before the deployment's.
 # - tgos-pcrphase-initrd.conf: systemd's barrier runs on tgos.mode=protected boots only, measuring with
@@ -35,7 +39,7 @@
 check() {
     # Say which program is missing: dracut logs require_binaries' reason only at debug level (first CI build of PR 130).
     local b missing=0
-    for b in sha256sum readlink lsattr sleep systemctl smartctl find timeout mount umount /usr/lib/systemd/systemd-pcrextend \
+    for b in sha256sum readlink lsattr sleep systemctl smartctl find timeout mount umount blockdev plymouth /usr/lib/systemd/systemd-pcrextend \
         /usr/libexec/tgos/tgos-memory-guard; do
         find_binary "$b" > /dev/null 2>&1 || { derror "tgos-pin: '$b' not found"; missing=1; }
     done
@@ -49,10 +53,11 @@ depends() {
 }
 
 install() {
-    inst_multiple sha256sum readlink lsattr sleep systemctl smartctl find timeout mount umount /usr/libexec/tgos/tgos-memory-guard
+    inst_multiple sha256sum readlink lsattr sleep systemctl smartctl find timeout mount umount blockdev plymouth /usr/libexec/tgos/tgos-memory-guard
     # smartctl's drive database, where the base has it (smartctl falls back to its built-in copy)
     [ -f /usr/share/smartmontools/drivedb.h ] && inst_simple /usr/share/smartmontools/drivedb.h
     inst_simple "$moddir/tgos-measure-deployment.sh" /usr/libexec/tgos-measure-deployment
+    inst_simple "$moddir/tgos-cannot-measure.sh" /usr/libexec/tgos-cannot-measure
     inst_simple "$moddir/tgos-read-settings.sh" /usr/libexec/tgos-read-settings
     inst_simple "$moddir/tgos-pin-config.sh" /usr/libexec/tgos-pin-config
     inst_simple "$moddir/tgos-pcr-cap.sh" /usr/libexec/tgos-pcr-cap
@@ -61,7 +66,8 @@ install() {
     inst_simple "$moddir/tgos-panic-restart.sh" /usr/libexec/tgos-panic-restart
     chmod 0755 "$initdir/usr/libexec/tgos-measure-deployment" "$initdir/usr/libexec/tgos-pin-config" \
         "$initdir/usr/libexec/tgos-pcr-cap" "$initdir/usr/libexec/tgos-rawio-lock" "$initdir/usr/libexec/tgos-initrd-smart" \
-        "$initdir/usr/libexec/tgos-panic-restart" "$initdir/usr/libexec/tgos-read-settings"
+        "$initdir/usr/libexec/tgos-panic-restart" "$initdir/usr/libexec/tgos-read-settings" \
+        "$initdir/usr/libexec/tgos-cannot-measure"
     inst_simple "$moddir/tgos-measure-deployment.service" "$systemdsystemunitdir/tgos-measure-deployment.service"
     inst_simple "$moddir/tgos-pin-config.service" "$systemdsystemunitdir/tgos-pin-config.service"
     inst_simple "$moddir/tgos-rawio-lock.service" "$systemdsystemunitdir/tgos-rawio-lock.service"
@@ -72,6 +78,9 @@ install() {
     inst_simple "$moddir/tgos-crash-reboot.conf" /usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf
     inst_simple "$moddir/tgos-nsswitch.conf" /etc/nsswitch.conf
     local u
+    for u in dev-tpm0 dev-tpmrm0; do
+        inst_simple "$moddir/tgos-tpm-wait.conf" "$systemdsystemunitdir/$u.device.d/tgos-wait.conf"
+    done
     for u in emergency rescue dracut-emergency; do
         inst_simple "$moddir/tgos-pcr-cap.conf" "$systemdsystemunitdir/$u.service.d/tgos-pcr-cap.conf"
     done

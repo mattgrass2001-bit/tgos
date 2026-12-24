@@ -3,10 +3,11 @@
 #
 #   lab/github/run.sh machine              packages, room on the disk, KVM
 #   lab/github/run.sh pc TAG               a TGOS PC in a VM (tgos-dev) with the published image tgos-dev:TAG or tgos:TAG
-#   lab/github/run.sh installer TAG        TGOS's installer: made from tgos-dev:latest, or the published one of a version
+#   lab/github/run.sh installer TAG        TGOS's installer: made from tgos-dev:latest, with "this-build" from the image built here, or the published one of a version
 #   lab/github/run.sh ready TAG CASE...    what these cases need: pc or installer
 #   lab/github/run.sh cases CASE...        lab/edge-cases.py run --installed on the PC. With the word "updates" in front: the cases that load updates, which are made
 #                                          from the image and served by a registry on this machine. With "installs" in front: lab/install-cases.py with the installer;
+#                                          with "installs-on-this-build", with an installer made from the whole image built here;
 #                                          with "installs-0.1.8", with the published installer of that version, or with "installs-0.1.10-of-run-ID", before it is published, with
 #                                          the one that release run ID made (needs $GH_TOKEN). "on-0.1.8" in front: on a PC with that version;
 #                                          "on-dev-COMMIT": with the developer build of that commit ("g" and 7 digits); "on-this-checkout": with today's developer
@@ -152,7 +153,7 @@ installer() {
     return
   fi
   image "$1"
-  if [[ $1 != latest ]]; then step "the published installer of $1"; finished_installer "$1"; return; fi
+  if [[ $1 != latest && $1 != this-* ]]; then step "the published installer of $1"; finished_installer "$1"; return; fi
   step "what lab/image-iso.sh needs"
   # It checks every package of the installer with rpmkeys and reads what a new version of it says. Ubuntu's is too old: TGOS's own runs in TGOS's files.
   mkdir -p "$tools" "$W/tools-changes/upper" "$W/tools-changes/work" /usr/share/pki/rpm-gpg
@@ -182,6 +183,7 @@ ready() {
       this_build new
       unpacked new >/dev/null; podman image unmount --all >/dev/null ;;
     installs) installer "$1" ;;
+    installs-on-*) installer "${2#installs-on-}" ;;
     installs-*) installer "${2#installs-}" ;;
     on-*) pc "${2#on-}" ;;
     keys) pc "$1" keys ;;
