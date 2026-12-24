@@ -322,6 +322,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
 | [D-480](#d-480) | A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts; the first is the Xbox Elite Series 2 over Bluetooth | accepted, beside [D-077](#d-077); UNIT | 2026-12-24 |
 | [D-481](#d-481) | Pedals and handbrakes without buttons count as game controllers by what they have, not by a list of models | accepted; UNIT | 2026-12-24 |
+| [D-501](#d-501) | What has to be compiled is compiled in a throwaway first stage of the image build, from packages pinned by checksum | accepted, for the look ([D-415](#d-415)); UNIT in the unpacked base, no image was built with it yet | 2026-12-24 |
 
 ## Records
 
@@ -9361,3 +9362,26 @@ does (2026-12-22)**
   at 800 characters, and the longest one already had 749.
 - **Consequences:** every advice about the firmware is one sentence longer in the dashboard. The TPM's and one board's warning were shortened to stay below 800 characters.
 - **Evidence:** E-881, `tests/test_passphrase_advice.py`.
+
+### D-501
+
+**What has to be compiled is compiled in a throwaway first stage of the image build, from packages pinned by checksum (2026-12-24)**
+
+- **Status:** accepted, for the look ([D-415](#d-415)). The step ran in the unpacked base without a network (UNIT). No image was built with it yet.
+- **Context:** the look gets a style for Qt's widgets and a frame for windows. Both can only be compiled programs, in C++ against the base's own versions of Qt and KDE. The base has no C++ compiler and no headers of Qt or KDE. The image build runs without a network everywhere, and two builds of the
+  same inputs have to give the same image, also the one on GitHub and the one in the lab.
+- **Decision:**
+  1. `image/Containerfile` gets a first stage, `compiled`, from the same base as the image. It installs a compiler and headers for itself and compiles every part in `packaging/look/build/*/`. The image takes the results through a read-only mount, and only what `install.sh` copies.
+  2. The packages stand in `packages.txt`, each with its sha256 and its address at Fedora's build server Koji, which keeps old versions when the mirrors drop them. `fetch.sh` brings them into the build's context before the build, and `run.sh` checks them once more. Only the 13 packages whose files are used are there, and they are
+     installed without what they ask for.
+  3. The step stops when a package is not from the same source package as its sister in the base, for example `qt6-qtbase-devel` and `qt6-qtbase`. A new base therefore stops the build and names the lines to renew.
+  4. The step stops when a result is not one that the part promised, needs a library or a symbol that the base lacks, exports more than Qt's two names for a plugin, or names a folder of the build.
+  5. An image without a promised file is not built. A folder that `install.sh` fills for a test may be without.
+- **Rejected alternatives and why:**
+  1. A compiled `.so` in the repository. Nobody can read it, a base with another Qt may not load it, and the source beside it would be only a claim.
+  2. `dnf install` in the image build. It needs the network, and the image would depend on what a mirror has that day.
+  3. A package of our own in COPR. It is another account, another key and another place that has to be trusted, and its build is not tied to the pinned base.
+  4. cmake with KDE's modules for it, as Breeze is built elsewhere. It would bring more packages to follow, for what calls of `moc` and `kconfig_compiler` and one loop over the sources do here. The price is that a new Breeze needs a look at whether its `CMakeLists.txt` has changed.
+- **Consequences:** a build with an empty cache fetches 75 MB, and the step took 78 seconds with two processors. The checksums are of Koji's unsigned files; we compared each with Fedora's signed one, and whoever renews a line has to do that again ([how](../packaging/look/README.md#the-compiled-parts)). If Koji and
+  the cache lose a file, that version cannot be built again. With the compiler of the base's own version the build is tied to that version too: a base with a newer `gcc` alone stops it.
+- **Evidence:** E-1000, [the runs](../evidence/look-compile-step/runs.txt), `tests/test_look_build.py`.
