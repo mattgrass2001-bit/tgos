@@ -135,16 +135,20 @@ somewhere else than on this PC. If it shows no such number, type `manage-bde -st
 encrypted is 0, the drive is not encrypted, there is no key, and Windows will not ask for one. If Windows asks for a key that
 you cannot find, put the setting that you changed back as it was.
 
-**Every encrypted drive has a key of its own.** If the PC has another encrypted drive, such as `D:`, type the same two lines
-with its letter in place of `C:`, and write down its key too. You need that key even when Windows goes: Windows may unlock such
-a drive by itself with a key that it keeps on `C:`, and once `C:` is erased, the drive asks for its own password or recovery key.
+**Every encrypted drive has a key of its own.** Do the same for every other drive that Windows shows, such as `D:`, even if you
+do not think that it is encrypted: type the same two lines with its letter in place of `C:`, and write down its key too. You
+need that key even when Windows goes: Windows may unlock such a drive by itself with a key that it keeps on `C:`, and once `C:`
+is erased, the drive asks for its own password or recovery key. If such a drive is encrypted and shows no 48-digit number,
+copy its files to a drive that is not encrypted before you erase `C:`.
 
 ## 2. Install from the ISO
 
-> **The installation erases the disk you choose,** unless TGOS goes into empty space on it (step 4, "Next to Windows on the same
-> disk"). An erased Windows comes back only by installing it again ([§7.7](#77-getting-windows-back-after-tgos-got-its-disk)). Use
-> a spare PC. Back up what you need, to another disk than the installer's stick, and unplug disks that must not be touched. Step 5 enrolls a Secure Boot key in the PC's
-> firmware storage.
+> **The installation erases the disk you choose,** unless TGOS goes into empty space on it (step 4, "Next to Windows on the
+> same disk"). An erased Windows comes back only by installing it again
+> ([§7.7](#77-getting-windows-back-after-tgos-got-its-disk)). Use a spare PC. Back up what you need, to another disk than the
+> installer's stick, and unplug disks that must not be touched. **If Windows has a second drive, such as `D:`, write down its
+> recovery key too, also when Windows goes** ([§1.1](#11-windows-recovery-key)): without `C:` it may not open any more. Step 5
+> enrolls a Secure Boot key in the PC's firmware storage.
 
 Set up the firmware (§1) first.
 
@@ -247,9 +251,11 @@ Set up the firmware (§1) first.
        In the installer, mark that disk, tick **Free up space by removing or shrinking existing partitions** and press **Done**.
        Press **Reclaim space** if a window "Installation Options" comes. In the window "Reclaim Disk Space", check first that the
        top line is the disk of your photo, by its size and model. Then click the line of one of TGOS's two partitions and press
-       **Delete** below the list, then the same for the other one. Before each **Delete**, compare the number at the end of **Name**,
-       the **File System** and, where **Reclaimable Space** shows one, the size with your photo; if one does not match, press
-       **Cancel**. **Never press Delete on the top line, which is the whole disk, and never Delete all: both delete
+       **Delete** below the list, then the same for the other one. Before each **Delete**, compare with your photo the number at the
+       end of **Name**, the **File System** (an encrypted partition is `crypto_LUKS` in the photo and "Encrypted (LUKS)" here) and
+       the size. **Reclaimable Space** shows the size as its second number: "1.5 GiB of 2 GiB" means 2 GiB. Where it says "Not
+       resizeable", compare the other two. If one does not match, press **Cancel**: nothing has been deleted. Two disks of the same
+       model look alike here, so mark the other one instead and compare again. If neither matches, switch the PC off. **Never press Delete on the top line, which is the whole disk, and never Delete all: both delete
        Windows.** Only those two lines may say "Delete" under **Action**. Press **Reclaim space**. Nothing is deleted before
        **Begin Installation**. **[UNTESTED]**
      - Leave "Automatic" selected. "Custom" is for experts (end of this section).
@@ -991,7 +997,9 @@ drive C: was on another disk, Windows and your files are still there: only the s
 4. Find the drive with Windows; its letter can differ here. Type `diskpart`, then `list volume` to see the drive letters, then
    `exit`. For each letter except `X:`, type `dir C:\Windows` with that letter in place of `C`. **Leave out `X:`: that is the
    repair system on the stick, not your Windows.** A drive with Windows shows a list of files. **If more than one does, take the
-   one that holds your own files:** `dir C:\Users` with its letter shows your user name. If a drive answers that it is locked,
+   one with your newest files.** `dir C:\Users` with its letter shows a folder for each person; its name can be a short form of
+   your name or e-mail address. `dir C:\Users\FOLDER\Desktop` and `dir C:\Users\FOLDER\Downloads` show files with their dates.
+   If an old Windows starts in step 8, nothing is lost: do steps 3 to 8 again with the other letter. If a drive answers that it is locked,
    unlock it with your 48-digit key and that drive's letter, and try it again:
    `manage-bde -unlock C: -RecoveryPassword YOUR-KEY`. If no drive shows the list and none is locked, type `diskpart`, then
    `list disk`, then `exit`, and compare the list with the disks in your PC. **If a disk is missing from the list, the stick may

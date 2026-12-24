@@ -31,7 +31,7 @@ def test_readme_help_page_and_windows_check_point_to_it():
 
 def test_no_page_has_the_backup_on_the_installers_stick():
     assert "not to the stick that becomes the installer" in " ".join(README.split())
-    assert "another disk than the installer's stick" in " ".join(GUIDE.split())
+    assert "another disk than the installer's stick" in " ".join(GUIDE.split()).replace("> ", "")
     assert "not to the stick that you started from" in " ".join(HELP.split())
 
 
@@ -46,6 +46,9 @@ def test_every_encrypted_drive_has_its_key_and_the_right_windows_and_disk_are_pi
     assert "Every encrypted drive has a key of its own" in section(GUIDE, "### 1.1 Windows' recovery key")
     assert "Another encrypted drive, such as `D:`, has a key of its own" in " ".join(README.split())
     back = section(GUIDE, "### 7.6 Windows no longer starts after a disk was erased")
-    for needle in ("If more than one does, take the one that holds your own files", "If `assign letter=S` gives an error"):
+    for needle in ("If more than one does, take the one with your newest files", "If `assign letter=S` gives an error"):
         assert needle in back, needle
-    assert "check first that the top line is the disk of your photo" in " ".join(GUIDE.split())
+    flat = " ".join(GUIDE.split())
+    for needle in ("check first that the top line is the disk of your photo", 'crypto_LUKS` in the photo and "Encrypted (LUKS)" here',
+                   "mark the other one instead and compare again", "If Windows has a second drive, such as `D:`, write down its recovery key too"):
+        assert needle in flat.replace("> ", ""), needle
