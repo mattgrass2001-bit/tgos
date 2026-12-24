@@ -166,9 +166,9 @@ def test_cli_general_as_root_without_reboot(system, monkeypatch, capsys):  # noq
     monkeypatch.setattr(md.subprocess, "run", lambda *a, **k: called.append(a))
     assert md.main(["general"]  + ["--boot", str(boot), "--sysroot", str(sysroot)]) == 0
     assert md.read_grubenv(boot / "grub2" / "grubenv") == {"next_entry": "tgos-general-0"}
-    assert called == []                                               # no reboot unless --reboot
+    assert [c for c in called if c[0][0] != "sync"] == []            # no reboot unless --reboot
     assert md.main(["protected", "--reboot", "--boot", str(boot), "--sysroot", str(sysroot)]) == 0
-    assert called == [(["systemctl", "reboot"],)]
+    assert [c for c in called if c[0][0] != "sync"] == [(["systemctl", "reboot"],)]
     assert md.read_grubenv(boot / "grub2" / "grubenv") == {}
 
 

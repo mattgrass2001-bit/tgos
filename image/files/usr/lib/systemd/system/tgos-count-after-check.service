@@ -17,8 +17,9 @@ Documentation=file:///usr/share/doc/tgos/image-README.md
 # next start too. It needs the passed check as well: in GRUB a chosen entry goes before the way back to the previous version. First, on
 # every PC, it writes the General entries anew when they do not fit the installed versions. Every start and every shutdown does that, but
 # greenboot can make the previous version the default after this start has done it, which gives ostree's folder in each entry another
-# name, and the session can end with the reset button. After a Protected Gaming Mode start that the chip recorded it notes that in GRUB's
-# environment (tgos_start_measured=1): tgos-cannot-measure leaves an update's first starts to GRUB's count only then.
+# name, and the session can end with the reset button. After a Protected Gaming Mode start that the chip recorded it notes the version in
+# GRUB's environment (tgos_start_measured=, the checksum of its kernel and initramfs): tgos-cannot-measure then tries that version once more
+# when a start of it is not recorded, and leaves an update's first starts to GRUB's count where the count ends in that version.
 # "-": this never fails the unit.
 ConditionPathExists=/run/ostree-booted
 Requisite=greenboot-success.target

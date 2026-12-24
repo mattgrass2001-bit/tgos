@@ -110,6 +110,7 @@ SWITCH_HERE = "`ujust tgos-mode protected`"
 NOT_PROTECTED = f" This PC {{}}, so the game may refuse to start: restart into Protected Gaming Mode first ({SWITCH_HERE})."
 NOT_IN_IT = "isn't in Protected Gaming Mode"
 NO_CHIP = "Protected Gaming Mode can't start on this PC right now, because the security chip (TPM) isn't answering. `ujust tgos-status` says what to do."
+NOT_RECORDED = "The security chip (TPM) didn't record the last start in Protected Gaming Mode, so this PC may end up in General mode again. `ujust tgos-status` says what to do."
 # The game list's trust_signals (bench/gen_game_matrix.py TRUST_KINDS and TRUST_SIGNALS; a test compares the labels).
 TRUST_KINDS = {
     "said_missing_on_linux": "Says Linux lacks it",
@@ -1121,10 +1122,11 @@ def current_mode(cmdline_path: Path = Path("/proc/cmdline")) -> str | None:
         return None
 
 
-def no_chip() -> bool:
-    """Whether a restart would not lead to Protected Gaming Mode, because the security chip gives no answer (KI-535)."""
+def chip_trouble() -> str:
+    """Why a restart may not lead to Protected Gaming Mode: the security chip gives no answer, or it did not record the last try (KI-535, D-460). "" if neither."""
     from .mode import chip_silent
-    return chip_silent()
+    from .whygame import this_pcs_checks
+    return NO_CHIP if chip_silent() else NOT_RECORDED if this_pcs_checks()[0].refused else ""
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -1306,7 +1308,7 @@ def cli_main(args) -> int:
         print(f"{path}: {exc}", file=sys.stderr)
         return 2
     home = Path(args.home) if args.home else Path.home()
-    mode, stuck = current_mode(), no_chip()
+    mode, stuck = current_mode(), chip_trouble()
     told = None if stuck else mode                               # no advice sends the player into a restart then: it would come back here
     rep = match(read_library(home, seconds=CLI_SECONDS), entries, told)
     rep.mode, rep.game_list = mode, path
@@ -1323,7 +1325,7 @@ def cli_main(args) -> int:
         else:
             _print_found(found, args.find, told, args.details, rep)
             if stuck:
-                print(NO_CHIP)
+                print(stuck)
             for p in rep.problems:
                 print(f"Couldn't read: {p}")
             print(f"{promise_note(entries)}\nGame list: {path}")
@@ -1335,6 +1337,6 @@ def cli_main(args) -> int:
         print(json.dumps(d, indent=2, ensure_ascii=False))
     else:
         if stuck:
-            print(NO_CHIP)
+            print(stuck)
         _print_report(rep, entries, args.all, args.details)
     return 0 if rep.found else 1

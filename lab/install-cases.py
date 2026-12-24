@@ -407,6 +407,55 @@ def a_german_keyboard_and_an_encrypted_disk(v: Pc):
     v.healthy("the encrypted PC")
 
 
+@case("KI-535")
+def a_new_installation_without_an_answer_from_the_chip(v: Pc):
+    """The firmware names a TPM 2.0, and Linux finds none, from the installer on. An installation has one version and no start that the chip recorded: no count of GRUB's ends anything, and its boot menu is the
+    installer's own. The PC has to come to rest in General mode by itself. Then the chip answers."""
+    v.install("with a chip that gives no answer", WHOLE_DISK.format("vda"), **edge.chip_that_does_not_answer(v))
+    v.console_from = v.console_length()
+    v.start(wait=False, **edge.chip_that_does_not_answer(v))
+    if edge.in_general_mode(v, "the first start", 2, "new-no-chip"):
+        the_chip_answers(v)
+
+
+@case("KI-535")
+def a_new_encrypted_installation_without_an_answer_from_the_chip(v: Pc):
+    """The same with an encrypted disk, whose password is asked for at each start. /boot is a partition beside it."""
+    v.install("with an encrypted disk and a chip that gives no answer", WHOLE_DISK.format("vda") + ' --encrypted --passphrase="laboratory"', **edge.chip_that_does_not_answer(v))
+    v.console_from = v.console_length()
+    v.start(wait=False, **edge.chip_that_does_not_answer(v))
+    opened(v, 1)
+    opened(v, 2)
+    if edge.in_general_mode(v, "the first start", 2):
+        v.r.check("crypto_LUKS" in v.out("lsblk -no FSTYPE"), "its disk is encrypted")
+        the_chip_answers(v, opened)
+
+
+def opened(v: Pc, n: int) -> None:
+    """The disk's password is typed at start number N since the last look."""
+    end = time.time() + 300 * edge.SLOWER
+    while len(v.starts(100000, repeats=True)) < n and time.time() < end:
+        time.sleep(1)
+    time.sleep(60)
+    v.hand(*[word for k in "laboratory" for word in ("key", k)], "key", "ret")
+
+
+def the_chip_answers(v: Pc, opens=lambda v, n: None) -> None:
+    """After a first start that ended in General mode. OPENS: types the disk's password at start number N."""
+    left = v.out("grep -hE '^options |^[^#]* /boot ' /boot/loader/entries/*.conf /etc/fstab")
+    v.r.check(left.startswith("options ostree=") and " boot=UUID=" not in left, f"the installer's own boot menu, which as_the_installer_leaves_it (lab/edge-cases.py) copies: {left}")
+    time.sleep(60)                                         # Bazzite's hardware setup may restart the PC
+    v.console_from = v.console_length()
+    v.ssh("sudo systemctl reboot", 60)
+    opens(v, 1)
+    edge.in_general_mode(v, "the next start", 1)
+    v.off()
+    v.console_from = v.console_length()
+    v.start(wait=False)
+    opens(v, 1)
+    edge.protected_again(v, "with a chip that answers", lambda: opens(v, 1))
+
+
 @case("5.12")
 def the_first_week_without_the_internet(v: Pc):
     """Installed without the internet, and switched on once a day for seven days without it. Then it is there for the first time. The PC's clock is its own: no server sets it back to today."""

@@ -23,9 +23,9 @@ import argparse
 import contextlib
 import json
 import os
+import re
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 from . import bootentries as be
@@ -42,7 +42,8 @@ TPM2_TABLE = Path("/sys/firmware/acpi/tables/TPM2")   # the firmware names a TPM
 TPM_DEVICES = Path("/sys/class/tpmrm")                # ... and here Linux lists the one that it can use (systemd looks here too)
 NO_ANSWER = "The BIOS says this PC has a security chip (TPM), but it isn't answering"      # the BIOS's word: whether there is a chip, nobody here knows
 COMES_BACK = "If the security chip (TPM) still isn't answering, the PC says so and restarts in General mode again."
-MEASURED = "tgos_start_measured"                      # in GRUB's environment: "1" after a Protected Gaming Mode start that the chip recorded, "0" after one that it did not (tgos-cannot-measure)
+MEASURED = "tgos_start_measured"                      # in GRUB's environment: the version (version_of) whose Protected Gaming Mode start the chip recorded last; after one that it did not, a word of tgos-cannot-measure
+CHIP_REFUSED = "refused"                              # ... this one, when the chip was there
 NOT_RECORDED = "The security chip (TPM) didn't record the last start in Protected Gaming Mode. If that happens again, the PC says so and restarts in General mode"
 CHOSEN = Path("/run/tgos-mode-protected")             # `tgos mode protected` was asked for in this start, although the chip gives no answer
 UNSURE = "What's loaded for the next start isn't Protected Gaming Mode"        # another system, or TGOS without its kernel parameters
@@ -124,26 +125,7 @@ def write_grubenv(path: Path, env: dict[str, str], remount=be.remount_rw_private
     note = be.ensure_writable(target.parent, remount)
     if note:
         notes.append(note)
-    data = render_grubenv(env, size)
-    fd, tmp = tempfile.mkstemp(prefix=".grubenv.tgos-", dir=str(target.parent))
-    try:
-        with os.fdopen(fd, "wb") as f:
-            f.write(data)
-            f.flush()
-            os.fsync(f.fileno())
-        os.chmod(tmp, 0o644)
-        os.replace(tmp, target)
-    except BaseException:
-        try:
-            os.unlink(tmp)
-        except FileNotFoundError:
-            pass
-        raise
-    dfd = os.open(str(target.parent), os.O_RDONLY | os.O_DIRECTORY)
-    try:
-        os.fsync(dfd)
-    finally:
-        os.close(dfd)
+    be.atomic_write(target, render_grubenv(env, size))
     return notes
 
 
@@ -158,6 +140,12 @@ def mode_from_cmdline(cmdline: str) -> str:
         if key == be.MODE_KEY and sep:
             mode = val
     return mode if mode in ("protected", "general") else "unmarked"
+
+
+def version_of(options: str) -> str:
+    """The checksum of its kernel and initramfs, by which ostree= names a version on the kernel's line and in the boot menu, or "". The rest of that word changes with each writing of the menu."""
+    found = re.search(r"(?:^|\s)ostree=\S*/([0-9a-f]{64})/[0-9]+(?=\s|$)", options)
+    return found[1] if found else ""
 
 
 def _read_cmdline(path: Path) -> str:
@@ -180,10 +168,18 @@ def chip_silent(table: Path | None = None, devices: Path | None = None) -> bool:
         return False
 
 
-def not_recorded(boot: Path = be.BOOT, cmdline_path: Path = Path("/proc/cmdline"), silent=chip_silent) -> bool:
+def chip_there(devices: Path | None = None) -> bool:
+    """Whether Linux has a TPM 2.0 that programs can use. Not the opposite of chip_silent: where the firmware names none, both are false."""
+    try:
+        return any((devices or TPM_DEVICES).iterdir())
+    except OSError:
+        return False
+
+
+def not_recorded(boot: Path = be.BOOT, cmdline_path: Path = Path("/proc/cmdline"), there=chip_there) -> bool:
     """Whether this is a General start and a security chip that is there did not record the last try of Protected Gaming Mode (D-460): the next one may end the same way."""
     try:
-        return mode_from_cmdline(_read_cmdline(cmdline_path)) == "general" and read_grubenv(grubenv_path(boot)).get(MEASURED) == "0" and not silent()
+        return mode_from_cmdline(_read_cmdline(cmdline_path)) == "general" and read_grubenv(grubenv_path(boot)).get(MEASURED) == CHIP_REFUSED and there()
     except (ModeError, OSError):
         return False
 
@@ -220,7 +216,7 @@ def as_loaded(default: dict | None) -> dict | None:
 
 
 def status(boot: Path = be.BOOT, sysroot: Path = be.SYSROOT, cmdline_path: Path = Path("/proc/cmdline"),
-           running_root: Path = Path("/"), silent=chip_silent) -> dict:
+           running_root: Path = Path("/"), silent=chip_silent, there=chip_there) -> dict:
     cmdline = _read_cmdline(cmdline_path)
     entries = be.status(boot, sysroot, running_root)
     errors = list(entries.get("errors", []))
@@ -248,7 +244,7 @@ def status(boot: Path = be.BOOT, sysroot: Path = be.SYSROOT, cmdline_path: Path 
         dmode = default.get("tgos_mode")
         next_boot = {"mode": dmode if dmode in ("protected", "general") else "unmarked", "entry": "default",
                      "note": not_protected(default) or (GONE if nxt else "")          # a chosen entry that isn't there: GRUB takes the default one
-                     or (COMES_BACK.rstrip(".") if silent() else NOT_RECORDED if not_recorded(boot, cmdline_path, silent) else "")}
+                     or (COMES_BACK.rstrip(".") if silent() else NOT_RECORDED if not_recorded(boot, cmdline_path, there) else "")}
     return {
         "current_mode": mode_from_cmdline(cmdline),
         "kernel_cmdline": cmdline,
@@ -308,7 +304,7 @@ def select(target: str, boot: Path = be.BOOT, sysroot: Path = be.SYSROOT, remoun
         default = as_loaded(st["default_entries"][0])
         warning = not_protected(default)
         if not warning:
-            notes.append(f"next boot: default entry = {default['title']} (Protected Gaming Mode)" + (f". {COMES_BACK}" if silent() else ""))
+            notes.append(f"next boot: default entry = {default['title']} (Protected Gaming Mode)" + (f". {COMES_BACK}" if silent() else f". {NOT_RECORDED}." if not_recorded(boot) else ""))
     else:
         raise ModeError(f"unknown mode {target!r}")
     return {"selected": target, "notes": notes, "warning": warning}
@@ -334,15 +330,26 @@ def undo_general(boot: Path, before: str | None, remount=be.remount_rw_private) 
 
 def boot_sync(boot: Path = be.BOOT, cmdline_path: Path = Path("/proc/cmdline"), remount=be.remount_rw_private) -> list[str]:
     """At boot: if this boot is a General boot and next_entry still names a TGOS General entry, GRUB could not
-    clear it (save_env fails on some /boot filesystems); clear it so the selection really is one-shot."""
-    if mode_from_cmdline(_read_cmdline(cmdline_path)) != "general":
-        return []
-    env_path = grubenv_path(boot)
+    clear it (save_env fails on some /boot filesystems); clear it so the selection really is one-shot.
+
+    A Protected Gaming Mode start that got here was recorded, or it had nothing to record because the firmware names no chip any more. Either way an
+    earlier start that was not recorded is no news now (D-460)."""
+    here, env_path = mode_from_cmdline(_read_cmdline(cmdline_path)), grubenv_path(boot)
     env = read_grubenv(env_path)
-    if env.get("next_entry", "").startswith(be.ENTRY_ID_PREFIX):
+    if here == "general" and env.get("next_entry", "").startswith(be.ENTRY_ID_PREFIX):
         del env["next_entry"]
         return write_grubenv(env_path, env, remount) + ["cleared one-shot next_entry that GRUB did not clear"]
+    if here == "protected" and not re.fullmatch("[0-9a-f]{64}|", env.get(MEASURED, "")):
+        del env[MEASURED]
+        return write_grubenv(env_path, env, remount) + ["Protected Gaming Mode starts again"]
     return []
+
+
+def measured_before(entries: list[dict], env: dict[str, str], own: str) -> bool:
+    """Whether GRUB goes back, at the end of its count, to a version whose Protected Gaming Mode start the chip has recorded, and this one (OWN) isn't that version. tgos-cannot-measure
+    asks the same before it leaves a start to the count. ENTRIES: the boot menu's, in GRUB's order."""
+    noted = env.get(MEASURED, "").removeprefix("again:")
+    return len(entries) > 1 and noted not in ("", own) and version_of(entries[1]["options"]) == noted
 
 
 def after_check(boot: Path = be.BOOT, sysroot: Path = be.SYSROOT, cmdline_path: Path = Path("/proc/cmdline"), remount=be.remount_rw_private,
@@ -358,17 +365,24 @@ def after_check(boot: Path = be.BOOT, sysroot: Path = be.SYSROOT, cmdline_path: 
     its way back to the previous version, so a start that fails must find nothing chosen. A choice that is there already stays, and so does `tgos mode protected`
     of this start.
 
-    A Protected Gaming Mode start that got here on a PC with a chip was recorded, or it would have ended in the initramfs. That is noted (MEASURED): an update's first
-    starts are left to GRUB's count only where the version before can record them, because the count ends in that one."""
+    A Protected Gaming Mode start that got here on a PC with a chip was recorded, or it would have ended in the initramfs. That is noted, with the version (MEASURED): the
+    starts of another version are left to GRUB's count only where the version before can record them, because the count ends in that one.
+
+    General mode does not stay in a version that has recorded nothing yet while the version before it has: the kernel of this one could be the reason, and then nothing would ever
+    say so. Its next start is Protected Gaming Mode, which GRUB counts, so the PC ends in the version that works."""
     done, table, chosen = [], table or TPM2_TABLE, chosen or CHOSEN
-    if not be.status(boot, sysroot)["up_to_date"]:
+    menu = be.status(boot, sysroot)
+    if not menu["up_to_date"]:
         be.regenerate(boot, sysroot, remount=remount)
         done = ["the General mode entries were out of date and have been written anew"]
-    here, env = mode_from_cmdline(_read_cmdline(cmdline_path)), read_grubenv(grubenv_path(boot))
-    if here == "protected" and table.exists() and not silent() and env.get(MEASURED) != "1":
-        return [*done, *write_grubenv(grubenv_path(boot), {**env, MEASURED: "1"}, remount), "noted that the security chip (TPM) recorded this start"]
+    line = _read_cmdline(cmdline_path)
+    here, own, env = mode_from_cmdline(line), version_of(line), read_grubenv(grubenv_path(boot))
+    if here == "protected" and own and table.exists() and not silent() and env.get(MEASURED) != own:
+        return [*done, *write_grubenv(grubenv_path(boot), {**env, MEASURED: own}, remount), "noted that the security chip (TPM) recorded this start"]
     if here != "general" or not silent() or env.get("next_entry") or chosen.exists():
         return done
+    if measured_before(menu["default_entries"], env, own):
+        return [*done, f"{NO_ANSWER} this version, and it answered the one before: the next start tries Protected Gaming Mode, and GRUB counts it (D-460)"]
     return [*done, f"{NO_ANSWER}, so the next start is General mode again (KI-535)", *select("general", boot, sysroot, remount)["notes"]]
 
 
