@@ -5882,15 +5882,15 @@ class ClosedGames(Told):
 
 class Heroic(Told):
     """D-400: games that Heroic starts, and what `tgos why` and the notices say of their ends."""
-    FAULTS = "no_heroic", "does_not_start", "no_button", "blames", "no_cause", "other_name", "wrong_zone", "late", "silent", "tells_of_each_end", "again_later", "english_only"
+    FAULTS = "no_heroic", "no_proton", "does_not_start", "no_button", "blames", "no_cause", "other_name", "wrong_zone", "late", "silent", "tells_of_each_end", "again_later", "english_only"
     title = None
 
     def tells(self, title, cause):
         name, how = next((name, row) for name, row in ec.HEROICS_GAMES.items() if row[2].get("title", name) == title)
         if self.tells_of_each_end or how[5] and not self.silent:
-            self.send(f"{title} crashed after 20 seconds" if how[5] else f"{title} closed after 20 seconds without saying why", 5)
+            self.send(f'"{title}" crashed after 20 seconds' if how[5] else f"{title} closed after 20 seconds without saying why", 5)
         if self.again_later and name == "win-crash":
-            self.send("lin-crash crashed after 20 seconds", 16)
+            self.send('"lin-crash" crashed after 20 seconds', 16)
         return cause
 
     def ssh(self, command):
@@ -5900,6 +5900,8 @@ class Heroic(Told):
             return int(self.no_button), ""
         if "Frontend Ready" in command:
             return int(self.no_heroic), ""
+        if "Changing wine version to" in command:
+            return int(self.no_proton), ""
         if "grep -qs 'stand-in game'" in command:
             return int(self.does_not_start), ""
         if "grep -q 'End of log'" in command:
@@ -5920,7 +5922,7 @@ class Heroic(Told):
         if "gamelogs.shell_words()" in command:
             return 0, "Segmentation fault" + ", Speicherzugriffsfehler" * (not self.english_only)
         if command == "tgos why":
-            return 0, "Its anti-cheat needs Secure Boot." if self.blames else f"{self.title} closed."
+            return 0, ("Its anti-cheat needs Secure Boot." if self.blames else f"{self.title} closed.") + "\n\nDetails\n-------\n  Passed: Secure Boot is on (SB-1)"
         return super().ssh(command)
 
 
@@ -6127,7 +6129,7 @@ def test_the_lab_sees_what_a_player_is_not_told(change, says, tmp_path, monkeypa
 
 
 @pytest.mark.parametrize("change, says", [
-    ({}, None), ({"no_heroic": True}, "Heroic is open"), ({"no_button": True}, "in Heroic's window is pressed"), ({"does_not_start": True}, "win-normal runs"), ({"blames": True}, "it blames no anti-cheat"), ({"no_cause": True}, "`tgos why` names it"),
+    ({}, None), ({"no_heroic": True}, "Heroic is open"), ({"no_proton": True}, "Heroic has loaded its Proton"), ({"no_button": True}, "in Heroic's window is pressed"), ({"does_not_start": True}, "lin-normal runs"), ({"blames": True}, "it blames no anti-cheat"), ({"no_cause": True}, "`tgos why` names it"),
     ({"other_name": True}, "`tgos why` names it"), ({"wrong_zone": True}, "`tgos why` names it"), ({"late": True}, "`tgos why` names it"), ({"silent": True}, "one notice says so"), ({"tells_of_each_end": True}, "no notice comes"),
     ({"again_later": True}, "none came a second time"), ({"english_only": True}, "on a PC in German")])
 def test_the_lab_sees_a_wrong_word_about_a_game_of_heroics(change, says, tmp_path, monkeypatch):
