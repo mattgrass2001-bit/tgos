@@ -48,6 +48,7 @@ jobs:
             swtpm swtpm-tools tpm2-tools `# a TPM in software for tests/test_edge_attestation.py (E-351)` \
             ntfs-3g `# NTFS volumes for tests/test_sleeping_windows.py (E-870)` \
             dosfstools exfatprogs `# FAT and exFAT cards for tests/test_card_check.py (E-875)` \
+            gdisk qemu-utils `# small disks for tests/test_edge_cases_lab.py` \
             systemd-cryptsetup            # systemd-cryptenroll, for tests/test_disk_unlock.py (E-547)
           for p in editenv script-check; do ln -s "grub-$p" "/usr/bin/grub2-$p"; done   # Fedora's names, which TGOS uses
           # backports.zstd: Python 3.14's zstd module for 3.13, as the image build reads its initramfs with it (E-268, test_initramfs_contents.py).

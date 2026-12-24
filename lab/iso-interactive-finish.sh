@@ -11,6 +11,7 @@
 # images/product.img, which Anaconda's start program unpacks into the running installer. The files in image/installer/product go the same way, each to the place that it has there:
 #   * etc/anaconda/conf.d/90-tgos.conf: a user needs a password; usr/share/anaconda/addons/org_tgos_user_password: the same in text mode;
 #   * usr/share/anaconda/addons/org_tgos_kernel_key: says before the restart what the blue screen will ask, and the password for it.
+#   * usr/share/anaconda/tgos-needs-uefi.txt: what the PC says when it started the medium the old BIOS way, in place of the BIOS boot menu and of the installer.
 # Nothing else on the medium changes: the kernel, shim, GRUB, the installer system (install.img) and the container are the ones that bootc-image-builder wrote. OUT.iso appears only when
 # every check at the end has passed.
 set -euo pipefail
@@ -39,17 +40,26 @@ find "$W/product" -name __pycache__ -prune -exec rm -rf {} +                    
 find "$W/product" -type d -exec chmod 0755 {} + ; find "$W/product" -type f -exec chmod 0644 {} +   # unpacking gives the installer's own folders these rights
 { cat <<'HEAD'
 # TGOS: defaults of the interactive installer (lab/iso-interactive-finish.sh). Below the first section it is the same text as /osbuild.ks of this medium, which is not used.
-# The menu's "Rescue a TGOS system" loads this file too. It would run the scripts below on the system that it has mounted, and stop with an error. This section runs before the file is read:
+# Text mode marks "Use Free Space" at first. Without this line it marks "Use All Space", and whoever only presses Continue plans to erase Windows. The graphical installer sets the same value itself.
+clearpart --none
+# The menu's "Rescue a TGOS system" loads this file too. It would run the scripts below on the system that it has mounted, and stop with an error. This section runs before the file is read.
+# Started the old BIOS way (a stick for several ISOs can have a menu of its own and skip the one below), the installer says what to do and goes no further: it has not even looked for disks yet.
+# An Enter from before the words (one too many in the firmware's menu, or out of impatience) counts for nothing: keys are thrown away until none has come for two seconds.
 %pre
-grep -qw inst.rescue /proc/cmdline && : >/usr/share/anaconda/interactive-defaults.ks
-exit 0
+if grep -qw inst.rescue /proc/cmdline; then : >/usr/share/anaconda/interactive-defaults.ks; exit 0; fi
+while read -r name; do mkdir -p "/$name"; done </usr/share/anaconda/tgos-taken-names.txt
+[ ! -d /sys/firmware/efi ] || exit 0
+exec </dev/tty >/dev/tty 2>&1
+printf '\033[H\033[2J'; cat /usr/share/anaconda/tgos-needs-uefi.txt
+while read -r -t 2 key; do :; done; read -r key
+systemctl reboot; sleep infinity
 %end
 HEAD
   sed -e '/^%include \/run\/install\/repo\/osbuild-base.ks$/{r '"$W/osbuild-base.ks" -e 'd}' "$W/osbuild.ks"; } >"$D/interactive-defaults.ks"
 find "$W/product" -exec touch -d @0 {} +               # the same input gives the same file
 ( cd "$W/product" && find . -print0 | LC_ALL=C sort -z | cpio --null --quiet --reproducible -H newc -R 0:0 -o | gzip -n9 >"$W/add/images/product.img" )
 
-# The boot menu exists three times: two files, and the FAT image that the firmware starts from (partition 2 of a USB stick, also kept as a file). In each only the text ' inst.ks=...' goes.
+# The boot menu exists three times: two files, and the FAT image that the firmware starts from (partition 2 of a USB stick, also kept as a file). In the two for UEFI only the text ' inst.ks=...' goes.
 iso "$IN" -extract /EFI/BOOT/grub.cfg "$W/efi.cfg" -extract /boot/grub2/grub.cfg "$W/bios.cfg" -extract /images/efiboot.img "$W/efiboot.img"
 chmod u+w "$W"/*.cfg "$W/efiboot.img"
 mcopy -n -i "$W/efiboot.img" ::/EFI/BOOT/grub.cfg "$W/fat.cfg"
@@ -58,6 +68,9 @@ for g in efi bios fat; do
   (( n >= 4 )) && ! grep -q 'inst\.ks' "$W/$g.cfg" && [[ $(grep -c 'inst.stage2=hd:LABEL=' "$W/$g.cfg") == "$n" ]] || die "unexpected boot menu ($g)"
 done
 mcopy -o -n -i "$W/efiboot.img" "$W/fat.cfg" ::/EFI/BOOT/grub.cfg
+# The menu for a start the old BIOS way installs nothing: a TGOS that starts that way has no Secure Boot and never meets the requirements. It shows the words of the installer's own stop (above).
+# GRUB's "sleep --interruptible" throws away the keys that were pressed before the words, as the installer does.
+{ echo '# TGOS: a start the old BIOS way (lab/iso-interactive-finish.sh)'; echo clear; sed 's/.*/echo "&"/' "$W/product/usr/share/anaconda/tgos-needs-uefi.txt"; echo 'sleep --interruptible 2'; echo 'read key'; echo reboot; } >"$W/bios.cfg"
 CHANGED=(/EFI/BOOT/grub.cfg /boot/grub2/grub.cfg /images/efiboot.img /images/product.img)
 xorriso -indev "$IN" -outdev "$OUT" -joliet on -boot_image any replay -append_partition 2 C12A7328-F81F-11D2-BA4B-00A0C93EC93B "$W/efiboot.img" \
   -map "$W/efi.cfg" /EFI/BOOT/grub.cfg -map "$W/bios.cfg" /boot/grub2/grub.cfg -map "$W/efiboot.img" /images/efiboot.img -map "$W/add/images/product.img" /images/product.img \

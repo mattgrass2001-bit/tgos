@@ -1,0 +1,452 @@
+# VIRTUAL. The case too-little-free-space of lab/install-cases.py, with UEFI, LAB_IOMMU=off and the lab's own scripts, on our small system with the real Anaconda 45.30 and the files that this change puts into the
+# installer: a disk with Windows' three partitions on 40 GiB and 5, 20 or 35 GiB of free space, and only the answers that are marked already.
+# QEMU 8.2.2 in software emulation, 3 GB of memory in place of 6. Our small medium holds no installer of its own: when the case starts the stick's kernel without its menu, a helper of ours leaves the stick out and puts
+# Anaconda's system and TGOS's files on two more drives. All the rest is the case as it stands in the file, and every line with "+++" is its own.
+
+3
+
+Probing storage...
+
+Installation Destination
+
+1) [x] DISK: 45 GiB (vda)
+
+1 disk selected; 45 GiB capacity; 5 GiB free
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: c
+
+Partitioning Options
+
+1) [ ] Replace Existing Linux system(s)
+2) [ ] Use All Space
+3) [x] Use Free Space
+4) [ ] Manually assign mount points
+
+Installation requires partitioning of your hard drive. Select what space to use
+for the install target or manually assign mount points.
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: c
+
+Reverting previous configuration. This may take a moment...
+
+Partition Scheme Options
+
+1) [ ] Standard Partition
+2) [x] Btrfs
+
+3) [ ] LVM
+4) [ ] LVM Thin Provisioning
+
+Select a partition scheme configuration.
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: c
+
+Saving storage configuration...
+
+Checking storage configuration...
+
+Your / partition size is lower than required 28 GiB.
+Your / partition is less than 40 GiB which is lower than recommended for a normal TGOS install.
+Your /boot/efi partition is less than 500 MiB which is lower than recommended for a normal TGOS install.
+
+Installation
+
+1) [x] Language settings                 2) [x] Time settings
+
+       (English (United States))                (America/New_York timezone)
+3) [!] Installation Destination          4) [ ] Network configuration
+       (Error checking storage                  (Unknown)
+       configuration)
+5) [!] Root password                     6) [!] User creation
+       (Root account is disabled)               (No user will be created)
+
+Please make a selection from the above ['b' to begin installation, 'q' to quit,
+'r' to refresh]: 6
+
+User creationn
+
+1) [ ] Create user
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: 1
+
+User creation
+
+1) [x] Create user
+2) Full name
+3) User name
+4) [x] Use password
+5) Password
+6) [x] Administrator
+7) Groups
+   wheel
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: 2
+
+Enter a new value for 'Full name' and press ENTER: Lab Person
+
+User creation
+
+1) [x] Create user
+2) Full name
+   Lab Person
+3) User name
+   lperson
+4) [x] Use password
+5) Password
+6) [x] Administrator
+7) Groups
+   wheel
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: 5
+
+Password:
+Password (confirm):
+
+User creation
+
+1) [x] Create user
+2) Full name
+   Lab Person
+3) User name
+   lperson
+4) [x] Use password
+5) Password
+   Password set.
+6) [x] Administrator
+7) Groups
+   wheel
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: c
+
+Installation
+
+1) [x] Language settings                 2) [x] Time settings
+       (English (United States))                (America/New_York timezone)
+3) [!] Installation Destination          4) [ ] Network configuration
+       (Error checking storage                  (Unknown)
+       configuration)
+5) [ ] Root password                     6) [x] User creation
+       (Root account is disabled)               (Administrator lperson will be
+                                                created)
+
+Please make a selection from the above ['b' to begin installation, 'q' to quit,
+'r' to refresh]:
++++ ok: 5 GB of free space: the installer says that it needs 28 GiB
+ b
+
+Please complete all spokes before continuing
++++ ok: 5 GB of free space: the installation does not begin
++++ ok: 5 GB of free space: every byte of the disk is as before
+ 3
+
+Probing storage...
+
+Installation Destination
+
+1) [x] DISK: 60 GiB (vda)
+
+1 disk selected; 60 GiB capacity; 20 GiB free
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: c
+
+Partitioning Options
+
+1) [ ] Replace Existing Linux system(s)
+2) [ ] Use All Space
+3) [x] Use Free Space
+4) [ ] Manually assign mount points
+
+Installation requires partitioning of your hard drive. Select what space to use
+for the install target or manually assign mount points.
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: c
+Reverting previous configuration. This may take a moment...
+
+Partition Scheme Options
+
+1) [ ] Standard Partition
+2) [x] Btrfs
+3) [ ] LVM
+4) [ ] LVM Thin Provisioning
+
+Select a partition scheme configuration.
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: c
+
+Saving storage configuration...
+
+Checking storage configuration...
+
+Your / partition size is lower than required 28 GiB.
+Your / partition is less than 40 GiB which is lower than recommended for a normal TGOS install.
+Your /boot/efi partition is less than 500 MiB which is lower than recommended for a normal TGOS install.
+
+Installation
+
+1) [x] Language settings                 2) [x] Time settings
+       (English (United States))                (America/New_York timezone)
+3) [!] Installation Destination          4) [ ] Network configuration
+       (Error checking storage                  (Unknown)
+       configuration)
+5) [!] Root password                     6) [!] User creation
+       (Root account is disabled)               (No user will be created)
+
+Please make a selection from the above ['b' to begin installation, 'q' to quit,
+'r' to refresh]: 6
+
+
+
+User creation
+
+1) [ ] Create user
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: 1
+
+User creation
+
+1) [x] Create user
+2) Full name
+3) User name
+4) [x] Use password
+5) Password
+6) [x] Administrator
+7) Groups
+   wheel
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: 2
+
+Enter a new value for 'Full name' aand press ENTER: Lab Person
+
+User creation
+
+1) [x] Create user
+2) Full name
+   Lab Person
+3) User name
+   lperson
+4) [x] Use password
+5) Password
+6) [x] Administrator
+7) Groups
+   wheel
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: 5
+
+Password:
+Password (confirm):
+
+User creation
+
+1) [x] Create user
+2) Full name
+   Lab Person
+3) User name
+   lperson
+4) [x] Use password
+5) Password
+   Password set.
+6) [x] Administrator
+
+7) Groups
+   wheel
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: c
+
+Installation
+
+1) [x] Language settings                 2) [x] Time settings
+       (English (United States))                (America/New_York timezone)
+3) [!] Installation Destination          4) [ ] Network configuration
+       (Error checking storage                  (Unknown)
+       configuration)
+5) [ ] Root password                     6) [x] User creation
+       (Root account is disabled)               (Administrator lperson will be
+                                                created)
+
+Please make a selection from the above ['b' to begin installation, 'q' to quit,
+'r' to refresh]:
++++ ok: 20 GB of free space: the installer says that it needs 28 GiB
+ b
+Please complete all spokes before continuing
++++ ok: 20 GB of free space: the installation does not begin
++++ ok: 20 GB of free space: every byte of the disk is as before
+ 3
+
+Probing storage...
+
+Installation Destination
+
+1) [x] DISK: 75 GiB (vda)
+
+1 disk selected; 75 GiB capacity; 35 GiB free
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: c
+
+Partitioning Options
+
+1) [ ] Replace Existing Linux system(s)
+2) [ ] Use All Space
+3) [x] Use Free Space
+4) [ ] Manually assign mount points
+
+Installation requires partitioning of your hard drive. Select what space to use
+for the install target or manually assign mount points.
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: c
+Reverting previous configuration. This may take a moment...
+
+Partition Scheme Options
+
+1) [ ] Standard Partition
+2) [x] Btrfs
+3) [ ] LVM
+4) [ ] LVM Thin Provisioning
+
+Select a partition scheme configuration.
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: c
+
+Saving storage configuration...
+
+Checking storage configuration...
+
+Your / partition is less than 40 GiB which is lower than recommended for a normal TGOS install.
+
+Your /boot/efi partition is less than 500 MiB which is lower than recommended for a normal TGOS install.
+
+Installation
+
+1) [x] Language settings                 2) [x] Time settings
+       (English (United States))                (America/New_York timezone)
+3) [x] Installation Destination          4) [ ] Network configuration
+       (Warning checking storage                (Unknown)
+       configuration)
+5) [!] Root password                     6) [!] User creation
+       (Root account is disabled)               (No user will be created)
+
+Please make a selection from the above ['b' to begin installation, 'q' to quit,
+'r' to refresh]: 6
+
+User creationn
+
+1) [ ] Create user
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: 1
+
+User creation
+
+1) [x] Create user
+2) Full name
+3) User name
+4) [x] Use password
+5) Password
+6) [x] Administrator
+7) Groups
+   wheel
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: 2
+
+Enter a new value for 'Full name' and press ENTER: Lab Person
+
+User creation
+
+1) [x] Create user
+2) Full name
+   Lab Person
+3) User name
+   lperson
+4) [x] Use password
+5) Password
+6) [x] Administrator
+7) Groups
+   wheel
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: 5
+
+Password:
+Password (confirm):
+
+User creation
+
+1) [x] Create user
+2) Full name
+   Lab Person
+3) User name
+   lperson
+4) [x] Use password
+5) Password
+   Password set.
+6) [x] Administrator
+7) Groups
+   wheel
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: c
+
+Installation
+
+1) [x] Language settings                 2) [x] Time settings
+       (English (United States))                (America/New_York timezone)
+3) [x] Installation Destination          4) [ ] Network configuration
+       (Warning checking storage                (Unknown)
+       configuration)
+5) [ ] Root password                     6) [x] User creation
+       (Root account is disabled)               (Administrator lperson will be
+                                                created)
+
+Please make a selection from the above ['b' to begin installation, 'q' to quit,
+'r' to refresh]:
++++ ok: 35 GB of free space: the installer says that it recommends 40 GiB
+ b
+
+Secure boot is off
+
+Secure Boot is off on this PC. TGOS starts, but it does not meet the anti-cheat
+requirements of games such as Fortnite until Secure Boot is on. Turn it on in
+
+1. After the first start, open a terminal (Konsole) and type: ujust enroll-
+secure-boot-key (it asks for your password).
+2. Restart. A blue screen asks whether the PC may trust TGOS's key. Answer as
+below. (If it does not come, the PC trusts the key already.)
+3. Start TGOS, type in a terminal: systemctl reboot --firmware-setup. Turn
+Secure Boot on there, and save.
+
+     The blue screen says      Your answer
+  1. Perform MOK management    Enroll MOK
+  2. [Enroll MOK]              Continue
+  3. Enroll the key(s)?        Yes
+  4. Password:                 universalblue
+  5. Perform MOK management    Reboot
+
+Use the arrow keys and Enter. On the first three screens the wrong answer is
+marked at first: press the down arrow once, then Enter. The password does not
+appear while you type it. The keys are those of a US keyboard: on a French one,
+press Q for the letter a.
+
+If Windows with BitLocker is on this PC, have its BitLocker recovery key ready
+before you change a firmware setting.
+
+Press ENTER to
++++ ok: 35 GB of free space: the installation could begin
++++ ok: 35 GB of free space: every byte of the disk is as before
+RESULT: 9 checks passed, 0 failed, 2415 s

@@ -14,6 +14,7 @@ import os
 import random
 import re
 import shlex
+import shutil
 import socket
 import struct
 import subprocess
@@ -22,6 +23,7 @@ import tarfile
 import threading
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -3370,6 +3372,206 @@ def test_the_answers_for_the_installer(partitions, tmp_path, monkeypatch):
     assert ks.count("ostreecontainer --url=/x") == 1 and "%include" not in ks and "ssh-ed25519 AAAA lab" in ks and "$6$hash" in ks
     assert not re.search(r"@[A-Z_]+@", ks) and "LAB-ONERROR" in ks
     assert not [c for c in asked if str(tmp_path / "x.iso") in map(str, c) and "-extract" not in c]
+
+
+ASKS = "Please make a selection from the above ['{}, 'q' to quit,\r\n'r' to refresh]: "
+LIST = "\r\n3) [!] Installation Destination          4) [ ] Network configuration\r\n       (Processing...)                          (Not connected)\r\n6) [ ] User creation\r\n\r\n" + ASKS.format("b' to begin installation")
+DISK, OPTIONS, SCHEME, USER = (f"\r\n{page}\r\n\r\n" + ASKS.format("c' to continue") for page in ("Installation Destination\r\n\r\n1) [x] DISK (vda)", "Partitioning Options\r\n\r\n1) [ ] Use All Space\r\n2) [x] Use Free Space",
+                                                                                                    "Partition Scheme Options\r\n\r\n1) [x] BTRFS", "User creation\r\n\r\n1) [x] Create user\r\n2) Full name\r\n       Lab Person\r\n5) Password"))
+WORDS = (REPO / "image/installer/product/usr/share/anaconda/tgos-needs-uefi.txt").read_text()
+
+
+class TextMode(ic.Pc):
+    """A PC with Anaconda's text mode on its console. ANSWERS: what comes after each line that is typed in one start (None: the PC goes off). SHOWN: the stick's menu and the installer in a start the old BIOS way,
+    five seconds after its beginning. FAULT: "writes", every start changes the disk; "early", an Enter from before the words restarts the PC."""
+    def __init__(self, tmp_path, monkeypatch, answers, shown=("", ""), fault=""):
+        super().__init__(ec.Report(tmp_path / "case.txt"), tmp_path / "x.iso")
+        self.dir, self.work, self.answers, self.shown = tmp_path, tmp_path / "work", answers, shown
+        self.now, self.on, self.cable, self.starts, self.typed, self.fault, self.there, self.early = 0.0, False, True, [], [], fault, True, 0
+        (tmp_path / "logs").mkdir()
+        self.new()
+        for module in (ic, ic.edge):
+            monkeypatch.setattr(module, "time", SimpleNamespace(time=lambda: self.now, sleep=self.sleeps))
+        monkeypatch.setattr(ic, "run", self.does)
+
+    def new(self):
+        self.work.mkdir(exist_ok=True)
+        (self.dir / "disk.qcow2").write_text("as it was")
+
+    def sleeps(self, seconds):
+        self.now += seconds
+        if not self.there and self.now > self.began + 5:
+            self.there = True
+            with (self.dir / "logs/serial.log").open("a") as f:
+                f.write(self.shown[1])
+            self.on = self.on and not (self.early and self.fault == "early")
+
+    def does(self, *cmd, **kw):
+        if "-extract" in cmd:
+            Path(cmd[-1]).write_text("linux /images/pxeboot/vmlinuz inst.stage2=hd:LABEL=TGOS-45 rd.live.check quiet\n")
+        return subprocess.CompletedProcess(cmd, int(cmd[:2] == ("qemu-img", "compare") and Path(cmd[2]).read_text() != Path(cmd[3]).read_text()), "")
+
+    def start(self, extra="", wait=True, sb="on", **env):
+        start = re.search(r"-readconfig (\S+)", extra)
+        self.starts.append((Path(start[1]).read_text() if start else "", "-no-reboot" in extra, env))
+        self.on, self.cable, self.left, self.there, self.early, self.began = True, True, list(self.answers), not env, 0, self.now
+        (self.dir / "logs/serial.log").write_text("Starting installer, one moment...\r\n" + ("" if env else LIST))
+        if self.fault == "writes":
+            (self.dir / "disk.qcow2").write_text("changed")
+
+    def running(self): return self.on
+    def cut(self): self.on = False
+    def picture(self, name): self.r.say("picture: " + name)
+
+    def qmp(self, command, **a):
+        if command == "set_link":
+            self.cable = a["up"]
+        elif command == "send-key":
+            self.type("\r")
+        else:
+            assert (command, a["val"], a["size"]) == ("pmemsave", 0xb8000, 4000), "the text screen of a graphics card is there"
+            Path(a["filename"]).write_bytes(b"".join(bytes((c, 7)) for c in "".join(line.ljust(80) for line in self.shown[0].splitlines() if self.there).ljust(2000).encode()))
+
+    def type(self, keys):
+        assert self.on and keys.endswith("\r") and (self.starts[-1][2] or not self.cable), "text mode with a network stops (KI-24)"
+        if not self.there:
+            self.early += 1
+            return
+        self.typed.append(keys[:-1])
+        answer = self.left.pop(0)
+        if answer is None:
+            self.on = False
+            return
+        if "Setting up the installation environment" in answer:
+            (self.dir / "disk.qcow2").write_text("changed")
+        with (self.dir / "logs/serial.log").open("a") as f:
+            f.write(answer)
+
+    def failed(self, name):
+        try:
+            ic.CASES[name][0](self)
+        except ic.edge.Failed as exc:
+            self.r.check(False, f"the case ended early: {exc}")
+        self.r.file.flush()
+        return [line for line in (self.dir / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+
+
+WARNED = "Your / partition is less than 40 GiB which is lower than recommended for a normal TGOS install.\r\n"
+REFUSED = "Your / partition size is lower than required 28 GiB.\r\n" + WARNED
+AGAIN, BEGINS = "Please complete all spokes before continuing\r\n" + ASKS.format("b' to begin installation"), "Secure boot is off\r\n\r\nPress ENTER to continue: "
+A_USER = [USER, USER, "Enter a new value for 'Full name' and press ENTER\r\n: ", USER, "Password: ", "Password (confirm): ", USER, LIST]
+NAMED = ["1", "2", "Lab Person", "5", "a-Lab-password-7", "a-Lab-password-7", "c"]
+
+
+NO, WARNS = (REFUSED, AGAIN), (WARNED, BEGINS)
+
+
+@pytest.mark.parametrize("small, large, fault, bad", [(NO, WARNS, "", []), (("", BEGINS), WARNS, "", ["needs 28 GiB", "does not begin"] * 2), ((REFUSED, BEGINS), WARNS, "", ["does not begin"] * 2),
+                                                      ((WARNED, AGAIN), WARNS, "", ["needs 28 GiB"] * 2), (NO, NO, "", ["recommends 40 GiB", "could begin"]), (NO, ("", BEGINS), "", ["recommends 40 GiB"]),
+                                                      (tuple(x.replace("required", "reqquired").replace("complete", "commplete") for x in NO), WARNS, "", []),             # a letter that the serial port sends twice
+                                                      (NO, WARNS, "writes", ["every byte"] * 3)])
+def test_too_little_free_space_is_refused_before_a_write_and_nothing_else_passes(small, large, fault, bad, tmp_path, monkeypatch):
+    seen = []
+
+    def disk(v, windows, free):
+        seen.append(free)
+        says, after_b = small if free <= 20 else large
+        v.answers = [DISK, OPTIONS, SCHEME.replace("Scheme", "Schemme"), "Checking storage configuration...\r\n" + says + LIST, *A_USER, after_b]
+    monkeypatch.setattr(ic, "windows_and_free_space", disk)
+    v = TextMode(tmp_path, monkeypatch, [], fault=fault)
+    failed = v.failed("too-little-free-space")
+    assert len(failed) == len(bad) and all(what in line for what, line in zip(bad, failed)), failed
+    assert seen == [5, 20, 35] and v.typed == ["3", "c", "c", "c", "6", *NAMED, "b"] * 3
+    assert "inst.stage2=hd:LABEL=TGOS-45 inst.text " in v.starts[0][0] and "rd.live.check" not in v.starts[0][0]
+
+
+@pytest.mark.parametrize("marked, good", [("Use Free Space", True), ("Use All Space", False)])
+def test_text_mode_next_to_windows_takes_only_what_is_marked(marked, good, tmp_path, monkeypatch):
+    compared = []
+    monkeypatch.setattr(ic, "windows_and_free_space", lambda v, windows, free: "the copy")
+    monkeypatch.setattr(ic, "as_before", lambda v, disk: compared.append(disk))
+    options = OPTIONS.replace("[x]", "[ ]").replace(f"[ ] {marked}", f"[x] {marked}")
+    v = TextMode(tmp_path, monkeypatch, [DISK, options, SCHEME, LIST, *A_USER, BEGINS, "Write this down now.\r\n\r\nPress ENTER to start the installation, or 'q' to quit: ", "Setting up the installation environment\r\nInstallation complete. Press ENTER to quit: ", None])
+    failed = v.failed("text-mode-next-to-windows")
+    assert (failed == []) is good and compared == ["the copy"], failed
+    assert v.typed == ["3", "c", "c", "c", "6", *NAMED, "b", "", "", ""] and v.starts[0][1] and v.starts[1:] == [("", False, {})]
+
+
+@pytest.mark.parametrize("menu, installer, enter, fault, bad", [(WORDS, WORDS.replace("\n", "\x1b[5;1H").replace("UEFI in", "UEFFI in"), None, "", []),
+                                                                ("Install TGOS 45", WORDS, None, "", ["menu says what", "menu waits"]),                                   # an Enter begins there
+                                                                (WORDS, LIST, None, "", ["without that menu says", "without that menu waits"] * 2),
+                                                                (WORDS, WORDS, "", "", ["Enter restarts"] * 3), (WORDS, WORDS, None, "early", ["waits, although"] * 3),
+                                                                (WORDS, WORDS, None, "writes", ["every byte"] * 3)],
+                         ids=["good", "the old menu", "the old installer", "Enter does nothing", "an early Enter counts", "it writes"])
+def test_a_start_the_old_bios_way_has_to_say_what_to_do_three_times(menu, installer, enter, fault, bad, tmp_path, monkeypatch):
+    v = TextMode(tmp_path, monkeypatch, [enter], (menu, installer), fault)
+    failed = v.failed("started-the-old-bios-way")
+    assert len(failed) == len(bad) and all(what in line for what, line in zip(bad, failed)), failed
+    assert [(re.findall(r"inst\.\w+", words), no_reboot, env) for words, no_reboot, env in v.starts] == [(x, True, {"LAB_FIRMWARE": "bios"}) for x in ([], ["inst.stage2"], ["inst.stage2", "inst.text"])]
+
+
+@pytest.mark.parametrize("told, env, iommu", [(None, {}, "on"), (None, {"LAB_DISK_DEVICE": "nvme"}, "on"), (None, {"LAB_FIRMWARE": "bios"}, "off"), ("off", {}, "off")])
+def test_the_iommu_is_on_but_for_a_start_the_old_bios_way(told, env, iommu, monkeypatch):
+    """TGOS asks for it, so a case that ran without it by mistake would say little. In software emulation LAB_IOMMU=off turns it off."""
+    monkeypatch.delenv("LAB_IOMMU", raising=False)
+    if told:
+        monkeypatch.setenv("LAB_IOMMU", told)
+    asked = []
+    ec.Vm.start(SimpleNamespace(name="tgos-x", lab=lambda *a, **k: asked.append((a, k))), wait=False, **env)
+    (words, passed), = asked
+    assert words[words.index("--iommu") + 1] == iommu and passed == env
+
+
+@pytest.mark.skipif(any(shutil.which(t) is None for t in ("sgdisk", "qemu-img", "mkfs.vfat", "mcopy", "cmp")), reason="needs gdisk, qemu-utils, dosfstools, mtools and diffutils")
+def test_a_change_of_windows_partitions_is_noticed_and_an_installation_beside_them_is_none(tmp_path, monkeypatch):
+    """The comparison of the case text-mode-next-to-windows, with the real programs on small disks. Only NTFS itself is random here."""
+    def small(*cmd, **kw):
+        if cmd[0] == "mkfs.ntfs":
+            return Path(cmd[-1]).write_bytes(os.urandom(1 << 20)) and subprocess.CompletedProcess(cmd, 0, "")
+        return real(*("64M" if c == "4G" else c for c in cmd), **kw)
+
+    def must(*cmd):
+        return real(*cmd, check=True).stdout
+
+    def sector(n, which):
+        return int(re.search(rf"{which} sector: (\d+)", must("sgdisk", f"-i{n}", copy))[1]) * 512
+
+    def put(at, what=b"changed"):
+        with now.open("r+b") as f:
+            f.seek(at)
+            f.write(what)
+
+    def installed():
+        must("sgdisk", "-c1:EFI System Partition", "-n4:0:+200M", "-n5:0:0", now)
+        must("mmd", "-i", f"{now}@@1M", "::/EFI/fedora")
+        for to in ("::/EFI/fedora/shimx64.efi", "::/EFI/Boot/bootx64.efi"):
+            must("mcopy", "-o", "-i", f"{now}@@1M", other, to)
+        put(sector(3, "Last") + 512 + (2 << 20))
+
+    real = ic.run
+    monkeypatch.setattr(ic, "run", small)
+    v = ic.Pc(ec.Report(tmp_path / "case.txt"), tmp_path / "x.iso")
+    v.dir, v.work, now, other = tmp_path, tmp_path / "work", tmp_path / "now.raw", tmp_path / "other.efi"
+    v.work.mkdir()
+    other.write_bytes(os.urandom(9000))
+    copy = ic.windows_and_free_space(v, 1, 1)
+    disk = tmp_path / "disk.qcow2"
+    free = int(must("sgdisk", "-E", copy).split()[-1]) - int(must("sgdisk", "-F", copy).split()[-1])
+    assert "identical" in must("qemu-img", "compare", copy, disk) and 1023 << 11 < free <= 1 << 21                        # 1 GiB in sectors, without the ends of the table
+    for what, does, bad in (
+            ("an installation in the free space", installed, []),
+            ("the reserved partition", lambda: put(sector(2, "First") + 700), ["every byte"]),
+            ("the last sector of C:", lambda: put(sector(3, "Last") + 500), ["every byte"]),
+            ("another start program of Windows", lambda: must("mcopy", "-o", "-i", f"{now}@@1M", other, "::/EFI/Microsoft/Boot/bootmgr.efi"), ["Windows' own files on the EFI partition are as before: efi/microsoft/boot/bootmgr.efi"]),
+            ("a smaller C:", lambda: must("sgdisk", "-d3", "-n3:0:+500M", "-t3:0700", "-c3:Basic data partition", now), ["partition table"])):
+        must("qemu-img", "convert", "-O", "raw", copy, now)
+        does()
+        must("qemu-img", "convert", "-f", "raw", "-O", "qcow2", now, disk)
+        v.r = ec.Report(tmp_path / "case.txt")
+        ic.as_before(v, copy)
+        v.r.file.close()
+        failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+        assert len(failed) == len(bad) and all(x in line for x, line in zip(bad, failed)) and v.r.good == 3 - len(bad), (what, failed)
 
 
 def test_the_typed_password_is_the_one_of_the_installation():

@@ -5,16 +5,22 @@ from __future__ import annotations
 import gzip
 import hashlib
 import os
+import pty
+import re
+import select
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 SCRIPT = REPO / "lab" / "iso-interactive-finish.sh"
 PRODUCT = REPO / "image" / "installer" / "product"                  # more files for the running installer, each at its place there
+WORDS = PRODUCT / "usr/share/anaconda/tgos-needs-uefi.txt"
 TOOLS = ("bash", "xorriso", "cpio", "implantisomd5", "checkisomd5", "mformat", "mmd", "mcopy", "sfdisk", "sha256sum")
 pytestmark = pytest.mark.skipif(any(shutil.which(t) is None for t in TOOLS), reason="needs " + ", ".join(TOOLS))
 
@@ -97,9 +103,8 @@ def test_the_defaults_take_the_place_of_the_kickstart_file(tmp_path):
     iso = medium(tmp_path)
     r, out = finish(iso)
     assert r.returncode == 0, r.stderr
-    for name in ("/EFI/BOOT/grub.cfg", "/boot/grub2/grub.cfg"):
-        text = extract(out, name).decode()
-        assert text == MENU.replace(f" inst.ks=hd:LABEL={LABEL}:/osbuild.ks", "") and text.count("inst.stage2=") == 4 and "rd.live.check" in text
+    text = extract(out, "/EFI/BOOT/grub.cfg").decode()
+    assert text == MENU.replace(f" inst.ks=hd:LABEL={LABEL}:/osbuild.ks", "") and text.count("inst.stage2=") == 4 and "rd.live.check" in text
     fat = tmp_path / "fat.img"                                                                                      # the copy that the firmware starts from
     fat.write_bytes(extract(out, "/images/efiboot.img"))
     for name, data in EFI.items():
@@ -115,7 +120,7 @@ def test_the_defaults_take_the_place_of_the_kickstart_file(tmp_path):
     table = run("cpio", "-itv", "--quiet", input=gzip.decompress(extract(out, "/images/product.img")), env=dict(os.environ, TZ="UTC", LC_ALL="C")).stdout.decode().splitlines()
     assert len(table) == 1 + len(list(tree.rglob("*"))) and all("root     root" in line and "Jan  1  1970" in line for line in table)          # the same input gives the same file
     head, text = (tree / DEFAULTS).read_text().split("\n%end\n", 1)
-    assert head.startswith("# TGOS") and "\n%pre\n" in head
+    assert head.startswith("# TGOS") and [line for line in head.split("\n%pre\n")[0].splitlines() if not line.startswith("#")] == ["clearpart --none"]      # text mode: "Use Free Space"
     assert text == BASE + KS.split("\n", 1)[1]                                                                      # every command and script, in the same order
     assert extract(out, "/osbuild.ks").decode() == KS and extract(out, "/images/install.img") == extract(iso, "/images/install.img")
 
@@ -154,18 +159,85 @@ def test_the_medium_still_starts_everywhere_and_keeps_its_names(tmp_path):
     assert names[1] - names[0] == {"'/images/product.img'"} and names[0] <= names[1]
 
 
+def first_section(tmp: Path, cmdline: str, uefi: bool) -> SimpleNamespace:
+    """Runs the %pre section that comes first in the defaults, on a PC of our own with a real terminal. Enter is in the keyboard's buffer before it begins, and comes again only when the words have stood there for a
+    while. DEFAULTS: the file; SCREEN; ASKED: what it asked the system for; EARLY: whether it had done so before the second Enter; TOP: the folder that stands in for the installer's "/"."""
+    f = defaults(finish(medium(tmp))[1]) / DEFAULTS
+    script = f.read_text().split("\n%pre\n", 1)[1].split("%end\n", 1)[0]
+    (tmp / "cmdline").write_text("BOOT_IMAGE=/images/pxeboot/vmlinuz " + cmdline + "\n")
+    if uefi:
+        (tmp / "efi").mkdir()
+    (tmp / "bin").mkdir()
+    (tmp / "top").mkdir()
+    asked = tmp / "asked"
+    for name, does in (("systemctl", f'echo "systemctl $*" >>{asked}'), ("sleep", f'echo "sleep $*" >>{asked}; exit 7')):      # it would wait for the restart for ever
+        (tmp / "bin" / name).write_text(f"#!/bin/sh\n{does}\n")
+        (tmp / "bin" / name).chmod(0o755)
+    person, terminal = pty.openpty()
+    for there, here in (("/proc/cmdline", tmp / "cmdline"), ("/dev/tty ", f"{os.ttyname(terminal)} "), ("/sys/firmware/efi", tmp / "efi"), ("/usr/share/anaconda/", f"{f.parent}/"),
+                        ('mkdir -p "/', f'mkdir -p "{tmp}/top/')):
+        assert there in script, there
+        script = script.replace(there, str(here))
+    os.write(person, b"\r")
+    # /bin/sh is bash in the installer (Fedora). A shell that has no "read -t" would say so here.
+    p = subprocess.Popen(["bash", "--posix", "-c", script], env={"PATH": f"{tmp}/bin:{os.environ['PATH']}"}, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    screen, end = b"", time.time() + 60
+    while p.poll() is None and WORDS.read_bytes().splitlines()[-1] not in screen and time.time() < end:
+        if select.select([person], [], [], 0.1)[0]:
+            screen += os.read(person, 65536)
+    time.sleep(3 if p.poll() is None else 0)
+    early = asked.exists()
+    while select.select([person], [], [], 0)[0]:
+        screen += os.read(person, 65536)
+    while p.poll() is None and time.time() < end:
+        os.write(person, b"\r")
+        time.sleep(3)                                       # longer than it wants silence for
+    assert p.poll() is not None, "it does not go on after Enter"
+    said = p.communicate()[0].decode()
+    os.close(person)
+    os.close(terminal)
+    assert not said, said
+    return SimpleNamespace(rc=p.returncode, defaults=f, screen=screen.decode().replace("\r\n", "\n"), asked=asked.read_text().splitlines() if asked.exists() else [], early=early, top=tmp / "top")
+
+
 @pytest.mark.parametrize("cmdline, empty", [("inst.stage2=hd:LABEL=X rd.live.check quiet", False), ("inst.stage2=hd:LABEL=X inst.rescue quiet", True), ("quiet inst.rescue", True)])
-def test_the_rescue_entry_does_not_run_the_installation_scripts(tmp_path, cmdline, empty):
-    """Anaconda's rescue mode loads the defaults file too and runs its %post scripts on the system that it has mounted. The %pre section empties the file before it is read."""
-    f = defaults(finish(medium(tmp_path))[1]) / DEFAULTS
-    pre = f.read_text().split("\n%pre\n", 1)[1].split("%end\n", 1)[0]
-    (tmp_path / "cmdline").write_text("BOOT_IMAGE=/images/pxeboot/vmlinuz " + cmdline + "\n")
-    assert "/proc/cmdline" in pre and "/" + DEFAULTS in pre
-    script = pre.replace("/proc/cmdline", str(tmp_path / "cmdline")).replace("/" + DEFAULTS, str(f))
-    assert subprocess.run(["sh", "-c", script]).returncode == 0 and (f.stat().st_size == 0) is empty
+@pytest.mark.parametrize("uefi", [True, False])
+def test_the_rescue_entry_does_not_run_the_installation_scripts(tmp_path, cmdline, empty, uefi):
+    """Anaconda's rescue mode loads the defaults file too and runs its %post scripts on the system that it has mounted. The %pre section empties the file before it is read. A rescue
+    works the old BIOS way too."""
+    ran = first_section(tmp_path, cmdline, uefi)
+    assert (ran.defaults.stat().st_size == 0) is empty and (ran.rc == 0) is (empty or uefi)
+    assert ("TGOS" in ran.screen) is not (empty or uefi) and bool(ran.asked) is not (empty or uefi)
 
 
-@pytest.mark.parametrize("answer", ["clearpart --all --initlabel", "autopart --type=btrfs", "ignoredisk --only-use=vda", "zerombr", "user --name=tgos", "rootpw --lock", "reboot", "text"])
+def test_started_the_old_bios_way_the_installer_says_what_to_do_and_goes_no_further(tmp_path):
+    """TGOS installed that way has no Secure Boot and never meets the requirements. This section runs before Anaconda looks for disks; it ends only with the restart, and an Enter that was
+    pressed before the words doesn't restart the PC."""
+    ran = first_section(tmp_path, "inst.stage2=hd:LABEL=X quiet", uefi=False)
+    assert ran.screen.endswith("\x1b[H\x1b[2J" + WORDS.read_text()) and not ran.early
+    assert ran.rc == 7 and ran.asked == ["systemctl reboot", "sleep infinity"]
+
+
+@pytest.mark.parametrize("cmdline, uefi", [("inst.stage2=hd:LABEL=X quiet", True), ("inst.stage2=hd:LABEL=X quiet", False), ("inst.stage2=hd:LABEL=X inst.rescue quiet", True)])
+def test_the_installer_refuses_the_names_that_the_system_uses_itself(tmp_path, cmdline, uefi):
+    """Anaconda refuses a login name that is a folder in "/" of the installer. Without them somebody named "power" ended with a TGOS that has no account (KI-510). A rescue needs none."""
+    names = (REPO / "image/installer/product/usr/share/anaconda/tgos-taken-names.txt").read_text().splitlines()
+    ran = first_section(tmp_path, cmdline, uefi)
+    assert sorted(p.name for p in ran.top.iterdir() if p.is_dir()) == ([] if "inst.rescue" in cmdline else names) and "power" in names
+
+
+def test_the_boot_menu_for_the_old_bios_way_installs_nothing_and_says_what_to_do(tmp_path):
+    """The words are the installer's own, GRUB's screen (80 x 25) and the installer's window (one line less) hold them, and GRUB reads them as they are."""
+    lines = WORDS.read_text().splitlines()
+    assert len(lines) <= 22 and max(map(len, lines)) < 80 and all(re.fullmatch(r"[ -~]*", line) and not re.search(r'["$\\]', line) for line in lines)
+    menu = extract(finish(medium(tmp_path))[1], "/boot/grub2/grub.cfg").decode()
+    assert [line for line in menu.splitlines() if not line.startswith("#")] == ["clear", *(f'echo "{line}"' for line in lines), "sleep --interruptible 2", "read key", "reboot"]      # the keys of the two seconds count for nothing
+    text = " ".join(" ".join(lines).split())
+    for fact in ("UEFI in its name", "switch CSM off", "Nothing on this PC has been changed", "this PC has no UEFI, and TGOS can't be installed on it", "Press Enter to restart the PC."):
+        assert fact in text, fact
+
+
+@pytest.mark.parametrize("answer", ["clearpart --all --initlabel", "clearpart --none", "autopart --type=btrfs", "ignoredisk --only-use=vda", "zerombr", "user --name=tgos", "rootpw --lock", "reboot", "text"])
 def test_a_kickstart_that_answers_for_the_person_is_refused(tmp_path, answer):
     r, out = finish(medium(tmp_path, ks=KS + answer + "\n"))
     assert r.returncode == 1 and "answers a question" in r.stderr and nothing_left(out)

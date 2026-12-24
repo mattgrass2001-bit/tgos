@@ -142,7 +142,9 @@ class Vm:
         return p.stdout
 
     def start(self, extra: str = "", wait: bool = True, sb: str = "on", **env) -> None:
-        self.lab("vm-start.sh", self.name, "--sb", sb, "--tpm", "on", "--iommu", "on", *(["--extra", extra] if extra else []), **env)
+        # A start the old BIOS way tests nothing that needs the IOMMU. LAB_IOMMU=off: without it everywhere, for software emulation (LAB_ACCEL=tcg), where QEMU 8.2.2 with it sometimes ends with a segmentation fault.
+        iommu = "off" if env.get("LAB_FIRMWARE") == "bios" else os.environ.get("LAB_IOMMU", "on")
+        self.lab("vm-start.sh", self.name, "--sb", sb, "--tpm", "on", "--iommu", iommu, *(["--extra", extra] if extra else []), **env)
         if wait:
             self.up()
 

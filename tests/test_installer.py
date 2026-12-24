@@ -549,6 +549,23 @@ def test_the_build_stops_when_the_system_uses_a_name_that_the_list_lacks(tmp_pat
     assert (r.returncode, r.stdout) == ((1, "") if says else (0, "goes on\n")) and r.stderr.rstrip().endswith(f"image: {says}" if says else "")
 
 
+# --- too little room --------------------------------------------------------------------------------------------------------------------------------------------------------
+
+def test_too_little_room_is_refused_before_anything_is_written():
+    """Anaconda alone asks for 500 MB: with a gap of 5 GB it changed the disk and stopped when it was full. One number makes its check before the installation an error, the other a warning."""
+    c = configparser.ConfigParser()
+    assert c.read(PRODUCT / "etc/anaconda/conf.d/90-tgos.conf")
+    error, warning = (dict(line.split(maxsplit=1) for line in c["Storage Constraints"][f"{x}_partition_sizes"].strip().splitlines()) for x in ("req", "min"))      # as Anaconda 45.30 reads it: storage_constraints.py
+    assert error == {"/": "28 GiB"}                                                                                      # a separate /home may have any size
+    assert warning == {"/": "40 GiB", "/usr": "250 MiB", "/tmp": "50  MiB", "/var": "384 MiB", "/home": "100 MiB", "/boot": "1 GiB", "/boot/efi": "500 MiB"}      # but for the first, 45.30's own anaconda.conf
+    beside = 600 / 1024 + 2                                                                                              # GiB for /boot/efi and /boot at most (Anaconda's platform.py)
+    assert 64e9 / 2**30 - beside > 40 + 10 and 32e9 / 2**30 - beside < 28                                                # a "64 GB" disk (58 to 59.6 GiB) is large enough as a whole, a "32 GB" one is not
+    lab = (REPO / "lab/install-cases.py").read_text(encoding="utf-8")
+    assert int(re.search(r"^SIZE = (\d+)", lab, re.M)[1]) - beside > 40                                                  # the lab installs from the same medium
+    own = re.search(r'first = KEEP\.format\((?:"[^"]*", ){3}"--size=(\d+)"', lab)                                       # with a /home of its own, then once more over itself
+    assert int(own[1]) >= 28 * 1024
+
+
 # --- the pages that tell what the blue screen will ask ----------------------------------------------------------------------------------------------------------------------
 
 def load(path: Path, name: str):

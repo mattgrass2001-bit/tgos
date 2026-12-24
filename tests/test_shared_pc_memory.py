@@ -125,7 +125,7 @@ def start_vm(tmp_path, available: int, pc_total=31539, mem=6144, mark=True, **mo
         (tmp_path / "mark").touch()
     tool(tmp_path, "awk", f'case "$1" in *MemTotal*4096*) echo {pc_total // 4} ;; *MemTotal*) echo {pc_total} ;; *MemAvailable*) echo {available} ;; *) exec /usr/bin/awk "$@" ;; esac\n')
     tool(tmp_path, "swtpm", ""); tool(tmp_path, "socat", "")
-    tool(tmp_path, "qemu-system-x86_64", 'while [[ $1 != -m ]]; do shift; done; echo "$2" >>"$NOTES"\n'
+    tool(tmp_path, "qemu-system-x86_64", 'echo "$*" >"$LAB_ROOT/asked"; while [[ $1 != -m ]]; do shift; done; echo "$2" >>"$NOTES"\n'
          '( exec -a "qemu,process=tgos-tgos-x" sleep 20 </dev/null >/dev/null 2>&1 ) & echo $! >"$LAB_ROOT/vms/tgos-x/run/qemu.pid"; sleep 0.2\n')
     (tmp_path / "notes").unlink(missing_ok=True)
     env = {**pc(tmp_path), "LAB_ROOT": str(tmp_path / "lab"), "OVMF_DIR": str(tmp_path / "ovmf"), "LAB_CONTAINER_MARK": str(tmp_path / "mark"), "LAB_VM_WAIT": "0", **more}
@@ -155,6 +155,14 @@ def test_a_vm_still_shrinks_to_the_labs_own_share_and_the_record_says_so(tmp_pat
     assert size == 4000 and "starts with 4000 MiB instead of 6144" in p.stderr and "mem=4000" in (tmp_path / "lab/vms/tgos-x/logs/boots.log").read_text()
     p, size, _ = start_vm(tmp_path, available=30000, LAB_MEM_RESERVE_MB=str(31539 - 2000))
     assert p.returncode == 1 and size is None and "needs 6144 MiB: waiting up to 0s for another VM to stop" in p.stderr
+
+
+def test_a_vm_starts_the_old_bios_way_only_when_it_is_told_to(tmp_path):
+    """LAB_FIRMWARE=bios: without the two chips of OVMF, QEMU starts its SeaBIOS."""
+    for more, chips in (({}, 2), ({"LAB_FIRMWARE": "bios"}, 0)):
+        p, size, _ = start_vm(tmp_path, available=30000, LAB_MEM_RESERVE_MB="0", **more)
+        assert p.returncode == 0 and size == 6144, p.stderr
+        assert (tmp_path / "lab/asked").read_text().count("if=pflash") == chips
 
 
 def test_on_a_machine_of_our_own_a_vm_needs_no_room_for_people_and_is_not_put_first(tmp_path):

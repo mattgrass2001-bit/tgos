@@ -240,6 +240,9 @@ and `SHA256SUMS`) in `/srv/tgos-lab/images/tgos/`; sizes and sums in `evidence/M
   installation; since 0.1.9 one with less than 30 MB free does, before a file on it is changed, KI-230, D-179), `protected-kargs.ks`, `update-source.ks` and `interactive.ks` (the kernel's key; the desktop starts by itself, also after an installation in text mode).
   `lab/iso-interactive-finish.sh` also puts the files of `installer/product/` into the running installer: a user needs a password, and if the key is queued, a page says before
   the restart what the blue screen will ask, and the answers. Since 0.1.9, with Secure Boot off, it says instead in which order to turn it on (E-137).
+  Three more stops come before anything is written: text mode marks "Use Free Space" at first and not "Use All Space" (a line in the installer's defaults), the installer begins only with 28 GiB or more for the partition `/`
+  and recommends 40 GiB (`installer/product/etc/anaconda/conf.d/90-tgos.conf`), and a stick that was started the old BIOS way installs nothing: its boot menu, or the installer if another program's boot menu started it, says how to
+  start it with UEFI (`installer/product/usr/share/anaconda/tgos-needs-uefi.txt`; [record](../evidence/fixes/installer-stops-in-time/README.md)).
   `installer/protected-kargs.ks` also writes the General entry, so that the boot menu offers it on the very first start, and the one parameter that Bazzite's hardware setup
   would otherwise add on every PC with a restart of its own (`bluetooth.disable_ertm=1`, not a protected parameter).
 * `tgos-<version>-x86_64-LAB-unattended.iso` - **lab only**: wipes the VM's `vda` without asking, btrfs, user `tgos`
@@ -377,7 +380,7 @@ image/installer/bib-defs/...      bootc-image-builder's definitions plus the ins
 lab/bases.sh, lab/ublue-os.pub    the digests of both Bazzite images and the check of Universal Blue's signature
 lab/image-build.sh                lab build + evidence (--repro-check: second --no-cache build, compare image ids)
 lab/image-iso.sh                  LAB qcow2 + ISOs via bootc-image-builder + RPM signature check + evidence
-lab/iso-interactive-finish.sh     finishes the installer ISO, so that Anaconda preselects no disk
+lab/iso-interactive-finish.sh     finishes the installer ISO: Anaconda preselects no disk, text mode marks the free space, a start the old BIOS way installs nothing
 lab/image-inspect.sh              read-only artifact inspection (ISO, qcow2)
 lab/image-offline-tests.sh        in-image tests without booting: kickstart kargs logic, grubenv format, MOK check,
                                   General entries generated from the qcow2's real /boot
