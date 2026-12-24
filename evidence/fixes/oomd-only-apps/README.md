@@ -40,6 +40,6 @@ The lab's case `a-long-shortage-ends-an-app-and-not-the-desktop` does the same t
 - **A program of the desktop that fills the memory by itself is left to the kernel**, which ends the largest one when nothing is left. Until then the PC can stand still. For KWin and the panel the kernel's choice has their scores ([D-280](../../../docs/decisions.md#d-280)).
 - A game that fills the memory by itself ends, as before. Nothing else can help there.
 - When several apps are open, `systemd-oomd` chooses the one that the kernel scans most, which is not always the one that grows. A game that leaves room is out of the swap and has little to scan; in the rounds here it was never chosen.
-- A small app in `app.slice` can be chosen before the one that fills the memory: in a trial of the lab's case in the small VM a calendar helper and `tgos-stay-awake` were, and then the game. TGOS's own programs start again by themselves.
+- A small app in `app.slice` can be chosen before the one that fills the memory: in a [trial of the lab's case in the small VM](vm/lab-case-trial.txt) a calendar helper and `tgos-stay-awake` were, and then the game. TGOS's own programs start again by themselves.
 - The picture still stands still for 20 seconds and more before `systemd-oomd` acts.
 - KDE's notice about an app that was ended for lack of memory doesn't come for Steam and its games, whose units go on (`OOMPolicy=continue`).
