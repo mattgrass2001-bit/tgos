@@ -82,7 +82,8 @@ Since 0.9 TGOS also tells of any program that crashes ([D-405](../../docs/decisi
 - **A game that was running when Heroic was killed** (`flatpak kill`): the log then has no end. Closing Heroic's window during a game was not tried **[UNTESTED]**.
 - **How long a script of the player's ran after a game.** The line that announces it has no time.
 - **A game from a store.** The first lines and the last one come from the same part of Heroic for every store, by its source. The refusals of legendary, its tool for Epic's games, are known from its source only.
-- **Another version of Heroic** ([KI-445](../../docs/known-issues.md)). 3.0.0-beta.3 has the same place and form, by its source.
+- **Another version of Heroic** ([KI-445](../../docs/known-issues.md)). 3.0.0-beta.3 has the same place and form, by its source. Once a week `tools/launcher-news.py` looks for the words and the folders in the Heroic that Flathub gives out that day
+  ([D-407](../../docs/decisions.md#d-407)): on 2026-12-24 it found all of them in 2.22.4 (E-802).
 
 ## What the reviews found
 

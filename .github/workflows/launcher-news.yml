@@ -1,8 +1,8 @@
 name: Launcher news
 
-# Once a week: do today's Steam and today's Epic Games Launcher still write their logs in the form that `tgos why` reads? If not, one issue stands open in this repository, with what is missing,
+# Once a week: do today's Steam, Epic Games Launcher and Heroic still write their logs in the form that `tgos why` reads? If not, one issue stands open in this repository, with what is missing,
 # until `dev` reads it again (D-407). Before this, a changed log would have been found by a player whose game closed without an explanation.
-# It fetches the two public installers, unpacks them and looks for texts in them. Nothing of them is started or kept, and nothing in the repository changes.
+# It fetches what each of the three gives every new player, unpacks them and looks for texts in them. Nothing of them is started or kept, and nothing in the repository changes.
 #
 # GitHub starts a schedule from the default branch only, so this file counts as it stands on `main`; the reader and the tool come from `dev`.
 on:

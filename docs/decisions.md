@@ -8413,7 +8413,7 @@ does (2026-12-22)**
 
 ### D-407
 
-**Once a week a workflow looks whether today's Steam and today's Epic launcher still write the lines that TGOS reads (2026-12-24)**
+**Once a week a workflow looks whether today's Steam, Epic launcher and Heroic still write the lines that TGOS reads (2026-12-24)**
 
 - **Status:** accepted (E-813). GitHub starts it only once the file is on `main`.
 - **Context:** the first person to notice a changed log should not be a player whose game closed.
@@ -8423,7 +8423,9 @@ does (2026-12-22)**
   1. To start the launchers and a game on GitHub. It needs an account of a person.
   2. A report from players' PCs. TGOS sends nothing home.
 - **Consequences:** how Epic's launcher puts a whole line together can't be read out of the program, so only its words and names of fields are checked.
-- **Evidence:** E-813, `tests/test_launcher_news.py`.
+- **Heroic too (2026-12-24, E-802), for the version after 0.9:** the tool also takes Heroic's program out of the version that Flathub gives out, 9 MB, and looks for the words and the names of the folders that [D-400](#d-400) reads. What its tools for the
+  stores and Wine write isn't looked at. The issue has another title since then, "A launcher writes its log in a new way".
+- **Evidence:** E-813, E-802, `tests/test_launcher_news.py`.
 
 ### D-408
 

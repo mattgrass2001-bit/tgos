@@ -1,4 +1,4 @@
-"""tools/launcher-news.py: do today's Steam and Epic's launcher still write their logs in the form that TGOS reads (E-813)?"""
+"""tools/launcher-news.py: do today's Steam, Epic's launcher and Heroic still write their logs in the form that TGOS reads (E-813, E-802)?"""
 import hashlib
 import http.client
 import importlib.util
@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import zipfile
+import zlib
 from pathlib import Path
 
 import pytest
@@ -68,7 +69,116 @@ def test_the_program_comes_out_of_the_appimage(tmp_path):
     subprocess.run(["mksquashfs", str(tmp_path / "in"), str(tmp_path / "fs"), "-quiet", "-no-progress", "-processors", "1"], check=True, stdout=subprocess.DEVNULL)
     (tmp_path / "x.AppImage").write_bytes(b"\x7fELF" + b"hsqs" * 9 + b"\0" * 4096 + (tmp_path / "fs").read_bytes())           # the word stands in the small program in front of it too
     assert ln.program(tmp_path / "x.AppImage", tmp_path).name == "EpicGamesLauncher"
-    assert ln.main(["--epic", str(tmp_path / "x.AppImage"), "--steam", str(package(tmp_path))]) == 0
+    assert ln.main(["--epic", str(tmp_path / "x.AppImage"), "--steam", str(package(tmp_path)), "--heroic", str(heroics(tmp_path))]) == 0
+
+
+# As it stands in Heroic 2.22.4 of Flathub.
+HEROIC = """
+    relativeFilePath = path.join("games", `${appName}_${runner}`, type2);
+  return path.join(stateHome, "Heroic", "logs");
+        logDebug(`Logging to file(s) ${this.logFilePath}`, LogPrefix.Backend);
+    await this.writeString("============= End of log =============");
+        `Wine version ${gameSettings.wineVersion.name} is not valid, trying another one.`,
+  await logWriter.logInfo(["Launching", `"${gameInfo.title}" (${gameInfo.runner})`]);
+  await logWriter.logInfo(["Native?", native]);
+    await logWriter.logInfo(["Managed by a third-party app:", gameInfo.thirdPartyManagedApp, "\n\n"]);
+    await logWriter.logInfo(["Installed in:", installPath, "\n\n"]);
+    `Stored at: ${path.join(gamesConfigPath, gameInfo.app_name + ".json")}`,
+    const prefix = gameSettings.winePrefix;
+    await logWriter.logWarning("IMPORTANT: Logs are disabled", { forceLog: true });
+      if (appName) await writer2.logInfo("Game Output:");
+      logWriter.logError(["Launch aborted:", launchPrepFailReason]);
+      `An exception occurred when launching the game:`
+    `Running script before ${gameInfo.title} (${gameSettings.beforeLaunchScriptPath})\n`
+    `Running script after ${gameInfo.title} (${gameSettings.afterLaunchScriptPath})\n`
+      "Aborting not possible. Could not find a matching abort controller for", id
+      logInfo(["Abort command", `"${safeCommand}"`], runner.logPrefix);
+  logInfo(["Trying to kill", pattern], LogPrefix.Backend);
+"""
+
+
+def heroics(tmp_path, old="", new="") -> Path:
+    (tmp_path / "app.asar").write_text(HEROIC.replace(old, new) if old else HEROIC)
+    return tmp_path / "app.asar"
+
+
+def test_heroic_as_it_is(tmp_path):
+    assert ln.heroic(heroics(tmp_path)) == []
+
+
+@pytest.mark.parametrize("old,new,said", [
+    ("============= End of log =============", "== The end ==", "Heroic: the end of a game: missing in the program: '============= End of log ============='"),
+    ("Launching", "Starting", "Heroic: the start of a game: missing in the program: 'Launching'"), ("Stored at:", "Kept at:", "Heroic: the start of a game: missing in the program: 'Stored at:'"),
+    ("Abort command", "Command given up", "Heroic: its Stop button: missing in the program: 'Abort command'"), ("Launch aborted", "Not launched", "Heroic: a start that failed: missing in the program: 'Launch aborted:'"),
+    ('"Heroic", "logs"', '"Heroic", "log"', "Heroic: the folder of its logs has another name"), ("${appName}_${runner}", "${runner}/${appName}/x", "Heroic: the folder of a game's log has another name"),
+    ('"games", `', '"titles", `', "Heroic: the folder of a game's log has another name"),
+])
+def test_a_changed_word_of_heroics_is_found(tmp_path, old, new, said):
+    assert ln.heroic(heroics(tmp_path, old, new)) == [said]
+
+
+def test_the_folders_are_found_in_a_program_that_was_packed_tighter(tmp_path):
+    assert ln.heroic(heroics(tmp_path, '"games", `${appName}_${runner}`', "'games',`${a}_${b$1}`")) == []
+
+
+def flathub(program: bytes, size: int = 9) -> dict[str, bytes]:
+    """What Flathub answers: the app's version, a list for each folder, and the file. SIZE: of the version's own notes, which come first."""
+    things, rest = {}, zlib.compressobj(wbits=-15)
+    top = hashlib.sha256(b"the file").hexdigest()
+    things[f"{top[:2]}/{top[2:]}.filez"] = (26).to_bytes(4, "big") + bytes(4) + b"r" * 26 + rest.compress(program) + rest.flush()
+
+    def add(data: bytes, kind: str) -> str:
+        name = hashlib.sha256(data).hexdigest()
+        things[f"{name[:2]}/{name[2:]}.{kind}"] = data
+        return name
+    for name in ("app.asar", "resources", "heroic", "bin", "files"):
+        top = add(b"other.unpacked\0" + b"o" * 32 + b"\x2f" + name.encode() + b"\0" + bytes.fromhex(top) + b"p" * 32 + b"\x2f\x30", "dirtree")
+    head = b"n" * size
+    whole = len(head) + 64 + 6
+    ends = 1 if whole < 256 else 2 if whole + 6 < 65536 else 4
+    things["ref"] = add(head + bytes.fromhex(top) + b"m" * 32 + b"\1" * 6 * ends, "commit").encode() + b"\n"
+    return things
+
+
+class Flathub:
+    def __init__(self, things):
+        self.things = things
+
+    def __call__(self, url, timeout):
+        assert url.startswith("https://dl.flathub.org/repo/")
+        url = url.removeprefix("https://dl.flathub.org/repo/")
+
+        class Answer(io.BytesIO):
+            def geturl(self):
+                return url
+        return Answer(self.things["ref" if url == "refs/heads/app/com.heroicgameslauncher.hgl/x86_64/stable" else url.removeprefix("objects/")])
+
+
+@pytest.mark.parametrize("size", [9, 4000, 70000])
+def test_heroics_program_comes_from_flathub(tmp_path, monkeypatch, size):
+    things = flathub(HEROIC.encode(), size)
+    monkeypatch.setattr(ln.urllib.request, "urlopen", Flathub(things))
+    assert ln.heroics_program(tmp_path / "x") == things["ref"].decode()[:12] and (tmp_path / "x").read_text() == HEROIC and not ln.heroic(tmp_path / "x")
+    monkeypatch.setattr(ln.urllib.request, "urlopen", Flathub(flathub(HEROIC.encode() + b'"},"version":"2.22.4","versionNames":{"beta":"x"}')))
+    assert ln.heroics_program(tmp_path / "x") == "2.22.4"
+
+
+@pytest.mark.parametrize("change", ["ref", "commit", "dirtree", "filez", "cut", "big"])
+def test_what_flathub_garbles_is_no_news(tmp_path, monkeypatch, capsys, change):
+    things = flathub(HEROIC.encode())
+    if change == "ref":
+        things["ref"] = b"<html>"
+    elif change in ("cut", "big"):
+        name = next(x for x in things if x.endswith(".filez"))
+        things[name] = things[name][:-40] if change == "cut" else things[name]
+        monkeypatch.setattr(ln, "MOST", ln.MOST if change == "cut" else 1000)
+    else:
+        for x in things:
+            if x.endswith(change):
+                things[x] = things[x][:8] + b"\xff" * 60 + things[x][68:]
+    monkeypatch.setattr(ln.urllib.request, "urlopen", Flathub(things))
+    assert ln.main(["--steam", str(package(tmp_path)), "--epic", "/nowhere"]) == 2
+    assert "Heroic: could not be looked at: " in capsys.readouterr().err
 
 
 def test_steams_package_is_the_one_that_its_list_names(tmp_path, monkeypatch):
@@ -108,14 +218,14 @@ def test_a_download_that_breaks_off_is_no_news(tmp_path, monkeypatch, capsys, ex
 
 
 @pytest.mark.parametrize("news, there, right, asked", [
-    (0, "", 0, []), (0, "7", 0, ["-X PATCH repos/o/r/issues/7 -f state=closed"]), (1, "", 0, ["-X POST repos/o/r/issues -f title=Steam or Epic's launcher writes its log in a new way -f body=```text\nSteam, version 1: its log has changed:"]),
+    (0, "", 0, []), (0, "7", 0, ["-X PATCH repos/o/r/issues/7 -f state=closed"]), (1, "", 0, ["-X POST repos/o/r/issues -f title=A launcher writes its log in a new way -f body=```text\nSteam, version 1: its log has changed:"]),
     (1, "7", 0, ["-X PATCH repos/o/r/issues/7 -f body=```text\nSteam, version 1: its log has changed:"]), (2, "7", 1, None), ("broken", "7", 1, None), ("breaks after Steam", "", 1, None)],
     ids=["nothing", "it is read again", "a new one", "still", "not found out", "the program is broken", "it breaks after Steam"])
 def test_the_one_issue(tmp_path, news, there, right, asked):
     (tmp_path / "launcher-news-issue.sh").write_text((REPO / "tools/launcher-news-issue.sh").read_text())
     good, changed = "print('Steam, version 1: TGOS reads its log.')\n", "print('Steam, version 1: its log has changed:')\n"
     (tmp_path / "launcher-news.py").write_text("def broken(:" if news == "broken" else f"{good}raise RuntimeError" if news == "breaks after Steam" else f"{changed if news == 1 else good}raise SystemExit({news})")
-    listed = [{"number": 5, "title": "Another issue"}] + [{"number": int(n), "title": "Steam or Epic's launcher writes its log in a new way"} for n in [there] if n]
+    listed = [{"number": 5, "title": "Another issue"}] + [{"number": int(n), "title": "A launcher writes its log in a new way"} for n in [there] if n]
     (tmp_path / "listed").write_text(json.dumps(listed))
     (tmp_path / "gh").write_text(f"""#!/bin/bash
 echo "$*" >>"{tmp_path}/asked"

@@ -1579,7 +1579,7 @@ Details
 -------
   It was started at 05:03:44 and ended at 05:05:24. That includes the time that Heroic needed to get it ready.
   Wine, which runs Windows games here, wrote about helper.exe: "Unhandled page fault on read access to 0000000000000008 at address 0000000140001534". That can also have been a helper that the game doesn't need.
-  Epic's launcher didn't write down how it ended.
+  Heroic doesn't note whether a game ended with an error.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
   Measured at 04:48 on 2026-12-16.
@@ -1660,7 +1660,7 @@ What you can do
 Details
 -------
   It ran from 05:03:44 to 05:04:24.
-  Epic's launcher didn't write down how it ended.
+  Heroic doesn't note whether a game ended with an error.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
   Measured at 04:48 on 2026-12-16.
@@ -1714,7 +1714,7 @@ Details
 -------
   Windows games can crash without leaving a record.
   It was started at 05:03:44 and ended at 05:03:58. That includes the time that Heroic needed to get it ready.
-  Epic's launcher didn't write down how it ended.
+  Heroic doesn't note whether a game ended with an error.
   Easy Anti-Cheat left no message for this start.
   These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
   ✘ Failed: Secure Boot is off or not set up (SB-1). What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
