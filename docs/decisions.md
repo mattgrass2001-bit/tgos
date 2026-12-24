@@ -8667,7 +8667,7 @@ does (2026-12-22)**
 - **Decision:**
   1. An entry of `grub-allowlist.json` that names missing fixes can carry `refusal`: the first day, the release that brings the repaired GRUB, and the day on which that release became stable. A first day that is less than 30 days
      after that is an error, so the list cannot be written too early by mistake (`src/tgos/policy/refusal.py`; D-331 uses the same rule).
-  2. From that day on K-1 fails such a start and says why and what to do. Before it, SB-5 names the day.
+  2. From that day on K-1 fails such a start and says why and what to do. Before it, SB-5 names the day. The dashboard's plain words for SB-5 name it too (E-631); once the day has come, the simple view tells it with K-1, and no longer as a note.
   3. The day is the verifier's, in UTC. A PC that judges itself uses its own clock. That is no weakness beyond the known one: a local result convinces nobody else.
   4. Where several lists are installed, the earliest day counts. A refusal in the judge's own list that cannot be read stops the judge; in an additional list it makes SB-5 `unknown`.
   5. `tools/refvalues.py grub-refuse --release VERSION --stable-since DAY` writes the field for every listed build that lacks fixes. It is a task of the [roadmap](roadmap.md) for the day on which 0.1.10 becomes stable, and the

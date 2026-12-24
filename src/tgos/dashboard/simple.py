@@ -556,6 +556,11 @@ def _known(entry: tuple[str, str, str], look: str, code: str = "", bitlocker: bo
     return Item(look, title, text, f"What to do: {do}" if do else "", code)
 
 
+def told_once(found: list[Item], above: list[Item]) -> list[Item]:
+    """The notes without the one about the boot loader's missing fixes, once TGOS refuses that boot loader and the page says so further up (D-332)."""
+    return [x for x in found if x.code != "SB-5" or not any(a.code == "K-1" and a.title == whygame.OLD_LOADER for a in above)]
+
+
 def notes(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list[Item]:
     out, taken_back, no_answer = [], 0, []
     counting = {*c.passed, *c.failed, *c.open}
@@ -644,7 +649,7 @@ def build(m: DashboardModel) -> SimpleView:
     vm = c.virtual or bool(m.platform.is_virtual)
     todo_list, count, off = attention(m, c, by)
     look = "fail" if c.failed else "unknown" if c.open and v.status == "pass" else v.status       # the rows and the verdict could disagree: the worse of them counts
-    out = SimpleView(look, "", "", attention=todo_list, parts=parts(m, c, by), notes=notes(m, c, by), virtual=(whygame.SIGNS if c.by_signs else whygame.VIRTUAL) if vm else "", old=old_words(m), mode=c.mode)
+    out = SimpleView(look, "", "", attention=todo_list, parts=parts(m, c, by), notes=told_once(notes(m, c, by), todo_list), virtual=(whygame.SIGNS if c.by_signs else whygame.VIRTUAL) if vm else "", old=old_words(m), mode=c.mode)
     pc, old = ("virtual machine" if vm and not c.by_signs else "PC"), s.stale
     other = s.kind in ("file", "testing") or v.untrusted_source
     this = f"The {pc} in this file" if other else f"This {pc}"

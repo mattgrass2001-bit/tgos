@@ -115,6 +115,25 @@ def test_the_boot_loaders_gap_stays_visible_as_a_note():
     assert group(m, "SB-5").status == "warn" and "SB-5" in {p.id for p in m.problems}
 
 
+def loader(**evidence) -> str:
+    """SB-5's words, with what the policy engine puts beside them."""
+    return row(model(check("SB-5", "warn", evidence)), "SB-5").plain
+
+
+def test_the_day_on_which_the_old_boot_loader_is_refused_is_told_before_it_comes():
+    """From that day on K-1 fails (D-332). Before, "it doesn't change this PC's result, install updates when they come out" was all that a player read."""
+    day = {"from": "2027-01-22", "release": "0.1.10", "stable_since": "2026-12-23"}
+    before, since, never = loader(refusal=day, refused_now=False), loader(refusal=day, refused_now=True), loader()
+    assert "From January 22, 2027 on, a PC that starts with it won't meet the security requirements." in before
+    assert "install the newest TGOS update before then and restart twice." in before and "the details say what to check next" in before
+    assert "Since January 22, 2027, a PC that starts with it doesn't meet the security requirements." in since and "install the newest TGOS update and restart twice." in since
+    for text in (before, since):
+        assert plain.NO_EFFECT not in text and "when they come out" not in text
+    assert plain.NO_EFFECT in never and "install TGOS updates when they come out" in never and "2027" not in never
+    for odd in ("soon", {}, {"from": None}, {"from": "2027-02-30"}, {"from": 20270122}, ["2027-01-22"]):
+        assert loader(refusal=odd, refused_now=True) == never, odd
+
+
 @pytest.mark.parametrize("cid", sorted(plain.TITLES))
 @pytest.mark.parametrize("status", ["pass", "fail", "warn", "unknown", "n/a"])
 def test_every_status_has_an_honest_look(cid, status):

@@ -6,6 +6,7 @@ when nothing but the missing lab run of this TGOS version keeps them open (`only
 fs-verity yet and nothing else is wrong (`only_unsealed`)."""
 from __future__ import annotations
 
+import datetime
 from dataclasses import dataclass
 
 from ..policy.checks import REPORTED_STATES
@@ -71,6 +72,32 @@ TO_DO = {
 }
 
 
+MONTHS = "January February March April May June July August September October November December".split()
+
+
+def in_words(day: object) -> str:
+    """"2027-01-22" as "January 22, 2027", in every language of the desktop; "" for anything else."""
+    try:
+        d = datetime.date.fromisoformat(day) if isinstance(day, str) else None
+    except ValueError:
+        d = None
+    return f"{MONTHS[d.month - 1]} {d.day}, {d.year}" if d else ""
+
+
+def old_loader(row) -> tuple[str, str]:
+    """What SB-5 says besides its own words when TGOS's list names a day from which K-1 refuses this boot loader (D-332), and what to do then.
+    The repair is out by that day (a list that names one before is an error, refusal.py), so the advice is not to wait for it. Two restarts, because the
+    first start of an update puts the new boot loader in place and the next one uses it (D-230)."""
+    refusal = row.evidence.get("refusal")
+    day = in_words(refusal.get("from")) if isinstance(refusal, dict) else ""
+    if not day:
+        return f"{NO_EFFECT}.", TO_DO["SB-5", "warn"]
+    now = row.evidence.get("refused_now") is True
+    return (f"Since {day}, a PC that starts with it doesn't meet the security requirements." if now else
+            f"From {day} on, a PC that starts with it won't meet the security requirements.",
+            f"What to do: install the newest TGOS update{'' if now else ' before then'} and restart twice. If this note is still here after that, the details say what to check next.")
+
+
 def explain(row) -> Plain | None:
     """The plain words for one row, None for a check that has none."""
     if row.id not in TITLES or row.eac_v2:
@@ -88,10 +115,10 @@ def explain(row) -> Plain | None:
     if row.status == "pass":
         return Plain(title, text, "pass", row.status_label)
     if (row.id, row.status) == ("K-15", "warn"):
-        first = next(iter(row.evidence.get("lacks_fixes") or ()), {}).get("published")
+        first = in_words(next(iter(row.evidence.get("lacks_fixes") or ()), {}).get("published"))
         text += f" The first of these fixes came out on {first}." * bool(first)
-    todo = TO_DO.get((row.id, row.status), NOTHING_TO_DO)
-    return Plain(title, f"{text} {NO_EFFECT}. {todo}", row.status, "NOTE" if row.status == "warn" else row.status_label)
+    effect, todo = old_loader(row) if (row.id, row.status) == ("SB-5", "warn") else (f"{NO_EFFECT}.", TO_DO.get((row.id, row.status), NOTHING_TO_DO))
+    return Plain(title, f"{text} {effect} {todo}", row.status, "NOTE" if row.status == "warn" else row.status_label)
 
 
 def with_a_remote_check(rows) -> None:

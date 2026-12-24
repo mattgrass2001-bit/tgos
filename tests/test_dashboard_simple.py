@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import ast
 import copy
+import datetime
 import json
 import os
 import re
@@ -701,7 +702,19 @@ def test_the_gap_of_the_boot_loader_is_told_without_ceremony(cases):
     """What it is, who could use it, what to do, and what to do when that did not help (KI-260)."""
     note, = [n.said for n in S.build(model(cases["met"])).notes if n.code == "SB-5"]
     assert ". Someone who already controls this PC" in note and "real gap" not in note, note
-    assert note.endswith("What to do: install TGOS updates when they come out. If this note is still here after an update, the Advanced view's details say what to check next."), note
+    assert note.endswith("From January 22, 2027 on, a PC that starts with it won't meet the security requirements. What to do: install the newest TGOS update before then and restart twice. "
+                         "If this note is still here after that, the Advanced view's details say what to check next."), note
+
+
+def test_once_the_old_boot_loader_is_refused_it_is_told_at_the_top_and_not_as_a_note(monkeypatch):
+    """D-332. "None of this changes the result above" must not stand above the very thing that changed it."""
+    from tgos.policy import refusal
+    monkeypatch.setattr(refusal, "utc_today", lambda: datetime.date(2027, 1, 22))
+    for name in ("met", "General mode"):
+        v = S.build(model(CASES[name]()))
+        assert [(x.code, x.title) for x in v.attention] == [("K-1", W.OLD_LOADER)] and "SB-5" not in [x.code for x in v.notes], name
+    v = S.build(model(CASES["Secure Boot is off"]()))                    # there the top says only that Secure Boot is off, and the rest is counted
+    assert "K-1" not in [x.code for x in v.attention] and "Since January 22, 2027, a PC that starts with it doesn't meet" in next(x.said for x in v.notes if x.code == "SB-5")
 
 
 def test_checks_that_gave_no_answer_are_one_line(cases):

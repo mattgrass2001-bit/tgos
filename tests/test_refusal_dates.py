@@ -84,7 +84,7 @@ def test_until_the_day_nothing_changes_but_the_warning_that_names_it(tmp_path, v
     assert c["K-1"].status == before["K-1"].status == PASS and c["K-1"].detail == before["K-1"].detail
     assert c["K-1"].evidence["grub_refusal"] == RAW and before["K-1"].evidence["grub_refusal"] is None
     assert c["SB-5"].status == WARN and "From 2027-02-03 on K-1 will refuse this build (D-332)" in c["SB-5"].detail
-    assert c["SB-5"].remediation.startswith("Update before 2027-02-03") and c["SB-5"].evidence["refusal"] == RAW
+    assert c["SB-5"].remediation.startswith("Update before 2027-02-03") and c["SB-5"].evidence["refusal"] == RAW and c["SB-5"].evidence["refused_now"] is False
     assert "Shown, not counted (D-183)" in before["SB-5"].detail and "D-332" not in before["SB-5"].detail
 
 
@@ -95,7 +95,7 @@ def test_from_the_day_on_k1_refuses_the_build_and_says_what_to_do(tmp_path, vect
     c = checks(vector, day, refusing(tmp_path / "g.json"))
     assert c["K-1"].status == FAIL and "is refused since 2027-02-03: TGOS 0.1.10 brings the repair" in c["K-1"].detail
     assert "bootupctl status" in c["K-1"].remediation and "2.12-84.fc45" in c["K-1"].remediation
-    assert "Since 2027-02-03 K-1 refuses this build" in c["SB-5"].detail
+    assert "Since 2027-02-03 K-1 refuses this build" in c["SB-5"].detail and c["SB-5"].evidence["refused_now"] is True
     assert "Nothing is needed" not in c["SB-5"].remediation
     v, w = eac_v2_verdict(list(c.values())), eac_v2_verdict(list(was.values()))
     assert v["state"] == "not_met" and v["failing"] == sorted({*w["failing"], "K-1"}, key=v["counted_checks"].index)
