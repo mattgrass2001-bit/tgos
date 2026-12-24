@@ -7,7 +7,9 @@ Item {
 
     required property var menu
     property var model: null
-    property int row: -1
+    property Entry entry: null
+    property string id: ""
+    signal pinned
     property var entries: []
 
     function show(model: var, entry: Item, x: real, y: real): void {
@@ -16,13 +18,17 @@ Item {
         const pin = [];
         if (id && favorites.enabled) {
             const there = favorites.isFavorite(id);
-            pin.push({ text: there ? menu.words.unpin : menu.words.pin, icon: there ? "window-unpin" : "window-pin", pin: !there, id: id });
+            if (model === favorites && entry.index > 0) {
+                pin.push({ text: menu.words.moveFirst, icon: "go-first", first: true });
+            }
+            pin.push({ text: there ? menu.words.unpin : menu.words.pin, icon: there ? "window-unpin" : "window-pin", pin: !there });
         }
         if (own.length + pin.length === 0) {
             return;
         }
         actions.model = model;
-        row = entry.index;
+        actions.entry = entry;
+        actions.id = id;
         popup.visualParent = entry;
         entries = own.length && pin.length ? pin.concat([{ type: "separator" }], own) : pin.concat(own);
         popup.open(x, y);
@@ -30,10 +36,15 @@ Item {
 
     function run(action: var): void {
         if (action.pin === true) {
-            menu.pinned.addFavorite(action.id);
+            menu.pinned.addFavorite(id);
+            pinned();
         } else if (action.pin === false) {
-            menu.pinned.removeFavorite(action.id);
-        } else if (actions.model.trigger(row, action.actionId, action.actionArgument)) {
+            menu.pinned.removeFavorite(id);
+        } else if (!entry || (entry.model.favoriteId ?? "") !== id) {
+            return;                      // the search went on behind this menu, and another program stands in that row now
+        } else if (action.first) {
+            actions.model.moveRow(entry.index, 0);
+        } else if (actions.model.trigger(entry.index, action.actionId, action.actionArgument)) {
             menu.close();
         }
     }
