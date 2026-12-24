@@ -38,7 +38,7 @@ tgos-games *WHAT:
     rc=$?
     [[ $rc == 1 ]] || exit $rc
 
-# Why did my game close? What its anti-cheat wrote, what is known about it, and which security checks this PC passed and failed. Add a word of the game's name, or: list, notices-off, notices-on
+# Why did my game or program close? What the system, the launcher and the anti-cheat wrote, and for a game the security checks this PC passed and failed. Add a word of the name, or: list, notices-off, notices-on
 [group("tgos")]
 [no-exit-message]
 tgos-why *WHAT:

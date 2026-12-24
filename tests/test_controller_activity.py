@@ -7,6 +7,7 @@ clock, and read the unit and build.sh. The event and absinfo layouts and the eve
 from __future__ import annotations
 
 import configparser
+import ctypes
 import errno
 import importlib.machinery
 import importlib.util
@@ -33,6 +34,9 @@ EVENT = struct.Struct("@llHHi")
 CONTROLLER = {"ID_INPUT": "1", "ID_INPUT_JOYSTICK": "1", "ID_INPUT_KEY": "1"}
 KEYBOARD = {"ID_INPUT": "1", "ID_INPUT_KEY": "1", "ID_INPUT_KEYBOARD": "1"}
 PAD_CAPS = ({BTN_SOUTH, BTN_EAST}, {ABS_X, ABS_Y, ABS_Z, ABS_HAT0X, ABS_HAT0Y}, set())
+# An Xbox Elite Series 2 over Bluetooth (KI-570): a controller whose one input device also has a whole keyboard, so udev says keyboard too
+TYPING_PAD = {**CONTROLLER, "ID_INPUT_KEYBOARD": "1"}
+TYPING_CAPS = (set(range(1, 128)) | {BTN_SOUTH, BTN_EAST, 0x133, 0x134}, PAD_CAPS[1], set())
 # absinfo of the made-up pad: (minimum, maximum, fuzz, flat)
 PAD_ABS = {ABS_X: (-32768, 32767, 16, 128), ABS_Y: (-32768, 32767, 16, 128), ABS_Z: (0, 1023, 0, 0),
            ABS_HAT0X: (-1, 1, 0, 0), ABS_HAT0Y: (-1, 1, 0, 0)}
@@ -73,7 +77,8 @@ def axis(m, lo, hi, fuzz=0, flat=0, at=0):
     ({"ID_INPUT_JOYSTICK": "0"}, False),
     ({}, False),
     (KEYBOARD, False),
-    ({**CONTROLLER, "ID_INPUT_KEYBOARD": "1"}, False),        # a pad in keyboard mode is a keyboard: never read
+    (TYPING_PAD, True),                                       # it also types: then the kernel must show a whole gamepad (below)
+    ({**TYPING_PAD, "ID_INPUT_MOUSE": "1"}, False),
     ({**CONTROLLER, "ID_INPUT_MOUSE": "1"}, False),
     ({**CONTROLLER, "ID_INPUT_TOUCHPAD": "1"}, False),        # a DualSense's touchpad node
     ({**CONTROLLER, "ID_INPUT_ACCELEROMETER": "1"}, False),   # a DualSense's motion sensors: they never rest
@@ -95,12 +100,23 @@ def test_udev_must_call_it_a_controller_and_nothing_that_types_or_points(m, prop
     ({BTN_SOUTH, KEY_LEFT}, {ABS_HAT0X}, set(), True),        # a Wii Remote's core: arrow keys are not letters
     (set(), {ABS_RX, 0x04, 0x05}, set(), False),              # a Wii Remote's accelerometer node: only ABS_RX..RZ
     (set(), {ABS_HAT0X, ABS_HAT0Y, ABS_HAT1X, ABS_HAT3Y}, set(), False),   # a Wii Remote's IR node: only hat codes
-    ({BTN_SOUTH, KEY_A}, {ABS_X}, set(), False),              # letter keys: a keyboard, whatever udev says
+    ({BTN_SOUTH, KEY_A}, {ABS_X}, set(), False),              # letter keys and no whole gamepad: a keyboard, whatever udev says
+    ({BTN_SOUTH, BTN_EAST, KEY_A}, {ABS_X}, set(), False),
+    ({BTN_SOUTH, KEY_A}, {ABS_X, ABS_Y}, set(), False),
+    ({0x120, 0x121, KEY_A}, {ABS_X, ABS_Y}, set(), False),    # a keyboard with a joystick's buttons
+    (*TYPING_CAPS, True),                                     # letter keys beside the buttons A and B and the left stick
+    (TYPING_CAPS[0], TYPING_CAPS[1], {0x00, 0x01}, False),    # ... and pointer motion
     ({BTN_SOUTH}, {ABS_X}, {0x00, 0x01}, False),              # pointer motion: a mouse
     (set(), set(), set(), False),
 ])
 def test_the_kernel_must_show_a_controller_button_or_main_axis_and_no_letters_or_pointer(m, keys, axes, rel, expected):
     assert m.has_controller_capabilities(keys, axes, rel) is expected
+
+
+def test_a_device_that_udev_calls_a_keyboard_needs_a_whole_gamepad_even_without_letters(m):
+    assert m.types(TYPING_PAD, {KEY_LEFT}) and m.types(CONTROLLER, {KEY_A}) and not m.types(CONTROLLER, {KEY_LEFT, BTN_SOUTH})
+    assert not m.has_controller_capabilities({BTN_SOUTH, KEY_LEFT}, {ABS_X, ABS_Y}, set(), also_types=True)
+    assert m.has_controller_capabilities({BTN_SOUTH, BTN_EAST, KEY_LEFT}, {ABS_X, ABS_Y}, set(), also_types=True)
 
 
 @pytest.mark.parametrize("button", list(range(0x120, 0x130)) + [0x13f, BTN_DPAD_UP, 0x223, BTN_TRIGGER_HAPPY1, 0x2e7])
@@ -259,6 +275,7 @@ def test_ioctl_numbers_are_those_of_linux_input_h(m):
     assert m.EVIOCGBIT_ABS == 0x80084523                      # EVIOCGBIT(EV_ABS, 8)
     assert m.EVIOCGBIT_KEY == 0x80604521                      # EVIOCGBIT(EV_KEY, 96)
     assert m.EVIOCGBIT_REL == 0x80024522                      # EVIOCGBIT(EV_REL, 2)
+    assert m.EVIOCSMASK == 0x40104593 and m.INPUT_MASK.size == 16
 
 
 # --- the watcher ------------------------------------------------------------------------------------------------------------------
@@ -273,6 +290,8 @@ class Rig:
         self.props, self.caps, self.drivers, self.ids, self.fd_ids = {}, {}, {}, {}, {}
         self.opened, self.closed, self.pipes, self.fds = [], [], {}, {}
         self.denied, self.no_access = set(), set()
+        self.masks, self.mask_works = {}, True                 # node -> the keys, and the types, that the kernel still sends
+        self.types, self.opened_caps = {}, {}                  # opened_caps: what the opened file says, where it's not what sysfs says
         self.pokes = []
         self.now = 1000.0
         self.poke_result = (True, "")
@@ -312,7 +331,14 @@ class Rig:
         os.close(fd)
 
     def ioctl(self, fd, request, buf):
-        keys, axes, rel = self.caps[self.fds[fd]]
+        if request == getattr(self.m, "EVIOCSMASK", None):
+            if not self.mask_works:
+                raise OSError(errno.EINVAL, "no such request")
+            event_type, size, at = struct.unpack("@IIQ", buf)
+            assert (event_type, size) in ((EV_KEY, 0x300 // 8), (EV_SYN, 8))          # the kernel takes whole longs only
+            (self.masks if event_type else self.types)[self.fds[fd]] = self.m.bits_from_bytes(ctypes.string_at(at, size))
+            return buf
+        keys, axes, rel = self.opened_caps.get(self.fds[fd]) or self.caps[self.fds[fd]]
         bits = {self.m.EVIOCGBIT_KEY: keys, self.m.EVIOCGBIT_ABS: axes, self.m.EVIOCGBIT_REL: rel}.get(request)
         if bits is not None:
             out = bytearray(len(buf))
@@ -350,6 +376,68 @@ def test_scan_opens_controllers_only_and_never_a_keyboard_or_mouse(m, tmp_path):
     assert set(w.devices) == {str(rig.dir / "event1")}
     w.scan()
     assert rig.opened == ["event1"]                           # not opened twice
+
+
+def test_a_controller_that_also_types_is_watched_and_its_keys_never_reach_the_program(m, tmp_path, capsys):
+    rig = Rig(m, tmp_path, {})
+    rig.add("event0", KEYBOARD, caps=(set(range(1, 128)), set(), set()))
+    rig.add("event1", TYPING_PAD, caps=TYPING_CAPS)
+    w = rig.watcher()
+    w.scan()
+    assert rig.opened == ["event1"] and set(w.devices) == {str(rig.dir / "event1")}
+    assert rig.masks == {"event1": m.CONTROLLER_BUTTONS} and not rig.masks["event1"] & set(range(0x100))
+    assert rig.types == {"event1": {EV_KEY, EV_ABS}}                    # not EV_MSC, with which the kernel sends every key's scan code
+    rig.send("event1", ev(EV_KEY, KEY_A, 1), ev(EV_SYN, 0, 0))           # typed between the open and the mask
+    w.step(0)
+    assert rig.pokes == []
+    rig.send("event1", ev(EV_KEY, BTN_SOUTH, 1), ev(EV_SYN, 0, 0))
+    w.step(0)
+    assert rig.pokes == [rig.now]
+    assert "watching game controller event1" in capsys.readouterr().err
+
+
+def test_a_controller_without_keys_gets_no_mask(m, tmp_path):
+    rig = Rig(m, tmp_path, {"event1": CONTROLLER})
+    rig.watcher().scan()
+    assert rig.opened == ["event1"] and rig.masks == rig.types == {}
+
+
+def test_letter_keys_that_only_the_opened_file_shows_are_kept_out_too(m, tmp_path):
+    rig = Rig(m, tmp_path, {"event1": CONTROLLER, "event2": CONTROLLER})
+    keys, axes, rel = PAD_CAPS
+    rig.opened_caps = {"event1": (keys | {KEY_A}, axes, rel), "event2": ({BTN_SOUTH, KEY_A}, axes, rel)}
+    w = rig.watcher()
+    w.scan()
+    assert set(w.devices) == {str(rig.dir / "event1")} and rig.masks == {"event1": m.CONTROLLER_BUTTONS} and rig.closed == ["event2"]
+
+
+def test_a_controller_that_also_types_is_closed_where_the_kernel_can_not_keep_its_keys_out(m, tmp_path):
+    rig = Rig(m, tmp_path, {})
+    rig.add("event1", TYPING_PAD, caps=TYPING_CAPS)
+    rig.mask_works = False
+    w = rig.watcher()
+    w.scan()
+    assert w.devices == {} and rig.closed == ["event1"]
+
+
+def test_a_game_controller_that_is_left_out_is_named_once(m, tmp_path, capsys):
+    rig = Rig(m, tmp_path, {})
+    rig.add("event1", TYPING_PAD, caps=({KEY_A, BTN_SOUTH}, {ABS_X}, set()))
+    rig.add("event2", {**CONTROLLER, "ID_INPUT_MOUSE": "1"})
+    rig.add("event3", KEYBOARD, caps=({KEY_A}, set(), set()))
+    w = rig.watcher()
+    w.scan(); w.scan()
+    err = capsys.readouterr().err
+    assert rig.opened == [] and err.count("not watching event1") == 1 and err.count("not watching event2") == 1 and "event3" not in err
+
+
+@pytest.mark.parametrize("name", ["tmff2", "hid-t150", "hid-hori-control-systems"])
+def test_a_wheel_that_its_driver_switches_on_when_it_is_opened_stays_closed(m, tmp_path, name):
+    """KI-572: the names are those of the drivers in Bazzite's own modules (struct hid_driver .name in hid-tmff-new.ko, hid-t150.ko and hid-hori.ko)."""
+    rig = Rig(m, tmp_path, {})
+    rig.add("event5", CONTROLLER, caps=({0x120, 0x121}, {ABS_X, ABS_Y, ABS_Z}, set()), drv=name)
+    rig.watcher().scan()
+    assert rig.opened == []
 
 
 def test_devices_whose_driver_changes_them_on_open_are_named_once_and_not_opened(m, tmp_path, capsys):

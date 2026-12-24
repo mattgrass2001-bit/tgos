@@ -1,0 +1,54 @@
+[   0.0s] disk=deleted.img start_entries=tgos-first secure_boot=off tpm=none
+[   0.0s] qemu: qemu-system-x86_64 -machine q35 -accel tcg -m 1024 -nic none -display none -vga std -drive if=pflash,format=raw,unit=0,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,unit=1,file=run/sboff-a-and-exit/vars.fd -drive file=run/sboff-a-and-exit/disk.img,format=raw,if=virtio -serial stdio -monitor unix:run/sboff-a-and-exit/mon.sock,server=on,wait=off
+[   3.5s] expect /grub>/ within 200s: seen
+[   4.5s] SCREEN 'prompt' (serial console, 100x40):
+    | 
+    |                                          GRUB version 2.12
+    | 
+    |    Minimal BASH-like line editing is supported. For the first word, TAB lists possible
+    |    command completions. Anywhere else TAB lists possible device or file completions. To
+    |    enable less(1)-like paging, "set pager=1".
+    | 
+    | 
+    | grub>
+[   6.2s] TYPED: exit  (+ Enter)
+[   7.5s] expect /STAND-IN-END/ within 90s: seen
+[   8.5s] SCREEN 'after-exit' (serial console, 100x40):
+    | 
+    |                                          GRUB version 2.12
+    | 
+    |    Minimal BASH-like line editing is supported. For the first word, TAB lists possible
+    |    command completions. Anywhere else TAB lists possible device or file completions. To
+    |    enable less(1)-like paging, "set pager=1".
+    | 
+    | 
+    | grub> exit
+    | BdsDxe: failed to start Boot0000 "Bazzite" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,
+    | 0x64000)/\EFI\fedora\shimx64.efi: Load Error
+    | BdsDxe: loading Boot0001 "Windows Boot Manager" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0
+    | x800,0x64000)/\EFI\Microsoft\Boot\bootmgfw.efi
+    | BdsDxe: starting Boot0001 "Windows Boot Manager" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,
+    | 0x800,0x64000)/\EFI\Microsoft\Boot\bootmgfw.efi
+    | 
+    | *** STAND-IN-FOR-WINDOWS-STARTED (test program in EFI/Microsoft/Boot/bootmgfw.efi, not Windows) ***
+    | no TPM in this VM
+    | STAND-IN-END
+[  10.2s] the firmware's own lines about start entries, in order:
+    BdsDxe: loading Boot0000 "Bazzite" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/\EFI\fedora\shimx64.efi
+    BdsDxe: starting Boot0000 "Bazzite" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/\EFI\fedora\shimx64.efi
+    BdsDxe: failed to start Boot0000 "Bazzite" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/\EFI\fedora\shimx64.efi: Load Error
+    BdsDxe: loading Boot0001 "Windows Boot Manager" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/\EFI\Microsoft\Boot\bootmgfw.efi
+    BdsDxe: starting Boot0001 "Windows Boot Manager" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/\EFI\Microsoft\Boot\bootmgfw.efi
+[  10.3s] the start entries in the variable store after the run:
+    name=Boot0000 guid=guid:EfiGlobalVariable size=120
+      boot entry: title="Bazzite" devpath=Partition(nr=1)/FilePath(\EFI\fedora\shimx64.efi)
+    name=Boot0001 guid=guid:EfiGlobalVariable size=164
+      boot entry: title="Windows Boot Manager" devpath=Partition(nr=1)/FilePath(\EFI\Microsoft\Boot\bootmgfw.efi)
+    name=Boot0002 guid=guid:EfiGlobalVariable size=62
+      boot entry: title="UiApp" devpath=FvName(7cb8bdc9-f8eb-4f34-aaea-3ee4af6516a1)/FvFileName(462caa21-7614-4503-836e-8ab6f4662331)
+    name=Boot0003 guid=guid:EfiGlobalVariable size=78
+      boot entry: title="UEFI Misc Device" devpath=PciRoot()/PCI(dev=02:0) optdata=4eac0881119f594d850ee21a522c59b2
+    name=Boot0004 guid=guid:EfiGlobalVariable size=88
+      boot entry: title="EFI Internal Shell" devpath=FvName(7cb8bdc9-f8eb-4f34-aaea-3ee4af6516a1)/FvFileName(7c04a583-9e3e-4f1c-ad65-e05268d0b4d1)
+    name=BootOrder guid=guid:EfiGlobalVariable size=10
+      boot order: 0000, 0001, 0002, 0003, 0004
