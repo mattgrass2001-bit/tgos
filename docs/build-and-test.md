@@ -485,7 +485,8 @@ runs `lab/release-all.sh` from it. The lab's keys are made there and go with the
 that otherwise follow the run in the same VM: `lab/count-starts-test.sh`, `lab/updates-back-test.sh` and `lab/rpmostree-shutdown-test.sh`.
 The line `after rpmostree-shutdown-test` (or another of the three, or several) starts only this second machine with that test. It is for a test that gave no answer; the image
 is built again, and its id shows that it is the same.
-`after security-suite` runs the whole [security suite](#the-security-suite) on such a build and nothing else, for a change to the suite itself.
+`after security-suite` runs the whole [security suite](#the-security-suite) on such a build and nothing else, for a change to the suite itself, or to what the verifier asks for. The verifier then takes its lists out of the image, because only they name an unreleased initrd. First used on 2026-12-24
+([record](../evidence/fixes/security-suite/README.md)): it found two faults of the lab that would have come up in the release run.
 Three artifacts stay for two weeks:
 
 | Artifact | What it holds |

@@ -1,0 +1,79 @@
+[suite 06:48:33] target tgos-bootc on VM tgos-dev; verifier key vV/IARxwY5W2UYKqYWHSouBCsaAIcra2Bf5Wl3d5veA=
+[suite 06:48:40] === phase protected: Protected Gaming Mode boot (Secure Boot on, vTPM, vIOMMU)
+[suite 06:49:28] fs-verity: every deployment is marked (waited 1 s)
+[suite 06:49:28] --- P-01 Protected Gaming Mode: local status meets every EAC v2 platform requirement
+[suite 06:49:30]     P-01: PASS
+[suite 06:49:30] --- P-02 Protected Gaming Mode: remote attestation MET_ON_VIRTUAL_TPM with a valid, pinned verifier signature
+[suite 06:49:33]     P-02: PASS
+[suite 06:49:33] --- N-09h Forged attestation result (post-hoc edit of a signed verifier result)
+[suite 06:49:33]     N-09h: PASS
+[suite 06:49:33] --- P-03 Credential activation binds the AK to the certified EK (TPM-side check)
+[suite 06:49:39]     P-03: PASS
+[suite 06:49:39] --- P-04 Quote freshness: every attestation uses a new session nonce; stale sessions are refused
+[suite 06:49:51] P-04: waiting 35 s of verifier (lab) time before submitting the prepared evidence
+[suite 06:50:27]     P-04: PASS
+[suite 06:50:27] --- N-08a Runtime enforcement in Protected Gaming Mode
+[suite 06:50:28]     N-08a: PASS
+[suite 06:50:28] --- N-09d AK swap: session opened with an AK from another TPM
+[suite 06:50:30]     N-09d: PASS
+[suite 06:50:30] --- N-09e EK swap: session opened with another TPM's EK and EK certificate
+[suite 06:50:31]     N-09e: PASS
+[suite 06:50:31] --- N-09f Quote over a reduced PCR selection (PCR 8, 9, 14 omitted)
+[suite 06:50:34]     N-09f: PASS
+[suite 06:50:34] --- N-12 Virtual TPM presented to a verifier that requires a physical TPM
+[suite 06:50:37]     N-12: PASS
+[suite 06:50:37] --- S-01 Suite self-check: the tamper agent's untampered path reproduces the honest verdict
+[suite 06:50:40]     S-01: PASS
+[suite 06:50:40] --- N-11 Runtime IOMMU downgrade in the protected boot (identity domain via sysfs)
+[suite 06:50:41]     N-11: PASS
+[suite 06:50:41] === phase general: General boot (target's non-protected entry)
+[suite 06:51:24] --- N-05 General (non-protected) boot entry
+[suite 06:51:29]     N-05: PASS
+[suite 06:51:29] --- N-08b Runtime enforcement in the general boot (contrast)
+[suite 06:51:30]     N-08b: PASS
+[suite 06:51:30] --- N-09a Replay of an old (protected-mode) evidence bundle into a new session
+[suite 06:51:32]     N-09a: PASS
+[suite 06:51:32] --- N-09b Event log tampering: kernel_cmdline event text rewritten, digest kept
+[suite 06:51:35]     N-09b: PASS
+[suite 06:51:35] --- N-09c Event log tampering: kernel_cmdline text AND digests rewritten consistently
+[suite 06:51:38]     N-09c: PASS
+[suite 06:51:38] --- N-09g Forged attester-reported runtime state in the general boot
+[suite 06:51:40]     N-09g: PASS
+[suite 06:51:40] --- N-06 Transition attack: kexec from the general boot into the same kernel with the protected command line
+[suite 06:52:13]     N-06: PASS
+[suite 06:52:13] === phase iommu-pt: Protected entry + iommu=pt
+[suite 06:52:58] --- N-03b iommu=pt appended to the protected command line
+[suite 06:53:02]     N-03b: PASS
+[suite 06:53:02] === phase iommu-passthrough: Protected entry + iommu.passthrough=1
+[suite 06:53:47] --- N-03c iommu.passthrough=1 appended after iommu.passthrough=0
+[suite 06:53:51]     N-03c: PASS
+[suite 06:53:51] --- N-09j Handheld spoofing: the attester claims a handheld chassis to get the IOMMU exemption
+[suite 06:53:54]     N-09j: PASS
+[suite 06:53:54] === phase lockdown-none: Protected entry + lockdown=none
+[suite 06:54:42] --- N-04 lockdown=none appended after lockdown=integrity
+[suite 06:54:46]     N-04: PASS
+[suite 06:54:46] === phase no-intel-iommu: Protected entry without intel_iommu=on
+[suite 06:55:32] --- N-03d intel_iommu=on removed from the protected command line (VT-d left off by the kernel default)
+[suite 06:55:36]     N-03d: PASS
+[suite 06:55:36] --- N-09i CPU-vendor spoofing: the attester claims an AMD CPU (and DMA-translated IOMMU groups) on an Intel platform booted without intel_iommu=on
+[suite 06:55:38]     N-09i: PASS
+[suite 06:55:38] === phase sb-off: Protected entry, Secure Boot disabled (blank variable store)
+[suite 06:56:25] --- N-01 Secure Boot disabled (blank UEFI variable store, Setup Mode)
+[suite 06:56:30]     N-01: PASS
+[suite 06:56:30] === phase no-tpm: Protected entry, no vTPM
+[suite 06:57:09] --- N-02 No TPM attached (VM started without vTPM)
+[suite 06:57:12]     N-02: PASS
+[suite 06:57:12] === phase no-viommu: Protected entry, no emulated IOMMU at the VMM
+[suite 06:57:52] --- N-03a IOMMU absent at the VMM (no emulated VT-d) while booting the protected entry
+[suite 06:57:56]     N-03a: PASS
+[suite 06:57:56] === phase rogue-mok: Protected entry with a self-made certificate enrolled in MokList
+[suite 06:58:38] --- N-07 Rogue MOK: a self-made certificate enrolled in MokList
+[suite 06:58:44]     N-07: PASS
+[suite 06:58:44] --- N-10 MOK list substitution: MokListRT bytes that do not match the PCR 14 measurement
+[suite 06:58:50]     N-10: PASS
+[suite 06:58:53] restored /srv/tgos-lab/vms/tgos-dev/vars-sb.qcow2 from /srv/tgos-lab/vms/tgos-dev/vars-sb.qcow2.m6-orig
+[suite 06:58:53] === restoring the default boot
+[suite 07:00:12] final state: {'mode': 'protected', 'ok': True, 'rogue_mok_left_in_vars': False, 'cmdline': 'BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-57b37d6e315475c078c8177b898282b6c46a46b5089e301ebd183aa746a3cf47/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=77255dbf-f447-4c23-b904-45580e5d4985 rootflags=subvol=/root rw boot=UUID=1346f9e6-f676-43c6-bcc0-1c1843809103 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 proc_mem.force_override=ptrace systemd.import_credentials=no ima_policy=critical_data module_blacklist=ryzen_smu tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/57b37d6e315475c078c8177b898282b6c46a46b5089e301ebd183aa746a3cf47/0 bluetooth.disable_ertm=1'}
+[suite 07:00:12] === reverting tgos-dev to snapshot m6-protected-0.1.10
+[suite 07:00:54] after revert: {'reverted_to_snapshot': 'm6-protected-0.1.10', 'mode': 'protected', 'ok': True, 'cmdline': 'BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-57b37d6e315475c078c8177b898282b6c46a46b5089e301ebd183aa746a3cf47/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=77255dbf-f447-4c23-b904-45580e5d4985 rootflags=subvol=/root rw boot=UUID=1346f9e6-f676-43c6-bcc0-1c1843809103 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 proc_mem.force_override=ptrace systemd.import_credentials=no ima_policy=critical_data module_blacklist=ryzen_smu tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/57b37d6e315475c078c8177b898282b6c46a46b5089e301ebd183aa746a3cf47/0 bluetooth.disable_ertm=1', 'secure_boot': '1', 'tpm': 'yes', 'dmar': 'yes'}
+[suite 07:00:54] report: /work/tgos/evidence/M6/tgos-dev-0.1.10/security-report.md  summary {'total': 35, 'PASS': 30, 'NOT_EXECUTABLE': 5, 'positive': 5, 'negative': 25, 'not_executable': 5}

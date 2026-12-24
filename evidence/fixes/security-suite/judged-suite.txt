@@ -1,0 +1,5 @@
+PASS  complete suite: 35 tests recorded, 35 expected; missing: none; twice or unknown: none
+PASS  no failed or errored test: 30 passed
+PASS  only the tests no lab VM can run (X-*) not executable: X-01, X-02, X-03, X-04, X-05
+PASS  no passed test left a part of its attack out: none
+RESULT: PASS (4/4 facts)
