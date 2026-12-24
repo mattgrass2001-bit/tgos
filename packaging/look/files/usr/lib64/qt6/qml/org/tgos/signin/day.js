@@ -5,11 +5,11 @@
 function withoutYear(form) {
     const quoted = "(?:'[^']*'\\s*)?", short = form
         .replace(new RegExp(`[\\s,،、/.]*${quoted}\\by+\\s*(?:'[^']*'|г\\.|р\\.|年|년)?\\.?\\s*$`), "")            // at the end
-        .replace(new RegExp(`^\\s*y+\\s*(?:'[^']*'|年|년)?[.,،]?\\s*(?:'[^']*'\\s*)?`), "")                       // at the start
-        .replace(new RegExp(`([\\s,،])\\s*y+\\.?\\s*(?:'[^']*'|年|년)?[,،]?\\s*`), "$1");                          // in the middle
+        .replace(new RegExp(`^\\s*y+\\s*(?:'[^']*'|年|년|թ\\.)?[.,،]?\\s*(?:'[^']*'\\s*)?`), "")                       // at the start
+        .replace(new RegExp(`([\\s,،])\\s*y+\\.?\\s*(?:'[^']*'|年|년)?[,،]?\\s*`), (_, sign) => sign.trim() ? sign + " " : sign);                          // in the middle
     const bare = short.replace(/'[^']*'/g, "");
     // a form that this rule does not understand stays as it is: a year is no harm
-    return /d/.test(bare.replace(/dddd?/, "")) && /M/.test(bare) && !/y/.test(bare) && short.split("'").length % 2 === 1 ? short.trim() : form;
+    return /d/.test(bare.replace(/dddd?/, "")) && /M/.test(bare) && !/y/.test(bare) && !/^[(]/.test(bare) && short.split("'").length % 2 === 1 ? short.trim() : form;
 }
 
 function time(text, marks) {

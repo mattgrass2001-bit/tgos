@@ -8,7 +8,7 @@ import org.tgos.signin
 Front {
     id: page
     // what this page needs from KDE's program is there, and the field takes letters. Until then, and if one of it goes, KDE's own page shows
-    readonly property bool works: built && width > 0 && !!Login.UserModel && !!Login.SessionModel && typeof Login.Authenticator.login === "function" && typeof state.handleLoginRequest === "function" && people.count + (state.loginState + 1) > 0
+    readonly property bool works: built && width > 0 && !!Login.UserModel && !!Login.SessionModel && typeof Login.Authenticator.login === "function" && typeof state.handleLoginRequest === "function" && (typed || !!person?.name)
     property bool built: false
     readonly property var state: Login.GreeterState
     readonly property bool typed: state.loginState === 1            // a name is typed instead of chosen
@@ -26,8 +26,9 @@ Front {
     name: typed ? "" : person?.shownName ?? ""
     picture: typed ? "" : pictureOf(person)
     asksSecret: typed || (person?.needsPassword ?? true)
-    question: i18nd("plasma_login", "Password")
-    buttonText: i18nd("plasma_login", "Log In")
+    failed: Gaps.other(i18nd("plasma_login", "Login Failed"), "Login Failed", i18nd("Linux-PAM", "Authentication failure"))
+    question: Gaps.it(Gaps.other(i18nd("plasma_login", "Password"), "Password", i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:placeholder in text field", "Password")))
+    buttonText: Gaps.it(i18nd("plasma_login", "Log In"))
     Instantiator {
         id: people
         model: Login.UserModel
@@ -36,15 +37,22 @@ Front {
             required property string realName
             required property string icon
             required property bool needsPassword
-            readonly property string shownName: realName || name
+            readonly property string shownName: !realName ? name : page.twice.includes(realName) ? `${realName} (${name})` : realName
         }
     }
 
+    // two people of one name, or one person with two accounts: then the name of the account stands beside it
+    readonly property var twice: Array.from({ length: people.count }, (_, at) => people.objectAt(at)?.realName ?? "").filter((one, at, all) => one && all.indexOf(one) !== at)
+
     // KDE's own drawing of a person stands for "no picture"
     function pictureOf(one: var): string { return !one || one.icon.startsWith("qrc:") ? "" : one.icon }
+    property double chosen: 0
+    // the others move up when somebody was chosen: the second press of a double-click would hit the next one
+    function pressed(at: int): void { if (Date.now() - chosen > Application.styleHints.mouseDoubleClickInterval) { chosen = Date.now(); choose(at) } }
     function choose(at: int): void { state.loginState = 0; state.userListIndex = at; clear(); message = ""; typing() }
     onStepped: by => { if (!typed && people.count > 1) { choose((state.userListIndex + by + people.count) % people.count) } }
     onSent: {
+        if (night.opacity > 0.5) { return }                         // Enter only woke the page
         const who = typed ? typedName : person?.name ?? "";
         if (who) {
             message = "";
@@ -94,14 +102,15 @@ Front {
         while (one && one !== page) { one = one.parent }
         if (!one && page.works) { page.typing() }
     }
+    onWorksChanged: Qt.callLater(typing)
 
     corner.sessions: desktops.count > 1 ? Array.from({ length: desktops.count }, (_, at) => ({ text: desktops.objectAt(at)?.display ?? "", on: at === state.sessionIndex, go: () => state.sessionIndex = at })) : []
     Instantiator { id: desktops; model: Login.SessionModel; delegate: QtObject { required property string display } }
     corner.choices: [
-        { text: i18ndc("plasma_login", "Suspend to RAM", "Sleep"), icon: "system-suspend-symbolic", here: Login.SessionManagement.canSuspend, go: () => { state.clearPasswords(); Login.SessionManagement.suspend() } },
-        { text: i18ndc("plasma_login", "Suspend to disk", "Hibernate"), icon: "system-hibernate-symbolic", here: Login.SessionManagement.canHibernate, go: () => { state.clearPasswords(); Login.SessionManagement.hibernate() } },
-        { text: i18nd("plasma_login", "Restart"), icon: "system-reboot-symbolic", here: Login.SessionManagement.canReboot, go: () => page.end(0, () => Login.SessionManagement.requestReboot(Login.SessionManagement.ConfirmationMode.Skip)) },
-        { text: i18nd("plasma_login", "Shut Down"), icon: "system-shutdown-symbolic", here: Login.SessionManagement.canShutdown, go: () => page.end(1, () => Login.SessionManagement.requestShutdown(Login.SessionManagement.ConfirmationMode.Skip)) },
+        { text: Gaps.it(i18ndc("plasma_login", "Suspend to RAM", "Sleep")), icon: "system-suspend-symbolic", here: Login.SessionManagement.canSuspend, go: () => { state.clearPasswords(); Login.SessionManagement.suspend() } },
+        { text: Gaps.it(i18ndc("plasma_login", "Suspend to disk", "Hibernate")), icon: "system-hibernate-symbolic", here: Login.SessionManagement.canHibernate, go: () => { state.clearPasswords(); Login.SessionManagement.hibernate() } },
+        { text: Gaps.it(i18nd("plasma_login", "Restart")), icon: "system-reboot-symbolic", here: Login.SessionManagement.canReboot, go: () => page.end(0, () => Login.SessionManagement.requestReboot(Login.SessionManagement.ConfirmationMode.Skip)) },
+        { text: Gaps.it(i18nd("plasma_login", "Shut Down")), icon: "system-shutdown-symbolic", here: Login.SessionManagement.canShutdown, go: () => page.end(1, () => Login.SessionManagement.requestShutdown(Login.SessionManagement.ConfirmationMode.Skip)) },
     ].filter(one => one.here)
 
     // somebody else's desktop may still be open, with work that is not saved
@@ -110,10 +119,10 @@ Front {
         if (others === 0) {
             go();
         } else {
-            corner.ask(i18ndp(domain, "One other user is currently logged in. If the computer is shut down or restarted, that user may lose work.",
-                                      "%1 other users are currently logged in. If the computer is shut down or restarted, those users may lose work.", others),
-                [{ text: i18nd(domain, "&Cancel").replace("&", ""), icon: "dialog-cancel-symbolic", go: () => {} },
-                 { text: (which ? i18nd(domain, "&Shut Down Now") : i18nd(domain, "&Restart Now")).replace("&", ""), icon: which ? "system-shutdown-symbolic" : "system-reboot-symbolic", go }]);
+            corner.ask(Gaps.it(i18ndp(domain, "One other user is currently logged in. If the computer is shut down or restarted, that user may lose work.",
+                                      "%1 other users are currently logged in. If the computer is shut down or restarted, those users may lose work.", others), others),
+                [{ text: Gaps.word(i18nd(domain, "&Cancel")), icon: "dialog-cancel-symbolic", go: () => {} },
+                 { text: Gaps.word(which ? i18nd(domain, "&Shut Down Now") : i18nd(domain, "&Restart Now")), icon: which ? "system-shutdown-symbolic" : "system-reboot-symbolic", go }]);
         }
     }
 
@@ -123,31 +132,59 @@ Front {
     Rectangle { id: night; parent: page; width: page.width; height: page.height; z: 4; color: "#000000"; opacity: 0; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: Kirigami.Units.veryLongDuration } } }
 
     // the others who have an account here, and a name that is not in the list. A few stand in one row, many in columns
-    Grid {
-        id: list
-        readonly property int fit: Math.max(1, Math.min(4, Math.floor((page.width - 2 * page.edge + spacing) / 206)))
-        readonly property bool many: people.count > fit
+    Flickable {
+        id: scroll
         anchors.horizontalCenter: parent.horizontalCenter
-        columns: many ? Math.min(fit, Math.max(3, Math.ceil(people.count / 2))) : Math.max(1, people.count)
-        spacing: 6
-        Repeater {
-            model: people.count > 1 && people.count < 14 ? people.count : 0         // more than that are found faster by typing the name
-            Person {
-                required property int index
-                readonly property var one: people.objectAt(index)
-                width: list.many ? 200 : implicitWidth
-                visible: page.typed || index !== page.state.userListIndex
-                text: one?.shownName ?? ""
-                picture: page.pictureOf(one)
-                onClicked: page.choose(index)
+        width: Math.max(parent.width, list.width)
+        // when not all of them have room, half a row shows that it goes on
+        height: contentHeight <= page.roomForMore ? contentHeight : Math.max(1, Math.floor(page.roomForMore / 42 - 0.5)) * 42 + 18
+        contentHeight: list.height
+        clip: contentHeight > height
+        interactive: clip
+        // the one that has the keyboard is never out of sight
+        readonly property Item at: page.Window.activeFocusItem
+        onAtChanged: if (clip && at?.parent === list) { contentY = Math.max(0, Math.min(contentHeight - height, at.y + at.height / 2 - height / 2)) }
+
+        Grid {
+            id: list
+            readonly property int each: Math.round(200 * Fonts.grow)
+            readonly property int fit: Math.max(1, Math.min(4, Math.floor((page.width - 2 * page.edge + spacing) / (each + spacing))))
+            readonly property bool many: people.count > fit
+            anchors.horizontalCenter: parent.horizontalCenter
+            columns: many ? Math.min(fit, Math.max(3, Math.ceil(people.count / 2))) : Math.max(1, people.count)
+            spacing: 6
+            Keys.onPressed: event => {
+                const all = visibleChildren.filter(one => one.picture !== undefined), across = (event.key === Qt.Key_Right) - (event.key === Qt.Key_Left);
+                const by = Application.layoutDirection === Qt.RightToLeft ? -across : across, down = (event.key === Qt.Key_Down) - (event.key === Qt.Key_Up);
+                if (across || down) { all[all.findIndex(one => one.activeFocus) + by + down * columns]?.forceActiveFocus(Qt.TabFocusReason) }
+                event.accepted = across !== 0 || down !== 0;
             }
-        }
-        Person {
-            width: list.many ? 200 : implicitWidth
-            visible: !page.typed
-            sign: "system-users-symbolic"
-            text: i18ndc("plasma_login", "For switching to a username and password prompt", "Other…")
-            onClicked: page.state.loginState = 1
+            Repeater {
+                model: people.count < 14 ? people.count : 0         // more than that are found faster by typing the name
+                Person {
+                    required property int index
+                    readonly property var one: people.objectAt(index)
+                    width: list.many ? list.each : implicitWidth
+                    visible: page.typed || index !== page.state.userListIndex
+                    text: one?.shownName ?? ""
+                    picture: page.pictureOf(one)
+                    onClicked: page.pressed(index)
+                }
+            }
+            Person {                             // the way back from typing a name
+                width: list.many ? list.each : implicitWidth
+                visible: page.typed && people.count >= 14
+                text: page.person?.shownName ?? ""
+                picture: page.pictureOf(page.person)
+                onClicked: page.choose(page.state.userListIndex)
+            }
+            Person {
+                width: list.many ? list.each : implicitWidth
+                visible: !page.typed
+                sign: "system-users-symbolic"
+                text: Gaps.it(i18ndc("plasma_login", "For switching to a username and password prompt", "Other…"))
+                onClicked: page.state.loginState = 1
+            }
         }
     }
 

@@ -16,18 +16,23 @@ Item {
     signal lockScreenRequested()
     signal cancelSoftwareUpdateRequested()
 
+    // and one that is there and does not work goes, too. Escape always takes everything back
+    Timer { interval: 1000; running: page.item?.works === false; onTriggered: { console.info("tgos-power: something that the page needs is missing"); page.source = "KDE.qml" } }
+    Keys.onEscapePressed: root.cancelRequested()
     Loader {
         id: page
         anchors.fill: parent
         focus: true
         source: "file:///usr/lib64/qt6/qml/org/tgos/signin/Power.qml"
         onStatusChanged: if (status === Loader.Error && !String(source).endsWith("KDE.qml")) { source = "KDE.qml" }
+        function tell() { if (item.works) { console.info("tgos-power: the page stands") } }
+        Connections { target: page.item; ignoreUnknownSignals: true; function onWorksChanged() { page.tell() } }
         onLoaded: {
             for (const name of ["logout", "halt", "haltUpdate", "suspend", "reboot", "reboot2", "rebootUpdate", "cancel", "lockScreen", "cancelSoftwareUpdate"]) {
                 const one = name === "reboot2" ? "rebootRequested2" : name + "Requested";
                 item[one]?.connect(root[one]);
             }
-            console.info(String(source).endsWith("KDE.qml") ? "tgos-power: KDE's own page" : "tgos-power: the page stands");
+            if (String(source).endsWith("KDE.qml")) { console.info("tgos-power: KDE's own page") } else { tell() }
         }
     }
 }

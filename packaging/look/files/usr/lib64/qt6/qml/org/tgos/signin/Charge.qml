@@ -9,7 +9,7 @@ Row {
     leftPadding: 6
     rightPadding: 6
     Accessible.role: Accessible.StaticText
-    Accessible.name: i18nd("plasma_lookandfeel_org.kde.lookandfeel", "Battery at %1%", battery.percent)
+    Accessible.name: i18nd("plasma_applet_org.kde.plasma.battery", "Battery at %1%", battery.percent)
     Battery.BatteryControlModel { id: battery }
     Kirigami.Icon {
         width: 22; height: 22
@@ -17,7 +17,7 @@ Row {
     }
     Text {
         anchors.verticalCenter: parent.verticalCenter
-        text: i18nd("plasma_lookandfeel_org.kde.lookandfeel", "%1%", battery.percent)
+        text: i18ndc("kcm_energyinfo", "Battery charge percentage", "%1%", battery.percent)
         textFormat: Text.PlainText
         color: Kirigami.Theme.textColor
         font: Kirigami.Theme.defaultFont

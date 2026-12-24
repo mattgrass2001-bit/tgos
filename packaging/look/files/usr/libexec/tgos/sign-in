@@ -2,7 +2,8 @@
 # Starts KDE's sign-in program with TGOS's page over KDE's own (usr/share/tgos/sign-in). Nobody may be locked out: when the program ended with an error before, in
 # this start of the sign-in screen, it starts as KDE made it. plasma-login.service.d/50-tgos-look.conf starts this again after an error and leaves the note.
 program=${TGOS_GREETER:-/usr/libexec/plasma-login-greeter}
-[ ! -e "${XDG_RUNTIME_DIR:-/nowhere}/tgos-sign-in-failed" ] || exec "$program" "$@"
+here=${TGOS_SIGN_IN:-/usr/share/tgos/sign-in}
+if [ -e "${XDG_RUNTIME_DIR:-/nowhere}/tgos-sign-in-failed" ] || [ ! -s "$here/org/kde/plasma/workspace/loginlockscreen/Footer.qml" ]; then exec "$program" "$@"; fi
 
 # the page shows TGOS's own picture as it is, and darkens any other one, so that the words can be read. The last file wins, in the order of KDE's program
 picture=$(cat /etc/plasmalogin.conf.d/*.conf /usr/lib/plasmalogin/defaults.conf /usr/lib/plasmalogin/plasmalogin.conf.d/*.conf /etc/plasmalogin.conf 2>/dev/null | sed -n 's/^Image *= *//p' | tail -n 1)
@@ -17,4 +18,4 @@ if [ -n "$layout" ] && [ "$layout" = "${XKB_DEFAULT_LAYOUT:-}" ]; then
   [ -z "$name" ] || set -- "$@" "layout=$name"
 fi
 [ ! -s "${XDG_RUNTIME_DIR:-/nowhere}/tgos-letters.who" ] || set -- "$@" "layouts=$(cat "$XDG_RUNTIME_DIR/tgos-letters.who")"
-QML_IMPORT_PATH=/usr/share/tgos/sign-in${QML_IMPORT_PATH:+:$QML_IMPORT_PATH} exec "$program" "$@"
+QML_IMPORT_PATH=$here${QML_IMPORT_PATH:+:$QML_IMPORT_PATH} exec "$program" "$@"

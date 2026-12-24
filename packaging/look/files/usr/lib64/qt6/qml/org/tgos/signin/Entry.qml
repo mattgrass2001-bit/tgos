@@ -1,6 +1,7 @@
 // One field to type into, for a name or a secret, with what belongs to it at its end: an eye, and the arrow that sends it
 import QtQuick
 import QtQuick.Templates as T
+import org.kde.config as KConfig
 import org.kde.kirigami as Kirigami
 import org.tgos.look
 
@@ -16,16 +17,17 @@ T.TextField {
     signal stepped(int by)               // left or right, with nothing typed yet
     signal moved()                       // a key of the number pad moved instead of giving a number
 
-    implicitWidth: 280
+    implicitWidth: Math.round(280 * Fonts.grow)
     implicitHeight: 36
     leftPadding: mirroredNow ? ends.width + 6 : 10
     rightPadding: mirroredNow ? 10 : ends.width + 6
+    horizontalAlignment: TextInput.AlignLeft     // said, so that it is the right one in Arabic
     verticalAlignment: TextInput.AlignVCenter
     font: Kirigami.Theme.defaultFont
     color: Kirigami.Theme.textColor
     selectionColor: Kirigami.Theme.highlightColor
     selectedTextColor: Kirigami.Theme.highlightedTextColor
-    placeholderTextColor: Kirigami.Theme.disabledTextColor
+    placeholderTextColor: Qt.alpha(Kirigami.Theme.textColor, 0.78)        // readable on every picture
     selectByMouse: true
     renderType: Text.NativeRendering
     echoMode: secret && !shown ? TextInput.Password : TextInput.Normal
@@ -37,11 +39,17 @@ T.TextField {
     Keys.onPressed: event => {
         if (event.modifiers & Qt.KeypadModifier && (event.key === Qt.Key_Clear || event.key === Qt.Key_Insert || event.key === Qt.Key_Delete || event.key >= Qt.Key_Home && event.key <= Qt.Key_PageDown)) {
             moved();
+        } else if (event.isAutoRepeat && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+            event.accepted = true;       // held a little too long is still one answer
         } else if (text === "" && (event.key === Qt.Key_Left || event.key === Qt.Key_Right)) {
             stepped((event.key === Qt.Key_Right) !== mirroredNow ? 1 : -1);
             event.accepted = true;
         }
     }
+
+    // nobody leaves a password on the screen by walking away
+    Timer { id: hide; interval: 10000; running: field.shown; onTriggered: field.shown = false }
+    onTextChanged: if (shown) { hide.restart() }
 
     background: Rectangle {
         radius: 8
@@ -51,7 +59,7 @@ T.TextField {
     }
 
     Text {
-        anchors { fill: parent; leftMargin: field.leftPadding; rightMargin: field.rightPadding }
+        anchors { fill: parent; leftMargin: field.mirroredNow ? field.rightPadding : field.leftPadding; rightMargin: field.mirroredNow ? field.leftPadding : field.rightPadding }        // Qt turns margins round, and paddings not
         visible: field.text === "" && field.preeditText === ""
         text: field.placeholderText
         textFormat: Text.PlainText
@@ -68,7 +76,7 @@ T.TextField {
         anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
         spacing: 2
         Push {
-            visible: field.secret && field.text !== ""
+            visible: field.secret && field.text !== "" && KConfig.KAuthorized.authorize("lineedit_reveal_password")
             implicitHeight: 28
             radius: 4
             iconSize: 16

@@ -2,11 +2,12 @@ module org.tgos.signin
 Clock 1.0 Clock.qml
 Corner 1.0 Corner.qml
 Drop 1.0 Drop.qml
+Entry 1.0 Entry.qml
 Face 1.0 Face.qml
-Field 1.0 Field.qml
 Front 1.0 Front.qml
 Ground 1.0 Ground.qml
 Letters 1.0 Letters.qml
 Person 1.0 Person.qml
 Veil 1.0 Veil.qml
+singleton Gaps 1.0 Gaps.qml
 singleton Shared 1.0 Shared.qml

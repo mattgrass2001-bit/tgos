@@ -10,7 +10,7 @@ const WORDS = {
     fr: ["Le mot de passe ne convient pas. Réessayez.", "Alimentation", "Verr. num. est désactivé", "Ou utilisez votre empreinte", "Cela prend plus de temps que d'habitude."],
     it: ["La password non è corretta. Riprova.", "Arresta", "Bloc Num è disattivato", "Oppure usa l'impronta", "Ci vuole più tempo del solito."],
     ja: ["パスワードが違います。もう一度入力してください。", "電源", "Num Lock がオフです", "または指紋を使います", "いつもより時間がかかっています。"],
-    ko: ["비밀번호가 맞지 않습니다. 다시 시도하세요.", "전원", "Num Lock이 꺼져 있습니다", "또는 지문을 사용하세요", "평소보다 오래 걸리고 있습니다."],
+    ko: ["암호가 맞지 않습니다. 다시 시도하세요.", "전원", "Num Lock이 꺼져 있습니다", "또는 지문을 사용하세요", "평소보다 오래 걸리고 있습니다."],
     nb: ["Passordet stemte ikke. Prøv igjen.", "Av/på", "Num Lock er av", "Eller bruk fingeravtrykket ditt", "Dette tar lengre tid enn vanlig."],
     nl: ["Het wachtwoord klopt niet. Probeer het opnieuw.", "Aan/uit", "Num Lock staat uit", "Of gebruik je vingerafdruk", "Dit duurt langer dan normaal."],
     pl: ["Hasło się nie zgadza. Spróbuj ponownie.", "Zasilanie", "Num Lock jest wyłączony", "Lub użyj odcisku palca", "Trwa to dłużej niż zwykle."],
@@ -26,8 +26,8 @@ const WORDS = {
 const KEYS = ["wrong", "power", "numbers", "finger", "slow"];
 
 function of(locale) {
-    const list = WORDS[locale] ?? WORDS[locale.split("_")[0]] ?? (locale.startsWith("zh") ? WORDS.zh_CN : locale.startsWith("no") || locale.startsWith("nn") ? WORDS.nb : WORDS.en);
-    const words = {};
+    const own = WORDS[locale] ?? WORDS[locale.split("_")[0]] ?? (locale.startsWith("zh") ? /HK|MO|Hant/.test(locale) ? WORDS.zh_TW : WORDS.zh_CN : locale.startsWith("no") || locale.startsWith("nn") ? WORDS.nb : locale === "C" ? WORDS.en : null);
+    const list = own ?? WORDS.en, words = { own: own !== null };
     KEYS.forEach((key, i) => words[key] = list[i]);
     return words;
 }

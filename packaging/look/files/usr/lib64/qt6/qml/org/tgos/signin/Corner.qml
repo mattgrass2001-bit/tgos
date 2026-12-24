@@ -11,9 +11,15 @@ Row {
     property string keyboardText
     property alias open: drop.open
     signal typing()                      // the keyboard on the screen needs a field that has the focus
+    signal escaped()
     spacing: 6
 
     function close(): void { drop.close() }
+    Keys.onPressed: event => {
+        const all = visibleChildren.filter(one => one.focusPolicy & Qt.TabFocus), by = (event.key === Qt.Key_Right) - (event.key === Qt.Key_Left);
+        if (by) { all[all.findIndex(one => one.activeFocus) + (Application.layoutDirection === Qt.RightToLeft ? -by : by)]?.forceActiveFocus(Qt.TabFocusReason) }
+        event.accepted = by !== 0;
+    }
     function ask(about: string, list: var): void { drop.show(power, list, true, about) }
 
     Push {
@@ -54,5 +60,5 @@ Row {
         Accessible.role: Accessible.ButtonMenu
     }
 
-    Drop { id: drop; parent: corner.parent; onClosed: corner.typing() }
+    Drop { id: drop; parent: corner.parent; onClosed: corner.typing(); onEscaped: corner.escaped() }
 }

@@ -8,7 +8,7 @@ Rectangle {
     color: "#000000"
     visible: opacity > 0
     opacity: shown ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: Kirigami.Units.veryLongDuration; easing.type: Easing.InOutQuad } }
+    Behavior on opacity { NumberAnimation { duration: Kirigami.Units.veryLongDuration; easing.type: Easing.OutCubic } }
     Image {
         anchors.centerIn: parent
         source: "file:///usr/share/plasma/look-and-feel/org.tgos.dark.desktop/contents/splash/images/shield.svg"
