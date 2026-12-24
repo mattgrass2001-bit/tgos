@@ -17,7 +17,7 @@ sight what a player has no use for. Why it is built this way and what was reject
 |---|---|
 | The list of packages with their checksums, and what writes, brings and installs it | `rpms.txt`, `choose.sh`, `fetch.sh`, `packages.sh` |
 | Which program opens which kind of file | `files/etc/xdg/kde-mimeapps.list` |
-| How the programs look the first time | `files/etc/xdg/elisarc`, `okularrc`, `haruna/haruna.conf` |
+| How the programs look the first time | `files/etc/xdg/elisarc`, `okularrc`, `haruna/haruna.conf`, and for new accounts `files/etc/skel/.config/okularpartrc` |
 | Accounts from before: their files keep the programs that opened them | `files/usr/libexec/tgos/apps-for-this-account`, `files/etc/xdg/plasma-workspace/env/tgos-apps.sh` |
 | The button in the place of the browser, and the download | `files/usr/libexec/tgos/web-browser`, `files/usr/lib/systemd/user/tgos-browser.*`, `zz.tgos.Browser.desktop` |
 | The answer for `.exe`, `.msi`, `.deb`, `.rpm` and office files | `files/usr/libexec/tgos/open-installer`, `zz.tgos.Installer.desktop` |
@@ -59,4 +59,6 @@ The build stops when the base has another version of one of the packages than th
   themes, pointers and sounds have `Hidden=true`. A color scheme has nothing of that kind, but an account keeps the colors it uses in its own files.
 - Settings leaves out the pages that `[KDE Control Module Restrictions]` in `kdeglobals` names. The base locks that whole group (`[$i]`); here only its own two lines are locked.
 - The file with the switches of KDE's background service is still called `kded5rc`.
+- Okular reads `okularpartrc` only from the account's own folder, so a default for all accounts has no effect. A new account gets the file with its home: gray around the page. Without it the gray is mixed from the window's color, and in the
+  light look it comes out blue.
 - Haruna has no setting for the shape of its seek bar: the thick bar is its own.
