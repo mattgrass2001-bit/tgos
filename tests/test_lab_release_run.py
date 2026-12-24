@@ -125,9 +125,11 @@ def test_the_tests_after_a_run_are_all_three_or_those_that_are_named(copy):
 @needs_tools
 @pytest.mark.parametrize("rc", [0, 1])
 def test_the_security_suite_runs_only_when_it_is_named_and_its_failure_fails_the_job(copy, rc):
-    (copy / "lab/host-container.sh").write_text(f'#!/bin/bash\necho "in the lab: ${{*:4}}"; exit {rc}\n')
+    (copy / "lab/host-container.sh").write_text(f'#!/bin/bash\necho "in the lab: ${{*:4}}"; [[ $* != *--stages* ]] || exit {rc}\n')
     r = script(copy, "after", "security-suite")
-    assert [x for x in r.stdout.split("\n") if x.startswith("in the lab")] == ["in the lab: lab/release-test.sh 9.8.7 --stages suite"]
+    lists, suite = [x for x in r.stdout.split("in the lab: ") if "suite" in x][-2:]
+    assert "/usr/lib/tgos/data" in lists and 'VERIFIER_DATA="$d" lab/verifier-start.sh 8080' in lists and "x 9.8.7" in lists       # the verifier knows this build's initrd
+    assert suite.split("\n")[0] == "lab/release-test.sh 9.8.7 --stages suite"
     assert r.returncode == rc and ("FAILED: security-suite\n" in r.stdout) == (rc == 1), r.stdout + r.stderr
     assert "release-test.sh" not in script(copy, "after").stdout
 

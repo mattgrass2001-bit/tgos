@@ -105,7 +105,10 @@ after() {
   for t in "$@"; do
     if [[ $t == security-suite ]]; then
       step "the security suite"
-      lab lab/release-test.sh "$VER" --stages suite || bad+=" $t"
+      # Between two releases only the build's own list names its initrd (K-10), so the verifier takes the lists out of the image. In a release run the checkout has them already.
+      { lab bash -euo pipefail -c 'd=/srv/tgos-lab/suite-data; rm -rf "$d"; mkdir -p "$d"
+          podman run --rm "localhost/tgos:$1" tar -C /usr/lib/tgos/data -c . | tar -x -C "$d"; VERIFIER_DATA="$d" lab/verifier-start.sh 8080 >/dev/null' x "$VER" &&
+        lab lab/release-test.sh "$VER" --stages suite; } || bad+=" $t"
       continue
     fi
     step "lab/$t.sh"
