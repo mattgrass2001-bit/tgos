@@ -20,6 +20,8 @@ rejected: [D-415 to D-418](../../docs/decisions.md#d-415). What was seen where: 
 | What both are made of: buttons, lines, switches, sliders, placeholders, motion | `files/usr/lib64/qt6/qml/org/tgos/look` (the QML module `org.tgos.look`) | by hand |
 | The message for volume, brightness and the like | `files/usr/lib64/qt6/qml/org/kde/plasma/workspace/osd/Osd.qml` | by hand |
 | Names after what a program does ("Files", "Terminal") | the programs' `.desktop` files | `names.py` |
+| The welcome at the first sign-in, and Steam's start after it | `files/usr/libexec/tgos/welcome`, `files/etc/xdg/plasma-workspace/env/tgos-welcome.sh`, `files/usr/lib/systemd/user/tgos-install-heroic.service` | by hand; its two pictures: `draw/welcome.py` |
+| The menu entry "Graphics Cards" on a PC with more than one | `files/etc/xdg/plasma-workspace/env/tgos-graphics-cards.sh` | by hand; the entry: `install.sh` |
 | Accounts from before the look | `files/usr/libexec/tgos/look-for-this-account`, `files/etc/xdg/plasma-workspace/env/tgos-look.sh` | by hand |
 | Terminal profile and colors | `files/usr/share/konsole` | by hand |
 
@@ -32,7 +34,7 @@ reads each setting back after it has written it. The lab case `the-look-on-the-d
 
 ## The icons
 
-- **Programs of the system** (32) have a tile of our own. Steam, Lutris and every program of another maker keep their own logos.
+- **Programs of the system** (33) have a tile of our own. Steam, Lutris and every program of another maker keep their own logos.
 - **Folders and files** are two shapes of our own with a sign on them: 36 kinds of folders and 25 kinds of files.
 - **Everything small** is a line drawing in the color of the text: the status beside the clock, menus, toolbars, settings pages, drives, phones and networks. The
   drawings are those of [Lucide](https://lucide.dev) (ISC license, `draw/LICENSE.lucide`), an open set in one hand. `lines.py` says which drawing stands for which of
@@ -62,6 +64,32 @@ KDE's own modules for all of them. A bar that somebody arranged without the pane
 
 - A page that waits for an answer shows gray shapes in the size of what will come. The panel keeps its size while pages change.
 - A switch shows at once what was asked for, and goes back if the system refuses.
+
+## The first sign-in
+
+A new account got three things at once from the base: Setup Portal, Steam with a box that somebody had to press away before the download began, and notices. Now it gets one
+window with three steps: the look, the launchers, and where the rest is. Closing it at any step counts as done.
+
+- **Who gets it.** `tgos-welcome.sh` decides once, before the desktop starts, and writes one word into `~/.local/state/tgos/welcome`: `waiting` or `done`. A new account
+  has none of the files that Plasma and KWin write at their first start (`plasma-org.kde.plasma.desktop-appletsrc`, `plasmashellrc`, `kwinoutputconfig.json`), and
+  `/etc/skel` has none of them either. An account that has seen a desktop, in whichever version, has them. No other sign is as sure: the age of the home folder says
+  nothing after a move to another disk, and what `look-for-this-account` writes is there in new accounts too.
+- **When it opens.** On Plasma's desktop only: not in console mode, not in a system that runs from a stick, not for an account of the system. A second start brings the open
+  window to the front. Signing out while it is open is no answer, so it comes back; after three sign-ins without an answer it stays away, and Steam starts as usual.
+- **Steam.** `install.sh` moves Bazzite's autostart file from `/etc/skel` to `/usr/share/tgos/steam-at-sign-in.desktop`. The end of the welcome copies it into the account,
+  if the switch is on, and has systemd start the same unit as every later sign-in (`app-steam@autostart.service`). An account from before keeps its own file. What
+  the box said, in ten languages, is a notice now, and Steam downloads meanwhile.
+- **Setup Portal** is in the menu. The autostart file that came with an account goes at its next sign-in. Whoever switches it on in the Portal's own window gets
+  a file with other words, and that one stays.
+- **Heroic** is installed by a unit of the account's own systemd with one fixed command. It goes on when the window is closed, and a notice then says how it went. Its
+  logo isn't in the image: until Heroic or the store's list of programs has brought it, a tile of ours stands there.
+- **The look** is changed by Plasma's own program and Plasma's own key for the change in the evening (`AutomaticLookAndFeel`), so Settings shows the same.
+
+## A PC with more than one graphics card
+
+Cardwire chooses the card that programs use. On a PC with one card there is nothing to choose, so its own menu entry is hidden, and a visible copy lies in
+`/usr/share/tgos/graphics-cards`. `tgos-graphics-cards.sh` counts the display controllers on the PCI bus at each sign-in and adds that folder to `XDG_DATA_DIRS`
+when there are two or more.
 
 ## What Plasma does and does not do (6.8.4)
 
