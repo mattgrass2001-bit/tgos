@@ -222,6 +222,7 @@ Protected Gaming Mode can't start without the PC's security chip. When the chip 
 - **"The BIOS says this PC has a security chip (TPM), but it isn't answering."** TGOS stays in General mode until the chip answers.
 - **"This PC's security chip (TPM) didn't record this start."** Every start tries Protected Gaming Mode first, then goes to General mode.
 - **"TGOS tries this version again."** This comes right after an update. Let the PC restart by itself: after four tries, it starts the version before the update, in Protected Gaming Mode.
+- **"TGOS goes back to the version that it normally starts."** You picked another version in the boot menu, and the chip didn't record its start. Nothing is lost.
 
 What to do when TGOS stays in General mode, or goes back to it at every start:
 

@@ -23,7 +23,7 @@ PIN = REPO / "image/files/usr/lib/dracut/modules.d/99tgos-pin"
 SCRIPT = PIN / "tgos-cannot-measure.sh"
 UUID = "3f0c9a52-6c1e-4a57-9d0e-5a3a2f0b7c11"
 OSTREE = "ostree=/ostree/boot.1/default/{}/0"
-A, B = "a" * 64, "b" * 64
+A, B, C = "a" * 64, "b" * 64, "c" * 64
 SYSTEM, LOCKED = "7be1d5de-0f7c-4a5e-8a35-1f2a77c0d9e4", "c2a4b8f0-3a57-4d5e-9a6c-0b6d0f3e1a27"
 OTHER_LOCKED = "5d0e6f3a-88c1-4b7e-b1a9-2f4c9e7d6b50"
 SILENT = "The BIOS says this PC has a security chip (TPM), but it isn't answering."
@@ -322,7 +322,7 @@ def test_a_version_that_never_recorded_a_start_waits_for_the_end_of_grubs_count(
     before = {"boot_counter": count, "tgos_start_measured": B, "boot_success": "0", "tgos_counted": name}
     pc.env.write_bytes(md.render_grubenv(before))
     assert pc.run() == "" and md.read_grubenv(pc.env) == {**before, "tgos_count_seen": f"{A}:{count}"}
-    then = "TGOS goes back to the version that worked before." if count == "0" else "TGOS tries this version again. If that doesn't help, the one that worked before comes back by itself."
+    then = "TGOS goes back to the version that worked before." if count == "0" else "TGOS tries this version again. If that doesn't help, it goes back by itself."
     assert pc.read("screen") == f"\n{REFUSED if chip else SILENT}\n{then}\nThe PC restarts in 10 seconds.\n"
     assert pc.read("calls").splitlines().count("sleep 1") == 10
 
@@ -368,17 +368,51 @@ def test_the_count_ends_in_the_second_entry_of_the_menu(pc, numbers, waits):
 def test_the_version_before_does_not_wait_for_a_count_that_ends_in_itself(pc):
     """Its own start is the second entry of the menu, chosen there by hand: the update has recorded one, and GRUB's count would lead back here."""
     pc.cmdline = pc.cmdline.replace(OSTREE.format(A), OSTREE.format(B))
-    pc.env.write_bytes(md.render_grubenv({"tgos_start_measured": A, "boot_counter": "0", "boot_success": "0", "tgos_counted": f"sha256:{A}"}))
+    pc.env.write_bytes(md.render_grubenv({"tgos_start_measured": A, "boot_counter": "-1", "boot_success": "0", "tgos_counted": f"sha256:{A}"}))
     assert pc.run() == "tgos-general-1"
 
 
-@pytest.mark.parametrize("env", [{}, {"boot_counter": "2", "tgos_counted": f"running:sha256:{A}"}, {"boot_counter": "2"}])
-def test_a_version_chosen_by_hand_gives_way_to_the_first_one_of_the_menu_that_works(pc, env):
-    """GRUB starts the first entry next, by itself. General mode of the version that could not be measured would have made it the first one."""
-    pc.cmdline = pc.cmdline.replace(OSTREE.format(A), OSTREE.format(B))
-    pc.env.write_bytes(md.render_grubenv(before := {"tgos_start_measured": A, "boot_success": "0", **env}))
-    seen = {"tgos_count_seen": f"{B}:2"} if "tgos_counted" in env else {}
-    assert pc.run() == "" and md.read_grubenv(pc.env) == before | seen and "TGOS goes back to the version that worked before." in pc.read("screen")
+@pytest.mark.parametrize("chip", [False, True])
+@pytest.mark.parametrize("env, going, then", [({}, "", None), ({"boot_counter": "2", "tgos_counted": f"running:sha256:{A}"}, "2", "3"), ({"boot_counter": "0", "tgos_counted": f"running:sha256:{A}"}, "0", "1"),
+                                              ({"boot_counter": "2"}, "", "3")])
+@pytest.mark.parametrize("of", [B, C])
+@pytest.mark.parametrize("measured", [A, B, C, f"{A},{B}", f"again:{A}", f"again:{A},{C}"])
+def test_a_version_that_was_picked_by_hand_gives_way_to_the_first_one_of_the_menu(pc, chip, env, going, then, of, measured):
+    """GRUB starts the first entry next, by itself. General mode of the version that could not be measured would have made it the first one. The count is as it was before that start, which said
+    nothing of the version that it counts (D-430). Fifth review of D-460: a picked third line said "TGOS tries this version again". A second time in a row it is General mode of the picked one: nothing goes round."""
+    three_lines(pc)
+    pc.chip, pc.cmdline = chip, pc.cmdline.replace(OSTREE.format(A), OSTREE.format(of))
+    pc.env.write_bytes(md.render_grubenv(before := {"tgos_start_measured": measured, "boot_success": "0", **env}))
+    after = before | {"tgos_count_seen": f"{of}:{going}"} | ({"boot_counter": then} if then else {})
+    assert pc.run() == "" and md.read_grubenv(pc.env) == after
+    assert pc.read("screen") == f"\n{REFUSED if chip else SILENT}\nTGOS goes back to the version that it normally starts.\nThe PC restarts in 10 seconds.\n"
+    pc.env.write_bytes(md.render_grubenv(after | env))                   # GRUB takes one off again
+    assert pc.run() == f"tgos-general-{1 if of == B else 2}" and md.read_grubenv(pc.env).get("boot_counter") == then
+
+
+def three_lines(pc):
+    """A third version in the menu, below the two others: `ostree admin pin`."""
+    folder = pc.boot / "loader.0/entries"
+    texts = [(folder / f"ostree-{n}.conf").read_text() for n in (2, 1)]
+    for n, text in zip((3, 2, 1), (*texts, texts[1].replace(B, C))):
+        (folder / f"ostree-{n}.conf").write_text(re.sub("^version .*", f"version {n}", text, flags=re.M))
+    more = be.blocks_entries(pc.menu.read_text())
+    assert [g["id"] for g in more] == ["tgos-general-0", "tgos-general-1"]
+    text = pc.menu.read_text()
+    second = text[text.index("menuentry", text.index("tgos-general-0")):text.rindex("}") + 2]
+    pc.menu.write_text(text.replace(second, second + second.replace(B, C).replace("tgos-general-1", "tgos-general-2")))
+
+
+@pytest.mark.parametrize("measured, waits", [(f"{B},{C}", True), (f"{C},{B}", True), (f"again:{C},{B}", True), (C, False), (f"{A},{B}", False), (f"{B},", True), (f"{B},{A}", False)])
+def test_every_version_that_recorded_a_start_counts(pc, measured, waits):
+    """The attack on D-460: only the last one was noted. An older version that was started once by hand took the place of the newer one, which then counted as one that never recorded a start: with a chip that failed right
+    after that, the PC left it for the older one."""
+    three_lines(pc)
+    pc.env.write_bytes(md.render_grubenv({"tgos_start_measured": measured, "boot_counter": "2", "boot_success": "0", "tgos_counted": f"sha256:{A}"}))
+    pc.run()
+    assert ("TGOS tries this version again" in pc.read("screen")) is waits
+    assert ("TGOS tries one more time" in pc.read("screen")) is (A in measured)
+    assert md.read_grubenv(pc.env)["tgos_start_measured"] == (measured if waits else f"again:{measured}" if A in measured else "silent")
 
 
 @pytest.mark.parametrize("chip", [False, True])
@@ -665,7 +699,25 @@ def test_a_recorded_start_is_noted_once_and_nothing_else_is_noted(system, tmp_pa
     assert "recorded this start" in stay(system, tmp_path, "protected", False)[-1]
     assert md.read_grubenv(path) == {"boot_success": "1", "tgos_start_measured": CSUM0, "x": "1"}
     assert stay(system, tmp_path, "protected", False) == []
-    assert stay(system, tmp_path, "protected", False, of=CSUM1) and md.read_grubenv(path)["tgos_start_measured"] == CSUM1         # another version has done it now
+    assert stay(system, tmp_path, "protected", False, of=CSUM1) and md.read_grubenv(path)["tgos_start_measured"] == f"{CSUM0},{CSUM1}"         # another version has done it too
+    assert stay(system, tmp_path, "protected", False, of=CSUM1) == [] == stay(system, tmp_path, "protected", False)
+    for was, of, then in ((f"{'c' * 64},{CSUM1}", CSUM0, f"{CSUM0},{CSUM1}"), ("silent", CSUM1, CSUM1), ("c" * 64, CSUM1, CSUM1), (f"{CSUM1},{CSUM0}", CSUM0, f"{CSUM0},{CSUM1}")):      # what is no longer in the menu goes
+        path.write_bytes(md.render_grubenv({"tgos_start_measured": was}))
+        assert stay(system, tmp_path, "protected", False, of=of) and md.read_grubenv(path)["tgos_start_measured"] == then
+
+
+def test_three_versions_at_most_are_noted(system, tmp_path, monkeypatch):  # noqa: F811
+    """GRUB's environment has 1024 bytes for all that greenboot and TGOS note there. The first lines of the menu are the ones that GRUB starts by itself."""
+    boot, _, _ = system
+    of = [c * 64 for c in "abcde"]
+    monkeypatch.setattr(be, "status", lambda *_: {"up_to_date": True, "default_entries": [{"options": f"ostree=/ostree/boot.1/default/{c}/0"} for c in (of[0], of[0], *of[1:])]})
+    path = md.grubenv_path(boot)
+    for runs, then in ((4, "e"), (0, "ae"), (0, "ae"), (2, "ace"), (1, "abc"), (3, "abc")):
+        md.after_check(boot, None, cmdline(tmp_path, "protected", of[runs]), remount=lambda p: p, silent=lambda: False, table=boot, chosen=tmp_path / "chosen")
+        assert md.read_grubenv(path)["tgos_start_measured"] == ",".join(c * 64 for c in then), runs
+    fullest = {"saved_entry": "0", "boot_success": "0", "boot_indeterminate": "0", "boot_counter": "100", "fallback": "1", "greenboot_next_deployment_id": f"sha256:{of[0]}", "tgos_counted": f"running:sha256:{of[0]}",
+               "tgos_left": f"ended:running:sha256:{of[0]}", "tgos_picked": f"100,1,sha256:{of[0]}", "tgos_count_seen": f"{of[0]}:100", "tgos_start_measured": f"again:{','.join(of[:3])}", "next_entry": "tgos-general-10"}
+    assert len(md.render_grubenv(fullest)) == 1024
     assert "tgos_start_measured=*) measured=" in SCRIPT.read_text() and md.MEASURED == "tgos_start_measured"
 
 
@@ -698,7 +750,7 @@ def test_general_mode_does_not_stay_in_a_version_that_the_version_before_it_can_
 
 
 @pytest.mark.parametrize("of", [A, B])
-@pytest.mark.parametrize("noted", [A, B, "c" * 64, "silent", "", f"again:{B}"])
+@pytest.mark.parametrize("noted", [A, B, C, "silent", "", f"again:{B}", f"{A},{B}", f"{C},{B}", f"{B},x"])
 def test_the_start_and_the_system_agree_on_which_version_is_waited_for(pc, of, noted):
     """The same question is asked by two programs, in bash and in Python. If only one of them left the start to the count, the PC would try and choose in turns."""
     pc.cmdline = pc.cmdline.replace(OSTREE.format(A), OSTREE.format(of))
@@ -707,7 +759,7 @@ def test_the_start_and_the_system_agree_on_which_version_is_waited_for(pc, of, n
     pc.env.write_bytes(md.render_grubenv(env))
     pc.run()
     waited = "TGOS tries this version again" in pc.read("screen")
-    assert waited is md.measured_before(entries, env, md.version_of(pc.cmdline)) and waited is (of == A and noted.endswith(B))
+    assert waited is md.measured_before(entries, env, md.version_of(pc.cmdline)) and waited is (of == A and noted.endswith(B) and A not in noted)
     assert md.measured_before(entries[:1], env, md.version_of(pc.cmdline)) is False
 
 
@@ -719,9 +771,10 @@ def test_a_start_that_was_not_recorded_is_no_news_after_one_that_was_or_needed_n
     for word in ("refused", "silent", "failed", f"again:{CSUM0}"):
         path.write_bytes(md.render_grubenv({"tgos_start_measured": word, "x": "1"}))
         assert sync("general") == [] and md.read_grubenv(path)["tgos_start_measured"] == word
-        assert sync("protected") and md.read_grubenv(path) == {"x": "1"}
-    path.write_bytes(md.render_grubenv({"tgos_start_measured": CSUM1}))
-    assert sync("protected") == [] and md.read_grubenv(path) == {"tgos_start_measured": CSUM1}
+        assert sync("protected") and md.read_grubenv(path) == {"x": "1"} | ({"tgos_start_measured": word[6:]} if CSUM0 in word else {})
+    for noted in (CSUM1, f"{CSUM1},{CSUM0}"):
+        path.write_bytes(md.render_grubenv({"tgos_start_measured": noted}))
+        assert sync("protected") == [] and md.read_grubenv(path) == {"tgos_start_measured": noted}
 
 
 def test_a_version_is_known_by_its_kernel_in_every_menu():
@@ -807,7 +860,7 @@ def test_the_chip_is_silent_only_when_the_firmware_names_one(tmp_path, table, ch
 
 def test_the_two_programs_look_at_the_same_places_and_use_the_same_word():
     text = SCRIPT.read_text()
-    assert text.count(f"state={md.CHIP_REFUSED} text=") == 1
+    assert tuple(re.findall(r"\bstate=(\w+) text=", text)) == md.NOT_ONE
     assert f"TPM2_TABLE={md.TPM2_TABLE}\n" in text and re.search(rf"^CHIPS={md.TPM_DEVICES}\s", text, re.M)
 
 
@@ -837,7 +890,8 @@ def test_the_status_says_why_this_start_was_general_mode_where_the_chip_refused(
     path.parent.mkdir(parents=True, exist_ok=True)
     for noted, mode, silent, there, note in (("refused", "general", False, True, md.NOT_RECORDED), (CSUM0, "general", False, True, ""), (None, "general", False, True, ""), ("refused", "protected", False, True, ""),
                                              ("refused", "general", True, False, md.COMES_BACK.rstrip(".")), ("refused", "general", False, False, ""),      # the TPM is switched off by now
-                                             ("silent", "general", False, True, "")):            # the chip answers again: an ordinary restart leads back
+                                             ("silent", "general", False, True, md.NOT_RECORDED), ("failed", "general", False, True, md.NOT_RECORDED),       # there now, and too late at each start, for all that is known
+                                             (f"again:{CSUM0}", "general", False, True, "")):
         path.write_bytes(md.render_grubenv({"tgos_start_measured": noted} if noted else {}))
         nxt = md.status(boot, sysroot, cmdline(tmp_path, mode), silent=lambda s=silent: s, there=lambda t=there: t)["next_boot"]
         assert (nxt["mode"], nxt["note"]) == ("protected", note), (noted, mode, silent)

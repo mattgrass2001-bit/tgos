@@ -42,8 +42,9 @@ TPM2_TABLE = Path("/sys/firmware/acpi/tables/TPM2")   # the firmware names a TPM
 TPM_DEVICES = Path("/sys/class/tpmrm")                # ... and here Linux lists the one that it can use (systemd looks here too)
 NO_ANSWER = "The BIOS says this PC has a security chip (TPM), but it isn't answering"      # the BIOS's word: whether there is a chip, nobody here knows
 COMES_BACK = "If the security chip (TPM) still isn't answering, the PC says so and goes back by itself: to General mode, or to the version before an update."
-MEASURED = "tgos_start_measured"                      # in GRUB's environment: the version (version_of) whose Protected Gaming Mode start the chip recorded last; after one that it did not, a word of tgos-cannot-measure
-CHIP_REFUSED = "refused"                              # ... this one, when the chip was there
+MEASURED = "tgos_start_measured"                      # in GRUB's environment: the versions (version_of) whose Protected Gaming Mode starts the chip has recorded, up to KEPT, with commas; after one that it did not, a word of tgos-cannot-measure
+KEPT = 3
+NOT_ONE = ("refused", "silent", "failed")             # ... these: the chip was there; it gave no answer; the BIOS names none, and the start ended all the same
 NOT_RECORDED = "The security chip (TPM) didn't record the last start in Protected Gaming Mode. If that happens again, the PC says so and restarts in General mode"
 CHOSEN = Path("/run/tgos-mode-protected")             # `tgos mode protected` was asked for in this start, although the chip gives no answer
 UNSURE = "What's loaded for the next start isn't Protected Gaming Mode"        # another system, or TGOS without its kernel parameters
@@ -177,9 +178,10 @@ def chip_there(devices: Path | None = None) -> bool:
 
 
 def not_recorded(boot: Path = be.BOOT, cmdline_path: Path = Path("/proc/cmdline"), there=chip_there) -> bool:
-    """Whether this is a General start and a security chip that is there did not record the last try of Protected Gaming Mode (D-460): the next one may end the same way."""
+    """Whether this is a General start and a security chip that is there now did not record the last try of Protected Gaming Mode (D-460): the next one may end the same way. It may have been there
+    and refused, or it answers at each start only when Protected Gaming Mode has given up."""
     try:
-        return mode_from_cmdline(_read_cmdline(cmdline_path)) == "general" and read_grubenv(grubenv_path(boot)).get(MEASURED) == CHIP_REFUSED and there()
+        return mode_from_cmdline(_read_cmdline(cmdline_path)) == "general" and read_grubenv(grubenv_path(boot)).get(MEASURED) in NOT_ONE and there()
     except (ModeError, OSError):
         return False
 
@@ -340,17 +342,25 @@ def boot_sync(boot: Path = be.BOOT, cmdline_path: Path = Path("/proc/cmdline"), 
     if here == "general" and env.get("next_entry", "").startswith(be.ENTRY_ID_PREFIX):
         del env["next_entry"]
         return write_grubenv(env_path, env, remount) + ["cleared one-shot next_entry that GRUB did not clear"]
-    if here == "protected" and not re.fullmatch("[0-9a-f]{64}|", env.get(MEASURED, "")):
-        del env[MEASURED]
+    if here == "protected" and MEASURED in env and env[MEASURED] != (noted := ",".join(measured(env))):
+        env[MEASURED] = noted
+        if not noted:
+            del env[MEASURED]
         return write_grubenv(env_path, env, remount) + ["Protected Gaming Mode starts again"]
     return []
 
 
-def measured_before(entries: list[dict], env: dict[str, str], own: str) -> bool:
-    """Whether GRUB goes back, at the end of its count, to a version whose Protected Gaming Mode start the chip has recorded, and this one (OWN) isn't that version. tgos-cannot-measure
-    asks the same before it leaves a start to the count. ENTRIES: the boot menu's, in GRUB's order."""
+def measured(env: dict[str, str]) -> list[str]:
+    """The versions whose Protected Gaming Mode starts the chip has recorded, as MEASURED names them."""
     noted = env.get(MEASURED, "").removeprefix("again:")
-    return len(entries) > 1 and noted not in ("", own) and version_of(entries[1]["options"]) == noted
+    return [] if re.search("[^0-9a-f,]", noted) else [v for v in noted.split(",") if v]        # as tgos-cannot-measure reads it
+
+
+def measured_before(entries: list[dict], env: dict[str, str], own: str) -> bool:
+    """Whether GRUB goes back, at the end of its count, to a version whose Protected Gaming Mode starts the chip has recorded, and this one (OWN) has none. tgos-cannot-measure
+    asks the same before it leaves a start to the count. ENTRIES: the boot menu's, in GRUB's order."""
+    noted = measured(env)
+    return len(entries) > 1 and own not in noted and version_of(entries[1]["options"]) in noted
 
 
 def after_check(boot: Path = be.BOOT, sysroot: Path = be.SYSROOT, cmdline_path: Path = Path("/proc/cmdline"), remount=be.remount_rw_private,
@@ -367,7 +377,8 @@ def after_check(boot: Path = be.BOOT, sysroot: Path = be.SYSROOT, cmdline_path: 
     of this start.
 
     A Protected Gaming Mode start that got here on a PC with a chip was recorded, or it would have ended in the initramfs. That is noted, with the version (MEASURED): the
-    starts of another version are left to GRUB's count only where the version before can record them, because the count ends in that one.
+    starts of another version are left to GRUB's count only where the version before can record them, because the count ends in that one. What is noted of the other versions in the
+    menu stays: who starts the older one once has not left the newer one, which works.
 
     General mode does not stay in a version that has recorded nothing yet while the version before it has: the kernel of this one could be the reason, and then nothing would ever
     say so. Its next start is Protected Gaming Mode, which GRUB counts, so the PC ends in the version that works."""
@@ -378,8 +389,12 @@ def after_check(boot: Path = be.BOOT, sysroot: Path = be.SYSROOT, cmdline_path: 
         done = ["the General mode entries were out of date and have been written anew"]
     line = _read_cmdline(cmdline_path)
     here, own, env = mode_from_cmdline(line), version_of(line), read_grubenv(grubenv_path(boot))
-    if here == "protected" and own and table.exists() and not silent() and env.get(MEASURED) != own:
-        return [*done, *write_grubenv(grubenv_path(boot), {**env, MEASURED: own}, remount), "noted that the security chip (TPM) recorded this start"]
+    if here == "protected" and own and table.exists() and not silent():
+        versions = dict.fromkeys(version_of(e["options"]) for e in menu["default_entries"]) or [own]           # in GRUB's order
+        noted = ",".join([v for v in versions if v == own or v in measured(env)][:KEPT])
+        if env.get(MEASURED) == noted:
+            return done
+        return [*done, *write_grubenv(grubenv_path(boot), {**env, MEASURED: noted}, remount), "noted that the security chip (TPM) recorded this start"]
     if here != "general" or not silent() or env.get("next_entry") or chosen.exists():
         return done
     if measured_before(menu["default_entries"], env, own):

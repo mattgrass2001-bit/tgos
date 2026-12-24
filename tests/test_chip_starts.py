@@ -33,8 +33,39 @@ def test_the_way_back_to_0_1_10_does_not_bring_the_endless_restarts_back(tmp_pat
     assert not [steps for steps, _ in r["endless"] if any("A loaded" in s for s in steps) and not any("(1)" in s for s in steps)]
 
 
+@pytest.mark.parametrize("grub", chipboot.KINDS)
+@pytest.mark.parametrize("chip", ["silent", "refuses"])
+@pytest.mark.parametrize("sessions, starts", [("NA", 3), ("NAN", 3), ("NANA", 3)])
+def test_a_version_that_was_started_once_by_hand_does_not_take_over(tmp_path, grub, chip, sessions, starts):
+    """The attack on D-460: with a chip that fails right after that, the version in use counted as one that never recorded a start, and the PC left it, with its settings, for the older one."""
+    pc = chipboot.PC(["N", "A"], chipboot.Initramfs(tmp_path, grub))
+    for v in sessions:
+        assert pc.start(None if v == "N" else 1) == "healthy" and (pc.booted, pc.mode) == (v, "protected")
+        pc.shut_down()
+    pc.chip = chip
+    said = []
+    while pc.start() != "healthy":
+        said.append((pc.booted, pc.said.splitlines()[1]))
+    assert (pc.booted, pc.mode, pc.menu) == ("N", "general", ["N", "A"]) and len(said) == starts - 1, said
+
+
+@pytest.mark.parametrize("grub", ["static", "mkconfig"])
+def test_a_version_that_was_picked_by_hand_and_is_not_recorded_leaves_no_trace(tmp_path, grub):
+    """Not the count, not what is known of the other one, and the next start is the one that comes by itself."""
+    pc = chipboot.PC(["N", "A"], chipboot.Initramfs(tmp_path, grub))
+    assert pc.start() == "healthy"
+    pc.shut_down()
+    before = dict(pc.env)
+    pc.chip = "refuses"
+    assert pc.start(1) == "restarts" and "the version that it normally starts" in pc.said
+    pc.env.pop("tgos_count_seen")
+    assert {k: v for k, v in pc.env.items() if k != chipboot.SUCCESS} == {k: v for k, v in before.items() if k != chipboot.SUCCESS}
+    pc.chip = "ok"
+    assert pc.start() == "healthy" and (pc.booted, pc.mode) == ("N", "protected")
+
+
 @pytest.mark.parametrize("grub, line, instead", [
-    ("static", 'again measured=again:$version', 'again measured=$version'),                                          # tries once more for ever
+    ("static", 'again measured=again:$known', 'again measured=$known'),                                          # tries once more for ever
     ("nocount", '[ "$seen" != "$version:$going" ]', "true"),                                                          # waits for a count that nobody counts
     ("mkconfig", '[ "$counter" = -1 ]', "false")])                                                                    # the end of a count goes over the choice
 def test_the_walk_sees_a_program_that_does_not_end_it(tmp_path, grub, line, instead):

@@ -5353,7 +5353,7 @@ def the_starts(v: Edge) -> None:
 
 def in_general_mode(v: Edge, what: str, at: int, picture: str = "", restart: str = "", most: int = 0, seen: tuple[float, ...] = (), again: bool | None = None) -> bool:
     """After RESTART, or a start that has just begun: the PC comes to rest in General mode with its start number AT (or a later one up to MOST), stays there for the next start too, says why, and names no chip.
-    SEEN: as in starts_until_it_stays. AGAIN: whether a version whose last start was recorded is among them."""
+    SEEN: as in starts_until_it_stays, for an encrypted disk, whose password `opened` (lab/install-cases.py) types a minute after each start began. AGAIN: whether a version whose last start was recorded is among them."""
     if restart:
         v.console_from = v.console_length()
         v.ssh(restart, 60)
@@ -5367,7 +5367,7 @@ def in_general_mode(v: Edge, what: str, at: int, picture: str = "", restart: str
         said = v.console(100000)
         v.r.check("The BIOS says this PC has a security chip (TPM), but it isn't answering" in said and "TGOS starts in General mode instead" in said, f"{what}: the start that ends says why, and what comes next")
         v.r.check(("TGOS tries one more time" in said) == (at == 3 if again is None else again), f"{what}: the first start that isn't recorded after one that was is tried again, once")
-        v.r.check(began[1] <= 100 * SLOWER, f"{what}: it takes {began[1]} s, with 10 s for the chip and 30 s for the message (systemd's own wait is 90 s)")
+        v.r.check(began[1] <= (180 if seen else 100) * SLOWER, f"{what}: it takes {began[1]} s, with 10 s for the chip and 30 s for the message (systemd's own wait is 90 s)")
     env, mode, took = v.out("sudo grub2-editenv - list"), v.out("sudo tgos mode status"), v.out("systemd-analyze")
     v.r.say(v.out("cat /proc/cmdline; systemctl is-active greenboot-success.target; ls -d /sys/firmware/acpi/tables/TPM2 /sys/class/tpmrm/*") + f"\n{took}\n{env}\n{mode}")
     v.r.check(v.out("ls /sys/class/tpmrm 2>/dev/null; true") == "" and v.ssh("test -e /sys/firmware/acpi/tables/TPM2")[0] == 0, f"{what}: the firmware names a chip, and Linux has none")
@@ -5407,7 +5407,8 @@ AFTER_THE_CHECK = f"for i in $(seq {round(60 * SLOWER)}); do [ $(systemctl show 
 def recorded(v: Edge, what: str) -> None:
     """The initramfs leaves a version's starts to GRUB's count only where the version before could be measured (D-460). `tgos mode --after-check` notes which one was."""
     noted = v.out(f"{AFTER_THE_CHECK}; sudo grub2-editenv - list | grep ^tgos_start_measured=")
-    v.r.check(re.fullmatch(r"tgos_start_measured=[0-9a-f]{64}", noted) is not None and f"/{noted[-64:]}/" in v.out("cat /proc/cmdline"), f"{what}: it is noted that the chip recorded this version's start ({noted})")
+    runs = re.search(r"/([0-9a-f]{64})/", v.out("cat /proc/cmdline"))
+    v.r.check(re.fullmatch(r"tgos_start_measured=[0-9a-f,]{64,}", noted) is not None and runs is not None and runs[1] in noted, f"{what}: it is noted that the chip recorded this version's start ({noted})")
 
 
 def as_the_installer_leaves_it(v: Edge) -> None:
@@ -5478,8 +5479,8 @@ def ends_in_the_version_before(v: Edge) -> None:
     began, stays = starts_until_it_stays(v, 8, 1200)
     the_starts(v)
     v.r.check(stays and len(began) == 5, f"the update's four starts end, and the fifth stays; starts began after {began} s")
-    said, last = (v.console(100000).count(x) for x in ("TGOS tries this version again. If that doesn't help, the one that worked before comes back by itself.", "TGOS goes back to the version that worked before."))
-    v.r.check(said >= 3 and last >= 1, f"each of the four says so ({said} times on the console, and the last one's words {last} times)")
+    words = ["".join(k for k, x in (("again ", "TGOS tries this version again. If that doesn't help, it goes back by itself."), ("back ", "TGOS goes back to the version that worked before.")) if x in s).strip() for s in v.starts(100000, repeats=True)]
+    v.r.check(words[:4] == ["again", "again", "again", "back"] and not any(words[4:]), f"each of the four says so: {words}")
     if stays:
         v.runs("older", "the version before")
         v.r.check("tgos.mode=protected" in v.out("cat /proc/cmdline"), "it runs in Protected Gaming Mode")

@@ -9,16 +9,17 @@
 #   environment). General mode asks for no measurement and claims none. The system then stays in it while the chip gives no answer
 #   (`tgos mode --after-check`).
 # - It says so on the screen, long enough to read. Where the entry cannot be chosen, it asks for that choice in the boot menu.
-# - When this version's last Protected Gaming Mode start was recorded, it only says so the first time: a plain restart may help then.
+# - When this version's Protected Gaming Mode starts were recorded before, it only says so the first time: a plain restart may help then.
 # It decides nothing about the start that failed. Whatever happens here, that one ends with the restart.
 #
 # Left alone, so that the PC only restarts as before:
 # - a unit that ended well (the initrd stops them before the switch to the system);
 # - a system whose init does not open (INIT_MISSING below; KI-152): General mode would run the same broken system;
-# - a start of one version while GRUB goes by itself to another one whose Protected Gaming Mode start the chip has recorded: tgos_start_measured, from
-#   `tgos mode --after-check`, names the version of the last recorded start. That is so while GRUB counts (greenboot's boot_counter, with a version's name in
+# - a start of one version while GRUB goes by itself to another one whose Protected Gaming Mode starts the chip has recorded: tgos_start_measured, from
+#   `tgos mode --after-check`, names those versions. That is so while GRUB counts (greenboot's boot_counter, with a version's name in
 #   tgos_counted), and the count ends in the boot menu's second entry (D-112). This version could be the reason then, for example with a kernel
 #   that has no driver for this chip. The screen says so for a moment.
+# - a start of a version that somebody picked in the boot menu, below the first line, on a PC whose chip has recorded starts: GRUB starts the first line next.
 #   In every other case nothing waits for the count: the version before had the same trouble, or it is 0.1.10 or older, which restarts without end, or the
 #   menu holds one version only, because a power cut came before the update was written there (GRUB's second entry is the firmware's settings then).
 #
@@ -208,12 +209,14 @@ entry_with() {
     return 1
 }
 
-# What GRUB does by itself after this start, in $next, where the version $1 is another one (a checksum as in $version) whose Protected Gaming Mode start the chip
-# has recorded: "other", it starts that one next; "count", it does so at the end of its count, $2. Otherwise empty.
-# ostree writes a file for each version, with a number, and the menu begins with the highest. GRUB starts the first one, or the second when its count has ended.
-goes_back_to() {
+# What GRUB does by itself after this start, in $next. $1: the versions (checksums as in $version, with commas) whose Protected Gaming Mode starts the chip has recorded; without one it is empty.
+#   first  it starts the menu's first version, and this one is another: somebody picked it
+#   other  its count, $2, has ended, and it starts the second one, which is recorded
+#   count  it does so at the end of its count, and nothing is known of this one
+# Otherwise empty. ostree writes a file for each version, with a number, and the menu begins with the highest. GRUB starts the first one, or the second when its count has ended.
+goes_on_with() {
     local f line n of first=0 first_of="" second=0 second_of=""
-    case "$1" in ""|"$version") return ;; esac
+    [ -n "$1" ] && [ -n "$version" ] || return
     set +f
     for f in "$BOOT"/loader/entries/*.conf; do
         [ -f "$f" ] || continue
@@ -232,26 +235,31 @@ goes_back_to() {
         fi
     done
     set -f
-    case "$2" in
-        0|-1) [ "$second_of" != "$1" ] || next=other ;;
-        *)  if [ "$first_of" = "$1" ]; then
-                next=other
-            elif [ -n "$2" ] && [ "$second_of" = "$1" ]; then
-                next=count
-            fi ;;
-    esac
+    if [ "$2" != -1 ] && [ -n "$first_of" ] && [ "$first_of" != "$version" ]; then
+        next=first
+    elif [ -n "$2" ] && ! recorded "$1" "$version" && recorded "$1" "$second_of"; then
+        case "$2" in 0|-1) next=other ;; *) next=count ;; esac
+    fi
+}
+
+# Whether the version $2 is one of $1.
+recorded() {
+    [ -n "$2" ] || return 1
+    case ",$1," in *",$2,"*) return 0 ;; esac
+    return 1
 }
 
 # Choose the next start, in $next, and write it to GRUB's environment.
-#   count, other  goes_back_to. Only the count that was seen is noted (tgos_count_seen: this version, and how far the count was). When the next such start
-#                 finds the same number, GRUB doesn't count on this PC, and nothing would ever end this: then it is one of the others
-#   again         this version's last Protected Gaming Mode start was recorded, so the next one tries once more
+#   first, other, count
+#                 goes_on_with. Only the count that was seen is noted (tgos_count_seen: this version, and how far the count was). When the next such start of this
+#                 version finds the same number, GRUB does something else on this PC, and nothing would ever end this: then it is one of the others
+#   again         this version's Protected Gaming Mode starts were recorded before, so the next one tries once more
 #   general       $entry
 #   none          this version has no entry in the menu
-# Empty: it could not be written. tgos_start_measured tells the next start and the system (`tgos mode status`, the notice at the login) what happened here: "again:" and the version, or $state.
-# This start's one goes back into GRUB's count: it did not end because of the version.
+# Empty: it could not be written. tgos_start_measured tells the next start and the system (`tgos mode status`, the notice at the login) what happened here: "again:" before the versions, or $state.
+# This start's one goes back into GRUB's count, except where the version may be the reason (other, count).
 choose() {
-    local env="$BOOT/grub2/grubenv" old line size anew="" rest="" counter=none counted="" going="" measured="" recorded="" seen="" left="" chosen="" what menu
+    local env="$BOOT/grub2/grubenv" old line size anew="" rest="" counter=none counted="" going="" measured="" known="" seen="" once=1 left="" chosen="" what menu
     [ -f "$env" ] && ! [ -L "$env" ] || return
     { old=$(< "$env"); } 2> /dev/null || return
     size=${#old}
@@ -276,19 +284,21 @@ choose() {
         0|-1) going=$counter ;;
         [1-9]|[1-9][0-9]|100) [ -z "$counted" ] || going=$counter ;;        # greenboot's setting plus one (tgos-failed-updates takes 1 to 99)
     esac
-    recorded=${measured#again:}
-    goes_back_to "$recorded" "$going"
+    known=${measured#again:}
+    case "$known" in *[!0-9a-f,]*) known="" ;; esac      # an earlier start's $state
+    goes_on_with "$known" "$going"
+    [ -z "$next" ] || [ "$seen" != "$version:$going" ] || next="" once=""
+    case "$next:$counter" in
+        count:*|other:*) ;;
+        *:[0-9]|*:[1-9][0-9]|*:100) counter=$((counter + 1)) ;;
+    esac
     if [ -n "$next" ]; then
-        case "$going" in ""|-1) return ;; esac
-        if [ "$seen" != "$version:$going" ]; then
-            put "$rest${left}boot_counter=$counter"$'\n'"tgos_start_measured=$measured"$'\n'"tgos_count_seen=$version:$going"$'\n'
-            return
-        fi
-        next=""
+        [ "$counter" = none ] || rest="${rest}boot_counter=$counter"$'\n'
+        put "$rest${left}tgos_start_measured=$measured"$'\n'"tgos_count_seen=$version:$going"$'\n'
+        return
     fi
-    case "$counter" in [0-9]|[1-9][0-9]|100) counter=$((counter + 1)) ;; esac
-    if [ -n "$version" ] && [ "$measured" = "$version" ] && [ "$going" != 0 ]; then
-        what=again measured=again:$version
+    if [ -n "$once" ] && [ "$measured" = "$known" ] && recorded "$known" "$version" && [ "$going" != 0 ]; then
+        what=again measured=again:$known
     elif general_entry; then
         what=general measured=$state
         chosen=next_entry=$entry$'\n'
@@ -327,10 +337,11 @@ if boot_device && mkdir -p "$BOOT" && mount -o nosuid,nodev,noexec "$device" "$B
     umount "$BOOT" || next=""                    # writes it to the disk
 fi
 
-case "$next" in count|other|again) SHOWN=$SHOWN_AGAIN ;; esac
+case "$next" in first|other|count|again) SHOWN=$SHOWN_AGAIN ;; esac
 end="The PC restarts in $SHOWN seconds."
 case "$next" in
-    count) comes="TGOS tries this version again. If that doesn't help, the one that worked before comes back by itself." ;;
+    first) comes="TGOS goes back to the version that it normally starts." ;;
+    count) comes="TGOS tries this version again. If that doesn't help, it goes back by itself." ;;
     other) comes="TGOS goes back to the version that worked before." ;;
     again) comes="TGOS tries one more time." ;;
     general) comes="Protected Gaming Mode needs it, so TGOS starts in General mode instead." ;;
