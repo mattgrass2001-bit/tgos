@@ -3815,6 +3815,88 @@ def an_older_version_does_not_come_by_itself(v: Edge):
     v.verdict()
 
 
+# Files of the first entry's /etc that are not as its image brought them and that the running version does not have in that form: what an update from here would lose.
+ONLY_IN_THE_FIRST = r"""
+import filecmp, json, os, subprocess
+deps = [d for d in json.loads(subprocess.check_output(["ostree", "admin", "status", "--json"]))["deployments"] if not d["staged"]]
+first, now = ("/ostree/deploy/%s/deploy/%s.%s/" % (d["stateroot"], d["checksum"], d["serial"]) for d in (deps[0], next(d for d in deps if d["booted"])))
+now = "/"
+def same(a, b):
+    if os.path.islink(a) or os.path.islink(b):
+        return os.path.islink(a) and os.path.islink(b) and os.readlink(a) == os.readlink(b)
+    if not os.path.isfile(a) or not os.path.isfile(b):
+        return os.path.isdir(a) and os.path.isdir(b)
+    return filecmp.cmp(a, b, shallow=False)
+for top, dirs, files in os.walk(first + "etc"):
+    for f in files + [d for d in dirs if os.path.islink(os.path.join(top, d))]:
+        rel = os.path.relpath(os.path.join(top, f), first + "etc")
+        if not same(first + "etc/" + rel, first + "usr/etc/" + rel) and not same(first + "etc/" + rel, now + "etc/" + rel):
+            print(rel)
+"""
+
+
+@case("KI-490", 40)
+def the_older_version_once_and_the_daily_update(v: Edge):
+    """The newer version runs, and a person changes a password in it, makes an account and saves a Wi-Fi network for all users. Then the older version is picked in the boot menu for one start, and the daily update runs there.
+    The next start is the newer version again, with all three. Then a newer one still is out while the older one runs: nothing is lost either, and the update comes once the newer version runs again. At last the older one
+    of two versions without a difference in their settings gets the update at once."""
+    def password() -> str:
+        return v.answer("sudo getent shadow tgos | cut -d: -f2 | sha256sum | cut -c1-12")
+
+    def kept() -> str:
+        return v.answer("id -u lab-anna 2>/dev/null || echo no account; sudo test -e /etc/NetworkManager/system-connections/lab-net.nmconnection && echo network || echo no network") + f"\n{password()}"
+
+    def picked(name: str) -> None:
+        """The second line of the boot menu, for one start."""
+        v.console_from = v.console_length()
+        v.ssh("sudo systemctl reboot --no-block", 30)
+        starts = v.until_login(choose_at=0)
+        v.r.check(starts == ["second entry chosen", "login"], f"the second line of the boot menu is picked ({starts})")
+        first = v.names().split(" | ")
+        v.r.check(len(first) == 2 and first[1] == "*" + name, f"it is \"{name}\", for this one start: {' | '.join(first)}")
+
+    def differs() -> str:
+        said = v.answer(f"sudo python3 -I - <<'END'\n{ONLY_IN_THE_FIRST}\nEND")
+        v.r.say("files of /etc that only the first line of the boot menu has in this form:\n" + (said or "none"))
+        return said
+
+    old = password()
+    v.update("good")
+    v.restart()
+    v.runs("good", "the newer version")
+    v.r.say(v.answer("echo 'tgos:lab-new-word' | sudo chpasswd; sudo useradd -m lab-anna; echo 'lab-anna:lab-her-word' | sudo chpasswd; "
+                     "sudo nmcli connection add type wifi con-name lab-net ifname '*' ssid lab-net wifi-sec.key-mgmt wpa-psk wifi-sec.psk lab-secret-word autoconnect no 2>&1"))
+    mine = kept()
+    v.r.check(re.fullmatch(r"\d+\nnetwork\n[0-9a-f]{12}", mine) is not None and old not in mine, f"a new password, an account and a network are there: {mine.split()}")
+    picked("older")
+    v.r.check((now := kept()) == f"no account\nno network\n{old}", f"the older version has none of them: {now.split()}")
+    differs()
+    v.update("good", arrives=False, ends_well=True)
+    v.r.say("TGOS said: " + v.out(LAST_ABOUT_AN_UPDATE))
+    v.restart()
+    v.runs("good", "the next start")
+    v.r.check((now := kept()) == mine, f"the password, the account and the network are still there: {now.split()}")
+
+    picked("older")
+    v.update("kernel", arrives=False, ends_well=True)
+    v.r.say("TGOS said: " + v.out(LAST_ABOUT_AN_UPDATE))
+    v.restart()
+    v.runs("good", "the next start, with a newer version out")
+    v.r.check((now := kept()) == mine, f"the password, the account and the network are still there: {now.split()}")
+    v.update("kernel")
+    v.restart()
+    v.runs("kernel", "the update, loaded by the version that has the settings")
+    v.r.check((now := kept()) == mine, f"and it has them too: {now.split()}")
+
+    picked("good")
+    v.r.check(differs() == "", "nothing was changed in the newer version, so nothing can be lost")
+    v.update("clash", ends_well=True)
+    v.restart()
+    v.runs("clash", "an update that nothing speaks against comes at once")
+    v.r.check((now := kept()) == mine, f"with the settings: {now.split()}")
+    v.verdict()
+
+
 @case("13.5 D-304 D-305 D-379", 30)
 def a_restored_backup_is_older_than_the_withdrawal(v: Edge):
     """The disk of a PC is copied twice: before a newer version came, and when that one was loaded and the PC was switched off. The newer version runs, and the project takes it back: the address names the older
