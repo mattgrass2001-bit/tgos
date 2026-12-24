@@ -53,3 +53,4 @@ follow it through the other parts and older versions, and plant faults in its li
 | [attack-1-built-in-disks.md](attack-1-built-in-disks.md) | A Windows on a built-in eMMC disk is left alone ([D-440](../../docs/decisions.md#d-440)) | pull request 364 at 0caef578 | 12 | 12 (12 by a run) |
 | [attack-2-settings-and-updates.md](attack-2-settings-and-updates.md) | The daily update waits while an older version runs for one start, so that settings are kept | pull request 366 at e7ea917a | 27 | 26 (24 by a run) |
 | [attack-3-protected-mode.md](attack-3-protected-mode.md) | A debugfs line in `/etc/fstab` no longer stops a protected start, and a Razer keyboard types at a locked PC | pull request 368 at f4602657 | 17 | 17 (14 by a run) |
+| [attack-4-guide-and-advice.md](attack-4-guide-and-advice.md) | Steps that can cost data name them: removing TGOS, Windows' keys and disks, a forgotten passphrase | pull request 365 at 2c6550c1 | 33 | 33 (20 by a run) |
