@@ -40,6 +40,14 @@ fs-verity's error is in `fs/verity/verify.c` and `fs/btrfs/verity.c`; neither to
 
 - **UNIT:** `tests/test_disk_errors.py`, with made-up `/sys` trees of the same layout: each kind once, once a week at most, what was counted in the quiet week not told after it, after a restart, with counts that somebody set back, with a wrong clock, a damaged note, a home folder that cannot be written, an encrypted disk, two disks in one file system, one of two encrypted disks that is gone, a disk image, a disk
   that was unplugged. `tests/test_together_notices.py` holds the length, and that no notice names a person, a folder or a serial number.
-- **VIRTUAL:** VMRESULT
+- **VIRTUAL:** a whole PC in QEMU/KVM with the image's own Plasma, on GitHub's machines, 2026-12-24. Each file is what its case said, one line for each check.
+
+| Case | What happens | File | Checks |
+|---|---|---|---|
+| `a-disk-that-had-errors-is-told-of` | A second disk is healthy, and nothing is said. Six bytes of a file on it are damaged by hand, and reading the file brings one notice. Reading it again counts again, and neither that nor a restart brings another. Then the home folder lies on a third disk, and that disk stops taking data (a device-mapper table that answers with errors). btrfs counts 17 errors and makes the folder read-only by itself; "TGOS can't save your files right now" and "The disk vdc couldn't save some data" come, each once | [checks](vm/a-disk-that-had-errors-is-told-of.txt), pictures: [damaged data](vm/a-disk-with-damaged-data.png), [no more data](vm/a-disk-that-takes-no-more-data.png) | 15 of 15 |
+| `a-disk-with-read-errors` (3.9) | 4,000 places of the system's disk fail once each. btrfs counts 96 read errors, and the program names the disk. Here the program was started by hand and `notify-send` was a stand-in, so this shows the detection and the words, not the desktop. It ran on the commit before the last repairs of the program's note | [checks](vm/a-disk-with-read-errors.txt) | 6 of 6 |
+
+Three runs before that failed because of the case itself, and each taught something. The kernel's emergency key that makes file systems read-only does nothing to btrfs. Since libnotify 0.8.4 `notify-send` hands its icon on among the hints, so the case, which looked for the titles by their icon, heard nothing although the notice was on the screen. And a file system that is frozen while its disk goes
+becomes read-only at the thaw without an error that it counts (`btrfs_unfreeze()` of Linux 7.3.9 reads the super block again): then only the urgent notice comes, and that is right.
 
 Not shown: a real disk with errors **[UNTESTED]**, and the notice behind a real game.
