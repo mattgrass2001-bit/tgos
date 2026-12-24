@@ -3844,6 +3844,7 @@ def programs_that_read_each_other(v: Edge):
 # What docs/when-something-goes-wrong.md tells an owner who needs these devices (tests/test_edge_cases_lab.py compares the two)
 JOIN_KVM = ("grep -q '^kvm:' /etc/group || grep '^kvm:' /usr/lib/group | sudo tee -a /etc/group", "sudo usermod -aG kvm $USER")
 LEAVE_KVM = "sudo gpasswd -d $USER kvm"
+VM_SOCKETS = ("sudo touch /etc/modprobe.d/tgos-closed-vm-sockets.conf", "printf '%s\\n' vsock_loopback vsock_diag | sudo tee /etc/modules-load.d/vsock.conf")
 
 
 @case("KI-214", 12)
@@ -3856,7 +3857,8 @@ def what_programs_get_of_virtual_machines(v: Edge):
     opens = "python3 -I -c 'import os, sys; os.open(sys.argv[1], os.O_RDWR); print(\"open\")' /dev/{} 2>&1 | tail -1"
     rights = "stat -c '%n %a %G' /dev/kvm /dev/vhost-net /dev/vhost-vsock"
     ours = ["/dev/kvm 666 kvm", "/dev/vhost-net 660 kvm", "/dev/vhost-vsock 660 kvm"]
-    owners = "/etc/modprobe.d/tgos-closed-vm-sockets.conf"
+    owners = "/etc/modprobe.d/tgos-closed-vm-sockets.conf /etc/modules-load.d/vsock.conf /etc/modprobe.d/tgos-closed-protocols.conf /etc/modules-load.d/sctp.conf"
+    sctp = "python3 -I -c 'import socket; socket.socket(2, 1, 132); print(\"a socket\")' 2>&1 | tail -1; grep -c '^sctp ' /proc/modules"
     devices = ("vhost-net", "vhost-vsock")
     here = lambda: sorted(m for m in v.answer("cut -d' ' -f1 /proc/modules").split() if "vsock" in m or m.startswith("vhost"))
 
@@ -3878,11 +3880,19 @@ def what_programs_get_of_virtual_machines(v: Edge):
     v.out("sudo systemd-tmpfiles --create --prefix=/dev")
     v.r.check((said := v.out(rights).splitlines()) == ours, f"the same after somebody ran systemd-tmpfiles once more: {said}")
 
-    v.out(f"{JOIN_KVM[0]}; {JOIN_KVM[1]}; sudo touch {owners}")
+    v.out("sed '/^blacklist sctp$/d' /usr/lib/modprobe.d/tgos-closed-protocols.conf | sudo tee /etc/modprobe.d/tgos-closed-protocols.conf >/dev/null")
+    said = v.out(sctp).splitlines()
+    v.r.check(said[1:] == ["0"] and "not supported" in said[0], f"SCTP, with a copy of the list of protocols that leaves it out: the guard in the kernel still loads nothing for a program without root (D-341): {said}")
+    v.out(f"{'; '.join((*JOIN_KVM, *VM_SOCKETS))}; echo sctp | sudo tee /etc/modules-load.d/sctp.conf")
     v.restart()
-    like_a_pc("the owner in the group kvm, with an empty file")
+    said = v.out(sctp).splitlines()
+    v.r.check(said == ["a socket", "1"], f"and with its name in /etc/modules-load.d as well, as that list says, it gets one: {said}")
+    like_a_pc("the owner in the group kvm, with the two files for the sockets")
     said = v.out(socket).strip()
-    v.r.check(said == "a socket" and "vsock_loopback" in here(), f"with the owner's empty file a program gets a socket: {said}, {here()}")
+    v.r.check("not supported" in said and not here(), f"with the owner's files too a program does not make the kernel load them: {said}, {here()}")
+    v.out("sudo systemctl restart systemd-modules-load.service")                               # as at the start of a PC that is no virtual machine: there only this loads them
+    said = v.out(socket).strip()
+    v.r.check(said == "a socket" and {"vsock_loopback", "vsock_diag"} <= set(here()), f"the start loads them, and a program gets a socket: {said}, {here()}")
     said = [v.out(opens.format(d)).strip() for d in devices]
     v.r.check(said == ["open", "open"] and {"vhost_net", "vhost_vsock"} <= set(here()), f"the owner opens both devices, and the kernel loads the drivers: {said}, {here()}")
     said = [v.out(f"sudo setpriv --reuid=$(id -u) --regid=$(id -g) --clear-groups {opens.format(d)}").strip() for d in devices]
@@ -3891,7 +3901,9 @@ def what_programs_get_of_virtual_machines(v: Edge):
 
     v.out(f"sudo rm {owners}; {LEAVE_KVM}")
     v.restart()
-    closed("without the group and the file")
+    closed("without the group and the files")
+    said = v.out(sctp).splitlines()
+    v.r.check(said[1:] == ["0"] and "not supported" in said[0], f"and SCTP is closed again: {said}")
     said = v.out(f"sudo {opens.format('vhost-vsock')}").strip()
     v.r.say(f"root opened /dev/vhost-vsock ({said}), as for a virtual machine that has a socket, and a program asks for one: {v.out(socket).strip()}; loaded: {here()}")
     v.verdict()

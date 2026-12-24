@@ -48,7 +48,7 @@ Not in the base, but common. Read in the programs' sources, at their current sta
 | libvirt that an owner adds to the system | nothing changes: it runs as root, opens the devices and hands them to the virtual machine |
 | VMware Workstation, and TGOS as a guest of VMware or Hyper-V | the sockets between the PC and the machine are missing. Neither was tried here |
 
-**The way back.** An empty file `/etc/modprobe.d/tgos-closed-vm-sockets.conf` for the sockets. For the devices the PC's owner joins the group `kvm`. On this system `usermod` alone does nothing and says nothing, because the group stands in `/usr/lib/group` only; its line has to be copied to `/etc/group` first. [The help page](../../../docs/when-something-goes-wrong.md)
+**The way back.** An empty file `/etc/modprobe.d/tgos-closed-vm-sockets.conf` for the sockets, and since D-341 also their names in `/etc/modules-load.d/vsock.conf` ([below](#the-way-back-once-more-e-739)). For the devices the PC's owner joins the group `kvm`. On this system `usermod` alone does nothing and says nothing, because the group stands in `/usr/lib/group` only; its line has to be copied to `/etc/group` first. [The help page](../../../docs/when-something-goes-wrong.md)
 has the commands, and the VM case runs exactly those.
 
 **What it does not do.** Once `vhost_vsock` is loaded, because a virtual machine got such a socket, every program can open one again until the PC restarts: the kernel has no right for that, and nothing unloads the driver. On a TGOS PC that is a virtual machine itself this holds all the time.
@@ -65,6 +65,14 @@ The case `what-programs-get-of-virtual-machines` ([lab/edge-cases.py](../../../l
 | [0.1.8](vm/0.1.8.txt) | all three | eight modules, among them `vhost_net`, `vhost_vsock` and `vsock_loopback` | 10 of the 16 failed |
 
 `/dev/kvm` was open to every program in all of them, as intended. In the last line of each output root opens `/dev/vhost-vsock`, as for a virtual machine with a socket, and a program gets a socket from then on, as said under "What it does not do".
+
+### The way back once more (E-739)
+
+On 2026-12-23 the guards in the kernel became stricter ([D-341](../../../docs/decisions.md#d-341)): a program without root no longer gets a kind of socket that the kernel does not have yet. That is a second door behind the one of this page, and the owner's empty file opens only the first. The help page still said that the file is enough.
+The case ran again on the published developer build `dev-g8096f33` on 2026-12-24 and failed at this one check ([output](vm/the-way-back-before-e-739.txt)): `with the owner's empty file a program gets a socket: OSError: [Errno 97] Address family not supported by protocol`. On a PC it would have been the same, because a PC has nothing that loads the sockets at the start. No protection
+was missing. No released version has the guard.
+
+Now the help page has a second command: the names of the modules go into `/etc/modules-load.d/vsock.conf`, and the start loads them. The list of closed protocols had the same gap for SCTP and others, and its text says the same now. The case runs both. {AFTER}
 
 ## The independent review
 
