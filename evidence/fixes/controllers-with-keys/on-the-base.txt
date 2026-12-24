@@ -4,7 +4,7 @@ Elite 2, Bluetooth LE, firmware 5.23      E yes  H yes            E no  H no    
 Elite 2, 5.23, after the base's HID-BPF   E yes  H yes            E no  H no              E yes  H yes            joystick,keyboard,key; known-controller
 Elite 2, Bluetooth LE, firmware 5.13      E yes  H yes            E no  H no              E yes  H yes            joystick,keyboard,key; known-controller
 Elite 2, Bluetooth LE, firmware 5.17      E yes  H yes            E yes  H no             E yes  H yes            joystick,keyboard,key; known-controller
-Elite 2, old firmware, 045E:0B05          E yes  H -              E no  H -               E yes  H -              joystick,keyboard,key; keyboard
+Elite 2, old firmware, 045E:0B05          E no  H -               E no  H -               E yes  H -              joystick,keyboard,key; keyboard
 Xbox One S/X pad, 045E:02FD               E yes  H -              E yes  H -              E yes  H -              joystick; none
 Microsoft keyboard, Bluetooth             E no  H -               E no  H -               E no  H -               keyboard,key; keyboard
 keyboard under a base rule's name         E yes  H -              E no  H -               E no  H -               keyboard,key; keyboard

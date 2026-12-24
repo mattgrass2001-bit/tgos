@@ -702,7 +702,7 @@ def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
         "69-vhba.rules",                                                                                # 2026-12-22: its driver is closed (KI-263)
         "72-tgos-vm-devices.rules",                                                                     # TGOS's own (KI-214)
         "72-tgos-ai-processor.rules",                                                                   # TGOS's own (KI-319)
-        "61-tgos-pedals.rules",                                                                         # TGOS's own (KI-571)
+        "60-input-tgos-pedals.rules",                                                                         # TGOS's own (KI-571)
         "72-tgos-input-access.rules"}                                                                   # TGOS's own (KI-83)
     assert all(reason for reason in uc.KNOWN.values())
     for n, (name, text) in enumerate(uc.KNOWN):
@@ -717,7 +717,7 @@ def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
             (root / "usr/lib/udev/hwdb.d").mkdir(parents=True, exist_ok=True)                          # as libgphoto2's: cameras by their interface class too
             (root / "usr/lib/udev/hwdb.d/20-camera.hwdb").write_text("usb:v*p*d*dc*dsc*dp*ic06isc01ip01*\n ID_GPHOTO2=1\n")
             found = [f for f in uc.check(root) if " changes a property that 72-tgos-input-access.rules reads" not in f
-                     or name == "61-tgos-pedals.rules" and name in f]                                    # (00-first's import: RI-4; the pedals' rule does nothing else)
+                     or name == "60-input-tgos-pedals.rules" and name in f]                                    # (00-first's import: RI-4; the pedals' rule does nothing else)
             assert bool(found) == bool(expect) and len(uc.found(root)) >= 1, (name, change)
 
 

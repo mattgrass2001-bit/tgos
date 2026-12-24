@@ -13,8 +13,9 @@ are game controllers by two tests: udev marks them ID_INPUT_JOYSTICK=1 and nothi
 screen, tablet, pointing stick, switch, accelerometer), and the kernel's list of what the device has (sysfs `capabilities`, which has no
 side effects to read) shows a game controller button or a main stick, wheel or pedal axis, no letter keys and no relative pointer axes. One
 kind of controller has letter keys too (KI-570): the Xbox Elite Series 2 over Bluetooth, whose keyboard types what its owner put on a button.
-A device with keys is watched only when udev calls it a game controller and it has the buttons A and B and the left stick; the kernel then
-drops all its other keys before they reach this program (EVIOCSMASK), and where it can't, the device is closed again.
+A device with letter keys is watched only when udev calls it a game controller and it has the buttons A and B and the left stick; the kernel
+then drops everything but its controller buttons and its axes before it reaches this program (EVIOCSMASK), and where it can't, the device is
+closed again.
 
 A few kernel drivers change the device when its node is opened: hid-steam takes the 2015 Steam Controller out of its mouse and keyboard mode,
 hid-wiimote turns on a Wii Remote's sensors and extensions, two drivers for Thrustmaster's wheels switch the wheel on (with its fan, for some),
@@ -152,14 +153,16 @@ def has_controller_capabilities(keys: set[int], axes: set[int], rel: set[int], a
 
 
 def only_controller_buttons(fd: int, ioctl=fcntl.ioctl) -> bool:
-    """Ask the kernel to give this open file no key but controller buttons. False if it can't."""
-    mask = array.array("B", bytes(KEY_CNT // 8))
-    for code in CONTROLLER_BUTTONS:
-        mask[code // 8] |= 1 << (code % 8)
-    try:
-        ioctl(fd, EVIOCSMASK, INPUT_MASK.pack(EV_KEY, len(mask), mask.buffer_info()[0]))
-    except OSError:
-        return False
+    """Ask the kernel to give this open file nothing but controller buttons and axes. False if it can't. Two masks, because the kernel also sends the scan code of
+    every key, as an event of another type (EV_MSC): the one for "type 0" says which types pass, and the end of a report (EV_SYN) always does."""
+    for event_type, size, codes in ((EV_SYN, 8, (EV_KEY, EV_ABS)), (EV_KEY, KEY_CNT // 8, CONTROLLER_BUTTONS)):
+        mask = array.array("B", bytes(size))
+        for code in codes:
+            mask[code // 8] |= 1 << (code % 8)
+        try:
+            ioctl(fd, EVIOCSMASK, INPUT_MASK.pack(event_type, len(mask), mask.buffer_info()[0]))
+        except OSError:
+            return False
     return True
 
 
@@ -310,7 +313,9 @@ class Watcher:
             same = self.fd_identity(fd) == ident
         except OSError:
             same = False
-        if not same or not has_controller_capabilities(*fd_capabilities(fd, self.ioctl), also_types) or also_types and not only_controller_buttons(fd, self.ioctl):
+        caps = fd_capabilities(fd, self.ioctl)
+        also_types = also_types or types({}, caps[0])
+        if not same or not has_controller_capabilities(*caps, also_types) or also_types and not only_controller_buttons(fd, self.ioctl):
             self.closer(fd)                             # replaced between the look and the open, not a controller after all, or its keys can't be kept out
             return
         axes = read_axes(fd, self.ioctl)

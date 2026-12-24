@@ -9133,10 +9133,10 @@ does (2026-12-22)**
 - **Decision:**
   1. `61-tgos-controllers.hwdb` sets `ID_INPUT_JOYSTICK=1` for its two Bluetooth numbers (`045E:0B22`, and `045E:0B05` of the older firmware) when the device also has the buttons A and B and the left stick. The rule keeps such a node as every controller's.
   2. `tgos-hid-keyboard` answers `known-controller` for a hidraw node whose own HID device has a number of its list `CONTROLLERS` and declares an application collection Game Pad beside the keyboard. The list has `0005:045E:0B22` alone: the base gives the older firmware's hidraw node to nobody.
-  3. The service of [D-057](#d-057) watches a device with keys only if udev calls it a controller and it has the buttons A and B and the left stick. It asks the kernel to keep every key but controller buttons from it (`EVIOCSMASK`), and closes the device if the kernel refuses.
+  3. The service of [D-057](#d-057) watches a device with keys only if udev calls it a controller and it has the buttons A and B and the left stick. It asks the kernel to keep everything but controller buttons and axes from it (`EVIOCSMASK` for the keys and for the types of events, because every key's scan code comes as an event of its own), and closes the device if the kernel refuses.
 - **Rejected:** (1) Every device with a gamepad and a keyboard: keyboards with analog keys can declare a gamepad too, and their keys would be open again. (2) By the name "Xbox Wireless Controller", as a rule of the base does: any keyboard can carry a name. (3) By Microsoft's number alone: Microsoft makes
   keyboards. (4) To give the controller without its keys: the kernel makes one node for both.
-- **Consequences:** every program of the person at the screen can read the keys that this controller types, as with the base alone. A controller of another model that is built the same way needs its own line; until then the way back for one device ([guide](linux-annoyances.md)) gives it.
+- **Consequences:** every program of the person at the screen can read the keys that this controller types, as with the base alone. With the older firmware (`045E:0B05`) that is more than the base gives, which knows this one by no rule: there the controller works for nobody. A controller of another model that is built the same way needs its own line; until then the way back for one device ([guide](linux-annoyances.md)) gives it.
 - **Evidence:** E-960, [record](../evidence/fixes/controllers-with-keys/README.md), `tests/test_input_access.py` (`test_ki570_`), `tests/test_controller_activity.py`.
 
 ### D-481
@@ -9145,7 +9145,7 @@ does (2026-12-22)**
 
 - **Status:** accepted. UNIT: the base's own udev with made-up devices; no real pedal.
 - **Context:** udev decides by a device's axes and buttons what it is. Three axes and no button is a motion sensor to it, and a single axis is nothing, so games get no access to such pedals ([KI-571](known-issues.md)). systemd's database corrects three models.
-- **Decision:** `61-tgos-pedals.rules` sets `ID_INPUT_JOYSTICK=1` for a USB device that has only the axes of sticks, wheels and pedals (codes 0 to 10), no relative axis, no key or button except at most one of a joystick or gamepad, and no property that says motion sensor. What udev or the database has already
+- **Decision:** `60-input-tgos-pedals.rules` sets `ID_INPUT_JOYSTICK=1` for a USB device that has only the axes of sticks, wheels and pedals (codes 0 to 10), no relative axis, no key or button except at most one of a joystick or gamepad, and no property that says motion sensor. What udev or the database has already
   answered stays. `udev-check.py` reads the rule and stops the build if it could reach a device with keys.
 - **Rejected:** (1) A list of models: a [list kept by owners](https://github.com/JacKeTUs/simracing-hwdb) has more than thirty, new ones and home-made ones are always missing, and small makers share the numbers of a chip's maker. (2) Every device that udev calls a motion sensor: those of controllers and handhelds are
   read as such by programs. (3) To wait for systemd: the three models there came one at a time.

@@ -15,7 +15,9 @@ Linux with systemd's rules. Is the cause what the code says, does the change rep
 
 - **Elite 2 over Bluetooth.** It declares a keyboard in the same HID device as its sticks and buttons, for the keys that its owner puts on a button in the Xbox Accessories app. udev's `input_id` sees the
   keys and says "keyboard". The base still gives its nodes to the player's programs, by a rule for its name; `72-tgos-input-access.rules` took them away. systemd's hardware database calls it a controller for firmware 5.17
-  only: with that one the event node stayed, and the hidraw node, which Steam reads, was taken. The older firmware (`045E:0B05`) was taken too. After the change all of them are given as in the base.
+  only: with that one the event node stayed, and the hidraw node, which Steam reads, was taken. After the change it is given as in the base. The rows for 5.13 and 5.17 use the descriptor of 5.23 under
+  their own version number: SDL's test data has the same bytes for 5.17, and for 5.13 none was found.
+- **The older firmware** (`045E:0B05`) calls itself "Xbox Elite Wireless Controller", a name that no rule of the base knows, so the base gives its event node to nobody. TGOS now gives it.
 - **Keyboards** are taken as before, also one under the controller's name, and one that gives itself the controller's numbers: the exception asks for the controller's own parts as well.
 - **Pedals and handbrakes** without a button, or with a single one, get nothing in the base unless systemd's database names the model. After the change they count as game controllers. A controller's motion sensors
   do not.

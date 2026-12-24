@@ -43,13 +43,14 @@ def descriptor(name):
 
 
 MOTION = "a controller's motion sensors, X Y Z"            # INPUT_PROP_ACCELEROMETER (6) set by the driver, as hid-playstation does
-# what, bus, vendor, product, version, descriptor, the name that the input device has
+# what, bus, vendor, product, version, descriptor, the name that the input device has. The descriptor of 5.23 stands for 5.17 (SDL's test data has the same bytes for it) and for
+# 5.13 (nobody published one)
 DEVICES = [
     ("Elite 2, Bluetooth LE, firmware 5.23", 5, 0x045E, 0x0B22, 0x0523, descriptor("elite-2-ble-5.23"), "Xbox Wireless Controller"),
     ("Elite 2, 5.23, after the base's HID-BPF", 5, 0x045E, 0x0B22, 0x0523, descriptor("elite-2-ble-5.23-after-hid-bpf"), "Xbox Wireless Controller"),
     ("Elite 2, Bluetooth LE, firmware 5.13", 5, 0x045E, 0x0B22, 0x0513, descriptor("elite-2-ble-5.23"), "Xbox Wireless Controller"),
     ("Elite 2, Bluetooth LE, firmware 5.17", 5, 0x045E, 0x0B22, 0x0517, descriptor("elite-2-ble-5.23"), "Xbox Wireless Controller"),
-    ("Elite 2, old firmware, 045E:0B05", 5, 0x045E, 0x0B05, 0x0903, descriptor("elite-2-old-firmware"), "Xbox Wireless Controller"),
+    ("Elite 2, old firmware, 045E:0B05", 5, 0x045E, 0x0B05, 0x0903, descriptor("elite-2-old-firmware"), "Xbox Elite Wireless Controller"),
     ("Xbox One S/X pad, 045E:02FD", 5, 0x045E, 0x02FD, 0x0903, descriptor("xbox-one-s"), "Xbox Wireless Controller"),
     ("Microsoft keyboard, Bluetooth", 5, 0x045E, 0x0800, 0x0100, KEYBOARD, "Test Keyboard"),
     ("keyboard under a base rule's name", 5, 0x045E, 0x0801, 0x0100, KEYBOARD, "Xbox Wireless Controller"),

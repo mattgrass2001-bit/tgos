@@ -705,7 +705,7 @@ KNOWN = {
         'GOTO="tgos_input_access_end"'): "TGOS's own (KI-83, D-075, D-077, D-480): reads the report descriptors of the node's HID device in /sys and prints keyboard, none, "
        "valve-controller or known-controller; it changes no rights, and unless it prints none (or, for a hidraw node, one of the two controllers) the next line takes the node "
        "away from the person at the screen" for s, k, r in (("hidraw", "hidraw", "none|valve-controller|known-controller"), ("usbmisc", "hiddev", "none"))},
-    ("61-tgos-pedals.rules", PEDALS): "TGOS's own (KI-571, D-481): pedals and handbrakes that udev takes for a motion sensor or for nothing count as game controllers. It asks for "
+    ("60-input-tgos-pedals.rules", PEDALS): "TGOS's own (KI-571, D-481): pedals and handbrakes that udev takes for a motion sensor or for nothing count as game controllers. It asks for "
        "a USB device with axes 0 to 10 alone, no relative axis, and no key or a single joystick button, so no keyboard, mouse or touch surface is one",
     **{("80-gpu-reset.rules", f'ACTION=="change", ENV{{DEVNAME}}=="/dev/dri/card0", ENV{{RESET}}=="1", {cond}, RUN+="{run}"'): "the GPU's reset event: kills the process that the "
        "event names, or restarts the login screen; it changes no rights on any node. (The check answers its DEVNAME question exactly only while no import can have set it)"

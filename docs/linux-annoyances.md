@@ -497,7 +497,7 @@ each program does was read in its sources, not run. [UNTESTED]
 - **Check on a running TGOS.** `systemctl --user status tgos-controller-activity`; with a controller connected, `journalctl --user -u
   tgos-controller-activity` names it ("watching game controller ..."). Set the screen lock to one minute, play with the controller only for two minutes,
   with Steam closed: the screen stays unlocked. [UNTESTED]
-- **Test.** `tests/test_controller_activity.py`; 60 of 60 planted faults caught
+- **Test.** `tests/test_controller_activity.py`; 62 of 62 planted faults caught
   ([planted-faults.py](../evidence/fixes/controller-activity/planted-faults.py)).
 
 ## Sound

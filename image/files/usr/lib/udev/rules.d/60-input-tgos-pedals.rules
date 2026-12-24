@@ -7,7 +7,8 @@
 #   * its only absolute axes are those of sticks, wheels and pedals (codes 0 to 10, ABS_X to ABS_BRAKE), at least one of them: no volume knob, no touch surface;
 #   * it has no relative axis, and no key or button at all, or a single one of a joystick (codes 288 to 319, BTN_JOYSTICK and BTN_GAMEPAD). So it is never a keyboard or a mouse.
 # With ID_INPUT_JOYSTICK systemd's 70-uaccess.rules gives the node to the person at the screen, as it does for every controller. An answer that udev or the hardware database
-# already gave, "0" included, stays. This file is read after 60-input-id.rules and before 65-libwacom.rules, which has the last word on tablets.
+# already gave, "0" included, stays. This file is read after 60-input-id.rules, before 60-persistent-input.rules, which gives
+# a controller its stable names in /dev/input/by-id, and before 65-libwacom.rules, which has the last word on tablets.
 
 ACTION=="remove", GOTO="tgos_pedals_end"
 SUBSYSTEM!="input", GOTO="tgos_pedals_end"

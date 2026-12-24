@@ -1057,13 +1057,18 @@ PADS = REPO / "evidence/fixes/controllers-with-keys/descriptors"
 ELITE, ELITE_BPF, ELITE_OLD = (bytes.fromhex("".join(line for line in (PADS / f"{n}.txt").read_text().splitlines() if not line.startswith("#")))
                                for n in ("elite-2-ble-5.23", "elite-2-ble-5.23-after-hid-bpf", "elite-2-old-firmware"))
 CONTROLLERS_HWDB = FILES / "usr/lib/udev/hwdb.d/61-tgos-controllers.hwdb"
-PEDALS = FILES / "usr/lib/udev/rules.d/61-tgos-pedals.rules"
+PEDALS = FILES / "usr/lib/udev/rules.d/60-input-tgos-pedals.rules"
 STEAM_XBOX = 'KERNEL=="hidraw*", KERNELS=="*045E:0B22*", MODE="0660", TAG+="uaccess"\n'
 XBOX_PARENTS = [("misc", "uhid", {})]
 
 
 def said(root: Path, name: str, descriptor: bytes, **more) -> str:
     return run_helper(hid_node(root / str(len(list(root.iterdir()))), name, descriptor, **more)).stdout.strip()
+
+
+def test_ki571_the_rule_for_pedals_is_read_where_a_controllers_stable_names_are_made():
+    """systemd's 60-persistent-input.rules makes /dev/input/by-id/...-joystick of what udev knows by then (review)."""
+    assert "60-input-id.rules" < PEDALS.name < "60-persistent-input.rules" and PEDALS.is_file()
 
 
 @linux

@@ -290,7 +290,8 @@ class Rig:
         self.props, self.caps, self.drivers, self.ids, self.fd_ids = {}, {}, {}, {}, {}
         self.opened, self.closed, self.pipes, self.fds = [], [], {}, {}
         self.denied, self.no_access = set(), set()
-        self.masks, self.mask_works = {}, True
+        self.masks, self.mask_works = {}, True                 # node -> the keys, and the types, that the kernel still sends
+        self.types, self.opened_caps = {}, {}                  # opened_caps: what the opened file says, where it's not what sysfs says
         self.pokes = []
         self.now = 1000.0
         self.poke_result = (True, "")
@@ -334,10 +335,10 @@ class Rig:
             if not self.mask_works:
                 raise OSError(errno.EINVAL, "no such request")
             event_type, size, at = struct.unpack("@IIQ", buf)
-            assert event_type == EV_KEY and size == 0x300 // 8
-            self.masks[self.fds[fd]] = self.m.bits_from_bytes(ctypes.string_at(at, size))
+            assert (event_type, size) in ((EV_KEY, 0x300 // 8), (EV_SYN, 8))          # the kernel takes whole longs only
+            (self.masks if event_type else self.types)[self.fds[fd]] = self.m.bits_from_bytes(ctypes.string_at(at, size))
             return buf
-        keys, axes, rel = self.caps[self.fds[fd]]
+        keys, axes, rel = self.opened_caps.get(self.fds[fd]) or self.caps[self.fds[fd]]
         bits = {self.m.EVIOCGBIT_KEY: keys, self.m.EVIOCGBIT_ABS: axes, self.m.EVIOCGBIT_REL: rel}.get(request)
         if bits is not None:
             out = bytearray(len(buf))
@@ -385,6 +386,7 @@ def test_a_controller_that_also_types_is_watched_and_its_keys_never_reach_the_pr
     w.scan()
     assert rig.opened == ["event1"] and set(w.devices) == {str(rig.dir / "event1")}
     assert rig.masks == {"event1": m.CONTROLLER_BUTTONS} and not rig.masks["event1"] & set(range(0x100))
+    assert rig.types == {"event1": {EV_KEY, EV_ABS}}                    # not EV_MSC, with which the kernel sends every key's scan code
     rig.send("event1", ev(EV_KEY, KEY_A, 1), ev(EV_SYN, 0, 0))           # typed between the open and the mask
     w.step(0)
     assert rig.pokes == []
@@ -397,7 +399,16 @@ def test_a_controller_that_also_types_is_watched_and_its_keys_never_reach_the_pr
 def test_a_controller_without_keys_gets_no_mask(m, tmp_path):
     rig = Rig(m, tmp_path, {"event1": CONTROLLER})
     rig.watcher().scan()
-    assert rig.opened == ["event1"] and rig.masks == {}
+    assert rig.opened == ["event1"] and rig.masks == rig.types == {}
+
+
+def test_letter_keys_that_only_the_opened_file_shows_are_kept_out_too(m, tmp_path):
+    rig = Rig(m, tmp_path, {"event1": CONTROLLER, "event2": CONTROLLER})
+    keys, axes, rel = PAD_CAPS
+    rig.opened_caps = {"event1": (keys | {KEY_A}, axes, rel), "event2": ({BTN_SOUTH, KEY_A}, axes, rel)}
+    w = rig.watcher()
+    w.scan()
+    assert set(w.devices) == {str(rig.dir / "event1")} and rig.masks == {"event1": m.CONTROLLER_BUTTONS} and rig.closed == ["event2"]
 
 
 def test_a_controller_that_also_types_is_closed_where_the_kernel_can_not_keep_its_keys_out(m, tmp_path):
