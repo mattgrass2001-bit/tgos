@@ -1,0 +1,218 @@
+# What tools/pulled_out.py said, four runs: the program of commit 575db1a7 (before E-705) and the present one, each with FAT and with exFAT. No key was made or read: 400 letters stood for each.
+
+=== before E-705 (commit 575db1a7), vfat
+# update-keys.py, SHA-256 0cf18174adf19f64..., on a stick with vfat, kernel 7.3.9-ogc1.1.fc45.x86_64
+1. Pulled out between two files
+   it says: the stick could not be written (No such file or directory). Nothing is left on it
+   on the stick: main.key.new 400
+   WRONG
+
+2. Pulled out while the first key is written
+   it says: the stick could not be written (Input/output error). Nothing is left on it
+   on the stick: no folder
+
+3. The file system turns read-only, as after an error
+   it says: the stick could not be written (Read-only file system). Nothing is left on it
+   on the stick: main.key 400
+   WRONG
+
+4. Refuses to be written
+   it says: the stick could not be written (Input/output error). Nothing is left on it
+   on the stick: main.key.new 400
+   WRONG
+
+5. Pulled out while the first file is written
+   it says: the stick could not be written (Input/output error). Nothing is left on it
+   on the stick: no folder
+
+6. Ctrl and C, and pulled out at once
+   it says: stopped by you
+   on the stick: no folder
+
+7. Ctrl and C, and pulled out before it is tidied up
+   it says: stopped by you
+   on the stick: first-main.key.new 400, main.key 0
+   WRONG
+
+8. All is written, and it is pulled out at once, without Safely Remove
+   it says: (nothing: it goes on to the next step)
+   on the stick: READ-ME.txt 0, first-main.key 0, keys.json 0, main.key 0, update-keys.py.new 61739
+   WRONG
+
+9. The note of a signature is replaced, and the stick is pulled out at once
+   on the stick: signed.json 40
+   WRONG
+
+10. Refuses to be written, and Ctrl and C while it is tidied up
+   it says: stopped by you
+   on the stick: main.key.new 400
+   WRONG
+
+Beside the program: what brings a new name onto the stick, when a file is written, flushed with fsync, renamed, and the stick is pulled out at once
+   nothing more:
+   on the stick: READ-ME.txt 0, first-main.key 0, keys.json.new 105, main.key 0, update-keys.py 0
+   fsync of the file and of its folder:
+   on the stick: READ-ME.txt 400, first-main.key 400, keys.json.new 105, main.key 400, update-keys.py 70000
+   syncfs:
+   on the stick: READ-ME.txt 400, first-main.key 400, keys.json 105, main.key 400, update-keys.py 70000
+
+THE END: wrong: Pulled out between two files; The file system turns read-only, as after an error; Refuses to be written; Ctrl and C, and pulled out before it is tidied up; All is written, and it is pulled out at once, without Safely Remove; The note; Refuses to be written, and Ctrl and C while it is tidied up
+
+=== the present program, vfat
+# update-keys.py, SHA-256 31b18d4a9bab643a..., on a stick with vfat, kernel 7.3.9-ogc1.1.fc45.x86_64
+1. Pulled out between two files
+   it says: the NEW working stick could not be written (No such file or directory). It is gone or does not answer, and keys can be on it. Plug the NEW stick (STICK1) in again, with no other stick, and delete the folder TGOS-update-keys on it, if it is still there then. Delete it with Shift and Delete: Delete alone can leave it in the stick's trash. If you cannot, destroy the NEW stick (STICK1): formatting does not take the keys away for sure
+   on the stick: READ-ME.txt 400, main.key 400, update-keys.py 71215
+
+2. Pulled out while the first key is written
+   it says: the NEW working stick could not be written (Input/output error). It is gone or does not answer, and keys can be on it. Plug the NEW stick (STICK2) in again, with no other stick, and delete the folder TGOS-update-keys on it, if it is still there then. Delete it with Shift and Delete: Delete alone can leave it in the stick's trash. If you cannot, destroy the NEW stick (STICK2): formatting does not take the keys away for sure
+   on the stick: READ-ME.txt 400, update-keys.py 71215
+
+3. The file system turns read-only, as after an error
+   it says: the NEW working stick could not be written (Read-only file system). Keys are on it, and they cannot be deleted (Read-only file system). So destroy the NEW stick (STICK3): formatting does not take the keys away for sure
+   on the stick: READ-ME.txt 400, main.key 400, update-keys.py 71215
+
+4. Refuses to be written
+   it says: the NEW working stick could not be written (Input/output error). Keys are on it, and they cannot be deleted (Directory not empty). So destroy the NEW stick (STICK4): formatting does not take the keys away for sure
+   on the stick: READ-ME.txt 400, main.key 400, update-keys.py 71215
+
+5. Pulled out while the first file is written
+   it says: the NEW working stick could not be written (Input/output error). It is gone or does not answer, and no key is on it yet. Plug the NEW stick (STICK5) in again, with no other stick, and delete the folder TGOS-update-keys on it, if it is still there then. Delete it with Shift and Delete: Delete alone can leave it in the stick's trash
+   on the stick: no folder
+
+6. Ctrl and C, and pulled out at once
+   it says: stopped by you
+   on the stick: no folder
+
+7. Ctrl and C, and pulled out before it is tidied up
+   it says: the NEW working stick could not be written (stopped by you). It is gone or does not answer, and keys can be on it. Plug the NEW stick (STICK7) in again, with no other stick, and delete the folder TGOS-update-keys on it, if it is still there then. Delete it with Shift and Delete: Delete alone can leave it in the stick's trash. If you cannot, destroy the NEW stick (STICK7): formatting does not take the keys away for sure
+   on the stick: READ-ME.txt 400, first-main.key 400, main.key 400, update-keys.py 71215
+
+8. All is written, and it is pulled out at once, without Safely Remove
+   it says: (nothing: it goes on to the next step)
+   on the stick: READ-ME.txt 400, first-main.key 400, keys.json 105, main.key 400, update-keys.py 71215
+
+9. The note of a signature is replaced, and the stick is pulled out at once
+   on the stick: signed.json 40
+
+10. Refuses to be written, and Ctrl and C while it is tidied up
+   it says: the NEW working stick could not be written (Input/output error). Keys are on it, and they cannot be deleted (Directory not empty). So destroy the NEW stick (STICK10): formatting does not take the keys away for sure
+   on the stick: READ-ME.txt 400, main.key 400, update-keys.py 71215
+
+Beside the program: what brings a new name onto the stick, when a file is written, flushed with fsync, renamed, and the stick is pulled out at once
+   nothing more:
+   on the stick: READ-ME.txt 0, first-main.key 0, keys.json.new 105, main.key 0, update-keys.py 0
+   fsync of the file and of its folder:
+   on the stick: READ-ME.txt 400, first-main.key 400, keys.json.new 105, main.key 400, update-keys.py 70000
+   syncfs:
+   on the stick: READ-ME.txt 400, first-main.key 400, keys.json 105, main.key 400, update-keys.py 70000
+
+THE END: all as it should be
+
+=== before E-705 (commit 575db1a7), exfat
+# update-keys.py, SHA-256 0cf18174adf19f64..., on a stick with exfat, kernel 7.3.9-ogc1.1.fc45.x86_64
+1. Pulled out between two files
+   it says: the stick could not be written (Input/output error). Nothing is left on it
+   on the stick: main.key 400
+   WRONG
+
+2. Pulled out while the first key is written
+   it says: the stick could not be written (Input/output error). Nothing is left on it
+   on the stick: no folder
+
+3. The file system turns read-only, as after an error
+   it says: the stick could not be written (Read-only file system). Nothing is left on it
+   on the stick: main.key 400
+   WRONG
+
+4. Refuses to be written
+   it says: the stick could not be written (Input/output error). Nothing is left on it
+   on the stick: main.key 400
+   WRONG
+
+5. Pulled out while the first file is written
+   it says: the stick could not be written (Input/output error). Nothing is left on it
+   on the stick: no folder
+
+6. Ctrl and C, and pulled out at once
+   it says: stopped by you
+   on the stick: first-main.key 400, main.key 400
+   WRONG
+
+7. Ctrl and C, and pulled out before it is tidied up
+   it says: stopped by you
+   on the stick: first-main.key 400, main.key 400
+   WRONG
+
+8. All is written, and it is pulled out at once, without Safely Remove
+   it says: (nothing: it goes on to the next step)
+   on the stick: READ-ME.txt 400, first-main.key 400, keys.json 105, main.key 400, update-keys.py 61739
+
+9. The note of a signature is replaced, and the stick is pulled out at once
+   on the stick: signed.json 40
+
+10. Refuses to be written, and Ctrl and C while it is tidied up
+   it says: stopped by you
+   on the stick: main.key 400
+   WRONG
+
+Beside the program: what brings a new name onto the stick, when a file is written, flushed with fsync, renamed, and the stick is pulled out at once
+   nothing more:
+   on the stick: READ-ME.txt 400, first-main.key 400, keys.json.new 105, main.key 400, update-keys.py 70000
+   fsync of the file and of its folder:
+   on the stick: READ-ME.txt 400, first-main.key 400, keys.json 105, main.key 400, update-keys.py 70000
+   syncfs:
+   on the stick: READ-ME.txt 400, first-main.key 400, keys.json 105, main.key 400, update-keys.py 70000
+
+THE END: wrong: Pulled out between two files; The file system turns read-only, as after an error; Refuses to be written; Ctrl and C, and pulled out at once; Ctrl and C, and pulled out before it is tidied up; Refuses to be written, and Ctrl and C while it is tidied up
+
+=== the present program, exfat
+# update-keys.py, SHA-256 31b18d4a9bab643a..., on a stick with exfat, kernel 7.3.9-ogc1.1.fc45.x86_64
+1. Pulled out between two files
+   it says: the NEW working stick could not be written (Input/output error). It is gone or does not answer, and keys can be on it. Plug the NEW stick (STICK1) in again, with no other stick, and delete the folder TGOS-update-keys on it, if it is still there then. Delete it with Shift and Delete: Delete alone can leave it in the stick's trash. If you cannot, destroy the NEW stick (STICK1): formatting does not take the keys away for sure
+   on the stick: READ-ME.txt 400, main.key 400, update-keys.py 71215
+
+2. Pulled out while the first key is written
+   it says: the NEW working stick could not be written (Input/output error). It is gone or does not answer, and keys can be on it. Plug the NEW stick (STICK2) in again, with no other stick, and delete the folder TGOS-update-keys on it, if it is still there then. Delete it with Shift and Delete: Delete alone can leave it in the stick's trash. If you cannot, destroy the NEW stick (STICK2): formatting does not take the keys away for sure
+   on the stick: READ-ME.txt 400, update-keys.py 71215
+
+3. The file system turns read-only, as after an error
+   it says: the NEW working stick could not be written (Read-only file system). Keys are on it, and they cannot be deleted (Read-only file system). So destroy the NEW stick (STICK3): formatting does not take the keys away for sure
+   on the stick: READ-ME.txt 400, main.key 400, update-keys.py 71215
+
+4. Refuses to be written
+   it says: the NEW working stick could not be written (Input/output error). It is gone or does not answer, and keys can be on it. Plug the NEW stick (STICK4) in again, with no other stick, and delete the folder TGOS-update-keys on it, if it is still there then. Delete it with Shift and Delete: Delete alone can leave it in the stick's trash. If you cannot, destroy the NEW stick (STICK4): formatting does not take the keys away for sure
+   on the stick: READ-ME.txt 400, main.key 400, update-keys.py 71215
+
+5. Pulled out while the first file is written
+   it says: the NEW working stick could not be written (Input/output error). It is gone or does not answer, and no key is on it yet. Plug the NEW stick (STICK5) in again, with no other stick, and delete the folder TGOS-update-keys on it, if it is still there then. Delete it with Shift and Delete: Delete alone can leave it in the stick's trash
+   on the stick: no folder
+
+6. Ctrl and C, and pulled out at once
+   it says: stopped by you
+   on the stick: no folder
+
+7. Ctrl and C, and pulled out before it is tidied up
+   it says: the NEW working stick could not be written (stopped by you). It is gone or does not answer, and keys can be on it. Plug the NEW stick (STICK7) in again, with no other stick, and delete the folder TGOS-update-keys on it, if it is still there then. Delete it with Shift and Delete: Delete alone can leave it in the stick's trash. If you cannot, destroy the NEW stick (STICK7): formatting does not take the keys away for sure
+   on the stick: READ-ME.txt 400, first-main.key 400, main.key 400, update-keys.py 71215
+
+8. All is written, and it is pulled out at once, without Safely Remove
+   it says: (nothing: it goes on to the next step)
+   on the stick: READ-ME.txt 400, first-main.key 400, keys.json 105, main.key 400, update-keys.py 71215
+
+9. The note of a signature is replaced, and the stick is pulled out at once
+   on the stick: signed.json 40
+
+10. Refuses to be written, and Ctrl and C while it is tidied up
+   it says: the NEW working stick could not be written (Input/output error). It is gone or does not answer, and keys can be on it. Plug the NEW stick (STICK10) in again, with no other stick, and delete the folder TGOS-update-keys on it, if it is still there then. Delete it with Shift and Delete: Delete alone can leave it in the stick's trash. If you cannot, destroy the NEW stick (STICK10): formatting does not take the keys away for sure
+   on the stick: READ-ME.txt 400, main.key 400, update-keys.py 71215
+
+Beside the program: what brings a new name onto the stick, when a file is written, flushed with fsync, renamed, and the stick is pulled out at once
+   nothing more:
+   on the stick: READ-ME.txt 400, first-main.key 400, keys.json.new 105, main.key 400, update-keys.py 70000
+   fsync of the file and of its folder:
+   on the stick: READ-ME.txt 400, first-main.key 400, keys.json 105, main.key 400, update-keys.py 70000
+   syncfs:
+   on the stick: READ-ME.txt 400, first-main.key 400, keys.json 105, main.key 400, update-keys.py 70000
+
+THE END: all as it should be

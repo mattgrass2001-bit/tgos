@@ -41,7 +41,7 @@ About ten minutes. It needs two USB sticks (the files on them stay), paper, and 
 python3 -I tools/update-keys.py make
 ```
 
-The desktop does not open a stick by itself: click it in the file manager, or "Mount and Open" in the message that appears.
+The desktop does not open a stick by itself: click it in the file manager, or "Mount and Open" in the message that appears. The program offers only USB sticks with an ordinary file system. It names a stick that it leaves out: one that is encrypted, or one with Btrfs.
 
 **The present keys** are in the folder where they were made. The program asks for it, only reads there, and stops if one of the two is missing. What the files are called does not matter. If the folder is on a drive that is not open yet, open it in
 the file manager first. Copies made for this step are deleted as soon as `make` is done.
@@ -49,9 +49,13 @@ the file manager first. Copies made for this step are deleted as soon as `make` 
 The program makes `main`, `spare` and `developer`. It shows a passphrase for each stick, once, and asks for it again from the paper. Write the day next to it, so that a later paper is not taken for this one. **Do not copy a passphrase with the mouse:** the desktop remembers copied text, on the disk too. And never put the text of that window
 into a chat while a passphrase is on it. It writes each stick, waits until the stick was taken out
 and plugged in again, reads every key back, opens it with the typed passphrase, and lets it sign. Two partitions of one stick do not count as two sticks. Only when both sticks are good does it
-write `update-keys.json` and send the developer key to GitHub. That file has only public halves, and a proof for each: a text that the private half has signed.
+send the developer key to GitHub and write `update-keys.json`. That file has only public halves, and a proof for each: a text that the private half has signed.
 
-**When `make` stops half way,** nothing is lost: the present keys are as they were. The new ones are worth nothing. Delete the folder `TGOS-update-keys` on the stick that the program names, tear up the papers, and start again.
+**When `make` stops half way,** nothing is lost: the present keys are as they were. The new ones are worth nothing. Delete the folder `TGOS-update-keys` on the stick that the program names, tear up the papers of this run, and start again. Closing the window counts as stopping it. Use Shift and Delete: Delete alone can leave the folder in the stick's trash.
+The program says so when it could not delete what it had written. A stick that was pulled out is plugged in again, and the folder deleted. A stick that has turned read-only is **destroyed**: the first main key may be on it, and PCs with 0.1.6 to 0.1.10 trust that one for good.
+When a stick comes back without what was written, the program says that, too. Then stop it with Ctrl and C, start again, and use Safely Remove. If it happens again, take another stick.
+
+`make` runs once. When the project has new keys already, it stops. When only GitHub has a key for developer builds, it asks first. It sees that with `gh`; without it, it names the page where you can look. When it stops although no copy of those keys is left and no version with them is out, take `release/update-keys.json` out of `dev`, wait five minutes, and start again.
 
 ### With one USB stick
 
@@ -117,7 +121,7 @@ Before it asks for the passphrase, the program
 - reads both images from the registry and checks their version;
 - checks that the public keys and the rule in them are those of this stick. Another key there would be trusted by every PC from then on. (A repair of 0.1.10 that comes before the first version with new keys still has the first keys; it takes that too, and never after such a version;)
 - stops when PCs with an earlier version would refuse the signatures, unless `--leave-behind` names those versions;
-- stops when this stick has signed other images under that version before.
+- stops when this stick has signed other images under that version before, or when the project has signatures for others.
 
 It writes `VERSION.json`. Take the stick out. The file goes into `release/signatures/` on `dev`, and the job is started again ("Re-run failed jobs", within 30 days). The job
 puts the signatures next to the images and judges them as a PC of every version would.
@@ -209,7 +213,9 @@ Take the program from a commit that was reviewed, as for `make`, or from another
 | the safe copy | `safe` | every key, with the passphrase of the safe copy. Only this one can sign with `spare` |
 | the working stick | a second working stick | the same two keys with the same passphrase. **No spare,** so it does not replace the safe copy |
 
-The program has the new stick plugged in again and reads it back. The copy that it was made from is only read. When it stops half way, it deletes what it was writing, or says which folder on the new stick is not finished. When the project has other keys, it says so and asks before it goes on, because a copy does no harm. `sign` does not take the file itself.
+The program has the new stick plugged in again and reads it back. The copy that it was made from is only read. When it stops half way, it deletes what it was writing, or says which folder on the **new** stick has to be deleted.
+**If you are not sure which of two sticks is the new one, delete nothing yet:** take both out, plug one in, and run `check` from it. The good one says "The working stick can be read. Each of its keys opens and signs", or "The safe stick ..." when the copy was made from that one. When the project has other keys, it says so and asks before it goes on, because a copy does no harm. `sign` does not take the file itself.
+The list of what the lost stick has signed is not on the new one. So `sign` also looks at the signatures that the project has, and stops when they are for other images of the same version.
 
 A stick that was made from the file does not know the file byte for byte, unless the program ran from the stick that was made with it. `check` and `finish` then compare the keys in the file with those on the stick instead.
 

@@ -25,6 +25,7 @@ import argparse
 import base64
 import contextlib
 import ctypes
+import errno
 import gzip
 import hashlib
 import io
@@ -35,6 +36,7 @@ import re
 import resource
 import secrets
 import shutil
+import signal
 import struct
 import subprocess
 import sys
@@ -269,21 +271,54 @@ def closed(kind: str, keys: dict[str, ec.EllipticCurvePrivateKey], public: dict[
     return files
 
 
+ORDER = {"READ-ME.txt": 0, "update-keys.py": 0, "keys.json": 2}         # everything else has a key in it, and comes between: a stick that takes nothing gets no key, and keys.json says that all of them are there
+TRASH = "Delete it with Shift and Delete: Delete alone can leave it in the stick's trash."
+
+
 def write_stick(top: Path, *what) -> Stick:
+    """The folder with the keys, or nothing at all."""
     folder = top / FOLDER
     try:
         folder.mkdir()
     except FileExistsError:
         raise Stop(f"{folder} is there already. This program never writes over keys") from None
+    begun = []
     try:
-        for name, data in (closed(*what) | {"update-keys.py": Path(__file__).read_bytes()}).items():
+        for name, data in sorted((closed(*what) | {"update-keys.py": Path(__file__).read_bytes()}).items(), key=lambda f: ORDER.get(f[0], 1)):
+            begun.append(name)
             write(folder / name, data)
+        return Stick(folder)
     except BaseException as e:                                      # Ctrl and C too: half a folder would look like keys
-        shutil.rmtree(folder, ignore_errors=True)
-        if isinstance(e, OSError):
-            raise Stop(f"the stick could not be written ({e.strerror}). Nothing is left on it") from None
+        no_more_signals()
+        why = getattr(e, "strerror", None) or (f"{e}" if isinstance(e, Stop) else "stopped by you")
+        try:
+            shutil.rmtree(folder)
+            on_disk(top)
+            if usb_disk(top) is None:                               # what is in this PC's memory can be deleted without the stick
+                raise OSError(errno.ENODEV, os.strerror(errno.ENODEV))
+        except OSError as left:                                     # a stick that has turned read-only, or that was pulled out
+            raise Stop(f"the NEW {what[0]} stick could not be written ({why}). {still_there(folder, left, begun)}") from None
+        if isinstance(e, (OSError, Stop)):
+            raise Stop(f"the stick could not be written ({why}). The folder on it is deleted again") from None
         raise
-    return Stick(folder)
+
+
+def still_there(folder: Path, why: OSError, begun: list[str]) -> str:
+    """What to do with a new stick when what was written so far could not be deleted. The keys are closed, but the first main key counts for good on PCs with 0.1.6 to 0.1.10.
+    BEGUN: the names of the files. The stick itself is not asked for them, because on FAT the folder of one that was pulled out can look empty. Another stick can be plugged in, so each sentence names the NEW one."""
+    keys, new = any(name not in ORDER for name in begun), f"the NEW stick ({folder.parent.name})"
+    destroy = f"destroy {new}: formatting does not take the keys away for sure"
+    try:
+        os.listdir(folder)
+        gone = usb_disk(folder.parent) is None
+    except OSError:
+        gone = True
+    if gone:
+        return (f"It is gone or does not answer, and {'keys can be on it' if keys else 'no key is on it yet'}. Plug {new} in again, with no other stick, and delete the folder {FOLDER} on it, if it is still there then. "
+                f"{TRASH}{f' If you cannot, {destroy}' if keys else ''}").rstrip(".")
+    if keys:
+        return f"Keys are on it, and they cannot be deleted ({why.strerror}). So {destroy}"
+    return f"The folder {folder} cannot be deleted ({why.strerror}). No key is in it, but take another stick"
 
 
 def write(file: Path, data: bytes) -> None:
@@ -299,10 +334,17 @@ def write(file: Path, data: bytes) -> None:
         os.replace(new, file)
     finally:
         new.unlink(missing_ok=True)
-    folder = os.open(file.parent, os.O_RDONLY)
-    with contextlib.suppress(OSError):                              # not every file system can do this for a folder
-        os.fsync(folder)
-    os.close(folder)
+    on_disk(file.parent)
+
+
+def on_disk(folder: Path) -> None:
+    """The whole file system of FOLDER is really on the disk, names and sizes too. On FAT, `fsync` of a file and of its folder is not enough after a change of the name (evidence/update-keys/README.md)."""
+    f = os.open(folder, os.O_RDONLY)
+    try:
+        if ctypes.CDLL(None, use_errno=True).syncfs(f):
+            raise OSError(ctypes.get_errno(), os.strerror(ctypes.get_errno()))
+    finally:
+        os.close(f)
 
 
 # --- the person ---------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -346,11 +388,14 @@ BLOCK = Path("/sys/dev/block")
 
 
 def usb_disk(path: Path) -> str | None:
-    """The USB stick or disk that PATH is on, by the number that the kernel gives a disk each time it is plugged in. Two partitions of one stick have one number. None: not on USB."""
-    dev = os.stat(path).st_dev
-    node = (BLOCK / f"{os.major(dev)}:{os.minor(dev)}").resolve()
-    node = node.parent if (node / "partition").exists() else node
-    return (node / "diskseq").read_text().strip() if "/usb" in str(node) and (node / "diskseq").exists() else None
+    """The USB stick or disk that PATH is on, by the number that the kernel gives a disk each time it is plugged in. Two partitions of one stick have one number. None: not on USB, or gone."""
+    try:
+        dev = os.stat(path).st_dev
+        node = (BLOCK / f"{os.major(dev)}:{os.minor(dev)}").resolve()
+        node = node.parent if (node / "partition").exists() else node
+        return (node / "diskseq").read_text().strip() if "/usb" in str(node) else None
+    except OSError:
+        return None
 
 
 STICK_RULES = ("The working stick is only for the releases. Move other files off it, plug it into no other PC, and never write an installer onto it: that erases it. Its paper \"working\" lies somewhere else.")
@@ -366,6 +411,9 @@ def choose_stick(what: str, before: list[Stick], used: list[str], only_one: str 
         ids = [s.id for s in before]
         taken = {*used, *(usb_disk(d) for d in drives() if any(is_stick(d / FOLDER, i) for i in ids))}
         found = [d for d in drives() if usb_disk(d) and usb_disk(d) not in taken]
+        for d in drives():
+            if usb_disk(d) is None:
+                say(f"  Not offered: {d.name} ({d}). Only a USB stick with an ordinary file system counts, not an encrypted one and not one with Btrfs.")
         for i, d in enumerate(found, 1):
             say(f"  {i}  {d.name}  ({shutil.disk_usage(d).total / 1e9:.0f} GB, {d})")
         if not found:
@@ -385,16 +433,21 @@ def plugged_again(stick: Stick, name: str = "") -> Stick:
     """Read what is really on the stick, not what this PC remembers of it."""
     name = name or stick.name
     say(f"\nNow take the {name} out (in the file manager: Safely Remove) and plug it in again.")
-    seen_gone = False
+    others = None                                                   # the sticks that stay in while this one is out
     end = time.monotonic() + 1800
     remind = end - 1740
+    told = False
     while time.monotonic() < end:
-        now = next((d for d in [stick.folder.parent, *drives()] if is_stick(d / FOLDER, stick.id)), None)
+        there = drives()                                            # before the look at what is on them, so that a stick that appears in between is not called empty
+        now = next((d for d in [stick.folder.parent, *there] if is_stick(d / FOLDER, stick.id)), None)
         if now is None:
-            if not seen_gone:
+            if others is None:
                 say(f"  It is out. Plug it in again. {OPEN}")
-            seen_gone = True
-        elif seen_gone:
+                others = {None, *map(usb_disk, there)}
+            elif not told and (came := next((d for d in there if usb_disk(d) not in others), None)):
+                say(f"  {came.name} ({came}) is open now, but what was just written is not on it. If that is the {name}: stop with Ctrl and C, start again, and use Safely Remove. If it happens again, take another stick.")
+                told = True
+        elif others is not None:
             say("  It is back.")
             stick = Stick(now / FOLDER)
             stick.name = name
@@ -403,7 +456,7 @@ def plugged_again(stick: Stick, name: str = "") -> Stick:
             say(f"  The {name} is still plugged in: {now}")
             remind += 60
         time.sleep(0.5)
-    raise Stop(f"the {name} did not come back within half an hour")
+    raise Stop(f"the {name} did not come back with what was written on it within half an hour")
 
 
 def is_stick(folder: Path, number: str) -> bool:
@@ -501,8 +554,22 @@ def in_memory() -> Path | None:
     return top if top.is_dir() else None
 
 
+CANNOT_SEE = "This program cannot see for sure which secrets GitHub has."
+
+
+def on_github() -> str | None:
+    """When GitHub got the key for developer builds. Empty: it has none. None: gh is not here, or cannot tell."""
+    try:
+        p = subprocess.run(["gh", "secret", "list", "--repo", GITHUB, "--json", "name,updatedAt", "--jq", f'.[] | select(.name == "{DEV_SECRET}") | .updatedAt'],
+                           stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    except OSError:
+        return None
+    return None if p.returncode else p.stdout.strip()
+
+
 def to_github(secret: bytes) -> None:
     say(f"\nThe key for developer builds goes to GitHub, as the new secret {DEV_SECRET}. Nothing else changes there.")
+    before = on_github()
     if input("Send it now with the program gh? [Y/n] ").strip().lower() in ("", "y", "yes"):
         try:
             p = subprocess.run(["gh", "secret", "set", DEV_SECRET, "--repo", GITHUB], input=secret, capture_output=True)
@@ -515,7 +582,15 @@ def to_github(secret: bytes) -> None:
         f.write(secret)
         f.flush()
         say(f"  By hand: open https://github.com/{GITHUB}/settings/secrets/actions/new , name it {DEV_SECRET}, and paste the whole text of\n  {f.name}")
-        input("Press Enter when GitHub has it. This PC then forgets it: ")
+        while True:
+            input("Press Enter when GitHub has it. This PC then forgets it: ")
+            now = on_github()
+            if now and before is not None and now != before:
+                return None
+            if now is not None and (not now or before is not None):
+                say(f"  GitHub does not have it yet: gh finds {'the one from ' + now if now else 'no secret with that name'}.")
+            elif input(f"  {CANNOT_SEE} Look at the page: does the list there have {DEV_SECRET}, updated just now? Type yes if it does: ").strip().lower() == "yes":
+                return None
 
 
 def make(a) -> None:
@@ -526,6 +601,10 @@ def make(a) -> None:
     out = output_folder(a.out) / "update-keys.json"
     if out.exists():
         raise Stop(f"{out} is there already, from another `make`. Its two copies have the keys that count. If they do not exist any more, delete that file first")
+    unready = out.with_name("update-keys-not-finished.json")
+    write(unready, b"")                                             # a folder that cannot be written is found out now, not after GitHub has the new key
+    unready.unlink()
+    first_time()
     say("\n1 of 5: the present keys\n"
         "This program only reads them. If their folder is on a drive that is not open yet, open it in the file manager first (Dolphin, on the left).")
     while True:
@@ -546,20 +625,25 @@ def make(a) -> None:
     dev, secret, dev_key = developer_key()
     public["developer"] = dev
     say("\n2 of 5: the passphrases, one for each copy")
-    phrases = {"safe": give_passphrase("safe", "safe copy", ("first paper", "second paper")) if a.one_stick else give_passphrase("safe", "safe stick"), "working": give_passphrase("working", "working stick")}
     made: list[Stick] = []
     used: list[str] = []
     try:
+        phrases = {"safe": give_passphrase("safe", "safe copy", ("first paper", "second paper")) if a.one_stick else give_passphrase("safe", "safe stick"), "working": give_passphrase("working", "working stick")}
         two_copies(keys, public, phrases, made, used, a.one_stick)
         say("\n5 of 5: GitHub, and the public halves")
         named = {**{n: keys[n] for n in SAFE}, "developer": dev_key}
-        write(out, (json.dumps({"made": time.strftime("%Y-%m-%d"), "public": public, "proofs": {n: sign(k, (PROOF % public[n]).encode()) for n, k in named.items()}}, indent=1) + "\n").encode())
+        halves = (json.dumps({"made": time.strftime("%Y-%m-%d"), "public": public, "proofs": {n: sign(k, (PROOF % public[n]).encode()) for n, k in named.items()}}, indent=1) + "\n").encode()
+        write(unready, halves)
         to_github(secret)
+        os.replace(unready, out)                                    # last: whoever finds a file with this name may count on the key that GitHub has
+        with contextlib.suppress(OSError):                          # everything is done, and what is in the file is on the disk since before
+            on_disk(out.parent)
     except BaseException:
-        if made:                                                    # without that, a stick or paper of an earlier, good run could be meant
-            out.unlink(missing_ok=True)
-            places = [f"the folder {FOLDER} on the {x.name}" for x in made] + ([f"the file {file_name(made[0].about['safe_file'])}, if it is in your cloud drive already"] if a.one_stick else [])
-            say(f"\nThis run did not get to its end, so its new keys are worth nothing. Delete {' and '.join(places)}. Tear up the papers, and start again.")
+        for file in (out, unready):
+            file.unlink(missing_ok=True)
+        places = [f"the folder {FOLDER} on the {x.name}" for x in made] + ([f"the file {file_name(made[0].about['safe_file'])}, if it is in your cloud drive already"] if a.one_stick and made else [])
+        say("\nThis run did not get to its end, so its new keys are worth nothing. " + (f"Delete {' and '.join(places)}. {TRASH} " if made else "") +
+            "Tear up every paper that you wrote in this run, only those, and start again. The present keys are as they were.")
         raise
     say(f"  The public halves, with a proof for each key, are in\n  {out}\n  They are not secret. The project puts them into the next version (tools/new-update-keys.py).\n\n"
         + (f"Done. Take the stick out. From now on:\n"
@@ -570,6 +654,26 @@ def make(a) -> None:
            "    recovery key or a recovery contact).\n" if a.one_stick else
            "Done. Take both sticks out, and put the safe one and its paper in two other places.\n") +
         "The old folder and GitHub's old key stay until the newest developer builds have the new keys. Then run:   python3 -I update-keys.py finish   from the working stick.")
+
+
+def first_time() -> None:
+    """A second `make` would put another developer key on GitHub than the one that the project has, or that the first one's sticks belong to."""
+    try:
+        with urllib.request.urlopen(f"{RAW}/dev/release/update-keys.json", timeout=60):
+            raise Stop("the project has the keys of an earlier `make` already. This one would replace the key for developer builds on GitHub, and nothing could sign them any more.\n"
+                       "For a new stick:   python3 -I update-keys.py copy --keys COPY   (docs/update-keys.md, \"A new stick from a copy that is left\").\n"
+                       "Only if no copy is left and no version with those keys is out: take release/update-keys.json out of dev, wait five minutes, and start again")
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            raise Stop(f"GitHub does not say whether the project has new keys already ({e}). Try again later") from None
+    if (when := on_github()) is None:
+        say(f"\n{CANNOT_SEE} Look at https://github.com/{GITHUB}/settings/secrets/actions . If {DEV_SECRET} is in the list there, a `make` came this far before.\n"
+            "If that one got to its end, its stick and papers are the good ones: then stop here.")
+        ask("\nIs it not in the list, or from a `make` that was stopped?", "yes")
+    elif when:
+        say(f"\nGitHub has a key for developer builds from {when}, so a `make` came this far before. If it got to its end, its stick and papers are the good ones: then stop here, and look for\n"
+            "the file update-keys.json that it wrote. If it was stopped at its last step, go on: this run replaces that key.")
+        ask("\nReplace it?", "replace")
 
 
 def two_copies(keys: dict[str, ec.EllipticCurvePrivateKey], public: dict[str, str], phrases: dict[str, bytes], made: list[Stick], used: list[str], one_stick: bool) -> None:
@@ -743,6 +847,20 @@ def fetch(url: str) -> bytes:
         raise Stop(f"{url}: {e}") from None
 
 
+def published(ref: str, version: str) -> dict[str, str]:
+    """The digests in the signatures of VERSION that the project has at REF, a tag or a branch."""
+    url = f"{RAW}/{ref}/release/signatures/{version}.json"
+    try:
+        with urllib.request.urlopen(url, timeout=60) as r:
+            return {name: image["digest"] for name, image in json.loads(r.read(1 << 24))["images"].items()}
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return {}
+        raise Stop(f"{url}: {e}") from None
+    except (KeyError, TypeError, AttributeError, ValueError):
+        raise Stop(f"{url} cannot be read as a file with signatures. Find out what it is before you sign") from None
+
+
 def signed_text(name: str, version: str, digest: str) -> bytes:
     """What a signature is made for: this digest, under this name. PCs compare the name's repository and the digest."""
     return json.dumps({"critical": {"identity": {"docker-reference": f"{NAMESPACE}/{name}:{version}"}, "image": {"docker-manifest-digest": digest},
@@ -770,6 +888,10 @@ def sign_version(a) -> None:
         raise Stop(f"{log}, the list of what this stick has signed, cannot be read. Look at it, and delete it if it is empty or damaged") from None
     if signed.get(a.version, digests) != digests:
         raise Stop(f"this stick has signed OTHER images as {a.version} before. A published version never changes: something is wrong, do not sign")
+    for ref in (f"v{a.version}", "dev", "main"):                     # a stick that `copy` has made knows nothing of the earlier signatures
+        for name, there in published(ref, a.version).items():
+            if there != digests.get(name):
+                raise Stop(f"the project has a signature for ANOTHER {name} {a.version} already ({ref}: {there}). A published version never changes: something is wrong, do not sign")
     names = a.use or list(SIGNS)
     if missing := [n for n in names if n not in (SAFE if stick.kind == "safe" else WORK)]:
         raise Stop(f"this stick has no key {', '.join(missing)}")
@@ -844,15 +966,18 @@ def copy(a) -> None:
             "            Take this too when the working stick AND its paper may be in other hands: only this one has the spare key.")
         while (kind := input("Type working or safe: ").strip().lower()) not in ("working", "safe"):
             pass
-    phrase = give_passphrase("working", "working stick") if kind != source.kind else source.passphrase
     disk = usb_disk(source.folder) if source.name != "safe copy" else None
-    top, new = choose_stick(f"the NEW {kind} stick", [source] if disk else [], [disk] if disk else []), None
+    new = None
     try:
+        phrase = give_passphrase("working", "working stick") if kind != source.kind else source.passphrase
+        top = choose_stick(f"the NEW {kind} stick", [source] if disk else [], [disk] if disk else [])
         new = write_stick(top, kind, keys, source.public, phrase, source.about.get("safe_file"))
         ask_passphrase(plugged_again(new, f"NEW {kind} stick ({top.name})"))
-    except BaseException:
-        if new:
-            say(f"\nThe new stick is not finished. Delete the folder {FOLDER} on the NEW stick ({top.name}), and start again. The copy that it was made from is as it was.")
+    except BaseException:                                           # the good stick can be the last copy, so no sentence may be read as "delete that one"
+        say("\nThe new stick is not finished. " + (f"Delete the folder {FOLDER} on the NEW stick ({top.name}). {TRASH} " if new else "") + (f'Tear up only the NEW paper "{kind}" of today. ' if kind != source.kind else "") +
+            f'The copy that it was made from is good, and so is its paper "{source.kind}": keep both. Then start again.' +
+            (f"\nIf you are not sure which stick is the NEW one, delete nothing yet: take both out, plug one in, and run   python3 -I update-keys.py check   from it. The good one says\n"
+             f"\"The {source.kind} stick can be read. Each of its keys opens and signs\"." if disk else ""))
         raise
     say(f"The new {kind} stick is good. The copy that it was made from is as it was."
         + ("\nTear up the paper \"working\" with the earlier day: with it, the lost stick could still be opened." if kind != source.kind else "\nIt has no spare, because the copy that it was made from has none." if kind == "working" else "")
@@ -924,6 +1049,24 @@ def finish(a) -> None:
            "Then take both sticks out and put the safe one back in its place."))
 
 
+SIGNALS = (signal.SIGINT, signal.SIGQUIT, signal.SIGHUP, signal.SIGTERM)
+
+
+def end_like_ctrl_c() -> None:
+    """A window that is closed, or a PC that shuts down, ends this program as Ctrl and C do: what it has open is deleted. A second one of them does not stop that."""
+    def ended(number, frame):
+        no_more_signals()
+        raise KeyboardInterrupt
+    for s in SIGNALS:
+        signal.signal(s, ended)
+
+
+def no_more_signals() -> None:
+    """From here on the program only tidies up and ends."""
+    for s in SIGNALS:
+        signal.signal(s, signal.SIG_IGN)
+
+
 def no_core_dump() -> None:
     """A crash, or Ctrl and \\, must not write the open keys to this PC's disk."""
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
@@ -955,6 +1098,7 @@ def main(argv: list[str]) -> int:
         p.add_argument("--keys", required=p is c, help=f"the folder {FOLDER} of the stick (as a rule the one this program is in), or the file {SAFE_FILE}-XXXXXX.zip for check and copy")
     a = ap.parse_args(argv)
     no_core_dump()
+    end_like_ctrl_c()
     if a.do in ("check", "copy"):
         little_memory()
     try:
@@ -963,14 +1107,14 @@ def main(argv: list[str]) -> int:
         {"make": make, "sign": sign_version, "check": check, "copy": copy, "finish": finish}[a.do](a)
         return 0
     except Stop as e:
-        say(f"\nSTOP: {e}.")
-        return 1
+        why = f"{e}"
     except (OSError, ValueError) as e:                              # no network, a full or read-only disk, an answer that is not JSON
-        say(f"\nSTOP: {type(e).__name__}: {e}.")
-        return 1
+        why = f"{type(e).__name__}: {e}"
     except (KeyboardInterrupt, EOFError):
-        say("\nSTOP: stopped by you.")
-        return 1
+        why = "stopped by you"
+    with contextlib.suppress(OSError):                              # the window may be gone
+        say(f"\nSTOP: {why}.")
+    return 1
 
 
 if __name__ == "__main__":
