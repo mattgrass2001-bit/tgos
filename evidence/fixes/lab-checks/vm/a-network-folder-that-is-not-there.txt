@@ -1,0 +1,67 @@
+a-network-folder-that-is-not-there: cases 5.15. VIRTUAL. 2026-12-24 01:06:30Z, seed 1798071680, 313645bddc8c54572088bed024217e1be418e198, localhost/tgos:pc (id 47a346fba6ecd1ee3f8f21f9f08da34d4cfbfde16a2000e251e8c3333b71a111)
+the PC runs sha256:20aef3d0f545cd7d7e5ed2f78e76c0960584c93667cbba08fe15dbd54111150e: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g8096f33 on Bazzite Stable (F45.20261221)
+Startup finished in 1.025s (kernel) + 5.128s (initrd) + 52.912s (userspace) = 59.066s 
+graphical.target reached after 15.030s in userspace.
+45.069s var-mnt-nas.mount
+ 6.532s var-mnt-share.mount
+ 6.018s dev-tpm0.device
+ 6.018s sys-devices-platform-MSFT0101:00-tpm-tpm0.device
+● var-mnt-nas.mount   loaded failed failed /var/mnt/nas
+● var-mnt-share.mount loaded failed failed /var/mnt/share
++++ ok: the folders are not there
++++ ok: a start without the network folders: no service is started again and again
+a start without the network folders: failed units: var-mnt-nas.mount var-mnt-share.mount
+[   13.996351] systemd[1]: Mounting var-mnt-nas.mount - /var/mnt/nas...
+[   59.064572] systemd[1]: var-mnt-nas.mount: Mounting timed out. Terminating.
+[   59.065783] systemd[1]: var-mnt-nas.mount: Mount process exited, code=killed, status=15/TERM
+[   59.065802] systemd[1]: var-mnt-nas.mount: Failed with result 'timeout'.
+[   59.066174] systemd[1]: Failed to mount var-mnt-nas.mount - /var/mnt/nas.
+[   13.998850] systemd[1]: Mounting var-mnt-share.mount - /var/mnt/share...
+[   20.527381] mount[1420]: mount error(113): could not connect to 10.0.2.77Unable to find suitable address.
+[   20.531570] systemd[1]: var-mnt-share.mount: Mount process exited, code=exited, status=32/n/a
+[   20.531595] systemd[1]: var-mnt-share.mount: Failed with result 'exit-code'.
+[   20.532056] systemd[1]: Failed to mount var-mnt-share.mount - /var/mnt/share.
+[    2.227141] kernel: clocksource: Watchdog remote CPU 1 read timed out
+[    2.227272] systemd[1]: Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+[    2.227278] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    2.790168] systemd[1]: Starting dracut-pre-udev.service - dracut pre-udev hook...
+[    2.848912] systemd[1]: Finished dracut-pre-udev.service - dracut pre-udev hook.
+[    2.850074] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    2.870032] systemd-udevd[460]: Using default interface naming scheme 'v261'.
+[    2.871209] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:13 Failed to resolve group 'clock', ignoring: Unknown group
+[    2.871473] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:34 Failed to resolve group 'clock', ignoring: Unknown group
+[    2.871706] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:43 Failed to resolve group 'tty', ignoring: Unknown group
+[    2.871878] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:44 Failed to resolve group 'tty', ignoring: Unknown group
+[    2.872094] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:45 Failed to resolve group 'tty', ignoring: Unknown group
+[    2.872272] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:46 Failed to resolve group 'tty', ignoring: Unknown group
+[    2.872580] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:49 Failed to resolve group 'kmem', ignoring: Unknown group
+[    2.872747] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:51 Failed to resolve group 'input', ignoring: Unknown group
+[    2.872910] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:54 Failed to resolve group 'video', ignoring: Unknown group
+[    2.873096] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:55 Failed to resolve group 'video', ignoring: Unknown group
+[    2.873256] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:56 Failed to resolve group 'video', ignoring: Unknown group
+[    2.873398] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:57 Failed to resolve group 'video', ignoring: Unknown group
+[    2.873531] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:58 Failed to resolve group 'video', ignoring: Unknown group
+[    2.873703] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:59 Failed to resolve group 'video', ignoring: Unknown group
+[    2.873854] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:61 Failed to resolve group 'render', ignoring: Unknown group
+[    2.873988] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:62 Failed to resolve group 'render', ignoring: Unknown group
+[    2.874167] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:63 Failed to resolve group 'render', ignoring: Unknown group
+[    2.874304] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:65 Failed to resolve group 'sgx', ignoring: Unknown group
+[    2.874437] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:66 Failed to resolve group 'sgx', ignoring: Unknown group
+[    2.874595] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:71 Failed to resolve group 'audio', ignoring: Unknown group
+[    2.874749] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:82 Failed to resolve group 'audio', ignoring: Unknown group
+[    2.874884] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:83 Failed to resolve group 'audio', ignoring: Unknown group
+[    2.875054] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:84 Failed to resolve group 'video', ignoring: Unknown group
+[    2.875191] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:86 Failed to resolve group 'lp', ignoring: Unknown group
+[    2.875324] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:87 Failed to resolve group 'lp', ignoring: Unknown group
+[    2.875470] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:88 Failed to resolve group 'lp', ignoring: Unknown group
+[    2.875622] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:89 Failed to resolve group 'lp', ignoring: Unknown group
+[    2.875769] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:90 Failed to resolve group 'lp', ignoring: Unknown group
+[    2.875923] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:91 Failed to resolve group 'lp', ignoring: Unknown group
+[    2.876098] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:93 Failed to resolve group 'disk', ignoring: Unknown group
+[    2.876551] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:101 Failed to resolve group 'disk', ignoring: Unknown group
+[    2.876695] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:102 Failed to resolve group 'disk', ignoring: Unknown group
+[    2.876842] systemd-udevd[460]: /usr/lib/udev/rules.d/50-udev-default.rules:103 Failed to resolve group 'disk', ignoring: Unknown group
+a start without the network folders: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: a start without the network folders (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:20aef3d0f545cd7d7e5ed2f78e76c0960584c93667cbba08fe15dbd54111150e greenboot_next_deployment_id=sha256:20aef3d0f545cd7d7e5ed2f78e76c0960584c93667cbba08fe15dbd54111150e boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (4 checks passed, 0 failed)

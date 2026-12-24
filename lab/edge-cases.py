@@ -460,9 +460,12 @@ class Edge(Vm):
         self.r.say("--- what went wrong on the console since the last restart:\n" + "\n".join(wrong[:150]))
         self.r.say("--- the console since the last restart:\n" + self.console())
 
-    def update(self, name: str, arrives: bool = True) -> None:
+    def update(self, name: str, arrives: bool = True, ends_well: bool = False) -> None:
+        """ENDS_WELL where the loaded version says nothing about whether the update ran: when nothing new may come, or when it is loaded already."""
         self.serve(name)
-        self.r.say("uupd.service: " + self.out("sudo systemctl reset-failed uupd.service; sudo timeout 1800 systemctl start uupd.service; echo exit $?", 2000))
+        self.r.say("uupd.service: " + (said := self.out("sudo systemctl reset-failed uupd.service; sudo timeout 1800 systemctl start uupd.service; echo exit $?", 2000)))
+        if ends_well:
+            self.r.check(said.strip() == "exit 0", f"the daily update ran to its end: {said.strip()}")
         loaded = any(e["staged"] and e["digest"] == self.images[name] for e in self.menu())
         self.r.check(loaded == arrives, f"the update \"{name}\" is {'loaded' if arrives else 'not loaded'} ({self.names()})")
 
@@ -1341,6 +1344,71 @@ def sleep_with_a_loaded_update(v: Edge):
     v.runs("good", "and starts")
 
 
+TRIGGER = "pkexec /usr/libexec/tgos/tgos-dashboard-trigger"          # what the dashboard's two buttons start
+LAST_ABOUT_AN_UPDATE = "sudo journalctl -b -u uupd.service -o cat --no-pager | grep -E 'names version|the update loaded version' | tail -1 | cut -c1-700"      # what TGOS said when it looked at what the registry names
+
+
+@case("13.2 KI-414 KI-415 D-373", 20)
+def a_check_beside_a_loaded_update_and_a_sleep(v: Edge):
+    """An update is loaded. The person at the screen has the PC checked, the next check is broken off in the middle, and one more is under way when the PC goes to sleep. The loaded update, GRUB's memory,
+    the accounts and what runs stay as they were, and what the dashboard shows after the sleep was measured after it: neither the check from before the sleep nor the one that the sleep held up."""
+    unit, shows = "tgos-status.service", "/run/tgos/status.json"
+    # The hash of the file with which ostree keeps the loaded update, of those with the accounts, and what ostree and GRUB say
+    state = "sudo sha256sum /run/ostree/staged-deployment /etc/passwd /etc/group /etc/shadow /etc/gshadow; sudo ostree admin status; sudo grub2-editenv - list; " + BOOT_ID
+
+    def measured() -> int:
+        """When the check began that the dashboard shows. One that failed leaves a new file too, without a verdict."""
+        said = v.answer(f"jq -c '[.meta.generated_at, .meta.error, .verdict != null]' {shows}")
+        if not (found := re.fullmatch(r'\[(\d+),"",true\]', said)):
+            raise Failed(f"there is no check to show: {said}")
+        return int(found[1])
+
+    def clicks(what: str) -> None:
+        """The dashboard's button "Check again"."""
+        since = v.answer("date +%s")
+        said = v.answer(program_of("tgos", f"{TRIGGER} status; echo ended-$?"))
+        v.r.check("ended-0" in said.split() and since.isdigit() and measured() >= int(since), f"{what}, a check that the person at the screen asks for runs: {said}")
+
+    def held() -> str:
+        """The person asks for a check, and it stands still in its middle: a whole one can take a quarter of a second, so it is stopped as soon as it has the lock under which it measures. systemd's name of
+        this one run."""
+        said = v.answer(program_of("tgos", f"{TRIGGER} status", "--collect --unit=lab-asks") + f"; sudo bash -c 'while [ $SECONDS -lt 60 ]; do read -r p </sys/fs/cgroup/system.slice/{unit}/cgroup.procs && for f in /proc/$p/fd/*; do "
+                        f"[ $f -ef /run/tgos/.status.json.lock ] && kill -STOP $p && sleep 0.5 && exec ps -o stat= -p $p; done; done' 2>/dev/null; systemctl show -P InvocationID {unit}").split()
+        if len(said) != 2 or said[0][0] != "T" or not re.fullmatch("[0-9a-f]{32}", said[1]):
+            raise Failed(f"no check stands still: {said}")
+        return said[1]
+
+    opens_by_itself(v, "tgos")
+    v.restart()
+    desktop_is_open(v)
+    v.update("good")
+    v.out("for i in $(seq 60); do case $(systemctl show -P ActiveState uupd.service) in inactive|failed) break;; *) sleep 1;; esac; done")
+    before = v.answer(state)
+    v.r.check(len(re.findall(r"^[0-9a-f]{64}  /", before, re.M)) == 5 and "(staged)" in before and bool(re.search(r"^boot_success=", before, re.M)) and bool(re.fullmatch(r"[0-9a-f-]{36}", before.split("\n")[-1])),
+              "the loaded update, GRUB's memory and the accounts can be read" + f":\n{before}")
+    clicks("beside the loaded update")
+    v.r.check(v.answer(state) == before, "and changes nothing of the update, GRUB's memory and the accounts")
+
+    was = v.answer(f"sha256sum {shows}")
+    held()
+    # pkexec runs as root, so the person's own systemd cannot end it and would wait for it
+    now = v.answer(f"systemctl --user --no-block stop lab-asks.service; sleep 1; systemctl show -P ActiveState {unit}; sudo systemctl stop {unit}; systemctl show -P ActiveState {unit}").split()
+    v.r.check(now in (["activating", "failed"], ["activating", "inactive"]) and v.answer(f"sha256sum {shows}") == was and v.answer(state) == before, f"one that is broken off in the middle leaves the check before it, and all of that: {now}")
+
+    was = held()
+    v.r.check(v.sleep(20), "the PC slept while a check was under way")
+    woke = v.answer("sudo journalctl -k -b -o short-unix --no-pager | grep 'PM: suspend exit' | tail -1 | cut -d. -f1")
+    now = v.answer(f"for i in $(seq 60); do [ \"$(systemctl show -P InvocationID {unit})\" != {was} ] && [ \"$(systemctl show -P ActiveState {unit})\" = inactive ] && break; sleep 2; done; "
+                   f"systemctl show -P InvocationID {unit}; systemctl show -P ActiveState {unit}; systemctl show -P Result {unit}").split()
+    v.r.check(len(now) == 3 and bool(re.fullmatch("[0-9a-f]{32}", now[0])) and now[0] != was and now[1:] == ["inactive", "success"], f"after it another check ran to its end, not the one that was held up: {now}, {was}")
+    v.r.check(woke.isdigit() and (when := measured()) >= int(woke), f"and the dashboard shows one that began after the PC woke up: {when - int(woke) if woke.isdigit() else woke} s")
+    v.r.check((now := v.answer(state)) == before, "the loaded update, GRUB's memory, the accounts and what runs are as before" + ("" if now == before else f":\n{before}\n---\n{now}"))
+    clicks("after the sleep")
+    v.restart()
+    v.runs("good", "the update starts")
+    v.verdict()
+
+
 @case("2.13", 20)
 def a_release_during_a_download(v: Edge):
     v.serve("big")
@@ -1351,6 +1419,89 @@ def a_release_during_a_download(v: Edge):
     v.update("good")
     v.restart()
     v.runs("good", "the newest release runs")
+
+
+# As when somebody picks the entry of this number in the boot menu, for one start (lab/updates-back-test.sh, menu_once).
+ONCE = """import glob, os, sys
+sys.path.insert(0, "/usr/lib/tgos/src")
+from tgos import mode
+name, = (os.path.basename(f)[:-5] for f in glob.glob("/boot/loader/entries/*.conf") if any(x.startswith("title ") and x.rstrip().endswith("(ostree:%s)" % sys.argv[1]) for x in open(f)))
+where = mode.grubenv_path()
+mode.write_grubenv(where, {**mode.read_grubenv(where), "next_entry": name})
+print("for one start:", name)
+"""
+
+
+@case("13.1 KI-416 D-376", 30)
+def two_installations_of_one_version(v: Edge):
+    """One version is twice in the boot menu: as it was installed, and with a kernel parameter. A newer one comes first, and somebody has picked the older one as it was installed, for one start.
+    While the question whether to keep it is on the screen, a package is loaded: the yes to that question changes nothing. The next question names the package, and the yes to it puts exactly the
+    installation that runs first. ostree's list and the kernel's command line say which one that is. 0.1.10 took the other one, which comes before it in the menu.
+    Before that, while the newer version runs, the two installations of the older one change places behind the question: that yes changes nothing either (E-737)."""
+    def menu() -> list[str]:
+        """ostree's own names of the installations, CHECKSUM.SERIAL, in the order of the boot menu. A loaded one comes first."""
+        found = v.answer("sudo ostree admin status --json | jq -r '.deployments[] | \"\\(.checksum).\\(.serial)\"'").split()
+        if len(found) < 2 or not all(re.fullmatch(r"[0-9a-f]{64}\.\d+", x) for x in found):
+            raise Failed(f"ostree's list of the installations cannot be read: {found}")
+        return found
+
+    def runs() -> list[str]:
+        """The installation that the kernel was started with, and whether with the lab's parameter."""
+        return v.answer("sudo readlink -f /sysroot$(grep -o 'ostree=[^ ]*' /proc/cmdline | cut -d= -f2) | xargs basename; grep -o 'lab.way=1' /proc/cmdline || echo as-installed").split()
+
+    def question() -> tuple[list[str], str]:
+        """What the dashboard hands to root after a yes to the question of now, and what the question says is lost by it."""
+        said = v.answer(f"{PROGRAM} status --json")
+        back = json.loads(said).get("back", {}) if said.startswith("{") else {}
+        if not back.get("possible"):
+            raise Failed(f"there is no question to say yes to: {said[-600:]}")
+        return [back[k] for k in ("digest", "checksum", "drop_checksum") if back.get(k)], back["missing"]
+
+    def yes(to: list[str]) -> tuple[int, str]:
+        return v.ssh(f"sudo {PROGRAM} back-now {' '.join(to)}")
+
+    kept = "sudo cat /var/lib/tgos/failed-updates.json; sudo grub2-editenv - list"
+    v.r.say(v.out("sudo rpm-ostree kargs --append=lab.way=1 2>&1 | tail -1", 1800))
+    v.restart()
+    changed, plain = menu()[:2]
+    v.r.check(changed != plain and changed[:64] == plain[:64] and runs() == [changed, "lab.way=1"], f"one version is there twice, and the one with the parameter runs: {changed}, {plain}")
+    v.r.say(v.out("sudo ostree admin pin 1"))
+    v.update("good")
+    v.restart()
+    v.runs("good", "a newer version")
+    newer = menu()[0]
+
+    old, _ = question()
+    v.r.check(old[1:] == [changed], f"the question is about the one of the two that comes first: {old}")
+    v.r.say(v.out("sudo ostree admin set-default 2 2>&1 && sudo ostree admin set-default 1 2>&1"))
+    v.r.check(menu() == [newer, plain, changed], f"the two installations of the older version have changed places while the question is on the screen: {v.names()}")
+    before = v.answer(kept)
+    code, said = yes(old)
+    v.r.check(code == 1 and "changed since the question" in said and menu() == [newer, plain, changed] and v.answer(kept) == before, f"the yes to that question starts neither of them: exit {code}, {said}")
+    v.r.say(v.out("sudo ostree admin set-default 2 2>&1 && sudo ostree admin set-default 1 2>&1"))
+    v.r.check(menu() == [newer, changed, plain] and question()[0] == old, f"they are back in their places, and the question is the same as at first: {v.names()}")
+
+    v.r.say(v.out(f"echo {base64.b64encode(ONCE.encode()).decode()} | base64 -d | sudo python3 -I - 2"))
+    v.restart()
+    v.r.check(menu()[:3] == [newer, changed, plain] and runs() == [plain, "as-installed"], f"the older version as it was installed runs, and in the menu its other installation comes before it: {v.names()}")
+
+    old, _ = question()
+    v.r.say(v.out("sudo rpm-ostree install cowsay 2>&1 | tail -3", 1800))
+    loaded, before = menu(), v.answer(kept)
+    v.r.check(loaded[1:4] == [newer, changed, plain] and "+" in v.names(), f"a package is loaded while the question is on the screen: {v.names()}")
+    code, said = yes(old)
+    v.r.check(code == 1 and "changed since the question" in said and menu() == loaded and v.answer(kept) == before, f"the yes to that question changes neither the menu nor the list of versions to skip: exit {code}, {said}")
+    new, missing = question()
+    v.r.check(new != old and "package cowsay" in missing, f"the next question names the package: {missing}")
+    code, said = yes(new)
+    v.r.check(code == 0 and menu()[:3] == [plain, newer, changed], f"the yes to it puts the installation that runs first, and what was loaded is gone: exit {code}, {v.names()}, {said}")
+    v.restart()
+    v.r.check(menu()[0] == plain and runs() == [plain, "as-installed"], f"exactly that one starts from then on: {runs()}")
+    v.runs("older", "after the restart")
+    v.update("good", arrives=False, ends_well=True)
+    said = v.out(LAST_ABOUT_AN_UPDATE)
+    v.r.check("which was left with `ujust tgos-updates back`" in said and "It was not loaded" in said, f"because it was left, and TGOS says so: {said}")
+    v.verdict()
 
 
 @case("KI-286", 10)
@@ -2462,6 +2613,117 @@ def an_update_during_the_first_walk(v: Edge):
             what_the_pc_says_of_it(v)
 
 
+# A window of somebody's desktop that stays open, as the dashboard does: a shell with polkit's own text agent. The file ask-N ("MODE WHO WORD") is the N-th click on the change of the mode. When polkit
+# asks, the window picks WHO, if polkit takes a word of theirs, and types WORD; answer-N gets what stood in it, and how pkexec ended.
+WINDOW = r"""import os, pty, re
+os.chdir("/var/tmp/lab-window")
+SHELL = 'pkttyagent --process $$ & sleep 3; n=1; while :; do until [ -e ask-$n ]; do sleep 0.3; done; pkexec /usr/libexec/tgos/tgos-mode $(cut -d" " -f1 ask-$n); echo "click $n ended with $?."; n=$((n+1)); done'
+pid, tty = pty.fork()
+if not pid:
+    os.execvp("bash", ["bash", "-c", SHELL])
+n, said, seen = 1, "", 0
+while True:
+    said += os.read(tty, 4096).decode(errors="replace")
+    new = said[seen:]
+    if re.search(r"authenticate as \(1-\d+\): $", new) or re.search(r"Password: ?$", new):
+        _, who, word = open(f"ask-{n}").read().split()
+        place = re.search(rf"(\d+)\.\s+(?:[^\r\n]*\()?{who}\)?\r?\n", new)
+        seen = len(said)
+        os.write(tty, ((place[1] if place else "1") if "authenticate as (1-" in new[-40:] else word).encode() + b"\n")
+    elif f"click {n} ended with " in new and new.rstrip().endswith("."):
+        with open(".answer", "w") as f:
+            f.write(said)
+        os.rename(".answer", f"answer-{n}")
+        n, said, seen = n + 1, "", 0
+"""
+
+
+@case("13.3 KI-415 D-375", 20)
+def a_yes_is_for_one_change(v: Edge):
+    """Somebody who is an administrator changes the mode in a window that stays open, with their password. The next change in that window asks again. Then their rights are taken away, and the window is
+    still open: their password is refused, and the owner's works. GRUB's own memory says what was changed. Then "Run attestation" without a network: it fails at once, nothing is sent when the network
+    is back, and a new request reaches the verifier once. The verifier's own log says what it was asked.
+    The rights go before the question comes. A question that was open already is not part of this case."""
+    action, own, owners = "org.tgos.mode.switch", "lab-admins-word", "lab-owners-word"
+    clicks = []
+
+    def click(mode: str, who: str, word: str) -> tuple[str, str]:
+        """How pkexec ended, and what stood in the window."""
+        clicks.append(mode)
+        n = len(clicks)
+        said = v.answer(f"cd /var/tmp/lab-window; echo '{mode} {who} {word}' >.ask; mv .ask ask-{n}; for i in $(seq 90); do [ -e answer-{n} ] && break; sleep 1; done; cat answer-{n}")
+        if not (ended := re.search(rf"click {n} ended with (\d+)\.", said)):
+            raise Failed(f"the window does not answer: {said[-600:]}")
+        return ended[1], said
+
+    def chosen() -> str:
+        """The entry that GRUB starts once, from its own memory: General mode's, or none."""
+        return v.answer("sudo grub2-editenv - list | grep ^next_entry=; true").strip()
+
+    def asked() -> list[str]:
+        """What the verifier was asked since this case started it, from its own log."""
+        said = run("journalctl", "-u", "tgos-verifier-edge.service", "--since", begun, "-o", "cat", "--no-pager").stdout
+        if "[verifier] listening on " not in said:
+            raise Failed(f"the verifier's log cannot be read: {said[-300:]}")
+        return re.findall(r'"POST (/v1/sessions(?:/[^/ "]+/evidence)?) ', said)
+
+    v.out(f"sudo useradd -m -G wheel lab-admin; printf 'lab-admin:{own}\n%s:{owners}\n' $USER | sudo chpasswd; mkdir -m 1777 /var/tmp/lab-window; echo {base64.b64encode(WINDOW.encode()).decode()} | base64 -d >/var/tmp/lab-window.py")
+    begun = time.strftime("%F %T")
+    attest = own_verifier(v)
+    try:
+        v.out(f"sudo mkdir -p /etc/tgos; printf 'VERIFIER_URL=http://10.0.2.2:8089\nVERIFIER_PUBLIC_KEY={attest.key}\nALLOW_INSECURE_HTTP=yes\n' | sudo tee /etc/tgos/attestation.conf")
+        opens_by_itself(v, "lab-admin")
+        v.restart()
+        v.r.check(len(desktops_of(v, "lab-admin")) == 1 and shown(v) == "Class=user LockedHint=no", f"an administrator's desktop is open at the screen: {shown(v)}")
+        v.r.say(v.out(program_of("lab-admin", "exec python3 -I /var/tmp/lab-window.py", "--unit=lab-window")))
+
+        code, said = click("general", "lab-admin", own)
+        v.r.check(code == "0" and f"AUTHENTICATING FOR {action}" in said and chosen() == "next_entry=tgos-general-0", f"the administrator's password changes the mode: exit {code}, {chosen()}\n{said}")
+        code, said = click("protected", "lab-admin", "not-the-word")
+        v.r.check(code == "127" and f"AUTHENTICATING FOR {action}" in said and "AUTHENTICATION FAILED" in said and chosen() == "next_entry=tgos-general-0",
+                  f"the next change in the same window asks again, and without the password nothing changes: exit {code}, {chosen()}\n{said}")
+        now = v.answer("sudo gpasswd -d lab-admin wheel >/dev/null; id -nG lab-admin; pgrep -c -u lab-admin -f '[l]ab-window.py'").split()
+        v.r.check(now == ["lab-admin", "1"], f"they are no administrator any more, and the window is still open: {now}")
+        code, said = click("protected", "lab-admin", own)
+        v.r.check(code == "127" and "AUTHENTICATION FAILED" in said and chosen() == "next_entry=tgos-general-0", f"now their password is refused, and nothing changes: exit {code}, {chosen()}\n{said}")
+        code, said = click("protected", "tgos", owners)
+        v.r.check(code == "0" and chosen() == "", f"the owner's password changes the mode in it: exit {code}, {chosen() or 'no entry for one start'}\n{said}")
+        said = v.answer(f"journalctl -b -u polkit.service -o cat --no-pager | grep 'FAILED to authenticate .*{action} .*owned by unix-user:lab-admin'; true").splitlines()
+        v.r.check(len(said) == 2, f"polkit's own log has the two refusals: {said}")
+
+        # As on a PC that was started without a network: systemd has not seen one yet. It comes back while a request that waits for it would still wait. NetworkManager's own unit waits only until
+        # NetworkManager has started, so one of the lab's waits for a way out, and lab-waits shows that something that waits for the network does wait. The words go into a file, because the
+        # journal would file those of the person's program under the person's own systemd.
+        ask = program_of("lab-admin", f"{TRIGGER} attest; echo ended-$?")
+        v.out(f"""sudo tee /run/lab-offline.sh >/dev/null <<'EOF'
+exec >/run/lab-offline.txt 2>&1; sleep 2; trap 'nmcli networking on; systemctl start --no-block network-online.target' EXIT
+units=/run/systemd/system; mkdir -p $units/network-online.target.d
+printf '%s\\n' '[Unit]' Wants=lab-online.service After=lab-online.service >$units/network-online.target.d/lab.conf
+printf '%s\\n' '[Service]' Type=oneshot RemainAfterExit=yes "ExecStart=/usr/bin/bash -c 'until ip route show default | grep -q .; do sleep 0.2; done'" >$units/lab-online.service; systemctl daemon-reload
+nmcli networking off; systemctl stop network-online.target NetworkManager-wait-online.service
+for i in $(seq 20); do [ -z "$(ip route show default)" ] && break; sleep 0.5; done
+echo "ways out: $(ip route show default | wc -l)"; since=$(date +%s)
+systemd-run -q --no-block --unit=lab-waits -p Wants=network-online.target -p After=network-online.target true
+( {ask}; echo "after $(( $(date +%s) - since )) s" ) & sleep 20; echo "wait for the network: $(systemctl list-jobs --no-legend | grep -c lab-waits)"; cat /run/tgos/attest-last.json; echo; nmcli networking on; wait
+EOF
+sudo systemd-run -q --unit=lab-offline bash /run/lab-offline.sh""")
+        for _ in range(40):
+            wait(5)
+            if v.ssh("systemctl is-active lab-offline.service", 15)[1] in ("inactive", "failed"):
+                break
+        said = v.answer("cat /run/lab-offline.txt")
+        took = re.search(r"ended-([1-9]\d*)\nafter (\d+) s", said)
+        v.r.check({"ways out: 0", "wait for the network: 1"} <= set(said.splitlines()) and took is not None and int(took[2]) < 15 and "verifier unreachable" in said, f"without a network \"Run attestation\" fails at once, and says why:\n{said}")
+        wait(60)
+        waits = v.answer("curl -s -m 10 http://10.0.2.2:8089/healthz >/dev/null && echo there; systemctl list-jobs --no-legend | grep tgos-attest; true")
+        v.r.check(waits == "there" and asked() == [], f"a minute after the network is back nothing waits, and the verifier was asked nothing: {waits}, {asked()}")
+        said, got = v.answer(ask + "; jq -r .state /run/tgos/attest-last.json").split(), asked()
+        v.r.check(said == ["ended-0", "met_on_virtual_tpm"] and got.count("/v1/sessions") == 1 and len(got) == 2, f"a new request reaches it, once, and it takes the PC for a virtual one: {said}, {got}")
+        v.verdict()
+    finally:
+        end_verifier(v)
+
+
 @case("KI-267", 10)
 def services_of_root_that_ask_nobody(v: Edge):
     """Three services of root that ask nobody for a password (D-240): Waydroid's, on a PC without Waydroid, ratbagd, which writes into mice, and cardwired, which hides graphics cards from
@@ -2699,6 +2961,17 @@ def settings_of_the_kernel_that_the_base_leaves_open(v: Edge):
     v.out("cd /etc/sysctl.d && sudo rm 60-tgos-redirects.conf 60-tgos-packet-filters.conf")
 
 
+def opens_by_itself(v: Edge, who: str) -> None:
+    """From the next start on WHO's desktop opens without a password: the lab's own setting."""
+    v.out(f"sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser={who}\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+
+
+def program_of(who: str, command: str, options: str = "--pipe --wait") -> str:
+    """The words for COMMAND as a program of WHO's own systemd. Of the person at the screen polkit takes it for one of their desktop's programs, which it does not do with the lab's connection."""
+    return (f"sudo -u {who} env XDG_RUNTIME_DIR=/run/user/$(id -u {who}) systemd-run --user -q {options} timeout 600 "
+            f"bash -c 'echo {base64.b64encode(command.encode()).decode()} | base64 -d | bash' 2>&1")
+
+
 def shown(v: Edge) -> str:
     """How the session at the PC's own screen stands."""
     return " ".join(sorted(v.out("loginctl show-session $(loginctl show-seat seat0 -p ActiveSession --value) -p Class -p LockedHint").split()))
@@ -2794,7 +3067,7 @@ def a_card_waits_until_the_pc_is_unlocked(v: Edge):
 
 
 
-@case("12.4 KI-320", 30)
+@case("13.6 12.4 KI-320", 30)
 def a_usb_device_waits_until_the_pc_is_unlocked(v: Edge):
     """New USB devices, plugged in at the login screen and while the screen is locked: the kernel gives them to no driver (D-273). A keyboard works, and so does a disk that was at the same port when the
     screen was locked. When somebody unlocks the PC the others start to work. The way back in the help does it too."""
@@ -2947,6 +3220,104 @@ sudo udevadm control --reload; sudo systemd-run -q --unit=lab-phone /usr/bin/pyt
     v.start()
 
 
+@case("13.6 KI-320 D-273 D-371", 20)
+def a_dock_comes_back_at_a_locked_pc(v: Edge):
+    """A USB hub with a keyboard, a network adapter and a disk behind it. The PC knows it, it is pulled out, and it comes back while the screen is locked: all of it works, and the password is typed on its
+    keyboard. Then it comes back with another disk, and with the network adapter at another of its ports: hub and keyboard work, the other two wait. The program that holds devices back is ended with
+    SIGKILL, and one more disk waits too. All of them work after the unlocking. Which driver has a device says the kernel, in /sys."""
+    v.off()
+    images = [v.dir / f"edge-dock{n}.raw" for n in (1, 2, 3)]
+    for image in images:
+        with image.open("wb") as f:
+            f.truncate(16 << 20)
+    # A network of its own behind the adapter, without a way out: the lab's connection stays on the PC's own card.
+    v.start("-device qemu-xhci,id=xhci,p2=8,p3=8 -netdev user,id=dock,net=10.0.77.0/24,restrict=on "
+            + " ".join(f"-blockdev driver=raw,node-name=image{n},file.driver=file,file.filename={image}" for n, image in enumerate(images, 1)))
+    service = "tgos-devices-while-locked.service"
+    known = {"1": "hub", "1.1": "usbhid", "1.2": "cdc_ether", "1.3": "usb-storage"}
+
+    def plug(*parts: tuple[str, str, dict]) -> None:
+        for kind, port, more in parts:
+            v.qmp("device_add", driver=kind, id=f"dock{port.replace('.', '-')}", bus="xhci.0", port=port, **more)
+
+    def comes(network: str = "1.2", image: int = 1) -> None:
+        plug(("usb-hub", "1", {}), ("usb-kbd", "1.1", {}), ("usb-net", network, {"netdev": "dock"}), ("usb-storage", "1.3", {"drive": f"image{image}", "serial": f"DOCK{image}"}))
+
+    def goes() -> None:
+        v.qmp("device_del", id="dock1")                                           # and with a hub what is behind it
+        wait(4)
+        v.r.check(drivers() == {}, "the dock is pulled out")
+
+    def drivers() -> dict[str, str]:
+        """The driver of each device of the dock, by its port, as /sys has it. "waits": the kernel gave it to none."""
+        said = v.answer("cd /sys/bus/usb/devices; for d in *-1 *-1.[1-8]; do [ -e $d/idVendor ] && echo \"${d#*-} $(for i in $d/$d:*; do basename $(readlink $i/driver) 2>/dev/null || echo waits; done | sort -u | xargs)\"; done; echo end").splitlines()
+        if said[-1:] != ["end"]:
+            raise Failed(f"/sys names no devices: {said}")
+        return dict(x.split(" ", 1) for x in said[:-1] if " " in x)
+
+    def check(want: dict[str, str], says: str, looks: int = 20) -> None:
+        for _ in range(looks):
+            if (now := drivers()) == want:
+                break
+            wait(3)
+        v.r.check(now == want, f"{says}: {now}")
+
+    def unlocks(says: str) -> None:
+        """The password, on the dock's keyboard. The kernel counts what came from that one: two reports for each key."""
+        reports = "cat /sys/bus/usb/devices/*-1.1/urbnum"
+        was = v.answer(reports)
+        type_the_password(v)
+        for _ in range(10):
+            wait(2)
+            if (now := shown(v)) == "Class=user LockedHint=no":
+                break
+        came = v.answer(reports)
+        v.r.check(now == "Class=user LockedHint=no" and was.isdigit() and came.isdigit() and int(came) >= int(was) + 2 * len(PASSWORD), f"{says}: {now}, {was} reports from that keyboard and then {came}")
+
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd")
+    opens_by_itself(v, "tgos")
+    v.restart()
+    desktop_is_open(v)
+    comes()
+    wait(10)
+    if drivers().get("1.2") == "rndis_host":                                      # QEMU's adapter speaks two languages, and the kernel picks one
+        known["1.2"] = "rndis_host"
+    check(known, "with the screen open a new dock works, and each of its parts has its driver")
+
+    screen(v, "lock-sessions", "Class=user LockedHint=yes")
+    goes()
+    comes()
+    check(known, "with the screen locked it comes back whole")
+    wait(10)
+    unlocks("the password, typed on its keyboard, unlocks the PC")
+
+    screen(v, "lock-sessions", "Class=user LockedHint=yes")
+    goes()
+    comes(network="1.4", image=2)
+    wait(10)
+    waits = {"1": "hub", "1.1": "usbhid", "1.3": "waits", "1.4": "waits"}
+    check(waits, "locked again it comes back with another disk and the adapter at another port: hub and keyboard work, those two wait", 1)
+    ended = f"systemctl show -P MainPID {service}"
+    was = v.answer(ended)
+    v.out(f"sudo systemctl kill -s KILL --kill-whom=main {service}")
+    plug(("usb-storage", "1.5", {"drive": "image3", "serial": "DOCK3"}))
+    wait(10)
+    now = v.answer(ended)
+    v.r.check(was.isdigit() and now.isdigit() and "0" not in (was, now) and was != now, f"the program that holds them back was killed: it was process {was}, and is {now}")
+    check(waits | {"1.5": "waits"}, "one more disk, which came right after that, waits too", 1)
+    v.r.check((said := v.answer("ls /dev/disk/by-id 2>/dev/null | grep -cE '^usb-.*DOCK[23]'; true")) == "0", f"and the PC has read nothing from the two disks: {said}")   # without any such name there is no folder
+    v.r.say(v.out(f"journalctl -b -u {service} --no-pager -o cat | tail -12"))
+    unlocks("and its keyboard unlocks the PC again")
+    check({"1": "hub", "1.1": "usbhid", "1.3": "usb-storage", "1.4": known["1.2"], "1.5": "usb-storage"}, "once the PC is unlocked all of it works")
+    said = v.answer("for n in 2 3; do for i in $(seq 20); do ls /dev/disk/by-id/usb-*DOCK$n*0:0 >/dev/null 2>&1 && break; sleep 1; done; sudo head -c 1M /dev/disk/by-id/usb-*DOCK$n*0:0 | wc -c; done; ls -d /sys/bus/usb/devices/*-1.4:*/net/* | wc -l")
+    v.r.check(said.split() == ["1048576", "1048576", "1"], f"both disks can be read, and the adapter is a network card: {said}")
+    v.verdict()
+    v.off()
+    for image in images:
+        image.unlink()
+    v.start()
+
+
 @case("12.4 KI-322", 15)
 def a_new_sd_card_waits_until_the_pc_is_unlocked(v: Edge):
     """An SD card that is put into the PC's slot while the screen is locked: the kernel makes no disk of it, so it reads nothing (D-275). The one that was there when the screen was locked works again. When somebody unlocks the PC the
@@ -3059,16 +3430,15 @@ def input_remappers_window_and_its_helper_of_root(v: Edge):
 
 
 
-@case("KI-350 KI-351", 30)
+@case("13.5 KI-350 KI-351", 30)
 def an_older_version_does_not_come_by_itself(v: Edge):
     """The PC runs the newer of two versions, and its address goes back to the older one, whose signature is as good. TGOS asks before the daily update what it would load, leaves
     this one out and says so at the next start. When the update loads it all the same, TGOS removes it. When a person loads it by hand, the update leaves it, and it starts."""
-    last = "sudo journalctl -b -u uupd.service -o cat --no-pager | grep -E 'names version|the update loaded version' | tail -1 | cut -c1-700"
     v.update("good")
     v.restart()
     v.runs("good", "the newer version")
     v.update("older", arrives=False)
-    said = v.out(last)
+    said = v.out(LAST_ABOUT_AN_UPDATE)
     v.r.check("is older than the running version" in said and "It was not loaded" in said, f"TGOS asked first, and nothing was loaded: {said}")
     listed = v.out("ujust tgos-updates status 2>&1 | grep -A2 'Versions that updates skip'")
     v.r.check(", older than " in listed, f"`ujust tgos-updates status` says why: {listed}")
@@ -3078,12 +3448,12 @@ def an_older_version_does_not_come_by_itself(v: Edge):
     v.r.check(told.startswith("older_offered "), f"the person is told at the login: {told}")
     v.out(f"sudo mkdir -p /run/systemd/system/uupd.service.d; printf '[Service]\\n{DO_NOT_ASK}\\n' | sudo tee /run/systemd/system/uupd.service.d/90-lab.conf; sudo systemctl daemon-reload")
     v.update("older", arrives=False)                       # as when the registry names it only after the question
-    said = v.out(last)
+    said = v.out(LAST_ABOUT_AN_UPDATE)
     v.r.check("is older than the running version" in said and "It was removed again" in said, f"without the question the update brought it, and TGOS removed it: {said}")
     v.out("sudo rm /run/systemd/system/uupd.service.d/90-lab.conf; sudo systemctl daemon-reload")
     v.r.say(v.out("sudo bootc upgrade 2>&1 | tail -3", 1800))
     v.r.check(v.names().startswith("+older"), f"by hand bootc takes the older version, as it would by itself ({v.names()})")
-    v.update("older")                                      # the daily update leaves what a person loaded
+    v.update("older", ends_well=True)                      # the daily update leaves what a person loaded
     v.restart()
     v.runs("older", "the version that was loaded by hand")
     left = v.out("sudo jq '.entries + (.offered // []) | length' /var/lib/tgos/failed-updates.json")
@@ -3345,7 +3715,7 @@ def a_card_in_a_usb_reader_waits_until_the_pc_is_unlocked(v: Edge):
     v.start()
 
 
-@case("12.4 KI-321", 20)
+@case("13.6 12.4 KI-321", 20)
 def a_pci_device_waits_until_the_pc_is_unlocked(v: Edge):
     """New devices in slots of PCI Express, which is what a Thunderbolt or USB4 cable carries, plugged in while the screen is locked: the kernel gives them to no driver (D-274). A USB controller works, as a dock has one for its
     keyboard, and so does what was there before. When somebody unlocks the PC the others start to work."""
@@ -3874,7 +4244,7 @@ ip netns exec lab ip addr add 10.88.0.2/24 dev $other; ip netns exec lab ip link
 echo radios: $own $other"""
 
 
-@case("KI-310", 15)
+@case("13.8 KI-310", 15)
 def a_wifi_network_without_a_password(v: Edge):
     """The firewall's zone on Wi-Fi networks with and without a password, and what another computer there reaches: a program of the PC at port 5000, and the lab's sshd, which shows that the way is
     open. The radios are the kernel's simulated ones (`mac80211_hwsim`). `nmcli` runs as root here, because NetworkManager asks a login over the network for a password."""
@@ -4247,6 +4617,63 @@ def end_verifier(v: Edge) -> None:
     run("systemctl", "stop", "tgos-verifier-edge.service")
     for name in ("edge-verifier", "edge-verifier-data", "edge-verifier-src"):
         shutil.rmtree(v.dir / name, ignore_errors=True)
+
+
+@case("13.4 D-374 KI-414", 10)
+def two_games_ask_the_chip_at_once(v: Edge):
+    """Two attestations with a question of their own and a check of the PC begin in the same moment, three times. There is one TPM for all of them. Each game gets a signed result with its own question, which
+    is no answer to the other one's; a game that asks for no more takes it, and one that wants a real security chip refuses the same result for that reason. The verifier's log says that the two really
+    were under way together. The TPM holds the same keys as before, and an attestation by itself works as before."""
+    begun = time.strftime("%F %T")
+    attest = own_verifier(v)
+    kept = "sudo tpm2_getcap handles-persistent && echo end"
+
+    def asked() -> list[str]:
+        """What the verifier was asked since this case began, from its own log."""
+        said = run("journalctl", "-u", "tgos-verifier-edge.service", "--since", begun, "-o", "cat", "--no-pager").stdout
+        if "[verifier] listening on " not in said:
+            raise Failed(f"the verifier's log cannot be read: {said[-300:]}")
+        return re.findall(r'"POST /v1/sessions(/[^/ "]+/evidence)? ', said)
+
+    def judged(result: str, question: str, *wants: str) -> tuple[int, str]:
+        """What the program of a game that asked QUESTION says of this result."""
+        path = v.dir / "game-result.json"
+        path.write_text(result)
+        done = run(sys.executable, "-B", "-m", "tgos", "verify-result", path, "--public-key", attest.key, "--challenge", question, *wants, env={**os.environ, "PYTHONPATH": str(REPO / "src")})
+        path.unlink()
+        return done.returncode, done.stdout.strip()
+
+    try:
+        attest(v)
+        before, together = v.answer(kept), 0
+        v.r.check(before.endswith("end"), f"the keys that the TPM keeps: {before}")
+        for n in (1, 2, 3):
+            questions, had = [os.urandom(32).hex() for _ in range(2)], len(asked())
+            said = v.answer("rm -rf /tmp/lab-games; mkdir /tmp/lab-games; cd /tmp/lab-games; date +%s; " + " ".join(
+                f"( sudo tgos attest --verifier http://10.0.2.2:8089 --verifier-key {attest.key} --allow-insecure-http --json --challenge {q} >{i}.json 2>{i}.txt; echo $? >{i}.exit ) &" for i, q in enumerate(questions))
+                + " sudo systemctl start tgos-status.service; wait; cat 0.exit 1.exit; systemctl show -P Result tgos-status.service; date +%s").split()
+            results = [v.answer(f"cat /tmp/lab-games/{i}.json") for i in (0, 1)]
+            if not v.r.check(said[1:-1] == [str(MET_IN_A_VM)] * 2 + ["success"], f"round {n}: two attestations and a check at once all end well: {said}"):
+                v.r.say(v.out("tail -n 5 /tmp/lab-games/*.txt"))
+            # A check to which the TPM does not answer ends well too, and says so in its file.
+            check = v.answer("jq -c '[.meta.generated_at, .meta.tpm_clock != null, .meta.tpm_clock_error, .meta.error]' /run/tgos/status.json")
+            found = re.fullmatch(r'\[(\d+),true,"",""\]', check)
+            began, ended = (said[0], said[-1]) if len(said) > 1 and (said[0] + said[-1]).isdigit() else (0, 0)
+            v.r.check(bool(found) and int(began) <= int(found[1]) <= int(ended), f"round {n}: the check began in these seconds, and the TPM answered it: {check}, {began} to {ended}")
+            own = [judged(results[i], questions[i])[0] for i in (0, 1)]
+            others = [judged(results[i], questions[1 - i]) for i in (0, 1)]
+            v.r.check(own == [0, 0] and all(code != 0 and "challenge" in words for code, words in others), f"round {n}: each result answers its own game's question and not the other's: {own}, {others}")
+            code, words = judged(results[1], questions[1], "--require-met")
+            v.r.check(code != 0 and "physical" in words, f"round {n}: a game that wants a real security chip refuses the result that the other one takes: exit {code}, {words}")
+            order = ["evidence" if x else "begins" for x in asked()[had:]]
+            v.r.check(sorted(order) == ["begins"] * 2 + ["evidence"] * 2, f"round {n}: the verifier was asked for two decisions: {order}")
+            together += order[:2] == ["begins"] * 2
+        v.r.check(together > 0, f"in {together} of 3 rounds the second attestation began before the first had handed in its evidence")
+        v.r.check((after := v.answer(kept)) == before, f"the TPM keeps the same keys as before: {after}")
+        attest(v)
+        v.verdict()
+    finally:
+        end_verifier(v)
 
 
 @case("11.3", 25)
@@ -5410,6 +5837,92 @@ def a_dead_screen_and_three_keys(v: Edge):
     v.verdict()
 
 
+# Which keys the kernel holds for pressed, for each keyboard (EVIOCGNAME and EVIOCGKEY of linux/input.h).
+HELD_KEYS = """
+import fcntl, glob
+for path in sorted(glob.glob('/dev/input/event*')):
+    with open(path, 'rb') as f:
+        name, bits = bytearray(256), bytearray(96)
+        fcntl.ioctl(f, 2 << 30 | 256 << 16 | 0x4506, name)
+        fcntl.ioctl(f, 2 << 30 | 96 << 16 | 0x4518, bits)
+    held = [n for n in range(768) if bits[n // 8] >> n % 8 & 1]
+    if held:
+        print('USB' if b'USB' in name else 'built in', *held)
+print('end')
+"""
+
+
+@case("12.2 D-290", 12)
+def the_three_keys_on_a_second_keyboard(v: Edge):
+    """The three keys that restart the PC, with two keyboards. Two of them on one and the third on the other, for as long as it takes: nothing. All three on the one that was plugged in, which is pulled out
+    before the time is over: nothing. Held on that one, and held on after the desktop has ended: the PC restarts in order, and a change that waited for the restart is there (E-738). Which keys are pressed on which
+    keyboard says the kernel."""
+    v.off()
+    v.start("-device qemu-xhci,id=xhci")
+    opens_by_itself(v, "tgos")
+    v.restart()
+    desktop_is_open(v)
+    boot = v.answer(BOOT_ID)
+    held = f"echo {base64.b64encode(HELD_KEYS.encode()).decode()} | base64 -d | sudo python3 -I -"
+
+    def press(down: bool, *which: str) -> None:
+        v.qmp("input-send-event", events=[{"type": "key", "data": {"down": down, "key": {"type": "qcode", "data": k}}} for k in which])
+
+    def plug() -> None:
+        v.qmp("device_add", driver="usb-kbd", id="second", bus="xhci.0")
+        wait(8)
+
+    def are_held(want: list[str], says: str) -> None:
+        v.r.check((now := v.answer(held).splitlines()) == [*want, "end"], f"{says}: {now}")
+
+    def still_runs(says: str) -> None:
+        now = v.answer(f"{BOOT_ID}; systemctl is-system-running").split()
+        v.r.check(now[:1] == [boot] and now[1:] in (["running"], ["degraded"]), f"{says}: {now[1:]}")
+
+    are_held([], "no key is pressed")
+    press(True, *LEFT_KEYS[:2])
+    plug()                                                                                    # from here on QEMU gives the keys to the new one
+    press(True, LEFT_KEYS[2])
+    wait(1)                                                                                    # a USB keyboard is asked now and then, and says one key at a time
+    are_held(["built in 29 56", "USB 111"], "two of the keys are held on one keyboard and the third on another")
+    wait(8)
+    still_runs("that restarts nothing")
+    press(False, LEFT_KEYS[2])
+    v.qmp("device_del", id="second")
+    wait(3)
+    press(False, *LEFT_KEYS[:2])
+    keys(v, 0.2, "esc")                                                                       # Plasma may ask whether to log out
+    are_held([], "no key is pressed any more")
+
+    plug()
+    press(True, *LEFT_KEYS)
+    wait(1)
+    are_held(["USB 29 56 111"], "all three are held on the second keyboard")
+    v.qmp("device_del", id="second")
+    wait(10)
+    are_held([], "it was pulled out with the keys down, and none counts as pressed")
+    still_runs("that restarts nothing either")
+    press(False, *LEFT_KEYS)
+    keys(v, 0.2, "esc")
+
+    v.r.say(v.out("sudo rpm-ostree kargs --append=lab.keys=1 2>&1 | tail -1; sync", 1800))       # a change that waits for the restart, as an update does
+    plug()
+    press(True, *LEFT_KEYS)
+    wait(1)
+    are_held(["USB 29 56 111"], "all three are held on the second keyboard, which is there again")
+    wait(11)                                                                                   # much longer than five seconds: with a dead screen nobody sees when it is enough
+    press(False, *LEFT_KEYS)
+    v.another_start(boot)
+    ends = v.answer("sudo journalctl -b -1 --no-pager -o cat | grep -E 'Reached target .*(Reboot|Shutdown)|Ctrl-Alt-Del was pressed|systemd-shutdown|Journal stopped' | tail -8; echo end")
+    v.r.check("Reached target reboot.target" in ends and "Ctrl-Alt-Del was pressed" not in ends, f"held for twelve seconds on the second keyboard they restart the PC in order:\n{ends}")
+    v.r.check((now := v.answer("grep -o lab.keys=1 /proc/cmdline; echo end").split()) == ["lab.keys=1", "end"], f"the change that waited for the restart is there: {now}")
+    v.r.check(not crash_state(v, True, "after the keys")["reports"], "TGOS does not call it a crash")
+    v.runs("older", "after the keys")
+    v.verdict()
+    v.off()
+    v.start()
+
+
 # --- a monitor, sound devices, a second person, two Protons ------------------------------------------------------------------------------
 PASSWORD = "1357924680"                                    # digits have the same keys on every keyboard
 
@@ -5565,6 +6078,36 @@ def another_person_at_the_screen(v: Edge):
     v.r.check(v.ssh("systemctl --user is-active -q lab-game")[0] == 0 and int(v.out(frames) or 0) > then, "and the program goes on drawing")
     v.r.check(not (failed := v.answer("systemctl --user --failed --plain --no-legend | cut -d' ' -f1 | xargs")), f"nothing of the first person's has failed{': ' + failed if failed else ''}")
     v.runs("older", "after it")
+
+
+# A game's stand-in, with the lines that Steam writes about a game. Arguments: its number, how many seconds it runs, and whether it crashes then: it reads the memory at 0, as a game with a mistake does.
+PLAYS = r"""log=~/.local/share/Steam/logs/gameprocess_log.txt; mkdir -p ${log%/*} ~/.local/share/Steam/steamapps
+says() { echo "[$(date '+%F %T')] $*" >>$log; }
+systemd-run --user --quiet --scope --unit=app-steam-app480-$1 python3 -c "import ctypes, time; time.sleep($2); $3 and ctypes.string_at(0)" & game=$!
+says "AppID 480 adding PID $game as a tracked process \"/lab/game.exe\""
+wait $game; says "AppID 480 no longer tracking PID $game, exit code $?"; says "Remove 480 from running list"
+"""
+
+
+@case("13.9 KI-419 D-378", 10)
+def a_game_of_another_account(v: Edge):
+    """Two people of one PC play the same game at the same time, and one of the two games crashes. `tgos why` explains the crash to the person whose game it was, and says nothing of it to the other one.
+    First it is the game of an ordinary account, whose crash the administrator could read in the journal, then the administrator's own. The records are those of the real systemd-coredump."""
+    people = {"tgos": v.answer("id -u tgos"), "lab-second": v.answer("sudo useradd -m lab-second >/dev/null 2>&1; id -u lab-second")}
+    if not all(number.isdigit() for number in people.values()):
+        raise Failed(f"there are no two accounts: {people}")
+    v.out("for who in tgos lab-second; do sudo loginctl enable-linger $who; sudo systemctl start user@$(id -u $who).service; done")   # it waits until their systemd is there
+    records = "sudo journalctl -b -o json --no-pager --output-fields=COREDUMP_UID,COREDUMP_USER_UNIT,COREDUMP_SIGNAL MESSAGE_ID=fc2e22bc6ee647b6b90729ab34a250b1 | jq -r '\"\\(.COREDUMP_UID) \\(.COREDUMP_USER_UNIT) \\(.COREDUMP_SIGNAL)\"' | grep app-steam-app480"
+    for n, (one, other) in enumerate((("lab-second", "tgos"), ("tgos", "lab-second")), 1):
+        for who, seconds, crashes in ((one, 40, 1), (other, 50, 0)):
+            v.out(program_of(who, f"set -- {n} {seconds} {crashes}\n{PLAYS}", f"--unit=lab-plays-{n}"))
+        wait(75)
+        said = v.answer(f"for i in $(seq 30); do {records}-{n} | grep -q '^{people[one]} ' && break; sleep 2; done; {records}").splitlines()
+        v.r.check(len(said) == n and said[-1] == f"{people[one]} app-steam-app480-{n}.scope 11", f"round {n}: the system has a record of the crash of {one}'s game, and none of {other}'s: {said}")
+        why = {who: v.answer(f"sudo -u {who} -H tgos why") for who in people}
+        v.r.check("The system recorded a crash of the game" in why[one], f"`tgos why` tells {one}:\n{why[one]}")
+        v.r.check("The system recorded no crash of the game" in why[other] and not re.search("recorded (a|the) crash", why[other]), f"and tells {other} of no crash:\n{why[other]}")
+    v.verdict()
 
 
 QUIET = "audiodev=quiet"

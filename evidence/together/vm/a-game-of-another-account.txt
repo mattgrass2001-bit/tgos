@@ -1,0 +1,180 @@
+a-game-of-another-account: cases KI-419, D-378. VIRTUAL. 2026-12-23 23:19:22Z, seed 1798067593, 68961217e793829bc4e0fbe88f3acfc5eb9679d5, as installed
+the PC runs sha256:c7427102b11cc890934059f72de9081a7547dc80c908231fd7f69cbebf97db60: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g3b12e72 on Bazzite Stable (F45.20261221)
++++ ok: round 1: the system has a record of the crash of lab-second's game, and none of tgos's: ['1001 app-steam-app480-1.scope 11']
++++ ok: `tgos why` tells lab-second:
+Steam's game 480 crashed after 40 seconds
+=========================================
+2026-12-23 23:20
+
+The system recorded a crash of the game (a memory error). That looks like an ordinary crash, not like a failed security check. This is a virtual machine, and anti-cheats may refuse those. This virtual machine passed all 15 of TGOS's own security checks.
+
+Why it closed
+-------------
+  The system's list of crashes has an entry for this game: a memory error (signal 11).
+  How sure this is: the crash is recorded. What caused it is not known.
+
+What you can do
+---------------
+  Start the game again. If it happens every time, let Steam check its files: the game's Properties, Installed Files, Verify integrity.
+
+Security checks of this PC
+--------------------------
+  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it is a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
+  ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
+  ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: Secure Boot is on (SB-1)
+  ✔ Passed: Only software signed with well-known keys started the PC (SB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
+  ✔ Passed: The system's kernel is signed with a well-known key (K-1)
+  ✔ Passed: Only signed drivers can be loaded (K-2)
+  ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
+  ✔ Passed: The kernel cannot be swapped while the PC runs (kexec is off from the start) (K-4)
+  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: Devices cannot read the PC's memory freely (IOMMU) (IO-1)
+  ✔ Passed: No start option weakens the protection (K-6)
+  ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 23:19 on 2026-12-23.
+  These are TGOS's own checks of this PC. The game makes its own checks and did not tell TGOS their results, so TGOS cannot say that one of these stopped the game.
+
+What TGOS saw
+-------------
+  It started at 23:20:01 and ended at 23:20:41, after 40 seconds.
+  The system recorded a crash of the game (signal 11).
+  TGOS could not read the kernel's log, so it does not know whether the graphics card had stopped answering.
+  The launcher wrote the code 139 for its end. A game that is closed as usual ends with the code 0.
+  TGOS does not know whether this game has an anti-cheat: its list of games does not name one, and TGOS found no files of one that it knows.
++++ ok: and tells tgos of no crash:
+Steam's game 480 closed after 50 seconds, and did not say why
+=============================================================
+2026-12-23 23:20
+
+TGOS does not know of an anti-cheat in this game, and TGOS found no recorded crash. This is a virtual machine, and anti-cheats may refuse those. This virtual machine passed all 15 of TGOS's own security checks. If you closed the game yourself, it did not fail.
+
+Why it closed
+-------------
+  TGOS found no reason. The game may have crashed without a record, shown its message in a window of its own, or been closed by you.
+  How sure this is: TGOS does not know the reason.
+
+What you can do
+---------------
+  Start it once more and look for a message in the game's own window. If it happens every time, let Steam check its files: the game's Properties, Installed Files, Verify integrity.
+
+Security checks of this PC
+--------------------------
+  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it is a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
+  ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
+  ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: Secure Boot is on (SB-1)
+  ✔ Passed: Only software signed with well-known keys started the PC (SB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
+  ✔ Passed: The system's kernel is signed with a well-known key (K-1)
+  ✔ Passed: Only signed drivers can be loaded (K-2)
+  ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
+  ✔ Passed: The kernel cannot be swapped while the PC runs (kexec is off from the start) (K-4)
+  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: Devices cannot read the PC's memory freely (IOMMU) (IO-1)
+  ✔ Passed: No start option weakens the protection (K-6)
+  ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 23:19 on 2026-12-23.
+  These are TGOS's own checks of this PC. The game makes its own checks and did not tell TGOS their results, so TGOS cannot say that one of these stopped the game.
+
+What TGOS saw
+-------------
+  It started at 23:20:01 and ended at 23:20:51, after 50 seconds.
+  The system recorded no crash of the game.
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
+  TGOS does not know whether this game has an anti-cheat: its list of games does not name one, and TGOS found no files of one that it knows.
++++ ok: round 2: the system has a record of the crash of tgos's game, and none of lab-second's: ['1001 app-steam-app480-1.scope 11', '1000 app-steam-app480-2.scope 11']
++++ ok: `tgos why` tells tgos:
+Steam's game 480 crashed after 40 seconds
+=========================================
+2026-12-23 23:21
+
+The system recorded a crash of the game (a memory error). That looks like an ordinary crash, not like a failed security check. This is a virtual machine, and anti-cheats may refuse those. This virtual machine passed all 15 of TGOS's own security checks.
+
+Why it closed
+-------------
+  The system's list of crashes has an entry for this game: a memory error (signal 11).
+  How sure this is: the crash is recorded. What caused it is not known.
+
+What you can do
+---------------
+  Start the game again. If it happens every time, let Steam check its files: the game's Properties, Installed Files, Verify integrity.
+
+Security checks of this PC
+--------------------------
+  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it is a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
+  ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
+  ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: Secure Boot is on (SB-1)
+  ✔ Passed: Only software signed with well-known keys started the PC (SB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
+  ✔ Passed: The system's kernel is signed with a well-known key (K-1)
+  ✔ Passed: Only signed drivers can be loaded (K-2)
+  ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
+  ✔ Passed: The kernel cannot be swapped while the PC runs (kexec is off from the start) (K-4)
+  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: Devices cannot read the PC's memory freely (IOMMU) (IO-1)
+  ✔ Passed: No start option weakens the protection (K-6)
+  ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 23:19 on 2026-12-23.
+  These are TGOS's own checks of this PC. The game makes its own checks and did not tell TGOS their results, so TGOS cannot say that one of these stopped the game.
+
+What TGOS saw
+-------------
+  It started at 23:21:17 and ended at 23:21:57, after 40 seconds.
+  The system recorded a crash of the game (signal 11).
+  TGOS found no line of the graphics driver that says that the card stopped answering before the end.
+  The launcher wrote the code 139 for its end. A game that is closed as usual ends with the code 0.
+  TGOS does not know whether this game has an anti-cheat: its list of games does not name one, and TGOS found no files of one that it knows.
++++ ok: and tells lab-second of no crash:
+Steam's game 480 closed after 50 seconds, and did not say why
+=============================================================
+2026-12-23 23:22
+
+TGOS does not know of an anti-cheat in this game, and TGOS found no recorded crash. This is a virtual machine, and anti-cheats may refuse those. This virtual machine passed all 15 of TGOS's own security checks. If you closed the game yourself, it did not fail.
+
+Why it closed
+-------------
+  TGOS found no reason. The game may have crashed without a record, shown its message in a window of its own, or been closed by you.
+  How sure this is: TGOS does not know the reason.
+
+What you can do
+---------------
+  Start it once more and look for a message in the game's own window. If it happens every time, let Steam check its files: the game's Properties, Installed Files, Verify integrity.
+
+Security checks of this PC
+--------------------------
+  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it is a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
+  ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
+  ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: Secure Boot is on (SB-1)
+  ✔ Passed: Only software signed with well-known keys started the PC (SB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
+  ✔ Passed: The system's kernel is signed with a well-known key (K-1)
+  ✔ Passed: Only signed drivers can be loaded (K-2)
+  ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
+  ✔ Passed: The kernel cannot be swapped while the PC runs (kexec is off from the start) (K-4)
+  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: Devices cannot read the PC's memory freely (IOMMU) (IO-1)
+  ✔ Passed: No start option weakens the protection (K-6)
+  ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 23:19 on 2026-12-23.
+  These are TGOS's own checks of this PC. The game makes its own checks and did not tell TGOS their results, so TGOS cannot say that one of these stopped the game.
+
+What TGOS saw
+-------------
+  It started at 23:21:17 and ended at 23:22:07, after 50 seconds.
+  The system recorded no crash of the game.
+  TGOS could not read the kernel's log, so it does not know whether the graphics card had stopped answering.
+  TGOS does not know whether this game has an anti-cheat: its list of games does not name one, and TGOS found no files of one that it knows.
++++ ok: tgos status: exit 3
+RESULT: PASS (7 checks passed, 0 failed)

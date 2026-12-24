@@ -1,0 +1,25 @@
+off-during-two-changes-of-keys: cases 9.7. VIRTUAL. 2026-12-24 02:49:41Z, ecd26b624d29434a7f37cf60fd007324aa9d78a9
+the PC runs sha256:4c51c330488c7ffd72f9236dc044773e02765f9de764eedf09e644ab2cc70529: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g774cac9 on Bazzite Stable (F45.20261221)
+--- stable leads to "four" (ships CD, signed with C): the PC knows A and B only
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "four" is not loaded (*one)
++++ ok: and the journal says that this is why: {"level":"ERROR","msg":"module_fail","module":"system","context":"System Update","status":"failed","exit_code":1,"output":"error: Upgrading: Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature\n","cli":""}
+--- the guide's way (section 6): the version between, by its number, then stable again
+Version: 45.20261221-tgos.0.1.14
+  Digest: sha256:f548862c2ad31ebd4953dfc132cc0a13ff0d3810a7399a2885d7f5b3a57cbd1a
++++ ok: the version between: no service is started again and again
+the version between: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the version between (boot menu: *three | one; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:f548862c2ad31ebd4953dfc132cc0a13ff0d3810a7399a2885d7f5b3a57cbd1a greenboot_next_deployment_id=sha256:f548862c2ad31ebd4953dfc132cc0a13ff0d3810a7399a2885d7f5b3a57cbd1a boot_counter=4)
++++ ok: the PC trusts BC now
++++ ok: and its rule is that version's, for ghcr.io/mattgrass2001-bit
+Version: 45.20261221-tgos.0.1.15
+  Digest: sha256:07a98a594181f66aaae10915a091f81b016603a8f0f9e11f936345ce1cb84f69
++++ ok: the newest version: no service is started again and again
+the newest version: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the newest version (boot menu: *four | three; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:07a98a594181f66aaae10915a091f81b016603a8f0f9e11f936345ce1cb84f69 greenboot_next_deployment_id=sha256:07a98a594181f66aaae10915a091f81b016603a8f0f9e11f936345ce1cb84f69 boot_counter=4)
++++ ok: the PC trusts CD now
++++ ok: and its rule is that version's, for ghcr.io/mattgrass2001-bit
++++ ok: tgos status: exit 3
+RESULT: PASS (11 checks passed, 0 failed)

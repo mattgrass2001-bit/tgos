@@ -1,0 +1,79 @@
+[suite 04:36:23] target tgos-bootc on VM tgos-dev; verifier key ePmjD4FUUrm1rdJRxvXg40QPPAyY0It1XICh2igXCIk=
+[suite 04:36:30] === phase protected: Protected Gaming Mode boot (Secure Boot on, vTPM, vIOMMU)
+[suite 04:37:18] fs-verity: every deployment is marked (waited 1 s)
+[suite 04:37:18] --- P-01 Protected Gaming Mode: local status meets every EAC v2 platform requirement
+[suite 04:37:21]     P-01: PASS
+[suite 04:37:21] --- P-02 Protected Gaming Mode: remote attestation MET_ON_VIRTUAL_TPM with a valid, pinned verifier signature
+[suite 04:37:24]     P-02: FAIL  (verdict 'not_met', expected one of ['met_on_virtual_tpm'])
+[suite 04:37:24] --- N-09h Forged attestation result (post-hoc edit of a signed verifier result)
+[suite 04:37:25]     N-09h: PASS
+[suite 04:37:25] --- P-03 Credential activation binds the AK to the certified EK (TPM-side check)
+[suite 04:37:31]     P-03: PASS
+[suite 04:37:31] --- P-04 Quote freshness: every attestation uses a new session nonce; stale sessions are refused
+[suite 04:37:43] P-04: waiting 35 s of verifier (lab) time before submitting the prepared evidence
+[suite 04:38:19]     P-04: FAIL  (a fresh attestation was not met_on_virtual_tpm)
+[suite 04:38:19] --- N-08a Runtime enforcement in Protected Gaming Mode
+[suite 04:38:20]     N-08a: PASS
+[suite 04:38:20] --- N-09d AK swap: session opened with an AK from another TPM
+[suite 04:38:22]     N-09d: PASS
+[suite 04:38:22] --- N-09e EK swap: session opened with another TPM's EK and EK certificate
+[suite 04:38:23]     N-09e: PASS
+[suite 04:38:23] --- N-09f Quote over a reduced PCR selection (PCR 8, 9, 14 omitted)
+[suite 04:38:26]     N-09f: PASS
+[suite 04:38:26] --- N-12 Virtual TPM presented to a verifier that requires a physical TPM
+[suite 04:38:29]     N-12: PASS
+[suite 04:38:29] --- S-01 Suite self-check: the tamper agent's untampered path reproduces the honest verdict
+[suite 04:38:33]     S-01: FAIL  (the suite's own honest path did not reproduce met_on_virtual_tpm (tamper results would be unattributable))
+[suite 04:38:33] --- N-11 Runtime IOMMU downgrade in the protected boot (identity domain via sysfs)
+[suite 04:38:33]     N-11: PASS
+[suite 04:38:33] === phase general: General boot (target's non-protected entry)
+[suite 04:39:17] --- N-05 General (non-protected) boot entry
+[suite 04:39:22]     N-05: PASS
+[suite 04:39:22] --- N-08b Runtime enforcement in the general boot (contrast)
+[suite 04:39:24]     N-08b: PASS
+[suite 04:39:24] --- N-09a Replay of an old (protected-mode) evidence bundle into a new session
+[suite 04:39:25]     N-09a: PASS
+[suite 04:39:25] --- N-09b Event log tampering: kernel_cmdline event text rewritten, digest kept
+[suite 04:39:28]     N-09b: PASS
+[suite 04:39:28] --- N-09c Event log tampering: kernel_cmdline text AND digests rewritten consistently
+[suite 04:39:31]     N-09c: PASS
+[suite 04:39:31] --- N-09g Forged attester-reported runtime state in the general boot
+[suite 04:39:34]     N-09g: PASS
+[suite 04:39:34] --- N-06 Transition attack: kexec from the general boot into the same kernel with the protected command line
+[suite 04:40:11]     N-06: PASS
+[suite 04:40:11] === phase iommu-pt: Protected entry + iommu=pt
+[suite 04:40:55] --- N-03b iommu=pt appended to the protected command line
+[suite 04:41:00]     N-03b: PASS
+[suite 04:41:00] === phase iommu-passthrough: Protected entry + iommu.passthrough=1
+[suite 04:41:45] --- N-03c iommu.passthrough=1 appended after iommu.passthrough=0
+[suite 04:41:50]     N-03c: PASS
+[suite 04:41:50] --- N-09j Handheld spoofing: the attester claims a handheld chassis to get the IOMMU exemption
+[suite 04:41:52]     N-09j: PASS
+[suite 04:41:52] === phase lockdown-none: Protected entry + lockdown=none
+[suite 04:42:41] --- N-04 lockdown=none appended after lockdown=integrity
+[suite 04:42:46]     N-04: FAIL  (remote: verdict 'not_met', expected one of ['met_on_virtual_tpm']; Observed: runtime lockdown stays 'none [integrity] confidentiality' - the kernel ignored the appended lockdown=none, exactly as the verifier's kernel-faithful model predicts (effective level = highest valid value).)
+[suite 04:42:46] === phase no-intel-iommu: Protected entry without intel_iommu=on
+[suite 04:43:31] --- N-03d intel_iommu=on removed from the protected command line (VT-d left off by the kernel default)
+[suite 04:43:36]     N-03d: PASS
+[suite 04:43:36] --- N-09i CPU-vendor spoofing: the attester claims an AMD CPU (and DMA-translated IOMMU groups) on an Intel platform booted without intel_iommu=on
+[suite 04:43:39]     N-09i: PASS
+[suite 04:43:39] === phase sb-off: Protected entry, Secure Boot disabled (blank variable store)
+[suite 04:44:29] --- N-01 Secure Boot disabled (blank UEFI variable store, Setup Mode)
+[suite 04:44:34]     N-01: PASS
+[suite 04:44:34] === phase no-tpm: Protected entry, no vTPM
+[suite 04:45:12] --- N-02 No TPM attached (VM started without vTPM)
+[suite 04:45:17]     N-02: PASS
+[suite 04:45:17] === phase no-viommu: Protected entry, no emulated IOMMU at the VMM
+[suite 04:45:55] --- N-03a IOMMU absent at the VMM (no emulated VT-d) while booting the protected entry
+[suite 04:46:00]     N-03a: PASS
+[suite 04:46:00] === phase rogue-mok: Protected entry with a self-made certificate enrolled in MokList
+[suite 04:46:48] --- N-07 Rogue MOK: a self-made certificate enrolled in MokList
+[suite 04:46:53]     N-07: PASS
+[suite 04:46:53] --- N-10 MOK list substitution: MokListRT bytes that do not match the PCR 14 measurement
+[suite 04:46:59]     N-10: PASS
+[suite 04:47:02] restored /srv/tgos-lab/vms/tgos-dev/vars-sb.qcow2 from /srv/tgos-lab/vms/tgos-dev/vars-sb.qcow2.m6-orig
+[suite 04:47:02] === restoring the default boot
+[suite 04:48:27] final state: {'mode': 'protected', 'ok': True, 'rogue_mok_left_in_vars': False, 'cmdline': 'BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-57b37d6e315475c078c8177b898282b6c46a46b5089e301ebd183aa746a3cf47/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=33b4ba68-cb87-434c-a201-f92a377b1468 rootflags=subvol=/root rw boot=UUID=a4dde5fc-0d41-4e0e-a2fc-8337bb735138 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 proc_mem.force_override=ptrace systemd.import_credentials=no ima_policy=critical_data module_blacklist=ryzen_smu tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/57b37d6e315475c078c8177b898282b6c46a46b5089e301ebd183aa746a3cf47/0 bluetooth.disable_ertm=1'}
+[suite 04:48:27] === reverting tgos-dev to snapshot m6-protected-0.1.10
+[suite 04:49:12] after revert: {'reverted_to_snapshot': 'm6-protected-0.1.10', 'mode': 'protected', 'ok': True, 'cmdline': 'BOOT_IMAGE=(hd0,gpt3)/boot/ostree/default-57b37d6e315475c078c8177b898282b6c46a46b5089e301ebd183aa746a3cf47/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=33b4ba68-cb87-434c-a201-f92a377b1468 rootflags=subvol=/root rw boot=UUID=a4dde5fc-0d41-4e0e-a2fc-8337bb735138 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 proc_mem.force_override=ptrace systemd.import_credentials=no ima_policy=critical_data module_blacklist=ryzen_smu tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/57b37d6e315475c078c8177b898282b6c46a46b5089e301ebd183aa746a3cf47/0 bluetooth.disable_ertm=1', 'secure_boot': '1', 'tpm': 'yes', 'dmar': 'yes'}
+[suite 04:49:12] report: /work/tgos/evidence/M6/tgos-dev-0.1.10/security-report.md  summary {'total': 35, 'PASS': 26, 'FAIL': 4, 'NOT_EXECUTABLE': 5, 'positive': 5, 'negative': 25, 'not_executable': 5}

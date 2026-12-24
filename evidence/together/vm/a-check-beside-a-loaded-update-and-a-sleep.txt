@@ -1,0 +1,35 @@
+a-check-beside-a-loaded-update-and-a-sleep: cases 13.2, KI-414, KI-415, D-373. VIRTUAL. 2026-12-24 05:13:18Z, seed 1798087957, 641644763c3b08aacf2b3d373cf5917d80db5268, localhost/tgos:pc (id 984ece6adc56834278f95b8a232a5ea818b4fc8f762b22aa53a9e9df14cfbcca)
+the PC runs sha256:ee3bd34cc515787eb37dca1f95833086c6afaa4df59818f308ab66701b5f8446: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g9207ab8 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.10)
++++ ok: the loaded update, GRUB's memory and the accounts can be read:
+76628b15a81955af5afee879ed6c9c4c83b63bb505d25f882d71b795579689ec  /run/ostree/staged-deployment
+818b856a22b28e71c5159d6618750b7d9ea99e99145124019281f7401feb1d99  /etc/passwd
+a915505bd0e17729631c0bbcb59c55758b9cdac811f8015acd87a162a3c08295  /etc/group
+b741a02d5c14e13b968b7e2d8ebb4d5756c1ece7d48fc1b418cf733f564fd681  /etc/shadow
+14dbd049bc59183f8c78a23bda6b87805e3a1c66d63731ca585be1528e6df36f  /etc/gshadow
+  default f31818380f04f9d6375151ac4cdc8fd2a36f3fac67062cd8a786bfa4581fdcf9.0 (staged)
+    origin: <unknown origin type>
+* default 3f0dbc523b554574ec89cdebb9b521d7e0e86da8572a2f916939258ad45a4e2e.0
+    origin: <unknown origin type>
+  default 7832754b6abc84c591bf0425235b0da66aca3e4307e6ed2654d15cfabdea097d.0 (rollback)
+    origin: <unknown origin type>
+boot_success=0
+tgos_counted=running:sha256:ee3bd34cc515787eb37dca1f95833086c6afaa4df59818f308ab66701b5f8446
+greenboot_next_deployment_id=sha256:ee3bd34cc515787eb37dca1f95833086c6afaa4df59818f308ab66701b5f8446
+boot_counter=4
+8765ba2a-c705-4f8b-89cc-7d32538d1def
++++ ok: beside the loaded update, a check that the person at the screen asks for runs: ended-0
++++ ok: and changes nothing of the update, GRUB's memory and the accounts
++++ ok: one that is broken off in the middle leaves the check before it, and all of that: ['activating', 'failed']
++++ ok: the PC slept while a check was under way
++++ ok: after it another check ran to its end, not the one that was held up: ['1795efe2b9d4476fbbe89326c9341633', 'inactive', 'success'], 3cf3cd4296ed475588a1963aa2fc9191
++++ ok: and the dashboard shows one that began after the PC woke up: 0 s
++++ ok: the loaded update, GRUB's memory, the accounts and what runs are as before
++++ ok: after the sleep, a check that the person at the screen asks for runs: ended-0
++++ ok: the update starts: no service is started again and again
+the update starts: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the update starts (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:b3a4baf1f1d7e6a407b4cfcbf803f51415b17661073f3dc8b9a32195a45a15cf greenboot_next_deployment_id=sha256:b3a4baf1f1d7e6a407b4cfcbf803f51415b17661073f3dc8b9a32195a45a15cf boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (14 checks passed, 0 failed)

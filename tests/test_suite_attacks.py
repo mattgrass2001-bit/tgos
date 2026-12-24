@@ -5,17 +5,22 @@ Each case names words of the reason with which the verifier or the TPM must refu
 """
 from __future__ import annotations
 
+import dataclasses
+import importlib.util
+import json
 import time
+from types import SimpleNamespace
 
 import pytest
 
 import softpc
 import test_ima_seal as seal
-from softsuite import ROOT, on_soft_pc
+from softsuite import AGENT, ROOT, on_soft_pc
 from test_edge_attestation import Network
 
 from securitysuite import cases
 from tgos.eventlog import tcg
+from tgos.evidence import Evidence
 
 pytestmark = pytest.mark.skipif(bool(softpc.missing_programs()), reason=f"not installed: {', '.join(softpc.missing_programs())}")
 PROTECTED = (ROOT / "tests/vectors/tgos-0.1.8-protected/runtime.txt").read_text().splitlines()[1].split(" ", 1)[1]
@@ -68,6 +73,10 @@ def test_the_attacks_from_a_protected_start(suite):
     ctx = suite("tgos-0.1.8-protected")
     honest = ctx.tamper("honest")                                                                 # as capture_for_later does it in the protected phase
     assert honest["steps"][-1]["verdict"]["state"] == "met_on_virtual_tpm"
+    sent = json.loads((ctx.guest / "evidence-honest.json").read_text())
+    sent |= {f"quote_{k}" if k != "pcrs" else "quoted_pcrs": v for k, v in sent["quote"].items()}
+    missing = [f.name for f in dataclasses.fields(Evidence) if sent.get(f.name) is None]
+    assert not missing, f"the real agent sends {missing} too, and a TGOS that measures its state is not_met without the record of PCR 11 (S-01)"
     for name, data in (("N-09a/captured-protected-evidence.json", (ctx.guest / "evidence-honest.json").read_bytes()),
                        ("N-10/clean-MokListRT.bin", b"the list of another start")):
         (ctx.out / name).parent.mkdir()
@@ -109,3 +118,22 @@ def test_late_evidence_and_a_verifier_that_was_started_again_in_the_meantime(sui
     ("n09j", lambda text: text + " iommu.passthrough=1", {"dmar_or_ivrs_present": True, "iommu_groups": 6, "iommu_domain_types": ["identity"] * 6})], ids=["N-09i", "N-09j"])
 def test_the_forged_claims_about_the_iommu(suite, name, line, runtime):
     passes(suite("tgos-0.1.8-protected", {"cpu_vendor": "GenuineIntel", "chassis_type": 1, **runtime}, line), name)
+
+
+def test_the_suites_agent_works_with_a_tgos_that_has_no_record_of_pcr_11(tmp_path, monkeypatch):
+    """0.1.8 and older: its `Evidence` has no such field. The tests on a real PC import the installed TGOS (docs/physical-validation.md)."""
+    monkeypatch.setenv("TGOS_STATE", str(tmp_path))
+    spec = importlib.util.spec_from_file_location("suites_agent", AGENT)
+    agent = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(agent)
+    (tmp_path / "log").write_bytes(b"L")
+    older = SimpleNamespace(read_ima_log=lambda: b"I")
+    monkeypatch.setattr(agent, "quote_sel", lambda *_: (b"M", b"S", {}))
+    monkeypatch.setattr(agent, "collectors", SimpleNamespace(EVENTLOG=tmp_path / "log", MOK_DIR=tmp_path, collect_runtime=lambda: None))
+    monkeypatch.setattr(agent, "runtime_to_dict", lambda _: {})
+    monkeypatch.setattr(agent, "Evidence", dict)
+    now = SimpleNamespace(**vars(older), systemd_log=SimpleNamespace(read=lambda: "R"))
+    for a, record in ((older, {}), (now, {"pcr11_log": "R"})):
+        monkeypatch.setattr(agent, "A", a)
+        sent = agent.build_evidence(tmp_path, "s", b"E", None, b"K", b"N")
+        assert {k: v for k, v in sent.items() if k == "pcr11_log"} == record and sent["ima_log"] == b"I"

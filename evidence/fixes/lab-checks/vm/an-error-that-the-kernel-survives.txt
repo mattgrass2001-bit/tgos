@@ -1,0 +1,144 @@
+an-error-that-the-kernel-survives: cases 12.1, D-250. VIRTUAL. 2026-12-24 04:49:15Z, seed 1798087649, 641644763c3b08aacf2b3d373cf5917d80db5268, as installed
+the PC runs sha256:beac1692f24b76ef89c8fe49aac7dfa3687990da4e761344000382f6ae306736: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g9207ab8 on Bazzite Stable (F45.20261221)
++++ ok: the kernel reported an error and went on: bash: line 1:  1743 Killed                     sudo insmod /usr/lib/modules/$(uname -r)/kernel/lib/test_lockup.ko time_secs=0 lock_spinlock_ptr=0x$(sudo awk '$3 == "linux_banner" {print $1}' /proc/kallsyms)
+[   23.082540] BUG: unable to handle page fault for address: ffffffff893480a0
+[   23.089775] Oops: Oops: 0003 [#1] SMP NOPTI
+[   23.093976] RIP: 0010:_raw_spin_lock+0x18/0x30
+[   23.129899] RIP: 0033:0x7091b63255ed
++++ ok: after an ordinary restart: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 199912 bytes free in the firmware)
++++ ok: 1 report(s): ['The system reported an internal error']
+{
+ "format": "tgos-problem/1",
+ "kind": "system_crash",
+ "id": "system-crash-20261224T044953Z",
+ "time": "2026-12-24T04:49:53Z",
+ "boot_id": "",
+ "title": "The system reported an internal error",
+ "summary": "The core of the system (the kernel) reported an error in itself. The PC went on running, and a shutdown began later.",
+ "sections": [
+  {
+   "heading": "What's known",
+   "lines": [
+    "A part of the kernel used an address that it must not use.",
+    "Also at work at that moment: test_lockup.",
+    "The PC had been running for less than two minutes, sleep not counted.",
+    "TGOS 0.1.10 was running with kernel 7.3.9-ogc1.1.fc45.x86_64."
+   ]
+  },
+  {
+   "heading": "What you can do",
+   "lines": [
+    "You don't need to do anything. If games or the picture acted up at that time, this can be why.",
+    "The technical log is for people who look for the cause. TGOS takes out names of programs and people, but read it before you post it."
+   ]
+  }
+ ],
+ "crash": {
+  "notice": false,
+  "panic": false,
+  "reason": "bad_address",
+  "version": "0.1.10",
+  "last_restart": false
+ }
+}
++++ ok: the newest: "The system reported an internal error", without a notice
++++ ok: who may read them: {'system-crash-20261224T044953Z.json': '644 root root', 'system-crash-20261224T044953Z.raw': '600 root root', 'system-crash-20261224T044953Z.txt': '640 root wheel'}
++++ ok: once more
++++ ok: after a reset: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 190740 bytes free in the firmware)
++++ ok: 2 report(s): ['The system reported an internal error', 'This PC stopped without being shut down']
+{
+ "format": "tgos-problem/1",
+ "kind": "system_crash",
+ "id": "system-crash-20261224T045036Z",
+ "time": "2026-12-24T04:50:36Z",
+ "boot_id": "",
+ "title": "This PC stopped without being shut down",
+ "summary": "Before that, the system reported an internal error. TGOS can't tell whether the two are related.",
+ "sections": [
+  {
+   "heading": "What's known",
+   "lines": [
+    "A part of the kernel used an address that it must not use.",
+    "Also at work at that moment: test_lockup.",
+    "The PC had been running for less than two minutes, sleep not counted.",
+    "TGOS 0.1.10 was running with kernel 7.3.9-ogc1.1.fc45.x86_64."
+   ]
+  },
+  {
+   "heading": "What you can do",
+   "lines": [
+    "After a single crash, you don't need to do anything. If it happens again and began with an update, the Updates page says whether this PC can go back. If not, look at heat and overclocking first, including memory profiles (XMP or EXPO).",
+    "An update that was waiting for a restart may not have been installed. The daily update, if it's on, loads it again.",
+    "The technical log is for people who look for the cause. TGOS takes out names of programs and people, but read it before you post it."
+   ]
+  }
+ ],
+ "crash": {
+  "notice": true,
+  "panic": false,
+  "reason": "bad_address",
+  "version": "0.1.10",
+  "last_restart": false
+ }
+}
++++ ok: the newest: "This PC stopped without being shut down", with a notice
++++ ok: who may read them: {'system-crash-20261224T044953Z.json': '644 root root', 'system-crash-20261224T044953Z.raw': '600 root root', 'system-crash-20261224T044953Z.txt': '640 root wheel', 'system-crash-20261224T045036Z.json': '644 root root', 'system-crash-20261224T045036Z.raw': '600 root root', 'system-crash-20261224T045036Z.txt': '640 root wheel'}
++++ ok: the PC slept
++++ ok: after a sleep: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 190740 bytes free in the firmware)
++++ ok: the panic restarted the PC after 10 seconds
++++ ok: after the crash: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 181436 bytes free in the firmware)
++++ ok: 3 report(s): ['The system reported an internal error', 'This PC stopped without being shut down', 'This PC crashed and had to restart']
+{
+ "format": "tgos-problem/1",
+ "kind": "system_crash",
+ "id": "system-crash-20261224T045152Z",
+ "time": "2026-12-24T04:51:52Z",
+ "boot_id": "",
+ "title": "This PC crashed and had to restart",
+ "summary": "The core of the system (the kernel) stopped with an error. Anything that wasn't saved is lost.",
+ "sections": [
+  {
+   "heading": "What's known",
+   "lines": [
+    "The crash was asked for with the kernel's SysRq function, as a test does it.",
+    "The PC had been running for less than two minutes, sleep not counted.",
+    "TGOS 0.1.10 was running with kernel 7.3.9-ogc1.1.fc45.x86_64."
+   ]
+  },
+  {
+   "heading": "What you can do",
+   "lines": [
+    "After a single crash, you don't need to do anything. If it happens again and began with an update, the Updates page says whether this PC can go back. If not, look at heat and overclocking first, including memory profiles (XMP or EXPO).",
+    "An update that was waiting for a restart may not have been installed. The daily update, if it's on, loads it again.",
+    "The technical log is for people who look for the cause. TGOS takes out names of programs and people, but read it before you post it."
+   ]
+  }
+ ],
+ "crash": {
+  "notice": true,
+  "panic": true,
+  "reason": "asked_for",
+  "version": "0.1.10",
+  "last_restart": false
+ }
+}
++++ ok: the newest: "This PC crashed and had to restart", with a notice
++++ ok: who may read them: {'system-crash-20261224T044953Z.json': '644 root root', 'system-crash-20261224T044953Z.raw': '600 root root', 'system-crash-20261224T044953Z.txt': '640 root wheel', 'system-crash-20261224T045036Z.json': '644 root root', 'system-crash-20261224T045036Z.raw': '600 root root', 'system-crash-20261224T045036Z.txt': '640 root wheel', 'system-crash-20261224T045152Z.json': '644 root root', 'system-crash-20261224T045152Z.raw': '600 root root', 'system-crash-20261224T045152Z.txt': '640 root wheel'}
++++ ok: SELinux is on, and what it refuses is written down: Enforcing
+audit records of this start: 355 in auditd's log, 438 in the journal
++++ ok: SELinux refused none of it; what it refused in this start:
+AVC avc:  denied  { bpf } for  pid=1507 comm="kmscon" capability=39  scontext=system_u:system_r:kmscon_t:s0 tcontext=system_u:system_r:kmscon_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1476 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1477 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1586 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1587 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1798087955.070:240): avc:  denied  { mac_admin } for  pid=1476 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1798087955.103:242): avc:  denied  { mac_admin } for  pid=1477 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1798087955.582:258): avc:  denied  { bpf } for  pid=1507 comm="kmscon" capability=39  scontext=system_u:system_r:kmscon_t:s0 tcontext=system_u:system_r:kmscon_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1798087956.487:264): avc:  denied  { mac_admin } for  pid=1586 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1798087956.518:266): avc:  denied  { mac_admin } for  pid=1587 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
++++ ok: an ordinary start after it: no service is started again and again
+an ordinary start after it: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: an ordinary start after it (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: PASS (22 checks passed, 0 failed)

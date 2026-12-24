@@ -1,0 +1,75 @@
+a-yes-is-for-one-change: cases KI-415, D-375. VIRTUAL. 2026-12-23 23:15:56Z, seed 1798067593, 68961217e793829bc4e0fbe88f3acfc5eb9679d5, as installed
+the PC runs sha256:c7427102b11cc890934059f72de9081a7547dc80c908231fd7f69cbebf97db60: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g3b12e72 on Bazzite Stable (F45.20261221)
++++ ok: an administrator's desktop is open at the screen: Class=user LockedHint=no
+
++++ ok: the administrator's password changes the mode: exit 0, next_entry=tgos-general-0
+[1;31m==== AUTHENTICATING FOR org.tgos.mode.switch ====
+[0mAuthentication is required to change the mode this computer starts in: /usr/libexec/tgos/tgos-mode general
+Multiple identities can be used for authentication:
+ 1.  TGOS lab (tgos)
+ 2.  lab-admin
+Choose identity to authenticate as (1-2): 2
+Password: 
+[1;31m==== AUTHENTICATION COMPLETE ====
+[0m/boot is mounted read-only; remounted read-write in a private mount namespace
+next boot (once): tgos-general-0 = TGOS (Bazzite-based) (ostree:0) - General (developer) mode
+click 1 ended with 0.
++++ ok: the next change in the same window asks again, and without the password nothing changes: exit 127, next_entry=tgos-general-0
+[1;31m==== AUTHENTICATING FOR org.tgos.mode.switch ====
+[0mAuthentication is required to change the mode this computer starts in: /usr/libexec/tgos/tgos-mode protected
+Multiple identities can be used for authentication:
+ 1.  TGOS lab (tgos)
+ 2.  lab-admin
+Choose identity to authenticate as (1-2): 2
+Password: 
+polkit-agent-helper-1: pam_authenticate failed: Authentication failure
+[1;31m==== AUTHENTICATION FAILED ====
+[0mError executing command as another user: Not authorized
+
+This incident has been reported.
+click 2 ended with 127.
++++ ok: they are no administrator any more, and the window is still open: ['lab-admin', '1']
++++ ok: now their password is refused, and nothing changes: exit 127, next_entry=tgos-general-0
+[1;31m==== AUTHENTICATING FOR org.tgos.mode.switch ====
+[0mAuthentication is required to change the mode this computer starts in: /usr/libexec/tgos/tgos-mode protected
+Authenticating as: TGOS lab (tgos)
+Password: 
+polkit-agent-helper-1: pam_authenticate failed: Authentication failure
+[1;31m==== AUTHENTICATION FAILED ====
+[0mError executing command as another user: Not authorized
+
+This incident has been reported.
+click 3 ended with 127.
++++ ok: the owner's password changes the mode in it: exit 0, no entry for one start
+[1;31m==== AUTHENTICATING FOR org.tgos.mode.switch ====
+[0mAuthentication is required to change the mode this computer starts in: /usr/libexec/tgos/tgos-mode protected
+Authenticating as: TGOS lab (tgos)
+Password: 
+[1;31m==== AUTHENTICATION COMPLETE ====
+[0m/boot is mounted read-only; remounted read-write in a private mount namespace
+pending one-shot selection cleared
+next boot: default entry = TGOS (Bazzite-based) (ostree:0) (Protected Gaming Mode)
+click 4 ended with 0.
++++ ok: polkit's own log has the two refusals: ['Operator of unix-process:2851:4364 FAILED to authenticate to gain authorization for action org.tgos.mode.switch for unix-process:2851:4364 [bash -c pkttyagent --process $$ & sleep 3; n=1; while :; do until [ -e ask-$n ]; do sleep 0.3; done; pkexec /usr/libexec/tgos/tgos-mode $(cut -d" " -f1 ask-$n); echo "click $n ended with $?."; n=$((n+1)); done] (owned by unix-user:lab-admin)', 'Operator of unix-process:2851:4364 FAILED to authenticate to gain authorization for action org.tgos.mode.switch for unix-process:2851:4364 [bash -c pkttyagent --process $$ & sleep 3; n=1; while :; do until [ -e ask-$n ]; do sleep 0.3; done; pkexec /usr/libexec/tgos/tgos-mode $(cut -d" " -f1 ask-$n); echo "click $n ended with $?."; n=$((n+1)); done] (owned by unix-user:lab-admin)']
++++ ok: without a network "Run attestation" fails at once, and says why:
+ways out: 0
+Job for tgos-attest.service failed because the control process exited with error code.
+See "systemctl status tgos-attest.service" and "journalctl -xeu tgos-attest.service" for details.
+ended-1
+after 2 s
+wait for the network: 1
+{
+  "format": "tgos-attest-run/1",
+  "started_at": 1798067874,
+  "verifier_url": "http://10.0.2.2:8089",
+  "ok": false,
+  "state": null,
+  "authenticated": false,
+  "error": "VerifierAway: verifier unreachable: <urlopen error [Errno 101] Network is unreachable>",
+  "finished_at": 1798067875,
+  "finished_uptime": 62.745228795
+}
++++ ok: a minute after the network is back nothing waits, and the verifier was asked nothing: there, []
++++ ok: a new request reaches it, once, and it takes the PC for a virtual one: ['ended-0', 'met_on_virtual_tpm'], ['/v1/sessions', '/v1/sessions/d4f0e0ede447082439a0813f23668df5/evidence']
++++ ok: tgos status: exit 3
+RESULT: PASS (11 checks passed, 0 failed)

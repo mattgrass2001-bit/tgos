@@ -1,0 +1,31 @@
+steam-and-a-windows-program-start: cases 12.8, KI-261. VIRTUAL. 2026-12-24 01:10:38Z, seed 1798071680, 313645bddc8c54572088bed024217e1be418e198, localhost/tgos:pc (id 47a346fba6ecd1ee3f8f21f9f08da34d4cfbfde16a2000e251e8c3333b71a111)
+the PC runs sha256:20aef3d0f545cd7d7e5ed2f78e76c0960584c93667cbba08fe15dbd54111150e: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g8096f33 on Bazzite Stable (F45.20261221)
++++ ok: the kernel writes down who asks for io_uring
+kernel.io_uring_disabled = 1
+dev.tty.ldisc_autoload = 0
+vm.mmap_rnd_bits = 32
+  29G
+Mem:            5886         785        4421          12         929        5101
++++ ok: Steam asks for an account: windows ['Chromium clipboard', 'Sign in to Steam', 'Steam', 'Steamwebhelper', 'steam', 'steamwebhelper', 'wlroots wm'], 8 processes of its browser
++++ ok: and it still runs a minute later
++++ ok: umu-run fetched a Proton and made it a Windows folder
++++ ok: a 64-bit Windows program copied 200 MB with it, and the copy is the same: Microsoft Windows 10.0.19045
++++ ok: a 32-bit Windows program copied 200 MB with it, and the copy is the same: Microsoft Windows 10.0.19045
+--- Proton, and the files in it and in its runtime that name io_uring:
+UMU-Proton-11.0-2e-x86_64/
+./steamrt4/steamrt4_platform_4.0.20261209.273066/files/lib/i386-linux-gnu/libSDL3.so.0.4.22
+./steamrt4/steamrt4_platform_4.0.20261209.273066/files/lib/x86_64-linux-gnu/libSDL3.so.0.4.22
+./steamrt4/steamrt4_platform_4.0.20261209.273066/files/lib/x86_64-linux-gnu/libaudit.so.1.0.0
+./steamrt4/steamrt4_platform_4.0.20261209.273066/files/lib/x86_64-linux-gnu/libseccomp.so.2.6.0
+./steamrt4/var/tmp-9UTD03/usr/lib/i386-linux-gnu/libSDL3.so.0.4.22
+./steamrt4/var/tmp-9UTD03/usr/lib/x86_64-linux-gnu/libSDL3.so.0.4.22
+./steamrt4/var/tmp-9UTD03/usr/lib/x86_64-linux-gnu/libaudit.so.1.0.0
+./steamrt4/var/tmp-9UTD03/usr/lib/x86_64-linux-gnu/libseccomp.so.2.6.0
++++ ok: a container of Podman runs: ['Writing manifest to image destination']
+--- who asked for io_uring, and the kernel's answers (0xffffffffffffffff is "not permitted"):
+nobody
++++ ok: and none of the closed modules was loaded
+--- programs that the kernel ended:
+none
++++ ok: tgos status: exit 3
+RESULT: PASS (9 checks passed, 0 failed)

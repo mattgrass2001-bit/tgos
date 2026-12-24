@@ -7,7 +7,7 @@
 #   lab/github/release-run.sh run VERSION        lab/release-all.sh --from m6-protected-VERSION; its whole output is kept as evidence/M5/NEW/release-run.log
 #   lab/github/release-run.sh fresh              the checkout's own version, built as the release run builds it, on tgos-dev, installed anew, and its snapshot m6-protected-NEW
 #   lab/github/release-run.sh after [TEST...]    the three tests that follow a release run and revert the same VM (greenboot's count, the way back, rpm-ostree at a shutdown), or
-#                                                only those that are named
+#                                                only those that are named; "security-suite" is the whole security suite on that VM (lab/release-test.sh, stage suite), only when it is named
 #   lab/github/release-run.sh keep DIR           what the run made, for the workflow to keep: lab-logs.tar.zst, evidence.tar.zst (every file of the repository that is new or
 #                                                changed), deleted.txt (those that are gone), and the installer for users in parts of less than 2 GiB with its SHA-256
 #
@@ -103,6 +103,14 @@ after() {
   (($#)) || set -- count-starts-test updates-back-test rpmostree-shutdown-test
   # one after the other: each reverts tgos-dev; and all of them, also when one of them finds something
   for t in "$@"; do
+    if [[ $t == security-suite ]]; then
+      step "the security suite"
+      # Between two releases only the build's own list names its initrd (K-10), so the verifier takes the lists out of the image. In a release run the checkout has them already.
+      { lab bash -euo pipefail -c 'd=/srv/tgos-lab/suite-data; rm -rf "$d"; mkdir -p "$d"
+          podman run --rm "localhost/tgos:$1" tar -C /usr/lib/tgos/data -c . | tar -x -C "$d"; VERIFIER_DATA="$d" lab/verifier-start.sh 8080 >/dev/null' x "$VER" &&
+        lab lab/release-test.sh "$VER" --stages suite; } || bad+=" $t"
+      continue
+    fi
     step "lab/$t.sh"
     lab bash "lab/$t.sh" --from "m6-protected-$VER" "localhost/tgos:$VER" || bad+=" $t"
   done

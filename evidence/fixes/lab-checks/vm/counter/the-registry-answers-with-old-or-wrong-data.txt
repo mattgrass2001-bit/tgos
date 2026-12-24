@@ -1,0 +1,44 @@
+the-registry-answers-with-old-or-wrong-data: cases 9.8, 9.1. VIRTUAL. 2026-12-24 04:11:46Z, 7341ce26a5b660df671f70d07ba9eb0ffd8a8789
+the PC runs sha256:03551efac0ebaa2269f30d3393d3e067f3cf7bf508ede46b203daf28d42bced1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g9207ab8 on Bazzite Stable (F45.20261221)
+--- stable leads to "five" (ships CD, signed with CB)
+uupd.service: exit 0
++++ ok: the update "five" is loaded (+five | *one)
++++ ok: "five" runs: no service is started again and again
+"five" runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: "five" runs (boot menu: *five | one; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:c6fe643cd891008731b1eb106a6244ddd6b1881c4af4076ca385bb1989b91738 greenboot_next_deployment_id=sha256:c6fe643cd891008731b1eb106a6244ddd6b1881c4af4076ca385bb1989b91738 boot_counter=4)
++++ ok: the PC trusts CD now
++++ ok: and its rule is that version's, for ghcr.io/mattgrass2001-bit
+COUNTER-CHECK: the PC cannot reach the registry now, so the reason that the next check asks for has to be missing
+curl: (7) Failed to connect to ghcr.io:443 after 2 ms: Could not connect to server
+--- stable leads to "two" (ships BC, signed with B): an older version, signed with a key that the PC trusts no more
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "two" is not loaded (*five | one)
++++ FAILED: and the journal says that this is why: {"level":"ERROR","msg":"module_fail","module":"system","context":"System Update","status":"failed","exit_code":1,"output":"error: Upgrading: Preparing import: Fetching manifest: failed to invoke method OpenImage: fetching manifest stable in ghcr.io/mattgrass2001-bit/tgos: pinging container registry ghcr.io: Get \"https://ghcr.io/v2/\": dial tcp 10.0.2.2:443: connect: connection refused\n","cli":""}
+--- stable leads to "unsigned" (ships CD, signed with no key): a version without a signature
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "unsigned" is not loaded (*five | one)
++++ ok: and the journal says that this is why: {"level":"ERROR","msg":"module_fail","module":"system","context":"System Update","status":"failed","exit_code":1,"output":"error: Upgrading: Preparing import: Fetching manifest: failed to invoke method OpenImage: A signature was required, but no signature exists\n","cli":""}
+--- stable leads to "mixed-up" (ships CD, signed with no key): a version that has another version's signature
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "mixed-up" is not loaded (*five | one)
++++ ok: and the journal says that this is why: {"level":"ERROR","msg":"module_fail","module":"system","context":"System Update","status":"failed","exit_code":1,"output":"error: Upgrading: Preparing import: Fetching manifest: failed to invoke method OpenImage: Signature for digest sha256:10956ad70ec05a03d9ee44510c26865e79065815c3532ba692d66982d7a6b4d1 does not match\n","cli":""}
+--- stable leads to "six" (ships CD, signed with C): the right answer again
+uupd.service: exit 0
++++ ok: the update "six" is loaded (+six | *five | one)
++++ ok: "six" runs: no service is started again and again
+"six" runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: "six" runs (boot menu: *six | five; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:10956ad70ec05a03d9ee44510c26865e79065815c3532ba692d66982d7a6b4d1 greenboot_next_deployment_id=sha256:10956ad70ec05a03d9ee44510c26865e79065815c3532ba692d66982d7a6b4d1 boot_counter=4)
++++ ok: the PC trusts CD now
++++ ok: and its rule is that version's, for ghcr.io/mattgrass2001-bit
+--- stable leads to "four" (ships CD, signed with C): an older version, signed with a key that the PC trusts, does not come by itself (KI-350, D-304)
+uupd.service: exit 0
++++ ok: the update "four" is not loaded (*six | five)
++++ ok: and the journal says that this is why: ghcr.io/mattgrass2001-bit/tgos:stable names version 45.20261221-tgos.0.1.15 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:9d510739aead) now, which is older than the running version, 45.20261221-tgos.0.1.17. It was not loaded: an older version does not come by itself, also with a good signature, and the next newer version is loaded as usual. If the version that runs was taken back, TGOS's page for releases says so. To load it all the same: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade --allow-downgrade), then restart.
++++ ok: tgos status: exit 3
+RESULT: FAIL (18 checks passed, 1 failed)

@@ -1,6 +1,7 @@
 # A status that is never older than it says, and a password that is for one change (E-726 to E-728, D-373 to D-375, KI-414, KI-415)
 
-**Level: UNIT.** TGOS's own programs and units ran; the sleep is two seconds of a script in the place of the kernel's. No VM and no PC slept, and nobody typed a password into Plasma's window. 2026-12-23, on `dev` at
+**Level: UNIT.** TGOS's own programs and units ran; the sleep is two seconds of a script in the place of the kernel's. No VM and no PC slept here, and nobody typed a password into Plasma's window. A sleep in the middle of a check, and the password question at a terminal, ran later in a VM (VIRTUAL, E-736,
+[outputs](../../together/vm/README.md)). 2026-12-23, on `dev` at
 `3ee4245a` and on the change; `tests/test_status_over_time.py` also on `a49f9f27`, where `attest()` had been split in two.
 
 ## What runs on GitHub too
@@ -38,6 +39,6 @@ GitHub's container has no polkitd and no systemd that runs, so these are here:
 
 ## Not shown
 
-- A real sleep, and whether the kernel's two clocks differ after a suspend-to-idle in the lab's VM (D-373). The image has systemd 262 and polkit 127, and here it was 255 and 124.
+- A real sleep, and whether the kernel's two clocks differ after a suspend-to-idle in the lab's VM (D-373). The image has systemd 262 and polkit 127, and here it was 255 and 124. *Later:* the light sleep of a VM, with the image's own systemd and polkit (E-736); S3 and the two clocks are still open.
 - How the longer question looks in Plasma's password window.
 - The four units of the start and of the shutdown in a start of their own: they were started by hand here, with their conditions taken away.

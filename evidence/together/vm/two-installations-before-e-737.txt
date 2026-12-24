@@ -1,0 +1,190 @@
+two-installations-of-one-version: cases KI-416, D-376. VIRTUAL. 2026-12-23 23:59:08Z, seed 1798069306, 1a96f6abcb0c3e70d0d241d39c80e5af56533094, localhost/tgos:pc (id fe1bab6893e2a5030cf3cf6fddd094724f68856d21b7d98bf9e3537a99c6d9c1)
+the PC runs sha256:d86b593347a8ac36396edc6ea74b3229caafd99f221ca2bbae5a728a4a38a135: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-gb578cfa on Bazzite Stable (F45.20261221)
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ ok: one version is there twice, and the one with the parameter runs: e43165434841a3bfe7aecd6f48b54b768f447426e360ea4e44a8e7708610775d.1, e43165434841a3bfe7aecd6f48b54b768f447426e360ea4e44a8e7708610775d.0
+Deployment 1 is now pinned
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | older | 0.1.10)
++++ ok: a newer version: no service is started again and again
+a newer version: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: a newer version (boot menu: *good | older | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:e8617ef5563724fff1004534b1bfeeceb97fc46171216802c3208a258a8bc6fb greenboot_next_deployment_id=sha256:e8617ef5563724fff1004534b1bfeeceb97fc46171216802c3208a258a8bc6fb boot_counter=4)
++++ FAILED: the question is about the one of the two that comes first: ['sha256:e8617ef5563724fff1004534b1bfeeceb97fc46171216802c3208a258a8bc6fb', 'e43165434841a3bfe7aecd6f48b54b768f447426e360ea4e44a8e7708610775d']
+Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
+Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 0
++++ ok: the two installations of the older version have changed places while the question is on the screen: *good | older | older
++++ FAILED: the yes to that question starts neither of them: exit 0, the next starts of sha256:d86b593347a8 (the boot menu's first entry; sha256:e8617ef55637, which runs, was chosen in the boot menu, or `ujust tgos-updates back` made the other one the next start) are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+Done. Restart the computer now: 45.20261221-tgos.0.1.10 (registry.tgos.lab:5000/tgos:edge-cases, sha256:d86b593347a8) starts.
+Updates do not load 45.20261221-tgos.0.1.11 (registry.tgos.lab:5000/tgos:edge-cases, sha256:e8617ef55637) again; the next version that is published is loaded as usual. To try it once more later, run in 0.1.10: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
+Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 0
+Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
++++ FAILED: they are back in their places, and the question is the same as at first: older | older | *good
+for one start: ostree-1
++++ FAILED: the older version as it was installed runs, and in the menu its other installation comes before it: older | older | *good
+cowsay-3.8.4-6.fc45.noarch
+  perl-File-Find-1.44-527.fc45.noarch
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ FAILED: a package is loaded while the question is on the screen: +older | older | older | *good
++++ FAILED: the yes to that question changes neither the menu nor the list of versions to skip: exit 1, A change of 0.1.10 is loaded for the next start (a kernel parameter, for example). Restart the computer first, then run `ujust tgos-updates back` again if you need it. Nothing changed.
++++ FAILED: the case ended early: there is no question to say yes to: -cases, which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions"}, "next": null, "not_written": "", "updating": false, "skipped_list": "read", "skipped": ["0.1.11 (e8617ef55637), left with `ujust tgos-updates back` on 2026-12-24"], "daily": "Daily update: switched off (uupd.timer is disabled); `sudo systemctl enable --now uupd.timer` turns it on again; no run since the PC started (`journalctl -u uupd.service` lists earlier ones).", "back": {"possible": false, "why": "A change of 0.1.10 is loaded for the next start. Restart the PC first."}}
+Traceback (most recent call last):
+  File "/home/runner/work/tgos/tgos/lab/edge-cases.py", line 6480, in main
+    f(v)
+  File "/home/runner/work/tgos/tgos/lab/edge-cases.py", line 1487, in two_installations_of_one_version
+    new, missing = question()
+                   ^^^^^^^^^^
+  File "/home/runner/work/tgos/tgos/lab/edge-cases.py", line 1450, in question
+    raise Failed(f"there is no question to say yes to: {said[-600:]}")
+Failed: there is no question to say yes to: -cases, which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions"}, "next": null, "not_written": "", "updating": false, "skipped_list": "read", "skipped": ["0.1.11 (e8617ef55637), left with `ujust tgos-updates back` on 2026-12-24"], "daily": "Daily update: switched off (uupd.timer is disabled); `sudo systemctl enable --now uupd.timer` turns it on again; no run since the PC started (`journalctl -u uupd.service` lists earlier ones).", "back": {"possible": false, "why": "A change of 0.1.10 is loaded for the next start. Restart the PC first."}}
+
+--- the console since the last restart:
+- User Login Management.
+Starting
+tgos-devices-while-locked…
+ices back while the PC is locked...
+] Started
+chronyd.service
+- NTP client/server.
+Starting
+systemd-hostnamed.service
+- Hostname Service...
+] Started
+polkit.service
+- Authorization Manager.
+] Started
+tgos-devices-while-locked.…
+evices back while the PC is locked.
+Starting
+ModemManager.service
+- Modem Manager...
+] Started
+accounts-daemon.service
+- Accounts Service.
+] Started
+udisks2.service
+- Disk Manager.
+] Started
+upower.service
+- Daemon for power management.
+] Started
+systemd-hostnamed.service
+- Hostname Service.
+] Listening on
+systemd-rfkill.socket
+…ll Switch Status /dev/rfkill Watch.
+Starting
+NetworkManager-dispatcher…
+anager Script Dispatcher Service...
+] Started
+NetworkManager.service
+- Network Manager.
+] Reached target
+network.target
+- Network.
+Starting
+NetworkManager-wait-onlin…ce
+- Network Manager Wait Online...
+] Reached target
+nfs-client.target
+- NFS client services.
+] Reached target
+remote-fs-pre.targe…
+reparation for Remote File Systems.
+] Reached target
+remote-cryptsetup.target
+- Remote Encrypted Volumes.
+] Reached target
+remote-fs.target
+- Remote File Systems.
+] Reached target
+remote-integrityset…
+Remote Integrity Protected Volumes.
+] Reached target
+remote-veritysetup.…
+- Remote Verity Protected Volumes.
+Starting
+sshd.service
+- OpenSSH server daemon...
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+Starting
+tuned.service
+- Dynamic System Tuning Daemon...
+] Started
+NetworkManager-dispatcher.…
+Manager Script Dispatcher Service.
+] Started
+sshd.service
+- OpenSSH server daemon.
+] Finished
+systemd-pcrphase.service
+- TPM PCR Barrier (User).
+] Started
+ModemManager.service
+- Modem Manager.
+] Finished
+NetworkManager-wait-onlin…vice
+- Network Manager Wait Online.
+] Reached target
+network-online.target
+- Network is Online.
+Starting
+rpc-statd-notify.service
+- Notify NFS peers of a restart...
+] Started
+rpc-statd-notify.service
+- Notify NFS peers of a restart.
+] Started
+cardwired.service
+- Cardwire Daemon.
+Starting
+tgos-ostree-setting.servi…
+s-verity-migrate.service (D-320)...
+] Finished
+tgos-ostree-setting.servi…
+gos-verity-migrate.service (D-320).
+Starting
+rpm-ostreed.service
+- rpm-ostree System Management Daemon...
+] Started
+rpm-ostreed.service
+- rpm-ostree System Management Daemon.
+] Started
+tuned.service
+- Dynamic System Tuning Daemon.
+Starting
+bazzite-hardware-setup.se…
+ure Bazzite for current hardware...
+Starting
+greenboot-healthcheck.ser…
+- Greenboot Health Checks Runner...
+Starting
+tuned-ppd.service
+- PPD-to-TuneD API Translation Daemon...
+] Finished
+bazzite-hardware-setup.se…
+igure Bazzite for current hardware.
+Starting
+systemd-user-sessions.service
+- Permit User Sessions...
+] Finished
+systemd-user-sessions.service
+- Permit User Sessions.
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+] Finished
+plymouth-quit.service
+- Terminate Plymouth Boot Screen.
+] Finished
+plymouth-quit-wait.servic…
+old until boot process finishes up.
+[!p]104\
+]3008;start=58841904f39e466aa0f30b62520e1161;user=root;hostname=tgos-lab;machineid=9d0fbfbb16b443e2bad6169917ea9681;bootid=317138bd0610497cafcdef3dbc0b4640;pid=1529;pidfdid=438;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=15663a6697174107852376e509300ae0;type=service\P+q6E616
+TGOS (Bazzite-based)
+Kernel 7.3.9-ogc1.1.fc45.x86_64 on x86_64 (ttyS0)
+tgos-lab login:
+RESULT: FAIL (5 checks passed, 7 failed)

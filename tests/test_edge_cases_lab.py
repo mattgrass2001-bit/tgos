@@ -21,8 +21,10 @@ import time
 from pathlib import Path
 
 import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from tgos import graphics
+from tgos import gamelogs, graphics
+from tgos.verifier.service import canonical
 
 REPO = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("edge_cases", REPO / "lab/edge-cases.py")
@@ -313,6 +315,128 @@ def test_a_lock_that_refuses_less_or_more_is_told(refuses, restarts, bad, tmp_pa
     ec.CASES["a-restart-past-a-lock"][0](v)
     assert v.r.bad == bad
     assert any("start --no-block" in x[1] for x in v.asked if x[0] == "ssh") == (refuses == "both"), "after a wrong answer the case goes no further"
+
+
+class TwoGames:
+    """A PC whose one TPM is asked by two games at once, and a verifier that signs with a real key. `tgos verify-result` is the real one."""
+
+    def __init__(self, v, monkeypatch, **change):
+        self.v, self.posts, self.results, self.signs, self.kept = v, [], {}, Ed25519PrivateKey.generate(), "- 0x81000001"
+        self.no_chip = self.old_check = self.same = self.one_after_the_other = self.busy = self.no_check = self.no_log = self.leaves_a_key = self.unsigned = self.physical = self.swapped = False
+        self.__dict__.update(change)
+        self.key = base64.b64encode(self.signs.public_key().public_bytes_raw()).decode()
+        monkeypatch.setattr(v, "lab", lambda script, *a, **kw: Dry.lab(v, script, *a, **kw).replace('"x"', f'"{self.key}"'))
+        was = ec.run
+
+        def run(*a, **k):
+            if a[0] == "journalctl":
+                return subprocess.CompletedProcess(a, 0, "" if self.no_log else "\n".join(["[verifier] listening on http://127.0.0.1:8089", *(f'[verifier] 127.0.0.1 "POST {p} HTTP/1.1" 200 -' for p in self.posts)]))
+            return subprocess.run([str(x) for x in a], text=True, capture_output=True, **k) if "verify-result" in a else was(*a, **k)
+        monkeypatch.setattr(ec, "run", run)
+
+    def signed(self, question):
+        result = {"schema": 1, "issued_at": time.time() - 1, "expires_at": time.time() + 299, "relying_party_challenge": base64.b64encode(bytes.fromhex(question)).decode(),
+                  "attestation_key": {"proof": "certified"}, "subject": {"ak_name": "00", "ek_pseudonym": "00"},
+                  "verdicts": {"hardware_trust": "physical" if self.physical else "virtual", "eac_linux_v2_platform_requirements": {"state": "met" if self.physical else "met_on_virtual_tpm", "failing": []}}, "checks": []}
+        signature = (Ed25519PrivateKey.generate() if self.unsigned else self.signs).sign(canonical(result))
+        return json.dumps({"result": result, "signature": base64.b64encode(signature).decode(), "verifier_public_key": self.key})
+
+    def ssh(self, command):
+        if "tpm2_getcap handles-persistent" in command:
+            return 0, f"{self.kept}\nend"
+        if "mkdir /tmp/lab-games" in command:
+            questions = re.findall(r"--challenge ([0-9a-f]{64}) >(\d)\.json", command)
+            assert [n for _, n in questions] == ["0", "1"] and command.count(" & ") == 2 and command.index("tgos-status.service") < command.index("; wait;")
+            if self.swapped:
+                questions = [(questions[1][0], "0"), (questions[0][0], "1")]
+            self.results = {n: self.signed(questions[0][0] if self.same else q) for q, n in questions}
+            begin, end = "/v1/sessions", "/v1/sessions/0a1b/evidence"
+            self.posts += [begin, end, begin, end] if self.one_after_the_other else [begin, begin, end, end]
+            self.kept += "\n- 0x81000002" * self.leaves_a_key
+            self.measured = 1000 * len(self.posts) - 500 * self.old_check
+            return 0, f"{1000 * len(self.posts)}\n3\n{2 if self.busy else 3}\n{'exit-code' if self.no_check else 'success'}\n{1000 * len(self.posts) + 4}"
+        if command.startswith("jq -c '[.meta.generated_at, .meta.tpm_clock != null"):
+            return 0, f'[{self.measured},' + ('false,"tpm2_readclock failed: the TPM is busy",""]' if self.no_chip else 'true,"",""]')
+        if got := re.fullmatch(r"cat /tmp/lab-games/(\d)\.json", command):
+            return 0, self.results[got[1]]
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"busy": True}, "round 1: two attestations and a check at once all end well"), ({"no_check": True}, "round 1: two attestations and a check at once all end well"),
+    ({"no_chip": True}, "round 1: the check began in these seconds, and the TPM answered it"), ({"old_check": True}, "round 1: the check began in these seconds, and the TPM answered it"),
+    ({"same": True}, "round 1: each result answers its own game's question"), ({"swapped": True}, "round 1: each result answers its own game's question"), ({"unsigned": True}, "round 1: each result answers its own game's question"),
+    ({"physical": True}, "round 1: a game that wants a real security chip refuses"), ({"one_after_the_other": True}, "in 0 of 3 rounds the second attestation began before"),
+    ({"leaves_a_key": True}, "the TPM keeps the same keys as before"), ({"no_log": True}, "the verifier's log cannot be read")])
+def test_the_lab_sees_two_games_that_get_each_others_answer(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = TwoGames(v, monkeypatch, **change)
+    found = failures(v, "two-games-ask-the-chip-at-once")
+    assert not found if says is None else any(says in x for x in found), found
+
+
+class TwoKeyboards:
+    """A built-in keyboard and one that is plugged in, to which QEMU gives the keys from then on. The kernel counts the time for each keyboard by itself and forgets a keyboard that goes."""
+
+    def __init__(self, v, monkeypatch, **change):
+        self.v, self.starts, self.clock, self.down, self.second, self.since = v, 1, 0.0, {"built in": set(), "USB": set()}, False, None
+        self.adds_up = self.goes_on = self.does_nothing = self.sticks = self.not_plugged = self.cut_short = self.loses_the_change = self.a_crash = self.waits = self.there = self.not_again = False
+        self.plugs = 0
+        self.__dict__.update(change)
+        monkeypatch.setattr(ec.time, "sleep", self.sleeps)
+
+    def all_down(self):
+        return set.union(*self.down.values()) == {29, 56, 111} if self.adds_up else {29, 56, 111} in self.down.values()
+
+    def sleeps(self, seconds):
+        self.clock += seconds
+        if self.since is not None and self.clock - self.since >= 5 and not self.does_nothing:
+            self.starts, self.since, self.down, self.there = self.starts + 1, None, {"built in": set(), "USB": set()}, self.waits and not self.loses_the_change
+
+    def qmp(self, command, events=(), **what):
+        if command == "device_add":
+            self.plugs += 1
+            self.second = not self.not_plugged and not (self.not_again and self.plugs == 3)
+        elif command == "device_del":
+            self.second = False
+            self.down["USB"] = set() if not self.sticks else self.down["USB"]
+            self.since = self.since if self.goes_on else None
+        for e in events:
+            code = {"ctrl": 29, "alt": 56, "delete": 111, "esc": 1}[e["data"]["key"]["data"]]
+            board = self.down["USB" if self.second else "built in"]
+            (board.add if e["data"]["down"] else board.discard)(code)
+        if events:
+            self.since = (self.since if self.since is not None else self.clock) if self.all_down() else None
+
+    def ssh(self, command):
+        if command.startswith(ec.BOOT_ID):
+            return 0, f"{self.starts}\nrunning" if "is-system-running" in command else str(self.starts)
+        if "base64 -d | sudo python3 -I -" in command:
+            return 0, "\n".join([f"{name} {' '.join(map(str, sorted(held)))}" for name, held in self.down.items() if held] + ["end"])
+        if "journalctl -b -1" in command:
+            return 0, "Rebooting: Ctrl-Alt-Del was pressed more than 7 times within 2s\nJournal stopped\nend" if self.cut_short else "Reached target reboot.target - System Reboot.\nJournal stopped\nend"
+        if "--append=lab.keys=1" in command:
+            self.waits = True
+            return 0, "Changes queued for next boot."
+        if "lab.keys=1 /proc/cmdline" in command:
+            return 0, "lab.keys=1\nend" if self.there else "end"
+        if self.a_crash and "base64 -d <<<" in command and "python3 -I -" in command:
+            code, said = self.v.crashes.ssh(command)
+            return code, json.dumps({**json.loads(said), "reports": ["a report"]})
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"adds_up": True}, "that restarts nothing"), ({"goes_on": True}, "that restarts nothing either"), ({"sticks": True}, "it was pulled out with the keys down, and none counts as pressed"),
+    ({"not_plugged": True}, "two of the keys are held on one keyboard and the third on another"), ({"does_nothing": True}, "restart"), ({"cut_short": True}, "they restart the PC in order"),
+    ({"not_again": True}, "all three are held on the second keyboard, which is there again"), ({"loses_the_change": True}, "the change that waited for the restart is there"), ({"a_crash": True}, "TGOS does not call it a crash")])
+def test_the_lab_sees_keys_that_count_across_keyboards(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = TwoKeyboards(v, monkeypatch, **change)
+    found = failures(v, "the-three-keys-on-a-second-keyboard")
+    assert not found if says is None else any(says in x for x in found), found
 
 
 class DeadScreen:
@@ -793,7 +917,7 @@ class Dry(ec.Edge):
     def qmp(self, command, **arguments):
         self.asked.append((command, arguments))
         self.awake = self.awake or command in ("send-key", "set_link")
-        if isinstance(self.disks, DeadScreen):
+        if isinstance(self.disks, (DeadScreen, TwoKeyboards)):
             self.disks.qmp(command, **arguments)
         if hasattr(self.disks, "key") and command == "send-key":
             self.disks.key(arguments["keys"][0]["data"])
@@ -899,6 +1023,447 @@ def test_a_server_that_lets_the_wrong_one_play_fails_the_case_of_the_clean_pc(le
     ec.CASES["a-clean-pc-answers-for-another"][0](v)
     v.r.file.flush()
     assert any(said in line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED"))
+
+
+# --- several things at once: the PCs of the five cases of evidence/together ---------------------------------------------------------------
+
+def program_in(command):
+    """Who runs a program of their own in this command (ec.program_of), and its text."""
+    found = re.search(r"sudo -u (\S+) env \S+ -u \S+ systemd-run --user .*?'echo (\S+) \| base64 -d \| bash'", command)
+    return (found[1], base64.b64decode(found[2]).decode()) if found else ("", "")
+
+
+def failures(v, name):
+    """What the case NAME finds wrong with this PC, and how it ended if that was early."""
+    early = []
+    try:
+        ec.CASES[name][0](v)
+    except ec.Failed as exc:
+        early = [f"ended early: {exc}"]
+    v.r.file.flush()
+    return [line for line in (v.dir / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED: ")] + early
+
+
+class Twice:
+    """A PC with ostree's list of installations, the choice in the boot menu and the question of going back. Two installations of one version have one commit."""
+    OLDER, GOOD, WITH_PACKAGE, AS_INSTALLED = "a" * 64, "b" * 64, "c" * 64, "d" * 64
+    CHANGED = "The versions in the boot menu changed since the question (an update?). Nothing changed. Run it again."
+
+    def __init__(self, v, **change):
+        self.v, self.menu, self.loaded, self.once, self.skips = v, [self.OLDER + ".0", self.AS_INSTALLED + ".0"], None, None, False
+        self.runs, self.pinned = self.menu[0], set()
+        self.no_parameter = self.no_choice = self.no_package = self.silent = self.takes_the_old_yes = self.drops_it = self.takes_the_first = self.other_starts = self.comes_again = self.half = False
+        self.goes_by_the_commit = self.stays = self.names_the_other = self.names_the_commit = self.other_words = self.no_update = self.unsaid = self.moved = False
+        self.why = self.CHANGED
+        self.__dict__.update(change)
+
+    def restarted(self):
+        if self.loaded:
+            self.menu, self.loaded = [self.loaded, self.runs, *(x for x in self.menu if x in self.pinned and x != self.runs)], None
+        self.runs, self.once = self.once or self.menu[0], None
+        if self.other_starts and self.skips:
+            self.runs = self.OLDER + ".1"
+
+    def question(self):
+        """Its words, and what root is asked for after a yes to it."""
+        ones = [x for x in self.menu if x.startswith(self.OLDER)]
+        keep = self.runs if self.runs.startswith(self.OLDER) else ones[-1 if self.names_the_other else 0]
+        return self.GOOD[0] + "!" * (self.other_words and self.moved), keep[:64] if self.names_the_commit else keep, self.loaded or ""
+
+    def ssh(self, command):
+        if "kargs --append=lab.way=1" in command and not self.no_parameter:
+            self.loaded = self.OLDER + ".1"
+            self.pinned.add(self.AS_INSTALLED + ".0")                                 # tgos-keep-version
+        if "ostree admin pin 1" in command:
+            self.pinned = {self.menu[1]}
+        if "start uupd.service" in command:
+            if self.no_update and self.skips:
+                return 0, "Job for uupd.service failed because the control process exited with error code.\nexit 1"
+            self.loaded = self.loaded or (self.GOOD + ".0" if self.v.served == "good" and (self.comes_again or not self.skips) else None)
+            return 0, "exit 0"
+        if command == ec.LAST_ABOUT_AN_UPDATE:
+            return 0, "" if self.unsaid else "ghcr.io/x names version 2 now, which was left with `ujust tgos-updates back` on 2026-12-24. It was not loaded: the next version that is published is loaded as usual."
+        if "sudo python3 -I - 2" in command and not self.no_choice:
+            self.once = self.menu[2]
+        if "ostree admin set-default" in command and not self.stays:
+            self.moved = True
+            for place in re.findall(r"set-default (\d)", command):
+                self.menu.insert(0, self.menu.pop(int(place)))
+        if "rpm-ostree install cowsay" in command and not self.no_package:
+            self.loaded = self.WITH_PACKAGE + ".0"
+        if command.startswith("sudo ostree admin status --json"):
+            return 0, "\n".join([self.loaded] * bool(self.loaded) + self.menu)
+        if command == "rpm-ostree status --json":
+            images = {self.OLDER: IMAGES["older"], self.GOOD: IMAGES["good"], self.WITH_PACKAGE: IMAGES["good"], self.AS_INSTALLED: "sha256:" + "f" * 64}
+            return 0, json.dumps({"deployments": [{"version": "45-tgos.0.1.9", "container-image-reference-digest": images[x[:64]], "booted": x == self.runs and n >= bool(self.loaded), "staged": n < bool(self.loaded)}
+                                                  for n, x in enumerate([self.loaded] * bool(self.loaded) + self.menu)]})
+        if command.startswith("sudo readlink -f /sysroot"):
+            return 0, f"{self.runs}\n{'as-installed' if self.runs == self.OLDER + '.0' else 'lab.way=1'}"
+        if "failed-updates.json" in command:
+            return 0, f"skips the newer version: {self.skips}"
+        if command == f"{ec.PROGRAM} status --json":
+            digest, checksum, drop = self.question()
+            return 0, json.dumps({"back": {"possible": True, "digest": digest, "checksum": checksum, "drop_checksum": drop, "missing": "package cowsay" if drop and not self.silent else ""}})
+        if "back-now" in command:
+            asked, now = tuple((command.split()[3:] + [""])[:3]), self.question()
+            if self.goes_by_the_commit:
+                asked, now = tuple(x[:64] for x in asked), tuple(x[:64] for x in now)
+            if asked != now and not self.takes_the_old_yes:
+                self.loaded, self.skips = None if self.drops_it else self.loaded, self.half
+                return 1, self.why
+            first = next(x for x in self.menu if x.startswith(self.OLDER)) if self.takes_the_first or not self.runs.startswith(self.OLDER) else self.runs
+            self.menu, self.loaded, self.skips = [first, *(x for x in self.menu if x != first)], None, True
+            return 0, "Done."
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"takes_the_first": True}, "puts the installation that runs first"),                         # 0.1.10
+    ({"goes_by_the_commit": True}, "the yes to that question starts neither"), ({"stays": True}, "have changed places while the question is on the screen"),
+    ({"takes_the_old_yes": True}, "the yes to that question starts neither"), ({"drops_it": True}, "the yes to that question changes neither"), ({"half": True}, "the yes to that question starts neither"),
+    ({"why": "An update is being loaded right now."}, "the yes to that question starts neither"), ({"silent": True}, "the next question names the package"),
+    ({"other_starts": True}, "exactly that one starts"), ({"comes_again": True}, 'the update "good" is not loaded'), ({"no_update": True}, "the daily update ran to its end"), ({"unsaid": True}, "because it was left, and TGOS says so"),
+    ({"names_the_other": True}, "the question is about the one of the two that comes first"), ({"names_the_commit": True}, "the question is about the one of the two that comes first"), ({"other_words": True}, "they are back in their places, and the question is the same"),
+    ({"no_parameter": True}, "one version is there twice"), ({"no_choice": True}, "the older version as it was installed runs"), ({"no_package": True}, "a package is loaded while the question is on the screen")])
+def test_the_lab_sees_which_of_two_installations_a_yes_is_for(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Twice(v, **change)
+    bad = failures(v, "two-installations-of-one-version")
+    assert not bad if says is None else says in bad[0], bad
+
+
+class Checked:
+    """A PC whose dashboard shows a check of the PC, with a loaded update beside it. A check takes a second, and one that is held stands still until somebody ends it."""
+
+    def __init__(self, v, **change):
+        self.v, self.now, self.shows, self.run_no, self.held, self.others, self.broken = v, 1000, 900, 1, False, "as it was", False
+        self.refused = self.click_changes = self.never_stands = self.half = self.loses_update = self.joins = self.goes_on = self.sleep_changes = False
+        self.nobody_checks = self.no_sleep = self.forgets = self.joins_old = self.over = self.ends_not = self.unreadable = self.crashes = self.crashed = False
+        self.__dict__.update(change)
+
+    def check(self):
+        self.now, self.run_no, self.held = self.now + 1, self.run_no + 1, False
+        self.shows = self.now
+
+    def state(self):
+        files = "".join(f"{hashlib.sha256((self.others + name).encode()).hexdigest()}  /{name}\n" for name in ("run/ostree/staged-deployment", "etc/passwd", "etc/group", "etc/shadow", "etc/gshadow"))
+        return "sudo: a password is required" if self.unreadable else f"{files}  default {self.v.next}.0 (staged)\n* default older.0\nboot_success=1\n11111111-2222-3333-4444-555555555555"
+
+    def ssh(self, command):
+        who, text = program_in(command)
+        if who and "tgos-dashboard-trigger status" in text:
+            assert who == "tgos" and "pkexec " in text
+            if "kill -STOP" in command:
+                self.began, self.run_no, self.held = self.now, self.run_no + 1, not self.never_stands and "/run/tgos/.status.json.lock ] && kill -STOP" in command       # a moment later it can be over
+                return 0, f"{'Ts' if self.held else ''}\n{self.run_no:032x}"
+            if self.refused:
+                return 0, "Error executing command as another user: Not authorized\nended-127"
+            if not self.joins_old:
+                self.check()
+            self.others = "a file more" if self.click_changes else self.others
+            return 0, "ended-0"
+        if command == "date +%s":
+            return 0, str(self.now)
+        if command.startswith("jq -c '[.meta.generated_at, .meta.error, .verdict != null]'"):
+            return (0, f'[{self.shows},"RuntimeError: tgos status crashed",false]' if self.crashed else f'[{self.shows},"",true]') if not self.broken else (5, "jq: parse error: Unfinished JSON term")
+        if command.startswith("sudo sha256sum /run/ostree/staged-deployment"):
+            return 0, self.state()
+        if command == "sha256sum /run/tgos/status.json":
+            return 0, f"{self.shows} {self.broken}"
+        if "stop lab-asks.service" in command:
+            was, self.held, self.broken = self.held and not self.over, False, self.half
+            self.others = "without the update" if self.loses_update else self.others
+            return 0, "inactive\ninactive" if not was else "activating\nactivating" if self.ends_not else "activating\nfailed"
+        if "exec systemctl suspend" in command:
+            if self.no_sleep:
+                return 0, ""
+            self.now += 100
+            self.woke = self.now
+            if self.goes_on:                                                      # the held check has another name now, but it began before the sleep
+                self.shows, self.run_no = self.began, self.run_no + 1
+            elif self.nobody_checks:
+                self.run_no += 1
+            elif not self.joins:
+                self.check()
+                self.crashed = self.crashes
+            self.others = "with another GRUB" if self.sleep_changes else self.others
+        if command.startswith("systemctl is-failed -q lab-sleep"):
+            return (0 if self.no_sleep else 1), ""
+        if "PM: suspend exit" in command:
+            return 0, str(self.woke) if not self.no_sleep else ""
+        if "-P InvocationID tgos-status.service" in command:
+            return 0, (f"{self.run_no:032x}" if not self.forgets else "") + ("\nfailed\nexit-code" if self.crashed else "\ninactive\nsuccess")
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"refused": True}, "beside the loaded update, a check that the person at the screen asks for runs"), ({"joins_old": True}, "beside the loaded update, a check that the person at the screen asks for runs"),
+    ({"over": True}, "one that is broken off in the middle"), ({"ends_not": True}, "one that is broken off in the middle"), ({"click_changes": True}, "and changes nothing of the update"),
+    ({"never_stands": True}, "ended early: no check stands still"), ({"half": True}, "one that is broken off in the middle"), ({"loses_update": True}, "one that is broken off in the middle"),
+    ({"no_sleep": True}, "the PC slept while a check was under way"), ({"joins": True}, "after it another check ran"),                         # 0.1.10: the start after the sleep joined the check that was held up
+    ({"unreadable": True}, "the loaded update, GRUB's memory and the accounts can be read"), ({"crashes": True}, "after it another check ran to its end"),
+    ({"forgets": True}, "after it another check ran"), ({"goes_on": True}, "the dashboard shows one that began after the PC woke up"), ({"nobody_checks": True}, "the dashboard shows one that began after the PC woke up"),
+    ({"sleep_changes": True}, "the loaded update, GRUB's memory, the accounts and what runs are as before")])
+def test_the_lab_sees_an_old_check_after_a_sleep_and_a_check_that_changes_something(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Checked(v, **change)
+    bad = failures(v, "a-check-beside-a-loaded-update-and-a-sleep")
+    assert not bad if says is None else says in bad[0], bad
+
+
+class Rights:
+    """A PC with two administrators, a window of one of them, polkit, and a verifier on the lab's machine."""
+
+    def __init__(self, v, monkeypatch, **change):
+        self.v, self.words, self.admins, self.next, self.said, self.refused, self.yes = v, {}, ["tgos", "lab-admin"], "", {}, [], False
+        self.posts, self.open_window, self.verdict = [], True, "met_on_virtual_tpm"
+        self.keeps = self.keeps_rights = self.any_word = self.does_nothing = self.no_question = self.unlogged = self.waits = self.later = self.twice = self.stays_online = self.never_back = self.no_log = self.broken = self.nothing_waits = False
+        self.no_desktop = self.locked = self.owner_refused = self.unasked = self.changes_anyway = self.slow = self.owner_changes_nothing = False
+        self.__dict__.update(change)
+        was = ec.run
+        monkeypatch.setattr(ec, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, self.log()) if a[0] == "journalctl" else was(*a, **k))
+
+    def log(self):
+        return "" if self.no_log else "\n".join(["[verifier] listening on http://127.0.0.1:8089", *(f'[verifier] 127.0.0.1 "POST {p} HTTP/1.1" 200 -' for p in self.posts)])
+
+    def attests(self):
+        self.posts += ["/v1/sessions", "/v1/sessions/0a1b/evidence"]
+
+    def click(self, mode, who, word):
+        """What the window of lab-admin's shows, and how pkexec ends."""
+        if self.no_question:
+            return "pkexec must be setuid root", 127
+        if self.yes and self.keeps:
+            self.next = "next_entry=tgos-general-0" if mode == "general" else ""
+            return "", 0
+        if self.unasked and mode == "general":
+            self.next = "next_entry=tgos-general-0"
+            return "", 0
+        may = [*self.admins, *(["lab-admin"] if self.keeps_rights and "lab-admin" not in self.admins else [])]
+        asks = "==== AUTHENTICATING FOR org.tgos.mode.switch ====\n" + ("Multiple identities can be used for authentication:" if len(may) > 1 else f"Authenticating as: {may[0]}") + "\nPassword: \n==== AUTHENTICATION "
+        if (word != self.words[who if who in may else may[0]] or self.owner_refused and who == "tgos") and not self.any_word:
+            self.next = "" if self.changes_anyway else self.next
+            self.refused.append("Operator of unix-session:2 FAILED to authenticate to gain authorization for action org.tgos.mode.switch for unix-process:1:2 [bash] (owned by unix-user:lab-admin)")
+            return asks + "FAILED ====", 127
+        self.yes = True
+        if not self.does_nothing and not (self.owner_changes_nothing and who == "tgos"):
+            self.next = "next_entry=tgos-general-0" if mode == "general" else ""
+        return asks + "COMPLETE ====", 0
+
+    def ssh(self, command):
+        if "chpasswd" in command:
+            self.words = {"lab-admin": re.search(r"lab-admin:([\w-]+)", command)[1], "tgos": re.search(r"%s:([\w-]+)", command)[1]}
+        if "pgrep -u lab-admin -x plasmashell" in command:
+            return 0, "" if self.no_desktop else "4711"
+        if "loginctl show-session" in command:
+            return 0, "Class=user\nLockedHint=" + ("yes" if self.locked else "no")
+        if ask := re.search(r"echo '(\w+) (\S+) (\S+)' >\.ask; mv \.ask (ask-\d+)", command):
+            said, code = self.click(*ask.groups()[:3])
+            return 0, f"{said}\nclick {ask[4][4:]} ended with {code}."
+        if "grep ^next_entry=" in command:
+            return 0, self.next
+        if "gpasswd -d lab-admin wheel" in command:
+            self.admins.remove("lab-admin")
+            return 0, f"lab-admin\n{int(self.open_window)}"
+        if "-u polkit.service" in command:
+            return 0, "\n".join([] if self.unlogged else self.refused)
+        if "--unit=lab-offline bash" in command:
+            who, text = program_in(command)
+            assert who == "lab-admin" and "tgos-dashboard-trigger attest" in text and command.index("nmcli networking off") < command.index("sudo -u lab-admin") < command.index("nmcli networking on; wait")
+            # Without a unit that waits for a way out, systemd takes the network for there as soon as NetworkManager has started: then nothing waits
+            unit, link = command.find("until ip route show default"), command.find("Wants=lab-online.service After=lab-online.service >$units/network-online.target.d")
+            self.nothing_waits = self.nothing_waits or not 0 < link < unit < command.index("systemctl daemon-reload") < command.index("systemctl stop network-online.target")
+            self.waits = self.waits and not self.nothing_waits
+            if self.waits or self.stays_online:                                      # KI-415: systemd starts it when the network is there
+                self.attests()
+            if self.later:
+                self.attests()
+            return 0, ""
+        if command == "systemctl is-active lab-offline.service":
+            return 3, "inactive"
+        if command == "cat /run/lab-offline.txt":
+            if self.stays_online:
+                return 0, "ways out: 1\nended-0\nafter 2 s\nwait for the network: 0\n{\"ok\": true}"
+            return 0, f"ways out: 0\nwait for the network: {int(not self.nothing_waits)}\n" + ("ended-0\nafter 22 s\n{\"ok\": true}" if self.waits else f'ended-1\nafter {22 if self.slow else 1} s\n{{"error": "' + ("no VERIFIER_URL configured" if self.broken else "verifier unreachable: Network is unreachable") + '"}')
+        if "8089/healthz" in command:
+            return 0, "" if self.never_back else "there"
+        if "tgos-dashboard-trigger attest" in program_in(command)[1]:
+            self.attests()
+            if self.twice:
+                self.attests()
+            return 0, f"ended-0\n{self.verdict}"
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"keeps": True}, "the next change in the same window asks again"),                               # 0.1.10: a yes was good for five minutes
+    ({"any_word": True}, "the next change in the same window asks again"), ({"keeps_rights": True}, "now their password is refused"), ({"changes_anyway": True}, "the next change in the same window asks again"),
+    ({"no_desktop": True}, "an administrator's desktop is open"), ({"locked": True}, "an administrator's desktop is open"), ({"unasked": True}, "the administrator's password changes the mode"), ({"owner_refused": True}, "the owner's password changes the mode in it"), ({"owner_changes_nothing": True}, "the owner's password changes the mode in it"),
+    ({"does_nothing": True}, "the administrator's password changes the mode"), ({"no_question": True}, "the administrator's password changes the mode"),
+    ({"open_window": False}, "and the window is still open"), ({"unlogged": True}, "polkit's own log has the two refusals"),
+    ({"waits": True}, 'without a network "Run attestation" fails at once'), ({"stays_online": True}, 'without a network "Run attestation" fails at once'), ({"nothing_waits": True}, 'without a network "Run attestation" fails at once'), ({"slow": True}, 'without a network "Run attestation" fails at once'), ({"broken": True}, 'without a network "Run attestation" fails at once'),
+    ({"later": True}, "the verifier was asked nothing"), ({"never_back": True}, "a minute after the network is back"), ({"twice": True}, "a new request reaches it, once"), ({"verdict": "met"}, "it takes the PC for a virtual one"), ({"no_log": True}, "ended early: the verifier's log cannot be read")])
+def test_the_lab_sees_a_yes_that_counts_for_more_and_a_request_that_waits(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Rights(v, monkeypatch, **change)
+    bad = failures(v, "a-yes-is-for-one-change")
+    assert not bad if says is None else says in bad[0], bad
+
+
+def test_the_window_that_stays_open_answers_polkits_agent_for_the_person_it_is_told(tmp_path):
+    """Stand-ins for pkexec and polkit's text agent, with the words of the real ones (polkit 124; its library in the base has the same)."""
+    (tmp_path / "pkttyagent").write_text("#!/bin/sh\n")
+    (tmp_path / "pkexec").write_text("""#!/bin/bash
+printf '==== AUTHENTICATING FOR org.tgos.mode.switch ====\\n' >/dev/tty; who=carl
+if [ $2 = general ]; then
+  printf 'Multiple identities can be used for authentication:\\n 1.  anna\\n 2.  Carl Example (carl)\\nChoose identity to authenticate as (1-2): ' >/dev/tty; read -r n </dev/tty; who=$n
+else
+  printf 'Authenticating as: carl\\n' >/dev/tty
+fi
+printf 'Password: ' >/dev/tty; read -rs word </dev/tty; echo; echo "$1 $who $word"; [ $word = right ] || exit 127
+""")
+    for name in ("pkttyagent", "pkexec"):
+        (tmp_path / name).chmod(0o755)
+    window = subprocess.Popen([sys.executable, "-I", "-c", ec.WINDOW.replace("/var/tmp/lab-window", str(tmp_path)).replace("sleep 3;", "")], env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"})
+    try:
+        for n, (ask, said, code) in enumerate((("general carl right", "tgos-mode 2 right", 0), ("general anna wrong", "tgos-mode 1 wrong", 127), ("protected anna right", "tgos-mode carl right", 0)), 1):
+            (tmp_path / ".ask").write_text(ask + "\n")
+            (tmp_path / ".ask").rename(tmp_path / f"ask-{n}")
+            answer = tmp_path / f"answer-{n}"
+            for _ in range(200):
+                if answer.exists():
+                    break
+                time.sleep(0.05)
+            text = answer.read_text()
+            assert said in text and f"click {n} ended with {code}." in text and text.count("AUTHENTICATING FOR") == 1, text
+    finally:
+        window.kill()
+        window.wait()
+
+
+def test_the_lines_about_the_two_games_are_lines_that_tgos_reads(tmp_path):
+    (tmp_path / "systemd-run").write_text('#!/bin/bash\nwhile [[ $1 == --* ]]; do shift; done; exec "$@"\n')
+    (tmp_path / "systemd-run").chmod(0o755)
+    log, found = gamelogs.SteamLog(), []
+    for how in ("1 0 1", "2 0 0"):
+        subprocess.run(["bash"], input=f"set -- {how}\n{ec.PLAYS}", text=True, stderr=subprocess.DEVNULL, env={"HOME": str(tmp_path), "PATH": f"{tmp_path}:{os.environ['PATH']}"})
+    for line in (tmp_path / ".local/share/Steam/logs/gameprocess_log.txt").read_text().splitlines():
+        found += filter(None, [log.feed(line)])
+    assert [(s.app, s.exit_code, len(s.pids), s.launched) for s in found] == [("480", 139, 1, True), ("480", 0, 1, True)]
+
+
+class Dock:
+    """A PC with a screen that is locked by a command and unlocked by a password, and a USB hub with devices behind it."""
+    DRIVERS = {"usb-hub": "hub", "usb-kbd": "usbhid", "usb-net": "cdc_ether", "usb-storage": "usb-storage"}
+
+    def __init__(self, v, **change):
+        self.v, self.locked, self.there, self.known, self.typed, self.reports, self.program = v, False, {}, set(), "", 0, 700
+        self.lets_disks = self.lets_networks = self.keyboard_waits = self.forgets = self.kill_opens = self.stays_dead = self.not_killed = self.stays_shut = self.reads = self.stays = self.other_keyboard = self.no_lock = self.wrong_word = self.no_disks = False
+        self.killed, self.adapter = False, "cdc_ether"
+        self.__dict__.update(change)
+        v.qmp = self.qmp
+
+    def qmp(self, command, **a):
+        self.v.asked.append((command, a))
+        if command == "device_del":
+            assert a["id"] == "dock1"
+            if not self.stays:
+                self.there = {}
+        if command == "device_add":
+            if self.stays and a["port"] in self.there:
+                return
+            assert a["port"] not in self.there and (a["port"] == "1") is (a["driver"] == "usb-hub"), "the port is taken"
+            what = a["driver"], a["port"], a.get("serial")
+            lets = {"usb-hub": True, "usb-kbd": not self.keyboard_waits, "usb-net": self.lets_networks, "usb-storage": self.lets_disks}[a["driver"]]
+            works = not self.locked or lets or what in self.known and not self.forgets or self.killed and self.kill_opens
+            self.there[a["port"]] = [what, works]
+        if command == "send-key":
+            key = a["keys"][0]["data"]
+            self.reports += 2 * (not self.other_keyboard)
+            self.typed = "" if key in ("shift", "ret") else self.typed + key
+            if key == "ret" and self.before == ec.PASSWORD and not self.wrong_word:
+                self.locked = False
+                for d in self.there.values():
+                    d[1] = d[1] or not self.stays_shut
+            self.before = self.typed
+
+    before = ""
+
+    def ssh(self, command):
+        if "loginctl lock-sessions" in command and not self.no_lock:
+            self.locked, self.known = True, {d[0] for d in self.there.values()}
+        if "loginctl show-session" in command:
+            return 0, f"Class=user\nLockedHint={'yes' if self.locked else 'no'}"
+        if command.startswith("cd /sys/bus/usb/devices"):
+            return 0, "\n".join([f"{port} {({**self.DRIVERS, 'usb-net': self.adapter}[what[0]]) if works else 'waits'}" for port, (what, works) in self.there.items()] + ["end"])
+        if command.endswith("-1.1/urbnum"):
+            return 0, str(40 + self.reports)
+        if "kill -s KILL" in command and not self.not_killed:
+            self.killed, self.program = True, 0 if self.stays_dead else self.program + 1
+        if command.startswith("systemctl show -P MainPID"):
+            return 0, str(self.program)
+        if "grep -cE '^usb-.*DOCK[23]'" in command:
+            return 0, "2" if self.reads else "0" if "/dev/disk/by-id 2>/dev/null |" in command else "ls: cannot access '/dev/disk/by-id': No such file or directory\n0"
+        if "head -c 1M" in command:                                                 # the kernel looks for a disk a second after its driver has it
+            return 0, "0\n0\n1" if self.no_disks else "1048576\n1048576\n1" if "ls /dev/disk/by-id/usb-*DOCK$n*0:0 >/dev/null 2>&1 && break; sleep 1; done; sudo head" in command else "head: cannot open: No such file or directory\n0\n" * 2 + "1"
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"adapter": "rndis_host"}, None), ({"forgets": True}, "with the screen locked it comes back whole"), ({"lets_disks": True}, "those two wait"), ({"lets_networks": True}, "those two wait"),
+    ({"keyboard_waits": True, "forgets": True}, "with the screen locked it comes back whole"), ({"kill_opens": True}, "one more disk, which came right after that, waits too"),
+    ({"stays_dead": True}, "the program that holds them back was killed"), ({"not_killed": True}, "the program that holds them back was killed"), ({"stays_shut": True}, "once the PC is unlocked all of it works"),
+    ({"reads": True}, "the PC has read nothing"), ({"stays": True}, "the dock is pulled out"), ({"other_keyboard": True}, "typed on its keyboard, unlocks the PC"), ({"wrong_word": True}, "typed on its keyboard, unlocks the PC"), ({"no_disks": True}, "both disks can be read"), ({"no_lock": True}, "`loginctl lock-sessions`")])
+def test_the_lab_sees_what_of_a_dock_is_let_in_at_a_locked_pc(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Dock(v, **change)
+    bad = failures(v, "a-dock-comes-back-at-a-locked-pc")
+    assert not bad if says is None else says in bad[0], bad
+
+
+class TwoPlayers:
+    """Two people whose games end, systemd's records of crashes, and `tgos why` with its own words."""
+
+    def __init__(self, v, **change):
+        self.v, self.records, self.last, self.numbers = v, [], {}, {"tgos": 1000, "lab-second": 1001}
+        self.tells_all = self.tells_nobody = self.no_crash = self.both = self.no_second = self.mixed = self.knows_no_game = False
+        self.__dict__.update(change)
+
+    def ssh(self, command):
+        if found := re.search(r"id -u (tgos|lab-second)$", command):
+            return (1, "id: 'lab-second': no such user") if self.no_second and found[1] == "lab-second" else (0, str(self.numbers[found[1]]))
+        who, text = program_in(command)
+        if who:
+            n, seconds, crashes = re.match(r"set -- (\d+) (\d+) ([01])\n", text).groups()
+            assert ec.PLAYS in text and int(seconds) <= 50
+            self.last[who] = f"{n}: {'crashed' if crashes == '1' and not self.no_crash else 'ended'}"
+            if (crashes == "1" or self.both) and not self.no_crash:
+                self.records.append(f"{self.numbers[who] if not self.mixed else 0} app-steam-app480-{n}.scope 11")
+            return 0, ""
+        if "MESSAGE_ID=fc2e22bc6ee647b6b90729ab34a250b1" in command:
+            return 0, "\n".join(self.records)
+        if found := re.fullmatch(r"sudo -u (\S+) -H tgos why", command):
+            n, how = self.last[found[1]].split(": ")
+            if self.knows_no_game and how == "ended":
+                return 0, "TGOS found no game that ended."
+            told = how == "crashed" and not self.tells_nobody or self.tells_all and any(f"-{n}." in r for r in self.records)
+            return 0, "The system recorded a crash of the game (signal 11)." if told else "The system recorded no crash of the game. A Windows game can crash without such a record."
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"tells_all": True}, "and tells tgos of no crash"), ({"tells_nobody": True}, "`tgos why` tells lab-second"), ({"no_crash": True}, "round 1: the system has a record of the crash"),
+    ({"both": True}, "round 1: the system has a record of the crash"), ({"mixed": True}, "round 1: the system has a record of the crash"), ({"knows_no_game": True}, "and tells tgos of no crash"), ({"no_second": True}, "ended early: there are no two accounts")])
+def test_the_lab_sees_a_crash_that_is_told_to_the_wrong_person(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = TwoPlayers(v, **change)
+    bad = failures(v, "a-game-of-another-account")
+    assert not bad if says is None else says in bad[0], bad
 
 
 class Desk:
@@ -1095,6 +1660,8 @@ def healthy(name, tmp_path, monkeypatch):
     v.disks = {"settings-in-the-start-proof": Changes, "settings-in-the-start-proof-after-an-update": ChangesOfAnUpdate, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "a-restart-past-a-lock": lambda: Lock(v),
+               "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
+               "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops,
                "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
@@ -1132,7 +1699,15 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     ("an-old-boot-menu-and-new-kernel-arguments", "test -s /boot/grub2/grub.cfg"), ("a-crash-is-kept-and-told", "[t]gos-dashboard --crash-notice'"), ("a-crash-is-kept-and-told", "system-crash-*.raw"), ("a-crash-on-a-full-disk", "cat /sys/firmware/efi/efivars/dump"),
     ("another-person-at-the-screen", "pgrep -u lab-second -x plasmashell"), ("another-person-at-the-screen", "systemctl --user --failed"), ("another-person-at-the-screen", "grep -c 'frames in'"), ("the-sound-devices-go", "pactl list short sources"), ("the-sound-devices-go", "systemctl --user --failed"),
     ("an-old-version-loads-one-that-hangs", "20-tgos-count-starts.conf"), ("a-report-that-hides-an-iommu-that-is-off", "def count_measured_state"),
-    ("a-report-that-hides-an-iommu-that-is-off", "def prove_key")])
+    ("a-report-that-hides-an-iommu-that-is-off", "def prove_key"),
+    ("two-installations-of-one-version", "ostree admin status --json"), ("two-installations-of-one-version", "readlink -f /sysroot"), ("two-installations-of-one-version", "failed-updates status --json"),
+    ("two-installations-of-one-version", "failed-updates.json"), ("two-installations-of-one-version", "back-now"), ("a-check-beside-a-loaded-update-and-a-sleep", "/run/ostree/staged-deployment"),
+    ("a-check-beside-a-loaded-update-and-a-sleep", "/run/tgos/status.json"), ("a-check-beside-a-loaded-update-and-a-sleep", "-P InvocationID"), ("a-check-beside-a-loaded-update-and-a-sleep", "PM: suspend exit"),
+    ("a-yes-is-for-one-change", "grep ^next_entry="), ("a-yes-is-for-one-change", "cat answer-"), ("a-yes-is-for-one-change", "gpasswd -d"), ("a-yes-is-for-one-change", "-u polkit.service"),
+    ("a-yes-is-for-one-change", "cat /run/lab-offline.txt"), ("a-yes-is-for-one-change", "8089/healthz"), ("a-dock-comes-back-at-a-locked-pc", "cd /sys/bus/usb/devices"), ("a-dock-comes-back-at-a-locked-pc", "urbnum"),
+    ("a-dock-comes-back-at-a-locked-pc", "-P MainPID"), ("a-dock-comes-back-at-a-locked-pc", "DOCK"), ("a-game-of-another-account", "fc2e22bc6ee647b6b90729ab34a250b1"), ("a-game-of-another-account", "-H tgos why"),
+    ("two-games-ask-the-chip-at-once", "tpm2_getcap"), ("two-games-ask-the-chip-at-once", "mkdir /tmp/lab-games"), ("two-games-ask-the-chip-at-once", "cat /tmp/lab-games/"),
+    ("the-three-keys-on-a-second-keyboard", "base64 -d | sudo python3 -I -"), ("the-three-keys-on-a-second-keyboard", "is-system-running"), ("the-three-keys-on-a-second-keyboard", "journalctl -b -1"), ("the-three-keys-on-a-second-keyboard", "lab.keys=1 /proc/cmdline")])
 def test_a_lost_connection_is_not_the_answer_nothing(name, part, tmp_path, monkeypatch):
     """KI-411: "no module is loaded" and "nobody answered" were the same to these checks. Each answer to the question is lost once, and the case must not pass then."""
     def passes(lost: int) -> tuple[bool, int]:
@@ -3425,7 +4000,8 @@ def test_the_case_of_input_remappers_helper_sees_what_is_wrong(change, says, tmp
 class OlderUpdate:
     """A PC whose updates go to an older version (KI-350): "asks" is whether TGOS leaves it out before the update, "removes" and "leaves" what it does when the update, or a person, has loaded it."""
 
-    def __init__(self, v, asks=True, removes=True, says=True, tells=True, leaves=True, forgets=True):
+    def __init__(self, v, asks=True, removes=True, says=True, tells=True, leaves=True, forgets=True, runs=True):
+        self.runs = runs
         self.v, self.asks, self.removes, self.says, self.tells, self.leaves, self.forgets, self.by_hand, self.asking = v, asks, removes, says, tells, leaves, forgets, False, asks
 
     def ssh(self, command):
@@ -3436,8 +4012,12 @@ class OlderUpdate:
             self.asking = self.asks
         if "bootc upgrade" in command:
             self.by_hand = True
+        elif "start uupd.service" in command and self.by_hand and not self.runs:
+            return 0, "Job for uupd.service failed because the control process exited with error code.\nexit 1"
         elif "start uupd.service" in command and v.now == "good" and v.served == "older":
             v.next = "older" if self.by_hand and self.leaves or not self.by_hand and not self.asking and not self.removes else "good"
+            return 0, "exit 0"
+        elif "start uupd.service" in command and v.now == "older" and self.by_hand:
             return 0, "exit 0"
         if "the update loaded version" in command:
             if self.asking:
@@ -3455,8 +4035,9 @@ class OlderUpdate:
 
 @pytest.mark.parametrize("change, says", [({}, ()), ({"asks": False}, ("TGOS asked first",)), ({"removes": False}, ('the update "older" is not loaded', "TGOS removed it")),
                                           ({"asks": False, "removes": False}, ('the update "older" is not loaded', "TGOS asked first", "the next start", "TGOS removed it", "as it would by itself", 'the update "older" is loaded')), ({"says": False}, ("says why",)), ({"tells": False}, ("is told at the login",)),
-                                          ({"leaves": False}, ('the update "older" is loaded', "loaded by hand")), ({"forgets": False}, ("on the list no more",))],
-                         ids=["healthy", "does not ask", "does not remove", "as before", "status", "no notice", "takes it from the person", "stays on the list"])
+                                          ({"leaves": False}, ('the update "older" is loaded', "loaded by hand")), ({"forgets": False}, ("on the list no more",)),
+                                          ({"runs": False}, ("the daily update ran to its end",))],
+                         ids=["healthy", "does not ask", "does not remove", "as before", "status", "no notice", "takes it from the person", "stays on the list", "the last update never ran"])
 def test_the_case_of_an_older_version_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)
