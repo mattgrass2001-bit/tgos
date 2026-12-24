@@ -1,19 +1,22 @@
-a-card-waits-until-the-pc-is-unlocked: cases 12.4, KI-318, KI-505. VIRTUAL. 2026-12-24 19:40:09Z, seed 1798141170, eb4429fa6d1c4ad3b99cee25483bbe89d3ee294e, as installed
-the PC runs sha256:e35cf5f32f7ee49073794c2af573d7debbaf4f806227ec88ac717ada7d9feaae: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
+a-card-waits-until-the-pc-is-unlocked: cases 12.4, KI-318, KI-505. VIRTUAL. 2026-12-24 20:36:59Z, seed 1798144569, 5778b4ff27a731f43c7f660ac4b59f55a1aba199, as installed
+the PC runs sha256:575f6e580c8faecbb21523f5e534a135f69272b311af924208840a27223a4b67: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
 +++ ok: the login screen is open: Class=greeter LockedHint=no
-+++ ok: the PC sees the SD card
++++ ok: the PC sees both SD cards
 +++ ok: nobody has logged in, and the SD card is not mounted
-1241 /usr/bin/bash /usr/libexec/tgos/tgos-wait-for-unlock mmcblk0
-1243 /usr/bin/bash /usr/libexec/tgos/tgos-wait-for-unlock mmcblk1
-/dev/mmcblk1 is mounted when somebody has logged in or unlocked the screen
+1226 /usr/bin/bash /usr/libexec/tgos/tgos-wait-for-unlock mmcblk1
+1227 /usr/bin/bash /usr/libexec/tgos/tgos-wait-for-unlock mmcblk0
 /dev/mmcblk0 is mounted when somebody has logged in or unlocked the screen
+/dev/mmcblk1 is mounted when somebody has logged in or unlocked the screen
 +++ ok: somebody has logged in: Class=user LockedHint=no
 +++ ok: and the SD card is mounted: /run/media/tgos/labcard ext4
 +++ ok: the card of the Windows that is asleep is mounted read-only: /run/media/tgos/labasleep fuseblk ro,nosuid,nodev,noatime,user_id=0,group_id=0,default_permissions,allow_other,blksize=4096
+Mounted /dev/mmcblk0 (Read-Only, label "labasleep", NTFS 3.1)
+**** Mounted /dev/mmcblk0 at /run/media/tgos/labasleep ****
+**** Mounted /dev/mmcblk1 at /run/media/tgos/labcard ****
 +++ ok: with the screen open a disk with games is mounted as before: /run/media/tgos/steamgames ext4
 +++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
 +++ ok: with the screen locked the PC sees the disk and does not mount it
-3084 /usr/bin/bash /usr/libexec/tgos/tgos-wait-for-unlock sda
+3078 /usr/bin/bash /usr/libexec/tgos/tgos-wait-for-unlock sda
 /dev/mmcblk1 is mounted when somebody has logged in or unlocked the screen
 /dev/mmcblk0 is mounted when somebody has logged in or unlocked the screen
 /dev/sda is mounted when somebody has logged in or unlocked the screen
@@ -26,5 +29,6 @@ the PC runs sha256:e35cf5f32f7ee49073794c2af573d7debbaf4f806227ec88ac717ada7d9fe
 +++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
 +++ ok: and it is mounted once the screen is unlocked: /run/media/tgos/steamgames ext4
 +++ ok: tgos status: exit 3
-+++ ok: after two starts with a login nothing on that Windows' card has changed
++++ ok: after three starts, one of them with a login, nothing on that Windows' card has changed
 RESULT: PASS (19 checks passed, 0 failed)
+
