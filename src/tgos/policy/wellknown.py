@@ -137,18 +137,25 @@ class ShimAllowlist:
         if odd := withdrawal_keys(doc) + refusal_keys(doc):
             raise ValueError(f"{path}: nothing in this list reads the key {odd[0]!r:.60}. A build that is no longer accepted is taken out of it")
         builds = []
-        for e in doc.get("entries", []):
-            d = str(e.get("authenticode_sha256", "")).lower()
-            if len(d) != 64 or any(c not in "0123456789abcdef" for c in d):
-                raise ValueError(f"{path}: bad authenticode_sha256 {d!r}")
-            if not e.get("microsoft_signed_under"):
-                raise ValueError(f"{path}: {d} has no verified Microsoft signature recorded")
-            builds.append(ShimBuild(d, e.get("distro", ""), e.get("release", ""), e.get("package", ""),
-                                    e.get("version", ""), tuple(e["microsoft_signed_under"]),
-                                    _mokmanager_digests(path, d, e.get("mokmanager", [])),
-                                    _pcr14_log(path, d, e.get("pcr14_log")),
-                                    _vendor_spki(path, d, e.get("vendor_certs"))))
+        try:
+            for e in doc.get("entries", []):
+                builds.append(cls._build(path, e))
+        except (AttributeError, KeyError, TypeError) as exc:
+            raise ValueError(f"{path}: entry {len(builds)} is not of this form ({type(exc).__name__}: {exc})") from None
         return cls(builds, source=str(path))
+
+    @staticmethod
+    def _build(path: Path, e: dict) -> ShimBuild:
+        d = str(e.get("authenticode_sha256", "")).lower()
+        if len(d) != 64 or any(c not in "0123456789abcdef" for c in d):
+            raise ValueError(f"{path}: bad authenticode_sha256 {d!r}")
+        if not e.get("microsoft_signed_under"):
+            raise ValueError(f"{path}: {d} has no verified Microsoft signature recorded")
+        return ShimBuild(d, e.get("distro", ""), e.get("release", ""), e.get("package", ""),
+                         e.get("version", ""), tuple(e["microsoft_signed_under"]),
+                         _mokmanager_digests(path, d, e.get("mokmanager", [])),
+                         _pcr14_log(path, d, e.get("pcr14_log")),
+                         _vendor_spki(path, d, e.get("vendor_certs")))
 
     def match(self, authenticode_hex: str) -> ShimBuild | None:
         return self._by_digest.get((authenticode_hex or "").lower())
@@ -245,7 +252,9 @@ class WellKnownKeys:
             shim_allowlist = own_list(reference, "shim-allowlist.json") or DEFAULT_SHIM_ALLOWLIST          # a link to nothing lists nothing
         else:
             reference = Path(shim_allowlist).parent
-        index = json.loads((directory / "index.json").read_text())
+        index = strict_json_loads((directory / "index.json").read_text(encoding="utf-8"))
+        if odd := withdrawal_keys(index) + refusal_keys(index):
+            raise ValueError(f"{directory / 'index.json'}: nothing in this list reads the key {odd[0]!r:.60}. A key that is no longer accepted is taken out of it")
         keys = []
         for entry in index["keys"]:
             pem = (directory / entry["file"]).read_bytes()

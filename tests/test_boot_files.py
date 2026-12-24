@@ -668,6 +668,30 @@ def test_an_own_list_that_goes_away_while_the_verifier_runs_is_missing(tmp_path,
         assert k10(raw(), wk=wk).evidence["cause"] == "withdrawn"
 
 
+@pytest.mark.parametrize("asked", [True, False], ids=["a PC asks during the outage", "no PC asks"])
+def test_after_an_outage_of_its_folder_the_verifier_judges_as_before(tmp_path, asked):
+    """The folder never had three of the lists, so the installed version's count for them. While nobody can look into it they are missing, as its own are; once it
+    is back, they are the installed version's again. Otherwise each PC would be refused until somebody restarts the verifier."""
+    op = tmp_path / "op"
+    shutil.copytree(ROOT / "data/reference", op / "reference")
+    shutil.copytree(ROOT / "data/wellknown-keys", op / "wellknown-keys")
+    for name in ("grub-allowlist.json", "deployments.json", "kernel-modules.json"):
+        (op / "reference" / name).unlink()
+    wk = WellKnownKeys.load(op / "wellknown-keys")
+    before = {i: c.status for i, c in local(raw(), wk=wk, mode="remote")[0].items()}
+    assert before["K-1"] == before["K-10"] == PASS
+    (op / "reference").rename(tmp_path / "away")
+    (op / "reference").symlink_to(tmp_path / "not mounted")
+    if asked:
+        c, v = local(raw(), wk=wk, mode="remote")
+        assert c["K-1"].status == c["K-10"].status == FAIL and v["state"] == "not_met"
+    (op / "reference").unlink()
+    (tmp_path / "away").rename(op / "reference")
+    assert {i: c.status for i, c in local(raw(), wk=wk, mode="remote")[0].items()} == before
+    (op / "reference/boot-files.json").unlink()                         # one that it had stays the one that counts
+    assert k10(raw(), wk=wk, mode="remote").evidence["cause"] == "list unreadable"
+
+
 def test_a_folder_of_lists_that_is_a_link_to_nothing_has_no_whole_list(tmp_path):
     """The disk is not mounted when the verifier starts: the operator's lists are missing, and nobody else's are used."""
     from tgos.policy.bootfiles import boot_files_for

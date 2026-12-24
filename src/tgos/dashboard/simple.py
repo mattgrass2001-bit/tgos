@@ -153,6 +153,8 @@ SENTENCES = {
     measured._R_DEBUG_MODE: "Turn off the debug mode in the BIOS settings. While it's on, Secure Boot protects nothing.",
     measured._R_PATH: START_FILES,
     measured._R_DIRECT: START_FILES,
+    measured._R_NO_LIST: "This says nothing about this PC: the list of accepted boot programs is missing where it was checked. Install TGOS updates, then restart. If a service checked this PC, "
+                         "whoever runs the service has to put the list back.",
     measured._R_NOT_GRUB: "Start TGOS through its own boot menu.",
     measured._R_GRUB_UNLISTED: "This can happen after you go back to an older version. Start the newest installed version again, or install TGOS's updates.",
     measured._R_MOKMANAGER: "Restart once. If this comes back at every start, there's still a request waiting to change the Secure Boot keys. In Konsole, `sudo mokutil --revoke-import` and "
@@ -431,6 +433,7 @@ BY_ADVICE = {
     REMEDIATION["verifier_files_part_unreadable"]: whygame.FILES_UNKNOWN,
     REMEDIATION["files_not_listed"]: whygame.FILES_UNKNOWN,
     REMEDIATION["files_not_reached"]: whygame.FILES_NOT_REACHED,
+    measured._R_NO_LIST: whygame.NO_LIST,
 }
 
 

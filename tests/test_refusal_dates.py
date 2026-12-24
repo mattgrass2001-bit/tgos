@@ -10,6 +10,7 @@ from __future__ import annotations
 import datetime
 import json
 import os
+import shutil
 from pathlib import Path
 
 import pytest
@@ -270,6 +271,10 @@ BESIDE = {
     "a withdrawal outside the entries": (lambda: _doc_of(lambda d: d.update(withdrawn=[GRUB_84])), False),
     "a withdrawal that this list does not know in another entry": (lambda: _doc_of(lambda d: entry(GRUB_83, d).update(withdrawn={"from": "2027-02-03"})), True),
     "a second day in it": (lambda: _with_text(f'"from": "{RAW["from"]}"', f'"from": "{RAW["from"]}", "from": "2031-01-01"'), False),
+    "its version twice, the second none": (lambda: _with_text(f'"release": "{RAW["release"]}"', f'"release": "{RAW["release"]}", "release": null'), False),
+    "its version twice, the first none": (lambda: _with_text(f'"release": "{RAW["release"]}"', f'"release": null, "release": "{RAW["release"]}"'), False),
+    "a second stable day in it": (lambda: _with_text(f'"stable_since": "{RAW["stable_since"]}"', f'"stable_since": "{RAW["stable_since"]}", "stable_since": "2027-02-02"'), False),
+    "a stable day twice, the second none": (lambda: _with_text(f'"stable_since": "{RAW["stable_since"]}"', f'"stable_since": "{RAW["stable_since"]}", "stable_since": 7'), False),
     "another format after its own": (lambda: _doc_of(lambda d: None)[:-1] + ', "format": "tgos-grub-allowlist/2"}', False),
     "the list twice, the second null": (lambda: _doc_of(lambda d: None)[:-1] + ', "entries": null}', False),
     "the list twice, the first an object": (lambda: _with_text('"entries": [', '"entries": {}, "entries": ['), False),
@@ -339,7 +344,8 @@ def test_a_list_of_another_version_that_cannot_be_read_at_all_is_named_beside_a_
 
 
 WITHDRAWN = {"in the entry": lambda d: d["entries"][0].update(withdrawn=True), "with a day": lambda d: d["entries"][0].update(Withdrawal={"from": "2027-02-03"}),
-             "outside": lambda d: d.update(withdrawn=[d["entries"][0]["authenticode_sha256"]]), "deeper": lambda d: d["entries"][0]["files"][0].update(withdrawn_since="x")}
+             "outside": lambda d: d.update(withdrawn=[d["entries"][0]["authenticode_sha256"]]), "deeper": lambda d: d["entries"][0]["files"][0].update(withdrawn_since="x"),
+             "by another word": lambda d: d["entries"][0].update(revoked="a flaw"), "by another word outside": lambda d: d.update(revocations=[d["entries"][0]["authenticode_sha256"]])}
 
 
 @pytest.mark.parametrize("change", WITHDRAWN)
@@ -359,7 +365,71 @@ def test_a_withdrawal_written_into_a_loader_list_is_not_read_past(tmp_path, name
     assert str(path) in str(said.value)
     tool = _refvalues()
     problems = (tool.verify_allowlist if name.startswith("shim") else tool.verify_grub_allowlist)(path)
-    assert any("ithdraw" in p or "outside the entries" in p for p in problems), problems
+    assert any("ithdraw" in p or "outside the entries" in p or "revoked" in p for p in problems), problems
+    assert any("nothing reads the key" in p for p in problems), "and the tool names each key that the list does not have"
+
+
+@pytest.mark.parametrize("name", ["shim-allowlist.json", "grub-allowlist.json"])
+def test_the_tool_stops_on_a_key_that_a_loader_list_does_not_have(tmp_path, name):
+    """The judge reads past it, for a PC that went back to an older version. Whoever writes the list meant something by it."""
+    from tgos.policy.wellknown import ShimAllowlist
+    verify, load = (_refvalues().verify_allowlist, ShimAllowlist.load) if name.startswith("shim") else (_refvalues().verify_grub_allowlist, measured.GrubAllowlist.load)
+    path, text = tmp_path / name, (ROOT / "data/reference" / name).read_text()
+    path.write_text(text)
+    builds = len(load(path))
+    assert verify(path) == [] and builds
+    for change in (lambda d: d.update(blocked=[]), lambda d: d["entries"][0].update(status="no longer accepted"), lambda d: d["entries"][0]["files"][0].update(ended="2027-01-01")):
+        d = json.loads(text)
+        change(d)
+        path.write_text(json.dumps(d))
+        assert any("nothing reads the key" in p for p in verify(path)) and len(load(path)) == builds
+
+
+def test_no_key_of_the_well_known_keys_loses_a_withdrawal(tmp_path):
+    folder = shutil.copytree(ROOT / "data/wellknown-keys", tmp_path / "wellknown-keys")
+    index = json.loads((folder / "index.json").read_text())
+    assert WellKnownKeys.load(folder).keys, "control"
+    for key in ("revoked", "withdrawn"):
+        (folder / "index.json").write_text(json.dumps({**index, "keys": [{**index["keys"][0], key: "leaked"}, *index["keys"][1:]]}))
+        with pytest.raises(ValueError, match="nothing in this list reads the key") as said:
+            WellKnownKeys.load(folder)
+        assert str(folder) in str(said.value)
+
+
+@pytest.mark.parametrize("damage", [lambda d: d["entries"].insert(3, None), lambda d: d["entries"][3].update(microsoft_signed_under=7), lambda d: d["entries"][3].update(mokmanager=[7]),
+                                    lambda d: d.update(entries=None)])
+def test_a_shim_list_with_an_entry_that_is_none_names_its_file(tmp_path, damage):
+    """`tgos verifier` ends with this text, and its keeper has to find the file by it."""
+    from tgos.policy.wellknown import ShimAllowlist
+    d = json.loads((ROOT / "data/reference/shim-allowlist.json").read_text())
+    damage(d)
+    path = write_list(tmp_path / "shim-allowlist.json", d)
+    with pytest.raises(ValueError) as said:
+        ShimAllowlist.load(path)
+    assert str(path) in str(said.value)
+
+
+@pytest.mark.parametrize("mode", ["local", "remote"])
+@pytest.mark.parametrize("which", ["GRUB", "shim"])
+def test_a_list_that_is_missing_or_empty_is_said_to_be_the_reason(tmp_path, which, mode):
+    """The PC read that it starts a program that TGOS does not know, and should install an update. It is the judge that knows none."""
+    from tgos import whygame
+    from tgos.dashboard import simple
+    from tgos.policy.wellknown import ShimAllowlist
+    name, wk = {"GRUB": "grub-allowlist.json", "shim": "shim-allowlist.json"}[which], WellKnownKeys.load()
+    empty = {**json.loads((ROOT / "data/reference" / name).read_text()), "entries": []}
+    for lst in (tmp_path / "gone" / name, write_list(tmp_path / name, empty)):
+        if which == "GRUB":
+            wk.grubs = measured.GrubAllowlist.load(lst)
+        else:
+            wk.shims, wk.grubs = ShimAllowlist.load(lst), measured.GrubAllowlist.load(LIST)
+        mb = measured.interpret(tcg.parse((VECTORS / "tgos-0.1.8-protected/eventlog.bin").read_bytes()), shims=wk.shims)
+        c = {c.id: c for c in evaluate(mb, STOCK_RUNTIME, wk, EvalContext(mode=mode, log_bound=True, today=FIRST - datetime.timedelta(days=90)))}
+        for i in ("K-1", "MB-2") if which == "GRUB" else ("K-1",):
+            assert c[i].status == FAIL and c[i].remediation == measured._R_NO_LIST, (i, c[i].detail, c[i].remediation)
+            assert f"allowlist unavailable: {name}" in c[i].detail and str(tmp_path) not in c[i].detail
+            assert simple._finding(i, whygame.Checks([], [i], [], {i: c[i].remediation}, ""), {}).title == whygame.NO_LIST
+        assert which == "shim" or "says nothing about the start of this one" in c["MB-2"].detail
 
 
 def test_a_shim_list_that_loses_something_is_refused(tmp_path):

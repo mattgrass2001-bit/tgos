@@ -365,8 +365,8 @@ class Revocations:
                     (key, name, {"issuer": name[1] if name else key_name, "date": str(e["date"]),
                                  "reason": str(e["reason"]), "crl": str(e["crl"])}))
         except Exception as exc:  # noqa: BLE001 - any defect, also RecursionError or an unknown key type (RV37-2)
-            self.problems.append(f"the trust set's revocation list {path} could not be read ({type(exc).__name__}: "
-                                 f"{str(exc)[:160]}), so no EK certificate is accepted until it is fixed (D-119)")
+            self.problems.append(f"the trust set's revocation list {path.name} could not be read ({type(exc).__name__}: "
+                                 f"{(exc.strerror if isinstance(exc, OSError) else None) or str(exc):.160}), so no EK certificate is accepted until it is fixed (D-119)")
             return
         for serial, items in found.items():
             self.by_serial.setdefault(serial, []).extend(items)
@@ -736,10 +736,12 @@ class TrustStore:
         before = len(self.lenient_intermediates)
         # D-119: the revocation list sits next to the index of the hash-pinned trust set that covers this directory
         # (data/tpm-roots/revoked.json for data/tpm-roots/physical), so the documented command uses it without a flag. It counts
-        # also where that index cannot be read or is missing (D-466).
+        # also where that index cannot be read or is missing, and each one that is there counts: beside the folder as it was named and beside the one that a
+        # link of that name leads to (D-466).
         above = [d := Path(directory).resolve(), *list(d.parents)[:2]]
-        if found := next((d for d in above if os.path.lexists(d / REVOCATIONS_NAME)), None):
-            self.add_revocations(found / REVOCATIONS_NAME)
+        named = [d := Path(os.path.abspath(directory)), *list(d.parents)[:2]]
+        for found in {os.path.realpath(d / REVOCATIONS_NAME): d / REVOCATIONS_NAME for d in (*named, *above) if os.path.lexists(d / REVOCATIONS_NAME)}.values():
+            self.add_revocations(found)
         if (index := next((d / PINNED_INDEX_NAME for d in above if os.path.lexists(d / PINNED_INDEX_NAME)), None)) and not load_pinned_index(index):
             skipped.append(f"{index.name}: not a readable list of the trust set, so no certificate that is not strict DER is used")
         for p in sorted(Path(directory).glob("**/*")):

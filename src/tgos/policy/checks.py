@@ -1689,7 +1689,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
             reasons.append(f"unknown first-stage boot application (PCR 4 #{first_app.index}: Authenticode SHA-256 "
                            f"{first_app.sha256[:16]}..., logged as '{measured.cut(first_app.path or first_app.type_name)}') - not a "
                            f"Microsoft-signed shim build in the reference allowlist ({len(wk.shims)} builds"
-                           + (f"; allowlist unavailable: {measured.list_name(wk.shims.source)}" if not len(wk.shims) else "") + ")"
+                           + (f"; {measured.P_NO_LIST}: {measured.list_name(wk.shims.source)}" if not len(wk.shims) else "") + ")"
                            + (f"; it ran before the allowlisted {wk.shims.match(later_shim.sha256).label} shim "
                               f"(#{later_shim.index}), which nothing may precede" if later_shim else ""))
         if not boot_ca:
@@ -1745,7 +1745,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   if ok else "; ".join(measured.named(reasons, "reasons")) + ".")
         # Review FF3-9/FF3-1: a boot-path problem measured.py can explain (an unlisted GRUB build after a rollback,
         # MokManager, firmware applications before shim) gets its own remediation; else the generic one.
-        k1_remedy = "" if ok else grub_update_remedy(k1_path.grub, mb) if only_old_grub else next(
+        k1_remedy = "" if ok else measured._R_NO_LIST if not len(wk.shims) else grub_update_remedy(k1_path.grub, mb) if only_old_grub else next(
             (r for r in (_boot_remediation(p) for p in k1_path.problems + k1_path.consistency + list(mb.anomalies)) if r),
             "Boot the distribution-signed kernel through the distribution's Microsoft-signed shim and TGOS's GRUB (the "
             "boot menu entries) with Secure Boot enabled and enforced by the firmware; a kernel or UKI started from a "

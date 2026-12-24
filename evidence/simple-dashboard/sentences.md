@@ -244,6 +244,11 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - Engine: Boot TGOS through its boot menu (shim -> GRUB -> kernel). A kernel or UKI that shim starts directly from a firmware boot entry with load options (GRUB skipped) is not accepted: make the firmware's TGOS boot entry start \EFI\fedora\shimx64.efi without load options (`sudo bootupctl update` restores TGOS's entry).
 - Simple: Start TGOS normally, without a boot menu or boot program of your own. If that doesn't help, run `sudo bootupctl update` in Konsole, then restart.
 
+**_R_NO_LIST**
+
+- Engine: A list of accepted boot programs (data/reference/shim-allowlist.json or grub-allowlist.json) is missing or empty where this check was made. Without it no PC passes, and that says nothing about this one. At a verifier, whoever runs it has to put a whole copy from the TGOS package there and start the verifier again. If this PC checked itself, install the TGOS update and restart.
+- Simple: This says nothing about this PC: the list of accepted boot programs is missing where it was checked. Install TGOS updates, then restart. If a service checked this PC, whoever runs the service has to put the list back.
+
 **_R_NOT_GRUB**
 
 - Engine: Boot TGOS through its GRUB boot menu entries: GRUB must load the kernel with one 'linux' command, paired with its kernel command line in PCR 8; a kernel started any other way is not accepted.
@@ -470,6 +475,8 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - The system's start files aren't on the list of TGOS versions that they were compared with
 
 - The system's start files weren't compared, because this PC started in another way than TGOS's own
+
+- The list of accepted boot programs is missing, so the start couldn't be judged
 
 - It shows whether this PC meets the security requirements: what Epic publishes for Easy Anti-Cheat on Linux, plus a few things that only TGOS asks for. TGOS checks this itself. Whether a game lets you play is up to its publisher and its anti-cheat.
 

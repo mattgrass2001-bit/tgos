@@ -300,7 +300,8 @@ def test_a_newer_versions_list_that_cannot_be_read_does_not_lose_to_an_older_one
     c = kf.kernel_fixes_check(log, measured.tgos_boot_path(log, wk.shims, measured.grub_allowlist_for(wk)), wk, READ)
     damaged = what in DAMAGED
     assert c.status == (WARN if lacks else UNKNOWN if damaged else PASS) and c.evidence["fix_count"] == len(lacks)
-    assert ("cannot be read" in c.detail and "may know of more" in c.detail) == damaged == bool(c.evidence.get("lists_unread")), c.detail
+    assert ("cannot be read (the one of the installed version newer: " in c.detail and "may know of more" in c.detail) == damaged == bool(c.evidence.get("lists_unread")), c.detail
+    assert "on this PC" not in c.detail + c.remediation or not damaged, "a verifier says it of its own lists"
     assert "overdue" not in c.evidence or lacks or not damaged, "--require-fixes takes that for a list that is only old"
     signed = {**check("K-15", c.status, "measured"), "evidence": json.loads(json.dumps(c.evidence))}
     code, out = ask(tmp_path, capsys, signed, sb5(), days="9999")

@@ -22,7 +22,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from ..evidence import strict_json_loads
-from .bootfiles import DEFAULT_BOOT_FILES, boot_files_for, is_there, local_boot_files_sources, pinned_or
+from .bootfiles import DEFAULT_BOOT_FILES, DEPLOYMENT_BOOT_FILES, boot_files_for, is_there, local_boot_files_sources, pinned_or
 
 FORMAT = "tgos-kernel-fixes-1"
 NAME = "kernel-fixes.json"
@@ -62,8 +62,8 @@ def _fixes(raw: object) -> Fixes:
 
 @dataclass
 class KernelFixes:
-    """The list: what each kernel lacks, and the day the records were read. `problem`: why there is none (then it knows nothing). `beside`: why another
-    list on this PC cannot be read, which may know of more (D-466)."""
+    """The list: what each kernel lacks, and the day the records were read. `problem`: why there is none (then it knows nothing). `beside`: which
+    other list that the judge uses cannot be read, and why: it may know of more (D-466)."""
     kernels: dict[str, tuple[Fixes, ...]]
     read: datetime.date | None = None
     label: str = ""
@@ -112,7 +112,8 @@ def kernel_fixes_for(wk, kernel: str = "") -> KernelFixes:
     if path.resolve() == DEFAULT_LIST.resolve():
         others = [p.with_name(NAME) for p in local_boot_files_sources()]
         lists += map(KernelFixes.load, others)
-        damaged = [one.problem for one, p in zip(lists, [path, *others]) if one.problem and is_there(p)]
+        names = ["running version", *(f"installed version {p.parents[len(Path(DEPLOYMENT_BOOT_FILES).parts) - 1].name:.16}" for p in others)]
+        damaged = [f"the one of the {name}: {one.problem}" for name, one, p in zip(names, lists, [path, *others]) if one.problem and is_there(p)]
     best = max(lists, key=lambda one: (kernel in one.kernels, one.read is not None, one.read or datetime.date.min))
     return replace(best, beside=damaged[0]) if damaged and not best.problem else best
 
@@ -158,8 +159,9 @@ def kernel_fixes_check(mb, boot_path, wk, now: datetime.date):
     if listed.beside:
         evidence["lists_unread"] = [listed.beside]
         if not lacks:                    # without "overdue": --require-fixes does not take it for a list that is only old
-            return said(UNKNOWN, f"The kernel that was started, {name}, lacks none of the published repairs that TGOS's list of {listed.read} knows. Another such "
-                        f"list on this PC cannot be read ({listed.beside}), and it may know of more.", "Nothing is needed for the verdict: K-15 is not counted. Install the updates of this system.", evidence)
+            return said(UNKNOWN, f"The kernel that was started, {name}, lacks none of the published repairs that TGOS's list of {listed.read} knows. Another list "
+                        f"of such repairs that is used here cannot be read ({listed.beside}), and it may know of more.",
+                        "Nothing is needed for the verdict: K-15 is not counted. An update of the system that holds that list replaces it.", evidence)
     late = {"overdue": overdue(lacks, listed.read, now)}                     # goes again when the record of the start proves nothing (checks.take_back)
     if not lacks:
         if not -1 <= age <= MAX_AGE:
@@ -172,7 +174,7 @@ def kernel_fixes_check(mb, boot_path, wk, now: datetime.date):
     return said(WARN, f"The kernel that was started, {name}, lacks published repairs: the first came out with Linux {first.fixed_in} on {first.published}"
                 + (f", and {more} later version{'s' * (more > 1)} brought more" if more else "")
                 + f". The kernel project's records name {evidence['flaw_count']} flaws (list read on {listed.read}). "
-                + ("Another such list on this PC cannot be read and may know of more. " if listed.beside else "") + "That goes by the version's number: repairs taken in early are "
+                + (f"Another list of such repairs that is used here cannot be read ({listed.beside}) and may know of more. " if listed.beside else "") + "That goes by the version's number: repairs taken in early are "
                 "not seen, and many of the flaws lie in parts that TGOS closes or that need a certain device. A program that uses one of the others could switch protections off "
                 "after an honest start, which no measurement of the start shows.",
                 "Nothing is needed for the verdict: K-15 is not counted. Install the updates of this system (`sudo bootc upgrade` asks for one now).", evidence | late)

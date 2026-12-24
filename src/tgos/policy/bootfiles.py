@@ -150,8 +150,8 @@ def _entry(raw: object) -> BootFiles:
                      report_refusal=refusal)
 
 
-def withdrawal_keys(raw: object, word: str = "withdrawn", stem: str = "withdr") -> list[str]:
-    """Every key in `raw`, at any depth, that is `word` or looks like it. Only these: a list of a later version may have keys
+def withdrawal_keys(raw: object, words: tuple[str, ...] = ("withdrawn", "revoked"), stems: tuple[str, ...] = ("withdr", "revok", "revoc")) -> list[str]:
+    """Every key in `raw`, at any depth, that is one of `words` or looks like it. Only these: a list of a later version may have keys
     that this version does not know, and a PC that went back to this version reads it (see FORMAT)."""
     found, todo = [], [raw]
     while todo:
@@ -159,8 +159,8 @@ def withdrawal_keys(raw: object, word: str = "withdrawn", stem: str = "withdr") 
         if isinstance(x, dict):
             for k, v in x.items():
                 like = k.lower()
-                words = {like, *re.split("[^a-z]+", like)}                  # "withrawn_since" too
-                if stem in like or any(len(w) < 20 and difflib.get_close_matches(w, [word], cutoff=0.8) for w in words):
+                parts = {like, *re.split("[^a-z]+", like)}                  # "withrawn_since" too
+                if any(s in like for s in stems) or any(len(w) < 20 and difflib.get_close_matches(w, words, cutoff=0.8) for w in parts):
                     found.append(k)
                 todo.append(v)
         elif isinstance(x, list):
@@ -170,7 +170,7 @@ def withdrawal_keys(raw: object, word: str = "withdrawn", stem: str = "withdr") 
 
 def refusal_keys(raw: object) -> list[str]:
     """The same for a refusal from a day on (tgos.policy.refusal): misspelled, it would never come into force."""
-    return withdrawal_keys(raw, "refusal", "refus")
+    return withdrawal_keys(raw, ("refusal",), ("refus",))
 
 
 def misplaced_withdrawal(entry: dict) -> list[str]:
@@ -313,7 +313,7 @@ class ListUnreadable(ValueError):
     reads of it (RB-6)."""
 
     def __init__(self, path: Path | str, why: object):
-        super().__init__(str(why))
+        super().__init__(str(why) if str(path) in str(why) else f"{path}: {why}")
         self.name = Path(path).name
 
 
@@ -351,16 +351,17 @@ def own_list(folder: Path, name: str) -> Path | None:
 def pinned_or(wk, name: str, default: Path) -> Path:
     """The list `name` in the folder of lists that belongs to `wk`'s keys, or beside its shim allowlist, whatever state any of them is in, else the
     default copy: a verifier's own copy is never replaced without a word (D-466). Once seen, it stays the one that counts: a file that goes away while
-    the verifier runs is a missing list, and a missing list lets nothing pass."""
+    the verifier runs is a missing list, and a missing list lets nothing pass. What nobody can see, because the folder cannot be looked into at the moment,
+    is missing too, and only for that long: the folder may not have such a list."""
     shims = str(getattr(getattr(wk, "shims", None), "source", "") or "")          # " (missing)" may stand behind its name, not behind its folder's
     folders = [getattr(wk, "reference", None), Path(shims).parent if shims else None]
     own = next((p for f in folders if f is not None and f / name != default and (p := own_list(f, name))), None)
     seen = getattr(wk, "own_lists", None)
     if seen is None:
         return own or default
-    if own is not None:
+    if own is not None and os.path.lexists(own):
         seen[name] = own
-    return seen.get(name, default)
+    return own or seen.get(name, default)
 
 
 def boot_files_for(wk) -> BootFilesList:

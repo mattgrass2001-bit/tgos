@@ -106,6 +106,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import hashlib
+import itertools
 import json
 import re
 import unicodedata
@@ -1182,11 +1183,13 @@ def _readable_facts(e: _AllValues) -> tuple[tuple[GrubFlaw, ...], Refusal | None
         grub_flaws(e)               # what each item for itself does not show: too many, or one advisory twice
     except ValueError:
         whole = False
-    for raw in (one for r in e.all("refusal") for one in ([{**r, "from": day} for day in r.all("from")] if isinstance(r, _AllValues) and r.twice else [r])):
-        try:
-            days += [r] if (r := parse_refusal(raw)) else []
-        except ValueError:
-            whole = False
+    for raw in e.all("refusal"):
+        each = [dict(zip(raw, values)) for values in itertools.islice(itertools.product(*map(raw.all, raw)), 64)] if isinstance(raw, _AllValues) else [raw]
+        for one in each:            # a field twice in it: each value counts
+            try:
+                days += [r] if (r := parse_refusal(one)) else []
+            except ValueError:
+                whole = False
     if refusal_keys({k: v for k, v in e.items() if k != "refusal"}) or (days and not flaws):
         whole = False
     return flaws, min(days, key=lambda r: r.first_day, default=None), whole
@@ -1492,6 +1495,7 @@ class BootPath:
 P_PRESHIM = "firmware applications or boot attempts before shim"
 P_MOKMANAGER = "MokManager ran on this boot"
 P_GRUB_UNLISTED = "is not an allowlisted GRUB build"
+P_NO_LIST = "allowlist unavailable"
 P_GRUB_ROLLBACK = "bootupd updates the ESP's GRUB but never downgrades it"
 P_DIRECT = "a kernel or UKI that shim started directly"
 P_NO_GRUB = "no allowlisted GRUB build ran after"
@@ -1575,8 +1579,10 @@ def _unlisted_second_stage(app: BootApp, grubs: GrubAllowlist, where: str, shim_
     """Why the application after shim (or after MokManager) is not accepted. The logged name only picks the wording; the
     decision is the digest's: nothing but a listed GRUB build (or the listed MokManager) is accepted in this place."""
     ident = f"{where} (#{app.index}: Authenticode SHA-256 {app.sha256}, logged as '{cut(app.path or app.type_name)}')"
-    count = (f"{len(grubs)} builds" + (f"; allowlist unavailable: {list_name(grubs.source)}" if not len(grubs) else "")
-             + (f"; {len(grubs.skipped)} local allowlist file(s) skipped: {'; '.join(grubs.skipped[:2])}"
+    if not len(grubs):
+        return (f"{ident} cannot be judged ({P_NO_LIST}: {list_name(grubs.source) or 'no list'}). Without a list of GRUB builds no PC passes, so this says nothing "
+                "about the start of this one")
+    count = (f"{len(grubs)} builds" + (f"; {len(grubs.skipped)} local allowlist file(s) skipped: {'; '.join(grubs.skipped[:2])}"
                 if getattr(grubs, "skipped", None) else ""))
     name = _logged_name(app)
     if name.startswith("mm") and name.endswith(".efi") and shim_build is not None:
@@ -2053,6 +2059,9 @@ _R_GRUB_UNLISTED = ("The ESP holds a GRUB build (its Authenticode SHA-256 is nam
                     "that lists the build is installed. A remote verifier needs the build in its "
                     "data/reference/grub-allowlist.json. Only ever list a build that tools/refvalues.py add-grub verified "
                     "from the signed grub2-efi package.")
+_R_NO_LIST = ("A list of accepted boot programs (data/reference/shim-allowlist.json or grub-allowlist.json) is missing or empty where this check was made. Without it "
+              "no PC passes, and that says nothing about this one. At a verifier, whoever runs it has to put a whole copy from the TGOS package there and start the "
+              "verifier again. If this PC checked itself, install the TGOS update and restart.")
 _R_DIRECT = ("Boot TGOS through its boot menu (shim -> GRUB -> kernel). A kernel or UKI that shim starts directly from a "
              "firmware boot entry with load options (GRUB skipped) is not accepted: make the firmware's TGOS boot entry "
              "start \\EFI\\fedora\\shimx64.efi without load options (`sudo bootupctl update` restores TGOS's entry).")
@@ -2121,6 +2130,8 @@ def boot_problem_remediation(problem: str) -> str | None:
         return _R_REVOKED
     if P_DBX_MISSING in p:
         return _R_DBX_MISSING
+    if P_NO_LIST in p:
+        return _R_NO_LIST
     if P_PRESHIM in p:
         return _R_PRESHIM
     if P_MOKMANAGER in p:

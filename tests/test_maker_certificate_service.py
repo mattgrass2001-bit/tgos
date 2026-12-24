@@ -554,8 +554,8 @@ def test_what_the_real_tool_says_of_the_seed_is_read(pc, tmp_path, monkeypatch):
 
 
 @needs_tpm
-def test_a_certificate_at_the_place_of_the_higher_range_counts_only_for_this_key(pc, maker, tmp_path, monkeypatch):
-    """The tool of the image looked there too, when it still read the TPM. A TPM with another key's certificate there asks the service as before."""
+def test_what_stands_at_the_place_of_the_higher_range_does_not_replace_the_answer_of_the_service(pc, maker, tmp_path, monkeypatch):
+    """0x01c00012 is the place of the certificate for another key of the TPM (TCG EK Credential Profile)."""
     out = tmp_path / "nv"
     pc._tool("tpm2_nvread", "0x01c00002", "-o", str(out))
     certificate = agent._first_der(out.read_bytes())
@@ -572,11 +572,8 @@ def test_a_certificate_at_the_place_of_the_higher_range_counts_only_for_this_key
         monkeypatch.setenv(name, value)
     monkeypatch.setattr(agent, "STATE", tmp_path / "var")
     monkeypatch.setattr(agent, "_online_ek_certificate", lambda w: asked.append(1))
-    store(certificate)
-    assert agent.prepare_keys(w)[1] == certificate and not asked and (w / agent.STORED_CERT).exists()
-    pc._tool("tpm2_nvundefine", "-C", "p", "0x01c00012")
     another = next(c for p in sorted((ROOT / "tests/vectors").glob("*/ek-rsa-cert.der")) if (c := agent._first_der(p.read_bytes())))
-    for n, other in enumerate((another, certificate[:-300]), 1):              # a whole one for another TPM's key, and a damaged one
+    for n, other in enumerate((another, certificate[:-300]), 1):
         store(other)
         assert agent.prepare_keys(w)[1] is None and asked == [1] * n and not (w / agent.STORED_CERT).exists()
         pc._tool("tpm2_nvundefine", "-C", "p", "0x01c00012")

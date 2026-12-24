@@ -102,7 +102,7 @@ def served(tmp_path):
     httpd.server_close()
 
 
-@pytest.mark.parametrize("damage", ["{", "a folder"])
+@pytest.mark.parametrize("damage", ["{", "a folder", "not UTF-8"])
 def test_a_list_that_is_damaged_while_the_verifier_runs_is_not_laid_on_the_pc(served, monkeypatch, capsys, tmp_path, damage):
     """The PC reads which list it is and that the verifier's keeper has to repair it. The path, which can hold an account name (RB-6), is on the verifier's own output only."""
     from tgos.policy import measured
@@ -115,14 +115,15 @@ def test_a_list_that_is_damaged_while_the_verifier_runs_is_not_laid_on_the_pc(se
     code, answer, _ = post(f"/v1/sessions/{sid}/evidence", body)
     assert code == 200 and str(path) not in json.dumps(answer), "control"
     path.unlink()
-    path.write_text(damage) if damage == "{" else path.mkdir()
+    path.mkdir() if damage == "a folder" else path.write_bytes(b"{" if damage == "{" else b"\xff" + measured.DEFAULT_GRUB_ALLOWLIST.read_bytes())
     capsys.readouterr()
     for _ in range(2):
         sid, body = body_for(tpm, v)
         code, answer, headers = post(f"/v1/sessions/{sid}/evidence", body)
         assert code == 503 and headers["Retry-After"] and "this verifier's list grub-allowlist.json cannot be read" in answer["error"] and "nothing about this PC" in answer["error"], answer
         assert "folder" not in json.dumps(answer), answer
-    assert capsys.readouterr().out.count(f"NO PC gets a result until this list is repaired: ") == 1 and str(path) in (v.state / "audit.jsonl").read_text()
+    said = [line for line in capsys.readouterr().out.splitlines() if "NO PC gets a result until this list is repaired: " in line]
+    assert len(said) == 1 and str(path) in said[0] and str(path) in (v.state / "audit.jsonl").read_text()
     path.rmdir() if damage == "a folder" else path.unlink()
     sid, body = body_for(tpm, v)                                            # and one that went away is missing: a result that names no path either
     code, answer, _ = post(f"/v1/sessions/{sid}/evidence", body)

@@ -37,7 +37,6 @@ from ..tpm import keyproof
 
 STATE = Path(os.environ.get("TGOS_STATE", "/var/lib/tgos"))
 EK_CERT_NV_RSA = "0x01c00002"
-EK_CERT_NV_RSA_HIGH = "0x01c00012"                # the place of the certificate for the RSA key of the higher range (TCG EK Credential Profile)
 STORED_CERT = "ek.crt"                            # in the work directory: the TPM itself gave the certificate
 EK_CERT_NV_ECC = "0x01c0000a"
 
@@ -366,16 +365,11 @@ def _private_dir(path: Path) -> None:
 
 
 def _stored_ek_certificate(w: Path) -> bytes | None:
-    """The certificate that the TPM stores for the EK of its lower range, which is the EK here. A certificate for the EK of the higher range has
-    another place; it counts only if it names this EK's key all the same."""
-    from ..tpm.ekcert import certifies
-    for place in (EK_CERT_NV_RSA, EK_CERT_NV_RSA_HIGH):
-        try:
-            _run(["tpm2_nvread", place, "-o", STORED_CERT], w)
-            cert = _first_der((w / STORED_CERT).read_bytes())
-        except (AgentError, OSError):
-            continue
-        if cert is not None and (place == EK_CERT_NV_RSA or certifies(cert, (w / "ek.pub").read_bytes())):
+    """The certificate that the TPM stores for this EK, the RSA key of the lower range. (0x01c00012 is the place for the key of the higher range,
+    which is another key: TCG EK Credential Profile.)"""
+    with contextlib.suppress(AgentError, OSError):
+        _run(["tpm2_nvread", EK_CERT_NV_RSA, "-o", STORED_CERT], w)
+        if (cert := _first_der((w / STORED_CERT).read_bytes())) is not None:
             return cert
     with contextlib.suppress(OSError):
         (w / STORED_CERT).unlink()

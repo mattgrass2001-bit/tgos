@@ -722,6 +722,27 @@ def cmd_add_grub(args) -> None:
     print(f"{added} GRUB build(s) merged into {path}")
 
 
+# Every key of the two lists. The loader reads past one that it does not know, for a PC that went back to an older version; here it is a mistake (D-466).
+_KEYS = {"arch", "authenticode_sha256", "distro", "entries", "files", "format", "logs", "package", "package_sha256", "package_url", "package_verified", "path",
+         "release", "retrieved", "sbat", "seen_in", "sha256", "signed_under", "size", "updated", "version"}
+KNOWN_KEYS = {FORMAT: _KEYS | {"cert_sha256", "microsoft_signed_under", "mokmanager", "owner_guid", "pcr14_log", "signer", "spki_sha256", "subject", "vendor_certs",
+                               "vendor_form", "wellknown_id"},
+              GRUB_ALLOWLIST_FORMAT: _KEYS | {"advisory", "core_image_objects", "cves", "fixed_in", "from", "lacks_fixes", "published", "refusal", "semantics", "source",
+                                              "stable_since"}}
+
+
+def unknown_keys(doc: object, form: str) -> list[str]:
+    found, todo = set(), [doc]
+    while todo:
+        x = todo.pop()
+        if isinstance(x, dict):
+            found |= set(x) - KNOWN_KEYS[form]
+            todo += [v for k, v in x.items() if k != "core_image_objects"]           # its keys are what the image holds
+        elif isinstance(x, list):
+            todo += x
+    return [f"nothing reads the key {k!r:.60}" for k in sorted(found)]
+
+
 def verify_grub_allowlist(path: Path, roots: list[Path] | None = None) -> list[str]:
     problems = []
     try:
@@ -730,6 +751,7 @@ def verify_grub_allowlist(path: Path, roots: list[Path] | None = None) -> list[s
         return [f"loader rejects the file: {exc}"]
     if doc.get("format") != GRUB_ALLOWLIST_FORMAT:
         problems.append(f"format is {doc.get('format')!r}, expected {GRUB_ALLOWLIST_FORMAT}")
+    problems += unknown_keys(doc, GRUB_ALLOWLIST_FORMAT)
     try:
         GrubAllowlist.load(path)
     except ValueError as exc:
@@ -871,6 +893,7 @@ def verify_allowlist(path: Path, roots: list[Path] | None = None) -> list[str]:
         return [f"loader rejects the file: {exc}"]
     if doc.get("format") != FORMAT:
         problems.append(f"format is {doc.get('format')!r}, expected {FORMAT}")
+    problems += unknown_keys(doc, FORMAT)
     try:
         ShimAllowlist.load(path)
     except ValueError as exc:
