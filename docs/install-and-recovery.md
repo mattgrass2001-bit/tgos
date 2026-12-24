@@ -731,7 +731,8 @@ when that one starts next.
 - **0.1.10 and earlier versions do not wait.** To pick one of them, do it in this order ([how this was tried](../evidence/older-version-once/README.md)):
   1. **Let the day's update run in the newer version first.** It runs once a day: at 4 a.m., or within about 15 minutes after the next start if the PC was off then. The dashboard's page Updates and `ujust tgos-updates status` name the
      next run, or say that it runs now. When it has ended and the next one is shortly after 4 a.m., none comes before that.
-  2. **If the page shows a version that is loaded for the next start, restart normally into that one first.** The version that you ran until now is then the older one in the boot menu, and the one before it is gone.
+  2. **If the page shows a version that is loaded for the next start, restart normally into that one first.** The version that you ran until now is then the older one in the
+     boot menu, and the one before it is gone if it isn't pinned. An older version that is picked at the very restart that brings a new one can stay the one that starts next.
   3. Restart, and pick the older version in the boot menu.
   4. **Restart into the newer version before 4 a.m.** After midnight that is the same night.
 
