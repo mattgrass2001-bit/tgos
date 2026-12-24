@@ -667,7 +667,7 @@ def _desktop(f: Facts) -> Why:
     """The desktop's own program that draws the game's window had crashed: whatever the game wrote or crashed with after that, it had lost its window."""
     x11, g = f.desktop == "Xwayland", f.graphics
     what = "the part of the desktop that shows Steam and most games (Xwayland)" if x11 else "the program that draws all windows (KWin)"
-    do = (f"The graphics card had stopped responding, and {graphics.how(g)}. {graphics.RESTART.split('. ', 1)[0]}." if g and g.state == "failed" else
+    do = (f"The graphics card had stopped responding, and {graphics.how(g)}. {graphics.RESTART.split('. ', 1)[0]}." if g and not g.fine else
           "The desktop starts it again by itself, so just start the game again. If it keeps happening, restart the PC.")
     return Why("desktop", "recorded", closed(f, "a part of the desktop crashed" if x11 else "the desktop crashed"),
                f"{before_that(f, f.desktop_at)}, {what} crashed, and the game lost its window. {do}",
@@ -1438,7 +1438,7 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
     if f.blind == gamelogs.NOT_READ or late and w.cause not in ("memory", "desktop", "graphics", "refused"):      # what came too late can hold the reason: the kernel's lines say that the memory was full
         sleep(JOURNAL_AGAIN)
         f, w, p = look_into(s, home, entries, run, mine)
-    while w.cause == "graphics" and f.graphics.state == "open" and 0 <= time.time() - f.graphics.at < graphics.LAST_WORD:
+    while w.cause in ("graphics", "desktop") and f.graphics and f.graphics.state == "open" and 0 <= time.time() - f.graphics.at < graphics.LAST_WORD:
         sleep(graphics.SETTLE)                                   # the driver may still be restarting the card, and "restart the PC" must be right when it is said
         if started_again():
             print(STARTED_AGAIN)

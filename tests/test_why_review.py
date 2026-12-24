@@ -88,14 +88,23 @@ def test_a_crash_of_the_desktop_that_is_written_down_after_the_game_was_looked_a
     assert len(told) == 1 and "desktop crashed" in told[0]
 
 
-def test_a_card_that_stays_away_and_takes_the_desktop_and_the_game_with_it(pc, by_the_clock):  # noqa: F811
+BACK = "amdgpu 0000:03:00.0: amdgpu: GPU reset(1) succeeded!"
+COULD_NOT = "the driver couldn't restart it"
+NO_SIGN = "there's no sign that it came back"
+
+
+@pytest.mark.parametrize("lines,later,says", [(LOST, None, COULD_NOT), (HANG[:2], (40, LOST[2]), COULD_NOT), (HANG[:2], None, NO_SIGN), (["NVRM: Xid (PCI:0000:01:00): 119, Timeout waiting for RPC from GSP"], None, NO_SIGN),
+                                              (["NVRM: Xid (PCI:0000:01:00): 79, GPU has fallen off the bus."], None, "only a restart of the PC brings it back"), (HANG, None, ""), (HANG[:2], (40, BACK), "")],
+                         ids=["it failed", "it failed after 40 seconds", "no last word", "NVIDIA 119", "NVIDIA 79", "it came back", "it came back after 40 seconds"])
+def test_a_card_that_stays_away_and_takes_the_desktop_and_the_game_with_it(pc, by_the_clock, lines, later, says):  # noqa: F811
     pc.game("5", "Zed")
     start = int(NOW) - 3000
     pc.ran("5", start=start, lasted=3001, code=1)
-    rows = [dump(pid=9, unit=KWIN, comm="kwin_wayland", exe="/usr/bin/kwin_wayland"), *unit_ran(start, NOW + 1), *card(LOST, NOW - 4)]
+    rows = [dump(pid=9, unit=KWIN, comm="kwin_wayland", exe="/usr/bin/kwin_wayland"), *unit_ran(start, NOW + 1), *card(lines, NOW - 4), *([kernel(later[1], NOW - 4 + later[0])] if later else [])]
     by_the_clock(rows, (8, f"program-{int(NOW + 1)}-{int(NOW + 1)}"), (9, f"steam-5-{start}"), units=RUNS)
     p, = pc.saved()
-    assert p.title.startswith('"Zed" closed') and p.summary.endswith("The graphics card had stopped responding, and the driver couldn't restart it. Restart the PC before you play again.") and len(p.summary) + 20 <= W.LONGEST_BODY
+    end = f"The graphics card had stopped responding, and {says}. Restart the PC before you play again." if says else "so just start the game again. If it keeps happening, restart the PC."
+    assert p.title.endswith("the desktop crashed") and p.summary.endswith(end) and len(p.summary) + 20 <= W.LONGEST_BODY
 
 
 @pytest.mark.parametrize("code,lasted", [(137, 3000), (1, 3000), (1, 40), (0, 40), (5, 9)])
