@@ -64,7 +64,7 @@ AC_NAMES = {
     "xigncode": "XIGNCODE3", "denuvo-anti-cheat": "Denuvo Anti-Cheat", "hyperion": "Hyperion (Byfron)",
     "ace": "Anti-Cheat Expert (ACE)", "kss": "Krafton Security Services", "nexon-game-security": "Nexon Game Security",
     "netease-game-security": "NetEase Game Security", "blizzard-warden": "Warden (Blizzard)",
-    "elytra": "Elytra", "hoyokprotect": "HoYoKProtect", "ironshield": "IronShield", "exens": "EXENS",
+    "elytra": "Elytra", "hoyokprotect": "HoYoKProtect", "ironshield": "IronShield", "exens": "EXENS", "anybrain": "Anybrain",
 }
 # Valve's reports as bench/valve_compat.py saved them; for each app the one fetched last counts.
 RAW_REPORTS = ("evidence/*/valve/valve-*.json", "evidence/*/sources/valve/valve-*.json")
@@ -87,8 +87,9 @@ TRUST_KINDS = OrderedDict([
 REQUIREMENT_ROWS = REPO / "docs/requirements-matrix.md"
 REQUIRED = ("id", "title", "publisher", "anti_cheat", "profile", "status", "blocker", "sources", "last_reviewed")
 OPTIONAL = ("steam_appid", "valve", "linux_path", "trust_signals", "steamos_only", "aliases", "other_names", "launcher_ids", "played_via_steam_appid", "runs",
-            "reports", "evidence", "offline_play")
+            "reports", "evidence", "offline_play", "notes", "proton")
 WEB = re.compile(r"https?://[^\s|<>\"/]+\.[^\s|<>\"]+")       # an address that a table of the matrix can hold
+VALVES_PROTON = re.compile(r"Proton (Experimental|Hotfix|\d+\.\d+(-\d+)?)")          # D-150: no other maker's
 STEAM_APP = re.compile(r"^https://store\.steampowered\.com/(?:app/(\d+)|saleaction/ajaxgetdeckappcompatibilityreport\?nAppID=(\d+))")
 
 
@@ -184,6 +185,24 @@ def validate_steamos_only(g: dict, where: str) -> list[str]:
     return []
 
 
+def validate_notes(g: dict, where: str) -> list[str]:
+    """`notes`, `proton` and `offline_play`: what a player is told word for word, each with who says it."""
+    errs, notes, proton, part = [], g.get("notes"), g.get("proton"), g.get("offline_play")
+
+    def sourced(x) -> bool:
+        return isinstance(x, dict) and bool(str(x.get("by") or "").strip()) and isinstance(x.get("date"), dt.date) and bool(WEB.fullmatch(str(x.get("source") or "")))
+    if notes is not None and (not isinstance(notes, list) or not notes or not all(
+            sourced(n) and isinstance(n.get("say"), str) and re.fullmatch(r"[A-Z][^\n`]{10,160}\.", n["say"]) and n.get("store", "steam") in ("steam", "epic", "gog", "riot", "ubisoft")
+            and not n.keys() - {"say", "store", "by", "date", "source"} for n in notes)):
+        errs.append(f"{where}: each of its notes needs say (one sentence), by, date and an http(s) source, and may name a store")
+    if proton is not None and (not sourced(proton) or not VALVES_PROTON.fullmatch(str(proton.get("use") or "")) or proton.keys() - {"use", "by", "date", "source"}
+                               or not g.get("steam_appid") or g.get("status") not in ("fully_verified", "platform_requirements_satisfied") or g.get("profile") == "native-linux"):
+        errs.append(f"{where}: proton needs use (one of Valve's own versions), by, date and an http(s) source, and an open title on Steam that runs through Proton")
+    if part is not None and (not isinstance(part, str) or not part.strip() or g.get("status") not in ("pending_publisher_authorization", "blocked_proprietary_os_dependency")):
+        errs.append(f"{where}: offline_play names a part of a title whose online play is closed on Linux")
+    return errs
+
+
 def validate_aliases(games: list[dict]) -> list[str]:
     """`aliases`: other names a player may type into `tgos games --find`. One name means one title."""
     errs, seen = [], {}
@@ -266,6 +285,7 @@ def validate(doc: dict, raw: dict[int, dict] | None = None) -> list[str]:
                 errs.append(f"{where}: a report needs date, by, result and an existing evidence file under evidence/")
         errs += validate_trust(g, where, rows)
         errs += validate_steamos_only(g, where)
+        errs += validate_notes(g, where)
         errs += validate_valve(g, where, raw)
         if not any(str(s).startswith(("https://", "http://")) for s in g.get("sources") or []):
             errs.append(f"{where}: at least one http(s) source required")
@@ -396,6 +416,7 @@ def render(doc: dict, envs: dict | None, games_rel: str, raw: dict[int, dict] | 
                    f"{('`' + g['profile'] + '`') if g.get('profile') else 'none'} | {md_escape(valve_cell(g))} | "
                    f"**{STATUSES[g['status']][0]}**{' (SteamOS only)' if g.get('steamos_only') else ''} |")
     out += render_steamos_only(games)
+    out += render_notes(games)
     out += render_trust(games)
     out += ["", "## Blockers and sources", "",
             "Per title: the precise blocker and the sources it rests on (primary first). Valve compatibility reports "
@@ -451,6 +472,22 @@ def render_steamos_only(games: list[dict]) -> list[str]:
             "| Title | Anti-cheat | What was seen | By, date |", "|---|---|---|---|",
             *(f"| {md_escape(g['title'])} | {ac_label(g['anti_cheat'])} | {md_escape(g['steamos_only']['seen'])} | "
               f"[{md_escape(g['steamos_only']['by'])}, {g['steamos_only']['date']}]({g['steamos_only']['source']}) |" for g in sel)]
+
+
+def render_notes(games: list[dict]) -> list[str]:
+    """The section of `offline_play`, `notes` and `proton`: what a player is told about one title besides its status. Empty when no title has one."""
+    rows = []
+    for g in sorted(games, key=lambda g: g["title"].lower()):
+        if g.get("offline_play"):
+            rows.append((g, f"Its {g['offline_play']} runs without the anti-cheat", "see [Blockers and sources](#blockers-and-sources)"))
+        rows += [(g, n["say"] + (f" (the copy from the store `{n['store']}`)" if n.get("store") else ""), f"[{md_escape(n['by'])}, {n['date']}]({n['source']})") for n in g.get("notes") or []]
+        if p := g.get("proton"):
+            rows.append((g, f"Valve chose {p['use']} for it", f"[{md_escape(p['by'])}, {p['date']}]({p['source']})"))
+    if not rows:
+        return []
+    return ["", "## What else a player is told", "",
+            "`tgos games` and the dashboard's page Games say this about a title besides its status. None of it was tried on TGOS unless the table [Run on TGOS](#run-on-tgos) names it.", "",
+            "| Title | What TGOS says | By, date |", "|---|---|---|", *(f"| {md_escape(g['title'])} | {md_escape(say)} | {by} |" for g, say, by in rows)]
 
 
 def render_trust(games: list[dict]) -> list[str]:

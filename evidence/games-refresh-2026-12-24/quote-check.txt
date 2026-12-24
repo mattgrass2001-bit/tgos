@@ -1,0 +1,60 @@
+found      https://www.gamingonlinux.com/anticheat/
+           Single Player Only
+found      https://onlineservices.epicgames.com/news/eac-linux-v2-brings-fortnite-to-linux-in-beta
+           Tournaments have special integrity requirements that are not yet supported
+found      https://raw.githubusercontent.com/AreWeAntiCheatYet/AreWeAntiCheatYet/master/games.json
+           Epic Games Store is broken on Linux. Steam Recommended.
+found      https://api.steamcmd.net/v1/info/2073850
+           "recommended_runtime": "proton-experimental"
+found      https://api.steamcmd.net/v1/info/2698940
+           "recommended_runtime": "proton-experimental"
+found      https://api.steamcmd.net/v1/info/2183900
+           "recommended_runtime": "proton-experimental"
+found      https://api.steamcmd.net/v1/info/1808500
+           "recommended_runtime": "proton-stable"
+found      https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1806064758605463
+           our required dependence on Proton Experimental
+found      https://www.gamingonlinux.com/anticheat/
+           Currently it needs Proton Experimental
+found      https://www.gamingonlinux.com/2025/11/the-crew-motorfest-is-steam-deck-verified-with-the-season-8-update-out-now/
+           Valve have it set to Proton Experimental by default
+found      https://www.gamingonlinux.com/2026/09/warhammer-40-000-space-marine-2-update-is-causing-issues-for-steamos-linux-players/
+           Valve have the game set for Proton Experimental by default
+found      https://steamcommunity.com/app/2183900/discussions/0/589562254618265197/
+           thanks to the updates in Proton Experimental that released on 09/21/2026
+found      https://raw.githubusercontent.com/wiki/ValveSoftware/Proton/Changelog.md
+           Fixed Arc Raiders not being playable for some users after a recent game update.
+found      https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1816307528908827
+           Anybrain rollout is also complete
+found      https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1845383656378189
+           which is currently being tested on a small scale in THE FINALS
+found      https://sober.vinegarhq.org/
+           It's not supported by Roblox and may be discontinued at any time.
+found      https://devforum.roblox.com/t/improve-your-game-security-with-the-device-trust-api/4961129/60
+           Sober pretends to be an Android device
+found      https://devforum.roblox.com/t/an-update-on-automated-action-against-modified-clients/3640609
+           While we don't officially support Linux, we want to be clear that we never intentionally seek to break it
+found      https://help.ea.com/en-ca/help/pc/ea-anticheat
+           any game that uses EA Javelin anticheat protection won't be playable until you reinstall it
+found      https://steamcommunity.com/app/2807960/discussions/0/743820756921689532/
+           I think it is unlikely we will see any support there any time soon, if ever.
+found      https://steamcommunity.com/app/2807960/discussions/0/743820496266757086/
+           Sadly, there are no plans for Linux support at the moment.
+found      https://jobs.ea.com/en_US/careers/JobDetail/Sr-Manager-Anti-Cheat-Engineering/216759
+           we are exploring SteamOS and other platforms
+found      https://steamcommunity.com/app/1238840/discussions/0/591817300395657033/
+           Wine, Proton, and Steam Deck are not supported by this application
+found      https://steamcommunity.com/app/1238810/discussions/0/809101443875453586/
+           Wine, Proton, and Steam Deck are not supported by this application
+found      https://www.gamingonlinux.com/2024/10/ea-anti-cheat-arrives-for-battlefield-1-breaking-it-on-steam-deck-linux/
+           EA Anti-Cheat has now been rolled out into Battlefield 1
+found      https://www.gamingonlinux.com/2024/04/battlefield-v-now-broken-on-steam-deck-linux-with-ea-anticheat-live/
+           EA anticheat has now been added into Battlefield V
+found      https://www.gamingonlinux.com/2024/05/ea-sports-wrc-is-adding-ea-anticheat-breaking-another-game-on-steam-deck-linux/
+           will not run on the native Steam OS for Steam Deck following the release of EA anticheat
+found      https://www.gamingonlinux.com/2024/02/plants-vs-zombies-garden-warfare-2-adding-ea-anticheat-breaking-it-on-steam-deck-linux/
+           Plants vs. Zombies Garden Warfare 2 will not run on the native Steam OS
+found      https://www.ea.com/en-gb/security/news/anticheat-progress-report
+           Originally launched in September 2022 in FIFA 23
+
+29 of 29 quotations found

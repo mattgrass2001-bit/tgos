@@ -315,6 +315,7 @@ folder where games are kept. The helper is `image/files/usr/libexec/tgos/tgos-ga
 - It is read-only: it changes no file, starts no program, and asks for no password. It prints what is wrong and what to do, and does not do it. The last line says "Nothing was changed."
 - Exit status 0: nothing wrong found (a note is not a problem). 1: at least one problem. 2: the check could not be made (no list of libraries, a table of mounts that cannot be read, a list that is cut).
 - It does not judge a drive by its name or label, and it does not know what is on it: it reads only the folder, the mount that contains it (`findmnt -T FOLDER` shows the same) and the free space.
+- A drive that does not answer (a server that is off, a failing disk) is named after 10 seconds, and the other libraries are still checked (0.9, KI-576). Tried with a mount that never answers (UNIT, E-962).
 - Everything it says about real PCs is **[UNTESTED]**: the tests use made-up lists and tables (UNIT).
 
 ### 7. Games on a Windows drive
@@ -335,8 +336,8 @@ folder where games are kept. The helper is `image/files/usr/libexec/tgos/tgos-ga
   ([thread](https://universal-blue.discourse.group/t/auto-mounting-secondary-drives/970)) and "[ISSUE] Drive dissappears after reboot"
   ([thread](https://universal-blue.discourse.group/t/issue-drive-dissappears-after-reboot/10099)). What Steam shows for a library on a drive that is not mounted (for example games as not installed) is **[UNTESTED]**: no source was read for it.
   A third thread, "Steam library broken with error message", turned out to be about `LD_PRELOAD`, and is not used.
-- **The check.** For a folder that exists it says PROBLEM if: the drive is mounted read-only (in the mount's or the file system's options), or with `noexec`; the person cannot write in the folder (a drive mounted by root belongs to root; it prints
-  `sudo chown "$USER" FOLDER` with the folder quoted); or the folder is in a place for drives (`/mnt`, `/var/mnt`, `/media`, `/run/media`) but on the system's own drive (`/` or `/var`), which is what an unmounted drive's empty mount point looks like, and games installed
+- **The check.** For a folder that exists it says PROBLEM if: the drive is mounted read-only (in the mount's or the file system's options), or with `noexec`; the person cannot write in the folder or in one that Steam keeps in it (a drive mounted by root belongs to root; it prints
+  `sudo chown "$USER" FOLDER` with the folder quoted, but not for NTFS and FAT, where the options of the mount decide whose a file is); or the folder is in a place for drives (`/mnt`, `/var/mnt`, `/media`, `/run/media`) but on the system's own drive (`/` or `/var`), which is what an unmounted drive's empty mount point looks like, and games installed
   there would fill the system drive. That last case is a PROBLEM when the folder has no `steamapps` folder in it, and only a NOTE when it has one (Steam has used it, so it may be a plain folder of a PC with one drive; the note says that then it does not apply).
   For a folder that is not there it says to mount the drive if the folder is on another one, and how (open it in the file manager; or an entry in `/etc/fstab` with the option `nofail`). A drive that mounts on first use (`x-systemd.automount`) is mounted by the check's
   first look at the folder, and the table is read again after that; if it is still `autofs`, a NOTE says to run the check again. A NOTE, not a problem, for less than 10 GiB free; from version 0.9 on a PROBLEM for less than 1 GiB, with one thing to do (E-760).

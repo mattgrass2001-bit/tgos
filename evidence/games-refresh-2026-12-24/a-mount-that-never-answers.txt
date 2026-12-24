@@ -1,0 +1,53 @@
+kernel 6.18.44-fc-v5705; nas: fuse, its program never answers
+
+=== before: tgos games: still running after 40 s, killed
+
+
+=== before: ujust check-game-drives: still running after 40 s, killed
+
+
+=== this: tgos games: exit status 0 after 20 s
+A drive with your games is slow to answer. TGOS waits up to 45 seconds.
+Your games and TGOS (from the launchers' own lists on this PC; nothing was sent anywhere)
+Read: Steam.
+This PC isn't in Protected Gaming Mode. Games with Easy Anti-Cheat Linux v2 may refuse to start here.
+
+Linux path open:
+  Counter-Strike 2 (Valve matchmaking), anti-cheat: Valve Anti-Cheat
+      The game has a Linux version, and its anti-cheat runs there.
+  ELDEN RING, anti-cheat: Easy Anti-Cheat
+      The publisher opened a Linux path for this game's anti-cheat; the game runs through Proton.
+
+Needs Windows:
+  Counter-Strike 2 on FACEIT, anti-cheat: FACEIT  [played through "Counter-Strike 2"]
+      FACEIT has no Linux version. Play it on Windows.
+      Publisher on Secure Boot, TPM 2.0, attestation: requires it on Windows (FACEIT Support, 2025-12-22)
+
+Where a publisher names Secure Boot, a TPM or attestation, it's shown under the game as TGOS's list records it; which of
+the three a statement is about is the list's reading (tgos games --details gives their words and the source). `ujust tgos-status` shows what this PC proves about Secure Boot, its TPM and its measured boot.
+
+Not shown here: games from other launchers, games in Lutris's emulators and games that stream from the web.
+See the whole list with: tgos games --all, or look a game up with: tgos games --find TITLE
+
+Couldn't read: /TMP/nas: its drive didn't answer within 20 s (a disk that sleeps, or a server that's off?)
+
+Whether a game lets you play is up to its publisher and its anti-cheat: they decide that on their servers.
+Game list: /CHECKOUT/data/games/games.yaml
+
+=== this: ujust check-game-drives: exit status 1 after 10 s
+Steam's list: /TMP/home/.local/share/Steam/config/libraryfolders.vdf: 3 library folders
+
+/TMP/home/.local/share/Steam
+  Drive: /dev/vda mounted at /, file system ext4, read-write; 44 GiB free of 252 GiB
+  Nothing wrong found.
+
+/TMP/nas
+  Drive: never-answers mounted at /TMP/nas, file system fuse
+  PROBLEM: This drive did not answer within 10 seconds. If it is on a server, see that the server is on and that this PC reaches it. If it is a disk, plug it in again and restart; if that does not help, it may be failing.
+
+/TMP/disk/Games
+  Drive: /dev/vda mounted at /, file system ext4, read-write; 44 GiB free of 252 GiB
+  Nothing wrong found.
+
+1 problem in 3 libraries. Nothing was changed.
+

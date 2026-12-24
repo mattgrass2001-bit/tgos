@@ -262,27 +262,17 @@ LIBRARY_SECONDS = 3.0
 
 def read_library_in_time(library_home: str | None = None, seconds: float = LIBRARY_SECONDS):
     """(tgos.games.Library | None, note). The window is built in GTK's main thread, and a library on a disk that sleeps, an automount
-    whose disk is gone or a dead network share can block a read for minutes: after `seconds` the page is built with Steam's games alone, or,
-    if Steam's own disk is the slow one, without the library. The reading thread is a daemon; it ends with its read or with the program."""
-    import threading
-    box: dict = {}
-
-    def work():
-        try:
-            box["lib"] = _games.read_library(Path(library_home) if library_home else Path.home(), steam_read=lambda lib: box.update(steam=lib))
-        except Exception as exc:              # noqa: BLE001 - files the user controls must never stop the window from opening
-            box["err"] = f"{exc.__class__.__name__}: {_games.shown_path(str(exc), Path(library_home) if library_home else Path.home())}"
-
-    t = threading.Thread(target=work, name="tgos-games-library", daemon=True)
-    t.start()
-    t.join(seconds)
-    steam = box["steam"] if "steam" in box and box["steam"].folders else None       # without Steam it would say that no game was found
-    if t.is_alive() and steam:
-        return steam, (f"Only Steam's games are shown: reading the lists of the other launchers took longer than {seconds:g} s "
-                              "(a disk that sleeps or is gone?). `ujust tgos-games` waits longer.")
-    if t.is_alive():
+    whose disk is gone or a dead network share can block a read for minutes: after two thirds of `seconds` a library folder of Steam's that did not answer is left
+    out and named, and after `seconds` the page is built with Steam's games alone, or without the library (tgos.games.read_in_time)."""
+    lib, late, error = _games.read_in_time(Path(library_home) if library_home else Path.home(), seconds, seconds * 2 / 3)
+    if late and lib:
+        return lib, (f"Only Steam's games are shown: reading the lists of the other launchers took longer than {seconds:g} s "
+                     "(a disk that sleeps or is gone?). `ujust tgos-games` waits longer.")
+    if late:
         return None, f"Your game libraries weren't read: reading them took longer than {seconds:g} s (a disk that sleeps or is gone?)."
-    if "err" in box:
-        return (steam, f"Only Steam's games are shown: the lists of the other launchers couldn't be read: {box['err']}") if steam else (
-            None, f"Your game libraries couldn't be read: {box['err']}")
-    return box.get("lib"), ""
+    if error:
+        return (lib, f"Only Steam's games are shown: the lists of the other launchers couldn't be read: {error}") if lib else (
+            None, f"Your game libraries couldn't be read: {error}")
+    if lib and lib.slow:
+        return lib, f"Some of your games aren't shown: reading {_games.in_quotes(lib.slow)} took longer than {seconds * 2 / 3:g} s (a disk that sleeps or is gone?). `ujust tgos-games` waits longer."
+    return lib, ""

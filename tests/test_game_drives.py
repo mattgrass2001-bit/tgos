@@ -151,6 +151,7 @@ def test_noexec_is_a_problem_and_nosuid_is_not(box):
 def test_a_folder_that_is_not_there_is_a_problem_that_names_the_mount(box):
     gone = box.tmp / "no" / "such" / "folder"
     done = box.run([gone], [])
+    assert "To have it opened at every login, a USB drive too, switch it on in System Settings, under Disks & Cameras > Device Auto-Mount." in done.stdout          # the names in Plasma 6.8.4
     assert done.returncode == 1 and "The folder is not there" in done.stdout and "nofail" in done.stdout
     assert levels(done.stdout) == ["PROBLEM"]
 
@@ -210,14 +211,143 @@ def test_a_folder_in_a_place_for_drives_that_is_on_the_system_drive_means_the_dr
     assert not any("should be another drive" in f.text for f in m.check("/srv/games", "/var/home/player", only_root)[1])
 
 
+ME, SOMEONE, NOBODY_HERE = 1000, 1001, 4242
+
+
+def owned_by(m, monkeypatch, owners, modes):
+    """The folders in `owners` belong to these account numbers, and only their owner can write in them; `modes`: folders of ours that are write-protected."""
+    owners = {str(k): v for k, v in owners.items()}
+    real = os.stat
+
+    class Owned:
+        def __init__(self, st, uid):
+            self.st, self.st_uid = st, uid
+
+        def __getattr__(self, name):
+            return getattr(self.st, name)
+
+    monkeypatch.setattr(m.os, "stat", lambda p, *a, **k: Owned(real(p, *a, **k), owners[str(p)]) if str(p) in owners else real(p, *a, **k))
+    monkeypatch.setattr(m.os, "getuid", lambda: ME)
+    monkeypatch.setattr(m.os, "access", lambda p, mode: owners.get(str(p), ME) == ME and str(p) not in modes)
+    monkeypatch.setattr(m, "account", {0: "root", ME: "me", SOMEONE: "alex"}.get)
+
+
+@pytest.mark.parametrize("owners, fstype, says, never", [
+    ({"": SOMEONE}, "ext4", ["You cannot write in this folder", "It belongs to alex, another account on this PC.", "a folder of your own"], ["chown", "account number"]),
+    ({"": SOMEONE, "steamapps": SOMEONE, "steamapps/common": SOMEONE}, "ext4", ["It belongs to alex"], ["chown"]),
+    ({"": 0, "steamapps/common": SOMEONE}, "ext4", ["It belongs to alex"], ["chown"]),                                   # not somebody else's games
+    ({"": 0}, "ext4", ["It belongs to root", '`sudo chown "$USER" LIB`'], ["-R"]),
+    ({"": 0, "steamapps": 0}, "btrfs", ['`sudo chown "$USER" LIB && sudo chown -R "$USER" LIB/steamapps`'], []),
+    ({"steamapps": NOBODY_HERE}, "ext4", ["You cannot write in LIB/steamapps:", "account number 4242, which this PC does not have", '`sudo chown -R "$USER" LIB/steamapps`'], ["`sudo chown \"$USER\" LIB"]),
+    ({"steamapps/downloading": 0}, "ext4", ["You cannot write in LIB/steamapps/downloading:", '`sudo chown -R "$USER" LIB/steamapps`'], []),
+    ({"steamapps/compatdata": 0}, "ext4", ["You cannot write in LIB/steamapps/compatdata:"], []),
+    ({"": 0}, "exfat", ["add uid=1000,gid=1000 to its options"], ["chown"]), ({"": 0}, "vfat", ["uid=1000,gid=1000"], ["chown"]),
+    ({"": 0}, "cifs", ["uid=1000,gid=1000"], ["chown"]), ({"": 0}, "nfs4", ["the server decides"], ["chown", "uid="])])
+def test_what_helps_when_a_folder_cannot_be_written_depends_on_whose_it_is(box, monkeypatch, owners, fstype, says, never):
+    """KI-576: `sudo chown` was the answer also for another account's library, for FAT, and never for the folders inside, where "Nothing wrong found" stood."""
+    m = load()
+    (box.lib / "steamapps/common").mkdir(parents=True)
+    (box.lib / "steamapps/downloading").mkdir()
+    (box.lib / "steamapps/compatdata").mkdir()
+    owned_by(m, monkeypatch, {box.lib / k if k else box.lib: v for k, v in owners.items()}, {})
+    _, findings = m.check(str(box.lib), str(box.home), m.read_mounts("\n".join([ROOT_LINE, mount_line(str(box.real), fstype)])))
+    text, = [f.text for f in findings if f.level == "problem" and "cannot write" in f.text]
+    for part in says:
+        assert part.replace("LIB", str(box.lib)) in text, text
+    for part in never:
+        assert part.replace("LIB", str(box.lib)) not in text, text
+
+
+def test_a_folder_of_ones_own_that_is_write_protected_and_a_read_only_drive(box, monkeypatch):
+    m = load()
+    (box.lib / "steamapps").mkdir()
+    owned_by(m, monkeypatch, {box.lib / "steamapps": ME}, {str(box.lib / "steamapps")})
+    text, = [f.text for f in m.check(str(box.lib), str(box.home), m.read_mounts(ROOT_LINE))[1] if f.level == "problem"]
+    assert f"`chmod u+rwx {box.lib}/steamapps`" in text and "sudo" not in text
+    owned_by(m, monkeypatch, {box.lib: 0}, {})
+    findings = m.check(str(box.lib), str(box.home), m.read_mounts("\n".join([ROOT_LINE, mount_line(str(box.real), "ext4", "ro,relatime")])))[1]
+    assert [f.level for f in findings] == ["problem"] and "read-only" in findings[0].text and "chown" not in findings[0].text
+
+
+def test_a_library_that_can_be_written_everywhere_is_clean_with_or_without_steamapps(box, monkeypatch):
+    m = load()
+    owned_by(m, monkeypatch, {}, {})
+    assert m.check(str(box.lib), str(box.home), m.read_mounts(ROOT_LINE))[1] == []
+    (box.lib / "steamapps").mkdir()
+    assert m.check(str(box.lib), str(box.home), m.read_mounts(ROOT_LINE))[1] == []
+
+
+def test_a_drive_that_does_not_answer_is_named_and_the_next_one_is_checked(box, monkeypatch, capsys):
+    """KI-576: the check stood still at such a drive, without its name, and did not react to Ctrl+C. Here looking at it takes a minute."""
+    import time
+    m = load()
+    slow, last = box.tmp / "server", box.tmp / "last"
+    slow.mkdir()
+    last.mkdir()
+    real, parent = os.path.isdir, os.getpid()
+
+    def isdir(p):
+        if str(p) == str(slow):
+            assert os.getpid() != parent, "looked at in the program itself"
+            time.sleep(60)
+        return real(p)
+    monkeypatch.setattr(m.os.path, "isdir", isdir)
+    monkeypatch.setattr(m, "ANSWER_SECONDS", 0.5)
+    monkeypatch.setattr(m.in_time, "__defaults__", (0.5,))
+    (box.tmp / "l.vdf").write_text(vdf(str(box.lib), str(slow), str(last)))
+    (box.tmp / "mi").write_text("\n".join([ROOT_LINE, mount_line(str(slow), "nfs4", source="nas:/games")]) + "\n")
+    t0 = time.monotonic()
+    assert m.main(["--vdf", str(box.tmp / "l.vdf"), "--mountinfo", str(box.tmp / "mi"), "--home", str(box.home)]) == 1
+    out = capsys.readouterr().out
+    assert time.monotonic() - t0 < 10
+    one, two, three = out.split("\n\n")[1:4]
+    assert one.startswith(str(box.lib)) and "Nothing wrong found." in one and three.startswith(str(last)) and "Nothing wrong found." in three
+    assert two.startswith(f"{slow}\n  Drive: nas:/games mounted at {slow}, file system nfs4\n  PROBLEM: This drive did not answer within 0.5 seconds.")
+    assert "1 problem in 3 libraries. Nothing was changed." in out
+
+
+def test_the_look_in_a_process_of_its_own(box, capfd):
+    m = load()
+    assert m.in_time(lambda: ["a", 1, None]) == ["a", 1, None] and m.in_time(lambda: "x" * 300000) == "x" * 300000            # more than a pipe holds
+    with pytest.raises(ZeroDivisionError):                          # a fault of the program itself is not called a slow drive
+        m.in_time(lambda: 1 / 0)
+    assert m.in_time(lambda: __import__("time").sleep(30), 0.2) is None
+
+
+@pytest.mark.parametrize("native", [False, True])
+@pytest.mark.parametrize("spelling", ["/home/", "/var/home/"])
+def test_the_folder_of_steams_flatpak_is_found_whichever_way_the_home_folder_is_written(box, native, spelling):
+    """KI-576: its list names ~/.local/share/Steam, the path inside its sandbox, and the check called that folder missing."""
+    m = load()
+    vdf_file = "/var/home/me/.var/app/com.valvesoftware.Steam/.local/share/Steam/config/libraryfolders.vdf"
+    own = "/var/home/me/.var/app/com.valvesoftware.Steam/.local/share/Steam"
+    for text, is_ in ((f"{spelling}me/.local/share/Steam", own), (f"{spelling}me/.local/share/Steam/extra", f"{own}/extra"), (f"{spelling}me/.local/share/Steam2", f"{spelling}me/.local/share/Steam2"),
+                      ("/mnt/games", "/mnt/games"), (f"{spelling}meg/.local/share/Steam", f"{spelling}meg/.local/share/Steam")):
+        assert m.flatpaks(text, vdf_file, "/var/home/me") == is_
+        assert m.flatpaks(text, "/var/home/me/.local/share/Steam/config/libraryfolders.vdf", "/var/home/me") == text            # the image's own Steam
+    flat = box.home / ".var/app/com.valvesoftware.Steam/.local/share/Steam"
+    (flat / "config").mkdir(parents=True)
+    if native:
+        (box.home / ".local/share/Steam").mkdir(parents=True)
+    home = Path(os.path.realpath(box.home))
+    (flat / "config/libraryfolders.vdf").write_text(vdf(str(home / ".local/share/Steam")))
+    (box.tmp / "mi").write_text(ROOT_LINE + "\n")
+    done = subprocess.run([sys.executable, "-I", "-c", WITH_ROOM, str(HELPER), "--mountinfo", str(box.tmp / "mi"), "--home", str(box.home)], capture_output=True, text=True, timeout=30,
+                          env={"PATH": os.environ["PATH"]})
+    assert done.returncode == 0 and f"\n{home}/.var/app/com.valvesoftware.Steam/.local/share/Steam\n" in done.stdout, done.stdout + done.stderr
+
+
 def test_no_permission_to_write_is_a_problem_with_the_command_that_fixes_the_owner(box, monkeypatch):
     m = load()
+    owned_by(m, monkeypatch, {box.lib: 0}, {})
     monkeypatch.setattr(m.os, "access", lambda p, mode: False)
     _, findings = m.check(str(box.lib), str(box.home), m.read_mounts(ROOT_LINE))
     text = " ".join(f.text for f in findings if f.level == "problem")
-    assert "cannot write" in text and "sudo chown \"$USER\"" in text
+    assert "cannot write" in text and f"`sudo chown \"$USER\" {box.lib}`" in text and "-R" not in text
     quoted = box.tmp / "it's here"
     quoted.mkdir()
+    owned_by(m, monkeypatch, {quoted: 0}, {})
+    monkeypatch.setattr(m.os, "access", lambda p, mode: False)
     _, findings = m.check(str(quoted), str(box.home), m.read_mounts(ROOT_LINE))
     assert "'" + str(quoted).replace("'", "'\\''") + "'" in " ".join(f.text for f in findings)
 
@@ -545,9 +675,11 @@ def test_control_characters_are_hidden_everywhere_they_are_printed_and_other_let
 
 
 def test_it_writes_nothing_and_starts_nothing_in_any_branch_not_only_in_one(box, monkeypatch, capsys):
-    """Every audit event of Python that writes, creates, removes, renames or starts something, over runs that reach every branch of the check."""
+    """Every audit event of Python that writes, creates, removes, renames or starts something, over runs that reach every branch of the check. The process of its own in which
+    each folder is looked at (in_time) is left out here, so that what it does is seen."""
     import sys as _sys
     m = load()
+    monkeypatch.setattr(m, "in_time", lambda work, seconds=0: work())
     events = []
     active = [False]
     writing_flags = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND

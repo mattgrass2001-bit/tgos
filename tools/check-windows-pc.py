@@ -276,10 +276,15 @@ def closing(facts: dict) -> list[str]:
 
 # --- your games (no Windows needed for the judging; tests/test_games_library.py) ---------------------------------------------------------------------------
 
-GAME_KINDS = ("verified", "open", "pending", "windows", "unknown")   # tgos.games.ORDER: the --json file counts each
-GAME_GROUPS = (   # (advice kinds, heading): the games one keeps on Windows first
+GAME_KINDS = ("verified", "open", "pending", "windows", "unknown")   # tgos.games.KIND_BY_STATUS: the --json file counts each
+GAME_LIST = "https://github.com/mattgrass2001-bit/tgos/blob/main/docs/game-compatibility-matrix.md"
+READS = "Steam, the Epic Games Launcher and the Riot Client"
+READS_NOT = ("This check doesn't read the lists of the EA app, Ubisoft Connect, Battle.net, GOG Galaxy and the Xbox app. If you play a game from there, look it up: "
+             f"{GAME_LIST}")
+GAME_GROUPS = (   # (tgos.games.GROUPS, heading): the games one keeps on Windows first
     (("windows",), "Keep Windows for these: their anti-cheat runs only on Windows"),
     (("pending",), "Keep Windows for these too: their anti-cheat could run on Linux, but the publisher has not turned it on, or only for Valve's SteamOS"),
+    (("offline",), "Keep Windows to play these online: the rest of the game runs without the anti-cheat"),
     (("verified", "open"), "These have a Linux path that TGOS meets"),
     (("unknown",), "Unknown: TGOS's sources about these are missing or disagree"),
 )
@@ -305,12 +310,13 @@ def read_games(places: dict, home: Path) -> games.Library:
 
 def assess_games(rep: games.Report) -> tuple[list[str], dict]:
     """(lines to print, counts for the --json file). Names go to the screen only."""
+    unread = [f"Could not read: {p}" for p in rep.problems[:rep.unread]]
     if not rep.found:
-        return ["No list of installed games was found (Steam, the Epic Games Launcher, the Riot Client)."], {"read": False}
+        return [f"No list of installed games was found from {READS}.", *unread, READS_NOT], {"read": False}
     lines = []
     counts = {"read": True, **{k: sum(m.advice.kind == k for m in rep.listed) for k in GAME_KINDS}, "not_listed": len(rep.not_listed)}
     for kinds, heading in GAME_GROUPS:
-        group = [m for m in rep.listed if m.advice.kind in kinds]
+        group = [m for m in rep.listed if games.group_of(m.advice.kind, m.advice.headline) in kinds]
         if group:
             lines.append(f"{heading}:")
             for m in group:
@@ -318,15 +324,17 @@ def assess_games(rep: games.Report) -> tuple[list[str], dict]:
                 via = f", played through {games.in_quotes([m.steam_name])}" if m.via else ", recognised by its name" if m.by_name else ""
                 lines.append(f"    {m.title} (anti-cheat: {ac}{via})")
     if not rep.listed and not rep.unsure:
-        lines.append("None of your installed games is on TGOS's list of games with an anti-cheat.")
+        lines.append(f"None of the games from {READS} {'that could be read ' if unread else ''}is on TGOS's list of games with an anti-cheat.")
+        lines += unread
+        unread = []
     if rep.unsure:
         lines.append(f"{games.UNSURE}: {games.in_quotes(rep.unsure)}.")
     if rep.not_listed:
         lines.append(f"{len(rep.not_listed)} other installed game(s) are not on TGOS's list of games with an anti-cheat.")
+    lines.append(READS_NOT)
     if any(m.advice.kind in ("windows", "pending") for m in rep.listed):
         lines.append("TGOS installs next to Windows, so these stay playable there: start Windows from the PC's own boot menu (docs/install-and-recovery.md, section 1).")
-    for p in rep.problems:
-        lines.append(f"Could not read: {p}")
+    lines += unread + [f"Could not read: {p}" for p in rep.problems[rep.unread:]]
     lines.append(rep.note)
     return lines, counts
 
@@ -561,7 +569,7 @@ def main(argv: list[str] | None = None) -> int:
 def print_games() -> dict | None:
     """Print which installed games TGOS's list knows; the counts for --json. The games never change the exit status."""
     data, _, err = games.load_game_list()
-    print("\nYour games (from the lists of Steam, the Epic Games Launcher and the Riot Client on this PC; nothing was sent anywhere):")
+    print(f"\nYour games (from the lists of {READS} on this PC; nothing was sent anywhere):")
     if data is None:
         if "PyYAML" in err:
             print("    Not checked: PyYAML is not installed. To check them: python -m pip install pyyaml")

@@ -425,7 +425,7 @@ def test_a_game_that_epic_installed_in_a_prefix_and_whose_folder_is_gone(tmp_pat
 
 # --- recognising a game by its name (D-200) -------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("name, ids", [
-    ("Grand Theft Auto V Legacy", []), ("Grand Theft Auto V", []), ("Grand Theft Auto V Enhanced", ["gta-online"]), ("Tom Clancy's The Division", []),
+    ("Grand Theft Auto V Legacy", ["gta-v-legacy"]), ("Grand Theft Auto V", ["gta-v-legacy"]), ("Grand Theft Auto V Enhanced", ["gta-online"]), ("Tom Clancy's The Division", []),
     ("Tom Clancy’s The Division® 2", ["the-division-2"]), ("Tom Clancy's Rainbow Six® Siege", ["rainbow-six-siege-x"]), ("VALORANT", ["valorant"]),
     ("Marathon", []), ("Rust", []), ("Squad", []), ("Hunger", []), ("skate.", []), ("The Crew", []), ("The Crew™ 2", ["the-crew-2"]),
     ("MARVEL Tokon: Fighting Souls", ["marvel-tokon"]), ("Mount and Blade II - Bannerlord", ["bannerlord"]), ("Destiny", []), ("Halo", []), ("???", []), ("", []),
@@ -539,7 +539,7 @@ def test_cli_names_the_launcher_and_how_a_game_was_recognised(user, capsys, tmp_
     lutris(tmp_path, {"name": "Rainbow Six Siege"}, {"name": "Stardew Valley", "runner": "linux"}, {"name": "War Thunder", "runner": "linux"})
     rc, out, _ = run(capsys, "--home", str(tmp_path))
     assert rc == 0 and "Read: Steam; Epic Games Launcher for Linux; Lutris." in out and str(tmp_path) not in out
-    assert "  Fortnite, anti-cheat: Easy Anti-Cheat, BattlEye  [Epic Games Launcher for Linux]\n" in out
+    assert "  Fortnite, anti-cheat: Easy Anti-Cheat  [Epic Games Launcher for Linux]\n" in out
     assert '  [Lutris; recognised by its name, "Rainbow Six Siege"]\n' in out and "  [Lutris; recognised by its name]\n" in out
     assert "  ELDEN RING, anti-cheat: Easy Anti-Cheat\n" in out and "Not on TGOS's list (1)" in out
     d = json.loads(run(capsys, "--home", str(tmp_path), "--json")[1])

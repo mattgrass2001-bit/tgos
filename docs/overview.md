@@ -45,7 +45,7 @@ THEORETICAL ([definitions](status.md#verification-levels)). Numbers such as E-06
   and the PC's changes to 0.1.8, 0.1.9 and 0.1.10 were started by hand (E-148, E-492, E-497).
 - **A vendor's own judgement.** Epic decides on its servers. The verifier here is a development verifier and is not fit for a
   public service ([threat model](threat-model.md)).
-- **Other games.** 71 of the 124 titles in the [game matrix](game-compatibility-matrix.md) have an open Linux path. No vendor
+- **Other games.** 71 of the 138 titles in the [game matrix](game-compatibility-matrix.md) have an open Linux path. No vendor
   publishes platform requirements for these paths, so TGOS checked only what Proton itself needs (VIRTUAL). Two of the 71 were
   started on TGOS, Goose Goose Duck and Unturned, and none was played to the end of a match.
 - **Protection of the update signing key.** A push to `dev` runs code from the pushed commit with the key, so whoever has push

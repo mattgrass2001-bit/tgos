@@ -314,6 +314,8 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
 | [D-480](#d-480) | A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts; the first is the Xbox Elite Series 2 over Bluetooth | accepted, beside [D-077](#d-077); UNIT | 2026-12-24 |
 | [D-481](#d-481) | Pedals and handbrakes without buttons count as game controllers by what they have, not by a list of models | accepted; UNIT | 2026-12-24 |
+| [D-482](#d-482) | Sober, the unofficial way to play Roblox on Linux, stands in the list's record with its makers' and Roblox's words, and is not named to players | accepted | 2026-12-24 |
+| [D-483](#d-483) | What a player has to know about one game besides its status stands in dated fields of the list; an open part of a closed game makes a group of its own; only Valve's own choice of a Proton version is passed on | accepted; UNIT | 2026-12-24 |
 
 ## Records
 
@@ -9195,3 +9197,35 @@ does (2026-12-22)**
   read as such by programs. (3) To wait for systemd: the three models there came one at a time.
 - **Consequences:** the player's programs can read such a device, as every controller. The service of [D-057](#d-057) counts a pressed pedal as activity.
 - **Evidence:** E-960, [record](../evidence/fixes/controllers-with-keys/README.md), `tests/test_input_access.py` (`test_ki571_`).
+
+### D-482
+
+**Sober, the unofficial way to play Roblox on Linux, stands in the list's record and is not named to players (2026-12-24).**
+
+- **Status:** accepted.
+- **Context:** Roblox has no Linux version, and its anti-cheat refuses Wine, so TGOS says "Play it on Windows". The program Sober runs the Android version of Roblox on Linux, and Bazzite's app store lists it.
+  Its makers write that Roblox does not support it and that it may end at any time. Roblox's staff wrote that it "pretends to be an Android device" (2026-11-09), that they do not mean to break it, and since
+  2026-10-27 a game's maker can shut such devices out ([sources](../evidence/games-refresh-2026-12-24/README.md#5-roblox-and-sober)).
+- **Decision:** the entry's `blocker` says what Sober is, in the words of both sides. `tgos games`, the dashboard and the README do not name it, and TGOS neither installs nor recommends it. The app store stays as
+  the base has it.
+- **Rejected:** (1) To recommend it: a program that says it is another kind of device is what rule 1 of [CONTRIBUTING.md](../CONTRIBUTING.md) rules out, as the settings that claim SteamOS in [D-150](#d-150). (2) To
+  leave it out everywhere: then the record says less than what is known, and the next review starts again.
+- **Consequences:** a player who uses Sober sees "Needs Windows" for Roblox. Roblox tests its own version for Chrome since 2026-12-02 and does not name Linux; if it does one day, the entry changes.
+
+### D-483
+
+**What a player has to know about one game besides its status stands in dated fields of the list (2026-12-24).**
+
+- **Status:** accepted. UNIT.
+- **Context:** the page Games and `tgos games` said one thing per status. Known facts about single games stood only in the long text of the record ([KI-575](known-issues.md)): GTA V's story mode runs without
+  the anti-cheat, Epic keeps Linux out of Fortnite's tournaments, one store's copy is broken, Valve chose a Proton version.
+- **Decision:**
+  1. A closed game with `offline_play` gets the headline "Online play needs Windows" and a group of its own, between the open and the closed games. The field needs the publisher's word or a dated report of a run.
+  2. `notes` holds sentences that are shown word for word, each with who says so, the date and the source, and with a store if it is about that store's copy only.
+  3. `proton` names the version that Valve itself chose for the game. The sentence says when it helps: "If the game doesn't start, pick that version".
+  4. A copy from another store than Steam gets the sentence "That's known about the Steam version of the game" if what is known is Valve's rating.
+  5. `bench/gen_game_matrix.py` checks the fields and prints them in the matrix.
+- **Rejected:** (1) Free text in the program for single games: it has no source and no date. (2) Versions that players recommend, and versions to avoid: the notes of trackers have no date. Both that were
+  looked at were out of date ([record](../evidence/games-refresh-2026-12-24/README.md#4-proton-versions)). Builds by others than Valve stay out ([D-150](#d-150)). (3) A status of its own for "partly open": the status is about the anti-cheat's Linux path, and that is closed.
+- **Consequences:** each field ages and is looked at in the next refresh of the list.
+- **Evidence:** E-963, `tests/test_games_library.py` (`test_what_is_known_about_single_games_is_said`), `bench/tests/test_bench.py` (`test_what_a_player_is_told_besides_the_status_names_its_source`).

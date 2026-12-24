@@ -50,7 +50,7 @@ UPDATES_AGAIN = 15               # seconds between two looks at a running update
 FULL = 10_000_000                # bytes: with less room than this on the disk, a report may not be saved
 STEPS = "What you can do"        # the heading of the steps in a report, and ...
 DETAILS = "Details"              # the heading of a report's technical part (tgos.whygame, tgos.graphics, tgos-crash-report)
-LIBRARY_NOTE = re.compile(r"Your game libraries |Only Steam's games are shown")           # how a note of sources.read_library_in_time begins
+LIBRARY_NOTE = re.compile(r"Your game libraries |Only Steam's games are shown|Some of your games aren't shown")           # how a note of sources.read_library_in_time begins
 
 CSS = """
 .tgos-badge { border-radius: 999px; padding: 1px 8px; font-size: 0.78em; font-weight: 800; letter-spacing: 0.04em; }
@@ -730,12 +730,12 @@ class DashboardWindow(Adw.ApplicationWindow):
             if lib.unsure:
                 yours.add(action_row(_games.UNSURE, _games.in_quotes(lib.unsure), "unknown"))
             if lib.not_listed:
-                yours.add(action_row("Not on TGOS's list", _games.in_quotes(lib.not_listed)))
+                yours.add(action_row("Not on TGOS's list", f"{_games.in_quotes(lib.not_listed)}\n{_games.NOT_LISTED_HELP}"))
             for p in lib.problems:
                 yours.add(action_row("Couldn't read", p, "unknown"))
             box.append(yours)
         for note in (n.text for n in self.model.notices if LIBRARY_NOTE.match(n.text)):
-            what = "Only Steam's games are shown. The games of the other launchers" if lib.read else "Your games"
+            what = "Some of your games" if note.startswith("Some") else "Only Steam's games are shown. The games of the other launchers" if lib.read else "Your games"
             why = " in time. Their disk was probably asleep, or it isn't connected." if "took longer" in note else f". In technical words: {note}"
             b = Gtk.Button(label="Try again")
             b.connect("clicked", lambda *_: self.reload())
@@ -915,7 +915,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             if lib.unsure:
                 yours.add(action_row(_games.UNSURE, _games.in_quotes(lib.unsure), "unknown"))
             if lib.not_listed:
-                yours.add(action_row("Not on TGOS's list", _games.in_quotes(lib.not_listed)))
+                yours.add(action_row("Not on TGOS's list", f"{_games.in_quotes(lib.not_listed)}\n{_games.NOT_LISTED_HELP}"))
             for p in lib.problems:
                 yours.add(action_row("Couldn't read", p, "unknown"))
             box.append(yours)

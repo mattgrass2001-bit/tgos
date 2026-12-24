@@ -1,0 +1,50 @@
+{
+  "fetched_utc": "2026-12-24T21:29:27+00:00",
+  "compat_url": "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=4407750&l=english",
+  "details_url": "https://store.steampowered.com/api/appdetails?appids=4407750&filters=basic",
+  "store_url": "https://store.steampowered.com/app/4407750/?l=english&cc=us",
+  "summary": {
+    "appid": 4407750,
+    "name": "EA SPORTS FC\u2122 27 Lite",
+    "deck": {
+      "category": "unknown",
+      "tokens": []
+    },
+    "steamos": {
+      "category": "unknown",
+      "tokens": []
+    },
+    "machine": {
+      "category": "unknown",
+      "tokens": []
+    },
+    "frame": {
+      "category": "unknown",
+      "tokens": []
+    },
+    "store_anticheat_disclosure": [
+      {
+        "kind": "Uses Kernel Level Anti-Cheat",
+        "names": [
+          "EA Javelin Anticheat - Requires manual removal after game uninstall"
+        ]
+      }
+    ]
+  },
+  "compat_raw": {
+    "success": 1,
+    "results": {
+      "appid": 4407750,
+      "resolved_category": 0,
+      "resolved_items": [],
+      "steam_deck_blog_url": "",
+      "search_id": null,
+      "steamos_resolved_category": 0,
+      "steamos_resolved_items": [],
+      "machine_resolved_category": 0,
+      "machine_resolved_items": [],
+      "frame_resolved_category": 0,
+      "frame_resolved_items": []
+    }
+  }
+}
