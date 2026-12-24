@@ -1012,13 +1012,15 @@ class Watcher:
 
 
 class Card:
-    """Listens to the kernel's log while a game runs, and hands over a graphics card that stopped responding once SETTLE seconds have gone by and the game's log has no end: a game
-    that has ended is told as that. Once for each start of a game; a stop that did not concern the game, a browser's for example, does not count as that."""
+    """Listens to the kernel's log while a game runs, and hands over a graphics card that stopped responding: SETTLE seconds later, or as soon after that as the driver has said how it ended
+    (LAST_WORD), if the game's log has no end by then: a game that has ended is told as that. Once for each start of a game, and once more if the card came back at first and a later stop of it
+    does not end well: then the PC needs a restart (D-385). A stop that did not concern the game, a browser's for example, does not count."""
 
     def __init__(self, stopped, log: graphics.NewLines | None = None):
         self.stopped, self.log = stopped, log or graphics.NewLines()
-        self.told = self.seen = None                             # the start that was told; (when seen, the time of the driver's line, the start) of a stop that waits
-        self.rows: list[graphics.Row] = []                       # ... and the kernel's lines since then
+        self.told = None, False                                  # the start that was told, and whether the card was back then
+        self.seen = None                                         # (when seen, the time of the driver's line, the start) of a stop that waits
+        self.rows: list[graphics.Row] = []                       # ... and the kernel's lines about a card since then
 
     def look(self, s: Session | None) -> None:
         key = instance(s) if s else None
@@ -1029,15 +1031,20 @@ class Card:
         if self.seen and self.seen[2] != key:
             self.seen = None
         for x in self.log.rows():
-            if key != self.told and self.seen is None and graphics.begins(x.text):
+            if self.seen is None and self.told != (key, False) and graphics.begins(x.text):
                 self.seen, self.rows = (time.monotonic(), x.at, key), []
-            if self.seen and len(self.rows) < graphics.LINES:
+            if self.seen and len(self.rows) < graphics.LINES and re.search(graphics.PICK, x.text):
                 self.rows.append(x)
-        if self.seen and time.monotonic() - self.seen[0] >= graphics.SETTLE:
-            at, self.seen = self.seen[1], None
-            if any(graphics.touches(g, set() if s.flatpak else s.pids) is not False for g in graphics.stops_in(self.rows)):
-                self.told = key
-                self.stopped(graphics.UNIT[0].format(at=int(at), game=key))
+        waited = time.monotonic() - self.seen[0] if self.seen else 0.0
+        if waited < graphics.SETTLE:
+            return
+        mine = [g for g in graphics.stops_in(self.rows) if graphics.touches(g, set() if s.flatpak else s.pids) is not False]
+        if waited < graphics.LAST_WORD and any(g.state == "open" for g in mine):
+            return                                               # the driver is still at it
+        at, self.seen, fine = self.seen[1], None, all(g.fine for g in mine)
+        if mine and not (fine and self.told[0] == key):
+            self.told = key, fine
+            self.stopped(graphics.UNIT[0].format(at=int(at), game=key))
 
 
 STARTED_AGAIN = "The same game has been started again: nothing to tell about the start before."
@@ -1129,13 +1136,17 @@ def check_card(m: re.Match, home: Path, entries: list[dict] | None, tell=None, r
     ended, running = read_logs(home)
     same = lambda s: (s.launcher, s.app, int(s.start)) == (launcher, app, int(start))  # noqa: E731
     s = next((s for s in running if same(s)), None)
+    pids = s.pids if s and not s.flatpak else set()
     found = graphics.stops(at - 5, time.time(), run, onwards=True) if s else None
-    mine = [g for g in found or [] if g.last >= at - 5 and graphics.touches(g, set() if s.flatpak else s.pids) is not False]
+    mine = [g for g in found or [] if g.last >= at - 5 and graphics.touches(g, pids) is not False]
     g = next((g for g in reversed(mine) if not g.fine), mine[-1] if mine else None)          # with two cards: the one that did not come back
     if g is None:
         print("The game has ended, and that's told in its own report." if any(map(same, ended)) else "Nothing to tell about the graphics card.")
         return 0
-    p = graphics.in_the_game(g, identify(s, home, game_entries() if entries is None else entries)[0])
+    if g.state == "open" and 0 <= time.time() - at < graphics.LAST_WORD:         # it has stopped once more since the watcher looked, and the driver's last word is still to come
+        time.sleep(graphics.SETTLE)
+        return check_card(m, home, entries, tell, run)
+    p = graphics.in_the_game(g, identify(s, home, game_entries() if entries is None else entries)[0] if graphics.touches(g, pids) else "")
     graphics.save(p, home)
     if show is _tell_card:                                       # it can wait a minute for the desktop: not if the game has ended by then, or its end has told it
         show = functools.partial(_tell_card, still=lambda: any(map(same, read_logs(home)[1])) and not graphics.was_told(home, g))
