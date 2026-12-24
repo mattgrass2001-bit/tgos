@@ -118,6 +118,18 @@ index 5d48cac..88d1a47 100644
          }
      }
  
+diff --git a/org/kde/desktop/DialogButtonBox.qml b/org/kde/desktop/DialogButtonBox.qml
+index 442b224..9ee74e9 100644
+--- a/org/kde/desktop/DialogButtonBox.qml
++++ b/org/kde/desktop/DialogButtonBox.qml
+@@ -24,6 +24,7 @@ T.DialogButtonBox {
+     spacing: Kirigami.Units.mediumSpacing
+     padding: Kirigami.Units.largeSpacing
+     alignment: Qt.AlignRight
++    buttonLayout: T.DialogButtonBox.GnomeLayout // Cancel at the left, the button that matters at the far right
+ 
+     property Item __style: StylePrivate.StyleItem {
+         id: styleItem
 diff --git a/org/kde/desktop/ItemDelegate.qml b/org/kde/desktop/ItemDelegate.qml
 index e24a1f4..ebdc3a5 100644
 --- a/org/kde/desktop/ItemDelegate.qml
@@ -1069,6 +1081,18 @@ index 3851d86..b8ce3cb 100644
      Kirigami.Theme.inherit: false
  
      Component.onCompleted: {
+diff --git a/org/kde/kcmutils/private/GridViewInternal.qml b/org/kde/kcmutils/private/GridViewInternal.qml
+index 4eaaeaa..e95b677 100644
+--- a/org/kde/kcmutils/private/GridViewInternal.qml
++++ b/org/kde/kcmutils/private/GridViewInternal.qml
+@@ -20,6 +20,7 @@ GridView {
+     property bool neutralHighlight: false
+ 
+     onCurrentIndexChanged: positionViewAtIndex(currentIndex, GridView.Contain);
++    onHeightChanged: if (startupTimer.running) positionViewAtIndex(currentIndex, GridView.Contain);
+ 
+     QtObject {
+         id: internal
 diff --git a/org/kde/kirigami/controls/Heading.qml b/org/kde/kirigami/controls/Heading.qml
 index 7ec9bbb..ad6bf48 100644
 --- a/org/kde/kirigami/controls/Heading.qml
