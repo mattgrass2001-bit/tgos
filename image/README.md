@@ -239,7 +239,7 @@ and `SHA256SUMS`) in `/srv/tgos-lab/images/tgos/`; sizes and sums in `evidence/M
   installation; since 0.1.9 one with less than 30 MB free does, before a file on it is changed, KI-230, D-179), `protected-kargs.ks`, `update-source.ks` and `interactive.ks` (the kernel's key; the desktop starts by itself, also after an installation in text mode).
   `lab/iso-interactive-finish.sh` also puts the files of `installer/product/` into the running installer: a user needs a password, and if the key is queued, a page says before
   the restart what the blue screen will ask, and the answers. Since 0.1.9, with Secure Boot off, it says instead in which order to turn it on (E-137).
-  Since the version after 0.1.10 the rescue system has the program `tgos-files` (D-498): it opens the PC's disks for reading only, also damaged ones, and names people's folders and the commands that copy them.
+  Since the version after 0.1.10 the rescue system has the program `tgos-files` (D-498): it opens the PC's disks for reading only, also damaged ones, lists people's folders, and copies them to another drive.
   `installer/protected-kargs.ks` also writes the General entry, so that the boot menu offers it on the very first start, and the one parameter that Bazzite's hardware setup
   would otherwise add on every PC with a restart of its own (`bluetooth.disable_ertm=1`, not a protected parameter).
 * `tgos-<version>-x86_64-LAB-unattended.iso` - **lab only**: wipes the VM's `vda` without asking, btrfs, user `tgos`

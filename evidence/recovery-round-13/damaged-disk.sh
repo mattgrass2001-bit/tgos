@@ -18,7 +18,7 @@ def device(name, model, outside):
             "hotplug": outside, "mountpoints": ask("findmnt", "-rno", "TARGET", "-S", name).split() or [None], "children": parts}
 print(json.dumps({"blockdevices": [device(*x.lstrip("+").split("="), x[0] == "+") for x in os.environ["DISKS"].split()]}))
 END
-chmod 755 tools/lsblk; ln -s "$(command -v mount.exfat-fuse)" tools/mount.exfat; mount --bind tools/mount.exfat /usr/sbin/mount.exfat 2>/dev/null
+chmod 755 tools/lsblk; [[ -e /usr/sbin/mount.exfat ]] || ln -s mount.exfat-fuse /usr/sbin/mount.exfat
 export PATH="$PWD/tools:$PATH" DISKS
 say() { printf '\n== %s ==\n' "$*"; }
 typed() { printf '$ %s\n' "$*"; if [[ $1 == tgos-files ]]; then "$program" "${@:2}" 2>&1 | tr '\r' '\n' | grep -v '^  .* of .* MB  '; else "$@" 2>&1; fi; echo "exit ${PIPESTATUS[0]}"; }

@@ -40,8 +40,8 @@ WAYS = {"btrfs": [f"ro,subvolid=5,{way}{more}" for way in ("rescue=nologreplay",
 # How the other drive opens for writing. Without utf8, FAT refuses each name with a letter that English doesn't have
 FOR_THE_COPY = {"vfat": ("vfat", "rw,utf8"), "exfat": ("exfat", "rw"), "ntfs": ("ntfs3", "rw"), "btrfs": ("btrfs", "rw"), "xfs": ("xfs", "rw"), **dict.fromkeys(("ext2", "ext3", "ext4"), ("ext4", "rw"))}
 THE_DRIVE_IS_GONE = (errno.EIO, errno.ENOSPC, errno.EDQUOT, errno.EROFS, errno.ENODEV, errno.ENXIO)
-NOT_ON_FAT = re.compile(r'[\x00-\x1f"*:<>?\\|]|[. ]+$')
-WHY = {errno.EIO: "can't be read completely. A copy of it ends there", errno.EUCLEAN: "damaged", errno.EFBIG: "too large for this drive (FAT32 takes files up to 4 GB)"}
+NOT_ON_FAT = re.compile(r'[\x00-\x1f"*:<>?\\|\udc80-\udcff]|[. ]+$')
+WHY = {errno.EIO: "can't be read, or not to its end", errno.EUCLEAN: "damaged", errno.EFBIG: "too large for this drive (FAT32 takes files up to 4 GB)"}
 
 
 def run(*command):
@@ -77,8 +77,8 @@ def disks():
         if whole["type"] not in ("loop", "rom") and not whole["name"].startswith("/dev/zram"):          # the installer's own
             add(whole, whole)
     for d in found.values():
-        d["short"] = d["name"].removeprefix("/dev/")
-        d["parts"] = [x["name"].removeprefix("/dev/") for x in d.get("children", ()) if x["type"] == "part"]
+        d["short"] = os.path.basename(d["name"]).removeprefix("tgos-files-")
+        d["parts"] = [os.path.basename(x["name"]) for x in d.get("children", ()) if x["type"] == "part"]
     return found
 
 
@@ -176,9 +176,9 @@ def look():
             continue
         if d["fstype"] not in WAYS:
             if d["fstype"] not in QUIET and not d.get("children") and d["size"] > TINY:
-                closed.append((d, "encrypted, and it stayed locked. To try again, type tgos-files" if d["fstype"] == "crypto_LUKS" else "damaged, or of a kind that this program doesn't know"))
+                closed.append((d, "encrypted, and it stayed locked. To try again, type tgos-files" if d["fstype"] == "crypto_LUKS" else "new, damaged, or of a kind that this program doesn't know"))
             continue
-        said = open_disk(d, folder := os.path.join(AT, os.path.basename(d["name"]).removeprefix("tgos-files-")))
+        said = open_disk(d, folder := os.path.join(AT, d["short"]))
         if said is None:
             closed.append((d, "damaged, and no way to open it worked"))
             continue
@@ -319,38 +319,41 @@ class Copy:
             raise
         self.like(path, st)
 
+    def one(self, source, folder, into):
+        """Copies SOURCE, a file, a link or a folder without what is in it, into FOLDER on the drive. INTO notes where the folder went."""
+        name, data = os.path.basename(source), None
+        self.show(name)
+        try:                                                # the PC's disk
+            st = os.lstat(source)
+            if stat.S_ISREG(st.st_mode):
+                data = open(source, "rb", buffering=0)
+        except OSError as e:
+            return self.lose(e)
+        try:                                                # the other drive
+            if data:
+                with data:
+                    self.file(data, source, folder, name, st)
+            elif stat.S_ISDIR(st.st_mode):
+                into[source] = self.place(folder, name, lambda p: os.mkdir(p, st.st_mode & 0o777))[0], st
+            elif stat.S_ISLNK(st.st_mode):                  # a socket, a pipe or a device holds no file either
+                try:
+                    os.symlink(os.readlink(source), os.path.join(folder, name))
+                except OSError:
+                    self.links += 1
+        except OSError as e:
+            if e.errno in THE_DRIVE_IS_GONE:
+                raise
+            self.lose(e, source)
+
     def folder(self, top, games):
-        self.above = os.path.dirname(top) + "/"
-        into = {top: self.place(self.to, os.path.basename(top), lambda p: os.mkdir(p, os.stat(top).st_mode & 0o777))[0]}
-        for folder, dirs, files in walk(top, games, self.lose):
-            here = into.pop(folder)
+        self.above, into = os.path.dirname(top) + "/", {}
+        self.one(top, self.to, into)
+        for folder, dirs, files in walk(top, games, self.lose) if into else ():
+            here, st = into.pop(folder)
             for name in dirs + files:
-                source, data = os.path.join(folder, name), None
-                self.show(name)
-                try:                                        # the PC's disk
-                    st = os.lstat(source)
-                    if stat.S_ISREG(st.st_mode):
-                        data = open(source, "rb", buffering=0)
-                except OSError as e:
-                    self.lose(e)
-                    continue
-                try:                                        # the other drive
-                    if data:
-                        with data:
-                            self.file(data, source, here, name, st)
-                    elif stat.S_ISDIR(st.st_mode):
-                        into[source] = self.place(here, name, lambda p: os.mkdir(p, st.st_mode & 0o777))[0]
-                    elif stat.S_ISLNK(st.st_mode):          # a socket, a pipe or a device holds no file either
-                        try:
-                            os.symlink(os.readlink(source), os.path.join(here, name))
-                        except OSError:
-                            self.links += 1
-                except OSError as e:
-                    if e.errno in THE_DRIVE_IS_GONE:
-                        raise
-                    self.lose(e, source)
+                self.one(os.path.join(folder, name), here, into)
             dirs[:] = [d for d in dirs if os.path.join(folder, d) in into]
-            self.like(here, os.stat(folder))
+            self.like(here, st)
 
 
 def copy(name, words):
@@ -360,13 +363,15 @@ def copy(name, words):
     except OSError:
         sys.exit("First type tgos-files alone. It finds your files and says what to type next.")
     pc, folders, never, again = disks(), known["folders"], set(known["never"]), "Type tgos-files to see the list."
-    d = pc.get("/dev/" + name.removeprefix("/dev/"))
+    if not folders:
+        sys.exit("No folder with a person's files was found, so there is nothing to copy. To look again, type tgos-files.")
+    d = next((d for d in pc.values() if name.removeprefix("/dev/") in (d["short"], d["name"].removeprefix("/dev/"))), None)
     if not d:
         sys.exit(f"There is no drive with the name {shown(name)}.\n{offer(pc, never | the_stick(pc), folders)}")
     name = f"{d['short']} ({where(d)})"
     if d["on"].keys() & the_stick(pc):
         sys.exit(f"{name} is the TGOS stick itself. Plug in another drive.")
-    if d["on"].keys() & never:
+    if d["on"].keys() & never and (d["fstype"] or d["parts"]):
         sys.exit(f"{name} is on a disk that holds your files, or may hold some. A copy there would be lost together with them. Plug in another drive.")
     if d["parts"]:
         sys.exit(f"{name} is a whole drive. Type the name of a part of it: {', '.join(d['parts'])}")
@@ -380,15 +385,15 @@ def copy(name, words):
     chosen = {n: folders[n - 1] for n in sorted(map(int, numbers)) or (homes if homes and not games else range(1, len(folders) + 1))}
     if any(d["on"].keys() & set(f["on"]) for f in chosen.values()):
         sys.exit(f"{name} holds one of these folders itself. Plug in another drive, or choose other numbers. {again}")
-    if not chosen or not all(os.path.isdir(f["path"]) for f in chosen.values()):
-        sys.exit(f"There is nothing to copy. {again}")
+    if not all(os.path.isdir(f["path"]) for f in chosen.values()):
+        sys.exit(f"These folders are not open any more. {again}")
 
-    if os.path.ismount(ours := os.path.join(AT, os.path.basename(d["name"]))):
-        run("umount", ours)
-    if used := [m for m in disks()[d["name"]]["mountpoints"] if m]:
+    os.makedirs(to := os.path.join(AT, "copy"), exist_ok=True)
+    for ours in os.path.join(AT, d["short"]), to:
+        if os.path.ismount(ours):
+            run("umount", ours)
+    if used := [m for m in disks()[d["name"]]["mountpoints"] if m] or [to] * os.path.ismount(to):
         sys.exit(f"{name} is in use. Type these two lines, then try again:\n  cd /\n  umount {used[0]}")
-    to = os.path.join(AT, "copy")
-    os.makedirs(to, exist_ok=True)
     kind, how = FOR_THE_COPY[d["fstype"]]
     tried = run("mount", "-t", kind, "-o", f"{how},nosuid,nodev", d["name"], to)
     if tried.returncode or not os.path.ismount(to):         # and nothing is written below: without the drive it would go into the installer's memory
@@ -463,12 +468,16 @@ def fill(name, short, to, chosen, games):
     return not c.lost
 
 
-if __name__ == "__main__":
-    os.environ["LC_ALL"] = "C"                              # for the programs that are called
-    sys.stdout.reconfigure(line_buffering=True, errors="replace")
+def main(args):
     if os.geteuid() != 0:
         sys.exit("tgos-files needs root: sudo tgos-files")
     try:
-        sys.exit(copy(sys.argv[1], sys.argv[2:]) if len(sys.argv) > 1 else look())
+        return copy(args[0], args[1:]) if args else look()
     except KeyboardInterrupt:
         sys.exit("\nStopped.")
+
+
+if __name__ == "__main__":
+    os.environ["LC_ALL"] = "C"                              # for the programs that are called
+    sys.stdout.reconfigure(line_buffering=True, errors="replace")
+    sys.exit(main(sys.argv[1:]))
