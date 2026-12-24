@@ -29,9 +29,10 @@ clock.writeConfig("dateDisplayFormat", 1);          // beside the time, in one l
 clock.writeConfig("dateFormat", "custom");
 clock.writeConfig("autoFontAndSize", false);        // the automatic size fills the bar
 clock.writeConfig("fontFamily", "Adwaita Sans");
-clock.writeConfig("fontWeight", 500);
 clock.writeConfig("fontSize", 10);
-clock.writeConfig("customDateFormat", /^(en_US|ja|zh|ko|hu)/.test(locale) ? "ddd MMM d" : "ddd d MMM");
+// the day and the month as each language writes them; look-for-this-account has the same list
+const dates = [["en_US", "ddd MMM d"], ["ja", "M月d日(ddd)"], ["zh", "M月d日 ddd"], ["ko", "M월 d일 (ddd)"], ["hu", "MMM d., ddd"], ["", "ddd d MMM"]];
+clock.writeConfig("customDateFormat", dates.find(x => locale.startsWith(x[0]))[1]);
 
 for (const desktop of desktopsForActivity(currentActivity())) {
     desktop.wallpaperPlugin = "org.kde.image";

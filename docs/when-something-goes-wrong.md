@@ -15,8 +15,8 @@ The page is for version 0.1.10. If your PC has 0.1.8, read [Still on 0.1.8?](#st
 | Lines with `(ostree:1)` | The one before, in either mode. It appears after the first change, such as an update |
 | Lines with `(ostree:2)` | An older version. It is there only sometimes, for example after you installed an extra package |
 
-**A terminal** is a window where you type commands. It is the program Konsole: the dark icon with `>` in the bottom bar.
-Type a command and press Enter. To paste, use the window's **Paste** button (Ctrl+V does not work). When it asks for your
+**A terminal** is a window where you type commands. It is the program Konsole: open the start menu at the bottom left,
+type `konsole` and press Enter. Type a command and press Enter. To paste, use the window's **Paste** button (Ctrl+V does not work). When it asks for your
 password, nothing shows while you type.
 
 **The BIOS settings** are the PC's own settings, also called firmware setup. **If Windows is on this PC, get its BitLocker recovery key first,** usually at

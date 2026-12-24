@@ -2,19 +2,33 @@
 import QtQuick
 import org.kde.kirigami as Kirigami
 
-Rectangle {
-    id: ground
+Item {
+    id: press
     property bool hovered: false
     property bool pressed: false
     property bool chosen: false          // by the keyboard
+    property real radius: 8
 
-    radius: 8
-    color: Kirigami.Theme.textColor
-    opacity: pressed ? 0.17 : chosen ? 0.12 : hovered ? 0.075 : 0
+    Rectangle {
+        id: ground
+        anchors.fill: parent
+        radius: press.radius
+        color: Kirigami.Theme.textColor
+        opacity: press.pressed ? 0.17 : press.chosen ? 0.12 : press.hovered ? 0.075 : 0
 
-    // in without a delay, out softly
-    Behavior on opacity {
-        enabled: !ground.pressed
-        NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic }
+        // in without a delay, out softly
+        Behavior on opacity {
+            enabled: !press.pressed
+            NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic }
+        }
+    }
+
+    // the ground alone is too faint for somebody who sees badly or sits far away, and looks for the place that Enter would press
+    Rectangle {
+        anchors.fill: parent
+        visible: press.chosen
+        radius: press.radius
+        color: "transparent"
+        border { width: 1; color: Kirigami.Theme.highlightColor }
     }
 }

@@ -1,19 +1,54 @@
-# Two things that Plasma does not do by itself when TGOS's look is new or has changed. Plasma reads this file before it reads any setting.
-tgos_config="${XDG_CONFIG_HOME:-$HOME/.config}"
-# an account from before the look: its panel becomes the floating bar, once
-if [ ! -e "$tgos_config/tgos/look-1" ] && [ -x /usr/libexec/tgos/look-for-this-account ]; then
-    mkdir -p "$tgos_config/tgos" && : > "$tgos_config/tgos/look-1" && timeout 10 /usr/libexec/tgos/look-for-this-account "$tgos_config" || :
+# What Plasma does not do by itself when TGOS's look is new or has changed. Plasma reads this file before it reads any setting. All of it runs in a shell of its
+# own: an error in here must not cost the desktop the variables that the other files of this folder set.
+(
+config="$HOME/.config"
+case ${XDG_CONFIG_HOME:-} in /*) config="$XDG_CONFIG_HOME" ;; esac
+mark="$config/tgos/look-1"
+looks=/usr/share/plasma/look-and-feel
+
+# An account from before the look: its panel becomes the floating bar, once. A try that fails or is cut off is made again at the next login, three times at most.
+# Where nothing can be written, nothing is tried
+if [ ! -e "$mark" ] && [ -x /usr/libexec/tgos/look-for-this-account ] && mkdir -p "$config/tgos" && echo try >> "$mark.tries"; then
+    said=$(timeout 10 /usr/libexec/tgos/look-for-this-account "$config" 2>&1)
+    code=$?
+    logger -t tgos-look -- "$said (exit $code)"
+    if [ "$code" = 0 ] || [ "$(grep -c try "$mark.tries")" -ge 3 ]; then
+        : > "$mark" && rm -f "$mark.tries"
+    fi
 fi
-# Plasma copies the settings of a look into the account, and again only when another look is chosen. An update that changes TGOS's look makes it copy
-# them again. What a person chose is in other files and stays.
-if [ -f "$tgos_config/kdedefaults/package" ]; then
-    read -r tgos_name < "$tgos_config/kdedefaults/package" || :
-    case $tgos_name in
-        org.tgos.*.desktop)
-            tgos_new="/usr/share/plasma/look-and-feel/$tgos_name/contents/defaults"
-            if [ -f "$tgos_new" ] && ! cmp -s "$tgos_new" "$tgos_config/kdedefaults/tgos-look"; then
-                cp -f "$tgos_new" "$tgos_config/kdedefaults/tgos-look" && rm -f "$tgos_config/kdedefaults/package"
-            fi ;;
-    esac
-fi
-unset tgos_config tgos_name tgos_new
+
+# Plasma copies the settings of a look into the account, and again only when another look is chosen. An update that changes TGOS's look makes it copy them
+# again. What a person chose is in other files and stays
+kept="$config/kdedefaults"
+name=$(sed -n 's/^LookAndFeelPackage=//p' "$config/kdeglobals" /etc/xdg/kdeglobals | head -n 1)
+now=$(cat "$kept/package")
+new="$looks/$name/contents/defaults"
+color() { sed -n 's/^ColorScheme=//p' "$1" | head -n 1; }
+again() {
+    # a color scheme that a person chose alone is in the file of their own until an update changes these colors; then Plasma moves the choice to the copied settings
+    was="$kept/tgos-look"
+    [ "$(cat "$kept/tgos-look-name")" = "$now" ] || was="$looks/$now/contents/defaults"
+    mine=$(color "$kept/kdeglobals")
+    if [ -n "$mine" ] && [ -n "$(color "$was")" ] && [ "$mine" != "$(color "$was")" ] && [ -z "$(color "$config/kdeglobals")" ]; then
+        kwriteconfig6 --file "$config/kdeglobals" --group General --key ColorScheme "$mine"
+    fi
+}
+case $name in
+org.tgos.*.desktop)
+    if [ -f "$new" ] && mkdir -p "$kept"; then
+        if [ "$name" != "$now" ]; then
+            [ -z "$now" ] || again                                     # Plasma is about to copy it
+        elif [ "$(cat "$kept/tgos-look-name")" = "$name" ] && ! cmp -s "$new" "$kept/tgos-look"; then
+            again
+            rm -f "$kept/package"
+        fi                                                             # and else somebody has chosen it, maybe only a part of it, and has it as it is now
+        cmp -s "$new" "$kept/tgos-look" || cp -f "$new" "$kept/tgos-look"
+        [ "$(cat "$kept/tgos-look-name")" = "$name" ] || echo "$name" > "$kept/tgos-look-name"
+    fi
+    # for a version without the look, which somebody may go back to: without this the account would name a look that is not there, and the bar would have no signs
+    leave="$config/plasma-workspace/env/tgos-look-is-gone.sh"
+    if ! cmp -s "$leave" /usr/share/tgos/look-is-gone.sh; then
+        mkdir -p "$config/plasma-workspace/env" && cp -f /usr/share/tgos/look-is-gone.sh "$leave"
+    fi ;;
+esac
+) >/dev/null 2>&1 || :

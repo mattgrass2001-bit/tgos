@@ -159,7 +159,7 @@ What needs your attention
       That's because with Secure Boot off nothing can prove them. Fix that first, then check again. The Advanced view names them.
 
 How to do it
-  The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Konsole is the program for commands: open the start menu at the bottom left, type `konsole` and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
   The blue screen: It shows up once, right after the restart, and it's not a crash. Take a photo of these lines before you restart. On each of its first three screens, press the down arrow once, then Enter: that picks Enroll MOK, Continue and Yes. Then type universalblue and press Enter, and press Enter once more for Reboot. You won't see what you type, and the keys are those of a US keyboard: on a French one, press Q for the letter a. If no blue screen shows up, the key is usually there already. If you left the blue screen without choosing Enroll MOK, run the command again first.
   The BIOS settings: These are the PC's own settings (also called firmware setup). Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
@@ -205,7 +205,7 @@ What needs your attention
       That's because with Secure Boot off nothing can prove them. Fix that first, then check again. The Advanced view names them.
 
 How to do it
-  The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Konsole is the program for commands: open the start menu at the bottom left, type `konsole` and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
   The blue screen: It shows up once, right after the restart, and it's not a crash. Take a photo of these lines before you restart. On each of its first three screens, press the down arrow once, then Enter: that picks Enroll MOK, Continue and Yes. Then type universalblue and press Enter, and press Enter once more for Reboot. You won't see what you type, and the keys are those of a US keyboard: on a French one, press Q for the letter a. If no blue screen shows up, the key is usually there already. If you left the blue screen without choosing Enroll MOK, run the command again first.
   The BIOS settings: These are the PC's own settings (also called firmware setup). Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
@@ -253,7 +253,7 @@ What needs your attention
       That's because without the security chip (TPM) nothing can prove them. Fix that first, then check again. The Advanced view names them.
 
 How to do it
-  The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Konsole is the program for commands: open the start menu at the bottom left, type `konsole` and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
   The blue screen: It shows up once, right after the restart, and it's not a crash. Take a photo of these lines before you restart. On each of its first three screens, press the down arrow once, then Enter: that picks Enroll MOK, Continue and Yes. Then type universalblue and press Enter, and press Enter once more for Reboot. You won't see what you type, and the keys are those of a US keyboard: on a French one, press Q for the letter a. If no blue screen shows up, the key is usually there already. If you left the blue screen without choosing Enroll MOK, run the command again first.
   The BIOS settings: These are the PC's own settings (also called firmware setup). Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
@@ -360,7 +360,7 @@ What needs your attention
       What to do: same step as above.
 
 How to do it
-  The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Konsole is the program for commands: open the start menu at the bottom left, type `konsole` and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✔ Secure Boot
@@ -408,7 +408,7 @@ What needs your attention
       What to do: same step as above.
 
 How to do it
-  The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Konsole is the program for commands: open the start menu at the bottom left, type `konsole` and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✔ Secure Boot
@@ -447,7 +447,7 @@ What needs your attention
       What to do: Find out which driver was loaded without a valid signature: think about what you installed lately that comes with its own driver. In Konsole, `grep -l E /sys/module/*/taint` names such a driver while it's loaded. Remove it, or the program that loads it. Then restart.
 
 How to do it
-  The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Konsole is the program for commands: open the start menu at the bottom left, type `konsole` and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✔ Secure Boot
@@ -490,7 +490,7 @@ What needs your attention
       What to do: same step as above.
 
 How to do it
-  The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Konsole is the program for commands: open the start menu at the bottom left, type `konsole` and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✔ Secure Boot
@@ -564,7 +564,7 @@ What needs your attention
       What to do: A start option was added to TGOS that weakens the protection. In Konsole, run `sudo rpm-ostree kargs --delete=mitigations=off`. Then restart.
 
 How to do it
-  The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Konsole is the program for commands: open the start menu at the bottom left, type `konsole` and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✔ Secure Boot
@@ -603,7 +603,7 @@ What needs your attention
       What to do: Find out which driver was loaded without a valid signature: think about what you installed lately that comes with its own driver. In Konsole, `grep -l E /sys/module/*/taint` names such a driver while it's loaded. Remove it, or the program that loads it. Then restart.
 
 How to do it
-  The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Konsole is the program for commands: open the start menu at the bottom left, type `konsole` and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✔ Secure Boot
@@ -643,7 +643,7 @@ What needs your attention
       What to do: Remove the key that TGOS doesn't know, and only that one: without the keys of Fedora and Universal Blue, TGOS won't start with Secure Boot on. You, or a program such as a driver's installer, added it. In Konsole, `mokutil --export` saves all added keys as files, and `sudo mokutil --delete FILE` marks one for removal. The guide shows how to find the right file, and what to do on the blue screen: https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md#73-removing-an-extra-secure-boot-key-sb-3
 
 How to do it
-  The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Konsole is the program for commands: open the start menu at the bottom left, type `konsole` and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✘ Secure Boot
@@ -683,7 +683,7 @@ What needs your attention
       What to do: Restart the PC normally. If this comes back, report it to TGOS. Include what `sudo tgos status --json` prints in Konsole. Don't delete a key because of this.
 
 How to do it
-  The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Konsole is the program for commands: open the start menu at the bottom left, type `konsole` and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
   Reporting it: Go to https://github.com/mattgrass2001-bit/tgos/issues and press "New issue". Write what happened and what it says here. You need a free GitHub account, and everyone can read what you write.
 
 What was checked
@@ -719,7 +719,7 @@ It passed all 15 security checks that count. Whether a game lets you play is sti
 Last checked 20 s ago.
 
 How to do it
-  The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Konsole is the program for commands: open the start menu at the bottom left, type `konsole` and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✔ Secure Boot
@@ -768,7 +768,7 @@ What needs your attention
       What to do: same step as above.
 
 How to do it
-  The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Konsole is the program for commands: open the start menu at the bottom left, type `konsole` and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✔ Secure Boot
@@ -812,7 +812,7 @@ What needs your attention
       That's because without the security chip (TPM) nothing can prove them. Fix that first, then check again. The Advanced view names them.
 
 How to do it
-  The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Konsole is the program for commands: open the start menu at the bottom left, type `konsole` and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
   The BIOS settings: These are the PC's own settings (also called firmware setup). Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 What was checked
@@ -876,7 +876,7 @@ It passed all 15 security checks that count. Whether a game lets you play is sti
 Last checked 20 s ago.
 
 How to do it
-  The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Konsole is the program for commands: open the start menu at the bottom left, type `konsole` and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✔ Secure Boot
@@ -1009,7 +1009,7 @@ What needs your attention
       That's because the record of the start has gaps, so it proves nothing. Fix that first, then check again. The Advanced view names them.
 
 How to do it
-  The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Konsole is the program for commands: open the start menu at the bottom left, type `konsole` and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
   Reporting it: Go to https://github.com/mattgrass2001-bit/tgos/issues and press "New issue". Write what happened and what it says here. You need a free GitHub account, and everyone can read what you write.
 
 What was checked
@@ -1050,7 +1050,7 @@ What needs your attention
       That's because the record of the start has gaps, so it proves nothing. Fix that first, then check again. The Advanced view names them.
 
 How to do it
-  The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Konsole is the program for commands: open the start menu at the bottom left, type `konsole` and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
   Reporting it: Go to https://github.com/mattgrass2001-bit/tgos/issues and press "New issue". Write what happened and what it says here. You need a free GitHub account, and everyone can read what you write.
 
 What was checked
@@ -1085,7 +1085,7 @@ What needs your attention
       What to do: Restart the PC normally. If this comes back, TGOS can't seal the record when the system starts. A start option that was added can be the reason: `sudo rpm-ostree kargs --delete=NAME` in Konsole removes it, with the option in place of NAME. Then restart. If that doesn't help, report it to TGOS. Include what `sudo tgos status --json` prints in Konsole.
 
 How to do it
-  The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Konsole is the program for commands: open the start menu at the bottom left, type `konsole` and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
   Reporting it: Go to https://github.com/mattgrass2001-bit/tgos/issues and press "New issue". Write what happened and what it says here. You need a free GitHub account, and everyone can read what you write.
 
 What was checked
@@ -1167,7 +1167,7 @@ What needs your attention
       What to do: Remove the keys that are named here, and only those: without the keys of Fedora and Universal Blue, TGOS won't start with Secure Boot on. You, or a program such as a driver's installer, added them. In Konsole, `mokutil --export` saves all added keys as files, and `sudo mokutil --delete FILE` marks one for removal. The guide shows how to find the right files, and what to do on the blue screen: https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md#73-removing-an-extra-secure-boot-key-sb-3
 
 How to do it
-  The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Konsole is the program for commands: open the start menu at the bottom left, type `konsole` and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✘ Secure Boot
@@ -1208,7 +1208,7 @@ What needs your attention
       What to do: Remove added keys that you don't need, but never those of Fedora and Universal Blue: without the keys of Fedora and Universal Blue, TGOS won't start with Secure Boot on. You, or a program such as a driver's installer, added them. In Konsole, `mokutil --export` saves all added keys as files, and `sudo mokutil --delete FILE` marks one for removal. The guide shows how to find the right files, and what to do on the blue screen: https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md#73-removing-an-extra-secure-boot-key-sb-3
 
 How to do it
-  The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Konsole is the program for commands: open the start menu at the bottom left, type `konsole` and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✘ Secure Boot
@@ -1286,7 +1286,7 @@ It passed all 15 security checks that count. Whether a game lets you play is sti
 Last checked 20 s ago.
 
 How to do it
-  The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Konsole is the program for commands: open the start menu at the bottom left, type `konsole` and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✔ Secure Boot

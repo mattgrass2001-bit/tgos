@@ -42,6 +42,8 @@ TILES = {
     "search": ("#5a96d8", "#2a5796", f'<circle cx="22" cy="22" r="8.300" {W} stroke-width="2.800"/><path d="M28.200 28.200l7 7" {W} stroke-width="3"/>'),
     "emoji": ("#f7bf45", "#dd8416", f'<circle cx="24" cy="24" r="12.200" fill="#fff"/><path d="M18.300 27.300c1.300 2 3.300 3 5.700 3s4.400-1 5.700-3" fill="none" stroke="#c97412" stroke-width="2.200" stroke-linecap="round"/><circle cx="19.700" cy="21" r="1.700" fill="#c97412"/><circle cx="28.300" cy="21" r="1.700" fill="#c97412"/>'),
     "remote": ("#4db0a8", "#1c6c74", f'<rect x="10.500" y="13.500" width="27" height="17.500" rx="3" {W} stroke-width="2.500"/><path d="M19 36h10" {W} stroke-width="2.600"/><path d="M20.500 18.300l8.300 3.600-3.500 1.400-1.300 3.500z" fill="#fff"/>'),
+    "share-screen": ("#4db0a8", "#1c6c74", f'<path d="M22.500 13.500H13.500a3 3 0 0 0-3 3V28a3 3 0 0 0 3 3h21a3 3 0 0 0 3-3v-4.500" {W} stroke-width="2.500"/><path d="M19 36h10M27.500 21.500l9.500-9M30 12h7.200v7.200" {W} stroke-width="2.600"/>'),
+    "layers": ("#8f99a9", "#555e6d", f'<path d="M24 11.500l12.500 6.200L24 24l-12.500-6.300z" fill="#fff" stroke="#fff" stroke-width="1.600" stroke-linejoin="round"/><path d="M11.500 24.200L24 30.400l12.500-6.200M11.500 30.400L24 36.600l12.500-6.200" {W} stroke-width="2.500"/>'),
     "controller-setup": ("#7c8798", "#434c5a", f'<rect x="10.500" y="15.500" width="27" height="17" rx="3" {W} stroke-width="2.500"/><path d="M15.500 21h.1M20.500 21h.1M25.500 21h.1M31.500 21h.1M18 27h12" {W} stroke-width="2.700"/>'),
     "web-app": ("#5b8def", "#2b4fb0", f'<rect x="10.500" y="13" width="27" height="22" rx="3.500" {W} stroke-width="2.500"/><path d="M10.500 19.700h27" {W} stroke-width="2.200"/><circle cx="24" cy="27.300" r="2.700" fill="#fff"/>'),
     "tgos": ("#4a93ec", "#1a5fb4", '<path d="M24 9.500l11.700 4.400v9.800c0 7.600-5 13-11.700 15.800-6.700-2.800-11.700-8.200-11.700-15.800v-9.800z" fill="#fff"/><path d="M24 12.500l9 3.300v7.900c0 5.900-3.700 10.200-9 12.600-5.300-2.400-9-6.700-9-12.600v-7.900z" fill="#26a269"/><path d="M19.600 24.300l3.200 3.200 6.100-6.700" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"/>'),
@@ -66,7 +68,8 @@ APPS = {
     "calculator": "accessories-calculator org.kde.kalk kcalc org.kde.kcalc",
     "archive": "ark org.kde.ark",
     "usage": "filelight org.kde.filelight",
-    "drive": "org.gnome.DiskUtility partitionmanager org.kde.partitionmanager btrfs-assistant",
+    "drive": "org.gnome.DiskUtility partitionmanager org.kde.partitionmanager",
+    "layers": "btrfs-assistant",
     "help": "help-browser system-help",
     "about": "hwinfo org.kde.kinfocenter",
     "setup": "io.github.ublue_os.yafti_gtk",
@@ -75,7 +78,8 @@ APPS = {
     "passwords": "kwalletmanager org.kde.kwalletmanager5",
     "search": "kfind org.kde.kfind",
     "emoji": "preferences-desktop-emoticons",
-    "remote": "krdc org.kde.krdc krfb org.kde.krfb",
+    "remote": "krdc org.kde.krdc",
+    "share-screen": "krfb org.kde.krfb",
     "controller-setup": "input-remapper",
     "web-app": "webapp-manager",
     "tgos": "org.tgos.Dashboard",
@@ -83,12 +87,12 @@ APPS = {
 
 # names of folders and the sign they carry, one of the line drawings (lines.py); "" is the plain folder
 FOLDERS = {
-    "": "folder inode-directory folder-open stock_folder folder-activities folder-black folder-blue folder-build folder-mac folder-root folder-snap folder-windows folder-sign folder-unlocked folder-decrypted",
+    "": "folder inode-directory folder-open stock_folder folder-activities folder-blue folder-build folder-mac folder-root folder-snap folder-windows folder-sign",
     "house": "user-home", "monitor": "user-desktop folder-desktop desktop", "file-text": "folder-documents folder-text folder-txt folder-notes folder-log",
     "download": "folder-download folder-downloads", "gamepad-2": "folder-games folder-godot", "image": "folder-image folder-images folder-picture folder-pictures", "palette": "folder-drawing folder-paint folder-design",
     "film": "folder-video folder-videos", "music": "folder-music folder-sound library-music", "users": "folder-public folder-publicshare folder-image-people", "layout-template": "folder-templates",
     "globe": "folder-network folder-remote network-workgroup folder-html folder_html", "clock": "folder-recent folder-temp", "code": "folder-development folder-script folder-java", "git-branch": "folder-git",
-    "cloud": "folder-cloud folder-gdrive folder-onedrive folder-dropbox folder-owncloud", "star": "folder-favorites folder-important", "bookmark": "folder-bookmark", "lock": "folder-locked folder-encrypted",
+    "cloud": "folder-cloud folder-gdrive folder-onedrive folder-dropbox folder-owncloud", "star": "folder-favorites folder-important", "bookmark": "folder-bookmark", "lock": "folder-locked folder-encrypted", "lock-open": "folder-unlocked folder-decrypted",
     "mail": "folder-mail", "printer": "folder-print", "book-open": "folder-book folder-library folder-comic", "presentation": "folder-presentation", "table": "folder-table folder-calculate", "chart-line": "folder-chart",
     "database": "folder-database", "package": "folder-flatpak folder-rpm folder-deb folder-appimage folder-tar folder-docker", "puzzle": "folder-extension", "languages": "folder-language", "bug": "folder-crash",
     "podcast": "folder-podcast", "smartphone": "folder-android", "box": "folder-blender", "trash-2": "folder-trash",
@@ -98,7 +102,7 @@ FOLDERS_LINE = {sign: sign or "folder" for sign in FOLDERS} | {"empty bin": "tra
 TINTS = {"": ("#7db4f3", "#4a8add", "#3a75c6", "#173f7d"), "red": ("#f08d86", "#d65a55", "#b9433f", "#6d1a18"), "orange": ("#f5b06a", "#e08433", "#c56d1f", "#6f380a"),
          "yellow": ("#f3d06b", "#dcae2f", "#bf9220", "#64490a"), "green": ("#83cf9f", "#4aa86f", "#388e5a", "#124a2a"), "cyan": ("#7fd0dc", "#41a3b3", "#2f8a99", "#0f4a54"),
          "violet": ("#b79cf0", "#8764d6", "#6e4cbb", "#371f6e"), "magenta": ("#ee94c4", "#d05c98", "#b1447e", "#641c43"), "brown": ("#cba98a", "#a37b58", "#896443", "#472e19"),
-         "grey": ("#b9c1cd", "#8b95a5", "#737d8d", "#343c49")}
+         "grey": ("#b9c1cd", "#8b95a5", "#737d8d", "#343c49"), "black": ("#6b7484", "#3f4653", "#2f3541", "#c4cbd6")}
 
 # the start button and what stands for it in the parts we inherit
 START = "tgos-start start-here start-here-symbolic start-here-kde start-here-kde-symbolic start-here-kde-plasma start-here-kde-plasma-symbolic distributor-logo-steamdeck"

@@ -134,36 +134,38 @@ def popup(out: Path):
 
 
 def tasks(out: Path):
-    """The buttons of the bar. A running program has a dot below its icon; the active one also has a light field."""
+    """The buttons of the bar. A running program has a dot between its icon and the edge of the screen; the active one also has a light field, and several
+    windows of one program have a dot on each side of it."""
     s = Sheet()
-    r, cap, side = 10, 20, 4
+    r, side, dot = 10, 24, 4            # together 44, the width of a button in the bar: the dot is round there, and gets narrower with the button
 
-    def button(prefix, back, dot):
-        fill = back or 'fill="none"'
-        frame(s, prefix, r, fill, side=side, cap=cap)
-        if dot:             # drawn in the bottom piece, which is 4 wide at the bar's own height, so that it is round there
+    def button(at, prefix, back, mark):
+        frame(s, prefix, r, back or 'fill="none"', side=side)
+        if mark:
+            edge, x, y = {"": ("bottom", (side - dot) / 2, r - dot), "north-": ("top", (side - dot) / 2, 0), "west-": ("left", 0, (side - dot) / 2), "east-": ("right", r - dot, (side - dot) / 2)}[at]
             for i, item in enumerate(s.items):
-                if item.startswith(f'<g id="{prefix}-bottom"'):
-                    s.items[i] = item[:-4] + f'<rect y="{r - 4}" width="{side}" height="4" rx="2" {dot}/></g>'
+                if item.startswith(f'<g id="{prefix}-{edge}"'):
+                    s.items[i] = item[:-4] + f'<rect x="{x:g}" y="{y:g}" width="{dot}" height="{dot}" rx="{dot / 2:g}" {mark}/></g>'
         margins(s, prefix, 4)
 
-    dot = cls("Text", .62)
-    states = {"normal": (None, dot), "minimized": (None, cls("Text", .34)), "focus": (cls("Text", .10), cls("Highlight")), "attention": (cls("NeutralText", .30), cls("NeutralText")),
+    gray = cls("Text", .62)
+    states = {"normal": (None, gray), "minimized": (None, cls("Text", .34)), "focus": (cls("Text", .10), cls("Highlight")), "attention": (cls("NeutralText", .30), cls("NeutralText")),
               "hover": (cls("Text", .07), None), "launcher-hover": (cls("Text", .07), None), "progress": (cls("Highlight", .30), None)}
     for at in ("", "north-", "west-", "east-"):
         for name, (back, mark) in states.items():
-            button(at + name, back, mark if at == "" else None)
-    s.piece("group-expander-bottom", 1, 1, "")
-    for at in ("top", "left", "right"):
-        s.piece("group-expander-" + at, 1, 1, "")
+            button(at, at + name, back, mark)
+    far = 14
+    for at in ("bottom", "top", "left", "right"):
+        w, h, x, y = (far + dot, dot, far, 0) if at in ("bottom", "top") else (dot, far + dot, 0, far)
+        s.piece("group-expander-" + at, w, h, "".join(f'<rect x="{x * i}" y="{y * i}" width="{dot}" height="{dot}" rx="{dot / 2:g}" {gray}/>' for i in (0, 1)))
     s.write(out / "widgets/tasks.svgz")
 
 
 def rows(out: Path):
-    """The marked row or tile in menus and lists."""
+    """The marked row or tile in menus and lists. Its line is what somebody sees who goes through a list with the keyboard."""
     s = Sheet()
     for prefix, back in (("normal", None), ("hover", cls("Text", .08)), ("selected", cls("Text", .11)), ("selected+hover", cls("Text", .15))):
-        frame(s, prefix, 8, back or 'fill="none"')
+        frame(s, prefix, 8, back or 'fill="none"', back and cls("Highlight"))
         margins(s, prefix, 4)
     s.write(out / "widgets/viewitem.svgz")
     s = Sheet()

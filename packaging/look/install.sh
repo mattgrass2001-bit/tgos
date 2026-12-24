@@ -10,6 +10,8 @@ DESTDIR="${DESTDIR%/}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOOKS="$DESTDIR/usr/share/plasma/look-and-feel"
 
+python3 -I -B "$HERE/check.py" before "${DESTDIR:-/}"
+
 (cd "$HERE/files" && find . -name __pycache__ -prune -o -type d -exec install -d -m 0755 "$DESTDIR/{}" \; && find . -name __pycache__ -prune -o -type f -exec install -m 0644 "{}" "$DESTDIR/{}" \; &&
   chmod 0755 "$DESTDIR/usr/libexec/tgos/"{look-for-this-account,recent-games} &&
   find . -type l -exec cp -P --remove-destination "{}" "$DESTDIR/{}" \;)
@@ -42,10 +44,12 @@ import sys
 from pathlib import Path
 
 root = Path(sys.argv[1] or "/")
+written = []
 
 
 def put(file, group, values):
     """Writes key=value lines into one group of a KDE settings file and leaves every other line as it is."""
+    written.append((file, group, values))
     path = root / file
     lines = path.read_text().splitlines() if path.exists() else []
     head = f"[{group}]"
@@ -54,7 +58,7 @@ def put(file, group, values):
     for key, value in values.items():
         start = lines.index(head) + 1
         end = next((i for i in range(start, len(lines)) if lines[i].startswith("[")), len(lines))
-        old = [i for i in range(start, end) if re.match(re.escape(key) + r"\s*=", lines[i])]
+        old = [i for i in range(start, end) if re.match(re.escape(key) + r"\s*(\[\$\w+\])?\s*=", lines[i])]
         if old:
             lines[old[0]] = f"{key}={value}"
         else:
@@ -63,6 +67,19 @@ def put(file, group, values):
             lines.insert(end, f"{key}={value}")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n")
+
+
+def said(file, group, key):
+    """What KDE and GTK read there: groups of one name count as one, and the last word counts. [$i] behind a group's name locks it, then the first words count."""
+    now, found = None, None
+    for line in (root / file).read_text().splitlines():
+        if line.startswith("["):
+            if now == f"[{group}][$i]":
+                break
+            now = line.strip()
+        elif now in (f"[{group}]", f"[{group}][$i]") and (m := re.match(r"\s*([^=\[]+?)\s*(?:\[\$\w+\])?\s*=\s*(.*?)\s*$", line)) and m[1] == key:
+            found = m[2]
+    return found
 
 
 sans = "Adwaita Sans,{},-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
@@ -79,10 +96,24 @@ put("usr/share/kde-settings/kde-profile/default/xdg/kicker-extra-favoritesrc", "
     "systemsettings.desktop", "org.kde.konsole.desktop", "org.kde.spectacle.desktop", "org.kde.kate.desktop", "org.kde.plasma-systemmonitor.desktop")) + ";"})
 gtk2 = root / "etc/xdg/gtk-2.0/gtkrc"
 if gtk2.exists():
-    gtk2.write_text(re.sub(r'gtk-theme-name="[^"]*"', 'gtk-theme-name="Breeze"', gtk2.read_text()))
+    text = re.sub(r'gtk-theme-name\s*=\s*"[^"]*"', 'gtk-theme-name="Breeze"', gtk2.read_text())
+    gtk2.write_text(text)
+    if 'gtk-theme-name="Breeze"' not in text:
+        sys.exit("etc/xdg/gtk-2.0/gtkrc names its theme in another way than before: the look did not get into it")
+# a base that writes one of these files in another way would leave the look half applied, and the build would not notice
+wrong = [f"{file} [{group}] {key}: {now}, not {value}" for file, group, values in written for key, value in values.items() if (now := said(file, group, key)) != value]
+if wrong:
+    sys.exit("Settings that the look did not get:\n  " + "\n  ".join(wrong))
 PY
+
+# GTK 3 programs ask the desktop's own store for their theme, not the file above
+if command -v glib-compile-schemas >/dev/null && [ -e "$DESTDIR/usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml" ]; then
+  glib-compile-schemas "$DESTDIR/usr/share/glib-2.0/schemas"
+fi
 
 # KDE looks an icon up only in this list where there is one, and in an image it always counts as current (E-522)
 if command -v gtk-update-icon-cache >/dev/null; then
   for theme in TGOS TGOS-Dark; do gtk-update-icon-cache --force --quiet "$DESTDIR/usr/share/icons/$theme"; done
 fi
+
+python3 -I -B "$HERE/check.py" after "${DESTDIR:-/}"

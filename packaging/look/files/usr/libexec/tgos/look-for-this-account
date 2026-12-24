@@ -3,24 +3,25 @@
 
 Plasma applies a look's colors, icons and fonts to an old account by itself, but never its panel. plasma-workspace/env/tgos-look.sh runs this before the
 desktop starts, because Plasma's own update scripts cannot do it: a part that they take out of a panel leaves the panel invisible until the next start.
-Everything a person arranged stays: another number of panels, a panel on another edge or one that already has a spacer is left alone, parts that a person added
-keep their side, a height, a length or a place that was chosen for the panel stays, and only a picture that came with the system is replaced. The file as it was
-is kept beside the new one.
+Only a bar in the shape that KDE gave it becomes the floating bar. Whatever a person arranged stays: another number of panels, another edge, height, length or
+place, a spacer, another global theme, a lock. Such a bar gets one part more, the status panel beside its tray, because the tray's own signs for the network,
+the sound and the battery are not in this version. The files as they were are kept beside the new ones.
 """
 import os
 import re
+import shutil
 import sys
 from pathlib import Path
 
 START = {"org.kde.plasma.kickoff", "org.kde.plasma.kicker", "org.kde.plasma.kickerdash"}
 TASKS = {"org.kde.plasma.icontasks", "org.kde.plasma.taskmanager"}
-GONE = {"org.kde.plasma.marginsseparator", "org.kde.plasma.showdesktop"}       # parts of KDE's own panel that the bar does not need
+SEPARATOR, DESKTOP = "org.kde.plasma.marginsseparator", "org.kde.plasma.showdesktop"
 SPACER, CLOCK, BOTTOM = "org.kde.plasma.panelspacer", "org.kde.plasma.digitalclock", "4"
 TRAY, STATUS = "org.kde.plasma.systemtray", "org.kde.plasma.volume"          # the status panel stands in the place of KDE's volume control
 OLD_PICTURES = re.compile(r"(file://)?/usr/share/(wallpapers/convergence|backgrounds/default)[^/]*")
 NEW_PICTURE = "/usr/share/wallpapers/TGOS/"
-OLD_HEIGHTS = {"", "44", "46"}                    # what Plasma gives a new panel, with the usual size of letters
-MONTH_FIRST = re.compile(r"en_US|ja|zh|ko|hu")
+DATES = (r"en_US", "ddd MMM d"), (r"ja", "M月d日(ddd)"), (r"zh", "M月d日 ddd"), (r"ko", "M월 d일 (ddd)"), (r"hu", "MMM d., ddd"), (r"", "ddd d MMM")
+LOOK = "[KDE]", "LookAndFeelPackage"
 
 
 class Settings:
@@ -66,50 +67,92 @@ class Settings:
         self.groups = [g for g in self.groups if not g[0].startswith(head)]
 
 
-def floating_bar(desktop: Settings, shell: Settings, locale: str) -> bool:
-    kinds = {m[1]: desktop.get(head, "plugin") for head, _ in desktop.groups if (m := re.fullmatch(r"\[Containments\]\[(\d+)\]", head))}
-    panels = [n for n, kind in kinds.items() if kind in ("org.kde.panel", "org.kde.plasma.panel")]
-    if len(panels) != 1 or desktop.get(f"[Containments][{panels[0]}]", "location") != BOTTOM:
+def usual_height(thickness: str, letters: float) -> bool:
+    """Whether KDE chose this height for a new panel. It follows the size of the letters: 44 or 46 with 10 points, about 4 to 5 times the size with others. 52 is the
+    floating bar's own: a first try that was cut off has written it."""
+    if letters == 10:
+        return thickness in ("", "44", "46", "52")
+    return not thickness or thickness.isdecimal() and 3.8 * letters <= int(thickness) <= 5.4 * letters
+
+
+class Panels:
+    """What the settings file says of the desktop's panels."""
+
+    def __init__(self, desktop: Settings):
+        self.desktop = desktop
+        kinds = {m[1]: desktop.get(head, "plugin") for head, _ in desktop.groups if (m := re.fullmatch(r"\[Containments\]\[(\d+)\]", head))}
+        self.numbers = [n for n, kind in kinds.items() if kind in ("org.kde.panel", "org.kde.plasma.panel")]
+
+    def parts(self, number: str) -> tuple[dict[int, str], list[int]]:
+        """The parts of a panel by their numbers, and the numbers in the order of the panel."""
+        panel = f"[Containments][{number}]"
+        parts = {int(m[1]): self.desktop.get(head, "plugin") for head, _ in self.desktop.groups if (m := re.fullmatch(re.escape(panel) + r"\[Applets\]\[(\d+)\]", head))}
+        saved = [int(n) for n in self.desktop.get(panel + "[General]", "AppletOrder").split(";") if re.fullmatch("[0-9]+", n)]
+        return parts, [n for n in saved if n in parts] + sorted(n for n in parts if n not in saved)
+
+    def add(self, number: str, kind: str) -> int:
+        # numbers are given out once for all panels and parts together, those inside the system tray too
+        new = max(int(n) for head, _ in self.desktop.groups for n in re.findall(r"\[(?:Containments|Applets)\]\[(\d+)\]", head)) + 1
+        self.desktop.put(f"[Containments][{number}][Applets][{new}]", "immutability", "1")
+        self.desktop.put(f"[Containments][{number}][Applets][{new}]", "plugin", kind)
+        return new
+
+    def put(self, number: str, order: list[int]) -> None:
+        self.desktop.put(f"[Containments][{number}][General]", "AppletOrder", ";".join(map(str, order)))
+
+
+def status_panels(desktop: Settings) -> bool:
+    """Every panel with a system tray gets the status panel beside it."""
+    panels, changed = Panels(desktop), False
+    for number in panels.numbers:
+        parts, order = panels.parts(number)
+        tray = next((i for i, n in enumerate(order) if parts[n] == TRAY), None)
+        if tray is not None and STATUS not in parts.values():
+            order.insert(tray + 1, panels.add(number, STATUS))
+            panels.put(number, order)
+            changed = True
+    return changed
+
+
+def floating_bar(desktop: Settings, shell: Settings, date: str, letters: float) -> bool:
+    panels = Panels(desktop)
+    if len(panels.numbers) != 1 or desktop.get(f"[Containments][{panels.numbers[0]}]", "location") != BOTTOM:
         return False
-    panel = f"[Containments][{panels[0]}]"
-    parts = {int(m[1]): desktop.get(head, "plugin") for head, _ in desktop.groups if (m := re.fullmatch(re.escape(panel) + r"\[Applets\]\[(\d+)\]", head))}
-    saved = [int(n) for n in desktop.get(panel + "[General]", "AppletOrder").split(";") if n.isdigit()]
-    order = [n for n in saved if n in parts] + sorted(n for n in parts if n not in saved)
+    number = panels.numbers[0]
+    panel, view = f"[Containments][{number}]", f"[PlasmaViews][Panel {number}]"
+    # Plasma writes a length, a place or "floating" down only when somebody has changed them, and 132 is Qt's number for the middle
+    if (shell.get(view, "floating") not in ("", "1") or shell.get(view, "panelLengthMode") not in ("", "0") or shell.get(view, "alignment") not in ("", "132")
+            or not usual_height(shell.get(view + "[Defaults]", "thickness"), letters)):
+        return False
+    parts, order = panels.parts(number)
     tasks = [n for n in order if parts[n] in TASKS]
-    if len(tasks) != 1 or SPACER in parts.values() or not any(parts[n] in START for n in order[:order.index(tasks[0])]):
+    if len(tasks) != 1 or any("panelspacer" in kind for kind in parts.values()) or not any(parts[n] in START for n in order[:order.index(tasks[0])]):
         return False
 
-    for n in [n for n in order if parts[n] in GONE]:
+    # two parts of KDE's own panel that the bar does not need, where KDE put them and as KDE made them
+    own = {n for n in parts if any(head.startswith(f"{panel}[Applets][{n}][") for head, _ in desktop.groups)}
+    at = order.index(tasks[0])
+    for n in [n for n in order[at + 1:at + 2] if parts[n] == SEPARATOR] + [n for n in order[-1:] if parts[n] == DESKTOP and n not in own]:
         desktop.drop(f"{panel}[Applets][{n}]")
         order.remove(n)
-    # numbers are given out once for all panels and parts together, those inside the system tray too
-    new = max(int(n) for head, _ in desktop.groups for n in re.findall(r"\[(?:Containments|Applets)\]\[(\d+)\]", head)) + 1
-    for n in (new, new + 1):
-        desktop.put(f"{panel}[Applets][{n}]", "immutability", "1")
-        desktop.put(f"{panel}[Applets][{n}]", "plugin", SPACER)
-    at = order.index(tasks[0])
-    order[at:at + 1] = [new, tasks[0], new + 1]
+    order[at:at + 1] = [panels.add(number, SPACER), tasks[0], panels.add(number, SPACER)]
     if STATUS not in parts.values():
-        desktop.put(f"{panel}[Applets][{new + 2}]", "immutability", "1")
-        desktop.put(f"{panel}[Applets][{new + 2}]", "plugin", STATUS)
         # beside the tray, which had these signs until now; without one before the clock
-        order.insert(next((i + (parts.get(n) == TRAY) for kind in (TRAY, CLOCK) for i, n in enumerate(order) if parts.get(n) == kind), len(order)), new + 2)
-    desktop.put(panel + "[General]", "AppletOrder", ";".join(map(str, order)))
+        order.insert(next((i + (parts.get(n) == TRAY) for kind in (TRAY, CLOCK) for i, n in enumerate(order) if parts.get(n) == kind), len(order)), panels.add(number, STATUS))
+    panels.put(number, order)
     desktop.put(f"{panel}[Applets][{tasks[0]}][Configuration][General]", "fill", "false")
 
     for n in order:
         face = f"{panel}[Applets][{n}][Configuration][Appearance]"
         if parts.get(n) == CLOCK and not any(desktop.get(face, key) for key in ("dateFormat", "dateDisplayFormat", "autoFontAndSize", "fontFamily")):
-            for key, value in {"autoFontAndSize": "false", "fontFamily": "Adwaita Sans", "fontWeight": "500", "fontSize": "10", "dateDisplayFormat": "BesideTime", "dateFormat": "custom",
-                               "customDateFormat": "ddd MMM d" if MONTH_FIRST.match(locale) else "ddd d MMM"}.items():
+            # somebody who reads large letters keeps the clock that is as large as the bar
+            size = {"autoFontAndSize": "false", "fontFamily": "Adwaita Sans", "fontSize": "10"} if letters == 10 else {}
+            for key, value in {**size, "dateDisplayFormat": "BesideTime", "dateFormat": "custom", "customDateFormat": date}.items():
                 desktop.put(face, key, value)
 
-    view = f"[PlasmaViews][Panel {panels[0]}]"
-    # 132 is Qt's number for the middle, length 0 is as long as the screen is wide. Plasma writes these down only when somebody has changed them
     for key, value in ("floating", "1"), ("alignment", "132"), ("panelLengthMode", "0"):
-        if not shell.get(view, key):
-            shell.put(view, key, value)
-    if shell.get(view + "[Defaults]", "thickness") in OLD_HEIGHTS:
+        shell.put(view, key, value)
+    if int(shell.get(view + "[Defaults]", "thickness") or 0) < 52:
         shell.put(view + "[Defaults]", "thickness", "52")
     return True
 
@@ -123,35 +166,84 @@ def picture(desktop: Settings) -> bool:
     return changed
 
 
-def main(config: Path, locale: str) -> None:
+def day(config: Path) -> str:
+    """How a date is written in the language that the person chose, or else in the system's."""
+    file = config / "plasma-localerc"
+    mine = Settings(file.read_bytes().decode(errors="replace") if file.is_file() else "")
+    names = "LC_ALL", "LC_TIME", "LANG"
+    language = next(filter(None, [mine.get("[Formats]", x) for x in names] + [os.environ.get(x) for x in names]), "")
+    return next(form for start, form in DATES if language.startswith(start))
+
+
+def automatic(settings: Settings) -> bool:
+    """An account that changes between light and dark by itself names its two looks only when they are not KDE's usual ones. Those stay, now that TGOS's are the usual ones."""
+    missing = [k for k in ("Light", "Dark") if not settings.get(LOOK[0], f"Default{k}LookAndFeel")]
+    if settings.get(LOOK[0], "AutomaticLookAndFeel") != "true" or not missing or not settings.get(*LOOK).startswith("org.kde.breeze"):
+        return False
+    for kind in missing:
+        settings.put(LOOK[0], f"Default{kind}LookAndFeel", {"Light": "org.kde.breeze.desktop", "Dark": "org.kde.breezedark.desktop"}[kind])
+    return True
+
+
+def locked(files: list[Path], texts: list[str]) -> bool:
+    """Read-only, or with KDE's own mark for what may not be changed."""
+    return any(f.exists() and not os.access(f, os.W_OK) for f in files) or any("[$i]" in line for text in texts for line in text.split("\n"))
+
+
+def twice(settings: Settings) -> bool:
+    """KDE joins groups of one name and takes the last word of them. Somebody has written into this file by hand."""
+    names = [head for head, _ in settings.groups]
+    return len(names) != len(set(names))
+
+
+def written(file: Path, text: str) -> None:
+    with open(file, "w", encoding="utf-8", errors="surrogateescape", newline="") as out:
+        out.write(text)
+        out.flush()
+        os.fsync(out.fileno())
+
+
+def main(config: Path, system: Path = Path("/etc/xdg")) -> str:
+    """What it did, in one line for the journal."""
     # a file that is a link to another place, as in a folder of settings that somebody keeps elsewhere, stays one
-    files = [Path(os.path.realpath(config / name)) for name in ("plasma-org.kde.plasma.desktop-appletsrc", "plasmashellrc")]
-    if not files[0].is_file():
-        return                                       # a new account: Plasma arranges it with the look's own script
+    files = [Path(os.path.realpath(config / name)) for name in ("plasmashellrc", "plasma-org.kde.plasma.desktop-appletsrc", "kdeglobals")]
+    if not files[1].is_file():
+        return "a new account: Plasma arranges it with the look's own script"
     before = [f.read_bytes().decode(errors="surrogateescape") if f.is_file() else "" for f in files]
-    desktop, shell = map(Settings, before)
-    bar, new_picture = floating_bar(desktop, shell, locale), picture(desktop)
+    shell, desktop, mine = map(Settings, before)
+    if locked(files[:2], before[:2]) or twice(shell) or twice(desktop):
+        return "left alone: the arrangement is locked or was written by hand"
+    usual = system / "kdeglobals"
+    look = mine.get(*LOOK) or Settings(usual.read_text(errors="replace") if usual.is_file() else "").get(*LOOK)
+    size = (mine.get("[General]", "font").split(",") + [""])[1]
+    letters = float(size) if re.fullmatch(r"\d{1,3}(\.\d+)?", size) and float(size) > 0 else 10
+    ours = look.startswith("org.tgos.")
+    bar = ours and floating_bar(desktop, shell, day(config), letters)
+    new_picture = ours and picture(desktop)
+    status = not bar and status_panels(desktop)
+    pair = not (locked(files[2:], before[2:]) or twice(mine)) and automatic(mine)
     ready = []
     try:
-        for file, old, now, changed in zip(files, before, (desktop, shell), (bar or new_picture, bar)):
+        for file, old, now, changed in zip(files, before, (shell, desktop, mine), (bar, bar or new_picture or status, pair)):
             if changed:
-                fresh = file.with_name(file.name + ".new")
+                fresh, kept = (file.with_name(file.name + end) for end in (".new", ".before-tgos-look"))
                 ready.append((fresh, file))
-                with open(fresh, "w", encoding="utf-8", errors="surrogateescape", newline="") as out:
-                    out.write(now.text())
-                    out.flush()
-                    os.fsync(out.fileno())
-                fresh.chmod(0o600)
-                if old:
-                    with open(file.with_name(file.name + ".before-tgos-look"), "w", encoding="utf-8", errors="surrogateescape", newline="") as out:
-                        out.write(old)
-    except OSError:                                  # a full disk: neither file is touched, or the panel and its settings would not fit together
+                written(fresh, now.text())
+                fresh.chmod(file.stat().st_mode & 0o777 if file.exists() else 0o600)
+                if file.exists() and not kept.exists():             # the first copy is the one from before the look
+                    part = file.with_name(file.name + ".part")
+                    ready.append((part, kept))
+                    written(part, old)
+                    shutil.copymode(file, part)
+    except OSError:                                  # a full disk: no file is touched, or the panel and its settings would not fit together
         for fresh, _ in ready:
             fresh.unlink(missing_ok=True)
         raise
-    for fresh, file in ready:
+    # the kept copies first; the arrangement last, because a second try after a cut finds its work in it
+    for fresh, file in sorted(ready, key=lambda x: (not x[1].name.endswith(".before-tgos-look"), files.index(x[1]) if x[1] in files else 0)):
         os.replace(fresh, file)
+    return ", ".join(word for word, done in (("the floating bar", bar), ("the status panel beside the tray", status), ("the new picture", new_picture), ("Breeze for light and dark", pair)) if done) or "nothing to change"
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), os.environ.get("LC_ALL") or os.environ.get("LC_TIME") or os.environ.get("LANG") or "")
+    print("the look for this account:", main(Path(sys.argv[1])))

@@ -1,7 +1,8 @@
 // The status of the PC as one button in the bar, and one panel for it. What the PC reports and does comes from KDE's own modules (NetworkManager, PulseAudio,
 // BlueZ, PowerDevil, notifications); the button, the panel and how they answer are here. The folder has the name of KDE's volume item and stands in its place,
 // and the tray's other items for the same things are not in the image (see install.sh): a version without the look then has all of them again by itself, and
-// a volume control where this one was.
+// a volume control where this one was. The system tray offers it too, for a bar that somebody arranged without it; there it is one sign, and it hides while a
+// bar has the button.
 import QtQuick
 import QtQuick.Layouts
 import org.kde.bluezqt as BluezQt
@@ -31,10 +32,22 @@ PlasmoidItem {
 
     toolTipMainText: net.about
     toolTipSubText: [sound.about, battery.hasBatteries ? battery.about : ""].filter(t => t).join("\n")
-    preferredRepresentation: Plasmoid.formFactor === PlasmaCore.Types.Planar ? fullRepresentation : compactRepresentation
+    preferredRepresentation: inTray ? null : Plasmoid.formFactor === PlasmaCore.Types.Planar ? fullRepresentation : compactRepresentation          // the tray shows only what has none
     hideOnWindowDeactivate: true
     Plasmoid.icon: sound.icon
-    Plasmoid.status: PlasmaCore.Types.ActiveStatus
+    Plasmoid.status: inTray && Standing.bars > 0 ? PlasmaCore.Types.HiddenStatus : PlasmaCore.Types.ActiveStatus
+
+    readonly property bool inTray: (Plasmoid.containmentDisplayHints & PlasmaCore.Types.ContainmentDrawsPlasmoidHeading) !== 0
+    readonly property bool inBar: !inTray && (Plasmoid.formFactor === PlasmaCore.Types.Horizontal || Plasmoid.formFactor === PlasmaCore.Types.Vertical)
+    property bool counted: false
+    function count(there: bool): void {
+        if (there !== counted) {
+            counted = there;
+            Standing.bars += there ? 1 : -1;
+        }
+    }
+    onInBarChanged: count(inBar)
+    Component.onDestruction: count(false)
 
     // ---- the network ----------------------------------------------------------------------------------------------------------------------------
 
@@ -187,8 +200,12 @@ PlasmoidItem {
             for (; turned <= -120; turned += 120) { Sound.GlobalService.volumeDown() }
         }
 
+        // in the tray there is room for one sign: the one that says something is wrong, or else the sound
+        readonly property string only: !root.inTray ? "" : battery.hasBatteries && battery.percent <= 20 && !battery.pluggedIn ? "battery" : net.sign.connecting || net.needsSignIn || net.value === net.notConnected ? "net" : "sound"
+
         Press {
             anchors.centerIn: parent
+            visible: !root.inTray
             width: button.upright ? button.thick - 8 : parent.width - 2
             height: button.upright ? parent.height - 2 : button.thick - 8
             radius: 9
@@ -208,20 +225,24 @@ PlasmoidItem {
             Behavior on scale { NumberAnimation { duration: button.pressed ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: button.pressed ? Easing.OutQuad : Easing.OutBack } }
 
             component Sign: Kirigami.Icon { implicitWidth: button.size; implicitHeight: button.size }
-            Sign { source: "notifications-disabled-symbolic"; visible: quiet.on }
+            Sign { source: "notifications-disabled-symbolic"; visible: quiet.on && !root.inTray }
             Item {
+                visible: button.only === "" || button.only === "net"
                 implicitWidth: button.size
                 implicitHeight: button.size
                 Sign { anchors.fill: parent; source: net.icon + "-symbolic"; visible: !net.sign.connecting }
                 Busy { anchors.centerIn: parent; visible: net.sign.connecting }
             }
-            Sign { source: sound.icon + (sound.icon.endsWith("-symbolic") ? "" : "-symbolic") }
-            Sign { source: battery.icon + "-symbolic"; visible: battery.hasBatteries }
+            Sign { source: sound.icon + (sound.icon.endsWith("-symbolic") ? "" : "-symbolic"); visible: button.only === "" || button.only === "sound" }
+            Sign { source: battery.icon + "-symbolic"; visible: battery.hasBatteries && (button.only === "" || button.only === "battery") }
         }
     }
 
     fullRepresentation: Panel { status: root }
 
     // the mark in the tray that shows which program is listening through the microphone
-    Component.onCompleted: Sound.MicrophoneIndicator.init()
+    Component.onCompleted: {
+        Sound.MicrophoneIndicator.init();
+        count(inBar);
+    }
 }
