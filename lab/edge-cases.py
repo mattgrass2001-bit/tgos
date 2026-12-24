@@ -7129,7 +7129,8 @@ ANNOUNCEMENTS_IN_THE_UPDATER = (90, 170)                                        
 def the_system_says_its_own_name(v: Edge):
     """A person logs in for the first time. The window for the first steps, the greeting in a terminal, the page About this System and System Updater say TGOS, and that it is built on Bazzite; the updater's news
     are TGOS's, from GitHub (D-420). The pictures are for a person to look at."""
-    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service")
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; "
+          "mkdir -p ~/.config/autostart && cp /etc/skel/.config/autostart/bazzite-portal.desktop ~/.config/autostart/")     # what a new account has; the lab's own is made without /etc/skel
     v.off()
     v.start(MOUSE)
     type_the_password(v)
