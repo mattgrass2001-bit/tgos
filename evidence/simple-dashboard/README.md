@@ -15,7 +15,7 @@ pictures were drawn with real GTK 4.14.5 and libadwaita 1.5 in a container, with
 | General mode | [light](general-simple.png) | |
 | The page Games | [light](games-simple.png) | |
 
-In these pictures the result comes from a file with a made-up PC. Three lines under "Good to know" (K-11, K-12 and K-13) are there because that PC's record of its start is TGOS 0.1.8's, which does not hold what these checks read.
+In these pictures the result comes from a file with a made-up PC. The line about the system files (K-11) and the line "3 more checks gave no answer" (K-12, K-13 and K-14) are there because that PC's record of its start is TGOS 0.1.8's, which does not hold what these checks read.
 The container's GTK does not colour icons outside a theme folder, so they were moved into one for the pictures; on TGOS they are coloured without that ([pictures of 0.1.10](../dashboard/screens/tgos-0.1.10-protected/)).
 
 ## The words
@@ -37,6 +37,15 @@ Tests compare both files with what the code writes.
   Secure Boot key could make a player delete the key that TGOS needs to start. The worst of the second: when the record of the start did not match the security chip, the page said that the PC had not started in Protected Gaming Mode, which was not
   true. The worst of the third: when an update of the firmware forbids the restart into another mode, the page told the player to restart the PC.
 - **The unit tests of the whole project** passed before the third round's repairs: 13,889 passed, 294 were skipped, none failed. After them we ran the tests of the dashboard, the updates, the modes, the game list and `tgos why` again, and all passed.
+
+### The shorter and more casual words (E-631)
+
+- **The words stay short.** One test reads the texts in the code and names each long form ("it is", "does not") that a player would see. Another keeps the top of the page at four sentences and 260 characters for every state of a PC.
+- **Reviews.** Three fresh reviewers read every changed sentence beside the old one: 57 points. Two more read the repaired words: 24 points. All are repaired. The worst of the first round: a shorter sentence said that games refuse a PC for
+  something that only TGOS asks for. The worst of the second: a result from before the last restart, in General mode, was told as if it held now.
+- **Planted mistakes.** Of 92 in the new words, the tests noticed 70 at once. For 21 we added or sharpened a test, and one changed nothing, because it was in a line without use. That line is gone.
+- **The unit tests of the whole project** after the second round's repairs: 16,904 passed, 345 were skipped, and one failed because it looked for the old words. We corrected it and ran it again with the tests of the dashboard, and all passed.
+- **Not shown:** the new words on a real TGOS desktop, or read by a player who doesn't know the project **[UNTESTED]**.
 
 ## What this does not show
 
