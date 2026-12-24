@@ -4,6 +4,7 @@
 
 holds a release, rare, shown by a run, 0.1.10 has it
 
+- **State:** waits in pull request 374 (E-875)
 - **When:** A camera, phone or console SD card in a built-in slot (mmcblk*) with a small fault in its exFAT directory or FAT, for example because it was pulled out while being written. Put it in while the PC is unlocked, or unlock the PC with it in.
 - **What happens:** An SD card in a built-in slot (mmcblk*, not a USB reader) has a damaged directory entry or cluster chain, and somebody is logged in with the screen unlocked. Root runs `fsck.exfat -y`, which deletes or shortens the file and frees its clusters, and the card is mounted read-write with only a line in the journal.
 - **Smallest repair:** For exfat, vfat and ntfs let the build change the call to a check that writes nothing (`fsck.exfat -n` gives 4 on errors, and the script then already mounts read-only), and show a notice that says how to start the repair. For fsck.fat exit 1 has to count as an error too; ext4, f2fs and btrfs can stay as they are.
@@ -65,6 +66,7 @@ medium, now and then, shown by a run, 0.1.10 has it
 
 medium, now and then, shown by a run, 0.1.10 has it
 
+- **State:** waits in pull request 374 (E-875)
 - **When:** Put the SD card of a Raspberry Pi or a small console (ext4 or btrfs system partition, top folder root 755) into the card slot with the screen unlocked.
 - **What happens:** A card with a Linux system (ext4 or btrfs, top folder 755 root) in a built-in card slot is mounted read-write once the screen is open, and root sets its top folder to 777; on btrfs root also makes steamapps/downloading and steamapps/temp. No file is lost, but on the other device every account can then add and rename things in `/`; Bazzite does the same, and that programs there refuse to work was not shown.
 - **Smallest repair:** In the patched script, skip the chmod and tgos-card-folders when the top folder holds etc, usr, bin, ostree, @ or root and no steamapps. Keep both for an empty card, because a freshly formatted ext4 card belongs to root and needs them.
@@ -219,6 +221,7 @@ medium, rare, shown by a run, 0.1.10 has it
 
 medium, rare, read in the code, 0.1.10 has it
 
+- **State:** waits in pull request 374 (E-875)
 - **When:** Two accounts; the second (1001) is logged in and puts a card into the built-in slot.
 - **What happens:** The base mounts a card in a built-in slot for account 1000, whoever is at the screen. The second person sees it as opened below /run/media/FIRST-PERSON, gets "Permission denied", and needs an administrator's password to unmount it.
 - **Smallest repair:** Let the wait in block-device-event.sh end without a mount when the active session's user is not 1000, so that the card stays closed and that person opens it in the file manager, which the policy filesystem-mount allows without a password. Mounting for the active user instead would also need changes to the fixed uid=1000 options and to tgos-card-folders.
@@ -249,6 +252,7 @@ medium, rare, shown by a run, 0.1.10 has it
 
 medium, rare, shown by a run, new since 0.1.10
 
+- **State:** waits in pull request 374 (E-875)
 - **When:** A built-in SATA disk (sd*) with ext4 or btrfs named steamgames, used as a Steam library in 0.1.10. Update to 0.9, start, log in.
 - **What happens:** In 0.9 the service for built-in disks mounts the disk at /run/media/system/steamgames before the login, and the card script, which now waits for the login, then fails because it is mounted. Steam's list still names /run/media/PLAYER/steamgames, so those games look uninstalled after the update; nothing is lost, and a disk used with 0.1.10 stays writable.
 - **Smallest repair:** Let a built-in disk (not hotplug, there since the start) pass the wait in block-device-event.sh as before, since D-271 is about disks that a stranger plugs in. Also have the card script end quietly when the disk is already mounted.
@@ -459,6 +463,7 @@ low, rare, shown by a run, 0.1.10 has it
 
 low, rare, shown by a run, 0.1.10 has it
 
+- **State:** waits in pull request 374 (E-871)
 - **When:** TGOS is installed across two disks (both marked in the installer), or a two-disk btrfs for games has a line in /etc/fstab. Start the PC.
 - **What happens:** TGOS (unencrypted) was installed across two disks, or a btrfs of two disks for games has a line in /etc/fstab. At each start the second partition is mounted as a drive of its own, so the file manager offers the running system's folders a second time; nothing is damaged unless somebody deletes files there.
 - **Smallest repair:** In the build let the script also ask for UUID, and skip a file system whose UUID is already mounted on another partition or stands in /etc/fstab. The sentence of IN-20 for the guide (mark one disk only) prevents the main case.
@@ -619,6 +624,7 @@ low, rare, shown by a run, 0.1.10 has it
 
 low, rare, shown by a run, 0.1.10 has it
 
+- **State:** waits in pull request 374 (E-871)
 - **When:** Games on nvme0n1p10 or sda11 (ext4 or btrfs, with a name). Start the PC.
 - **What happens:** A built-in ext4 or btrfs partition with a name, such as nvme0n1p10 or sda11, is skipped by the base's mount service, because its patterns allow one digit at the end. Steam's library on it is missing after each start until somebody opens the drive in the file manager, or an fstab line mounts it.
 - **Smallest repair:** In the build replace the two fnmatch patterns by a regular expression such as sd[a-z]+[0-9]+ and nvme[0-9]+n[0-9]+p[0-9]+, and stop the build when the script is not the known one. Draft a report for the base.

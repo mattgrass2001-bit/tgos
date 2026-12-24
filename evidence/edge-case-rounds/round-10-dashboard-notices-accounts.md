@@ -54,6 +54,7 @@ medium, rare, shown by a run, 0.1.10 has it
 
 medium, rare, shown by a run, 0.1.10 has it
 
+- **State:** waits in pull request 374 (E-872)
 - **When:** On the installer's page User Creation, type a login name that is a system account or group of the image: power, video, input, man, clock, render, gamemode, audio, flatpak, pipewire, dbus, mysql. The page accepts it.
 - **What happens:** The page User Creation accepts the name, useradd refuses it, Anaconda only logs a warning, and the installation ends as a success without a normal account. Nobody can log in, nothing says why, and a new installation with the same name ends the same way; no existing data is lost by it.
 - **Smallest repair:** In a %post --erroronfail, stop with a sentence that names the cause when /etc/passwd has no account from 1000 on that is in wheel. Better in addition: a page of the TGOS add-on before the installation starts that compares the name with the image's /usr/lib/passwd and /usr/lib/group.

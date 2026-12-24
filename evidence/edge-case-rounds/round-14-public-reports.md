@@ -125,6 +125,7 @@ medium, rare, shown by a run, new since 0.1.10
 
 medium, rare, shown by a run, new since 0.1.10
 
+- **State:** waits in pull request 374 (E-876)
 - **When:** An NVMe SSD stops answering because its deep power state or the board's PCIe power saving does not work. The kernel writes "controller is down; will reset" and "Does your device have a faulty power saving mode enabled?" and names parameters; btrfs counts read or write errors.
 - **What happens:** If btrfs's counts have grown and the disk is still listed, the notice says 'Copy your important files to another disk now. The disk may be failing', and the help page says to replace the disk if the notice comes again. Neither names power saving, a full power-off or a BIOS update; when the kernel has removed the drive, which is the state in the Fedora report, TGOS says nothing (that part is known: KI-425).
 - **Smallest repair:** Add to the help page's row about read and save errors, and to the 'drive is gone' row: an NVMe SSD can also lose its connection through power saving; switch the PC off completely for ten seconds and update the BIOS and the SSD's firmware before you replace it. Looking for the kernel's two lines in the notice can come later.

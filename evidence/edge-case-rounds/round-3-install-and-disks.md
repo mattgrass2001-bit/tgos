@@ -34,6 +34,7 @@ high, now and then, read in the code, 0.1.10 has it
 
 high, now and then, shown by a run, 0.1.10 has it
 
+- **State:** waits in part in pull request 374 (E-872, E-873): on a disk with an MBR a TGOS that was installed the old way still takes the place of Windows' start code (KI-509)
 - **When:** The firmware has CSM on and starts the stick the old way (the stick is listed twice, or only once without 'UEFI'), often on a PC whose Windows is on an MBR disk. The person installs. Or a Bazzite that starts the BIOS way is changed with tools/switch-from-bazzite.py.
 - **What happens:** The stick was started the old BIOS way (CSM on) and the person did not follow the guide's line about the UEFI entry. The installer finishes without a word, and afterwards SB-1 and the switch script advise to turn Secure Boot on, which this installation cannot start with; on an MBR disk shared with Windows, GRUB takes the place of Windows' start code (read, not run).
 - **Smallest repair:** Stop in a %pre of the installer when /sys/firmware/efi is missing, with the words 'start the stick by its UEFI entry, switch CSM off'. The switch script should stop there too, and SB-1 needs its own text for a start without EFI.
@@ -54,6 +55,7 @@ high, rare, shown by a run, 0.1.10 has it
 
 high, rare, shown by a run, 0.1.10 has it
 
+- **State:** waits in pull request 374 (E-872)
 - **When:** The graphical installer does not start (for example an unusual graphics card) and Anaconda falls back to text mode; no network is connected (KI-24 stops it otherwise). The PC has one disk with Windows and empty space prepared for TGOS. The person accepts the preselected answers.
 - **What happens:** The graphical installer does not start, no network is connected, and the PC's one disk has Windows and empty space: the page 'Partitioning Options' has 'Use All Space' marked, with 'Use Free Space' one line below, and Continue plans the removal of every partition. No later page names the disk or what is deleted; the guide does not mention text mode, but it does say to back up first.
 - **Smallest repair:** Put `clearpart --none` into image/installer/interactive.ks: with that start value the same page came up with '[x] Use Free Space' (ran). lab/iso-interactive-finish.sh:31 refuses every clearpart line, so it has to allow exactly this one; add two sentences about text mode to the guide.
@@ -64,6 +66,7 @@ high, rare, shown by a run, 0.1.10 has it
 
 high, rare, shown by a run, 0.1.10 has it
 
+- **State:** waits in pull request 374 (E-871)
 - **When:** A second Linux on a built-in disk (its own, or the same as TGOS's) was hibernated, not shut down. Its ext4 or btrfs partitions have a label or a partition name, as many installers give them. The person starts TGOS once and then wakes the other Linux.
 - **What happens:** A second Linux on a built-in disk is hibernated, and its ext4 or btrfs partition (number 1 to 9) has a label or a partition name: TGOS mounts it read-write at the start without looking for the hibernation image. On ext4 the kernel then replays the journal and deletes files that the sleeping system still holds open; damage after waking is what the kernel's documentation warns of, but it was not seen in four small tries.
 - **Smallest repair:** In the build, change the base's script so that it leaves out every partition on a disk that also has a 'swsuspend' partition, and stop the build when the script has changed. Add one sentence to section 1 of the guide: shut the other Linux down, do not hibernate it.
@@ -74,6 +77,7 @@ high, rare, shown by a run, 0.1.10 has it
 
 medium, common, shown by a run, 0.1.10 has it
 
+- **State:** waits in pull request 374 (E-873)
 - **When:** Install from TGOS's ISO, log in, and press 'Help page: when something goes wrong' or 'What's new in this version' in the dashboard, or any other web link.
 - **What happens:** After an installation from TGOS's ISO no program is registered for web links, so 'Help page' and 'What's new in this version' open no page until the person installs a browser from the shop (Bazaar). PCs that came over from Bazzite's own installer are not affected, because that one brings Firefox.
 - **Smallest repair:** When no program opens https links, let the dashboard say so beside the link and offer to install Firefox from Flathub, with the size of the download. Add one sentence to the guide after the first login; a local copy of the help page would also settle UP-29.
@@ -104,6 +108,7 @@ medium, common, shown by a run, 0.1.10 has it
 
 medium, common, shown by a run, 0.1.10 has it
 
+- **State:** waits in part in pull request 374 (E-871): a drive without a name is told, but such a drive, and one with NTFS or XFS, is still not mounted at the start (KI-507)
 - **When:** The player adds a built-in drive for games and formats it without giving a name, or without a partition table, or as XFS or NTFS, or encrypts it. They open it once in the file manager and add it to Steam. At the next start Steam opens before anybody opened the drive.
 - **What happens:** A built-in drive has no label or partition name, no partition table, or a format other than ext4 and btrfs: TGOS does not mount it at the start, and Steam's library on it is missing until somebody opens the drive and starts Steam again. No game is lost, and `ujust check-game-drives` says that the drive has to be mounted, but nowhere that a name is enough, or that the drive's place then changes to /run/media/system/NAME.
 - **Smallest repair:** Let check-game-drives name the simple way: give the drive a name in KDE Partition Manager, restart, then add the library in Steam from /run/media/system/NAME. Put the same steps into the guide as 'A second drive for games' (btrfs or ext4, with a name).
@@ -134,6 +139,7 @@ medium, now and then, read in the code, 0.1.10 has it
 
 medium, now and then, shown by a run, 0.1.10 has it
 
+- **State:** waits in pull request 374 (E-872)
 - **When:** A nearly full Windows disk, a 32 GB eMMC, a shrink of C: that gave less than planned, a gap that the PC's maker left, or a person who frees one small partition with 'Reclaim space'. The installer's window says that about 600 MiB are enough.
 - **What happens:** With for example 5 GB of free space the disk page asks nothing, the installer makes its partitions, and the copy then stops for lack of room; the new partitions stay and nothing is installed. The guide says so in one line, Windows' own partitions are not touched, and a later update that does not fit is told to the player ('The last update didn't work, because the disk is full').
 - **Smallest repair:** Add to 90-tgos.conf a section [Storage Constraints] with req_partition_sizes for / (for example 40 GiB): the disk page then shows an error and nothing is written. Keep the guide's line.
@@ -244,6 +250,7 @@ medium, now and then, shown by a run, 0.1.10 has it
 
 medium, now and then, shown by a run, 0.1.10 has it
 
+- **State:** waits in pull request 374 (E-871)
 - **When:** The games drive got a new name, or the file manager mounted it (/run/media/PLAYER/Games) and not the start (/run/media/system/Games), or it became 'Games1' because another drive has its name. Steam's list still has the old path. Run `ujust check-game-drives`.
 - **What happens:** A library that was added while the file manager had mounted the drive is at another path once the start mounts it, and the other way round, or after a new name. The check then says that the drive is not mounted, although it is, and does not name the path where the games are now; only its hint to /etc/fstab can lead out.
 - **Smallest repair:** When a folder of the list is missing, look on the mounted drives for a folder with the same end of the path and 'steamapps' in it, and say: this library is now at PATH, add that path in Steam's Storage settings.
@@ -264,6 +271,7 @@ medium, now and then, read in the code, 0.1.10 has it
 
 medium, rare, shown by a run, 0.1.10 has it
 
+- **State:** waits in pull request 374 (E-871)
 - **When:** Two or more extra built-in drives (ext4 or btrfs, not in /etc/fstab) of which two have the same label, for example both 'Games', or no label but the same partition name such as 'primary'. A games drive copied to a bigger one with the old one still in the PC is such a pair. Start the PC.
 - **What happens:** The base's mounting service stops with an error at the second of two built-in ext4 or btrfs drives that share a label, so it and every later drive stay unmounted at each start, and only the journal says so. Steam's games there are missing until the person opens the drive in the file manager; no data is lost.
 - **Smallest repair:** In build.sh replace `subprocess.check_call(_cmd)` by a call that goes on after an error, and for a name that is taken pass a mount folder with the partition's UUID. Let check-game-drives say when two drives carry one label. Draft a report for the base.

@@ -4,6 +4,7 @@
 
 high, rare, shown by a run, new since 0.1.10
 
+- **State:** waits in pull request 374 (E-876)
 - **When:** Parts that meet: the look for a home folder that became read-only and the look at btrfs's error counts, both in tgos-disk-health. 1. The system's disk answers writes with errors. 2. btrfs counts them and makes the file system read-only. 3. The next look (every 10 minutes) finds both.
 - **What happens:** btrfs has counted write errors and made the home folder read-only; one look sends an urgent notice 'Restart the PC now, then copy your important files' and an ordinary one 'Copy your important files to another disk now'. If the disk still refuses writes after the restart, the file system may not mount any more.
 - **Smallest repair:** When the same file system has counted read or write errors, send one urgent notice: 'Try to copy your most important files to another disk now. If your folders no longer open, restart the PC and copy them then.' Keep 'restart first' for the case without counted errors, use the same order on the help page, and name the rescue mount without log replay in the recovery guide.

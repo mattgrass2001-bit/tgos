@@ -124,6 +124,7 @@ medium, rare, shown by a run, new since 0.1.10
 
 medium, rare, shown by a run, 0.1.10 has it
 
+- **State:** waits in pull request 374 (E-874)
 - **When:** The disk that holds TGOS also has a GPT partition of the type "Linux swap" from an older or a second Linux, and /etc/fstab names no swap. TGOS starts. Nobody chooses anything.
 - **What happens:** Another Linux on TGOS's disk has a GPT swap partition and is hibernated; TGOS starts, and the base switches that swap on and rewrites its signature. The other Linux then starts anew and its unsaved work is lost, as after a power cut. An encrypted TGOS does not do this, so nothing of its memory lands there unencrypted.
 - **Smallest repair:** Say in the guide's paragraph 'Another Linux' that it must be shut down, not hibernated. If the automatic swap is switched off (systemd.swap=no), repair IN-05 first: today the rewritten signature keeps the other Linux from waking on top of file systems that TGOS has mounted read-write. IN-05's planned look for a 'swsuspend' partition also comes too late on the same disk, because swapon has changed it by then.
