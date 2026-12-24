@@ -14,6 +14,9 @@ The formats are those of a real PC (evidence/why-game-quit/README.md):
   Wine catches the fault and ends normally.
 * the Epic Games Launcher for Linux, its own log: which of Easy Anti-Cheat's requirements it finds missing ("EAC readiness checked"), a game's
   start, and its end. Its line about a start also holds the player's sign-in token. That line is matched up to the game's name, and never copied.
+* Heroic, `games/<app>_<runner>/launch.log`: a file of its own for the last start of each game (evidence/why-game-quit/heroic.md). Its first line names the game and its last one
+  says that the log ends. The times have no date and no zone, so the start and the end are those of the folder and of the file. How the game ended is not in it. Its line with the
+  start command holds the player's environment variables, which can hold a password. That line is never matched, kept or shown.
 * Easy Anti-Cheat, `anticheatlauncher.log` in the game's Proton folder: how its launcher ended, with a number and words.
 * Fortnite's own log: "Sanction state updated", Epic's servers' answer about the PC.
 
@@ -21,16 +24,20 @@ Everything read here can be written by a game. So every text that is kept is cut
 followed, and no text decides more than which sentence a player reads."""
 from __future__ import annotations
 
+import functools
+import gettext
 import json
 import os
 import re
 import select
 import stat
+import struct
 import subprocess
 import time
 from dataclasses import dataclass, field
-from itertools import islice
+from itertools import accumulate, islice
 from pathlib import Path
+from typing import Iterator
 
 from .games import QUOTES, VdfError, clean, get_ci, library_folders, read_vdf, steam_roots, steamapps_dir
 from .launchers import EPIC_LINUX
@@ -71,10 +78,63 @@ class Readiness:
 
 
 @dataclass
+class WineCrash:
+    """A crash of a Windows program that Wine wrote into a game's log."""
+    line: int                        # where that begins, and where the list of programs behind it ends
+    ends: int
+    thread: int | None = None
+    words: str = ""                  # Wine's own; "" if they are cut off or have a form that TGOS doesn't know
+    program: str = ""                # the program that crashed, "" if Wine didn't write which
+    others: list[str] = field(default_factory=list)       # the ones that ran on beside it
+    own: bool | None = None          # is it the game's? None: Wine didn't write which it was
+    known: bool = False              # it isn't, and TGOS knows whose it is: Windows' own, an anti-cheat's, another launcher's, or a reporter of crashes
+    last: bool = False               # was that the game's end?
+
+
+@dataclass
+class Heroic:
+    """What Heroic's logs say about one start of a game, beside its times."""
+    title: str = ""                  # the game's name there
+    store: str = ""                  # where it is from, by the names of the game list: epic | gog | amazon | zoom, or heroic for one that the player added by hand
+    id: str = ""                     # its id there
+    folder: Path | None = None       # where it lies
+    prefix: Path | None = None       # its Wine or Proton folder; None for a game's Linux version
+    quiet: bool = False              # the logs of this game are switched off in Heroic: its end is not written down
+    managed: bool = False            # the EA app or Ubisoft Connect installs and starts it: Heroic knows only the Windows folder that it lies in
+    refused: str = ""                # why Heroic, or its tool for Epic's games, did not start the game: its words
+    told: bool = False               # ... and Heroic showed them in a window
+    began: float | None = None       # when the game itself was started, after Heroic had prepared its Windows folder; None where its log doesn't say
+    stopped: float | None = None     # when Heroic ended it: with its Stop button, or because Heroic itself was closed
+    perhaps: bool = False            # ... or it may have: Heroic's own log has words about that which TGOS doesn't know, or nothing of this start
+    script: bool = False             # a script of the player's ran when it was over, and the log's own time is later than the end, unless that is known (`exact`)
+    exact: bool = False
+    stops: list[float] = field(default_factory=list)      # ... each time that somebody pressed Stop
+    busy: bool = False               # ... and it still runs
+    more: bool = False               # something was written behind the end
+    by_force: bool = False           # a signal ended it, by a word of the shell's that TGOS doesn't know: a crash, or somebody ended it
+    wine: WineCrash | None = None    # a crash of a Windows program that Wine wrote into the log
+    by_wine: bool = False            # ... and that was the game's end: the session's signal stands for it, and not for a word of the shell's
+
+    @property
+    def much_else(self) -> bool:
+        """Of a game that the player added by hand Heroic knows only the program, and takes the folder that it lies in: that can be the Downloads."""
+        return self.store == "heroic" and self.folder is not None and broad(self.folder)
+
+    def has(self, name: str, exe: str = "") -> bool:
+        """Is this program one of the game's?"""
+        return lies_in(self.folder, name, exe, self.much_else)
+
+    def among(self, names: set[str]) -> set[str]:
+        """Which of these programs of Windows' (whole names in small letters, as Windows doesn't tell them apart by that) are the game's: not its anti-cheat's, and no reporter of crashes."""
+        names = {x for x in names if not NOT_THE_GAME.fullmatch(x)}
+        return names & {x.lower() for x in programs_in(self.folder, self.much_else)} if names else set()
+
+
+@dataclass
 class Session:
     """One start of a game, from its launcher's log."""
-    launcher: str                    # steam | epic
-    app: str                         # Steam's app id, Epic's AppName
+    launcher: str                    # steam | epic | heroic
+    app: str                         # Steam's app id, Epic's AppName, Heroic's <app>_<runner>
     start: float                     # seconds since 1970
     end: float | None = None
     exit_code: int | None = None     # the launcher's; 0 is no proof of a clean end
@@ -89,14 +149,21 @@ class Session:
     log: str = ""                    # the file it is in
     nth: int = 0                     # its place among the starts in its launcher's logs: that order holds whatever the clock does
     guest: bool = False              # Steam's log: a program that Steam found while another game ran and did not start itself (the EA app beside a game of EA's)
+    is_heroic: bool = False          # Steam's log: this is Heroic, which a player or Heroic itself added to Steam. How its games end is in its own logs
     launched: bool = True            # Steam's log: the line with the launch command was there, so this is a start for certain
     flatpak: bool = False            # its launcher runs in a Flatpak: the process numbers in its log are the sandbox's own
     first: int = 0                   # Steam's log: the process whose exit code is the game's
     code_at: float = 0.0             # ... and when it ended: the others can live on for a while
+    heroic: Heroic | None = None     # what Heroic's logs say beside this
 
     @property
     def lasted(self) -> float:
-        return max(0.0, (self.end if self.end is not None else self.start) - self.start)
+        return max(0.0, (self.end if self.end is not None else self.start) - self.opened)
+
+    @property
+    def opened(self) -> float:
+        """When the game itself was started: later than `start` if its launcher had something to prepare first and says so."""
+        return self.heroic and self.heroic.began or self.start
 
 
 def _sane(at: float) -> float | None:
@@ -126,6 +193,7 @@ def utc_seconds(text: str) -> float | None:
 
 LEFT_OVER = 60                      # seconds after a game's end in which a process of it that Steam did not launch is a rest of that start, not a new one
 ONE_LAUNCH = 5                      # seconds within which a second command belongs to the same start
+HEROIC_ITSELF = re.compile(r"com\.heroicgameslauncher\.hgl(?=[\"'\s]|$)|\bheroic://|/(?:heroic|(?i:heroic[^/\"']*\.appimage))(?=[\"']|\s+-|\s*$)")      # the program, not a folder of that name
 SETUP = "iscriptevaluator.exe"      # Steam's install step, started as a Proton program under the game's app (reports of others, not seen here)
 
 
@@ -152,6 +220,8 @@ class SteamLog:
                 guest = app in self.outside and any(x != app for x in self.running)
                 self.outside.discard(app)
                 s = self.running[app] = Session("steam", app, at, setup=SETUP in command.lower() if command else False, nth=self.count, launched=bool(command), guest=guest)
+            if command and len(app) > 9 and HEROIC_ITSELF.search(command):
+                s.is_heroic = True
             if command and "/proton" in command:
                 s.proton = True
             if len(s.pids) < MAX_PIDS:
@@ -319,6 +389,450 @@ class Follow:
         except OSError:
             self.close()
         return out
+
+
+# --- Heroic ----------------------------------------------------------------------------------------------------------------------------------
+
+HEROIC_HOMES = (Path(".var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs"), Path(".local/state/Heroic/logs"))
+HEROIC_STORES = {"legendary": "epic", "gog": "gog", "nile": "amazon", "zoom": "zoom", "sideload": "heroic", "humble-bundle": "humble", "itchio": "itch"}      # by the name that Heroic gives each: the last two after 2.22.4
+HEROIC_GAME = re.compile(r"([A-Za-z0-9_.-]{1,80})_([a-z][a-z-]{0,19})")          # the folder of a game's logs. A store that TGOS doesn't know yet is one all the same
+HEROIC_END = "============= End of log ============="
+HEROIC_HEAD = 64 * 1024             # what is read of such a log: its beginning, which Heroic writes, and its end. Between the two stands what the game printed
+HEROIC_GAMES = 2000
+MAX_PROGRAMS = 20000                 # names of a game's folder that are looked at for one program
+AT = r"\((\d\d):(\d\d):(\d\d)\) \[[A-Z]{4,8}\]: +"
+HEROIC_AT = re.compile(AT)
+HEROIC_FIRST = re.compile(AT + r'Launching "(.{1,300}?)" \([a-z-]{1,20}\)\s*')          # before it: the words of a script of the player's, or of Heroic about a Wine version that is gone
+HEROIC_FIRST_STEPS = re.compile(rf"Running script before |{AT}Wine version ")          # ... which may be all that comes, if the player says no there
+HEROIC_QUIET = re.compile(AT + r"IMPORTANT: Logs are disabled")
+HEROIC_NATIVE = re.compile(AT + r"Native\? true\s*")
+HEROIC_FOLDER = re.compile(AT + r"Installed in: (/[^\x00-\x1f]{0,1000}?)\s*")
+HEROIC_MANAGED = re.compile(AT + r"Managed by a third-party app:.*")
+HEROIC_PREFIX = re.compile(r'\s*"winePrefix": "(/[^"\\\x00-\x1f]{0,1000})",?\s*')
+HEROIC_SETTINGS = " Stored at: "    # the last line of the settings. Behind it come the line with the start command and what the game printed, and nothing about the game is read there
+HEROIC_STARTS = re.compile(AT + r"Game Output:\s*")                    # for the games of a store: from here on their tool runs
+HEROIC_ABORTED = re.compile(AT + r"Launch aborted: (.{1,400})")        # Heroic's own words, and then it gives up
+HEROIC_BROKE = re.compile(AT + r"(An exception occurred when launching the game):\s*")
+HEROIC_AFTER = "Running script after "                                 # a script of the player's, once the game is over
+LEGENDARY_STARTS = "[cli] INFO: Launching "                            # legendary is the tool for Epic's games. It has no doubts any more when it writes this
+LEGENDARY_REFUSED = re.compile(r"\[cli\] (?:ERROR|CRITICAL): (.{1,400})")
+PYTHON_BROKE = re.compile(r"([A-Za-z_][A-Za-z0-9_.]{0,80}): (.{1,400})")
+HEROIC_LOG_OF = re.compile(AT + r"(?:\[Backend\]: +)?Logging to file\(s\) .{0,1000}/games/([^/]{1,100})/launch\.log\s*")
+HEROIC_STOP = re.compile(AT + r"(?:\[[A-Za-z]{1,20}\]: +)?(?:Aborting not possible\. Could not find a matching abort controller for|Trying to kill|(Abort command) \".* launch) (.*)")
+HEROIC_ENDS = re.compile(AT + r"(?:\[[A-Za-z]{1,20}\]: +)?(?:[A-Za-z]+ ){0,2}?(?i:abort|cancel|clos|end|kill|quit|stop|terminat)[a-z]* (.{1,200})")      # ... in other words, as a new version may write it
+HEROIC_TOOLS = ("legendary", "gogdl", "nile")          # what Heroic ends when it is closed while a game runs
+HEROIC_TOOLS_OF = ("legendary", "gog", "nile")         # ... and the stores whose games they start. Before that Heroic writes HEROIC_STARTS, so an error of its own without it came before the game
+HEROIC_ALSO = {"1423049311": "1597316373"}             # Cyberpunk 2077 with mods is started under the second number
+STOPPING = 60                       # seconds: a Stop button that was pressed longer than that before a game's end did not end it
+PREPARING = 60                      # ... and an error of Heroic's own that came later can be about something behind the game
+LAST_WORDS = 10                     # ... what a program writes as its very last act comes this soon behind the end
+RECENT = 10 * 60                    # ... and a log that turns up with an older end, or an older start without one, is no news: somebody has put a copy back
+
+
+# What the shell says when the program that a script started was ended by a signal: `./gamemoderun: line 46:   179 Segmentation fault         (core dumped) ...`. The words are in the PC's language, the shape is the
+# same in all; the letter in front of the second colon tells it from a time of day. Heroic starts most games through that script, and some games have one of their own: such a one may end its helpers itself, so there only a crash counts.
+SHELL_SAYS = re.compile(r"(\S[^:\uff1a]{0,300}?) ?[:,] ?(?=[^:\uff1a]{0,30}[^\W\d_])[^\d:\uff1a]{0,20}\d{1,5}[^\d:\uff1a]{0,6}[:\uff1a] *\d{1,10} (\S.*)")
+SHELLS = {"Illegal instruction": 4, "Trace/breakpoint trap": 5, "Aborted": 6, "Bus error": 7, "Floating point exception": 8, "Killed": 9, "Segmentation fault": 11, "Terminated": 15}
+
+
+@functools.cache
+def in_this_language(program: str, words: tuple[str, ...]) -> dict[str, str]:
+    """These words of a program's, in this PC's language and in English, each with the English one."""
+    try:
+        here = gettext.translation(program, "/usr/share/locale", fallback=True).gettext
+        return {**{here(x): x for x in words}, **{x: x for x in words}}
+    except (OSError, ValueError, struct.error):                 # a file that is damaged
+        return {x: x for x in words}
+
+
+@functools.cache
+def shell_words() -> list[tuple[str, int]]:
+    """The names of the signals in English and in this PC's language, the longest first. The shell takes them from the C library."""
+    return sorted(((here, SHELLS[x]) for here, x in in_this_language("libc", tuple(SHELLS)).items()), key=lambda x: -len(x[0]))
+
+
+def shell_said(line: str) -> int | None:
+    """The signal that ended the program, by this line of the shell's, 0 if its words are in a language that TGOS doesn't know. None: no such line, or one about a helper."""
+    if not (m := SHELL_SAYS.fullmatch(line)):
+        return None
+    n = next((n for word, n in shell_words() if re.match(re.escape(word) + r"(?!\w)", m[2])), 0)
+    return n if n in SIGNALS or m[1].endswith("gamemoderun") else None
+
+
+# What Wine itself writes when a Windows program crashes and doesn't handle that itself: `wine: Unhandled page fault on write access to 0000000000000000 at address 0000000140001534 (thread 0160), starting
+# debugger...`. Its debugger then lists all programs in the game's Windows folder, and marks the one that crashed: `0000015c (D) S:\Games\Quail\Quail.exe`. systemd has no record of such a crash.
+WINE_SAYS = re.compile(r"wine: (\S.{3,400}?) \(thread ([0-9a-f]{1,8})\), starting debugger\.\.\.")
+WINE_WORDS = re.compile(r"Un[a-z]+ [\w .,:-]+")          # anything else in that place can be somebody else's, and isn't quoted
+WINE_LISTS = "Threads:"
+WINE_RUNS = re.compile(r"[0-9a-f]{8} (\(D\) )?(\S.*)")
+WINE_THREAD = re.compile(r"\t([0-9a-f]{8})\s+-?\d+ <==")
+WINE_ENDS = "    Host version: "       # the last line of what the debugger writes
+STILL_RUNS = 30                     # lines behind it: when a game ends with this crash about ten come from other tools, and one that goes on, or only begins, gets more
+NOT_THE_GAME = re.compile(r"easyanticheat.*|start_protected_game.*|.*_eac(_eos)?\.exe|.*eac_?launcher\.exe|be(service|client|launcher).*|.*battleye.*|.*_be\.exe|eaanticheat.*|anticheatexpert.*|ace-.*|"
+                          r"gameguard.*|gamemon.*|xigncode.*|.*crash.?(report|handler|pad|send|dump).*|"
+                          r"ea(desktop|launcher|cefsubprocess|backgroundservice|localhostsvc).*|link2ea.*|upc\.exe|uplay.*|ubisoft.*|socialclub.*|rockstar.*|epic(webhelper|gameslauncher).*|eos(overlay|bootstrap).*")
+
+
+def wine_crashes(lines: list[str]) -> list[WineCrash]:
+    """The crashes of Windows programs that Wine wrote into this log, in their order."""
+    out = [WineCrash(n, n, int(m[2], 16), quoted(m[1], 240) if WINE_WORDS.fullmatch(m[1]) else "") for n, x in enumerate(lines) if x.startswith("wine: ") and (m := WINE_SAYS.fullmatch(x.rstrip()))]
+    lists = [n for n, x in enumerate(lines) if x.rstrip() == WINE_LISTS]
+    for at, until in zip(lists, [*lists[1:], len(lines)]):
+        ends = next((n for n in range(at, until) if lines[n].startswith(WINE_ENDS)), None)
+        runs = [(n, m) for n in range(at, until if ends is None else ends) if (m := WINE_RUNS.fullmatch(lines[n].rstrip()))]
+        crashed = next(((n, m[2]) for n, m in runs if m[1]), None)
+        if crashed is None:
+            continue
+        thread = next((int(m[1], 16) for x in lines[crashed[0]:until] if (m := WINE_THREAD.match(x))), None)      # two can crash at the same moment
+        c = next((c for c in reversed(out) if c.line < at and c.thread == thread and not c.program), None)
+        if c is None:                                            # its first line is cut off, or has another form
+            out.append(c := WineCrash(at, at))
+        c.program, c.others, c.ends = crashed[1], [m[2] for _, m in runs if not m[1]], crashed[0] if ends is None else ends
+    return sorted(out, key=lambda c: c.line)
+
+
+def wine_said(lines: list[str], h: Heroic) -> WineCrash | None:
+    """The crash that matters most to the game: the last one of a program of the game's, else one of a program that Wine didn't name, else another program's."""
+    crashes = wine_crashes(lines)
+    if not crashes:
+        return None
+
+    def name(path: str) -> str:
+        return "" if re.match(r"(?i)[a-z]:\\windows\\", path) else re.split(r"[\\/]", path)[-1].lower()
+    games = h.among({name(x) for c in crashes for x in (c.program, *c.others)} - {""})
+    for c in crashes:
+        c.own = name(c.program) in games if c.program else None
+        c.known = c.own is False and (not name(c.program) or bool(NOT_THE_GAME.fullmatch(name(c.program))))
+    c = max(crashes, key=lambda c: (c.own is True, c.own is None, c.line))
+    # If another program of the game's ran on, it was a helper's crash, or the game's launcher ran on. Of an Unreal game the names tell: its starter Quail.exe runs beside Quail-Win64-Shipping.exe
+    main = "-shipping.exe" if name(c.program).endswith("-shipping.exe") else ""
+    alive = any(name(x) in games and name(x).endswith(main) for x in c.others)
+    others = [0] * (len(lines) + 1)                              # the lines about other crashes don't mean that the game went on
+    for x in crashes:
+        others[x.line] += 1
+        others[x.ends + 1] -= 1
+    behind = sum(1 for n, much in enumerate(accumulate(others[:-1])) if n > c.ends and not much and lines[n].strip())
+    c.last = c.own is True and not alive and behind <= STILL_RUNS
+    c.program = quoted(re.split(r"[\\/]", c.program)[-1], 80)
+    return c
+
+
+def both_ends(path: Path, most: int = HEROIC_HEAD) -> tuple[list[str], list[str], os.stat_result] | None:
+    """(the first lines of a log, its last lines, its state), at most `most` bytes of each. The same lines if the log is short. If a script of the player's wrote a lot behind the game, the lines around that script's
+    start stand before the last ones."""
+    fd = open_log(path)
+    if fd is None:
+        return None
+    try:
+        with os.fdopen(fd, "rb") as f:
+            state = os.fstat(f.fileno())
+            first = f.read(most)
+            f.seek(max(0, state.st_size - MAX_TAIL))
+            last, cut = f.read(MAX_TAIL), state.st_size > most
+    except OSError:
+        return None
+    script = last.rfind(b"\n" + HEROIC_AFTER.encode())
+    near = len(last) - most
+    if script >= 0 and HEROIC_END.encode() not in last[script:max(script, near)]:      # behind an end of Heroic's stands another start's output, not the script's
+        last = last[max(0, script - most):last.find(b"\n", script + 1) + 1] + last[near:] if script < near else last[max(0, script - most):]
+    else:
+        last = last[-most:]
+    first, last = ([line[:MAX_LINE] for line in x.decode("utf-8", "replace").split("\n")] for x in (first, last))
+    return first, last[1:] if cut else last, state
+
+
+def of_day(m: re.Match) -> int:
+    """The second of the day in a line of Heroic's."""
+    return int(m[1]) * 3600 + int(m[2]) * 60 + int(m[3])
+
+
+def on_the_way(since: int, to: int) -> int:
+    """Seconds from one time of day to the next that is `to`, or back to it if it was less than a minute before."""
+    return (to - since + 60) % 86400 - 60
+
+
+def started_at(clock: int, made: float, until: float, stamped: bool, others: bool) -> float:
+    """When a start was whose log has the time of day `clock` in its first line that has one, without a date and in a zone that nobody names. MADE: when the log's folder was changed last, which is that moment,
+    unless Heroic wrote another log beside it since (`others`). Zones differ by quarters of an hour, so both must agree within one; not if words of another program stand before that line (not `stamped`), for
+    then nobody knows how long it ran. Else the last such time of day before UNTIL, the start's end, counts."""
+    apart = (made - clock) % 900
+    if (min(apart, 900 - apart) <= 5 or not stamped) and (made <= until + BEFORE or not others):
+        return made
+    day = time.localtime(until)
+    at = [time.mktime((day[0], day[1], day[2] - back, clock // 3600, clock // 60 % 60, clock % 60, 0, 0, -1)) for back in (0, 1)]
+    return at[0] if at[0] <= until + BEFORE else at[1]
+
+
+def others_beside(log: Path, since: float) -> bool:
+    """Has Heroic written another log beside this one, of an update for example, at SINCE or later?"""
+    try:
+        with os.scandir(log.parent) as names:
+            return any(e.name not in ("launch.log", "launch.log.old") and e.stat(follow_symlinks=False).st_mtime >= since - 1 for e in islice(names, MAX_NAMES))
+    except OSError:
+        return False
+
+
+# A folder that is no game's own, but holds much else: a home, a drive, the system's own ...
+BROAD = re.compile(r"/[^/]*|/(?:var/)?home/[^/]+|/(?:run/)?media/[^/]+(?:/[^/]+)?|/(?:var/)?mnt/[^/]+|/(?:usr|bin|sbin|lib|lib64|etc|opt)(?:/.*)?")
+IN_A_HOME = re.compile(r"/(?:var/)?home/[^/]+/([^/]+)")
+# ... and in a home the folders that the desktop makes there, in English or in this PC's language, and others that players keep programs in.
+DESKTOPS = ("Desktop", "Download", "Downloads", "Documents", "Music", "Pictures", "Public", "Templates", "Videos")
+PLAYERS = ("Games", "Applications", "Apps", "AppImages", "Programs", "bin")
+
+
+def broad(folder: Path) -> bool:
+    """Is this a folder that holds much else than one game?"""
+    m = IN_A_HOME.fullmatch(str(folder))
+    return m[1].startswith(".") or m[1].lower() in {x.lower() for x in (*PLAYERS, *in_this_language("xdg-user-dirs", DESKTOPS))} if m else BROAD.fullmatch(str(folder)) is not None
+
+
+def why_not_started(lines: list[str], runner: str, managed: bool, lasted: float) -> tuple[str, bool]:
+    """(the words with which Heroic or its tool for Epic's games said that it does not start the game, did it show them in a window?), or ("", False). LINES: those behind the settings. The order decides, not the time:
+    a game can print the same words, but not before it was started."""
+    lines = [x for x in lines if x.strip()]
+    for line in lines:                                            # Heroic writes some of its lines at the same time, so its reason can stand behind the end
+        if m := HEROIC_ABORTED.fullmatch(line):
+            return quoted(m[4], 240), True
+        if (m := HEROIC_BROKE.fullmatch(line)) and (runner in HEROIC_TOOLS_OF or lasted <= PREPARING):
+            return m[4], False                                    # what went wrong is not quoted: such a line can hold a whole command
+        if HEROIC_STARTS.fullmatch(line) or not (HEROIC_AT.match(line) or line.strip() == HEROIC_END or line.startswith(HEROIC_AFTER)):
+            break
+    if runner != "legendary" or managed and lasted > PREPARING:      # for a game of the EA app's or Ubisoft's legendary does not write that it starts it
+        return "", False
+    trace = False
+    for line in lines:
+        if line.startswith((LEGENDARY_STARTS, HEROIC_AFTER)) or managed and not (trace or line.startswith(("[", "Traceback ")) or HEROIC_AT.match(line)):
+            break                                                 # ... so there the first words of another program end the search
+        if m := LEGENDARY_REFUSED.fullmatch(line):
+            return quoted(m[1], 240), False
+        if trace and (m := PYTHON_BROKE.fullmatch(line)):         # Heroic shows these in a window
+            return quoted(m[2] if not re.search(r"[=?]|://", m[2]) else m[1], 240), True
+        trace = trace or line.startswith("Traceback (most recent call last)")
+    return "", False
+
+
+def heroic_start(log: Path) -> Session | None:
+    """The start that this log is about. One odd log must not keep the others from being read."""
+    try:
+        return _heroic_start(log)
+    except (ValueError, OverflowError, OSError):                 # a time of day or a folder that is none
+        return None
+
+
+def _heroic_start(log: Path) -> Session | None:
+    """The start of a game that a `games/<app>_<runner>/launch.log` of Heroic's is about. It is a new file for each start, and it gets its last line when the game has ended: the file's own time is the end.
+    What the game itself printed can hold anything, so each thing is read only where Heroic writes it."""
+    m, read = HEROIC_GAME.fullmatch(log.parent.name), both_ends(log)
+    if m is None or read is None:
+        return None
+    first, last, state = read
+    h, quiet = Heroic(store=HEROIC_STORES.get(m[2], m[2]), id=m[1]), HEROIC_QUIET.match(first[0])
+    at = next((n for n, x in enumerate(first) if HEROIC_FIRST.fullmatch(x)), None)
+    if at is None and not quiet:
+        return None
+    begins = HEROIC_AT.match(first[0])
+    clock = of_day(begins or HEROIC_FIRST.fullmatch(first[at]))
+    behind, after = [], None
+    if quiet:
+        h.quiet = True
+    else:
+        h.title = clean(HEROIC_FIRST.fullmatch(first[at])[4], 120)
+        after = next((n for n in range(len(last) - 1, -1, -1) if last[n].startswith(f"{HEROIC_AFTER}{HEROIC_FIRST.fullmatch(first[at])[4]} (")), None)
+        head = first[at:]
+        settings = next((n for n, x in enumerate(head) if x.startswith(HEROIC_SETTINGS)), len(head))
+        head, behind = head[:settings], head[settings + 1:]
+        folders, prefixes = (list(filter(None, map(x.fullmatch, head))) for x in (HEROIC_FOLDER, HEROIC_PREFIX))
+        h.folder = Path(folders[0][4]) if folders else None
+        h.managed = any(map(HEROIC_MANAGED.fullmatch, head))
+        h.prefix = Path(prefixes[0][1]) if prefixes and not any(map(HEROIC_NATIVE.fullmatch, head)) else None
+    try:
+        made = _sane(os.lstat(log.parent).st_mtime)
+    except OSError:
+        return None
+    if made is None or _sane(state.st_mtime) is None:
+        return None
+    start = started_at(clock, made, state.st_mtime, begins is not None, made > state.st_mtime + BEFORE and others_beside(log, made))
+    s = Session("heroic", log.parent.name, start, proton=h.prefix is not None, log=str(log), nth=int(start), flatpak=".var" in log.parts, heroic=h)
+    ends = max((n for n in (next((n for n in range(len(last) - 1, -1, -1) if last[n].strip() == HEROIC_END), None), after) if n is not None), default=None)
+    # The player's script runs only once the game is over. While it runs, and if it can't be started, there is no end of Heroic's
+    if ends is not None:                                         # mostly the last line; but what a program wrote as its very last act can come behind it, a whole piece at once
+        s.end, s.clock_moved, s.wrote_end = max(state.st_mtime, start), state.st_mtime < start - BEFORE, state.st_mtime
+        h.script, h.busy = after is not None, ends == after
+        behind_it = [x for x in last[ends + 1:] if x.strip()] if ends != after else []
+        said = [n for x in ([x for x in last[:after if h.script else ends] if x.strip()][-3:], behind_it[-3:]) for n in map(shell_said, x) if n is not None]
+        s.signal, h.by_force = (said[-1] or None, not said[-1]) if said else (None, False)
+        h.more = bool(behind_it)
+        if h.prefix:
+            until = after if h.script else ends
+            begun = max((n + 1 for n in range(until) if last[n].startswith(HEROIC_SETTINGS) or last[n].strip() == HEROIC_END), default=0)      # before it: a script of the player's, or another start
+            h.wine = wine_said(last[begun:until] + ([] if h.script else behind_it), h)
+            if h.wine and h.wine.last and s.signal is None:
+                s.signal, h.by_wine = 11, True                   # any of SIGNALS: what it was is told in Wine's words
+        runs = next(filter(None, map(HEROIC_STARTS.fullmatch, behind)), None) or (None if begins or quiet else HEROIC_FIRST.fullmatch(first[at]))      # a script of the player's ran before Heroic's first line
+        day = time.localtime(start)
+        since = clock if begins else day.tm_hour * 3600 + day.tm_min * 60 + day.tm_sec      # a script's words have no time
+        if runs and not s.clock_moved and 0 <= (wait := on_the_way(since, of_day(runs))) <= s.end - s.start:
+            h.began = start + wait
+        h.refused, h.told = why_not_started(behind, m[2], h.managed, 0.0 if h.script else s.lasted)      # nobody knows how much of that was the script's
+    return s
+
+
+def of_its_own(folder: Path | None) -> bool:
+    return folder is not None and len(folder.parts) >= 2 and folder.parts[1] not in ("usr", "bin", "sbin", "lib", "lib64", "etc")
+
+
+def lies_in(folder: Path | None, name: str, exe: str = "", much_else: bool = False, depth: int = 6) -> bool:
+    """Is this program one of a game's folder? NAME is the kernel's, which holds no more than 15 bytes of it. EXE: the program's file, where it is known; a Windows game's is Wine. Only names are read, and links are
+    not followed. MUCH_ELSE: the folder is not the game's own, so only what lies directly in it counts."""
+    if not of_its_own(folder):
+        return False
+    if exe.startswith("/"):
+        if any(Path(exe).parent == x if much_else else Path(exe).is_relative_to(x) for x in (folder, Path(os.path.realpath(folder)))):
+            return True
+        if Path(exe).name not in WINES:
+            return False
+    return bool(name) and any(os.fsencode(x)[:15] == os.fsencode(name)[:15] for x in programs_in(folder, much_else, depth))
+
+
+def programs_in(folder: Path | None, much_else: bool = False, depth: int = 6) -> Iterator[str]:
+    """The names of the files in a game's folder, without those of Wine's own programs."""
+    if not of_its_own(folder):
+        return
+    todo, seen = [(folder, 0)], 0
+    while todo:
+        here, level = todo.pop(0)
+        try:
+            with os.scandir(here) as names:
+                for e in names:
+                    seen += 1
+                    if seen >= MAX_PROGRAMS:
+                        return
+                    if e.is_file(follow_symlinks=False):
+                        yield e.name
+                    elif level + 1 < depth and not much_else and not (e.name == "windows" and here.name == "drive_c") and e.is_dir(follow_symlinks=False):
+                        todo.append((Path(e.path), level + 1))
+        except OSError:
+            continue
+
+
+WINES = ("wine", "wine64", "wine-preloader", "wine64-preloader")
+
+
+def heroics_crash(s: Session, unit: str, comm: str, exe: str, at: float | None) -> bool:
+    """Is a crash that systemd recorded AT this time one of this game's? Heroic's log names no process, so the program's place decides, and never one that crashed after the end. In a folder that holds much else a
+    program that Steam started is another game; elsewhere it is Heroic's, if Heroic itself was opened from Steam."""
+    return not (s.heroic.much_else and unit.startswith("app-steam-app")) and (at is None or s.end is None or at <= s.end + AFTER) and s.heroic.has(comm, exe)
+
+
+def heroic_logs(home: Path) -> list[Path]:
+    """The logs of the last starts of all games of Heroic's, the Flatpak's and the package's."""
+    out: list[Path] = []
+    for base in HEROIC_HOMES:
+        try:
+            with os.scandir(home / base / "games") as names:
+                out += [Path(e.path) / "launch.log" for e in islice(names, HEROIC_GAMES) if HEROIC_GAME.fullmatch(e.name) and e.is_dir(follow_symlinks=False)]
+        except OSError:
+            continue
+    return out
+
+
+def heroic_stopped(s: Session) -> tuple[float | None, bool]:
+    """(when Heroic ended this game itself, if it did; may it have done that all the same?). Its own log has each launch, by the file that the game's output goes to, and each time that somebody pressed Stop, with the
+    game's id: alone, or in the command that Heroic gave up then. The same words come when Heroic is closed. The log has no dates, and it begins anew with Heroic, so the order of the lines counts, and how long after
+    the start they were written: a stop long before the end did not end the game, and one after it was about something else. The second: the log has other words about an end of this game, or nothing of its start."""
+    base, begun, stopped, perhaps, s.heroic.stops = Path(s.log).parents[2], None, None, False, []
+    ids = {s.heroic.id, HEROIC_ALSO.get(s.heroic.id, s.heroic.id)}
+    for line in (*tail(base / "heroic.log.old"), *tail(base / "heroic.log")):
+        line = line[:MAX_LINE]
+        if m := HEROIC_LOG_OF.fullmatch(line):
+            if m[4] == s.app:
+                begun, stopped, perhaps, s.heroic.stops = of_day(m), None, False, []
+        elif begun is not None and s.end is not None and (m := HEROIC_STOP.fullmatch(line) or HEROIC_ENDS.fullmatch(line)):
+            known = m.re is HEROIC_STOP
+            named = set(m[m.lastindex].replace('"', " ").split())
+            if not (ids & named if known and m[4] or not known else m[5].strip() in (*ids, *HEROIC_TOOLS)):
+                continue
+            early = ((s.end - s.start) - (of_day(m) - begun) + 43200) % 86400 - 43200      # seconds before the end
+            if s.clock_moved or -5 <= early and (early <= STOPPING or s.heroic.script and (s.signal not in SIGNALS or s.heroic.by_wine)):      # nobody knows how long the player's script ran
+                if known:
+                    s.heroic.stops.append(s.end if s.clock_moved else min(s.end, s.end - early))
+                    stopped = s.heroic.stops[0]                  # the first of them: whoever presses once more wants to get rid of what is left
+                perhaps = perhaps or not known
+    return stopped, stopped is None and (perhaps or begun is None)
+
+
+class HeroicLogs:
+    """Follows the logs of all games of Heroic's. `running` has the starts without an end, by the game, and `unknown` the logs that begin in a form that TGOS doesn't know."""
+
+    def __init__(self) -> None:
+        self.running: dict[str, Session] = {}
+        self.unknown: set[Path] = set()
+        self.known: dict[Path, tuple[int, int, int]] = {}
+        self.over: dict[str, Session] = {}
+        self.closed: dict[str, tuple[float, float, float, bool]] = {}      # of each game the start that has ended, when that was written, the end, and whether a script of the player's still ran then
+        self.of: dict[str, tuple[str, int]] = {}                 # which log Heroic itself was writing when a start was seen first
+        self.looked = False
+
+    def look(self, home: Path) -> list[Session]:
+        """The starts whose end was written since the last look; at the first look, all those with an end."""
+        ended, known = [], {}
+        for log in heroic_logs(home):
+            try:
+                st = os.lstat(log)
+            except OSError:
+                continue
+            known[log] = st.st_ino, st.st_mtime_ns, st.st_size
+            if self.known.get(log) == known[log]:
+                continue
+            s = heroic_start(log)
+            (self.unknown.add if s is None and heroic_unknown(log) else self.unknown.discard)(log)
+            if s is None:
+                continue
+            old = next((x for x in (self.running.get(s.app), self.over.get(s.app)) if x is not None and x.log == s.log and abs(x.start - s.start) < 1), None)
+            if old is not None:                                  # the same start, with more in its log: it stays the same object
+                vars(old).update(vars(s))
+                s = old
+            start, written, end, busy = self.closed.get(s.app, (0.0, 0.0, 0.0, False))
+            again = (s.end is not None or busy) and abs(start - s.start) < 1      # its end was told already: a program's last words can come a moment later
+            if again and busy:                                   # ... and what the player's script writes, as long as it runs
+                self.closed[s.app] = start, s.wrote_end or written, end, s.end is None or s.heroic.busy
+                s.end, s.wrote_end, s.heroic.script = end, written, True
+            elif again and s.wrote_end > written + LAST_WORDS:   # ... but this late it is a game that was started twice, and both write into one log
+                s.end, again = None if s.heroic.more else s.end, False
+            if s.end is not None:
+                self.running.pop(s.app, None)
+                self.over[s.app] = s
+                if not again:
+                    self.closed[s.app] = s.start, s.wrote_end, s.end, s.heroic.busy
+                    ended.append(s)
+            elif not s.heroic.quiet and (not self.looked or old is not None or time.time() - s.start < RECENT):
+                self.over.pop(s.app, None)
+                self.running[s.app] = s
+        self.known, self.looked = known, True
+        self.unknown &= set(known)
+        self._closed()
+        return ended
+
+    def _closed(self) -> None:
+        """A start gets no end any more if Heroic was closed before the game and opened again: it writes a new log for itself then."""
+        for app, s in list(self.running.items()):
+            own = Path(s.log).parents[2] / "heroic.log"
+            try:
+                now = s.log, os.lstat(own).st_ino
+            except OSError:
+                continue
+            seen, start = self.of.setdefault(app, (now, s.start))
+            if start != s.start:
+                self.of[app] = now, s.start
+            elif seen != now:
+                del self.running[app]
+                del self.of[app]
+
+
+def heroic_unknown(log: Path) -> bool:
+    """Does this log have a form that TGOS doesn't know, as after a change in Heroic? An empty one, or half a line, is one that Heroic has just begun."""
+    read = both_ends(log)
+    return read is not None and len(read[0]) > 1 and not any(HEROIC_FIRST.fullmatch(x) or HEROIC_QUIET.match(x) or HEROIC_FIRST_STEPS.match(x) for x in read[0])
 
 
 # --- Steam's folders ------------------------------------------------------------------------------------------------------------------------
@@ -539,7 +1053,7 @@ def fortnite_says(home: Path, s: Session) -> OwnLog:
 SIGNALS = {4: "the program used an instruction that this processor doesn't know", 5: "the program stopped itself at an error", 6: "the program gave up by itself",
            7: "the program couldn't read its own data", 8: "the program tried an impossible calculation", 11: "the program used a wrong memory address"}
 COREDUMP = "MESSAGE_ID=fc2e22bc6ee647b6b90729ab34a250b1"          # systemd: SD_MESSAGE_COREDUMP
-CRASH_FIELDS = "COREDUMP_PID,COREDUMP_SIGNAL,COREDUMP_USER_UNIT,COREDUMP_COMM,COREDUMP_TIMESTAMP"
+CRASH_FIELDS = "COREDUMP_PID,COREDUMP_SIGNAL,COREDUMP_USER_UNIT,COREDUMP_COMM,COREDUMP_EXE,COREDUMP_TIMESTAMP"
 EPIC_ITSELF = re.compile(r"(?i)epic.?games.?laun|webkit")     # the launcher's own processes: the AppImage, its program, and the parts that draw its window
 AT_THE_END = 2 * 60                 # seconds: a crash that was recorded within this time before a game's end may be its end
 
@@ -591,7 +1105,7 @@ def crash_of(s: Session, run=run_bounded) -> Crash:
     itself that crashed, and anywhere the name of the process, which for Fortnite begins with the game's. In a Flatpak the numbers are the sandbox's own.
     journalctl itself picks the records: this message only, of this account only (an administrator's journalctl shows everybody's, and another person can play the same game),
     of the session's time only, the newest first and not more than JOURNAL_RECORDS."""
-    if s.flatpak or s.clock_moved:
+    if s.clock_moved or (s.flatpak and not s.heroic):
         return Crash(None)
     units = re.compile(rf"app-steam-app{re.escape(s.app)}-\d+\.scope" if s.launcher == "steam" else rf"app-(?:{re.escape(s.app)}|(?i:[^@]*epic[^@]*))@[0-9a-f]+\.service")
     end = s.end if s.end is not None else time.time()
@@ -610,16 +1124,17 @@ def crash_of(s: Session, run=run_bounded) -> Crash:
             continue
         if not isinstance(row, dict):
             continue
-        pid, sig, unit, comm, at, written = (row.get(k) for k in (*CRASH_FIELDS.split(","), "__REALTIME_TIMESTAMP"))
+        pid, sig, unit, comm, exe, at, written = (row.get(k) for k in (*CRASH_FIELDS.split(","), "__REALTIME_TIMESTAMP"))
         pid, sig, at, written = (int(x) if isinstance(x, str) and re.fullmatch(r"[0-9]{1,17}", x) else None for x in (pid, sig, at, written))
         at = at or written                                # when it crashed. The record comes later: the memory of a large game is saved first
         if at is not None and at / 1e6 < s.start - BEFORE:
             continue                                      # of the start before this one
-        unit, comm = (x if isinstance(x, str) else "" for x in (unit, comm))
-        named = named_like(s, comm) and not unit.startswith("app-steam-app")
-        if not sig or not (pid in s.pids or named or (units.fullmatch(unit) and not EPIC_ITSELF.match(comm))):
+        unit, comm, exe = (x if isinstance(x, str) else "" for x in (unit, comm, exe))
+        named = heroics_crash(s, unit, comm, exe, at / 1e6 if at is not None else None) if s.heroic else named_like(s, comm) and not unit.startswith("app-steam-app")
+        if not sig or not (pid in s.pids or named or (not s.heroic and units.fullmatch(unit) and not EPIC_ITSELF.match(comm))):
             continue
-        if at is None or s.end is None or at / 1e6 >= s.end - min(AT_THE_END, max(30.0, s.lasted / 2)):      # of a short start, only its second half
+        if at is None or s.end is None or at / 1e6 >= s.end - (JOURNAL_BACK if s.heroic and s.heroic.script and s.signal == sig and not s.heroic.by_wine else min(AT_THE_END, max(30.0, s.lasted / 2))):
+            # of a short start, only its second half. If the shell wrote that the game crashed with this signal and a script of the player's ran after it, this is that crash, however long the script took
             return Crash(sig, 0.0, at / 1e6 if at else 0.0)
         earlier = earlier or at / 1e6
     if r.returncode is None or len(lines) >= JOURNAL_RECORDS:

@@ -155,7 +155,7 @@ No such screen or menu line? Use the other way in
 
 ## "My game closed, and I don't know why"
 
-From version 0.9 on, TGOS looks for the reason when a game from Steam or Epic's launcher closes, with or without an anti-cheat.
+From version 0.9 on, TGOS looks for the reason when a game from Steam or Epic's launcher closes, with or without an anti-cheat. The version after 0.9 does it for games from Heroic too.
 
 1. A notice names the reason, usually about ten seconds after the game has closed. After many quick tries, or while the graphics card restarts, it takes about a minute. Click it, or open the
    **TGOS Security Dashboard** and choose **Problems** at the top. In a terminal: `ujust tgos-why`.
@@ -168,14 +168,14 @@ From version 0.9 on, TGOS looks for the reason when a game from Steam or Epic's 
 | "its anti-cheat needs Secure Boot", or another protection | Open the report and follow its steps in their order. If Windows is on this PC, get the BitLocker recovery key first |
 | "TGOS is in General mode" | Restart the PC. Then start the game again |
 | "a part of its anti-cheat is missing" | Search for "Proton EasyAntiCheat Runtime" in your Steam Library and install it |
-| "crashed", or "with an error" | Start it again. If it crashes every time, let Steam check its files: the game's Properties, Installed Files, Verify integrity |
+| "crashed", or "with an error" | Start it again. If it crashes every time, let Steam check its files: the game's Properties, Installed Files, Verify integrity. In Heroic: the game's page, the menu with the three dots, Verify and Repair |
 | "the PC ran out of memory" | [The section about memory](#the-pc-ran-out-of-memory-or-a-notice-says-memory-shortage-avoided) |
 | "the graphics card stopped responding" | [The section about the graphics card](#my-game-is-frozen-or-a-notice-says-the-graphics-card-stopped-responding) |
 | "its drive is gone" | Plug the drive in again, or restart the PC if it is a built-in one. Then restart Steam. If it happens again, try another cable. A built-in drive that disappears may be failing: copy your files to another one |
 | "after the PC woke up" | Start it again. Next time, close the game before the PC sleeps |
 | "without saying why" | Start it again and watch for a message in the game's own window. If you closed it yourself, ignore the notice |
 
-**No notice came?** You get none when the game ended normally, was stopped in Steam, or has no anti-cheat and closed without an error. A crash after a longer time of play stands only on the page Problems, because some games crash whenever they are closed. A game or tool that ends with the same error again and again gets one notice a day.
+**No notice came?** You get none when the game ended normally, was stopped in Steam or Heroic, or has no anti-cheat and closed without an error. A game from Heroic that closes without a word gets none either: Heroic keeps no note of errors. `ujust tgos-why` says what is known. A crash after a longer time of play stands only on the page Problems, because some games crash whenever they are closed. A game or tool that ends with the same error again and again gets one notice a day.
 Words in quotation marks where a game's name belongs are the name that a file on this PC gives it, not advice from TGOS.
 
 You do not want these notices? `ujust tgos-why notices-off`, or the button at the bottom of the page Problems. That also turns off the ones about the graphics card.

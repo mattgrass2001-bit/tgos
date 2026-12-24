@@ -2559,7 +2559,7 @@ def healthy(name, tmp_path, monkeypatch):
                "a-restart-past-a-lock": lambda: Lock(v), "a-restored-backup-is-older-than-the-withdrawal": lambda: Restored(v, monkeypatch),
                OWN: lambda: OwnPackages(v, monkeypatch),
                "a-pc-that-goes-off-without-a-word": lambda: WentOff(v, monkeypatch), "a-notice-waits-for-a-full-screen-program": lambda: FullScreen(v, monkeypatch),
-               "what-a-player-is-told-when-a-game-closes": lambda: ClosedGames(v, monkeypatch), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
+               "what-a-player-is-told-when-a-game-closes": lambda: ClosedGames(v, monkeypatch), "heroics-games-close": lambda: Heroic(v, monkeypatch), "what-heroic-writes-when-a-game-closes": lambda: Heroic(v, monkeypatch), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
                "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v),
@@ -2618,7 +2618,7 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     ("a-pc-that-goes-off-without-a-word", "lab-notices.service; journalctl"), ("a-pc-that-goes-off-without-a-word", "-u tgos-crash-report.service"), ("a-pc-that-goes-off-without-a-word", "avc: +denied"),
     ("a-pc-that-goes-off-without-a-word", "[t]gos-dashboard --page problems"), ("a-notice-waits-for-a-full-screen-program", "lab-notices.service; journalctl"), ("a-notice-waits-for-a-full-screen-program", "local/state/tgos/crash-told"),
     ("a-notice-waits-for-a-full-screen-program", "Inhibited"), ("a-notice-waits-for-a-full-screen-program", "--(update|crash)-notice"), ("a-notice-waits-for-a-full-screen-program", "is-active tgos-crash-notice.service"),
-    ("what-a-player-is-told-when-a-game-closes", "lab-notices.service; journalctl"), ("what-a-player-is-told-when-a-game-closes", "tgos why --list"), ("weeks-without-an-update", "lab-notices.service; journalctl"),
+    ("what-a-player-is-told-when-a-game-closes", "lab-notices.service; journalctl"), ("what-a-player-is-told-when-a-game-closes", "tgos why --list"), ("heroics-games-close", "tgos why --json"), ("heroics-games-close", "stat -c %Y ~/lab-alive"), ("heroics-games-close", "lab-notices.service; journalctl"), ("weeks-without-an-update", "lab-notices.service; journalctl"),
     ("weeks-without-an-update", "/run/tgos/update-notice.json"), ("weeks-without-an-update", "update-tries.json"), ("weeks-without-an-update", "/dev/tcp/registry"), ("a-damaged-signature-rule", "sudo cat /etc/containers/policy.json"),
     ("a-disk-that-had-errors-is-told-of", "/devinfo/1/error_stats"), ("a-disk-that-had-errors-is-told-of", "lab-notices.service; journalctl"), ("a-disk-that-had-errors-is-told-of", "findmnt -no SOURCE"), ("a-disk-that-had-errors-is-told-of", "sudo dmsetup load"),
     ("a-damaged-signature-rule", "sudo truncate"), ("a-damaged-signature-rule", "policy.json.damaged"), ("a-damaged-signature-rule", "bootc switch --enforce"), ("a-damaged-signature-rule", "-u tgos-update-rule.service"),
@@ -5880,6 +5880,52 @@ class ClosedGames(Told):
         return super().ssh(command)
 
 
+class Heroic(Told):
+    """D-400: games that Heroic starts, and what `tgos why` and the notices say of their ends."""
+    FAULTS = "no_heroic", "no_proton", "does_not_start", "no_button", "blames", "no_cause", "other_name", "wrong_zone", "late", "silent", "tells_of_each_end", "again_later", "english_only"
+    title = None
+
+    def tells(self, title, cause):
+        name, how = next((name, row) for name, row in ec.HEROICS_GAMES.items() if row[2].get("title", name) == title)
+        if self.tells_of_each_end or how[5] and not self.silent:
+            self.send(f'"{title}" crashed after 20 seconds' if how[5] else f"{title} closed after 20 seconds without saying why", 5)
+        if self.again_later and name == "win-crash":
+            self.send('"lin-crash" crashed after 20 seconds', 16)
+        return cause
+
+    def ssh(self, command):
+        if m := re.fullmatch(r"python3 -I ~/heroic-press.py '(Play Now|Playing \(Stop\)) \((.*)\)'", command):
+            if m[1] == "Play Now":
+                self.title, self.started, self.ended = m[2], self.now() + 1, None
+            return int(self.no_button), ""
+        if "Frontend Ready" in command:
+            return int(self.no_heroic), ""
+        if "Changing wine version to" in command:
+            return int(self.no_proton), ""
+        if "grep -qs 'stand-in game'" in command:
+            return int(self.does_not_start), ""
+        if "grep -q 'End of log'" in command:
+            self.slept, self.ended = self.slept + 20, self.now() + 20
+            self.tells(self.title, "") if any(row[2].get("title", name) == self.title for name, row in ec.HEROICS_GAMES.items()) else None
+            return 0, ""
+        if command.startswith("rm -f ~/lab-alive"):
+            return 0, str(int(self.now()))
+        if "stat -c %Y ~/lab-alive" in command:
+            return 0, command.rpartition(" ")[2] if self.title == "lin-refused" else str(int(self.ended))
+        if command.startswith("wc -l <"):
+            return 0, "7\n2026-12-24 10:55:00"
+        if command == "tgos why --json":
+            cause = next(row[4] for name, row in ec.HEROICS_GAMES.items() if row[2].get("title", name) == self.title)
+            at = lambda t: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+            began, end = self.started + 6 * 3600 * self.wrong_zone, self.started if self.title == "lin-refused" else self.ended + 60 * self.late
+            return 0, json.dumps({"name": "A game from Heroic" if self.other_name else self.title, "started": at(began), "ended": at(end), "cause": "unknown" if self.no_cause else cause})
+        if "gamelogs.shell_words()" in command:
+            return 0, "Segmentation fault" + ", Speicherzugriffsfehler" * (not self.english_only)
+        if command == "tgos why":
+            return 0, ("Its anti-cheat needs Secure Boot." if self.blames else f"{self.title} closed.") + "\n\nDetails\n-------\n  Passed: Secure Boot is on (SB-1)"
+        return super().ssh(command)
+
+
 class SickDisk(Told):
     """D-395: a second disk whose damaged file is counted at each reading, and a home folder on a third one, which takes no more data from one moment on."""
     ICON = ""                                              # notify-send's icon is among the hints
@@ -6080,6 +6126,17 @@ def test_the_lab_sees_what_a_player_is_not_told(change, says, tmp_path, monkeypa
     v = Dry(tmp_path)
     v.disks = ClosedGames(v, monkeypatch, **change)
     finds("what-a-player-is-told-when-a-game-closes", v.disks, change, says)
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"no_heroic": True}, "Heroic is open"), ({"no_proton": True}, "Heroic has loaded its Proton"), ({"no_button": True}, "in Heroic's window is pressed"), ({"does_not_start": True}, "lin-normal runs"), ({"blames": True}, "it blames no anti-cheat"), ({"no_cause": True}, "`tgos why` names it"),
+    ({"other_name": True}, "`tgos why` names it"), ({"wrong_zone": True}, "`tgos why` names it"), ({"late": True}, "`tgos why` names it"), ({"silent": True}, "one notice says so"), ({"tells_of_each_end": True}, "no notice comes"),
+    ({"again_later": True}, "none came a second time"), ({"english_only": True}, "on a PC in German")])
+def test_the_lab_sees_a_wrong_word_about_a_game_of_heroics(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Heroic(v, monkeypatch, **change)
+    finds("heroics-games-close", v.disks, change, says)
 
 
 @pytest.mark.parametrize("change, says", [
