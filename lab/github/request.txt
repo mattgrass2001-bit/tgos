@@ -9,4 +9,7 @@
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # "kernel-layer [ROUNDS]" and "kernel-layer-whole [audit] [seal] [check]" for a kernel whose code is sealed from outside the VM (lab/kernel-layer/).
 # A push that changes this file starts them; an empty list starts nothing.
-games-and-keyboards two-games-ask-the-chip-at-once the-three-keys-on-a-second-keyboard
+stricter-updates updates two-installations-of-one-version an-update-while-the-files-get-fs-verity an-update-is-stopped-while-it-is-loaded an-old-boot-menu-and-new-kernel-arguments a-new-boot-loader-on-a-full-efi-partition a-firmware-update-that-loses-the-settings settings-in-the-start-proof
+stricter-disks updates a-disk-with-read-errors the-login-screen-on-a-full-disk the-desktop-on-a-full-disk a-network-folder-that-is-not-there services-go-and-come the-dashboard-ends general-mode-chosen-and-taken-back steam-and-a-windows-program-start a-month-without-the-internet
+stricter-kernel what-a-program-can-make-the-kernel-load disks-that-a-person-or-a-program-brings networks-that-people-use kernel-parts-that-no-game-needs memory-of-games a-driver-that-hands-out-the-processor programs-that-read-each-other what-programs-get-of-virtual-machines sockets-of-root-that-any-program-reaches the-networks-services-keep-only-what-they-use a-wifi-network-without-a-password
+stricter-people input-remappers-window-and-its-helper-of-root homebrews-folder-is-run-only-for-its-owner steams-folders-are-made-on-an-sd-card an-encrypted-disk-and-the-security-chip another-person-at-the-screen the-sound-devices-go a-crash-is-kept-and-told a-crash-on-a-full-disk a-dead-screen-and-three-keys a-report-that-hides-an-iommu-that-is-off
