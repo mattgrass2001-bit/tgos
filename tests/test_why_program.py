@@ -168,6 +168,18 @@ def test_only_what_was_a_crash_of_the_program_is_counted(firefox, old, units):
     assert [p.title for p in firefox.check(*old, dump(), first=int(NOW + 1))] == ["Firefox crashed"]
 
 
+def test_what_nobody_was_told_as_a_crash_is_not_counted(firefox):
+    """It was closing, and a part of Discord has Discord's own name."""
+    for n in range(3):
+        assert firefox.check(dump(pid=300 + n, at=NOW - 3600 * (n + 1), said=STACK.format(AT_EXIT, IN_USE))) == []
+    assert [p.title for p in firefox.check(dump())] == ["Firefox crashed"]
+    firefox.menu("com.discordapp.Discord", "Discord", "flatpak/exports/share/applications", "Categories=Network;", "discord")
+    row = lambda **k: dump(unit="app-flatpak-com.discordapp.Discord-1.scope", comm="Discord", exe="/app/discord/Discord", **k)  # noqa: E731
+    for n in range(2):
+        assert firefox.check(row(pid=300 + n, at=NOW - 3600 * (n + 1)), units={row()["COREDUMP_USER_UNIT"]: ("active", 0, "")}) == []
+    assert [p.title for p in firefox.check(row())] == ["Discord crashed"]
+
+
 def test_processes_that_crash_together_are_one_crash_and_ctrl_backslash_is_none(firefox):
     told = firefox.check(dump(), dump(pid=101, at=NOW + 1), dump(pid=102, at=NOW + 2, sig=X.SIGQUIT))
     assert [p.title for p in told] == ["Firefox crashed"]
@@ -1488,6 +1500,15 @@ def test_what_belongs_to_the_system_cannot_be_installed_again(pc, monkeypatch, a
     as_installed(monkeypatch, pc)
     pc.menu(app, "Thing", f"{file}/applications", "", app)
     assert words in pc.check(dump(unit=f"app-{app}@{HEX}.service", comm="thing", exe="/usr/bin/thing"))[0].summary
+    pc.check(dump(unit=f"app-{app}@{HEX}.service", comm="thing", exe="/usr/bin/thing", at=NOW + 30, said=STACK.format(AT_EXIT, IN_USE)))
+    assert ("look for an update of it" in pc.saved()[0].summary) is (file != "usr")                                # also when it was closing
+
+
+def test_a_game_that_a_launcher_of_the_system_started_is_no_part_of_the_system(pc, monkeypatch):
+    as_installed(monkeypatch, pc)
+    pc.menu("net.lutris.Lutris", "Lutris", "usr/applications", "Categories=Game;PackageManager;", "lutris %U")
+    p, = pc.check(dump(unit=LUTRIS, comm="java", exe="/usr/lib/jvm/java/bin/java"), units={LUTRIS: ("active", 5, "")})
+    assert "install it again" in p.summary and "update of TGOS" not in P.as_text(p)
 
 
 def test_the_last_notice_is_the_last_one(firefox, monkeypatch):
