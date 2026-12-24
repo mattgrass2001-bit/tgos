@@ -30,7 +30,7 @@ namespace Tgos
 {
 
 // Sizes at the standard letters, in logical pixels: the measures of the whole look
-constexpr qreal Corner = 12;            // of a window; packaging/look/draw/colors.py gives programs with a frame of their own the same one
+constexpr qreal Corner = 12;            // of a window; programs that draw their own frame get the same one from the GTK files of the look
 constexpr qreal ButtonSize = 32;        // the part of a button that takes a press, with its ground
 constexpr qreal ButtonCorner = 8;       // the window's corner minus the padding around the button
 constexpr qreal ButtonGap = 2;

@@ -83,7 +83,7 @@ windowcontrols > button:active > image { background: alpha(currentColor, 0.24); 
 windowcontrols > button.close:hover > image { background: var(--error-color); color: var(--window-bg-color); }
 windowcontrols > button.close:active > image { background: alpha(var(--error-color), 0.75); color: var(--window-bg-color); }
 """
-CORNER = 12                     # of a window, also in build/frame/frame.cpp, which draws the frame of all other programs
+CORNER = 5                      # of a window's frame: KDE's Breeze draws the frames and has this one size
 
 
 def main(root: Path):
