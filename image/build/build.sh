@@ -298,6 +298,8 @@ for c in /usr/lib/modules/*/config; do
 done
 # Programs of the base that need no right of root here lose it (D-231, D-268), and the build stops at any other one that nobody has read.
 python3 "$CTX/image/build/root-programs.py"
+# TGOS's own name in what people see, and Bazzite's where it is the credit (D-420). After every check above, because some of them compare a file with the one that was read.
+python3 "$CTX/image/build/own-name.py"
 
 # No start may hold an ordering cycle. systemd breaks one by leaving jobs out of the start, says so only in the journal, and chooses the jobs itself: with one wrong
 # After= planted in a TGOS unit it left out NetworkManager, tuned and greenboot's check (E-321). `systemd-analyze verify` names a cycle and still exits with 0. The
