@@ -33,11 +33,11 @@ tell() {
   # The card chooses its own name: letters, digits and a few signs of it are shown, so that it cannot speak in TGOS's words.
   name=$(iconv -c -f UTF-8 -t UTF-8 <<<"$3" | LC_ALL=C.UTF-8 sed -E 's/[^[:alnum:] ._-]/_/g; s/^(.{32}).*/\1/')
   title="The card${name:+ $name} has errors"
-  [[ $code == 4 ]] || title="The card${name:+ $name} could not be checked"
+  [[ $code == 4 ]] || title="The card${name:+ $name} couldn't be checked"
   body='You can read it, and nothing on it was changed. Copy what matters to you to another drive first. Then the app Disks can repair the card: choose it there, and "Repair Filesystem" in the menu of its partition. A repair can delete damaged files.'
-  [[ $how == open ]] || body='It cannot be opened, and nothing on it was changed. The app Disks can repair it: choose the card there, and "Repair Filesystem" in the menu of its partition. A repair can delete damaged files.'
+  [[ $how == open ]] || body="It can't be opened, and nothing on it was changed. The app Disks can repair it: choose the card there, and \"Repair Filesystem\" in the menu of its partition. A repair can delete damaged files."
   if [[ $code == ntfs ]]; then
-    title="The card${name:+ $name} cannot be opened"
+    title="The card${name:+ $name} can't be opened"
     body='Nothing on it was changed. Windows can check the card for errors: right-click it there, "Properties", "Tools", "Check". Without Windows the app Disks can repair it: choose the card there, and "Repair Filesystem" in the menu of its partition.'
   fi
   systemd-run --quiet --collect --no-block --uid=1000 --setenv=XDG_RUNTIME_DIR=/run/user/1000 --setenv=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \

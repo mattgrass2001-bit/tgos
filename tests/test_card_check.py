@@ -72,11 +72,11 @@ def test_the_person_hears_of_it_as_the_first_account(pc):
     *_, title, body = told
     assert title == "The card EOS_DIGITAL has errors" and body.startswith("You can read it, and nothing on it was changed.") and "app Disks" in body
     *_, title, body = pc.tell("closed", 4, "EOS_DIGITAL")
-    assert title == "The card EOS_DIGITAL has errors" and body.startswith("It cannot be opened, and nothing on it was changed.") and "read it" not in body and "app Disks" in body
+    assert title == "The card EOS_DIGITAL has errors" and body.startswith("It can't be opened, and nothing on it was changed.") and "read it" not in body and "app Disks" in body
     *_, title, body = pc.tell("closed", "ntfs", "CAMERA")
-    assert title == "The card CAMERA cannot be opened" and body.startswith("Nothing on it was changed. Windows can check") and "app Disks" in body
+    assert title == "The card CAMERA can't be opened" and body.startswith("Nothing on it was changed. Windows can check") and "app Disks" in body
     for code in (5, 127):
-        assert pc.tell("open", code, "")[-2] == "The card could not be checked"
+        assert pc.tell("open", code, "")[-2] == "The card couldn't be checked"
 
 
 @pytest.mark.parametrize("name, shown", [

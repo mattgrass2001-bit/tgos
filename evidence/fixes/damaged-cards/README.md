@@ -23,10 +23,10 @@ came to another folder than in version 0.1.10, and Steam's list of drives has th
    >
    > You can read it, and nothing on it was changed. Copy what matters to you to another drive first. Then the app Disks can repair the card: choose it there, and "Repair Filesystem" in the menu of its partition. A repair can delete damaged files.
 
-   When the kernel refuses the card, it begins with "It cannot be opened, and nothing on it was changed. The app Disks can repair it".
+   When the kernel refuses the card, it begins with "It can't be opened, and nothing on it was changed. The app Disks can repair it".
 2. **What counts as harm.** `fsck.exfat -n` says it by its exit code. `fsck.fat -n` ends with 1 for every remark, so the program goes by its words (dosfstools 4.2), without the names of files in them. Harm is also:
    - a damaged first file table with a sound second one. The kernel reads only the first, takes the room of the old files for free, and new files go over them;
-   - a look that broke off, for example because the card can't be read. The title is then the same; when the five minutes were over it is "The card NAME could not be checked".
+   - a look that broke off, for example because the card can't be read. The title is then the same; when the five minutes were over it is "The card NAME couldn't be checked".
 3. **A card that was pulled out while nothing was written to it** is opened as usual, for writing too. It has a mark for that, and sometimes room that belongs to no file. With a file that was just being written it is one with a harmed file: the part that is not in its entry yet would be given up.
 4. **ext4, btrfs and f2fs** are checked as before.
 5. **The top folder** is opened to everybody, and gets Steam's folders, only when the card is as good as empty or has Steam's games on it.
