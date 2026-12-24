@@ -9,4 +9,6 @@
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # "kernel-layer [ROUNDS]" and "kernel-layer-whole [audit] [seal] [check]" for a kernel whose code is sealed from outside the VM (lab/kernel-layer/).
 # A push that changes this file starts them; an empty list starts nothing.
-counter-keys keys the-registry-answers-with-old-or-wrong-data
+again-updates updates two-installations-of-one-version an-older-version-does-not-come-by-itself a-check-beside-a-loaded-update-and-a-sleep
+again-chip two-games-ask-the-chip-at-once the-three-keys-on-a-second-keyboard an-error-that-the-kernel-survives
+again-full updates full-disk

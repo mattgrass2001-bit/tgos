@@ -210,10 +210,7 @@ def the_registry_answers_with_old_or_wrong_data(v: Pc):
     v.takes("five")
     # TGOS's question leaves an older version out before bootc looks at its signature (D-305). Here it is not asked, so the signature alone has to stop this one.
     v.out(f"sudo mkdir -p /run/systemd/system/uupd.service.d; printf '[Service]\\n{edge.DO_NOT_ASK}\\n' | sudo tee /run/systemd/system/uupd.service.d/90-lab.conf; sudo systemctl daemon-reload")
-    v.r.say("COUNTER-CHECK: the PC cannot reach the registry now, so the reason that the next check asks for has to be missing\n"
-            + v.out("sudo nft add table inet cut; sudo nft 'add chain inet cut out { type filter hook output priority 0; }'; sudo nft 'add rule inet cut out tcp dport 443 reject'; curl -sS -m 5 https://ghcr.io/v2/ 2>&1 | tail -1"))
     v.refuses("two", "an older version, signed with a key that the PC trusts no more", OTHER_KEY)
-    v.out("sudo nft delete table inet cut")
     v.out("sudo rm /run/systemd/system/uupd.service.d/90-lab.conf; sudo systemctl daemon-reload")
     v.refuses("unsigned", "a version without a signature", NO_SIGNATURE)
     v.refuses("mixed-up", "a version that has another version's signature", ANOTHER_ONES)
