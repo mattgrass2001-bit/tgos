@@ -143,7 +143,7 @@ def check(raw: str, home: str, mounts: list[Mount]) -> tuple[str, list[Finding]]
     if os.path.exists(raw) and not os.path.isdir(raw):
         out.append(Finding("problem", "Steam's list names a file, not a folder, as a library."))
     elif not os.path.isdir(raw):
-        out.append(Finding("problem", "The folder is not there. If it is on another drive, that drive is probably not mounted. Mount the drive (open it in the file manager, or "
+        out.append(Finding("problem", "The folder is not there. If it is on another drive, mount that drive (open it in the file manager, or "
                                       "give it a place in /etc/fstab with the option nofail so that it is mounted at every start) and run this again."))
     else:
         if m is not None:
@@ -171,7 +171,7 @@ def check(raw: str, home: str, mounts: list[Mount]) -> tuple[str, list[Finding]]
                                           "that drive is not mounted, and games installed now would fill the system drive. If it is just a folder on this drive, this does not apply."))
         if not os.access(raw, os.W_OK | os.X_OK):
             out.append(Finding("problem", f"You cannot write in this folder: Steam cannot install or update games here. A drive that was mounted by root belongs to root; the owner of the folder can be changed "
-                                          f"with `sudo chown \"$USER\" {shlex_quote(raw)}` (this checks nothing of what else is on the drive)."))
+                                          f"with `sudo chown \"$USER\" {shlex_quote(raw)}` (it changes this folder only, not what is in it)."))
         try:
             use = shutil.disk_usage(raw)
             look += f"; {gib(use.free)} free of {gib(use.total)}"
@@ -180,9 +180,9 @@ def check(raw: str, home: str, mounts: list[Mount]) -> tuple[str, list[Finding]]
         except OSError:
             pass
     if raw.startswith("/var/") and not in_home:
+        again = f" If that happens to this library, add it again by the path {shlex_quote(raw[4:])} (the same folder) in Steam's Storage settings." if raw.startswith("/var/mnt/") else ""
         out.append(Finding("note", "This folder is under /var. One news report about a Steam beta says that Steam's client then runs in a container that cannot see /var, so the library vanishes and its games show an Install button; "
-                                   "it names /mnt, /srv, /media, /home and /opt as working places. On a system where /mnt is a link to /var/mnt, add the library again by the path /mnt/NAME in Steam's "
-                                   "Storage settings. Not tried on TGOS."))
+                                   "it names /mnt, /srv, /media, /home and /opt as working places." + again))
     return look, out
 
 

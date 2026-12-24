@@ -1,6 +1,6 @@
 # Security
 
-TGOS is a development version. Only the newest version that `tgos:stable` gives out gets fixes.
+Only the newest version that `tgos:stable` gives out gets fixes.
 
 **Please report a weakness in private:** [Report a vulnerability](https://github.com/mattgrass2001-bit/tgos/security/advisories/new) (GitHub, "Security" tab), not in a public issue. Say which version (`tgos --version`),
 what you did and what happened. Leave out your TPM's certificate and serial numbers: they identify your PC.

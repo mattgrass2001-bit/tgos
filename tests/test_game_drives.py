@@ -236,7 +236,9 @@ def test_a_library_under_var_outside_the_home_folder_is_a_note_with_the_way_out(
     mounts = m.read_mounts(ROOT_LINE)
     _, f = m.check("/var/mnt/games", "/var/home/player", mounts)
     note = [x for x in f if x.level == "note" and "under /var" in x.text]
-    assert len(note) == 1 and "/mnt/NAME" in note[0].text and "Not tried on TGOS" in note[0].text
+    assert len(note) == 1 and note[0].text.endswith("add it again by the path /mnt/games (the same folder) in Steam's Storage settings.")
+    other, = [x for x in m.check("/var/games", "/var/home/player", mounts)[1] if "under /var" in x.text]
+    assert other.text.endswith("as working places.")                              # only /var/mnt has a second name
     assert not [x for x in m.check("/var/home/player/Games", "/var/home/player", mounts)[1] if x.level == "note"]
     assert not [x for x in m.check("/mnt/games", "/var/home/player", mounts)[1] if "/var" in x.text]
     assert not [x for x in m.check("/home/player/Games", "/var/home/player", mounts)[1] if "/var" in x.text]

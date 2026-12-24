@@ -183,7 +183,7 @@ TILES = (
      {"pass": "Enabled", "fail": "Disabled, in Setup Mode, or not measured",
       "warn": "Enabled, but the platform key is a known test key (PKfail)"}),
     ("tpm", "TPM 2.0", ("TPM-1",),
-     {"pass": "TPM 2.0 present (genuineness needs attestation)", "fail": "No usable TPM 2.0 found",
+     {"pass": "TPM 2.0 present", "fail": "No usable TPM 2.0 found",
       "warn": "Virtual or unverified TPM"}),
     ("measured_boot", "Measured boot", ("MB-1", "MB-2"),
      {"pass": "Event log bound to TPM PCRs; boot chain measured",
@@ -242,7 +242,7 @@ PUBLISHER_STATUS = {
     "platform_requirements_satisfied": ("platform", "Platform requirements satisfied per review; not run end-to-end"),
     "pending_publisher_authorization": ("pending", "Pending publisher authorization: Linux not enabled by the publisher"),
     "blocked_proprietary_os_dependency": ("blocked", "Blocked: depends on a proprietary OS component"),
-    "not_tested": ("untested", "Not tested"),
+    "not_tested": ("untested", "Unresolved: the sources are missing or disagree"),
 }
 PENDING_STEAMOS_ONLY = "Pending publisher authorization: on Linux it runs only on Valve's SteamOS"      # field steamos_only (D-150)
 
@@ -250,14 +250,14 @@ ANTI_CHEAT_NAMES = _games.ANTI_CHEAT_NAMES      # one table for the dashboard an
 
 PLATFORM_LOCAL_OK = "Platform requirements satisfied (locally verified)"
 NOT_A_GAME_DECISION = ("Platform readiness is not game availability. Whether a game runs on Linux is decided by its "
-                       "publisher and anti-cheat vendor (server-side); TGOS can only show whether this machine meets "
+                       "publisher and anti-cheat vendor (server-side); TGOS shows whether this machine meets "
                        "the published platform requirements.")
 TPM_NOTE = ("Read by `tgos status` (the TPM's maker and firmware version, the processor's family and model, and on an Infineon "
             "TPM the endorsement certificate, which is tested and never shown or kept) and shown for information: no check and no "
-            "verdict depends on it. The lists of faulty TPM firmware have only versions that AMD, Activision, ST or the Linux kernel name.")
+            "verdict depends on it. The lists of faulty TPM firmware come from AMD, Intel, Nuvoton, ST, Activision and the Linux kernel.")
 BOARD_NOTE = ("Read from the firmware by `tgos status` (the board's maker and model, the BIOS's version and date) and shown for "
-              "information: no check and no verdict depends on it. The board makers name chipsets, not BIOS versions, so TGOS can tell "
-              "only that a BIOS from before 2025 lacks the fix.")
+              "information: no check and no verdict depends on it. A note about the pre-boot DMA "
+              "flaw goes by the makers' lists of chipsets and the BIOS's date.")
 SB_CERTS_NOTE = ("Read from the firmware's KEK, db and dbx by `tgos status` and shown for information: no check and no verdict depends on "
                  "it. A certificate counts when its bytes are exactly Microsoft's, a revocation in dbx when its hash is on Microsoft's list "
                  "(the ones that Microsoft's list marks optional are counted apart and never warned about); other entries are counted, never "

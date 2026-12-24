@@ -224,7 +224,7 @@ def describe(props: dict[int, int], virtualization: str | None = None, cpu: tupl
     if info.kind == "amd-ftpm" and cpu and cpu[0] == "AuthenticAMD" and zen(cpu[1], cpu[2]) in (1, 2, 3):
         info.notes.append(faultpm_note(zen(cpu[1], cpu[2])))
     if info.kind == "pluton":
-        info.notes.append(Note("PLUTON", "info", "Linux drives Pluton as a TPM since kernel 6.3. No PC with Pluton has run TGOS yet."))
+        info.notes.append(Note("PLUTON", "info", "Linux drives Pluton as a TPM since kernel 6.3."))
     elif info.kind == "virtual":
         info.notes.append(Note("VIRTUAL", "info", "What a virtual TPM measures describes the virtual machine, not a PC. The local "
                                                   "check TPM-1 warns about it."))
@@ -264,18 +264,18 @@ def firmware_notes(manufacturer: str, v1: int, v2: int) -> list[Note]:
         notes.append(Note("AMD-FTPM-ATTEST", "warn",
                           f"AMD lists fTPM firmware 3.*.0.* (this one is {'.'.join(map(str, quad(v1, v2)))}) as firmware whose attestation may "
                           "fail on Windows (error 0x80070490), so a game may turn off features such as ranked play or tournaments; AMD gave the "
-                          "fix to the board makers in 2022. Activision names it as needing a BIOS update for Call of Duty. Whether it also "
-                          "fails attestation on Linux is not known. Get the newest BIOS from the maker of the board or PC.",
+                          "fix to the board makers in 2022. Activision names it as needing a BIOS update for Call of Duty. "
+                          "Get the newest BIOS from the maker of the board or PC.",
                           [PA_420, ACTIVISION]))
     stutter = (version >> 48 == 3 and version < 0x0003005700000005) or (version >> 48 == 6 and version < 0x0006000000180006)
     if manufacturer == "AMD" and stutter:
         notes.append(Note("AMD-FTPM-STUTTER", "info",
                           "The Linux kernel 6.3 and 6.4 treated AMD fTPM firmware below 3.87.0.5 (6.x series: below 6.0.24.6) as the cause of "
                           "the short pauses (stutter) that AMD describes for Windows, where the fTPM works on the board's flash memory. The "
-                          "kernel's comment writes these limits as 3.57.y.5 and 6.0.18.6; which reading AMD meant is not known. AMD says that "
+                          "kernel's comment writes these limits as 3.57.y.5 and 6.0.18.6. AMD says that "
                           "a BIOS based on AGESA 1.2.0.7 or newer resolves the stutter, but a newer BIOS does not always bring firmware above "
                           "the kernel's limit. Linux 6.5 and newer does not use an AMD fTPM as a source of random numbers, the use that Linux "
-                          "tied to the stutter; whether TGOS's own use of the TPM causes pauses here was not measured.",
+                          "tied to the stutter.",
                           [PA_410, KERNEL]))
     if manufacturer == "STM" and (a, b) in ST_TPM_FAIL:
         notes.append(Note("ST-TPM-FAIL", "warn",

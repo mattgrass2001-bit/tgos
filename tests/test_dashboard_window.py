@@ -948,9 +948,9 @@ def test_your_own_games_on_the_simple_page(app, screen, measured, monkeypatch):
     mine = {t: x for t, x in there.items() if "(" in t and ": " in t and any(h in t for h in app.simple.HEADLINES.values())}
     (a, first), (b, second) = [(t, x) for t, x in mine.items() if "Heroic" in t or "Other Game" in t]
     assert "Heroic" in a and app._games.NOT_WHOLE in a and a.endswith("Played on TGOS") and sign(app, first) == "pass" and "played through Other Game" in b and sign(app, second) == "fail"
-    assert '"Half Name"' in there[app._games.UNSURE].text() and "TGOS doesn't know anything about these: \"My Game\"" in there["Not on TGOS's list"].text() and "the file x is broken" in there["Couldn't read"].text()
+    assert '"Half Name"' in there[app._games.UNSURE].text() and '"My Game"' in there["Not on TGOS's list"].text() and "the file x is broken" in there["Couldn't read"].text()
     whole = rows(screen("--view", "advanced", "--page", "games").win.page_content["games"])                    # the same lists in the Advanced view
-    assert '"Half Name"' in whole[app._games.UNSURE].text() and 'TGOS has no information about these: "My Game"' in whole["Not on TGOS's list"].text()
+    assert '"Half Name"' in whole[app._games.UNSURE].text() and '"My Game"' in whole["Not on TGOS's list"].text()
     untrusted.append("--games")
     text = page(screen("--page", "games"), "games")
     assert "This isn't TGOS's own list of games: it was chosen with --games. Don't rely on this page." in text and "All games on this list" in text
