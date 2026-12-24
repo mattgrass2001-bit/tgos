@@ -50,14 +50,14 @@ STEAM_GONE = re.compile(STAMP + r"AppID (\d{1,20}) no longer tracking PID (\d{1,
 STEAM_OUTSIDE = re.compile(STAMP + r"AppID (\d{1,20}) PID (\d{1,10}) was launched outside Steam\b")
 STEAM_END = re.compile(STAMP + r"Remove (\d{1,20}) from running list")
 ISO = r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?(?:Z|\+00:00) "
-EPIC_CHECKED = re.compile(ISO + r".{0,400}?\bEAC readiness")
+EPIC_CHECKED = re.compile(ISO + r".{0,400}?\bEAC readiness(?! warning)")       # not "EAC readiness warning acknowledged; continuing anyway": then what it had found still holds
 EPIC_READY = re.compile(ISO + r".{0,200}? EAC readiness checked: (\d{1,3}) failing \(\[([A-Za-z0-9_, ]{0,600})\]\)")
 # Two marks for each event, the words and the category: one of them is enough. The fields behind them stand in any order: that changed between the launcher's versions of December 2026.
 EPIC_START = re.compile(ISO + r"(?=.{0,400}?(?: Spawning game process\b|\bcategory=Launch\.GameSpawning\b))(.{0,2000})")
 EPIC_END = re.compile(ISO + r"(?=.{0,400}?(?: Game session ended\b|\bcategory=Launch\.SessionEnded\b))(.*)")
 EPIC_APP = re.compile(r"\bapp_id=(?:([A-Za-z0-9_-]{1,64}):)?(?:[^ ]{0,200}?:)?([A-Za-z0-9_.-]{1,80})(?: |$)")
 EPIC_CODE = re.compile(r"\bexit_code=(-?\d{1,12})\b")
-EPIC_MARKS = re.compile(r"Spawning game process|Game session ended|EAC readiness checked|Launch\.(?:GameSpawning|SessionEnded)")
+EPIC_MARKS = re.compile(r"Spawning game process|Game session ended|Launch\.(?:GameSpawning|SessionEnded)")
 NAMELESS = "unnamed"                # a game of Epic's launcher whose name TGOS can't read in the log
 EPIC_SIGNAL = re.compile(r"\b(?:exit_)?signal=(\d{1,3})\b")
 EPIC_HOMES = tuple(Path(p) for p in EPIC_LINUX)
@@ -66,8 +66,9 @@ EAC_LOG = "anticheatlauncher.log"
 EAC_RESULT = re.compile(r"Launcher finished with: (\d{1,6}), '(.{0,300})'\.?")
 EAC_OPEN = re.compile(r"Log file open, (\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d)Z")
 EAC_LOADED = 301                    # "Easy Anti-Cheat successfully loaded in-game"
-EAC_GOOD = re.compile(r"(?i)(?!.*\b(?:not|failed|error)\b).*\bsuccess")     # ... and a number that TGOS doesn't know is no refusal beside such words
+EAC_GOOD = re.compile(r"(?i)(?!.*(?:n['\u2019]t|\b(?:not|cannot|unable|never|fail\w*|error|(?:no|without) success))\b).*\bsuccess")     # ... and a number that TGOS doesn't know is no refusal beside such words
 EAC_ENDED = re.compile(r"(?i)launcher finished")
+EAC_RUNS = re.compile(r"Successfully initialized the Easy Anti-Cheat module")      # its next line after a start that went well
 SANCTION = re.compile(r"Sanction state updated: restriction (active|inactive), (\d{1,3}) requirement\(s\), blocked from play: (yes|no)")
 JOURNAL_SECONDS = 20                # what journalctl may take, in time, in bytes that are read of it, in records, and how far back they are looked for
 JOURNAL_BYTES = 1024 * 1024
@@ -247,7 +248,6 @@ class EpicLog:
             at = utc_seconds(m[1])
             names = [n.strip() for n in m[3].split(",") if n.strip()]
             self.ready = Readiness(at, names) if at is not None and len(names) == int(m[2]) else None
-            self.odd += self.ready is None
             return None
         if EPIC_CHECKED.match(line):
             self.ready = None                               # it checked again, and what it found can't be read: the result before that is no longer the last one
@@ -582,6 +582,8 @@ def eac_said(prefix: Path | None, s: Session) -> Said | None:
             m = EAC_RESULT.search(line[:MAX_LINE])
             if m:
                 return Said("Easy Anti-Cheat", int(m[1]) == EAC_LOADED or bool(EAC_GOOD.match(m[2])), quoted(m[2]), int(m[1]))
+        if m := next(filter(None, map(EAC_RUNS.search, lines)), None):      # the result stands there in a form that TGOS can't read
+            return Said("Easy Anti-Cheat", True, m[0])
     return None
 
 
@@ -943,18 +945,18 @@ def unwritten(home: Path, since: float, until: float, run=run_bounded) -> list[S
 
 
 def unread(logs: list[Path]) -> bool:
-    """Is the newest of these logs of Epic's launcher in a form that TGOS doesn't know? No line has a time, or those about a game can't be used."""
+    """Is the newest of these logs of Epic's launcher in a form that TGOS doesn't know? No line has a time, or those about a game can't be used. Not if a game was read in it from its start to its end."""
     for p in logs[:1]:
         log, lines = EpicLog(), [x for x in tail(p) if x.strip()]
-        for line in lines:
-            log.feed(line)
+        if any(s.app != NAMELESS for s in map(log.feed, lines) if s):
+            return False
         return bool(log.odd) or log.lost > 1 or len(lines) >= 20 and not any(re.match(ISO, x[:100]) for x in lines)
     return False
 
 
 LEAVING = re.compile(r"#\d+\s+0x[0-9a-f]+ (?:exit|__run_exit_handlers|__cxa_finalize|_dl_fini) \(")     # the C library's own work after a program has said that it's done
 # Programs that run beside a game in its unit: a crash of theirs is not the game's, and without it the game goes on.
-BESIDE = re.compile(r"(?i)gameoverlayui|eosoverlay|steamwebhelper|crashpad_handle|crashhandler|crashreport|unitycrashhand|mangoapp|vkbasalt|wineserver|explorer\.exe|services\.exe|winedevice\.exe")
+BESIDE = re.compile(r"(?i)gameoverlayui|eosoverlay|\w*webhelper|crashpad_handle|crashhandler|crashreport|unitycrashhand|mangoapp|vkbasalt|wineserver|explorer\.exe|services\.exe|winedevice\.exe")
 AROUND_IT = re.compile(r"(?i)gamescope")   # ... and the one that a player can put around it: it takes the game with it
 
 
