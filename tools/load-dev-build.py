@@ -18,6 +18,7 @@ settings from there. What a failed command said is kept in a file for this user 
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import os
 import re
@@ -53,17 +54,24 @@ def say(text: str) -> None:
         sys.stdout = open(os.devnull, "w")
 
 
-def stopped(number: int, _frame) -> None:
-    for s in STOPS:                                        # a second one must not end the way back
+def deaf() -> None:
+    for s in STOPS:
         signal.signal(s, signal.SIG_IGN)
+
+
+def stopped(number: int, _frame) -> None:
+    deaf()                                                 # a second one must not end the way back
     sys.exit(128 + number)
 
 
 def out(cmd: list[str], why: str = "", patience: int = 1200) -> str:
     """What a command prints. rpm-ostree refuses at once while another program holds ostree's lock, which every `bootc status` does for a moment (KI-283) and `ostree admin post-copy` for
     minutes: then again."""
-    end = time.monotonic() + patience
+    end, told = time.monotonic() + patience, False
     while (p := subprocess.run(cmd, capture_output=True, text=True, check=False)).returncode != 0 and "ransaction in progress" in p.stderr and time.monotonic() < end:
+        if not told:
+            say("Another program is changing the system's versions. Waiting for it, for 20 minutes at most ...")
+        told = True
         time.sleep(5)
     if p.returncode != 0:
         fd, name = tempfile.mkstemp(prefix="load-dev-build-", suffix=".txt")          # 0600
@@ -73,10 +81,12 @@ def out(cmd: list[str], why: str = "", patience: int = 1200) -> str:
     return p.stdout
 
 
-def deployments() -> list[dict]:
-    s = json.loads(out(["rpm-ostree", "status", "--json"]))
-    if s.get("transaction"):
-        raise Stop("rpm-ostree is at work")
+def deployments(patience: int = 0) -> list[dict]:
+    end = time.monotonic() + patience
+    while (s := json.loads(out(["rpm-ostree", "status", "--json"]))).get("transaction"):
+        if time.monotonic() >= end:
+            raise Stop("rpm-ostree is at work")
+        time.sleep(5)
     return s["deployments"]
 
 
@@ -169,7 +179,7 @@ def before(image: str) -> tuple[int, dict]:
 
 def loaded(run: dict, address: str, want: str, locked: bool) -> dict:
     """The version that is loaded for the next start, if it is the one that was wanted."""
-    deps = deployments()
+    deps = deployments(patience=600)
     show(deps)
     new, second = deps[0], deps[1] if len(deps) > 1 else {}
     wrong = [text for text, bad in (
@@ -186,15 +196,17 @@ def loaded(run: dict, address: str, want: str, locked: bool) -> dict:
 def take_back(address: str, seconds: int = 1800) -> bool:
     """The build is not loaded any more. rpm-ostree may still be loading it, and refuses the removal until it has ended."""
     end = time.monotonic() + seconds
+    time.sleep(3)                                          # a rebase that was just begun is not in rpm-ostree's status yet, and it goes on without this program
     while True:
         try:
             if not any(d.get("staged") and follows(d) == address for d in deployments()):
                 return True
-            out(["sudo", "rpm-ostree", "cleanup", "-p"], patience=0)
+            subprocess.run(["sudo", "rpm-ostree", "cleanup", "-p"], capture_output=True, check=False)
         except (Stop, ValueError, KeyError, OSError):
-            if time.monotonic() > end:
-                return False
-            time.sleep(5)
+            pass
+        if time.monotonic() > end:
+            return False
+        time.sleep(5)
 
 
 def no_updates(d: dict, image: str) -> str:
@@ -210,9 +222,13 @@ def load(image: str, address: str, want: str, wait: int) -> None:
     if want and now["Digest"] != want:
         raise Stop(f"the address has another build than {want}")
     old = kargs()
-    if run.get("pinned"):                                  # perhaps by tgos-keep-version, which takes its own pin away again
-        out(["sudo", "ostree", "admin", "pin", "--unpin", str(n)])
-    out(["sudo", "ostree", "admin", "pin", str(n)])
+    before_pin = signal.pthread_sigmask(signal.SIG_BLOCK, STOPS)         # not between the two
+    try:
+        if run.get("pinned"):                              # perhaps by tgos-keep-version, which takes its own pin away again
+            out(["sudo", "ostree", "admin", "pin", "--unpin", str(n)])
+        out(["sudo", "ostree", "admin", "pin", str(n)])
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, before_pin)
     say("Loading it takes some minutes. Leave this window open.")
     try:
         out(["sudo", "rpm-ostree", "rebase", "--lock-finalization", SIGNED + address], "the build could not be loaded")
@@ -236,9 +252,10 @@ def load(image: str, address: str, want: str, wait: int) -> None:
         out(["sudo", "ostree", "admin", "lock-finalization", "--unlock"])
         loaded(run, address, now["Digest"], locked=False)
     except BaseException:
+        deaf()                                             # also when a step failed by itself: a signal now must not end the way back
         say("It did not work. Taking the build back; this can take some minutes ...")
         if take_back(address):
-            say(f"Taken back: {run.get('version')} starts at the next restart.")
+            say(f"Taken back: {run.get('version')} starts at the next restart, and stays pinned.")
             if not (deps := deployments())[0].get("staged"):
                 say(no_updates(deps[0], image).strip())
         else:
@@ -283,8 +300,12 @@ def main() -> int:
     if a.digest and not re.fullmatch(r"sha256:[0-9a-f]{64}", a.digest):
         ap.error("--digest: sha256: and 64 hexadecimal digits")
     for s in STOPS:
-        signal.signal(s, stopped)
+        if signal.getsignal(s) != signal.SIG_IGN:          # nohup
+            signal.signal(s, stopped)
     try:
+        if not a.look:
+            me = open(__file__, "rb")                      # noqa: SIM115: held until the program ends
+            fcntl.flock(me, fcntl.LOCK_EX | fcntl.LOCK_NB)
         source = json.loads(SOURCE.read_text())
         if a.look:
             before(source["desktop"])
@@ -293,6 +314,13 @@ def main() -> int:
             back(source["desktop"])
         else:
             load(source["desktop"], f"{source['dev']['desktop']}:{source['dev']['tag']}", a.digest, a.wait)
+    except BlockingIOError:
+        say("STOP: this program runs already")
+        return 1
+    except SystemExit:
+        if a.back:
+            say("Stopped before it was done. Run --back again.")
+        raise
     except (Stop, KeyError, ValueError, OSError) as e:
         say(f"STOP: {e}")
         return 1

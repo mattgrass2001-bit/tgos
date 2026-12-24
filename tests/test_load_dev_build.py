@@ -1,5 +1,6 @@
 """tools/load-dev-build.py (D-425): the newest developer build on a PC with added packages, against a PC that is played here. It loads or it leaves the PC as it was."""
 import copy
+import fcntl
 import importlib.util
 import json
 import os
@@ -40,7 +41,7 @@ class PC:
         self.toml = WORDS + ADDED
         self.files = {"10-tgos-protected.toml": self.toml, "10-bazzite-plymouth.toml": ["quiet", "rhgb"]}
         self.units, self.calls, self.fail, self.game, self.build, self.lost, self.busy = {}, [], "", 1, {}, "", {}
-        self.locked = False
+        self.locked, self.others = False, 0
 
     def loads(self):
         self.deps = [version(DEV, NEW, staged=True, **self.build), *[d for d in self.deps if not d.get("staged")]]
@@ -63,7 +64,8 @@ class PC:
         elif cmd[0] == "skopeo":
             text = json.dumps({"Digest": NEW, "Labels": {"org.opencontainers.image.version": "45-tgos.0.9.0", "org.opencontainers.image.revision": "dev-g1234567"}})
         elif line == "rpm-ostree status --json":
-            text = json.dumps({"deployments": self.deps, "transaction": None})
+            text = json.dumps({"deployments": self.deps, "transaction": ["other"] if self.others and self.deps[0].get("staged") else None})
+            self.others -= self.others > 0 and bool(self.deps[0].get("staged"))
         elif line == "rpm-ostree kargs":
             text = " ".join(self.kargs)
         elif line == "sudo rpm-ostree cleanup -p":                       # everything before the running version goes
@@ -99,6 +101,8 @@ def pc(monkeypatch, tmp_path):
     monkeypatch.setattr(ldb.subprocess, "run", p.run)
     monkeypatch.setattr(ldb, "SOURCE", ROOT / "data/update-source.json")
     monkeypatch.setattr(ldb, "KARGS_D", tmp_path)
+    monkeypatch.setattr(ldb, "__file__", str(tmp_path / "program"))      # what it locks
+    (tmp_path / "program").touch()
     (tmp_path / "10-bazzite-plymouth.toml").write_text('kargs = ["quiet", "rhgb"]\n')
     monkeypatch.setattr(ldb.tempfile, "tempdir", str(tmp_path))
     monkeypatch.setattr(ldb.time, "sleep", lambda _: None)
@@ -185,7 +189,8 @@ def test_a_failure_takes_the_build_back(pc, monkeypatch, capsys, what):
     elif what == "another build":
         pc.build = {"container-image-reference-digest": "sha256:" + "4" * 64}
     elif what == "stopped":
-        monkeypatch.setattr(ldb.time, "sleep", lambda _: ldb.sys.exit(143))
+        once = iter([143])
+        monkeypatch.setattr(ldb.time, "sleep", lambda _: [ldb.sys.exit(n) for n in once])
     elif what == "not locked":
         pc.locks = False
     elif what == "still locked":
@@ -221,10 +226,19 @@ def test_a_build_that_cannot_be_loaded_leaves_the_copy_and_names_no_package(pc, 
     assert "secret-package" in kept.read_text() and kept.stat().st_mode & 0o777 == 0o600
 
 
+def test_only_one_runs_at_a_time(pc, monkeypatch, capsys):
+    with open(ldb.__file__, "rb") as other:
+        fcntl.flock(other, fcntl.LOCK_EX)
+        assert go(monkeypatch) == 1 and "runs already" in capsys.readouterr().out and pc.calls == []
+
+
 def test_it_waits_while_another_program_holds_the_lock(pc, monkeypatch, capsys):
     """rpm-ostree refuses at once while another program holds ostree's lock (KI-283). The build must not stay loaded without its parameters because of that."""
     pc.busy = {"sudo rpm-ostree rebase": 2, "sudo rpm-ostree kargs": 3}
     assert go(monkeypatch) == 0 and set(ADDED) <= set(pc.kargs) and "LOADED" in capsys.readouterr().out
+    pc.deps, pc.kargs = pc.deps[1:], [w for w in pc.kargs if w not in ADDED]
+    pc.others = 3                                                       # a change of another program that was begun right after the load
+    assert go(monkeypatch) == 0 and "LOADED" in capsys.readouterr().out
     pc.busy, pc.lost = {"cleanup": 3}, "quiet"                          # and the way back waits, too
     pc.deps, pc.kargs = pc.deps[1:], [w for w in pc.kargs if w not in ADDED]
     assert go(monkeypatch) == 1 and pc.deps[0]["booted"] and "Taken back" in capsys.readouterr().out
@@ -239,7 +253,7 @@ if sys.argv[1] == "status":
 elif sys.argv[1] == "kargs":
     print("root=UUID=x tgos.mode=protected")
 elif sys.argv[1] == "service":
-    time.sleep(3)
+    time.sleep(float(os.environ["TAKES"]))
     s = json.load(open(state)); json.dump([s[0] | {"booted": False, "pinned": False, "staged": True, "finalization-locked": True, "container-image-reference": sys.argv[2],
                                                    "container-image-reference-digest": "sha256:" + "2" * 64}, *s], open(state + ".new", "w"))
     os.replace(state + ".new", state); os.unlink(busy)
@@ -248,16 +262,18 @@ elif os.path.exists(busy):
 elif sys.argv[1] == "rebase":
     open(busy, "w").close(); open(d + "/began", "w").close()
     subprocess.Popen([sys.executable, __file__, "service", sys.argv[-1]], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(60)
+    while os.path.exists(busy):
+        time.sleep(0.1)
 elif sys.argv[1] == "cleanup":
     s = json.load(open(state)); json.dump([x for x in s if not x.get("staged")], open(state, "w"))
 """
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="Linux only")
-@pytest.mark.parametrize("numbers", [(signal.SIGTERM,), (signal.SIGHUP, signal.SIGHUP), (signal.SIGINT, signal.SIGINT)])
-def test_a_program_that_is_stopped_waits_for_the_service_and_takes_the_build_back(tmp_path, numbers):
-    """A closed window sends SIGHUP twice, a person presses Ctrl+C twice. The program as it is, in a process group of its own, with rpm-ostree's service played."""
+@pytest.mark.parametrize("numbers,step", [((signal.SIGTERM,), "loads"), ((signal.SIGHUP, signal.SIGHUP), "loads"), ((signal.SIGINT, signal.SIGINT), "loads"), ((signal.SIGTERM,), "takes back")])
+def test_a_program_that_is_stopped_waits_for_the_service_and_takes_the_build_back(tmp_path, numbers, step):
+    """A closed window sends SIGHUP twice, a person presses Ctrl+C twice. The program as it is, in a process group of its own, with rpm-ostree's service played. "takes back": a step failed by
+    itself (ostree says nothing about the lock), and the signal comes during the way back."""
     tools = tmp_path / "bin"
     tools.mkdir()
     (tmp_path / "rpm-ostree.py").write_text(RPM_OSTREE)
@@ -267,20 +283,22 @@ def test_a_program_that_is_stopped_waits_for_the_service_and_takes_the_build_bac
         (tools / name).chmod(0o755)
     (tmp_path / "state.json").write_text(json.dumps([version(f"{IMAGE}:0.1.10", OLD, booted=True, pinned=True)]))
     start = (f"import runpy, sys, pathlib, shutil, types; g = runpy.run_path({str(ROOT / 'tools/load-dev-build.py')!r}); m = g['main'].__globals__; "
-             f"m['SOURCE'] = pathlib.Path({str(ROOT / 'data/update-source.json')!r}); m['ROOM'] = {{}}; read = pathlib.Path.read_text; "
+             f"m['SOURCE'] = pathlib.Path({str(ROOT / 'data/update-source.json')!r}); m['ROOM'] = {{}}; m['__file__'] = {str(tmp_path / 'rpm-ostree.py')!r}; read = pathlib.Path.read_text; "
              "pathlib.Path.read_text = lambda s, *a, **k: 'tgos.mode=protected' if str(s) == '/proc/cmdline' else read(s, *a, **k); sys.argv = ['x']; sys.exit(m['main']())")
-    p = subprocess.Popen([sys.executable, "-c", start], env=os.environ | {"PATH": f"{tools}:{os.environ['PATH']}", "PLAYED": str(tmp_path)}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    p = subprocess.Popen([sys.executable, "-c", start], env=os.environ | {"PATH": f"{tools}:{os.environ['PATH']}", "PLAYED": str(tmp_path), "TAKES": "3" if step == "loads" else "0"}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                          text=True, start_new_session=True)
-    end = time.monotonic() + 60
+    end, first = time.monotonic() + 60, ""
     while not (tmp_path / "began").exists() and time.monotonic() < end:
         time.sleep(0.05)
+    while step == "takes back" and "It did not work" not in first and (line := p.stdout.readline()):
+        first += line
     for n in numbers:
         os.killpg(p.pid, n)
         time.sleep(0.3)
     said = p.communicate(timeout=90)[0]
     left = json.loads((tmp_path / "state.json").read_text())
     assert not (tmp_path / "busy").exists() and [d.get("staged") for d in left] == [None], said
-    assert "Taken back" in said and "Traceback" not in said and p.returncode == 128 + numbers[0], said
+    assert "Taken back" in said and "Traceback" not in said and p.returncode == (128 + numbers[0] if step == "loads" else 1), first + said
 
 
 @pytest.mark.parametrize("runs", ["build 1", "build 2", "a build with the next one loaded", "the tested version, from the boot menu", "it, with a build loaded"])
