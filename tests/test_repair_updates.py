@@ -120,6 +120,15 @@ def test_a_pc_that_does_not_know_its_build_is_left_alone(pc):
     assert r.returncode == 1 and "nothing was changed" in r.stdout and calls == []
 
 
+def test_added_packages_are_in_no_image(pc):
+    """The version that runs was made on this PC then. With a good record the repair works as always; without one it would load 10 GB for nothing."""
+    pc.origin.write_text(pc.origin.read_text() + "[packages]\nrequested=htop;\n")
+    assert pc.run()[0].returncode == 0
+    pc.record("runs").unlink()
+    r, calls = pc.run()
+    assert r.returncode == 1 and "packages that were added to it" in r.stdout and calls == []
+
+
 @pytest.mark.parametrize("change", [{"pulls": False}, {"answers": False}])
 def test_what_did_not_help_is_said_with_the_next_step(pc, change):
     pc.record("runs").unlink()

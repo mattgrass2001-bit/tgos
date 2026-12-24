@@ -467,7 +467,7 @@ For an administrator, add `sudo usermod -aG wheel kid`. To see which folders hav
 The page Updates or `ujust tgos-updates` says that the state of updates can't be read, or a notice says that this PC's update system is damaged (from version 0.9 on). The PC works, but it gets no updates.
 
 1. Restart the PC and run `ujust update`. If it ends without an error, all is well.
-2. If not, run `ujust tgos-updates repair` (up to 0.1.10, go on with step 4). It loads the version that runs once more (up to 10 GB) and writes the update system's lists anew. Your files, programs and settings stay.
+2. If not, run `ujust tgos-updates repair` (up to 0.1.10, go on with step 4). It loads the version that runs once more (up to 10 GB) and writes the update system's lists anew. Your files, programs and settings stay. If the other version on this PC is damaged too, it goes, and until the next update there is none to go back to.
 3. Run `ujust update` again.
 4. If that doesn't help either, copy your files to another disk and [install TGOS again](install-and-recovery.md#2-install-from-the-iso).
 

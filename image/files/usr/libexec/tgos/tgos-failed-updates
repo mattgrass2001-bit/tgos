@@ -14,6 +14,8 @@ a list of the versions that failed here, by the digest of their image:
                 does not; `tgos-dashboard --update-notice` shows the note at the login. The first healthy start of a newer TGOS version
                 than the last one is told too ("updated"; E-311, D-156), by the version noted in /var/lib/tgos/last-start.json.
                 When GRUB started this version by itself and greenboot could not make it the default one, this does (KI-192, D-158).
+                At the first healthy start after a newer version was left, it makes the accounts here that were made in the newer one, and goes on with it at
+                the next start when it was cut off (/var/lib/tgos/accounts-to-bring.json; KI-601, D-496).
   before UNIT   runs before the daily update (uupd) and before an update started in Bazzite's updater app (uupd-manual): it notes,
                 for that unit, what is loaded for the next start.
   after UNIT    runs after them: if that run loaded a listed version for the next start, it is removed again (rpm-ostree cleanup
@@ -45,7 +47,8 @@ a list of the versions that failed here, by the digest of their image:
                 count stands. When another version than the counted one runs and the count has ended, the way back is made whole in one
                 write: greenboot's trigger names the version left, which makes greenboot go back in this start, and the running version's
                 own starts are counted at once. tgos_left names the version left until it passes a check, so that no later count ends in
-                it, and that it still has to be listed and told, when that start is cut short too (E-760). A damaged environment of GRUB, which nothing could ever write to again, is made anew first.
+                it, and that it still has to be listed and told, when that start is cut short too (E-760). A damaged environment of GRUB, which nothing could ever write to again, is made anew first,
+                with tgos_left from its copy (/var/lib/tgos/left-version.json; KI-600, D-495).
   rest          runs after greenboot's health check has failed for good (the same drop-in; D-176): when the only other version is an update
                 that never passed the check here, GRUB stays with the running one instead of starting that one at every start.
                 `unfinalized` does the same before the check of each later start, and `arm` counts an update that is loaded meanwhile.

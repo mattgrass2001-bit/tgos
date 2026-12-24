@@ -45,6 +45,9 @@ fi
 [[ ${TGOS_OWN_MOUNTS-} == yes ]] || TGOS_OWN_MOUNTS=yes exec unshare -m -- "$0" now
 mount -o remount,rw /sysroot || stop "The disk can't be written to, so nothing was changed. $HELP says what else you can do."
 
+good "$runs" || ! grep -qE '^(requested|remove|replace)[a-z-]*=.' "$folder.origin" ||
+  stop "$version runs here with packages that were added to it (rpm-ostree install), and its damaged record can't be loaded again. Nothing changed. $HELP says what else you can do."
+
 # The very image that runs, by its digest: the address follows a tag, which can have moved on. The digest is in the version's own record, or in that of the image below it when packages were
 # added, or in TGOS's note of the last good start. A wrong one does no harm: the record of the version that runs is looked at again at the end.
 in_record() { good "$1" && ostree show --repo=$REPO --print-metadata-key=ostree.manifest-digest "$1" 2>/dev/null | tr -d "'"; }
