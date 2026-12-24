@@ -18,7 +18,7 @@ The files were uploaded to the draft from 18:45:20 to 18:47:57 UTC on 2026-12-23
 (604 bytes, d9242f071ca07dd651d0ac406d81910cc8df07f2c964e198dea4b416e503a95c) equal the lines above.
 Published at 00:06:09 UTC on 2026-12-24, after the published version's first start on the development PC (E-497), after `stable` had moved
 (run 51459879746, 23:10 UTC) and after `main` had the tag and its records (6e2fd98f), so that the page's links open.
-The text is release/notes-0.1.10.md of commit 6e2fd98f (equal, apart from one empty line at the end).
+The text is release/notes-0.1.10.md of commit 6e2fd98f (the same bytes).
 
 ## GitHub's signature
 Workflow iso.yml by hand on main (6e2fd98f) with tag=v0.1.10, 00:06:33 to 00:10:23 UTC:
