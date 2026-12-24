@@ -44,7 +44,9 @@ def test_the_guide_says_how_windows_comes_back_and_readme_says_to_make_the_stick
     flat = " ".join(said.split())
     assert "go by the size, not by the number" in flat
     assert flat.index("go by the size, not by the number") < flat.index("support.microsoft.com")
-    assert "do that only if Disk 0 is TGOS's disk" in flat
+    assert 'read "TGOS\'s disk", whatever its number' in flat
+    # Two disks of one size cannot be told apart in the list, above all when the stick does not see TGOS's disk.
+    assert "If two disks are about the same size, or you cannot tell which is which, delete nothing" in flat
 
 
 def test_every_encrypted_drive_has_its_key_and_the_right_windows_and_disk_are_picked():

@@ -1061,15 +1061,16 @@ Windows comes back by installing it again, with the steps below. **This erases T
    (older sticks: **Custom**). If it asks for a product key, choose **I don't have a product key** and the edition that the PC
    had before, such as Home or Pro.
 4. In the list of partitions, delete the partitions of TGOS's disk until only unallocated space is left, select it and go on.
-   **Delete nothing on another disk:** if you cannot tell which is which, unplug the others first. TGOS's disk is not always
-   "Disk 0" in this list, so **go by the size, not by the number.** Compare the sizes with the disks in your PC: **if TGOS's
-   disk is not in the list, delete nothing.** The stick may lack its driver (often Intel VMD or RST): ask for help.
+   **Delete nothing on another disk.** TGOS's disk is not always "Disk 0" in this list, so **go by the size, not by the
+   number.** If two disks are about the same size, or you cannot tell which is which, delete nothing: turn the PC off, unplug
+   the other disks and start again from step 3. Compare the sizes with the disks in your PC: **if TGOS's disk is not in the
+   list, delete nothing.** The stick may lack its driver (often Intel VMD or RST): ask for help.
 5. Sign in with the Microsoft account that the PC's Windows license is linked to, if it has one. Windows activates by itself
    on a PC that had it activated before.
 
 [Microsoft's page about installing Windows again](https://support.microsoft.com/en-us/windows/deployment/install-upgrade/reinstall-windows-with-the-installation-media)
-shows the same way. It says to delete every partition on "Disk 0": do that only if Disk 0 is TGOS's disk, because it can be the
-disk with your files.
+shows the same way. Where it says to delete every partition on "Disk 0" and to leave the other disks alone, read "TGOS's
+disk", whatever its number: Disk 0 can be the disk with your files.
 
 The entry "Bazzite" can stay in the firmware's list.
 
