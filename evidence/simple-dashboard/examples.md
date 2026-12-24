@@ -486,7 +486,7 @@ What needs your attention
   ✘ Devices could read the PC's memory freely (IO-1)
       What to do: A start option was added to TGOS that weakens the protection. In Konsole, run `sudo rpm-ostree kargs --delete=iommu=pt`. Then restart.
   ✘ A start option weakens the protection (K-6)
-      Only TGOS asks for this. No anti-cheat is known to.
+      Only TGOS asks for this.
       What to do: same step as above.
 
 How to do it
@@ -529,7 +529,7 @@ What was checked
   ✔ Secure Boot
       It's on, and this PC booted using only properly signed software.
   ! Security chip (TPM)
-      It belongs to a virtual machine, so it says nothing about a real PC.
+      It belongs to a virtual machine.
   ✔ The system's core (kernel)
       It's signed and locked against changes.
   ✔ Memory protection
@@ -560,7 +560,7 @@ Last checked 20 s ago.
 
 What needs your attention
   ✘ A start option weakens the protection (K-6)
-      Only TGOS asks for this. No anti-cheat is known to.
+      Only TGOS asks for this.
       What to do: A start option was added to TGOS that weakens the protection. In Konsole, run `sudo rpm-ostree kargs --delete=mitigations=off`. Then restart.
 
 How to do it
@@ -741,7 +741,7 @@ Good to know
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. From January 22, 2027 on, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
   ! A start option was added to TGOS (K-6)
-      It doesn't count in the result. The Advanced view names it and says what it does.
+      The Advanced view names it and says what it does.
       What to do: If you don't need it, `sudo rpm-ostree kargs --delete=NAME` in Konsole removes it. Then restart.
   ? Security fixes of the kernel (K-15)
       TGOS can't say whether this kernel has every published security fix. What to do: install TGOS updates when they come out.
@@ -763,7 +763,7 @@ What needs your attention
   ✘ The record of the PC's start has gaps (MB-2)
       What to do: A start option with quotation marks was added to TGOS, and Protected Gaming Mode doesn't allow those. In Konsole, run `sudo rpm-ostree kargs --delete='acpi_osi="!Windows 2020"'`. Then restart. If you needed the option to make something work on this PC, that won't work in Protected Gaming Mode anymore.
   ✘ A start option weakens the protection (K-6)
-      Only TGOS asks for this. No anti-cheat is known to.
+      Only TGOS asks for this.
       What to do: same step as above.
 
 How to do it
@@ -1003,7 +1003,7 @@ Last checked 20 s ago.
 
 What needs your attention
   ✘ The record of the PC's start has gaps (MB-2)
-      What to do: Restart the PC normally. If this comes back, TGOS can't rule out that a program changed the record after the start. Report it to TGOS. Include what `sudo tgos status --json` prints in Konsole.
+      What to do: Restart the PC normally. If this comes back, a program may have changed the record after the start. Report it to TGOS. Include what `sudo tgos status --json` prints in Konsole.
   ? 11 more checks have no proof yet
       That's because the record of the start has gaps, so it proves nothing. Fix that first, then check again. The Advanced view names them.
 
@@ -1043,7 +1043,7 @@ Last checked 20 s ago.
 
 What needs your attention
   ✘ The record of the PC's start has gaps (MB-2)
-      What to do: Restart the PC normally. If this comes back, TGOS can't rule out that a program changed the record after the start. Report it to TGOS. Include what `sudo tgos status --json` prints in Konsole.
+      What to do: Restart the PC normally. If this comes back, a program may have changed the record after the start. Report it to TGOS. Include what `sudo tgos status --json` prints in Konsole.
   ? 7 more checks have no proof yet
       That's because the record of the start has gaps, so it proves nothing. Fix that first, then check again. The Advanced view names them.
 
@@ -1119,7 +1119,7 @@ Last checked 20 s ago.
 
 What needs your attention
   ✘ The system's kernel wasn't checked with a well-known key (K-1)
-      What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Start TGOS through its own boot menu, with Secure Boot on. The PC's firmware has to enforce it. If you already do that, the firmware may say that Secure Boot is on without checking anything, like some MSI boards do. In the BIOS settings, "Image Execution Policy: Deny Execute" or "Secure Boot Preset: Maximum Security" is said to help. TGOS hasn't tried that.
+      What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Start TGOS through its own boot menu, with Secure Boot on. The PC's firmware has to enforce it. If you already do that, the firmware may say that Secure Boot is on without checking anything, like some MSI boards do. On an MSI board, choose "Image Execution Policy: Deny Execute" or "Secure Boot Preset: Maximum Security" in the BIOS settings, whichever it has.
 
 How to do it
   The BIOS settings: These are the PC's own settings (also called firmware setup). Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
@@ -1241,15 +1241,15 @@ Last checked 66 min ago.
 
 What was checked
   ! Secure Boot
-      It's on, and this PC booted using only properly signed software. At least it was at the last check.
+      At the last check: It's on, and this PC booted using only properly signed software.
   ! Security chip (TPM)
-      It's working, and it recorded how this PC started. At least it was at the last check.
+      At the last check: It's working, and it recorded how this PC started.
   ! The system's core (kernel)
-      It's signed and locked against changes. At least it was at the last check.
+      At the last check: It's signed and locked against changes.
   ! Memory protection
-      It's on, so devices can't freely read the PC's memory. At least it was at the last check.
+      At the last check: It's on, so devices can't freely read the PC's memory.
   ! Protected Gaming Mode
-      It's on. At least it was at the last check.
+      At the last check: It's on.
 
 Good to know
   ✘ Proof of which system files were started (K-11)

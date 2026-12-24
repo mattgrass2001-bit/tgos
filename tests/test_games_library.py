@@ -180,9 +180,9 @@ def test_an_unusable_app_id_in_the_list_is_reported_not_guessed():
     ("platform_requirements_satisfied", "eac-linux-v2", "open", "Protected Gaming Mode"),
     ("pending_publisher_authorization", "eac-linux-v2", "pending", "Play it on Windows"),
     ("blocked_proprietary_os_dependency", None, "windows", "Play it on Windows"),
-    ("not_tested", "proton-runtime", "unknown", "makes no claim"),
-    ("something_new", "proton-runtime", "unknown", "makes no claim"),
-    (None, None, "unknown", "makes no claim"),
+    ("not_tested", "proton-runtime", "unknown", "missing or disagree"),
+    ("something_new", "proton-runtime", "unknown", "missing or disagree"),
+    (None, None, "unknown", "missing or disagree"),
 ])
 def test_advice_follows_the_list_status_only(status, profile, kind, words):
     a = G.advice(entry(status=status, profile=profile), "protected")
@@ -206,7 +206,7 @@ def test_no_advice_promises_that_a_game_works():
         for mode in ("protected", "general", None):
             a = G.advice(e, mode)
             assert not banned.search(a.text + " " + a.headline), (e["id"], a)
-    assert not banned.search(G.NOT_A_PROMISE.replace("no promise", ""))
+    assert not banned.search(G.NOT_A_PROMISE)
 
 
 def test_every_status_of_the_real_list_has_a_kind_and_every_anti_cheat_a_name():
@@ -627,7 +627,7 @@ def test_the_windows_precheck_names_the_games_to_keep_on_windows(tmp_path):
     order = ["Apex Legends (anti-cheat: Javelin)", "League of Legends", "VALORANT", "Keep Windows for these too", "Rainbow Six Siege X",
              "These have a Linux path that TGOS meets", "Fortnite (anti-cheat: Easy Anti-Cheat, BattlEye)", "ELDEN RING"]   # played first
     assert [text.index(x) for x in order] == sorted(text.index(x) for x in order), text
-    assert "2 other installed game(s) are not on TGOS's list" in text and "choose Windows in the boot menu" in text
+    assert "2 other installed game(s) are not on TGOS's list" in text and "start Windows from the PC's own boot menu" in text
     assert counts == {"read": True, "verified": 1, "open": 1, "pending": 1, "windows": 3, "unknown": 0, "not_listed": 2}   # finding 1
     assert not any(isinstance(v, str) for v in counts.values())                # the --json file gets no names
 
@@ -746,7 +746,7 @@ def test_p2_f7_fortnite_from_heroic_names_epics_own_way(tmp_path):
     lib = G.Library()
     G.read_epic_manifests(windows / "Manifests", lib, [])
     (m,) = G.match(lib, real_entries(), "protected").listed
-    assert "another way" not in m.advice.text                                   # the Epic Games Launcher itself: no such note
+    assert "Use that one" not in m.advice.text                                   # the Epic Games Launcher itself: no such note
 
 
 def test_p2_f8_old_copies_test_versions_and_old_steam_folders(tmp_path):
@@ -787,7 +787,7 @@ def test_no_text_says_that_no_match_was_recorded_once_one_was():
 
 def test_the_played_through_tooltip_is_a_whole_sentence():
     text = (REPO / "src/tgos/dashboard/app.py").read_text(encoding="utf-8")
-    assert "this way of playing is not\"" not in text and "so TGOS cannot tell whether you use it.\"" in text
+    assert "this way of playing is not\"" not in text and "\"entry of its own there.\"" in text
 
 
 # --- what publishers said about Secure Boot, a TPM or attestation (the list's trust_signals; E-107, D-095, D-096) ----------------------------
@@ -810,9 +810,9 @@ def test_publisher_statements_are_read_as_the_list_holds_them_and_change_no_advi
             assert not any(w in t.meaning.lower() for w in FORBIDDEN_WORDS)
     riot = G.trust_statements(by_id["valorant"])
     assert [t.kind for t in riot] == ["said_missing_on_linux", "required_on_windows"]
-    assert "no verifier of Riot Games is known to check a TGOS PC" in riot[0].meaning and "attest boot state" in riot[0].said
+    assert "No verifier of Riot Games checks a TGOS PC" in riot[0].meaning and "attest boot state" in riot[0].said
     assert "not which kernel modules were loaded" in riot[0].meaning              # TGOS does not attest them (VAN-1, TGOS-IMA-1)
-    assert "makes no difference for the game on Linux" in riot[1].meaning
+    assert "names no such requirement for Linux" in riot[1].meaning
     assert "ujust tgos-status" in G.trust_statements(by_id["fortnite"])[0].meaning
 
 
@@ -952,7 +952,7 @@ STEAMOS = {"seen": "x", "by": "y", "date": "2025-07-02", "source": "https://exam
 def test_a_steamos_only_title_is_pending_and_says_so_plainly():
     a = G.advice(entry(status="pending_publisher_authorization", ac=("ace",), steamos_only=STEAMOS), "protected")
     assert (a.kind, a.headline) == ("pending", G.STEAMOS_ONLY)
-    assert "only on Valve's SteamOS" in a.text and "TGOS isn't SteamOS and doesn't say it is" in a.text and "Play it on Windows" in a.text
+    assert "only on Valve's SteamOS" in a.text and "such as TGOS" in a.text and "Play it on Windows" in a.text
     # the field speaks only for a pending title, and only when it is what the list's schema says
     for e in (entry(status="pending_publisher_authorization"), entry(status="pending_publisher_authorization", steamos_only="yes")):
         assert G.advice(e).headline == "No Linux path yet"
@@ -998,7 +998,7 @@ def test_cli_find_says_what_an_unknown_game_means(user, capsys):
     rc, out, _ = run(capsys, "--find", "battlefield 6", "--details")
     assert rc == 0 and "Why: EA Javelin Anticheat" in out and "'Secure Boot is a requirement to play Battlefield 6 on PC'" in out
     rc, out, _ = run(capsys, "--find", "no\x1b[31m game")
-    assert rc == 1 and "Try the full title" in out and "TGOS has no information about it" in out and "\x1b" not in out
+    assert rc == 1 and "Try the full title" in out and "https://www.protondb.com" in out and "\x1b" not in out
     rc, out, _ = run(capsys, "--find", "fortnite", "--json")
     d = json.loads(out)
     assert rc == 0 and d["format"] == G.FOUND_FORMAT and [g["id"] for g in d["found"]] == ["fortnite"] and d["found"][0]["advice"]["kind"] == "verified"

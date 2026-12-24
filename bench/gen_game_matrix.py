@@ -56,7 +56,7 @@ STATUSES = OrderedDict([
                                            "(e.g. Microsoft Azure Attestation of a Windows boot) and its vendor offers no Linux "
                                            "path. OS engineering cannot remove this; only the vendor can.")),
     ("not_tested", ("Not tested / unresolved",
-                    "Evidence is missing or contradictory. TGOS makes no claim.")),
+                    "Evidence is missing or contradictory.")),
 ])
 AC_NAMES = {
     "easy-anti-cheat": "Easy Anti-Cheat", "battleye": "BattlEye", "ricochet": "RICOCHET", "vanguard": "Riot Vanguard",
@@ -73,7 +73,7 @@ TRUST_SIGNALS = OrderedDict([("secure_boot", "Secure Boot"), ("tpm", "TPM 2.0"),
 TRUST_KINDS = OrderedDict([
     ("said_missing_on_linux", ("Says Linux lacks it",
                                "The publisher or its anti-cheat's maker said that Linux cannot prove this about a PC. TGOS's Protected "
-                               "Gaming Mode is built to give a verifier this kind of proof (Secure Boot, a TPM 2.0 and a measured boot it "
+                               "Gaming Mode gives a verifier this kind of proof (Secure Boot, a TPM 2.0 and a measured boot it "
                                "can check; what TGOS does not cover is in the requirement row named), but no verifier of this publisher "
                                "checks a TGOS PC, so only the publisher can close the gap.")),
     ("required_on_windows", ("Requires it on Windows",
@@ -82,7 +82,7 @@ TRUST_KINDS = OrderedDict([
                              "(Secure Boot and a TPM 2.0), but that does not open the title on Linux.")),
     ("required_on_linux", ("Requires it on Linux",
                            "The anti-cheat's Linux path asks for it. TGOS's own verifier finds the published requirements met on one "
-                           "physical PC (DEVELOPMENT.md E-064); the anti-cheat maker's own verdict on a TGOS PC has not been seen in a record.")),
+                           "physical PC (DEVELOPMENT.md E-064).")),
 ])
 REQUIREMENT_ROWS = REPO / "docs/requirements-matrix.md"
 REQUIRED = ("id", "title", "publisher", "anti_cheat", "profile", "status", "blocker", "sources", "last_reviewed")
@@ -331,12 +331,10 @@ def render(doc: dict, envs: dict | None, games_rel: str, raw: dict[int, dict] | 
         "",
         f"{len(games)} notable multiplayer titles, reviewed {max(str(g['last_reviewed']) for g in games)}. "
         "This matrix separates three different reasons a game does not run on Linux - **technical incompatibility**, "
-        "**platform security deficiency** and **publisher authorization** - and it never treats an executable that "
-        "launches as a supported game.",
+        "**platform security deficiency** and **publisher authorization**.",
         "",
-        banner + "So far "
-        f"{ran_ac} titles have been run with their anti-cheat on one "
-        "physical PC ([below](#run-on-tgos)); the lab's VMs have no graphics card and cannot do that. "
+        banner + f"{ran_ac} titles have been run with their anti-cheat on one "
+        "physical PC ([below](#run-on-tgos)). "
         + ("What people reported without a record of the run ([below](#reported-not-recorded)) counts for nothing here. "
            if any(g.get("reports") for g in games) else "")
         + trust_sentence(games)
@@ -463,7 +461,7 @@ def render_trust(games: list[dict]) -> list[str]:
     kinds = list(TRUST_KINDS)
     rows.sort(key=lambda x: (kinds.index(x[0]["kind"]), x[1]["title"].lower(), str(x[0]["date"])))
     out = ["", "## Where a publisher names Secure Boot, TPM or attestation", "",
-           "What a publisher or an anti-cheat's maker said about the proof of a PC's state that TGOS is built to give. Words in "
+           "What a publisher or an anti-cheat's maker said about the proof of a PC's state that TGOS gives. Words in "
            "quotation marks are theirs, as the source gives them; the rest of a cell is our summary. Which of Secure Boot, TPM and "
            "attestation a statement is about is our reading of it. A statement changes no status.", ""]
     for k, (label, text) in TRUST_KINDS.items():

@@ -874,7 +874,7 @@ def read_all(home: Path, steam_roots: list[Path], steam_folders: list[Path], lib
         except OutOfTime:
             raise
         except Exception as exc:              # noqa: BLE001 - whatever a file can hold that no reader above expects
-            problems.append(f"{name}: not (or not wholly) read: {exc.__class__.__name__}: {G.shown_path(str(exc), home)}")
+            problems.append(f"{name}: not fully read: {exc.__class__.__name__}: {G.shown_path(str(exc), home)}")
 
     steps = [("the Epic Games Launcher", read_epic_linux), ("Heroic, legendary and Rare", read_legendary_lists), ("Heroic", read_heroic),
              ("Lutris", read_lutris), ("Faugus Launcher", read_faugus), ("GOG", read_gog_folders), ("itch", read_itch), ("Bottles", read_bottles),
@@ -884,7 +884,7 @@ def read_all(home: Path, steam_roots: list[Path], steam_folders: list[Path], lib
             guarded(name, step, r)
         except OutOfTime:
             left = ", ".join([n for n, _ in steps[i:]] + ["Wine prefixes"])
-            problems.append(f"Reading the launchers' lists took longer than {seconds:g} s; not (or not wholly) read: {left}")
+            problems.append(f"Reading the launchers' lists took longer than {seconds:g} s; not fully read: {left}")
             r.settle()
             return
     done = 0

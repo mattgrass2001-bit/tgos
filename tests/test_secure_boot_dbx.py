@@ -272,7 +272,7 @@ def test_a_revoked_uefi_ca_stops_tgoss_shim(ca):
     assert i.text == f"the firmware holds Microsoft's 2023 certificates; its dbx revokes {name}"
     assert S.store_lines(i)[2] == f"{LINE_ALL}; revokes {name}"
     n = i.notes[0]
-    assert "refuses it while Secure Boot is on (read in the source; TGOS has not tried it)" in n.text and S.EDK2_DBX in n.sources
+    assert "refuses it while Secure Boot is on" in n.text and S.EDK2_DBX in n.sources
     assert "Microsoft's own list revokes neither." in n.text
     assert "Windows may then not start" in n.text and "firmware setup" in n.text and n.text.endswith(S.BITLOCKER_NOTE)
 

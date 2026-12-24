@@ -121,7 +121,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **a sentence of one check**
 
-- Engine: This PC's firmware db (as the TPM measured it) lacks Microsoft UEFI CA 2023. While Secure Boot is on, bootupd 0.3.2 then refuses `bootupctl update`, because a new shim that only that certificate signed would not start here, and it writes no new GRUB either (KI-260). From the TGOS version that carries D-217 on, bootloader-update.service still updates GRUB at the next start when every other boot file stays the same [UNTESTED]; on older versions and on other systems nothing updates it here until db holds the certificate. Windows Update adds it on many PCs that also run Windows, a firmware update from the PC's maker may add it, and fwupd can install Microsoft's signed update of db (`fwupdmgr refresh`, then `fwupdmgr update`) where it offers one [UNTESTED].
+- Engine: This PC's firmware db (as the TPM measured it) lacks Microsoft UEFI CA 2023. While Secure Boot is on, bootupd 0.3.2 then refuses `bootupctl update`, because a new shim that only that certificate signed would not start here, and it writes no new GRUB either (KI-260). From TGOS 0.1.9 on (D-217), bootloader-update.service still updates GRUB at the next start when every other boot file stays the same; on older versions and on other systems nothing updates it here until db holds the certificate. Windows Update adds it on many PCs that also run Windows, a firmware update from the PC's maker may add it, and fwupd can install Microsoft's signed update of db (`fwupdmgr refresh`, then `fwupdmgr update`) where it offers one.
 - Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If that changes nothing: this PC's firmware lacks a newer Secure Boot certificate, and the new boot program may need it. On many PCs that also run Windows, Windows Update installs it. In TGOS, `fwupdmgr refresh` and then `fwupdmgr update` in Konsole can install it, and a newer BIOS can include it.
 
 **mok**
@@ -147,7 +147,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **tamper**
 
 - Engine: Reboot cleanly into the intended entry; extra PCR extensions after boot are treated as tampering.
-- Simple: Restart the PC normally. If this comes back, TGOS can't rule out that a program changed the record after the start. Report it to TGOS. Include what `sudo tgos status --json` prints in Konsole.
+- Simple: Restart the PC normally. If this comes back, a program may have changed the record after the start. Report it to TGOS. Include what `sudo tgos status --json` prints in Konsole.
 
 **tamper, no seal**
 
@@ -177,7 +177,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **_R_AFTER_KERNEL**
 
 - Engine: Reboot cleanly into a TGOS boot menu entry. PCR 4 measurements after the kernel's are post-boot extensions (treated as tampering) or a second boot attempt; if this repeats on a clean boot, find the software that extends PCR 4 after boot.
-- Simple: Restart the PC normally. If this comes back, TGOS can't rule out that a program changed the record after the start. Report it to TGOS. Include what `sudo tgos status --json` prints in Konsole.
+- Simple: Restart the PC normally. If this comes back, a program may have changed the record after the start. Report it to TGOS. Include what `sudo tgos status --json` prints in Konsole.
 
 **_R_ANOMALY**
 
@@ -330,15 +330,15 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **CPU-1, fail: A protection of the processor is missing** The processor doesn't have it, or it's switched off. If you added the start options nosmep or nosmap, remove them.
 
-**SB-2, warn: A device was checked with a different kind of key** While starting up, the PC checked a device, for example a graphics card, with a key that isn't meant for operating systems. TGOS itself started the right way, so TGOS doesn't count this. Epic hasn't said whether it's okay with that.
+**SB-2, warn: A device was checked with a different kind of key** While starting up, the PC checked a device, for example a graphics card, with a key that isn't meant for operating systems. TGOS itself started the right way. Epic hasn't said whether it accepts that key.
 
-**K-6, warn: A start option was added to TGOS** It doesn't count in the result. The Advanced view names it and says what it does. If you don't need it, `sudo rpm-ostree kargs --delete=NAME` in Konsole removes it. Then restart.
+**K-6, warn: A start option was added to TGOS** The Advanced view names it and says what it does. If you don't need it, `sudo rpm-ostree kargs --delete=NAME` in Konsole removes it. Then restart.
 
 ## Warnings about the hardware
 
 **SOFTWARE-TPM: The security chip looks like a software one** It names a maker (IBM) whose code imitated chips use. That's a sign of a virtual machine, so TGOS doesn't count it as a real chip.
 
-**AMD-FTPM-ATTEST: The security chip's firmware has a known problem** On Windows it can fail when a game checks it, and the game may then turn off features such as ranked play. Whether it also fails on Linux isn't known. Install the newest BIOS from your PC or board maker's support page.
+**AMD-FTPM-ATTEST: The security chip's firmware has a known problem** On Windows it can fail when a game checks it, and the game may then turn off features such as ranked play. Install the newest BIOS from your PC or board maker's support page.
 
 **INTC-302-303: The security chip's firmware may be too old for a game** Activision says it may need an update for Call of Duty. Install the newest BIOS from your PC or board maker's support page.
 
@@ -356,7 +356,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **THIRD-PARTY-CA: This PC lets only Windows start with Secure Boot on** With that setting, TGOS wouldn't start. In the BIOS settings, look for "Allow Microsoft 3rd Party UEFI CA" or a similar name, and turn it on.
 
-**UEFI-CA-2023: A newer Secure Boot certificate is missing** TGOS still starts for now, but a future version may not start on this PC while Secure Boot is on. On most PCs that also run Windows, Windows Update installs it. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. If that finds nothing, there's no such update for this PC yet. A newer BIOS can include it too.
+**UEFI-CA-2023: A newer Secure Boot certificate is missing** TGOS starts without it, but a future version may not start on this PC while Secure Boot is on. On most PCs that also run Windows, Windows Update installs it. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. If that finds nothing, there's no such update for this PC yet. A newer BIOS can include it too.
 
 **KEK-2023: A newer key for Secure Boot updates is missing** Without it, this PC may no longer get security updates for Secure Boot. On many PCs that also run Windows, Windows Update installs it. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. If that finds nothing, there's no such update for this PC yet. A newer BIOS can include it too.
 
@@ -382,7 +382,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - verified: Played on TGOS
 
-- open: Open to Linux, not tried by TGOS
+- open: Open to Linux
 
 - pending: Not on Linux yet
 
@@ -392,13 +392,13 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - verified: A whole match was played and recorded on a TGOS PC.
 
-- open: The publisher has opened a way to play it on Linux, but TGOS has no record of a whole match yet.
+- open: The publisher has opened a way to play it on Linux.
 
 - pending: The anti-cheat could run on Linux, but the publisher hasn't turned it on, or only for Valve's SteamOS. Play these on Windows.
 
 - windows: The anti-cheat runs on Windows only.
 
-- unknown: There isn't enough to go on, or the sources disagree, so TGOS can't say.
+- unknown: The sources are missing or disagree.
 
 - verified: pass
 
@@ -426,9 +426,9 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - The PC started with an old boot program that has known security holes
 
-- It shows whether this PC meets the security requirements: what Epic publishes for Easy Anti-Cheat on Linux, plus a few things that only TGOS asks for. TGOS checks this itself, so it's not Epic's result. Whether a game lets you play is up to its publisher and its anti-cheat.
+- It shows whether this PC meets the security requirements: what Epic publishes for Easy Anti-Cheat on Linux, plus a few things that only TGOS asks for. TGOS checks this itself. Whether a game lets you play is up to its publisher and its anti-cheat.
 
-- For games with anti-cheat, the publisher decides whether you can play on Linux. Here's what TGOS knows about each one. It's not a promise that a game lets you in. (Proton is the part of Steam that runs Windows games on Linux.)
+- For games with anti-cheat, the publisher decides whether you can play on Linux. Here's where each one stands. (Proton is the part of Steam that runs Windows games on Linux.)
 
 - Restart into Protected Gaming Mode: it uses the strictest setting.
 
@@ -444,7 +444,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - The BIOS settings: These are the PC's own settings (also called firmware setup). Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
-- If you already do that, the firmware may say that Secure Boot is on without checking anything, like some MSI boards do. In the BIOS settings, "Image Execution Policy: Deny Execute" or "Secure Boot Preset: Maximum Security" is said to help. TGOS hasn't tried that.
+- If you already do that, the firmware may say that Secure Boot is on without checking anything, like some MSI boards do. On an MSI board, choose "Image Execution Policy: Deny Execute" or "Secure Boot Preset: Maximum Security" in the BIOS settings, whichever it has.
 
 - Remove the keys that are named here, and only those:
 

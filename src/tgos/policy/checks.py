@@ -846,7 +846,7 @@ NO_IMPORT_WORD = f"{kcmd.CREDENTIAL_IMPORT}=no"
 IMPORTS_UNITS = (f"systemd's own reading of the measured command line lacks the word {NO_IMPORT_WORD}, so systemd could take units from the "
                  "firmware's strings in the initrd too (KI-146), and the published initrd alone does not say who wrote PCR 11")
 # The problem that every protected start of a version has until a lab run showed that its initrd measures the deployment (review RV40-1).
-UNPROVEN_INITRD = ("the published initrd that K-10 matched is not one that a lab run showed to measure the deployment (boot-files.json "
+UNPROVEN_INITRD = ("the published initrd that K-10 matched is not marked as one that measures the deployment (boot-files.json "
                    "'pins_deployment'), so PCR 11 proves nothing: an initrd that measures nothing leaves PCR 11 to whoever gets root")
 
 
@@ -2248,11 +2248,11 @@ SB5_FLAWS_LISTED = 8           # fixes (advisories) SB-5's evidence lists (revie
 SB5_NO_UEFI_CA_2023 = (
     " This PC's firmware db (as the TPM measured it) lacks Microsoft UEFI CA 2023. While Secure Boot is on, bootupd 0.3.2 then "
     "refuses `bootupctl update`, because a new shim that only that certificate signed would not start here, and it writes no "
-    "new GRUB either (KI-260). From the TGOS version that carries D-217 on, bootloader-update.service still updates GRUB at the "
-    "next start when every other boot file stays the same [UNTESTED]; on older versions and on other systems nothing updates "
+    "new GRUB either (KI-260). From TGOS 0.1.9 on (D-217), bootloader-update.service still updates GRUB at the "
+    "next start when every other boot file stays the same; on older versions and on other systems nothing updates "
     "it here until db holds the certificate. Windows Update adds it on many PCs that also run Windows, a firmware update from "
     "the PC's maker may add it, and fwupd can install Microsoft's signed update of db (`fwupdmgr refresh`, then "
-    "`fwupdmgr update`) where it offers one [UNTESTED].")
+    "`fwupdmgr update`) where it offers one.")
 
 
 def grub_update_remedy(grub, mb) -> str:

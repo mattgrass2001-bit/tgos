@@ -143,7 +143,7 @@ def test_fortnite_from_epics_own_linux_launcher_is_found(tmp_path):
     rep = report(tmp_path)
     (m,) = rep.listed
     assert (m.id, m.launcher, m.launcher_id, m.fully_installed, m.by_name, m.advice.kind) == ("fortnite", "epic", "Fortnite", True, False, "verified")
-    assert m.through == G.PROGRAMS["epic-linux"] == "Epic Games Launcher for Linux" and "TGOS hasn't recorded a start of it another way" not in m.advice.text      # Epic's own way
+    assert m.through == G.PROGRAMS["epic-linux"] == "Epic Games Launcher for Linux" and "Use that one" not in m.advice.text      # Epic's own way
     assert rep.found and rep.programs == ["Epic Games Launcher for Linux"] and not rep.problems
     assert rep.other_sources == ["~/.local/share/com.epicgames.eglv2/installations.jsonl"]
 
@@ -657,7 +657,7 @@ def test_r5_a_name_that_says_too_little_is_not_called_unknown(user, capsys, tmp_
     out = run(capsys, "--home", str(tmp_path))[1]
     assert f'{G.UNSURE}:\n  "Rust"; "Squad"\n' in out and "Not on TGOS's list (1)" in out
     out = run(capsys, "--home", str(tmp_path), "--find", "rust")[1]
-    assert "TGOS can't tell whether it's this game" in out and "not on TGOS's list" not in out
+    assert "check whether it's this game" in out and "not on TGOS's list" not in out
 
 
 def test_r8_epic_games_that_another_launcher_installs_for_heroic(tmp_path):
@@ -702,7 +702,7 @@ def test_r12_only_epics_own_linux_launcher_gets_no_note(tmp_path):
     for program in G.PROGRAMS:
         lib = G.Library(others=[G.OtherApp("epic", "Fortnite", "Fortnite", through=program)])
         (m,) = G.match(lib, real_entries()).listed
-        assert ("another way" in m.advice.text) == (program != "epic-linux")
+        assert ("Use that one" in m.advice.text) == (program != "epic-linux")
 
 
 @pytest.mark.parametrize("service, store, runner", [("zoomplatform", "zoom", "wine"), ("humblebundle", "humble", "linux"), ("itchio", "itch", "linux"),
@@ -820,7 +820,7 @@ def test_the_windows_precheck_reads_epics_newer_list(tmp_path):
     put(tmp_path / "eglv2/installations.jsonl", json.dumps(epic_record(1, "Fortnite", folder(tmp_path / "Fortnite"))) + "\n")
     rep = G.match(M.read_games({"epic_log": str(tmp_path / "eglv2")}, tmp_path), real_entries())
     lines, counts = M.assess_games(rep)
-    assert counts["verified"] == 1 and any("Fortnite (anti-cheat" in x for x in lines) and "another way" not in rep.listed[0].advice.text
+    assert counts["verified"] == 1 and any("Fortnite (anti-cheat" in x for x in lines) and "Use that one" not in rep.listed[0].advice.text
 
 
 # --- the second look at the fixes (review.md, part 2) ----------------------------------------------------------------------------------------------

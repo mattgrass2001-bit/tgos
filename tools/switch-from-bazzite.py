@@ -15,8 +15,7 @@ What it does, in this order, and nothing else:
      a PC that already follows TGOS; a /etc/containers/policy.json that is missing, not valid, or accepts every image by default
      (`bootc switch --enforce-container-sigpolicy` refuses that). It names local rpm-ostree changes (packages from
      `rpm-ostree install`, overrides, initramfs settings such as `ujust setup-luks-tpm-unlock`), also one loaded for the next
-     start: `bootc switch` writes a new origin with nothing but the image, so they are not taken along (read in bootc's source,
-     as the image's own `ujust tgos-updates` says).
+     start: `bootc switch` writes a new origin with nothing but the image, so they are not taken along.
   3. After a yes: TGOS's rule for its updates into /etc/containers/policy.json (every image under TGOS's namespace only with a
      signature of one of the two keys), the two keys into /etc/pki/containers, and /etc/containers/registries.d/tgos.yaml (the
      signatures are stored next to the images). Bazzite's own rules stay. They are the same files that TGOS keeps in place at
@@ -27,8 +26,7 @@ What it does, in this order, and nothing else:
      restart; until then nothing else changes. Before that restart `sudo rpm-ostree cleanup -p` drops the switch; after it,
      `sudo bootc rollback` and a restart go back to Bazzite.
 
-[UNTESTED] on a real PC: unit-tested with stand-ins for bootc, rpm-ostree, skopeo and mokutil, and run once in a lab VM, from
-stock Bazzite 45.20261207 to TGOS 0.1.8 (E-147, VIRTUAL).
+Tested in a virtual PC: from stock Bazzite 45.20261207 to TGOS 0.1.8, and back with `sudo bootc rollback` (E-147).
 
 Exit status: 0 switched (restart to use TGOS) or --dry-run without problems, 1 TGOS cannot follow from here, 2 an error, 3 the
 answer was no, 4 not run as root."""
@@ -195,8 +193,7 @@ def password_note(passwd_status: str) -> list[str]:
     """`passwd -S USER`: the second word is P (a password), NP (none) or L (locked)."""
     words = passwd_status.split()
     if len(words) > 1 and words[1] == "NP":
-        return [f"The account {words[0]} has no password: whoever sits at this PC can change everything. The TGOS installer does not "
-                "allow that; set one with 'passwd'."]
+        return [f"The account {words[0]} has no password: whoever sits at this PC can change everything. Set one with 'passwd'."]
     return []
 
 

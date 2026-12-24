@@ -16,7 +16,7 @@ Most likely reason: its anti-cheat, RICOCHET, runs on Windows only, so the game 
 
 Why it closed
 -------------
-  TGOS's list of games says: RICOCHET is offered for Windows only: no Linux version of it is known. Play it on Windows.
+  TGOS's list of games says: RICOCHET has no Linux version. Play it on Windows.
   That entry was last checked on 2026-12-22. If the publisher has opened the game for Linux since then, TGOS doesn't know it yet.
   How sure this is: likely, not proven. The game itself didn't say why.
 
@@ -54,7 +54,7 @@ What TGOS saw
 What its publisher asks for
 ---------------------------
   The publisher, 2026-06-04: The game needs both on Windows.
-  This PC has Secure Boot: yes. This PC has a TPM 2.0: yes. The publisher asks this of Windows PCs. As far as TGOS knows, meeting it makes no difference for the game on Linux.
+  This PC has Secure Boot: yes. This PC has a TPM 2.0: yes. The publisher asks this of Windows PCs and names no such requirement for Linux.
 ```
 
 ## The same with Secure Boot off
@@ -70,7 +70,7 @@ Most likely reason: its anti-cheat, RICOCHET, runs on Windows only, so the game 
 
 Why it closed
 -------------
-  TGOS's list of games says: RICOCHET is offered for Windows only: no Linux version of it is known. Play it on Windows.
+  TGOS's list of games says: RICOCHET has no Linux version. Play it on Windows.
   That entry was last checked on 2026-12-22. If the publisher has opened the game for Linux since then, TGOS doesn't know it yet.
   How sure this is: likely, not proven. The game itself didn't say why.
 
@@ -109,7 +109,7 @@ What TGOS saw
 What its publisher asks for
 ---------------------------
   The publisher, 2026-06-04: The game needs both on Windows.
-  This PC has Secure Boot: no. This PC has a TPM 2.0: yes. The publisher asks this of Windows PCs. As far as TGOS knows, meeting it makes no difference for the game on Linux.
+  This PC has Secure Boot: no. This PC has a TPM 2.0: yes. The publisher asks this of Windows PCs and names no such requirement for Linux.
 ```
 
 ## The same with a crash record
@@ -150,7 +150,7 @@ What TGOS saw
 What its publisher asks for
 ---------------------------
   The publisher, 2026-06-04: The game needs both on Windows.
-  This PC has Secure Boot: yes. This PC has a TPM 2.0: yes. The publisher asks this of Windows PCs. As far as TGOS knows, meeting it makes no difference for the game on Linux.
+  This PC has Secure Boot: yes. This PC has a TPM 2.0: yes. The publisher asks this of Windows PCs and names no such requirement for Linux.
 ```
 
 ## Fortnite, and Epic's launcher found Secure Boot off
@@ -828,7 +828,7 @@ What TGOS saw
 What its publisher asks for
 ---------------------------
   The publisher, 2026-06-04: The game needs both on Windows.
-  This PC has Secure Boot: yes. This PC has a TPM 2.0: yes. The publisher asks this of Windows PCs. As far as TGOS knows, meeting it makes no difference for the game on Linux.
+  This PC has Secure Boot: yes. This PC has a TPM 2.0: yes. The publisher asks this of Windows PCs and names no such requirement for Linux.
 ```
 
 ## No reason found
@@ -1051,7 +1051,7 @@ What TGOS saw
 What its publisher asks for
 ---------------------------
   Facepunch Studios (update SHIPSHAPE), 2026-03-05: 'Servers can now opt-in to requiring TPM and Secure Boot enabled for players to connect to them. This allows EAC to work better but not all players have it set up.' Only servers with the 'Secure' tag ask for it.
-  This PC has Secure Boot: no. This PC has a TPM 2.0: yes. The publisher asks this of Windows PCs. As far as TGOS knows, meeting it makes no difference for the game on Linux.
+  This PC has Secure Boot: no. This PC has a TPM 2.0: yes. The publisher asks this of Windows PCs and names no such requirement for Linux.
   Facepunch Studios (update LIVESTOCK), 2026-10-01: 'Our desired end goal is still to make it global for all servers in Rust, but we still have some ways to go for adoption'.
 ```
 
@@ -1068,7 +1068,7 @@ Most likely reason: on Linux, BattlEye was seen to let it run only on Valve's St
 
 Why it closed
 -------------
-  TGOS's list of games says: On Linux, BattlEye was seen to let this game run only on Valve's SteamOS (Steam Deck, Steam Machine). TGOS isn't SteamOS and doesn't say it is; only the publisher can open the game for other Linux systems. Play it on Windows.
+  TGOS's list of games says: On Linux, BattlEye was seen to let this game run only on Valve's SteamOS (Steam Deck, Steam Machine). Only the publisher can open the game for other Linux systems, such as TGOS. Play it on Windows.
   That entry was last checked on 2026-12-22. If the publisher has opened the game for Linux since then, TGOS doesn't know it yet.
   How sure this is: likely, not proven. The game itself didn't say why.
 
@@ -1103,7 +1103,7 @@ Most likely reason: its anti-cheat, RICOCHET, runs on Windows only, so the game 
 
 Why it closed
 -------------
-  TGOS's list of games says: RICOCHET is offered for Windows only: no Linux version of it is known. Play it on Windows.
+  TGOS's list of games says: RICOCHET has no Linux version. Play it on Windows.
   That entry was last checked on 2026-12-22. If the publisher has opened the game for Linux since then, TGOS doesn't know it yet.
   How sure this is: likely, not proven. The game itself didn't say why.
 
@@ -1142,7 +1142,7 @@ What TGOS saw
 What its publisher asks for
 ---------------------------
   The publisher, 2026-06-04: The game needs both on Windows.
-  This PC has Secure Boot: no. This PC has a TPM 2.0: no. The publisher asks this of Windows PCs. As far as TGOS knows, meeting it makes no difference for the game on Linux.
+  This PC has Secure Boot: no. This PC has a TPM 2.0: no. The publisher asks this of Windows PCs and names no such requirement for Linux.
 ```
 
 ## General mode, and Secure Boot off as well
@@ -1203,7 +1203,7 @@ Most likely reason: its anti-cheat, RICOCHET, runs on Windows only, so the game 
 
 Why it closed
 -------------
-  TGOS's list of games says: RICOCHET is offered for Windows only: no Linux version of it is known. Play it on Windows.
+  TGOS's list of games says: RICOCHET has no Linux version. Play it on Windows.
   That entry was last checked on 2026-12-22. If the publisher has opened the game for Linux since then, TGOS doesn't know it yet.
   How sure this is: likely, not proven. The game itself didn't say why.
 
@@ -1225,7 +1225,7 @@ What TGOS saw
 What its publisher asks for
 ---------------------------
   The publisher, 2026-06-04: The game needs both on Windows.
-  The publisher asks this of Windows PCs. As far as TGOS knows, meeting it makes no difference for the game on Linux.
+  The publisher asks this of Windows PCs and names no such requirement for Linux.
 ```
 
 ## The launcher found something, and TGOS has no result
@@ -1416,7 +1416,7 @@ Most likely reason: its anti-cheat, Javelin, runs on Windows only, so the game d
 
 Why it closed
 -------------
-  TGOS's list of games says: Javelin is offered for Windows only: no Linux version of it is known. Play it on Windows.
+  TGOS's list of games says: Javelin has no Linux version. Play it on Windows.
   That entry was last checked on 2026-12-22. If the publisher has opened the game for Linux since then, TGOS doesn't know it yet.
   If a small window said "Wine, Proton, and Steam Deck are not supported by this application!", that was the game's own answer: it doesn't let Linux in.
   How sure this is: likely, not proven. The game itself didn't say why.

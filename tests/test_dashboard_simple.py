@@ -424,7 +424,7 @@ def test_a_record_that_is_not_proven_is_one_finding(cases):
         assert v.text.startswith("1 thing needs your attention") and v.attention[1].title == f"{n} more checks have no proof yet" and v.parts[-1].text == "TGOS can't tell whether it's on."
     for name in ("the record was changed after the start", "the record was not sealed"):                             # TGOS does not know that a program did it
         x = S.build(model(cases[name])).attention[0]
-        assert ("can't rule out" in x.do or "can be the reason" in x.do) and "`sudo tgos status --json`" in x.do
+        assert ("may have changed" in x.do or "can be the reason" in x.do) and "`sudo tgos status --json`" in x.do
     assert S.build(model(cases["General mode, and the record was changed"])).parts[-1].text == "It's off: this is General mode."
     assert "GRUB" not in everything(S.build(model(cases["the record was changed after the start"])))                 # what it says about the boot loader is taken back too, and counted
 
@@ -433,7 +433,7 @@ def test_a_firmware_that_does_not_enforce_secure_boot(cases):
     """Secure Boot reads as on, so "turn it on" would lead nowhere (docs/install-and-recovery.md, section 7)."""
     v = S.build(model(cases["the firmware shows Secure Boot as on and checks nothing"]))
     x, = v.attention
-    assert "Image Execution Policy: Deny Execute" in x.do and x.do.startswith(f"What to do: {S.BITLOCKER}") and "TGOS hasn't tried that" in x.do
+    assert "Image Execution Policy: Deny Execute" in x.do and x.do.startswith(f"What to do: {S.BITLOCKER}") and "On an MSI board, choose" in x.do and "whichever it has" in x.do
     other = changed(cases["the firmware shows Secure Boot as on and checks nothing"], "K-1", evidence={"db_authority_before_shim": True})
     x, = S.build(model(other)).attention                                                                             # another cause: nothing to do in the BIOS settings
     assert x.do == f"What to do: Start TGOS through its own boot menu, with Secure Boot on. {S.ENFORCE}"
@@ -734,7 +734,7 @@ def test_once_the_old_boot_loader_is_refused_it_is_told_at_the_top_and_not_as_a_
     monkeypatch.setattr(refusal, "utc_today", lambda: datetime.date(2027, 1, 22))
     for name in ("met", "General mode"):
         v = S.build(model(CASES[name]()))
-        assert [(x.code, x.title, x.text) for x in v.attention] == [("K-1", W.OLD_LOADER, "Only TGOS asks for this. No anti-cheat is known to.")] and "SB-5" not in [x.code for x in v.notes], name
+        assert [(x.code, x.title, x.text) for x in v.attention] == [("K-1", W.OLD_LOADER, "Only TGOS asks for this.")] and "SB-5" not in [x.code for x in v.notes], name
     v = S.build(model(CASES["met"]()))
     assert v.text == "1 thing needs your attention: see below. Only TGOS asks for this, so it may not matter to your games."          # Epic asks for a signed kernel, not for a version of GRUB
     for name in ("Secure Boot is off", "the firmware shows Secure Boot as on and checks nothing"):                                      # there the top says something else, and the old boot loader is not named in it

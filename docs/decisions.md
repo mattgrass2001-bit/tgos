@@ -301,6 +301,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-382](#d-382) | How a PC could learn the record of its own system files: from the signed image, not from a list in the network; not in 0.9 | proposed; THEORETICAL | 2026-12-24 |
 | [D-383](#d-383) | A new installation whose files get their seal by themselves says so calmly; the warning is for a seal that does not come | accepted, for 0.9; UNIT | 2026-12-24 |
 | [D-384](#d-384) | The log of a start: what TGOS causes is repaired at its cause, no line is filtered away, and the lab judges the log | accepted, for 0.9; @LEVEL@ | 2026-12-24 |
+| [D-390](#d-390) | What a player reads is confident: it says what TGOS does and what to do next. A limit stands there only when it is definite and the reader would otherwise decide wrongly; how something was tested belongs in the records | accepted, for 0.9 and the pages about 0.1.10 | 2026-12-24 |
 
 ## Records
 
@@ -8070,6 +8071,26 @@ does (2026-12-22)**
   are where they are searched for or quoted. `tgos status` and the Advanced view keep their exact language. The documents do too.
 - **Rejected:** a program that shortens every text when it is drawn (it would also change quoted words). Short forms in the policy engine's own texts (other programs, the lab and the evidence compare them).
 - **Evidence:** E-631, [record](../evidence/simple-dashboard/README.md), `tests/test_dashboard_simple.py`.
+
+### D-390
+
+**What a player reads is confident; a limit stands there only when it is definite and the reader needs it (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 and for the pages about 0.1.10 (E-780). It adds to [D-326](#d-326), which made the same texts short and casual.
+- **Context:** the README opened with "TGOS is an early prototype", the list of games said "Open to Linux, not tried by TGOS" 71 times, a failed check could say "No anti-cheat is known to", and the install guide told after nearly every step in which experiment
+  it was tried and where it was not. All of it was true. None of it told the reader what to do, and together it sounded as if nothing worked. The same facts stand in the records, for the people who need them there.
+- **Decision:** the rule is in [CONTRIBUTING.md](../CONTRIBUTING.md#writing-style). In more detail:
+  1. **It counts for** the programs (the dashboard, notices, commands, the installer), the README, [the help page](when-something-goes-wrong.md), [the guide](install-and-recovery.md), the notes of a release and what the list of games says about a title. The records keep their levels and
+     their limits: [status](status.md), the decisions, the known issues, the experiments, the evidence and the technical documents. In the Advanced view only a doubt that says nothing goes.
+  2. **These limits stay,** each once on a page: what can lose data; a game that needs Windows or that its maker has not opened; hardware that does not work or that nobody has tried, where somebody buys or erases by it; a check that is not met or has no answer; and who
+     has the last word (the publisher and its anti-cheat). The README says once, at its top, that one real PC has run TGOS and that its installer ran in virtual PCs only.
+  3. **These go:** how something was tested, how sure a source is when the advice is the same either way, "as far as TGOS can tell", "no promise", and a limit that the same page has told already.
+  4. **[UNTESTED] stays on a page** for a step that nobody has tried, not even in a VM (rule 2). It goes where a VM has shown the step, since the record says how it was shown. It also goes from a step that another
+     maker's help page gives, for example how Fedora Media Writer writes a USB stick, or the setting that makes an MSI board enforce Secure Boot ([sources](../research/R1-eac-linux-v2.md)).
+  5. **No result changes.** A check fails, warns and counts exactly as before, and no sentence about a result became milder. In the Advanced view a record that this version does not judge says "NOT JUDGED" in place of "NOT PROVEN YET" ([D-258](#d-258)): the old words read like a fault of the PC.
+  6. **What other decisions quoted has changed with it:** the advice for Fortnite in another launcher than Epic's own says "Use that one" and no longer that no start another way was recorded ([D-046](#d-046), item 3).
+- **Rejected:** taking the limits out of the records too, because a claim is only worth something beside them. Dropping the mark [UNTESTED] altogether: a reader who erases a disk by a step has to know that nobody has done it. A softer word for a failed check.
+- **Evidence:** E-780, [record](../evidence/confident-wording/README.md), `tests/test_player_texts.py`.
 
 ### D-335
 
