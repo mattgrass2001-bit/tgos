@@ -5212,27 +5212,42 @@ def a_security_chip_that_linux_cannot_use(v: Edge):
 
 @case("KI-535", 30)
 def a_security_chip_that_stops_answering(v: Edge):
-    """The same with the VM's usual TPM, whose program is ended while the PC starts: first before Linux looks for it, then right after Linux has found it, so that the chip is there and refuses every measurement (KI-151)."""
-    for when, what in (("Booting `", "a chip that has failed before Linux starts"), ("Run /init as init process", "a chip that fails after Linux has found it")):
+    """The VM's usual TPM, whose program is ended right after Linux has found it: the chip is there and refuses every measurement (KI-151). The start must end, say why and choose General mode. QEMU ends when it
+    has to reset a TPM whose program is gone, so here the restart is the end of the VM, and the case starts it again: with a chip that answers, and after a second time with one that has failed for good."""
+    for what in ("a chip that refuses once", "a chip that fails for good"):
         v.off()
         v.console_from = v.console_length()
-        v.start(wait=False)
+        v.start(wait=False, extra="-action reboot=shutdown")
         end = time.time() + 120 * SLOWER
-        while when not in v.console(100000) and time.time() < end:
+        while "type=boot" not in v.console(100000) and time.time() < end:                  # the initramfs's systemd says that it begins; Linux has its TPM by then
             time.sleep(0.02)
         os.kill(int((v.dir / "run/swtpm.pid").read_text()), 9)
-        v.r.say(f"{what}: the TPM's program was ended after the console said {when!r}")
-        began, stays = starts_until_it_stays(v, 6, 900, "stopped" if when.startswith("Run") else "failed")
+        since, shots, last = time.time(), 0, b""
+        while v.running() and time.time() - since < 300 * SLOWER:
+            try:
+                now = v.screen()[2]
+            except (OSError, ValueError, Failed):          # QEMU ends
+                break
+            if shots < 6 and (len(now) != len(last) or sum(a != b for a, b in zip(now[::997], last[::997])) > 3):
+                shots, last = shots + 1, now
+                v.picture(f"refused-{shots}")
+            time.sleep(1)
+        wait(5)
         the_starts(v)
-        v.r.check(stays and len(began) <= 2, f"{what}: the PC comes to rest; its starts began after {began} s")
-        if stays:
-            v.r.say(v.out("cat /proc/cmdline; sudo grub2-editenv - list; ls -d /sys/class/tpm*/*; sudo tgos mode status"))
-            v.r.check("tgos.mode=general" in v.out("cat /proc/cmdline"), f"{what}: it runs in General mode")
-            rc, status = v.ssh("sudo tgos status")
-            v.r.check(rc == 1, f"{what}: tgos status says not met (exit {rc})\n{status[-700:]}")
+        said = v.console(100000)
+        v.r.check(not v.running(), f"{what}: the start that is not measured ends with a restart, {time.time() - since:.0f} s after the TPM's program was ended")
+        v.r.check("didn't record this start" in said and "starts in General mode instead" in said, f"{what}: it says so, and that General mode comes next")
+        v.r.check("Switch Root" not in said, f"{what}: nothing of the system was started")
         v.off()
         v.console_from = v.console_length()
-        v.start(wait=False)
+        if what.endswith("once"):
+            v.start(wait=False)
+        else:
+            v.start(wait=False, **chip_that_does_not_answer(v))
+            in_general_mode(v, what, 1)
+            v.off()
+            v.console_from = v.console_length()
+            v.start(wait=False)
         protected_again(v, f"after {what}")
 
 

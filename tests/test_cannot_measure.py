@@ -344,3 +344,36 @@ def test_a_start_waits_ten_seconds_for_the_chip_in_both_halves():
     for device in ("dev-tpm0", "dev-tpmrm0"):
         path = f"usr/lib/systemd/system/{device}.device.d/tgos-wait.conf"
         assert (REPO / "image/files" / path).read_text() == wait and initramfs.FILES[path] == ("tgos-tpm-wait.conf", None)
+
+
+# --- what the player reads -------------------------------------------------------------------------------------------------
+def test_the_check_of_the_chip_says_which_of_the_two_it_is():
+    from test_firmware_advice import a_new_pc
+    silent, off = (a_new_pc(tpm2_table_present=named)["TPM-1"] for named in (True, False))
+    assert silent.status == off.status == "fail"                                   # a name in the firmware is no chip
+    assert "Linux has no device for it" in silent.detail and "gives no answer" in silent.remediation and "BitLocker" in silent.remediation
+    assert "names a TPM" not in off.detail and off.remediation.startswith("Enable the TPM 2.0")
+    works = a_new_pc(tpm2_table_present=True, tpm_present=True, tpm_version=2)["TPM-1"]
+    assert works.status == "pass" and "names a TPM" not in works.detail
+
+
+def silent_pc(**state) -> dict:
+    from test_why_game import status_by_tgos
+    return status_by_tgos(**{"tpm_present": False, "tpm_version": None, "tpm2_table_present": True, "kexec_load_disabled": 0} | state)
+
+
+def test_the_login_notice_says_why_the_pc_restarted():
+    from tgos.dashboard import notice
+    said = notice.notice_for(silent_pc())
+    assert said.title == "This PC's security chip (TPM) isn't answering" and "uses General mode until it works again" in said.body
+    assert notice.notice_for(silent_pc(tpm2_table_present=False)).title != said.title               # no chip at all: a protected start goes on there
+
+
+def test_the_dashboard_says_that_protected_gaming_mode_waits_for_the_chip():
+    from test_dashboard_simple import everything, model
+    from tgos.dashboard import simple
+    view = simple.build(model(silent_pc()))
+    said = everything(view)
+    assert "It's off: it can't start without the security chip (TPM)." in said and "Shut the PC down completely, then start it again." in said
+    assert view.button == "refresh"                                                                 # not a restart that comes back
+    assert "it can't start without" not in everything(simple.build(model(silent_pc(tpm2_table_present=False))))

@@ -32,4 +32,4 @@ cat >"$dir/Containerfile" <<EOF
 FROM $1
 RUN --mount=type=bind,source=ctx,target=/ctx --mount=type=tmpfs,target=/run --mount=type=tmpfs,target=/tmp --mount=type=tmpfs,target=/var/tmp bash /ctx/parts.sh
 EOF
-podman build -q --network=none --pull=never --timestamp "$(podman image inspect "$1" --format '{{.Created.Unix}}')" -t "$2" "$dir"
+podman build -q --no-cache --network=none --pull=never --timestamp "$(podman image inspect "$1" --format '{{.Created.Unix}}')" -t "$2" "$dir"

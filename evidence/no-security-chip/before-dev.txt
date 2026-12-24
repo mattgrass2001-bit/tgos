@@ -1,0 +1,296 @@
+a-security-chip-that-linux-cannot-use: cases KI-535. VIRTUAL. 2026-12-24 19:58:15Z, seed 1798142256, 81b0608f482972642cf9a7caa751160cd5b3f094, as installed
+the PC runs sha256:83df3a891873a7633584d390598db398bf9deaa9432a6d1b8df3edff4cd21360: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-gae80e48 on Bazzite Stable (F45.20261221)
+boot_success=1
+crw-rw----. 1 tss  root  10,   224 Dec 24 19:58 /dev/tpm0
+crw-rw----. 1 root tss  252, 65536 Dec 24 19:58 /dev/tpmrm0
+-r--------. 1 root root         76 Dec 24 19:58 /sys/firmware/acpi/tables/TPM2
+picture: no-chip-1.png
+  that was 5 s after start 1 began
+picture: no-chip-2.png
+  that was 11 s after start 1 began
+picture: no-chip-3.png
+  that was 17 s after start 1 began
+picture: no-chip-4.png
+  that was 83 s after start 1 began
+picture: no-chip-5.png
+  that was 101 s after start 1 began
+picture: no-chip-6.png
+  that was 107 s after start 1 began
+picture: no-chip-7.png
+  that was 5 s after start 2 began
+picture: no-chip-8.png
+  that was 11 s after start 2 began
+picture: no-chip-9.png
+  that was 17 s after start 2 began
+picture: no-chip-10.png
+  that was 23 s after start 2 began
+picture: no-chip-11.png
+  that was 101 s after start 2 began
+picture: no-chip-12.png
+  that was 108 s after start 2 began
+--- start 1
+*TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)
+TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode
+Booting `TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)'
+]3008;start=63bbe9d32cdc49479e46f108a263195e;user=root;hostname=tgos;machineid=bea82956be1344e9ad0c100a40c6de73;bootid=b633bd602f6548119dfc44313b08af04;pid=1;pidfdid=1;comm=systemd;type=boot\P+q6E616D65\[
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] (1 of 2) Job dev-tpm0.device/start running (3s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (5s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (6s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (8s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (10s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (12s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (13s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (15s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (17s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (18s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (20s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (21s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (23s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (24s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (26s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (27s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (29s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (30s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (32s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (33s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (35s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (36s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (38s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (39s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (41s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (42s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (44s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (45s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (47s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (48s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (50s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (51s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (53s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (54s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (56s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (57s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (59s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 1s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 2s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 3s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 5s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 6s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 8s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 9s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 11s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 12s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 14s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 15s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 17s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 18s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 20s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 21s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 23s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 24s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 26s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 27s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 29s / 1min 30s)
+] Timed out waiting for device
+dev-tpm0.device
+- /dev/tpm0.
+] Timed out waiting for device
+dev-tpmrm0.device
+- /dev/tpmrm0.
+] Reached target
+tpm2.target
+- TPM PCR Barrier (initrd)...
+- TPM PCR Barrier (initrd).
+] Reached target
+] Reached target
+] Reached target
+tgos-pin-config.service
+tgos-pin-config.service
+] Reached target
+tgos-measure-deployment.s…
+tgos-measure-deplo…
+See 'systemctl status tgos-measure-deployment.service' for details.
+] Forcibly rebooting: unit tgos-measu…t.service failed, proceeding in 5s
+]3008;end=5c0e6f1b7bb14b08bd1d407643f10952\[   98.311639] reboot: Restarting system
+--- start 2
+*TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)
+TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode
+Booting `TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)'
+]3008;start=a2038a7adac44965ae87f27141e4f20b;user=root;hostname=tgos;machineid=befc4f84be3b4740b8c44028212b5b8d;bootid=8432c15f85a24a89a1306af27b434602;pid=1;pidfdid=1;comm=systemd;type=boot\P+q6E616D65\[
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] (1 of 2) Job dev-tpm0.device/start running (3s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (5s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (6s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (8s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (10s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (12s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (13s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (15s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (17s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (19s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (20s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (22s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (23s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (25s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (26s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (28s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (29s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (31s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (32s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (34s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (35s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (37s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (38s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (40s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (41s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (43s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (44s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (46s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (47s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (49s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (50s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (52s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (53s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (55s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (56s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (58s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (59s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 1s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 2s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 4s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 5s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 7s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 8s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 10s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 11s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 13s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 14s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 16s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 17s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 19s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 20s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 22s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 23s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 25s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 26s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 28s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 29s / 1min 30s)
+] Timed out waiting for device
+dev-tpm0.device
+- /dev/tpm0.
+] Timed out waiting for device
+dev-tpmrm0.device
+- /dev/tpmrm0.
+] Reached target
+tpm2.target
+- TPM PCR Barrier (initrd)...
+- TPM PCR Barrier (initrd).
+] Reached target
+] Reached target
+] Reached target
+tgos-pin-config.service
+tgos-pin-config.service
+] Reached target
+tgos-measure-deployment.s…
+tgos-measure-deplo…
+See 'systemctl status tgos-measure-deployment.service' for details.
+] Forcibly rebooting: unit tgos-measu…t.service failed, proceeding in 5s
+]3008;end=4f64ab981eea4609aad5984c4ca03bec\[   98.188337] reboot: Restarting system
+--- start 3
+*TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)
+TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode
+Booting `TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)'
+]3008;start=980beebcbc884c8e8f5699658be367a9;user=root;hostname=tgos;machineid=139baeb4f34246a4b84aeb22f70a975c;bootid=5a82895364774dcc9eada5168be07613;pid=1;pidfdid=1;comm=systemd;type=boot\P+q6E616D65\[
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] (1 of 2) Job dev-tpm0.device/start running (3s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (5s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (7s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (8s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (10s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (12s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (14s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (15s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (17s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (19s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (21s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (22s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (24s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (26s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (28s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (29s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (31s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (33s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (35s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (36s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (38s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (40s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (42s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (43s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (45s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (47s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (49s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (50s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (52s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (54s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (55s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (57s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (58s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 1s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 1s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 3s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 4s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 6s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 7s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 9s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 10s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 12s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 13s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 15s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 16s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 18s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 19s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 21s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 22s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 24s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 25s / 1min 30s)
+] (2 of 2) Job dev-tpmrm0.device/start running (1min 27s / 1min 30s)
+] (1 of 2) Job dev-tpm0.device/start running (1min 28s / 1min 30s)
+] Timed out waiting for device
+dev-tpm0.device
+- /dev/tpm0.
+] Timed out waiting for device
+dev-tpmrm0.device
+- /dev/tpmrm0.
+] Reached target
+tpm2.target
+- TPM PCR Barrier (initrd)...
+- TPM PCR Barrier (initrd).
+] Reached target
+] Reached target
+] Reached target
+tgos-pin-config.service
+tgos-pin-config.service
+] Reached target
+tgos-measure-deployment.s…
+tgos-measure-deplo…
+See 'systemctl status tgos-measure-deployment.service' for details.
+] Forcibly rebooting: unit tgos-measu…t.service failed, proceeding in 5s
+]3008;end=08368a0917db4cce8c075433df4ea7e4\[   98.161889] reboot: Restarting system
++++ FAILED: the PC comes to rest: its starts began after [0, 108, 217, 319, 427, 536] s
+RESULT: FAIL (0 checks passed, 1 failed)

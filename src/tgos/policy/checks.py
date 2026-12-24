@@ -263,7 +263,7 @@ REMEDIATION = {
     # KI-535: the firmware names one, so "enable it" alone may send a person to a switch that is on
     "tpm_silent": "The firmware names a TPM 2.0 that gives no answer. Shut the PC down completely and start it again. If that does not help, check in firmware "
                   "setup that the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) is enabled, and install the newest firmware of the board or PC. If the TPM worked before "
-                  "the last update of TGOS, run ujust tgos-updates back, which goes back to the version before it.",
+                  "the last update of TGOS, go back to the version before it (the TGOS Security Dashboard, page Updates).",
     # D-330: K-10 without TGOS's mark
     "no_mark_general": "Restart into Protected Gaming Mode, the default start of TGOS.",
     "no_mark": "Restart into Protected Gaming Mode, the default start of TGOS. If this was the default start of TGOS, its boot entry has lost "

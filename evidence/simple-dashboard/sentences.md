@@ -94,6 +94,11 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - Engine: Enable the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) in firmware setup.
 - Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.
 
+**tpm_silent**
+
+- Engine: The firmware names a TPM 2.0 that gives no answer. Shut the PC down completely and start it again. If that does not help, check in firmware setup that the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) is enabled, and install the newest firmware of the board or PC. If the TPM worked before the last update of TGOS, go back to the version before it (the TGOS Security Dashboard, page Updates).
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. The BIOS says this PC has a security chip (TPM), but it isn't answering. Shut the PC down completely, then start it again. If that doesn't help, make sure in the BIOS settings that the TPM 2.0 is on (it's also called Intel PTT or AMD fTPM), and install the newest BIOS. If the chip worked until the last TGOS update, go back to the version before it, on the Updates page.
+
 **no_mark_general**
 
 - Engine: Restart into Protected Gaming Mode, the default start of TGOS.
@@ -433,6 +438,8 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - Restart into Protected Gaming Mode: it uses the strictest setting.
 
 - Restart the PC normally. If this comes back, the normal start of TGOS has lost a protection setting: in Konsole, run `ujust tgos-restore-parameters`. Then restart.
+
+- If the security chip (TPM) still isn't answering, the PC says so and restarts in General mode again.
 
 ## How to do it, and when it did not work
 
