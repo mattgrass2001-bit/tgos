@@ -733,7 +733,7 @@ when that one starts next.
      next run, or say that it runs now. When it has ended and the next one is shortly after 4 a.m., none comes before that.
   2. **If the page shows a version that is loaded for the next start, restart normally into that one first.** The version that you ran until now is then the older one in the boot menu, and the one before it is gone.
   3. Restart, and pick the older version in the boot menu.
-  4. **Restart into the newer version before the time that the page named.** After midnight that is the same night.
+  4. **Restart into the newer version before 4 a.m.** After midnight that is the same night.
 
   **You switched automatic updates off?** That setting can be missing in the older version, and its daily update runs then. Switch them on for this in the newer version (`sudo systemctl enable --now uupd.timer`), go through the steps, and switch them off again afterwards.
 
