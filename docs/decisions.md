@@ -8386,23 +8386,26 @@ does (2026-12-22)**
   2. **Early** (`sysinit.target`), so that it also works at the login and in a start that hangs behind a dark screen.
   3. **Written once.** Once a key has been pressed, the kernel adds the keys of a second write to the first ones and then waits for six ([draft for the kernel](upstream/graphics-hangs.md)). Keys that a kernel option has set already stay.
   4. `kernel.sysrq` stays as the base has it. No other emergency key is allowed by this.
+  5. **Held on, they still restart in order** (added with E-738): `system.conf.d/90-tgos-restart-keys.conf` sets systemd's `CtrlAltDelBurstAction=none`. With a dead screen nobody sees when five seconds are over. The desktop ends first, then the text console behind it reads the keyboard, and keys that are
+     still down reach systemd as Ctrl+Alt+Del many times a second. By its own setting (`reboot-force`) systemd then gave up the restart in order after more than seven in two seconds: services did not stop, and an update that waited for the restart was lost. Letting go after five seconds was the only way that worked.
 - **Rejected alternatives and why:**
   1. The kernel's options (`sysrq.reset_seq=`) on the command line. Protected Gaming Mode judges that line, so a new word needs a place in its rules and tests, and the measured line changes for every player. *(Corrected in E-578: this said that a change costs players the
      disk's unlocking through the TPM. It does not: that key is bound to PCRs 7 and 14, which do not hold the command line, [E-547](../evidence/fixes/disk-unlock/README.md).)*
   2. `tmpfiles.d`. It writes again after `systemctl soft-reboot`, which breaks the keys (see 3).
   3. `kernel.sysrq = 176` or 244 (Alt+SysRq+S, U, B). It restarts without closing anything, needs a key that many small keyboards lack, and allows more than a restart.
   4. The power button. The board cuts the power after about four seconds, before systemd's long press of five. Taking the button from the desktop would end its question about leaving.
+  5. For item 5: telling people to let go in time (nobody can count on it when the screen is dark), and masking systemd's `ctrl-alt-del.target` (then Ctrl+Alt+Del would do nothing at a text login).
 - **Consequences:**
   - While a program forbids a shutdown (systemd's lock "shutdown", as during an update of firmware), systemd refuses the kernel's `/sbin/reboot`, and the kernel does not look at the answer: holding the keys does nothing. But it has noted the request, so the next press of the three keys on that keyboard, however short and
     however much later, restarts the PC at once and saves nothing. The pages for players say: not during an update of the BIOS or of a device, and restart the PC from the menu if the keys once did nothing.
-  - Where the console reads the keyboard (a text login, or after the desktop's session has ended), holding the keys restarts the PC within about a second. The base does that without this change: the held keys repeat, and systemd forces a restart when Ctrl+Alt+Del comes more than seven times in two seconds.
-    Programs are told to end, but services do not stop in order.
+  - Where the console reads the keyboard (a text login, or after the desktop's session has ended), the first moment of the three keys starts an ordinary restart. That is systemd's and the base's. The base forces the restart when the keys come more than seven times in two seconds, which held keys do;
+    TGOS does not (item 5). So a restart that hangs is no longer ended by pressing Ctrl+Alt+Del many times. The way for that is the kernel's: hold the three keys for five seconds, let go, press them once more.
   - After Ctrl+Alt+PrtSc with Ctrl let go first, the kernel has counted wrongly until the next start or until the keyboard is plugged in again: the three keys do nothing any more, or, if no other key came in between, Ctrl and Alt alone are enough. That is a fault of the kernel ([draft](upstream/graphics-hangs.md)). This desktop does not use Ctrl+Alt+PrtSc.
   - A child or a cat can restart the PC with three keys and five seconds. So can a program that may make up key presses (`/dev/uinput`, which the base gives to the person at the screen for Steam's controllers). An ordinary restart is allowed to that person anyway.
     New is that such a program can also restart the PC at once while another one forbids it; systemd asks for an administrator's password for that (`reboot-ignore-inhibit`). It gains no rights and changes no file.
   - It does not help when the kernel itself stands still ([KI-300](known-issues.md)), with the right Ctrl or Alt, and with a keyboard that a program has taken for itself ([KI-339](known-issues.md)).
   - The verdict, the kernel's command line and the measured boot do not change.
-- **Evidence:** E-581, E-582, [record](../evidence/fixes/graphics-hangs/README.md), `tests/test_restart_keys.py`.
+- **Evidence:** E-581, E-582, E-738, [record](../evidence/fixes/graphics-hangs/README.md), `tests/test_restart_keys.py`.
 
 ### D-291
 
