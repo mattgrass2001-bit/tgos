@@ -309,7 +309,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-389](#d-389) | When the PC went off by itself, TGOS says why where the processor has noted it; heat and a hardware error get a notice | accepted, for version 0.9, adds to [D-251](#d-251); UNIT | 2026-12-24 |
 | [D-395](#d-395) | A disk that could not read, save or keep some data is told of, from btrfs's own counts; and a home folder that has gone read-only, at once | accepted, for version 0.9, adds to [D-056](#d-056); UNIT, VIRTUAL | 2026-12-24 |
 | [D-396](#d-396) | A newer version that is out and that the update server does not offer counts as an update that did not work; the month warning waits for 90 days on a PC with added packages too | accepted, for version 0.9, adds to [D-387](#d-387); UNIT | 2026-12-24 |
-| [D-420](#d-420) | What the system says about itself says TGOS; Bazzite is named where it is the credit and where a program goes by the name; the names in the start wait until after 0.9 | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-420](#d-420) | What the system says about itself says TGOS; Bazzite is named where it is the credit and where a program goes by the name; the names in the start wait until after 0.9 | accepted, for version 0.9; VIRTUAL (the first login), the rest UNIT | 2026-12-24 |
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
 
 ## Records
@@ -8299,7 +8299,7 @@ does (2026-12-22)**
 
 **What the system says about itself says TGOS; Bazzite is named where it is the credit (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-835). UNIT: seen in programs opened from an unpacked image, not on a whole PC yet. It settles the words of [KI-16](known-issues.md#open-decisions); the logos stay open there.
+- **Status:** accepted, for version 0.9 (E-835, E-836). VIRTUAL: the first login on a virtual PC with the desktop image; the rest UNIT. Not seen on a real PC yet. It settles the words of [KI-16](known-issues.md#open-decisions); the logos stay open there.
 - **Context:** up to 0.1.10 the welcome window, the greeting in a terminal, the page About this System, the shop and the updater called the system Bazzite, and sent a player with a problem to Bazzite's chat. Its people do not know TGOS and cannot help with it. But most of what a player uses is Bazzite's work,
   and a system that hides that would claim it.
 - **Decision:**
@@ -8317,7 +8317,7 @@ does (2026-12-22)**
   3. *Stop the build at a new mention.* See item 8.
   4. *Leave the support links, since Bazzite's people know most of the system.* They cannot tell which part a report is about, and it costs them time.
 - **Consequences:** each new base may bring new texts, and somebody has to read the notes in the build's log. Bazzite's news is no longer shown in System Updater; what of it matters for TGOS has to stand in TGOS's release notes. An account that exists already keeps the old name in its list of autostart programs.
-- **Evidence:** E-835, [record](../evidence/own-name/README.md), `tests/test_own_name.py`.
+- **Evidence:** E-835, E-836, [record](../evidence/own-name/README.md), `tests/test_own_name.py`.
 
 ### D-335
 

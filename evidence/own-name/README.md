@@ -1,12 +1,12 @@
-# Bazzite's name in TGOS (E-835)
+# Bazzite's name in TGOS (E-835, E-836)
 
 TGOS is built on [Bazzite](https://bazzite.gg), and up to 0.1.10 most of the system called itself Bazzite: the welcome window, the greeting in a terminal, the page About this System, the shop, the updater. A player who had installed TGOS read "Welcome to Bazzite",
 and was sent to Bazzite's chat for help with a system that Bazzite's people do not know.
 
 The rule, [D-420](../../docs/decisions.md#d-420): what the system says about itself says TGOS. Bazzite's name stays wherever leaving it out would make its work look like ours, and wherever a program goes by it.
 
-**Level:** UNIT. The texts were changed in two unpacked images: TGOS's desktop developer build `dev-g59f3635`, on the base Bazzite 45.20261221, and Bazzite's own NVIDIA image of that base, without TGOS's other changes. The programs that show the texts were opened from the
-first in a container, on a computed screen. It has not been seen on a whole virtual PC or on a real one yet.
+**Level:** UNIT for the list as a whole, VIRTUAL for what a person meets at the first login. The texts were changed in two unpacked images: TGOS's desktop developer build `dev-g59f3635`, on the base Bazzite 45.20261221, and Bazzite's own NVIDIA image of that base, without TGOS's other changes. The programs that show the texts were opened from the
+first in a container, on a computed screen. Then a whole virtual PC was installed from an image with these changes, and a person's first login was gone through there by automated input ([below](#on-a-whole-virtual-pc-e-836)). It has not been seen on a real PC yet.
 
 ## How the places were found
 
@@ -73,13 +73,24 @@ Logos, wallpapers and icons are not part of this: they belong to TGOS's new look
 
 - `own-name.py` on the unpacked desktop image: "109 texts changed, 0 not found, 0 place(s) left without a reason". On Bazzite's NVIDIA image without TGOS's own changes: "111 texts changed, 0 not found, 2 place(s) left without a reason"; the two are tips about going back, which TGOS replaces earlier in a real build.
 - In GitHub's trial builds of both whole images (2026-12-24, commit `90548f20`): "109 texts changed" in the desktop image and "111 texts changed" in the NVIDIA one, each with "0 not found, 0 place(s) left without a reason".
-- KDE's About this System, Setup Portal and System Updater were opened from the changed files. System Updater got its news from a test server on the same computer: a feed in the form of GitHub's, made from the real release notes. GitHub's own feed could not be reached from there **[UNTESTED]**.
+- KDE's About this System, Setup Portal and System Updater were opened from the changed files. System Updater got its news from a test server on the same computer: a feed in the form of GitHub's, made from the real release notes. GitHub's own feed was read later, on the virtual PC.
 - In a terminal: the greeting, `fastfetch`, `sysin`, `ujust --list`, `brh rollback`; and the name of the search in KDE's list (`krunner --list`).
 - The command inside `ujust changelogs`, against GitHub: it gave the notes of 0.1.10.
 - The unit tests.
 
 A second review of the change found 22 points, some of them twice, and most were repaired: `ujust changelogs` showed only "null", because GitHub's address for the newest version leaves out pre-releases, which TGOS's versions are; the two announcements above were no longer true under TGOS's name; the button about the
 previous version promised what it does not do; the changed files did not say that they were changed; the build's notes could not be read on GitHub; and one recipe with the old name was overlooked. What was left on purpose stands below.
+
+## On a whole virtual PC (E-836)
+
+The case `the-system-says-its-own-name` of `lab/edge-cases.py` builds the desktop image from the branch, installs it on a virtual PC and logs in at the login screen. On 2026-12-24 it passed with 8 checks (run 51654020864, commit `ee723c72`, [output](vm/the-system-says-its-own-name.txt)):
+
+- Setup Portal opened by itself, under its new name ([picture](vm/first-login.png)). The lab's account is made without the files that a new account gets, so the case copies the one entry that opens the app. A first run without that entry failed at this check alone (run 51649747710).
+- The greeting says "Welcome to TGOS" and names Bazzite's handbook, "which TGOS is built on". `fastfetch` says "TGOS 0.9.0".
+- KDE's page: "TGOS 45", "Version 0.9.0, built on Bazzite 45 Desktop Edition" ([picture](vm/about-this-system.png)).
+- System Updater shows the news from GitHub's own feed: TGOS 0.1.10, 0.1.9, 0.1.8 and so on ([picture](vm/updater-news.png)).
+
+The first two pictures are cut to the window. A build that is made for such a test does not call itself a pre-release, so the word "pre-release" was not seen there. The NVIDIA image was not started.
 
 ## Limits
 

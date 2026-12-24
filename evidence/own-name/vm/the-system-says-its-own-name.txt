@@ -1,0 +1,15 @@
+the-system-says-its-own-name: cases KI-16, D-420. VIRTUAL. 2026-12-24 19:54:02Z, seed 1798142001, ee723c722fd41b11cd268b91aa4f7473128dbadd, as installed
+the PC runs sha256:18a04e6b5afe528a2f846c68facfc18a43c74afec0001e70fa59ca96f66e67b6: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
+the PC runs sha256:18a04e6b5afe528a2f846c68facfc18a43c74afec0001e70fa59ca96f66e67b6: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
++++ ok: the window for the first steps has opened by itself
+picture: own-name-first-login.png
++++ ok: the greeting in a terminal: Welcome to TGOS 󰊴 󱋩 TGOS 0.9.0 · updates: ujust tgos-updates 󰟀 Boot Status: Healthy 󰄳  Command │ Description ──────────────────────────────────────┼───────────────────────────────────── ujust --choose │ List all available commands ujust toggle-user-motd │ Toggle this banner on/off fastfetch │ View system information brew help │ Manage command line packages Protect your video games!~]8;id=544729226;https://www.stopkillinggames.com/Visit Stop Killing Games]8;; ]8;id=544729226;https://www.stopkillinggames.com/https://www.stopkillinggames.com/]8;; •  ]8;id=4260549097;https://github.com/mattgrass2001-bit/tgos/issuesReport an issue]8;; ]8;id=4260549097;https://github.com/mattgrass2001-bit/tgos/issueshttps://github.com/mattgrass2001-bit/tgos/issues]8;; • 󰈙 ]8;id=3660086584;https://github.com/mattgrass2001-bit/tgos/blob/main/docs/when-something-goes-wrong.mdHelp]8;; ]8;id=3660086584;https://github.com/mattgrass2001-bit/tgos/blob/main/docs/when-something-goes-wrong.mdhttps://github.com/mattgrass2001-bit/tgos/blob/main/docs/when-]8;; ]8;id=3660086584;https://github.com/mattgrass2001-bit/tgos/blob/main/docs/when-something-goes-wrong.mdsomething-goes-wrong.md]8;; • 󰈙 ]8;id=1259355037;https://docs.bazzite.gg/Handbook of Bazzite, which TGOS is built on]8;; ]8;id=1259355037;https://docs.bazzite.gg/https://docs.bazzite.gg/]8;;
++++ ok: `fastfetch` calls the image 'TGOS 0.9.0 \uf456', and it is TGOS 0.9.0
++++ ok: the page About this System: Name=TGOS|Variant=Version 0.9.0, built on Bazzite 45 Desktop Edition
++++ ok: GitHub answers with the versions of TGOS at the address of the updater's news: <title>TGOS 0.1.10</title> <title>TGOS 0.1.9</title> <title>TGOS 0.1.8</title>
+picture: own-name-about-this-system.png
+picture: own-name-the-updaters-news.png
++++ ok: System Updater is open
++++ ok: tgos status: exit 3
+RESULT: PASS (8 checks passed, 0 failed)
