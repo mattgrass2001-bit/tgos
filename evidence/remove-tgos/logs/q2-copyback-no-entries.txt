@@ -1,0 +1,30 @@
+[   0.0s] disk=copyback.img start_entries=none secure_boot=on tpm=swtpm 2.0
+[   0.0s] qemu: qemu-system-x86_64 -machine q35,smm=on -accel tcg -m 1024 -nic none -display none -vga std -drive if=pflash,format=raw,unit=0,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.secboot.fd -drive if=pflash,format=raw,unit=1,file=run/q2-copyback-no-entries/vars.fd -drive file=run/q2-copyback-no-entries/disk.img,format=raw,if=virtio -serial stdio -monitor unix:run/q2-copyback-no-entries/mon.sock,server=on,wait=off -global driver=cfi.pflash01,property=secure,value=on -chardev socket,id=chrtpm,path=run/q2-copyback-no-entries/swtpm.sock -tpmdev emulator,id=tpm0,chardev=chrtpm -device tpm-tis,tpmdev=tpm0
+[ 100.0s] waited 100s
+[ 101.0s] SCREEN 'after-100s' (serial console, 100x40):
+    | BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/
+    | \EFI\fedora\shimx64.efi
+    | BdsDxe: starting Boot0002 "Fedora" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)
+    | /\EFI\fedora\shimx64.efi
+    | TGOS-BOOT-PARTITION-FOUND: this is /boot/grub2/grub.cfg (stand-in for the TGOS boot menu)
+[ 162.7s] waited 60s
+[ 163.7s] SCREEN 'after-160s' (serial console, 100x40):
+    | BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/
+    | \EFI\fedora\shimx64.efi
+    | BdsDxe: starting Boot0002 "Fedora" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)
+    | /\EFI\fedora\shimx64.efi
+    | TGOS-BOOT-PARTITION-FOUND: this is /boot/grub2/grub.cfg (stand-in for the TGOS boot menu)
+[ 165.4s] the firmware's own lines about start entries, in order:
+    BdsDxe: loading Boot0001 "UEFI Misc Device" from PciRoot(0x0)/Pci(0x2,0x0)
+    BdsDxe: starting Boot0001 "UEFI Misc Device" from PciRoot(0x0)/Pci(0x2,0x0)
+    BdsDxe: loading Boot0002 "Fedora" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/\EFI\fedora\shimx64.efi
+    BdsDxe: starting Boot0002 "Fedora" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/\EFI\fedora\shimx64.efi
+[ 165.5s] the start entries in the variable store after the run:
+    name=Boot0000 guid=guid:EfiGlobalVariable size=62
+      boot entry: title="UiApp" devpath=FvName(7cb8bdc9-f8eb-4f34-aaea-3ee4af6516a1)/FvFileName(462caa21-7614-4503-836e-8ab6f4662331)
+    name=Boot0001 guid=guid:EfiGlobalVariable size=78
+      boot entry: title="UEFI Misc Device" devpath=PciRoot()/PCI(dev=02:0) optdata=4eac0881119f594d850ee21a522c59b2
+    name=Boot0002 guid=guid:EfiGlobalVariable size=118
+      boot entry: title="Fedora" devpath=Partition(nr=1)/FilePath(\EFI\fedora\shimx64.efi)
+    name=BootOrder guid=guid:EfiGlobalVariable size=6
+      boot order: 0002, 0000, 0001

@@ -25,8 +25,8 @@ ADVANCED_MARK = Path("tgos/dashboard-advanced")            # below the settings 
 
 AGAIN = "Check now"
 TO_PROTECTED = "Restart into Protected Gaming Mode..."
-BITLOCKER = "If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards."
-BITLOCKER_AGAIN = "If this PC also has Windows, get its BitLocker recovery key first here too."
+BITLOCKER = "If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too."
+BITLOCKER_AGAIN = "If this PC also has Windows, get its BitLocker recovery key first here too, and keep an encrypted disk's passphrase ready."
 BIOS_HELP = ("The BIOS settings", "These are the PC's own settings (also called firmware setup). Restart the PC and keep tapping Del or F2 as soon as it starts. "
                                   "Some PCs use a different key: check the manual.")
 BLUE_HELP = ("The blue screen", "It shows up once, right after the restart, and it's not a crash. Take a photo of these lines before you restart. On each of its first three screens, press the down "
@@ -124,6 +124,7 @@ SENTENCES = {
                                  "Windows Update installs it. In TGOS, `fwupdmgr refresh` and then `fwupdmgr update` in Konsole can install it, and a newer BIOS can include it.",
     REMEDIATION["mok"]: "Remove the key that TGOS doesn't know, and only that one: without the keys of Fedora and Universal Blue, TGOS won't start with Secure Boot on. You, or a program "
                         "such as a driver's installer, added it. In Konsole, `mokutil --export` saves all added keys as files, and `sudo mokutil --delete FILE` marks one for removal. "
+                        "If this PC's disk is encrypted, have its passphrase ready first: the next start may ask for it. "
                         f"The guide shows how to find the right file, and what to do on the blue screen: {GUIDE}#73-removing-an-extra-secure-boot-key-sb-3",
     REMEDIATION["mok_unread"]: f"{START_AGAIN} {REPORT} {PRINTED} Don't delete a key because of this.",
     REMEDIATION["bpf"]: "Use TGOS's own kernel. If you added the start option lsm= yourself, remove it.",
