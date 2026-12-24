@@ -99,3 +99,25 @@ Then three others looked at the repairs in the same way, and three tried to refu
 Two faults were seen only with the real programs. The base's own systemd 262.2, run in a namespace, doesn't undo the escapes in a pattern of `systemctl show`, so a crashed tab of a browser from Flathub would have brought a notice. And
 `journalctl --output=cat` prints nothing for a record without the field that is asked for, so a whole VM said "The system's log doesn't go back to that time." of a log that does (E-812). Both are repaired.
 
+## The second round of edge cases (E-815, UNIT)
+
+The cases of E-814 that were left. Each has a test that fails on the code before.
+
+| Case | What a player gets now |
+|---|---|
+| The screen is locked, or another person uses the PC | The notice waits until somebody sees this desktop. It ran out behind the lock screen before, and counted as told |
+| The person logs out while a notice waits | The next login tells it once, and says when it was ("That was yesterday at 21:41"). A notice that is no news any more stays on the page Problems only |
+| The taskbar crashes just after it took the notice | The one that takes its place gets the notice once more |
+| The graphics card stopped, the driver couldn't restart it, and a game is started again | "...the graphics card hasn't come back", with the advice to restart the PC, instead of missing files |
+| The graphics card's own memory was full | The notice says so, and doesn't send the player to check the game's files |
+| A wrong word in the game's launch options | "It didn't start: a program in its launch options most likely isn't there", with where to look |
+| A program that the player added to Steam by hand | Its name, and advice that fits a program |
+| More than 2,000 lines of the driver after the graphics card stopped | The stop is still found: a second question asks only for the lines that begin one |
+| A second game of Steam's is opened and closed while the first runs on | The watcher still listens to the graphics card |
+| A library of Steam's on a network drive that doesn't answer | The other games are still explained. Steam's own list says where the game is |
+| Steam gives the units of its games another name | The page Problems and `tgos why` say that the memory protection doesn't work until an update of TGOS |
+| The PC itself crashes seconds after a game | The game's report is on the disk by then |
+| The clock was years ahead when a report was written | The report stands where its file was written, and doesn't stay the first for years. Those of PC crashes are tidied up by the same rule |
+| A full disk | The list of crashes already told is written beside the old one and put in its place, so it can't be emptied |
+| A new kernel says something in other words | [`tools/kernel-words.py`](../../tools/kernel-words.py) looks for the 46 texts that TGOS reads in the kernel and the graphics drivers of a new base, and `compare-bases` runs it. The base of 2026-12-21 (7.3.9) has all of them |
+
