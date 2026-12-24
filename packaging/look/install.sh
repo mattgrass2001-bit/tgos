@@ -113,6 +113,9 @@ put("etc/xdg/kdeglobals", "General", {"font": sans.format(10, 400), "menuFont": 
 put("etc/xdg/kdeglobals", "WM", {"activeFont": sans.format(10, 600)})
 # minimize, maximize, close at the end and nothing at the start. E and H show themselves only where they mean something: a window that is hidden from recordings, one with help
 put("etc/xdg/kwinrc", "org.kde.kdecoration2", {"ButtonsOnLeft": "", "ButtonsOnRight": "EHIAX"})
+# the frame of windows, in the one folder of settings that only a desktop reads which somebody has signed in to (etc/xdg/plasma-workspace/env/env.sh): a frame with a fault must
+# not stop the sign-in screen too. Not in the looks' defaults, for the same reason as the letters. The page Window Decorations knows a frame by both, and calls its name a theme
+put("usr/share/kde-settings/kde-profile/default/xdg/kwinrc", "org.kde.kdecoration2", {"library": "org.tgos.frame", "theme": "TGOS"})
 # Alt+Tab lies over the open windows. KWin would hide all of them but the chosen one, and show the wallpaper in between
 for keys in "TabBox", "TabBoxAlternative":
     put("etc/xdg/kwinrc", keys, {"HighlightWindows": "false"})

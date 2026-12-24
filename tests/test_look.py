@@ -344,6 +344,7 @@ def base(installed, tmp_path):
     (root / check.MODULES / "QtQuick").mkdir(exist_ok=True)
     (root / check.MODULES / "QtQuick/plugins.qmltypes").write_text("\n".join(check.used(sorted(p for p in (LOOK / "files").rglob("*.qml") if check.KWIN not in str(p)))[0]))
     (root / check.GTK / "gtk.css").write_text("@import 'colors.css';\n@import 'kde_window_geometry.css';\n")
+    (root / "etc/xdg/plasma-workspace/env/env.sh").write_text("XDG_CONFIG_DIRS=/etc/xdg:/usr/share/kde-settings/kde-profile/default/xdg\n")
     windows = [p for p in (root / check.KWIN).rglob("*") if p.is_file()]
     (root / check.KWINS).write_text("\n".join(['"kwin/tabbox/" "thumbnail_grid" "kwin/outline/plasma/outline.qml" "kwin/effects/" "contents/code/main.js"', *check.used([p for p in windows if p.suffix == ".qml"])[0], *(p.read_text() for p in windows)]))
     for script in (root / check.KWIN / "effects").glob("*/contents/code/main.js"):
@@ -433,14 +434,15 @@ def test_the_build_stops_when_a_part_that_the_look_replaces_has_another_name(bas
 
 
 def test_what_the_looks_defaults_say(installed):
-    """Plasma writes what a look says into the account and never takes a line back: to leave one out would leave it in every account that has it, so write the base's own value there instead.
-    It also deletes a person's own choice of each of these at every change between light and dark: the letters, the pointer and the width of the frames must not come in (UI-01)."""
+    """Plasma writes what a look says into the account and never takes a line back: to leave one out would leave it in every account that has it, so write the base's own value there instead,
+    or take it out of the account in tgos-look.sh, as with the frame of windows. It also deletes a person's own choice of each of these at every change between light and dark: the letters, the pointer,
+    the frames and their width must not come in (UI-01)."""
     said = configparser.ConfigParser(interpolation=None, delimiters="=", default_section=None)
     said.optionxform = str
     said.read(installed / "usr/share/plasma/look-and-feel" / NAMES[0] / "contents/defaults")
     assert {f"{group} {key}" for group in said.sections() for key in said[group]} == {
         "kdeglobals][KDE widgetStyle", "kdeglobals][General ColorScheme", "kdeglobals][Icons Theme", "plasmarc][Theme name", "Wallpaper Image",
-        "kwinrc][DesktopSwitcher LayoutName", "kwinrc][org.kde.kdecoration2 library", "kwinrc][org.kde.kdecoration2 theme", "ksplashrc][KSplash Theme"}
+        "kwinrc][DesktopSwitcher LayoutName", "ksplashrc][KSplash Theme"}
 
 
 def test_nothing_outside_the_folder_needs_the_look():
@@ -601,6 +603,20 @@ def test_an_account_that_changes_between_breeze_light_and_dark_goes_on_with_them
     start(tmp_path, panel(BASE), mine=f"[KDE]\n{mine}\n")
     now = account.Settings((tmp_path / "kdeglobals").read_text())
     assert (now.get("[KDE]", "DefaultLightLookAndFeel"), now.get("[KDE]", "DefaultDarkLookAndFeel")) == (light, dark)
+
+
+@pytest.mark.parametrize("before, after", [
+    ("[TabBox]\nShowTabBox=false\n", "[TabBox]\nShowTabBox=false\nHighlightWindows=true\n"),
+    ("[Windows]\nA=1\n\n[TabBoxAlternative]\nShowTabBox=false\nLayoutName=x\n", "[Windows]\nA=1\n\n[TabBoxAlternative]\nShowTabBox=false\nLayoutName=x\nHighlightWindows=true\n"),
+    ("[TabBox]\nShowTabBox=false\nHighlightWindows=false\n", None), ("[TabBox]\nShowTabBox=true\n", None), ("[TabBox]\nLayoutName=compact\n", None),
+    ("[TabBox]\nShowTabBox[$i]=false\n", None), ("[TabBox]\nShowTabBox=false\n\n[TabBox]\nLayoutName=x\n", None), (None, None)])
+def test_alt_tab_without_a_list_still_shows_the_choice(before, after, tmp_path):
+    """KWin shows it in the windows unless told otherwise, and the look tells it otherwise, because its own pictures show it."""
+    if before is not None:
+        (tmp_path / "kwinrc").write_text(before)
+    start(tmp_path, panel(BASE))
+    kept = tmp_path / "kwinrc.before-tgos-look"
+    assert ((tmp_path / "kwinrc").read_text() if before is not None else None) == (after or before) and (kept.read_text() if kept.exists() else None) == (before if after else None)
 
 
 def test_parts_that_a_person_added_keep_their_side(tmp_path):
@@ -865,6 +881,66 @@ def test_an_update_of_the_look_reaches_an_account(name, login):
     assert login.copied
     login()
     assert not login.copied
+
+
+KEPT = "[Windows]\nPlacement=Centered\n\n[org.kde.kdecoration2]\nBorderSize=Tiny\n{}\n[org.kde.kdecoration2 of another]\nlibrary=x\ntheme=y\n"
+
+
+FRAME_OF_ANOTHER = "library=org.kde.breeze\ntheme=Breeze\nNoPlugin=false\nButtonsOnLeft=MSE\nButtonsOnRight=HIAX\n"
+PICTURES = "\n[TabBox]\n{}\n[DesktopSwitcher]\nLayoutName=x\n"
+
+
+@pytest.mark.parametrize("name", [*NAMES, "org.kde.breeze.desktop"])
+def test_the_frame_and_the_pictures_of_another_look_do_not_stay_with_tgos(name, login):
+    """Plasma has copied them into the account and takes no line back. What a person chose is in ~/.config/kwinrc and is not touched."""
+    config = login()
+    choose(config, name)
+    copied, own = config / "kdedefaults/kwinrc", config / "kwinrc"
+    chosen = KEPT.format("library=org.kde.oxygen\nButtonsOnLeft=X\n") + PICTURES.format("LayoutName=compact\n")
+    own.write_text(chosen)
+    before = KEPT.format(FRAME_OF_ANOTHER) + PICTURES.format("LayoutName=org.kde.breeze.desktop\nShowTabBox=true\n")
+    copied.write_text(before)
+    login()
+    assert own.read_text() == chosen
+    assert copied.read_text() == (KEPT.format("") + PICTURES.format("ShowTabBox=true\n") if name in NAMES else before)
+    login()
+    assert own.read_text() == chosen and copied.read_text() == (KEPT.format("") + PICTURES.format("ShowTabBox=true\n") if name in NAMES else before)
+
+
+@pytest.mark.parametrize("named, frame", [("", {"library": "org.kde.breeze", "theme": "Breeze"}), ("library=org.kde.oxygen\ntheme=Oxygen\n", {"library": "org.kde.oxygen", "theme": "Oxygen"})])
+def test_a_look_of_kde_has_the_buttons_and_the_frame_of_kde(named, frame, login):
+    """The system's own settings name TGOS's, and a look of KDE's says nothing of the buttons."""
+    config = login()
+    choose(config, "org.kde.breeze.desktop")
+    copied = config / "kdedefaults/kwinrc"
+    copied.write_text(f"[org.kde.kdecoration2]\n{named}")
+    login()
+    once = copied.read_text()
+    login()
+    assert copied.read_text() == once and dict(re.findall(r"(?m)^(\w+)=(.*)$", once)) == {**frame, "ButtonsOnLeft": "MSE", "ButtonsOnRight": "HIAX"}
+    choose(config, NAMES[0])
+    copied.write_text("[org.kde.kdecoration2]\n" + "".join(re.findall(r"(?m)^\w+=.*\n", once)))          # KDE's program writes one group, the test's one for each line
+    login()
+    assert copied.read_text() == "[org.kde.kdecoration2]\n"
+
+
+def test_an_older_version_does_not_name_the_frame_that_it_does_not_have(login):
+    """Somebody has chosen it on the page Window Decorations. KWin would take KDE's, but programs made with GTK would show buttons without a picture."""
+    config = login()
+    own = config / "kwinrc"
+    own.write_text(KEPT.format("library=org.tgos.frame\ntheme=TGOS\n"))
+    frame = login.system / "usr/lib64/qt6/plugins/org.kde.kdecoration3/org.tgos.frame.so"
+    frame.parent.mkdir(parents=True)
+    frame.touch()
+    login()
+    assert own.read_text() == KEPT.format("library=org.tgos.frame\ntheme=TGOS\n")
+    login.there = False
+    frame.unlink()
+    login()
+    assert own.read_text() == KEPT.format("")
+    own.write_text(KEPT.format("library=org.kde.oxygen\ntheme=TGOS\n"))
+    login()
+    assert own.read_text() == KEPT.format("library=org.kde.oxygen\ntheme=TGOS\n")
 
 
 def test_the_first_update_after_the_first_login_reaches_an_account(login):

@@ -2,7 +2,7 @@
 // before fades into what it shows now.
 "use strict";
 
-const moving = new Map();       // the windows in motion or about to be: the animations of size, picture and ways, and whether the new size is still to come
+const moving = new Map();       // the windows in motion or about to be: the animations of size, picture and ways, and when a new size was asked for that has not come yet
 
 const still = () => effects.animationTimeFactor === 0 || effects.hasActiveFullScreenEffect;
 const pair = (a, b) => ({value1: a, value2: b});
@@ -25,6 +25,8 @@ function stop(w) {
 function go(w, m, before) {
     const now = w.geometry;
     const size = pair(now.width, now.height);
+    m.asked = 0;
+    m.ended = false;
     const parts = [{type: Effect.Translation, to: pair(0, 0),
                     from: pair(before.x + before.width / 2 - now.x - now.width / 2, before.y + before.height / 2 - now.y - now.height / 2)}];
     if (m.size === undefined || !retarget(m.size, size, time()))
@@ -40,10 +42,15 @@ function go(w, m, before) {
         m.size = ids[1];
 }
 
-// Put into a half, a quarter or a tile, or taken out of it. KWin says no word about it; but the place changes, which no program for Wayland can do to its window, or the
-// window has half of the screen's width at one of its sides. And nobody pulls at a window: at the line between two halves, one of them follows the other.
+// Put into a half, a quarter or a tile, or taken out of it. KWin says no word about it; but the place changes, or the window has half of the screen's width at one of its
+// sides. And nobody pulls at a window: at the line between two halves, one of them follows the other. A program that changes the size of its own window is left alone, or
+// a dialog that unfolds would look squashed for as long as it does: KWin keeps the middle of such a window where it was, and lets one direction go at the screen's edge.
+// Only what fills the screen from side to side, or from top to bottom, keeps its middle otherwise.
 function placed(w, before) {
     const now = w.geometry, screen = w.screen.geometry;
+    if ((Math.abs(2 * (before.x - now.x) + before.width - now.width) <= 2 && before.width !== now.width && now.width < 0.9 * screen.width)
+        || (Math.abs(2 * (before.y - now.y) + before.height - now.height) <= 2 && before.height !== now.height && now.height < 0.8 * screen.height))
+        return false;
     const half = g => Math.abs(2 * g.width - screen.width) <= 2 && (g.x === screen.x || Math.abs(g.x + g.width - screen.x - screen.width) <= 1);
     return !w.move && !w.resize && !still() && w.visible && (before.x !== now.x || before.y !== now.y || half(before) || half(now))
         && (w.hasDecoration || (w.waylandClient && w.normalWindow && w.moveable && !w.popupWindow && !w.windowClass.startsWith("plasmashell ")))
@@ -55,15 +62,17 @@ function watch(w) {
     w.windowMaximizedStateAboutToChange.connect(() => {
         if (still() || !w.visible)
             return;
-        if (!moving.has(w)) {
+        if (!moving.has(w) || moving.get(w).ended) {
             moving.set(w, {ways: [], picture: animate({
                 window: w, duration: 500, curve: QEasingCurve.OutCubic, keepAlive: false, animations: [{type: Effect.CrossFadePrevious, from: 0, to: 0}]
             })[0]});
         }
-        moving.get(w).awaited = true;
+        moving.get(w).asked = Date.now();
     });
     w.windowFrameGeometryChanged.connect((window, before) => {
         const grown = before.width !== w.geometry.width || before.height !== w.geometry.height;
+        if (moving.has(w) && moving.get(w).ended && Date.now() - moving.get(w).asked > 2000)
+            moving.delete(w);   // asked for twice in a row, and the program answered neither, since its size was right already
         if (!(grown && moving.has(w)) && !placed(w, before))
             return;             // a person moves it, and a motion that it has goes along
         if (!moving.has(w))
@@ -78,7 +87,7 @@ function watch(w) {
         const m = moving.get(w);
         if (!m)
             return;
-        m.awaited = false;
+        m.asked = 0;
         if (m.size === undefined && m.picture !== undefined)
             retarget(m.picture, 1, time());     // it has the same size as before
     });
@@ -96,8 +105,8 @@ effect.animationEnded.connect(w => {
     if (!m)
         return;
     w.setData(Effect.WindowForceBlurRole, null);
-    if (m.awaited)
-        moving.set(w, {ways: [], awaited: true});
+    if (m.asked)
+        moving.set(w, {ways: [], asked: m.asked, ended: true});
     else
         moving.delete(w);
 });

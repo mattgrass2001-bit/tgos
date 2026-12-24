@@ -136,12 +136,17 @@ def after(root: Path) -> list[str]:
     for pointer in re.findall(r"(?m)^cursorTheme=(.*)$", settings):
         need(f"the pointer {pointer}", f"usr/share/icons/{pointer}/cursors/*")
 
+    settings = (root / "usr/share/kde-settings/kde-profile/default/xdg/kwinrc").read_text()
+    for frame in re.findall(r"(?m)^library=(.*)$", settings):
+        need(f"the window frame {frame}", f"usr/lib64/qt6/plugins/org.kde.kdecoration*/{frame}.so")
+    if "/usr/share/kde-settings/kde-profile/default/xdg" not in (root / "etc/xdg/plasma-workspace/env/env.sh").read_text():
+        gone.append("the folder with the window frame's name in etc/xdg/plasma-workspace/env/env.sh, so windows would have KDE's")
+
     for look in "dark", "light":
         text = (root / LOOKS / f"org.tgos.{look}.desktop/contents/defaults").read_text()
         said = dict(re.findall(r"(?m)^(\w+)=(.*)$", text))
         for name in re.findall(r"(?m)^LayoutName=(.*)$", text):
             need(f"the window switcher {name}", f"usr/share/kwin*/tabbox/{name}/*", f"{LOOKS}/{name}/*")
-        need(f"the window frame {said['library']}", f"usr/lib64/qt6/plugins/org.kde.kdecoration*/{said['library']}.so")
         need(f"the colors {said['ColorScheme']}", f"usr/share/color-schemes/{said['ColorScheme']}.colors")
         need(f"the Plasma style {said['name']}", f"usr/share/plasma/desktoptheme/{said['name']}/metadata.json")
         need(f"the picture {said['Image']}", f"usr/share/wallpapers/{said['Image']}/metadata.json")

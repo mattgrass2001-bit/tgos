@@ -61,6 +61,22 @@ case $name in org.tgos.*.desktop)
         fi
     fi ;;
 esac
+# TGOS's looks name no window frame and no pictures for Alt+Tab, so that somebody who chooses others keeps them. What the look before them named stays in the copied settings:
+# out with it. With a look of KDE's, windows have KDE's frame and buttons
+copied="$kept/kwinrc"
+case $name in
+org.tgos.*.desktop)
+    if grep -qE '^(library|NoPlugin|ButtonsOn(Left|Right)|LayoutName)=' "$copied"; then
+        sed -i -e '/^\[org\.kde\.kdecoration2\]$/,/^\[/{/^\(library\|theme\|NoPlugin\|ButtonsOnLeft\|ButtonsOnRight\)=/d}' -e '/^\[TabBox\]$/,/^\[/{/^LayoutName=/d}' "$copied"
+    fi ;;
+?*)
+    if [ -d "$kept" ] && ! grep -q '^ButtonsOnLeft=' "$copied"; then
+        frame() { kwriteconfig6 --file "$copied" --group org.kde.kdecoration2 --key "$1" "$2"; }
+        grep -qE '^(library|NoPlugin)=' "$copied" || { frame library org.kde.breeze; frame theme Breeze; }
+        frame ButtonsOnRight HIAX
+        frame ButtonsOnLeft MSE
+    fi ;;
+esac
 for one in org.tgos.dark.desktop org.tgos.light.desktop; do
     if [ -f "$looks/$one/contents/defaults" ] && ! cmp -s "$looks/$one/contents/defaults" "$config/tgos/$one.defaults" && mkdir -p "$config/tgos"; then
         cp -f "$looks/$one/contents/defaults" "$config/tgos/$one.defaults"

@@ -166,10 +166,8 @@ def main() -> int:
         run, settings = Path(home) / "run", Path(home) / ".config"
         run.mkdir(mode=0o700)
         settings.mkdir()
-        # what an account gets from the look at its first login
-        said = Path("/usr/share/plasma/look-and-feel/org.tgos.dark.desktop/contents/defaults").read_text()
-        (settings / "kwinrc").write_text("[org.kde.kdecoration2]\nlibrary=" + re.search(r"(?m)^library=(.*)$", said)[1] + "\n[Wayland]\nInputMethod=\n")
-        env = {"PATH": "/usr/bin:/usr/sbin", "HOME": home, "XDG_RUNTIME_DIR": str(run), "XDG_CURRENT_DESKTOP": "KDE", "XDG_SESSION_TYPE": "wayland", "LANG": "C.UTF-8", "XDG_CONFIG_DIRS": "/etc/xdg",
+        (settings / "kwinrc").write_text("[Wayland]\nInputMethod=\n")
+        env = {"PATH": "/usr/bin:/usr/sbin", "HOME": home, "XDG_RUNTIME_DIR": str(run), "XDG_CURRENT_DESKTOP": "KDE", "XDG_SESSION_TYPE": "wayland", "LANG": "C.UTF-8", "XDG_CONFIG_DIRS": "/etc/xdg:/usr/share/kde-settings/kde-profile/default/xdg",
                "LIBGL_ALWAYS_SOFTWARE": "1", "KWIN_COMPOSE": "O2", "KWIN_EFFECTS_FORCE_ANIMATIONS": "1", "KWIN_WAYLAND_NO_PERMISSION_CHECKS": "1", "QT_FORCE_STDERR_LOGGING": "1",
                "QT_LOGGING_RULES": "kwin_scripting.debug=true;js.debug=true", "GIO_USE_VFS": "local", "NO_AT_BRIDGE": "1", "KWIN_PRELOAD": SHIM}
         with (Path(home) / "errors.log").open("w+") as errors:          # the bus starts programs that nobody needs here, and each says why it cannot run

@@ -8,19 +8,10 @@ import org.kde.plasma.core as PlasmaCore
 
 KWin.TabBoxSwitcher {
     id: tabBox
-    // Plasma always takes the glass inside KWin (blureffectwatcher.cpp of libplasma), also where nothing behind it is blurred. So this asks KWin itself.
-    property bool blurs: true
-    onVisibleChanged: if (visible) { asks.call(); }
-    Component.onCompleted: asks.call()
-    KWin.DBusCall {
-        id: asks
-        service: "org.kde.KWin"
-        path: "/Effects"
-        dbusInterface: "org.kde.kwin.Effects"
-        method: "isEffectLoaded"
-        arguments: ["blur"]
-        onFinished: values => tabBox.blurs = values[0] === true
-    }
+    // a file of its own, because the preview in the settings has nothing to ask with: there it does not load, and the panel comes all the same
+    readonly property Loader glass: Loader { source: "Glass.qml" }
+    readonly property bool blurs: glass.item?.blurs ?? true
+    onVisibleChanged: if (visible) { glass.item?.ask(); }
 
     // made for each time it opens, as KDE does it: KWin destroys the window when it closes
     Instantiator {

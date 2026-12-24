@@ -55,14 +55,17 @@ def test_every_movement_of_the_frame_is_gone_when_motion_is_turned_off():
     assert len(re.findall(r"duration <= 0", CODE)) == len(re.findall(r"\.setDuration\(", CODE)) == 2
 
 
-def test_the_build_makes_the_file_that_the_looks_name():
+def test_the_build_makes_the_file_that_the_settings_name(tmp_path):
+    """In the folder that no sign-in screen reads, and not in the looks: Plasma would delete a person's own choice of a frame at each change between light and dark."""
     made = (FRAME / "makes.txt").read_text().split()
     script = (FRAME / "build.sh").read_text()
     assert len(made) == 1 and made[0].endswith("/org.kde.kdecoration3/org.tgos.frame.so") and script.count("org.kde.kdecoration3") == 1
+    subprocess.run(["bash", LOOK / "install.sh", tmp_path], check=True, capture_output=True)
+    assert (tmp_path / "usr/share/kde-settings/kde-profile/default/xdg/kwinrc").read_text().split() == [
+        f"[{KEY}]", "library=" + Path(made[0]).stem, "theme=" + json.loads((FRAME / "frame.json").read_text())["KPlugin"]["Name"]], "the settings know a frame by its file and its name"
+    assert [p for p in (tmp_path / "etc").rglob("*") if p.is_file() and "library=" + Path(made[0]).stem in p.read_text(errors="replace")] == []
     for look in "dark", "light":
-        text = (LOOK / f"files/usr/share/plasma/look-and-feel/org.tgos.{look}.desktop/contents/defaults").read_text()
-        group = re.search(rf"(?ms)^\[kwinrc\]\[{KEY}\]\n(.*?)(?:^\[|\Z)", text)[1].split()
-        assert group == ["library=" + Path(made[0]).stem, "theme="], "Plasma deletes a person's own choice of everything else that stands here"
+        assert KEY not in (LOOK / f"files/usr/share/plasma/look-and-feel/org.tgos.{look}.desktop/contents/defaults").read_text()
 
 
 def test_the_buttons_stand_at_the_end_and_stay_where_a_person_puts_them(tmp_path):
