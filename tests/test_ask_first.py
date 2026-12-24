@@ -10,11 +10,13 @@ import os
 import re
 import shlex
 import subprocess
+from pathlib import Path
 
 import pytest
 
 from test_failed_updates import BACK, BAD, DROPINS, FILES, GOOD, NEXT, PC, REF, ask, dep, desk, fu, listed, on, started, v      # noqa: F401
 
+REPO = Path(__file__).resolve().parents[1]
 OLD, NEW, NEWER = v("0.1.9"), v("0.1.10"), v("0.1.11")
 UNWANTED = 77
 ASKED = ["skopeo", "inspect", "--no-tags", "docker://" + REF.split("docker://")[1]]
@@ -125,6 +127,27 @@ def test_the_command_for_a_pc_with_added_packages_lets_rpm_ostree_go_down(fu, as
     pc = pc_with(fu, **({} if asks else {"broken": "", "loads": (BAD, OLD)}))
     assert day(fu, pc, tool="rpm-ostree") is not asks and pc.next_start() == GOOD
     assert any("To load it all the same: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade --allow-downgrade), then restart." in m for p, m in fu.logged if p == 4)
+
+
+def test_what_an_error_about_the_signature_means_is_said(fu):
+    """A version with new keys refuses every one from before it, also by hand (D-362). Said where nobody has looked at the signature yet: a version that was loaded and removed again had a good one."""
+    pc = pc_with(fu)
+    assert not day(fu, pc)
+    assert "If that ends with an error about the signature, this version does not accept the older one, for example because it was signed with earlier keys: stay on this version until the next one comes." in warned(fu)[0]
+    fu.logged.clear()
+    pc = pc_with(fu, broken="", loads=(BAD, OLD))
+    assert day(fu, pc) and not any("error about the signature" in m for _, m in fu.logged)
+    guide = " ".join((REPO / "docs/install-and-recovery.md").read_text().split())
+    assert "or `sudo bootc upgrade` and a restart if the older version is no longer on the PC" in guide and "If the command ends with an error about the signature, your version does not accept the older one" in guide
+
+
+def test_the_commands_for_the_way_back_name_files_that_are_there():
+    """docs/update-keys.md; evidence/update-keys/tools/take_back.py runs them, which needs the whole history of the project."""
+    text = (REPO / "docs/update-keys.md").read_text()
+    block = text[text.index("git worktree add -b release/NEW"):].split("```")[0]
+    block = re.sub(r"(\S*)\{(\S+)\}(\S*)", lambda m: " ".join(m[1] + name + m[3] for name in m[2].split(",")), block)
+    files = re.findall(r"(?<![:!\w])(?:image|data|tools|tests|release|lab|src|\.github)/[\w./-]+", block)
+    assert len(files) >= 20 and "data/reference/shim-allowlist.json" in files and not [f for f in files if not (REPO / f).exists() and f not in ("release/NEW", "release/update-keys.json")]
 
 
 def test_the_command_for_a_newer_version_is_as_before(fu):
