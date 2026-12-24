@@ -84,6 +84,10 @@ change usr/bin/bazzite-steam-firstrun \
 change usr/bin/bazzite-steam-bpm 's/zenity --error --icon=bazzite-logo --text="\$\*"/kdialog --title Steam --icon steam --error "$*"/'
 change usr/libexec/bazzite-snapper-config 's/zenity --info --text=("[^"]*")/kdialog --title Snapshots --icon btrfs-assistant --msgbox \1/'
 
+# the Store opens on its front page. Its own switches for updates go, because uupd updates the programs every day. The rest of the file stays Bazzite's
+store="$DESTDIR/usr/share/ublue-os/bazaar/main.yaml"
+if [ -e "$store" ] && ! grep -q '^start-on-curated:' "$store"; then printf '\nstart-on-curated: true\nhide-auto-update-options: true\n' >>"$store"; fi
+
 # the base's own settings that name another look. /etc/xdg is what every account starts from
 python3 -I - "$DESTDIR" <<'PY'
 import re
