@@ -49,7 +49,7 @@ class UserPasswordSpoke(StandaloneTUISpoke):
         if not names:
             self.close()                        # nothing to ask, so the page leaves unseen
             return
-        self.window.add(TextWidget(f"This user has no password: {names}\n\nEverybody at this PC could log in and, as an administrator, change everything. TGOS is not installed that way."))
+        self.window.add(TextWidget(f"This user has no password: {names}\n\nEverybody at this PC could log in and, as an administrator, change everything. Every user needs a password before TGOS is installed."))
 
     def show_all(self):
         if self.input_required:

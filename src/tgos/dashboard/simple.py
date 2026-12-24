@@ -46,8 +46,8 @@ MODE_WORDS = {
     "general": "General mode is for working on the system itself. Games that check your PC's security may refuse to start in it. It only lasts until the next restart, which takes you back to "
                "Protected Gaming Mode.",
 }
-ABOUT = ("It shows whether this PC meets the security requirements: what Epic publishes for Easy Anti-Cheat on Linux, plus a few things that only TGOS asks for. TGOS checks this itself, so it's not "
-         "Epic's result. Whether a game lets you play is up to its publisher and its anti-cheat.")
+ABOUT = ("It shows whether this PC meets the security requirements: what Epic publishes for Easy Anti-Cheat on Linux, plus a few things that only TGOS asks for. TGOS checks this itself. "
+         "Whether a game lets you play is up to its publisher and its anti-cheat.")
 
 
 def advanced_on(home: Path, env=os.environ) -> bool:
@@ -76,7 +76,7 @@ START_FILES = "Start TGOS normally, without a boot menu or boot program of your 
 START_AGAIN = "Restart the PC normally."
 REPORT = "If this comes back, report it to TGOS."
 PRINTED = "Include what `sudo tgos status --json` prints in Konsole."
-AFTER = f"{START_AGAIN} If this comes back, TGOS can't rule out that a program changed the record after the start. Report it to TGOS. {PRINTED}"
+AFTER = f"{START_AGAIN} If this comes back, a program may have changed the record after the start. Report it to TGOS. {PRINTED}"
 NO_RECORD = "TGOS can only check this once the problem with the record of the PC's start is fixed."
 NO_CHIP = "TGOS can only check this once the security chip (TPM) works."                  # ... when that is the reason why there is no record
 BOOT_ORDER = "Restart. If this comes back, run `sudo bootupctl update` in Konsole, and make sure in the BIOS settings that TGOS comes first in the boot order."
@@ -172,8 +172,8 @@ SENTENCES = {
     "Update TGOS: tgos 0.1.2 or later writes the boot_id this check needs, then reboot.": "Install TGOS updates, then restart.",
 }
 # Sentences with something of this PC in them: a pattern and its plain words. What a person has to type is always kept.
-NOT_ENFORCED = ("If you already do that, the firmware may say that Secure Boot is on without checking anything, like some MSI boards do. In the BIOS settings, \"Image Execution Policy: Deny Execute\" or "
-                "\"Secure Boot Preset: Maximum Security\" is said to help. TGOS hasn't tried that.")
+NOT_ENFORCED = ("If you already do that, the firmware may say that Secure Boot is on without checking anything, like some MSI boards do. On an MSI board, choose \"Image Execution Policy: Deny Execute\" or "
+                "\"Secure Boot Preset: Maximum Security\" in the BIOS settings, whichever it has.")
 PATTERNS = tuple((re.compile(p, re.S), to) for p, to in (
     (r"The default boot entry has lost [^\n]+?, and a restart does not bring it back: run ujust tgos-restore-parameters \(or sudo rpm-ostree kargs [^()]*\), then restart\.", RESTORE),
     (r"The boot entry that was started does not have [^\n]+?\. If it was the default start of TGOS: run ujust tgos-restore-parameters \(or sudo rpm-ostree kargs [^()]*\), then "
@@ -261,8 +261,8 @@ CHECKS = {
                       "Protected Gaming Mode sets these limits. If you're in it, restart."),
     ("CPU-1", "fail"): ("A protection of the processor is missing", "The processor doesn't have it, or it's switched off.", "If you added the start options nosmep or nosmap, remove them."),
     ("SB-2", "warn"): ("A device was checked with a different kind of key", "While starting up, the PC checked a device, for example a graphics card, with a key that isn't meant for operating systems. "
-                       "TGOS itself started the right way, so TGOS doesn't count this. Epic hasn't said whether it's okay with that.", ""),
-    ("K-6", "warn"): ("A start option was added to TGOS", "It doesn't count in the result. The Advanced view names it and says what it does.",
+                       "TGOS itself started the right way. Epic hasn't said whether it accepts that key.", ""),
+    ("K-6", "warn"): ("A start option was added to TGOS", "The Advanced view names it and says what it does.",
                       "If you don't need it, `sudo rpm-ostree kargs --delete=NAME` in Konsole removes it. Then restart."),
 }
 REF_CODE = ("The security chip is missing a security fix", "Two flaws in the chip's software came out in August 2026. Someone with administrator rights on this PC could make the chip "
@@ -271,8 +271,7 @@ REF_CODE = ("The security chip is missing a security fix", "Two flaws in the chi
 NOTES = {
     "SOFTWARE-TPM": ("The security chip looks like a software one", "It names a maker (IBM) whose code imitated chips use. That's a sign of a virtual machine, so TGOS doesn't count "
                      "it as a real chip.", ""),
-    "AMD-FTPM-ATTEST": ("The security chip's firmware has a known problem", "On Windows it can fail when a game checks it, and the game may then turn off features such as ranked play. Whether "
-                        "it also fails on Linux isn't known.", NEWEST_BIOS),
+    "AMD-FTPM-ATTEST": ("The security chip's firmware has a known problem", "On Windows it can fail when a game checks it, and the game may then turn off features such as ranked play.", NEWEST_BIOS),
     "INTC-302-303": ("The security chip's firmware may be too old for a game", "Activision says it may need an update for Call of Duty.", NEWEST_BIOS),
     "ST-TPM-FAIL": ("The security chip's firmware has a known flaw", "It can give away a secret key by how long it takes to answer (TPM-Fail).", "Get the TPM's firmware update from the PC's maker."),
     "TPM-REF-CODE": (*REF_CODE, f"{NEWEST_BIOS} If there isn't a newer one yet, check again later."),
@@ -285,7 +284,7 @@ NOTES = {
                     "the update before VALORANT starts.", f"{NEWEST_BIOS} Then turn on the setting that the Advanced view names."),
     "THIRD-PARTY-CA": ("This PC lets only Windows start with Secure Boot on", "With that setting, TGOS wouldn't start.", "In the BIOS settings, look for \"Allow Microsoft 3rd Party UEFI CA\" or a similar name, and turn it "
                        "on."),
-    "UEFI-CA-2023": ("A newer Secure Boot certificate is missing", "TGOS still starts for now, but a future version may not start on this PC while Secure Boot is on.", FWUPD),
+    "UEFI-CA-2023": ("A newer Secure Boot certificate is missing", "TGOS starts without it, but a future version may not start on this PC while Secure Boot is on.", FWUPD),
     "KEK-2023": ("A newer key for Secure Boot updates is missing", "Without it, this PC may no longer get security updates for Secure Boot.", FWUPD_KEK),
     "DBX-UEFI-CA": ("This PC's firmware may refuse to start TGOS", "Its list of blocked programs names a certificate that TGOS's start is signed with. With Secure Boot on, TGOS may not start.",
                     "The Advanced view says what you can do, and what the downsides are."),
@@ -437,7 +436,7 @@ def _finding(i: str, c: whygame.Checks, by: dict[str, CheckRow]) -> Item:
     fix = c.fixes.get(i, "")
     do, detail = todo(fix), _technical(by[i].detail) if i in by else ""
     if i in c.failed:
-        said = "Only TGOS asks for this. No anti-cheat is known to." if i in c.own else "" if do and i in whygame.PLAIN else detail
+        said = "Only TGOS asks for this." if i in c.own else "" if do and i in whygame.PLAIN else detail
         title = next((t for sentence, t in BY_ADVICE.items() if sentence in fix), _named(i, by, False))
         if i in by and ENFORCE in do and (by[i].evidence or {}).get("db_authority_before_shim") is False:         # the firmware did not check TGOS's first program
             do = f"What to do: {BITLOCKER} {do.removeprefix('What to do: ')} {NOT_ENFORCED}"
@@ -525,7 +524,7 @@ MODE_OFF = {"general": "It's off: this is General mode.", "unmarked": "It's off:
 def parts(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list[Item]:
     if not by:
         return []
-    out, unproven = [], c.unproven
+    out, unproven, then = [], c.unproven, "At the last check: " if m.source.stale else ""
     for title, ids, good in PARTS:
         if "SB-1" in ids and "K-1" not in c.passed:                  # a firmware can show Secure Boot as on and check nothing: K-1 notices that
             good = "It's on."
@@ -543,11 +542,10 @@ def parts(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
             out.append(Item("n/a", title, "This kind of PC doesn't need it."))
         elif any(i in c.warned for i in ids):
             virtual = "TPM-1" in ids and c.virtual
-            out.append(Item("warn", title, f"{c.vm}. If that's right, this says nothing about a real PC." if virtual and c.by_signs else
-                            "It belongs to a virtual machine, so it says nothing about a real PC." if virtual else f"{good} There's a note about it on this page."))
+            out.append(Item("warn", title, f"{c.vm}." if virtual and c.by_signs else
+                            "It belongs to a virtual machine." if virtual else f"{then}{good} There's a note about it on this page."))
         else:
-            old = m.source.stale
-            out.append(Item(not_green("pass", old), title, f"{good} At least it was at the last check." if old else good))
+            out.append(Item(not_green("pass", m.source.stale), title, then + good))
     return out
 
 
@@ -708,15 +706,15 @@ def build(m: DashboardModel) -> SimpleView:
 
 # --- the page Games ---------------------------------------------------------------------------------------------------------------------------
 
-GAMES_INTRO = ("For games with anti-cheat, the publisher decides whether you can play on Linux. Here's what TGOS knows about each one. It's not a promise that a game lets you in. "
+GAMES_INTRO = ("For games with anti-cheat, the publisher decides whether you can play on Linux. Here's where each one stands. "
                "(Proton is the part of Steam that runs Windows games on Linux.)")
-HEADLINES = {"verified": "Played on TGOS", "open": "Open to Linux, not tried by TGOS", "pending": "Not on Linux yet", "windows": "Windows only", "unknown": "Not known"}
+HEADLINES = {"verified": "Played on TGOS", "open": "Open to Linux", "pending": "Not on Linux yet", "windows": "Windows only", "unknown": "Not known"}
 KINDS = {
     "verified": "A whole match was played and recorded on a TGOS PC.",
-    "open": "The publisher has opened a way to play it on Linux, but TGOS has no record of a whole match yet.",
+    "open": "The publisher has opened a way to play it on Linux.",
     "pending": "The anti-cheat could run on Linux, but the publisher hasn't turned it on, or only for Valve's SteamOS. Play these on Windows.",
     "windows": "The anti-cheat runs on Windows only.",
-    "unknown": "There isn't enough to go on, or the sources disagree, so TGOS can't say.",
+    "unknown": "The sources are missing or disagree.",
 }
 KIND_LOOK = {"verified": "pass", "open": "unknown", "pending": "fail", "windows": "fail", "unknown": "unknown"}       # what a player can do with it; only a recorded match is green
 

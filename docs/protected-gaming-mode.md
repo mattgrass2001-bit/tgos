@@ -9,15 +9,10 @@ Players: read §3 (what stops working, and which kernel parameters of your own m
 §6 (recovery). §1, §2 and §7 explain every parameter and restriction for maintainers. The restrictions were checked
 against the kernel sources in [research/R6](../research/R6-kernel-security.md).
 
-> **Validated on virtual hardware. On physical hardware, one PC is shown ([status](status.md)).** In a VM, TGOS 0.1.7 in Protected Gaming Mode gets `met_on_virtual_tpm`,
-> the best possible result on a virtual TPM, from its local check and from remote attestation (DEVELOPMENT.md E-057, also
-> for a system installed from the unattended lab ISO, [judgement](../evidence/M5/0.1.7/iso/judged-install.txt)). A 0.1.5 system installed by hand from the delivered ISO gets it from
-> its local check (E-052). So does a 0.1.6 system installed by hand from the delivered ISO (E-055,
-> [record](../evidence/M5/0.1.6/by-hand/README.md)). Both times this was automated input ([what that means](overview.md#method)), no
-> human tester. On the physical PC (Intel PTT) a person installed 0.1.7 by hand next to Windows. There the local check after the login
-> gives `met`, and so does an attestation signed by the real TPM, with the verifier on the same PC (E-064, [record](../evidence/physical/first-start-2026-12-10.md)).
-> All other tests in this document, General mode and going back included, ran on virtual hardware only, unless the text names the physical PC.
-> The check is TGOS's own; Epic decides for itself.
+> **How this was tested.** On one real PC Protected Gaming Mode gives `met`, from the local check and from an attestation signed by the PC's own TPM and
+> checked on the same PC (with 0.1.7: [record](../evidence/physical/first-start-2026-12-10.md); with 0.1.10: [record](../evidence/M5/0.1.10/real-pc/README.md)). In a virtual
+> machine the best possible result is `met_on_virtual_tpm`. General mode and the ways back ran in virtual machines only. The records linked below and the [status](status.md) say how
+> each part was shown. The check is TGOS's own; Epic decides for itself.
 
 ---
 
@@ -35,20 +30,20 @@ own `CONFIG_LSM` list, with `lockdown` and `bpf` added if they are missing.
 | `module.sig_enforce=1` | EAC-1 / **K-2** | Rejects unsigned modules and modules signed with an unknown key. Can only be switched on. With Secure Boot on, this kernel does it anyway; the parameter makes it part of the measurement. | PCR 8 |
 | `sysctl.kernel.kexec_load_disabled=1` | EAC-7 / **K-4** | Disables `kexec_load` **and** `kexec_file_load` (and kdump) from before init runs; one-way. Stops booting a different kernel while the PCRs still describe this one. | PCR 8 |
 | `intel_iommu=on` | EAC-5 / **IO-1** | Turns on Intel VT-d (Fedora-config kernels leave it **off** by default, [R6 §F9](../research/R6-kernel-security.md)). No effect on AMD. | PCR 8 |
-| `amd_iommu=force_isolation` | EAC-5 / **IO-1** | Forces per-device isolation on AMD even for devices that report they don't need it, and refuses ATS, with which a card sends ready-made addresses that the IOMMU does not check ([D-333](decisions.md#d-333)). No effect on Intel. IO-1 asks for it from the version after 0.1.10 on. | PCR 8 |
+| `amd_iommu=force_isolation` | EAC-5 / **IO-1** | Forces per-device isolation on AMD even for devices that report they don't need it, and refuses ATS, with which a card sends ready-made addresses that the IOMMU does not check ([D-333](decisions.md#d-333)). No effect on Intel. IO-1 asks for it from version 0.9 on. | PCR 8 |
 | `iommu.passthrough=0` | EAC-5 / **IO-1** | Makes a **translated** (DMA) domain the default, never identity/passthrough: every device reaches only the memory its driver mapped. | PCR 8 |
 | `iommu.strict=1` | TGOS **IO-2** | Strict IOTLB invalidation; removes the lazy-flush window where a stale DMA mapping lingers. | PCR 8 |
 | `efi=disable_early_pci_dma` | EAC-5 (hardening) | Clears PCI-bridge bus-master bits in the EFI stub, closing the early-boot DMA window before the IOMMU is up. | PCR 8 |
 | `lsm=@LSM@` | EAC-8 / **K-5** | Makes the requested LSM set, including `bpf`, part of the measurement. | PCR 8 |
 | `sysctl.kernel.yama.ptrace_scope=1` | TGOS **K-9** | Restricts `ptrace`/`process_vm_*`/`/proc/pid/mem` attach to descendants, and to processes that named the tracer with `PR_SET_PTRACER`. Scope 2 was tested and breaks Wine (§3.1). It holds neither root nor, for a game in a container, the person's other programs ([KI-385](known-issues.md)); the guard in §2 does. | PCR 8 |
-| `proc_mem.force_override=ptrace` | hardening; the version after 0.1.10 | Only a debugger that is attached writes to read-only memory, such as code, through `/proc/pid/mem`. The kernel's own default since Linux 7.1; Bazzite's kernel is built with `always` ([D-347](decisions.md#d-347)). | PCR 8 |
+| `proc_mem.force_override=ptrace` | hardening; from version 0.9 on | Only a debugger that is attached writes to read-only memory, such as code, through `/proc/pid/mem`. The kernel's own default since Linux 7.1; Bazzite's kernel is built with `always` ([D-347](decisions.md#d-347)). | PCR 8 |
 | `sysctl.kernel.kptr_restrict=1` | TGOS **K-9** | Hides kernel pointers in `/proc` (anti-KASLR-leak). | PCR 8 |
 | `sysctl.kernel.dmesg_restrict=1` | TGOS **K-9** | Restricts the kernel log to `CAP_SYSLOG`. | PCR 8 |
 | `sysctl.kernel.unprivileged_bpf_disabled=1` | TGOS **K-9** | Disables unprivileged `bpf()` irrevocably (hardening; no effect on root). | PCR 8 |
 | `sysctl.kernel.perf_event_paranoid=2` | TGOS **K-9** | Restricts unprivileged users to user-space measurements of their own tasks. | PCR 8 |
-| `systemd.import_credentials=no` | TGOS **K-6** (since 0.1.9) | systemd imports no system credentials: not from the SMBIOS type 11 OEM strings that firmware sets, not from qemu's fw_cfg, the initrd or the command line. Such credentials (`systemd.extra-unit.*`, `systemd.unit-dropin.*`) add units and drop-ins that the measured command line does not show ([KI-146](known-issues.md), [D-122](decisions.md#d-122)). K-6 counts a word that switches the import back on; the General entry imports as before. **[UNTESTED]** in a booted VM or on a real PC. | PCR 8 |
-| `ima_policy=critical_data` | TGOS **K-12** (since 0.1.9; shown, not counted) | IMA also records critical data: the kernel's version as entry 1 of its list and the digest of every module loaded from memory (`init_module`), so K-12 covers those modules and can say `pass` ([D-133](decisions.md#d-133)). The Secure Boot rules that record module files and kexec kernels stay. It also records SELinux's state and each device-mapper mapping's name and UUID (an encrypted volume's LUKS UUID, LVM names that somebody chose, disks unlocked later), which go to a verifier with the IMA list ([threat model §4.7](threat-model.md#47-privacy-a6)). Nothing is appraised or refused. **[UNTESTED]**: no start with the word has run | PCR 8; its records go to PCR 10 |
-| `module_blacklist=ryzen_smu` | EAC-6 (hardening; the version after 0.1.10) | The kernel refuses this driver, for root too. It has a signature that the kernel trusts, and lets root write an AMD processor's registers, which the lockdown does not cover. The kernel keeps only the last `module_blacklist=` of its line, so a second one of your own would let this driver in again: use `modprobe.blacklist=` for others ([D-243](decisions.md#d-243)). | PCR 8 |
+| `systemd.import_credentials=no` | TGOS **K-6** (since 0.1.9) | systemd imports no system credentials: not from the SMBIOS type 11 OEM strings that firmware sets, not from qemu's fw_cfg, the initrd or the command line. Such credentials (`systemd.extra-unit.*`, `systemd.unit-dropin.*`) add units and drop-ins that the measured command line does not show ([KI-146](known-issues.md), [D-122](decisions.md#d-122)). K-6 counts a word that switches the import back on; the General entry imports as before (E-242). | PCR 8 |
+| `ima_policy=critical_data` | TGOS **K-12** (since 0.1.9; shown, not counted) | IMA also records critical data: the kernel's version as entry 1 of its list and the digest of every module loaded from memory (`init_module`), so K-12 covers those modules and can say `pass` ([D-133](decisions.md#d-133)). The Secure Boot rules that record module files and kexec kernels stay. It also records SELinux's state and each device-mapper mapping's name and UUID (an encrypted volume's LUKS UUID, LVM names that somebody chose, disks unlocked later), which go to a verifier with the IMA list ([threat model §4.7](threat-model.md#47-privacy-a6)). Nothing is appraised or refused | PCR 8; its records go to PCR 10 |
+| `module_blacklist=ryzen_smu` | EAC-6 (hardening; from version 0.9 on) | The kernel refuses this driver, for root too. It has a signature that the kernel trusts, and lets root write an AMD processor's registers, which the lockdown does not cover. The kernel keeps only the last `module_blacklist=` of its line, so a second one of your own would let this driver in again: use `modprobe.blacklist=` for others ([D-243](decisions.md#d-243)). | PCR 8 |
 | `tgos.mode=protected` | TGOS **PM-1** | Marks the boot entry so verifiers and the dashboard can identify a protected boot. It also starts the enforcement services of §2. | PCR 8 |
 
 The measured command line of an installed 0.1.7 system and the enforcement it produced (lockdown `[integrity]`,
@@ -72,12 +67,12 @@ counts (decision D-009):
 - **K-6**: no parameter on the measured command line that weakens the system or takes control of the boot (§3.3);
 - **PM-2**, on protected boots only: the runtime enforcement of §2 is in force;
 - **K-10** (since 0.1.9; [D-106](decisions.md#d-106)): the kernel and the initrd are those of a
-  published TGOS release (§3.3). In the version after 0.1.10 a start without `tgos.mode=protected` is `NOT_MET` for that reason alone
+  published TGOS release (§3.3). In version 0.9 a start without `tgos.mode=protected` is `NOT_MET` for that reason alone
   ([D-330](decisions.md#d-330)); up to 0.1.10 the check does not apply there.
 
 One counted check that fails, or that cannot be decided, makes the verdict `NOT_MET`. The other rows (for example K-7,
 K-9, IO-2, and since 0.1.9 K-11, the pinned deployment of §2, K-12, the kernel modules IMA recorded, K-13, the
-security state the initrd measured, SB-5, the published fixes the GRUB build lacks, and for the version after 0.1.10 K-14, the changed local settings, and K-15,
+security state the initrd measured, SB-5, the published fixes the GRUB build lacks, and for version 0.9 K-14, the changed local settings, and K-15,
 the published repairs the kernel lacks) are information. The dashboard marks the counted rows `COUNTS IN VERDICT`.
 
 ---
@@ -104,13 +99,13 @@ Checked against the lockdown-integrity reason list ([research/R6 §F1.2](../rese
   (or a process that allowed it with `PR_SET_PTRACER`, or one in a container that the same person started, [KI-385](known-issues.md));
 - `perf_event_paranoid=2`, `dmesg_restrict=1`, `kptr_restrict=1`, `unprivileged_bpf_disabled=1`.
 
-**Blocked by the guard of the memory** (the version after 0.1.10, [D-345](decisions.md#d-345)): the same ways into another program's memory, for **every** program, also with `sudo`, and for games in Steam's container. Only a program that
+**Blocked by the guard of the memory** (from version 0.9 on, [D-345](decisions.md#d-345)): the same ways into another program's memory, for **every** program, also with `sudo`, and for games in Steam's container. Only a program that
 started the other one, or that the other one named (Wine's server), gets in. The initramfs puts the guard in before the installed system starts, and measures whether it holds; nobody can take it out before the PC is off. Crash reports, `ps`, `lsof` and task managers work as before. It also refuses every mount of debugfs, where AMD's graphics driver shows root the card's memory
 in files that the lockdown lets through ([D-348](decisions.md#d-348)). VIRTUAL (E-670, E-673). It is not a
 wall around the game: [what an administrator can still do](../evidence/fixes/memory-guard/README.md#what-an-administrator-can-still-do).
 
 `tgos-protected-hardening` also sets `dev.tty.ldisc_autoload=0` at boot, so normal users cannot make the kernel load TTY
-line-discipline modules. This value is not on the kernel command line and not measured. On `dev` it holds for every start, also in
+line-discipline modules. This value is not on the kernel command line and not measured. Since 0.1.10 it holds for every start, also in
 General mode ([D-221](decisions.md#d-221)).
 
 The measured values stay in force after boot. `tgos-protected-sysctl` applies them again after the system's own sysctl files
@@ -123,7 +118,7 @@ fails and names the value; `sudo systemctl restart tgos-protected-sysctl.service
 **Blocked by the IOMMU domain-type lock** (`tgos-protected-hardening`, [threat-model.md R2](threat-model.md)):
 CAP_SYS_RAWIO is removed from the capability bounding set early in every protected boot, so no process started
 afterwards, root included, can switch an IOMMU group to passthrough (`/sys/kernel/iommu_groups/*/type`). Since
-0.1.9 ([D-129](decisions.md#d-129); UNIT, **[UNTESTED]** in a VM) TGOS's initramfs removes it first, before udev and
+0.1.9 ([D-129](decisions.md#d-129), [record](../evidence/fixes/initrd-rawio-lock/vm-e264/README.md)) TGOS's initramfs removes it first, before udev and
 the boot splash. Under lockdown
 most other uses of CAP_SYS_RAWIO are blocked anyway. What is lost on top:
 - raw ATA/SCSI commands, so SMART data of SATA disks and `hdparm` settings, and MSR *reads* (`turbostat`). This comes
@@ -160,7 +155,7 @@ behind `/usr` that was changed cannot be read, and a start that cannot run the s
 initramfs measures the mounted deployment into PCR 11. K-11 shows it and does not count ([D-121](decisions.md#d-121)).
 Before that word it measures the start's security state (lockdown, security modules, module signatures, kexec, the
 IOMMU groups), once no process holds `CAP_SYS_RAWIO`; K-13 shows it and does not count ([D-180](decisions.md#d-180)).
-For the version after 0.1.10 this state decides K-2 to K-5, IO-1 and IO-2, whatever the PC reports ([D-219](decisions.md#d-219)).
+For version 0.9 this state decides K-2 to K-5, IO-1 and IO-2, whatever the PC reports ([D-219](decisions.md#d-219)).
 In that version the start also counts how many settings in `/etc` and `/var` differ from the ones TGOS came with: added services, start
 links, device rules and the like. A judge gets twelve numbers and no names; `sudo tgos status` names them on the PC itself. K-14 shows them and
 does not count, because a printer's driver or a game's own anti-cheat is a change too ([D-335](decisions.md#d-335)).
@@ -178,11 +173,11 @@ General mode does not require fs-verity.
 | **GPU passthrough to a VM** (VFIO) | **[UNTESTED]**. `iommu=pt`, which many guides add, makes the verdict fail (IO-1, K-6). `vfio-pci.ids=` alone gives a warning that does not count. | Leave out `iommu=pt`, or use **General mode**. |
 | **kdump crash dumps / kexec fast-reboot** | **Unavailable** (kexec disabled). | General mode. After a kexec `tgos status` says `not_met`, and since 0.1.10 (Linux 7.3.9) it names the missing measurement log; a full restart ends that (KI-282). |
 | **Hibernate (suspend-to-disk)** | **Unavailable** (lockdown). Suspend-to-RAM is not blocked. | Suspend. **Do not hibernate in General mode either:** General is used for one start only, so the PC comes back in protected mode, which refuses the saved session, and unsaved work is lost. It needs a swap partition, which a normal installation does not have. |
-| **Read SMART data of a SATA disk, use `hdparm`** | **Not while the PC runs**: udisks logs "SGIO v3 ioctl failed: Operation not permitted" every 10 minutes, and smartd skips the disk (PHYSICAL, E-121). KDE's disk health warnings need the same access (not seen). Since 0.1.8, `tgos-disk-health` reads the health of every SATA disk that the kernel's ATA layer drives (not USB) once at each start, before the lock (since 0.1.9, D-129, in the initramfs, which takes the capability before udev), writes `/run/tgos-disk-health/disk-health.json` and shows a desktop warning for a disk that is failing or suspect (D-056; the read seen at nine starts of the development PC with 0.1.8, PHYSICAL, E-340; the warning on a real PC, and the initramfs's read of 0.1.9, are **[UNTESTED]**). `hdparm` not tested. | Look at the warning, or `cat /run/tgos-disk-health/disk-health.json` **[UNTESTED]**; for a full `smartctl` report, General mode **[UNTESTED]**. |
-| **Attach a debugger to a program that already runs** (`gdb -p`, `strace -p`, `gcore`; also what `lsfd`, `lsns`, `nsenter`, `pldd`, `peekfd` and `criu` do with programs that they did not start) | Refused for a normal user (`ptrace_scope=1`), and in the version after 0.1.10 for root too ([D-345](decisions.md#d-345)). | Start the program from the debugger, or start General mode and attach with `sudo`. |
-| **Tools that read a running game** (automatic splits, overlays that read its values, cheat tables) | Refused in the version after 0.1.10, with `sudo` too. Before, they reached games in Steam's container. | General mode. Many online games forbid such tools. |
+| **Read SMART data of a SATA disk, use `hdparm`** | **Not while the PC runs**: udisks logs "SGIO v3 ioctl failed: Operation not permitted" every 10 minutes, and smartd skips the disk (E-121). KDE's disk health warnings and `hdparm` settings need the same access. Since 0.1.8, `tgos-disk-health` reads the health of every SATA disk that the kernel's ATA layer drives (not USB) once at each start, before the lock (since 0.1.9, D-129, in the initramfs, which takes the capability before udev), writes `/run/tgos-disk-health/disk-health.json` and shows a desktop warning for a disk that is failing or suspect ([D-056](decisions.md#d-056)). | Look at the warning, or `cat /run/tgos-disk-health/disk-health.json`; for a full `smartctl` report, General mode **[UNTESTED]**. |
+| **Attach a debugger to a program that already runs** (`gdb -p`, `strace -p`, `gcore`; also what `lsfd`, `lsns`, `nsenter`, `pldd`, `peekfd` and `criu` do with programs that they did not start) | Refused for a normal user (`ptrace_scope=1`), and in version 0.9 for root too ([D-345](decisions.md#d-345)). | Start the program from the debugger, or start General mode and attach with `sudo`. |
+| **Tools that read a running game** (automatic splits, overlays that read its values, cheat tables) | Refused in version 0.9, with `sudo` too. Before, they reached games in Steam's container. | General mode. Many online games forbid such tools. |
 | Run a tool installed with a forced `cap_sys_rawio` file capability (e.g. `cyclictest` from `realtime-tests`) | **Does not start**: "Operation not permitted", even as root (§2). | General mode; or, as root, run a copy without the capability (`cp /usr/bin/cyclictest /var/tmp/`, without `-a`, then run the copy). |
-| Let **cardwire** (Bazzite's GPU manager) block a GPU, e.g. keep a laptop's discrete GPU off | **[UNTESTED]**. The daemon runs, but lockdown denies its eBPF programs the `bpf_probe_write_user` helper: 10 kernel-log lines "use of bpf to write user RAM is restricted" per protected boot (DEVELOPMENT.md E-041; the same on a `dev` build in a VM with KI-228 fixed, E-358). Whether GPU blocking still works needs a hybrid-GPU machine. | If GPU blocking matters on your laptop, compare both modes and report the result. |
+| Let **cardwire** (Bazzite's GPU manager) block a GPU, e.g. keep a laptop's discrete GPU off | **[UNTESTED]**. The daemon runs, but lockdown denies its eBPF programs the `bpf_probe_write_user` helper: 10 kernel-log lines "use of bpf to write user RAM is restricted" per protected boot (DEVELOPMENT.md E-041, E-358). | If GPU blocking matters on your laptop, compare both modes and report the result. |
 | **Kernel debugging / flashing / `/dev/mem` tools** | **Blocked**. | General mode. |
 
 ### 3.1 `ptrace_scope` and Proton/Wine · **[RESOLVED: scope 1, by test]** (D-006)
@@ -196,25 +191,19 @@ both values in one Protected Gaming Mode boot of the Fedora 45 prototype
 - a non-descendant without the exception stayed blocked.
 
 TGOS therefore measures `ptrace_scope=1`. Scope 2 would also break launchers, overlays and anti-cheat bootstrappers
-that use those APIs. For the version after 0.1.10 a guard in the kernel applies scope 1's rule to root and to games in containers
+that use those APIs. For version 0.9 a guard in the kernel applies scope 1's rule to root and to games in containers
 ([D-345](decisions.md#d-345)). What goes beyond that during play is the job of the anti-cheat's eBPF LSM program
 ([threat-model.md R4/R5](threat-model.md)).
 
 ### 3.2 What does *not* change
 
-Steam, Proton, Vulkan and controllers should need nothing that §2 blocks. The out-of-tree drivers in the images, including
+Steam, Proton, Vulkan and controllers need nothing that §2 blocks. The out-of-tree drivers in the images, including
 NVIDIA's open modules in the NVIDIA image, are **already signed with a well-known key** (Universal Blue), so they load
 without a key of your own. That is why TGOS is based on Bazzite (D-002).
 
-How far this was tested, on virtual hardware: Direct3D 9 to 12 test programs through Wine and VKD3D-Proton run in both
-modes (E-040, TGOS 0.1.1, software rendering). On 0.1.7 they also run in both modes under real Proton in the Steam Linux
-Runtime container (E-057, software rendering, [protected](../evidence/M7/proton-tgos-0.1.7/protected.txt),
-[General](../evidence/M7/proton-tgos-0.1.7/general.txt), [performance.md §5](performance.md)). The kernel accepts the NVIDIA
-driver's signature in protected mode (E-057, no GPU in the VM, [log](../evidence/M5/0.1.7/nvidia-open.txt)). The Steam client starts in protected mode and shows its sign-in window
-(E-051, TGOS 0.1.4). On a real PC it was used signed in, and two games have run there with their
-anti-cheat in this mode, none recorded for a whole match ([record](../evidence/physical/games-2026-12-11.md), E-065); see the
-[game compatibility matrix](game-compatibility-matrix.md).
-On the one physical PC a Radeon RX 9070 XT draws the desktop with acceleration (E-064, [record](../evidence/physical/first-start-2026-12-10.md)); no other real GPU has been tested.
+On a real PC with a Radeon RX 9070 XT the desktop, signed-in Steam and eight online matches of Fortnite ran in this mode with 0.1.7
+([Fortnite](../evidence/physical/fortnite-2026-12-13-and-14.md), [other games](../evidence/physical/games-2026-12-11.md)). No NVIDIA card has been tried. Every game is in the
+[game compatibility matrix](game-compatibility-matrix.md), and the tests in virtual machines are in [performance.md §5](performance.md).
 
 ### 3.3 Your own kernel parameters that make the verdict fail
 
@@ -249,10 +238,9 @@ sudo rpm-ostree kargs --delete='mitigations=off'  # remove one; the quotes matte
 systemctl reboot
 ```
 
-Removing a parameter this way was tested on virtual hardware ([evidence](../evidence/M5/0.1.7/runtime-checks.txt), step c2).
 The change creates a new deployment. The current one stays in the boot menu as the rollback entry, and an older one kept
 for rollback may go. Do not delete the parameters of §1: neither a restart nor an update puts back one you removed. `ujust tgos-restore-parameters` does; it adds every parameter from
-`/usr/lib/bootc/kargs.d/10-tgos-protected.toml` that is missing. It was tried by hand on an encrypted system that had lost `intel_iommu=on` **[VERIFIED, virtual]** (E-052, TGOS 0.1.5).
+`/usr/lib/bootc/kargs.d/10-tgos-protected.toml` that is missing.
 
 If you need such a parameter, keep it, but the machine then does not meet the requirements as TGOS judges them.
 General mode does not help here: it never meets them.
@@ -265,9 +253,8 @@ Three more things that ordinary guides lead to:
 - **`iommu=on`, `iommu=1` and `iommu=nopt`** from passthrough guides are accepted: they do nothing, or the same as TGOS's own `iommu.passthrough=0`. `iommu=pt` is not.
 
 **What the rule is not.** K-6 is a reject list, not a list of allowed words: a parameter TGOS has not reviewed passes. The
-complete rules are in [`src/tgos/policy/cmdline.py`](../src/tgos/policy/cmdline.py). To find gaps, the TGOS kernel was
-booted once with each parameter it knows, on an emulated Intel and an emulated AMD IOMMU (DEVELOPMENT.md E-044). That test
-used one parameter per boot, on virtual hardware, without EFI and without a TPM. K-6 also does not judge the parameters that
+complete rules are in [`src/tgos/policy/cmdline.py`](../src/tgos/policy/cmdline.py). How they were checked against the kernel's
+own parameters is in DEVELOPMENT.md E-044. K-6 also does not judge the parameters that
 select the installed system (`ostree=` and similar; [threat-model.md R10](threat-model.md)).
 
 ---
@@ -276,7 +263,7 @@ select the installed system (`ostree=` and similar; [threat-model.md R10](threat
 
 Protected is the default; you only act to leave it.
 
-- **In a terminal** **[VERIFIED, virtual]** (E-028):
+- **In a terminal**:
   ```sh
   sudo tgos mode status              # which mode this boot is in, and what the next boot will be
   sudo tgos mode general --reboot    # restart into General (developer) mode, once
@@ -284,9 +271,9 @@ Protected is the default; you only act to leave it.
   ```
   Without `--reboot` the choice applies to the next restart. `ujust tgos-mode general` and `ujust tgos-mode protected` run
   the commands with `--reboot`.
-- **In the TGOS Security Dashboard** **[VERIFIED, virtual]** (E-051, TGOS 0.1.4): the restart buttons run the same commands after asking for an administrator
+- **In the TGOS Security Dashboard**: the restart buttons run the same commands after asking for an administrator
   password ([pictures](../evidence/M5/0.1.4/by-hand/README.md)).
-- **In the boot menu** **[VERIFIED, virtual]** (E-051, TGOS 0.1.4): select the entry that ends in "General (developer) mode". The entry without that ending is
+- **In the boot menu**: select the entry that ends in "General (developer) mode". The entry without that ending is
   Protected Gaming Mode. Since 0.1.5 the menu stays for five seconds; press an arrow key to stop the countdown. (Bazzite's own setting is one second. TGOS replaces
   only exactly that value, so a menu time or a hidden menu that you set yourself stays.)
 
@@ -320,7 +307,7 @@ The MOK list is measured into PCR 14. Every key in it must be well-known (SB-3);
 Fedora's and Universal Blue's. Any other key, for example a leftover local DKMS key, fails the verdict. Since 0.1.6 TGOS
 checks its update images with two keys of its own (install-and-recovery.md §6). They are not Secure Boot keys: they are not
 enrolled as MOKs and are not in the boot chain. A fresh 0.1.7 installation has the two MOKs above and no other
-([log](../evidence/M5/0.1.7/iso/tgos-iso-install.txt)) **[VERIFIED, virtual]**.
+([log](../evidence/M5/0.1.7/iso/tgos-iso-install.txt)).
 
 ---
 
@@ -330,13 +317,11 @@ enrolled as MOKs and are not in the boot chain. A fresh 0.1.7 installation has t
    buggy IOMMU firmware, for example) is absent there. Parameters you added yourself are still present. The installer writes the entry,
    so it is there from the very first start on (E-050, E-051).
 2. **Go back to the previous version.** Select the previous deployment (`ostree:1`) in the boot menu for one boot. To stay on
-   it: since 0.1.9 (E-170, **[UNTESTED]** on a PC), run `ujust tgos-updates back` there; it keeps that version
+   it: since 0.1.9, run `ujust tgos-updates back` there; it keeps that version
    and makes the daily update skip only the version you left (install-and-recovery.md §6). In 0.1.8 and older,
    run `ujust tgos-updates hold` in that version and restart: since 0.1.6 Bazzite's daily updater would otherwise install the
-   newer version again, so `sudo bootc rollback` alone does not last (install-and-recovery.md §6). The same holds after the
-   automatic way back of a version that failed its health check: hold the version that came back. Going back was tested on
-   virtual hardware: with the boot menu (E-051, TGOS 0.1.4), and with `sudo bootc rollback` and the lab's own registry (E-052; from 0.1.7
-   to 0.1.6: E-057, [log](../evidence/M5/0.1.7/update-0.1.6-to-0.1.7.txt)). `hold` was not part of these tests.
+   newer version again, so `sudo bootc rollback` alone does not last (install-and-recovery.md §6). Up to 0.1.7 the same holds after the
+   automatic way back of a version that failed its health check: hold the version that came back. Since 0.1.8 the updates skip the failed version by themselves.
    Each version brings its own helper: a 0.1.6 started from the boot menu runs the helper of 0.1.6, with the known issues that
    are fixed in 0.1.7 (install-and-recovery.md §6 lists them and the ways around them on 0.1.6). Since 0.1.7 `hold` asks also in the
    newest version, because the restart would remove the previous one: answer no there if the newest version is the bad one
@@ -344,53 +329,25 @@ enrolled as MOKs and are not in the boot chain. A fresh 0.1.7 installation has t
    in a version that you started from the boot menu and that already follows the tested versions, makes that version the next
    start if the next start would run a version from another address, for example after a developer build did not start
    properly. The plain helper of 0.1.6 does nothing there: run `hold`, answer yes, restart, then run `ujust tgos-updates`. If
-   both versions follow `stable`, the plain helper changes nothing, in 0.1.7 too: use `hold`. The helper test of 0.1.7 shows
-   this (scenarios newest, devplain, followmenu and sameimage), and also `hold` in a previous version started from the boot
-   menu, the case of this step (scenario story): with the real bootc, ostree and rpm-ostree, but in containers with test
-   images, not in a VM (E-057, [log](../evidence/M4/0.1.7/helper.txt)). Tried by hand on 0.1.6 in a VM, `hold` asked for the password and then
-   ended with the registry's "unauthorized", because the packages on GitHub were still private; nothing changed (E-055,
-   [record](../evidence/M5/0.1.6/by-hand/README.md)). In the same session the Bazzite Portal's "Rollback to the prior Bazzite
-   deployment" and "Move to the stable update track" opened a terminal with TGOS's explanation; nothing was rebased, and the PC
-   did not restart. Bazzite's updater app had no "Rollback Last Update" card and no Rebase page. Later on 2026-12-10 the packages
-   were made public, and TGOS's tag `stable` was set to 0.1.6. Then a real update from GitHub's registry, 0.1.5 to 0.1.6, passed
-   in a VM, with the commands given over ssh as root (E-056, 30 checks, [log](../evidence/M5/0.1.6/github-update.txt)). In that
-   test `hold` made the PC follow `ghcr.io/mattgrass2001-bit/tgos:0.1.6` instead of `stable`. After a restart into that version
-   and a `bootc rollback`, `hold` again made the running version the next start. `ujust tgos-updates` without `hold` ended the
-   hold. That test did not run `hold` in an older version started from the boot menu, the case of this step.
-   Afterwards `hold` and its end were tried by hand again in the desktop of the 0.1.6 VM above, now with the public packages.
-   Each time the desktop's password window named the `bootc switch` command. After the password, `hold` queued
-   `ghcr.io/mattgrass2001-bit/tgos:0.1.6` for the next start; `ujust tgos-updates` ended the hold and queued `stable` again
-   (E-056, [record](../evidence/M5/0.1.6/by-hand-public/README.md); again automated input, no
-   human tester). That VM had only 0.1.6, so this was not the case of this step either. Since 11:23 CST on 2026-12-10
-   `stable` is 0.1.7. Then, in a VM, a 0.1.6 installed from its lab ISO found 0.1.7 on GitHub by itself: only its daily
-   update service ran, with no `bootc switch` and no helper, and loaded 0.1.7 under the signature rule. After a restart 0.1.7
-   ran, followed `stable`, and `tgos status` said met on a virtual TPM (E-059, 33 checks,
-   [log](../evidence/M5/0.1.7/github-update.txt)). The lab started that service over ssh at once instead of waiting for its
-   timer at 04:00. `hold` and its end worked there as in E-056; that test did not run `hold` in an older version started from
-   the boot menu either. On the same VM the lab then ran `ujust tgos-updates nvidia`: the NVIDIA image of 0.1.7 came from
-   GitHub, and `ujust tgos-updates desktop` brought the desktop image back (E-059, 17 checks,
-   [log](../evidence/M5/0.1.7/github-nvidia.txt); no NVIDIA card in the VM). Not shown yet: a version taken
-   back on GitHub, an NVIDIA GPU, `hold` by hand in 0.1.7, and going back or any other change of version on a physical PC (there the updater app and the daily update, started by its timer, have only found the version that already runs, E-064 and E-069, [record](../evidence/physical/first-start-2026-12-10.md)). If a parameter you just added is the cause, both
+   both versions follow `stable`, the plain helper changes nothing, in 0.1.7 too: use `hold`. The tests of these ways
+   are in the [development log](../DEVELOPMENT.md), E-051 to E-059, E-170, E-495 and E-499. If a parameter you just added is the cause, both
    entries are the same version: there `sudo bootc rollback` lasts, and `hold` is not needed.
 3. **If Secure Boot refuses the kernel** (after a firmware reset, for example), enroll the Universal Blue key again. General
    mode does not help, because it uses the same kernel. The steps are in
    [install-and-recovery.md §7](install-and-recovery.md).
 
-**If a new version fails its start-up health check at four starts, the previous version returns by itself** **[VERIFIED, virtual]** (E-052; with 0.1.7 as the new version: E-057, [log](../evidence/M5/0.1.7/fallback.txt)). This is greenboot, which Bazzite ships and
-enables; TGOS adds no health check of its own. Up to 0.1.7 the daily update loads the failed version again the next day (KI-55); since 0.1.9 it no longer does ([D-036](decisions.md#d-036), UNIT). The checks that are active do not notice a black screen or a desktop that does not start: choose the previous version in the boot menu yourself then (step 2). In the lab a new version failed a health check on purpose at every start. It started four times, and then the
-previous version came back without anybody doing anything: in Protected Gaming Mode, and attested. A version that hangs before the check cannot restart by itself.
+**If a new version fails its start-up health check at four starts, the previous version returns by itself** ([log](../evidence/M5/0.1.7/fallback.txt)). This is greenboot, which Bazzite ships and
+enables. Up to 0.1.7 the daily update loads the failed version again the next day (KI-55); since 0.1.8 it no longer does ([D-036](decisions.md#d-036); with added packages it still can when the PC restarts during the daily update, [KI-283](known-issues.md)). The checks that are active do not notice a black screen or a desktop that does not start: choose the previous version in the boot menu yourself then (step 2). If a version hangs before the check, switch the PC off and on.
 Up to 0.1.8, after a first start that failed the check, each restart by hand counts as one of the four starts; a version whose
-first start already hangs is never counted and starts again at every restart (KI-10, read in greenboot's source, E-177; the second
-case was seen in VMs with 0.1.6 and 0.1.8, E-453, VIRTUAL; the first was not tested).
+first start already hangs is never counted and starts again at every restart ([KI-10](known-issues.md)).
 Since 0.1.9 (not for the update from 0.1.8, which runs 0.1.8's code) TGOS starts greenboot's count at the shutdown that writes the update into the boot menu, so a first start that hangs is
-counted too, with four starts as before (E-224, [D-112](decisions.md#d-112), UNIT; seen in a lab VM with a first start that stops in the
-emergency shell, E-204, VIRTUAL, [record](../evidence/fixes/count-starts/vm-e204/README.md); **[UNTESTED]** on a PC).
+counted too, with four starts as before ([D-112](decisions.md#d-112), [record](../evidence/fixes/count-starts/vm-e204/README.md)).
 Also since 0.1.9, so that a version that ran well and then stops at every start is left too ([D-135](decisions.md#d-135),
-[D-176](decisions.md#d-176), UNIT): once a start's check has passed, the same count begins for the running version, also when the
+[D-176](decisions.md#d-176)): once a start's check has passed, the same count begins for the running version, also when the
 session then ends with a power cut. After four starts that stop before the check, the previous version returns and becomes the default. A kernel panic restarts the PC
-after 30 s until the check has passed ([D-130](decisions.md#d-130), VIRTUAL), and after 10 s from then on, at most three times without a shutdown in between
-([D-250](decisions.md#d-250), for the version after 0.1.10, VIRTUAL; not counted). A protected start
-that cannot check or measure the system's files restarts too ([D-115](decisions.md#d-115), UNIT), so these starts are
+after 30 s until the check has passed ([D-130](decisions.md#d-130)), and after 10 s from then on, at most three times without a shutdown in between
+([D-250](decisions.md#d-250), for version 0.9; not counted). A protected start
+that cannot check or measure the system's files restarts too ([D-115](decisions.md#d-115)), so these starts are
 counted.
 
 **Lab/maintainer note:** the lab scripts answer the GRUB and MokManager menus through the serial console socket, e.g.
@@ -426,7 +383,7 @@ are listed, on virtual hardware. The Wine test, the parameter review and the rev
 | 0 | met | met | signature valid for the pinned key, result within its lifetime, every `--challenge`/`--expect-ak-name`/`--expect-ek-pseudonym` matches ; the output ends with the signed verdict and `hardware_trust` (0.1.8), and 0 does not mean `met` unless `--require-met` was given (since 0.1.9, with `--require-pass CHECK`; [D-128](decisions.md#d-128)) |
 | 1 | not met | not met | signature invalid, result expired or without a valid expiry time, a mismatch, or (since 0.1.9) a `--require-met`, `--require-pass`, `--require-min-release` or `--require-baseline` not met (for 0.9 the first and the last also need a key that the TPM certified, [D-365](decisions.md#d-365)) |
 | 2 | wrong command line | error or refusal: verifier unreachable or refusing, plain http not allowed, malformed answer (since 0.1.8 also one that cannot be shown, such as a missing or non-text field, a key twice, nesting too deep or an unpaired surrogate), wrong pinned key (also one in another base64 spelling), and any unexpected error (a traceback would exit 1, which means "not met") | file or `--challenge` unreadable (since 0.1.8 also a file with a key twice in an object, nesting too deep or an unpaired surrogate; since 0.1.9 also an empty `--challenge`, `--expect-ak-name` or `--expect-ek-pseudonym`, which was skipped before, KI-137, and a `--require-pass` value that is not one check's id) |
-| 3 | met, but only on a virtual TPM; in the version after 0.1.10 also in a virtual machine that uses a real one ([D-355](decisions.md#d-355)) | the same | - |
+| 3 | met, but only on a virtual TPM; in version 0.9 also in a virtual machine that uses a real one ([D-355](decisions.md#d-355)) | the same | - |
 | 4 | not run as root | - | - |
 | 5 | - | result **not authenticated** (no verifier key pinned), whatever verdict it carries | no verifier key pinned |
 

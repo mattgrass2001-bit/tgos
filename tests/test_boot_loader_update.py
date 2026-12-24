@@ -520,9 +520,9 @@ def test_a_db_without_the_certificate_makes_sb5_say_why_bootupctl_refuses():
     assert "KI-260" in sb5.remediation and "D-217" in sb5.remediation and "bootloader-update.service" in sb5.remediation
     assert "fwupdmgr" in sb5.remediation and sb5.evidence["db_holds_microsoft_uefi_ca_2023"] is False
     assert "lacks published security fixes" in sb5.detail
-    # review RB472-2: SB-5 judges any system; only the version that carries D-217 updates GRUB there, and that is untested
-    assert "From the TGOS version that carries D-217 on" in sb5.remediation and "on older versions and on other systems" in sb5.remediation
-    assert sb5.remediation.count("[UNTESTED]") == 2
+    # review RB472-2: SB-5 judges any system; only the version that carries D-217 updates GRUB there (seen in a VM: E-419)
+    assert "From TGOS 0.1.9 on (D-217)" in sb5.remediation and "on older versions and on other systems" in sb5.remediation
+    assert "[UNTESTED]" not in sb5.remediation
 
 
 def test_the_certificate_counts_by_its_exact_bytes_also_padded():

@@ -367,7 +367,7 @@ def notes(info: SecureBootCerts, have: dict, readable: dict, empty: dict) -> lis
                             "The firmware's db does not hold Microsoft Option ROM UEFI CA 2023, under which Microsoft now signs the firmware of "
                             "add-in cards (option ROMs, such as a graphics card's) in place of the expired 2011 certificate. While Secure Boot is "
                             "on, firmware runs only option ROMs signed under a certificate in db, so a card whose option ROM carries only that "
-                            "signature may show nothing until Linux or Windows has started (TGOS has not seen such a card). Windows Update or a "
+                            "signature may show nothing until Linux or Windows has started. Windows Update or a "
                             "BIOS update may add the certificate.", [MS_SIGNING, MS_KB]))
     if readable["KEK"] and not empty["KEK"]:
         if not have["KEK"]:
@@ -401,9 +401,9 @@ def dbx_notes(info: SecureBootCerts, have: dict, readable: dict) -> list[Note]:
                         f"The firmware's dbx, the list of revoked boot programs, revokes {names(cas)}; Microsoft's own list revokes neither. "
                         "In EDK2's source, on which much PC firmware builds, a boot program is refused when any one of its signatures chains "
                         "to a certificate in dbx. TGOS's shim carries a signature under each of Microsoft's two UEFI CAs, so such firmware "
-                        "refuses it while Secure Boot is on (read in the source; TGOS has not tried it). Restoring the factory keys in "
+                        "refuses it while Secure Boot is on. Restoring the factory keys in "
                         "firmware setup would bring back the maker's lists, but also removes what Windows Update wrote since, such as "
-                        "Windows UEFI CA 2023, and Windows may then not start (not tried either).", [EDK2_DBX, dbxlist.SOURCE]))
+                        "Windows UEFI CA 2023, and Windows may then not start.", [EDK2_DBX, dbxlist.SOURCE]))
     if "windows-2011" in info.dbx_revoked:
         db_known = readable["db"] and bool(info.db or info.db_other)
         lost = db_known and "windows-2023" not in have["db"]

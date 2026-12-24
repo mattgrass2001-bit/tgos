@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 from ..policy.checks import REPORTED_STATES
 
-NOT_PROVEN = "NOT PROVEN YET"
+NOT_PROVEN = "NOT JUDGED"
 NO_EFFECT = "It doesn't change this PC's result"
 NOTHING_TO_DO = "You don't need to do anything."
 
@@ -39,8 +39,7 @@ TEXTS = {
     ("K-12", "pass"): "Every kernel module that the PC's security chip (TPM) recorded is one that TGOS published.",
     ("K-12", "fail"): "A kernel module was loaded that TGOS didn't publish for this version, or that it has withdrawn since. It can be a driver that was "
                       "built on this PC. The details name it.",
-    ("K-12", "warn"): "Every recorded kernel module is one that TGOS published. A module that was loaded without a file leaves no record, so this check can't "
-                      "say more.",
+    ("K-12", "warn"): "Every recorded kernel module is one that TGOS published. A module that was loaded without a file leaves no record.",
     ("K-12", "unknown"): "TGOS couldn't compare the loaded kernel modules with its own list.",
     ("K-13", "pass"): "The PC's security chip (TPM) recorded that the kernel's protections were on when the system started.",
     ("K-13", "fail"): "The record from the start of the PC shows a kernel protection that wasn't on. The details name it.",
@@ -58,10 +57,10 @@ TEXTS = {
                       "its disk, could use it to start tampered software without these checks noticing.",
     ("SB-5", "unknown"): "TGOS couldn't read its whole list of boot loader fixes.",
 }
-UNPROVEN = ("TGOS records this at every protected start, but the project hasn't proven the record in a test yet. Until then this check can't pass here, "
-            "on any PC. It says nothing about your PC, good or bad.")
+UNPROVEN = ("TGOS records this at every protected start. This version of TGOS doesn't judge the record on any PC, so this check says nothing about your PC, "
+            "good or bad.")
 UNSEALED = ("On this start the system's files weren't sealed yet, so a changed file wouldn't be noticed when it's read.")
-UNSEALED_TO_DO = ("TGOS normally seals them by itself, beginning a few minutes after a start, and a later restart uses the seal. If this note is still here "
+UNSEALED_TO_DO = ("TGOS seals them by itself, beginning a few minutes after a start, and a later restart uses the seal. If this note is still here "
                   "after two more restarts, the details and this command say why: journalctl -u tgos-verity-migrate")
 TO_DO = {
     ("K-15", "warn"): "What to do: install TGOS updates when they come out.",
@@ -141,9 +140,9 @@ REMOTE_NEEDS_IT = ("This check itself doesn't count. But a remote check by this 
                    "\"not met\" when it doesn't find them there. What to do: restart the PC in Protected Gaming Mode, because TGOS makes the record during that "
                    "start, and have the PC checked again. If this stays, the details say why.")
 NOTES_TITLE = "Good to know"
-NOTES_TEXT = "These checks are shown for information. They don't count, and none of them changes the result at the top of this page."
+NOTES_TEXT = "These checks are shown for information. None of them changes the result at the top of this page."
 
 NO_VERIFIER = "No remote check is set up. That's normal."
-NO_VERIFIER_TEXT = ("In a remote check, a server judges proof from this PC's security chip (TPM). TGOS comes without such a server, and no game uses this page. "
+NO_VERIFIER_TEXT = ("In a remote check, a server judges proof from this PC's security chip (TPM). "
                     "What TGOS measured on this PC itself is on the page Overview.")
 OLD_RESULT = ("A result of an earlier remote check is still saved on this PC. TGOS can't tell who made it, so it doesn't use it, whatever it says.")

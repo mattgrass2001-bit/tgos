@@ -680,7 +680,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             if lib.unsure:
                 yours.add(action_row(_games.UNSURE, _games.in_quotes(lib.unsure), "unknown"))
             if lib.not_listed:
-                yours.add(action_row("Not on TGOS's list", "TGOS doesn't know anything about these: " + _games.in_quotes(lib.not_listed)))
+                yours.add(action_row("Not on TGOS's list", _games.in_quotes(lib.not_listed)))
             for p in lib.problems:
                 yours.add(action_row("Couldn't read", p, "unknown"))
             box.append(yours)
@@ -858,10 +858,9 @@ class DashboardWindow(Adw.ApplicationWindow):
             if lib.unsure:
                 yours.add(action_row(_games.UNSURE, _games.in_quotes(lib.unsure), "unknown"))
             if lib.not_listed:
-                yours.add(action_row("Not on TGOS's list", "TGOS has no information about these: " + _games.in_quotes(lib.not_listed)))
+                yours.add(action_row("Not on TGOS's list", _games.in_quotes(lib.not_listed)))
             for p in lib.problems:
                 yours.add(action_row("Couldn't read", p, "unknown"))
-            yours.add(action_row("What this means", lib.note))
             box.append(yours)
         pub_status = {"verified": "pass", "platform": "warn", "pending": "warn", "blocked": "fail", "untested": "unknown",
                       "unknown": "unknown"}
@@ -871,7 +870,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             if gm.on_this_pc and gm.played_through:
                 g.set_header_suffix(flag_badge("PLAYED THROUGH A GAME ON THIS PC", "tgos-installed",
                                                f"Played through {gm.played_through}, which is in your Steam library. It has no "
-                                               "entry of its own there, so TGOS cannot tell whether you use it."))
+                                               "entry of its own there."))
             elif gm.on_this_pc:
                 g.set_header_suffix(flag_badge("ON THIS PC", "tgos-installed", "Found in your game library"))
             pr = action_row("Platform readiness on this machine", gm.platform.label, gm.platform.status)
@@ -888,7 +887,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             pub.add_suffix(label(gm.publisher_status, "dim-label", "tgos-mono", wrap=False))
             g.add(pub)
             if gm.blocker:
-                g.add(action_row("Blocker", gm.blocker))
+                g.add(action_row("Why", gm.blocker))
             for t in gm.trust:          # D-096: the publisher's words from the game list, then what tgos status measured here
                 g.add(action_row(f"Publisher on {', '.join(t.signal_names)}: {t.label}",
                                  f"{t.by}, {t.date}: {t.said} Source: {t.source}"))
@@ -1333,8 +1332,8 @@ class DashboardWindow(Adw.ApplicationWindow):
 
     def on_about(self):
         text = (f"TGOS Security Dashboard {__version__}\n\nShows the platform-integrity state measured by the TGOS "
-                "policy engine (run as root) and the last remote attestation. Local verification and the TGOS "
-                "development verifier are not anti-cheat vendor decisions.")
+                "policy engine (run as root) and the last remote attestation. Whether a game lets you play is up "
+                "to its publisher and its anti-cheat.")
         if not self.advanced:
             text = f"TGOS Security Dashboard {__version__}\n\n{simple.ABOUT}"
         self.alert("About", text)

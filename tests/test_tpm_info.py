@@ -243,10 +243,10 @@ def test_no_note_says_more_than_its_sources():
             low = n.text.lower()
             assert not any(w in low for w in ("guarantee", "will work", "safe", "is supported", "banned")), n.text
     attest = info(b"AMD", 0x0003005C, 5).notes[0].text
-    assert "on Windows" in attest and "on Linux is not known" in attest
+    assert "on Windows" in attest and "on Linux" not in attest                                            # AMD says it of Windows only: the note claims nothing about Linux
     stutter = info(b"AMD", 0x00030050, 0x00020001).notes[0].text
-    assert "for Windows" in stutter and "was not measured" in stutter and "AMD names" not in stutter
-    assert "3.57.y.5 and 6.0.18.6; which reading AMD meant is not known" in stutter                 # tester 3, finding 2
+    assert "for Windows" in stutter and "TGOS" not in stutter and "AMD names" not in stutter
+    assert "kernel's comment writes these limits as 3.57.y.5 and 6.0.18.6" in stutter                 # tester 3, finding 2
     assert "does not always bring firmware above the kernel's limit" in stutter
 
 
