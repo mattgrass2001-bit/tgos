@@ -47,6 +47,113 @@ def test_one_drive_that_does_not_answer_costs_only_its_own_games(three):
     assert [a.name for a in lib.apps] == ["Counter-Strike 2", "Apex Legends", "ELDEN RING"] and not lib.slow and not lib.problems
 
 
+def test_what_was_read_of_a_slow_drive_counts(tmp_path, monkeypatch):
+    """A hard disk with many games that woke up only now needs longer than the page Games waits. It showed none of that drive's games."""
+    root, disk = steam(tmp_path / "home"), tmp_path / "disk"
+    library_file(root, root, disk)
+    for i in range(8):
+        manifest(disk, 1000 + i, f"Game {i}")
+    real = G.read_vdf
+
+    def slow(p):
+        if p.name.startswith("appmanifest"):
+            time.sleep(0.1)
+        return real(p)
+    monkeypatch.setattr(G, "read_vdf", slow)
+    lib = G.read_library(tmp_path / "home", folder_seconds=0.45)
+    assert 1 <= len(lib.apps) <= 5 and lib.slow == [str(disk)] and lib.folders == ["~/.local/share/Steam", str(disk)]
+    assert lib.problems == [f"{disk}: only {len(lib.apps)} of its games could be read within 0.45 s (a disk that sleeps, or a server that's off?)"]
+
+
+def test_several_silent_drives_share_one_wait(tmp_path, monkeypatch):
+    root, nas, gate, real = steam(tmp_path / "home"), [tmp_path / f"nas{i}" for i in range(4)], threading.Event(), G.steamapps_dir
+    library_file(root, root, *nas)
+    monkeypatch.setattr(G, "steamapps_dir", lambda f: (gate.wait(20) if f in nas else None, real(f))[1])
+    t0 = time.monotonic()
+    assert len(G.read_library(tmp_path / "home", folder_seconds=0.5).slow) == 4 and time.monotonic() - t0 < 1.5
+    gate.set()
+
+
+def test_the_same_folder_and_the_same_game_count_once(tmp_path):
+    root, other = steam(tmp_path), tmp_path / "other"
+    manifest(root, 730, "Counter-Strike 2")
+    manifest(other, 730, "Counter-Strike 2")
+    (other / "steamapps/appmanifest_5.acf").write_text("{")
+    (tmp_path / "link").symlink_to(other)
+    library_file(root, root, other, tmp_path / "link")
+    lib = G.read_library(tmp_path)
+    assert [a.appid for a in lib.apps] == [730] and lib.folders == ["~/.local/share/Steam", "~/other"] and len(lib.problems) == 1
+
+
+def test_other_launchers_do_not_look_into_a_silent_folder_of_steams(tmp_path, monkeypatch):
+    from tgos import launchers
+    root, gate, real, seen = steam(tmp_path), threading.Event(), G.steamapps_dir, []
+    library_file(root, root, where="config")
+    monkeypatch.setattr(G, "steamapps_dir", lambda f: (gate.wait(20) if f == root and threading.current_thread() is not threading.main_thread() else None, real(f))[1])
+    monkeypatch.setattr(launchers, "read_all", lambda home, roots, folders, *a: seen.append((roots, folders, a[-1])))
+    G.read_library(tmp_path, folder_seconds=0.3, end=time.monotonic() + 1)
+    gate.set()
+    (roots, folders, seconds), = seen
+    assert roots == [] == folders and 0.1 <= seconds <= 0.6                  # what is left of the caller's time, so that what they read counts
+
+
+def test_what_a_silent_drive_holds_is_left_behind_and_not_asked_again(three, monkeypatch):
+    """The read is in a process of its own: a thread of the program would keep `tgos games` from ending, and the page Games would leave one more behind with each look at it."""
+    home, silent, wake = three
+    real, asked, forked = G._ended, [], os.fork
+    monkeypatch.setattr(G, "_left", {})
+    monkeypatch.setattr(G, "_ended", lambda pid, seconds=0.0: False)                                     # as if the kernel held it
+    monkeypatch.setattr(os, "fork", lambda: asked.append(forked()) or asked[-1])
+    lib, late, err = G.read_in_time(home, 5, 0.4)
+    assert (late, err, lib.slow) == (False, "", [str(silent)]) and [x.slow for x in G._left.values()] == [{str(silent)}]
+    assert not [t for t in threading.enumerate() if t.name.startswith("tgos-games")]
+    t0 = time.monotonic()
+    lib, late, err = G.read_in_time(home, 5, 4)
+    assert time.monotonic() - t0 < 2 and lib.slow == [str(silent)] and lib.problems == [f"{silent}: its drive still doesn't answer (a disk that sleeps, or a server that's off?)"]
+    assert [a.name for a in lib.apps] == ["Counter-Strike 2", "ELDEN RING"] and len(asked) == 2
+    monkeypatch.setattr(G, "_ended", real)                                                              # it answers again
+    wake.set()
+    assert all(real(pid, 5) for pid in asked)
+    lib, late, err = G.read_in_time(home, 5, 4)
+    assert not G._left and not lib.slow and len(lib.apps) == 3
+
+
+@pytest.mark.parametrize("steam_read_first", [True, False])
+def test_after_a_silent_launcher_or_steam_folder_the_next_look_does_not_wait(tmp_path, monkeypatch, steam_read_first):
+    calls = []
+
+    def silent(home, steam_read, other_launchers, **_kw):
+        lib = G.Library(folders=["~/.local/share/Steam"], apps=[G.SteamApp(730, "Counter-Strike 2", True, "~")])
+        if steam_read_first:
+            steam_read(lib)
+        if other_launchers:
+            time.sleep(30)
+        return lib
+    monkeypatch.setattr(G, "read_library", silent)
+    monkeypatch.setattr(G, "_left", {})
+    monkeypatch.setattr(G, "_ended", lambda pid, seconds=0.0: calls.append(pid) and False)
+    for limit in (0.4, 20):                                         # the second look would wait for that long
+        t0 = time.monotonic()
+        lib, late, err = G.read_in_time(tmp_path, limit, limit)
+        assert time.monotonic() - t0 < 5 and late and not err and bool(lib) is steam_read_first, limit
+
+
+def test_the_reading_process_keeps_nothing_open_and_its_end_is_an_error(tmp_path, monkeypatch):
+    """What a drive holds must not hold the window's connection to the desktop: then the dashboard could not be opened again."""
+    r, w = os.pipe()
+
+    def reads(home, **_kw):
+        kept = [fd for fd in range(3, 200) if os.path.exists(f"/proc/self/fd/{fd}")]
+        return G.Library(folders=[f"{len(kept)} {os.readlink('/proc/self/fd/0')} {os.readlink('/proc/self/fd/1')} {os.readlink('/proc/self/fd/2')}"])
+    monkeypatch.setattr(G, "read_library", reads)
+    lib, late, err = G.read_in_time(tmp_path, 10, 5)
+    assert (lib.folders, late, err) == (["1 /dev/null /dev/null /dev/null"], False, "")                   # one: the pipe that it writes to
+    monkeypatch.setattr(G, "read_library", lambda *a, **k: os._exit(3))
+    assert G.read_in_time(tmp_path, 10, 5) == (None, False, "the reading ended without a result")
+    os.close(r)
+    os.close(w)
+
+
 def test_the_page_games_shows_the_other_drives_and_names_the_slow_one(three):
     home, silent, wake = three
     lib, note = sources.read_library_in_time(str(home), seconds=0.6)
@@ -67,6 +174,10 @@ def test_the_command_ends_within_its_limit_and_names_the_slow_drive(three, user,
     rc, out, err = run(capsys, "--home", str(home))
     assert time.monotonic() - t0 < 5 and rc == 0 and "ELDEN RING" in out and "Counter-Strike 2" in out and "Apex Legends" not in out
     assert f"Couldn't read: {silent}: its drive didn't answer within 0.3 s" in out and "A drive with your games is slow to answer. TGOS waits up to 5.6 seconds." in err
+    _home, _silent, wake = three
+    wake.set()
+    rc, out, err = run(capsys, "--home", str(home))
+    assert rc == 0 and "Apex Legends" in out and err == ""                                   # nothing to wait for: not a word of it
 
 
 @pytest.mark.parametrize("steam_there", [True, False])
@@ -146,6 +257,14 @@ def test_what_a_removed_steam_leaves_behind_is_no_problem(tmp_path):
     (tmp_path / ".var/app/com.valvesoftware.Steam/data/Steam").mkdir(parents=True)
     lib = G.read_library(tmp_path)
     assert not lib.roots and not lib.problems
+
+
+def test_steams_folder_on_a_drive_that_belongs_into_this_home(tmp_path, user, capsys):  # noqa: F811
+    """`tgos games` said "No game library was found for this user": only Steam's own links in ~/.steam stay behind when Steam is removed."""
+    (tmp_path / ".local/share").mkdir(parents=True)
+    (tmp_path / ".local/share/Steam").symlink_to(tmp_path / "Drive/Steam")
+    assert G.read_library(tmp_path).problems == ["~/.local/share/Steam: it's a link to ~/Drive/Steam, which isn't there (a disk that's not mounted?)"]
+    assert "No game library was found" not in run(capsys, "--home", str(tmp_path))[1]
 
 
 def test_a_new_steam_without_steamapps_is_no_problem(tmp_path):
@@ -237,6 +356,44 @@ def test_many_unread_places_are_counted(tmp_path, user, capsys):  # noqa: F811
     library_file(root, root, *(tmp_path / f"gone{i}" for i in range(14)))
     out = run(capsys, "--home", str(tmp_path))[1]
     assert out.count("Couldn't read: ") == G.MAX_UNREAD == 10 and "Couldn't read 4 more. All of them: tgos games --json" in out
+
+
+def test_the_check_on_windows_names_a_steam_folder_that_it_cannot_read(tmp_path, monkeypatch):
+    """It said "No list of installed games was found" and not a word of the drive that is not plugged in."""
+    pc = precheck()
+    lib = pc.read_games({"steam": str(tmp_path / "D/Steam")}, tmp_path)
+    assert lib.problems == ["~/D/Steam: Windows names this as Steam's folder, but no games are there (Steam was removed, or its drive isn't there)"]
+    lines = pc.assess_games(G.match(lib, real_entries()))[0]
+    assert lines[0].startswith("No list of installed games was found") and lines[1] == f"Could not read: {lib.problems[0]}"
+    assert pc.read_games({"steam": None}, tmp_path).problems == []
+    root, gate, real = steam(tmp_path), threading.Event(), G.steamapps_dir
+    library_file(root, root, tmp_path / "nas")
+    manifest(root, 730, "Counter-Strike 2")
+    monkeypatch.setattr(pc, "GAME_SECONDS", 0.3)
+    monkeypatch.setattr(pc.games, "steamapps_dir", lambda f: (gate.wait(20) if f == silent else None, real(f))[1])
+    silent = tmp_path / "nas"
+    lib = pc.read_games({"steam": str(root)}, tmp_path)
+    assert [a.name for a in lib.apps] == ["Counter-Strike 2"] and lib.problems == ["~/nas: its drive didn't answer within 0.3 s (a disk that sleeps, or a server that's off?)"]
+    silent = root
+    assert pc.read_games({"steam": str(root)}, tmp_path).problems == ["~/.local/share/Steam: its drive didn't answer within 0.3 s"]
+    gate.set()
+
+
+def test_the_check_on_windows_lists_a_game_whose_online_play_alone_needs_it():
+    pc = precheck()
+    lib = G.Library(folders=["C:/Steam"], apps=[G.SteamApp(3240220, "Grand Theft Auto V Enhanced", True, "C:/Steam")])
+    lines, counts = pc.assess_games(G.match(lib, real_entries()))
+    i = lines.index("Keep Windows to play these online: the rest of the game runs without the anti-cheat:")
+    assert "Grand Theft Auto V" in lines[i + 1] and counts["pending"] == 1
+
+
+def test_a_problem_of_the_game_list_is_not_counted_as_an_unread_library(tmp_path, user, capsys):  # noqa: F811
+    manifest(steam(tmp_path), 105600, "Terraria")
+    odd = tmp_path / "games.yaml"
+    odd.write_text(json.dumps({"schema": "tgos-games/1", "games": [{"id": "x"}, {"id": "y", "title": "Y", "status": "not_tested", "anti_cheat": []}]}))
+    d = json.loads(run(capsys, "--home", str(tmp_path), "--games", str(odd), "--json")[1])
+    assert d["unread"] == 0 and len(d["problems"]) == 1
+    assert "None of your installed games is on TGOS's list" in run(capsys, "--home", str(tmp_path), "--games", str(odd))[1]
 
 
 def test_the_check_on_windows_names_what_it_does_not_read():

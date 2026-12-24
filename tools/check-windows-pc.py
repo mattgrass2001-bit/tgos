@@ -278,6 +278,7 @@ def closing(facts: dict) -> list[str]:
 
 GAME_KINDS = ("verified", "open", "pending", "windows", "unknown")   # tgos.games.KIND_BY_STATUS: the --json file counts each
 GAME_LIST = "https://github.com/mattgrass2001-bit/tgos/blob/main/docs/game-compatibility-matrix.md"
+GAME_SECONDS = 20.0          # what a drive with Steam's games may take to answer
 READS = "Steam, the Epic Games Launcher and the Riot Client"
 READS_NOT = ("This check doesn't read the lists of the EA app, Ubisoft Connect, Battle.net, GOG Galaxy and the Xbox app. If you play a game from there, look it up: "
              f"{GAME_LIST}")
@@ -293,18 +294,22 @@ GAME_GROUPS = (   # (tgos.games.GROUPS, heading): the games one keeps on Windows
 def read_games(places: dict, home: Path) -> games.Library:
     """`places`: {"steam": Steam's folder or None, "epic": the Epic Games Launcher's Manifests folder or None, "epic_log": the folder where a newer
     version of it keeps installations.jsonl or None, "riot": the Riot Client's Metadata
-    folder or None}. Nothing else is read: no Heroic and no legendary on Windows. A Steam folder without steamapps (the registry still names it
-    after Steam was removed) is not read."""
-    steam = Path(places["steam"]) if places.get("steam") else None
-    lib = games.read_library(home, roots=[steam] if steam is not None and games.steamapps_dir(steam) is not None else [], other_launchers=False)
-    problems: list[str] = []
+    folder or None}. Nothing else is read: no Heroic and no legendary on Windows. A Steam folder without steamapps is named: Steam was removed and
+    the registry still has it, or it is on a drive that is not there. A drive that does not answer is named after GAME_SECONDS."""
+    steam, problems = Path(places["steam"]) if places.get("steam") else None, []
+    there = games.side_by_side([lambda: games.steamapps_dir(steam) is not None], GAME_SECONDS)[0] if steam is not None else False
+    lib = games.read_library(home, roots=[steam] if there is True else [], other_launchers=False, folder_seconds=GAME_SECONDS)
+    if steam is not None and there is None:
+        problems.append(f"{steam}: its drive didn't answer within {GAME_SECONDS:g} s")
+    elif steam is not None and there is not True:
+        problems.append(games.why_not_there(steam) or f"{steam}: Windows names this as Steam's folder, but no games are there (Steam was removed, or its drive isn't there)")
     if places.get("epic"):
         games.read_epic_manifests(Path(places["epic"]), lib, problems)
     if places.get("epic_log"):
         games.read_epic_log(Path(places["epic_log"]), lib, problems, local=Path)
     if places.get("riot"):
         games.read_riot_metadata(Path(places["riot"]), lib, problems)
-    lib.problems += [games.clean(p) for p in problems]
+    lib.problems += [games.shown_path(p, home) for p in problems]
     return lib
 
 

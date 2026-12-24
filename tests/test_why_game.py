@@ -328,6 +328,28 @@ def test_an_unlisted_game_with_eas_javelin_needs_windows(pc, name, code, signal)
     assert signal or "The reason is in its own files: they bring EA's anti-cheat, Javelin." in text and W.OWN_BOX["javelin"] in text
 
 
+def test_javelins_files_do_not_win_over_the_list(pc):
+    """What the list says about a title was looked up; files can be left over in a game that no longer uses them."""
+    apex = pc.game("377160", "Fallout 4", "EAAntiCheat.GameServiceLauncher.exe")
+    assert "Javelin, only runs on Windows" in (pc.ran("377160", lasted=14), explained(pc))[1][2]                # no word about it in the list
+    elden = pc.game("1245620", "ELDEN RING", "EAAntiCheat.GameServiceLauncher.exe")
+    assert L.shipped_anti_cheats(apex) == L.shipped_anti_cheats(elden) == ["javelin"]
+    pc.ran("1245620", start=T0 + 4000, lasted=14)
+    f, w, text = explained(pc)
+    assert not W.by_its_files(f) and w.cause != "windows" and "only runs on Windows" not in text
+
+
+def test_a_log_of_easy_anti_cheat_shows_that_a_game_still_has_it(pc, monkeypatch):
+    """KI-577: its log is as good a sign as its files."""
+    finals = str(next(e for e in ENTRIES if e["id"] == "the-finals")["steam_appid"])
+    pc.game(finals, "THE FINALS")
+    pc.ran(finals, lasted=9, code=1)
+    assert explained(pc)[1].cause != "runtime"
+    monkeypatch.setattr(W.gamelogs, "eac_said", lambda *_a, **_k: L.Said("Easy Anti-Cheat", False, "Launcher missing.", 206))
+    w = explained(pc)[1]
+    assert w.cause == "runtime" and "Proton EasyAntiCheat Runtime" in w.summary
+
+
 def test_no_other_anti_cheat_in_an_unlisted_games_folder_means_windows_only(pc):
     pc.game("4242424", "New Game", "BattlEye/BEService.exe", "GameGuard/x", "AntiCheatExpert/x")
     pc.ran("4242424", lasted=14)

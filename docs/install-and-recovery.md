@@ -461,9 +461,9 @@ has all four**, so skip that step: you change nothing on TGOS.
    helper instead: `ujust install-eac-helper` runs the command from Epic's player guide
    (`easyanticheat_eos_setup install standalone`). To undo it: `sudo easyanticheat_eos_setup uninstall standalone`.
 
-**Fortnite freezes or closes in Performance Mode:** choose DirectX 12 as the rendering mode in the game's settings (**[UNTESTED]**). Epic writes that it is
+**Fortnite freezes or closes in Performance Mode:** try DirectX 12 as the rendering mode in the game's settings (**[UNTESTED]**). Epic writes that it is
 [looking into crashes of Performance Mode on Linux](https://www.epicgames.com/help/c-34254770/c-38015632/why-does-fortnite-crash-in-performance-mode-on-linux-a17080181).
-To keep Performance Mode, that page names a setting for the launcher, for NVIDIA cards: `VKD3D_DISABLE_EXTENSIONS=VK_NV_raw_access_chains`.
+To keep Performance Mode, that page names a setting for the launcher: `VKD3D_DISABLE_EXTENSIONS=VK_NV_raw_access_chains`. It switches off something that only NVIDIA's driver has, so it changes nothing with a card of another maker.
 
 Epic's anti-cheat service installs on TGOS's read-only `/usr` (Epic's installer uses a systemd system extension) and starts in
 Protected Gaming Mode (E-122, on the PC above). Its uninstaller removes the units and the system extension (E-031, in a VM). The two `ujust`

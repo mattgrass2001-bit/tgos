@@ -90,6 +90,8 @@ OPTIONAL = ("steam_appid", "valve", "linux_path", "trust_signals", "steamos_only
             "reports", "evidence", "offline_play", "notes", "proton")
 WEB = re.compile(r"https?://[^\s|<>\"/]+\.[^\s|<>\"]+")       # an address that a table of the matrix can hold
 VALVES_PROTON = re.compile(r"Proton (Experimental|Hotfix|\d+\.\d+(-\d+)?)")          # D-150: no other maker's
+# Another maker's Proton, by its name or by a name that follows or stands before "Proton" ("Proton GE", "Proton-Sarek", "GE-Proton"), and what claims to be Valve's system
+OTHER_PROTON = re.compile(r"\w-Proton|\bGE ?Proton|\bProton[ -]?(?!Experimental|Hotfix|EasyAntiCheat|BattlEye)[A-Z]|\bProton-|Glorious|Eggroll|CachyOS|Sarek|(?i:SteamDeck ?=|SteamOS ?=|SteamOS mode)")
 STEAM_APP = re.compile(r"^https://store\.steampowered\.com/(?:app/(\d+)|saleaction/ajaxgetdeckappcompatibilityreport\?nAppID=(\d+))")
 
 
@@ -190,8 +192,9 @@ def validate_notes(g: dict, where: str) -> list[str]:
     errs, notes, proton, part = [], g.get("notes"), g.get("proton"), g.get("offline_play")
 
     def plain(x) -> bool:
-        """Text that a player's screen and the matrix show as it is: no control characters, and no other maker's Proton, whatever store it is about (D-150)."""
-        return isinstance(x, str) and bool(x.strip()) and x.isprintable() and not re.search(r"GE-?Proton|Proton-?GE|CachyOS|SteamDeck=|SteamOS=", x, re.I)
+        """Text that a player's screen and the matrix show as it is: no control characters, no other maker's Proton, whatever store it is about, and no setting that claims
+        SteamOS (D-150). After "Proton" stands one of Valve's own versions or an ordinary word."""
+        return isinstance(x, str) and bool(x.strip()) and x.isprintable() and not OTHER_PROTON.search(x)
 
     def sourced(x) -> bool:
         return (isinstance(x, dict) and plain(x.get("by")) and type(x.get("date")) is dt.date and dt.date(2020, 1, 1) <= x["date"] <= dt.date.today()
