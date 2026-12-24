@@ -309,6 +309,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-389](#d-389) | When the PC went off by itself, TGOS says why where the processor has noted it; heat and a hardware error get a notice | accepted, for version 0.9, adds to [D-251](#d-251); UNIT | 2026-12-24 |
 | [D-395](#d-395) | A disk that could not read, save or keep some data is told of, from btrfs's own counts; and a home folder that has gone read-only, at once | accepted, for version 0.9, adds to [D-056](#d-056); UNIT, VIRTUAL | 2026-12-24 |
 | [D-396](#d-396) | A newer version that is out and that the update server does not offer counts as an update that did not work; the month warning waits for 90 days on a PC with added packages too | accepted, for version 0.9, adds to [D-387](#d-387); UNIT | 2026-12-24 |
+| [D-420](#d-420) | What the system says about itself says TGOS; Bazzite is named where it is the credit and where a program goes by the name; the names in the start wait until after 0.9 | accepted, for version 0.9; VIRTUAL (the first login), the rest UNIT | 2026-12-24 |
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
 
@@ -8295,6 +8296,30 @@ does (2026-12-22)**
   When a version is taken back, the name of its release has to say "withdrawn" ([publishing](build-and-test.md#publishing-a-version)). A person who loads the version by its number is on hold after that, and TGOS does not ask on such a PC; the guide says so. It has not run in a VM or on a PC **[UNTESTED]**.
 - **Evidence:** E-791, [record](../evidence/stuck-updates/README.md), `tests/test_failed_updates.py`, `tests/test_ask_first.py`.
 
+### D-420
+
+**What the system says about itself says TGOS; Bazzite is named where it is the credit (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-835, E-836). VIRTUAL: the first login on a virtual PC with the desktop image; the rest UNIT. Not seen on a real PC yet. It settles the words of [KI-16](known-issues.md#open-decisions); the logos stay open there.
+- **Context:** up to 0.1.10 the welcome window, the greeting in a terminal, the page About this System, the shop and the updater called the system Bazzite, and sent a player with a problem to Bazzite's chat. Its people do not know TGOS and cannot help with it. But most of what a player uses is Bazzite's work,
+  and a system that hides that would claim it.
+- **Decision:**
+  1. **A sentence about the system says TGOS, or needs no name.** Links for help, questions and news lead to TGOS's pages.
+  2. **Bazzite is named wherever leaving it out would make its work look like ours:** "built on Bazzite" on both pages about the system and in the greeting, its makers and their copyright, its handbook, its tools and themes, licenses and package descriptions.
+  3. **Names that programs and guides use stay:** files, packages, services, `ujust` recipes, `image-info.json`, `ID_LIKE` and the other fields of os-release that programs read. A player who follows a guide for Bazzite still finds each command, and finds Setup Portal in the menu by typing "bazzite".
+  4. **"Bazzite Portal" is "Setup Portal".** Half the old name stays, so that a guide's "open the Portal" still works, and the name says what the app is for.
+  5. **Offers that would replace TGOS by Bazzite are taken out of the pages:** its two update tracks, its "verified image", and Bazzite DX in the shop. The commands stay, and stop with an explanation as before ([D-029](#d-029)). The Portal's button for the previous version says before the click that it only shows the way.
+  6. **A notice that is true only of Bazzite is not renamed.** It gets words that are true of TGOS, or goes.
+  7. **The names in the start wait until after 0.9** ([KI-480](known-issues.md)): the boot menu's "TGOS (Bazzite-based)", the BIOS's "Bazzite", and what os-release has for the initramfs. The security chip records them, or files that hold them, and the verifier's lists go by those.
+  8. **`image/build/own-name.py` makes the changes at the end of the build,** each by its exact text. A text that a new base words otherwise is left as it is, and the build's log names it. The program then searches the image again, and names each place with the name that is not on its list of reasons. Neither stops the build: a wrong name harms nobody, and an update with repairs must not wait for it. The image lists the files that were changed, as their licenses ask.
+- **Rejected alternatives and why:**
+  1. *Replace the word everywhere.* It would claim Bazzite's handbook, tools and theme, break programs that go by the name, and turn "Bazzite DX" into a system that does not exist.
+  2. *Own copies of the files.* The Portal's file alone changes with nearly every base, and a copy would keep old recipes. An exact text either still fits or is named.
+  3. *Stop the build at a new mention.* See item 8.
+  4. *Leave the support links, since Bazzite's people know most of the system.* They cannot tell which part a report is about, and it costs them time.
+- **Consequences:** each new base may bring new texts, and somebody has to read the notes in the build's log. Bazzite's news is no longer shown in System Updater; what of it matters for TGOS has to stand in TGOS's release notes. An account that exists already keeps the old name in its list of autostart programs.
+- **Evidence:** E-835, E-836, [record](../evidence/own-name/README.md), `tests/test_own_name.py`.
+
 ### D-335
 
 **TGOS's initrd counts the changed local settings and measures the numbers; K-14 shows them (2026-12-23)**
@@ -9103,8 +9128,7 @@ does (2026-12-22)**
 - **Decision:**
   1. After a release the number on `dev` is raised to the next version's at once, not when its release is prepared.
   2. A developer build says "pre-release" beside that number: in the name of the system, which the boot menu shows, in the terminal's greeting, in the notice after the change, and on the page Updates and in `ujust tgos-updates status`, with the start of its digest, because all builds of one number are pre-releases of it.
-     The tested version has the same number without the word; its line in the boot menu stays `TGOS (Bazzite-based)`, without a number. Two places do not say it: the dashboard's box "About" has the number alone, and the desktop's "About this System" still has Bazzite's name and Fedora's number (read in
-     KDE's and Bazzite's sources, not on a screen).
+     The tested version has the same number without the word; its line in the boot menu stays `TGOS (Bazzite-based)`, without a number. One place does not say it: the dashboard's box "About" has the number alone. The desktop's "About this System", `fastfetch` and System Updater say it since [D-420](#d-420).
   3. A pre-release gets no page among the project's releases on GitHub. From 0.9 on installed PCs read that page and would tell their owners of an update that does not come ([D-396](#d-396)).
   4. The development PC follows the developer builds, so that they are used while the tests still run. `tools/load-dev-build.py` loads its first one: that PC has added packages, which `bootc switch` would drop, and `rpm-ostree rebase` does not bring a version's kernel parameters (KI-08), so the program adds them. It pins the last tested version first, which therefore
      stays in the boot menu however many builds follow. For the first build of a new version a VM goes the

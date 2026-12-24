@@ -89,7 +89,7 @@ CURSOR = Tweak(
 # disappeared. Cost: Bazzite writes that this fix "may negatively affect the battery life of your laptop or handheld".
 KWIN_FORCE_SW_CURSOR=1
 """,
-    cost="Bazzite writes that it \"may negatively affect the battery life of your laptop or handheld\".",
+    cost="The battery of a laptop or handheld may not last as long.",
     apply="log out and in again",
     off_apply="log out and in again",
 )
