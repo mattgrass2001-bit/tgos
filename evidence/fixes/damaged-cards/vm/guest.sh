@@ -4,9 +4,12 @@ exec 2>&1
 for m in sdhci-pci mmc_block sd_mod ahci exfat vfat; do modprobe "$m"; done
 udevadm settle -t 900
 for i in $(seq 120); do [[ $(lsblk -nro NAME | grep -cE '^(mmcblk[0-9]p|sd[a-z][0-9])') -ge 13 ]] && break; sleep 1; done
-sleep 5
+udevadm settle -t 900
+# udev starts one script for each of the twelve cards, and without KVM that takes minutes
+began() { journalctl -b --no-pager -o cat | grep -oE '^Started .*block-device-event[.]sh add mmcblk[0-9]+p1' | sort -u | wc -l; }
+for i in $(seq 300); do (($(began) >= 12)) && break; sleep 2; done
 for i in $(seq 450); do pgrep -f 'block-device-event[.]sh' >/dev/null || break; sleep 2; done
-pgrep -f 'block-device-event[.]sh' >/dev/null && echo "=== THE BASE'S SCRIPTS HAVE NOT ENDED"
+echo "=== the base's script has started for $(began) of 12 cards$(pgrep -f 'block-device-event[.]sh' >/dev/null && echo ", AND NOT ALL HAVE ENDED")"
 echo "=== where the cards and the disk are, how they are mounted, and who may write in their top folder"
 findmnt -rno LABEL,TARGET,FSTYPE,OPTIONS | grep -E ' /run/media/' | while read -r label target type options; do
   setpriv --clear-groups --reuid 1000 --regid 1000 test -w "$target" && who="the person may write" || who="the person may only read"

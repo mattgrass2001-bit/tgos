@@ -140,10 +140,16 @@ def main() -> int:
                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         limit = threading.Timer(1800, vm.kill)
         limit.start()
+        ran = 0
         for line in vm.stdout:
-            print(re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", line.decode(errors="replace").rstrip("\r\n")), flush=True)
+            text = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", line.decode(errors="replace").rstrip("\r\n"))
+            ran += text.startswith("=== ")
+            print(text, flush=True)
         vm.wait()
         limit.cancel()
+        if ran < 3:                                         # then "the same" would say nothing
+            print("\nTHE VM DID NOT RUN TO ITS END")
+            return 1
         print("\nThe disks after it, against before:")
         for name, (_, f) in plugged.items():
             print(f"  {name:10} {'the same' if hashlib.sha256(f.read_bytes()).hexdigest() == before[name] else 'CHANGED'}")
