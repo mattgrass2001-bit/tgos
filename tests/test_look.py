@@ -1444,6 +1444,8 @@ def test_a_language_keeps_the_name_that_only_its_own_name_says():
     entry = "[Desktop Entry]\nName=Bazaar\nName[es]=Bazar\nName[ar]=بازار\nName[de]=Basar\nName[fr]=Bazaar\nName[en_GB]=Bazar\nGenericName=App Store\nGenericName[de]=Programmverwaltung\n"
     said = names.named(entry, "Store")
     assert dict(re.findall(r"^Name\[(\w+)\]=(.*)$", said, re.M)) == {"es": "Bazar", "ar": "بازار", "de": "Programmverwaltung"}, "French says the English name and gets the new one"
+    assert "Name[" not in names.named("[Desktop Entry]\nName=KWalletManager\nName[sa]=KWalletManager इति\n", "Passwords"), "a name with the English one in it says no more than that"
+    assert "Name[" not in names.named("[Desktop Entry]\nName=Krfb\nName[nds]=KRfb\nName[hi]=केआरएफबी\n", "Desktop Sharing"), "K-R-F-B in other letters is no name"
     assert "Name[es]=Captura de pantalla\n" in names.named("[Desktop Entry]\nName=Spectacle\nName[es]=Espectáculo\n", "Screenshot"), "TGOS's own word goes first"
 
 

@@ -464,6 +464,9 @@ def test_the_page_says_how_to_do_what_it_asks_for(cases):
     st = changed(cases["met"], "MB-2", status="fail", remediation=measured._R_SHIM_VALIDATION)
     assert S.build(model(st)).help == [S.TERMINAL_HELP, S.BLUE_CHECKS] and "within 10 seconds" in S.BLUE_CHECKS[1] and "a password" in S.BLUE_CHECKS[1] and "press the down arrow once for Yes" in S.BLUE_CHECKS[1]
     assert S.help_for("Restart the PC normally.") == [] and [h[0] for h in S.help_for(f"{S.REPORT} In Terminal, run `x`.")] == ["The commands", "Reporting it"]
+    for text in ("Files (Dolphin) and Terminal (Konsole) crashed within seconds of each other.", "The graphics card stopped responding in Terminal Velocity: Boosted Edition."):
+        assert S.help_for(text) == [], "a name was taken for a command to type"
+    assert S.help_for("To reset Steam, open Terminal and type `ujust x`.") == [S.TERMINAL_HELP]
     for text in (S.REPORT, S.AFTER):                                # wherever a page says that, it says where, too
         assert S.help_for(text)[-1] == S.REPORT_HELP and f"{S.PROJECT}/issues" in S.REPORT_HELP[1]
     assert all("a US keyboard" in h[1] for h in (S.BLUE_HELP, S.BLUE_CHECKS)) and "press Q for the letter a" in S.BLUE_HELP[1] and "usually there already" in S.BLUE_HELP[1]

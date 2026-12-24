@@ -650,9 +650,12 @@ def counted(n: int, one: str, many: str) -> str:
     return f"{n} {one if n == 1 else many}"
 
 
+SENT = re.compile(r"\b(?:[Ii]n|[Oo]pen) Terminal\b(?! [A-Z(])")          # not the name of the program that crashed, nor a game such as Terminal Velocity
+
+
 def help_for(said: str) -> list[tuple[str, str]]:
     """How to do what a page asks for with these words, in the order of the steps. A report says itself how to get to the BIOS settings."""
-    return [h for h, there in ((TERMINAL_HELP, "Terminal" in said), (BLUE_HELP, "enroll-secure-boot-key" in said), (BLUE_CHECKS, "--enable-validation" in said), (BIOS_HELP, "BIOS settings" in said and "keep tapping Del or F2" not in said),
+    return [h for h, there in ((TERMINAL_HELP, SENT.search(said)), (BLUE_HELP, "enroll-secure-boot-key" in said), (BLUE_CHECKS, "--enable-validation" in said), (BIOS_HELP, "BIOS settings" in said and "keep tapping Del or F2" not in said),
                                (REPORT_HELP, "eport it to TGOS" in said)) if there]
 
 

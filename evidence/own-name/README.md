@@ -98,7 +98,7 @@ The first two pictures are cut to the window. A build that is made for such a te
 TGOS's start menu names the system's programs after what they do ([`packaging/look/names.py`](../../packaging/look/names.py)). Two edge cases came with that (UNIT, 2026-12-24):
 
 - **RL-13:** the menu said "Terminal" while the dashboard, the update notices, the help page and the guide said "Konsole". They say "in Terminal" now, and the help page lists Security, Settings, Terminal and Files beside the old names. A unit test keeps the old word out of the texts. The notice about a program that crashed still has it; its change comes with RL-29.
-- **RL-45:** a language with its own name for a program, but without a word from KDE for what the program does, got the English word. It keeps its name now. On the menu entries of the base (45.20261221) this gives back 29 names in six programs: Passwords and Emoji 8 each, Desktop Sharing 6, Settings 4, Store 2 (`Bazar` in Spanish), Terminal 1. No other name changes.
+- **RL-45:** a language with its own name for a program, but without a word from KDE for what the program does, got the English word. It keeps its name now. On the menu entries of the base (45.20261221) this gives back 22 names in five programs: Emoji 8, Passwords 7, Settings 4, Store 2 (`Bazar` in Spanish), Terminal 1. No other name changes. Seven more only spell "Krfb" or "KWalletManager", some in other letters; there the English name of the menu stays.
 
 The start menu was not opened with these entries on a virtual PC.
 

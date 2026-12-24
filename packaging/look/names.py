@@ -2,7 +2,7 @@
 """Gives the system's own programs the name of what they do: python3 names.py DESTDIR   (the image build runs it)
 
 "Files" and not "Dolphin": somebody who opens the start menu for the first time has to find things. Other languages get the words that KDE's translators already
-wrote for the same thing (GenericName); where they wrote only a name, it stays, so no language is worse off than before. The program's own name becomes the line below it,
+wrote for the same thing (GenericName); where they wrote only a name in their language, it stays (the ones for Krfb only spell it in other letters). The program's own name becomes the line below it,
 and search finds both. It also stands in X-TGOS-ProgramName, so that TGOS's notice about a crash can say "Files (Dolphin)" (src/tgos/whyprogram.py). Programs
 that people know by name (Steam, Lutris, KDE Connect, whose other half on the phone has the same name) keep it.
 """
@@ -41,7 +41,7 @@ def named(text: str, name: str) -> str:
     if old == name:
         return text                                             # done before
     own, does = ({lang: said for lang, said in re.findall(rf"(?m)^{key}\[([^\]]+)\]\s*=\s*(.*)$", entry) if not lang.startswith("en")} for key in ("Name", "GenericName"))
-    words = {lang: said for lang, said in own.items() if said != old} | {lang: said.removesuffix(" (VNC)") for lang, said in does.items()} | SHORT.get(name, {})
+    words = {lang: said for lang, said in own.items() if old.lower() not in said.lower() and name != "Desktop Sharing"} | {lang: said.removesuffix(" (VNC)") for lang, said in does.items()} | SHORT.get(name, {})
     lines = [line for line in entry.split("\n") if not re.match(r"(Name|GenericName)(\[[^\]]+\])?\s*=", line)]
     return head + "\n".join([f"Name={name}", *(f"Name[{lang}]={said}" for lang, said in words.items()), f"GenericName={old}", f"X-TGOS-ProgramName={old}", *lines]) + rest
 
