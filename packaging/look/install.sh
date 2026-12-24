@@ -46,11 +46,15 @@ for kde in kickoff volume networkmanagement bluetooth battery brightness; do
   rm -f "$DESTDIR/usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.$kde.so"
 done
 
-# the message for the volume and the brightness: Qt takes the one inside KDE's program as long as this line tells it to
-osd="$DESTDIR/usr/lib64/qt6/qml/org/kde/plasma/workspace/osd/qmldir"
-[ ! -e "$osd" ] || sed -i '/^prefer /d' "$osd"
+# the message for the volume and the brightness, and the small window beside the pointer: Qt takes the ones inside KDE's program as long as this line tells it to
+for module in workspace/osd core; do
+  prefers="$DESTDIR/usr/lib64/qt6/qml/org/kde/plasma/$module/qmldir"
+  [ ! -e "$prefers" ] || sed -i '/^prefer /d' "$prefers"
+done
 
 python3 -I -B "$HERE/names.py" "${DESTDIR:-/}"
+# the buttons of the bar, out of KDE's program. Not where only the files are installed, for a test without the base
+[ ! -e "$DESTDIR/usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.taskmanager.so" ] || python3 -I -B "$HERE/taskbar.py" "${DESTDIR:-/}"
 
 # the entry for choosing a graphics card is hidden now (names.py). The visible one, for a PC with more than one card (plasma-workspace/env/tgos-graphics-cards.sh)
 card=share/applications/cardwire-gui.desktop

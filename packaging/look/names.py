@@ -21,8 +21,14 @@ COMMENTS = {"io.github.kolunmi.Bazaar": "Get, update and remove programs"}
 HIDDEN = "org.kde.kdebugsettings", "org.kde.kjournaldbrowser", "org.kde.kmenuedit", "com.gerbilsoft.rom-properties.rp-config", "waydroid-container-restart"
 # and one that a PC with one graphics card has no use for. install.sh keeps a visible one, which plasma-workspace/env/tgos-graphics-cards.sh adds on a PC with more
 HIDDEN += "cardwire-gui",
-# where KDE's words are a whole sentence ("Dienstprogramm für Bildschirmfotos"), as short as the English name
+# where nobody has translated the program's purpose, and where KDE's words are a whole sentence ("Dienstprogramm für Bildschirmfotos"), as short as the English name
 SHORT = {
+    "Store": {"cs": "Obchod", "da": "Butik", "de": "Store", "es": "Tienda", "fi": "Kauppa", "fr": "Boutique", "it": "Store", "ja": "ストア", "ko": "스토어", "nb": "Butikk", "nl": "Winkel", "pl": "Sklep", "pt": "Loja", "pt_BR": "Loja",
+              "ru": "Магазин", "sv": "Butik", "tr": "Mağaza", "uk": "Крамниця", "zh_CN": "应用商店", "zh_TW": "應用程式商店"},
+    "Passwords": {"da": "Adgangskoder", "nb": "Passord", "pt": "Palavras-passe"},
+    "Find Files": {"ja": "ファイルを探す", "nb": "Finn filer"},
+    "Desktop Sharing": {"ja": "デスクトップの共有", "nb": "Skrivebordsdeling"},
+    "Help": {"nb": "Hjelp"},
     "Screenshot": {
         "cs": "Snímek obrazovky", "da": "Skærmbillede", "de": "Bildschirmfoto", "es": "Captura de pantalla", "fi": "Kuvakaappaus", "fr": "Capture d'écran", "it": "Schermata", "ja": "スクリーンショット", "ko": "스크린샷",
         "nb": "Skjermbilde", "nl": "Schermafdruk", "pl": "Zrzut ekranu", "pt": "Captura de ecrã", "pt_BR": "Captura de tela", "ru": "Снимок экрана", "sv": "Skärmbild", "tr": "Ekran görüntüsü", "uk": "Знімок екрана",
