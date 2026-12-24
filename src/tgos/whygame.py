@@ -563,7 +563,7 @@ def explain(f: Facts) -> Why:
         return Why("wake", "likely", titled(f, f" {'crashed' if crashed else 'closed'} {'right' if round(slept) < 2 else for_how_long(slept)} after the PC woke up"),
                    f"Some games can't go on after the PC has slept. {LIKELY} Start it again. Next time, save and close the game before the PC sleeps. If you were just closing it, nothing's wrong.",
                    [f"The PC woke up at {clock(f.woke)}.", *_recorded(f)], [], True, True)
-    if f.memory and (f.signal or failed) and not no_start and not shut:
+    if f.memory and (f.signal or failed) and not f.leaving and not no_start and not shut:
         else_ = apart()
         return _memory(f, True, soon, else_, _fixes(f) if else_ else [])
 
@@ -576,14 +576,14 @@ def explain(f: Facts) -> Why:
         else_ = apart()
         if f.leaving and not shut:
             return Why("crash", "recorded", titled(f, " crashed while it was closing"), f"The game had already finished when it hit an error, so there's nothing you need to do. If it closed while you were playing, start it again. "
-                       f"If it keeps happening, {files(s)}.", _recorded(f), [*_runtime(f), *again(s)], True, False)
+                       f"If it keeps happening, {files(s)}.", [*([f"The PC woke up at {clock(f.woke)}."] if f.woke else []), *_recorded(f)], [*_runtime(f), *again(s)], True, False)
         if f.around_it and not shut:
-            proton = f.around_it == "wineserver"
-            how = (f"try it without that: {options(s)} and look at its launch options." if not proton else
-                   "try another Proton version: in Steam, open the game's Properties > Compatibility." if s.launcher == "steam" and s.proton else
-                   f"look for an update of {'the launcher that starts it' if s.launcher == 'steam' else 'Epic' + chr(39) + 's launcher'}.")
-            return Why("crash", "recorded", titled(f, f" closed{when}: \"{f.around_it}\" crashed", f" closed: a {'part of Proton' if proton else 'program around it'} crashed"),
-                       told(f"\"{f.around_it}\", {'a part of Proton' if proton else 'which runs around the game'}, crashed and took the game with it. {whyprogram.CLOSING} If not, start it again. If it keeps happening, {how}", else_),
+            other = by_hand(s) and s.launched and not s.proton    # Lutris or Heroic, added to Steam by hand, brings a Wine of its own
+            part = "" if f.around_it != "wineserver" else "part of Wine" if other else "part of Proton"
+            how = (f"try it without that: {options(s)} and look at its launch options." if not part else "look for an update of the launcher that starts it." if other else
+                   "try another Proton version: in Steam, open the game's Properties > Compatibility." if s.launcher == "steam" else "look for an update of Epic's launcher.")
+            return Why("crash", "recorded", titled(f, f" closed{when}: \"{f.around_it}\" crashed", f" closed: a {part or 'program around it'} crashed"),
+                       told(f"\"{f.around_it}\", {f'a {part}' if part else 'which runs around the game'}, crashed and took the game with it. {whyprogram.CLOSING} If not, start it again. If it keeps happening, {how}", else_),
                        _recorded(f), [*_runtime(f), *(_fixes(f) if else_ else [])], True, True)
         fine = "" if not acs or shut else "Easy Anti-Cheat had already let it start, so this looks like an ordinary crash." if loaded else (
             "This looks like an ordinary crash, not like a failed security check." if early and not else_ else "")
@@ -594,8 +594,8 @@ def explain(f: Facts) -> Why:
     if no_start:
         else_ = apart()
         if s.wrapped and not shut:
-            return Why("error", "likely", titled(f, NOT_STARTED), told(f"A program in its launch options isn't there, or a file that the game needs is missing. Take them out and start it again: {options(s)}.", else_, *use[:1]), [],
-                       use or [*_not_there(s, bool(acs)), *again(s, "If it still doesn't start, "), *(_fixes(f) if else_ else [])], True, True)
+            return Why("error", "likely", titled(f, NOT_STARTED), told(f"A program in its launch options isn't there, or a file that the game needs is missing. Take them out and start it again: {options(s)}.", else_), [],
+                       [*_not_there(s, bool(acs)), *again(s, "If it still doesn't start, "), *(_fixes(f) if else_ else [])], True, True)
         why = "A file that it needs is most likely missing or damaged" + (", or Proton isn't installed." if s.proton and s.launcher == "steam" else ".")
         return Why("error", "recorded", titled(f, NOT_STARTED), told(why, else_, use[0]) if shut else told(why, f"Start it again. If that doesn't help, {files(s)}.", else_), [],
                    use or [*_not_there(s, bool(acs)), *again(s), *(_fixes(f) if else_ else [])], True, True)
@@ -710,7 +710,7 @@ def _graphics(f: Facts, else_: str, more: list[str]) -> Why:
     s, g, whole = f.session, f.graphics, []
     its = any(pid in s.pids for _, pid in g.named) and not s.flatpak
     restart, black = graphics.RESTART.split(". ", 1)
-    if else_.endswith(USE_WINDOWS) and not g.fine:               # the last step must not be cut off: the restart alone doesn't help there
+    if else_.endswith(USE_WINDOWS):                              # the last step must not be cut off: the restart alone doesn't help there
         whole, else_ = [else_], f"{else_.split('. ')[0]}. {USE_WINDOWS}"
     if g.last < s.start - 1:
         return Why("graphics", "likely", closed(f, "the graphics card hasn't come back"),

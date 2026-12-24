@@ -173,6 +173,21 @@ def test_a_dead_card_does_not_push_windows_out_of_the_notice(a_dead_card, app, n
     assert W._body(p).endswith(f"{W.USE_WINDOWS} Click to see more.") and "Restart the PC before you play again." in W._body(p) and "graphics card" in p.title
 
 
+@pytest.mark.parametrize("lines", [DEAD, [*DEAD[:2], "amdgpu 0000:03:00.0: amdgpu: GPU reset(1) succeeded!"], [DEAD[0], "amdgpu 0000:03:00.0: amdgpu: Ring gfx_0.0.0 reset succeeded"]], ids=["it stays away", "it came back", "a part of it came back"])
+def test_whatever_became_of_the_card_the_word_about_windows_stays(games_pc, kernel_log, lines):  # noqa: F811
+    """37 games of the list are kept out like that; the longest of their texts lost its last sentence."""
+    said = []
+    for e in ENTRIES:
+        if app := e.get("steam_appid"):
+            games_pc.game(str(app), e["title"])
+            games_pc.ran(str(app), lasted=9, code=1)
+            f, w, _ = explained(games_pc, games.journal(kernel=[(T0 + 5 + i, x) for i, x in enumerate(lines)]))
+            assert w.cause == "graphics"
+            if "doesn't support Linux" in w.summary:
+                said.append(w.summary)
+    assert len(said) > 30 and all(x.endswith(W.USE_WINDOWS) and len(x) + 20 <= W.LONGEST_BODY for x in said)
+
+
 @pytest.mark.parametrize("app,name", [("252490", "Rust"), ("1938090", "Call of Duty")])
 def test_a_wrong_launch_option_of_a_game_that_needs_windows(games_pc, app, name):
     """"Take them out and start it again", and then "it doesn't support Linux anyway", were two pieces of advice for one game."""
@@ -189,16 +204,19 @@ def test_a_windows_game_that_was_added_by_hand_has_the_word_about_mods(games_pc)
     assert "install the game again" in w.summary and W.MODS_TOO in text and "Verify integrity" not in text
 
 
-@pytest.mark.parametrize("proton,says", [(True, "try another Proton version: in Steam"), (False, "look for an update of the launcher that starts it.")])
-def test_a_wine_that_steam_did_not_choose_is_not_changed_in_steam(games_pc, proton, says):
+@pytest.mark.parametrize("command,says", [("proton", "a part of Proton"), ("none", "a part of Proton"), ("linux", "a part of Wine")])
+def test_a_wine_that_steam_did_not_choose_is_not_changed_in_steam(games_pc, command, says):
     """Lutris or Heroic was added to Steam by hand, and runs the game with a Wine of its own."""
     shortcuts_of(games_pc, ("Other", "/x"), ("Lutris", "/usr/bin/lutris"))
     number = str(0x9ABCDEF1)
     lines = steam_lines(number, T0, 2400, 0)
-    games_pc.log.write_text("\n".join(lines if proton else [lines[0].partition(" as a tracked process")[0] + ' as a tracked process "/usr/bin/lutris"', *lines[1:]]) + "\n")
+    if command != "proton":
+        lines[0] = lines[0].partition(" as a tracked process")[0] + " as a tracked process" + (' "/usr/bin/lutris"' if command == "linux" else "")
+    games_pc.log.write_text("\n".join(lines) + "\n")
     row = games.crash(T0 + 2399.5, comm="wineserver", pid=9) | {"COREDUMP_USER_UNIT": f"app-steam-app{number}-1.scope"}
     f, w, _ = explained(games_pc, games.recorded(row))
-    assert f.around_it == "wineserver" and says in w.summary and ("Proton version" in w.summary) == proton
+    how = "look for an update of the launcher that starts it." if command == "linux" else "try another Proton version: in Steam, open the game's Properties > Compatibility."
+    assert f.around_it == "wineserver" and says in w.summary and w.summary.endswith(how) and ("Proton" in w.summary) == (command != "linux")
 
 
 @pytest.mark.parametrize("leaving", [True, False])
@@ -206,8 +224,17 @@ def test_a_game_that_had_finished_after_the_pc_woke_up(games_pc, kernel_log, lea
     games_pc.game("5", "Zed")
     games_pc.ran("5", lasted=3000)
     row = games.crash(T0 + 2999.5, stack="#1  0x00007f __run_exit_handlers (libc.so.6 + 0x1)\n" if leaving else "")
-    w = explained(games_pc, games.recorded(row, kernel=((T0 + 2930, "PM: suspend exit"),)))[1]
-    assert (w.cause, w.notify) == (("crash", False) if leaving else ("wake", True))
+    _f, w, text = explained(games_pc, games.recorded(row, kernel=((T0 + 2930, "PM: suspend exit"),)))
+    assert (w.cause, w.notify) == (("crash", False) if leaving else ("wake", True)) and "The PC woke up at" in text
+
+
+@pytest.mark.parametrize("leaving", [True, False])
+def test_a_game_that_had_finished_after_another_program_was_closed_for_memory(games_pc, kernel_log, leaving):  # noqa: F811
+    games_pc.game("5", "Zed")
+    games_pc.ran("5", lasted=90)
+    row = games.crash(T0 + 89.5, stack="#1  0x00007f __run_exit_handlers (libc.so.6 + 0x1)\n" if leaving else "")
+    _f, w, text = explained(games_pc, games.recorded(row, kernel=(kill(T0 + 60, 77),)))
+    assert (w.cause, w.notify) == (("crash", False) if leaving else ("memory", True)) and "memory" in text
 
 
 # --- which program it was ------------------------------------------------------------------------------------------------------------------------------------
