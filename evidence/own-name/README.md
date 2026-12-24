@@ -1,4 +1,4 @@
-# Bazzite's name in TGOS (E-835, E-836)
+# Bazzite's name in TGOS (E-835 to E-837)
 
 TGOS is built on [Bazzite](https://bazzite.gg), and up to 0.1.10 most of the system called itself Bazzite: the welcome window, the greeting in a terminal, the page About this System, the shop, the updater. A player who had installed TGOS read "Welcome to Bazzite",
 and was sent to Bazzite's chat for help with a system that Bazzite's people do not know.
@@ -75,7 +75,8 @@ Logos, wallpapers and icons are not part of this: they belong to TGOS's new look
 - In GitHub's trial builds of both whole images (2026-12-24, commit `90548f20`): "109 texts changed" in the desktop image and "111 texts changed" in the NVIDIA one, each with "0 not found, 0 place(s) left without a reason".
 - KDE's About this System, Setup Portal and System Updater were opened from the changed files. System Updater got its news from a test server on the same computer: a feed in the form of GitHub's, made from the real release notes. GitHub's own feed was read later, on the virtual PC.
 - In a terminal: the greeting, `fastfetch`, `sysin`, `ujust --list`, `brh rollback`; and the name of the search in KDE's list (`krunner --list`).
-- The command inside `ujust changelogs`, against GitHub: it gave the notes of 0.1.10.
+- The command inside `ujust changelogs`, against GitHub: it gave the notes of 0.1.10. Afterwards it got three repairs (RL-68, E-837, UNIT): the version's name stands above its notes, a version whose release says "withdrawn" is passed over, and an answer without notes, such as GitHub's "API rate limit exceeded", gives one sentence with the address. The recipe was run with `just`, `jq` and `glow` of the base, against GitHub and with five made-up answers.
+- The makers of Bazzite on System Updater's page about the system are called "Maintainer of Bazzite" however many a new base names; before, one more or less left them all as "Maintainer" (RL-51, E-837, UNIT).
 - The unit tests.
 
 A second review of the change found 22 points, some of them twice, and most were repaired: `ujust changelogs` showed only "null", because GitHub's address for the newest version leaves out pre-releases, which TGOS's versions are; the two announcements above were no longer true under TGOS's name; the button about the
