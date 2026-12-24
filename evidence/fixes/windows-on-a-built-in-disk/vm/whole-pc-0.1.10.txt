@@ -1,0 +1,24 @@
+a-card-waits-until-the-pc-is-unlocked: cases 12.4, KI-318, KI-505. VIRTUAL. 2026-12-24 19:49:57Z, seed 1798141755, eb4429fa6d1c4ad3b99cee25483bbe89d3ee294e, as installed
+the PC runs sha256:221fb451b233c1b4900556e849d68af84f3297f3976f57afcf1e1df5e10b4319: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 release on Bazzite Stable (F45.20261221)
++++ ok: the login screen is open: Class=greeter LockedHint=no
++++ ok: the PC sees the SD card
++++ FAILED: nobody has logged in, and the SD card is not mounted: /run/media/tgos/labcard ext4
+
++++ ok: somebody has logged in: Class=user LockedHint=no
++++ ok: and the SD card is mounted: /run/media/tgos/labcard ext4
++++ FAILED: the card of the Windows that is asleep is mounted read-only: /run/media/tgos/labasleep fuseblk rw,nosuid,nodev,noatime,user_id=0,group_id=0,default_permissions,allow_other,blksize=4096
++++ ok: with the screen open a disk with games is mounted as before: /run/media/tgos/steamgames ext4
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ FAILED: with the screen locked the PC sees the disk and does not mount it: /run/media/tgos/steamgames ext4
+
++++ ok: the disk goes away again, and nothing waits for it any more
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ FAILED: it comes back, and is mounted once the screen is unlocked: before /run/media/tgos/steamgames ext4, after /run/media/tgos/steamgames ext4
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: logind has started again and does not know that the screen is locked: Class=user LockedHint=no
++++ FAILED: a disk still waits, because Plasma's lock screen is there: /run/media/tgos/steamgames ext4
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: and it is mounted once the screen is unlocked: /run/media/tgos/steamgames ext4
++++ ok: tgos status: exit 3
++++ FAILED: after two starts with a login nothing on that Windows' card has changed
+RESULT: FAIL (13 checks passed, 6 failed)
