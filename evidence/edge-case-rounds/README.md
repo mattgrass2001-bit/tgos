@@ -50,3 +50,4 @@ follow it through the other parts and older versions, and plant faults in its li
 |---|---|---|---|---|
 | [attack-1-built-in-disks.md](attack-1-built-in-disks.md) | A Windows on a built-in eMMC disk is left alone ([D-440](../../docs/decisions.md#d-440)) | pull request 364 at 0caef578 | 12 | 12 (12 by a run) |
 | [round-14-public-reports.md](round-14-public-reports.md) | Problems that players and Linux users report in public, each one tried on TGOS | `dev` at ae80e48f, `v0.1.10` | 60 | 62 | 57 (35 by a run) | 5 |
+| [attack-3-protected-mode.md](attack-3-protected-mode.md) | A debugfs line in `/etc/fstab` no longer stops a protected start, and a Razer keyboard types at a locked PC | pull request 368 at f4602657 | 17 | 17 (14 by a run) |
