@@ -547,7 +547,7 @@ OFF = {"too_hot": "The PC got too hot and switched itself off to protect its par
        "watchdog": "The system stood still, so the PC restarted itself.", "power_button": "The power button was held down until the PC went off."}
 TITLES = {"too_hot": "This PC switched itself off because it got too hot", "machine_check": "This PC stopped because of a hardware error"}      # like for a freeze and for a log that the BIOS keeps, a notice comes for these
 
-BITLOCKER = "If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards."
+BITLOCKER = "If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too."
 OVERCLOCK = ("Turn off any overclock and any memory profile (XMP or EXPO). Those are in the BIOS settings: restart the PC and keep tapping Del or F2 as soon as it starts. "
              "Some PCs use a different key: check the manual. "
              f"{BITLOCKER}")

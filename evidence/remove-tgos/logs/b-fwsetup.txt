@@ -1,0 +1,87 @@
+[   0.0s] disk=deleted.img start_entries=tgos-first secure_boot=on tpm=swtpm 2.0
+[   0.0s] qemu: qemu-system-x86_64 -machine q35,smm=on -accel tcg -m 1024 -nic none -display none -vga std -drive if=pflash,format=raw,unit=0,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.secboot.fd -drive if=pflash,format=raw,unit=1,file=run/b-fwsetup/vars.fd -drive file=run/b-fwsetup/disk.img,format=raw,if=virtio -serial stdio -monitor unix:run/b-fwsetup/mon.sock,server=on,wait=off -global driver=cfi.pflash01,property=secure,value=on -chardev socket,id=chrtpm,path=run/b-fwsetup/swtpm.sock -tpmdev emulator,id=tpm0,chardev=chrtpm -device tpm-tis,tpmdev=tpm0
+[   8.0s] expect /grub>/ within 200s: seen
+[   8.0s] TYPED: fwsetup  (+ Enter)
+[  17.7s] expect /Boot Manager/ within 90s: seen
+[  22.7s] waited 5s
+[  23.7s] SCREEN 'firmware-setup' (serial console, 100x40):
+    | 
+    |  Standard PC (Q35 + ICH9, 2009)
+    |  pc-q35-8.2                                          2.00 GHz
+    |  2024.02-2ubuntu0.10                                 1024 MB RAM
+    | 
+    | 
+    | 
+    |    Select Language            <Standard English>         This is the option
+    |                                                          one adjusts to change
+    |  ► Device Manager                                        the language for the
+    |  ► Boot Manager                                          current system
+    |  ► Boot Maintenance Manager
+    | 
+    |    Continue
+    |    Reset
+    | 
+    | 
+    | 
+    | 
+    | 
+    | 
+    | 
+    |   ↑↓=Move Highlight       <Enter>=Select Entry
+[  25.4s] KEY: down
+[  26.9s] KEY: down
+[  28.4s] KEY: enter
+[  35.1s] waited 5s
+[  36.1s] SCREEN 'boot-manager-list' (serial console, 100x40):
+    | ┌──────────────────────────────────────────────────────────────────────────────┐
+    | │                                Boot Manager                                  │
+    | └──────────────────────────────────────────────────────────────────────────────┘
+    | 
+    |                                                          Device Path :
+    |    Boot Manager Menu                                     HD(1,GPT,AAAAAAAA-0000
+    |                                                          -4000-8000-00000000000
+    |    Bazzite                                               1,0x800,0x64000)/\EFI\
+    |    Windows Boot Manager                                  fedora\shimx64.efi
+    |    UEFI Misc Device
+    | 
+    |    Use the <↑> and <↓> keys to choose a boot option,
+    |    the <Enter> key to select a boot option, and the
+    |    <Esc> key to exit the Boot Manager Menu.
+    | 
+    | 
+    | 
+    | 
+    | 
+    | 
+    | ┌──────────────────────────────────────────────────────────────────────────────┐
+    | │                                                                              │
+    | │ ↑↓=Move Highlight       <Enter>=Select Entry      Esc=Exit                   │
+    | └──────────────────────────────────────────────────────────────────────────────┘
+[  37.8s] KEY: down
+[  39.3s] KEY: enter
+[  40.9s] expect /STAND-IN-END/ within 90s: seen
+[  41.9s] SCREEN 'windows-chosen' (serial console, 100x40):
+    | 
+    | *** STAND-IN-FOR-WINDOWS-STARTED (test program in EFI/Microsoft/Boot/bootmgfw.efi, not Windows) ***
+    | PCR4 sha256 F6797E4FB0F83A888BA4F4D5EBD45AFDE13D9D0C1D101741FA1C23CC2F72AAC2
+    | PCR7 sha256 50FDD61607BB3E59E7553B852A537EED5AD46B5344AC9F5EC4F5DC3493F97C2C
+    | PCR7 authority event 1: variable db, 833 bytes, CN='STAND-IN Windows key (test)' CN='STAND-IN Window
+    | s key (test)'
+    | PCR7 authority events in this boot: 1
+    | STAND-IN-END
+[  43.6s] the firmware's own lines about start entries, in order:
+    BdsDxe: loading Boot0000 "Bazzite" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/\EFI\fedora\shimx64.efi
+    BdsDxe: starting Boot0000 "Bazzite" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/\EFI\fedora\shimx64.efi
+    BdsDxe: loading Boot0002 "UiApp" from Fv(7CB8BDC9-F8EB-4F34-AAEA-3EE4AF6516A1)/FvFile(462CAA21-7614-4503-836E-8AB6F4662331)
+    BdsDxe: starting Boot0002 "UiApp" from Fv(7CB8BDC9-F8EB-4F34-AAEA-3EE4AF6516A1)/FvFile(462CAA21-7614-4503-836E-8AB6F4662331)
+[  43.8s] the start entries in the variable store after the run:
+    name=Boot0000 guid=guid:EfiGlobalVariable size=120
+      boot entry: title="Bazzite" devpath=Partition(nr=1)/FilePath(\EFI\fedora\shimx64.efi)
+    name=Boot0001 guid=guid:EfiGlobalVariable size=164
+      boot entry: title="Windows Boot Manager" devpath=Partition(nr=1)/FilePath(\EFI\Microsoft\Boot\bootmgfw.efi)
+    name=Boot0002 guid=guid:EfiGlobalVariable size=62
+      boot entry: title="UiApp" devpath=FvName(7cb8bdc9-f8eb-4f34-aaea-3ee4af6516a1)/FvFileName(462caa21-7614-4503-836e-8ab6f4662331)
+    name=Boot0003 guid=guid:EfiGlobalVariable size=78
+      boot entry: title="UEFI Misc Device" devpath=PciRoot()/PCI(dev=02:0) optdata=4eac0881119f594d850ee21a522c59b2
+    name=BootOrder guid=guid:EfiGlobalVariable size=8
+      boot order: 0000, 0001, 0002, 0003

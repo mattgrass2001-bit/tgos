@@ -4587,80 +4587,102 @@ def programs_that_run_as_root_for_anybody(v: Edge):
 WITHOUT_THE_CHIP = "systemd.setenv=SYSTEMD_CRYPTSETUP_USE_TOKEN_MODULE=0"      # docs/when-something-goes-wrong.md: systemd leaves the disk's keys for chips alone and asks for the passphrase
 
 
-@case("KI-135", 35)
-def an_encrypted_disk_and_the_security_chip(v: Edge):
-    """A second disk, encrypted, that the start opens. `ujust setup-luks-tpm-unlock` gives a key for it to the TPM (D-269): then the start asks for the PIN and not for the passphrase, a wrong PIN opens
-    nothing and the chip counts it, no initramfs is built on the PC, and the verdict stays. With Secure Boot off the start asks for the passphrase after the PIN. Without a PIN the disk opens by itself,
-    with a changed line in the boot menu too (KI-316). Only digits are typed: a start that is still at the boot menu does nothing with them."""
-    passphrase, pin, name = "1357924680", "246810", v.dir / "edge-secret.qcow2"
-    disk, device = "/dev/disk/by-id/virtio-labsecret", f"-drive file={name},if=none,id=secret,format=qcow2 -device virtio-blk-pci,drive=secret,serial=labsecret"
-    run("qemu-img", "create", "-q", "-f", "qcow2", name, "1G", check=True)
-    is_open = lambda: "crypt" in v.out(f"lsblk -nro TYPE {disk}").split()
-    wrong_pins = lambda: int((v.answer("sudo tpm2_getcap properties-variable | grep LOCKOUT_COUNTER").split() or ["0"])[-1], 0)
-    questions: list[str] = []
-    ways = ["keyboard", "serial console"]                  # the start asks at both; the first that it listens to is used from then on
+class SecondDisk:
+    """A second, encrypted disk that the start opens, and what is typed when the start asks for it. Only digits are typed: a start that is still at the boot menu does nothing with them."""
+    passphrase, pin = "1357924680", "246810"
+    path = "/dev/disk/by-id/virtio-labsecret"
 
-    def types(digits: str, way: str) -> None:
+    def __init__(self, v: Edge, shots: str):
+        self.v, self.shots, self.file = v, shots, v.dir / "edge-secret.qcow2"
+        self.device = f"-drive file={self.file},if=none,id=secret,format=qcow2 -device virtio-blk-pci,drive=secret,serial=labsecret"
+        self.questions: list[str] = []
+        self.ways = ["keyboard", "serial console"]         # the start asks at both; the first that it listens to is used from then on
+
+    def is_open(self) -> bool:
+        return "crypt" in self.v.out(f"lsblk -nro TYPE {self.path}").split()
+
+    def types(self, digits: str, way: str) -> None:
         if way == "keyboard":
             for d in [*digits, "ret"]:
-                v.qmp("send-key", keys=[{"type": "qcode", "data": d}])
+                self.v.qmp("send-key", keys=[{"type": "qcode", "data": d}])
                 time.sleep(0.2)
         else:
             with socket.socket(socket.AF_UNIX) as s:
-                s.connect(str(v.dir / "run/serial.sock"))
+                s.connect(str(self.v.dir / "run/serial.sock"))
                 s.sendall(f"{digits}\r".encode())
                 time.sleep(1)
 
-    def asked(old: str, *answers: str) -> None:
+    def asked(self, old: str, *answers: str) -> None:
         """A start that asks for something: once the question is there, each answer is typed, the last one until the disk is open."""
+        v = self.v
         for _ in range(40):                                # where the console does not show the question, two minutes are enough for any start to come to it
             wait(3)
             if re.search("(?i)passphrase|token PIN", v.console()):
                 break
         wait(5)
         for n, answer in enumerate([*answers, answers[-1], answers[-1], answers[-1]]):
-            run(REPO / "lab/vm-display.py", v.name, "shot", OUT / f"disk-question-{len(questions)}.png", env={**os.environ, "LAB_ROOT": str(LAB)})
-            questions.append((re.findall("(?i)[^\n]*(?:passphrase|token PIN)[^\n]*", v.console()) or ["nothing on the console"])[-1].strip())
-            v.r.say(f"the start asks: {questions[-1]}")
-            types(answer, way := ways[n % len(ways)])
+            run(REPO / "lab/vm-display.py", v.name, "shot", OUT / f"{self.shots}-{len(self.questions)}.png", env={**os.environ, "LAB_ROOT": str(LAB)})
+            self.questions.append((re.findall("(?i)[^\n]*(?:passphrase|token PIN)[^\n]*", v.console()) or ["nothing on the console"])[-1].strip())
+            v.r.say(f"the start asks: {self.questions[-1]}")
+            self.types(answer, way := self.ways[n % len(self.ways)])
             for _ in range(8):
                 wait(3)
                 rc, new = v.ssh(BOOT_ID, 15)
                 if rc == 0 and new and new != old:
-                    ways[:] = [way]
+                    self.ways[:] = [way]
                     return v.up()
         v.r.say(v.console()[-3000:])
         raise Failed("the disk did not open")
 
-    def other_secure_boot(sb: str, *answers: str) -> None:
+    def other_secure_boot(self, sb: str, *answers: str) -> None:
+        v = self.v
         old = v.out(BOOT_ID)
         v.off()
         v.console_from = v.console_length()
-        v.start(device, wait=False, sb=sb)
-        asked(old, *answers)
+        v.start(self.device, wait=False, sb=sb)
+        self.asked(old, *answers)
 
-    def again(*answers: str) -> None:
+    def again(self, *answers: str) -> None:
+        v = self.v
         old = v.out(BOOT_ID)
         v.console_from = v.console_length()
         v.ssh("sudo systemctl reboot", 60)
-        asked(old, *answers)
+        self.asked(old, *answers)
 
-    def line(change: str) -> None:
+    def line(self, change: str) -> None:
         """Another word on the kernel's line from the next start on. The day's own work of the PC may hold rpm-ostree for a while."""
-        said = v.out(f"for i in $(seq 60); do said=$(sudo rpm-ostree kargs {change} 2>&1); case $said in *'ransaction in progress'*) sleep 5;; *) break;; esac; done; echo \"$said\" | tail -2")
-        v.r.say(f"kernel's line, {change}: {said}")
+        said = self.v.out(f"for i in $(seq 60); do said=$(sudo rpm-ostree kargs {change} 2>&1); case $said in *'ransaction in progress'*) sleep 5;; *) break;; esac; done; echo \"$said\" | tail -2")
+        self.v.r.say(f"kernel's line, {change}: {said}")
 
-    def sets_up(answers: str) -> str:
-        return v.out(f"printf {shlex.quote(answers)} | sudo env PASSWORD={passphrase} NEWPIN={pin} /usr/libexec/luks-enable-tpm2-autounlock 2>&1; echo ended $?", 1800)
+    def make(self) -> None:
+        """The disk is made, encrypted with the passphrase and named in the kernel's line, and the PC has started once with it."""
+        v = self.v
+        run("qemu-img", "create", "-q", "-f", "qcow2", self.file, "1G", check=True)
+        v.off()
+        v.start(self.device)
+        said = v.out(f"printf %s {self.passphrase} | sudo cryptsetup luksFormat -q --type luks2 --pbkdf pbkdf2 --pbkdf-force-iterations 1000 {self.path} - && sudo cryptsetup luksUUID {self.path}").split()
+        if not said or not re.fullmatch("[0-9a-f-]{36}", said[-1]):
+            raise Failed(f"no encrypted disk: {said}")
+        self.line(f"--append=rd.luks.uuid=luks-{said[-1]}")
+        self.again(self.passphrase)
+        v.r.check(self.is_open(), "the start asked for the passphrase, and it opens the disk")
 
-    v.off()
-    v.start(device)
-    said = v.out(f"printf %s {passphrase} | sudo cryptsetup luksFormat -q --type luks2 --pbkdf pbkdf2 --pbkdf-force-iterations 1000 {disk} - && sudo cryptsetup luksUUID {disk}").split()
-    if not said or not re.fullmatch("[0-9a-f-]{36}", said[-1]):
-        raise Failed(f"no encrypted disk: {said}")
-    line(f"--append=rd.luks.uuid=luks-{said[-1]}")
-    again(passphrase)
-    v.r.check(is_open(), "the start asked for the passphrase, and it opens the disk")
+    def sets_up(self, answers: str) -> str:
+        """`ujust setup-luks-tpm-unlock`, with ANSWERS at its questions."""
+        return self.v.out(f"printf {shlex.quote(answers)} | sudo env PASSWORD={self.passphrase} NEWPIN={self.pin} /usr/libexec/luks-enable-tpm2-autounlock 2>&1; echo ended $?", 1800)
+
+
+@case("KI-135", 35)
+def an_encrypted_disk_and_the_security_chip(v: Edge):
+    """A second disk, encrypted, that the start opens. `ujust setup-luks-tpm-unlock` gives a key for it to the TPM (D-269): then the start asks for the PIN and not for the passphrase, a wrong PIN opens
+    nothing and the chip counts it, no initramfs is built on the PC, and the verdict stays. With Secure Boot off the start asks for the passphrase after the PIN. Without a PIN the disk opens by itself,
+    with a changed line in the boot menu too (KI-316)."""
+    d = SecondDisk(v, "disk-question")
+    passphrase, pin, disk, questions = d.passphrase, d.pin, d.path, d.questions
+    is_open, again, other_secure_boot, line, sets_up = d.is_open, d.again, d.other_secure_boot, d.line, d.sets_up
+    wrong_pins = lambda: int((v.answer("sudo tpm2_getcap properties-variable | grep LOCKOUT_COUNTER").split() or ["0"])[-1], 0)
+
+    d.make()
     v.verdict()
 
     bazzites = "bash" in v.answer("head -1 /usr/libexec/luks-enable-tpm2-autounlock")
@@ -4700,6 +4722,166 @@ def an_encrypted_disk_and_the_security_chip(v: Edge):
     said = v.out("printf 'y\\n' | sudo /usr/libexec/luks-disable-tpm2-autounlock 2>&1; echo ended $?")
     again(passphrase)
     v.r.check(is_open() and "ended 0" in said.splitlines() and "passphrase" in questions[-1], f"`ujust remove-luks-tpm-unlock` takes the key away, and the start asks for the passphrase: {said[-300:]}")
+
+
+# What docs/when-something-goes-wrong.md is to say to whoever forgot a password: the word for the kernel's line, and the command for a new passphrase of an encrypted disk
+RESCUE_WORD = "rescue"
+NEW_PASSPHRASE = "systemd-cryptenroll --unlock-tpm2-device=auto --password"      # for the system's disk as it is, for another one with the disk's name at the end
+TEST_PASSPHRASE = "cryptsetup -v open --test-passphrase --disable-external-tokens"      # then the disk; no key that the chip holds counts
+
+
+@case("IN-14", 20)
+def a_new_passphrase_with_the_pin(v: Edge):
+    """The disk's passphrase is forgotten and the PIN is still known: the help page's command lets the chip, with the PIN, vouch for a new passphrase. The new one opens the disk, the old one still does,
+    the start still asks for the PIN, and with Secure Boot off, where the PIN is not enough, the new passphrase opens the disk at the start. The disk is a second one, as in the case of the chip.
+    The command runs as the page has it for the system's disk, with no disk named, and as it has it for a second disk. With none named, systemd-cryptenroll takes the LUKS2 disk behind /var. The
+    lab's own /var is not encrypted: in a mount namespace of its own, which nothing outside sees, a btrfs on the test disk lies on /var (a PC's /var is on btrfs too).
+    The PIN and the new passphrase are given in the variables that systemd-cryptenroll reads in place of its questions (PIN, NEWPASSWORD)."""
+    new, named = "8642097531", "7531864209"
+    d = SecondDisk(v, "new-passphrase-question")
+    opens = lambda word: v.yes(f"printf '%s\\n' {word} | sudo {TEST_PASSPHRASE} {d.path}")
+    keys = lambda: v.answer(f"sudo cryptsetup luksDump --dump-json-metadata {d.path} | jq -c '[(.keyslots | length), [.tokens[].\"tpm2-pin\"]]'")
+
+    d.make()
+    bazzites = "bash" in v.answer("head -1 /usr/libexec/luks-enable-tpm2-autounlock")
+    said = d.sets_up("yy" if bazzites else "\\n")        # both want a PIN: Bazzite's program reads one letter at each question, TGOS's takes the Enter key for yes
+    v.r.check("ended 0" in said.splitlines() and keys() == "[2,[true]]", f"the chip has a key for the disk that asks for a PIN: {keys()} {said[-700:]}")
+    d.again(d.pin)
+    v.r.check(d.is_open() and "token PIN" in d.questions[-1], "the start asks for the PIN, and it opens the disk")
+    v.r.check(opens(d.passphrase) and not opens(new), "before: the passphrase opens the disk, the one that is to come does not")
+
+    device = v.answer(f"readlink -f {d.path}")
+    mapped = v.answer(f"lsblk -nro PATH,TYPE {d.path} | awk '$2 == \"crypt\" {{print $1}}'")
+    if not re.fullmatch("/dev/mapper/luks-[0-9a-f-]{36}", mapped) or not v.yes(f"sudo mkfs.btrfs -q -f {mapped}"):
+        raise Failed(f"no file system on the test disk: {mapped!r}")
+    enrols = lambda word, command: v.answer(f"sudo env PIN={d.pin} NEWPASSWORD={word} {command} 2>&1; echo ended $?", 1800)
+    made = lambda said: "ended 0" in said.splitlines() and "New password enrolled as key slot" in said
+    said = enrols(new, f"unshare -m --propagation private sh -c {shlex.quote(f'mount {mapped} /var && {NEW_PASSPHRASE}')}")
+    v.r.check(made(said) and f"defaulting to '{device}' (backing /var)" in said, f"with no disk named, the disk behind /var gets a new passphrase that the PIN vouches for: {said[-700:]}")
+    v.r.check(opens(new), "the new passphrase opens the disk")
+    v.r.check(opens(d.passphrase), "the old passphrase still opens it")
+    v.r.check(keys() == "[3,[true]]", f"one key more, and the chip's key still asks for a PIN: {keys()}")
+
+    said = enrols(named, f"{NEW_PASSPHRASE} {d.path}")
+    v.r.check(made(said) and opens(named), f"with the disk's name at the end, as for a second disk: {said[-700:]}")
+    v.r.check(keys() == "[4,[true]]", f"one key more again: {keys()}")
+
+    d.again(d.pin)
+    v.r.check(d.is_open() and "token PIN" in d.questions[-1], "at the next start the PIN still opens the disk")
+    if not bazzites:
+        v.verdict()
+    d.other_secure_boot("off", d.pin, new)
+    v.r.check(d.is_open() and "passphrase" in d.questions[-1], "with Secure Boot off the PIN is not enough, and the new passphrase opens the disk at the start")
+
+
+def drawn(v: Edge, since: int) -> str:
+    """What the firmware and GRUB drew on the serial console from position SINCE on, without blanks, frames and the signs at the end of a wrapped line."""
+    log = v.dir / "logs/serial.log"
+    if not log.exists():
+        return ""
+    with log.open("rb") as f:
+        f.seek(since)
+        return re.sub(rb"\x1b\[[0-9;?]*[A-Za-z]|[^!-~]|[\\|]", b"", f.read()).decode()
+
+
+def comes_to_rest(v: Edge) -> None:
+    """Until the screen shows text and has stayed as it is for 15 s; a blinking cursor is no change. At least 30 s go by: a start has moments in which nothing moves."""
+    last, still = b"", 0
+    for n in range(200):
+        wait(3)
+        data = v.screen()[2]
+        still = still + 1 if len(data) == len(last) and (data == last or sum(a != b for a, b in zip(data, last)) < 2000) else 0
+        last = data
+        if n >= 9 and still >= 5 and len(data.translate(None, bytes(range(100)))) > 3000:
+            return
+    v.picture("forgotten-password-the-screen-does-not-rest")
+    raise Failed("the screen does not come to rest")
+
+
+@case("IN-32", 15)
+def a_forgotten_login_password(v: Edge):
+    """Nobody knows the password of the PC's only account, and root is locked. The help page's way, key for key at the screen and the keyboard: restart, on the General (developer) mode line of the
+    boot menu `e`, the word `rescue` at the end of the line that begins with `linux`, Ctrl+X, Enter, `passwd NAME`, the new password twice, restart. Then the new password is accepted and the old one
+    is not, the accounts' other entries, owners and SELinux labels are as before, the PC starts protected again and the verdict is as before. A PC that was installed with TGOS's installer has no
+    console= on its kernel's line; the lab's disk has, and it is taken off first, so the rescue shell is on the screen and not on the serial console.
+    GRUB's editor moves by whole lines, however often the screen wraps them, so the line with `linux` is a fixed number of lines down: it is counted in the menu's own file."""
+    forgotten, new = "forgotten7word", "lantern7harbour"       # small letters and digits: no Shift, and the same keys on every screen
+    keys = lambda *what: v.lab("vm-display.py", v.name, *what)
+
+    said = v.answer("for i in $(seq 60); do said=$(sudo rpm-ostree kargs --delete-if-present=console=tty0 --delete-if-present=console=ttyS0 2>&1); "
+                    "case $said in *'ransaction in progress'*) sleep 5;; *) break;; esac; done; echo \"$said\" | tail -2")
+    v.r.say(f"the console= words go: {said}")
+    v.restart()
+    line = v.answer("cat /proc/cmdline")
+    v.r.check("console=" not in line and "tgos.mode=protected" in line.split(), f"a protected start whose kernel's line names no console: {line}")
+
+    who = v.answer("id -un")
+    if not re.fullmatch("[a-z_][a-z0-9_-]*", who):
+        raise Failed(f"no name of an account: {who!r}")
+    logs_in = lambda word: v.yes(f"printf '%s\\n' {word} | su -c true {who} >/dev/null 2>&1")
+    v.r.check(v.yes(f"printf '%s:%s\\n' {who} {forgotten} | sudo chpasswd"), "the account has a password that its owner no longer knows")
+    v.r.check(logs_in(forgotten) and not logs_in(new), "before: su takes that password, and not the one that is to come")
+    state = ("sudo stat -c '%n %a %U:%G %C' /etc/passwd /etc/shadow /etc/group /etc/gshadow; sudo sha256sum /etc/passwd /etc/group /etc/gshadow; "
+             f"sudo grep -v '^{who}:' /etc/shadow | sha256sum; sudo awk -F: '$1 == \"{who}\" {{print $1, $4, $5, $6, $7, $8}}' /etc/shadow; sudo passwd -S root | cut -d' ' -f1,2; getenforce")
+    v.verdict()
+    before = v.answer(state)
+    v.r.say(f"the accounts before:\n{before}")
+
+    systems = v.answer("sudo sh -c 'ls /boot/loader/entries/*.conf' | wc -l")
+    entry = re.search(r"--id tgos-general-0 [^{\n]*\{(.*?)\n\}", v.answer("sudo cat /boot/grub2/custom.cfg"), re.S)
+    lines = entry[1].split("\n") if entry else []
+    at = [n for n, x in enumerate(lines) if x.split()[:1] == ["linux"]]
+    if not systems.isdigit() or len(at) != 1:
+        raise Failed(f"no General line in the boot menu's file: {systems} systems, {lines}")
+    downs = at[0] + 1                                      # above the entry's own lines GRUB's editor has the line "setparams 'TITLE'"
+
+    old = v.out(BOOT_ID)
+    since = v.console_length()
+    v.ssh("sudo systemctl reboot", 60)
+    for _ in range(int(900 * SLOWER)):
+        if "GRUBversion" in drawn(v, since):             # Fedora's GRUB draws "GRUB version", without GNU
+            break
+        time.sleep(0.2)
+    else:
+        v.picture("forgotten-password-no-boot-menu")
+        raise Failed("no boot menu")
+    # the menu lists the systems, then "UEFI Firmware Settings", then their General lines
+    keys("key", "home", *["key", "down"] * (int(systems) + 1))
+    v.picture("forgotten-password-1-boot-menu")
+    since = v.console_length()
+    keys("key", "e", "wait", "3")
+    edited = drawn(v, since)
+    if not v.r.check("setparams" in edited and "General(developer)mode" in edited, "`e` opens the General (developer) mode line"):
+        v.picture("forgotten-password-2-not-the-general-line")
+        raise Failed(f"the editor does not show the General line: {edited[:600]!r}")
+    keys(*["key", "down"] * downs, "key", "end", "type", f" {RESCUE_WORD}", "wait", "1")
+    v.picture("forgotten-password-2-the-word-at-the-end-of-the-linux-line")
+    keys("key", "ctrl-x")
+
+    comes_to_rest(v)
+    v.picture("forgotten-password-3-rescue-mode")
+    v.r.check(v.ssh("true", 10)[0] != 0, "the start stops before the network and the desktop: ssh does not answer")
+    keys("key", "ret")                                     # "Press Enter for system maintenance"
+    comes_to_rest(v)
+    v.picture("forgotten-password-4-the-shell-of-root")
+    keys("type", f"passwd {who}", "key", "ret", "wait", "5", "type", new, "key", "ret", "wait", "3", "type", new, "key", "ret", "wait", "8")
+    v.picture("forgotten-password-5-passwd")
+    keys("type", "reboot", "key", "ret")
+    v.another_start(old)
+    v.picture("forgotten-password-6-after-the-restart")
+
+    line = v.answer("sudo journalctl -b -1 -k -o cat --no-pager | grep -m1 '^Command line:'")
+    ran = v.answer("sudo journalctl -b -1 -o cat --no-pager -u rescue.service | head -5")
+    v.r.check(line.split()[-1:] == [RESCUE_WORD] and "tgos.mode=protected" not in line.split() and "Rescue Shell" in ran,
+              f"the start before was the General line with the word at its end, in rescue mode:\n{line}\n{ran}")
+    v.r.check(logs_in(new), "the new password is accepted")
+    v.r.check(not logs_in(forgotten), "the old password is not accepted any more")
+    after = v.answer(state)
+    v.r.check(after == before, "the other accounts and entries, the files' owners and SELinux labels, and root's lock are as before" + ("" if after == before else f":\n{before}\n---\n{after}"))
+    line = v.answer("cat /proc/cmdline").split()
+    mode = v.answer("tgos mode status")
+    v.r.check("tgos.mode=protected" in line and RESCUE_WORD not in line and "Current boot: protected" in mode, f"after the restart the PC starts protected again: {mode}")
+    v.verdict()
 
 
 # Every unix socket that a program of root holds, as "TYPE NAME<tab>who holds it"; run as root. An abstract name begins with @.
@@ -7085,6 +7267,279 @@ def a_calm_page(v: Edge, what: str, new: bool) -> None:
     v.r.say("==> the page Overview <==\n" + page)
     wrong = not_calm(page) or ("it does not say that the seal comes" if new and "your next restart uses the seal" not in page else "")
     v.r.check(not wrong, what + (f": {wrong}" if wrong else ""))
+
+
+
+SHELL = "qdbus-qt6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell."
+# the parts in the order of the screen: widgets() gives them in the order in which they were made
+THE_BAR = SHELL + """evaluateScript 'panels().forEach(p => { p.currentConfigGroup = ["General"]; const at = String(p.readConfig("AppletOrder", "")).split(";").map(Number); const place = w => (at.indexOf(w.id) + 1 || 99); print([p.location, p.height, p.lengthMode, p.floating, p.widgets().sort((a, b) => place(a) - place(b)).map(w => w.type.split(".").pop()).join(" ")].join(" | ")) })'"""
+LOOKS = "org.tgos.dark.desktop", "org.tgos.light.desktop"
+SIZES = (1280, 720), (1920, 1080), (3440, 1440), (3840, 2160)
+
+
+A_GAME = """'"AppState"{"appid" "%d" "name" "%s" "StateFlags" "4" "LastPlayed" "%d" "installdir" "%s"}'"""
+
+BAR = "bottom | 52 | fill | true | kickoff pager panelspacer icontasks panelspacer systemtray volume digitalclock"
+# What a screen reader finds in the bar and what stands above it, and what it presses. A person who cannot see uses the desktop in this way, and it tells what a picture does not: every name, and how each switch stands.
+SCREEN_READER = r"""
+import sys
+import gi
+gi.require_version("Atspi", "2.0")
+from gi.repository import Atspi as A
+
+def below(x, depth=0):
+    yield x
+    for i in range(min(x.get_child_count(), 400) if depth < 40 else 0):
+        try:
+            child = x.get_child_at_index(i)
+        except Exception:
+            continue                                     # it went away meanwhile
+        if child:
+            yield from below(child, depth + 1)
+
+desktop, seen = A.get_desktop(0), []
+for i in range(desktop.get_child_count()):
+    program = desktop.get_child_at_index(i)
+    if program and "plasmashell" in (program.get_name() or ""):
+        for x in below(program):
+            has = x.get_state_set().contains
+            if has(A.StateType.SHOWING) and x.get_name():
+                seen.append((x, has))
+if len(sys.argv) == 1:
+    for x, has in seen:
+        print(x.get_role_name(), " ".join(x.get_name().split()), " ".join((x.get_description() or "").split()), "on" if has(A.StateType.CHECKED) else "", "" if has(A.StateType.ENABLED) else "gray", sep="|")
+else:
+    x = next((x for x, has in reversed(seen) if x.get_name() == sys.argv[1] and has(A.StateType.ENABLED) and x.get_n_actions()), None)
+    if x and len(sys.argv) == 3:
+        print(x.get_value_iface().set_current_value(float(sys.argv[2])))
+    elif x:
+        print(x.do_action([x.get_action_name(i).lower() for i in range(x.get_n_actions())].index("press")))
+"""
+# the desktop of an account that was made with KDE's own panel, as version 0.1.10 leaves it
+OLD_PANEL = """[Containments][1]
+formfactor=0
+lastScreen=0
+location=0
+plugin=org.kde.plasma.folder
+wallpaperplugin=org.kde.image
+
+[Containments][1][Wallpaper][org.kde.image][General]
+Image=/usr/share/wallpapers/convergence.jxl
+
+[Containments][2]
+formfactor=2
+lastScreen=0
+location=4
+plugin=org.kde.panel
+
+""" + "".join(f"[Containments][2][Applets][{n}]\nimmutability=1\nplugin=org.kde.plasma.{kind}\n\n" for n, kind in (
+    (3, "kickoff"), (4, "pager"), (5, "icontasks"), (6, "marginsseparator"), (7, "systemtray"), (23, "digitalclock"), (24, "showdesktop"))) + """[Containments][2][Applets][5][Configuration][General]
+launchers=applications:org.kde.konsole.desktop,preferred://filemanager
+"""
+
+
+def heard(v: Edge) -> dict[str, tuple[str, str, str, str]]:
+    """Name -> kind, description, "on", "gray" of whatever the desktop shows now."""
+    said = v.answer("python3 -W ignore ~/lab-reader.py", 60)
+    return {x[1]: (x[0], *x[2:5]) for x in (line.split("|") for line in said.splitlines()) if len(x) == 5}
+
+
+def press(v: Edge, name: str, *value: float) -> bool:
+    done = v.answer(f"python3 -W ignore ~/lab-reader.py {shlex.quote(name)} {' '.join(map(str, value))}", 60) == "True"
+    wait(2)
+    return done
+
+
+def the_status_panel(v: Edge) -> None:
+    """Every page of it, and that a press does what the line says."""
+    v.click(1700, 1046)
+    wait(3)
+    v.picture("look-13-status")
+    now = heard(v)
+    lines = "Audio Volume", "Sound", "Network", "Do Not Disturb", "Dark Mode"
+    v.r.check(all(x in now for x in lines), "a click on the signs in the bar opens the status panel: " + "; ".join(f"{k} {' '.join(filter(None, x))}" for k, x in now.items() if x[0] in ("slider", "check box") or k in lines))
+    press(v, "Audio Volume", 40)
+    louder = v.answer("wpctl get-volume @DEFAULT_AUDIO_SINK@")
+    v.r.check(bool(re.fullmatch(r"Volume: 0\.(39|40|41)", louder)), f"the volume is what the slider says: {louder}")
+    quiet = "busctl --user get-property org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications Inhibited"
+    said = []
+    for _ in range(2):
+        press(v, "Do Not Disturb")
+        said += [heard(v).get("Do Not Disturb", ("",) * 4)[2], v.answer(quiet)]
+    v.r.check(said == ["on", "b true", "", "b false"], f"Do Not Disturb goes on and off: {said}")
+    for name, inside in (("Sound", "Line Out|Output|Speakers|Audio"), ("Network", "Wired|Ethernet|Settings")):
+        there = press(v, name)
+        now = heard(v)
+        v.picture(f"look-13-status-{name.lower()}")
+        v.r.check(there and "Settings" in now and "Dark Mode" not in now and any(re.search(inside, x) for x in now), f"the page {name}: " + "; ".join(k for k, x in now.items() if x[0] in ("button", "check box", "slider"))[-300:])
+        press(v, "Back")
+        v.r.check("Dark Mode" in heard(v), "and back")
+    scheme = "kreadconfig6 --file kdeglobals --group General --key ColorScheme; grep -h ^ColorScheme= ~/.config/kdedefaults/kdeglobals | tail -1"
+    for wanted, state in (("TGOSLight", ""), ("TGOSDark", "on")):
+        press(v, "Dark Mode")
+        wait(6)
+        now = heard(v).get("Dark Mode", ("",) * 4)[2]
+        v.r.check(wanted in v.answer(scheme) and now == state, f"a press on Dark Mode gives {wanted}, and the switch stands {now or 'off'}")
+        v.picture(f"look-13-status-{wanted[4:].lower()}")
+    keys(v, 0.1, "esc")
+    wait(2)
+    v.r.check("Dark Mode" not in heard(v), "Escape closes the panel")
+
+
+@case("D-415", 40)
+def the_look_on_the_desktop(v: Edge):
+    """TGOS's own look as a person meets it: the login screen, the picture while the desktop loads, the floating bar, the start menu with its games, its search and its keyboard, the status panel and what
+    its switches do, windows beside and over the bar, light and dark, a message, the lock screen and the screen for shutting down, and the bar on four sizes of screen. Then the same with an account that has
+    KDE's own panel. The pictures are for eyes; the checks are for what a picture does not show. KWin draws with the processor here, and by itself it leaves the glass and the movement of windows out in a PC without a graphics card."""
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
+          "mkdir -p ~/.config/environment.d; printf 'KWIN_COMPOSE=O2\\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\\nQT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\\n' > ~/.config/environment.d/lab.conf; kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "
+          f"echo {base64.b64encode(SCREEN_READER.encode()).decode()} | base64 -d > ~/lab-reader.py; mkdir -p ~/.local/share/Steam/steamapps/common/Portal ~/.local/share/Steam/steamapps/common/Hades; "
+          + "".join(f"echo {A_GAME % (app, name, 1797000000 + app // 10, name)} > ~/.local/share/Steam/steamapps/appmanifest_{app}.acf; " for app, name in ((400, "Portal"), (1145360, "Hades"))))
+    v.off()
+    screen_and_sound = f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE} -audiodev none,id=snd -device usb-audio,audiodev=snd"
+    v.start(screen_and_sound)
+    monitor = Monitor(v.dir / "run/vnc.sock")
+    monitor.size(1920, 1080)
+    wait(20)
+    v.picture("look-01-login")
+    type_the_password(v)
+    for i in range(6):
+        v.picture(f"look-02-loading-{i}")
+        time.sleep(1.5)
+    v.r.check(len(desktops_of(v, "tgos")) == 1, "the desktop is open")
+    wait(30)
+    v.picture("look-03-desktop")
+    v.r.check(v.answer("qdbus-qt6 org.kde.KWin /Effects org.kde.kwin.Effects.isEffectLoaded blur") == "true", "the glass is there: KWin blurs what is behind the bar")
+    loaded = v.answer("busctl --user --json=short get-property org.kde.KWin /Effects org.kde.kwin.Effects loadedEffects")
+    still = [x for x in ("scale", "squash", "maximize", "slidingpopups", "fadingpopups") if f'"{x}"' not in loaded]
+    v.r.check(not still, "windows and pop-ups move when they open, close and grow" + (f", but not by {', '.join(still)}" if still else ""))
+    bar = v.answer(THE_BAR)
+    v.r.check(bar == BAR, f"one floating bar in the order of the design: {bar}")
+    settings = v.answer("for x in 'General ColorScheme' 'Icons Theme' 'KDE LookAndFeelPackage' 'General font'; do set -- $x; XDG_CONFIG_DIRS=$HOME/.config/kdedefaults:/etc/xdg kreadconfig6 --file kdeglobals --group $1 --key $2; done; "
+                        "XDG_CONFIG_DIRS=$HOME/.config/kdedefaults:/etc/xdg kreadconfig6 --file plasmarc --group Theme --key name")
+    v.r.check(settings.splitlines()[:3] + settings.splitlines()[4:] == ["TGOSDark", "TGOS-Dark", LOOKS[0], "tgos"] and "Adwaita Sans" in settings, "the account has the look's settings: " + " | ".join(settings.splitlines()))
+    keys(v, 0.1, "meta_l")
+    wait(5)
+    v.picture("look-04-start-menu")
+    now = heard(v)
+    shown = [x for x in now if x in ("Hades", "Portal")]
+    v.r.check(shown == ["Hades", "Portal"], f"the start menu shows the games that were played last: {shown}")
+    v.r.check(all(x in now for x in ("Files", "Settings", "All apps", "Power")), "and the pinned programs, all apps and the way to switch off: " + ", ".join(k for k, x in now.items() if x[0] == "button"))
+    press(v, "All apps")
+    now = heard(v)
+    v.picture("look-04-start-menu-all-apps")
+    v.r.check("Pinned" in now and "Archives" in now, "every program is in the list of all apps: " + ", ".join(k for k, x in now.items() if x[0] == "button")[-300:])
+    press(v, "Pinned")
+    keys(v, 0.1, "down")
+    wait(2)
+    v.picture("look-04-start-menu-keyboard")
+    for letter in "konsole":
+        keys(v, 0.05, letter)
+    wait(3)
+    v.picture("look-04-start-menu-search")
+    keys(v, 0.1, "ret")
+    wait(8)
+    v.r.check(v.yes("pgrep -x konsole"), "a program can be found and opened with the keyboard alone")
+    v.picture("look-04-terminal")
+    keys(v, 0.1, "meta_l")
+    wait(2)
+    for key in (*"archives", "ret"):                                  # QEMU presses one after the other, each for a tenth of a second: nobody waits for the list
+        v.qmp("send-key", keys=[{"type": "qcode", "data": key}])
+    wait(8)
+    v.r.check(v.yes("pgrep -x ark"), "a fast typist gets the program of that name, too")
+    v.out("pkill -x ark")
+    the_status_panel(v)
+    v.out("pkill -x konsole; systemd-run --user -q --collect --unit=lab-files dolphin; sleep 3; systemd-run --user -q --collect --unit=lab-more-files dolphin --new-window; sleep 3; systemd-run --user -q --collect --unit=lab-page tgos-dashboard")
+    wait(20)
+    v.picture("look-05-windows")
+    v.out("systemctl --user stop lab-page; systemd-run --user -q --collect --unit=lab-settings systemsettings")
+    wait(15)
+    v.picture("look-05-settings")
+    v.out("systemctl --user stop lab-settings")
+    wait(3)
+    keys(v, 0.1, "meta_l", "pgup")
+    wait(4)
+    v.picture("look-06-maximized")
+    keys(v, 0.1, "meta_l", "pgup")
+    choose = "systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a "                    # it needs the desktop's surroundings, which a shell over the network does not have
+    v.out(f"{choose}{LOOKS[1]}; notify-send -a TGOS -i org.tgos.Dashboard -t 60000 'An update is ready' 'It is used at the next restart.'")
+    wait(8)
+    v.picture("look-07-light")
+    v.r.check("TGOSLight" in v.answer("kreadconfig6 --file kdeglobals --group General --key ColorScheme; cat ~/.config/kdedefaults/kdeglobals"), "light is chosen")
+    v.r.check(v.answer(THE_BAR) == bar, "the bar is the same in light")
+    v.out(SHELL + "activateLauncherMenu")
+    wait(4)
+    v.picture("look-08-light-menu")
+    keys(v, 0.1, "esc")
+    v.out(f"{choose}{LOOKS[0]}; systemctl --user stop lab-files lab-more-files")
+    wait(5)
+    for width, height in SIZES:
+        monitor.size(width, height)
+        wait(10)
+        v.picture(f"look-09-{width}x{height}")
+        wide, high, _ = v.screen()
+        v.r.check((wide, high) == (width, height) and v.answer(THE_BAR) == bar, f"the bar is on a screen of {width}x{height} points: {wide}x{high}")
+    monitor.size(1920, 1080)
+    wait(5)
+    v.out("qdbus-qt6 org.kde.LogoutPrompt /LogoutPrompt org.kde.LogoutPrompt.promptAll")
+    wait(6)
+    v.picture("look-10-shut-down")
+    keys(v, 0.1, "esc")
+    wait(2)
+    screen(v, "lock-sessions", "Class=user LockedHint=yes")
+    wait(5)
+    v.picture("look-11-locked")
+    keys(v, 0.1, "shift")
+    wait(4)
+    v.picture("look-12-locked-password")
+    said = v.answer("journalctl --user -b --no-pager -o cat -t plasmashell -t ksplashqml -t kscreenlocker_greet -t kwin_wayland | grep -iE 'tgos|kickoff|plasma.volume|splash|svg|theme' | sort | uniq -c | sort -rn | head -40")
+    v.r.check(not re.search(r"(?i)(tgos|kickoff|plasma.volume).*(error|fail|invalid|cannot|not found|unavailable|undefined|binding loop|unable)|(error|fail|invalid|cannot).*(tgos|kickoff|plasma.volume)", said), "the desktop has nothing to say against the look's files" + (f":\n{said}" if said else ""))
+    fell = v.answer("systemctl --user show -p NRestarts --value plasma-plasmashell.service | grep -vx 0; coredumpctl -q --no-pager list 2>/dev/null")
+    v.r.check(not fell, "no program of the desktop has crashed" + (f":\n{fell}" if fell else ""))
+    keys(v, 0.1, "esc")
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+
+    v.off()
+    v.start(screen_and_sound)
+    v.out(f"cd ~/.config; rm -f plasmashellrc tgos/look-1; echo {base64.b64encode(OLD_PANEL.encode()).decode()} | base64 -d > plasma-org.kde.plasma.desktop-appletsrc")
+    monitor = Monitor(v.dir / "run/vnc.sock")
+    monitor.size(1920, 1080)
+    wait(20)
+    type_the_password(v)
+    v.r.check(len(desktops_of(v, "tgos")) == 1, "an account with KDE's own panel: the desktop is open")
+    wait(20)
+    v.picture("look-14-old-account")
+    bar = v.answer(THE_BAR)
+    v.r.check(bar == BAR, f"its panel is the floating bar: {bar}")
+    pinned = v.answer("grep -c ^launchers=applications:org.kde.konsole.desktop,preferred://filemanager$ ~/.config/plasma-org.kde.plasma.desktop-appletsrc; ls ~/.config | grep -c before-tgos-look")
+    v.r.check(pinned == "1\n1", f"what was pinned there stays, and the file as it was is kept: {' '.join(pinned.split())}")
+    keys(v, 0.1, "meta_l")
+    wait(4)
+    for letter in "global theme":
+        keys(v, 0.05, letter.replace(" ", "spc"))
+    wait(4)
+    found = heard(v)
+    v.r.check("Global Theme" in found, "the start menu finds the page of the settings that the help page names: " + ", ".join(k for k, x in found.items() if x[0] == "button"))
+    keys(v, 0.1, "ret")
+    wait(15)
+    v.picture("look-16-global-theme")
+    v.out("pkill -x systemsettings")
+    v.out(f"{choose}org.kde.breezedark.desktop --resetLayout")                                         # the page Global Theme of the settings does the same with "Desktop layout"
+    wait(10)
+    v.picture("look-16-kdes-own-desktop")
+    other = v.answer(THE_BAR)
+    v.r.check(other != BAR and "kickoff" in other, f"KDE's own desktop comes back when somebody chooses it: {other}")
+    v.off()
+    v.start(screen_and_sound)
+    type_the_password(v)
+    v.r.check(len(desktops_of(v, "tgos")) == 1, "with KDE's own desktop: the desktop is open after a restart")
+    wait(15)
+    v.r.check(v.answer(THE_BAR) == other, "and the look leaves it alone")
+    v.out(f"{choose}{LOOKS[0]} --resetLayout")
+    wait(10)
+    v.picture("look-17-back-to-the-look")
+    bar = v.answer(THE_BAR)
+    v.r.check(bar == BAR, f"and TGOS's own desktop comes back the same way: {bar}")
 
 
 SATA = "-blockdev driver=null-co,node-name=lab-sata,size=1073741824,read-zeroes=on -device ide-hd,drive=lab-sata,bus=ide.3"
