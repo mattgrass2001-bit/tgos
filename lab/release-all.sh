@@ -120,7 +120,8 @@ signed = want in log and f'"{src["namespace"]}": [{{"type": "sigstoreSigned", "k
 # since 0.1.8 (installer part's needs; no lab has run this yet): the installer's logs of the key file and of the clock chip
 keyfile = "TGOS: the kernel key is on the EFI partition as TGOS-KERNEL-KEY.cer" in log
 clock = re.search(r"^TGOS: the chip says .* now, as the new system expects it$", log, re.M) is not None
-up = re.search(r"^system state: running\n--- failed units: none$", log, re.M) is not None                  # lab/lib.sh, vm_state (D-485)
+# lab/lib.sh, vm_state, at the end of the first start and again at the end of the test: a unit can fail a moment after "running" (0.1.7, evidence/M5/0.1.7/nvidia-open.txt; D-485)
+up = re.findall(r"^system state: .*(?:\n--- failed units: .*)?$", log, re.M) == ["system state: running\n--- failed units: none"] * 2
 ok = local == remote == "met_on_virtual_tpm" and at.get("agent_check") == "authenticated" and r["boot"]["mode"] == "protected" and german and signed \
      and keyfile and clock and up
 print(f"installed system: local {local}, remote {remote} ({at.get('agent_check')}), measured mode {r['boot']['mode']}, "
@@ -146,7 +147,7 @@ shots() {
   "$L/dashboard-shots.sh" "$VM" "$REPO/evidence/dashboard/screens/tgos-$VER-$1" >"$out" 2>&1 || { tail -20 "$out"; die "no dashboard pictures in $1 mode"; }
 }
 "$L/vm-start.sh" "$VM" --sb on --tpm on --iommu on --wait-ssh 600 2>&1 | tail -1
-gssh 'timeout 300 systemctl is-system-running --wait' || true
+vm_up "$VM" || die "a service of the installed system failed in Protected Gaming Mode"
 "$L/proton-test.sh" "$VM" "$REPO/evidence/M7/proton-tgos-$VER" | tail -1
 shots protected
 OLD=$(gssh 'cat /proc/sys/kernel/random/boot_id')
@@ -158,7 +159,7 @@ for _ in $(seq 1 90); do
 done
 [[ -n "$NEW" && "$NEW" != "$OLD" ]] || die "the VM did not restart into General mode"
 gssh 'grep -qw tgos.mode=general /proc/cmdline' || die "the VM restarted, but not into General mode"
-gssh 'timeout 300 systemctl is-system-running --wait' || true
+vm_up "$VM" || die "a service of the installed system failed in General mode"
 "$L/proton-test.sh" "$VM" "$REPO/evidence/M7/proton-tgos-$VER" | tail -1
 shots general
 "$L/vm-stop.sh" "$VM" 2>&1 | tail -1

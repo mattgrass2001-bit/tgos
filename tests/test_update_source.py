@@ -939,10 +939,12 @@ case "$*$policy" in
   copy*"docker://"*".sig dir:"*) cp -r "$HAS_LIST" "$(sed 's/.* dir://' <<<"$*")" ;;
   copy*dir:*) cp -r "$(sed -E 's/.* dir:(\S+) .*/\1/' <<<"$*")" "$TMP_KEYS/../pushed-$(sed -E 's/.*\/(tgos[a-z-]*):.*/\1/' <<<"$*")" ;;
   *inspect*io.tgos.version*) said=$NOW_STABLE; [[ "$*" != *nvidia* ]] || said=${NOW_STABLE_NVIDIA-$NOW_STABLE}
+    moved="$TMP_KEYS/moved-$(sed -E 's/.*\/(tgos[a-z-]*):stable.*/\1/' <<<"$*")"; [[ ! -e "$moved" ]] || said=${AFTER:-$VERSION}
     # what the real skopeo 1.25.1 of the base prints for a tag that is not there
     [[ -n "$said" ]] || { echo 'time="x" level=fatal msg="Error parsing image name \"docker://x:stable\": reading manifest stable in x: manifest unknown"' >&2; exit 1; }
     [[ "$said" != ERROR* ]] || { echo "time=x level=fatal msg=\"reading manifest stable in x: received unexpected HTTP status: ${said#ERROR }\"" >&2; exit 1; }; echo "$said" ;;
-  copy*"$COPY_FAILS") echo "received unexpected HTTP status: 503 Service Unavailable" >&2; exit 1 ;;
+  copy*:stable) moved="$TMP_KEYS/moved-$(sed -E 's/.*\/(tgos[a-z-]*):stable$/\1/' <<<"$*")"
+    if [[ "$*" != *"$COPY_FAILS" ]]; then touch "$moved"; else [[ -z "$MOVED_ALL_THE_SAME" ]] || touch "$moved"; echo "received unexpected HTTP status: 503 Service Unavailable" >&2; exit 1; fi ;;
   *inspect*) echo "$UPLOADED" ;;
   generate-sigstore-key*) echo x >"$TMP_KEYS/other.pub" ;;
   login*) cat >/dev/null ;;
@@ -967,7 +969,7 @@ def in_container(tmp_path: Path, script: str, signatures: dict | None = None, **
         text = text.replace("/keys", str(keys)).replace("/etc/containers/registries.d", str(tmp_path)).replace("source /registry.sh", f"source '{tmp_path}/registry.sh'")
         (tmp_path / name).write_text(text)
     e = {"PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", "LOG": str(tmp_path / "log"), "TMP_KEYS": str(keys), "UPLOADED": A, "TOKEN": "t", "OWNER": "somebody", "REGISTRY": "ghcr.io",
-         "PRIVATE": "0", "NOW_STABLE": "", "HAS_LIST": "", "REFUSED": "nothing", "D_tgos": A, "D_nvidia": A, "COPY_FAILS": "nothing"} | env
+         "PRIVATE": "0", "NOW_STABLE": "", "HAS_LIST": "", "REFUSED": "nothing", "D_tgos": A, "D_nvidia": A, "COPY_FAILS": "nothing", "MOVED_ALL_THE_SAME": ""} | env
     r = subprocess.run(["bash", str(tmp_path / script)], env=e, capture_output=True, text=True)
     return r, (tmp_path / "log").read_text().splitlines() if (tmp_path / "log").exists() else []
 
@@ -1104,7 +1106,7 @@ KNOWN = json.dumps({"0.1.10": ["old"], "0.9.0": ["k"], "0.9.1": ["k"]})
 
 @linux
 def test_an_old_run_that_is_started_again_does_not_take_the_newest_version_away(tmp_path):
-    """RL-08, D-488: 0.9.1 is stable, and somebody repeats the run that made 0.9.0 stable, or starts one on the tag v0.9.0, whose list does not know 0.9.1. It warned and moved."""
+    """D-488: 0.9.1 is stable, and somebody repeats the run that made 0.9.0 stable, or starts one on the tag v0.9.0, whose list does not know 0.9.1. It warned and moved."""
     before = json.dumps({"0.1.10": ["old"], "0.9.0": ["k"]})
     for n, (env, says) in enumerate([
             ({"KEYS": before}, "does not know that version"), ({"KEYS": before, "BACK_FROM": "0.9.1"}, "on the tag v0.9.1"),     # an old commit never moves it, also not on purpose
@@ -1118,27 +1120,45 @@ def test_an_old_run_that_is_started_again_does_not_take_the_newest_version_away(
     # a repeated run does not bring a version that was taken back again to everybody, either
     r, log = stable(tmp_path / "again", VERSION="0.9.1", NOW_STABLE="0.9.0", KEYS=KNOWN, ATTEMPT="3")
     assert r.returncode != 0 and moved(log) == [] and "gives 0.9.0 (desktop) and 0.9.0 (NVIDIA)" in r.stderr
+    # Another run stopped halfway since then: one that gave 0.9.1 out again, and one that took it back. The old run that is pressed has the version of the NVIDIA edition, which moves second
+    for n, (version, desktop, nvidia, back) in enumerate((("0.9.0", "0.9.1", "0.9.0", "0.9.1"), ("0.9.1", "0.9.0", "0.9.1", ""))):
+        r, log = stable(tmp_path / f"other-{n}", VERSION=version, NOW_STABLE=desktop, NOW_STABLE_NVIDIA=nvidia, KEYS=KNOWN, BACK_FROM=back, ATTEMPT="2")
+        assert r.returncode != 0 and moved(log) == [] and "This is a run from before" in r.stderr, (version, desktop, nvidia)
 
 
 @linux
 @pytest.mark.parametrize("version, now, back", [("0.9.1", "0.9.0", ""), ("0.9.0", "0.9.1", "0.9.1")])
 def test_a_move_that_stopped_halfway_says_so_and_the_next_run_finishes_it(tmp_path, version, now, back):
-    """RL-69: the registry failed between the two copies, and nothing said that the NVIDIA edition had stayed behind."""
+    """The registry failed between the two copies, and nothing said that the NVIDIA edition had stayed behind."""
     env = {"VERSION": version, "NOW_STABLE": now, "KEYS": KNOWN, "BACK_FROM": back}
-    r, log = stable(tmp_path / "1", COPY_FAILS="tgos:stable", **env)
-    assert r.returncode != 0 and moved(log) == ["tgos"] and "::error::The registry failed before anything was moved. Start a new run with the same fields" in r.stderr
-    r, log = stable(tmp_path / "2", COPY_FAILS="tgos-nvidia:stable", **env)
-    assert r.returncode != 0 and moved(log) == ["tgos", "tgos-nvidia"]
-    assert f"::error::The registry failed halfway: PCs with the desktop edition get {version}, and PCs with the NVIDIA edition still get {now}. Start a new run" in r.stderr
+    # skopeo writes the image first and the signature after that: the copy can fail when "stable" has moved already
+    for n, (fails, all_the_same, desktop, nvidia) in enumerate((("tgos:stable", "", now, now), ("tgos:stable", "1", version, now), ("tgos-nvidia:stable", "", version, now), ("tgos-nvidia:stable", "1", version, version))):
+        r, log = stable(tmp_path / str(n), COPY_FAILS=fails, MOVED_ALL_THE_SAME=all_the_same, **env)
+        assert r.returncode != 0 and moved(log) == ["tgos", "tgos-nvidia"][:1 + (n > 1)] and "is now" not in r.stdout.replace("tgos:stable is now", "", n > 1)
+        assert f"::error::The registry failed while {fails} was moved. PCs with the desktop edition get {desktop}, and PCs with the NVIDIA edition get {nvidia}. Start a new run with the same fields" in r.stderr
+    r, log = stable(tmp_path / "silent", COPY_FAILS="tgos:stable", MOVED_ALL_THE_SAME="1", AFTER="ERROR 503 Service Unavailable", **env)
+    assert "PCs with the desktop edition get what the registry does not say now, and" in r.stderr
     for attempt in ("1", "2"):                                                                                              # a new run, or GitHub's "Re-run"
         r, log = stable(tmp_path / f"then-{attempt}", **env | {"NOW_STABLE": version, "NOW_STABLE_NVIDIA": now, "ATTEMPT": attempt})
         assert r.returncode == 0 and moved(log) == ["tgos", "tgos-nvidia"], r.stderr
 
 
 @linux
+def test_the_way_back_from_two_versions_names_the_later_one(tmp_path):
+    """The move from 0.9.0 to 0.9.1 stopped halfway, and both are bad. Each edition asked for its own version in back_from, so no run was right."""
+    env = {"VERSION": "0.1.10", "KEYS": json.dumps({"0.1.10": ["k"], "0.9.0": ["k"], "0.9.1": ["k"]})}
+    for n, (desktop, nvidia) in enumerate((("0.9.1", "0.9.0"), ("0.9.0", "0.9.1"))):
+        for back in ("0.9.0", ""):
+            r, log = stable(tmp_path / f"{n}-{back}", NOW_STABLE=desktop, NOW_STABLE_NVIDIA=nvidia, BACK_FROM=back, **env)
+            assert r.returncode != 0 and moved(log) == [] and "0.9.1 in the field 'back_from'" in r.stderr
+        r, log = stable(tmp_path / str(n), NOW_STABLE=desktop, NOW_STABLE_NVIDIA=nvidia, BACK_FROM="0.9.1", **env)
+        assert r.returncode == 0 and moved(log) == ["tgos", "tgos-nvidia"], r.stderr
+
+
+@linux
 @pytest.mark.parametrize("which", ["NOW_STABLE", "NOW_STABLE_NVIDIA"])
 def test_a_registry_that_does_not_say_what_is_stable_now_stops_the_run(tmp_path, which):
-    """RL-33: a 503 counted as "no stable yet", so nobody asked whether the PCs with the present version take the new one."""
+    """A 503 counted as "no stable yet", so nobody asked whether the PCs with the present version take the new one."""
     env = {"NOW_STABLE": "0.1.6", "REFUSED": '"keyDatas":["six'}
     r, log = stable(tmp_path / "1", **env | {which: "ERROR 503 Service Unavailable"})
     assert r.returncode != 0 and moved(log) == [] and "does not say what" in r.stderr and "503 Service Unavailable" in r.stderr
@@ -1174,11 +1194,11 @@ def test_the_person_who_goes_back_names_the_version_that_is_taken_back(tmp_path)
 
 @linux
 def test_only_the_newest_commit_of_dev_is_published(tmp_path):
-    """RL-21: "Re-run" on an old run of dev signed the old build and made it the newest again."""
+    """A repeated ("Re-run") old run of dev signed the old build and made it the newest again."""
     old, new = "a" * 40, "b" * 40
     r, started, page = on_github(tmp_path / "1", "dev.sh", f"echo '{new}\trefs/heads/dev'", SHA=new, SIGNING_KEY="k")
     assert r.returncode == 0 and "COMMIT=gbbbbbbb\n" in started and "Developer build published" in page, r.stderr
-    for n, (tip, says) in enumerate(((f"echo '{new}\trefs/heads/dev'", f"the newest commit of dev is {new}"), ("exit 128", "did not answer"), ("true", "did not answer"))):
+    for n, (tip, says) in enumerate(((f"echo '{new}\trefs/heads/dev'", f"the newest commit of dev is {new}"), ("exit 128", "did not say which commit"), ("true", "'Re-run failed jobs'"))):
         r, started, page = on_github(tmp_path / f"old-{n}", "dev.sh", tip, SHA=old, SIGNING_KEY="k")
         assert r.returncode != 0 and not started and not page and says in r.stderr and "Nothing was published" in r.stderr, tip
 

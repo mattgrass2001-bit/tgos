@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Keep one issue open as long as Bazzite's `stable` is another image than the base of this checkout, and close it when it is the same (D-342). For .github/workflows/base-news.yml.
-# GitHub sends a message when an issue is opened or gets a comment, and none when its text changes. So an image that the text did not name yet also gets a comment (RL-15).
+# GitHub sends a message when an issue is opened or gets a comment, and none when its text changes. So an image that the text did not name yet also gets a comment.
 # Needs GITHUB_REPOSITORY, and `gh` with GH_TOKEN. Exit status 1: it could not be found out, so nothing is opened or closed.
 set -euo pipefail
 title="Bazzite has another stable image than the base of dev"

@@ -47,8 +47,11 @@ load_vm() {
 # What systemd says about a VM's start once it has ended: its word, the units that failed, and the last lines of each. lab/release_judge.py decides (D-485).
 vm_state() {  # vm_state VM
   "$REPO/lab/vm-ssh.sh" "$1" 'echo "system state: $(timeout 300 systemctl is-system-running --wait 2>&1 | tail -1)"
-    if units=$(systemctl --failed --no-legend --plain); then units=$(cut -s -d" " -f1 <<<"$units" | xargs); echo "--- failed units: ${units:-none}"; else units=""; echo "--- failed units: NOT READ"; fi
+    if units=$(systemctl --failed --no-legend --plain); then units=$(cut -s -d" " -f1 <<<"$units" | paste -sd" " -); echo "--- failed units: ${units:-none}"; else units=""; echo "--- failed units: NOT READ"; fi
     for u in $units; do echo "$u: $(sudo journalctl -b -u "$u" -o cat --no-pager 2>/dev/null | tail -2 | tr "\n" " " | cut -c1-300)"; done' 2>&1 || true
+}
+vm_up() {  # vm_up VM: the same, and false unless nothing failed (D-485)
+  local said; said=$(vm_state "$1"); echo "$said"; [[ "$said" == "system state: running"$'\n'"--- failed units: none" ]]
 }
 
 # Whether the rule that updates must be signed is in force: the one that the running image brings, in the policy that the PC uses (tgos-update-rule.service).

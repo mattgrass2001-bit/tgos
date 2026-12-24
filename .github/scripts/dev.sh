@@ -19,7 +19,9 @@ for try in 1 2 3; do
   tip=$(git ls-remote "$repo" refs/heads/dev | cut -f1) && [[ -n "$tip" ]] && break
   (( try == 3 )) || sleep $((try * 10))
 done
-[[ "$tip" == "$SHA" ]] || { echo "::error::This run built $SHA, and the newest commit of dev is ${tip:-not known: $repo did not answer}. Nothing was published: the run of the newest commit does that." >&2; exit 1; }
+[[ -n "$tip" ]] || { echo "::error::$repo did not say which commit of dev is the newest. Nothing was published. Start this job again with 'Re-run failed jobs'." >&2; exit 1; }
+[[ "$tip" == "$SHA" ]] || {
+  echo "::error::This run built $SHA, and the newest commit of dev is $tip. Nothing was published. If this run was started again, it has stopped the run of the newest commit when that one was still building: look, and start that one again." >&2; exit 1; }
 box -e TOKEN -e OWNER -e DEV_SIGNING_KEY -e SIGNING_KEY -e RUN -e COMMIT="g${SHA:0:7}" -e REGISTRY="$REGISTRY" -e KEYS_NOW="$(list shipped-dev)" \
   -v "$REPO/.github/scripts/registry.sh:/registry.sh:ro" -v "$REPO/.github/scripts/dev-in-container.sh:/run.sh:ro" --tmpfs /keys:mode=0700 --entrypoint bash "$TOOLS" /run.sh
 { echo "### Developer build published: NO release test has run on it"; echo "- \`$REGISTRY/$OWNER/tgos-dev:latest\` (also \`:g${SHA:0:7}\`)"; echo "- \`$REGISTRY/$OWNER/tgos-nvidia-dev:latest\`"

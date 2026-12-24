@@ -1,4 +1,4 @@
-"""A unit test that skips itself must have a reason that is on the list, in the release run as in the workflow (RL-14, D-487)."""
+"""A unit test that skips itself must have a reason that is on the list, in the release run as in the workflow (D-487)."""
 import importlib.util
 import re
 import subprocess
@@ -39,6 +39,8 @@ def test_the_release_run_of_0_1_10_left_out_25_tests(tmp_path):
     ("", "no line at its end"), ("....s\n", "no line at its end"), ("33 skipped in 1.00s\n", "no line at its end"),
     (allowed(RELEASE_RUN).replace("8 skipped", "9 skipped"), "9 tests skipped themselves, and the log names 8"),
     ("....\n5 passed, 2 skipped in 0.10s\n", "2 tests skipped themselves, and the log names 0"),                       # called without -rs
+    ("2 passed, 2 xfailed in 0.08s\n", "2 xfailed: this project has no test"), ("1 passed, 3 deselected in 0.08s\n", "3 deselected: "),
+    ("SKIPPED [1] tests/test_desktop_cache.py:142: mkfs.btrfs is not installed\n3 passed, 1 skipped in 0.10s\n", "1 skipped: tests/test_desktop_cache.py:142"),
     ("SKIPPED [1] tests/x.py:1: the network is down\n3 passed, 1 skipped in 0.10s\n", "1 skipped: tests/x.py:1: the network is down"),
 ])
 def test_a_log_that_does_not_name_what_was_left_out_fails(tmp_path, log, why):

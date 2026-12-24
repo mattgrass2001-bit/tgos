@@ -3,6 +3,7 @@
 leaving TGOS 0.1.1 (which left the General block behind) and the 0.1.1 security suite (N-08a failed)."""
 import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -11,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from fake_release_lab import PUBLISHED, nvidia_update_log
+from fake_release_lab import PUBLISHED, nvidia_update_log, with_states
 
 REPO = Path(__file__).resolve().parents[1]
 FIX = Path(__file__).resolve().parent / "fixtures" / "release-judge"
@@ -219,8 +220,42 @@ def test_leave_passes_without_the_block_and_fails_with_a_leftover_parameter():
     assert failed(rj.judge_leave(leftover)) == ["no TGOS protected parameter on the command line"]
 
 
+def suite_of(name: str) -> dict:
+    return with_states(json.loads((REPO / name).read_text(encoding="utf-8")))
+
+
+def test_a_failed_unit_in_a_phase_of_the_suite_fails_the_suite():
+    name = "evidence/M6/tgos-dev-0.1.10/security-report.json"
+    j = rj.judge_suite(suite_of(name))
+    assert j.ok and "10 phases" in j.report()
+    assert failed(rj.judge_suite(json.loads((REPO / name).read_text()))) == ["no service failed in the start of a phase"]                 # nobody asked
+    for phase, state, units, ok in (("general", "degraded", "some.service", False), ("protected", "degraded", "", False), ("protected", "starting", "", False),
+                                    ("protected", "running", "a.mount", False), ("protected", "running", "NOT READ", False), ("sb-off", "running", "", True),
+                                    ("sb-off", "degraded", "systemd-modules-load.service some.service", False), ("protected", "degraded", "systemd-modules-load.service", False)):
+        doc = suite_of(name)
+        for t in doc["tests"]:
+            if t["phase"] == phase:
+                t["precondition_observed"] |= {"system_state": state, "failed_units": units}
+        assert failed(rj.judge_suite(doc)) == ([] if ok else ["no service failed in the start of a phase"]), (phase, state, units)
+
+
+def test_the_suite_asks_what_the_judge_reads(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(REPO / "tests" / "system"))
+    from types import SimpleNamespace
+    from securitysuite import cases
+    (tmp_path / "systemctl").write_text("#!/bin/sh\n[ $1 != is-system-running ] || { echo degraded; exit 1; }\nprintf '%s' \"$UNITS\"; exit $RC\n")
+    (tmp_path / "systemctl").chmod(0o755)
+    for units, rc, seen in (("a.service loaded failed failed A\nrun-b\\x2dc.mount loaded failed failed B\n", "0", "a.service run-b\\x2dc.mount"), ("", "0", ""), ("", "1", "NOT READ")):
+        env = {**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}", "UNITS": units, "RC": rc}
+        r = subprocess.run(["bash", "-c", cases.PRECONDITION_PROBE], capture_output=True, text=True, env=env)
+        obs, _ = cases.precondition_probe(SimpleNamespace(lab=SimpleNamespace(sudo=lambda script, timeout: (r.returncode, r.stdout, r.stderr))))
+        assert (obs["system_state"], obs["failed_units"]) == ("degraded", seen)
+    source = (REPO / "tests/system/securitysuite/cases.py").read_text(encoding="utf-8")
+    assert '"virt", "system_state", "failed_units",\n' in source[source.index("r.precondition_observed = {"):]
+
+
 def test_suite_needs_every_test_and_no_failure():
-    doc = json.loads(text("suite-0.1.1.json"))
+    doc = suite_of("tests/fixtures/release-judge/suite-0.1.1.json")
     assert failed(rj.judge_suite(doc)) == ["no failed or errored test"]           # N-08a
     for t in doc["tests"]:
         t["outcome"] = "PASS" if t["id"] == "N-08a" else t["outcome"]
@@ -567,7 +602,7 @@ export -f sleep systemctl cut
         assert failed(j) == ([] if whole else ["the read is whole"]), j.report()
 
 
-# --- a unit of the system that failed (D-485, RL-03) ------------------------------------------------------------------------------------------------------------
+# --- a unit of the system that failed (D-485) ------------------------------------------------------------------------------------------------------------
 def recorded(stage: str) -> tuple[str, list]:
     """The log of a stage as 0.1.10's release run wrote it, with what the scripts write since then, and how it is judged."""
     build = (REPO / "evidence/M4/0.1.10/release.txt").read_text()
@@ -598,7 +633,9 @@ def test_a_start_with_a_failed_unit_fails_its_stage(stage, starts):
 def test_the_nvidia_image_may_have_the_two_failed_units_of_a_vm_without_a_card_and_no_other():
     log, judge = recorded("nvidia")
     both = "nvidia-cdi-refresh.path nvidia-cdi-refresh.service"
-    assert judge(log).ok and f"--- failed units (this VM has no NVIDIA card): {both} \n" in log and "system state: degraded" in log
+    line = f"--- failed units (this VM has no NVIDIA card): {both} \n"
+    assert judge(log).ok and line in log and "system state: degraded" in log
+    assert failed(judge(log.replace(line, ""))) == ["NVIDIA image: no service failed"]
     j = judge(log.replace(both, both + " greenboot-healthcheck.service"))                   # as the edge-case search tried it
     assert failed(j) == ["NVIDIA image: no service failed"] and "degraded, failed: greenboot-healthcheck.service" in j.report()
     for units in ("tgos-update-rule.service", "", "none"):
@@ -610,11 +647,13 @@ def test_the_nvidia_image_may_have_the_two_failed_units_of_a_vm_without_a_card_a
 
 
 def test_a_service_that_systemd_gave_up_is_no_running_system(tmp_path, capsys):
-    """`systemctl show` of 0.1.10 with ActiveState=failed for nine services passed (RL-03)."""
+    """`systemctl show` of 0.1.10 with ActiveState=failed for nine services passed (D-485)."""
     given_up = restarts_log(slow=[("nvidia-cdi-refresh.service", 5, "failed", "failed")]).replace("system state: running\n--- failed units: none", "system state: degraded\n--- failed units: nvidia-cdi-refresh.path nvidia-cdi-refresh.service")
     assert failed(rj.judge_restarts(restarts_log(slow=[("a.service", 0, "failed", "failed")]))) == ["after five minutes: no service failed"]
     assert failed(rj.judge_restarts(given_up)) == ["after five minutes: no service failed", "no service was started again more than 2 times"]
     assert rj.judge_restarts(given_up, rj.NO_CARD).ok
+    cut_off = re.sub(r"--- failed units: .*\n", "", given_up)                            # `systemctl show` names services only: a mount that failed would not be seen
+    assert failed(rj.judge_restarts(cut_off, rj.NO_CARD)) == ["after five minutes: no service failed"]
     still = given_up.replace("ActiveState=failed\nSubState=failed", "ActiveState=activating\nSubState=auto-restart")            # it may fail, but not for ever
     assert failed(rj.judge_restarts(still, rj.NO_CARD))[-1] == "no service that was started again is still waiting for its next try or starting"
     (tmp_path / "restarts.txt").write_text(given_up)
@@ -633,27 +672,31 @@ def lib(tmp_path, call: str, **programs: str) -> str:
 
 
 def test_the_lab_asks_systemd_what_the_judge_reads(tmp_path):
-    units = "a.service loaded failed failed Something\nb.path    loaded failed failed Another thing\n"
+    units = "a.service loaded failed failed Something\nrun-b\\\\x2dc.mount    loaded failed failed Another thing\n"
     asked = lambda state, rc=0, names="": lib(tmp_path, 'echo "ssh back after 3s; $(vm_state vm)"', journalctl="printf 'one\\ntwo\\nthree\\n'",
                                               systemctl=f"case $* in 'is-system-running --wait') echo {state}; exit 1;; '--failed --no-legend --plain') printf '{names}'; exit {rc};; esac")
     first = "ssh back after 3s; system state: "
     assert asked("running") == first + "running\n--- failed units: none\n"
-    assert asked("degraded", names=units) == first + "degraded\n--- failed units: a.service b.path\na.service: two three \nb.path: two three \n"
+    assert asked("degraded", names=units) == first + "degraded\n--- failed units: a.service run-b\\x2dc.mount\na.service: two three \nrun-b\\x2dc.mount: two three \n"
     assert asked("running", rc=1) == first + "running\n--- failed units: NOT READ\n"
     for said, ok in ((asked("running"), True), (asked("degraded", names=units), False), (asked("running", rc=1), False)):
         j = rj.Judge()
         rj._up(j, "x", said)
         assert j.ok is ok
+    systemctl = "case $* in 'is-system-running --wait') echo %s;; '--failed --no-legend --plain') printf '%s'; exit %s;; esac"
+    for state, names, rc, said in (("running", "", 0, "clean"), ("running", "a.service loaded\n", 0, "NOT"), ("degraded", units, 0, "NOT"), ("running", "", 1, "NOT"), ("starting", "", 0, "NOT")):
+        assert lib(tmp_path, "vm_up vm >/dev/null && echo clean || echo NOT", journalctl=":", systemctl=systemctl % (state, names, rc)) == said + "\n"
 
 
 def test_every_start_of_the_release_test_is_asked_for():
-    for script, starts in (("image-update-test.sh", 2), ("image-leave-test.sh", 1), ("image-nvidia-test.sh", 1), ("image-install-test.sh", 1), ("release-test.sh", 2)):
-        code = (REPO / "lab" / script).read_text(encoding="utf-8")
-        assert len(re.findall(r"\bvm_state\b", code)) == starts, script
+    for script, asked in (("image-update-test.sh", ["state", "state"]), ("image-leave-test.sh", ["state"]), ("image-nvidia-test.sh", ["state"]), ("image-install-test.sh", ["state", "state"]),
+                          ("release-test.sh", ["up", "state"]), ("image-runtime-checks.sh", ["up"]), ("release-all.sh", ["up", "up"])):
+        code = re.sub(r"(?m)^\s*#.*|  # .*", "", (REPO / "lab" / script).read_text(encoding="utf-8"))
+        assert re.findall(r"\bvm_(state|up) \"\$", code) == asked and "is-system-running --wait' ||" not in code, script
     assert "and clock and up\n" in (REPO / "lab/release-all.sh").read_text(encoding="utf-8")
 
 
-# --- the NVIDIA edition of the version before, its update to this build and the way back (D-486, RL-17) ----------------------------------------------------------
+# --- the NVIDIA edition of the version before, its update to this build and the way back (D-486) ----------------------------------------------------------
 def nvidia_update() -> str:
     return nvidia_update_log(recorded("nvidia")[0], PUBLISHED)
 
@@ -818,7 +861,7 @@ def test_the_recorded_release_runs_pass(old, new):
     assert failed(rj.judge_nvidia(nvidia, new, build)) == ["NVIDIA image: updates accepted only with TGOS's signature"]
     judged = {"negative": rj.judge_negative(log), "update": rj.judge_update(log, old, new, build), "fallback": rj.judge_fallback((m5 / "fallback.txt").read_text(), old, new),
               "leave": rj.judge_leave((m5 / "leave.txt").read_text()), "nvidia": rj.judge_nvidia(nvidia + "--- update rule: in force\n", new, build),
-              "suite": rj.judge_suite(json.loads((REPO / f"evidence/M6/tgos-dev-{new}/security-report.json").read_text()))}
+              "suite": rj.judge_suite(suite_of(f"evidence/M6/tgos-dev-{new}/security-report.json"))}
     if new != "0.1.8":                                                                  # 0.1.8's run did not read the restarts, and nothing judged its stages together
         stages = rj.judge_stages((m5 / "summary.txt").read_text(), build, new)
         assert failed(stages) == ["stage nvidia: no restarting service", "stage nvidia-update"], stages.report()      # they are new since then

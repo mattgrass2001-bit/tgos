@@ -16,7 +16,8 @@
 #   nvidia   `bootc switch` to the NVIDIA-open image of the same version (no GPU in the VM), its restarts five minutes in, and its deployment's digest
 #   nvidia-update  from SNAPSHOT again: the NVIDIA-open image that is published for the previous version, from GitHub's registry; the signed update to this build's; rollback (D-486)
 #
-# After every start in which a stage looks at a system, the units that failed are written down too, and one that is not known to fail in every VM fails the stage (D-485).
+# After every start of VERSION, and of the version before when it comes back, the units that failed are written down too, and one that is not known to fail in every VM fails the
+# stage (D-485). That includes the start from m6-protected-VERSION with which a stage begins, the restarts of the runtime checks and the phases of the suite.
 #
 # Evidence: evidence/M5/VERSION/ (logs, attestations, deployments-*.json, judged-*.txt, summary.txt) and evidence/M6/<vm>-VERSION/ (suite).
 # VIRTUAL lab: the best possible verdict is met_on_virtual_tpm.
@@ -48,10 +49,11 @@ gssh() { "$REPO/lab/vm-ssh.sh" "$VM" "$@"; }
 quiet() { grep -v "INFO Not using native diff" || true; }
 want() { [[ ",$STAGES," == *",$1,"* ]]; }
 stop() { "$REPO/lab/vm-stop.sh" "$VM" >/dev/null 2>&1 || true; }
+BEGAN=ok
 boot_from() {    # boot_from SNAPSHOT : whole-machine revert, start, wait for the end of the boot
   stop; "$REPO/lab/vm-snapshot.sh" "$VM" revert "$1" 2>&1 | tail -1
   "$REPO/lab/vm-start.sh" "$VM" --sb on --tpm on --iommu on --wait-ssh 600 2>&1 | tail -1
-  vm_state "$VM"
+  BEGAN=ok; vm_up "$VM" || [[ "$1" != "$SNAP" ]] || BEGAN="a service failed in the start with which the stage began"          # the version before is not what is tested here
 }
 booted_version() { gssh "sudo bootc status --format=json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["status"]["booted"]["image"]["version"].split("-tgos.")[-1])'; }
 # `systemctl --failed` never lists a service that systemd starts again and again (KI-228): read the restarts of every service once five minutes have passed since the
@@ -64,6 +66,7 @@ restarts() {     # restarts FILE
 SUMMARY=(); FAILED=0
 result() {       # result STAGE JUDGED-FILE
   local r; r=$(grep -E '^RESULT: ' "$2" | tail -1)
+  [[ "$BEGAN" == ok ]] || r="RESULT: FAIL ($BEGAN)"
   SUMMARY+=("$1: ${r:-RESULT: FAIL (no judgement)}"); [[ "$r" == "RESULT: PASS"* ]] || FAILED=1
   echo "##### $1: ${r:-no judgement}"
 }

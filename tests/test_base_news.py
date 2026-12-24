@@ -174,7 +174,7 @@ PATCH, COMMENT = "-X PATCH repos/o/r/issues/7 -f body=```text\ndesktop: ", "-X P
 def test_the_one_issue(tmp_path, news, there, right, asked):
     """tools/base-news-issue.sh with stand-ins for the tool and for `gh`. `there` is the text of the open issue 7, "" for no open issue.
 
-    RL-15: the text of an open issue was only replaced, and GitHub sends no message about that. Nobody heard of a second newer image."""
+    The text of an open issue was only replaced, and GitHub sends no message about that. Nobody heard of a second newer image."""
     (tmp_path / "base-news-issue.sh").write_text((Path(__file__).resolve().parents[1] / "tools/base-news-issue.sh").read_text())
     (tmp_path / "base-news.py").write_text("def broken(:" if news == "broken" else f"print({TODAY!r}); raise SystemExit({news})")      # Python ends with 1 at a mistake in the program
     listed = [{"number": 5, "title": "Another issue"}] + [{"number": 7, "title": "Bazzite has another stable image than the base of dev"}] * (there != "")

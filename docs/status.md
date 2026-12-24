@@ -324,7 +324,7 @@ named `tgos-lab` (decision [D-010](decisions.md#d-010), E-066). How to start, us
 [build-and-test.md](build-and-test.md#the-lab).
 
 - **State:** the lab was built again on 2026-12-15, because its data had been lost. It ran the release run of 0.1.8
-  (E-144, VIRTUAL), and that of 0.1.9 (E-286 ([judged results](../evidence/M5/0.1.9/judged-stages.txt)), VIRTUAL). The release run of 0.1.10 was made in the same container on GitHub's machines (E-509 ([judged results](../evidence/M5/0.1.10/judged-stages.txt)), VIRTUAL; [how](build-and-test.md#the-release-run-on-githubs-machines)). Its container is limited to 8 GiB of memory; the run used at most 6.2 GiB. Since the rebuild its data lies on the
+  (E-144, VIRTUAL), and that of 0.1.9 (E-286 ([judged results](../evidence/M5/0.1.9/judged-stages.txt)), VIRTUAL). The release run of 0.1.10 was made in the same container on GitHub's machines (E-509 ([judged results](../evidence/M5/0.1.10/judged-stages.txt)), VIRTUAL; [how](build-and-test.md#the-release-run-on-githubs-machines)). The run of 0.9 will ask more: no failed service in any start, no unit test that was left out without a known reason, and the update of the published NVIDIA edition ([D-485](decisions.md#d-485) to [D-487](decisions.md#d-487), E-970). Its container is limited to 8 GiB of memory; the run used at most 6.2 GiB. Since the rebuild its data lies on the
   PC's system disk, not on the cached hard-disk stack of [D-011](decisions.md#d-011). Automated work has no root on the PC, so only the maintainer can
   bring it up after a restart ([build-and-test.md](build-and-test.md#after-a-restart-of-the-pc)).
 - **What it holds:** the VMs and images that the release run of 0.1.8 left. Among them

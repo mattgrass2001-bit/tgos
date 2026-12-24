@@ -43,6 +43,14 @@ def published_digest(image_id: str) -> str:
     return sha("oci manifest", image_id)
 
 
+def with_states(doc: dict) -> dict:
+    """A record of the security suite with the state of each phase's start, which the suite writes since D-485. The phases of 0.1.2 to 0.1.10 had these: evidence/M6/*/phases/*/precondition.txt."""
+    for t in doc["tests"]:
+        off = t.get("phase") == "sb-off"
+        t.setdefault("precondition_observed", {}).update({"system_state": "degraded" if off else "running", "failed_units": "systemd-modules-load.service" if off else ""})
+    return doc
+
+
 def nvidia_update_log(one: str, published: str) -> str:
     """The log of the stage nvidia-update, put together from 0.1.10's log of the stage nvidia: the same facts after each of three starts. No release run has written one yet."""
     facts = one[one.index("new boot reached ssh"):].replace("=================== [", "# [")
@@ -180,7 +188,7 @@ def stand_in(name: str, a: list[str]) -> int:
         elif "echo \"uptime:" in command:
             out("uptime: 300")
         elif "echo \"system state:" in command:
-            units = (["nvidia-cdi-refresh.path", "nvidia-cdi-refresh.service"] if "nvidia" in get(f"runs-{vm}") else []) + (["some.service"] if "service" in breaks else [])
+            units = (["nvidia-cdi-refresh.path", "nvidia-cdi-refresh.service"] if "nvidia" in get(f"runs-{vm}") else []) + (["some.service"] if "service" in breaks or "general" in breaks and get(f"boots-{vm}") == "general" else [])
             out(f"system state: {'degraded' if units else 'running'}\n--- failed units: {' '.join(units) or 'none'}")
         elif "end of the services:" in command:
             out((logs / "restarts.txt").read_text() + "end of the services: exit 0")
@@ -209,7 +217,7 @@ def stand_in(name: str, a: list[str]) -> int:
         doc = json.loads((source / f"evidence/M6/tgos-dev-{VER}/security-report.json").read_text())
         if "suite" in breaks:
             next(t for t in doc["tests"] if t["id"] == "N-08a")["outcome"] = "FAIL"
-        (folder / "security-report.json").write_text(json.dumps(doc))
+        (folder / "security-report.json").write_text(json.dumps(with_states(doc)))
     elif name == "image-leave-test.sh":
         out(log((logs / "leave.txt").read_text()) if a[0] == "leave" else "")
     elif name == "image-nvidia-test.sh":
@@ -232,7 +240,7 @@ def stand_in(name: str, a: list[str]) -> int:
         inside, recorded = Path(a[0]).read_text(), json.loads((source / "release/tested-images.json").read_text())[VER]["tgos"].removeprefix("sha256:")
         for f in ("tgos-iso-status.json", "tgos-iso-attest.json", "tgos-iso-install.txt"):
             up = f"system state: {'degraded' if 'service' in breaks else 'running'}\n--- failed units: {'some.service' if 'service' in breaks else 'none'}\n" if f.endswith(".txt") else ""      # since D-485
-            (ev / f).write_text(up + (logs / "iso" / f).read_text().replace(recorded, published_digest(inside)))
+            (ev / f).write_text(up * 2 + (logs / "iso" / f).read_text().replace(recorded, published_digest(inside)))
         put("runs-tgos-iso", "tgos " + inside)
         put("boots-tgos-iso", "protected")
         return stand_in("record-deployments.sh", ["tgos-iso", str(ev / "deployments.json")])

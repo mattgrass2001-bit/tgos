@@ -16,7 +16,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from fake_release_lab import EDITIONS, OLD, VER, FakeLab, digests, image, registry_digest
+from fake_release_lab import EDITIONS, OLD, VER, FakeLab, digests, image, registry_digest, with_states
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -104,17 +104,21 @@ tested() {{ python3 -I "$REPO/tools/tested-images.py" show "$VER" "$1"; }}
 
 
 def test_a_service_that_fails_and_an_nvidia_edition_that_does_not_update_stop_the_release(tmp_path):
-    """RL-03 and RL-17 with the whole scripts: until 0.1.10 a version with a service that fails at each start went out, and nothing updated the published NVIDIA image."""
+    """D-485 and D-486 with the whole scripts: until 0.1.10 a version with a service that fails at each start went out, and nothing updated the published NVIDIA image."""
     lab, start = FakeLab(REPO, tmp_path), ("--from", f"m6-protected-{OLD}")
     r = lab.script("release-all.sh", *start, build="A", breaks="service nvidia-update")
     assert r.returncode != 0 and "3. ISOs" not in r.stderr and lab.recorded() == {}, r.stdout[-1500:]
-    good = dict.fromkeys(("update", "fallback", "suite", "leave"), True)
-    assert lab.judged_stages() == (1, good | dict.fromkeys(("runtime", "nvidia", "nvidia-update"), False))
+    good = dict.fromkeys(("update", "fallback"), True)
+    assert lab.judged_stages() == (1, good | dict.fromkeys(("runtime", "suite", "leave", "nvidia", "nvidia-update"), False))
+    assert "security suite: RESULT: FAIL (a service failed in the start with which the stage began)" in (lab.m5 / "summary.txt").read_text()
     assert "after five minutes: no service failed: degraded, failed: some.service" in (lab.m5 / "judged-restarts.txt").read_text()
-    r = lab.script("release-all.sh", "--start-at", "2", "--stages", "runtime,nvidia,nvidia-update", *start, breaks="iso")
+    r = lab.script("release-all.sh", "--start-at", "2", "--stages", "runtime,suite,leave,nvidia,nvidia-update", *start, breaks="iso")
     assert "3. ISOs" in r.stderr and lab.judged_stages()[0] == 0, r.stdout[-1500:]                         # the control
     r = lab.script("release-all.sh", "--start-at", "3", breaks="service")
     assert r.returncode != 0 and "5. " not in r.stderr and "its services NOT all started" in r.stdout and lab.recorded() == {}, r.stdout[-1500:]
+    r = lab.script("release-all.sh", "--start-at", "3", breaks="general")
+    assert r.returncode != 0 and "a service of the installed system failed in General mode" in r.stderr and lab.recorded() == {}, r.stderr[-1500:]
+    assert lab.script("release-all.sh", "--start-at", "3").returncode == 0 and set(lab.recorded()) == set(EDITIONS)
 
 
 # --- case 24: a lab result beside one of a real PC ----------------------------------------------------------------------------------------------------------------------------------
@@ -133,7 +137,7 @@ def test_the_release_judge_counts_neither_record_for_the_other(tmp_path, monkeyp
     monkeypatch.syspath_prepend(str(REPO / "tests/system"))
     from securitysuite import report
     rj = load("release_judge_of_this_test", "lab/release_judge.py")
-    lab = json.loads((REPO / "evidence/M6/tgos-dev-0.1.10/security-report.json").read_text())
+    lab = with_states(json.loads((REPO / "evidence/M6/tgos-dev-0.1.10/security-report.json").read_text()))
     pc = json.loads((REPO / "evidence/physical/security-2026-12-11/summary.json").read_text())
     assert rj.judge_suite(lab).ok and lab["hardware"] == "VIRTUAL"
     assert pc["failed"] == 0 and pc["passed"] > 5

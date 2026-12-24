@@ -32,7 +32,7 @@ TOOLS="$DESKTOP_BASE"
 (( ${#ROOT[@]} )) || podman image exists "$TOOLS" || die "the tools image $TOOLS is not in the lab's storage (lab/image-build.sh loads it)"
 REG=127.0.0.1:5077; NAME=tgos-ghtest-registry; OWNER=somebody
 mkdir -p "$LAB_ROOT/build"; T=$(mktemp -d "$LAB_ROOT/build/ghtest.XXXXXX")
-cleanup() { podman rm -f -v "$NAME" >/dev/null 2>&1 || true; podman rmi -f localhost/ghtest:{a,b,c,d,d2,d3,e,f} >/dev/null 2>&1 || true; rm -rf "$T"; }
+cleanup() { [[ -z "${PROXY:-}" ]] || kill "$PROXY" 2>/dev/null || true; podman rm -f -v "$NAME-behind" >/dev/null 2>&1 || true; podman rm -f -v "$NAME" >/dev/null 2>&1 || true; podman rmi -f localhost/ghtest:{a,b,c,d,d2,d3,e,f} >/dev/null 2>&1 || true; rm -rf "$T"; }
 trap cleanup EXIT
 mkdir -p "$T/oci" "$T/ctx" "$(dirname "$OUT")"
 printf '[[registry]]\nlocation = "%s"\ninsecure = true\n' "$REG" >"$T/registries.conf"
@@ -45,6 +45,40 @@ key() {  # key NAME: a sigstore key pair made for this test; NAME.secret has the
   head -c 24 /dev/urandom | base64 >"$T/$1.pass"
   skopeo generate-sigstore-key --output-prefix "$T/$1" --passphrase-file "$T/$1.pass" >/dev/null
   { cat "$T/$1.pass"; cat "$T/$1.private"; } >"$T/$1.secret"
+}
+# The registry with a fault: every request that fits REQUESTS (a pattern for "METHOD PATH") gets 503, as GitHub's registry answers on a bad day, and all others are answered. The same
+# registry stands behind it, at the same address, because a signature names the address.
+fault() {  # fault REQUESTS | fault over
+  [[ -z "${PROXY:-}" ]] || { kill "$PROXY"; wait "$PROXY" 2>/dev/null || true; PROXY=""; podman rm -f "$NAME-behind" >/dev/null; }
+  if [[ "$1" == over ]]; then podman start "$NAME" >/dev/null
+  else
+    podman stop -t 5 "$NAME" >/dev/null 2>&1; podman run -d --name "$NAME-behind" --volumes-from "$NAME" -p 127.0.0.1:5078:5000 docker.io/library/registry:2 >/dev/null
+    python3 -I - "${REG#*:}" 127.0.0.1:5078 "$1" <<'EOF_PROXY' >/dev/null 2>&1 &
+import http.client, http.server, re, sys
+port, behind, refused = int(sys.argv[1]), sys.argv[2], re.compile(sys.argv[3])
+class Fault(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    def answer(self):
+        body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        status, headers, data = 503, [], b""
+        if not refused.search(f"{self.command} {self.path}"):
+            there = http.client.HTTPConnection(behind)
+            there.request(self.command, self.path, body, dict(self.headers))
+            r = there.getresponse()
+            status, headers, data = r.status, r.getheaders(), r.read()
+        self.send_response(status)
+        for name, value in headers:
+            if name.lower() not in ("connection", "transfer-encoding", "content-length", "date", "server"):
+                self.send_header(name, value)
+        self.send_header("Content-Length", dict(headers).get("Content-Length", "0") if self.command == "HEAD" else str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+    do_GET = do_HEAD = do_PUT = do_POST = do_PATCH = do_DELETE = answer
+http.server.ThreadingHTTPServer(("127.0.0.1", port), Fault).serve_forever()
+EOF_PROXY
+    PROXY=$!
+  fi
+  for _ in {1..30}; do ! curl -fs "http://$REG/v2/" >/dev/null || return 0; sleep 1; done; die "the test registry did not come back"
 }
 pub() { local out="[" sep="" k; for k in "$@"; do out+="$sep\"$(base64 -w0 "$T/$k.pub")\""; sep=","; done; echo "$out]"; }
 image() {  # image TAG VERSION: a tiny image with the label that the scripts read
@@ -200,11 +234,18 @@ expect_eq "$(inspect tgos:stable)" "$DA" "tgos:stable is 0.1.7 again"
 skopeo copy --quiet --src-tls-verify=false --dest-tls-verify=false --preserve-digests "docker://$REG/$OWNER/tgos-nvidia:0.9.1" "docker://$REG/$OWNER/tgos-nvidia:stable"          # as if the registry had failed between the two copies
 stable VERSION=0.1.7 "D_tgos=$DA" "D_nvidia=$DB" "KEYS=$KEYS" BACK_FROM=0.9.1 ATTEMPT=2
 expect_rc 0 "a run that is started again finishes the move that it had begun"; expect_eq "$(inspect tgos-nvidia:stable)" "$DB" "tgos-nvidia:stable is 0.1.7, too"
-podman stop -t 0 "$NAME" >/dev/null
-stable VERSION=0.1.7 "D_tgos=$DA" "D_nvidia=$DB" "KEYS=$KEYS"
-expect_rc fail "a registry that does not answer"
-podman start "$NAME" >/dev/null; for _ in {1..30}; do ! curl -fs "http://$REG/v2/" >/dev/null || break; sleep 1; done
-expect_eq "$(inspect tgos:stable)" "$DA" "the registry is there again, and nothing has changed"
+fault '(GET|HEAD) /v2/somebody/tgos/manifests/stable$'
+stable VERSION=0.9.1 "D_tgos=$DF" "D_nvidia=$DF" "KEYS=$KEYS"
+expect_rc fail "a registry that does not say what stable gives now"; expect_out "does not say what tgos:stable gives now: .*503" "and the run says so"
+fault 'PUT /v2/somebody/tgos/manifests/sha256-.*\.sig$'
+expect_eq "$(inspect tgos:stable)" "$DA" "nothing was moved"
+stable VERSION=0.9.1 "D_tgos=$DF" "D_nvidia=$DF" "KEYS=$KEYS"
+expect_rc fail "a registry that takes the image and not its signature, which skopeo writes after it"
+expect_out "while tgos:stable was moved. PCs with the desktop edition get 0\.9\.1, and PCs with the NVIDIA edition get 0\.1\.7\." "the run says what each edition gives now, though the copy failed"
+fault over
+expect_eq "$(inspect tgos:stable) $(inspect tgos-nvidia:stable)" "$DF $DB" "and that is so"
+stable VERSION=0.9.1 "D_tgos=$DF" "D_nvidia=$DF" "KEYS=$KEYS" ATTEMPT=2
+expect_rc 0 "the same run, started again, finishes the move"; expect_eq "$(inspect tgos-nvidia:stable)" "$DF" "tgos-nvidia:stable is 0.9.1, too"
 
 if [[ -f "$SCRIPTS/dev-in-container.sh" ]]; then
   echo; echo "=================== dev: the developer build"
@@ -243,7 +284,7 @@ fi
 } >"$OUT.new" 2>&1
 okn=$(grep -c '^+++ ok' "$OUT.new" || true); failed=$(grep -c '^+++ FAILED' "$OUT.new" || true)
 grep '^+++ FAILED' "$OUT.new" | cut -c1-300 || true
-min=82; [[ -f "$SCRIPTS/dev-in-container.sh" ]] || min=65
+min=88; [[ -f "$SCRIPTS/dev-in-container.sh" ]] || min=71
 if (( failed == 0 && okn >= min )); then echo "RESULT: PASS ($okn facts)" | tee -a "$OUT.new"; res=0; else echo "RESULT: FAIL ($failed facts failed, $okn passed, at least $min expected)" | tee -a "$OUT.new"; res=1; fi
 mv "$OUT.new" "$OUT"
 exit "$res"

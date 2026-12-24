@@ -1,0 +1,53 @@
+# New and changed tests on the code of dev at c6cb1f39, before this work. 2026-12-24, UNIT. Python 3.13, pytest.
+
+== test_release_judge.py
+FAILED tests/test_release_judge.py::test_leave_needs_the_way_back - Assertion...
+FAILED tests/test_release_judge.py::test_restarts_find_a_slow_loop_by_its_state[state2]
+FAILED tests/test_release_judge.py::test_release_test_reads_the_restarts_in_the_runtime_stage_before_its_checks
+FAILED tests/test_release_judge.py::test_a_start_with_a_failed_unit_fails_its_stage[update-starts0]
+FAILED tests/test_release_judge.py::test_a_start_with_a_failed_unit_fails_its_stage[fallback-starts1]
+FAILED tests/test_release_judge.py::test_a_start_with_a_failed_unit_fails_its_stage[leave-starts2]
+FAILED tests/test_release_judge.py::test_a_start_with_a_failed_unit_fails_its_stage[restarts-starts3]
+FAILED tests/test_release_judge.py::test_the_nvidia_image_may_have_the_two_failed_units_of_a_vm_without_a_card_and_no_other
+FAILED tests/test_release_judge.py::test_a_service_that_systemd_gave_up_is_no_running_system
+FAILED tests/test_release_judge.py::test_the_lab_asks_systemd_what_the_judge_reads
+FAILED tests/test_release_judge.py::test_every_start_of_the_release_test_is_asked_for
+FAILED tests/test_release_judge.py::test_the_nvidia_edition_is_updated_from_the_published_version_and_goes_back
+FAILED tests/test_release_judge.py::test_the_nvidia_image_before_the_update_is_the_one_that_everybody_has
+FAILED tests/test_release_judge.py::test_the_nvidia_script_writes_what_the_judge_reads
+FAILED tests/test_release_judge.py::test_stages_need_the_failed_stage_to_pass_and_keep_what_passed_on_the_same_build
+FAILED tests/test_release_judge.py::test_stages_know_every_result_line_of_the_release_test
+FAILED tests/test_release_judge.py::test_the_command_judges_the_stages - Asse...
+FAILED tests/test_release_judge.py::test_the_recorded_release_runs_pass[0.1.7-0.1.8]
+FAILED tests/test_release_judge.py::test_the_recorded_release_runs_pass[0.1.8-0.1.9]
+FAILED tests/test_release_judge.py::test_the_recorded_release_runs_pass[0.1.9-0.1.10]
+20 failed, 148 passed in 1.53s
+
+== test_together_releases.py and test_release_of_one_build.py
+FAILED tests/test_together_releases.py::test_only_the_build_and_the_edition_that_passed_are_recorded
+FAILED tests/test_together_releases.py::test_a_service_that_fails_and_an_nvidia_edition_that_does_not_update_stop_the_release
+FAILED tests/test_release_of_one_build.py::test_a_suite_that_passed_on_another_vm_with_another_build_does_not_count
+3 failed, 7 passed in 12.35s
+
+== test_update_source.py, the tests about stable, the way back, dev and the registry
+FAILED tests/test_update_source.py::test_a_registry_that_does_not_say_what_is_stable_now_stops_the_run[NOW_STABLE]
+FAILED tests/test_update_source.py::test_a_registry_that_does_not_say_what_is_stable_now_stops_the_run[NOW_STABLE_NVIDIA]
+FAILED tests/test_update_source.py::test_the_person_who_goes_back_names_the_version_that_is_taken_back
+FAILED tests/test_update_source.py::test_only_the_newest_commit_of_dev_is_published
+4 failed, 102 passed, 143 deselected in 10.88s
+
+== test_update_source.py, the others
+FAILED tests/test_update_source.py::test_an_old_run_that_is_started_again_does_not_take_the_newest_version_away
+FAILED tests/test_update_source.py::test_a_move_that_stopped_halfway_says_so_and_the_next_run_finishes_it[0.9.1-0.9.0-]
+FAILED tests/test_update_source.py::test_a_move_that_stopped_halfway_says_so_and_the_next_run_finishes_it[0.9.0-0.9.1-0.9.1]
+3 failed, 140 passed, 106 deselected in 7.14s
+
+== test_base_news.py
+FAILED tests/test_base_news.py::test_the_same_kernel_and_an_older_image - ass...
+FAILED tests/test_base_news.py::test_the_one_issue[another one] - AssertionEr...
+FAILED tests/test_base_news.py::test_the_one_issue[an empty text] - Assertion...
+FAILED tests/test_base_news.py::test_the_one_issue[the comment fails] - Asser...
+FAILED tests/test_base_news.py::test_the_one_issue[the text cannot be read]
+5 failed, 27 passed in 1.35s
+
+tools/skips.py, tools/newest-version.py and tools/personal-data.py did not exist: test_skips.py, test_newest_version.py and test_personal_data.py cannot run there.

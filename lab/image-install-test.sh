@@ -113,5 +113,7 @@ for c in r["checks"]:
     if c["status"] != "PASS":
         print(f"    {c['id']:7} {c['status']:8} {c['detail'][:150]}")
 EOF
+step "the services once more: one can fail after the end of the start"
+vm_state "$VM"
 "$REPO/lab/vm-stop.sh" "$VM"
 } 2>&1 | tee "$EV/tgos-iso-install.txt"

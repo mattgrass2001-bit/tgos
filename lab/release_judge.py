@@ -33,7 +33,7 @@ fact that cannot be found is a FAIL, never a skip.
                                                             every stage of the release test has passed on this build: the last
                                                             run of each stage counts, and only runs that began after the build
 
-Wherever a stage starts a system, a unit of the system that failed is a FAIL too (D-485).
+A unit of the system that failed in a start of the version under test is a FAIL too (D-485).
 """
 from __future__ import annotations
 
@@ -57,6 +57,9 @@ STATE = re.compile(r"^(?:.*\bafter \d+s; )?system state: (.*)$", re.M)          
 FAILED_UNITS = re.compile(r"^--- failed units(?: \(this VM has no NVIDIA card\))?:(.*)$", re.M)   # the words in brackets: until 0.1.10
 # The units that fail in a lab VM and are no fault of the version. Each needs a reason here. NVIDIA's container tools look for a card, and no VM has one (E-050).
 NO_CARD = frozenset({"nvidia-cdi-refresh.path", "nvidia-cdi-refresh.service"})
+# The same for the phases of the security suite, which change the VM on purpose. With Secure Boot off the kernel does not trust the key of Bazzite's own modules, and
+# module.sig_enforce=1 refuses them (0.1.2 to 0.1.10; in the other nine phases of these versions nothing failed).
+SUITE_FAILS = {"sb-off": frozenset({"systemd-modules-load.service"})}
 BOOTED = re.compile(r"^booted\s+\S+/(\S+)\s+(\S+) ?(\S*)", re.M)
 RC = re.compile(r"^rc=(\d+)\s*$", re.M)
 # The refusal must be a signature decision: a registry that is down also gives rc=1 and stages nothing.
@@ -141,13 +144,13 @@ def _rule(j: Judge, label: str, body: str | None, version: str) -> None:
 
 def _up(j: Judge, label: str, body: str | None, known: frozenset[str] = frozenset(), more: list[str] = []) -> None:
     """No unit of the system failed in a start: systemd's word, and the names of the units. Until 0.1.10 the logs had both and nobody judged them, so a version with a service that
-    fails at every start passed (RL-03). `known`: units that fail in this VM and nowhere else. `more`: failed units that another part of the log names. "running" is systemd's
-    word for "nothing failed", so a log without the names passes with it; "degraded" passes only with the names, and only when all of them are known."""
+    fails at every start passed (D-485). `known`: units that fail in this VM and nowhere else. `more`: failed units that another part of the log names. "running" is systemd's
+    word for "nothing failed", so a log without the names passes with it; "degraded" passes only when systemctl named the units, and only when all of them are known."""
     said, lists = STATE.findall(body or ""), FAILED_UNITS.findall(body or "")
     state = said[0].strip() if len(said) == 1 else f"{len(said)} lines with the system's state instead of one"
     units = sorted({u for names in lists for u in names.split() if u != "none"} | set(more))
     bad = [u for u in units if u not in known]
-    j.check(f"{label}: no service failed", not bad and (state == "running" or state == "degraded" and bool(units)),
+    j.check(f"{label}: no service failed", not bad and (state == "running" or state == "degraded" and len(lists) == 1 and lists[0].split() not in ([], ["none"])),
             state + (f", failed: {' '.join(bad)}" if bad else f", as in every VM without a card: {' '.join(units)}" if units else
                      ", the units were not read" if state == "degraded" else ""))
 
@@ -278,7 +281,7 @@ def judge_nvidia(text: str, version: str, build: str) -> Judge:
 
 def judge_nvidia_update(text: str, old: str, new: str, build: str, published: str) -> Judge:
     """The way of a PC that has the NVIDIA edition already: the image that everybody has (`published`, its digest in release/tested-images.json), the update to this build, and
-    the way back. The stage `nvidia` comes from the desktop image instead (RL-17)."""
+    the way back. The stage `nvidia` comes from the desktop image instead (D-486)."""
     j, secs = Judge(), dict(sections(text))
 
     def accepted(what: str, title: str) -> None:
@@ -324,6 +327,13 @@ def judge_suite(doc: dict) -> Judge:
             "unexpected: " + ", ".join(skipped) if skipped else ", ".join(by.get("NOT_EXECUTABLE", [])) or "none")
     left_out = [f"{t.get('id')}: {n}" for t in tests if t.get("outcome") == "PASS" for n in t.get("notes") or [] if str(n).startswith("NOT EXECUTED")]
     j.check("no passed test left a part of its attack out", not left_out, "; ".join(left_out) or "none")
+    starts = {str(t.get("phase")): t.get("precondition_observed") or {} for t in tests if t.get("outcome") != "NOT_EXECUTABLE"}
+    bad = []
+    for phase, seen in sorted(starts.items()):
+        state, units = seen.get("system_state"), str(seen.get("failed_units", "NOT READ")).split()
+        if not (state == "running" and not units or state == "degraded" and units and set(units) <= SUITE_FAILS.get(phase, frozenset())):
+            bad.append(f"{phase}: {state or 'the state was not read'}, failed: {' '.join(units) or 'none'}")
+    j.check("no service failed in the start of a phase", bool(starts) and not bad, "; ".join(bad) or f"{len(starts)} phases")
     return j
 
 
