@@ -1,5 +1,0 @@
-# KDE's Breeze 6.8.4, the version of the base's plasma-breeze. Lines as in ../packages.txt. The second address is where KDE moves a release when it is no longer the
-# current one (nothing is there yet), the third is Fedora's own copy of the same file.
-# The checksum is the one on https://kde.org/info/plasma-6.8.4/. We checked the file's signature (.sig) on 2026-12-24 with gpg: it is good, from a subkey of
-# 58743C0A93487794BC44ECE873C3D7758E7A544A, which that page names. The key came from https://invent.kde.org/sysadmin/release-keyring.
-ebda867fc134719273291839ae05ea1e678989b5c822d724549d59612be907c5  https://download.kde.org/stable/plasma/6.8.4/breeze-6.8.4.tar.xz https://download.kde.org/Attic/plasma/6.8.4/breeze-6.8.4.tar.xz https://src.fedoraproject.org/repo/pkgs/rpms/plasma-breeze/breeze-6.8.4.tar.xz/sha512/893fb4c75e5ded4bd365830a9b9e4ac93da7a20a1d889b554d7ab3f50925494173f9dd7d7af9c574ac5cbcab9402b97f2640362d22fa0bfc02eb008a917415f3/breeze-6.8.4.tar.xz

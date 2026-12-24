@@ -36,10 +36,6 @@ source, and the README or record next to it names that source.
 - packaging/look/draw/lines.json: outlines of line icons from Lucide 1.96.0
   (https://lucide.dev), ISC license, some of them from Feather, MIT license
   (packaging/look/draw/LICENSE.lucide).
-- packaging/look/build/style/: our build of KDE's Breeze style, which is under
-  GPL-2.0-or-later and other licences (LICENSES/ in the archive that
-  sources.txt names). Patches in patches/ are under the licence of the file
-  that they change.
 - docs/upstream/patches/: drafts of patches for other projects. A patch for
   the Linux kernel is under the kernel's licence, GPL-2.0-only, and so is the
   kernel test change evidence/upstream-iommu-2026-12-15/test-only-sleep.diff.

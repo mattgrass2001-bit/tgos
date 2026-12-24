@@ -18,6 +18,8 @@ rejected: [D-415 to D-418](../../docs/decisions.md#d-415). What was seen where: 
 | The start menu: games, pinned programs, search, power | `files/usr/share/plasma/plasmoids/org.kde.plasma.kickoff`, `files/usr/libexec/tgos/recent-games` | by hand |
 | The status panel: network, sound, Bluetooth, brightness, power, Do Not Disturb, dark mode | `files/usr/share/plasma/plasmoids/org.kde.plasma.volume` | by hand |
 | What both are made of: buttons, lines, switches, sliders, placeholders, motion | `files/usr/lib64/qt6/qml/org/tgos/look` (the QML module `org.tgos.look`) | by hand |
+| Windows: how they come, go, are minimized, grow and snap | `files/usr/share/kwin/effects` (KWin's own scripts for it, replaced under their names) | by hand |
+| Alt+Tab, and the place where a dragged window will land | `files/usr/share/kwin/tabbox/thumbnail_grid`, `files/usr/share/kwin/outline` | by hand |
 | The message for volume, brightness and the like | `files/usr/lib64/qt6/qml/org/kde/plasma/workspace/osd/Osd.qml` | by hand |
 | Names after what a program does ("Files", "Terminal") | the programs' `.desktop` files | `names.py` |
 | Accounts from before the look | `files/usr/libexec/tgos/look-for-this-account`, `files/etc/xdg/plasma-workspace/env/tgos-look.sh` | by hand |
@@ -32,11 +34,11 @@ reads each setting back after it has written it. The lab case `the-look-on-the-d
 
 ## The compiled parts
 
-A style for Qt's widgets and a frame for windows can only be compiled programs. Each is a folder in `build/`:
+A frame for windows can only be a compiled program. Each is a folder in `build/`:
 
 | Part | What it makes | From |
 |---|---|---|
-| `build/style` | the widget style `styles/tgos6.so` | KDE's Breeze 6.8.4 (GPL-2.0-or-later and others, `LICENSES/` in its archive) and our `patches/*.patch` |
+| `build/frame` | the frame of windows, `org.kde.kdecoration3/org.tgos.frame.so` | `frame.cpp`, by hand |
 
 The base has no C++ compiler and the image build has no network. So the work has three steps ([D-501](../../docs/decisions.md#d-501)):
 
@@ -56,8 +58,6 @@ what a `build.sh` can use. A header that is missing is one more line in `package
 2. Fetch that file and the signed one, whose address has `data/signed/KEY/` before `x86_64/`. Fedora 45's KEY is `f577861e`.
 3. In the new base, `rpm -Kv SIGNED-FILE` must say `OK` to the signature, and `rpm -qp --nosignature --qf '%{SHA256HEADER}\n'` must say the same for both files.
 4. Put the `sha256sum` of the first file into the line.
-
-When the base has a new Plasma, look whether `style/sources.txt` should follow it, and whether the patches still fit: `patch` takes them without any tolerance.
 
 To try it without an image build, the unpacked base (`tools/unpack-base.py`) under an overlay is enough: `run.sh` there, then `COMPILED=OUT packaging/look/install.sh ROOT`.
 

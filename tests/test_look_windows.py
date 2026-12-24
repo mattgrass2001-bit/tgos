@@ -43,8 +43,8 @@ def test_the_frame_only_draws():
         "KConfigGroup", "DecoratedWindow", "Decoration", "DecorationButton", "DecorationSettings", "DecorationShadow", "ScaleHelpers", "KPluginFactory", "KSharedConfig",
         "QFontInfo", "QFontMetricsF", "QGuiApplication", "QPainter", "QPainterPath", "QTimer", "QVariantAnimation", "array", "cmath"}
     assert not re.search(r"\b(QFile|QProcess|QLibrary|QDBus\w*|QNetwork\w*|QThread|getenv|qgetenv|system|dlopen|dlsym|writeEntry|setenv)\b", CODE)
-    libraries = re.search(r"/lib\{([^}]*)\}", (FRAME / "build.sh").read_text())[1].split(",")
-    assert libraries == ["kdecorations3.so.6", "KF6CoreAddons.so.6", "KF6ConfigCore.so.6", "Qt6Gui.so.6", "Qt6Core.so.6"], "nothing of KWin's own insides"
+    libraries = re.search(r"(?m)^LIBS=\(([^)]*)\)", (FRAME / "build.sh").read_text())[1].split()
+    assert libraries == ["kdecorations3", "KF6CoreAddons", "KF6ConfigCore", "Qt6Gui", "Qt6Core"], "nothing of KWin's own insides"
 
 
 def test_every_movement_of_the_frame_is_gone_when_motion_is_turned_off():
@@ -162,5 +162,6 @@ def test_the_build_stops_when_kwin_has_no_effect_whose_place_ours_takes(change, 
 @pytest.mark.skipif(not Path("/usr/include/KDecoration3").is_dir() or sys.platform != "linux", reason="needs the packages for building KDE programs")
 def test_the_frame_compiles(tmp_path):
     (tmp_path / "work").mkdir()
-    subprocess.run(["bash", FRAME / "build.sh"], cwd=tmp_path / "work", env={"PATH": "/usr/bin", "DESTDIR": str(tmp_path / "out")}, check=True)
+    subprocess.run(["bash", FRAME / "build.sh"], cwd=tmp_path / "work", env={"PATH": "/usr/bin", "DESTDIR": str(tmp_path / "out"), "JOBS": "1", "CXXFLAGS": "-std=gnu++20 -O0 -fPIC -fvisibility=hidden", "LDFLAGS": "-Wl,--no-undefined"},
+                   check=True)
     assert [str(p.relative_to(tmp_path / "out")) for p in (tmp_path / "out").rglob("*") if p.is_file()] == (FRAME / "makes.txt").read_text().split()
