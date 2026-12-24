@@ -1,0 +1,9 @@
+  0.0 before the game: Inhibited b false
+  4.0 in the game: Inhibited b true
+ 22.0 still in the game: Inhibited b true told: {'crash': False, 'update': False}
+ 30.8 the game ended
+ 33.8 Inhibited b false told: {'crash': False, 'update': False}
+ 34.2 disk: notify() ended with 0
+ 36.8 Inhibited b false told: {'crash': True, 'update': True}
+ 39.8 Inhibited b false told: {'crash': True, 'update': True}
+ 42.8 Inhibited b false told: {'crash': True, 'update': True}

@@ -4,7 +4,7 @@ This page is for a PC with TGOS that does not work as it should. Find your probl
 **[UNTESTED]** marks a step that nobody has tried yet. How the others were tested, most of them in virtual PCs, is in the [records](status.md).
 The page is for version 0.1.10. If your PC has 0.1.8, read [Still on 0.1.8?](#still-on-018) first.
 
-## Three things to know first
+## Four things to know first
 
 **The boot menu** shows for five seconds at every start. Tap an arrow key and it waits. Pick a line with the arrows, then Enter.
 
@@ -18,6 +18,9 @@ The page is for version 0.1.10. If your PC has 0.1.8, read [Still on 0.1.8?](#st
 **A terminal** is a window where you type commands. It is the program Konsole: the dark icon with `>` in the bottom bar.
 Type a command and press Enter. To paste, use the window's **Paste** button (Ctrl+V does not work). When it asks for your
 password, nothing shows while you type.
+
+**The BIOS settings** are the PC's own settings, also called firmware setup. **If Windows is on this PC, get its BitLocker recovery key first,** usually at
+<https://aka.ms/myrecoverykey>: Windows may ask for it afterwards. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use another key: look in the manual.
 
 **Going back a version keeps your home folder:** your files, and the games and saves in it. System settings changed since the
 update (a new password, a Wi-Fi network saved for all users) go back to how they were.
@@ -72,41 +75,64 @@ More, including a screen that stays dark after the monitor was off: [Recovery](i
 ## My game is frozen, or a notice says "The graphics card stopped responding"
 
 The graphics card hung, and the system restarted it. That can happen on any PC once in a while, and usually costs only the game.
-The notice needs a version after 0.1.10. **[UNTESTED]** on a real PC.
+From version 0.9 on a notice tells you, also over the game. It comes about ten seconds after the stop, or up to about a minute later if the card is still restarting.
 
-1. Close the game with **Alt** and **F4**, and start it again. If it does not close, press **Stop** in Steam, or say yes if the system asks whether to end it.
-   Do the same with Steam if it froze or is gone.
-2. If the picture does not come back, or the notice says so, restart the PC. With a black screen, use the three keys of the
+1. **The game is frozen:** close it with **Alt** and **F4**, and start it again. If it does not close, press **Stop** in Steam, or say yes if the system asks whether to end it.
+   **The game or Steam is gone:** start it again. **The game goes on:** keep playing.
+2. **The notice says to restart the PC,** or the picture does not come back: save what you can and restart. With a black screen, use the three keys of the
    [section above](#the-pc-hangs-or-the-screen-stays-black-no-update-before).
-3. If it happens again and again, undo any overclock or undervolt of the graphics card and any memory profile (XMP or EXPO). In the game, try it without ray tracing
-   and without frame generation. If it began with an update, go back a version ([above](#a-game-or-something-else-stopped-working-after-an-update)).
+3. **It happens again and again:** try these one after the other.
+   - Turn off ray tracing and frame generation in the game's settings.
+   - Undo any overclock or undervolt of the graphics card, and check that the card does not run hot.
+   - Turn off the memory profile (XMP or EXPO) in [the BIOS settings](#four-things-to-know-first). Mind the BitLocker key first.
+   - If it began with an update, go back a version ([above](#a-game-or-something-else-stopped-working-after-an-update)).
 
-The page **Problems** of the TGOS Security Dashboard keeps the report of each such notice, with the driver's own words. Not every stop gives one.
+The page **Problems** of the TGOS Security Dashboard keeps the report, with the driver's own words. After a black screen the notice comes at the next login.
 
-## "The picture stood still for seconds, and then a program was gone", or a notice says "Memory Shortage Avoided"
+## "The PC ran out of memory", or a notice says "Memory Shortage Avoided"
 
-A program used up the PC's memory (RAM), and the system ended a program to get some back. The notice names it.
+The PC's memory (RAM) was full: the picture stood still for some seconds, and then a program was gone. The system closed it to keep the rest running.
+The notice "Memory Shortage Avoided" names the program. If it was a game from Steam, TGOS says so from version 0.9 on: "... closed after 2 hours: the PC ran out of memory".
 
-1. If it was not your game, play on. Start the program again after the game, or when others are closed.
-2. If it happens again, open **System Monitor** from the app menu before you play. It lists the programs by how much memory they use. Close what you do not need,
-   web browsers with many pages first.
-3. If the same program takes more and more each time, it has a fault. Look for an update of it.
+1. **It was another program:** play on. Start the program again after the game.
+2. **It was your game:** close what you do not need, web browsers with many pages first. Then start the game again.
+3. **It happens again:** open **System Monitor** from the app menu before you play. It lists the programs by how much memory they use. If it is the game itself, turn down
+   the texture quality in its settings.
+4. If the same program takes more and more each time, it has a fault. Look for an update of it.
 
-After 0.1.10, TGOS keeps the memory of a running Steam game back from other programs, so the game should go on. That was tried in virtual PCs only.
+From version 0.9 on, TGOS keeps the memory of a running Steam game back from other programs, so that the game can go on.
 
 ## "The PC crashed: a screen with an error text, or it restarted while I played"
 
-This needs a version after 0.1.10. **[UNTESTED]** on a real PC. Before that version the PC stays on the crash screen: hold the power button.
+From version 0.9 on the PC restarts by itself after a crash, and TGOS tells you about it. Up to 0.1.10 it stays on the crash screen: hold the power button.
 
 1. Wait ten seconds. The PC usually restarts by itself. If it does not, hold the power button until it is off, then switch it on.
 2. After you log in, a notice says that the PC crashed. Click it, or open the **TGOS Security Dashboard** and choose **Problems** at the top. The report
-   says when it was, which part of the system reported the error, and what you can do.
-3. One crash needs nothing from you. If it happens again and began with an update, go back a version ([above](#a-game-or-something-else-stopped-working-after-an-update)).
-   If not, look at heat and overclocking first, including memory profiles (XMP or EXPO) in the firmware setup (BIOS).
+   says when it was, what TGOS knows about it, and what you can do.
+3. **It was just this once:** you do not need to do anything. What was not saved is lost.
+4. **It happens again:** try these one after the other.
+   - If it began with an update, go back a version ([above](#a-game-or-something-else-stopped-working-after-an-update)).
+   - Check that the PC does not get too hot: all fans turn, no dust blocks the air, and the PC has room around it.
+   - Turn off any overclock and any memory profile (XMP or EXPO) in [the BIOS settings](#four-things-to-know-first). Mind the BitLocker key first.
 
-After three crashes, power cuts or held power buttons in a row the next crash stays on the screen, so that the PC does not restart for ever. A normal restart
-or shutdown sets that back. A PC that freezes without an error text does not restart by itself: try the
-[three keys](#the-pc-hangs-or-the-screen-stays-black-no-update-before), else hold the power button.
+**"If it crashes again, it won't restart by itself":** after three crashes, power cuts or held power buttons in a row the next crash stays on the screen, so that the PC does not restart for ever.
+Hold the power button to turn it off. One normal restart sets that back.
+
+**"Another system on this PC crashed":** the crash was in another Linux on this PC. There is nothing to do in TGOS.
+
+## "The PC froze, or it switched itself off"
+
+A PC that freezes without an error text does not restart by itself: try the [three keys](#the-pc-hangs-or-the-screen-stays-black-no-update-before), else hold the power button.
+From version 0.9 on, the page **Problems** of the TGOS Security Dashboard has an entry afterwards, "This PC stopped without being shut down", with the time and with what to do.
+Some PCs with an AMD Ryzen processor also note why they went off. Then the entry names the reason, and for heat and a hardware error a notice comes at the next login.
+
+| What it says | What it means | What to do |
+|---|---|---|
+| "This PC switched itself off because it got too hot" | The PC protects its parts from heat | Check that all fans turn, that no dust blocks the air and that the PC has room around it. Turn off any overclock. If it still gets too hot, have the cooler checked: it may sit loose |
+| "This PC stopped because of a hardware error" | Usually an overclock or undervolt, a memory profile (XMP or EXPO), heat, the power supply or a failing part | Turn off the overclock and the memory profile in [the BIOS settings](#four-things-to-know-first). Mind the BitLocker key first. If it still happens, have the memory, the cooling and the power supply checked |
+| Only "This PC stopped without being shut down" | Most likely a freeze, a power cut, an empty battery or the power button | If you know which, nothing. If it froze and does so again, check the heat and the overclock as above |
+
+If Windows ran in between, the reason can be from there.
 
 ## "bad shim signature", or a blue screen about MOK
 
@@ -126,26 +152,42 @@ This is not a crash. The PC is asking whether to trust the key that TGOS's syste
 No such screen or menu line? Use the other way in
 [section 7.2](install-and-recovery.md#72-bad-shim-signature-the-kernels-key-is-missing).
 
-## "A game closes right after it starts, and says nothing"
+## "My game closed, and I don't know why"
 
-This needs a version after 0.1.10. **[UNTESTED]**
+From version 0.9 on, TGOS looks for the reason when a game from Steam or Epic's launcher closes, with or without an anti-cheat.
 
-1. About ten seconds after the game has closed (after many quick tries: about a minute), TGOS shows a notice with what it found. Click it, or open the **TGOS Security
-   Dashboard** and choose **Problems** at the top. In a terminal: `ujust tgos-why`.
-2. The report says what TGOS saw, why the game closed, how sure that is, which security checks this PC passed and failed, and what you can do.
-3. The checks are TGOS's own. A game does not tell which of its checks failed. If the report says "Most likely reason", it is not proven.
-4. Words in quotation marks where a game's name belongs are the name that a file on this PC gives it, not advice from TGOS.
+1. A notice names the reason, usually about ten seconds after the game has closed. After many quick tries, or while the graphics card restarts, it takes about a minute. Click it, or open the
+   **TGOS Security Dashboard** and choose **Problems** at the top. In a terminal: `ujust tgos-why`.
+2. The first lines say what happened and what to do. "What you can do" has more steps. Under "Details" is what TGOS saw, with the security checks of this PC.
+3. "Most likely" means that it is not proven: the game itself did not say. The checks under "Details" are TGOS's own, not the game's. One that failed is the reason only if the first lines say so.
 
-If it says that the anti-cheat runs on Windows only, nothing on this PC helps: play that game on Windows. If it says that the game crashed,
-start it again; if it crashes every time, let Steam check its files (the game's Properties, Installed Files, Verify integrity).
+| What the notice says | What to do |
+|---|---|
+| "it doesn't support Linux", "its anti-cheat isn't set up for Linux", "on Linux it only runs on SteamOS" | Nothing on this PC changes that. Play that game on Windows |
+| "its anti-cheat needs Secure Boot", or another protection | Open the report and follow its steps in their order. If Windows is on this PC, get the BitLocker recovery key first |
+| "TGOS is in General mode" | Restart the PC. Then start the game again |
+| "a part of its anti-cheat is missing" | Search for "Proton EasyAntiCheat Runtime" in your Steam Library and install it |
+| "crashed", or "with an error" | Start it again. If it crashes every time, let Steam check its files: the game's Properties, Installed Files, Verify integrity |
+| "the PC ran out of memory" | [The section about memory](#the-pc-ran-out-of-memory-or-a-notice-says-memory-shortage-avoided) |
+| "the graphics card stopped responding" | [The section about the graphics card](#my-game-is-frozen-or-a-notice-says-the-graphics-card-stopped-responding) |
+| "its drive is gone" | Plug the drive in again, or restart the PC if it is a built-in one. Then restart Steam. If it happens again, try another cable. A built-in drive that disappears may be failing: copy your files to another one |
+| "after the PC woke up" | Start it again. Next time, close the game before the PC sleeps |
+| "without saying why" | Start it again and watch for a message in the game's own window. If you closed it yourself, ignore the notice |
 
-You do not want these notices? `ujust tgos-why notices-off`, or the button at the bottom of the page Problems.
+**No notice came?** You get none when the game ended normally, was stopped in Steam, or has no anti-cheat and closed without an error. A crash after a longer time of play stands only on the page Problems, because some games crash whenever they are closed.
+Words in quotation marks where a game's name belongs are the name that a file on this PC gives it, not advice from TGOS.
+
+You do not want these notices? `ujust tgos-why notices-off`, or the button at the bottom of the page Problems. That also turns off the ones about the graphics card.
 
 ## "A game says my PC does not meet the requirements" or TGOS says NOT MET
 
 Click the first icon in the bottom bar, type `TGOS` and open the **TGOS Security Dashboard**. It says at the top whether this PC meets the
 security requirements, and under "What needs your attention" what to do. Up to version 0.1.10 it shows MET or NOT MET instead, and what to
-do stands under "Failed and warning checks". The three usual causes:
+do stands under "Failed and warning checks".
+
+**"This PC's security check didn't finish"** (from version 0.9 on): press **Check now** in the dashboard. If that does not work either, restart the PC.
+
+The three usual causes of a check that is not met:
 
 1. **It says General mode.** Restart. General mode never meets the requirements.
 2. **A firmware update switched something off:** Secure Boot, the TPM (the PC's security chip) or the IOMMU (VT-d or AMD-Vi).
@@ -188,7 +230,7 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 | A program that names `io_uring`, or a virtual machine that is set to `io='io_uring'` | `echo 'kernel.io_uring_disabled = 0' \| sudo tee /etc/sysctl.d/60-tgos-io-uring.conf` |
 | A virtual machine that you start without root says that it may not open `/dev/vhost-net` or `/dev/vhost-vsock`, or has a slow network over a bridge, from version 0.9 on (GNOME Boxes and quickemu use neither as they come) | `grep -q '^kvm:' /etc/group \|\| grep '^kvm:' /usr/lib/group \| sudo tee -a /etc/group`, then `sudo usermod -aG kvm $USER`, then restart. To take it back: `sudo gpasswd -d $USER kvm` and a restart |
 | A program for AI does not find the PC's AI processor (NPU), or says "permission denied" about `/dev/accel/accel0`, from version 0.9 on | `grep -q '^render:' /etc/group \|\| grep '^render:' /usr/lib/group \| sudo tee -a /etc/group`, then `sudo usermod -aG render $USER`, then restart. A container of Podman also needs `--group-add keep-groups`. To take it back: `sudo gpasswd -d $USER render` and a restart. **[UNTESTED]** |
-| A USB or Thunderbolt device or an SD card that you plug in while the PC is locked does nothing, from version 0.9 on | unlock the PC, and it works. Keyboards and mice work at once; if a new one does not, wait half a minute, or restart the PC with it plugged in. After the unlocking a message names a new keyboard: pull it out if you do not know it. For a PC at whose screen nobody logs in: `sudo systemctl mask --now tgos-devices-while-locked.service` |
+| A USB or Thunderbolt device or an SD card that you plug in while the PC is locked does nothing, from version 0.9 on | unlock the PC, and it works. Keyboards and mice work at once; if a new one does not, wait half a minute, or restart the PC with it plugged in. After the unlocking a message names a new device that can type: pull it out if you do not know it. For a PC at whose screen nobody logs in: `sudo systemctl mask --now tgos-devices-while-locked.service` |
 | A program says "Address family not supported" for a "vsock" socket, or `ss --vsock` shows nothing, from version 0.9 on | `sudo touch /etc/modprobe.d/tgos-closed-vm-sockets.conf`, then `printf '%s\n' vsock_loopback vsock_diag \| sudo tee /etc/modules-load.d/vsock.conf`, then restart |
 | `machinectl`, `importctl`, `portablectl`, `updatectl`, `storagectl` or `ssh .host` says "Permission denied" or "Access denied", from version 0.9 on | put `sudo` before it |
 | A profiler (`perf`, `rr`, Tracy) says "Permission denied" or "Operation not permitted", from version 0.9 on | put `sudo` before it; inside a container that you start without root (Distrobox, podman) that does not help: `sudo mkdir -p /etc/tgos && sudo touch /etc/tgos/programs-may-use-perf` |
@@ -240,16 +282,17 @@ after some hours; until then a new one cannot be set.
 
 ## "Windows starts instead of TGOS"
 
-1. Get the BitLocker recovery key first (link above).
+1. Get the BitLocker recovery key first ([here](#four-things-to-know-first)).
 2. In the firmware setup, put TGOS first in the boot order. The entry is called "Bazzite".
 
-## "A notice says TGOS was updated, went back, started the previous version, or could not install an update"
+## "A notice says TGOS was updated, went back, started the previous version, or that an update didn't work"
 
-A click on the notice opens the dashboard's page **Updates**.
+A click on the notice opens the dashboard's page **Updates**. It has the details, and the button to go back.
 
 - **"TGOS was updated to ..."**: nothing to do. If something stopped working since then, go back as described above.
   After an update from 0.1.8, and after a new installation, the PC can be slow for some minutes, once. Wait with
   a game until `systemctl status tgos-verity-migrate` says "inactive (dead)"; look from the third minute on, because before it begins it says the same ([KI-270](known-issues.md)).
+- **"System Update Ready"** (from version 0.9 on): a newer version is loaded. Restart when it suits you.
 - **"TGOS went back to the previous version"** and it says **"Updates skip"**: nothing to do. If it names a package that you
   added, that is gone too: add it again if you need it (`sudo rpm-ostree install NAME`, then restart). Up to 0.1.10 the message does not name it.
 - The same without "Updates skip": if it ends with "without that change", the PC did not start with a package or another change of yours, and runs
@@ -257,9 +300,38 @@ A click on the notice opens the dashboard's page **Updates**.
 - **"TGOS started the previous version"**: if you chose it in the boot menu, nothing is wrong. Otherwise the newer version did
   not start, and updates may load it again. To skip it, press **Keep TGOS ...** on that page. If it says the version
   failed to start several times in a row and this happens again, see [Recovery](install-and-recovery.md#7-recovery).
+- **"TGOS started without your last change to it"** (from version 0.9 on): the PC runs without a package or a kernel setting that you added. Either the start with it did not work, or you picked the
+  other line in the boot menu. If you still need the change, make it again.
 - **"TGOS couldn't install the last update"** ("could not" up to 0.1.10): TGOS works as before, but newer versions do not arrive. If it says that something is
-  full, make room: for "the disk", delete a game you no longer play; for "the boot partition", see
-  [Recovery](install-and-recovery.md#7-recovery). The daily update then tries again.
+  full, make room: for "the disk", delete a game you no longer play; for "the boot partition", see the page Updates, which names the older version that takes up the room and the command that
+  lets it go, or [Recovery](install-and-recovery.md#7-recovery). The daily update then tries again.
+- **"TGOS didn't install an older version"** (from version 0.9 on): nothing to do. The update offered a lower number than the one you run, so TGOS skipped it. Only if the
+  [page of releases](https://github.com/mattgrass2001-bit/tgos/releases) says that your version was withdrawn, go back as described above.
+- **"This start of TGOS didn't pass its checks"** (from version 0.9 on): the PC runs, but something in it is not right. Restart it once. If the notice comes again, run `ujust update` in a
+  terminal and restart: a newer version can repair it. If it began with an update, go back as described above.
+- **"There hasn't been an update in over a month"**: look at the page Updates. If it says "successfully" for the last daily update, and your version is the newest one on the
+  [page of releases](https://github.com/mattgrass2001-bit/tgos/releases), nothing is wrong.
+
+**"The daily update hasn't worked for ... weeks"** (from version 0.9 on). The PC works as before, but it does not get repairs. The notice says why:
+
+| What it says | What to do |
+|---|---|
+| The connection is marked as metered, the PC was not fully online, or it was busy | Run `ujust update` in a terminal while the PC is online |
+| The PC was saving its battery | Plug it in, then run `ujust update` |
+| The update was not finished when the PC was switched off | Run `ujust update` and leave the PC on until it is done |
+| The update server could not be reached | Check the internet connection. TGOS tries again every day; `ujust update` tries now |
+| The disk is full | Delete something big, for example a game, then run `ujust update` |
+| TGOS's signature could not be verified | Restart the PC. If it comes again, see [Updates](install-and-recovery.md#6-updates). The PC refused the update to protect you, so do not turn that check off |
+| A package that you added does not fit | `sudo rpm-ostree uninstall NAME`, then `ujust update` |
+| Only that it did not work | Run `ujust update`. The last lines say why |
+
+## "A notice says a disk is failing, or that two disks hold the same TGOS"
+
+- **"The disk ... is failing"**: copy your files to another disk **now**, before you do anything else. Then replace the disk. If TGOS is on it, install TGOS on the new one
+  ([Install from the ISO](install-and-recovery.md#2-install-from-the-iso)).
+- **"The disk ... shows warning signs"**: the disk still works, but it has had errors. Keep a copy of your files on another disk.
+- **"Two disks hold the same TGOS"**: one disk is a copy of the other, for example after you moved to a larger one. The PC cannot tell them apart, so files and updates may go to either one.
+  Shut down and unplug the disk that you do not want to use. The notice names both by model and size.
 
 ## "Nothing starts at all"
 
@@ -295,7 +367,10 @@ Windows. Read [Install from the ISO](install-and-recovery.md#2-install-from-the-
 
 ## What to send when you ask for help
 
-These commands only look. They change nothing.
+**About a game that closed, the graphics card or a crash** (from version 0.9 on): open the **TGOS Security Dashboard**, choose **Problems**, open the report and press **Copy this report**. Then paste it
+into your message. `ujust tgos-why` prints the one about the last game in a terminal.
+
+**About anything else,** these commands only look and change nothing:
 
 - `ujust tgos-updates status`: versions and updates (not on 0.1.8; use `rpm-ostree status`).
 - `sudo tgos status`: every security check.

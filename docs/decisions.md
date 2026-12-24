@@ -302,6 +302,11 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-383](#d-383) | A new installation whose files get their seal by themselves says so calmly; the warning is for a seal that does not come | accepted, for 0.9; UNIT | 2026-12-24 |
 | [D-384](#d-384) | The log of a start: what TGOS causes is repaired at its cause, no line is filtered away, and the lab judges the log | accepted, for 0.9; VIRTUAL | 2026-12-24 |
 | [D-390](#d-390) | What a player reads is confident: it says what TGOS does and what to do next. A limit stands there only when it is definite and the reader would otherwise decide wrongly; how something was tested belongs in the records | accepted, for 0.9 and the pages about 0.1.10 | 2026-12-24 |
+| [D-385](#d-385) | A report about a game or the graphics card gives the reason first and says everything once; new reasons (a full memory, a drive that is gone); a notice for every end that is worth one, after the driver's last word | accepted, for version 0.9, changes [D-257](#d-257) and [D-291](#d-291); UNIT | 2026-12-24 |
+| [D-386](#d-386) | A notice waits while a program fills the screen, stays long enough to be read, and counts as told only when it was on the screen | accepted, for version 0.9, changes [D-062](#d-062), [D-110](#d-110), [D-251](#d-251) and others; UNIT, and on the image's own desktop in a container | 2026-12-24 |
+| [D-387](#d-387) | Updates that don't come for two weeks are told, with the reason and the step; Bazzite's daily warning about an old version waits for 90 days | accepted, for version 0.9, changes [D-110](#d-110), [D-156](#d-156) and [D-305](#d-305); UNIT | 2026-12-24 |
+| [D-388](#d-388) | A damaged rule for signatures is replaced by the image's own, and never by a weaker one | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-389](#d-389) | When the PC went off by itself, TGOS says why where the processor has noted it; heat and a hardware error get a notice | accepted, for version 0.9, adds to [D-251](#d-251); UNIT | 2026-12-24 |
 
 ## Records
 
@@ -1775,6 +1780,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 **One desktop notice at the login when this start does not meet the anti-cheat requirements**
 
 - **Status:** accepted.
+- **Changed by** [D-386](#d-386): the notice waits while a program fills the screen, names only checks that failed by themselves, at most four, and a check that did not finish gets a notice too.
 - **Decided:** 2026-12-15 (E-135).
 - **Context:** whether a PC meets the requirements was shown only by `tgos status` and the TGOS Security Dashboard. A new player is
   not told that either exists: after the first login Bazzite's welcome window and Steam come up. A PC whose firmware has the IOMMU
@@ -1805,6 +1811,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 **The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock**
 
 - **Status:** accepted.
+- **Changed by** [D-386](#d-386): the notice is shown through `tgos-show-notice`, names the disk by its model and name, and says what to do. A disk that was once too warm gives no warning for that alone.
 - **Decided:** 2026-12-15 (KI-34, after the development PC's journal showed udisks failing every 10 minutes and smartd
   skipping its SATA disk in Protected Gaming Mode, E-121).
 - **Context:** a SATA disk's health (SMART) is read with raw ATA commands, which the kernel allows only with
@@ -2940,6 +2947,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 **At the login, one desktop notice says that greenboot took an update back, or that GRUB started the previous version instead of it**
 
 - **Status:** accepted. Amended by [D-156](#d-156) (2026-12-22): the notices open the dashboard's page Updates, and an update is told too.
+- **Changed by** [D-386](#d-386) and [D-387](#d-387): the notice waits for a program that fills the screen, and there are three more kinds: a running version that did not pass its checks, a change of the person's own that did not start, and a daily update that has not worked for weeks.
 - **Decided:** 2026-12-15 ([E-222](../DEVELOPMENT.md)).
 - **Context:** greenboot takes a new version back by itself after failed start-up health checks. When GRUB starts another
   version than the loaded update, greenboot makes that start permanent. It tells the person of either only in
@@ -5010,6 +5018,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 - **Status:** accepted. UNIT (E-310); the window was opened with real GTK and stand-ins for rpm-ostree and pkexec. VIRTUAL: in a lab VM
   ([records](../evidence/fixes/updates-page/vm/README.md)).
+- **Changed by** [D-387](#d-387): the page also says why the last update did not work, with the step in words. It has no button for that.
 - **Context:** going back from a bad update is one command since [D-085](#d-085), but it needs a terminal and somebody who knows
   the command. The dashboard showed nothing about updates ([D-110](#d-110), alternative 2).
 - **Decision:**
@@ -5049,6 +5058,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 - **Status:** accepted. UNIT (E-311); VIRTUAL: a real first start after an update in a lab VM
   ([records](../evidence/fixes/updates-page/vm/README.md)). Amends [D-110](#d-110).
+- **Changed by** [D-386](#d-386) and [D-387](#d-387): a loaded update is now told once, by `uupd` itself. The rejected alternative 2 above was about a notice at each login.
 - **Context:** the daily update loads a version in the background, and the next restart starts it without a word. A player whose
   game then stops working does not know that anything changed, nor that the version before is still on the PC.
 - **Decision:**
@@ -5081,6 +5091,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 - **Status:** accepted. UNIT (E-314); the boot menus were made by the real ostree 2026.4 in a chroot. VIRTUAL: steps 1 and 2 of the
   VM case passed in a lab VM ([records](../evidence/fixes/keep-version/vm/README.md)).
+- **Changed by** E-760: `ujust tgos-updates hold` says that the restart *may* remove the version before, since this pin can keep it.
 - **Context:** ostree keeps the running version, the loaded one and pinned ones, and removes the others when it writes the boot
   menu at the shutdown. After an update that leaves the version before. A local change (`rpm-ostree install`, a kernel parameter)
   loads the RUNNING version once more, and after the restart both entries are that version ([KI-181](known-issues.md), seen on the
@@ -5349,6 +5360,7 @@ patched packages (2026-12-22).**
   greenboot's way back followed a failed count, and a single failing version came to rest at `boot_counter=-2`. Not run: both
   entries with D-176's code (E-273's step 4b). Not shown: a PC, power cuts (every restart was clean), a count with `tgos_left`,
   `rest` not written in the failed start (as after a power cut), the count's PCR 8 events, what a version at rest shows on the desktop. It amends [D-112](#d-112) and [D-135](#d-135).
+- **Changed by** E-760: `tgos mode` makes a damaged memory of the boot menu whole too, so that the switch works at once.
 - **Decided:** 2026-12-22 (E-352), from the list of edge cases ([release-criteria-0.9.md](release-criteria-0.9.md), section 1) and its principle to
   test combinations of failures. Two independent reviews found seven faults in the first version and five in
   the second; each is handled ([review](../evidence/edge-cases-1.0/review.md)). **Amended** on the same day (E-356): the PC comes to rest with a count of
@@ -5914,6 +5926,7 @@ patched packages (2026-12-22).**
 **A copy of the system's disk is told at each login (2026-12-22)**
 
 - **Status:** accepted. UNIT.
+- **Changed by** [D-386](#d-386): the notice names both disks by model and size, and says first that one of them should be unplugged.
 - **Decided:** 2026-12-22, from edge case 3.6 ([release-criteria-0.9.md](release-criteria-0.9.md)).
 - **Context:** people move to a larger disk by copying the old one block by block, and leave both in the PC. Every UUID then exists twice: the EFI
   partition's, `/boot`'s, the system's. In a VM the running system came from the one disk and `/boot` from the other (E-410, KI-231).
@@ -7469,6 +7482,7 @@ does (2026-12-22)**
 **A keyboard that was plugged in while the PC was locked is named in a message after the unlocking (2026-12-23)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-604). Shown in a VM with the whole image and an emulated keyboard (10 of 10 checks); **[UNTESTED]** on a PC and with a real keyboard.
+- **Changed by** [D-386](#d-386): the title is "Something that can type was plugged in while the PC was locked", what to do comes before the names, and at most two names are shown.
 - **Context:** [D-273](#d-273) lets a new keyboard work at the lock screen, since whoever has only one could not unlock the PC otherwise. Small devices are sold that say they are a keyboard and type what somebody has written into them. Behind the lock screen such a device reaches nothing. It can wait for the unlocking, and then it types
   in the person's name ([KI-349](known-issues.md)).
 - **Decision:**
@@ -7486,6 +7500,7 @@ does (2026-12-22)**
 **An older version does not come by itself as an update; a bad version is taken back by a new one with a higher number (2026-12-23)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-605). It changes [D-028](#d-028). Shown in a VM with the whole image (17 of 17 checks); **[UNTESTED]** on a PC and with GitHub's registry.
+- **Changed by** [D-387](#d-387): the notice also says how to take the older version all the same.
 - **Context:** D-028 left the risk of an old signed version open on purpose, because moving `stable` back was the way to take a bad version back. Two things have changed since. [D-088](#d-088) says that a take-back is a new version with its own number and its own release run, since only that reaches PCs with added packages. And the list of repaired flaws has grown: each one
   that a release repairs would come back with an older version.
 - **Decision:**
@@ -7504,6 +7519,7 @@ does (2026-12-22)**
 **TGOS asks what the address names before an update, and downloads nothing that it would remove again (2026-12-23)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-606). It adds to [D-036](#d-036) and [D-304](#d-304). Shown in a VM with the whole image (17 of 17 checks); **[UNTESTED]** on a PC and with GitHub's registry on a whole system.
+- **Changed by** [D-387](#d-387): the program between `uupd` and `bootc` also changes one answer: it leaves out the date of the running version while that is less than 90 days old and nothing is loaded.
 - **Context:** `tgos-failed-updates` removed a version that failed here, that a person left, or that is older than the running one after the daily update had loaded it. That cost what a person had loaded for the next start, and probably a download each day when the version was not on the PC any more (0.27 GB for 0.1.9 on a PC with 0.1.8, more with another base). An older version could also start after a shutdown in the middle of the update.
 - **Decision:**
   1. `uupd` starts `bootc` and `rpm-ostree` through two small programs, which it is told by the environment. Before an upgrade they ask the registry for the digest and the version that the address names.
@@ -7842,6 +7858,7 @@ does (2026-12-22)**
 **What a player is told after a crash, and who may read what (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-520). UNIT (`tests/test_crash_notice.py`, `tests/test_crash_report.py`), VIRTUAL.
+- **Changed by** [D-386](#d-386) and [D-389](#d-389): the notice waits for a program that fills the screen and counts as told only when it was seen. A PC that went off from heat or a hardware error gets a notice too, although it left no dump (item 2), and that one goes before a newer crash. A report whose time is ahead of the clock is told.
 - **Context:** the end of a kernel log can hold names of programs and people, folder names, network addresses and serial numbers, and a program can write lines into it that look like the kernel's.
 - **Decision:**
   1. **One notice for each crash and user.** The user unit `tgos-crash-notice.service` reads the saved reports after the login, also days later, and shows the newest crash that this user has not been told about, up to seven days old. It stays until it is closed,
@@ -7863,6 +7880,7 @@ does (2026-12-22)**
 **One saved format and one page of the dashboard, Problems, for everything that went wrong (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-530). UNIT.
+- **Changed by** [D-385](#d-385) and [D-389](#d-389): a report can be copied with a button, a folder that is refused is named on the page, and the limits for a report's time hold only for the player's own reports. The report about a stop of the graphics card goes when the game's own report about the same stop is saved.
 - **Context:** two things were wanted: a plain-English log and pop-up when a game closes because of a security check, and a saved report after a crash of the whole PC. Two programs find these out, one as the player and
   one as root. A player should not have to look in two places.
 - **Decision:** both write the format `tgos-problem/1` (`src/tgos/problems.py`): one JSON file with a title, a summary and sections of plain lines, and the same as text beside it. The player's reports lie in `~/.local/state/tgos/problems` (the newest
@@ -7880,6 +7898,7 @@ does (2026-12-22)**
 **Why a game closed is read from log files after its end (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-530). UNIT.
+- **Changed by** [D-385](#d-385): the kernel's log is also read for a full memory and for a wake-up of the PC, in the same bounded way, and Steam's list of libraries for a drive that is gone.
 - **Context:** an anti-cheat watches for programs that look into the game. Vendors object to reading or changing a game's memory, to code loaded into it and to made-up input. None of them says in writing that reading its log files is harmless, so
   that is an inference, and the way to be safe is to do as little as possible.
 - **Decision:** `tgos-game-watch.service` reads only the lines that Steam and the Epic Games Launcher add to their own logs. When one says that a game has ended, `tgos-game-check@.service` reads the anti-cheat's log, Fortnite's own log, the launchers' logs, systemd's
@@ -7901,6 +7920,7 @@ does (2026-12-22)**
 **The explanation says how it knows (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-530). UNIT.
+- **Changed by** [D-385](#d-385): the title has the reason, what is sure and what is a guess is said once in the text (item 3's section and the list under "How sure" are gone), there are new reasons, and more ends get a notice (item 6).
 - **Context:** the example that the work began with is Call of Duty, which closes on Linux without a word. The game makes its own checks and tells nobody their results. TGOS has a list of its own checks. Put side by side without a word, a player would read them as the
   game's, and a failed one as the reason.
 - **Decision:** every report has one reason, and names its source: **written down** (the anti-cheat's or the game's own words, quoted), **found** (Epic's launcher wrote what Easy Anti-Cheat misses on this PC; that the game closed because of it is
@@ -8094,6 +8114,115 @@ does (2026-12-22)**
   6. **What other decisions quoted has changed with it:** the advice for Fortnite in another launcher than Epic's own says "Use that one" and no longer that no start another way was recorded ([D-046](#d-046), item 3).
 - **Rejected:** taking the limits out of the records too, because a claim is only worth something beside them. Dropping the mark [UNTESTED] altogether: a reader who erases a disk by a step has to know that nobody has done it. A softer word for a failed check.
 - **Evidence:** E-780, [record](../evidence/confident-wording/README.md), `tests/test_player_texts.py`.
+
+### D-385
+
+**A report about a game or the graphics card gives the reason first and says everything once; a notice comes for every end that is worth one, and waits for the driver's last word (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-760). UNIT. It changes [D-257](#d-257) (items 3, 4 and 6, and the list of sources) and [D-291](#d-291) (items 1 to 4).
+- **Context:** a review of every sentence, and of the ways in which a game can end, found three kinds of fault. The title said "closed right after it started" and left the reason to a text that said it up to four times. Two common reasons were missing: a full memory and a drive that is gone.
+  And "restart the PC" could come over a game whose card was still restarting, because TGOS judged after ten seconds and the slowest restart in public reports took 58.
+- **Decision:**
+  1. **The title has the reason,** at most 95 characters: "Game X closed after 50 minutes: the PC ran out of memory". Then one paragraph with the reason and one thing to do. It is also the text of the notice, at most 345 characters. "What you can do" holds only what goes beyond it, and "Details" the quotes, times, codes and TGOS's checks. Nothing is said twice.
+     The lengths are what the image's own Plasma shows uncut (E-762).
+  2. **A guess is called one once,** with "most likely" or "can be why". The section "How sure this is" is gone, and so are the number of passed checks and what a publisher asks for on Windows, except where this PC lacks it.
+  3. **New reasons:** the PC's memory was full and the system closed the game, or another program just before; the drive with the game is gone; the PC had just woken up. How each is recognised and how sure it is stands in [the record](../evidence/why-game-quit/README.md#what-a-report-looks-like-now).
+  4. **A crash in the first two minutes gets a notice also for a game without an anti-cheat.** So do an error in the first minute, and, at any time, a full memory that closed the game, a drive that is gone, a wake-up just before, a program that could not be started, and a stop of the graphics card that no notice has told yet.
+  5. **The message about the graphics card waits for the driver's last word:** ten seconds as before if the driver has written how the stop ended, and up to 70 if it has not. A game that ends meanwhile is told as closed, with the card as the reason, in one notice.
+     One start of a game gets at most two such messages, the second only if the card had come back at first and is lost later. The game is named only if it was its picture that stopped; another program's own error is no reason for the game's end.
+  6. **At the login a stop of the last seven days is told,** not only of the last day, once, and not when the notice about a crash of the whole PC tells the same event.
+  7. **The advice about the card begins with what costs nothing:** ray tracing and frame generation off, an overclock or undervolt undone. If it happens again: heat, and the memory profile (XMP or EXPO) in the BIOS settings, with the way there and the warning about BitLocker before it.
+- **Rejected alternatives and why:**
+  1. A notice for each crash of a game, whenever it comes. Some games crash whenever they are closed, and nobody can tell the two apart from outside. A later crash is saved for the page Problems.
+  2. "Restart the PC" after ten seconds, corrected by a second notice. Whoever follows the first one loses a game that would have gone on.
+  3. To count the kernel's lines about a group of programs with a limit of its own ("Memory cgroup out of memory") as a full memory. They say nothing about the PC's memory.
+  4. The words of `systemd-oomd`. Its line was never seen on a PC of ours, so such an end still looks like Steam's Stop button ([KI-426](known-issues.md)).
+- **Consequences:** the message about a card whose driver stays silent comes up to a minute later than before. The new sentences and the new reasons have run in the unit tests only **[UNTESTED]**.
+- **Evidence:** E-760, [record](../evidence/error-messages/README.md), [examples of every report](../evidence/why-game-quit/examples.md), `tests/test_why_game.py`, `tests/test_graphics.py`.
+
+### D-386
+
+**A notice waits while a program fills the screen, stays long enough to be read, and counts as told only when it was on the screen (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-760, E-762). UNIT; on the image's own Plasma 6.8.4 in a container, with a stand-in for the game. It changes [D-062](#d-062), [D-110](#d-110), [D-156](#d-156), [D-195](#d-195), [D-251](#d-251), [D-303](#d-303) and the notice of [D-056](#d-056).
+- **Context:** while a program fills the screen, or "Do Not Disturb" is on, Plasma puts an ordinary notice into its list and never shows it later. TGOS had noted it as told. So the notice about a crash was lost for good when a game started by itself after the login. Three small programs used `notify-send` once,
+  and at a login the desktop is often not ready yet.
+- **Decision:**
+  1. **An ordinary notice waits.** The desktop says itself whether it holds notices back (`Inhibited` of `org.freedesktop.Notifications`). TGOS looks every two seconds, for six hours at most, and shows the notice after two free looks in a row. After six hours it goes into the desktop's list and is not noted as told.
+  2. **It counts as told when it was on the screen.** Until then the next login tries again. After the wait TGOS asks once more whether the news is still true, for example whether the game runs again.
+  3. **Urgent ones do not wait:** the graphics card that stops during a game, the failing disk, two equal disks, a keyboard that came while the PC was locked. That is as before.
+  4. **How long:** a notice at the login or about an update stays for a minute, and one about a crash until it is closed.
+  5. **One helper for the programs without a window,** `tgos-show-notice`: it waits in the same way (one look every five seconds), tries seven times, ten seconds apart, and says with its exit code whether the desktop took the notice.
+  6. **A check that did not finish is told:** "This PC's security check didn't finish", with the button to press. Silence looked like "all is well".
+  7. **What to do comes first** in the notices about disks and keyboards, because the end of a long text is cut. Disks are named by their model, and at most two keyboards are named.
+- **Rejected alternatives and why:**
+  1. To make every notice urgent. It would cover a match for something that can wait, and Plasma shows an urgent one until it is closed.
+  2. To leave it to the desktop's list. Nobody looks there for something that he does not know of.
+  3. To wait without an end. A unit that waits for days holds memory for a notice that is out of date.
+  4. To watch for the window of a game. The desktop knows better what it hides, and says it.
+- **Consequences:** in the Steam session (gamescope) there are no notices, as before; the page Problems has the reports. "Do Not Disturb" for longer than six hours leaves the notice to the next login. What still stays unseen: [KI-431](known-issues.md).
+- **Evidence:** E-760, E-762, [record with pictures](../evidence/error-messages/README.md), `tests/test_login_notice.py`, `tests/test_crash_notice.py`, `tests/test_show_notice.py`.
+
+### D-387
+
+**Updates that don't come are told, with the reason and the step; Bazzite's daily warning about an old version waits (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-760). UNIT; `uupd`'s own part was tried with the image's `uupd` in a container. It changes [D-110](#d-110), [D-156](#d-156) and [D-305](#d-305).
+- **Context:** an update can fail every day without a word on the desktop: a full disk, a network that is always metered, a signature that does not fit. At the same time `uupd` warned each day, as critical, "There hasn't been an update in over a month", on PCs where all was well,
+  because TGOS had published nothing newer ([KI-350](known-issues.md)). The one notice was missing, and the other one was wrong.
+- **Decision:**
+  1. `tgos-failed-updates` notes each day how the daily update ended (`/var/lib/tgos/update-tries.json`). A run that found nothing newer has worked.
+  2. After **14 days** without one that worked, a notice at the login says for how many weeks, why, and what to do. The reasons are: a metered connection, no network, an empty battery, a busy PC, a download that was cut, the server, a full disk, a signature, an added package, or that it failed. It comes again after seven days at the earliest.
+     It does not come when the daily update is switched off or the person keeps a version, nor right after a PC was off for ten days.
+  3. The page Updates and `ujust tgos-updates status` give the same reason and step.
+  4. **The month warning waits.** `uupd` asks bootc for the running version's date. TGOS's program between the two leaves the date out while nothing is loaded and the version is less than 90 days old. After that the warning comes.
+  5. **A loaded update is told once,** by `uupd` itself ("System Update Ready"), since a PC that only sleeps never starts it.
+  6. **A failed start-up check of the running version is told,** and so is a change of the person's own that did not start. Where a version was skipped, the text says how to take it all the same.
+- **Rejected alternatives and why:**
+  1. To silence the month warning for good. A PC whose updates are held back without an error would never hear of it ([KI-427](known-issues.md)).
+  2. A notice for each day that failed. Most repair themselves the next day.
+  3. A button that repairs. Each reason needs another step, and some of them delete something.
+  4. TGOS's own notice about a loaded update. `uupd` has one, and two would come.
+- **Consequences:** a PC with packages from `rpm-ostree install` still gets the month warning, because there `uupd` asks another program ([KI-427](known-issues.md)). Somebody who withholds versions without an error is noticed after 90 days, not after 30.
+- **Evidence:** E-760, [record](../evidence/error-messages/README.md), `tests/test_failed_updates.py`, `tests/test_ask_first.py`, `tests/test_dashboard_updates.py`.
+
+### D-388
+
+**A damaged rule for signatures is replaced by the image's own, and never by a weaker one (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-760). UNIT. It adds to [D-012](#d-012) and [INV-16](security-invariants.md#inv-16).
+- **Context:** `/etc/containers/policy.json` says whose images the PC accepts. When a power cut or a slip in an editor left it unreadable, `tgos-update-rule` stopped with an error at every start. Then no update could be checked, so none came, and nothing told the person. A missing file was already written anew from the image.
+- **Decision:** a file that is no JSON, has the wrong shape or no default is handled like a missing one: TGOS writes the image's copy with its rule. The damaged file is kept beside it as `policy.json.damaged`, for root only.
+- **Why the invariant holds:**
+  1. The damaged file accepted nothing: the container tools refuse to work with it.
+  2. The replacement is the file of a fresh installation. Its default is to reject, and TGOS's images are accepted only with this version's keys.
+  3. Nothing of the damaged file is taken over, so nobody can put a rule in by damaging it. Writing the file needs root, as before.
+  4. If the image's own copy cannot be read either, nothing is written, and the program ends with an error as before.
+- **Rejected alternatives and why:**
+  1. To repair the file and keep what can still be read. Whoever guesses what a rule for signatures meant can guess too much.
+  2. To write only TGOS's rule. Then Bazzite's own images, and containers from other places, would be refused, unlike on a fresh PC.
+  3. To tell the person and change nothing. The step would be to do by hand what the program does.
+- **Consequences:** rules that a person had added are gone from the active file, and have to be copied back from the damaged one. Other places that Bazzite's file accepts are accepted again, as on every fresh installation.
+- **Evidence:** E-760, `tests/test_update_source.py` (`test_a_damaged_file_is_replaced_by_the_images_and_is_never_less_strict`, `test_a_damaged_file_stays_when_the_images_copy_cannot_be_read_either`).
+
+### D-389
+
+**When the PC went off by itself, TGOS says why where the processor has noted it (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-760). UNIT; the reading of the journal in the collector's own unit also in a small system in QEMU (VIRTUAL). The kernel's line itself was never seen by TGOS on a real PC **[UNTESTED]** ([KI-428](known-issues.md)). It adds to [D-251](#d-251).
+- **Context:** a PC that overheats or whose processor reports an error goes off without a crash report. TGOS could only list "This PC stopped without being shut down". On AMD's Ryzen the chipset keeps the reason of the last reset, and the kernel writes it into its log at the next start ("x86/amd: Previous system reset reason").
+- **Decision:**
+  1. After a start that ended without a shutdown, `tgos-crash-report` reads that one line from the journal. Six of the kernel's texts have a clear meaning: heat (two), a hardware error (two), a system that stood still, and a power button held for four seconds.
+  2. **Heat and a hardware error get a notice,** "This PC switched itself off because it got too hot" and "This PC stopped because of a hardware error", with what to do. They go before a crash that is newer. The other two only stand in the report.
+  3. If Windows ran in between, the reason can be from there, and the report says so.
+  4. Without such a line the report says what is known: until when the PC ran, and that a freeze, a power cut, an empty battery or the power button is most likely. It names the three keys of [D-290](#d-290) for the next time.
+- **Rejected alternatives and why:**
+  1. To read the chipset's register directly. It needs `/dev/mem`, which Protected Gaming Mode closes.
+  2. To read the kernel's log from the device `/dev/kmsg`. It needs a capability that the program does not have; the journal holds the same line.
+  3. To use the kernel's other texts, for example for a reset by software. They also come after an ordinary restart.
+  4. To guess where there is no line, for example from the last temperature. A wrong cause sends somebody to buy a cooler.
+- **Consequences:** nothing changes on Intel's processors and on older ones of AMD: there the kernel writes no such line. The time in the report can be some minutes early, because the journal goes to the disk every five minutes.
+- **Evidence:** E-760, `tests/test_crash_report.py`, `tests/test_crash_notice.py`, [the run in a small system](../evidence/fixes/mid-game-crashes/README.md) (case `off`).
 
 ### D-335
 
@@ -8447,6 +8576,7 @@ does (2026-12-22)**
 **TGOS tells the player that the graphics card stopped answering (2026-12-23)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-580, E-582). UNIT, and VIRTUAL with the driver's lines written by hand ([record](../evidence/fixes/graphics-hangs/README.md)). No card that hangs has been seen by it **[UNTESTED]**.
+- **Changed by** [D-385](#d-385): the message waits up to 70 seconds for the driver's last word (item 1), a stop of the last seven days is told at the login (item 3), and the advice begins with ray tracing and frame generation (item 4).
 - **Context:** `tgos why` did not know of such a stop. A game that lost the card was "a crash" or "TGOS does not know". KWin's own message is hidden while a game fills the screen, does not name the game, and does not come at all on NVIDIA; on Intel it comes only for a card that the driver has given up, and says "was reset" there too. Whoever had to switch the PC off was never told anything.
 - **Decision:** `src/tgos/graphics.py` knows the lines with which amdgpu, i915, xe and NVIDIA's driver say that the card stopped, that it came back, or that it did not.
   1. **During the game:** `tgos-game-watch.service` listens to the kernel's log while a game from Steam or Epic's launcher runs. Ten seconds after such a line, if the game has not ended, one message appears over the game: what happened, and to close the game with Alt and F4, or to restart the PC. It leaves the screen after a minute and stays in the desktop's list of notices.
