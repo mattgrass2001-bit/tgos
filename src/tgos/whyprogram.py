@@ -784,6 +784,8 @@ def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subp
     desk = next((d for d in found[0] if mine and int(d.written) < first and d.comm in gamelogs.DRAWS and d.unit == DESKTOP[d.comm] and all(-2 <= r.at - d.at <= 5 for r in mine)), None)
     before = [r for r in found[0] if desk and int(r.written) < first and -2 <= r.at - desk.at <= 5 and (r is desk or of_a_game(r, ended + running) is None)]          # ... beside those that it named
     all_ = together([*mine, *before], home, ask, sleep, run=run, known=known)
+    told = lambda x: any(x.record is r for r in before)  # noqa: E731
+    all_ = all_ if all_ and all_[0].desktop else [x for x in all_ if not told(x)]                # the desktop's own had been ended from outside, so it took nothing with it
     if not all_:
         print("Nothing to tell.")
         return 0
@@ -830,8 +832,8 @@ def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subp
         print(f"tgos why: the report couldn't be saved: {exc}", file=sys.stderr)
     if leaving or a.closed_for_memory or not whygame.notices_on(home) or cause == "graphics" and (a.card_told or whygame.tells_the_card(a.card, ended, running, lambda u: gamelogs.unit_gone(u, ask), graphics.told(home))):
         return 0
-    if lead.record is desk or cause == "graphics" and any(s.end >= a.card.at - 1 and whygame.look_into(s, home, whygame.game_entries(), run, ended)[1].cause == "graphics" for s in ended[-3:]):
-        print(f"No notice: {'the crash of the desktop was looked at before' if lead.record is desk else 'a game ended with the graphics card too, and its own report says it'}.")
+    if told(lead) or cause == "graphics" and any(s.end >= a.card.at - 1 and whygame.look_into(s, home, whygame.game_entries(), run, ended)[1].cause == "graphics" for s in ended[-3:]):
+        print(f"No notice: {'the crash of the desktop was looked at before' if told(lead) else 'a game ended with the graphics card too, and its own report says it'}.")
         return 0
     today = [(at, what) for at, what in was if now - at < graphics.DAY]
     per = Counter(what for _, what in today)
@@ -955,7 +957,7 @@ def unseen(run=gamelogs.run_bounded) -> str:
     return gamelogs.NOT_READ if found is None else gamelogs.TOO_MANY if not found[1] else "" if found[0] else gamelogs.blind_spot(time.time(), run)
 
 
-PAGES = 200                    # lines about the units of a program that has one for each page: enough to find one that was there before the crash
+PAGES = 4 * gamelogs.JOURNAL_RECORDS       # lines about the units of a program that has one for each page: enough to find one that was there before the crash
 
 
 def went_on(x: Crashed, home: Path, run=gamelogs.run_bounded) -> bool:

@@ -254,7 +254,8 @@ def test_a_page_of_a_browser_from_flathub_that_was_closed_since(pc, monkeypatch,
     pc.menu("com.google.Chrome", "Google Chrome", "flatpak/exports/share/applications", "Categories=Network;WebBrowser;")
     browser, page, later = (f"app-flatpak-com.google.Chrome-{n}.scope" for n in (4000, 5000, 6000))
     rows = [dump(pid=5003, unit=page, comm="chrome", exe="/app/extra/chrome", at=NOW - 7200), *unit_ran(NOW - 9000, NOW - 7199 + closed, browser), *unit_ran(NOW - 8000, NOW - 7199, page),
-            *unit_ran(NOW - 7100, NOW - 600, later)]                                        # started again after that: no sign of anything
+            *unit_ran(NOW - 7100, NOW - 600, later),                                        # started again after that: no sign of anything
+            *[x for n in range(300) for x in unit_ran(NOW - 7000 + n, NOW - 6900 + n, f"app-flatpak-com.google.Chrome-{7000 + n}.scope")]]          # and many more pages
     assert why(monkeypatch, capsys, pc, rows, "chrome")[1].startswith(says)
     assert why(monkeypatch, capsys, pc, rows)[1].startswith("Google Chrome crashed") == (not closed)
 
@@ -267,6 +268,37 @@ def test_of_gamescope_and_the_game_in_it_the_first_one_counts(pc, monkeypatch, g
     p, = pc.check(dump(pid=7, unit=LUTRIS, comm="gamescope-wl", exe="/usr/bin/gamescope", at=NOW + gamescope), dump(pid=8, unit=LUTRIS, comm="Celeste.bin.x86", exe="/home/a/Games/Celeste/Celeste.bin.x86_64", at=NOW + game, took=2),
                   units={LUTRIS: ("active", 5, "")})
     assert p.title == title and says in p.summary and "one common cause" not in p.summary
+
+
+def test_two_processes_of_the_game_and_then_gamescope(pc, monkeypatch):  # noqa: F811
+    as_installed(monkeypatch, pc)
+    pc.menu("net.lutris.Lutris", "Lutris", "usr/applications", "Categories=Game;PackageManager;", "lutris %U")
+    of = lambda pid, at, comm: dump(pid=pid, unit=LUTRIS, comm=comm, exe=f"/usr/bin/{comm.removesuffix('-wl')}" if comm.startswith("gamescope") else "/home/a/Games/Celeste/Celeste", at=NOW + at)  # noqa: E731
+    p, = pc.check(of(7, 0, "Celeste"), of(8, 0.4, "Celeste-render"), of(9, 1, "gamescope-wl"), of(10, 1, "gamescopereaper"), units={LUTRIS: ("active", 5, "")})
+    assert "Celeste" in p.title and "gamescope" not in p.title + p.summary
+    p, = pc.check(of(17, 101, "Celeste"), of(19, 100, "gamescope-wl"), of(20, 100, "gamescopereaper"), units={LUTRIS: ("active", 5, "")}, first=int(NOW + 99))
+    assert p.title == '"gamescope" crashed' and "It runs around a game, which closed with it." in p.summary
+
+
+@pytest.mark.parametrize("x11", [0, 1])
+def test_a_late_record_after_a_crash_of_both_parts_of_the_desktop_is_no_second_notice(pc, monkeypatch, x11):  # noqa: F811
+    a, _, _ = three(pc)
+    rows = [dump(pid=9, unit=KWIN, comm="kwin_wayland", exe="/usr/bin/kwin_wayland", took=2), dump(pid=10, unit=X.DESKTOP["Xwayland"], comm="Xwayland", exe="/usr/bin/Xwayland", at=NOW + x11, took=2), a]
+    late = dump(pid=20, unit=f"app-c@{HEX}.service", comm="c", exe="/usr/bin/c", at=NOW + 1, took=25)
+    assert len(pc.check(*rows, units=RUNS)) == 1
+    assert pc.check(*rows, late, units=RUNS, first=int(NOW + 26), last=int(NOW + 26)) == []
+    p, = pc.saved()
+    assert p.title == "The desktop crashed and came back" and '"Alpha" and "Gamma" went with it.' in p.summary
+
+
+def test_a_program_beside_a_desktop_that_had_been_ended_from_outside(pc, monkeypatch):  # noqa: F811
+    """Then nothing went with the desktop: the late one is told by itself, and what was told before stays out of it."""
+    a, _, _ = three(pc)
+    kwin = dump(pid=9, unit=KWIN, comm="kwin_wayland", exe="/usr/bin/kwin_wayland", took=2)
+    late = dump(pid=20, unit=f"app-c@{HEX}.service", comm="c", exe="/usr/bin/c", at=NOW + 1, took=25)
+    monkeypatch.setattr(X, "ended_from_outside", lambda rows, *_: {id(r): "it was ended" for r in rows if r.comm == "kwin_wayland"})
+    assert [p.title for p in pc.check(kwin, a, units=RUNS)] == ['"Alpha" crashed']
+    assert [p.title for p in pc.check(kwin, a, late, units=RUNS, first=int(NOW + 26), last=int(NOW + 26))] == ['"Gamma" crashed']
 
 
 def test_a_late_record_does_not_take_the_others_out_of_the_desktops_report(pc, monkeypatch):  # noqa: F811
