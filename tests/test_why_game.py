@@ -1774,7 +1774,7 @@ def test_a_journal_of_any_size_takes_no_more_memory(pc, tmp_path, what):
         signal, mib, seconds = r.stdout.split()
         assert not Path("/proc", (tmp_path / "pid").read_text().strip()).exists()
         return signal, int(mib), float(seconds)
-    nothing, small, _ = run('case "$*" in *--output=cat*) echo a line of long ago;; esac')
+    nothing, small, _ = run('case "$*" in *--output-fields=_BOOT_ID*) echo "{}";; esac')                    # a line of long ago
     signal, mib, seconds = run(HUGE[what])
     assert nothing == "0" and signal == ("11" if "own" in what else "None")           # what was not read to its end is not called "no crash"
     assert mib < small + 25 and seconds < 5, (small, mib, seconds)
