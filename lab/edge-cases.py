@@ -8116,7 +8116,8 @@ DESKTOP_PARTS = ("for u in plasma-kwin_wayland plasma-plasmashell plasma-kded6 p
 def a_long_shortage_ends_an_app_and_not_the_desktop(v: Edge):
     """Everything that a person has open stands still because the memory is short, first through an app beside a game that leaves room, then through the game itself. After its 20 seconds systemd-oomd ends the one that
     fills the memory, and the desktop is the same as before (D-476). What systemd-oomd watches is the image's, and so are its 20 seconds. The shortage is the lab's: a limit for the whole session, less than the stand-ins
-    and the desktop use all the time, lower every 75 seconds until something ends. All of them standing still for 40 % of the time is enough here, in place of 80 %: a fast PC brings pages back from the swap quickly."""
+    and the desktop use all the time, lower every 75 seconds until something ends. All of them standing still for 40 % of the time is enough here, in place of 80 %: a fast PC brings pages back from the swap quickly.
+    In the second round tgos-game-memory is off. It lets go of a game that doesn't fit, but goes by the PC's memory for that and not by the lab's limit."""
     other = "app-org.example.Other-1.scope"
     session = "s=/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service; "
     the_desktop_stays_open(v)
@@ -8127,6 +8128,8 @@ def a_long_shortage_ends_an_app_and_not_the_desktop(v: Edge):
     marked = "sudo journalctl -b --no-pager -o cat -u systemd-oomd | grep '^Marked ' | sed 's|/user[^ ]*/||g' | cut -c1-200"
     for who, unit in (("an app", other), ("the game", GAME_UNIT)):
         sizes = {GAME_UNIT: 400, other: 1200} if unit == other else {GAME_UNIT: 1200}
+        if unit == GAME_UNIT:
+            v.out("systemctl --user mask --now tgos-game-memory.service")
         before, known = v.out(f"rm -f {SHORT}/*.txt; {DESKTOP_PARTS}"), len(v.out(marked).splitlines())
         for u, size in sizes.items():
             v.out(IN_A_SCOPE.format(u, f"{SCORE}{SHORT}/frames {u[:9]} 60 1800 {size} 100 100 -", u) + f"; for i in $(seq 90); do [ -e {SHORT}/{u}.txt ] && grep -q ready {SHORT}/{u}.txt && break; sleep 1; done")
@@ -8138,7 +8141,7 @@ def a_long_shortage_ends_an_app_and_not_the_desktop(v: Edge):
         after = v.out(DESKTOP_PARTS)
         v.r.check(after == before and before.count(" 0 ") == 0 and len(before.splitlines()) == 8, f"{who} fills the memory: each part of the desktop is the same as before\n{before}\n{after if after != before else ''}")
         v.out("pkill -TERM -x frames; for i in $(seq 60); do pgrep -x frames >/dev/null || break; sleep 1; done; systemctl --user reset-failed")
-    v.out(f"rm -r {SHORT} ~/.config/systemd/user/slice.d; systemctl --user daemon-reload")
+    v.out(f"rm -r {SHORT} ~/.config/systemd/user/slice.d; systemctl --user unmask tgos-game-memory.service; systemctl --user daemon-reload")
 
 
 def hour_without_a_restart(v: Edge, since: dict) -> None:
