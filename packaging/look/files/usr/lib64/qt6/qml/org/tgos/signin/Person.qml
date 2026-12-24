@@ -13,8 +13,8 @@ T.AbstractButton {
     focusPolicy: Qt.TabFocus
     hoverEnabled: true
     Accessible.name: text
-    Keys.onReturnPressed: click()
-    Keys.onEnterPressed: click()
+    Keys.onReturnPressed: event => { if (!event.isAutoRepeat) { click() } }
+    Keys.onEnterPressed: event => { if (!event.isAutoRepeat) { click() } }
     background: Press { hovered: person.hovered; pressed: person.down; chosen: person.visualFocus }
     contentItem: Item {
         Face { id: face; anchors { left: parent.left; leftMargin: 6; verticalCenter: parent.verticalCenter } width: 28; height: 28 }

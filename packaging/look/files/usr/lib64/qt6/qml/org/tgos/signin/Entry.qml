@@ -17,7 +17,7 @@ T.TextField {
     signal stepped(int by)               // left or right, with nothing typed yet
     signal moved()                       // a key of the number pad moved instead of giving a number
 
-    implicitWidth: 280
+    implicitWidth: Math.round(280 * Fonts.grow)
     implicitHeight: 36
     leftPadding: mirroredNow ? ends.width + 6 : 10
     rightPadding: mirroredNow ? 10 : ends.width + 6
@@ -27,7 +27,7 @@ T.TextField {
     color: Kirigami.Theme.textColor
     selectionColor: Kirigami.Theme.highlightColor
     selectedTextColor: Kirigami.Theme.highlightedTextColor
-    placeholderTextColor: Kirigami.Theme.disabledTextColor
+    placeholderTextColor: Qt.alpha(Kirigami.Theme.textColor, 0.78)        // readable on every picture
     selectByMouse: true
     renderType: Text.NativeRendering
     echoMode: secret && !shown ? TextInput.Password : TextInput.Normal
@@ -39,6 +39,8 @@ T.TextField {
     Keys.onPressed: event => {
         if (event.modifiers & Qt.KeypadModifier && (event.key === Qt.Key_Clear || event.key === Qt.Key_Insert || event.key === Qt.Key_Delete || event.key >= Qt.Key_Home && event.key <= Qt.Key_PageDown)) {
             moved();
+        } else if (event.isAutoRepeat && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+            event.accepted = true;       // held a little too long is still one answer
         } else if (text === "" && (event.key === Qt.Key_Left || event.key === Qt.Key_Right)) {
             stepped((event.key === Qt.Key_Right) !== mirroredNow ? 1 : -1);
             event.accepted = true;

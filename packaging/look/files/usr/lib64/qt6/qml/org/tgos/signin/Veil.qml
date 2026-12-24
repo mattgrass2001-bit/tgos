@@ -9,7 +9,7 @@ Item {
     property bool below: true            // there are words in the lower part
     readonly property color dark: Qt.darker(Kirigami.Theme.backgroundColor, 5)
 
-    Rectangle { anchors.fill: parent; visible: !veil.ownPicture; color: Qt.alpha(veil.dark, 0.55) }
+    Rectangle { anchors.fill: parent; visible: !veil.ownPicture; color: Qt.alpha(veil.dark, 0.64) }
     Rectangle {
         anchors { left: parent.left; right: parent.right; top: parent.top }
         height: parent.height / 3

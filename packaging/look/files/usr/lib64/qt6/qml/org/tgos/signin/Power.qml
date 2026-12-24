@@ -34,7 +34,14 @@ FocusScope {
     Timer { running: !page.list && !Shared.held; interval: 1000; repeat: true; onTriggered: if (--page.seconds <= 0) { stop(); page.turn() } }
     Shortcut { sequences: ["Escape"]; onActivated: page.cancelRequested() }
     // this page comes by keys: show where Enter would press. Only once the window has the keyboard, for before that Qt marks nothing
-    Window.onActiveChanged: if (Window.active && list) { page.forceActiveFocus(); choices.itemAt(0)?.forceActiveFocus(Qt.TabFocusReason) }
+    Window.onActiveChanged: {
+        if (Window.active && list) {
+            page.forceActiveFocus();
+            choices.itemAt(0)?.forceActiveFocus(Qt.TabFocusReason);
+        } else if (Window.active) {
+            title.Accessible.announce(title.text, Accessible.Assertive);
+        }
+    }
     HoverHandler { onHoveredChanged: if (hovered) { page.Window.window?.requestActivate() } }
     MouseArea { anchors.fill: parent; onClicked: page.cancelRequested() }
 
@@ -56,7 +63,7 @@ FocusScope {
     Column {
         id: middle
         anchors.centerIn: parent
-        width: Math.min(page.width - 32, 400)
+        width: Math.min(page.width - 32, Math.round(400 * Fonts.grow))
         spacing: 16
 
         Face {
@@ -65,6 +72,7 @@ FocusScope {
             sign: page.restarts ? "system-reboot-symbolic" : page.halts ? "system-shutdown-symbolic" : "system-log-out-symbolic"
         }
         Words {
+            id: title
             visible: !page.list
             text: Shared.held ? Gaps.word(page.restarts ? i18nd(page.domain, "&Restart") : page.halts ? i18nd(page.domain, "&Shut Down") : i18nd(page.domain, "&Log Out"))
                 : page.restarts ? softwareUpdatePending ? Gaps.it(i18ndp(page.domain, "Installing software updates and restarting in 1 second", "Installing software updates and restarting in %1 seconds", page.seconds), page.seconds)
@@ -133,7 +141,7 @@ FocusScope {
         Rectangle {
             visible: page.list
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 280
+            width: Math.min(page.width - 32, Math.round(280 * Fonts.grow))
             height: lines.implicitHeight + 16
             radius: 16
             color: Kirigami.Theme.backgroundColor

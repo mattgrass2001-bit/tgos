@@ -21,6 +21,7 @@ Item {
 
             Rectangle {
                 id: cover
+                anchors.left: parent.left
                 visible: picture.status === Image.Ready
                 width: visible ? 40 : 0
                 height: 40

@@ -8,7 +8,7 @@ import org.tgos.signin
 Front {
     id: page
     // what this page needs from KDE's program is there, and the field takes letters. Until then, and if one of it goes, KDE's own page shows
-    readonly property bool works: built && width > 0 && !!Login.UserModel && !!Login.SessionModel && typeof Login.Authenticator.login === "function" && typeof state.handleLoginRequest === "function" && people.count + (state.loginState + 1) > 0
+    readonly property bool works: built && width > 0 && !!Login.UserModel && !!Login.SessionModel && typeof Login.Authenticator.login === "function" && typeof state.handleLoginRequest === "function" && (typed || !!person?.name)
     property bool built: false
     readonly property var state: Login.GreeterState
     readonly property bool typed: state.loginState === 1            // a name is typed instead of chosen
@@ -46,6 +46,9 @@ Front {
 
     // KDE's own drawing of a person stands for "no picture"
     function pictureOf(one: var): string { return !one || one.icon.startsWith("qrc:") ? "" : one.icon }
+    property double chosen: 0
+    // the others move up when somebody was chosen: the second press of a double-click would hit the next one
+    function pressed(at: int): void { if (Date.now() - chosen > Application.styleHints.mouseDoubleClickInterval) { chosen = Date.now(); choose(at) } }
     function choose(at: int): void { state.loginState = 0; state.userListIndex = at; clear(); message = ""; typing() }
     onStepped: by => { if (!typed && people.count > 1) { choose((state.userListIndex + by + people.count) % people.count) } }
     onSent: {
@@ -144,32 +147,39 @@ Front {
 
         Grid {
             id: list
-            readonly property int fit: Math.max(1, Math.min(4, Math.floor((page.width - 2 * page.edge + spacing) / 206)))
+            readonly property int each: Math.round(200 * Fonts.grow)
+            readonly property int fit: Math.max(1, Math.min(4, Math.floor((page.width - 2 * page.edge + spacing) / (each + spacing))))
             readonly property bool many: people.count > fit
             anchors.horizontalCenter: parent.horizontalCenter
             columns: many ? Math.min(fit, Math.max(3, Math.ceil(people.count / 2))) : Math.max(1, people.count)
             spacing: 6
+            Keys.onPressed: event => {
+                const all = visibleChildren.filter(one => one.picture !== undefined), across = (event.key === Qt.Key_Right) - (event.key === Qt.Key_Left);
+                const by = Application.layoutDirection === Qt.RightToLeft ? -across : across, down = (event.key === Qt.Key_Down) - (event.key === Qt.Key_Up);
+                if (across || down) { all[all.findIndex(one => one.activeFocus) + by + down * columns]?.forceActiveFocus(Qt.TabFocusReason) }
+                event.accepted = across !== 0 || down !== 0;
+            }
             Repeater {
                 model: people.count < 14 ? people.count : 0         // more than that are found faster by typing the name
                 Person {
                     required property int index
                     readonly property var one: people.objectAt(index)
-                    width: list.many ? 200 : implicitWidth
+                    width: list.many ? list.each : implicitWidth
                     visible: page.typed || index !== page.state.userListIndex
                     text: one?.shownName ?? ""
                     picture: page.pictureOf(one)
-                    onClicked: page.choose(index)
+                    onClicked: page.pressed(index)
                 }
             }
             Person {                             // the way back from typing a name
-                width: list.many ? 200 : implicitWidth
+                width: list.many ? list.each : implicitWidth
                 visible: page.typed && people.count >= 14
                 text: page.person?.shownName ?? ""
                 picture: page.pictureOf(page.person)
                 onClicked: page.choose(page.state.userListIndex)
             }
             Person {
-                width: list.many ? 200 : implicitWidth
+                width: list.many ? list.each : implicitWidth
                 visible: !page.typed
                 sign: "system-users-symbolic"
                 text: Gaps.it(i18ndc("plasma_login", "For switching to a username and password prompt", "Other…"))

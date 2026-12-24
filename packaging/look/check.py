@@ -148,6 +148,17 @@ def after(root: Path) -> list[str]:
     gone += untranslated(root, front + ours + list((root / PACKAGES / "org.kde.plasma.volume").rglob("*.js")))
     for what, place in NEEDED.items():
         need(f"{what}, {place}", place)
+    # what our pages take from KDE's programs by a name that stands in no list of a module: a page without it stands, and does nothing
+    for page, program in (root / SIGN_IN / "SignIn.qml", GREETER), (root / MODULES / "org/tgos/signin/Lock.qml", NEEDED["the program of the lock"]):
+        code = (root / program).read_bytes() if (root / program).is_file() else b""
+        for name in sorted(set(re.findall(r"required property \w+ (\w+)|\bauthenticator\.(\w+)", page.read_text())) - {("index", ""), ("display", "")}):
+            if "".join(name).encode() not in code and "".join(name).encode("utf-16le") not in code:
+                gone.append(f'"{"".join(name)}" in {program}, for {page.name}')
+    said = [set(re.findall(r"(?m)^\s*signal (\w+)", (root / SHELL / f"logout/{name}.qml").read_text())) if (root / SHELL / f"logout/{name}.qml").is_file() else set() for name in ("KDE", "Logout")]
+    gone += [f"the wish {name} in our page for restarting, as KDE's has it" for name in sorted(said[0] - said[1])]
+    starts = re.findall(r"(?m)^ExecStart=(.*)$", (root / NEEDED["the sign-in page's service"]).read_text()) if (root / NEEDED["the sign-in page's service"]).is_file() else []
+    if starts != [f"/{GREETER}"]:
+        gone.append(f"a sign-in page's service that starts /{GREETER} and nothing more (ours takes that line's place): {starts}")
     menu = (root / PACKAGES / "org.kde.plasma.kickoff/contents/ui/main.qml").read_text()
     for part in re.findall(r'"([^"]+)"', re.search(r"(?s)\brunners: \[(.*?)\]", menu)[1]):
         need(f"the part {part} of the search", f"usr/lib64/qt6/plugins/kf6/krunner/{part}.so", f"usr/share/krunner/dbusplugins/{part}.desktop")
@@ -194,16 +205,29 @@ PAGES = {"tgos-lock": ("usr/libexec/kscreenlocker_greet", "--testing"), "tgos-si
 
 def pages(root: Path, wait: float = 60) -> list[str]:
     """Starts KDE's three programs that show our pages for signing in, for the lock and for restarting, without a screen. With a mistake in a page KDE's own comes, so
-    nobody is locked out, but nothing would say so either: each page tells that it stands, and a build in which one of them does not is stopped."""
+    nobody is locked out, but nothing would say so either: each page tells that it stands, and a build in which one of them does not is stopped. Then the same without our
+    pages, for KDE's own have to stand behind our frames, too."""
+    ours, away = root / MODULES / "org/tgos/signin", root / MODULES / "org/tgos/signin.away"
+    gone = started(root, "the page stands", wait)
+    if not gone:
+        ours.rename(away)
+        try:
+            gone = started(root, "KDE's own page", wait)
+        finally:
+            away.rename(ours)
+    return gone
+
+
+def started(root: Path, stands: str, wait: float) -> list[str]:
     with tempfile.TemporaryDirectory() as home:
         env = {"PATH": "/usr/bin:/usr/sbin", "HOME": home, "XDG_RUNTIME_DIR": home, "LANG": "C.UTF-8", "QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software",
                "QT_FORCE_STDERR_LOGGING": "1", "DBUS_SESSION_BUS_ADDRESS": "disabled:", "XDG_CURRENT_DESKTOP": "KDE"}
         said = {name: Path(home, name + ".log") for name in PAGES}
         runs = {name: subprocess.Popen([root / program, *more], stdout=subprocess.DEVNULL, stderr=said[name].open("wb"), env=env, start_new_session=True)
                 for name, (program, *more) in PAGES.items()}
-        stands = {name: f"{name}: the page stands" for name in PAGES}
+        words = {name: f"{name}: {stands}" for name in PAGES}
         end = time.monotonic() + wait
-        while time.monotonic() < end and not all(line in said[name].read_text(errors="replace") for name, line in stands.items()) and any(run.poll() is None for run in runs.values()):
+        while time.monotonic() < end and not all(line in said[name].read_text(errors="replace") for name, line in words.items()) and any(run.poll() is None for run in runs.values()):
             time.sleep(0.2)
         time.sleep(2)                                               # what is wrong shows a moment later, too
         gone = []
@@ -213,9 +237,12 @@ def pages(root: Path, wait: float = 60) -> list[str]:
                 os.killpg(run.pid, 9)
                 run.wait()
             lines = said[name].read_text(errors="replace").splitlines()
-            wrong = [line for line in lines if re.search(r"tgos.*\.(qml|js):\d+|/(LockScreen|Logout)\.qml:\d+", line)]
-            if stands[name] not in "\n".join(lines) or ended is not None or wrong:
-                gone.append(f"a base in which the page of {name} works: " + " | ".join(wrong or lines[-5:] or [f"it ended with {ended}"]))
+            wrong = [line for line in lines if re.search(r"tgos.*\.(qml|js):\d+|/(LockScreen|Logout)\.qml:\d+|No such signal|something that the page needs is missing", line)
+                     and not (stands == "KDE's own page" and "org.tgos.signin" in line)]          # that it is away is what this run is about
+            silent = words[name] not in "\n".join(lines)
+            if silent or ended is not None or wrong:
+                gone.append(f"a base in which the page of {name} works: " + " | ".join(
+                    [f'it never wrote "{words[name]}" in {wait:.0f} s'] * silent + [f"it ended with {ended}"] * (ended is not None) + (wrong or lines[-5:])))
         return gone
 
 

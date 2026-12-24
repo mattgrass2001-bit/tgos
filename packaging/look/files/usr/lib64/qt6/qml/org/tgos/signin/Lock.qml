@@ -37,6 +37,7 @@ Item {
         stop();
         front.corner.close();
         front.secretShown = false;
+        front.typing();                  // the next letters are a password, wherever the keyboard was
         if (Keyboards.KWinVirtualKeyboard.visible) {
             Keyboards.KWinVirtualKeyboard.active = false;
         }
@@ -146,6 +147,7 @@ Item {
         onAboutToSuspend: root.forget()
     }
     Accessibility.AccessibilityStatus { id: access }
+    Connections { target: root.Window.window; function onActiveFocusItemChanged() { if (root.awake) { rest.restart() } } }        // somebody goes through the page with Tab
     ScreenLocker.ActiveScreenMonitor {
         lockscreenState: ScreenLocker.LockscreenState
         window: root.Window.window
@@ -197,6 +199,8 @@ Item {
         }
         Keys.onEscapePressed: { root.forget(); root.sleep() }        // kscreenlocker turns the screen off
         Keys.onPressed: event => { root.wake(); event.accepted = false }
+
+        corner.onEscaped: { root.forget(); root.sleep() }            // as everywhere on this page: kscreenlocker turns the screen off when the key comes up
 
         corner.choices: [
             { text: Gaps.word(i18ndc(root.domain, "@action:button", "Slee&p")), icon: "system-suspend-symbolic", here: session.canSuspend, go: () => session.suspend() },

@@ -13,6 +13,9 @@ Row {
     property string about
     property int wanted: 0               // the layout of the person who is about to type, if there are several
     signal changed()
+    signal told(string text)             // for the ones who hear the screen
+    onCapsLockChanged: if (capsLock) { told(caps.text) }
+    onNumbersOffChanged: if (numbersOff) { told(numbersOffText) }
 
     function take(): void { if (wanted < switcher.keyboardLayout.layoutsList.length) { switcher.keyboardLayout.layout = wanted } }
     onWantedChanged: take()
@@ -47,9 +50,10 @@ Row {
         Workspace.KeyboardLayoutSwitcher { id: switcher; anchors.fill: parent; acceptedButtons: Qt.NoButton }
     }
     Said {
+        id: caps
         visible: letters.capsLock
         sign: "input-caps-on-symbolic"
-        text: Gaps.it(i18nd("plasma_login", "Caps Lock is on"))
+        text: Gaps.it(Gaps.other(i18nd("plasma_login", "Caps Lock is on"), "Caps Lock is on", i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:status", "Caps Lock is on")))
         color: Kirigami.Theme.neutralTextColor
         Accessible.role: Accessible.AlertMessage
         Accessible.name: text

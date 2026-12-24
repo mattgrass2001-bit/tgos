@@ -10,6 +10,7 @@ FocusScope {
     property string about                // what somebody should know before choosing
     property bool open: false
     signal closed()
+    signal escaped()                     // closed by that key, at which the lock turns the screen off
 
     function show(button: Item, list: var, byKeys: bool, words = ""): void {
         from = button;
@@ -19,10 +20,9 @@ FocusScope {
         x = Qt.binding(() => Math.max(8, Math.min(parent.width - width - 8, mirrored ? at.x : at.x + button.width - width)));
         y = Qt.binding(() => Math.max(8, at.y - height - 8));        // its lines come after this
         open = true;
-        forceActiveFocus();
-        if (byKeys) {
-            step(1);
-        }
+        // always from the top: a line that was chosen the last time is forgotten, and with the pointer Enter presses nothing
+        (byKeys && lines.count ? lines.itemAt(0) : nobody).forceActiveFocus(Qt.TabFocusReason);
+        if (words) { nobody.Accessible.announce(words, Accessible.Assertive) }
     }
     function close(): void { if (open) { open = false; closed() } }
     function step(by: int): void {
@@ -32,7 +32,9 @@ FocusScope {
     }
 
     z: 2
-    width: about === "" ? 200 : 320
+    // wide enough for the longest of its lines, in every language and with bigger letters
+    width: Math.min(parent.width - 16, Math.max(about === "" ? 200 : Math.round(320 * Fonts.grow),
+                                                ...choices.map(one => Math.ceil(metrics.advanceWidth(one.text)) + 38 + (one.icon ? 34 : 0) + (one.on !== undefined ? 30 : 0))))
     height: column.implicitHeight + 16
     visible: opacity > 0
     enabled: open
@@ -44,12 +46,12 @@ FocusScope {
     Behavior on opacity { NumberAnimation { duration: drop.open ? Kirigami.Units.longDuration : Kirigami.Units.longDuration / 2; easing.type: Easing.OutCubic } }
     Accessible.role: Accessible.PopupMenu
     Accessible.name: from?.text ?? ""
-    // a shortcut, because KDE's programs turn the screen off at this key before any part of the page hears of it
-    Shortcut { sequences: ["Escape"]; enabled: drop.open; onActivated: drop.close() }
+    // a shortcut, because at the sign-in KDE's program takes this key before any part of the page hears of it
+    Shortcut { sequences: ["Escape"]; enabled: drop.open; onActivated: { drop.close(); drop.escaped() } }
     Keys.onDownPressed: step(1)
     Keys.onUpPressed: step(-1)
-    Keys.onTabPressed: step(1)
-    Keys.onBacktabPressed: step(-1)
+    FontMetrics { id: metrics; font: Kirigami.Theme.defaultFont }
+    Item { id: nobody; Accessible.role: Accessible.AlertMessage; Accessible.name: drop.about }
 
     // a press beside it closes it and does nothing else
     MouseArea { parent: drop.parent; anchors.fill: parent; z: 1; visible: drop.open; hoverEnabled: true; onPressed: drop.close() }
@@ -84,6 +86,8 @@ FocusScope {
                 chooses: modelData.on !== undefined
                 on: modelData.on ?? false
                 text: modelData.text
+                Keys.onTabPressed: drop.step(1)              // here, because Qt goes on to the next part of the page before the menu hears of the key
+                Keys.onBacktabPressed: drop.step(-1)
                 onClicked: { const go = modelData.go; drop.close(); go() }
             }
         }
