@@ -909,7 +909,7 @@ def test_when_it_closes_and_opens(pc, monkeypatch):
     did = []
     monkeypatch.setattr(uw.Door, "remember", lambda self: did.append(("remembers", clock[0] - 1000)))
     monkeypatch.setattr(uw.Door, "look", lambda self: did.append(("looks", clock[0] - 1000)) or (len(did) > 5 and next(iter(()))))
-    monkeypatch.setattr(uw, "news_of_devices", lambda news: True)
+    monkeypatch.setattr(uw, "news_of_devices", lambda news, closed: True)
     # News of USB: remembered while the screen is open. With the screen locked it closes first, and what came is new.
     assert run([(0, True), (3, True), (5, False), (6, False)], ready=lambda r: [r[0]]) == [("closed", 6)]
     assert did == [("remembers", 0), ("remembers", 3), ("looks", 6), ("looks", 6), ("looks", 6), ("looks", 6)]
@@ -954,7 +954,7 @@ def test_after_news_it_looks_again_for_a_while(pc, monkeypatch):
         return [], [], []
     pc.door.close()
     monkeypatch.setattr(uw.Door, "look", lambda self: looks.append(now - 1000) if now < 1100 else next(iter(())))
-    monkeypatch.setattr(uw, "news_of_devices", lambda news: True)
+    monkeypatch.setattr(uw, "news_of_devices", lambda news, closed: True)
     monkeypatch.setattr(uw.time, "monotonic", lambda: now)
     monkeypatch.setattr(uw.time, "clock_gettime", lambda _: now)
     monkeypatch.setattr(uw.subprocess, "Popen", lambda *a, **k: type("G", (), {"stdout": type("P", (), {"fileno": lambda s: 0})()})())
@@ -1447,7 +1447,7 @@ def test_each_part_of_a_device_has_the_watchdogs_whole_time(pc, monkeypatch):
     assert said == ["WATCHDOG=1"] * 9
 
 
-@pytest.mark.parametrize("news, about", [([b"add@/x\0SUBSYSTEM=usb\0"], True), ([b"unbind@/x\0SUBSYSTEM=hid\0"], True), ([b"add@/x\0SUBSYSTEM=pci\0"], True), ([b"add@/x\0SUBSYSTEM=thunderbolt\0"], True), *(([b"add@/x\0SUBSYSTEM=%s\0" % name], True) for name in (b"mmc", b"sdio", b"memstick", b"firewire")), ([b"add@/bus/pci/drivers/x\0SUBSYSTEM=drivers\0"], True), ([b"add@/x\0SUBSYSTEM=usbmisc\0", b"add@/x\0SUBSYSTEM=net\0"], False), ([b"add@/x\0SUBSYSTEM=usb\0X=1\0", b"a\0SUBSYSTEM=net\0"], True),
+@pytest.mark.parametrize("news, about", [([b"add@/x\0SUBSYSTEM=usb\0"], True), ([b"unbind@/x\0SUBSYSTEM=hid\0"], "locked"), ([b"add@/x\0SUBSYSTEM=pci\0"], True), ([b"add@/x\0SUBSYSTEM=thunderbolt\0"], True), *(([b"add@/x\0SUBSYSTEM=%s\0" % name], True) for name in (b"mmc", b"sdio", b"memstick", b"firewire")), ([b"add@/bus/pci/drivers/x\0SUBSYSTEM=drivers\0"], True), ([b"add@/x\0SUBSYSTEM=usbmisc\0", b"add@/x\0SUBSYSTEM=net\0"], False), ([b"add@/x\0SUBSYSTEM=usb\0X=1\0", b"a\0SUBSYSTEM=net\0"], True),
                                        ([b"change@/x\0SUBSYSTEM=block\0DISK_MEDIA_CHANGE=1\0"], True), ([b"change@/x\0SUBSYSTEM=block\0"], False),
                                        ([OSError(105, "No buffer space available")], True), ([], False)], ids=["usb", "a keyboard that lost its driver", "pci", "thunderbolt", "SD card", "device in the card slot", "memory stick", "FireWire", "a driver", "others", "usb first", "another card", "a disk", "news were lost", "nothing"])
 def test_news_from_the_kernel(news, about):
@@ -1458,7 +1458,11 @@ def test_news_from_the_kernel(news, about):
             if isinstance(one := news.pop(0), Exception):
                 raise one
             return one
-    assert uw.news_of_devices(News()) is about and not news
+    here, there = list(news), news
+    news = here
+    assert uw.news_of_devices(News(), True) is bool(about) and not news
+    news = there
+    assert uw.news_of_devices(News(), False) is (about is True) and not news       # with the screen open a HID device that comes and goes is no reason to look, as in a game
 
 
 def test_the_service():

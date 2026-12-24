@@ -528,13 +528,13 @@ def is_open() -> bool:
     return subprocess.run([SCREEN_OPEN], stdin=subprocess.DEVNULL).returncode == 0
 
 
-def news_of_devices(news: socket.socket) -> bool:
-    """Read what the kernel said, and whether it was about a device that this program looks at, or about a driver. News that got lost counts too."""
-    about = False
+def news_of_devices(news: socket.socket, closed: bool) -> bool:
+    """Read what the kernel said, and whether it was about a device that this program looks at, or about a driver. News that got lost counts too. HID devices matter at a locked PC only: they come and go as parts of others."""
+    about, kinds = False, (b"usb", b"drivers", *(name.encode() for name in Bus.SAYS), *[b"hid"] * closed)
     while True:
         try:
             said = news.recv(1 << 16)
-            about = about or b"\0DISK_MEDIA_CHANGE=1\0" in said or any(b"\0SUBSYSTEM=%s\0" % kind in said for kind in (b"usb", b"hid", b"drivers", *(name.encode() for name in Bus.SAYS)))
+            about = about or b"\0DISK_MEDIA_CHANGE=1\0" in said or any(b"\0SUBSYSTEM=%s\0" % kind in said for kind in kinds)
         except BlockingIOError:
             return about
         except OSError:
@@ -593,7 +593,7 @@ def watch(door: Door) -> None:
             if not ready and pause < LOOK:                                      # a device may take a driver only some time after the news of it: look again after 1, 2, 4 ... seconds
                 pause *= 2
                 door.look() if door.closed else None
-            if news in ready and news_of_devices(news):
+            if news in ready and news_of_devices(news, door.closed):
                 if door.closed:
                     door.look()
                     pause = 1

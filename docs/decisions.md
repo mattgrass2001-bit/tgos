@@ -9147,7 +9147,7 @@ does (2026-12-22)**
 - **Context:** while the PC is locked, the kernel gives new HID devices the plain driver alone ([D-273](#d-273)). openrazer's program in the base takes Razer's devices away from it and gives them to its own driver, which the kernel refuses then. The device stayed without a driver: a dead keyboard at the lock screen (KI-551).
 - **Decision:**
   1. `tgos-devices-while-locked` binds a HID device without a driver to `hid-generic` again while the switch is on, up to five times for each device, and says so in the journal. A device that had no driver before the locking stays without one.
-  2. The build changes openrazer's `razer_mount` and the rule for Logitech's wheel G923, so that both end at once while the switch is on. The second one ran without end at a locked PC.
+  2. The build changes openrazer's `razer_mount` and the rule for Logitech's wheel G923, so that both leave a new device alone while the switch is on. The second one ran without end at a locked PC. The build stops when a base has other words there, because somebody has to read then what it does with a new keyboard.
 - **Rejected alternatives and why:**
   1. *Let openrazer's drivers in at a locked PC.* Then a device that says it is one of 267 models chooses a driver that few people have read. That is what D-273 closed.
   2. *Only the change in the build.* It knows two programs. A person's own copy of openrazer, or a rule that a later base brings, would do the same again.

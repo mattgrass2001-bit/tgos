@@ -16,7 +16,7 @@ Two layers, and each is enough by itself for these devices:
 
 1. **`tgos-devices-while-locked` gives a keyboard or mouse without a driver its plain one back** while the switch is on. It does so up to five times for each device, or such a rule and the program could do and undo it without end, and it says so in the journal. What had no driver before the locking stays without one. This also covers a rule or program that nobody here has read, such
    as an openrazer that a person installs.
-2. **The build changes `razer_mount`** (`image/build/quiet-start.py`): it ends at once while the switch is on. So the device is not taken away in the first place, not even for a moment. After the unlocking the device comes anew, the program runs again, and openrazer's driver has it.
+2. **The build changes `razer_mount`** (`image/build/quiet-start.py`): while the switch is on it ends at once for a device that does not have openrazer's driver. So the device is not taken away in the first place, not even for a moment. A keyboard that was there before, and has openrazer's driver, goes through the program as ever, which gives the files for its lights to the person. A base whose program has other words there stops the build. After the unlocking the device comes anew, the program runs again, and openrazer's driver has it.
 
 No guard is weaker. The keyboard gets the driver that every new keyboard gets at a locked PC, and no other one; the switch stays on, and other kinds of devices wait as before.
 
@@ -37,6 +37,7 @@ VIRTUAL: a small virtual PC with the base's own kernel (7.3.9-ogc1.1), openrazer
 | The same with the changed `razer_mount` and the older program | plain driver, types | |
 | The same with both | | plain driver, types |
 | After the unlocking | `razerkbd`, types | `razerkbd`, types |
+| A known keyboard, while a new one is there too: openrazer's files belong to its group | | yes |
 | Something takes the keyboard away four times in all at the locked PC | | plain driver, types |
 | Something takes it away again and again | | no driver after the sixth time; `razerkbd` after the unlocking |
 | The rule for the wheel G923 at the locked PC | runs without end | ends after 2 runs |
@@ -47,10 +48,12 @@ The whole-PC case `a-usb-device-waits-until-the-pc-is-unlocked` of `lab/edge-cas
 
 ## Review
 
-An independent reviewer repeated the runs, planted 38 faults and found no way to a driver that was closed before. The first version did not hold in three points:
+An independent reviewer repeated the runs, planted 38 faults and found no way to a driver that was closed before. The first version did not hold in these points:
 
 - It gave the driver back once. A second program that takes the keyboard away then left it dead: 10 of 10 keyboards in the small VM, and the one in the whole-PC case. It is five times now.
 - A device that no driver can read was tried again at every look until the unlocking, with an error of the kernel each time. These tries count now too.
+- The changed `razer_mount` also ended for a known keyboard that came back in the same moment as a new one. It typed, but openrazer could not set its lights until it was plugged in again. A second reviewer found this.
+- With the screen open the program looked at the screen at each piece of news about a HID device. It listens to these only at a locked PC now.
 - Five of the planted faults showed gaps in the tests: a keyboard with several parts, the kernel's switch being off, the name of that switch in the two places, and two checks of the lab that could pass without testing anything. They have tests now.
 
 ## What this does not do

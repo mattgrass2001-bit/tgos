@@ -128,10 +128,25 @@ try:
         screen(True)
         check(f"{title}: unlocked: the keyboard has openrazer's driver", f"{drivers(first + 1)}, {types()}", "usbhid razerkbd, types")
         os.killpg(rules, 9)
+    rules = udev("image")                                                       # one that was here before, and a new one: the switch is on for the new one, and the other has openrazer's driver
+    known = keyboard(9)
+    h, = next((USB / "devices").glob("*-9:1.0")).glob("0003:*")
+    screen(False)
+    host("device_add", driver="usb-kbd", id="new", bus="x.0", port="10")
+    for f in h.resolve().rglob("*"):
+        os.chown(f, 0, 0, follow_symlinks=False)
+    done = subprocess.run(["/usr/bin/sh", "/image-razer_mount", "razerkbd", h.name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+    check("locked, with a new keyboard too: a known one goes through the program as the image has it", f"{known}, then {drivers(9)}, the new one {drivers(10)}; exit {done}, its files are for group {(h / 'uevent').stat().st_gid}",
+          "usbhid razerkbd, then usbhid razerkbd, the new one usbhid hid-generic; exit 0, its files are for group 46")
+    host("device_del", id="new")
+    os.killpg(rules, 9)
+    screen(True)
     for more, port, wanted in ((3, 7, "usbhid hid-generic, types"), (9, 8, "usbhid no driver, does not type")):
         rules = udev("base", more=more)
         screen(False)
-        got = f"{keyboard(port)}, {types()}"
+        keyboard(port)
+        time.sleep(5)                                                           # until all of it is over
+        got = f"{drivers(port)}, {types()}"
         ran = runs().count("taken away again")
         check(f"locked: a new keyboard that is taken away {more + 1} times", f"{got}; taken away {ran + 1} times", f"{wanted}; taken away {min(more, 5) + 1} times")
         os.killpg(rules, 9)

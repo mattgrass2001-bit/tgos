@@ -77,6 +77,15 @@ def test_the_notice_about_fcitx5_comes_only_to_a_person_who_has_used_it(base):
     assert asks() == 0
 
 
+@pytest.mark.parametrize("name, code", [("usr/lib/udev/razer_mount", 1), ("usr/lib/udev/rules.d/72-logitech-g923-rebind.rules", 1), ("usr/lib/sysusers.d/openrazer.conf", 0), (None, 0)])
+def test_the_build_stops_when_the_base_does_something_else_with_a_new_keyboard(base, name, code, monkeypatch, capsys):
+    if name:
+        (base / name).write_text((base / name).read_text().replace("DEVICE_ID=$2", 'DEVICE_ID="$2"').replace("modprobe", "/usr/sbin/modprobe").replace("plugdev -", "plugdev 46"))
+    monkeypatch.setattr("sys.argv", ["quiet-start.py", "--root", str(base)])
+    assert quiet.main() == code
+    assert (f"NOTE: /{name} has " in capsys.readouterr().err) is (name is not None)
+
+
 @pytest.mark.parametrize("switch, goes_on", [("0\n", True), ("1\n", False), (None, True)], ids=["the PC is unlocked", "it is locked", "no such switch"])
 def test_a_program_of_the_base_leaves_a_new_keyboard_its_plain_driver_while_the_pc_is_locked(base, switch, goes_on):
     """KI-551. evidence/fixes/razer-while-locked has the whole programs, with the real kernel and openrazer's driver."""
@@ -84,16 +93,19 @@ def test_a_program_of_the_base_leaves_a_new_keyboard_its_plain_driver_while_the_
     quiet.edit(base)
     if switch:
         (base / "switch").write_text(switch)
-    here = lambda text: (text.replace(quiet.LOCKED, str(base / "switch")), quiet.LOCKED in text)
+    here = lambda text: (text.replace(quiet.LOCKED, str(base / "switch")).replace("/sys/bus/hid", str(base / "hid")), quiet.LOCKED in text)
     script, changed = here((base / "usr/lib/udev/razer_mount").read_text())
     assert changed and script.startswith("#!/usr/bin/sh\n")
     done = subprocess.run(["sh", "-s", "razerkbd", "0003:1532:0203.0001"], input=script, capture_output=True, text=True)
-    assert (done.returncode, done.stdout) == (0, "Driver razerkbd\nDevice_ID 0003:1532:0203.0001\n" if goes_on else "")
+    whole = "Driver razerkbd\nDevice_ID 0003:1532:0203.0001\n"
+    assert (done.returncode, done.stdout) == (0, whole if goes_on else "")
+    (base / "hid/drivers/razerkbd/0003:1532:0203.0001").mkdir(parents=True)           # one that was here before has openrazer's driver also at a locked PC, and the program gives its files to the group
+    assert subprocess.run(["sh", "-s", "razerkbd", "0003:1532:0203.0001"], input=script, capture_output=True, text=True).stdout == whole
     rule, changed = here((base / "usr/lib/udev/rules.d/72-logitech-g923-rebind.rules").read_text())
     command = re.search(r"""RUN\+="/bin/sh -c '([^']*)'"$""", rule, re.M)[1]                    # udev takes "$$" for "$", and "%" for a word of its own
     assert changed and command.replace("%k", "").count("%") == 0 and "$" not in command.replace("$$", "")
     done = subprocess.run(["sh", "-c", command.replace("$$", "$").replace("modprobe", "true")], capture_output=True, text=True)
-    assert (done.returncode, done.stdout) == (0, "goes on with /sys/bus/hid/devices/%k/driver\n" if goes_on else "")
+    assert (done.returncode, done.stdout) == (0, f"goes on with {base}/hid/devices/%k/driver\n" if goes_on else "")
 
 
 def test_the_build_makes_the_edits_before_it_reads_the_rules_and_packs_the_initramfs():

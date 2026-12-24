@@ -6,6 +6,7 @@ An error that is always there hides the one that matters, so they go, and nothin
 to people whom it doesn't concern. The last two are about keyboards and wheels that are plugged in while the PC is locked: what the base does then can only fail too (KI-551, D-471).
 
 A line that a later base no longer has is only named: then the base repaired it, and its entry here can go. No protection depends on any of them, so the build goes on.
+It stops when one of the two about the locked PC does not fit: somebody has to read then what the base does with a new keyboard.
 The case `a-start-without-warnings` of the lab names what the log of a start still says."""
 import argparse
 import sys
@@ -27,7 +28,7 @@ EDITS = (
     ("usr/share/ublue-os/announcements/fcitx5-flatpak.msg.json", '"appstream://org.fcitx.Fcitx5",\n  "seeMoreLabel"',
      '"appstream://org.fcitx.Fcitx5",\n  "if": "[ -d \\"$HOME/.config/fcitx5\\" ] || [ -d \\"$HOME/.local/share/fcitx5\\" ]",\n  "seeMoreLabel"', 1,
      "Bazzite told everybody at every login that it took Fcitx5 out, until they pressed a button; only a person who has used it needs to know"),
-    ("usr/lib/udev/razer_mount", "\nDEVICE_ID=$2\n\nmesg ", f'\nDEVICE_ID=$2\n\n# TGOS: the PC is locked, and the kernel gives every new device the plain driver alone\n[ "$(cat {LOCKED})" != 1 ] || exit 0\n\nmesg ', 1,
+    ("usr/lib/udev/razer_mount", "\nDEVICE_ID=$2\n\nmesg ", f'\nDEVICE_ID=$2\n\n# TGOS: the PC is locked, and the kernel gives every new device the plain driver alone. One that has its own driver goes on\n[ "$(cat {LOCKED})" != 1 ] || [ -d /sys/bus/hid/drivers/"$DRIVER"/"$DEVICE_ID" ] || exit 0\n\nmesg ', 1,
      "openrazer's program takes a new Razer keyboard or mouse away from the plain driver, and the kernel refuses the other one. After the unlocking the device comes anew, and the program runs again"),
     ("usr/lib/udev/rules.d/72-logitech-g923-rebind.rules", "-c 'modprobe hid-logitech-dd 2>/dev/null; p=", f"-c 'grep -qx 1 {LOCKED} && exit; modprobe hid-logitech-dd 2>/dev/null; p=", 1,
      "the same for Logitech's wheel G923. Its rule gives the plain driver back and hears of that as something new, so it went on without end"),
@@ -54,7 +55,7 @@ def main() -> int:
     for line in gone:
         print("quiet-start: NOTE:", line, file=sys.stderr)
     print(f"quiet-start: {len(EDITS) - len(gone)} of {len(EDITS)} edits made")
-    return 0
+    return int(any(line.startswith(f"/{name} has ") for name, _, new, *_ in EDITS if LOCKED in new for line in gone))
 
 
 if __name__ == "__main__":
