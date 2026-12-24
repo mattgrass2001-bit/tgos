@@ -5173,7 +5173,7 @@ class PickedOnce:
         if "tomorrow 04:00" in command:                                           # Persistent=true: the time of the last run is on the disk, for every version
             return 0, "1766800000\n" + {"at once": "1766800300"}.get(self.wrong, "1766876700") + "\n1766876400\n1766790000\nactive\n" + ("1" if self.wrong == "it runs" else "0")
         if "status --json" in command:
-            return 0, json.dumps({"trouble": "Updates wait for a restart, because an update from this version would lose something. Restart the PC." if self.said and self.wrong != "the page" else ""})
+            return 0, json.dumps({"trouble": "Updates wait for a restart, because an update from this version would lose something. Restart the PC within seven days: ..." if self.said and self.wrong != "the page" else ""})
         if "tgos-updates back" in command and self.wrong != "back":
             self.menu, self.runs, self.home = [now, *(e for e in self.menu if e is not now)], 0, True
         return None

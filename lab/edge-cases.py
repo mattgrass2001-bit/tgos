@@ -3847,7 +3847,7 @@ def older_once(v: Edge, package: str = "") -> None:
         v.update(name, arrives=False, ends_well=True)
         v.r.say("TGOS said: " + v.out("sudo journalctl -b -u uupd.service -t tgos-failed-updates -o cat --no-pager | tail -2 | cut -c1-900"))
         trouble = json.loads(v.answer("/usr/libexec/tgos/tgos-failed-updates status --json")).get("trouble", "")
-        v.r.check(trouble.startswith("Updates wait for a restart") and trouble.endswith("Restart the PC."), f"the page Updates says why: {trouble!r}")
+        v.r.check(trouble.startswith("Updates wait for a restart") and "Restart the PC within seven days" in trouble, f"the page Updates says why: {trouble!r}")
 
     def still(what: str) -> None:
         now = a_persons_settings(v)
