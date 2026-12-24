@@ -222,7 +222,7 @@ class EvalContext:
 # before its firmware steps (docs/install-and-recovery.md section 1); every advice of a check that names firmware setup
 # says it too, once, at its end (with_bitlocker_note, applied by evaluate(); E-134). An advice that names it only to say
 # "not through firmware setup" gets it as well: a precaution, and none of TGOS's texts says only that.
-BITLOCKER_NOTE = "If Windows with BitLocker is on this PC, have its recovery key ready first."
+BITLOCKER_NOTE = "With BitLocker or an encrypted disk, have the recovery key or passphrase ready first."
 
 
 def with_bitlocker_note(text: str) -> str:
@@ -241,23 +241,23 @@ REMEDIATION = {
     "iommu_fw": "Enable VT-d / AMD-Vi (IOMMU) in firmware setup, then restart.",
     # Honest-machines review HW-1, HW-2, U2: what helps depends on the cause, and a restart that cannot help must not be advised.
     "no_cmdline": "The measured kernel command line is not available, so this cannot be judged here: solve MB-1 and MB-2 first.",
-    "sha256_bank": "The TPM works, but the firmware's measurement log has no SHA-256 values. Enable the SHA-256 PCR bank in firmware setup (under TPM, Security Device or Trusted Computing) or update the firmware. If Windows with BitLocker is on this PC, have its recovery key ready first.",
+    "sha256_bank": "The TPM works, but the firmware's measurement log has no SHA-256 values. Enable the SHA-256 PCR bank in firmware setup (under TPM, Security Device or Trusted Computing) or update the firmware. With BitLocker or an encrypted disk, have the recovery key or passphrase ready first.",
     # The kexec comes first: since 7.3.8 a kernel that is started by kexec ignores the log (E-502, KI-282), and no firmware setting changes that.
     "no_log": "The system has no measurement log of this start (without root it cannot be read: run tgos status with sudo). If this kernel was started by kexec, a fast restart that leaves the firmware out, restart the PC fully. Otherwise the firmware hands over no log: check that the TPM is enabled in firmware setup and that the PC starts in UEFI mode, not CSM or legacy, then update the firmware.",
-    "log_mismatch": "Restart once, without using the firmware's setup or boot menu. If the same PCR differs after every restart, the log of this PC's own firmware is incomplete, which is a firmware bug: update the firmware, and on an AMD PC that offers both choose the AMD fTPM instead of Pluton. If Windows with BitLocker is on this PC, have its recovery key ready first.",
+    "log_mismatch": "Restart once, without using the firmware's setup or boot menu. If the same PCR differs after every restart, the log of this PC's own firmware is incomplete, which is a firmware bug: update the firmware, and on an AMD PC that offers both choose the AMD fTPM instead of Pluton. With BitLocker or an encrypted disk, have the recovery key or passphrase ready first.",
     "log_gap": "Restart once, without using the firmware's setup or boot menu. If the same PCR differs after every "
                "restart, this PC's firmware most likely leaves measurements out of the log it hands to the system. "
                "Update the firmware, and on an AMD PC that offers both choose the AMD fTPM instead of Pluton in firmware "
                "setup; report it to the PC's maker. MB-1 cannot pass while the log does not replay, because Epic's "
                "requirement asks for a log that replays against the TPM (D-107).",
-    "pcrs_unreadable": "The TPM's SHA-256 PCR values cannot be read: check in firmware setup that the TPM is enabled and that its SHA-256 PCR bank is active, then restart. If Windows with BitLocker is on this PC, have its recovery key ready first.",
+    "pcrs_unreadable": "The TPM's SHA-256 PCR values cannot be read: check in firmware setup that the TPM is enabled and that its SHA-256 PCR bank is active, then restart. With BitLocker or an encrypted disk, have the recovery key or passphrase ready first.",
     "unsigned_module": "A kernel module without a valid signature was loaded since this start. Remove the driver or program that loads it, then restart.",
     "secureboot": "Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS starts with Secure Boot on only if the key of its kernel is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen.",
     "pk_test_key": ("The firmware's platform key is a test key (PKfail). The private key of such test keys has been "
                     "published, so anyone with administrator rights on any system on this PC could enrol new Secure "
                     "Boot keys with it. Install the board maker's firmware update that replaces the platform key "
                     "(fwupd may offer one), or ask the maker for one. The verdict does not count this warning: a boot "
-                    "component verified by a key enrolled that way fails SB-2 and K-1."),
+                    "component verified by a key enrolled that way fails SB-2 and K-1. With BitLocker or an encrypted disk, have the recovery key or passphrase ready first."),
     "tpm": "Enable the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) in firmware setup.",
     # D-330: K-10 without TGOS's mark
     "no_mark_general": "Restart into Protected Gaming Mode, the default start of TGOS.",
@@ -272,7 +272,7 @@ REMEDIATION = {
     "old_grub": "Make sure the EFI partition holds that GRUB: `sudo bootupctl status` shows the build there, and `sudo bootupctl update` "
                 "copies the running version's GRUB to it. On another distribution, install its GRUB update and update the EFI "
                 "partition's copy the same way. " + measured.R_OLD_MENU,
-    "mok": "Remove Machine Owner Keys that are not on the well-known list (mokutil --export writes the enrolled keys as files; sudo mokutil --delete FILE, restart, confirm on the blue screen), or move personal keys to the firmware db.",
+    "mok": "Remove Machine Owner Keys that are not on the well-known list (mokutil --export writes the enrolled keys as files; sudo mokutil --delete FILE, restart, confirm on the blue screen), or move personal keys to the firmware db. If this PC's disk is encrypted, have its passphrase ready first.",
     "mok_unread": "The list of the enrolled Machine Owner Keys could not be read or checked, so nothing shows that all of them are well-known. Delete no key because of this. "
                   "Restart once in the normal way; if this comes back, report it to TGOS with the output of sudo tgos status --json.",
     "bpf": "Use a kernel built with CONFIG_BPF_LSM=y and include 'bpf' in CONFIG_LSM or lsm=.",
@@ -291,7 +291,7 @@ REMEDIATION = {
     "key_proof_missing": "Update TGOS on the PC being checked to version 0.9 or newer: only then does it send the proof that this "
                          "verifier asks for. No firmware setting is needed.",
     "key_proof_failed": "Check this PC again. If it fails again, update TGOS and install the newest BIOS from the maker of the board or "
-                        "PC. If it still fails, report the TPM model and the detail to the verifier's operator.",
+                        "PC. If it still fails, report the TPM model and the detail to the verifier's operator. With BitLocker or an encrypted disk, have the recovery key or passphrase ready first.",
     # Review FF3-5: the firmware's own PCR 7 event, not the kernel parameters.
     "fw_dma": "The firmware reports its DMA protection disabled or lowered on this boot: enable 'Kernel DMA Protection' / "
               "'Pre-boot DMA Protection' (and VT-d / AMD-Vi) in firmware setup. The kernel parameters are not the cause.",
@@ -2255,7 +2255,7 @@ SB5_NO_UEFI_CA_2023 = (
     "next start when every other boot file stays the same; on older versions and on other systems nothing updates "
     "it here until db holds the certificate. Windows Update adds it on many PCs that also run Windows, a firmware update from "
     "the PC's maker may add it, and fwupd can install Microsoft's signed update of db (`fwupdmgr refresh`, then "
-    "`fwupdmgr update`) where it offers one.")
+    "`fwupdmgr update`) where it offers one. With BitLocker or an encrypted disk, have the recovery key or passphrase ready first.")
 
 
 def grub_update_remedy(grub, mb) -> str:

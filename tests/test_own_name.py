@@ -264,7 +264,8 @@ def test_the_notes_can_be_read_after_a_build(name):
 
 # --- TGOS's own programs: what they show names Bazzite only where it means Bazzite
 OWN = {
-    "src/tgos/policy/measured.py": "after a rebase from a newer Bazzite",                                           # a PC that was Bazzite before
+    "src/tgos/policy/measured.py": "after a rebase from a newer Bazzite|installed with an older Bazzite",            # a PC that was Bazzite before
+    "src/tgos/dashboard/simple.py": "ran Bazzite before TGOS",                                                      # the same
     "image/files/usr/share/ublue-os/just/60-custom.just": "Bazzite's own readiness check|Epic's guide for Bazzite",
     "src/tgos/bootentries.py": "Before round 4|for the stock Bazzite deployment|TGOS and its Bazzite base share",    # remarks: `--help` shows the first line only
     "image/files/usr/libexec/tgos/tgos-tweak": "^# .*(Bazzite's page of common issues|Bazzite writes that)",         # whose advice it is, in a settings file that it writes

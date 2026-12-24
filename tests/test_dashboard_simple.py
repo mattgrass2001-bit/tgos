@@ -493,7 +493,8 @@ def test_every_fixed_advice_has_plain_words():
 def test_the_sentences_that_are_written_out_here_are_still_the_policy_engines():
     """Most keys of the table are the engine's own constants. The others are copies: after a change there the player would get the technical text, and nobody would notice."""
     source = "\n".join(n.value for f in ("checks", "measured") for n in ast.walk(ast.parse((REPO / f"src/tgos/policy/{f}.py").read_text())) if isinstance(n, ast.Constant) and isinstance(n.value, str))
-    assert not [s for s in S.SENTENCES if s not in source and s != C.REMEDIATION["tamper"] + C.IMA_NEEDED]
+    joined = {*C.REMEDIATION.values(), measured._R_GRUB_UNLISTED, C.REMEDIATION["tamper"] + C.IMA_NEEDED}                # of two constants, or more
+    assert not [s for s in S.SENTENCES if s not in source and s not in joined]
 
 
 def sentences() -> str:

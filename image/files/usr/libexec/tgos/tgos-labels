@@ -10,6 +10,7 @@
 #
 # Labels are set as the policy says for each path, as `restorecon` does it: not on other file systems (-x), and not on types that a person sets on purpose, such as a container's (no -F).
 set -u
+export LC_ALL=C
 NOTE=/var/lib/tgos/selinux-was-off
 LATER=(/var/home /var/roothome /var/lib/flatpak)
 

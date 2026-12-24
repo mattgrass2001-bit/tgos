@@ -1,0 +1,20 @@
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0000 "Bazzite" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/\EFI\fedora\shimx64.efi
+BdsDxe: starting Boot0000 "Bazzite" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/\EFI\fedora\shimx64.efi
+error: ../../grub-core/commands/search.c:grub_search_fs_uuid:527:no such device:
+22222222-2222-4222-8222-222222222222.
+[0m[30m[40m[2J[01;01H[0m[37m[40merror: ../../grub-core/commands/boot.c:grub_loader_boot:196:you need to load the kernel first.
+[0m[30m[40m[2J[01;01H[0m[37m[40m[02;42HGRUB version 2.12
+
+   Minimal BASH-like line editing is supported. For the first word, TAB lists possible        
+   command completions. Anywhere else TAB lists possible device or file completions. To       
+   enable less(1)-like paging, "set pager=1".                                                 
+
+
+grub> [09;07He[09;08H[09;08Hx[09;09H[09;09Hi[09;10H[09;10Ht[09;11H
+BdsDxe: failed to start Boot0000 "Bazzite" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/\EFI\fedora\shimx64.efi: Load Error
+BdsDxe: loading Boot0001 "Windows Boot Manager" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/\EFI\Microsoft\Boot\bootmgfw.efi
+BdsDxe: starting Boot0001 "Windows Boot Manager" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/\EFI\Microsoft\Boot\bootmgfw.efi
+
+*** STAND-IN-FOR-WINDOWS-STARTED (test program in EFI/Microsoft/Boot/bootmgfw.efi, not Windows) ***
+no TPM in this VM
+STAND-IN-END

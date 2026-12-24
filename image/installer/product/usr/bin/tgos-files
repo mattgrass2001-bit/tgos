@@ -5,6 +5,7 @@
 # The installer tries an ordinary mount only. A btrfs whose lists are damaged can still be read with rescue=all. Nothing here writes to a disk of the PC: an encrypted one is opened with
 # --readonly, and no file system plays back its journal, which even an ordinary read-only mount would do.
 set -u
+export LC_ALL=C
 AT=${TGOS_FILES_AT:-/run/tgos-files}
 RULE=----------------------------------------------------------------------
 

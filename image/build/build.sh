@@ -357,11 +357,11 @@ for c in /usr/lib/modules/*/config; do
 u=/usr/lib/systemd/system/systemd-pstore.service
 [[ "$(systemctl --root=/ is-enabled systemd-pstore.service 2>&1)" == enabled ]] && grep -qx 'ConditionDirectoryNotEmpty=/sys/fs/pstore' "$u" && grep -qx 'Before=sysinit.target shutdown.target' "$u" \
   || { echo "$u is not enabled, or has other conditions or another order: read it for tgos-crash-report.service (D-250)" >&2; exit 1; }
+bash -n /usr/libexec/tgos/tgos-labels; type restorecon selinuxenabled >/dev/null         # labels after SELinux was off (D-497)
 # bootloader-update.service runs tgos-boot-loader-update in place of `bootupctl update` (KI-260, D-217). 30-tgos-update.conf empties ExecStart=
 # and adds that program: the base's unit must still run `bootupctl update` alone, no drop-in before TGOS's may add a command (the empty
 # ExecStart= would drop it without a word), and none after it may empty ExecStart= again. The program needs these tools.
 bash -n /usr/libexec/tgos/tgos-boot-loader-update
-bash -n /usr/libexec/tgos/tgos-labels; type restorecon selinuxenabled >/dev/null         # labels after SELinux was off (D-497)
 type cmp cut find grep mountpoint python3 sha512sum stat >/dev/null
 u=/usr/lib/systemd/system/bootloader-update.service
 [[ "$(grep -c '^ExecStart=' "$u")" == 1 ]] && grep -qx 'ExecStart=/usr/bin/bootupctl update' "$u" || { echo "$u no longer runs \`bootupctl update\` alone: read it again for 30-tgos-update.conf (D-217)" >&2; exit 1; }
