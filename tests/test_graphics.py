@@ -22,8 +22,7 @@ from tgos import gamelogs as L
 from tgos import graphics as C
 from tgos import problems as P
 from tgos import whygame as W
-from tgos.dashboard import notice
-from tgos.policy.checks import BITLOCKER_NOTE
+from tgos.dashboard import notice, simple
 
 STAYS_BLACK = C.RESTART.split(". ", 1)[1]       # what is left of it for the list, when the summary has said the first sentence
 
@@ -875,7 +874,7 @@ def test_every_message_fits_on_the_screen_and_says_what_to_do(name, lines, want,
         assert "How sure" not in text and all(len(x) < P.MAX_LINE for q in p.sections for x in q.lines)
         assert [q.heading for q in p.sections] == ["What happened", "What you can do", "Details"]
         assert re.search("start it again|restart the PC|Restart the PC|open your programs again|just play on", p.summary)
-    assert "BIOS settings" in C.AGAIN and "Del or F2" in C.AGAIN and C.AGAIN.endswith(BITLOCKER_NOTE)
+    assert "BIOS settings" in C.AGAIN and "Del or F2" in C.AGAIN and 0 < C.AGAIN.index(simple.BITLOCKER) < C.AGAIN.index("Then restart the PC")          # the key first
 
 
 def test_many_other_lines_of_the_kernel_do_not_hide_the_stop(pc, monkeypatch, readable):

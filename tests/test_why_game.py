@@ -364,7 +364,9 @@ def test_what_epics_servers_answered_to_fortnite(pc):
     assert w.summary.startswith("Fortnite's log says that 2 requirements are missing, but not which. Restart the PC and start the game again.") and "2 requirement(s), blocked from play: yes" in text
     pc.epic_ran(start=T0 + 2000, lasted=900, failing="SecureBoot")
     fortnite_log(pc, "Sanction state updated: restriction active, 1 requirement(s), blocked from play: yes", at=T0 + 2009, start=T0 + 2000)
-    assert explained(pc)[1].summary == f"Fortnite's log says that 1 requirement is missing. Secure Boot isn't on. That's most likely why. {W.STEPS}"      # Epic's launcher had said which
+    for checks, says in ((failing("SB-1"), f"Secure Boot isn't on. That's most likely why. {W.STEPS}"),
+                         (W.Checks(list(ALL)), "Epic's launcher says that Secure Boot isn't on. That's most likely why. TGOS's own check of it passed, so restart the PC and start the game again.")):
+        assert explained(pc, checks=checks)[1].summary == f"Fortnite's log says that 1 requirement is missing. {says}"           # no steps where there are none (review of E-760)
 
 
 def test_the_line_with_the_sign_in_token_is_never_kept(pc):
@@ -715,8 +717,8 @@ def test_what_the_launcher_saw_after_the_games_own_end_is_not_the_games():
 def test_a_game_that_was_killed_may_have_been_so_for_want_of_memory():
     f = W.Facts(L.Session("steam", "5", T0, T0 + 9, 137), "X", signal=0)
     assert W.in_a_line(f, W.explain(f)) == "It was stopped from outside, for example with Steam's Stop button, or by the system because the memory was full."
-    f.graphics_read = True                                       # this account can read the system's log: a full memory would stand there
-    assert W.in_a_line(f, W.explain(f)) == "It was stopped from outside, for example with Steam's Stop button."
+    f.graphics_read = True                                       # also with an account that can read the system's log: systemd-oomd leaves no line of the kernel's there (KI-426)
+    assert "or by the system because the memory was full." in W.in_a_line(f, W.explain(f))
     f.graphics_read, f.session.exit_code = False, 143
     assert "memory" not in W.in_a_line(f, W.explain(f))
 
@@ -1011,6 +1013,20 @@ def test_without_a_security_chip_no_second_fault_is_named():
         for entries in (RICOCHET, [entry()]):                     # beside the check, and among the steps
             text = of(entries, checks=c)[1]
             assert says in text and never not in text, text
+
+
+def test_what_tgos_has_checked_and_found_in_order_is_no_fact_and_has_no_steps():
+    """Easy Anti-Cheat refused, Epic's launcher named a check, and TGOS's own check of it passed: the report promised steps, and there were none (review of E-760)."""
+    e206 = [L.Said("Easy Anti-Cheat", False, "x", 206)]
+    for name, says in (("SecureBoot", "Epic's launcher says that Secure Boot isn't on."), ("Lockdown", "Epic's launcher found a problem with the system lock on this PC.")):
+        for said in (e206, []):
+            w, text = of([entry()], ready=L.Readiness(T0, [name]), said=said)
+            assert W.STEPS not in text and "TGOS's own check of it passed, so restart the PC and start the game again." in w.summary
+            assert says in w.summary or (name == "SecureBoot" and "its anti-cheat needs Secure Boot" in w.title), w
+    w, _ = of([entry()], ready=L.Readiness(T0, ["SomethingNew"]), said=e206)
+    assert W.STEPS not in w.summary and w.summary.endswith("Restart the PC and start the game again.") and "ask the game's support" in w.todo[0]
+    w, _ = of([entry()], ready=L.Readiness(T0, ["SecureBoot"]), said=e206, checks=failing("SB-1", SB_1="Turn it on."))
+    assert W.STEPS in w.summary and w.todo[0] == "How to turn on Secure Boot: Turn it on."
 
 
 def test_only_the_online_play_of_a_game_with_a_story_mode_is_closed(pc):
@@ -2482,8 +2498,8 @@ def test_a_limit_of_a_group_of_programs_is_not_the_pcs_memory(pc, kernel_log):
     assert explained(pc, journal(kernel=[(T0 + 470.0, said.removeprefix("a program that says "))]))[1].cause == "memory"                              # the numbers behind it can be missing
 
 
-def test_a_game_that_was_stopped_is_not_said_to_have_lacked_memory_where_the_log_names_nothing(pc, kernel_log):
-    pc.ran("5", lasted=7200, code=137)
+def test_a_game_that_was_stopped_with_the_button_is_not_said_to_have_lacked_memory(pc, kernel_log):
+    pc.ran("5", lasted=7200, code=143)
     f, w, _ = explained(pc)
     assert w.cause == "stopped" and W.in_a_line(f, w) == "It was stopped from outside, for example with Steam's Stop button."
 

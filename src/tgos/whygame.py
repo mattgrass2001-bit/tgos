@@ -325,7 +325,7 @@ ONLY_WINDOWS = f"No setting on this PC changes that. {USE_WINDOWS}"
 MODE_FIX = "Restart the PC to get back to Protected Gaming Mode. Then start the game again."
 LOOK = "Start it again and watch for a message in the game's own window."
 STEPS = "You can fix that yourself, step by step."
-OPEN_BIOS = "To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts."
+OPEN_BIOS = "To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual."
 SILENT = "The game didn't say why it closed."
 CLOSE_SOME = "Before you play again, close programs you don't need, web browsers first."
 
@@ -440,12 +440,13 @@ def offline(f: Facts) -> str:
     return clean(one, 60) if isinstance(one, str) else ""
 
 
-def are_not_on(names: list[str], ids: list[str], who: str, general: bool) -> str:
-    """What this PC misses, as a sentence. What has a switch in the BIOS settings can be "on"; a signature or a key cannot. `who` found it."""
+def are_not_on(names: list[str], ids: list[str], who: str, general: bool, denied: bool = False) -> str:
+    """What this PC misses, as a sentence. What has a switch in the BIOS settings can be "on"; a signature or a key cannot. `who` found it; `denied`: TGOS's own check of it passed."""
     if general:
         return "General mode switches off protections that Easy Anti-Cheat needs."
     names = names if len(names) < 4 else [*names[:2], "more"]
-    return f"{upper(words(names))} {'isn' if len(names) == 1 else 'aren'}'t on." if switches(ids) else f"{who} found a problem with {words(names)} on this PC."
+    isnt = f"{words(names)} {'isn' if len(names) == 1 else 'aren'}'t on."
+    return (f"{who} says that {isnt}" if denied else upper(isnt)) if switches(ids) else f"{who} found a problem with {words(names)} on this PC."
 
 
 def switches(ids: list[str]) -> bool:
@@ -478,7 +479,7 @@ def explain(f: Facts) -> Why:
     shut = early and shut_out and not let_in and not offline(f)       # one that ran for longer does open: Rust and Apex Legends refuse only online play
     missing = [EPIC_NAMES.get(n, "") for n in f.ready.failing] if found else asked
     general = c.mode == "general" and not c.virtual and any(i in OF_THE_MODE for i in missing)
-    lacks = are_not_on(found or short(asked), missing, "Epic's launcher" if found else "TGOS", general) if found or asked else ""
+    lacks = are_not_on(found or short(asked), missing, "Epic's launcher" if found else "TGOS", general, bool(found) and all(i in c.passed for i in missing)) if found or asked else ""
     no_record = ["Windows games can crash without leaving a record."] if s.proton and f.signal == 0 and not f.shut else []
     use = [USE_WINDOWS if is_steamos(f, kind) else ONLY_WINDOWS, *_windows_too(f)] if shut else []
 
@@ -504,7 +505,7 @@ def explain(f: Facts) -> Why:
         return Why("runtime", "likely", closed(f, "a part of its anti-cheat is missing"), f"It needs a free tool from Steam that isn't installed. {LIKELY} {_runtime(f)[0]}",
                    [_wrote(refused)] if refused else [], [], True, soon)
     if refused and (early or not f.timed or refused.who == "Fortnite"):               # a game that ran on for longer did not end because of it
-        return _refused(f, refused, kind, use, lacks, general, v2)
+        return _refused(f, refused, kind, use, lacks, MODE_FIX if general else _next(f, missing), v2)
     if f.graphics and not f.shut and not no_start:                                    # also before `stopped`: a game that stands still is ended with Steam's button
         else_ = apart()
         tool = f"The game also needs Steam's free tool \"{f.missing_runtime}\", and that isn't installed." if f.missing_runtime and early and not (let_in or shut) else ""
@@ -551,7 +552,7 @@ def explain(f: Facts) -> Why:
     if f.memory and not f.shut:
         return _memory(f, False, at_once, only)
     if at_once:
-        return Why("unknown", "unknown", titled(f, f" closed{when} without saying why"),
+        return Why("unknown", "unknown", titled(f, f" closed{when}" + ("" if f.shut else " without saying why")),
                    told(f"That's {f.tries} times in a row." if f.tries >= TRIES else "", "It shut down normally, by its own log." if f.shut else "It left no error and no crash report." if f.signal == 0 else
                         "It left no error.", LOOK, IF_YOU, only), no_record, [*_runtime(f), *again(s, "If there's no message, ")], True, bool(acs))
     return Why("normal", "unknown")
@@ -584,6 +585,13 @@ def _memory(f: Facts, sure: bool, notify: bool, else_: str = "", fixes: list[str
                                     "" if sure else IF_YOU, else_) if x), [f"The system closed {who} at {clock(m.at)}.{used}", *_recorded(f)], todo, True, notify)
 
 
+def _next(f: Facts, ids: list[str]) -> str:
+    """What to do about these checks in Protected Gaming Mode. There are steps only for what TGOS's own check found too."""
+    c = f.checks
+    return (STEPS if any(i in c.failed for i in ids) else "TGOS's own check of it passed, so restart the PC and start the game again." if ids and all(i in c.passed for i in ids) else
+            "Restart the PC and start the game again." if c.known else _fixes(f)[0])
+
+
 def _not_ready(f: Facts, found: list[str], asked: list[str], ids: list[str], lacks: str, general: bool, soon: bool, ifyou: str) -> Why:
     """This PC misses something that Epic publishes for Easy Anti-Cheat on Linux: as Epic's launcher found (`found`), or as TGOS's own checks did (`asked`). `ids`: its checks, `lacks`: in a sentence."""
     c, names = f.checks, found or short(asked)
@@ -597,11 +605,8 @@ def _not_ready(f: Facts, found: list[str], asked: list[str], ids: list[str], lac
             do += f" A restart doesn't fix {words(short(other, 2, c.fixes))}: read the steps."
     else:
         title = f"its anti-cheat needs {words(names)}" if switches(ids) else ""
-        say = "Epic's launcher found that." if passed and len(passed) == len(ids) else lacks
-        do = (f"You can turn {'it' if len(names) == 1 else 'them'} on yourself, but read the steps first: the order matters." if switches(ids) and any(i in c.failed for i in ids) else
-              STEPS if any(i in c.failed for i in ids) else
-              "TGOS's own check of it passed, so restart the PC and start the game again." if passed and len(passed) == len(ids) else
-              "Restart the PC and start the game again." if c.known else _fixes(f)[0])
+        say = "Epic's launcher found that." if title and passed and len(passed) == len(ids) else lacks
+        do = (f"You can turn {'it' if len(names) == 1 else 'them'} on yourself, but read the steps first: the order matters." if switches(ids) and any(i in c.failed for i in ids) else _next(f, ids))
     not_set_up = "this PC isn't fully set up for its anti-cheat"
     reason = [SILENT + (f" Epic's launcher had checked this PC just before, and wrote: {', '.join(clean(n, 40) for n in f.ready.failing)}." if found else
                         " Epic publishes what Easy Anti-Cheat needs on Linux, and TGOS checks for the same things.")]
@@ -673,15 +678,15 @@ def _fixes(f: Facts) -> list[str]:
     return [MODE_FIX, *todo] if general else todo or [f"{THE_DASHBOARD} says what to do about each failed check."]
 
 
-def _refused(f: Facts, said: Said, kind: str, use: list[str], lacks: str, general: bool, v2: bool) -> Why:
-    """The words of an anti-cheat or of the game. `use`: what to do, if the game list says that this game does not open on Linux. `lacks`: what this PC misses, as a sentence;
-    `v2`: the game asks for Easy Anti-Cheat Linux v2."""
+def _refused(f: Facts, said: Said, kind: str, use: list[str], lacks: str, then: str, v2: bool) -> Why:
+    """The words of an anti-cheat or of the game. `use`: what to do, if the game list says that this game does not open on Linux. `lacks`: what this PC misses, as a sentence, and
+    `then` what to do about it; `v2`: the game asks for Easy Anti-Cheat Linux v2."""
     s, c, wrote = f.session, f.checks, _wrote(said)
     if said.who == "Fortnite":
         n, had = said.code or 0, f.ready.failing if f.ready else []
         what = f"{counted(n, 'requirement')} {'is' if n == 1 else 'are'}" if n else "some requirements are"
         return Why("refused", "said", titled(f, ": Epic's servers are blocking online play"),
-                   f"Fortnite's log says that {what} missing" + (f". {lacks} That's most likely why. {MODE_FIX if general else STEPS}" if lacks else
+                   f"Fortnite's log says that {what} missing" + (f". {lacks} That's most likely why. {then}" if lacks else
                                                                 ", but not which. Restart the PC and start the game again. If that doesn't help, ask Epic's support."),
                    [wrote, *([f"Epic's launcher had checked this PC before the start, and wrote: {', '.join(clean(n, 40) for n in had)}."] if had else [])],
                    _fixes(f) if lacks else ["When you ask Epic's support, send them the line that Fortnite wrote. It's under Details."], True, True)
@@ -695,7 +700,7 @@ def _refused(f: Facts, said: Said, kind: str, use: list[str], lacks: str, genera
         elif c.virtual and v2:
             title, why, do, todo = "its anti-cheat doesn't support virtual machines", f"It doesn't support virtual machines, and this {'looks like one' if c.by_signs else 'is one'}.", c.not_here, []
         elif lacks:
-            why, do, todo = lacks, MODE_FIX if general else STEPS, [*_fixes(f), *todo]
+            why, do, todo = lacks, then, [*_fixes(f), *todo]
         elif said.code in (206, 210):
             todo = [*todo, *again(s)]
     quote = said.words.rstrip(".") if len(said.words) <= 100 else said.words[:97].rstrip() + "..."       # then Details has them whole
@@ -1328,7 +1333,7 @@ def in_a_line(f: Facts, w: Why) -> str:
     if f.memory:
         said += f" {_full(f.memory)}"
     if w.cause == "stopped":
-        memory = (s.exit_code == 137 or s.signal == 9) and not f.graphics_read      # where this account can read the system's log, that would say so (Facts.memory)
+        memory = (s.exit_code == 137 or s.signal == 9) and not f.memory             # systemd-oomd ends programs too, and the kernel's log doesn't say so (KI-426)
         return "It was stopped from outside, for example with Steam's Stop button" + (", or by the system because the memory was full." if memory else ".") + said
     if f.shut:
         left = f" A process that was left over crashed at {problems.local_time(problems.utc(f.crashed_after))}, after the game had closed." if f.crashed_after else ""

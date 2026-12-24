@@ -657,7 +657,7 @@ def crash_report(f: dict, when: float, crashed: dict, ends: int, off: list[str])
     if ends >= MAX_ENDS and cause not in TITLES:             # after a hardware error the kernel restarts the PC in any case
         todo = [f"This PC has now stopped {ends} times in a row without shutting down. If it crashes again before a normal restart or shutdown, it won't restart by itself: hold the power button "
                 "to turn it off.", *(x for x in todo if x != SOFTWARE_HELP[0])]
-    return a_report(f"system-crash-{stamp(when)}", when, TITLES.get(cause, title), summary, known, [*todo, "If you ask for help, the technical log is useful. Read it before you post it."],
+    return a_report(f"system-crash-{stamp(when)}", when, TITLES.get(cause, title), summary, known, [*todo, "If you ask for help, send the technical log too. It isn't part of this report: the last line says where it is. Read it before you post it."],
                     crash={"notice": state == "open", "panic": f["panic"], "reason": cause, "version": crashed.get("version", ""), "last_restart": ends >= MAX_ENDS})
 
 

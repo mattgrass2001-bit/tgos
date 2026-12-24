@@ -235,7 +235,7 @@ TROUBLE = {
     "signature": ("This PC refused the last update, because TGOS's signature on it couldn't be verified.", False,
                   "Restart the PC. If this comes again, section 6 of TGOS's guide \"Installing, updating and recovering TGOS\" says what to do."),
     "package": ("The last update didn't work, because a package that you added doesn't fit it.", False,
-                "Remove the package in Konsole with `sudo rpm-ostree uninstall NAME`, then run `ujust update`."),
+                "In Konsole, `rpm-ostree status` lists what you added (LayeredPackages). Remove it with `sudo rpm-ostree uninstall NAME`, then run `ujust update`."),
     "failed": ("The last update didn't work.", True, "To see why, run `ujust update` in Konsole."),
 }
 # What bootc, rpm-ostree and ostree print when they give up, as uupd 1.5.10 passes it on.
@@ -1479,8 +1479,8 @@ def check_failed() -> None:
     except (OSError, ValueError, subprocess.SubprocessError):
         names = []
     write_json(note_file(), {"format": NOTE_FORMAT, "boot_id": BOOT_ID.read_text().strip(), "kind": CHECK_FAILED, "left": "", "now": "", "trouble":
-               f"This PC runs, but something in it isn't right{f' ({names[-1]})' if names else ''}. Restart it once. If this comes again, run `ujust update` in "
-               "Konsole and restart it: a newer version can repair it."})
+               "You can use this PC, but one of the checks at its start failed. Restart it once. If this comes again, run `ujust update` in Konsole and restart it: a newer version can "
+               f"repair it.{f' The check was {names[-1]}.' if names else ''}"})
 
 
 def at_rest(counting: str) -> bool:

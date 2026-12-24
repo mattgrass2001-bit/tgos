@@ -1067,8 +1067,8 @@ class DashboardWindow(Adw.ApplicationWindow):
         b = Gtk.Button(label="Turn these notices off" if on else "Turn these notices on")
         b.connect("clicked", lambda *_: self.on_game_notices(not on))
         b.set_halign(Gtk.Align.START)
-        box.append(card(label("When a game closes without saying why", "title-4"), label(problems.ABOUT),
-                        label("TGOS shows a notice when that happens." if on else "The notices are off, also the ones about the graphics card. The reports are still saved here."), b, spacing=8, css="tgos-tile"))
+        box.append(card(label("When a game closes by itself", "title-4"), label(problems.ABOUT),
+                        label("TGOS shows a notice when a game crashes soon after its start, when it can't start, and when the PC's memory or the graphics card is why it closed. Later crashes are only saved here." if on else "The notices are off, also the ones about the graphics card. The reports are still saved here."), b, spacing=8, css="tgos-tile"))
 
     def report_text(self, lines: list[str], ours: bool = False) -> list[str]:
         """Markup for lines of a report; an address in one is no link (D-255). `ours`: lines that quote no log, so `a command` in them is one. In the simple view the advice of the policy engine, which a report quotes, is in its words."""
