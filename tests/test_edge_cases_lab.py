@@ -4869,7 +4869,7 @@ class AnotherLinux:
             return 0, "swsuspend"
         if command == ec.ITS_FOLDERS:
             self.folders = not self.no_folders
-            return 0, "\n".join(f"{kind.lower()} ext4" for _, kind in list(ec.OTHERS.values())[1:]) if self.folders else ""
+            return 0, "Re-reading the partition table failed.: Device or resource busy\n" + ("\n".join(f"{kind.lower()} ext4" for _, kind in list(ec.OTHERS.values())[1:]) if self.folders else "")
         if command == ec.TAKEN:
             on = self.takes_the_swap or self.written and not self.not_from_fstab
             by = [name for name, here in (("dev-vda4.swap", self.takes_the_swap), ("srv.mount", self.folders and self.mounts)) if here]
@@ -4888,7 +4888,7 @@ def second_linux(v, monkeypatch, **change):
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"takes_the_swap": True}, "its session is still there: ['swap']"), ({"takes_the_swap": True}, "no other: ['/dev/vda4"), ({"takes_the_swap": True}, "of the partitions: ['dev-vda4.swap"), ({"mounts": True}, "and mounts neither: ['/var/srv', 'srv.mount"),
-    ({"stops_the_start": True}, "TGOS starts beside them: You are in emergency mode"), ({"no_folders": True}, "its server data are there: []"),
+    ({"stops_the_start": True}, "TGOS starts beside them: You are in emergency mode"), ({"no_folders": True}, "its server data are there: ['Device', 'or'"),
     ({"not_from_fstab": True}, "written into /etc/fstab is used")])
 def test_the_lab_sees_what_is_taken_from_another_linux(change, says, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)

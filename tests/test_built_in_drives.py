@@ -28,7 +28,7 @@ args = [a for a in sys.argv[1:] if not a.startswith("--")]
 drive = next(d for d in json.loads((here / "lsblk.json").read_text())["blockdevices"] if d["name"] == args[0])
 where = args[1] if len(args) > 1 else "/run/media/system/" + "_".join((drive["label"] or drive["partlabel"]).split())
 log = here / "mounted"
-if len(args) == 1 and ("/" in where[len("/run/media/system/"):] or where.endswith(("/.", "/.."))):
+if len(args) == 1 and ("/" in (drive["label"] or "") or where.endswith(("/.", "/.."))):
     sys.exit("Discovered device has a label that is no folder's name")
 if drive.get("broken") or f" {where}\\n" in (log.read_text() if log.exists() else ""):
     sys.exit("Failed to start transient mount unit")
@@ -230,6 +230,12 @@ def test_a_long_name_with_odd_letters_fits_into_a_folders_name(pc):
     for name, uuid in (("sda1", "11111111-a"), ("sdb1", "22222222-b")):
         pc.drive(name, fstype="btrfs", label="Bob's Games" + "x" * 200, uuid=uuid)
     assert pc.start()["sdb1"] == "Bob_s_Games" + "x" * 39 + "-22222222", pc.said
+
+
+def test_a_partitions_name_with_a_slash_keeps_its_folder(pc):
+    """udev writes it as SSD\\x2fGames, and systemd-mount takes that for the folder: such a drive was mounted in every version so far."""
+    pc.drive("sda1", partlabel="SSD/Games")
+    assert pc.start() == {"sda1": "SSD/Games"} and pc.code == 0, pc.said
 
 
 @pytest.mark.parametrize("label, folder", [("Games/Steam", "Games_Steam-11111111"), (".", ".-11111111"), ("..", "..-11111111")])

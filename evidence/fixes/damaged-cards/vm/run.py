@@ -3,7 +3,8 @@
 
     sudo python3 -I run.py UNPACKED-BASE published | TREE exfat | vfat
 
-With all cards at once two of them got no answer from udisks in time without KVM, so there are two runs: the cards with exFAT, ext4 and the disk, and those with FAT. The other arguments, the VM and what stands in for a login are those of that program. Only what is plugged in, and the program inside the VM (guest.sh beside this file), are others.
+There are two runs, one with the cards with exFAT and ext4 and the disk, one with those with FAT: without KVM, two of twelve cards at once were not mounted, with the base alone too.
+The other arguments, the VM and what stands in for a login are those of that program. Only what is plugged in, and the program inside the VM (guest.sh beside this file), are others.
 """
 import importlib.util
 import sys

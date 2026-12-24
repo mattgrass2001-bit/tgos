@@ -377,7 +377,7 @@ its one-time boot menu key (often F8, F11 or F12), with Secure Boot on.
 asks for its passphrase (US keyboard layout). Press Enter again for a command line. Your files are in `/mnt/sysimage/home`.
 Copying them off needs some Linux knowledge, so ask for help. `exit` restarts.
 
-**If it says that an error occurred while mounting, or that folder is empty,** the disk may take no more data. Open it for reading only: `lsblk -pf` lists the disks of the PC, and the large line with `btrfs` begins with a name such as `/dev/nvme0n1p3`. Type `mkdir /tmp/files`, then `mount -o ro,rescue=all /dev/nvme0n1p3 /tmp/files` with that name. Your files are in `/tmp/files/home`.
+**If it says "No Linux systems found" or that an error occurred while mounting, or if that folder is empty,** the disk may take no more data. Open it for reading only: `lsblk -pf` lists the disks of the PC, and the large line with `btrfs` begins with a name such as `/dev/nvme0n1p3`. Type `mkdir /tmp/files`, then `mount -o ro,rescue=all /dev/nvme0n1p3 /tmp/files` with that name. Your files are in `/tmp/files/home`. With an encrypted disk the large line says `crypto_LUKS` instead: first type `cryptsetup open --readonly /dev/nvme0n1p3 files` with that name and give the passphrase, then take `/dev/mapper/files` for the mount **[UNTESTED]**.
 
 **Reinstalling erases the disk you choose, with all files on it.** With Windows on the same disk, a wrong click can delete
 Windows. Read [Install from the ISO](install-and-recovery.md#2-install-from-the-iso) before you start.

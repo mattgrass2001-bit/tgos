@@ -9308,7 +9308,7 @@ does (2026-12-22)**
 
 **Nothing on a card is deleted, opened to everybody or taken from the person at the screen without a question (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-875). VIRTUAL: @@CARDS-SHORT@@ The rule beside a hibernated Linux: UNIT.
+- **Status:** accepted, for version 0.9 (E-875). VIRTUAL: nine damaged cards in a small VM with the base's own programs: the base writes to eight, this version to none; and the main case in the whole image. The rule beside a hibernated Linux: UNIT.
 - **Context:** the base's script for SD cards ([D-271](#d-271), [D-440](#d-440)) runs as root and asks nobody. Four things in it do harm. For a card with FAT or exFAT it ran `fsck -y`, which deletes a file whose entry is damaged, or cuts it short, and then mounted the card so that
   it could be written to ([KI-513](known-issues.md)). It set the top folder of a card with another system on it, such as the one of a Raspberry Pi, to `777`, and that stays on the card. It opened every card for the first account of the PC, so a second person at the screen could
   not read their own ([KI-514](known-issues.md)). And D-271 and D-440 had moved a built-in disk with the name `steamgames` away from the place that Steam's list has.
@@ -9336,7 +9336,7 @@ does (2026-12-22)**
 
 **Nothing on TGOS's disk is taken into use because of its type in the partition table (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-874). VIRTUAL: @@VM-SHORT@@
+- **Status:** accepted, for version 0.9 (E-874). VIRTUAL: in the whole image the other Linux keeps its session over two starts, and TGOS starts beside its home folders and server data. With 0.1.10 the session is gone after one start, and the start with the two partitions ends in emergency mode.
 - **Context:** `systemd-gpt-auto-generator` looks at the partition table of the disk with the running system at each start. On an unencrypted TGOS it switched on the first swap partition there, and wrote mounts at `/home` and `/srv`
   for partitions with the types "Linux home" and "Linux server data". TGOS makes no such partitions. They belong to another Linux on the same disk. When that one is hibernated, switching its swap on ends its session: unsaved work is lost. And both places are links in
   this image, where systemd refuses to mount, so that the start of TGOS ends in emergency mode ([KI-512](known-issues.md)).

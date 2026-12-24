@@ -24,10 +24,11 @@ look() {
   ((ended != 0)) || return 0
   ((ended != 124)) || { echo "The look at $device was ended after five minutes."; return 5; }
   # What it quotes is chosen by the card, and the names of files stand in lines of their own.
-  [[ $kind != vfat || $ended != 1 ]] || ! grep -qE "$END" <<<"$said" || sed -E 's/"[^"]*"//g; /^\//d' <<<"$said" | grep -qE "$HARM" || return 0
+  # No `grep -q` behind the pipe: it stops at the first word that it knows, `sed` ends with an error then, and with `pipefail` a card with many errors would count as a sound one.
+  [[ $kind != vfat || $ended != 1 ]] || ! grep -qE "$END" <<<"$said" || sed -E 's/"[^"]*"//g; /^\//d' <<<"$said" | grep -E "$HARM" >/dev/null || return 0
   # FAT has the table that says where the files are twice. When only the beginning of the first one is damaged, a repair takes the second. With another fault in the first one it takes that for the good
   # one, and empties the files whose places it has lost. The second one, or a program that looks for lost files, would have them.
-  [[ $kind != vfat ]] || ! grep -q 'Using first FAT' <<<"$said" || return 6
+  [[ $kind != vfat ]] || ! grep -qi 'using first FAT' <<<"$said" || return 6
   return 4
 }
 
@@ -46,8 +47,8 @@ tell() {
   [[ $how == open ]] || body="It can't be opened, and nothing on it was changed. The app Disks can repair it: choose the card there, and \"Repair Filesystem\" in the menu of its partition. A repair can delete damaged files."
   [[ $how != theirs ]] || body='Nothing on it was changed. Save nothing new on it, and copy what matters to you to another drive first. Then the app Disks can repair the card: choose it there, and "Repair Filesystem" in the menu of its partition. A repair can delete damaged files.'
   if [[ $code == 6 ]]; then
-    body="Nothing on it was changed. Copy the files that still open to another drive, save nothing new on the card, and don't repair it: its list of where the files are is damaged, and a repair can empty the others for good. A program for lost files, such as PhotoRec, can bring them back."
-    [[ $how != closed ]] || body="It can't be opened, and nothing on it was changed. Don't repair it: its list of where the files are is damaged, and a repair can empty them for good. A program for lost files, such as PhotoRec, can bring them back."
+    body="Nothing on it was changed. Copy the files that still open to another drive, save nothing new on the card, and don't repair it: its list of where the files are is damaged, and a repair can empty the others for good. The program PhotoRec can bring those back. Then format the card."
+    [[ $how != closed ]] || body="It can't be opened, and nothing on it was changed. Don't repair it: its list of where the files are is damaged, and a repair can empty them for good. The program PhotoRec can bring them back. Then format the card."
   fi
   if [[ $code == ntfs ]]; then
     title="The card${name:+ $name} can't be opened"

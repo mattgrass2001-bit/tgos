@@ -27,7 +27,7 @@ name=${1:?the name of a disk, such as mmcblk0p1}
 
 byte() { od -An -tu1 -j$(($1)) -N1 "/dev/$name" 2>/dev/null; }
 in_use_by_a_sleeper() {
-  lsblk -nro FSTYPE | grep -qx swsuspend || return 1
+  lsblk -nro FSTYPE | grep -x swsuspend >/dev/null || return 1     # no `grep -q`: with `pipefail` an early end of it could count as "none"
   [[ $(lsblk -dnro FSTYPE "/dev/$name") == ext4 ]] || return 0
   local state journal
   state=$(byte 0x400+0x3A) journal=$(byte 0x400+0x60)

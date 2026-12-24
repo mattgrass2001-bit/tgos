@@ -507,15 +507,19 @@ def errors(sys_root: Path = Path("/sys"), env=os.environ, home: Path | None = No
     home = home or Path.home()
     state, session = env.get("XDG_STATE_HOME", ""), Path(env.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}") / "tgos"
     places = [(Path(state) if state.startswith("/") else home / ".local/state") / "tgos/disk-errors.json", session / "disk-errors.json"]
-    stopped = lambda: file_system(home) if read_only(home, session) else None  # noqa: E731 - asked again for each disk: a notice can wait for hours
+    stopped = lambda: file_system(home) if read_only(home, session) else None  # noqa: E731
     stopped()                                               # tells of it, also when no disk has a count
     known, found, shown, lost = _note(places[0]) | _note(places[1]), error_counts(sys_root), {}, 0
+
+    def its_disk(disks: list[str]) -> bool:
+        """Whether the home folder has stopped saving, and lies on one of DISKS. Asked again for each of them: a notice can wait for hours."""
+        return bool(own := stopped()) and any(set(disks) & set(on) for key, (on, _) in found.items() if key.partition("/")[0] == own)
+
     known = {k: n for k, n in known.items() if k not in found} | {k: n for k, n in known.items() if k in found}         # when the note gets too long, the disks that are not here go first
     if places[1].exists():
         _remember(places, known)                            # there may be room in the home folder again
     for key, (disks, counts) in found.items():
-        own = key.partition("/")[0]
-        if own == stopped():                                # one notice for one disk (MX-01); what btrfs could still save of its counts is told after the restart
+        if its_disk(disks):                                 # one notice for one disk (MX-01); what btrfs could still save of its counts is told after the restart
             continue
         seen, at = known.get(key), int(now())
         before = seen or {}
@@ -529,7 +533,7 @@ def errors(sys_root: Path = Path("/sys"), env=os.environ, home: Path | None = No
             print(f"{NAME}: {title}: {counts}", file=sys.stderr)
             # It stays until it is closed, because the next login does not repeat it. A second file system or a second disk with the same words adds nothing.
             if words not in shown:
-                shown[words] = not show([str(SHOW), "--urgency=normal", "--expire-time=0", "--icon=drive-harddisk", title, body], lambda: own == stopped())
+                shown[words] = not show([str(SHOW), "--urgency=normal", "--expire-time=0", "--icon=drive-harddisk", title, body], lambda: its_disk(disks))
             taken = shown[words]
             note |= {f"{k}_told": int(now()) for k in grown if taken}
             lost |= not taken

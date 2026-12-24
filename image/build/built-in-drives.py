@@ -50,7 +50,7 @@ def with_places(blockdevices: list, taken: dict) -> list:
             print(f"Skipping {dev['name']}: its btrfs file system has a folder already, from another disk")
             continue
         name = "_".join(dev["label"].split()) if dev["label"] else dev["partlabel"]
-        plain = name if "/" not in name and name not in (".", "..") else None         # systemd-mount finds no folder for such a name
+        plain = name if "/" not in (dev["label"] or "") and name not in (".", "..") else None      # systemd-mount finds no folder for such a name. In a partition's name udev writes the slash in another way
         own = re.sub(r"[^\\w.+-]", "_", name)[:50] + "-" + str(dev["uuid"])[:8]
         place = next((x for x in (known.get(dev["uuid"]), plain, own) if x and x in (plain, own) and x not in taken), None)
         if place is None:

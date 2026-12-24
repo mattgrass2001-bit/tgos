@@ -434,17 +434,17 @@ def test_each_look_asks_for_it_first_and_again_while_a_notice_waits(pc):
     assert len(pc.asked) > before + 1
 
 
-@pytest.mark.parametrize("about", ["home", "other"])
+@pytest.mark.parametrize("about", ["home", "beside", "other"])
 def test_the_home_disk_stops_while_a_notice_waits_for_a_game_to_end(pc, tmp_path, monkeypatch, about):
     """Through the program itself. The waiting notice about the home folder's disk is taken back and not noted as told. One about another disk waits on, for the person is about to copy files there, and the one about the home
-    folder's disk does not come after it."""
+    folder's disk does not come after it. BESIDE: errors in another file system on the home folder's disk, such as one for games."""
     urgent, flag, game, sent, other = [], stops_writing(monkeypatch, pc.home), tmp_path / "game", tmp_path / "sent", "00000000-2222-3333-4444-555555555555"
     monkeypatch.setattr(dh, "file_system", lambda place: FS)
     (tmp_path / "show").write_text(f'#!/bin/bash\nwhile [[ -e {game} ]]; do sleep 0.05; done; echo "${{@: -2:1}}" >>{sent}\n')
     (tmp_path / "show").chmod(0o755)
     monkeypatch.setattr(dh, "SHOW", tmp_path / "show")
     block(pc.root, "sda", "pci0000:00/0000:00:17.0/ata1", "OTHER DISK", parts=("sda1",))
-    btrfs(pc.root, on=("sda1",), fs=other, read_errs=int(about == "other"))
+    btrfs(pc.root, on=("sda1",) if about != "beside" else ("nvme0n1p1",), fs=other, read_errs=int(about != "home"))
     pc.counts(write_errs=int(about == "home"))
     game.touch()
     waits = []
@@ -462,8 +462,8 @@ def test_the_home_disk_stops_while_a_notice_waits_for_a_game_to_end(pc, tmp_path
     monkeypatch.setattr(dh, "error_counts", lambda root, real=dh.error_counts: dict(sorted(real(root).items())))              # the other disk first
     code = dh.errors(pc.root, {"XDG_RUNTIME_DIR": str(pc.run)}, pc.home, show, lambda: NOW, lambda home, session: dh.tell_read_only(home, session, lambda argv: urgent.append(argv[-2]) or SimpleNamespace(returncode=0)))
     assert urgent == ["TGOS can't save your files right now"]
-    if about == "home":
-        assert code == 1 and len(waits) == 2 and not sent.exists() and FS not in "".join(f.read_text() for f in tmp_path.rglob("disk-errors.json"))
+    if about != "other":
+        assert code == 1 and len(waits) == 2 and not sent.exists() and "_told" not in "".join(f.read_text() for f in tmp_path.rglob("disk-errors.json"))
     else:
         assert code == 0 and len(waits) == 4 and sent.read_text() == "The disk OTHER DISK (sda) couldn't read some of its data\n"
 

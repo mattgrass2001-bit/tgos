@@ -28,9 +28,9 @@ Together with [the change to the built-in drives](../built-in-drives/README.md):
 | What | Level | How |
 |---|---|---|
 | The base's program adds the swap with a hibernated session, the home and the server data partition | UNIT: the base's program in a chroot | [generator.txt](generator.txt) |
-| systemd refuses mounts at `/home` and `/srv` ("Mount path /home is not canonical (contains a symlink)"), and then starts what it has for an emergency | UNIT: the base's systemd in a container, with `tmpfs` in the place of the partitions | found by a second review; not kept as a log |
+| A start with the partitions of the types "Linux home" and "Linux server data" ends in an emergency: systemd refuses to mount at `/home` and `/srv` ("Mount path /home is not canonical (contains a symlink)", its words in a container, not kept as a log) | VIRTUAL: version 0.1.10 ends in emergency mode after 26 s | [0.1.10](whole-pc-0.1.10.txt) |
 | The build's step: the program is a link to `/dev/null` afterwards, and a base without the program stops the build | UNIT | `tests/test_nothing_by_partition_type.py` |
-@@VM@@
+| In the whole image, the other Linux has its hibernated session after two starts of TGOS, no partition is taken by its type, TGOS starts beside the home folders and the server data in 41 s, and a swap that a person has written into `/etc/fstab` is used. With 0.1.10 the session is gone after the first start | VIRTUAL, with KVM. One check of the run with this version failed by itself: it took a warning of `sfdisk` ("Re-reading the partition table failed") for a part of the answer. The case reads only the answer now | [this version](whole-pc-this-version.txt), [0.1.10](whole-pc-0.1.10.txt), the case `another-linux-on-the-disk-of-tgos` of `lab/edge-cases.py` |
 
 ## Not shown
 

@@ -105,7 +105,7 @@ def test_a_card_that_the_person_has_opened_meanwhile_is_not_called_closed(pc, tm
 @pytest.mark.parametrize("how, begins", [("open", "Nothing on it was changed. Copy the files that still open to another drive, save nothing new on the card, and don't repair it"), ("closed", "It can't be opened, and nothing on it was changed. Don't repair it")])
 def test_nobody_is_sent_to_a_repair_that_empties_files(pc, how, begins):
     *_, title, body = pc.tell(how, 6)
-    assert title == "The card CARD has errors" and body.startswith(begins) and "PhotoRec" in body and "Disks" not in body
+    assert title == "The card CARD has errors" and body.startswith(begins) and body.endswith("The program PhotoRec can bring them back. Then format the card." if how == "closed" else "The program PhotoRec can bring those back. Then format the card.") and "Disks" not in body
 
 
 def test_another_part_of_the_first_table_is_damaged(pc, tmp_path):
@@ -129,20 +129,22 @@ def test_a_card_does_not_speak_in_tgos_words(pc, name, shown):
     assert pc.tell(name=name)[-2] == shown
 
 
-END = "/dev/mmcblk0p1: 3 files, 192/120958 clusters"
+END, MUCH = "/dev/mmcblk0p1: 3 files, 192/120958 clusters", "/A\n  Contains a free cluster (12). Assuming EOF.\n" * 9000
 
 
 @pytest.mark.parametrize("words, code, want", [
     ("There is no label in boot sector, but there is volume label 'X' in root directory", 1, 0), ("FATs differ but appear to be intact.\n  Using first FAT.", 1, 0), ('Orphaned long file name part "x"\n  Auto-deleting.', 1, 0),
     ('Orphaned long file name part "truncated.jpg"\n  Auto-deleting.', 1, 0), ("/unreadable.jpg\n  Bad short file name (a?).", 1, 0),
-    ("FATs differ - using second FAT.", 1, 4), ("FATs differ but appear to be intact.\n  Using first FAT.\n/A\n  Contains a free cluster (12). Assuming EOF.", 1, 6), ("/A\n  Contains a free cluster (12). Assuming EOF.", 1, 4), ("/A\n  Cluster 3 out of range (9 > 7). Setting to EOF.", 1, 4), ("/A\n  Circular cluster chain. Truncating to 3 clusters.", 1, 4),
+    ("FATs differ - using second FAT.", 1, 4), ("FATs differ but appear to be intact.\n  Using first FAT.\n/A\n  Contains a free cluster (12). Assuming EOF.", 1, 6), ("FATs differ - using first FAT.\n/A\n  Contains a free cluster (12). Assuming EOF.", 1, 6),
+    pytest.param("FATs differ but appear to be intact.\n  Using first FAT.\n" + MUCH, 1, 6, id="400 KB, two tables"), pytest.param(MUCH, 1, 4, id="400 KB"), ("/A\n  Contains a free cluster (12). Assuming EOF.", 1, 4), ("/A\n  Cluster 3 out of range (9 > 7). Setting to EOF.", 1, 4), ("/A\n  Circular cluster chain. Truncating to 3 clusters.", 1, 4),
     ("/A  and\n/B\n  share clusters.", 1, 4), ("/DIR\n  Has a large number of bad entries. (3/4)", 1, 4), ("/A\n  Duplicate directory entry.\n  First  Size 3 bytes", 1, 4), (" Start does point to root directory. Deleting dir. ", 1, 4),
     ("Bad FAT32 root directory! (bad start cluster 1)", 1, 4), ("No root directory! Creating a new one.", 1, 4), ("Root directory has zero size", 1, 4), ("  Cluster 7 is unreadable. Skipping it.", 1, 4), ("Got 0 bytes instead of 512 at 0", 1, 4),
     ("Internal error: something", 1, 4), ("", 2, 4), ("anything", 8, 4), ("", 127, 4)])
 def test_what_fsck_fat_says_decides(pc, tmp_path, words, code, want):
-    """Its exit code is 1 for a label that differs as well as for a file that a repair would cut. An exit code that it does not explain counts as damage."""
+    """Its exit code is 1 for a label that differs as well as for a file that a repair would cut. An exit code that it does not explain counts as damage. The more is damaged the more it says: what a pipe can't hold must not
+    turn the answer into "sound"."""
     stand_in(tmp_path, "vfat", f"{words}\n\nLeaving filesystem unchanged.\n{END}", code)
-    assert pc.look("vfat", tmp_path / "card").returncode == want
+    assert {pc.look("vfat", tmp_path / "card").returncode for _ in range(1 if len(words) < 9000 else 5)} == {want}
 
 
 @pytest.mark.parametrize("words", ["Read 512 bytes at 0:Input/output error", "Both FATs appear to be corrupt. Giving up.", "/A.JPG\n  Bad file name.", ""])

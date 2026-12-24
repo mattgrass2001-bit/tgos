@@ -3552,7 +3552,7 @@ def another_linux_on_the_disk_of_tgos(v: Edge):
     v.r.check(now["swap"] == ["/dev/zram0"], f"TGOS uses the swap in its own memory and no other: {now['swap']}")
     v.r.check(not now["by-itself"], f"systemd takes nothing by the types of the partitions: {now['by-itself']}")
 
-    there = v.answer(ITS_FOLDERS).split()
+    there = v.answer(ITS_FOLDERS).split()[-4:]              # sfdisk says first that the disk is in use
     v.r.check(there == [x for name in ("home", "srv") for x in (OTHERS[name][1].lower(), "ext4")], f"its home folders and its server data are there: {there}")
     said = v.restart_and_watch(330)
     what_the_console_says_of_it(v, 60)
