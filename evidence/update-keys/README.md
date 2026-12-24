@@ -1,4 +1,4 @@
-# The keys for updates: off GitHub, off the PC (E-700 to E-704)
+# The keys for updates: off GitHub, off the PC (E-700 to E-705)
 
 The question: can the keys that PCs trust for tested versions leave GitHub and the development PC, and be replaced, without cutting any PC with 0.1.6 to 0.1.10 off from updates? The decision is
 [D-360](../../docs/decisions.md#d-360), the guide [docs/update-keys.md](../../docs/update-keys.md).
@@ -17,7 +17,7 @@ last lines are not those of the refusal before. The base's `skopeo` and `bootc` 
 
 **The program for the sticks** (`tools/update-keys.py`):
 
-- `tests/test_update_keys.py` tries it with folders in the place of sticks, and a made-up terminal and registry. 64 of 64 faults that were planted in the newer checks are noticed ([out/planted-faults.txt](out/planted-faults.txt), made by
+- `tests/test_update_keys.py` tries it with folders in the place of sticks, and a made-up terminal and registry. 106 of 106 faults that were planted in the newer checks are noticed (64 of 64 before E-705) ([out/planted-faults.txt](out/planted-faults.txt), made by
   [tools/planted_faults.py](tools/planted_faults.py)). An earlier round on the first version of the program noticed 33 of 34 (no output kept).
 - `make` and `check` ran on a real terminal with the base's Python 3.15.3 and `skopeo` 1.25.1, in a window of 80 columns, and with two loop-mounted file systems that were taken away and mounted again ([out/terminal.txt](out/terminal.txt), what was on the screen in
   [out/terminal-screen.txt](out/terminal-screen.txt), made by [tools/terminal.py](tools/terminal.py)). Two things were not as with a real stick: the cloud machine's kernel has no FAT, so they were ext4, and the program was told that a loop device is a stick.
@@ -66,6 +66,41 @@ That version refuses 0.1.10, which only the first keys have signed. On a day whe
 have gone on offering BAD. The review also corrected this record, which had said that `stable` could not have been moved without the missing function.
 
 **Not shown:** an image of the take-back version, its release run, a PC that goes from 0.9's content to that of 0.1.10, a BAD with a newer Bazzite base, the real keys, and any step on GitHub.
+
+## Five edge cases in the program (E-705)
+
+A round of reading for edge cases found five in `tools/update-keys.py`. Each is repaired and has a test (UNIT, with keys made for the test):
+
+- **The window is closed at the last question of `make`.** The program ended at once. The file with the public halves was there, and the private half of the developer key was lost. Now a closed window and a shutdown end it like Ctrl and C, a second signal does not stop the tidying up, and the file gets its name only when GitHub has the key.
+  On the way by hand, Enter counts only when `gh` sees a new secret. When `gh` cannot tell, the program asks for a look at the page.
+- **A second `make`** replaced the developer key on GitHub without a question when the first one's file had been moved away. Now it stops when the project has new keys, and asks when GitHub has a key for developer builds, or when that cannot be seen.
+- **A new stick made by `copy`** does not know what the lost one has signed. So `sign` now also reads the signatures that the project has, at the tag, on `dev` and on `main`, and stops when they are for other images of that version.
+- **A stick that turns read-only while it is written** was called empty, with closed keys on it. Now the program says which stick has to be destroyed, which paper to tear up and which to keep. A stick that was only pulled out is plugged in again. More on this below.
+- **A stick with Btrfs, or an encrypted one,** was left out without a word. It is named now.
+
+An independent review of the first version of these repairs found nine points. The gravest: after a `copy` that failed on the new stick the program said to tear up "the papers of this run", which could be read as the paper of the only copy that is left; and on the way by hand Enter was still enough when `gh` could not answer. All are repaired.
+
+**A second review tried it with a stick that is pulled out** (VIRTUAL) and found that the first repair of the read-only stick was not enough. We then tried ten such moments with the base's kernel 7.3.9, on FAT and on exFAT. A USB stick of QEMU is unplugged or refuses to be written while the program writes it, or its file system is made read-only by the test. Then it
+is plugged in again ([out/pulled-out.txt](out/pulled-out.txt), made by [tools/pulled_out.py](tools/pulled_out.py)). Text stood for the keys. Wrong means: the program says something milder than what is on the stick, or a file that it has written is not there.
+
+| | FAT | exFAT |
+|---|---|---|
+| the program before E-705 | 7 of 10 wrong | 6 of 10 wrong |
+| now | 10 of 10 right | 10 of 10 right |
+
+- **"Nothing is left on it"** was said about a stick with closed keys on it, when it was pulled out, read-only or broken. The stick itself cannot be asked: on FAT the folder of a stick that is gone can look empty, and a deletion can seem to work without the stick. So the program goes by the files that it began, and asks the kernel whether the stick is there. The keys are
+  written after the other files, and the list of them last.
+- **After Ctrl and C** the closed keys were still on an exFAT stick that was pulled out at once, and nothing said so. Now the deletion is written to the stick before the program ends. A second Ctrl and C does not stop that.
+- **When everything was written and the stick was pulled out without Safely Remove,** four of the five files on FAT had 0 bytes, and the last one still had its earlier name. `make` reads the stick again before it goes on, so it would not have called that stick good. A new file is written, flushed with `fsync` and then renamed. After that, one more `fsync` of the file and of its folder is
+  not enough on FAT: the last file kept its earlier name. `syncfs`, which writes out the whole file system, was enough. The list of what the stick has signed had the same fault.
+- **A stick that comes back without what was written** was waited for, for half an hour and without a word. Now the program says at once that a stick is open and that the folder is not on it (UNIT).
+
+**A third review** read these repairs, as a programmer and as the person at the terminal, and a second look confirmed 13 points. The gravest: after a `copy` that failed, the sentence "plug it in again and delete that folder" followed the one about the stick that is to be kept, which can be the last copy. Now each sentence that says delete or destroy names the NEW stick. The others: Ctrl and C while a
+stick was tidied up ended the program without a word about the keys on it; a `make` that stopped at its first stick did not mention the papers; an error of the PC's disk after the last step threw a finished `make` away. All are repaired.
+
+On the real terminal `make`, `make --one-stick`, `check` and `copy` ended well again, with the question before the second `make` replaces the key.
+
+**Not shown:** a real stick that is pulled out or turns read-only, a real stick with Btrfs or encryption, a real shutdown, and the real keys.
 
 ## The reviews
 
