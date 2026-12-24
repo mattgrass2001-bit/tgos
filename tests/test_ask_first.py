@@ -371,7 +371,7 @@ def test_the_answer_has_time_within_the_programs_limit(fu):
 
 def test_the_twins_differ_in_the_tool_alone():
     one, two = (PROGRAMS[t].read_text().split("\ntool=")[1] for t in ("bootc", "rpm-ostree"))
-    one = re.sub(r"(?ms)^if \[\[ \"\$\*\" == \"status --format=json\" \]\]; then$.*?^fi$\n", "", one)          # below
+    one, two = (re.sub(r"(?ms)^if \[\[ \"\$\*\" == \"status --.*?^fi$\n", "", x) for x in (one, two))          # below
     assert one == two.replace("/usr/bin/rpm-ostree", "/usr/bin/bootc", 1).replace("offered rpm-ostree", "offered bootc", 1)
 
 
@@ -395,6 +395,38 @@ def test_uupd_does_not_warn_of_a_month_without_an_update_on_a_pc_that_has_the_ne
     if not warns:
         del before["status"]["booted"]["image"]["timestamp"]
     assert (p.returncode, json.loads(p.stdout)) == (7, before) and p.stderr == ""
+
+
+@pytest.mark.parametrize("days, staged, warns", [(0, False, False), (31, False, False), (88, False, False), (91, False, True), (400, False, True), (40, True, True), (None, False, False), ((60, 300), False, True), ((60, 80), False, False), ((5, 5), False, False)])
+def test_nor_on_a_pc_with_packages_of_its_own(tmp_path, days, staged, warns):
+    """KI-427 (a), D-396. There uupd asks rpm-ostree, reads the first deployment's date and takes a missing one for 1970. That date is the day on which this PC put its packages on the version. DAYS: or that and the version's own."""
+    dates = zip(("timestamp", "base-timestamp"), days if isinstance(days, tuple) else (days,))
+    stamp = {k: int(dt.datetime.now().timestamp()) - n * 86400 for k, n in dates if n is not None}
+    before = {"deployments": [{"id": "default-1", "container-image-reference": REF, "container-image-reference-digest": GOOD, "booted": True, "requested-packages": ["cowsay"], **stamp}], "transaction": None}
+    tool, mark = tmp_path / "rpm-ostree", tmp_path / "staged-deployment"
+    tool.write_text(f"#!/bin/bash\ncat <<'EOF'\n{json.dumps(before)}\nEOF\necho 'a word of its own' >&2\nexit 7\n")
+    tool.chmod(0o755)
+    mark.touch() if staged else None
+    mine = PROGRAMS["rpm-ostree"].read_text().replace("tool=/usr/bin/rpm-ostree\n", f"tool={tool}\n").replace("/run/ostree/staged-deployment", str(mark))
+    p = subprocess.run(["bash", "-c", mine, "x", "status", "--json", "--booted"], capture_output=True, text=True)
+    after = json.loads(p.stdout)
+    said = after["deployments"][0].get("timestamp", 0)
+    assert type(said) is int and (said < dt.datetime.now().timestamp() - 30 * 86400) == warns
+    if not warns:
+        assert abs(after["deployments"][0].pop("timestamp") - dt.datetime.now().timestamp()) < 60
+        before["deployments"][0].pop("timestamp", None)
+    elif not staged:
+        before["deployments"][0]["timestamp"] = stamp.get("base-timestamp", stamp["timestamp"])
+    assert (p.returncode, after, p.stderr) == (7, before, "a word of its own\n")                                 # everything else is rpm-ostree's
+
+
+@pytest.mark.parametrize("said", ["", "error: no booted deployment", '{"deployments": []}', '{"deployments": null}', '{"deployments": [7]}', "{"])
+def test_an_answer_of_rpm_ostree_without_a_deployment_is_handed_on_as_it_is(tmp_path, said):
+    tool = tmp_path / "rpm-ostree"
+    tool.write_text(f"#!/bin/bash\necho {shlex.quote(said)}\n")
+    tool.chmod(0o755)
+    p = subprocess.run(["bash", "-c", PROGRAMS["rpm-ostree"].read_text().replace("tool=/usr/bin/rpm-ostree\n", f"tool={tool}\n"), "x", "status", "--json", "--booted"], capture_output=True, text=True)
+    assert (p.returncode, p.stdout.strip().replace(" ", ""), p.stderr) == (0, said.replace(" ", ""), "")
 
 
 @pytest.mark.parametrize("said", ["", "error: bootc is not booted", '{"status": {"staged": null, "booted": null}}', '{"status": {"booted": {"image": {"timestamp": "soon"}}}}', "{"])

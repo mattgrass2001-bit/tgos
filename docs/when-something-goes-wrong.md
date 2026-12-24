@@ -310,7 +310,7 @@ A click on the notice opens the dashboard's page **Updates**. It has the details
   [page of releases](https://github.com/mattgrass2001-bit/tgos/releases) says that your version was withdrawn, go back as described above.
 - **"This start of TGOS didn't pass its checks"** (from version 0.9 on): the PC runs, but something in it is not right. Restart it once. If the notice comes again, run `ujust update` in a
   terminal and restart: a newer version can repair it. If it began with an update, go back as described above.
-- **"There hasn't been an update in over a month"**: look at the page Updates. If it says "successfully" for the last daily update, and your version is the newest one on the
+- **"There hasn't been an update in over a month"** (from version 0.9 on it comes after three months): look at the page Updates. If it says "successfully" for the last daily update, and your version is the newest one on the
   [page of releases](https://github.com/mattgrass2001-bit/tgos/releases), nothing is wrong.
 
 **"The daily update hasn't worked for ... weeks"** (from version 0.9 on). The PC works as before, but it does not get repairs. The notice says why:
@@ -324,6 +324,7 @@ A click on the notice opens the dashboard's page **Updates**. It has the details
 | The disk is full | Delete something big, for example a game, then run `ujust update` |
 | TGOS's signature could not be verified | Restart the PC. If it comes again, see [Updates](install-and-recovery.md#6-updates). The PC refused the update to protect you, so do not turn that check off |
 | A package that you added does not fit | `sudo rpm-ostree uninstall NAME`, then `ujust update` |
+| A newer version is out, but the update server didn't offer it at the last update | Run `ujust update` and restart. If the page Updates still says it, load the version by its number. [Updates](install-and-recovery.md#6-updates) has the steps, and says how to get back to daily updates |
 | Only that it did not work | Run `ujust update`. The last lines say why |
 
 ## "A notice says a disk is failing, data is damaged or files can't be saved, or that two disks hold the same TGOS"

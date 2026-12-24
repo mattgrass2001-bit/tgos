@@ -2,10 +2,18 @@
 # The daily update (uupd) runs this in place of /usr/bin/rpm-ostree (UUPD_RPMOSTREE_BINARY in uupd.service.d/20-tgos-failed-updates.conf; KI-351, D-305).
 # Right before an upgrade it asks which version the address names now. When that is one that updates skip on this PC (it failed here, or it is older than the
 # running one), nothing is downloaded. Everything else, and an upgrade without an answer, goes to rpm-ostree unchanged. tgos-ask-first-bootc is its twin.
+# As there, uupd's daily warning about an old version waits until the running one is 90 days old, or a loaded one waits for a restart (D-387, D-396; KI-427). It takes no date for a very
+# old one here, so it is told today's instead. rpm-ostree's `timestamp` is the day on which this PC put its own packages on the version, and `base-timestamp` is the version's own
+# day, so that one counts. Nothing but that warning goes by the date: uupd reads the same answer once more, for the name of the image.
 tool=/usr/bin/rpm-ostree
 if [[ "${1:-}" == upgrade && " $* " != *" --check"* ]]; then
   # uupd keeps what its commands print to itself, so the reason goes to the journal directly; it stays under uupd's unit there.
   systemd-cat -t tgos-failed-updates -p warning timeout 150 /usr/libexec/tgos/tgos-failed-updates offered rpm-ostree </dev/null
   [[ $? != 77 ]] || exit 0
+fi
+if [[ "$*" == "status --json --booted" && ! -e /run/ostree/staged-deployment ]]; then
+  said=$("$tool" "$@"); rc=$?
+  jq -c 'if (.deployments | length) > 0 then .deployments[0] |= ((."base-timestamp" // .timestamp // now) as $made | .timestamp = if $made > now - 90 * 86400 then (now | floor) else $made end) else . end' <<<"$said" 2>/dev/null || printf '%s\n' "$said"
+  exit "$rc"
 fi
 exec "$tool" "$@"

@@ -869,7 +869,8 @@ it out here, in the test's `KINDS` and in the next notes.
    to `dev` when `dev` already holds work for a later version. Merge the tag into `dev` too ([branches](#branches)).
 
 An installed PC looks at `stable` once a day. **To take a bad version back, publish the older content as a new version with a
-higher number.** From the version after 0.1.10 on, a PC does not take a version with a lower number by itself
+higher number, and put the word "withdrawn" into the name of the bad version's release** ("TGOS X.Y.Z (withdrawn)"). From version 0.9 on, installed PCs read the names of the releases: one that `stable` does not give, and that is out for more than a day,
+is told to the person as an update that does not come ([D-396](decisions.md#d-396)). For the same reason `stable` moves on the day on which the release is published. From the version after 0.1.10 on, a PC does not take a version with a lower number by itself
 ([D-304](decisions.md#d-304)). A run by hand with an older version still helps at once: it keeps the bad version from the PCs that do
 not have it yet. Start it on `dev` or on the newer version's tag: the list in the older tag does not know the newer version. It also takes PCs with 0.1.10 or an earlier version back, except two kinds of
 PC that the workflow's header and [install-and-recovery.md §6](install-and-recovery.md#6-updates) name. On GitHub this has
