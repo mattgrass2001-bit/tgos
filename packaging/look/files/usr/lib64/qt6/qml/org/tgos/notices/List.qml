@@ -41,7 +41,7 @@ FocusScope {
         visible: !board.headless || !board.any
         Title {
             anchors { left: parent.left; leftMargin: 10; right: clear.left; verticalCenter: parent.verticalCenter }
-            text: board.any ? i18nd("plasma_applet_org.kde.plasma.notifications", "Notifications") : i18nd("plasma_applet_org.kde.plasma.notifications", "No unread notifications")
+            text: board.any ? board.words.notices : i18nd("plasma_applet_org.kde.plasma.notifications", "No unread notifications")
             font: board.any ? Fonts.title : Kirigami.Theme.defaultFont
             color: board.any ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
             horizontalAlignment: Text.AlignLeft

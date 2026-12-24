@@ -12,7 +12,6 @@ PlasmoidItem {
     id: root
 
     readonly property var chosen: Plasmoid.configuration
-    readonly property real letters: Math.max(1, Kirigami.Theme.defaultFont.pointSize / 10)        // everything grows with them
     readonly property int room: Screen.height > 0 ? Screen.height - 90 : 600         // what the bar leaves; asked here, because the panel is on no screen yet when it is made
     readonly property bool inBar: Plasmoid.formFactor === PlasmaCore.Types.Horizontal || Plasmoid.formFactor === PlasmaCore.Types.Vertical
     readonly property bool opened: expanded && inBar

@@ -12,7 +12,7 @@ FocusScope {
     required property var clock
     readonly property bool open: clock.expanded
 
-    Layout.preferredWidth: Math.round(340 * clock.letters)
+    Layout.preferredWidth: Math.round(340 * Fonts.grow)
     Layout.minimumWidth: Layout.preferredWidth
     Layout.maximumWidth: Layout.preferredWidth
     Layout.preferredHeight: tall

@@ -42,7 +42,7 @@ PlasmoidItem {
     fullRepresentation: FocusScope {
         id: panel
         readonly property int room: Screen.height > 0 ? Screen.height - 90 : 600
-        Layout.preferredWidth: Math.round(340 * Math.max(1, Kirigami.Theme.defaultFont.pointSize / 10))
+        Layout.preferredWidth: Math.round(340 * Fonts.grow)
         Layout.minimumWidth: Layout.preferredWidth
         Layout.maximumWidth: Layout.preferredWidth
         Layout.preferredHeight: list.implicitHeight + 16
@@ -81,7 +81,7 @@ PlasmoidItem {
         if (!String(Kde.Globals.popupInstantiator.delegate?.url ?? "").endsWith("/Popup.qml")) {
             const card = Qt.createComponent("Popup.qml", Component.PreferSynchronous, Kde.Globals.popupInstantiator);
             if (card.status === Component.Ready) {
-                Kde.Globals.popupWidth = Qt.binding(() => 356 * Math.max(1, Kirigami.Theme.defaultFont.pointSize / 10));
+                Kde.Globals.popupWidth = Qt.binding(() => 356 * Fonts.grow);
                 Kde.Globals.popupEdgeDistance = 8;
                 Kde.Globals.popupSpacing = 8;
                 Kde.Globals.popupInstantiator.delegate = card;
