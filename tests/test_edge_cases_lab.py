@@ -4236,7 +4236,7 @@ class NewKeyboard:
         elif "loginctl show-session" in command:
             return 0, f"LockedHint={'yes' if self.locked else 'no'}\nClass=user"
         elif "It calls itself" in command:
-            return 0, "\n".join(['It calls itself "QEMU USB Keyboard"' + ', and there is "QEMU USB Mouse"' * self.mouse + ". If that was you"] * self.said)
+            return 0, "\n".join(['It calls itself "QEMU USB Keyboard"' + ', and there is "QEMU USB Mouse"' * self.mouse + "."] * self.said)
         elif "/run/tgos-devices/keyboards" in command:
             return 0, "QEMU USB Keyboard" if self.file else "cat: /run/tgos-devices/keyboards: No such file or directory"
         elif "grep -lx HOUSE" in command:

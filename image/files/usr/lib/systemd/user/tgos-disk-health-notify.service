@@ -9,5 +9,6 @@ PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
-Type=oneshot
+# simple, not oneshot: a notice that isn't urgent waits until no program fills the screen (D-386), and nothing may wait for it.
+Type=simple
 ExecStart=/usr/libexec/tgos/tgos-disk-health notify

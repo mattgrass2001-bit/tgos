@@ -11,5 +11,14 @@ export LC_ALL=C
 uuid=$(findmnt -no UUID /boot) && [[ -n $uuid ]] || exit 0
 mapfile -t disks < <(lsblk -rno UUID,PKNAME,TYPE | awk -v uuid="$uuid" '$1 == uuid && $3 == "part" { print $2 }' | sort -u)
 ((${#disks[@]} > 1)) || exit 0
-notify-send --app-name=TGOS --icon=drive-harddisk --urgency=critical "Two disks hold the same TGOS" \
-  "$(printf '/dev/%s and ' "${disks[@]::${#disks[@]}-1}")/dev/${disks[-1]} are copies of each other, and the PC can't tell them apart: files and updates may go to either one. Shut down and unplug the disk that you don't want to use."
+# The model and the size, as they stand on the disk itself, so that the person finds the right one. A disk chooses its own name, and the message takes simple HTML.
+about() {
+  local size model
+  read -r size model < <(lsblk -bdno SIZE,MODEL "/dev/$1" 2>/dev/null)
+  model=${model//[^[:alnum:] ._-]/} model=${model:0:32}
+  [[ -z $size ]] || model+=${model:+, }$(numfmt --to=si --suffix=B --round=nearest "$size")
+  echo "/dev/$1${model:+ ($model)}"
+}
+more=; ((${#disks[@]} == 2)) || more=" and $((${#disks[@]} - 2)) more"
+exec "${0%/*}/tgos-show-notice" --urgency=critical --icon=drive-harddisk "Two disks hold the same TGOS" \
+  "The PC can't tell them apart, so files and updates may go to either one. Shut down and unplug the disk that you don't want to use. They're $(about "${disks[0]}") and $(about "${disks[1]}")$more."

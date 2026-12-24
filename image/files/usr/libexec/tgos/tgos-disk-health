@@ -32,7 +32,8 @@ keeps the usual monitors.
 The verdicts, from smartctl's exit status (smartctl(8), "EXIT STATUS") and the disk's own counters of bad sectors:
   failing  bit 3 (the disk's own SMART status says it is failing), the JSON's smart_status.passed false, or bit 4 (an attribute that
            predicts failure is at or below its threshold now)
-  warning  bit 5 (such an attribute was below its threshold in the past), the disk did not answer in time, or above 0 in one of
+  warning  bit 5 (some attribute was below its threshold in the past; not for the temperature alone, because a disk that was once too warm says so
+           for ever), the disk did not answer in time, or above 0 in one of
            Reallocated_Sector_Ct, Current_Pending_Sector, Offline_Uncorrectable (by smartctl's name for the attribute, the first number
            of its formatted raw value, so that a drive whose maker uses the id for something else is not misread); bit 2 (some SMART
            command failed) is added as a reason
@@ -59,8 +60,11 @@ INITRD_MAX_BYTES = 1 << 20
 SCHEMA = "tgos-disk-health/1"
 PER_DISK_SECONDS = 8
 TOTAL_SECONDS = 12                   # the unit's TimeoutStartSec= is 20 s
-COUNTERS = {"Reallocated_Sector_Ct": "reallocated sectors", "Current_Pending_Sector": "sectors waiting to be reallocated",
-            "Offline_Uncorrectable": "sectors that could not be read"}
+COUNTERS = {"Reallocated_Sector_Ct": "It has replaced {} damaged spot{}", "Current_Pending_Sector": "It still has to replace {} damaged spot{}",
+            "Offline_Uncorrectable": "It couldn't read {} spot{}"}
+PARTLY = "Some of its health data couldn't be read"
+TEMPERATURES = (190, 194)            # the ids of these attributes
+SHOW = Path(__file__).with_name("tgos-show-notice")
 DISK = re.compile(r"sd[a-z]+$")
 CAP_SYS_RAWIO = 17
 
@@ -94,6 +98,14 @@ def ata_disks(sys_root: Path = Path("/sys")) -> list[str]:
     return found
 
 
+def kernels_model(disk: Path) -> str:
+    """The model as the kernel read it when it found the disk: up to 16 letters."""
+    try:
+        return clean((disk / "device/model").read_text("utf-8", "replace").strip())
+    except OSError:
+        return ""
+
+
 def counter(attr: dict) -> int | None:
     """The first number of smartctl's formatted raw value (attribute 5's default raw16 format shows the count first), else the raw value."""
     raw = attr.get("raw") or {}
@@ -109,24 +121,26 @@ def judge(report: dict, exit_status: int) -> tuple[str, list[str]]:
         return "unknown", [f"smartctl couldn't open or query the disk, or found it asleep (exit status {exit_status})"]
     reasons, warn = [], []
     failing = False
+    rows = [a for a in ((report.get("ata_smart_attributes") or {}).get("table") or []) if isinstance(a, dict)]
+    past = [a.get("id") for a in rows if a.get("when_failed")]
     if exit_status & 8 or (report.get("smart_status") or {}).get("passed") is False:
         failing = True
-        reasons.append("the disk's own health check says it's failing")
+        reasons.append("Its own health check says it's failing")
     if exit_status & 16:
         failing = True
-        reasons.append("a value that predicts failure is at or below its limit")
-    if exit_status & 32:
-        warn.append("a value that predicts failure was below its limit in the past")
-    for attr in ((report.get("ata_smart_attributes") or {}).get("table") or []):
-        if isinstance(attr, dict) and attr.get("name") in COUNTERS:
+        reasons.append("A health value that predicts a failure has reached its limit")
+    if exit_status & 32 and not (past and all(i in TEMPERATURES for i in past)):
+        warn.append("One of its health values has been past its limit")
+    for attr in rows:
+        if attr.get("name") in COUNTERS:
             n = counter(attr)
             if isinstance(n, int) and n > 0:
-                warn.append(f"{n} {COUNTERS[attr['name']]}")
+                warn.append(COUNTERS[attr["name"]].format(n, "" if n == 1 else "s"))
     if exit_status & 4:
-        warn.append("some SMART commands to the disk failed")
+        warn.append(PARTLY)
     if failing:
         return "failing", reasons + warn
-    if warn and warn != ["some SMART commands to the disk failed"]:
+    if warn and warn != [PARTLY]:
         return "warning", warn
     if warn:
         return "unknown", warn
@@ -159,7 +173,7 @@ def read_disk(name: str, seconds: float = PER_DISK_SECONDS, run=None) -> dict:
         entry["reasons"] = [f"smartctl could not be started: {clean(e.strerror or e)}"]
         return entry
     if status is None:
-        entry["verdict"], entry["reasons"] = "warning", [f"the disk did not answer within {seconds:.0f} s"]
+        entry["verdict"], entry["reasons"] = "warning", [f"It didn't answer for {seconds:.0f} seconds when the PC started"]
         return entry
     try:
         report = json.loads(out or "")
@@ -305,12 +319,13 @@ def check(sys_root: Path = Path("/sys"), path: Path = RESULT, run=None, clock=ti
                 doc["disks"][i]["reasons"] = ["not read: the time for all disks had run out"]
                 continue
             d = read_disk(n, min(PER_DISK_SECONDS, left), run)
+        d["model"] = d["model"] or kernels_model(sys_root / "class/block" / n)          # a disk that does not answer has a name all the same
         doc["disks"][i] = d
         write_result(doc, path)
         what = f"/dev/{d['disk']}" + (f" ({d['model']})" if d["model"] else "")
         extra = f"; {d['error_log_entries']} entries in its error log" if d.get("error_log_entries") else ""
         if d["verdict"] in ("failing", "warning"):
-            log(4, f"{what}: {d['verdict']}: " + "; ".join(d["reasons"]) + extra)
+            log(4, f"{what}: {d['verdict']}: " + ". ".join(d["reasons"]) + extra)
         elif d["verdict"] == "unknown":
             log(5, f"{what}: health unknown: " + "; ".join(d["reasons"]) + extra)
         else:
@@ -323,23 +338,22 @@ def check(sys_root: Path = Path("/sys"), path: Path = RESULT, run=None, clock=ti
 
 
 def messages(doc: dict, current_boot: str) -> list[tuple[str, str, str]]:
-    """(urgency, title, body) for each disk that is failing or shows warning signs, from a result file of this start only."""
+    """(urgency, title, body) for each disk that is failing or shows warning signs, from a result file of this start only. The failing ones first: the others may wait."""
     if not isinstance(doc, dict) or doc.get("schema") != SCHEMA or doc.get("boot_id") != current_boot:
         return []
     out = []
     for d in doc.get("disks") or []:
         if not isinstance(d, dict) or d.get("verdict") not in ("failing", "warning") or not DISK.fullmatch(str(d.get("disk", ""))):
             continue
-        name = clean(d.get("model")) or f"/dev/{d['disk']}"
-        reasons = "; ".join(clean(r) for r in (d.get("reasons") or [])[:4])
+        name = f"{m} ({d['disk']})" if (m := clean(d.get("model"))[:40].strip()) else d["disk"]                      # two disks of one model have different names in brackets
+        reasons = ". ".join(clean(r) for r in (d.get("reasons") or [])[:4])
         if d["verdict"] == "failing":
             out.append(("critical", f"The disk {name} is failing",
-                        f"{reasons}. Copy your files to another disk now. TGOS checked it at this start; Protected Gaming Mode can't "
-                        "watch it while the PC runs."))
+                        f"{reasons}. Copy your files to another disk now, then replace this one."))
         else:
             out.append(("normal", f"The disk {name} shows warning signs",
-                        f"{reasons}. Keep a copy of your files elsewhere. TGOS checks SATA disks at every start of Protected Gaming Mode."))
-    return out
+                        f"{reasons}. Keep a copy of your files on another disk."))
+    return sorted(out, key=lambda m: m[0])
 
 
 def notify(path: Path = RESULT, run=subprocess.run) -> int:
@@ -347,12 +361,13 @@ def notify(path: Path = RESULT, run=subprocess.run) -> int:
         doc = json.loads(path.read_text())
     except (OSError, ValueError):
         return 0
+    lost = 0
     for urgency, title, body in messages(doc, boot_id()):
-        try:
-            run(["notify-send", "--app-name=TGOS", "--icon=drive-harddisk", f"--urgency={urgency}", title, body], timeout=30)
-        except (OSError, subprocess.TimeoutExpired):
-            print(f"{NAME}: {title}: {body}", file=sys.stderr)
-    return 0
+        # An urgent one stays until it is closed. The other one comes at every login, so it leaves after a minute and stays in the desktop's list.
+        if run([str(SHOW), f"--urgency={urgency}", "--expire-time=60000", "--icon=drive-harddisk", title, body]).returncode:
+            print(f"{NAME}: not shown: {title}: {body}", file=sys.stderr)
+            lost = 1
+    return lost
 
 
 def main(argv: list[str]) -> int:

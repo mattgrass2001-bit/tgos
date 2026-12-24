@@ -1,5 +1,5 @@
 #!/usr/bin/bash
-# Tells the person at the screen, after the unlocking, that a keyboard was plugged in while the PC was locked (KI-349, docs/decisions.md D-303).
+# Tells the person at the screen, after the unlocking, that something that can type was plugged in while the PC was locked (KI-349, docs/decisions.md D-303).
 export LC_ALL=C
 #
 # tgos-devices-while-locked lets a new keyboard work at the lock screen, because a person may need it there. A small device that says it is a keyboard could wait for the unlocking and then type
@@ -14,9 +14,10 @@ session=$(timeout 10 loginctl show-seat seat0 -p ActiveSession --value) && [[ $(
 mapfile -t names < <(LC_ALL=C.UTF-8 sed "s/[\"‘’“”„‟«»″‶＂ʺ˝ˮ〃❝❞〝〞〟⹂🙶🙷🙸]/'/g; s/''*/'/g" "$file")
 ((${#names[@]})) || exit 0
 said="\"${names[0]}\""
-for name in "${names[@]:1:2}"; do said+=", and there is \"$name\""; done
-((${#names[@]} > 3)) && said+=", and $((${#names[@]} - 3)) more"
+((${#names[@]} < 2)) || said+=", and there is \"${names[1]}\""
+((${#names[@]} < 3)) || said+=", and $((${#names[@]} - 2)) more"
 # The message takes simple HTML, and notify-send reads a backslash and what follows it as another sign.
 said=$(sed 's/\\/\\\\/g; s/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' <<<"$said")
-LC_ALL=C.UTF-8 notify-send --app-name=TGOS --icon=input-keyboard --urgency=critical "A keyboard was plugged in while the PC was locked" \
-  "It calls itself $said. If that was you, there's nothing to do. If not, pull it out now: a small device can say that it's a keyboard and type commands in your name." && echo "$now" > "$told"
+# The names come last: a device chooses its own, and long ones must not push the advice out of sight. Many mice have keys for text too, so the title doesn't say "a keyboard".
+LC_ALL=C.UTF-8 "${0%/*}/tgos-show-notice" --urgency=critical --icon=input-keyboard "Something that can type was plugged in while the PC was locked" \
+  "If that wasn't you, pull it out now: it can type commands in your name. If it's your keyboard or mouse, there's nothing to do. It calls itself $said." && echo "$now" > "$told"
