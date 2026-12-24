@@ -111,9 +111,10 @@ parser, `tgos.attestconf` (KI-105).
   from `tgos.policy.checks` (decision D-009: Epic's published list plus K-6, PM-2 on TGOS protected boots, and
   K-10, D-106, which is unknown on any other boot, D-330); the dashboard keeps no copy. K-6 (boot parameters), PM-2 (Protected Gaming Mode enforcement) and
   K-10 (kernel and initrd) also have overview tiles.
-* K-11, K-12, K-13, K-15 and SB-5 do not count. They begin with plain words (`src/tgos/dashboard/plain.py`) and carry DOES NOT
-  COUNT; their own title, status and text open with a click. Only two cases that the policy engine names in the evidence look
-  milder than their status (`only_unproven`, `only_unsealed`; D-258).
+* K-11, K-12, K-13, K-14, K-15 and SB-5 do not count. They begin with plain words (`src/tgos/dashboard/plain.py`) and carry DOES NOT
+  COUNT; their own title, status and text open with a click. Only cases that the policy engine names in the evidence look
+  milder than their status: `only_unproven` and `only_unsealed` (D-258), `seal_coming` (D-383), `only_unlisted` (D-380), and K-15 while `overdue` is
+  false: a repair of the kernel that has been out for up to 30 days is a grey line, after that a warning (D-381).
 * Virtual platforms (VIRT-1 WARN or FAIL, vTPM) are labelled VIRTUAL on the banner, verdict, tiles and games. A VIRT-1
   UNKNOWN (the attester reports no hypervisor) is shown as "virtualization: the attester reports none (not TPM-bound,
   not proof of bare metal)", never as virtual and never as bare metal.

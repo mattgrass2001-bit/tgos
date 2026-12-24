@@ -306,7 +306,7 @@ before `from`). An entry with neither is never believed on the PC's word.
 
 Format `tgos-deployments/1`. Each entry names an `image`, the `releases`, `cfs_sha256` (the SHA-256 of the deployment's
 `.ostree.cfs`, which D-115's initrd module measures into PCR 11 as `tgos-deployment:composefs-verity:cfs-sha256:<hex>`)
-and `withdrawn` (non-empty: refused, in any list). Empty today: no release's deployment is listed yet. A release cannot
+and `withdrawn` (non-empty: refused, in any list). It lists the deployments of 0.1.9 and 0.1.10. A release cannot
 name its own deployment here, because this file is one of the files the digest covers; the release steps add it to a
 later list (`tools/deployments.py`: `read`, `add`, `verify`), and `tgos status` shows such a deployment as `unknown`.
 `tgos.policy.deployment.DeploymentList` loads it as

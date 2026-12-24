@@ -1,9 +1,11 @@
 """Plain words for the checks that are shown and do not count (K-11, K-12, K-13, K-14, K-15, SB-5), and for a PC without a verifier.
 
 Only words and the look of a row: a check's status, its technical text, the verdict and what a verifier reports stay as they are (D-258).
-Two rows can look milder than their status, and only where the policy engine's own evidence says why, never by a text: K-11, K-13 and K-14 are grey
-when nothing but the missing lab run of this TGOS version keeps them open (`only_unproven`), and K-11 is a note when the system's files have no
-fs-verity yet and nothing else is wrong (`only_unsealed`)."""
+Some rows can look milder than their status, and only where the policy engine's own evidence says why, never by a text: K-11, K-13 and K-14 are grey
+when nothing but the missing mark of this TGOS version's initrd keeps them open (`only_unproven`), K-11 also when nothing is open but that a version cannot
+hold the record of its own files (`only_unlisted`, D-380), and K-15 while a repair has not been out for longer than updates normally take (`overdue`
+is False, D-381). K-11 is a note when the system's files have no fs-verity yet and nothing else is wrong (`only_unsealed`), and grey while TGOS is about
+to give it to them (`seal_coming`, D-383)."""
 from __future__ import annotations
 
 import datetime
@@ -12,6 +14,10 @@ from dataclasses import dataclass
 from ..policy.checks import REPORTED_STATES
 
 NOT_PROVEN = "NOT JUDGED"
+NOT_JUDGED = "NOT JUDGED HERE"
+NONE_KNOWN = "NONE KNOWN"
+WITH_UPDATE, WITH_RESTART = "WITH AN UPDATE", "WITH A RESTART"
+ON_ITS_WAY = (WITH_UPDATE, WITH_RESTART)          # grey, and still a fact about this PC: the simple view shows these rows too
 NO_EFFECT = "It doesn't change this PC's result"
 NOTHING_TO_DO = "You don't need to do anything."
 
@@ -35,7 +41,7 @@ TITLES = {
 TEXTS = {
     ("K-11", "pass"): "The PC's security chip (TPM) recorded that the system files of a published TGOS version were started.",
     ("K-11", "fail"): "TGOS couldn't prove from the PC's security chip (TPM) which system files were started. The details say what was missing.",
-    ("K-11", "unknown"): "This PC can't judge it alone: a TGOS version doesn't hold the record of its own system files.",
+    ("K-11", "unknown"): "TGOS can't tell which system files were started, because it can't trust the record of this start. The details say why.",
     ("K-12", "pass"): "Every kernel module that the PC's security chip (TPM) recorded is one that TGOS published.",
     ("K-12", "fail"): "A kernel module was loaded that TGOS didn't publish for this version, or that it has withdrawn since. It can be a driver that was "
                       "built on this PC. The details name it.",
@@ -49,8 +55,8 @@ TEXTS = {
                       "install a driver, a launcher or a game's anti-cheat. The details name the changes.",
     ("K-14", "unknown"): "TGOS couldn't tell whether the system's settings were changed. The details say why.",
     ("K-15", "pass"): "The kernel, the innermost part of the system, has every published security fix that TGOS's list knows.",
-    ("K-15", "warn"): "This PC doesn't have the newest security fixes for the kernel (the core of the system) yet. That's normal for a few days after a new "
-                      "kernel comes out. If it stays that way, it matters: a harmful program could use one of the flaws they fix.",
+    ("K-15", "warn"): "This PC is missing security fixes for the kernel (the core of the system), and that matters: a harmful program could use one of the flaws "
+                      "they fix.",
     ("K-15", "unknown"): "TGOS can't say whether this kernel has every published security fix. The details say why.",
     ("SB-5", "pass"): "The boot loader (GRUB) has every security fix that TGOS's list knows.",
     ("SB-5", "warn"): "The boot loader (GRUB) is missing published security fixes. This is a real gap: someone who already controls this PC, or can get at "
@@ -59,13 +65,18 @@ TEXTS = {
 }
 UNPROVEN = ("TGOS records this at every protected start. This version of TGOS doesn't judge the record on any PC, so this check says nothing about your PC, "
             "good or bad.")
-UNSEALED = ("On this start the system's files weren't sealed yet, so a changed file wouldn't be noticed when it's read.")
+UNLISTED = ("The PC's security chip (TPM) recorded which system files were started. A remote check judges that record: a PC can't be the judge of its own files.")
+FIXES_COMING = ("Newer security fixes for the kernel (the core of the system) came out{day}. You'll get them with a TGOS update.")
+NONE_MISSING = ("This kernel (the core of the system) had every published security fix when TGOS last looked{day}. The next TGOS update looks again.")
+SEAL_COMING = "TGOS seals its files against changes after an installation. It does that by itself in the first minutes, and your next restart uses the seal."
+UNSEALED = ("This start didn't use the seal on the system's files, so a changed file wouldn't be noticed when it's read.")
 UNSEALED_TO_DO = ("TGOS seals them by itself, beginning a few minutes after a start, and a later restart uses the seal. If this note is still here "
-                  "after two more restarts, the details and this command say why: journalctl -u tgos-verity-migrate")
+                  "after two more restarts, the details and this command say why: journalctl -b -u tgos-pin-config -u tgos-verity-migrate")
 TO_DO = {
     ("K-15", "warn"): "What to do: install TGOS updates when they come out.",
     ("K-15", "unknown"): "What to do: install TGOS updates when they come out.",
     ("SB-5", "warn"): "What to do: install TGOS updates when they come out. If this note is still here after an update, the details say what to check next.",
+    ("K-11", "unknown"): "What to do: look at the failed checks first.",
     ("K-14", "warn"): "What to do: if you recognize these changes, nothing. If you don't, ask someone you trust to take a look.",
     ("K-12", "fail"): "What to do: install TGOS updates. If you added a driver yourself, that's the likely reason.",
 }
@@ -107,14 +118,23 @@ def explain(row) -> Plain | None:
     if row.status in ("fail", "unknown") and row.id in ("K-11", "K-13", "K-14") and row.evidence.get("only_unproven") is True:
         return Plain(title, f"{UNPROVEN} {NO_EFFECT}. {NOTHING_TO_DO}", "n/a", NOT_PROVEN)
     if row.status == "fail" and row.id == "K-11" and row.evidence.get("only_unsealed") is True:
+        if row.evidence.get("seal_coming") is True:
+            return Plain(title, f"{SEAL_COMING} {NO_EFFECT}.", "n/a", WITH_RESTART)
         return Plain(title, f"{UNSEALED} {NO_EFFECT}. {UNSEALED_TO_DO}", "warn", "NOTE")
+    if row.status == "unknown" and row.id == "K-11" and row.evidence.get("only_unlisted") is True:
+        return Plain(title, f"{UNLISTED} {NO_EFFECT}. {NOTHING_TO_DO}", "n/a", NOT_JUDGED)
+    lacks = row.evidence.get("lacks_fixes") if row.id == "K-15" else None
+    first = in_words(lacks[0].get("published")) if isinstance(lacks, list) and lacks and isinstance(lacks[0], dict) else ""
+    if row.id == "K-15" and row.evidence.get("overdue") is False and (row.status == "warn" or (row.status == "unknown" and row.evidence.get("fix_count") == 0)):
+        # "unknown" with a missing repair is a warning that the engine took back, because the record of the start proves nothing: that stays a "?"
+        words, day, word = (FIXES_COMING, first, WITH_UPDATE) if row.status == "warn" else (NONE_MISSING, in_words(row.evidence.get("list_read")), NONE_KNOWN)
+        return Plain(title, f"{words.format(day=f' on {day}' * bool(day))} {NO_EFFECT}.", "n/a", word)
     text = TEXTS.get((row.id, row.status))
     if text is None:
         return None
     if row.status == "pass":
         return Plain(title, text, "pass", row.status_label)
     if (row.id, row.status) == ("K-15", "warn"):
-        first = in_words(next(iter(row.evidence.get("lacks_fixes") or ()), {}).get("published"))
         text += f" The first of these fixes came out on {first}." * bool(first)
     effect, todo = old_loader(row) if (row.id, row.status) == ("SB-5", "warn") else (f"{NO_EFFECT}.", TO_DO.get((row.id, row.status), NOTHING_TO_DO))
     return Plain(title, f"{text} {effect} {todo}", row.status, "NOTE" if row.status == "warn" else row.status_label)

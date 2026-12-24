@@ -208,6 +208,8 @@ class EvalContext:
     # K-14 (D-335), local only: the names of the changed settings that the initrd left on this PC (settings.names()); a
     # verifier never gets them.
     changed_settings: list | None = None
+    # Local only, for the dashboard's words about K-11: files without fs-verity are sealed since this start, or will be soon (collectors.seal_is_coming, D-383)
+    seal_coming: bool = False
     # The judge's day, which a refusal with a first day is compared with (refusal.py, D-331, D-332). None: today, UTC.
     today: _dt.date | None = None
 
@@ -914,11 +916,13 @@ def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
     evidence = {"applies": True, "counted": False, "reference": reference.label, "problems": problems,
                 "words": finding.words if finding else [], "mode": finding.mode if finding else None,
                 "cfs_sha256": finding.cfs_sha256 if finding else None, "matched": None}
-    # For the reader only, they change no status (D-258): the check stands open for nothing but the missing lab run (a release cannot list
+    # For the reader only, they change no status (D-258): the check stands open for nothing but the missing mark (KI-314; a release cannot list
     # its own deployment either), or for nothing but that and files without fs-verity, which every first start of a new version has.
     others = [p for p in problems if p != UNPROVEN_INITRD]
-    evidence["only_unproven"] = len(others) < len(problems) and (not others or (len(others) == 1 and finding is not None and finding.unlisted))
+    unlisted = len(others) == 1 and finding is not None and finding.unlisted
+    evidence["only_unproven"] = len(others) < len(problems) and (not others or unlisted)
     evidence["only_unsealed"] = len(others) == 1 and finding is not None and finding.mode == "composefs"
+    evidence["seal_coming"] = evidence["only_unsealed"] and ctx.mode == "local" and ctx.seal_coming is True
     if finding is not None and finding.ok and not problems:
         e = finding.entry
         evidence["matched"] = {"image": e.image, "releases": list(e.releases)}
@@ -929,11 +933,13 @@ def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
                      f"deployment {finding.cfs_sha256[:16]}... (SHA-256 of its .ostree.cfs) with fs-verity required; "
                      f"{reference.label} names it as {e.label}. Nothing after the boot checks that the running root is "
                      f"still that deployment.{local} Shown, not counted (D-121).", "", req, evidence)
-    # A release cannot name its own deployment (the list is one of the files the digest covers): locally that alone is
-    # not a failure, only a verifier with a later list can judge it.
-    status = UNKNOWN if (ctx.mode == "local" and finding is not None and finding.unlisted and len(problems) == 1) else FAIL
+    # What is open because of TGOS and not because of this PC is unknown and no failure (D-380): the missing mark, and on the PC itself that a
+    # release cannot name its own deployment (the list is one of the files the digest covers), which only a verifier with a later list can judge.
+    own = ctx.mode == "local" and unlisted
+    evidence["only_unlisted"] = own and len(problems) == 1
+    status = UNKNOWN if own or (problems and not others) else FAIL
     detail = "; ".join(problems) + "."
-    if status == UNKNOWN:
+    if own:
         detail += (" A release cannot list its own deployment, because the list is one of the files the digest covers: "
                    "a verifier with a later list can judge it.")
     return Check("K-11", title, status, "measured", detail + " Shown, not counted (D-121).",
@@ -1306,6 +1312,21 @@ def kernel_modules_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None
                  "the kernel's own IMA rules. An entry means a module was read for loading; a module loaded before IMA "
                  "started is not recorded, and nor is one loaded after a signed IMA policy replaced those rules without "
                  "recording itself (D-133)." + local + " Shown, not counted (D-133).", "", req, evidence)
+
+
+CALM = ("only_unproven", "only_unlisted", "seal_coming", "overdue")          # evidence that lets the dashboard say a row calmly (dashboard/plain.py, D-258, D-380, D-381, D-383)
+
+
+def take_back(checks, why: str) -> None:
+    """The record that these rows were read from proves nothing, because of `why`: what they passed, warned about or left out is unknown. No row keeps the words that say
+    it is open for a harmless reason only: here it is open for `why` too. A row that failed keeps its status and its text."""
+    for c in checks:
+        calm = [k for k in CALM if k in c.evidence]
+        if c.status in (PASS, WARN, NA) or (c.status == UNKNOWN and calm):
+            c.status = UNKNOWN
+            c.detail = f"UNVERIFIED: {why}. " + c.detail
+        for k in calm:
+            del c.evidence[k]
 
 
 def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys, ctx: EvalContext) -> list[Check]:
@@ -2187,20 +2208,14 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     # data. MB-1 already fails; never let any other measured row claim pass/warn/n-a from that data (M6 finding N-09c).
     # D-107: unless every PCR the policy reads is bound and the seal holds against the TPM's own PCR 0-9 (gap_excused).
     if mb is not None and ctx.log_bound is False and not gap_excused(mb, ctx):
-        for c in checks:
-            if c.id != "MB-1" and c.basis.startswith("measured") and c.status in (PASS, WARN, NA):
-                c.status = UNKNOWN
-                c.detail = "UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). " + c.detail
+        take_back((c for c in checks if c.id != "MB-1" and c.basis.startswith("measured")), "the event log is not bound to the TPM's PCRs (see MB-1)")
     # D-107, independent review RG-1: MB-2 and K-1 fail on facts read from every PCR (an error separator, a second
     # separator, an event that contradicts its digest). The PCRs of an excused gap do not replay, so such an event there
     # cannot be excluded: those two checks may fail, but not pass.
     if gap_excused(mb, ctx):
         why = (f"the log does not replay PCR {sorted(ctx.log_gap)}, so a measurement-error separator, a second separator "
                "or an event that contradicts its digest there cannot be excluded (D-107)")
-        for c in checks:
-            if c.id in GAP_UNPROVABLE and c.status in (PASS, WARN, NA):
-                c.status = UNKNOWN
-                c.detail = f"UNVERIFIED: {why}. " + c.detail
+        take_back((c for c in checks if c.id in GAP_UNPROVABLE), why)
     # Remote attestation: attester-reported runtime facts may add failures but never yield a pass (agent-1/verifier-5).
     if ctx.mode == "remote":
         for c in checks:
@@ -2216,10 +2231,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     if mb is not None and (seal == "mismatch" or (ctx.mode == "remote" and seal != "ok")):
         why = ("cannot exclude post-boot extension without the IMA boot_aggregate seal" if seal == "no-ima-evidence"
                else f"IMA boot_aggregate seal {seal}: post-boot PCR extension or substituted log (see MB-2)")
-        for c in checks:
-            if c.id != "MB-1" and c.basis.startswith("measured") and c.status in (PASS, WARN, NA):
-                c.status = UNKNOWN
-                c.detail = f"UNVERIFIED: {why}. " + c.detail
+        take_back((c for c in checks if c.id != "MB-1" and c.basis.startswith("measured")), why)
     count_measured_state(checks, ctx)              # after the rules above: it rests on K-10, which they may take back
     for c in checks:
         c.remediation = with_bitlocker_note(c.remediation)

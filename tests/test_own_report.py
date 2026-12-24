@@ -37,7 +37,7 @@ def test_a_published_initrds_record_decides_and_k11_still_waits():
     """`pins_deployment` stays the condition of K-11: what the system's files are is not shown (KI-314)."""
     c, v = judge(boot(), RECORDS)
     assert v["state"] == "met" and c["K-13"].status == PASS
-    assert c["K-11"].status == FAIL and c["K-11"].evidence["only_unproven"] is True
+    assert c["K-11"].status == UNKNOWN and c["K-11"].evidence["only_unproven"] is True
     for name in OWN_WORD:
         assert (c[name].status, c[name].basis, c[name].evidence["measured_state"]) == (PASS, "measured", "shown")
         assert "does not rest on the attester's report" in c[name].detail and NOT_PROVEN[name] not in c[name].detail

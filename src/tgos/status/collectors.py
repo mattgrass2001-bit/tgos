@@ -6,9 +6,11 @@ event log via securityfs). Anything unreadable is recorded as unknown rather tha
 from __future__ import annotations
 
 import errno
+import fcntl
 import json
 import os
 import re
+import stat
 import struct
 import subprocess
 import time
@@ -396,6 +398,42 @@ def tpm_answers(local: LocalMeasuredBoot) -> bool:
     return os.path.isdir(PCR_DIR)
 
 
+SEAL_DAYS = 3                  # so long a version may wait for tgos-verity-migrate on a PC that is switched on now and then for a moment
+FS_IOC_MEASURE_VERITY = 0xC0046686                                           # linux/fsverity.h
+_OSTREE_ARG = re.compile(r"(?:^|\s)ostree=(/ostree/boot\.[01](?:\.[01])?/[^/\s]+/[0-9a-f]{64}/[0-9]+)(?=\s|$)")
+
+
+def _can_be_sealed(path: Path) -> bool:
+    """Does the file system of this file have fs-verity? Then the kernel gives the file's digest, or says that this file has none (ENODATA)."""
+    try:
+        with open(path, "rb") as f:
+            fcntl.ioctl(f, FS_IOC_MEASURE_VERITY, bytearray(struct.pack("=HH", 0, 64) + bytes(64)), True)
+    except OSError as exc:
+        return exc.errno == errno.ENODATA
+    return True
+
+
+def seal_is_coming(root: str = "/", now: float | None = None, possible=_can_be_sealed) -> bool:
+    """This start mounted files without fs-verity (K-11). Is that TGOS's normal way with a new installation (D-383)? tgos-verity-migrate marks a version that it has sealed
+    (the sticky bit of its .ostree.cfs) and says in /run what it did in this start. Yes, when it has sealed the running version in this start, so that the next one uses the seal, or when
+    it has not come to it yet. No, when the version was sealed before this start, which did not use it, when a run ended and left it without, when the file system has no
+    fs-verity, and when the version has waited longer than SEAL_DAYS: then something is in the way."""
+    base = Path(root)
+    arg = _OSTREE_ARG.search(_read(base / "proc/cmdline") or "")
+    if arg is None:
+        return False
+    version = Path(os.path.realpath(base / "sysroot" / arg[1].lstrip("/")))
+    told = (_read(base / "run/tgos-verity") or "").splitlines()
+    try:
+        st = os.stat(version / ".ostree.cfs")
+    except OSError:
+        return False
+    if st.st_mode & stat.S_ISVTX:
+        return f"sealed {version.name}" in told
+    age = (time.time() if now is None else now) - st.st_ctime
+    return f"left {version.name}" not in told and 0 <= age < SEAL_DAYS * 86400 and possible(version / ".ostree.cfs")
+
+
 def collect_local_measured_boot(eventlog_path: str = EVENTLOG, ima_path: str | None = None) -> LocalMeasuredBoot:
     """Parse the firmware event log and bind it to the local TPM's PCRs (local integrity, not remote attestation).
     `ima_path`: IMA binary measurement list for the boot_aggregate seal (default: securityfs)."""
@@ -420,6 +458,7 @@ def collect_local_measured_boot(eventlog_path: str = EVENTLOG, ima_path: str | N
     out.context.pcr11 = out.pcrs.get(11)
     out.context.pcr11_detail = "" if out.context.pcr11 is not None else "PCR 11 could not be read from the TPM"
     out.context.pcr11_log = systemd_log.read()
+    out.context.seal_coming = seal_is_coming()                            # K-11's words on the dashboard (D-383)
     from ..policy import settings
     out.context.changed_settings = settings.names()                       # K-14 (D-335): only here, never sent
     bound = {p for p in FIRMWARE_PCRS if p in out.pcrs and replayed.get(p) == out.pcrs[p]}

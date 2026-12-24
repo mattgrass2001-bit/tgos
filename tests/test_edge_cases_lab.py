@@ -2,6 +2,7 @@
 import base64
 import calendar
 import contextlib
+import gzip
 import hashlib
 import importlib.util
 import inspect
@@ -2353,16 +2354,48 @@ class Desk:
             return 0, "\n".join(f"/x/{p}/files/bin/wineserver" for p in ("GE", "UMU")[:1 if "a Proton of its own" in self.lacks else 2])
         if "said.txt" in command:
             return 0, "120"
+        if command == ec.START_LINES:
+            said = [("6", "systemd-tmpfiles", "/usr/lib/tmpfiles.d/x.conf:9: Failed to resolve group 'kvm': Unknown group")] * ("the names of groups" in self.lacks)
+            said += [("3", "chronyd", "a new error")] * ("a quiet service" in self.lacks) + [("4", "kernel", "Lockdown: x: y is restricted; see man kernel_lockdown.7")]
+            return 0, base64.b64encode(gzip.compress("\n".join(json.dumps(dict(PRIORITY=p, SYSLOG_IDENTIFIER=who, MESSAGE=m)) for p, who, m in said).encode())).decode()
+        if command == ec.ASKED_FOR_HEALTH:
+            return 0, "DEVNAME=/dev/sda ID_ATA=1 ID_ATA_FEATURE_SET_SMART=1 " + ("ID_ATA_FEATURE_SET_SMART_ENABLED=1" if "a disk left alone" in self.lacks else "ID_ATA_SMART_ACCESS=none")
+        if "base64 -d | python3 -I - 2>&1" in command:
+            return 0, PAGES[next((x for x in self.lacks if x in PAGES), "")]
+        if command == ec.NOTICES:
+            return 0, "1 notify-send" if "a quiet login" in self.lacks else ""
+        if command == ec.THE_KEY_REMAPPER:
+            return 0, "active not there" if "a rule that sees the service" in self.lacks else "active there"
+        if command == ec.THE_SEAL:
+            self.reports += 1
+            return 0, "sealed before this start" if "a new installation" in self.lacks else "not sealed yet" if self.reports == 1 or "a seal" in self.lacks else "sealed in this start"
         return None
 
 
-DESKS = ("a-start-without-a-monitor", "two-protons-at-once", "another-person-at-the-screen", "the-sound-devices-go", "hours-at-the-screen-for-the-key")
+A_PAGE = ["This virtual machine passed the checks", "It passed all 15 security checks that count.", "[attention]", "[parts]", "  pass: Secure Boot | It's on.", "  warn: Security chip (TPM) | x", "[notes]", "  n/a: Proof of which system files were started | It does that by itself, and your next restart uses the seal.",
+          "  n/a: Security fixes | y"]
+PAGES = {"": "\n".join(A_PAGE), "a page": "Traceback (most recent call last):\nImportError: x", "an answer": "\n".join(["This virtual machine couldn't be checked", "x", *A_PAGE[2:4], "[notes]"]),
+         "calm notes": "\n".join([*A_PAGE[:-1], "  warn: Security fixes | y"]), "calm parts": "\n".join([*A_PAGE[:4], "  fail: Secure Boot | It's off.", *A_PAGE[5:]]),
+         "nothing to do": "\n".join([*A_PAGE[:3], "  warn: Restart the PC | An update waits.", *A_PAGE[3:]]), "a word about the seal": "\n".join([*A_PAGE[:-2], A_PAGE[-1]])}
+DESKS = ("a-start-without-warnings", "a-start-without-a-monitor", "two-protons-at-once", "another-person-at-the-screen", "the-sound-devices-go", "hours-at-the-screen-for-the-key")
 
 
 @pytest.mark.parametrize("name, lacks, said", [
     ("a-start-without-a-monitor", "a monitor that comes late", "the monitor is connected: disconnected"),
     ("a-start-without-a-monitor", "a desktop that stays", "and the desktop is the same one"),
     ("a-start-without-a-monitor", "a login screen that waits", "the login screen's programs waited quietly (started again 7 times"),
+    ("a-start-without-warnings", "the names of groups", "none of the lines that TGOS has repaired came back (1 of 2)"),
+    ("a-start-without-warnings", "a quiet service", "the kernel and the services say no error that nobody has read"),
+    ("a-start-without-warnings", "a disk left alone", "udisks is told not to ask the SATA disk for its health"),
+    ("a-start-without-warnings", "a page", "the page has nothing to warn of: it is not whole"),
+    ("a-start-without-warnings", "an answer", "its title is \"This virtual machine couldn't be checked\"; no part was checked"),
+    ("a-start-without-warnings", "a word about the seal", "the page has nothing to warn of: it does not say that the seal comes"),
+    ("a-start-without-warnings", "a quiet login", "no notice of Bazzite's waits for a person whom it doesn't concern: 1 notify-send"),
+    ("a-start-without-warnings", "a rule that sees the service", "and the rule for new keyboards can see that: active not there"),
+    ("a-start-without-warnings", "a seal", "the running version's files got their seal in this start, and the program says so (D-383): not sealed yet"),
+    ("a-start-without-warnings", "calm notes", "the page has nothing to warn of:   warn: Security fixes | y"),
+    ("a-start-without-warnings", "calm parts", "the page has nothing to warn of:   fail: Secure Boot | It's off."),
+    ("a-start-without-warnings", "nothing to do", "the page has nothing to warn of:   warn: Restart the PC | An update waits."),
     ("two-protons-at-once", "a Proton of its own", "each with a Wine of its own"),
     ("another-person-at-the-screen", "a program that goes on", "and the program goes on drawing"),
     ("another-person-at-the-screen", "a lock that opens", "the first person is at the screen again, in the same desktop: Class=user LockedHint=yes"),
@@ -2376,6 +2409,49 @@ def test_a_desk_that_lacks_something_does_not_pass(name, lacks, said, tmp_path, 
     v.disks = Desk(v, monkeypatch, lacks)
     ec.CASES[name][0](v)
     assert v.r.bad and any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
+def test_a_pc_whose_files_were_sealed_before_needs_no_word_about_it(tmp_path, monkeypatch):
+    """A PC that the lab prepared earlier has its seal: the page then says nothing of one that comes."""
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Desk(v, monkeypatch, "a new installation", "a word about the seal")
+    ec.a_start_without_warnings(v)
+    assert not v.r.bad and "the running version is sealed before this start" in (tmp_path / "case.txt").read_text()
+
+
+def test_the_questions_of_the_start_without_warnings_get_true_answers(tmp_path):
+    """The shell lines themselves, below another root."""
+    d, link = tmp_path / f"sysroot/ostree/deploy/default/deploy/{'b' * 64}.0", tmp_path / f"sysroot/ostree/boot.1/default/{'a' * 64}/0"
+    for folder in (d, link.parent, tmp_path / "proc", tmp_path / "run"):
+        folder.mkdir(parents=True)
+    link.symlink_to(f"../../../deploy/default/deploy/{d.name}")
+    (d / ".ostree.cfs").write_text("")
+    (tmp_path / "proc/cmdline").write_text(f"quiet ostree=/ostree/boot.1/default/{'a' * 64}/0 rw\n")
+    ask = lambda line: subprocess.run(["bash", "-c", re.sub(r"(?<![\w$}])/(?=sysroot|proc|run)", f"{tmp_path}/", line).replace("sudo ", "")], capture_output=True, text=True).stdout.strip()
+    told = tmp_path / "run/tgos-verity"
+    assert ask(ec.THE_SEAL) == "not sealed yet"
+    told.write_text(f"left {d.name}\nsealed {'c' * 64}.0\n")
+    assert ask(ec.THE_SEAL) == "not sealed yet"
+    (d / ".ostree.cfs").chmod(0o1644)
+    assert ask(ec.THE_SEAL) == "sealed before this start"
+    told.write_text(f"sealed {'c' * 64}.0\nsealed {d.name}\n")                          # an update that waits was sealed too
+    assert ask(ec.THE_SEAL) == "sealed in this start"
+    assert ask(ec.THE_KEY_REMAPPER).endswith("not there")
+    (tmp_path / "run/tgos-input-remapper").write_text("")
+    assert ask(ec.THE_KEY_REMAPPER).endswith("there") and not ask(ec.THE_KEY_REMAPPER).endswith("not there")
+    assert ask(ec.NOTICES) == ""                                                         # and not the shell that runs the question
+    with subprocess.Popen(["bash", "-c", "exec -a notify-send sleep 60 & wait", "x", "--app-name=Announcements"]) as notice:
+        try:
+            assert "--app-name=Announcements" in ask(ec.NOTICES)
+        finally:
+            subprocess.run(["pkill", "-P", str(notice.pid)])
+            notice.kill()
+
+
+def test_the_sata_disk_of_the_lab_is_one_that_qemu_takes():
+    """`size` of a -blockdev is a number of bytes: QEMU refuses "1G" there, and then no VM starts."""
+    assert re.search(r"^-blockdev driver=null-co,[^ ]*\bsize=\d+,[^ ]* -device ide-hd,drive=lab-sata,", ec.SATA)
 
 
 def test_a_key_that_is_not_taken_ends_the_case(tmp_path, monkeypatch):

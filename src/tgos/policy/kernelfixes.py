@@ -29,6 +29,7 @@ NAME = "kernel-fixes.json"
 DEFAULT_LIST = DEFAULT_BOOT_FILES.with_name(NAME)
 MAX_AGE = 8                   # days a list may be old and still say "nothing is missing"
 MAX_KERNELS, MAX_FIXES = 200, 200
+UPDATE_DAYS = 30              # D-381: so long, a published repair is normally on its way: Bazzite had them after 2 to 23 days, and a TGOS version took 6 to 12 more
 LISTED = 8                    # versions with missing repairs that K-15's evidence names, the oldest first
 _VERSION = re.compile(r"[0-9]{1,3}(?:\.[0-9]{1,4}){1,2}")
 _KVER = re.compile(r"[0-9A-Za-z._+~-]{1,128}")
@@ -115,6 +116,12 @@ def _days(n: int) -> str:
     return "1 day" if n == 1 else f"{n} days"
 
 
+def overdue(lacks: tuple[Fixes, ...], read: datetime.date, now: datetime.date) -> bool | None:
+    """Has a repair, or with none missing a newer list, been due for longer than updates normally take (D-381)? None: this PC's day is before the list's,
+    so nobody can tell. Only the dashboard's words use it, no status does."""
+    return None if (now - read).days < -1 else (now - (lacks[0].published if lacks else read)).days > UPDATE_DAYS
+
+
 def kernel_fixes_check(mb, boot_path, wk, now: datetime.date):
     """K-15 on the day `now` of whoever judges."""
     from .checks import NA, PASS, UNKNOWN, WARN, Check
@@ -143,12 +150,13 @@ def kernel_fixes_check(mb, boot_path, wk, now: datetime.date):
     lacks, age = listed.kernels[name], (now - listed.read).days
     evidence |= {"lacks_fixes": [{"fixed_in": f.fixed_in, "published": f.published.isoformat(), "flaws": f.flaws} for f in lacks[:LISTED]],
                  "fix_count": len(lacks), "flaw_count": sum(f.flaws for f in lacks)}
+    late = {"overdue": overdue(lacks, listed.read, now)}                     # goes again when the record of the start proves nothing (checks.take_back)
     if not lacks:
         if not -1 <= age <= MAX_AGE:
             return said(UNKNOWN, f"TGOS's list of kernel repairs was read on {listed.read}, {_days(age)} ago, and knew of none that the kernel {name} lacks. A list that "
                         "old cannot say what is missing today." if age > 0 else
                         f"TGOS's list of kernel repairs carries the day {listed.read}, and this PC's clock says {now}: one of the two is wrong.",
-                        "Nothing is needed for the verdict: K-15 is not counted. Look for an update of TGOS, and check this PC's date.", evidence)
+                        "Nothing is needed for the verdict: K-15 is not counted. Look for an update of TGOS, and check this PC's date.", evidence | late)
         return said(PASS, f"The kernel that was started, {name}, lacks none of the published repairs that TGOS's list knows (read on {listed.read}).", "", evidence)
     first, more = lacks[0], len(lacks) - 1
     return said(WARN, f"The kernel that was started, {name}, lacks published repairs: the first came out with Linux {first.fixed_in} on {first.published}"
@@ -156,7 +164,7 @@ def kernel_fixes_check(mb, boot_path, wk, now: datetime.date):
                 + f". The kernel project's records name {evidence['flaw_count']} flaws (list read on {listed.read}). That goes by the version's number: repairs taken in early are "
                 "not seen, and many of the flaws lie in parts that TGOS closes or that need a certain device. A program that uses one of the others could switch protections off "
                 "after an honest start, which no measurement of the start shows.",
-                "Nothing is needed for the verdict: K-15 is not counted. Install the updates of this system (`sudo bootc upgrade` asks for one now).", evidence)
+                "Nothing is needed for the verdict: K-15 is not counted. Install the updates of this system (`sudo bootc upgrade` asks for one now).", evidence | late)
 
 
 # --- a relying party's own limit: tgos verify-result --require-fixes DAYS ------------------------------------------------------------------------------------
@@ -184,7 +192,8 @@ def missing_fixes_problems(checks: list, days: int, tpm_bound: frozenset | set |
             problems.append(f"{cid} is in the result {len(found)} times, and --require-fixes needs it once" + (" (verifiers before 0.9 do not have it)" if cid == "K-15" and not found else ""))
             continue
         c = found[0]
-        old_and_none = cid == "K-15" and c.get("status") == "unknown" and isinstance(c.get("evidence"), dict) and c["evidence"].get("fix_count") == 0      # only the list's age: `days` decides that here
+        # K-15 is unknown for nothing but the list's age: `days` decides that here. (Without "overdue" the record of the start proved nothing, see checks.take_back.)
+        old_and_none = cid == "K-15" and c.get("status") == "unknown" and isinstance(c.get("evidence"), dict) and c["evidence"].get("fix_count") == 0 and "overdue" in c["evidence"]
         if c.get("status") not in ("pass", "warn") and not old_and_none:
             problems.append(f"{cid} is {str(c.get('status'))[:40]!r}: which repairs {what} lacks is not known")
             continue
