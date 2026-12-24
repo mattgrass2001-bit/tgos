@@ -9124,7 +9124,7 @@ does (2026-12-22)**
 
 **The base's scripts for SD cards leave built-in disks alone, and nothing repairs NTFS by itself (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-870). VIRTUAL with an emulated eMMC disk; **[UNTESTED]** on a PC with one.
+- **Status:** accepted, for version 0.9 (E-870). VIRTUAL with an emulated eMMC disk, and 19 of 19 checks with SD cards and a USB disk in a VM with the whole image; **[UNTESTED]** on a PC with an eMMC disk.
 - **Context:** the base's scripts for SD cards ([D-271](#d-271)) start for each disk with the name `mmcblk*`. A built-in eMMC disk has such a name too. So root ran `ntfsfix` on a Windows there at each start, also when it was asleep, `fsck -y` on the partitions of other systems,
   and mounted an EFI partition that was not in use so that every program could write to it ([KI-505](known-issues.md)). For a disk with NTFS `ntfsfix` is wrong in any case: it empties the journal of a sleeping Windows, and marks a sound disk as damaged.
 - **Decision:**

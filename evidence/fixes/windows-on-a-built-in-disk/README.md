@@ -46,3 +46,26 @@ For an SD card or a USB disk with ext4, btrfs, f2fs, FAT or exFAT nothing change
 - A system that is installed on an SD card is still treated as a card.
 - An old MMC card, the kind from before SD, counts as built in, because the kernel gives both the same type.
 
+## Seen
+
+| What | Level | How |
+|---|---|---|
+| The program goes on for an SD card and for a USB disk, also behind a hub, and ends for eMMC, SATA, a disk without a kind and one that is not there, with the screen open and locked | UNIT, with a made-up `/sys` | `tests/test_card_wait.py`; these tests fail on the old program |
+| The build's step takes exactly the one line with `ntfsfix` out, other file systems are still checked, and it stops when there is none, another one or one more | UNIT; and on the unpacked base 45.20261221 | `tests/test_card_wait.py` |
+| **The base alone:** root ran `ntfsfix` on a sleeping Windows on an eMMC disk ("Windows is hibernated, refused to mount", then "Going to empty the journal ($LogFile)... OK"). The EFI partition and an ext4 partition of that disk were mounted so that every program of the person writes there. An SD card and a SATA disk that a sleeping Windows still used were writable. All seven disks had changed | VIRTUAL, a small VM with the base's own kernel, systemd, udev, udisks and scripts and an emulated eMMC disk; a stand-in says that somebody is logged in | [published](vm/published.txt), [the program](vm/run.py) |
+| **With the change:** the eMMC disk and the SATA disk are the same, byte for byte, and not mounted. The SD card of the sleeping Windows is mounted read-only and is the same too. The other cards and the USB disk open as before | VIRTUAL, the same VM | [this version](vm/this-version.txt) |
+| In a whole PC with a desktop: an SD card with ext4 and a USB disk with the name `steamgames` open as before, after the login and after the unlocking. The card of a sleeping Windows is read-only, and after three starts nothing on it has changed | VIRTUAL, the whole image built from this change, with KVM | [19 of 19 checks](vm/whole-pc-this-build.txt). [The published 0.1.10](vm/whole-pc-0.1.10.txt) fails 6: it mounts that card writable and changes it, and it does not wait for the login or the unlocking (D-271) |
+
+The sleeping Windows is made up: `lab/sleeping_windows.py` writes the two marks into an empty NTFS volume by which a Windows that is asleep is known (`hiberfil.sys` with its first letters, and version 2.0 of the journal), and
+`tests/test_sleeping_windows.py` asks the NTFS driver whether it sees them. No real eMMC disk and no real Windows were tried **[UNTESTED]**, and no file was seen to be lost.
+
+Without KVM the small VM is slow, so the base's own waits are longer in it: 1200 seconds instead of 30 for "the disk came just now", and 900 instead of 20 for the next disk. In two earlier runs, with 20 seconds, only one partition was mounted.
+
+## Review
+
+An independent review read the change, ran both programs on copies of the base's scripts, mounted made-up volumes with the base's mount options, and planted 23 faults. It found no fault in the two changes themselves. What was found and changed:
+
+- The first runs in the VM did not show what this page said, because the base's script gave up after 20 seconds. They were done again.
+- This page said that the driver handles any journal that is not clean by itself. For the journal of Windows 8 and later that is wrong: such a disk becomes read-only.
+- It also said that built-in disks are never mounted by themselves, and that TGOS's own partitions were changed. The first is not so for ext4 and btrfs on SSDs, and the second was not so.
+- Three planted faults passed the tests: a USB port with a number above 9, a path that only begins like a port, and a second `ntfsfix`. Each fails a test now.
