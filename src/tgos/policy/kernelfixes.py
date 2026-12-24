@@ -18,11 +18,11 @@ from __future__ import annotations
 import datetime
 import hashlib
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from ..evidence import strict_json_loads
-from .bootfiles import DEFAULT_BOOT_FILES, boot_files_for, local_boot_files_sources, pinned_or
+from .bootfiles import DEFAULT_BOOT_FILES, boot_files_for, is_there, local_boot_files_sources, pinned_or
 
 FORMAT = "tgos-kernel-fixes-1"
 NAME = "kernel-fixes.json"
@@ -62,11 +62,13 @@ def _fixes(raw: object) -> Fixes:
 
 @dataclass
 class KernelFixes:
-    """The list: what each kernel lacks, and the day the records were read. `problem`: why there is none (then it knows nothing)."""
+    """The list: what each kernel lacks, and the day the records were read. `problem`: why there is none (then it knows nothing). `beside`: why another
+    list on this PC cannot be read, which may know of more (D-466)."""
     kernels: dict[str, tuple[Fixes, ...]]
     read: datetime.date | None = None
     label: str = ""
     problem: str = ""
+    beside: str = ""
 
     @classmethod
     def load(cls, path: Path | str) -> "KernelFixes":
@@ -90,6 +92,8 @@ class KernelFixes:
                 kernels[name] = tuple(sorted(map(_fixes, lacks), key=lambda f: (f.published, f.fixed_in)))
             read = day(data.get("read"))
         except FileNotFoundError:
+            if is_there(path):
+                return cls({}, None, f"{path.name} (unreadable)", "it is a link to nothing")
             return cls({}, None, f"{path.name} (missing)", "it is missing")
         except (OSError, ValueError, RecursionError) as exc:
             return cls({}, None, f"{path.name} (unreadable)", str(exc) if type(exc) is ValueError else type(exc).__name__)
@@ -99,15 +103,18 @@ class KernelFixes:
 def kernel_fixes_for(wk, kernel: str = "") -> KernelFixes:
     """The list that travels with a WellKnownKeys `wk`: an explicit `wk.kernelfixes`, else the one beside its shim list, else the default copy. With the
     default copy on a booted ostree system, the newest list of the installed versions that names `kernel` (none does: the newest): a version that was put aside for
-    a newer one is judged by what the newer one knows."""
+    a newer one is judged by what the newer one knows. So one of them that is there and cannot be read is named in `beside`: it may be the newest."""
     explicit = getattr(wk, "kernelfixes", None)
     if isinstance(explicit, KernelFixes):
         return explicit
     path = pinned_or(wk, NAME, DEFAULT_LIST)
-    lists = [KernelFixes.load(path)]
+    lists, damaged = [KernelFixes.load(path)], []
     if path.resolve() == DEFAULT_LIST.resolve():
-        lists += [KernelFixes.load(p.with_name(NAME)) for p in local_boot_files_sources()]
-    return max(lists, key=lambda one: (kernel in one.kernels, one.read is not None, one.read or datetime.date.min))
+        others = [p.with_name(NAME) for p in local_boot_files_sources()]
+        lists += map(KernelFixes.load, others)
+        damaged = [one.problem for one, p in zip(lists, [path, *others]) if one.problem and is_there(p)]
+    best = max(lists, key=lambda one: (kernel in one.kernels, one.read is not None, one.read or datetime.date.min))
+    return replace(best, beside=damaged[0]) if damaged and not best.problem else best
 
 
 def _days(n: int) -> str:
@@ -148,6 +155,11 @@ def kernel_fixes_check(mb, boot_path, wk, now: datetime.date):
     lacks, age = listed.kernels[name], (now - listed.read).days
     evidence |= {"lacks_fixes": [{"fixed_in": f.fixed_in, "published": f.published.isoformat(), "flaws": f.flaws} for f in lacks[:LISTED]],
                  "fix_count": len(lacks), "flaw_count": sum(f.flaws for f in lacks)}
+    if listed.beside:
+        evidence["lists_unread"] = [listed.beside]
+        if not lacks:                    # without "overdue": --require-fixes does not take it for a list that is only old
+            return said(UNKNOWN, f"The kernel that was started, {name}, lacks none of the published repairs that TGOS's list of {listed.read} knows. Another such "
+                        f"list on this PC cannot be read ({listed.beside}), and it may know of more.", "Nothing is needed for the verdict: K-15 is not counted. Install the updates of this system.", evidence)
     late = {"overdue": overdue(lacks, listed.read, now)}                     # goes again when the record of the start proves nothing (checks.take_back)
     if not lacks:
         if not -1 <= age <= MAX_AGE:
@@ -159,7 +171,8 @@ def kernel_fixes_check(mb, boot_path, wk, now: datetime.date):
     first, more = lacks[0], len(lacks) - 1
     return said(WARN, f"The kernel that was started, {name}, lacks published repairs: the first came out with Linux {first.fixed_in} on {first.published}"
                 + (f", and {more} later version{'s' * (more > 1)} brought more" if more else "")
-                + f". The kernel project's records name {evidence['flaw_count']} flaws (list read on {listed.read}). That goes by the version's number: repairs taken in early are "
+                + f". The kernel project's records name {evidence['flaw_count']} flaws (list read on {listed.read}). "
+                + ("Another such list on this PC cannot be read and may know of more. " if listed.beside else "") + "That goes by the version's number: repairs taken in early are "
                 "not seen, and many of the flaws lie in parts that TGOS closes or that need a certain device. A program that uses one of the others could switch protections off "
                 "after an honest start, which no measurement of the start shows.",
                 "Nothing is needed for the verdict: K-15 is not counted. Install the updates of this system (`sudo bootc upgrade` asks for one now).", evidence | late)
@@ -200,7 +213,7 @@ def missing_fixes_problems(checks: list, days: int, tpm_bound: frozenset | set |
             continue
         try:
             lacks = _lacks(c, count)
-            if cid == "SB-5" and c["evidence"].get("lacks_fixes_unread_in"):
+            if c["evidence"].get("lacks_fixes_unread_in" if cid == "SB-5" else "lists_unread"):
                 raise ValueError("names a list of repairs that the verifier could not read")
             if cid == "SB-5" and c["evidence"][count] > LISTED:           # K-15 names the oldest first; SB-5's order is the list's
                 raise ValueError(f"names only {LISTED} of {c['evidence'][count]} missing repairs")

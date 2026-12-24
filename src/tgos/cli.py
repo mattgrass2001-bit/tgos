@@ -317,7 +317,8 @@ def cmd_verifier(args) -> int:
         print(f"[verifier] not in {wk.reference}, so this installed version's own count: {', '.join(absent)}", flush=True)
     grubs = grub_allowlist_for(wk)
     for what, lst in (("first boot loaders (shim)", wk.shims), ("GRUB builds", grubs)):          # one that cannot be read ends the start here
-        print(f"[verifier] list of {what}: {len(lst)}, read from {lst.source}" + ("" if len(lst) else ", so NO PC passes"), flush=True)
+        print(f"[verifier] list of {what}: {len(lst)}, read from {lst.source}" + ("" if len(lst) else ", so NO PC passes")
+              + (" (read once: a change counts after a restart of the verifier)" if lst is wk.shims else ""), flush=True)
     for item in grubs.skipped:
         print(f"[verifier]   cannot be read: {item[:300]}", flush=True)
     files = boot_files_for(wk)

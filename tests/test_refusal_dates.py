@@ -201,7 +201,37 @@ def test_a_refusal_that_nobody_would_read_is_named_in_an_extra_list(tmp_path, ch
     x.write_text(text_with(change))
     u = measured.GrubAllowlist.union(measured.GrubAllowlist.load(plain), [x], CAS)
     assert u.match(GRUB_81) is not None and (u.match(GRUB_81).refusal is not None) == (change == "twice")
-    assert u.match(GRUB_81).fixes_unread == (str(x),) and u.skipped == []
+    assert u.match(GRUB_81).fixes_unread == (str(x),) and len(u.skipped) == (change in ("outside the entries", "twice"))
+
+
+@pytest.mark.parametrize("change", ["refusals", "Entries", "withdrawals"])
+def test_what_an_extra_list_says_outside_its_entries_is_named_beside_every_build(tmp_path, change):
+    """The build that it is about may be in no entry of that list, so nobody can tell which build is meant."""
+    text = json.loads(json.dumps(dict(doc(), entries=[entry(GRUB_84)])))
+    text[change] = {"Entries": [{**entry(GRUB_81), "refusal": RAW}], "refusals": {GRUB_81: RAW}, "withdrawals": [GRUB_81]}[change]
+    own, x = measured.GrubAllowlist.load(write_list(tmp_path / "own.json", dict(doc(), entries=[entry(GRUB_81)]))), write_list(tmp_path / "x.json", text)
+    u = measured.GrubAllowlist.union(own, [x], CAS)
+    assert len(u.skipped) == 1 and str(x) in u.skipped[0] and "outside the entries" in u.skipped[0]
+    assert u.match(GRUB_81).fixes_unread == (str(x),) and u.match(GRUB_81).refusal is None and (u.match(GRUB_84) is None) == (change == "withdrawals")
+    assert str(x) in checks("fc45-generic", FIRST, u)["SB-5"].evidence["lacks_fixes_unread_in"]
+
+
+def test_an_extra_list_without_entries_is_named(tmp_path):
+    x = write_list(tmp_path / "x.json", {k: v for k, v in doc().items() if k != "entries"})
+    u = measured.GrubAllowlist.union(measured.GrubAllowlist.load(LIST), [x], CAS)
+    assert len(u.skipped) == 1 and u.match(GRUB_81).fixes_unread == (str(x),)
+
+
+@pytest.mark.parametrize("value", ["core_image_objects", "signed_under", "sbat", "package_sha256", "version", "authenticode_sha256"])
+def test_a_value_that_would_fail_the_checks_is_not_hidden_by_a_second_one(tmp_path, value):
+    """Of two values the last one counted, also where the first shows that the build is not one to accept."""
+    own = measured.GrubAllowlist.load(write_list(tmp_path / "own.json", dict(doc(), entries=[entry(GRUB_81)])))
+    text, x = json.dumps(dict(doc(), entries=[entry(GRUB_84)])), tmp_path / "x.json"
+    x.write_text(text)
+    assert measured.GrubAllowlist.union(own, [x], CAS).match(GRUB_84) is not None, "control"
+    x.write_text(twice(text, value, {"core_image_objects": {"shim_lock_verifier_off": 1}, "signed_under": ["my-own-ca"], "sbat": "x"}.get(value, "0" * 64)))
+    u = measured.GrubAllowlist.union(own, [x], CAS)
+    assert u.match(GRUB_84) is None and "stands twice" in "".join(u.skipped) and u.match(GRUB_81) is not None
 
 
 def twice(text: str, key: str, other: object, nth: int = 0) -> str:
@@ -217,29 +247,46 @@ def _doc_of(change) -> str:
     return json.dumps(d)
 
 
+def _with_text(old: str, new: str) -> str:
+    text = _doc_of(lambda d: None)
+    assert old in text
+    return text.replace(old, new, 1)
+
+
 # what stands beside the refusal of 2.12-81 in the list of another installed version, and whether that list still names builds
 BESIDE = {
     "a key twice outside the entries": (lambda: twice(_doc_of(lambda d: d.update(updated="x")), "updated", "y"), True),
-    "a key twice in another entry": (lambda: twice(_doc_of(lambda d: d["entries"].reverse()), "version", "2.12-84.fc45"), True),
-    "a key twice in the entry": (lambda: _doc_of(lambda d: None).replace('"version": "2.12-81.fc45"', '"version": "x", "version": "2.12-81.fc45"'), True),
+    "a key twice in another entry": (lambda: twice(_doc_of(lambda d: d["entries"].reverse()), "version", "2.12-84.fc45"), False),
+    "a key twice in the entry": (lambda: _doc_of(lambda d: None).replace('"version": "2.12-81.fc45"', '"version": "x", "version": "2.12-81.fc45"'), False),
     "the list twice, the second empty": (lambda: _doc_of(lambda d: None)[:-1] + ', "entries": []}', True),
-    "the fixes twice, the second empty": (lambda: _doc_of(lambda d: None).replace('"refusal": ', '"lacks_fixes": [], "refusal": ', 1), True),
-    "a later day after it": (lambda: _doc_of(lambda d: None).replace(json.dumps(RAW), json.dumps(RAW) + ', "refusal": ' + json.dumps({**RAW, "from": "2031-01-01"})), True),
-    "a later day before it": (lambda: _doc_of(lambda d: None).replace(json.dumps(RAW), json.dumps({**RAW, "from": "2031-01-01"}) + ', "refusal": ' + json.dumps(RAW)), True),
+    "the fixes twice, the second empty": (lambda: _doc_of(lambda d: None).replace('"refusal": ', '"lacks_fixes": [], "refusal": ', 1), False),
+    "a later day after it": (lambda: _doc_of(lambda d: None).replace(json.dumps(RAW), json.dumps(RAW) + ', "refusal": ' + json.dumps({**RAW, "from": "2031-01-01"})), False),
+    "a later day before it": (lambda: _doc_of(lambda d: None).replace(json.dumps(RAW), json.dumps({**RAW, "from": "2031-01-01"}) + ', "refusal": ' + json.dumps(RAW)), False),
     "a note outside the entries": (lambda: _doc_of(lambda d: d.update(refusals_note="see D-332")), True),
     "a note in the entry": (lambda: _doc_of(lambda d: entry(GRUB_81, d).update(refusal_note="see D-332")), True),
     "a fix that cannot be read": (lambda: _doc_of(lambda d: entry(GRUB_81, d)["lacks_fixes"].append({"advisory": 7})), True),
     "no fix that can be read": (lambda: _doc_of(lambda d: entry(GRUB_81, d).update(lacks_fixes="all")), True),
-    "another digest before its own": (lambda: _doc_of(lambda d: None).replace(f'"authenticode_sha256": "{GRUB_81}"', f'"authenticode_sha256": "{"ab" * 32}", "authenticode_sha256": "{GRUB_81}"'), True),
+    "another digest before its own": (lambda: _doc_of(lambda d: None).replace(f'"authenticode_sha256": "{GRUB_81}"', f'"authenticode_sha256": "{"ab" * 32}", "authenticode_sha256": "{GRUB_81}"'), False),
     "a withdrawal outside the entries": (lambda: _doc_of(lambda d: d.update(withdrawn=[GRUB_84])), False),
     "a withdrawal that this list does not know in another entry": (lambda: _doc_of(lambda d: entry(GRUB_83, d).update(withdrawn={"from": "2027-02-03"})), True),
+    "a second day in it": (lambda: _with_text(f'"from": "{RAW["from"]}"', f'"from": "{RAW["from"]}", "from": "2031-01-01"'), False),
+    "another format after its own": (lambda: _doc_of(lambda d: None)[:-1] + ', "format": "tgos-grub-allowlist/2"}', False),
+    "the list twice, the second null": (lambda: _doc_of(lambda d: None)[:-1] + ', "entries": null}', False),
+    "the list twice, the first an object": (lambda: _with_text('"entries": [', '"entries": {}, "entries": ['), False),
+    "half a character outside the entries": (lambda: _doc_of(lambda d: d.update(updated="\ud800")), False),
+    "half a character in another entry": (lambda: _doc_of(lambda d: entry(GRUB_84, d).update(version="2.12-84\ud800")), False),
+    "half a character in its own name": (lambda: _doc_of(lambda d: entry(GRUB_81, d).update({"\udfff": 1})), False),
+    "a key twice deep in another entry": (lambda: _with_text('"core_image_objects": {', '"core_image_objects": {"mm": 1, "mm": 2, '), False),
     "an entry that is none": (lambda: _doc_of(lambda d: d["entries"].append(None)), False),
     "an entry signed by somebody else": (lambda: _doc_of(lambda d: entry(GRUB_84, d).update(signed_under=["my-own-ca"])), False),
     "an entry without a signature": (lambda: _doc_of(lambda d: entry(GRUB_84, d).pop("signed_under")), False),
     "an entry without a digest": (lambda: _doc_of(lambda d: entry(GRUB_84, d).update(authenticode_sha256="?")), False),
     "the entry itself without a signature": (lambda: _doc_of(lambda d: entry(GRUB_81, d).pop("signed_under")), False),
-    "another digest after its own": (lambda: _doc_of(lambda d: None).replace(f'"authenticode_sha256": "{GRUB_81}"', f'"authenticode_sha256": "{GRUB_81}", "authenticode_sha256": "{"ab" * 32}"'), True),
+    "another digest after its own": (lambda: _doc_of(lambda d: None).replace(f'"authenticode_sha256": "{GRUB_81}"', f'"authenticode_sha256": "{GRUB_81}", "authenticode_sha256": "{"ab" * 32}"'), False),
 }
+
+
+IN_ITS_ENTRY = ("a note in the entry", "a fix that cannot be read", "no fix that can be read")
 
 
 @pytest.mark.parametrize("beside", BESIDE)
@@ -255,7 +302,9 @@ def test_a_mistake_beside_a_refusal_does_not_undo_it(tmp_path, beside):
     u = measured.GrubAllowlist.union(primary, [x], CAS)
     assert text() != _doc_of(lambda d: None) and u.match(GRUB_81).refusal == control.match(GRUB_81).refusal == refusal.parse_refusal(RAW), u.skipped
     assert u.match(GRUB_81).lacks_fixes == control.match(GRUB_81).lacks_fixes != ()
-    assert (u.match(GRUB_84) is not None) == names and control.match(GRUB_84) is not None and bool(u.skipped) == (not names)
+    assert (u.match(GRUB_84) is not None) == names and control.match(GRUB_84) is not None
+    assert (u.skipped == []) == (beside in IN_ITS_ENTRY) and all(str(x) in said for said in u.skipped)          # there SB-5 of that build says it, and it is a listed one
+    json.dumps([u.skipped, *map(vars, u._by_digest.values())], default=lambda o: getattr(o, "__dict__", str(o)), ensure_ascii=False).encode()       # a signed result can carry it
     assert u.match("ab" * 32) is None or beside == "another digest after its own"
     said = [u.match(d).fixes_unread for d in (GRUB_81, GRUB_83, GRUB_84) if u.match(d)]
     assert (str(x),) in said and set(said) <= {(), (str(x),)} and control.match(GRUB_81).fixes_unread == () == tuple(control.skipped)
@@ -338,6 +387,7 @@ def test_a_withdrawal_in_the_list_of_another_version_is_named_and_lists_nothing(
     u = measured.GrubAllowlist.union(own, [x], CAS)
     both = measured.GrubAllowlist.union(measured.GrubAllowlist.load(write_list(tmp_path / "all.json", doc())), [x], CAS)
     assert u.match(GRUB_84) is None and both.match(GRUB_84).fixes_unread == (str(x),), "the judge's own list still names it, and SB-5 says so"
+    assert len(u.skipped) == 1 and str(x) in u.skipped[0] and "a withdrawal" in u.skipped[0]
 
 
 def test_a_list_that_changed_without_a_new_time_is_read_again(tmp_path, monkeypatch):
@@ -355,6 +405,52 @@ def test_a_list_that_changed_without_a_new_time_is_read_again(tmp_path, monkeypa
         os.replace(tmp_path / "new.json", x)
         seen.append(measured.grub_allowlist_for(wk).match(GRUB_81).refusal.first_day.isoformat())
     assert seen == ["2027-01-10", "2027-01-05"]
+
+
+@pytest.mark.parametrize("how", ["written in place", "the number of the file comes back"])
+def test_a_list_with_the_old_time_and_the_old_number_is_read_again(tmp_path, monkeypatch, how):
+    """`cp -p` over a list keeps the file, its size and its time, and a file that takes the place of another can get the number that an earlier one had."""
+    path, wk = tmp_path / "grub-allowlist.json", WellKnownKeys.load()
+    monkeypatch.setattr(measured, "_GRUB_CACHE", {})
+    monkeypatch.setattr(measured, "pinned_or", lambda *a: path)
+    d, days, numbers = doc(), ("2027-01-10", "2027-01-05"), []
+    for day in days:
+        entry(GRUB_81, d)["refusal"] = {**RAW, "from": day, "stable_since": "2026-12-01"}
+        if how == "written in place":
+            write_list(path, d)
+        else:                                   # what os.stat() says of a file system that gives the number again at once
+            write_list(tmp_path / "new.json", d)
+            os.replace(tmp_path / "new.json", path)
+            real = os.stat
+            monkeypatch.setattr(measured.Path, "stat", lambda self, **kw: type("Stat", (), {
+                **{k: getattr(real(self), k) for k in dir(real(self)) if k.startswith("st_")}, **({"st_ino": 7} if self == path else {})})())
+        os.utime(path, (10**9, 10**9))
+        numbers.append((path.stat().st_ino, path.stat().st_size, path.stat().st_mtime_ns))
+        assert measured.grub_allowlist_for(wk).match(GRUB_81).refusal.first_day.isoformat() == day
+    assert numbers[0] == numbers[1], "control: nothing else tells the two files apart"
+
+
+@pytest.mark.parametrize("what", ["a link to nothing", "a folder", "{"])
+def test_a_list_of_another_version_that_is_there_and_no_list_is_named(tmp_path, monkeypatch, what):
+    """On an installed system: the paths come from local_grub_allowlist_sources(), which left the first two out without a word."""
+    (tmp_path / "ostree-booted").touch()
+    root = tmp_path / "ostree/deploy"
+    for name, change in (("ostree/deploy/default/deploy/a.0", None), ("ostree/deploy/default/deploy/b.0", what), ("etc", what)):
+        x = tmp_path / name / (measured.DEPLOYMENT_GRUB_ALLOWLIST if name != "etc" else "mine.json")
+        x.parent.mkdir(parents=True)
+        if change is None:
+            write_list(x, doc())
+        elif change == "{":
+            x.write_text(change)
+        else:
+            x.mkdir() if change == "a folder" else x.symlink_to("nothing.json")
+    (root / "default/deploy/a.0.origin").write_text("no version")
+    (root / "default/deploy/older.0").mkdir()                               # a version without such a list
+    for name, value in (("OSTREE_BOOTED", tmp_path / "ostree-booted"), ("OSTREE_DEPLOY_ROOT", root), ("GRUB_ALLOWLIST_DROPIN_DIR", tmp_path / "etc"), ("_GRUB_CACHE", {})):
+        monkeypatch.setattr(measured, name, value)
+    u = measured.grub_allowlist_for(WellKnownKeys.load())
+    assert [("b.0" in said or "mine.json" in said) for said in u.skipped] == [True, True], u.skipped
+    assert len(u.match(GRUB_81).fixes_unread) == 2 and len(u) >= len(measured.GrubAllowlist.load(LIST))
 
 
 def test_control_the_published_list_has_no_such_mistake_and_a_later_versions_key_is_none(tmp_path):

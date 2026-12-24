@@ -207,7 +207,7 @@ def _maker_ek_certificate(w: Path) -> bytes | None:
     sent = _online_ek_certificate(w)
     good = sent is not None and certifies(sent, ek)
     with contextlib.suppress(OSError):                      # a copy that cannot be kept stops no attestation
-        if good:
+        if good and sent != copy:                           # the same one again needs no room on a full disk
             _private_dir(kept.parent)
             _write_atomic(kept, sent)
         elif copy is not None:
@@ -271,9 +271,8 @@ def _online_ek_certificate(w: Path) -> bytes | None:
         raw = (w / "ek-online.crt").read_bytes()
     cert = _sent_certificate(raw)
     if cert is None:
-        start = _cut(ascii(raw[:60].decode("latin-1")))         # a page of a network that asks for a sign-in, for example
-        return none(f"the maker's service answered with something that is no certificate: {start}. {TRY_AGAIN}" if raw.strip() else
-                    f"the maker's service answered with nothing. {ANSWERED}")
+        start = _cut(ascii(raw[:60].decode("latin-1")))         # the service's own words: a network's sign-in page fails at the check of the server's name
+        return none(f"the maker's service answered with {f'something that is no certificate: {start}' if raw.strip() else 'nothing'}. {ANSWERED}")
     return cert
 
 

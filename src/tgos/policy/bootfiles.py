@@ -308,6 +308,15 @@ def local_boot_files_sources() -> list[Path]:
         return []
 
 
+class ListUnreadable(ValueError):
+    """A judge's own list that is there and cannot be read, so it judges nobody. The text has its path, for whoever runs the judge; `name` is all that a PC
+    reads of it (RB-6)."""
+
+    def __init__(self, path: Path | str, why: object):
+        super().__init__(str(why))
+        self.name = Path(path).name
+
+
 def is_there(path: Path) -> bool:
     """Whether something has this path, or it cannot be told: only a path that surely does not exist gives False."""
     try:

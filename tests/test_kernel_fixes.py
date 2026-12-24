@@ -267,6 +267,40 @@ def test_an_older_version_is_judged_by_the_newest_installed_list(tmp_path, monke
     assert c.status == WARN and c.evidence["list_read"] == "2026-12-20"
 
 
+DAMAGED = {"a key twice": lambda p: p.write_text(json.dumps(listing(fix(), read="2026-12-22")).replace('"lacks_fixes": ', '"lacks_fixes": [], "lacks_fixes": ')),
+           "half a file": lambda p: p.write_text(json.dumps(listing(fix()))[:-9]), "nothing": lambda p: p.write_text(""),
+           "a link to nothing": lambda p: p.symlink_to("nothing.json"), "a folder": lambda p: p.mkdir()}
+
+
+@pytest.mark.parametrize("what", [None, "missing", *DAMAGED])
+@pytest.mark.parametrize("lacks", [(), (fix(),)], ids=["whole", "outdated"])
+def test_a_newer_versions_list_that_cannot_be_read_does_not_lose_to_an_older_one(tmp_path, monkeypatch, capsys, lacks, what):
+    """D-466: the older list knows no missing repair and K-15 passed, although the newer one, which is there, may name one."""
+    own, other = tmp_path / "own", tmp_path / "ostree/deploy/default/deploy/newer" / Path(bootfiles.DEPLOYMENT_BOOT_FILES).parent
+    for folder in (own, other):
+        folder.mkdir(parents=True)
+        (folder / "boot-files.json").write_text("{}")
+    (own / kf.NAME).write_text(json.dumps(listing(*lacks, read="2026-12-20")))
+    if what in DAMAGED:
+        DAMAGED[what](other / kf.NAME)
+    elif what is None:
+        (other / kf.NAME).write_text(json.dumps(listing(*lacks, read="2026-12-21")))
+    (tmp_path / "booted").touch()
+    for where, name, value in ((kf, "DEFAULT_LIST", own / kf.NAME), (bootfiles, "OSTREE_DEPLOY_ROOT", tmp_path / "ostree/deploy"), (bootfiles, "OSTREE_BOOTED", tmp_path / "booted")):
+        monkeypatch.setattr(where, name, value)
+    wk = WellKnownKeys.load()
+    wk.shims.source = ""
+    log = measured.interpret(tcg.parse((VECTORS / TGOS / "eventlog.bin").read_bytes()))
+    c = kf.kernel_fixes_check(log, measured.tgos_boot_path(log, wk.shims, measured.grub_allowlist_for(wk)), wk, READ)
+    damaged = what in DAMAGED
+    assert c.status == (WARN if lacks else UNKNOWN if damaged else PASS) and c.evidence["fix_count"] == len(lacks)
+    assert ("cannot be read" in c.detail and "may know of more" in c.detail) == damaged == bool(c.evidence.get("lists_unread")), c.detail
+    assert "overdue" not in c.evidence or lacks or not damaged, "--require-fixes takes that for a list that is only old"
+    signed = {**check("K-15", c.status, "measured"), "evidence": json.loads(json.dumps(c.evidence))}
+    code, out = ask(tmp_path, capsys, signed, sb5(), days="9999")
+    assert code == (1 if damaged else 0) and (not damaged or "K-15" in out), out
+
+
 # === 3. verify-result --require-fixes =========================================================================================================================
 def k15(*lacks: dict, read: str | None = None, status: str | None = None, basis: str = "measured", **evidence) -> dict:
     c = check("K-15", status or ("warn" if lacks else "pass"), basis)
@@ -319,7 +353,7 @@ def test_a_list_older_than_the_limit_cannot_show_it(tmp_path, capsys, read, code
     ([k15(basis=["measured"]), sb5()], "the TPM does not bind"), ([k15(evidence=None, fix_count=None), sb5()], "does not say which"), ([k15(fix_count=1), sb5()], "does not say which"),
     ([k15(fix_count=False), sb5()], "does not say which"), ([k15(fix_count=-1), sb5()], "does not say which"), ([k15(lacks_fixes="none"), sb5()], "does not say which"),
     ([k15({"fixed_in": "7.3.10"}), sb5()], "YYYY-MM-DD"), ([k15({"published": "2026-12-19"}), sb5()], "without its version"), ([k15(fix(published="yesterday")), sb5()], "YYYY-MM-DD"), ([k15("7.3.10"), sb5()], "without its version"),
-    ([k15(list_read=None), sb5()], "YYYY-MM-DD"), ([k15(), sb5(lacks_fixes_unread_in=["x"])], "could not read"), ([k15(), sb5(*[ago(0)] * 9)], "names only 8 of 9"),
+    ([k15(list_read=None), sb5()], "YYYY-MM-DD"), ([k15(), sb5(lacks_fixes_unread_in=["x"])], "could not read"), ([k15(fix(published=ago(1)), lists_unread=["x"]), sb5()], "K-15 names a list of repairs that the verifier could not read"), ([k15(), sb5(*[ago(0)] * 9)], "names only 8 of 9"),
 ])
 def test_anything_that_does_not_show_it_is_refused(tmp_path, capsys, checks, said):
     code, out = ask(tmp_path, capsys, *checks)
