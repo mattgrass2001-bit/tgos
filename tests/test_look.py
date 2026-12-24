@@ -16,6 +16,7 @@ import sys
 import time
 import types
 import xml.etree.ElementTree as ET
+import zlib
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
 
@@ -38,6 +39,7 @@ def program(path):
 
 account = program(LOOK / "files/usr/libexec/tgos/look-for-this-account")
 check = program(LOOK / "check.py")
+taskbar = program(LOOK / "taskbar.py")
 
 
 def tree(folder):
@@ -241,12 +243,14 @@ def pieces(name):
 def test_a_running_program_has_its_mark_at_every_edge_and_with_many_beside_it():
     tasks = pieces("tasks")
     for at, edge, narrow in (("", "bottom", 0), ("north-", "top", 0), ("west-", "left", 1), ("east-", "right", 1)):
-        for state in "normal", "minimized", "focus", "attention":
-            piece = tasks[f"{at}{state}-{edge}"]
-            assert piece[2] and piece[narrow] == 24, "round in a button of the bar's own size"
-            assert tasks[f"{at}{state}-{'topleft' if edge != 'bottom' else 'bottomleft'}"][narrow] * 2 <= 20, "the corners leave room for the mark in a narrow button"
+        for state in ("normal", "minimized", "focus", "attention"):
+            for under_the_pointer in "", "-hover":           # Plasma looks for "focus-hover" and takes "hover" without it: the mark would go
+                piece = tasks[f"{at}{state}{under_the_pointer}-{edge}"]
+                corner = tasks[f"{at}{state}{under_the_pointer}-{'topleft' if edge != 'bottom' else 'bottomleft'}"]
+                assert piece[2] and piece[narrow] + 2 * corner[narrow] == 60, "round in a button of the bar's own size"
+                assert corner[narrow] * 2 <= 28, "the corners leave room for the mark in a narrow button"
+        assert len(tasks[f"group-expander-{edge}"][2]) == 2, "several windows of one program: a dot on each side of the mark"
         assert not tasks[f"{at}hover-{edge}"][2][1:], "a pinned program under the pointer does not run"
-        assert len(tasks[f"group-expander-{edge}"][2]) == 2, "several windows of one program"
 
 
 def test_the_place_of_the_keyboard_has_a_line_around_it():
@@ -341,9 +345,92 @@ def translated(texts):
 @functools.cache
 def catalogs():
     found = {}
-    for name, context, text in check.borrowed(sorted((LOOK / "files").rglob("*.qml"))):
+    for name, context, text in check.borrowed(sorted(LOOK.rglob("*.qml"))):
         found.setdefault(name, []).append((context, text))
     return {name: translated(texts) for name, texts in found.items()}
+
+
+def compiled(files, folder="qt/qml/plasma/applet/org/kde/plasma/taskmanager", packed=True):
+    """What Qt's rcc makes of files: a program with a tree, names and contents in it, and other things around them."""
+    tree, names, data, at = [], b"", b"", {}
+
+    def name(word):
+        nonlocal names
+        if word not in at:
+            at[word] = len(names)
+            names += struct.pack(">HI", len(word), 0) + word.encode("utf-16-be")
+        return at[word]
+    path = folder.split("/")
+    tree.append((0, 2, 1, 1))
+    for i, part in enumerate(path):
+        tree.append((name(part), 2, len(files) if i == len(path) - 1 else 1, i + 2))
+    for word, text in sorted(files.items()):
+        body = text.encode()
+        small = packed and len(body) > 60
+        tree.append((name(word), 1 if small else 0, 0, len(data)))
+        body = struct.pack(">I", len(body)) + zlib.compress(body) if small else body
+        data += struct.pack(">I", len(body)) + body
+    return b"\x7fELF" + b"\0" * 60 + data + b"between" + names + b"\0\0" + b"".join(struct.pack(">IHIIQ", *entry, 0) for entry in tree) + b"\0" * 90 + b"the end"
+
+
+def test_a_file_of_kdes_comes_out_of_its_program(tmp_path):
+    files = {"Task.qml": "import QtQuick\n" * 40, "main.xml": "<kcfg/>", "words.js": "// \u00e4\n" * 30, "main.qml": "Item {}\n" * 20}
+    program = tmp_path / "x.so"
+    program.write_bytes(compiled(files))
+    assert {Path(p).name: x.decode() for p, x in taskbar.resources(program, "Task.qml").items()} == files
+    for broken in (compiled({"Other.qml": "Item {}\n" * 20}), b"", b"Task.qml", compiled(files)[:-700]):
+        program.write_bytes(broken)
+        with pytest.raises(LookupError):
+            taskbar.resources(program, "Task.qml")
+
+
+def kdes_taskbar():
+    """KDE's files as far as they matter here: each has the places that taskbar.py changes."""
+    files = {name: "import QtQuick\n" + "".join(f"// {i}\n{old}" for i, (old, _) in enumerate(changes)) for name, changes in taskbar.CHANGES.items()}
+    declared = " ".join(f"property var {name}\n" for name in sorted(check.used(sorted((LOOK / "taskbar").glob("*.qml")))[0]))
+    return files | {name: declared for name in taskbar.OURS} | {
+        "ToolTipWindowMouseArea.qml": declared, "PlayerController.qml": 'Text { text: i18nc("a", "b") + i18n("c") + i18ncp("d", "e", "f", 2) + i18nd("x", "y") }', "config.qml": "ConfigModel {}", "main.xml": "<kcfg/>"}
+
+
+def with_a_taskbar(root):
+    program, about = root / taskbar.PROGRAM, root / taskbar.PACKAGE / "metadata.json"
+    for path in program, about:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    program.write_bytes(compiled(kdes_taskbar()))
+    about.write_text('{"KPlugin": {"Id": "org.kde.plasma.icontasks"}, "X-Plasma-RootPath": "org.kde.plasma.taskmanager"}')
+    taskbar.package(root)
+    return about.parent
+
+
+def test_the_buttons_of_the_bar_are_kdes_with_our_changes(tmp_path):
+    words = tmp_path / "usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/ui/words.js"
+    words.parent.mkdir(parents=True)
+    words.write_text("// words\n")
+    for _ in range(2):                                       # a second run finds KDE's program as it was
+        package = with_a_taskbar(tmp_path)
+    ui = package / "contents/ui"
+    about = json.loads((package / "metadata.json").read_text())
+    assert about["X-Plasma-RootPath"] == "org.tgos.taskbar" and about["KPlugin"]["Id"] == "org.kde.plasma.icontasks", "an account names its part of the bar by KDE's name"
+    link = tmp_path / check.TASKBAR[1]
+    assert link.is_symlink() and os.readlink(link) == "org.kde.plasma.taskmanager.so", "Plasma takes KDE's types from it"
+    for name, changes in taskbar.CHANGES.items():
+        assert all(taskbar.changed("", new) in (ui / name).read_text() for _, new in changes if new), name
+    for name in taskbar.OURS:
+        assert (ui / name).read_text() == (LOOK / "taskbar" / name).read_text()
+    kde = '"plasma_applet_org.kde.plasma.taskmanager"'
+    assert (ui / "PlayerController.qml").read_text() == f'Text {{ text: i18ndc({kde}, "a", "b") + i18nd({kde}, "c") + i18ndcp({kde}, "d", "e", "f", 2) + i18nd("x", "y") }}'
+    assert (package / "contents/config/main.xml").is_file() and (package / "contents/config/config.qml").is_file() and (ui / "words.js").read_text() == words.read_text()
+
+
+@pytest.mark.parametrize("name", taskbar.CHANGES)
+def test_the_build_stops_when_kde_has_changed_a_place_that_we_change(name, tmp_path):
+    files = kdes_taskbar()
+    old = taskbar.CHANGES[name][-1][0]
+    files[name] = files[name].replace(old, old.replace("i", "1", 1))
+    (tmp_path / taskbar.PROGRAM).parent.mkdir(parents=True)
+    (tmp_path / taskbar.PROGRAM).write_bytes(compiled(files))
+    with pytest.raises(SystemExit, match=re.escape(name)):
+        taskbar.package(tmp_path)
 
 
 @pytest.fixture
@@ -352,7 +439,7 @@ def base(installed, tmp_path):
     root = tmp_path / "base"
     shutil.copytree(installed, root, symlinks=True, ignore=shutil.ignore_patterns("icons"))
     applets, modules = root / check.APPLETS, root / check.MODULES
-    text = "".join(p.read_text() for p in [*(LOOK / "files").rglob("*.qml"), NEW_BAR])
+    text = "".join(p.read_text() for p in [*LOOK.rglob("*.qml"), NEW_BAR])
     runners = re.findall('"([^"]+)"', re.search(r"(?s)\brunners: \[(.*?)\]", (MENU / "contents/ui/main.qml").read_text())[1])
     for path in [*(root / f"usr/share/krunner/dbusplugins/{x}.desktop" if "-runner-" in x else root / f"usr/lib64/qt6/plugins/kf6/krunner/{x}.so" for x in runners), *(applets / f"{x}.so" for x in set(re.findall(r'addWidget\("([\w.]+)"', text)) | {f"org.kde.plasma.{n}" for n in check.REPLACED}),
                  *(modules / x.replace(".", "/") / "qmldir" for x in re.findall(r"(?m)^import (org\.[\w.]+)", text) if x != "org.tgos.look"),
@@ -364,7 +451,7 @@ def base(installed, tmp_path):
     for program, words in check.WORDS.items():
         (root / "usr/bin" / program).write_bytes("\0".join(words[:2]).encode("utf-16le") + "\0".join(words[2:]).encode())
     (root / check.MODULES / "QtQuick").mkdir(exist_ok=True)
-    (root / check.MODULES / "QtQuick/plugins.qmltypes").write_text("\n".join(check.used(sorted((LOOK / "files").rglob("*.qml")))[0]))
+    (root / check.MODULES / "QtQuick/plugins.qmltypes").write_text("\n".join(check.used(sorted(LOOK.rglob("*.qml")))[0]))
     (root / check.GTK / "gtk.css").write_text("@import 'colors.css';\n@import 'kde_window_geometry.css';\n")
     for language in check.LANGUAGES:
         for name, said in catalogs().items():
@@ -372,6 +459,8 @@ def base(installed, tmp_path):
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_bytes(said)
     (root / check.OSD / "plasmashell_osd.qmltypes").write_text('exports: ["org.kde.plasma.workspace.osd/OsdWindow 254.0"]')
+    (root / check.TIPS / "corebindingsplugin.qmltypes").write_text('exports: ["org.kde.plasma.core/ToolTipArea 2.0"]')
+    with_a_taskbar(root)
     return root
 
 
@@ -510,6 +599,17 @@ def test_the_bar_can_be_put_back_by_hand():
         assert f'loadTemplate("{about["KPlugin"]["Id"]}");' in (LOOKS / look / "contents/layouts/org.kde.plasma.desktop-layout.js").read_text()
 
 
+MENU_KEYS = """[ActionPlugins][0]
+MiddleButton;NoModifier=org.kde.paste
+RightButton;NoModifier=org.kde.contextmenu
+
+[ActionPlugins][0][RightButton;NoModifier]
+_lock_screen=false
+_logout=false
+
+"""
+
+
 def panel(parts, order=None, location=4, number=2):
     text = f"[Containments][{number}]\nformfactor=2\nlocation={location}\nplugin=org.kde.panel\n\n"
     for n, kind in parts.items():
@@ -634,7 +734,7 @@ def test_every_panel_with_a_tray_gets_the_status_panel(tmp_path):
 
 
 @pytest.mark.parametrize("what, text", [
-    ("no tray", panel(without("systemtray", "icontasks"))), ("no panel", DESKTOP.format("/usr/share/wallpapers/Next/")), ("an empty file", ""), ("not a settings file", "\0\1 [ = ]\n[Containments\n=\n"),
+    ("no tray", MENU_KEYS + panel(without("systemtray", "icontasks"))), ("no panel", MENU_KEYS + DESKTOP.format("/usr/share/wallpapers/Next/")), ("not a settings file", "\0\1 [ = ]\n[Containments\n=\n"),
     ("a lock on the whole file", "[$i]\n" + panel(BASE)), ("a lock on the panel", panel(BASE).replace("[Containments][2]\n", "[Containments][2][$i]\n")),
     ("a lock on the order", panel(BASE, order=list(BASE)).replace("AppletOrder=", "AppletOrder[$i]=")), ("one group twice", panel(BASE, order=list(BASE)) + "[Containments][2][General]\nAppletOrder=23;3\n"),
 ])
@@ -899,10 +999,29 @@ def test_an_old_account_is_changed_once(login):
     assert file.read_text() == panel(BASE), "the account's first start had passed"
     (config / "tgos/look-1").unlink()
     login()
-    assert "panelspacer" in file.read_text() and "the floating bar (exit 0)" in login.log()
+    assert "panelspacer" in file.read_text() and "the floating bar, the desktop's short menu (exit 0)" in login.log()
     file.write_text(panel(BASE))
     login()
     assert file.read_text() == panel(BASE), "a person who goes back to the old panel keeps it"
+
+
+def test_the_desktops_menu_neither_locks_nor_shuts_down(tmp_path):
+    """Both are in the start menu. Plasma reads the lines of this menu from the account's own file alone, so a new account gets one with them before its first desktop."""
+    file = tmp_path / "plasma-org.kde.plasma.desktop-appletsrc"
+    assert begin(tmp_path) == "the desktop's short menu" and file.read_text().strip() == MENU_KEYS.strip()
+    assert file.stat().st_mode & 0o777 == 0o600 and begin(tmp_path) == "nothing to change"
+    old = DESKTOP.format("/x.png")
+    assert start(tmp_path, old)[0].text() == old + MENU_KEYS.rstrip("\n") + "\n"
+
+
+@pytest.mark.parametrize("own", [
+    "[ActionPlugins][0]\nRightButton;NoModifier=org.kde.applauncher\n",         # another menu altogether
+    "[ActionPlugins][0]\nMiddleButton;NoModifier=org.kde.paste\n",              # none
+    "[ActionPlugins][0]\nRightButton;NoModifier=org.kde.contextmenu\n\n[ActionPlugins][0][RightButton;NoModifier]\n_lock_screen=true\n_logout=true\n",
+])
+def test_whoever_chose_the_lines_of_that_menu_keeps_them(own, tmp_path):
+    text = own + "\n" + DESKTOP.format("/x.png")
+    assert start(tmp_path, text)[0].text() == text
 
 
 def changed(login, name, line="\n[x][y]\nz=1\n"):
@@ -1568,12 +1687,39 @@ def test_every_language_has_every_word(package, named):
         words = json.loads(words)
         assert len(words) == len(keys) and all(words), language
         assert [i for i, w in enumerate(words) if "%1" in w] == ([] if named is None else [named]), language
-    used = "".join(p.read_text() for p in package.rglob("*.qml"))
+    used = "".join(p.read_text() for p in package.rglob("*.qml")) + (LOOK / "taskbar.py").read_text() * (package == MENU)          # the bar's menu shares two words with the start menu
     assert [k for k in keys if not re.search(rf"\bwords\.{k}\b", used)] == [], "a word that nobody shows"
     assert set(re.findall(r"\bwords\.(\w+)", used.replace("words.js", ""))) - set(keys) <= {"quiet"}, "a word that is in no list"
 
 
-QMLS = sorted([*MENU.rglob("*.qml"), *STATUS.rglob("*.qml"), *PARTS.glob("*.qml"), *LOOKS.rglob("*.qml")])
+QMLS = sorted([*MENU.rglob("*.qml"), *STATUS.rglob("*.qml"), *PARTS.glob("*.qml"), *LOOKS.rglob("*.qml"), *(LOOK / "taskbar").glob("*.qml"), *(LOOK / "files/usr/lib64/qt6/qml/org/kde").rglob("*.qml")])
+
+
+# The measures that every screen shares, whoever draws it. A new one belongs in packaging/look/README.md first, for all of them.
+MEASURES = {
+    "radius": ({0, 4, 8, 12, 16}, {"height / 2", "width / 2"}),                        # small things, what is pressed, windows and the bar's buttons, what floats; and switches and sliders
+    "spacing": ({0, 1, 2, 4, 6, 8, 10, 12, 16, 24, 32, 48}, set()),
+    "iconSize": ({16, 22}, set()),
+    "weight": ({400, 600}, {"Font.DemiBold", "Font.Normal"}),
+    "duration": ({0}, {"Kirigami.Units.shortDuration", "Kirigami.Units.shortDuration / 2", "Kirigami.Units.longDuration", "Kirigami.Units.longDuration / 2", "Kirigami.Units.veryLongDuration"}),
+    r"easing\.type": (set(), {"Easing.OutCubic"}),
+    "pixelSize": (set(), set()),
+    "pointSize": (set(), {"Kirigami.Theme.defaultFont.pointSize", "Kirigami.Theme.smallFont.pointSize", "Kirigami.Theme.defaultFont.pointSize * 1.35"}),
+}
+# what turns or breathes while something is awaited has times of its own, and the picture between start and sign-in keeps the pace of the start
+OTHER_TIMES = {"Busy.qml": {"duration": {"1000"}}, "Skeleton.qml": {"duration": {"700"}, r"easing\.type": {"Easing.InOutSine"}}, "Splash.qml": {"duration": {"700", "420", "250", "root.still", "root.stage >= 5"}}}
+
+
+@pytest.mark.parametrize("file", QMLS, ids=lambda f: f"{f.parent.parent.parent.name}-{f.stem}")
+def test_a_file_keeps_to_the_measures_that_all_screens_share(file):
+    """Seven pieces of work are one design only while nobody picks a corner, a time or a size of letters of their own."""
+    text = re.sub(r"//[^\n]*", "", file.read_text())
+    for name, (numbers, words) in MEASURES.items():
+        words = words | OTHER_TIMES.get(file.name, {}).get(name, set())
+        for value in re.findall(rf"(?<![\w.]){name}: ([^;\n}}]+)", text):
+            for choice in re.split(r" \? | : ", value.strip()):
+                fits = float(choice) in numbers if re.fullmatch(r"[\d.]+", choice) else choice in words or re.fullmatch(r"!?[a-z]\w*(\.\w+)*", choice) and "Theme" not in choice
+                assert fits or choice in words, f"{name}: {value.strip()}"
 
 
 def without_words(text):

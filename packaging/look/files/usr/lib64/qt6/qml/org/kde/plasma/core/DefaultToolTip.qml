@@ -47,8 +47,7 @@ Item {
             visible: text !== "" && text !== name.text
             text: root.toolTip?.subText ?? ""
             textFormat: root.toolTip?.textFormat ?? Text.PlainText
-            color: Kirigami.Theme.textColor
-            opacity: root.named ? 0.62 : 1
+            color: root.named ? Kirigami.Theme.disabledTextColor : Kirigami.Theme.textColor
             font: root.named ? Kirigami.Theme.smallFont : Kirigami.Theme.defaultFont
             wrapMode: Text.Wrap
             maximumLineCount: 8

@@ -73,7 +73,7 @@ GridLayout {
         stepSize: 0
         focusPolicy: Qt.TabFocus
         hoverEnabled: true
-        opacity: slide.faded ? 0.5 : 1
+        opacity: slide.faded ? 0.45 : 1
         Accessible.name: slide.name
         Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration } }
 

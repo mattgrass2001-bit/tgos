@@ -178,6 +178,8 @@ def short_menu(desktop: Settings) -> bool:
     """The desktop's own menu without locking and shutting down, which are in the start menu. Plasma reads its keys from this file alone. A person who wants them there turns
     them on in the desktop's settings under Mouse Actions, and then the file has a word about it that counts."""
     keys, changed = "[ActionPlugins][0]", False
+    if desktop.text().strip() and not any(re.fullmatch(r"\[(Containments|ActionPlugins)\]\[\d+\]", head) for head, _ in desktop.groups):
+        return False                                                 # not a file of Plasma's, or a broken one
     if all(head != keys for head, _ in desktop.groups):              # Plasma takes its usual keys only while there is no such group
         for key, value in ("MiddleButton;NoModifier", "org.kde.paste"), ("RightButton;NoModifier", "org.kde.contextmenu"):
             desktop.put(keys, key, value)

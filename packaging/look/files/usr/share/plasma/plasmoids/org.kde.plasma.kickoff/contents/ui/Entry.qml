@@ -46,8 +46,8 @@ Item {
         height: width
         x: entry.tile ? Math.round((entry.width - width) / 2) : LayoutMirroring.enabled ? entry.width - width - 10 : 10
         y: entry.tile ? 10 : Math.round((entry.height - height) / 2)
-        scale: area.pressed ? 0.9 : 1
-        Behavior on scale { NumberAnimation { duration: area.pressed ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: area.pressed ? Easing.OutQuad : Easing.OutCubic } }
+        scale: area.pressed ? 0.92 : 1
+        Behavior on scale { NumberAnimation { duration: area.pressed ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
     }
 
     // a result of the search can come without a sign of its own
@@ -65,7 +65,7 @@ Item {
         text: entry.name.replace(/\n/g, " ")
         textFormat: Text.PlainText
         color: Kirigami.Theme.textColor
-        font { family: Kirigami.Theme.defaultFont.family; pointSize: Kirigami.Theme.defaultFont.pointSize - (entry.tile ? 1 : 0) }
+        font: entry.tile ? Kirigami.Theme.smallFont : Kirigami.Theme.defaultFont
         horizontalAlignment: entry.tile ? Text.AlignHCenter : Text.AlignLeft
         // a word that is too long for its line ends in dots, not in the middle of the next line; when it is the first one, there is no second line
         readonly property bool wide: letters.advanceWidth(text.split(" ")[0]) > width

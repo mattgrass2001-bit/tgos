@@ -31,7 +31,7 @@ Item {
         anchors.centerIn: parent
         width: parent.width - 40
         visible: !nothing.waiting
-        spacing: 10
+        spacing: 12
         Kirigami.Icon { Layout.alignment: Qt.AlignHCenter; implicitWidth: 40; implicitHeight: 40; source: nothing.iconName; opacity: 0.4 }
         Text {
             Layout.fillWidth: true

@@ -44,7 +44,7 @@ T.AbstractButton {
             Layout.preferredWidth: 22
             Layout.preferredHeight: 22
             scale: line.down ? 0.92 : 1
-            Behavior on scale { NumberAnimation { duration: line.down ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: line.down ? Easing.OutQuad : Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: line.down ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
         }
         ColumnLayout {
             spacing: 1

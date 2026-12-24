@@ -19,7 +19,7 @@ Item {
     Accessible.onPressAction: activated()
 
     scale: area.pressed ? 0.97 : 1
-    Behavior on scale { NumberAnimation { duration: area.pressed ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: area.pressed ? Easing.OutQuad : Easing.OutCubic } }
+    Behavior on scale { NumberAnimation { duration: area.pressed ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
 
     Rectangle {
         id: card

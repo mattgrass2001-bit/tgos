@@ -35,7 +35,7 @@ FocusScope {
     readonly property int tileHeight: 70 + 2 * Math.ceil(normal.height)
     readonly property int rowHeight: Math.max(44, Math.ceil(normal.height) + 24)
     readonly property int resultHeight: Math.max(52, Math.ceil(normal.height + small.height) + 18)
-    readonly property int gameHeight: Math.round((Layout.preferredWidth - 36) / 3 * 215 / 460) + Math.max(26, Math.ceil(normal.height) + 9)
+    readonly property int gameHeight: Math.round((Layout.preferredWidth - 32) / 3 * 215 / 460) + Math.max(26, Math.ceil(normal.height) + 9)
     // with more than two rows a part of the third shows that there is more. Decided when the menu opens, like the row of games
     property bool tall: withGames
     property bool many: false
@@ -227,7 +227,7 @@ FocusScope {
         height: 40
         radius: 8
         color: Qt.alpha(Kirigami.Theme.textColor, 0.07)
-        border { width: 1; color: Qt.alpha(Kirigami.Theme.textColor, 0.1) }
+        border { width: 1; color: Qt.alpha(Kirigami.Theme.textColor, 0.14) }
 
         Kirigami.Icon {
             id: glass
@@ -334,7 +334,7 @@ FocusScope {
                 visible: menu.withGames
                 anchors { left: parent.left; right: parent.right; top: playing.bottom; topMargin: 8 }
                 height: menu.withGames ? menu.gameHeight : 0
-                spacing: 10
+                spacing: 8
 
                 Repeater {
                     model: menu.withGames ? menu.start.games : 0
@@ -535,7 +535,7 @@ FocusScope {
                         width: found.width; height: menu.resultHeight
                         Skeleton { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 32; height: 32 }
                         Skeleton { x: 54; y: 11; width: 190 - 25 * (parent.index % 3); height: 12; radius: 4 }
-                        Skeleton { x: 54; y: 30; width: 120 + 20 * (parent.index % 2); height: 9; radius: 4 }
+                        Skeleton { x: 54; y: 30; width: 120 + 20 * (parent.index % 2); height: 8; radius: 4 }
                     }
                 }
             }
@@ -543,7 +543,7 @@ FocusScope {
 
             Column {
                 anchors.centerIn: parent
-                spacing: 10
+                spacing: 12
                 visible: found.count === 0 && patience.over && !menu.start.runnerModel.querying
                 Kirigami.Icon { anchors.horizontalCenter: parent.horizontalCenter; width: 40; height: 40; source: "search-symbolic"; opacity: 0.4 }
                 Text {

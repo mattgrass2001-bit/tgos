@@ -89,7 +89,7 @@ Item {
                 iconName: "window-close"
                 iconSize: 16
                 radius: 4
-                text: i18nd("plasma_applet_org.kde.plasma.taskmanager", "Close window")
+                text: i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@info:tooltip Close this window", "Close window")
                 onClicked: { tasks.cancelHighlightWindows(); tasksModel.requestClose(root.submodelIndex) }
             }
         }

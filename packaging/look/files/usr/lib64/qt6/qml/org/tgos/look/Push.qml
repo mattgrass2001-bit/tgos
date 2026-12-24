@@ -37,7 +37,7 @@ T.AbstractButton {
             spacing: 6
             layoutDirection: push.textFirst ? Qt.RightToLeft : Qt.LeftToRight
             scale: push.down ? 0.92 : 1
-            Behavior on scale { NumberAnimation { duration: push.down ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: push.down ? Easing.OutQuad : Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: push.down ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
             Kirigami.Icon { source: push.iconName; visible: push.iconName !== ""; implicitWidth: push.iconSize; implicitHeight: push.iconSize }
             Text {
                 id: word

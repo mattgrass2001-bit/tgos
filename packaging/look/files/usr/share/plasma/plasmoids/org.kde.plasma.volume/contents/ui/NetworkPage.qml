@@ -148,7 +148,7 @@ Subpage {
                     id: eye
                     anchors { right: parent.right; rightMargin: 2; verticalCenter: parent.verticalCenter }
                     implicitHeight: 32
-                    iconSize: 18
+                    iconSize: 16
                     text: i18nd("libplasma6", "Password")
                     iconName: password.shown ? "password-show-off" : "password-show-on"
                     open: password.shown

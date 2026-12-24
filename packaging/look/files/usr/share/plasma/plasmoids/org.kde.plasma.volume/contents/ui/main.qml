@@ -274,7 +274,7 @@ PlasmoidItem {
             rowSpacing: 10
             columnSpacing: 10
             scale: button.pressed ? 0.92 : 1
-            Behavior on scale { NumberAnimation { duration: button.pressed ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: button.pressed ? Easing.OutQuad : Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: button.pressed ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
 
             component Sign: Kirigami.Icon { implicitWidth: button.size; implicitHeight: button.size }
             // Do Not Disturb has its sign in the tray, where the notices are

@@ -67,7 +67,7 @@ QtObject {
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
                     font: Kirigami.Theme.smallFont
-                    opacity: 0.75
+                    color: Kirigami.Theme.disabledTextColor
                 }
                 Rectangle {
                     id: groove
