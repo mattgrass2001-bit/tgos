@@ -555,6 +555,8 @@ HEROIC, ES_DE = "/home/a/Applications/Heroic-2.18.0-linux-x86_64.AppImage", "/ho
     (f"{HEROIC} %U", "Heroic", "inactive", "Celeste.bin.x86", "/home/a/Games/Heroic/Celeste/Celeste.bin.x86_64", '"Celeste.bin.x86_64" crashed'),
     (f'env X=1 "{HEROIC}" --no-sandbox %U', "Heroic", "active", "Hades2.exe", "/home/a/.config/heroic/tools/wine/x/bin/wine64-preloader", '"Hades2.exe" crashed'),
     ("/home/a/heroic/heroic %U", "Heroic", "active", "Celeste.bin.x86", "/home/a/Games/Heroic/Celeste/Celeste.bin.x86_64", '"Celeste.bin.x86_64" crashed'),
+    ("/home/a/.itch/itch-setup --prefer-launch --appname itch -- %U", "itch", "active", "foo.x86_64", "/home/a/.config/itch/apps/foo/foo.x86_64", '"foo.x86_64" crashed'),
+    (f'"{HEROIC}" --no-gui "heroic://launch?appName=x&runner=gog"', "Celeste", "active", "Celeste.bin.x86", "/home/a/Games/Heroic/Celeste/Celeste.bin.x86_64", '"Celeste" crashed'),
     (ES_DE, "ES-DE", "active", "pcsx2-qt", "/tmp/.mount_pcsx2-abcdef/usr/bin/pcsx2-qt", '"pcsx2-qt" crashed'),
     (ES_DE, "ES-DE", "active", "pcsx2-qt", "/home/a/Applications/pcsx2-qt", '"pcsx2-qt" crashed'),
     (ES_DE, "ES-DE", "active", "convert", "/tmp/.mount_ES-DE_abcdef/usr/bin/convert", None),                       # a tool in the launcher's own AppImage

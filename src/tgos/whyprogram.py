@@ -192,12 +192,12 @@ def is_java(r: Record) -> bool:
 
 
 def started(app: App) -> list[str]:
-    """What the entry's command starts, and what it gives that: the words without options, NAME=value, the places for files and Flatpak's own."""
+    """What the entry's command starts, and what it gives that: the words without options, what looks like an option's value ("--appname itch"), NAME=value, the places for files and Flatpak's own."""
     try:
         words = shlex.split(app.command)
     except ValueError:
         words = app.command.split()
-    return [x for x in words if not re.match(r"[-%]|@@|\w+=|(?:(?:.*/)?(?:env|flatpak)|run|start)$", x)]
+    return [x for before, x in zip(["", *words], words) if not re.match(r"[-%]|@@|\w+=|(?:(?:.*/)?(?:env|flatpak)|run|start)$", x) and not (re.fullmatch(r"--[^=]+", before) and not re.search("[:/]", x))]
 
 
 def is_an_icon(app: App) -> bool:
