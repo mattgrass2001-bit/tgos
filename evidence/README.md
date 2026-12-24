@@ -86,6 +86,8 @@ cloud container without VMs) and `FIXES.md` the fixes of its findings (UNIT) and
   the outputs of 32 cases on PCs that run the image's real programs in `out/soft/` (UNIT), the emulated PC after a BIOS reset and after a new installation in `out/` and `pictures/` (VIRTUAL). The tools are in `lab/cloud/`.
 - `upstream-greenboot-2026-12-22`: greenboot sets no way back for an update when rpm-ostree's service is not running, reproduced with its real program and stand-ins, and a fix tried (UNIT, `DEVELOPMENT.md` E-334, KI-186, KI-192): `README.md`, `matrix.sh` and its output for three versions, unit tests, planted mistakes, `review-REPORT.md`
 - `upstream-bugs-2026-12-22`: two more faults of other projects that hit Linux gamers, reproduced and fixed without hardware: Xwayland's wrong refresh rate on very fast, large monitors, and RADV's broken shader cache after full graphics memory (2026-12-22, UNIT, `DEVELOPMENT.md` E-400, E-401, KI-221, KI-222): `README.md`, and the test kit and logs of each in `xwayland/` and `radv/`.
+- `forgotten-passwords`: a new disk passphrase while the PIN still opens the disk, and a new login password from rescue mode, as the help page says (2026-12-24, VIRTUAL, `DEVELOPMENT.md` E-883, E-884): [`README.md`](forgotten-passwords/README.md)
+- `remove-tgos`: what a PC does when TGOS is removed from beside Windows, what happens at `grub>`, and the guide's Windows commands on a Windows machine (2026-12-24, VIRTUAL, `DEVELOPMENT.md` E-880 to E-882, D-445, KI-515, KI-516): [`README.md`](remove-tgos/README.md)
 - `outreach/claim-check-2026-12-15.md`: an independent check of every claim in the draft vendor briefs (`docs/outreach/`) against the records, and what was changed for each finding (2026-12-15, `docs/decisions.md` D-049).
 
 The previous version is 0.1.6. Its release run was on 2026-12-09 (`DEVELOPMENT.md` E-054); it was signed and published on 2026-12-10 (E-055, E-056). Its folders hold what those of 0.1.7 do not: the delivered installer ISO installed and used by hand in a VM, and the first real update from GitHub's registry (0.1.5 to 0.1.6). They hold results from the lab (VIRTUAL), in one file lines from GitHub's job logs (`M4/0.1.6/github-publish.txt`), and in another a search of the public repository's history and GitHub's settings for it (`M4/0.1.6/public-repository-check.txt`). Here too every system that booted TGOS is a lab VM.
@@ -114,6 +116,8 @@ The folders of 0.1.7 and `fixes/sweep-real-line`, added after that on the same d
 Windows user's home folder; in the paths in its files, the name of that home folder was replaced by `user`. As for 0.1.6, the network name in
 `M6/tgos-dev-0.1.7` was replaced by `lab-pc`. Their other files contain neither name.
 In the files added after that the two names were replaced the same way, and the user name also in nine older file names in `fixes/prover2-reruns` (`DEVELOPMENT.md` E-061).
+On 2026-12-24 those nine names were cut to their first part: they ended in the path of the folder they were run in, and were too long for Windows to unpack (IN-27). Their
+contents are unchanged.
 In the real PC's results (`physical`) the stick's serial number was cut as above, and so were the names of the TPM's keys, the registers' values and the ids of the disk; the files say so.
 In the games' logs (`physical/games-2026-12-11`) names, ids, codes of rooms and servers, and network addresses are replaced by `<...>`.
 In `handoff/unit-tests-on-the-development-pc-2026-12-14.txt` the account name in a temporary path is replaced by `USER`; the file says so.

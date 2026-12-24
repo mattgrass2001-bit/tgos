@@ -1,0 +1,31 @@
+[   0.0s] disk=copyback.img start_entries=windows-first secure_boot=on tpm=swtpm 2.0
+[   0.0s] qemu: qemu-system-x86_64 -machine q35,smm=on -accel tcg -m 1024 -nic none -display none -vga std -drive if=pflash,format=raw,unit=0,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.secboot.fd -drive if=pflash,format=raw,unit=1,file=run/q3-copyback-windows-entry-first/vars.fd -drive file=run/q3-copyback-windows-entry-first/disk.img,format=raw,if=virtio -serial stdio -monitor unix:run/q3-copyback-windows-entry-first/mon.sock,server=on,wait=off -global driver=cfi.pflash01,property=secure,value=on -chardev socket,id=chrtpm,path=run/q3-copyback-windows-entry-first/swtpm.sock -tpmdev emulator,id=tpm0,chardev=chrtpm -device tpm-tis,tpmdev=tpm0
+[   4.5s] expect /STAND-IN-END|TGOS-BOOT-PARTITION-FOUND|grub>/ within 200s: seen
+[   9.5s] waited 5s
+[  10.5s] SCREEN 'start' (serial console, 100x40):
+    | BdsDxe: loading Boot0001 "Windows Boot Manager" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0
+    | x800,0x64000)/\EFI\Microsoft\Boot\bootmgfw.efi
+    | BdsDxe: starting Boot0001 "Windows Boot Manager" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,
+    | 0x800,0x64000)/\EFI\Microsoft\Boot\bootmgfw.efi
+    | 
+    | *** STAND-IN-FOR-WINDOWS-STARTED (test program in EFI/Microsoft/Boot/bootmgfw.efi, not Windows) ***
+    | PCR4 sha256 4301D785116376C606B227E101C600EEB10E81FCAF49B7853661E1C990089820
+    | PCR7 sha256 D68568D8E075FD89452838E98345D5CC9E20D2B895E09D59F517AF4727BF2803
+    | PCR7 authority event 1: variable db, 833 bytes, CN='STAND-IN Windows key (test)' CN='STAND-IN Window
+    | s key (test)'
+    | PCR7 authority events in this boot: 1
+    | STAND-IN-END
+[  12.2s] the firmware's own lines about start entries, in order:
+    BdsDxe: loading Boot0001 "Windows Boot Manager" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/\EFI\Microsoft\Boot\bootmgfw.efi
+    BdsDxe: starting Boot0001 "Windows Boot Manager" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/\EFI\Microsoft\Boot\bootmgfw.efi
+[  12.3s] the start entries in the variable store after the run:
+    name=Boot0000 guid=guid:EfiGlobalVariable size=120
+      boot entry: title="Bazzite" devpath=Partition(nr=1)/FilePath(\EFI\fedora\shimx64.efi)
+    name=Boot0001 guid=guid:EfiGlobalVariable size=164
+      boot entry: title="Windows Boot Manager" devpath=Partition(nr=1)/FilePath(\EFI\Microsoft\Boot\bootmgfw.efi)
+    name=Boot0002 guid=guid:EfiGlobalVariable size=62
+      boot entry: title="UiApp" devpath=FvName(7cb8bdc9-f8eb-4f34-aaea-3ee4af6516a1)/FvFileName(462caa21-7614-4503-836e-8ab6f4662331)
+    name=Boot0003 guid=guid:EfiGlobalVariable size=78
+      boot entry: title="UEFI Misc Device" devpath=PciRoot()/PCI(dev=02:0) optdata=4eac0881119f594d850ee21a522c59b2
+    name=BootOrder guid=guid:EfiGlobalVariable size=8
+      boot order: 0001, 0000, 0002, 0003

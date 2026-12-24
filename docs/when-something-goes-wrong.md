@@ -84,16 +84,77 @@ mode, and under "Failed and warning checks" what to do. The three usual causes:
 1. **It says General mode.** Restart. General mode never meets the requirements.
 2. **A firmware update switched something off:** Secure Boot, the TPM (the PC's security chip) or the IOMMU (VT-d or AMD-Vi).
    Switch it on again in the firmware setup (BIOS). **If Windows is on this PC, first get its BitLocker recovery key**, usually at
-   <https://aka.ms/myrecoverykey>. How to get in: [What the PC needs](install-and-recovery.md#1-what-the-pc-needs).
+   <https://aka.ms/myrecoverykey> ([where else it can be](install-and-recovery.md#11-windows-recovery-key)). If TGOS's disk is encrypted, have its
+   passphrase ready too. How to get in: [What the PC needs](install-and-recovery.md#1-what-the-pc-needs).
 3. **A kernel parameter** (start option) was added or removed, for example by a tuning guide. Do what the dashboard says. If it
    says a parameter was lost, run `ujust tgos-restore-parameters` and restart.
 
 Other failed checks: [the table of checks](install-and-recovery.md#7-recovery).
 
+## You no longer know the disk's passphrase
+
+This is about a PC with an encrypted disk whose security chip opens it at the start, after `ujust setup-luks-tpm-unlock`. While
+the chip still opens the disk, make a new passphrase now: after a change of Secure Boot or with another mainboard, only a
+passphrase opens the disk.
+
+**At the start, TGOS knows only one keyboard layout: the one that you chose at the installation.** `cat /proc/cmdline` shows it
+after `vconsole.keymap=`; `us`, or nothing, means the American one. If you use another layout now, switch to that one before
+step 1, and use only letters and digits. **[UNTESTED]**
+
+1. Start TGOS, open a terminal and type `sudo systemd-cryptenroll --unlock-tpm2-device=auto --password`.
+2. It asks for your password, for the chip's PIN if you set one, then twice for a new passphrase. Write the passphrase down and
+   keep it somewhere else than on this PC. If it asks for the PIN a second time, press Ctrl and C and check the keyboard layout:
+   each wrong PIN counts against the security chip, which makes everybody wait after many of them.
+3. Check the new passphrase: type `lsblk -f`, find the line with `crypto_LUKS`, and type
+   `sudo cryptsetup -v open --test-passphrase --disable-external-tokens /dev/NAME`, with the name from that line in place of NAME.
+   `Command successful.` means that the passphrase is right. The test changes nothing.
+
+Your old passphrase still works too. A second encrypted disk needs the command of step 1 with its name at the end, for example
+`/dev/sdb1`, and the test of step 3. **If nothing opens the disk any more, then nobody can open it.**
+
+## "My password is not accepted"
+
+First, look at the login screen: is Caps Lock on, and is the keyboard layout the one that you used for your password? With two
+layouts, a button at the bottom switches them, and the eye in the password field shows what you type.
+
+If you no longer know it, set a new one. Your files stay as they are.
+
+1. Restart. At the boot menu, tap an arrow key, choose the line `TGOS (Bazzite-based) (ostree:0)` that ends in
+   `General (developer) mode`, and press `e`.
+2. Go to the line that begins with `linux`, press the End key, type a space and then `rescue`.
+3. Press Ctrl and X together. An encrypted disk asks for its passphrase, or for the PIN if you set one. At "Press Enter for system maintenance (or press
+   Control-D to continue):" press **Enter**.
+4. Type `ls /var/home` to see the user names, then `passwd NAME` with yours in place of NAME, and type the new password twice.
+   The keyboard is the one that you chose at the installation.
+5. Type `reboot`.
+
+Passwords that KDE Wallet saved stay locked with the old password. If your boot menu asks for a password of its own when you press
+`e`, that is one that somebody set on this PC.
+
+## "A black screen says grub>", or you want only Windows again
+
+**`grub>` means that TGOS's start program found no boot menu.** Mostly TGOS's partitions were deleted, or their disk is not
+connected; a damaged TGOS boot partition shows the same screen. To start Windows, type `fwsetup` and press Enter, or restart and
+choose Windows in the one-time boot menu (often F8, F11 or F12).
+
+- **You want only Windows again:** do not only delete TGOS's partitions. Follow [Removing TGOS and keeping
+  Windows](install-and-recovery.md#75-removing-tgos-and-keeping-windows), in that order. If you already deleted them, Windows is
+  still there.
+- **You deleted nothing:** check the disk's cable. If `grub>` stays, save your files and install TGOS again
+  ([Recovery](install-and-recovery.md#7-recovery)).
+
+## "Windows no longer starts" after installing TGOS or erasing a disk
+
+First choose **Windows Boot Manager** in the one-time boot menu (often F8, F11 or F12). If Windows starts, only the boot order
+changed. If it does not: Windows starts from a small partition that can be on another disk than drive C:. If that disk was erased,
+Windows and your files are still there, and its start files can be written again: [the
+steps](install-and-recovery.md#76-windows-no-longer-starts-after-a-disk-was-erased).
+
 ## "Windows starts instead of TGOS"
 
-1. Get the BitLocker recovery key first (link above).
-2. In the firmware setup, put TGOS first in the boot order. The entry is called "Bazzite".
+1. Get the BitLocker recovery key first ([where it is](install-and-recovery.md#11-windows-recovery-key)).
+2. In the firmware setup, put TGOS first in the boot order. The entry is called "Bazzite", or "Fedora" after the firmware lost its
+   entries. If there is neither, choose the disk that holds TGOS in the one-time boot menu.
 
 ## "A notice says TGOS was updated, went back, started the previous version, or could not install an update"
 
@@ -119,10 +180,11 @@ its one-time boot menu key (often F8, F11 or F12), with Secure Boot on.
 
 **If you want your files first:** choose "Troubleshooting", "Rescue a TGOS system", type `1`, press Enter. An encrypted disk
 asks for its passphrase (US keyboard layout). Press Enter again for a command line. Your files are in `/mnt/sysimage/home`.
-Copying them off needs some Linux knowledge, so ask for help. `exit` restarts.
+Copy them to another disk, not to the stick that you started from. That needs some Linux knowledge, so ask for help. `exit` restarts.
 
-**Reinstalling erases the disk you choose, with all files on it.** With Windows on the same disk, a wrong click can delete
-Windows. Read [Install from the ISO](install-and-recovery.md#2-install-from-the-iso) before you start.
+**Reinstalling erases the disk you choose, with all files on it,** also your files in TGOS: they lie on the same partition as the
+system. With Windows on the same disk, delete only TGOS's two partitions; a wrong click can delete Windows. Read [Install from the
+ISO](install-and-recovery.md#2-install-from-the-iso) before you start.
 
 ## Still on 0.1.8?
 

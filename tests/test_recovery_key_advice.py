@@ -1,0 +1,42 @@
+"""RL-01, RL-02, RL-26: what the pages say about Windows' recovery key, the backup and the way back to Windows."""
+
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+GUIDE = (ROOT / "docs/install-and-recovery.md").read_text(encoding="utf-8")
+README = (ROOT / "README.md").read_text(encoding="utf-8")
+HELP = (ROOT / "docs/when-something-goes-wrong.md").read_text(encoding="utf-8")
+
+
+def section(text: str, heading: str) -> str:
+    start = text.index(f"\n{heading}\n")
+    end = text.find("\n## ", start + 1)
+    after = text.find("\n### ", start + 1)
+    ends = [e for e in (end, after) if e > 0]
+    return " ".join(text[start:min(ends) if ends else len(text)].split())
+
+
+def test_the_guide_says_where_the_recovery_key_is_and_to_change_nothing_without_it():
+    said = section(GUIDE, "### 1.1 Windows' recovery key")
+    for needle in ("change nothing in the firmware setup", "aka.ms/myrecoverykey", "aka.ms/aadrecoverykey", "manage-bde -protectors -get C:",
+                   "manage-bde -status C:", "If the drive is encrypted and you cannot find it", "put the setting that you changed back"):
+        assert needle in said, needle
+
+
+def test_readme_help_page_and_windows_check_point_to_it():
+    assert "(docs/install-and-recovery.md#11-windows-recovery-key)" in README
+    assert "(install-and-recovery.md#11-windows-recovery-key)" in HELP
+    assert "section 1.1 of the install guide" in (ROOT / "tools/check-windows-pc.py").read_text(encoding="utf-8")
+
+
+def test_no_page_has_the_backup_on_the_installers_stick():
+    assert "not to the stick that becomes the installer" in " ".join(README.split())
+    assert "another disk than the installer's stick" in " ".join(GUIDE.split())
+    assert "not to the stick that you started from" in " ".join(HELP.split())
+
+
+def test_the_guide_says_how_windows_comes_back_and_readme_says_to_make_the_stick_first():
+    said = section(GUIDE, "### 7.7 Getting Windows back after TGOS got its disk")
+    for needle in ("This erases TGOS and every file on its disk", "Media Creation Tool", "I don't have a product key", "Delete nothing on another disk", "if TGOS's disk is not in the list, delete nothing"):
+        assert needle in said, needle
+    assert "first make a Windows installation stick" in " ".join(README.split())
