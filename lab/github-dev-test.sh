@@ -73,10 +73,16 @@ step "the PC before: version $OLD"
 vm_oom "$VM"
 settled
 gssh 'sudo systemctl disable --now uupd.timer' >/dev/null 2>&1        # no daily run during the test
-if [[ -n "$PKG" ]]; then TESTED="${TESTED%:*}:$OLD"; gssh "sudo rpm-ostree rebase ostree-image-signed:docker://$TESTED --install $PKG 2>&1 | tail -3"; reboot_wait; fi
+if [[ -n "$PKG" ]]; then
+  TESTED="${TESTED%:*}:$OLD"
+  # A mirror of Fedora that is just being updated answers with files that do not fit together (seen on 2026-12-24).
+  gssh "for _ in 1 2 3 4 5; do sudo rpm-ostree rebase ostree-image-signed:docker://$TESTED --install $PKG 2>&1 | tail -3; [[ \${PIPESTATUS[0]} != 0 ]] || break; sleep 60; done"
+  reboot_wait
+fi
 s=$(state); echo "$s"
 expect "$s" "^--- 0: booted .*-tgos\.${OLD//./\\.} .*$TESTED packages: ${PKG:-none}\$" "$OLD runs from $TESTED${PKG:+ with the package $PKG}"
 healthy "$s"
+if [[ -n "$PKG" ]] && ! grep -q "^--- 0: booted .* packages: $PKG\$" <<<"$s"; then echo "+++ FAILED: the package could not be added, so the rest would say nothing"; timeout 300 "$REPO/lab/vm-stop.sh" "$VM" 2>&1 | tail -1; exit 1; fi
 
 load_build() {  # the PC with the package
   local o; o=$(gssh "python3 -I /var/tmp/load-dev-build.py --digest $DIGEST 2>&1; echo rc=\$?")
