@@ -543,7 +543,7 @@ def running_version(os_release: Path = Path("/etc/os-release")) -> str:
 
 
 def crashes(folder: Path = problems.SYSTEM_DIR, read=sources.read_root_json) -> list[dict]:
-    """The facts that tgos-crash-report saved about crashes of this PC, newest first: {"id", "when", "notice", "panic", "reason", "version", "last_restart"}.
+    """The facts that tgos-crash-report saved about crashes of this PC, newest first: {"id", "when", "notice", "panic", "reason", "version", "last_restart", "home"}.
     Only from files that nobody but root can write, and only if the page Problems would show them too."""
     try:
         names = sorted((n[:-5] for n in os.listdir(folder) if n.endswith(".json") and CRASH.fullmatch(n[:-5])), reverse=True)
@@ -561,7 +561,7 @@ def crashes(folder: Path = problems.SYSTEM_DIR, read=sources.read_root_json) -> 
         crash = data.get("crash")
         if isinstance(crash, dict):
             found.append({"id": name, "when": when, "version": _version(crash.get("version")), "reason": str(crash.get("reason")),
-                          **{k: crash.get(k) is True for k in ("notice", "panic", "last_restart")}})
+                          **{k: crash.get(k) is True for k in ("notice", "panic", "last_restart", "home")}})
     return sorted(found, key=lambda c: c["when"], reverse=True)
 
 
@@ -607,8 +607,8 @@ def crash_notice_for(found: list[dict], version: str, now: float, told: frozense
         each = [x for x in found if x["reason"] == DISK and 0 <= disk["when"] - x["when"] <= CRASH_DAYS * 86400]
         often = f"It's happened {len(each)} times since {on_the_clock(each[-1]['when'], day_only=True)}. " if len(each) > 1 else ""
         return LoginNotice(f"The disk stopped saving files{' again' if often else ''}",
-                           "Copy your important files to another disk now: this one or its cable may be failing. "
-                           f"Something went wrong while saving on {on_the_clock(disk['when']).replace(' at ', ' at about ')}, so TGOS stopped writing to the disk to protect your files. What you did after that isn't saved. "
+                           f"Copy your important files from {'the disk with your home folder' if disk['home'] else 'the disk that TGOS is on'} to another one now: it or its cable may be failing. "
+                           f"Something went wrong while saving on {on_the_clock(disk['when']).replace(' at ', ' at about ')}, so TGOS stopped writing to it to protect your files. What you did after that isn't saved. "
                            f"{often}Click to see what to do.", page="problems", on_screen=STAYS, urgent=True), disk["id"]
     last = news[0]
     c = next((c for c in news if c["reason"] in FAULTS), last)

@@ -7045,7 +7045,7 @@ echo "now: $(findmnt -no OPTIONS --mountpoint ~ | cut -d, -f1) $(cat /sys/fs/btr
 for i in 1 2; do systemctl --user start tgos-disk-errors.service; done; ls $XDG_RUNTIME_DIR/tgos | xargs"""      # one command, because the next connection reads the keys in the home folder. Not frozen meanwhile: at the thaw btrfs reads its super block, and gives up without an error that it counts
 
 
-HOME_DIES = """dev=$(readlink -f /dev/disk/by-id/virtio-labdies); s=$(sudo blockdev --getsz $dev); mark=/boot/tgos/read-only-$(cat /proc/sys/kernel/random/boot_id)
+HOME_DIES = """dev=$(readlink -f /dev/disk/by-id/virtio-labdies); s=$(sudo blockdev --getsz $dev); mark=/boot/tgos/home-read-only-$(cat /proc/sys/kernel/random/boot_id)
 printf '0 %s error\n%s 8 linear %s %s\n' $((s - 8)) $((s - 8)) $dev $((s - 8)) | sudo dmsetup load lab-dies && sudo dmsetup suspend --nolockfs lab-dies && sudo dmsetup resume lab-dies
 (head -c 5M /dev/urandom >~/lab-more; sync -f ~) 2>/dev/null; sleep 3
 echo "home: $(findmnt -no OPTIONS --mountpoint /var/home | cut -d, -f1)"

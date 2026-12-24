@@ -21,8 +21,13 @@ RefuseManualStop=yes
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/libexec/tgos/tgos-crash-report collect
+# Everything else has stopped by then: did the disk stop saving files during the shutdown?
+ExecStop=/usr/libexec/tgos/tgos-crash-report last
 # The start of the PC waits for this unit, and the login for the start.
 TimeoutStartSec=20
+TimeoutStopSec=15
+# Nobody waits for a program that a disk without an answer holds: the shutdown goes on.
+KillMode=process
 # It reads text that programs and other systems on this PC can have written, so it can write only its own folders and the kernel's store. Not
 # /run/tgos and not the rest of /var/lib/tgos: other parts of TGOS trust what root wrote there. No PrivateTmp=: this early it makes an ordering cycle.
 # The one capability is for /boot, which an installed TGOS has read-only: the program makes it writable among the mounts of this unit, only to delete a note there.

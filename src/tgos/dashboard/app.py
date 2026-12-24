@@ -57,6 +57,7 @@ STEPS = "What you can do"        # the heading of the steps in a report, and ...
 DETAILS = "Details"              # the heading of a report's technical part (tgos.whygame, tgos.graphics, tgos-crash-report)
 FADE = 180                       # milliseconds in which a page changes into its new state
 QUIET_AGAIN = 50                 # milliseconds between two looks at whether the reader's hand rests
+NOT_YET = 800                    # milliseconds in which a question is on the screen and does not take a yes: longer than a double click, and than a press that was meant for the page below it
 BUTTONS = Gdk.ModifierType.BUTTON1_MASK | Gdk.ModifierType.BUTTON2_MASK | Gdk.ModifierType.BUTTON3_MASK
 CHECKING = "Checking this PC now. It takes a few seconds."
 READING = "Looking for your games. A disk that was asleep takes a few seconds."
@@ -283,6 +284,12 @@ def action_row(title: str, subtitle: str = "", status: str | None = None) -> Adw
     if status is not None:
         row.add_prefix(status_icon(status, 20))
     return row
+
+
+def yes_in_a_moment(d, yes: str):
+    """The button of a question can lie where somebody was about to press something else, or press a second time: it takes no press at first (E-985)."""
+    d.set_response_enabled(yes, False)
+    GLib.timeout_add(NOT_YET, lambda: d.set_response_enabled(yes, True) and False)
 
 
 def group(title: str, description: str = "") -> Adw.PreferencesGroup:
@@ -612,9 +619,9 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.inputs.now = self.args.now if self.args.now is not None else self.built_at           # the same moment: only the games are new
         self.model = build_model(self.with_library(self.inputs))
         self.simple = simple.build(self.model)
-        for name in ("overview", "games"):                           # the Advanced overview has the note
-            if name in self.shown():
-                self.render_page(name)
+        self.unbuilt = [name for name in self.pages if name in self.unbuilt or name in ("overview", "games")]         # the Advanced overview has the note
+        self.build_page(self.stack.get_visible_child_name())
+        self.build_later()
         self.ages_now()
 
     def with_library(self, inp):
@@ -1878,6 +1885,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             d.set_default_response("cancel")
             d.set_close_response("cancel")
             d.connect("response", respond)
+            yes_in_a_moment(d, "restart")
             d.present(self)
         else:
             d = Adw.MessageDialog.new(self, f"Restart into {name}?", body)
@@ -1885,6 +1893,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             d.add_response("restart", "Restart now")
             d.set_response_appearance("restart", Adw.ResponseAppearance.DESTRUCTIVE)
             d.connect("response", respond)
+            yes_in_a_moment(d, "restart")
             d.present()
 
     def ask(self, heading: str, body: str, yes: str, then, no: str = "Cancel"):
@@ -1898,6 +1907,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         d.add_response("yes", yes)
         d.set_default_response("cancel")
         d.set_close_response("cancel")
+        yes_in_a_moment(d, "yes")
         d.connect("response", lambda _d, response: then() if response == "yes" else None)
         if modern:
             d.present(self)
@@ -1924,9 +1934,9 @@ class DashboardWindow(Adw.ApplicationWindow):
                 self.read_updates()
                 if not out.ok:
                     self.alert("Nothing was changed" if res.returncode in (126, 127) else "Going back didn't finish", out.message if self.advanced else simple.WHY_NOT.get(out.why, out.message))
-                elif u.back_restart:
-                    self.ask("Restart now?", f"{out.message} {upd.SOON.format(keep=u.keep)}\n\n{self.save_first()}", "Restart now",
-                             self._restart, no="Later")
+                elif u.back_restart:                          # it opens by itself: not under a press, and after a question that is open already
+                    self.when_quiet("restart", lambda: self.ask("Restart now?", f"{out.message} {upd.SOON.format(keep=u.keep)}\n\n{self.save_first()}", "Restart now",
+                                                                self._restart, no="Later"), alone=True)
                 else:
                     self.toast(out.message)
             self.run_command(upd.back_command(u), done)

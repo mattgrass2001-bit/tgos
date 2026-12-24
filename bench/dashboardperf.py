@@ -465,12 +465,13 @@ class Run:
         self.say({"step": f"{self.view}: the page and the keyboard stay where they are when a new result arrives", "press": there > 0 and all(abs(v - there) < 2 for v in moved) and self.on(win, "overview")})
 
         # what has the keyboard is no longer on the new page
-        names, win.said_on = win.said_on, lambda _w, n=iter(range(10 ** 9)): str(next(n))
-        self.new_result()
-        win.watch()
-        yield 1.0
-        win.said_on = names
-        self.say({"step": f"{self.view}: the keyboard goes to no other button of the page when its own is gone", "press": win.get_focus() in (None, win.refresh_btn)})
+        if hasattr(win, "said_on"):                                  # an older version has no such rule
+            names, win.said_on = win.said_on, lambda _w, n=iter(range(10 ** 9)): str(next(n))
+            self.new_result()
+            win.watch()
+            yield 1.0
+            win.said_on = names
+            self.say({"step": f"{self.view}: the keyboard goes to no other button of the page when its own is gone", "press": win.get_focus() in (None, win.refresh_btn)})
         # the wheel turns in the moment in which the page is built again
         self.mouse.go_to(win.pages["overview"])
         place.set_value(0)

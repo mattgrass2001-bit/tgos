@@ -7,6 +7,8 @@ Documentation=file:///usr/share/doc/tgos/image-README.md
 [Service]
 Type=oneshot
 ExecStart=/usr/libexec/tgos/tgos-crash-report look
+# Nobody waits for a program that a disk without an answer holds: the shutdown goes on.
+KillMode=process
 Nice=19
 # Else systemd writes three lines into the log each time. What the program says stays, and so do two short records of the kernel's audit.
 LogLevelMax=notice

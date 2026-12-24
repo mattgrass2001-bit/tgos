@@ -20,9 +20,10 @@ RemainAfterExit=yes
 ExecStart=/usr/bin/true
 ExecStop=/usr/libexec/tgos/tgos-crash-report stop
 # The note is there at once. The program then waits up to 5 s until it is on the disk too, and a disk that still writes a game's download can keep it longer (seen in a
-# VM with a slow disk), so a limit that ends the program loses nothing. systemd uses this limit up to five times for a program that waits for a disk which no longer
-# answers. So it is the base's own DefaultTimeoutStopSec=, written down here: a longer one would hold up the shutdown of a PC with a failing drive for minutes.
+# VM with a slow disk). It ends after 12 s in any case. A disk that no longer answers holds the part that writes, and nothing can end that part: with KillMode=process nobody waits for it, and
+# the shutdown of a PC with a failing drive goes on.
 TimeoutStopSec=15
+KillMode=process
 # As tgos-crash-report.service, but it writes only the notes. An installed TGOS has /boot read-only: with the one capability the program makes it writable among the mounts of this unit, only when
 # something has to be noted there.
 UMask=0077

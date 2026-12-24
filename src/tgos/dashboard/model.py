@@ -1251,7 +1251,7 @@ def build_library(inp: Inputs, entries: list[dict], mode: str) -> tuple[LibraryV
     if not rep.found:
         msg = f"No game library was found for you. This page looks for: {_games.WHERE_IT_LOOKS}."
     elif not n + other:
-        msg = "No games are installed yet."
+        msg = "No games are installed yet." if not rep.problems else "No games were found, but not everything could be read. A disk that isn't connected can be the reason."
     elif n:
         msg = f"{n} of the {n + other} games found on this PC " + ("is" if n == 1 else "are") + " on TGOS's list of games with an anti-cheat."
     elif rep.listed:

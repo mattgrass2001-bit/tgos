@@ -144,11 +144,21 @@ def disk_stopped(pc, *bits, at=0):
 def test_a_disk_that_stopped_saving_files_is_told_and_what_to_do_first(pc, tmp_path):
     disk_stopped(pc)
     n, report = notice.crash_notice_for(found(pc), "0.1.10", NOW)
-    assert (n.title, n.body) == ("The disk stopped saving files", "Copy your important files to another disk now: this one or its cable may be failing. Something went wrong while saving on December 22 at about 15:37, "
-                                 "so TGOS stopped writing to the disk to protect your files. What you did after that isn't saved. Click to see what to do.")
+    assert (n.title, n.body) == ("The disk stopped saving files", "Copy your important files from the disk that TGOS is on to another one now: it or its cable may be failing. Something went wrong while saving on December 22 at about 15:37, "
+                                 "so TGOS stopped writing to it to protect your files. What you did after that isn't saved. Click to see what to do.")
     assert n.urgent and n.on_screen == notice.STAYS and n.page == "problems" and report == "system-crash-20261222T213754Z"
     assert say(pc, stopped=True)[1] == n.body                                    # what the next crash would do can wait
     assert run(pc, tmp_path / "anna") == [n.title] and run(pc, tmp_path / "anna") == [] and run(pc, tmp_path / "anna", now=NOW + DAY) == []
+
+
+def test_with_two_disks_the_notice_says_which_one(pc):
+    disk_stopped(pc)
+    noted_on_boot(pc, OLD, at=NOW + 3 * DAY, kind="home-read-only")
+    sudden_end(pc, at=3 * DAY, last=NOW + 3 * DAY - 60)
+    title, body = say(pc, now=NOW + 3 * DAY)
+    assert title == "The disk stopped saving files again" and body.startswith("Copy your important files from the disk with your home folder to another one now: it or its cable may be failing.")
+    longest = body.replace("December 25", "September 25").replace("December 22", "September 22").replace("happened 2", "happened 10")
+    assert len(longest) <= 345 and "happened 10 times since September 22" in longest
 
 
 def test_a_disk_is_told_however_long_the_pc_was_off(pc, tmp_path):
@@ -308,6 +318,7 @@ def test_every_notice_fits_on_the_screen(pc):
                     rows = [{"id": f"system-crash-202609{29 - x:02d}T213754Z", "when": NOW - 84 * DAY - x * 60 * (1 if n == 2 else 1440), "notice": True, "panic": panics, "reason": reason, "version": theirs,
                              "last_restart": True} for x in range(n)]
                     for stopped in (True, False):
+                        rows = [{**r, "home": stopped} for r in rows]                       # the longer name of the disk with one of them
                         got, _ = notice.crash_notice_for(rows, "0.1.10-dev.20261222", NOW - 84 * DAY, stopped=stopped)
                         seen.add(got.title)
                         assert len(got.title) <= 80 and len(got.body) <= 345 and re.search(r"Click to see (the report|what to do)\.$", got.body) and "TGOS can't" not in got.body, got

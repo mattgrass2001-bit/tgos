@@ -2145,6 +2145,23 @@ def test_the_page_in_view_comes_first_and_the_others_one_by_one(app, one_by_one)
     assert win.page_content["attestation"] is not before and "attestation" not in win.unbuilt
 
 
+def test_games_that_come_late_stop_the_window_no_longer_than_one_page_does(app, one_by_one):
+    win, idle = one_by_one("--view", "advanced")
+    while idle:
+        idle.pop(0)()
+    before = dict(win.page_content)
+    win.games_drawn = None
+    win.show_library()
+    assert [n for n in before if win.page_content[n] is not before[n]] == ["overview"] and win.unbuilt == ["games"]
+    while idle:
+        idle.pop(0)()
+    assert [n for n in before if win.page_content[n] is not before[n]] == ["overview", "games"]
+    other = next(n for n in before if n not in ("overview", "games"))
+    win.unbuilt = [other]                                             # a page whose turn had not come yet when the games came
+    win.show_library()
+    assert sorted(win.unbuilt) == sorted((other, "games"))
+
+
 def test_the_long_list_of_games_comes_in_steps(app, one_by_one, monkeypatch):
     later = []
     monkeypatch.setattr(app.GLib, "timeout_add", lambda ms, fn, *a: later.append(fn) or 1, raising=False)
@@ -2505,3 +2522,51 @@ def test_no_page_shows_the_marks_of_a_command(app, screen, measured, state, view
     measured.now = state
     s = screen("--page", "overview", "--view", view)
     assert [t for n in s.win.page_content for t in with_open_rows(s, n).split(" | ") if "`" in t and not t.startswith("Technical result: ")] == []          # those are the words of `tgos status`
+
+
+def test_a_question_takes_a_yes_only_after_a_moment(app, screen, clock, monkeypatch):
+    """"Restart now?" opens by itself when the way back is done. Its button lay where somebody was about to press something else, and the PC restarted with unsaved work open."""
+    s = screen()
+    s.click("Go back to")
+
+    def takes_a_yes():
+        return [args[1] for n, args in s.dialog.calls if n == "set_response_enabled" and args[0] == "yes"][-1]
+    assert not takes_a_yes()
+    wait, = [(ms, fn) for ms, fn in clock.later if ms != app.QUIET_AGAIN]
+    assert wait[0] >= 500 and not wait[1]() and takes_a_yes()                                          # once, and longer than a double click
+    s.dialog.answer("yes")
+    s.win.hears(Event(app, "BUTTON_PRESS"))
+    s.finish(0)
+    assert s.dialog is None                                                                                # not under a press
+    s.win.hears(Event(app, "BUTTON_RELEASE"))
+    s.win.alert("Something else", "is open")
+    clock.after(1)
+    assert s.dialog.said()[0] == "Something else"
+    s.dialog.answer("close")
+    clock.after(1)
+    assert s.dialog.said()[0] == "Restart now?" and not takes_a_yes()
+
+
+@pytest.mark.parametrize("modern", [True, False])
+def test_the_question_about_the_mode_takes_a_yes_only_after_a_moment(app, screen, measured, monkeypatch, modern):
+    later = []
+    monkeypatch.setattr(app.GLib, "timeout_add", lambda ms, fn, *a: later.append((ms, fn)) or 7, raising=False)
+    measured.now = "General mode"
+    s = screen("--page", "overview")
+    if not modern:
+        monkeypatch.setattr(app, "Adw", types.SimpleNamespace(MessageDialog=types.SimpleNamespace(new=lambda window, *said: setattr(window, "open", app.Adw.made) or app.Adw.made), made=Thing(), ResponseAppearance=app.Adw.ResponseAppearance))
+    later.clear()
+    s.win.on_mode("protected")
+    (ms, fn), = later
+    assert [a for n, a in s.dialog.calls if n == "set_response_enabled"] == [("restart", False)] and ms == app.NOT_YET
+    fn()
+    assert [a for n, a in s.dialog.calls if n == "set_response_enabled"][-1] == ("restart", True)
+
+
+@pytest.mark.parametrize("problems, says", [((), "No games are installed yet."), (("/run/media/anna/Games: the library is named by Steam but not there",), "not everything could be read")])
+def test_no_games_is_said_only_when_everything_was_read(problems, says):
+    from tgos import games
+    from tgos.dashboard import model
+    lib = games.Library(roots=["~/.local/share/Steam"], folders=["~/.local/share/Steam"], problems=list(problems))
+    view, _ = model.build_library(types.SimpleNamespace(library=lib), [], "protected")
+    assert says in view.message and (says == view.message) is not bool(problems)
