@@ -95,8 +95,8 @@ window with three steps: the look, the launchers, and where the rest is. Closing
 - **Steam.** `install.sh` moves Bazzite's autostart file from `/etc/skel` to `/usr/share/tgos/steam-at-sign-in.desktop`. The end of the welcome copies it into the account,
   if the switch is on, and has systemd start the same unit as every later sign-in (`app-steam@autostart.service`). An account from before keeps its own file. What
   the box said, in ten languages, is a notice now, and Steam downloads meanwhile.
-- **Setup Portal** is in the menu. The autostart file that came with an account goes at its next sign-in. Whoever switches it on in the Portal's own window gets
-  a file with other words, and that one stays.
+- **Setup Portal** is in the menu and never opens by itself. The autostart file that came with an account goes at its next sign-in. One that somebody switched on in the window
+  of Bazzite's own Portal has other words and stays.
 - **Heroic** is installed by a unit of the account's own systemd with one fixed command. It goes on when the window is closed, and a notice then says how it went. Its
   logo isn't in the image: until Heroic or the store's list of programs has brought it, a tile of ours stands there.
 - **The look** is changed by Plasma's own program and Plasma's own key for the change in the evening (`AutomaticLookAndFeel`), so Settings shows the same.

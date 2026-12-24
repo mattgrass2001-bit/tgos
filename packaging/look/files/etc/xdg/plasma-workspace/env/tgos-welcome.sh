@@ -14,7 +14,7 @@ if [ ! -e "$state/tgos/welcome" ] && mkdir -p "$state/tgos"; then
     # made by an older version and never used: Steam waits for the welcome here too
     [ "$word" = done ] || ! cmp -s "$config/autostart/steam.desktop" /usr/share/tgos/steam-at-sign-in.desktop || rm -f "$config/autostart/steam.desktop"
 fi
-# Setup Portal opens from the menu, and by itself only for somebody who switched that on in its window: that writes a file with other words. These two are what new accounts
+# Setup Portal opens from the menu, and by itself only for somebody who switched that on in the window of Bazzite's own Portal: that wrote a file with other words. These two are what new accounts
 # got from Bazzite, and from TGOS with its own name in it
 portal="$config/autostart/bazzite-portal.desktop"
 if [ -f "$portal" ]; then
