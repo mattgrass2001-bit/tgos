@@ -20,7 +20,7 @@ Type a command and press Enter. To paste, use the window's **Paste** button (Ctr
 password, nothing shows while you type.
 
 **The BIOS settings** are the PC's own settings, also called firmware setup. **If Windows is on this PC, get its BitLocker recovery key first,** usually at
-<https://aka.ms/myrecoverykey>: Windows may ask for it afterwards. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use another key: look in the manual.
+<https://aka.ms/myrecoverykey>: Windows may ask for it afterward. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use another key: look in the manual.
 
 **Going back a version keeps your home folder:** your files, and the games and saves in it. System settings changed since the
 update (a new password, a Wi-Fi network saved for all users) go back to how they were.
@@ -115,7 +115,7 @@ From version 0.9 on the PC restarts by itself after a crash, and TGOS tells you 
    - Check that the PC does not get too hot: all fans turn, no dust blocks the air, and the PC has room around it.
    - Turn off any overclock and any memory profile (XMP or EXPO) in [the BIOS settings](#four-things-to-know-first). Mind the BitLocker key first.
 
-**"If it crashes again, it won't restart by itself":** after three crashes, power cuts or held power buttons in a row the next crash stays on the screen, so that the PC does not restart for ever.
+**"If it crashes again, it won't restart by itself":** after three crashes, power outages or held power buttons in a row the next crash stays on the screen, so that the PC does not restart forever.
 Hold the power button to turn it off. One normal restart sets that back.
 
 **"Another system on this PC crashed":** the crash was in another Linux on this PC. There is nothing to do in TGOS.
@@ -123,7 +123,7 @@ Hold the power button to turn it off. One normal restart sets that back.
 ## "The PC froze, or it switched itself off"
 
 A PC that freezes without an error text usually doesn't restart by itself: try the [three keys](#the-pc-hangs-or-the-screen-stays-black-no-update-before), else hold the power button.
-From version 0.9 on, the page **Problems** of the TGOS Security Dashboard has an entry afterwards, "This PC stopped without being shut down", with the time and with what to do.
+From version 0.9 on, the page **Problems** of the TGOS Security Dashboard has an entry afterward, "This PC stopped without being shut down", with the time and with what to do.
 Some PCs with an AMD Ryzen processor also note why they went off. Then the entry names the reason, and for heat, a hardware error and a freeze a notice comes at the next login.
 
 | What it says | What it means | What to do |
@@ -209,7 +209,7 @@ go on as before. But somebody with administrator rights on a PC could use such a
    - on a PC with an AMD processor, the newest BIOS;
    - on a PC with an Intel processor, the newest BIOS, and an update called "Intel ME" or "CSME" firmware if there is one. It is often a program for Windows;
    - on a PC with a security chip of its own (the message then speaks of the TPM's firmware), the update for the TPM's firmware.
-3. Start TGOS and look again. On an Intel PC the warning goes away when the repair is there. On an AMD PC it goes away with a BIOS from 8 May 2026 or later. The date alone does not prove the repair: look for it in the maker's list of
+3. Start TGOS and look again. On an Intel PC the warning goes away when the repair is there. On an AMD PC it goes away with a BIOS from May 8, 2026, or later. The date alone does not prove the repair: look for it in the maker's list of
    changes.
 
 No update yet? Then there is nothing to do but wait for one. TGOS's own result does not change because of this message.

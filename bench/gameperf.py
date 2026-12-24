@@ -73,7 +73,7 @@ def cmd_launch_options(a) -> int:
     folder = Path(a.folder).expanduser()
     folder.mkdir(parents=True, exist_ok=True)
     cfg = capture.mangohud_config(seconds=a.seconds, warmup=a.warmup, out_dir=folder, fps_limit=a.fps_limit)
-    print("Steam: game > Properties > General > Launch options, paste this line (then undo it afterwards):\n")
+    print("Steam: game > Properties > General > Launch options, paste this line (then undo it afterward):\n")
     print(f"MANGOHUD=1 MANGOHUD_CONFIG={shlex.quote(cfg)} mangohud %command%\n")
     print(f"MangoHud starts its log {max(1, a.warmup)} s after MangoHud is loaded into the game (the process start, not "
           f"the first picture: a game that needs 40 s to load needs a warm-up of 60 or more), keeps it for {a.seconds} s and "
@@ -117,7 +117,7 @@ def cmd_analyze(a) -> int:
         if old.get("setup") != meta.get("setup") and "setup:unrecorded" not in diff:
             diff.append("setup")
         if diff:
-            die(f"{gdir} holds logs analysed with other facts ({', '.join(diff)}). Use another --label or --name: "
+            die(f"{gdir} holds logs analyzed with other facts ({', '.join(diff)}). Use another --label or --name: "
                 "one group is one setup")
     else:
         capture.write_json(gdir / "group.json", meta)
@@ -128,7 +128,7 @@ def cmd_analyze(a) -> int:
         sm = f.with_name(f.stem + "_summary.csv")
         if sm.exists():
             shutil.copy(sm, tmp / "mangohud_summary.csv")
-        info = {"exit_code": None, "stopped_because": "analysed from a file, not run by the harness", "stop": None,
+        info = {"exit_code": None, "stopped_because": "analyzed from a file, not run by the harness", "stop": None,
                 "wall_seconds": None, "output_tail": []}
         capture.record_run(gdir, run_no_dir=rd, info=info, csv=tmp / "mangohud.csv",
                            csv_summary=(tmp / "mangohud_summary.csv") if sm.exists() else None, extra_warnings=[],

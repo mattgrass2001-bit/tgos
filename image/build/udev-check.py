@@ -216,7 +216,7 @@ def hwdb_wide(root: Path) -> set[str]:
 
 
 def answer(values, op: str, nocase: bool, pattern: str) -> int:
-    """Does "a|b*" fit? All values: yes, some: maybe, none: no. The other way round for !=."""
+    """Does "a|b*" fit? All values: yes, some: maybe, none: no. The other way around for !=."""
     hits = sum(any(fnmatch(p, v, nocase) for p in pattern.split("|")) for v in values)
     got = YES if hits == len(values) else MAYBE if hits else NO
     return got if op == "==" else YES - got
@@ -728,7 +728,7 @@ KNOWN_GDU = {(f, _GDU_LINE.format(s=s, m=m)): GDU for f, s, m in (
 # Entries of the hardware database that change a property that 72-tgos-input-access.rules reads (independent review of E-154, RI-4): (file, "matches: PROPERTY=value"): why
 # it is all right. They are systemd v262.2's 60-input-id.hwdb (sha256 fae575e3...; tests/fixtures/udev), each named by systemd's comment; the base has systemd 262.2. A
 # device that the database calls a game controller keeps its node (as a game controller does); "id-input:modalias:" matches one product's vendor and product numbers.
-CONTROLLER = "a game controller that input_id does not recognise as one (systemd's comment names it); no keyboard, so the rule keeps its node as a controller's"
+CONTROLLER = "a game controller that input_id does not recognize as one (systemd's comment names it); no keyboard, so the rule keeps its node as a controller's"
 STILL_KEYS = ("a keyboard that systemd says is no mouse; its node keeps ID_INPUT_KEY and ID_INPUT_KEYBOARD (input_id sets them for its keys; the entry does not touch them), "
               "and the rule takes it by those")
 NO_INPUT = "systemd says this is no input device (it also sets ID_INPUT to 0 or nothing): an LED or RGB controller that reports itself as a mouse or a keyboard"

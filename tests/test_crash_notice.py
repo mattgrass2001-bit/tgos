@@ -129,7 +129,7 @@ def sudden_end(pc, *bits, at=0, last=None):
     ((FLOOD,), "This PC stopped because of a hardware error", "That's usually an overclock, a memory profile (XMP or EXPO), heat, the power supply or a failing part. Click to see what to do."),
     ((WATCHDOG, BUTTON), "This PC froze and restarted itself", "Anything you hadn't saved is gone. Click to see what to do."), ((BUTTON,), None, None)])
 def test_a_pc_that_went_off_because_of_its_hardware_is_told(pc, tmp_path, bits, title, body):
-    """E-760, D-389: nobody saw a crash screen, and the page Problems is not where a player looks first. A freeze, a power cut and the power button need no notice (D-251)."""
+    """E-760, D-389: nobody saw a crash screen, and the page Problems is not where a player looks first. A freeze, a power loss and the power button need no notice (D-251)."""
     sudden_end(pc, *bits)
     assert say(pc) == (title and (title, body))
     assert run(pc, tmp_path / "anna") == ([title] if title else []) and run(pc, tmp_path / "anna") == []

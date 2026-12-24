@@ -246,7 +246,7 @@ def cmd_session(args) -> int:
         check_pinned_key(args.verifier_key or conf.verifier_public_key)
         answer_questions(sys.stdin.buffer, sys.stdout, lambda: Attester(
             args.verifier, args.verifier_key, True if args.allow_insecure_http else None, VERIFIER_PATIENCE))
-    except (AgentError, OSError) as exc:            # a wrong key, or nobody reads the answers any more
+    except (AgentError, OSError) as exc:            # a wrong key, or nobody reads the answers anymore
         print(f"tgos session: {exc}", file=sys.stderr)
         return EXIT_ERROR
     except Exception as exc:  # noqa: BLE001 - a traceback would exit 1, which means 'not met' elsewhere (audit VER-4)

@@ -71,7 +71,7 @@ When a `make --one-stick` stops half way, delete the file in the cloud drive too
 
 From then on:
 
-- **Never delete the file in the cloud drive.** The download on the PC can go into a second cloud drive, at another company. Then one closed account is no loss. After that it is not needed on the PC any more.
+- **Never delete the file in the cloud drive.** The download on the PC can go into a second cloud drive, at another company. Then one closed account is no loss. After that it is not needed on the PC anymore.
 - **Never keep the passphrase "safe" where the file is, or anywhere online:** no photo of the paper, no note on the phone, no password manager that is synced. The file and that passphrase together are all four keys.
 - **One paper "safe" goes into another house, with what gets you into the cloud drive without the PC and the phone.** After a fire the stick, the PC and the phone may be gone, and then both are needed: the way into the account, and the passphrase. At Google these are the [backup codes](https://support.google.com/accounts/answer/1187538), at Apple a [recovery key](https://support.apple.com/109345) or a
   [recovery contact](https://support.apple.com/102641). The password of the
@@ -87,7 +87,7 @@ What this gives up, compared with a second stick:
 **A second stick later** needs no new keys: [`copy`](#a-new-stick-from-a-copy-that-is-left) makes a safe stick from the file. The file can stay in the cloud drive as a third copy. Deleting it helps only against a thief who comes later:
 a copy that somebody took before stays good, with the same passphrase.
 
-### Afterwards
+### Afterward
 
 - The working stick stays at hand, not in the PC. The safe stick and its paper go to two other places. `to-print.txt` on the safe stick is the same keys
   for paper, in case the stick fails; it is worth nothing without the passphrase. A printed page is the last way out: it has to be typed into files again, `openssl` can open those, and `update-keys.py` cannot, because the page lacks `keys.json`.
@@ -180,10 +180,10 @@ A stick that was made from the file does not know the file byte for byte, unless
 |---|---|
 | The working stick is lost or broken, and its paper is safe | Make a [new working stick from the safe copy](#a-new-stick-from-a-copy-that-is-left) and sign with that. New keys are not needed: nobody opens the lost stick without the paper |
 | The working stick **and** its passphrase may be in other hands | Sign the next version with the safe stick (from the file: with a new stick made of it, and there the answer is `safe`, because a `working` one has no spare), `--with spare --with first-spare`, and ship new keys in it. Tell people on `ujust tgos-updates hold` to end it, and nobody should go back past that version ([D-177](decisions.md#d-177)) |
-| The safe stick is lost, or the file is gone from the cloud drive | First [double the working stick](#a-new-stick-from-a-copy-that-is-left), because it is the only copy now. It still signs, but there is no spare any more, so new keys should come with one of the next versions. The program cannot do that yet ([KI-400](known-issues.md)) |
+| The safe stick is lost, or the file is gone from the cloud drive | First [double the working stick](#a-new-stick-from-a-copy-that-is-left), because it is the only copy now. It still signs, but there is no spare anymore, so new keys should come with one of the next versions. The program cannot do that yet ([KI-400](known-issues.md)) |
 | Somebody else was in the cloud drive's account, and the passphrase "safe" was never online | No PC is at risk now. Change the way into the account, and run `check` on the working stick, which compares the file. The thief may have a copy for good, so the next change of keys should not wait for years |
 | The safe copy **and** its passphrase may be in other hands | The gravest case: the thief has `main` and `spare`. Close the GitHub account first, because without it they can hand nothing out. Then ship new keys at once, in a version signed with `main` ([KI-400](known-issues.md)) |
-| Both copies are lost, and the printed page too | No PC gets an update any more. That is why there are two copies in two places, and papers in two places |
+| Both copies are lost, and the printed page too | No PC gets an update anymore. That is why there are two copies in two places, and papers in two places |
 | The developer key is stolen (a GitHub login or token) | First cut the thief off: revoke every token, session and key of the account, look at collaborators, branches, tags and workflow runs. Then a new developer key in the next version. Tested versions were never at risk |
 | A signature on a wrong image | It cannot be taken back. The image must not get the name `stable`: publish a higher version |
 

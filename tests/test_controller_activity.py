@@ -203,7 +203,7 @@ def test_a_twentieth_of_the_range_counts_and_less_does_not(m):
 
 def test_a_stick_swinging_a_fifth_of_its_travel_around_the_centre_counts(m):
     axes = {ABS_X: axis(m, -32768, 32767, fuzz=16, flat=128)}
-    swings = [m.counts(EV_ABS, ABS_X, v, axes) for v in (6553, -6553) * 10]   # +-20 % of a centred stick's way to one side
+    swings = [m.counts(EV_ABS, ABS_X, v, axes) for v in (6553, -6553) * 10]   # +-20 % of a centered stick's way to one side
     assert all(swings)
 
 

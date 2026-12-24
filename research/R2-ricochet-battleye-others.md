@@ -7,11 +7,11 @@
 **Categories used throughout** (from the project brief):
 - `technical_incompatibility`: cannot work on Linux/Wine as built today because of a technical difference.
 - `platform_security_deficiency`: Linux, or a distro's default configuration, lacks a security property the anti-cheat relies on. OS engineering or configuration can fix it.
-- `publisher_authorization`: the game publisher or anti-cheat vendor has to opt in, certify, recognise keys, or otherwise authorise.
+- `publisher_authorization`: the game publisher or anti-cheat vendor has to opt in, certify, recognize keys, or otherwise authorize.
 
 **Method and limits.**
 - Vendor pages were fetched directly. Valve's public Steam Deck compatibility endpoint was queried. Linux kernel facts were checked against mainline source (v7.4-rc5 on the day of access).
-- Secondary sources are labelled "(secondary)". They include GamingOnLinux, PC Gamer, Windows Latest, Help Net Security, GameRiv, Windows Central and a reverse-engineering blog.
+- Secondary sources are labeled "(secondary)". They include GamingOnLinux, PC Gamer, Windows Latest, Help Net Security, GameRiv, Windows Central and a reverse-engineering blog.
 - The web searches ended early, so two planned sweeps were not done:
   - BattlEye's own social-media posts after 2026-10-14.
   - The current status of hypervisor-enforced kernel-integrity work for Linux, such as "Heki".
@@ -41,10 +41,10 @@
    - IOMMU is required by Vanguard, FACEIT and EAC v2.
    - VBS/HVCI is rising: Vanguard Pre-Check, FACEIT for some players, EA listed but not yet enforced, and Windows auto-enabling memory integrity from October 2026.
    - Enforcement starts with ranked, high-Elo or suspicious accounts and then widens. Examples: VALORANT Ascendant+ from 2026-12-11 ([patch notes 13.11](https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-11/)), FACEIT >3,000 Elo, R6 "Top of the Ladder", CoD separate pools.
-4. **Riot's Vanguard On-Demand (2026-06-24) is the closest Windows analogue to EAC v2's "only while playing" model.**
+4. **Riot's Vanguard On-Demand (2026-06-24) is the closest Windows analog to EAC v2's "only while playing" model.**
    - It is allowed only when Windows 11 25H2's **Runtime Driver Attestation Report** is available. That report measures every driver loaded after boot into the TPM.
    - It also needs Secure Boot, TPM 2.0, VBS, HVCI and IOMMU ([Riot](https://www.riotgames.com/en/news/vanguard-on-demand)).
-   - The Linux analogue is IMA measurement of module, firmware and kexec loads plus lockdown and enforced module signing.
+   - The Linux analog is IMA measurement of module, firmware and kexec loads plus lockdown and enforced module signing.
 5. **What Linux would have to prove, beyond EAC v2's eight items:**
    - HVCI-class kernel code integrity.
    - Revocation of signed-but-vulnerable drivers/modules.
@@ -76,7 +76,7 @@
   The driver monitors and reports applications that interact with the protected game. It loads with the game and shuts down on exit. Activision says the driver has no extra system requirements of its own ([Activision support: RICOCHET overview](https://support.activision.com/articles/ricochet-overview); [callofduty.com/ricochet](https://www.callofduty.com/ricochet)).
 - **TPM/Secure Boot complement the driver; they do not replace it.** Activision says TPM 2.0/Secure Boot establish boot-time trust. The driver remains the runtime monitor and enforcer, and it still runs only while CoD runs ([CoD blog, BO6 Season 05, Aug 2025](https://www.callofduty.com/blog/2025/08/call-of-duty-black-ops-6-ricochet-anti-cheat-season-05)).
 - **Server-side measures.** These are platform-agnostic and would apply equally to any Linux client:
-  - machine-learning aimbot and behavioural models ([CoD blog, Sept 2025](https://www.callofduty.com/blog/2025/09/call-of-duty-black-ops-7-beta-ricochet-anti-cheat-update); [CoD blog, Nov 2025](https://www.callofduty.com/blog/2025/11/call-of-duty-black-ops-7-ricochet-anticheat-day-one));
+  - machine-learning aimbot and behavioral models ([CoD blog, Sept 2025](https://www.callofduty.com/blog/2025/09/call-of-duty-black-ops-7-beta-ricochet-anti-cheat-update); [CoD blog, Nov 2025](https://www.callofduty.com/blog/2025/11/call-of-duty-black-ops-7-ricochet-anticheat-day-one));
   - in-game "mitigations" on verified cheaters, such as Disarm, Cloaking and Hallucinations (decoy players only flagged cheaters can see; Quicksand was decommissioned) ([CoD blog, June 2023](https://www.callofduty.com/blog/2023/06/call-of-duty-ricochet-anti-cheat-season-04-update));
   - with Modern Warfare 4 (launched 2026-10-23): **DMA-cheat detections**, **Server Culling** (the server withholds information a client should not see, which defeats wallhacks), and "stronger hardware banning technology" that builds on TPM 2.0/Secure Boot ([callofduty.com/ricochet](https://www.callofduty.com/ricochet)). Secondary coverage of a DMA ban wave around DMZ early access: [GameRiv](https://gameriv.com/call-of-dutys-new-ricochet-anti-cheat-update-targets-dma-cheats/) (secondary).
 
@@ -101,7 +101,7 @@
 
 - **What players see.** First launch triggers a UAC prompt for `CODBrokerInstaller.exe` or `enrollaik.exe` "to validate your TPM 2.0 settings". Declining blocks play. Failures appear as "TCG Event Log failure" (fix: apply Windows updates) or "Failed Attestation Status" ([Activision support](https://support.activision.com/articles/trusted-platform-module-and-secure-boot)).
 - **What Activision says the check is.** Windows runs a security check at startup, and the result is passed to Activision when the client connects. The check uses only "Windows diagnostic data" ([CoD blog, Aug 2025](https://www.callofduty.com/blog/2025/08/call-of-duty-black-ops-6-ricochet-anti-cheat-season-05)).
-- **Microsoft's documented pipeline** matches those player-visible artefacts:
+- **Microsoft's documented pipeline** matches those player-visible artifacts:
   - An **AIK (attestation identity key)** is created in the TPM and certified by Microsoft's AIK service. Per Microsoft, that service is "Azure Certificate Services", which validates the TPM's **endorsement-key (EK) certificate**.
   - Microsoft's published samples do this with Windows tooling (`EnrollAik.ps1` wraps the Windows Cert Request utility).
   - Microsoft notes a **virtual TPM cannot obtain an AIK certificate** because it lacks a trusted EK certificate ([microsoft/Attestation-Client-Samples README](https://github.com/microsoft/Attestation-Client-Samples)).
@@ -127,14 +127,14 @@
 - **Valve's general guidance** says kernel-space anti-cheat is "not currently supported and not recommended" under Proton ([Valve Steamworks](https://partner.steamgames.com/doc/steamdeck/proton)).
 - **Community tracker:** GamingOnLinux lists every RICOCHET title, including MW4 (entry updated 2026-10-21), as "Broken" ([GOL](https://www.gamingonlinux.com/anticheat/vendor/ricochet-anti-cheat/), secondary).
 
-#### 1.5 RICOCHET: technical need vs publisher authorisation
+#### 1.5 RICOCHET: technical need vs publisher authorization
 
 - **Technical needs (Windows today):**
   - a Windows kernel driver monitoring processes that touch the game (`technical_incompatibility`: cannot load in Linux or Wine);
   - a TPM 2.0 with valid EK certificate chain and working firmware (`platform_security_deficiency` only in the firmware sense; OS-agnostic);
   - Secure Boot on;
   - a Windows-generated TCG log and AIK quotes evaluated by MAA (`technical_incompatibility` for the client side).
-- **Publisher authorisation:** whether to ship a Linux client at all, and whether an MAA policy (or another verifier) would accept a Linux measured-boot/IMA profile and which kernels/keys it would trust. Activision has not opened this door.
+- **Publisher authorization:** whether to ship a Linux client at all, and whether an MAA policy (or another verifier) would accept a Linux measured-boot/IMA profile and which kernels/keys it would trust. Activision has not opened this door.
 
 ### 2. BattlEye (BattlEye Innovations)
 
@@ -144,8 +144,8 @@
 - **BEDaisy.sys** is the kernel driver; **BEService** is the Windows service; the in-game client and launcher are user-mode. A 2026 static/dynamic analysis reports (secondary, not vendor-confirmed):
   - BEService loads BEDaisy on demand when a protected game launches, and it unloads on exit;
   - it registers as a filesystem minifilter;
-  - it is heavily virtualised/obfuscated;
-  - it refuses to initialise when a kernel debugger is attached
+  - it is heavily virtualized/obfuscated;
+  - it refuses to initialize when a kernel debugger is attached
   
   ([s4dbrd.github.io](https://s4dbrd.github.io/posts/reversing-bedaisy), secondary).
 - **Integrity conditions in BattlEye's own FAQ** ([BattlEye FAQ](https://battleye.com/support/faq)):
@@ -193,15 +193,15 @@ Sources: Valve's `ajaxgetdeckappcompatibilityreport` endpoint (see Sources) and 
 
 **No public statement found** as of 2026-12-01 (BattlEye site, FAQ, press search). Because the web searches ended early, BattlEye's social-media posts after Epic's 2026-10-14 announcement were not checked. This needs a follow-up.
 
-#### 2.6 BattlEye: technical need vs publisher authorisation
+#### 2.6 BattlEye: technical need vs publisher authorization
 
 - **Technical (Windows):** kernel driver BEDaisy (`technical_incompatibility` on Linux); no test-signing, no kernel debugger, intact kernel, no known-vulnerable drivers (all `platform_security_deficiency`-type properties on Linux).
 - **Linux today:** a user-space protection path already exists and works for many titles.
-- **Publisher authorisation is the dominant blocker:** each title must be enabled at the developer's request, and the biggest competitive titles have not been enabled.
+- **Publisher authorization is the dominant blocker:** each title must be enabled at the developer's request, and the biggest competitive titles have not been enabled.
 
 ### 3. Riot Vanguard (VALORANT, League of Legends)
 
-- **Why it starts at boot.** The driver loads when the system boots so it can see whether any vulnerable driver broke kernel integrity before the game started (the "who loads first" problem). It keeps a local blocklist of drivers favoured by cheaters ([Riot, 2026-06-24](https://www.riotgames.com/en/news/vanguard-on-demand)).
+- **Why it starts at boot.** The driver loads when the system boots so it can see whether any vulnerable driver broke kernel integrity before the game started (the "who loads first" problem). It keeps a local blocklist of drivers favored by cheaters ([Riot, 2026-06-24](https://www.riotgames.com/en/news/vanguard-on-demand)).
 - **Baseline requirements.**
   - VALORANT already requires TPM and Secure Boot on Windows 11.
   - From **2026-12-11**, all **Ascendant+** PC players, including those on Windows 10, need TPM and Secure Boot, with expansion to more ranks during 2027 ([VALORANT patch notes 13.11, 2026-12-01](https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-13-11/)).
@@ -210,7 +210,7 @@ Sources: Valve's `ajaxgetdeckappcompatibilityreport` endpoint (see Sources) and 
 - **VAN:Restriction.** Applied to accounts or hardware IDs that look suspicious. It forces specific security features or a firmware update before the player can continue ([Riot, 2025-12-18](https://www.riotgames.com/en/news/vanguard-security-update-motherboard)).
   - For restricted accounts only an **fTPM** is accepted: discrete TPMs are easy to swap, which would make hardware-ban evasion cheap.
   - For about a year Riot has applied full IOMMU restrictions to high-ranked DMA cheaters ([Riot, 2026-06-24](https://www.riotgames.com/en/news/vanguard-on-demand)).
-- **Firmware pre-boot DMA flaw.** Riot found motherboard firmware that reported "Pre-Boot DMA Protection" as active while the IOMMU was not actually initialised in early boot. Vendors issued BIOS fixes, and VAN:Restriction now prompts affected players to update. Riot cites CVE-2025-11901, CVE-2025-14303 and CVE-2025-14304 ([Riot](https://www.riotgames.com/en/news/vanguard-security-update-motherboard)). NVD attributes them to ASUS (Intel 400-700-series boards), MSI and ASRock. The MSI and ASRock entries describe pre-OS arbitrary memory read/write by a DMA-capable PCIe device because the "IOMMU was not properly enabled" ([NVD 11901](https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2025-11901), [14303](https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2025-14303), [14304](https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2025-14304)).
+- **Firmware pre-boot DMA flaw.** Riot found motherboard firmware that reported "Pre-Boot DMA Protection" as active while the IOMMU was not actually initialized in early boot. Vendors issued BIOS fixes, and VAN:Restriction now prompts affected players to update. Riot cites CVE-2025-11901, CVE-2025-14303 and CVE-2025-14304 ([Riot](https://www.riotgames.com/en/news/vanguard-security-update-motherboard)). NVD attributes them to ASUS (Intel 400-700-series boards), MSI and ASRock. The MSI and ASRock entries describe pre-OS arbitrary memory read/write by a DMA-capable PCIe device because the "IOMMU was not properly enabled" ([NVD 11901](https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2025-11901), [14303](https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2025-14303), [14304](https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2025-14304)).
 - **IOMMU check detail.** Vanguard checks that the IOMMU is enabled in BIOS. It does not require Windows to report Kernel DMA Protection as "On", and some OEM drivers are incompatible with DMA protection ([Riot support](https://support.riotgames.com/en-us/riot/support-tools/enabling-iommu)).
 - **Vanguard Pre-Check / On-Demand (2026-06-24).** An optional mode in which the driver runs only while a Riot game runs. Requirements ([Riot](https://www.riotgames.com/en/news/vanguard-on-demand); [Riot support](https://support.riotgames.com/en-us/riot/performance/vanguard-pre-check)):
   - Windows 11 **25H2+**, because the **Runtime Driver Attestation Report** first shipped there;
@@ -222,10 +222,10 @@ Sources: Valve's `ajaxgetdeckappcompatibilityreport` endpoint (see Sources) and 
   
   The Runtime Driver Attestation Report measures each on-demand driver's name and hash into the TPM, the way Windows Boot Manager does for boot-start drivers. Vanguard can then learn which drivers loaded while it was not running, from a PII-free, extend-only record. About 34-35% of players already qualified, and about 3% lack the hardware.
 - **Linux stance (2024).** Riot said Linux "does not currently afford us sufficient ability to attest boot state or kernel modules". It added that differences between distributions make this harder, that emulation or VMs are dangerous, and that roughly 800 Linux users were not worth the risk ([Riot dev blog, 2024-04-11](https://www.leagueoflegends.com/en-us/news/dev/dev-vanguard-x-lol/)). Riot named attestation of boot state and kernel modules as the missing capability. That is exactly what EAC Linux v2's requirements aim to provide.
-- **Technical vs authorisation.**
+- **Technical vs authorization.**
   - Technical: the boot-start Windows driver (`technical_incompatibility`).
   - Platform properties the Linux equivalent would need: SB, TPM, IOMMU, an HVCI-like guarantee, and a runtime driver/module attestation record.
-  - Riot's 2024 refusal is an authorisation and risk decision layered on top.
+  - Riot's 2024 refusal is an authorization and risk decision layered on top.
 
 ### 4. FACEIT (Counter-Strike 2 third-party platform)
 
@@ -306,7 +306,7 @@ Sources: Valve's `ajaxgetdeckappcompatibilityreport` endpoint (see Sources) and 
 ## Requirements discovered
 
 Notes:
-- "Default status" is given only where known. Most distro-default facts were **not** verified in R2; they are labelled and left to the kernel/distro parts.
+- "Default status" is given only where known. Most distro-default facts were **not** verified in R2; they are labeled and left to the kernel/distro parts.
 - Verification commands marked (bg) are background knowledge (unverified) and should be confirmed during implementation.
 
 | # | Requirement | Required by (URL) | Category | Windows mechanism | Linux equivalent | Default status: Fedora / Bazzite / Ubuntu (where known) | How to verify independently |
@@ -321,7 +321,7 @@ Notes:
 | 8 | Boot chain contains only accepted, non-revoked, current loaders (no self-signed, no DBX-revoked, no old GRUB) | FACEIT TPM attestation ([FACEIT](https://support.faceit.com/hc/en-us/articles/20669555338268-TPM-attestation-failed)); EAC v2 well-known keys only (anchor) | publisher_authorization (which signers are accepted) + platform_security_deficiency (updates/revocation hygiene) | db/dbx; Windows UEFI CA 2023 | Distro-signed shim/GRUB/systemd-boot; SBAT; dbx updates via fwupd (bg) | FACEIT: standard Ubuntu/Fedora loaders "generally permitted" (Windows-side attestation) | `mokutil --list-enrolled`; replay PCR4/PCR7 events with `tpm2_eventlog` (bg) |
 | 9 | Remote attestation of boot state to a vendor-chosen verifier | RICOCHET → MAA ([S04](https://www.callofduty.com/blog/2026/06/call-of-duty-black-ops-7-warzone-ricochet-anti-cheat-season-04)); FACEIT ([FAQ](https://support.faceit.com/hc/en-us/articles/23117181142556)); MS baseline token ([MS](https://techcommunity.microsoft.com/blog/windows-itpro-blog/a-verifiable-security-state-with-windows-baseline-protection/4572654)); EAC v2 (anchor) | technical_incompatibility (Windows-only client stacks: `Tbsi_Get_TCG_Log_Ex`, NCrypt claims) + publisher_authorization (policy must accept Linux evidence) | MAA TPM attestation; Windows Device Health; baseline token | TPM quote + TCG log (`/sys/kernel/security/tpm0/binary_bios_measurements`, bg) + IMA log. MAA documents Linux TCG+IMA evidence ([MAA](https://learn.microsoft.com/en-us/azure/attestation/tpm-attestation-concepts)) | Not verified here | `tpm2_quote` + `tpm2_checkquote` with nonce, event-log replay; Keylime as independent verifier (bg) |
 | 10 | Measured-boot event log present and consistent ("TCG Event Log failure") | RICOCHET ([support](https://support.activision.com/articles/trusted-platform-module-and-secure-boot)); EAC v2 #4 | platform_security_deficiency | Windows WBCL / TCG log | Firmware log exposed by kernel; GRUB and systemd-boot/stub measure kernel, initrd and cmdline (anchor; PCR details bg) | Epic: systemd-boot and GRUB measure by default (anchor) | Replay log against PCRs (`tpm2_eventlog`, `systemd-analyze pcrs`, bg) |
-| 11 | OS currency / version floor | CoD Win10 22H2+ ([support](https://support.activision.com/articles/trusted-platform-module-and-secure-boot)); Vanguard Pre-Check Win11 25H2+ ([Riot](https://support.riotgames.com/en-us/riot/performance/vanguard-pre-check)); FACEIT Win10 22H2+ESU, then Win11 ([FAQ](https://support.faceit.com/hc/en-us/articles/23117181142556)); MS baseline is versioned | technical_incompatibility (Windows build requirement) + platform_security_deficiency (Linux analogue: patched-kernel floor) | Windows build/servicing | Attested kernel version (IMA `CRITICAL_DATA`/kernel version; MAA `kernelVersions` claim) plus SBAT/revocation of old signed kernels | Not verified | `uname -r` locally; remotely from IMA log ([MAA](https://learn.microsoft.com/en-us/azure/attestation/tpm-attestation-concepts)) |
+| 11 | OS currency / version floor | CoD Win10 22H2+ ([support](https://support.activision.com/articles/trusted-platform-module-and-secure-boot)); Vanguard Pre-Check Win11 25H2+ ([Riot](https://support.riotgames.com/en-us/riot/performance/vanguard-pre-check)); FACEIT Win10 22H2+ESU, then Win11 ([FAQ](https://support.faceit.com/hc/en-us/articles/23117181142556)); MS baseline is versioned | technical_incompatibility (Windows build requirement) + platform_security_deficiency (Linux analog: patched-kernel floor) | Windows build/servicing | Attested kernel version (IMA `CRITICAL_DATA`/kernel version; MAA `kernelVersions` claim) plus SBAT/revocation of old signed kernels | Not verified | `uname -r` locally; remotely from IMA log ([MAA](https://learn.microsoft.com/en-us/azure/attestation/tpm-attestation-concepts)) |
 | 12 | VBS (hypervisor-isolated security environment) | Vanguard Pre-Check ([Riot](https://www.riotgames.com/en/news/vanguard-on-demand)); FACEIT ([FAQ](https://support.faceit.com/hc/en-us/articles/23117181142556)); EA listed ([S4](https://www.ea.com/games/battlefield/battlefield-6/news/battlefield-6-anticheat-update-season-4)); MS baseline | technical_incompatibility as specified; property-level platform_security_deficiency (no mainline Linux equivalent) | Hyper-V VTL1 secure kernel | None in mainline (bg). KVM/pKVM-based research only; status not checked (the web searches ended early) | None (bg) | Windows: `msinfo32` "Virtualization-based security: Running" (bg). Linux: n/a |
 | 13 | HVCI / memory integrity (hypervisor-enforced kernel code integrity) | Vanguard Pre-Check; FACEIT some players; EA listed; MS baseline; Windows default from Oct 2026 ([MC1465669](https://mc.merill.net/message/MC1465669)) | technical_incompatibility as specified; property-level platform_security_deficiency | HVCI in VTL1 | Partial only: enforced module signing + lockdown integrity + IPE LSM ([kernel doc](https://raw.githubusercontent.com/torvalds/linux/master/Documentation/admin-guide/LSM/ipe.rst)) + strict kernel W^X (bg). No hypervisor enforcement | None equivalent (bg) | Windows: `msinfo32` services "Hypervisor enforced Code Integrity" (bg). Linux: `cat /sys/kernel/security/lockdown`; module.sig_enforce |
 | 14 | Block known-vulnerable (but signed) kernel drivers | BattlEye ([FAQ](https://battleye.com/support/faq)); Vanguard local blocklist and VBS blocklist ([Riot](https://www.riotgames.com/en/news/vanguard-on-demand)); MS baseline | platform_security_deficiency (no standard Linux revocation list for signed modules) | Microsoft Vulnerable Driver Blocklist (with VBS/HVCI) | Not standard. Candidates: distro module-hash denylist enforced via IPE or BPF LSM; key revocation; kernel version floor | None (bg) | n/a today; future: signed denylist in measured boot plus attested policy |
@@ -352,7 +352,7 @@ Notes:
    - **Kernel debugger off:** lockdown integrity blocks kernel-write debugging but not read-side tools (kprobes, BPF kernel reads, `/proc/kcore`, perf). Those are confidentiality-mode reasons ([security.h](https://raw.githubusercontent.com/torvalds/linux/master/include/linux/security.h)). Decide deliberately whether a "gaming boot" should forbid read-side introspection by root, and how that interacts with vendors' own eBPF programs.
    - **Version floor:** attest kernel version and refuse kernels older than a TGOS-defined floor (MAA can extract `kernelVersions` from IMA).
    - **HVCI-class code integrity:** plan a research track. Mainline Linux has no hypervisor-enforced kernel code integrity. In the near term, combine enforced module signing, lockdown integrity, IPE and strict kernel memory permissions, and be explicit with vendors that this is weaker than HVCI.
-3. **Ship a TGOS "baseline" posture service modelled on Windows baseline protection and EAC v2.** It should provide:
+3. **Ship a TGOS "baseline" posture service modeled on Windows baseline protection and EAC v2.** It should provide:
    - a versioned criteria set;
    - a local yes/no answer with the list of missing items;
    - an evidence bundle (TPM quote + TCG log + IMA log + EK/AIK material) verifiable by Epic, MAA, Keylime or any vendor;
@@ -374,7 +374,7 @@ Notes:
    - Track the 2026 Microsoft CA rollover ([Microsoft KB](https://support.microsoft.com/en-us/topic/windows-secure-boot-certificate-expiration-and-ca-updates-7ff40d33-95dc-4c3c-8725-a9b95457578e)).
 7. **Offer a vendor-neutral "protected game process" facility.** Windows vendors use kernel callbacks to strip handles to the game process. A TGOS-maintained LSM/BPF-LSM policy could do the same for ptrace, `process_vm_readv`, `/proc/<pid>/mem` and perf/BPF attach on a designated game process. That lowers the bar for BattlEye-, RICOCHET- or FACEIT-style vendors to build a Linux client without shipping their own kernel module. Its value depends on vendor uptake (`publisher_authorization`).
 8. **DMA.** Make strict IOMMU (no passthrough) the default in the gaming boot entry, and report IOMMU state in the evidence bundle. Note that RICOCHET relies on DMA *detection* rather than an IOMMU requirement. Vanguard and FACEIT gate on IOMMU, Vanguard does so per-account. Linux cannot close the pre-OS window, so firmware attestation (point 5) matters.
-9. **Make server-side measures part of the publisher pitch.** Activision's Server Culling, ML aimbot/behaviour models and hallucination decoys, and EA's match-infection metrics, are platform-agnostic. They reduce how much trust a publisher must put in a Linux client. TGOS's publisher-facing case should pair strong attestation with those measures.
+9. **Make server-side measures part of the publisher pitch.** Activision's Server Culling, ML aimbot/behavior models and hallucination decoys, and EA's match-infection metrics, are platform-agnostic. They reduce how much trust a publisher must put in a Linux client. TGOS's publisher-facing case should pair strong attestation with those measures.
 
 ---
 
@@ -390,9 +390,9 @@ Notes:
   - Microsoft is versioning a baseline and auto-enabling memory integrity.
   
   Each step widens the gap between "Linux can match EAC v2" and "Linux can match what Windows-only vendors now demand", especially on VBS/HVCI, where Linux has no mainline equivalent.
-- **Linux HVCI analogue not assessed.** The status of hypervisor-enforced kernel-integrity work (e.g., Heki) was not checked because the web searches ended early. IPE exists in mainline, but no distro default use was verified.
+- **Linux HVCI analog not assessed.** The status of hypervisor-enforced kernel-integrity work (e.g., Heki) was not checked because the web searches ended early. IPE exists in mainline, but no distro default use was verified.
 - **Firmware undermines every OS's claims.** Examples: the AMD fTPM attestation bug; pre-boot DMA CVEs on ASUS, MSI and ASRock boards; MSI Secure Boot defaults that do not enforce. Platform attestation is only as good as the firmware.
-- **Privacy tension.** Hardware bans keyed on the TPM EK (Riot; Activision's "stronger hardware banning") conflict with privacy-preserving attestation designs. Vendors are unlikely to accept anonymised attestation for bans.
+- **Privacy tension.** Hardware bans keyed on the TPM EK (Riot; Activision's "stronger hardware banning") conflict with privacy-preserving attestation designs. Vendors are unlikely to accept anonymized attestation for bans.
 - **Data discrepancies to resolve.**
   - Activision Season 04 (June 2026) put failing Warzone players into a BR Casual pool. The current support article says MW4 and Warzone non-compliant players cannot play any online mode. This is probably a later tightening, but the date is undocumented.
   - Valve rates DayZ `SteamOSDoesNotSupport`, while GOL reports it working.

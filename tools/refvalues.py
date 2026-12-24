@@ -756,7 +756,7 @@ def verify_grub_allowlist(path: Path, roots: list[Path] | None = None) -> list[s
 # shim 16.1 starts \mm<arch>.efi from import_mok_state() when a MOK request is pending (mok.c check_mok_request ->
 # shim.c start_image -> pe.c handle_image), after verifying it with its own trust (verify_buffer: vendor certificate, db,
 # MokList) and measuring its Authenticode digest into PCR 4 (tpm_log_pe), exactly like GRUB. A MokManager image is
-# recognised by content: an x86-64 PE with shim's SBAT component, without shim's .vendor_cert section, carrying the
+# recognized by content: an x86-64 PE with shim's SBAT component, without shim's .vendor_cert section, carrying the
 # UTF-16 menu title "Perform MOK management" (MokManager.c enter_mok_menu; neither shim nor fallback has it).
 MOKMANAGER_MARKER = "Perform MOK management".encode("utf-16-le")
 

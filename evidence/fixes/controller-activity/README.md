@@ -21,7 +21,7 @@ What they confirmed, and what changed:
 |---|---|
 | Wii Remote sensor nodes (accelerometer, IR) get `ID_INPUT_JOYSTICK` without buttons, and opening them turns the sensors on (hid-wiimote); hid-steam takes the 2015 Steam Controller out of its mouse and keyboard mode on open | Capabilities from sysfs before the open (a controller button or main axis; no letter keys, no pointer motion); devices bound to the HID drivers `hid-steam` or `wiimote` are not opened and are named once in the journal |
 | Hat codes counted as a d-pad for every driver; some drivers put trackpads, analog triggers, sticks or IR points there | A hat code is a d-pad only with the range -1..1; others are measured like any axis |
-| A quarter of the range was half of a centred stick's way: analog-only play did not count | A twentieth of the range, at least twice the fuzz and the flat zone |
+| A quarter of the range was half of a centered stick's way: analog-only play did not count | A twentieth of the range, at least twice the fuzz and the flat zone |
 | At most one call every 20 s, with activity in between dropped: the idle time could reach almost 40 s during play | At most every 5 s, and one more call at the end of the 5 s if there was activity |
 | The main loop and closing of files were not tested; a busy loop would have passed | Tests of the loop with a fake select and clock, of every close, of EAGAIN, of a flooding device (at most 16 x 64 events per step) |
 | `busctl` was found through `PATH` (the user's own folders first); its error text could add lines to the journal | `/usr/bin/busctl`; error text and device names as one printable line |

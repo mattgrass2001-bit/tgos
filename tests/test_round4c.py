@@ -309,7 +309,7 @@ def test_d4bp2_73_apu_still_passes_and_identity_elsewhere_still_fails(release):
 
 def _inventory_result(groups: dict[str, str], tmp_path) -> tuple[str, int]:
     """Run the image hardening script's own IOMMU-inventory fragment (from 'groups=0; identity=()' to 'result=degraded')
-    over a modelled /sys/kernel/iommu_groups, and return (result, number of problems). This is the exact bash the D4BP-2
+    over a modeled /sys/kernel/iommu_groups, and return (result, number of problems). This is the exact bash the D4BP-2
     change touched; the counterfactual is TGOS_TEST_IMAGE_FILES pointing at the pre-r4c script (there it adds a problem and
     result becomes 'degraded')."""
     import re

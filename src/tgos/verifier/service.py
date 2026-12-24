@@ -1,7 +1,7 @@
 """TGOS development verifier: appraises TPM evidence against EAC Linux v2-style platform requirements.
 
 This is an independent, open verifier for development and for distribution maintainers. Its results are
-labelled as such and are never presented as an anti-cheat vendor's decision.
+labeled as such and are never presented as an anti-cheat vendor's decision.
 """
 from __future__ import annotations
 
@@ -78,7 +78,7 @@ APPRAISAL_WAIT = 60
 MAX_IMA_ENTRIES = 300_000
 # HTTP front end (review verifier-10): at most MAX_CONNECTIONS requests are served at once (503 beyond that); a client
 # gets IO_TIMEOUT seconds per socket operation and REQUEST_DEADLINE seconds in total to deliver its request, so a
-# stalled or trickling client can neither pin an unbounded number of threads nor hold a slot for ever.
+# stalled or trickling client can neither pin an unbounded number of threads nor hold a slot forever.
 MAX_CONNECTIONS = 16
 IO_TIMEOUT = 30
 REQUEST_DEADLINE = 120
@@ -776,7 +776,7 @@ class Verifier:
         this verifier's secret key, of EK_PSEUDONYM_LABEL and the EK's public key as DER SubjectPublicKeyInfo. It is
         computed over the key, not over the bytes the attester sent: the EK as TPM2B_PUBLIC or as bare TPMT_PUBLIC, and
         with any authPolicy, attributes or explicit exponent that the certificate check and MakeCredential ignore, has one
-        pseudonym (audit TPM-2). `ek` may be the marshalled public area."""
+        pseudonym (audit TPM-2). `ek` may be the marshaled public area."""
         area = s.parse_public(ek) if isinstance(ek, (bytes, bytearray)) else ek
         spki = area.public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
         return hmac.new(self.pseudonym_key, EK_PSEUDONYM_LABEL + spki, hashlib.sha256).hexdigest()[:32]
@@ -915,7 +915,7 @@ class Verifier:
         sends is refused and the session stays open."""
         open_note = " (session left open)"
         try:
-            ev = Evidence.from_dict(body)   # the parsed request itself: no second serialise/parse copy (PROTO-1)
+            ev = Evidence.from_dict(body)   # the parsed request itself: no second serialize/parse copy (PROTO-1)
         except (ValueError, KeyError, TypeError) as exc:
             raise VerifierError(f"malformed evidence: {exc}{open_note}") from exc
         if ev.session_id != sid:
@@ -945,9 +945,9 @@ class Verifier:
         received = _uptime() if received is None else received
         sess = self._open_session(sid, received)
         ev = self._admit(sid, sess, body)
-        # Content-addressed copy of the evidence (verifier-11), serialised before the session is used up, so that a body
+        # Content-addressed copy of the evidence (verifier-11), serialized before the session is used up, so that a body
         # that is not standard JSON (an in-process caller's float('inf'), audit VER-5) is refused with the session left
-        # open, and written before the appraisal builds its own objects, so the serialised copy is not alive at the same
+        # open, and written before the appraisal builds its own objects, so the serialized copy is not alive at the same
         # time as the parsed IMA list (PROTO-1: peak memory).
         try:
             evidence_blob = canonical(body)
@@ -1202,7 +1202,7 @@ def verify_result_signature(signed: dict, expected_public_key: str | bytes | Non
 
 class _DeadlineReader(io.RawIOBase):
     """Socket reader with an overall deadline. The per-operation timeout alone would let a client trickle one byte
-    every IO_TIMEOUT - 1 seconds and keep a worker for ever (slowloris); this bounds the whole request."""
+    every IO_TIMEOUT - 1 seconds and keep a worker forever (slowloris); this bounds the whole request."""
 
     def __init__(self, sock: socket.socket, deadline: float, per_op: float):
         super().__init__()

@@ -5,7 +5,7 @@
 sender must be able to answer the maintainers' questions about the code. Both count in that decision.
 
 The patches, as `git format-patch` wrote them against v7.4-rc7: [patches/iommu-2026-12-15/](patches/iommu-2026-12-15/).
-They are kernel code, so they are under the kernel's licence, GPL-2.0-only, not this repository's Apache-2.0
+They are kernel code, so they are under the kernel's license, GPL-2.0-only, not this repository's Apache-2.0
 ([NOTICE](../../NOTICE), [D-098](../decisions.md#d-098)). The tests and their logs: [evidence/upstream-iommu-2026-12-15/](../../evidence/upstream-iommu-2026-12-15/README.md)
 (DEVELOPMENT.md E-109). Why they are built this way: [D-097](../decisions.md#d-097). Every result is VIRTUAL: QEMU
 with an emulated Intel IOMMU, in a cloud container.
@@ -97,7 +97,7 @@ The kernel's rules for patches written with an AI assistant are in `Documentatio
 `generated-content.rst`. An assistant must not add `Signed-off-by` and must never send anything itself. The sender
 should say which tools were used, in the cover letter and the changelogs; each patch and the cover letter already say
 so. The `Signed-off-by` line certifies the Developer's Certificate of Origin (`Documentation/process/submitting-patches.rst`):
-that the sender has the right to submit the code under the kernel's licence. Only a person can certify it.
+that the sender has the right to submit the code under the kernel's license. Only a person can certify it.
 
 1. Read the three patches and the cover letter until you can explain every line. Maintainers may ask, and the rules say
    not to send what you cannot defend.

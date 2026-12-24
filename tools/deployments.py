@@ -27,7 +27,7 @@ cannot be told apart this way: run it on a VM that the release run tested. `add 
 elsewhere, unchecked. `add` refuses to name a release in a withdrawn entry: K-11 would still refuse it.
 
 To refuse a deployment (a release found to be unsafe), set its entry's `withdrawn` to the reason, by hand; `verify`
-checks the file afterwards. Writes only the file given with --file, through a `.new` file beside it that holds the
+checks the file afterward. Writes only the file given with --file, through a `.new` file beside it that holds the
 result until it has been checked.
 """
 from __future__ import annotations

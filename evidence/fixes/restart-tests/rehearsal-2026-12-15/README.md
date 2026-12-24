@@ -63,7 +63,7 @@ run stopped after the false alarm without printing it. The "One series" runs pri
 1. **The lab tool's `hang` check gave a false alarm (fixed here).** `provoke_restarts.py` reads the VM's console log through a
    buffer. Its pattern is `emergency mode|Reached target emergency`. It matched the kernel log's line `systemd[1]: Reached target
    emergency.target` and reset the VM. The console's own `[  OK  ] Reached target emergency.target` line does not match, because
-   systemd colours the unit's name (the excerpts have the colour codes removed). The same start's later line "You are in
+   systemd colors the unit's name (the excerpts have the color codes removed). The same start's later line "You are in
    emergency mode" was still in the buffer after the reset, so the check counted it as a second hung start. It reset the VM again, this time
    during the next start's firmware, and reported a loop. The console shows one hung start, then two resets close together,
    then an ordinary start ([serial-excerpts.txt](serial-excerpts.txt), first part). After this false alarm `hang` did not wait for
@@ -88,7 +88,7 @@ run stopped after the false alarm without printing it. The "One series" runs pri
 
    Either way the cleanup runs, and the restart that is already queued goes on. This is inferred from the code and the console.
    It was not reproduced: the VM's journal of that start was lost when the VM was reverted for the next case, and the second
-   run did not hit the window. The second review chose this behaviour on purpose (L2 in [../review.md](../review.md): a signal
+   run did not hit the window. The second review chose this behavior on purpose (L2 in [../review.md](../review.md): a signal
    before the handlers are reset "runs the cleanup while the PC shuts down: the safe side"; its notes name the Ctrl+C case too). The
    rehearsal shows what that costs. The series is lost, the PC does an ordinary start with nothing of the tests left, and no
    summary says so. The program has already printed its warning about the module traces, and the restart clears them. Nothing
@@ -126,6 +126,6 @@ findings, and all are handled above ([review.md](review.md)).
 - Part of section 5's list of what to compare before and after: `rpm-ostree status` (the same deployments, nothing staged),
   `rpm-ostree kargs` and `/tmp/tgos-physical-*`. `provoke_restarts.py` does not print them. On 0.1.7 `/var/lib/tgos` held no
   file, so its hash (`e3b0c442…`, the hash of nothing) compared nothing there.
-- Whether a start that logs in by itself (autologin) honours `/run/nologin`. The VM shows the login screen.
+- Whether a start that logs in by itself (autologin) honors `/run/nologin`. The VM shows the login screen.
 - The safety review with the VM (hand-off step 4). Until it is done, `REHEARSED` stays `False` and the program refuses a real PC.
 - Anything on a real PC (E-070).

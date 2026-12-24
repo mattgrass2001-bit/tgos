@@ -128,6 +128,6 @@ def test_a_registry_that_is_down_is_no_refusal(case, name, play):
 
 @pytest.mark.parametrize("case, name", [(case, name) for case, names in REFUSED.items() for name in names])
 def test_a_refusal_for_another_reason_does_not_count(case, name, play):
-    """A version without a signature that is refused for its key was not refused for what the case names, and the other way round."""
+    """A version without a signature that is refused for its key was not refused for what the case names, and the other way around."""
     _, said = play(case, down=name, instead=OTHER_KEY if name in SAYS else SAYS["unsigned"])
     assert said.count("+++ FAILED: and the journal says") == 1, said

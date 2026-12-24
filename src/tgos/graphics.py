@@ -117,7 +117,7 @@ class Stop:
     error: bool = False                                      # nothing had stopped: the card reported an error in a program's work, and the driver ended that
     itself: bool = False                                     # the work ended after all, before the driver had restarted the card
     gone: bool = False                                       # the driver said that only a restart helps: no later line of it takes that back
-    screen: str = ""                                         # afterwards the driver waited in vain for the screen: its line about that
+    screen: str = ""                                         # afterward the driver waited in vain for the screen: its line about that
     named: list[tuple[str, int]] = field(default_factory=list)      # the programs whose work was stopped, by the driver's own lines
     words: list[str] = field(default_factory=list)           # the first line and the last one that says how it ended
     seen: float = 0.0                                        # the last line of any kind
@@ -317,7 +317,7 @@ class NewLines:
                 data = os.read(self.p.stdout.fileno(), 1 << 16)
             except BlockingIOError:
                 break
-            if not data:                                     # it ended by itself: it is started again a few times, not for ever
+            if not data:                                     # it ended by itself: it is started again a few times, not forever
                 self.left -= 1
                 self.close()
                 break
@@ -375,7 +375,7 @@ def seen(s: Stop, of_game: bool = False) -> list[str]:
 AFTER_THAT = "This can happen once in a while on any system, and you don't need to fix anything."
 AGAIN = ("If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the "
          "cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it "
-         "afterwards. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.")
+         "afterward. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.")
 AFTER_AN_UPDATE = "If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back."
 ONCE = f"{KEYS}, once, and wait two minutes: the PC should close everything and restart."      # not twice: the second press restarts at once (D-290)
 OR_ELSE = "Pressed again, the keys restart it at once, and what's not saved is lost. If they do nothing, hold the power button."

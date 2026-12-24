@@ -47,7 +47,7 @@ TYPES = {
 @pytest.mark.parametrize("tname", sorted(TYPES))
 @pytest.mark.parametrize("where", ["PCR 4 kernel", "PCR 2 driver"])
 def test_rx_any_logged_type_is_looked_up(tname, where):
-    """A revoked image relabelled as any other type, in the kernel's place or as the PCR 2 driver, is still refused (review faults R1,
+    """A revoked image relabeled as any other type, in the kernel's place or as the PCR 2 driver, is still refused (review faults R1,
     R2: a scan that skips EV_IPL, EV_COMPACT_HASH and EV_POST_CODE, or that reads PCR 2 only for driver and firmware-blob types, gave a
     false met there)."""
     index = T.GEN_KERNEL if where == "PCR 4 kernel" else T.GEN_DRIVER
@@ -92,7 +92,7 @@ def test_rx_revocation_is_a_tpm_bound_problem_not_a_label():
 
 
 def test_rx_relabelled_as_action_with_contradicting_data_is_still_looked_up():
-    """A revoked kernel relabelled EV_EFI_ACTION (its data then contradicts its digest, an 'unbound' event): K-1 itself must still name
+    """A revoked kernel relabeled EV_EFI_ACTION (its data then contradicts its digest, an 'unbound' event): K-1 itself must still name
     the revocation, not only MB-2's 'event data contradicts digests' (review fault R5)."""
     raw = T.redigest(T.protected_log(), T.GEN_KERNEL, T.X64_SHIM, etype=tcg.EV_EFI_ACTION)
     c, v = T.appraise(raw)

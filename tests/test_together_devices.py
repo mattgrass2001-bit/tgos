@@ -253,7 +253,7 @@ def test_a_controller_that_leaves_takes_its_activity_with_it(tmp_path, second_pr
 
 @pytest.mark.parametrize("what", ["on the table", "two of them", "comes back every minute"])
 def test_a_controller_that_nobody_touches_does_not_hold_the_lock_off(tmp_path, what):
-    """Its sticks tremble all the time. Two of them: the real one, and the one that Steam makes from it. Or it goes and comes back every minute. A button afterwards counts, so it was heard all along."""
+    """Its sticks tremble all the time. Two of them: the real one, and the one that Steam makes from it. Or it goes and comes back every minute. A button afterward counts, so it was heard all along."""
     pads = ("event1", "event2") if what == "two of them" else ("event1",)
     pc = Evening(tmp_path, pads=pads)                                                        # noqa: F811
     pc.plan.append((1010, pc.press))

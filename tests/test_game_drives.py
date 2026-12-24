@@ -232,7 +232,7 @@ def test_little_free_space_is_a_note_and_not_a_problem(box, monkeypatch):
 
 
 def test_a_full_drive_is_a_problem_with_one_thing_to_do(box, monkeypatch):
-    """Steam can't update a game there any more, and "0 problems" said that all was well (E-760)."""
+    """Steam can't update a game there anymore, and "0 problems" said that all was well (E-760)."""
     m = load()
     for free, level in ((0, "problem"), (m.GIB - 1, "problem"), (m.GIB, "note")):
         monkeypatch.setattr(m.shutil, "disk_usage", lambda p, free=free: SimpleNamespace(total=500 * m.GIB, used=500 * m.GIB - free, free=free))

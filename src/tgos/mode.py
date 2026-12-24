@@ -96,7 +96,7 @@ def grubenv_path(boot: Path = be.BOOT) -> Path:
 
 
 def read_grubenv(path: Path) -> dict[str, str]:
-    """A damaged block, as after a power cut while it was written, is empty for GRUB, and so it is here: the next write_grubenv makes a whole one of it, as
+    """A damaged block, as after a power loss while it was written, is empty for GRUB, and so it is here: the next write_grubenv makes a whole one of it, as
     tgos-failed-updates does at every start (D-176)."""
     try:
         data = path.read_bytes()

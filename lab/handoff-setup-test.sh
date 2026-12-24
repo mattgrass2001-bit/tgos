@@ -12,7 +12,7 @@
 # the 0.1.7 ISO. The user's files from an earlier run of this test are removed first, so the setup meets a home folder without them
 # (Firefox is downloaded again each time). Needs internet in the VM (Anthropic, GitHub, Flathub, Homebrew). The main runs use --yes:
 # no questions, steps 9 and 11 left out, step 10 because the lab user's sudo needs no password. The last step answers the questions
-# through a terminal (lab/pty-drive.py) with the lab's password-free sudo rule set aside and restored afterwards. Not testable here:
+# through a terminal (lab/pty-drive.py) with the lab's password-free sudo rule set aside and restored afterward. Not testable here:
 # the Claude and GitHub sign-ins, and windows on a real screen. Evidence: evidence/handoff/setup-test.txt, ending in RESULT: PASS or FAIL.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need qemu-system-x86_64 mkfs.vfat mcopy python3
@@ -35,7 +35,7 @@ system_state() {  # what must not change: the verdict, /etc (which files differ 
     echo "system flatpaks: $(flatpak list --system --columns=application 2>/dev/null | wc -l)"' 2>&1
 }
 {
-step "the stick's data partition as a FAT32 image labelled TGOS-DATA (copy of $DATA)"
+step "the stick's data partition as a FAT32 image labeled TGOS-DATA (copy of $DATA)"
 truncate -s 512M "$W/data.img"
 mkfs.vfat -F 32 -n TGOS-DATA "$W/data.img" >/dev/null
 mcopy -s -i "$W/data.img" "$DATA"/* ::/

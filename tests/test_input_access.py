@@ -320,7 +320,7 @@ def test_a_node_that_no_rule_gives_is_left_alone(tmp_path):
 
 @linux
 def test_the_rule_is_read_after_the_base_and_before_the_helper(tmp_path):
-    """Ordered after 73-seat-late.rules, or with the property's name misspelt, the rule takes nothing away (planted faults of E-154)."""
+    """Ordered after 73-seat-late.rules, or with the property's name misspelled, the rule takes nothing away (planted faults of E-154)."""
     node = Node("input", "event5", KEYBOARD, {}, RGB_KEYBOARD)
     late = rules_root(tmp_path / "late", with_tgos=False)
     shutil.copy(RULE, late / "74-tgos-input-access.rules")

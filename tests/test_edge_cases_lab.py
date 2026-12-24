@@ -1425,7 +1425,7 @@ class Restored:
     ("the second copy: ends with an error", "the daily update ran to its end"), ("loads the older one", 'the update "older" is not loaded'), ("the second copy: brings the newer one", "brings neither the older version nor anything else"),
     *((w, "TGOS says why") for w in ("says it failed", "says it was left", "does not say taken back", "loaded it first", "names another number", "compares with another", "gives no reason")),
     ("the page speaks of a failure", "the page Updates says the same"), ("the page names another one", "the page Updates says the same"), ("the page gives another number", "the page Updates says the same"), ("no way back", "offers the way back"), ("another way back", "offers the way back"), ("leaves another one", "offers the way back"),
-    ("goes back by itself", "the next start: still that version"), ("is not told", "the person is told at the login"), ("told of a failure", "the person is told at the login"), ("told of another number", "the person is told at the login"), ("does not come: clash", 'the update "clash" is loaded'), ("keeps the list", "no version is skipped any more"),
+    ("goes back by itself", "the next start: still that version"), ("is not told", "the person is told at the login"), ("told of a failure", "the person is told at the login"), ("told of another number", "the person is told at the login"), ("does not come: clash", 'the update "clash" is loaded'), ("keeps the list", "no version is skipped anymore"),
     ("the next one does not start", "the next version (boot menu"), ("brings more", "the update after that brings nothing more"), ("does not stay", "it stays"), ("not healthy at the end", "tgos status: exit 1")])
 def test_the_lab_sees_what_a_restored_disk_does_after_a_withdrawal(wrong, says, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
@@ -4788,7 +4788,7 @@ class Cards:
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"card_at_once": True}, "nobody has logged in, and the SD card is not mounted: /run/media"), ({"stick_at_once": True}, "with the screen locked the PC sees the disk and does not mount it: /run/media"),
-    ({"never": True}, "is mounted once the screen is unlocked: before no, after no"), ({"left": True}, "nothing waits for it any more: 77"), ({"no_card": True}, "the PC sees the SD card"),
+    ({"never": True}, "is mounted once the screen is unlocked: before no, after no"), ({"left": True}, "nothing waits for it anymore: 77"), ({"no_card": True}, "the PC sees the SD card"),
     ({"no_lock": True}, "`loginctl lock-sessions`: Class=user LockedHint=no"),
     ({"only_logind": True}, "a disk still waits, because Plasma's lock screen is there: /run/media"),
     ({"remembers": True}, "logind has started again and does not know that the screen is locked: Class=user LockedHint=yes"),
@@ -4892,7 +4892,7 @@ class Usb:
     ({"no_reader": True}, "a program can use the card reader, which lost its power too: no program"), ({"phone_at_once": True}, "its program cannot take it: phone usbfs"),
     ({"phone_lost": 2}, "once the screen is unlocked it has it: phone -"), ({"phone_lost": 3}, "once the screen is unlocked it has it: phone -"),
 ], ids=["healthy", "works at the login screen", "waits always", "works while locked", "no keyboard", "a known disk waits", "never let in", "no way back", "nobody lets in after a failure", "many crashes let in", "a crash lets in", "udev hears nothing", "read all the same", "the service falls over",
-        "no lock screen for the sleep", "a changed disk works", "the keyboard's own driver at once", "the plain driver for ever", "the reader waits", "a phone that works while locked", "a phone that came back stays dead", "a new phone stays dead"])
+        "no lock screen for the sleep", "a changed disk works", "the keyboard's own driver at once", "the plain driver forever", "the reader waits", "a phone that works while locked", "a phone that came back stays dead", "a new phone stays dead"])
 def test_the_case_of_the_usb_devices_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)
@@ -5073,7 +5073,7 @@ class Remapper:
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"deaf": True}, "the window gets the list of keyboards"), ({"not_root": True}, "the helper runs as root"), ({"writes": True}, "finds a file of root there"), ({"tells": True}, "another account's pipe"), ({"waits": True}, "says so"),
-    ({"breaks": True}, "afterwards the window works again"), ({"saves": True}, "where they are saved"), ({"no_display": True}, "root can ask `xmodmap`"), ({"others": True}, "no other command"),
+    ({"breaks": True}, "afterward the window works again"), ({"saves": True}, "where they are saved"), ({"no_display": True}, "root can ask `xmodmap`"), ({"others": True}, "no other command"),
     ({"another_line": True}, "TGOS's rule lets"), ({"far": True}, "TGOS's rule lets"),
 ], ids=["healthy", "no list", "not root", "writes to the file", "writes to the other pipe", "looks at nothing", "does not come back", "saves the names", "no names", "other commands", "another command line", "not at the screen"])
 def test_the_case_of_input_remappers_helper_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
@@ -5608,7 +5608,7 @@ def test_the_case_of_the_walk_ends_when_nothing_was_measured(change, says, tmp_p
 
 @pytest.mark.parametrize("name", [n for n, c in ec.CASES.items() if "D-250" in c[1]])
 def test_a_pc_that_keeps_no_crash_does_not_pass(name, tmp_path, monkeypatch):
-    """0.1.10 and before: a panic after the health check stops the PC, and nothing says so afterwards."""
+    """0.1.10 and before: a panic after the health check stops the PC, and nothing says so afterward."""
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)
     v.crashes.here = v.crashes.on = False

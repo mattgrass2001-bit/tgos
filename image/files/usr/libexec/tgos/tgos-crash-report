@@ -11,7 +11,7 @@ How. `collect` runs early in every start, before systemd-pstore.service, and doe
   without waiting for the disk and then deletes: in a fast series of crashes each one destroyed the report of the one before.)
 * It counts the starts that ended without a shutdown, one after the other. After three of them the answer in /run/tgos-crash/allow is "no", and
   tgos-panic-restart-end then leaves the PC as it was before: a panic stops it, so a PC that crashes at once does not restart all night. A normal
-  shutdown or restart ends the count. A power cut counts too: nothing tells it from a freeze. No clock is used, and no report is needed.
+  shutdown or restart ends the count. A power loss counts too: nothing tells it from a freeze. No clock is used, and no report is needed.
 
 A start that ended without a shutdown and without a dump gets a report too. The journal says when it was running last, and on a PC with a Ryzen processor the
 kernel says at the next start why the PC went off (E-760, D-389).
@@ -461,7 +461,7 @@ def people() -> list[str]:
     return sorted((w for w in found if len(w) > 1), key=len, reverse=True)
 
 
-# What goes out of lines that may stay. A program can choose its name freely (15 characters, also spaces, brackets and quotes), so a name is found by the
+# What goes out of lines that may stay. A program can choose its name freely (15 characters, also spaces, parentheses and quotes), so a name is found by the
 # kernel's words around it, up to the end of its place, and not by what it looks like.
 BLANK = [(re.compile(what), instead) for what, instead in (
     (r"(/var)?/home/[^/\s]+", "/home/..."), (r"/run/media/.*", "/run/media/..."),
@@ -547,7 +547,7 @@ OFF = {"too_hot": "The PC got too hot and switched itself off to protect its par
        "watchdog": "The system stood still, so the PC restarted itself.", "power_button": "The power button was held down until the PC went off."}
 TITLES = {"too_hot": "This PC switched itself off because it got too hot", "machine_check": "This PC stopped because of a hardware error"}      # like for a freeze and for a log that the BIOS keeps, a notice comes for these
 
-BITLOCKER = "If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards."
+BITLOCKER = "If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward."
 OVERCLOCK = ("Turn off any overclock and any memory profile (XMP or EXPO). Those are in the BIOS settings: restart the PC and keep tapping Del or F2 as soon as it starts. "
              "Some PCs use a different key: check the manual. "
              f"{BITLOCKER}")
@@ -600,7 +600,7 @@ def in_the_shutdown(when: float, crashed: dict) -> bool:
 
 
 def went_off() -> list[str]:
-    """Why the PC went off since the start before this one, in words of OFF, the most telling first. [] where the PC doesn't say: with another processor, or after a power cut."""
+    """Why the PC went off since the start before this one, in words of OFF, the most telling first. [] where the PC doesn't say: with another processor, or after a power loss."""
     rows = [str(r.get("MESSAGE")) for r in journal("--boot=0", "_TRANSPORT=kernel", "SYSLOG_IDENTIFIER=kernel")]
     said = {row.partition("]: ")[2] for row in rows if row.startswith(NOTED)}
     return list(dict.fromkeys(why for words, why in WENT_OFF.items() if words in said))
@@ -868,7 +868,7 @@ def collect() -> int:
 
 
 def stop() -> int:
-    """The shutdown has begun: this start did not end in a crash or a power cut."""
+    """The shutdown has begun: this start did not end in a crash or a power loss."""
     boot = text_of("/proc/sys/kernel/random/boot_id", 100)
     if not BOOT_ID.fullmatch(boot):
         print("tgos-crash-report: the shutdown could not be noted: this start has no id", flush=True)

@@ -53,7 +53,7 @@ A reviewer who did not write the change found no blocker and no change to any ve
 3. `str.upper()` turns the long s and the dotless i into ASCII S and I, so `do not truſt` matched. Now only ASCII letters
    are upper-cased. Test `test_unicode_case_rules_do_not_make_a_match`.
 4. The remediation said that anyone who can write firmware variables can sign new keys. It now says that the private key
-   has been published, so anyone with administrator rights on any system on the PC could enrol new keys with it.
+   has been published, so anyone with administrator rights on any system on the PC could enroll new keys with it.
 5. D-117 now says that its "uses show elsewhere" argument is reasoned from the code, not tried against an attack, and
    names what the rule misses (other spellings, a UTF-16 name inside an unreadable entry, leaked production keys).
 

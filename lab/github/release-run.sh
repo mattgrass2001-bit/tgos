@@ -27,7 +27,7 @@ machine() {
   step "the machine"
   uname -r; nproc; sed -n 's/^model name[^:]*: //p' /proc/cpuinfo | sort -u; free -m | sed -n 2p; ls -l /dev/kvm
   bash "$REPO/.github/scripts/make-room.sh" | tail -4
-  # more that this run does not use; the machine is thrown away afterwards
+  # more that this run does not use; the machine is thrown away afterward
   rm -rf /opt/hostedtoolcache /usr/local/julia* /usr/local/aws* /usr/local/share/chromium /opt/google /opt/microsoft /usr/lib/jvm /usr/lib/llvm-* /usr/lib/firefox /usr/share/gradle* /usr/share/sbt /imagegeneration
   swapoff -a; rm -f /swapfile /mnt/swapfile
   df -h / | tail -1

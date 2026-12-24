@@ -18,12 +18,12 @@ fix's tests notice them, and re-ran the fix's scan over the recorded logs.
 
 | Id | Severity | Where (at `2dd667d`) | What | Tests | State |
 |---|---|---|---|---|---|
-| RP-1 | medium, THEORETICAL (no firmware is known to do this) | `src/tgos/policy/measured.py:307` | If firmware measures the PCR 7 separator after shim's authorities, or never, shim's kernel authority relabelled as `EV_EFI_VARIABLE_DRIVER_CONFIG` is the first configuration event named `MokListRT`. It was read and skipped without a trace, against the record's "every skipped PCR 7 event is unexplained". With Microsoft UEFI CA 2011 enrolled as a MOK, SB-2, SB-3, K-1 and MB-2 all passed and the real Verifier signed `met_on_virtual_tpm`. | `test_rp1_*` in [test_rp_sb1_sb2.py](test_rp_sb1_sb2.py) | Fixed in the second round |
+| RP-1 | medium, THEORETICAL (no firmware is known to do this) | `src/tgos/policy/measured.py:307` | If firmware measures the PCR 7 separator after shim's authorities, or never, shim's kernel authority relabeled as `EV_EFI_VARIABLE_DRIVER_CONFIG` is the first configuration event named `MokListRT`. It was read and skipped without a trace, against the record's "every skipped PCR 7 event is unexplained". With Microsoft UEFI CA 2011 enrolled as a MOK, SB-2, SB-3, K-1 and MB-2 all passed and the real Verifier signed `met_on_virtual_tpm`. | `test_rp1_*` in [test_rp_sb1_sb2.py](test_rp_sb1_sb2.py) | Fixed in the second round |
 | RP-2 | low | `src/tgos/policy/checks.py:914-924` | SB-3 names at most 32 entries, but each at full length. 30 certificates with subjects of about 190,000 characters gave a 5.8 MB SB-3 detail and an 11.5 MB signed result from a 6.4 MB `MokListRT`. SB-2 and K-1 also name subjects of any length (older code). | `test_rp2_*` in [test_rp_sb3_sb4_log1.py](test_rp_sb3_sb4_log1.py) | Fixed in the second round |
 | Test gaps | - | `tests/test_audit_policy.py` | The first round's tests missed 4 of 20 planted faults: M4 (a lone separator with data other than zero is not unexplained), M6 (a second SPDM `devdb` policy is not unexplained), M10 (the role rule only for authorities logged as `db`), M15 (no cap on the number of signature lists). The reviewer's `test_holds_*` tests catch M6, M10 and M15; none catches M4. | `test_holds_*` | Ported; a test for M4 added |
 
-The `test_holds_*` tests are attempts that the first round already stopped: relabelling the kernel authority as any
-other type, relabelling the genuine separator away, Microsoft's UEFI CA enrolled as a MOK, a firmware `db` authority
+The `test_holds_*` tests are attempts that the first round already stopped: relabeling the kernel authority as any
+other type, relabeling the genuine separator away, Microsoft's UEFI CA enrolled as a MOK, a firmware `db` authority
 after shim, a second `SbatLevel`, a second `devdb` policy, 4096 empty lists, 4096 certificates, AlmaLinux's shim as a
 later application, and the verdict with a missing check. They pass on `2dd667d` by design.
 

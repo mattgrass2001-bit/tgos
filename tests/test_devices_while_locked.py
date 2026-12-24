@@ -499,7 +499,7 @@ def test_a_device_that_was_there_may_leave_and_come_back(pc):
 
 
 def test_what_was_there_before_may_come_back_too(pc):
-    """Not only what is there in the moment of locking. And some Bluetooth adapters come back with another version number until they have got their program."""
+    """Not only what is there in the moment of locking. And some Bluetooth adapters come back with another version number until they have gotten their program."""
     pc.plug("1-1", DISK, says=b"a disk with this VERSION number and its parts"[:12] + b"01" + b"parts")
     pc.door.remember()
     pc.pull("1-1")
@@ -762,7 +762,7 @@ def test_a_program_that_is_killed_in_the_middle_leaves_nothing_behind(pc, monkey
 
 
 def test_an_end_of_the_program_lets_things_in_only_when_the_screen_is_open(pc, monkeypatch):
-    """systemd runs `release` after each end (D-371). At a locked PC it changes nothing, however often the program ends. A person at an open PC has everything, also when the program does not start any more."""
+    """systemd runs `release` after each end (D-371). At a locked PC it changes nothing, however often the program ends. A person at an open PC has everything, also when the program does not start anymore."""
     pc.special = {"1234": True}
     pc.door.close()
     pc.plug("1-1", DISK)
@@ -1297,7 +1297,7 @@ def test_a_device_without_a_driver_gets_one_in_the_end(pc):
     pc.plug("1-2", KEYS)
     pc.write(pc.root / "drivers_autoprobe", "1")
     assert "1-2:1.0" not in pc.drivers()
-    pc.door.look()                                                                # for the keyboard, and asks for everything afterwards
+    pc.door.look()                                                                # for the keyboard, and asks for everything afterward
     assert "1-2:1.0" in pc.drivers()
     pc.write(pc.root / "drivers_autoprobe", "0")
     pc.plug("1-3", DISK)
@@ -1613,7 +1613,7 @@ def test_a_device_that_differs_in_one_thing_is_another_one(tmp_path, monkeypatch
 
 
 def test_pci_at_the_unlocking_udev_hears_of_what_has_no_driver_yet(slots, monkeypatch):
-    """NVIDIA's driver does not stay when it finds no device, so it was not there any more when the PC was unlocked."""
+    """NVIDIA's driver does not stay when it finds no device, so it was not there anymore when the PC was unlocked."""
     slots.takes["amdgpu"] = lambda says: says["vendor"] == "0x1002"
     slots.bus.look()
     slots.plug("0000:03:00.0", **pci("0x030000", "0x10de 0x2684"))
@@ -1739,7 +1739,7 @@ def test_pci_what_came_in_a_sleep_that_began_with_the_locking_loses_its_driver(s
     slots.bus.look()
     slots.bus.look()
     assert slots.drivers() == {"0000:01:00.0": "amdgpu", "0000:02:00.0": "e1000e", "0000:05:00.0": "", "0000:06:00.0": "xhci_hcd"}
-    assert sorted(re.findall(r"^(\S+) \(.*\) has no driver any more", capsys.readouterr().out, re.M)) == ["0000:05:00.0", "0000:06:00.0"]
+    assert sorted(re.findall(r"^(\S+) \(.*\) has no driver anymore", capsys.readouterr().out, re.M)) == ["0000:05:00.0", "0000:06:00.0"]
     slots.bus.open()
     assert slots.drivers()["0000:05:00.0"] == "nvme"
 
@@ -2234,7 +2234,7 @@ def test_a_reader_that_hangs_holds_up_nothing_but_the_readers(readers, monkeypat
 
 @pytest.mark.parametrize("seed", range(int(os.environ.get("TGOS_READER_PCS", 60))))
 def test_cards_that_come_and_go_by_chance(readers, monkeypatch, seed):
-    """While the PC is locked nobody swaps a card in use unseen, and nothing is read of a card that comes into an empty reader. Afterwards everything is as before."""
+    """While the PC is locked nobody swaps a card in use unseen, and nothing is read of a card that comes into an empty reader. Afterward everything is as before."""
     r, program = random.Random(seed), readers.pc
     names = ("sdb", "sdc", "sr0")
     for step in range(60):

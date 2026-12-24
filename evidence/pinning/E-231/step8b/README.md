@@ -36,13 +36,13 @@ scripts were reviewed before the run; 13 points, 12 confirmed, all acted on ([re
 **The migration** ([4-migration.txt](4-migration.txt)): `tgos-verity-migrate.service` started 10.4 s into the first start and ended at
 20:22:08 UTC, 2 min after it started (20:20:07), exit 0: "ex-integrity.fsverity = maybe (was unset)", "ostree admin post-copy (fs-verity
 for every object, then for each composefs image)", "done; the next protected start mounts the deployment with fs-verity required";
-27.8 s of CPU, 2.4 GB memory peak. Afterwards the repository has `[ex-integrity] fsverity=maybe` and the booted `.ostree.cfs` the `V`
+27.8 s of CPU, 2.4 GB memory peak. Afterward the repository has `[ex-integrity] fsverity=maybe` and the booted `.ostree.cfs` the `V`
 flag. The first start's record was taken at 20:22:10, after the migration had ended, so its `V` flag is the migration's; the initrd
 of that start saw none (tgos-pin-config's line). In the later starts the unit said "the deployment's files have fs-verity already"
 and ended at once.
 
 **The first start waited for the migration and ended `degraded`** ([first-start-journal.txt](first-start-journal.txt), read
-afterwards from the VM's journal with [e231-firststart.sh](e231-firststart.sh)): it ended about 133 s after the kernel started, 2 s
+afterward from the VM's journal with [e231-firststart.sh](e231-firststart.sh)): it ended about 133 s after the kernel started, 2 s
 after the migration ended, against 27 to 29 s for a whole restart in starts 5 and 6. While `ostree admin post-copy` ran, `bootc`
 calls did not return: `tgos-failed-updates` (greenboot's green check) logged "unfinalized: TimeoutExpired(['bootc', 'status',
 '--format=json'], 30)"; a `bootc` process ran inside `tuned.service`, whose start timed out ("tuned.service: start operation timed out",

@@ -186,7 +186,7 @@ def test_a_failed_set_stops_before_anything_else(tmp_path, capsys, only_setting)
 
 
 def test_the_note_of_the_older_program_goes(tmp_path):
-    """0.1.9 and 0.1.10 wrote down for which deployment `ostree admin post-copy` had been in vain, and left that one alone. Nothing reads it any more."""
+    """0.1.9 and 0.1.10 wrote down for which deployment `ostree admin post-copy` had been in vain, and left that one alone. Nothing reads it anymore."""
     root = _ready(tmp_path)
     for _ in range(2):                                                     # and the second time there is none
         assert m.main(root, Ostree(value="no"), _state("missing")) == 0
@@ -799,7 +799,7 @@ def test_a_deployment_that_goes_before_its_image_is_done_harms_nothing(tmp_path,
 
 
 def test_the_files_are_on_the_disk_before_the_mark(tmp_path, monkeypatch):
-    """A power cut must not leave a mark without the fs-verity that it stands for."""
+    """A power loss must not leave a mark without the fs-verity that it stands for."""
     pc, old = _old_pc(tmp_path)
     marked_at_sync = []
     sync = pc.sync

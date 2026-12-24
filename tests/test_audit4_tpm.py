@@ -379,7 +379,7 @@ def test_a4_3_setting_the_h1_area_itself_is_refused_and_the_presented_area_is_l1
 def test_a4_3_enforce_mode_refuses_the_h1_key_presented_as_l1(two_rsa_eks, tmp_path):
     """D-123's one pseudonym per TPM rests on the qualifiedSigner check: the TPM attests honestly with its L-1 EK, then
     presents its H-1 key's modulus in an L-1-shaped area. With `enforce` (the `tgos verifier` default) the quote names
-    the H-1 area, not the presented one, so the second attempt is not met and untrusted. This pins the defence (it
+    the H-1 area, not the presented one, so the second attempt is not met and untrusted. This pins the defense (it
     passed on 5d3df91 too; nothing tested it there)."""
     trust, l1, h1, h1_tpm = two_rsa_eks
     v = Verifier(trust(), S.WK, tmp_path / "state", qualified_signer="enforce")

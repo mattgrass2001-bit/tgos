@@ -5,7 +5,7 @@ base (Bazzite) already handles, and ranks the rest by how many people they hit a
 image. It is about everyday use, not about platform trust. The anti-cheat side is in
 [anti-cheat-trust-gap.md](anti-cheat-trust-gap.md).
 
-No fix here was tried on a TGOS that was started on a PC. Item 19's setting was measured on the development PC with a program that fills the graphics card (E-444). Item 16's service ran on the development PC with a made-up controller, the effect of item 14's limit was tried there with a made-up crashing program (E-117), and readings of that PC are labelled PHYSICAL (the KWin plugin, E-127; memory settings and `ds-inhibit`, E-118 and E-119); some statements cite TGOS's own earlier VM runs and are labelled VIRTUAL. Every change listed as done is **UNIT**: a test reads the file that goes into
+No fix here was tried on a TGOS that was started on a PC. Item 19's setting was measured on the development PC with a program that fills the graphics card (E-444). Item 16's service ran on the development PC with a made-up controller, the effect of item 14's limit was tried there with a made-up crashing program (E-117), and readings of that PC are labeled PHYSICAL (the KWin plugin, E-127; memory settings and `ds-inhibit`, E-118 and E-119); some statements cite TGOS's own earlier VM runs and are labeled VIRTUAL. Every change listed as done is **UNIT**: a test reads the file that goes into
 the image (or runs the helper program; the base's own programs also read the files of most items in a cloud container, for items 6, 10, 17 and 18 with made-up devices: E-290, E-291) ([status.md](status.md#verification-levels)). Whether the fix works on a PC is **[UNTESTED]** and each item
 says how to check it.
 
@@ -23,7 +23,7 @@ Mesa's documentation. Bazzite's page of
 [common gaming issues](https://docs.bazzite.gg/Gaming/Common_gaming_issues/) were the best single sources, because
 every entry there is a problem that users hit often enough for the maintainers to write it down.
 
-- No complaints were counted. The rank is a judgement from how often a problem shows up in those places, how badly it
+- No complaints were counted. The rank is a judgment from how often a problem shows up in those places, how badly it
   spoils a game session, and how small the fix is.
 - In that research, for items 1 to 13 only the base's documentation was read, not its files; for the DualSense and memory-pressure notes and items 14 and 16, Bazzite's build scripts, systemd's source and TGOS's own records of the base were read as well; for item 15 and the notes of round 4, the CachyOS script, Flatpak's source and manual, the Flathub pages of Heroic and Discord, Bazzite's own sysctl file, and TGOS's own records of the development PC (E-125) were read as well; for section C (E-115), Bazzite's page, Fedora's `rawhide` policy source, the package source of the base's SELinux workaround and openSUSE's article; for the notes added in E-116 (item 1, the memory maps, the shutdown wait and section D), the package lists of the base of 0.1.8, Bazzite's `timeout.conf` and systemd v262's `50-default.conf`. Where this page says "the base does not do it", it means that
   its documentation lists the fix as something the user must do. Each item gives a command that checks it on a running TGOS.
@@ -66,7 +66,7 @@ These came up in the research and need nothing from TGOS. "Seen" means TGOS has 
 - **Too few memory maps** (games such as The Finals, Hogwarts Legacy, DayZ and Counter-Strike 2 crashed with the old limit
   of 65530). Fedora's change to 1048576 was accepted for Fedora 39 in 2023 (the page says to add the new default to `/usr/lib/sysctl.d/` and does not say that it shipped;
   [change page](https://fedoraproject.org/wiki/Changes/IncreaseVmMaxMapCount)), and Arch followed in 2024
-  ([GamingOnLinux](https://www.gamingonlinux.com/2024/04/arch-linux-changes-vmmax-map-count-to-match-fedora-ubuntu-for-better-gaming); its address ends "to-match-fedora-ubuntu"). Both pages were read through a tool that summarises a page.
+  ([GamingOnLinux](https://www.gamingonlinux.com/2024/04/arch-linux-changes-vmmax-map-count-to-match-fedora-ubuntu-for-better-gaming); its address ends "to-match-fedora-ubuntu"). Both pages were read through a tool that summarizes a page.
   The development PC shows 2147483642 (PHYSICAL, 0.1.7 on Bazzite 45.20261125, [settings read](../evidence/physical/settings-2026-12-15.txt)), far above 65530 and above Fedora's value. Two files of the
   base of 0.1.8 set it: `/usr/lib/sysctl.d/10-map-count.conf` (1048576) and, later in the order and so the one that counts, `70-gaming.conf` (2147483642) (E-291). Nothing to do. Check on a running TGOS of 0.1.8: `sysctl vm.max_map_count`. [UNTESTED]
 - **NVIDIA does not wake from sleep** after the card's memory was not saved. The NVIDIA image loads the driver with
@@ -242,8 +242,8 @@ has each of them.
   ([NetworkManager.conf(5)](https://networkmanager.dev/docs/api/latest/NetworkManager.conf.html)). The PC then keeps the
   name that os-release gives (`DEFAULT_HOSTNAME`, "tgos", written by `image/build/branding.py`). A name that the person set
   with `hostnamectl set-hostname` is static, and NetworkManager never replaced it, so it stays.
-- **Cost.** Nobody gets a name from the router any more, and two PCs with this image on one network have the same name until
-  one gets another with `hostnamectl set-hostname`. Someone who wants the old behaviour writes a file of the same name in
+- **Cost.** Nobody gets a name from the router anymore, and two PCs with this image on one network have the same name until
+  one gets another with `hostnamectl set-hostname`. Someone who wants the old behavior writes a file of the same name in
   `/etc/NetworkManager/conf.d` with `hostname-mode=default`.
 - **Not done.** Writing a static name at install (the installer could ask for one) is a bigger change and needs a VM.
 - **Seen with the base's NetworkManager (E-291).** `NetworkManager --print-config` shows `hostname-mode=none` in `[main]` with TGOS's file and nothing without it.
@@ -363,7 +363,7 @@ folder where games are kept. The helper is `image/files/usr/libexec/tgos/tgos-ga
 - **Seen on the development PC (E-117, PHYSICAL, [record](../evidence/physical/ki77-2026-12-16/README.md)).** A Steam game runs with no core size limit: the journal entry of a real crash of
   Civilization VI (native, 2026-12-15) says `COREDUMP_RLIMIT` is unlimited. Its core was 1.86 GiB (389 MiB on disk) and systemd-coredump took 3.4 s, so it would have stayed whole under this limit.
   In a test, a program of 3 GiB crashed while vkcube drew 240 frames a second: the whole core (as on TGOS 0.1.7) took 3.8 to 5.2 s, the core cut at 2 GiB (the program's own limit, which systemd
-  honours the same way) 2.5 to 2.9 s, and vkcube had no hitch in either case (`gameperf.py compare`: no difference found; no monitor connected, so the desktop itself was not watched; 24 CPU threads and an NVMe drive). The cut cores' stack traces in the journal had one frame, `n/a`, against 17 for the whole ones: the cost below, seen on a PC.
+  honors the same way) 2.5 to 2.9 s, and vkcube had no hitch in either case (`gameperf.py compare`: no difference found; no monitor connected, so the desktop itself was not watched; 24 CPU threads and an NVMe drive). The cut cores' stack traces in the journal had one frame, `n/a`, against 17 for the whole ones: the cost below, seen on a PC.
   By the source of Wine and Proton (read, not tested), a crash in a Windows game's own code under Proton leaves **no** Linux core: Wine catches the signal and ends the process with an exit code;
   a core is written mainly for a crash on a thread that Wine did not make, such as a driver's own. So the big Proton games that this item worried about mostly do not reach systemd-coredump; native games do.
   systemd-coredump also keeps about 4 GiB of cores (plus the newest one) and deletes the oldest ones first (`coredump-vacuum.c`, systemd 262.1), so the storage that a second poster saw grow stays near that;
@@ -473,7 +473,7 @@ each program does was read in its sources, not run. [UNTESTED]
   driver changes the device when the node is opened (read in Linux's source): hid-steam takes the 2015 Steam Controller out of its mouse and keyboard
   mode, and hid-wiimote turns on a Wii Remote's camera, motion sensor and extensions. That leaves out everything those drivers drive, the Steam Deck's
   controls, the Wii U Pro Controller and the Balance Board included. A button or d-pad press, or a stick, trigger or pedal moved by a twentieth of
-  its range (a tenth of a centred stick's way to one side), counts; the jitter of an axis that rests off centre does not, which KWin's plugin counts, nor does
+  its range (a tenth of a centered stick's way to one side), counts; the jitter of an axis that rests off center does not, which KWin's plugin counts, nor does
   the first report of a stick after the controller came ([KI-413](known-issues.md), for the version after 0.1.10). At
   most every 5 seconds, and once more at the end of those 5 seconds if there was more activity, it calls
   `org.freedesktop.ScreenSaver.SimulateUserActivity`; in Plasma that is KWin, which restarts every idle timer of the session, as its own plugin does for
@@ -508,7 +508,7 @@ Both items are defaults of the image. For both, the base's own programs were run
 - **Why.** WirePlumber gives a USB sound device a higher priority than the mainboard or the monitor (`scripts/monitors/alsa.lua` in the base: 1100 for the controller's speaker, 1009 for the mainboard's output, 696 for a monitor; 2100
   against 2009 for the microphones). With no choice by the person, the highest wins. Reproduced with the base's WirePlumber 0.5.18, with a plain device and with the split devices that the base's ALSA profile makes of a DualSense.
 - **The fix.** `image/files/usr/share/wireplumber/wireplumber.conf.d/60-tgos-controller-sound.conf` gives the sound devices of these controllers the priority 100, below every other device. The names are Sony's controllers and the DualShock 4 USB
-  adaptor only; Sony's headsets and other makers' controllers and headsets are not touched. [D-146](decisions.md#d-146).
+  adapter only; Sony's headsets and other makers' controllers and headsets are not touched. [D-146](decisions.md#d-146).
 - **What stays.** The controller can still be chosen: a choice in the sound settings wins over every priority (tried with `wpctl set-default`, speaker and microphone). When it is the only sound device, it is used. A PC with no other
   microphone still gets the controller's.
 - **Who sees a difference.** A person who wants the sound on the controller and never chose it must choose it once.
@@ -526,12 +526,12 @@ Both items are defaults of the image. For both, the base's own programs were run
   [Bazzite thread](https://universal-blue.discourse.group/t/bazzite-audio-crackling/4682) that names the chip's power saving. No report names "Performance"; it is included because the kernel's own delay there is shorter.
 - **Why.** The kernel powers an HD-audio chip down when it was not used for a while; its [text on power saving](https://docs.kernel.org/sound/designs/powersave.html) says that "you might hear click noise/pop when changing the
   power state". The base's kernel does it after 1 second (`CONFIG_SND_HDA_POWER_SAVE_DEFAULT=1`), TuneD's `balanced` sets 10 seconds, and the performance profile sets nothing, so there it is 1 second.
-- **The fix.** Bazzite's TuneD profiles for the desktop's settings "Balanced" and "Performance" also include `tgos-sound-awake`. Its script writes `on` to the `power/control` of the PC's analog HD-audio chips when the PC runs on mains power (or has no
+- **The fix.** Bazzite's TuneD profiles for the desktop's settings "Balanced" and "Performance" also include `tgos-sound-awake`. Its script writes `on` to the `power/control` of the PC's analog HD-audio chips when the PC runs on AC power (or has no
   battery), and gives them back to the kernel when the profile ends. "Power Saver" and battery use stay as Bazzite has them. The sound part of a graphics card or of a processor's graphics (HDMI, DisplayPort) is left out, because keeping it
   awake can keep the graphics card awake while the monitor sleeps (KI-81). [D-145](decisions.md#d-145).
 - **Seen with the base's TuneD 2.29.0 and tuned-ppd:** the chip is `on` after the start, after "Performance" and after "Balanced", and `auto` in "Power Saver", in the battery profile, in "Performance" chosen on battery, and after TuneD ends; both HDMI chips stay `auto`. The base's
   SELinux policy allows TuneD each step. A PC that changes to an image without TGOS's profile keeps working power settings.
-- **Cost.** The chip and its controller draw power all the time on mains power. That was not measured.
+- **Cost.** The chip and its controller draw power all the time on AC power. That was not measured.
 - **Not covered.** (KI-170) "Power Saver", where the pop can stay; chips that the kernel drives another way (Intel's SOF driver in many laptops, a mainboard whose sound is a USB device inside); USB sound devices, and up to 0.1.9 HDMI and TVs, which the base of 0.1.10 should cover [UNTESTED] (for these the opt-in
   tweak of [item 10](#10-sound-that-pops-after-a-pause)); a pop with another cause, such as an amplifier in the speakers. In "Performance" the script looks at the power supply only when that setting starts, because the base has no battery
   profile for it: unplugged later, the chip stays awake, and plugged in later, it stays with the kernel until the next change of the setting. A sound chip that appears late is seen at the next
@@ -557,7 +557,7 @@ Mouse acceleration and push-to-talk are two things that people miss from Windows
   says that push-to-talk works on Linux when Discord is not in front. Two faults were reported with it that autumn:
   - *Talking stops when another key is pressed* ([CachyOS forum](https://discuss.cachyos.org/t/discord-ptt-broken/38786)). KDE fixed it in `kglobalacceld` 6.8.4 ([change](https://invent.kde.org/plasma/kglobalacceld/-/merge_requests/130)), the version that
     the base of 0.1.8 has; the new function is in the base's library (E-291).
-  - *The key does nothing in the game any more.* KDE keeps a key that is a global shortcut to itself, so a letter that is push-to-talk cannot be typed or used in a game while Discord runs
+  - *The key does nothing in the game anymore.* KDE keeps a key that is a global shortcut to itself, so a letter that is push-to-talk cannot be typed or used in a game while Discord runs
     ([KDE's forum](https://discuss.kde.org/t/allow-letters-to-be-used-as-single-key-global-shortcuts-without-disabling-input-globally/47045)). It was open at KDE in November 2026 (bug 527548, by that thread). Choose a key that the game does not use.
 - **Push-to-talk in a voice program that still runs as an X11 program.** This is for such programs only, not for a Discord that runs on Wayland ([its Flatpak does by default](#needs-hardware-or-work-upstream)). KWin passes on Ctrl, Alt, Shift and Meta, and keys pressed
   together with Ctrl, Alt or Meta, but no mouse buttons (`kwin.kcfg`: `XwaylandEavesdrops` is `Combinations`, `XwaylandEavesdropsMouse` is `false`). So a push-to-talk key of Ctrl, Alt or Shift needs no change. For a side button of the mouse: System Settings,
@@ -572,10 +572,10 @@ Mouse acceleration and push-to-talk are two things that people miss from Windows
 
 Bazzite's page tells people to build an SELinux policy module from the audit log, and warns that it can weaken security.
 A policy module changes a security boundary of TGOS, so it needed a decision record first: **no module is shipped** ([D-090](decisions.md#d-090), E-115, THEORETICAL; a working default, still to be confirmed; open point [KI-120](known-issues.md)).
-Everything below was read through a tool that summarises a page, so the words are the summary's, not the page's.
+Everything below was read through a tool that summarizes a page, so the words are the summary's, not the page's.
 
 - **The recipe.** The page names Left 4 Dead 2 and gives `ausearch -c 'hl2_linux' --raw | audit2allow -M my-hl2linux`, then `semodule -X 300 -i my-hl2linux.pp` ([page](https://docs.bazzite.gg/Gaming/Common_gaming_issues/)).
-  As summarised, it says to try it only after the problem shows, that it is meant for advanced users and that misuse can break other components. One post says the log shows an `execheap` denial ([thread](https://answeroverflow.com/m/1250417362314723348)); the denial text is not quoted there, and that MP3 decoding is the cause was not shown.
+  As summarized, it says to try it only after the problem shows, that it is meant for advanced users and that misuse can break other components. One post says the log shows an `execheap` denial ([thread](https://answeroverflow.com/m/1250417362314723348)); the denial text is not quoted there, and that MP3 decoding is the cause was not shown.
 - **What it probably grants (an inference, not seen on a PC).** In Fedora's `rawhide` policy a program in the person's own (unconfined) domain gets `execheap` only when the boolean `selinuxuser_execheap` is on
   ([`unconfined.if`](https://raw.githubusercontent.com/fedora-selinux/selinux-policy/rawhide/policy/modules/system/unconfined.if), excerpt in the [record](../evidence/fixes/everyday-decisions/sources/unconfined.if.excerpt); the base ships `selinux-policy-targeted` 45.28, whose source was not read, and the boolean's default was not found).
   SELinux names domains, not programs, and a game runs in the person's own domain (not checked), so a module built from the game's denial is probably the same permission as the boolean gives, for every program in that domain.
@@ -593,7 +593,7 @@ Everything below was read through a tool that summarises a page, so the words ar
 that sets NVIDIA's offload variables on a PC without an NVIDIA GPU would break OpenGL there, so it must check first. It
 needs a hybrid NVIDIA laptop to try on.
 
-**Looked at again on 2026-12-15, and not built.** The search was thin: three web searches for `prime-run` and Bazzite on hybrid NVIDIA laptops, and the two Universal Blue threads below read through a tool that summarises a page.
+**Looked at again on 2026-12-15, and not built.** The search was thin: three web searches for `prime-run` and Bazzite on hybrid NVIDIA laptops, and the two Universal Blue threads below read through a tool that summarizes a page.
 Bazzite's issue tracker, Reddit and other forums were not searched. In neither thread was a missing `prime-run` the problem; both are about the NVIDIA card not being used at all
 ([June 2024](https://universal-blue.discourse.group/t/nvidia-optimus-wont-work-with-steam-games/2347), no fix confirmed; [December 2024 to July 2025](https://universal-blue.discourse.group/t/nvidia-gpu-not-being-used-bazzite-41-nvidia-edition/5907)).
 The answers there were the "Run using dedicated graphics card" option of the shortcut, `switcherooctl`, the variables `__NV_PRIME_RENDER_OFFLOAD=1`, `__GLX_VENDOR_LIBRARY_NAME=nvidia` and `__VK_LAYER_NV_optimus=NVIDIA_only` in the launch options or in
@@ -613,7 +613,7 @@ A `prime-run` would not have helped the people in those threads, and it could br
   Adaptive sync: Automatic (full-screen windows only). For a Proton game HDR is a per-game option: a player on Universal Blue's forum got the HDR switch in
   Resident Evil Village with GE-Proton and `PROTON_ENABLE_WAYLAND=1 PROTON_ENABLE_HDR=1 ENABLE_HDR_WSI=1` in Lutris's environment list, on their own setup and without a second confirmation
   ([thread](https://universal-blue.discourse.group/t/help-with-enabling-hdr-in-games/10425)); Bazzite's page of launch options lists no HDR option
-  ([page](https://docs.bazzite.gg/Gaming/launch-options-env-variables/)); and a KDE bug of grey HDR colours in Proton games (KWin 6.5.80) was closed "upstream" with no cause or fix version named
+  ([page](https://docs.bazzite.gg/Gaming/launch-options-env-variables/)); and a KDE bug of gray HDR colors in Proton games (KWin 6.5.80) was closed "upstream" with no cause or fix version named
   ([bug 510216](https://bugs.kde.org/show_bug.cgi?id=510216)). No default for the image follows from this.
 - Discord next to games. Screen sharing with sound on Wayland came to Discord's own packages in January 2025 and was not yet in the Flatpak then
   ([GamingOnLinux](https://www.gamingonlinux.com/2025/01/Discord-screen-sharing-with-audio-on-linux-wayland-is-officially-here/)); what the Flatpak does today was not checked. The Flathub page of Discord says that Wayland is

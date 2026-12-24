@@ -391,7 +391,7 @@ def test_the_updater_follows_the_systems_rule_and_not_one_in_roots_home(unit):
 @pytest.mark.parametrize("tool, rc, says", [("works", 0, "stays as the previous version"), ("complains", 0, "stays as the previous version"),
                                             ("refuses", 1, "The order did not change (see the message above)."), ("cancelled", 126, "You closed the password window, so nothing was changed.")])
 def test_the_helper_judges_the_change_of_order_by_the_order(tmp_path, tool, rc, says):
-    """A tool can change the order and still report an error (bootc 1.17.1 did, when /sysroot/ostree/bootc was missing), or be refused (a cancelled password dialog). The
+    """A tool can change the order and still report an error (bootc 1.17.1 did, when /sysroot/ostree/bootc was missing), or be refused (a canceled password dialog). The
     order decides what the helper says. It has tgos-failed-updates use `ostree admin set-default` (tests/test_way_back_approved.py): `bootc rollback` refuses when the other version has local rpm-ostree changes, and the
     `rpm-ostree rollback` that the helper once advised puts a third version first if there is one (fourth review, tried with the real programs)."""
     test_the_helper_for_updates(tmp_path, "hold", "desktop", HELD_FROM_MENU, "y\n", rc, FIRST if rc == 0 else None, [says], [SWITCH], tool=tool)
@@ -875,7 +875,7 @@ def test_a_pull_request_runs_the_image_builds_checks_and_gets_nothing_else():
 
 def test_a_release_branch_is_built_like_the_tag_and_no_push_to_dev_cancels_it():
     """A candidate for a release (a branch "release/...", pinned at a commit of dev) gets the build with every check. Before, only the dev build checked it, and every
-    merge into dev cancelled that build (HANDOFF-0.1.8.md, step 7), so dev had to be held still until one passed. Its group is its own, and it uploads nothing."""
+    merge into dev canceled that build (HANDOFF-0.1.8.md, step 7), so dev had to be held still until one passed. Its group is its own, and it uploads nothing."""
     check = yaml.safe_load((GITHUB / "workflows/image-check.yml").read_text())
     assert check[True]["push"] == {"branches": ["release/**"]}                                                    # no tags, no dev, no paths: every push to such a branch
     job = check["jobs"]["build"]
@@ -1322,7 +1322,7 @@ def test_the_test_of_the_real_way_judges_what_it_sees():
     assert "echo helper=" in t and 'expect "$o" "^helper=0$"' in t
     # a version that already follows the published address gets the next one with no switch: from the service that the daily timer starts
     assert "--by-itself) BY_ITSELF=1" in t and "sudo systemctl start uupd.service" in t and 'expect "$o" "uupd.service: exit 0"' in t
-    # on GitHub's machines the PC is there already, and it must not know the lab's registry any more: else the test would say nothing about GitHub's
+    # on GitHub's machines the PC is there already, and it must not know the lab's registry anymore: else the test would say nothing about GitHub's
     assert 'if [[ $OLD_ISO == --installed ]]; then OLD_ISO="" VM="${2:?$usage}"; shift; fi' in t
     run = (REPO / "lab/github/run.sh").read_text()
     published = run[run.index("real_registry() {"):run.index("cases() {")]

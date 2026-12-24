@@ -86,7 +86,7 @@ The planted fault M10 (union keeps everything) then needs a test too.
 ([D-060](../../../../docs/decisions.md#d-060), [D-063](../../../../docs/decisions.md#d-063),
 [install-and-recovery.md](../../../../docs/install-and-recovery.md)). Such a PC, and any PC with `rpm-ostree initramfs --enable`
 or `rpm-ostree initramfs-etc --track` (ostree adds the overlay as a second `initrd` file), now gets K-10 FAIL and `not_met` in
-Protected Gaming Mode. This is the intended fail-closed behaviour, and the second-file case is tested
+Protected Gaming Mode. This is the intended fail-closed behavior, and the second-file case is tested
 (`test_a_second_initrd_after_the_published_one_fails`). But K-10's remediation (`rpm-ostree initramfs --disable`) does not say
 that it ends the TPM disk unlock, and neither `docs/protected-gaming-mode.md` §3 nor `docs/known-issues.md` mention the
 trade-off. The development PC's measured line in E-064 has no `rd.luks` word, so it is probably not affected.
@@ -212,7 +212,7 @@ write "genuine lab boots (VIRTUAL)".
 
 ## What holds (attacks that K-10 refuses, all UNIT)
 
-- An exchanged initrd hidden by relabelling its measurement EV_NO_ACTION, or by moving it to PCR 16, after extending PCR 9 with
+- An exchanged initrd hidden by relabeling its measurement EV_NO_ACTION, or by moving it to PCR 16, after extending PCR 9 with
   the published digest post-boot: the TPM's PCR 9 does not match the shown log, the quote fails, K-10 fails (real Verifier).
 - The published initrd's digest extended after an exchanged one; a second initrd before or after the published one; the
   kernel file twice; another release's initrd with this kernel; another kernel file under this PCR 4 kernel.

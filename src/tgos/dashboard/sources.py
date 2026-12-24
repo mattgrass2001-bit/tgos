@@ -16,8 +16,8 @@ from ..evidence import strict_json_loads
 from .model import AttestationConfig, Inputs, finite_number
 
 # The TRUSTED status location is fixed (review PROTO-3): the root helper (tgos-status.service) writes it, and only a
-# root-owned file that nobody else can write, in a root-owned directory that nobody else can write, is labelled
-# 'Root status helper'. TGOS_RUN_DIR is honoured only behind the explicit testing flag (gather(env_run_dir=True),
+# root-owned file that nobody else can write, in a root-owned directory that nobody else can write, is labeled
+# 'Root status helper'. TGOS_RUN_DIR is honored only behind the explicit testing flag (gather(env_run_dir=True),
 # --testing-env-run-dir): everything read that way is shown as UNTRUSTED test data and privileged actions are off.
 RUN_DIR = Path("/run/tgos")
 STATUS_SNAPSHOT = RUN_DIR / "status.json"

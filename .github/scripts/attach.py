@@ -5,7 +5,7 @@
 
 FILE is release/signatures/VERSION.json, made by hand with `tools/update-keys.py sign` where the keys are, never on GitHub (D-360). NAME is tgos or tgos-nvidia, DIGEST its tested digest.
 FOLDER is a copy of the image's signature list (the tag sha256-HEX.sig) as `skopeo copy ... dir:FOLDER` writes it; with EMPTY it is made new. The signatures of FILE that are not in
-it are added; one that is there stays. `skopeo` then copies the folder back. Whether a PC accepts the result is judged afterwards by skopeo with the rule of the PCs, not here.
+it are added; one that is there stays. `skopeo` then copies the folder back. Whether a PC accepts the result is judged afterward by skopeo with the rule of the PCs, not here.
 
 This is the storage that skopeo and cosign use: an OCI manifest with one layer for each signature, whose data is the signed text and whose annotation is the signature.
 """

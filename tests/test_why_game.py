@@ -830,7 +830,7 @@ def test_the_real_policy_says_what_the_examples_show():
 
 
 def test_what_a_restart_does_not_repair_is_named_in_general_mode_too():
-    """An added start option or a driver without a signature stands in the way of Protected Gaming Mode as well: "restart into it" alone would send a player round in a circle."""
+    """An added start option or a driver without a signature stands in the way of Protected Gaming Mode as well: "restart into it" alone would send a player around in a circle."""
     from tgos.policy.checks import REMEDIATION
     c = a_pc("tgos-0.1.8-general", tainted=1 << 13)
     w, _text = of([entry()], checks=c)
@@ -1383,7 +1383,7 @@ def test_a_name_that_reads_like_a_sentence_stands_in_quotation_marks(pc):
 
 
 def test_small_things_that_only_a_changed_program_would_show(pc):
-    """Each line is a change of the code that no test had noticed and a player would (third review, and the changes made afterwards)."""
+    """Each line is a change of the code that no test had noticed and a player would (third review, and the changes made afterward)."""
     general = W.Checks(list(ALL), mode="general", virtual=True)
     general.passed.remove("K-3")
     general.failed.append("K-3")
@@ -1771,7 +1771,7 @@ def test_a_journal_of_any_size_takes_no_more_memory(pc, tmp_path, what):
 
 
 def test_the_program_itself_has_a_limit(pc, monkeypatch, capsys):
-    """Also typed in a terminal, where no unit limits it. Afterwards the limit is what it was."""
+    """Also typed in a terminal, where no unit limits it. Afterward the limit is what it was."""
     import resource
     before, seen = resource.getrlimit(resource.RLIMIT_DATA), []
     monkeypatch.setattr(W, "_cli_main", lambda args: seen.append(resource.getrlimit(resource.RLIMIT_DATA)[0]) or 0)

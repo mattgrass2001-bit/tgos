@@ -1,8 +1,8 @@
 """What a player reads after `tgos ...` or `ujust ...` when something goes wrong, and what the commands end with (E-760).
 
 A failure never ends with the exit code of a verdict (CONTRIBUTING.md: 0 met, 1 not met, 3 met on a virtual TPM, 4 no privilege, 5 not authenticated): a traceback ends with 1, so
-`tgos` as a program catches every error. The recipes run in the real `just`, with stand-ins for pkexec and the programs of the image: `just` says nothing about a failed recipe any
-more ([no-exit-message]), so each way out has a sentence of its own."""
+`tgos` as a program catches every error. The recipes run in the real `just`, with stand-ins for pkexec and the programs of the image: `just` says nothing about a failed recipe
+anymore ([no-exit-message]), so each way out has a sentence of its own."""
 from __future__ import annotations
 
 import http.server

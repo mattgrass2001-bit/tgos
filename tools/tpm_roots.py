@@ -469,7 +469,7 @@ def _parse_crl(der: bytes):
 
 def _load_crl(raw: bytes):
     """(CRL, its DER, a test whether a key signed it, a note or None) from DER or PEM. Some makers serve PEM under
-    another label (ST: `BEGIN root.crl`), so any one armoured block is read; the strict DER parser decides the rest, but
+    another label (ST: `BEGIN root.crl`), so any one armored block is read; the strict DER parser decides the rest, but
     for NULL parameters of an ECDSA algorithm (Intel's OnDie root CRL; see above)."""
     import base64
 

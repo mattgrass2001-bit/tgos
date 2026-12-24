@@ -63,7 +63,7 @@ is still not restricted (the residual of RE-1 stays as it was).
 | `test_ki90_the_pinned_on_die_keys_are_those_of_the_stored_intel_anchors` | the table holds exactly the keys of the three stored On-Die anchors, not the EPID EK root or the DICE roots |
 | `test_ki90_the_on_die_ptt_ca_issues_ek_certificates_under_intels_on_die_anchor` (3) | accepted: as on the development PC, the PTT CA alone with the purpose, and with a second purpose |
 | `test_ki90_the_on_die_purpose_issues_nothing_under_any_other_anchor` | refused under another physical anchor |
-| `test_ki90_no_other_purpose_issues_ek_certificates_even_under_intels_on_die_anchor` (6) | refused: the neighbours of the OID and the DICE ECA purpose |
+| `test_ki90_no_other_purpose_issues_ek_certificates_even_under_intels_on_die_anchor` (6) | refused: the neighbors of the OID and the DICE ECA purpose |
 | `test_ki90_a_dice_embedded_ca_is_still_refused_under_intels_on_die_anchor` | RE-1's attack stays closed under Intel's anchor |
 | `test_ki90_the_leaf_still_needs_the_ek_profile` | a leaf with only `2.23.133.8.12` is no EK certificate |
 | `test_ki90_a_pinned_non_strict_intermediate_with_the_on_die_purpose` (2) | the same rule on the walk's other way to an anchor |

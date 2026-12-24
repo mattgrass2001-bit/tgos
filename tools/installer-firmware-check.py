@@ -268,7 +268,7 @@ def rpm_packages(rpmdb: Path):
     return out
 
 
-# --- the judgement ------------------------------------------------------------------------------------------------------------------
+# --- the judgment ------------------------------------------------------------------------------------------------------------------
 def firmware_counts(names):
     """Files (not links, not folders) per graphics family under (usr/)lib/firmware, and the folders under nvidia/."""
     counts = {fam: 0 for fam, _ in FAMILIES}

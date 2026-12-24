@@ -2,7 +2,7 @@
 Description=TGOS Protected Gaming Mode runtime hardening (IOMMU domain type lock: no CAP_SYS_RAWIO this boot)
 Documentation=file:///usr/share/doc/tgos/image-README.md
 # Protected boots only (tgos.mode=protected is one of the measured protected parameters); General (developer)
-# mode boots keep stock behaviour.
+# mode boots keep stock behavior.
 ConditionKernelCommandLine=tgos.mode=protected
 # Runs right after the switch to the real root: before sysinit.target (so before D-Bus, logins, the desktop and
 # every user session) and before the early daemons that can execute administrator-chosen programs (udev RUN+=

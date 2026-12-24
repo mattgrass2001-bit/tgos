@@ -205,8 +205,8 @@ def still_counted(holders) -> set[tuple[int, int]]:
 
 
 def wait_for_earlier_processes() -> str:
-    """Wait until PM-2 counts none of the recorded processes any more, WAIT_LIMIT seconds at most. Returns what the journal
-    should say about it, "" if there was nothing to wait for. Decides nothing: PM-2 judges what is there afterwards."""
+    """Wait until PM-2 counts none of the recorded processes anymore, WAIT_LIMIT seconds at most. Returns what the journal
+    should say about it, "" if there was nothing to wait for. Decides nothing: PM-2 judges what is there afterward."""
     from ..status import collectors
     recorded = recorded_holders()
     waited_for = left = still_counted(recorded) if recorded else set()

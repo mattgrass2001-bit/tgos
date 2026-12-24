@@ -140,7 +140,7 @@ repository.
 The test lab runs in one container on a Linux PC. Setting it up and starting a first virtual PC takes a few commands:
 [Quick start of the lab](docs/build-and-test.md#quick-start).
 
-## Licence
+## License
 
 TGOS is under the [Apache License 2.0](LICENSE). Copyright 2026 The TGOS Authors. Some files come from other projects and keep
 their own terms, listed in [NOTICE](NOTICE). TGOS is not affiliated with Bazzite, Fedora, Epic Games or any anti-cheat company.

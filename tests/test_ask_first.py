@@ -96,7 +96,7 @@ def test_what_a_person_loaded_stays(fu):
     mine = dep(OLD, GOOD, staged=True, checksum="e" * 64) | {"requested-packages": ["cowsay"]}
     pc.deps.insert(0, mine)
     assert not day(fu, pc) and pc.deps[0] == mine
-    assert not any("is not loaded any more" in m for _, m in fu.logged)
+    assert not any("is not loaded anymore" in m for _, m in fu.logged)
 
 
 def test_an_older_version_is_not_downloaded_even_once(desk):

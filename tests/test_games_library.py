@@ -353,7 +353,7 @@ RECIPE_CASES = [("", 0, "games", 0), ("", 1, "games", 0), ("all", 1, "games --al
 @pytest.mark.parametrize("what, rc, argv, recipe", RECIPE_CASES)
 def test_the_games_recipe(tmp_path, what, rc, argv, recipe):
     """No password (no pkexec), a word is never run as code, and "no Steam library" (exit 1) is no failure of the
-    recipe. just's quote() is modelled with shlex.quote (both wrap in single quotes); test_the_games_recipe_with_just runs the real just."""
+    recipe. just's quote() is modeled with shlex.quote (both wrap in single quotes); test_the_games_recipe_with_just runs the real just."""
     import shlex
     import stat
     import subprocess

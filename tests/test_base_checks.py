@@ -95,7 +95,7 @@ def public(key) -> bytes:
 
 
 def checked_base(tmp: Path, registry: Registry, ref: str, key, key_file: bytes = b"") -> tuple[subprocess.CompletedProcess, list[str]]:
-    """Run checked_base of lab/bases.sh with the real skopeo, for our own key and registry. Returns its answer and the names of the images that are in the storage afterwards."""
+    """Run checked_base of lab/bases.sh with the real skopeo, for our own key and registry. Returns its answer and the names of the images that are in the storage afterward."""
     here = f"127.0.0.1:{registry.server.server_port}"
     (tmp / "bin").mkdir(exist_ok=True)
     (tmp / "key.pub").write_bytes(key_file or public(key))
@@ -778,7 +778,7 @@ def words_root(tmp_path: Path, file: str = "", text: str = "") -> Path:
     ("usr/libexec/tool", "#!/bin/bash\nsed -i 's/ lockdown=[a-z]*//' /boot/loader.1/entries/*.conf\n", "`loader.1/entries`"),                           # the boot entry itself
 ])
 def test_a_base_that_takes_protected_parameters_away_stops_the_build(tmp_path, file, text, says):
-    """The base of 0.1.8 brought `ujust check-anticheat --unset-kargs`: one question, and the next start is no Protected Gaming Mode any more."""
+    """The base of 0.1.8 brought `ujust check-anticheat --unset-kargs`: one question, and the next start is no Protected Gaming Mode anymore."""
     found = rc.check(words_root(tmp_path, file, text))
     assert len(found) == 1 and says in found[0] and "KNOWN_WORDS" in found[0], found
 

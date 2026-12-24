@@ -6,7 +6,7 @@ changed installer has not run on a real PC yet.
 | 0.1.7 | Now | |
 |---|---|---|
 | A PC with Windows has UTC in its clock chip after the installer, also if one only looks around in it. Windows and the first start of TGOS are hours wrong | The chip stays on local time | [1](#1-the-clock-chip) |
-| The page "User Creation" can make an administrator without a password | The switch for it is on and grey; text mode asks for the password | [2](#2-no-administrator-without-a-password) |
+| The page "User Creation" can make an administrator without a password | The switch for it is on and gray; text mode asks for the password | [2](#2-no-administrator-without-a-password) |
 | After the restart a blue screen wants a password that stands nowhere | A page before the restart has the questions and the answers. The key is also a file on the EFI partition, and that way needs no password | [3](#3-the-blue-screen) |
 | What an old Linux has left on the EFI partition stops the installation. The fix made after 0.1.7 had been shown only with the unattended ISO | It works in the interactive ISO | [4](#4-the-boot-files-of-an-old-linux) |
 | TGOS installed in text mode starts with a text login | It starts its desktop | [5](#5-text-mode) |
@@ -30,10 +30,10 @@ set its own clock. (The first look at 0.1.7 was made with the HPET and showed th
 | 0.1.7 | interactive | none |
 | First (Secure Boot, network, boot files of an old Linux) | interactive | the clock, the boot files, the page and the rule for passwords (except for one comment) are the ones in the tree now; the parts for text mode (section 5) were not there yet |
 | Text mode | interactive | without `xconfig --startxonboot` |
-| Unattended; without a network and with Secure Boot off; another Linux on the disk | unattended; interactive | all as they are in the tree now (compared file by file; afterwards only the number of a record in a comment of clock.ks was corrected) |
+| Unattended; without a network and with Secure Boot off; another Linux on the disk | unattended; interactive | all as they are in the tree now (compared file by file; afterward only the number of a record in a comment of clock.ks was corrected) |
 
 The lab's disk failed in the middle of the first try without a network (10:51 UTC). That try was thrown away and made again in a new VM. The records of the other runs had been copied out before; the ISO
-and the scripts had the same checksums afterwards as before, and the test disks had no errors.
+and the scripts had the same checksums afterward as before, and the test disks had no errors.
 
 ## 1. The clock chip
 
@@ -72,7 +72,7 @@ written with the new system's time zone, read back and logged. It never stops an
 ## 2. No administrator without a password
 
 Anaconda's rule for users has the word `empty`. [0.1.7](01-user-page-of-0.1.7.png): the switch "Require a password to use this account" can be turned off, "Add administrative privileges" stays on, and
-the page is complete. [Now](02-password-required.png): the switch is on and grey, a click does nothing, "The password is empty", and "Done", pressed three times, does not leave the page.
+the page is complete. [Now](02-password-required.png): the switch is on and gray, a click does nothing, "The password is empty", and "Done", pressed three times, does not leave the page.
 
 The rule is [90-tgos.conf](../../../../image/installer/product/etc/anaconda/conf.d/90-tgos.conf), which gets into the installer through `images/product.img`. Anaconda says that it has read the
 file ([log](new-after-installation.txt)). Text mode does not look at this rule: there "Use password" can be switched off, and the overview then says that the administrator will be created. So TGOS has a page of its own there

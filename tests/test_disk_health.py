@@ -99,7 +99,7 @@ def test_a_failing_disk_keeps_its_warning_signs_in_the_reasons():
 @pytest.mark.parametrize("when_failed, verdict", [({190: "past"}, "ok"), ({194: "now", 190: "past"}, "ok"), ({190: "past", 177: "past"}, "warning"), ({}, "warning")],
                          ids=["once too warm", "too warm now", "a worn SSD that was warm", "smartctl names none"])
 def test_a_disk_that_was_once_too_warm_is_no_dying_disk(when_failed, verdict):
-    """smartctl's bit 5 never goes away, so the warning came at every login, for ever (E-760)."""
+    """smartctl's bit 5 never goes away, so the warning came at every login, forever (E-760)."""
     rep = report(attrs=(*OK_ATTRS, (177, "Wear_Leveling_Count", 900, None), (190, "Airflow_Temperature_Cel", 31, "31 (Min/Max 24/61)"), (194, "Temperature_Celsius", 31, None)))
     for row in rep["ata_smart_attributes"]["table"]:
         row["when_failed"] = when_failed.get(row["id"], "")

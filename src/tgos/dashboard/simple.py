@@ -25,7 +25,7 @@ ADVANCED_MARK = Path("tgos/dashboard-advanced")            # below the settings 
 
 AGAIN = "Check now"
 TO_PROTECTED = "Restart into Protected Gaming Mode..."
-BITLOCKER = "If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards."
+BITLOCKER = "If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward."
 BITLOCKER_AGAIN = "If this PC also has Windows, get its BitLocker recovery key first here too."
 BIOS_HELP = ("The BIOS settings", "These are the PC's own settings (also called firmware setup). Restart the PC and keep tapping Del or F2 as soon as it starts. "
                                   "Some PCs use a different key: check the manual.")
@@ -397,7 +397,7 @@ def about_notes(found: list[Item]) -> str:
 
 
 def _bare(name: str) -> str:
-    return re.sub(r" \([^()]*\)", "", name)                          # without the technical name in brackets
+    return re.sub(r" \([^()]*\)", "", name)                          # without the technical name in parentheses
 
 
 def _named(i: str, by: dict[str, CheckRow], good: bool) -> str:

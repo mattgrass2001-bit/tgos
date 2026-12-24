@@ -82,7 +82,7 @@ rules exist because the first full round silently measured General mode under th
 Run the orchestrator on a second Linux machine; the machine under test only needs SSH and sudo:
 
 1. On the TGOS machine: create a bench user with an SSH key and, **for the duration of the run only**, passwordless
-   sudo (`/etc/sudoers.d/tgos-bench`; delete it afterwards). Disable automatic updates and suspend for the run. Since
+   sudo (`/etc/sudoers.d/tgos-bench`; delete it afterward). Disable automatic updates and suspend for the run. Since
    0.1.6 TGOS is made to update itself: a version that Bazzite's updater has loaded would start at one of the bench's
    restarts (end of §4; [install-and-recovery.md](install-and-recovery.md) §6 says how a PC stays on one version).
 2. Tools: `bench/guest/provision.sh --check` lists what is missing. On a bootc TGOS image, layer them into a
@@ -97,8 +97,8 @@ Run the orchestrator on a second Linux machine; the machine under test only need
    (the bench cannot power-cycle hardware); do 3 manual cold boots per mode and record them separately.
 5. Fix the conditions and report them with the results: firmware version and settings (IOMMU, Secure Boot keys,
    power limits), CPU governor (`performance`), GPU driver and Mesa/NVIDIA version, display resolution and refresh,
-   ambient temperature; let the machine reach thermal steady state before each run; mains power for laptops.
-6. A physical run yields PHYSICAL results only if `systemd-detect-virt` says `none`; anything else is labelled
+   ambient temperature; let the machine reach thermal steady state before each run; AC power for laptops.
+6. A physical run yields PHYSICAL results only if `systemd-detect-virt` says `none`; anything else is labeled
    VIRTUAL by the report, deliberately.
 
 ### 2.3 Gaming latency on physical hardware (protocol)
@@ -258,7 +258,7 @@ to Protected Gaming Mode:
 - other lab work running at the same time:
   - the leave-TGOS test, 22:42-22:48, during the boot cycles;
   - code-review jobs throughout (CPU-heavy unit tests and their own VMs);
-  - after the interleaved perf area, the remaining areas ran protected first and general afterwards, so differences in
+  - after the interleaved perf area, the remaining areas ran protected first and general afterward, so differences in
     host load fall on one mode.
 
 These differences need pinned repeats on a quiet host or physical hardware (§2.2). The storage and network results
@@ -303,7 +303,7 @@ Direct3D 9-11 tests ran on WineD3D, not on DXVK (§4a). Upstream DXVK 3.2 can be
 
 The two bench rounds did not run Proton. They tested its translation layers under the distribution's Wine, and the
 platform preconditions Proton needs in each boot mode: unprivileged user namespaces (pressure-vessel/bubblewrap),
-`/dev/ntsync` (Wine 11 / Proton 11 synchronisation), and wineserver's cross-process memory access (Yama `ptrace_scope`).
+`/dev/ntsync` (Wine 11 / Proton 11 synchronization), and wineserver's cross-process memory access (Yama `ptrace_scope`).
 
 **Real Proton on the TGOS 0.1.7 image** (VIRTUAL, 2026-12-10, DEVELOPMENT.md E-057). `lab/proton-test.sh` runs the same
 test programs with umu-launcher, which the image contains: GE-Proton 11-17 inside Valve's Steam Linux Runtime 4
@@ -331,7 +331,7 @@ run the same tests in the desktop session; that has not been tried.
 | F2 | **Fedora's split DXVK packages must be installed as a set.** With only `wine-dxvk` + `wine-dxvk-dxgi`, D3D10 crashes (Wine's d3d10core calls `DXGID3D10CreateDevice`, which DXVK's dxgi does not implement) and D3D9 silently runs on WineD3D/OpenGL. | `evidence/M7/dx/smoke-1-fedora-dxvk-d3d11-dxgi-only.json` | `bench/guest/provision.sh` installs `wine-dxvk{,-dxgi,-d3d9,-d3d10}`. TGOS/Bazzite games use Proton, which bundles its own DXVK. |
 | F3 | **`wine-dxvk-dxgi` breaks Wine's builtin D3D12.** Wine's d3d12 (vkd3d 1.19) needs Wine's own dxgi (`D3D12CreateDevice` -> `E_NOINTERFACE` for interface 17399d75-... on DXVK's dxgi); it passes with Wine's dxgi (Fedora `alternatives` switch). VKD3D-Proton 3.1 passes on DXVK's dxgi, which is Proton's combination. | run results `dx.*.summary` | System-Wine users on Fedora-family images who install `wine-dxvk-dxgi` lose D3D12 unless they also use VKD3D-Proton. |
 | F4 | **DXVK 2.7.1 divides by zero presenting under Xvfb.** Xvfb exposes a 0 Hz RandR mode; DXVK's dxgi faults (`EXCEPTION_INT_DIVIDE_BY_ZERO` inside dxgi.dll). Disabling Wine's XRandR/XVidMode handlers (winex11 then reports a fixed mode) fixes it. | this document; `bench/guest/winehelp.py` | Headless-lab artifact only; real displays report a refresh rate. The bench applies the workaround only for headless runs. |
-| F5 | **Translation layers report substitute adapter names on unknown GPU vendors**: on llvmpipe, WineD3D / Wine's dxgi report "NVIDIA GeForce GTX 470" (also to Wine's own D3D12), DXVK's D3D9 reports "AMD Radeon RX 6700 XT"; DXVK D3D10/11 and VKD3D-Proton report "llvmpipe". | run results `dx` (adapter column) | Existing upstream compatibility behaviour, unchanged by TGOS; the bench records what the API reports, verbatim. TGOS adds no identity spoofing. |
+| F5 | **Translation layers report substitute adapter names on unknown GPU vendors**: on llvmpipe, WineD3D / Wine's dxgi report "NVIDIA GeForce GTX 470" (also to Wine's own D3D12), DXVK's D3D9 reports "AMD Radeon RX 6700 XT"; DXVK D3D10/11 and VKD3D-Proton report "llvmpipe". | run results `dx` (adapter column) | Existing upstream compatibility behavior, unchanged by TGOS; the bench records what the API reports, verbatim. TGOS adds no identity spoofing. |
 | F6 | **MangoHud writes no frame-time log with `no_display`.** Logging needs the HUD active; the bench uses an fps-only HUD, whose small cost is included. | `bench/guest/latency.py` | Same configuration should be used on physical machines. |
 | F7 | Tooling: Fedora's `rt-tests` is Request Tracker's test suite (cyclictest is in `realtime-tests`); `--exclude='kernel*'` in dnf also excludes `kernel-srpm-macros`, which mingw needs; `perf bench` prints thousands separators. All fixed in the bench. | `evidence/M7/setup/lab-prepare*.txt` | - |
 | F8 | **The first full round (`run-20261202`) is invalid: every "protected" sample was measured in General mode.** The Windows checkout had saved `bench/guest/mode.sh` and `provision.sh` with CRLF line endings; in the guest bash stopped at `set -o pipefail\r`, the one-shot selection never happened (all 21 selections returned rc 2) and all 12 boots meant to be Protected or diagnostic came up in the default General entry. The old harness logged the failed selection (`select_rc=2`) but kept measuring, and its report grouped results by the *requested* mode. | `evidence/M7/run-20261202/INVALID.txt`; `report.as-generated.md` vs the re-rendered `report.md` | Fixed in the harness, not just the files: the pushed tar stream is LF-normalized, a failed selection aborts the run, the measured marker is verified after every reboot, the report groups by measured mode (unit tests in `bench/tests/test_bench.py`). Replaced by `run-20261202-r2`. |

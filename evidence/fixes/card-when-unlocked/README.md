@@ -67,7 +67,7 @@ classes and the place after the check of the 30 seconds are right. What was foun
 - Six planted faults passed the tests, among them a wait of 200 seconds instead of 2 and a question to `loginctl` without a time limit. Each fails a test now. We planted 26 faults
   in the program, the step and `udev-check.py` (for D-272), and the tests notice every one.
 
-One proposal was not taken: to stop waiting when another disk has got the same name. The list above says why.
+One proposal was not taken: to stop waiting when another disk has gotten the same name. The list above says why.
 
 A second reader looked at the changed program and found no way that opens a card on a locked PC in normal use. The scripts' common file was not compared yet, the VM case did not look whether a disk is mounted again after `logind`'s
 new start, and five limits were missing in the list above. All of it was changed.

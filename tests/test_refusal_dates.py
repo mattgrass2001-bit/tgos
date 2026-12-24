@@ -115,7 +115,7 @@ def test_another_reason_of_k1_keeps_its_own_remedy(tmp_path):
 
 # --- the lists -------------------------------------------------------------------------------------------------------
 def test_the_published_list_refuses_the_old_builds_30_days_after_0_1_10():
-    """The day on which `stable` moved is in evidence/M4/0.1.10/github-publish.txt (E-497). Nobody makes the day earlier afterwards."""
+    """The day on which `stable` moved is in evidence/M4/0.1.10/github-publish.txt (E-497). Nobody makes the day earlier afterward."""
     days = {e["version"]: e.get("refusal") for e in published()["entries"]}
     day = {"from": "2027-01-22", "release": "0.1.10", "stable_since": "2026-12-23"}
     assert days == {"2.12-81.fc45": day, "2.12-83.fc45": day, "2.12-84.fc45": None}

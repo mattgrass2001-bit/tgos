@@ -52,7 +52,7 @@ with swtpm, so VIRTUAL by origin).
   limit (refused on both, but read whole before).
 - Planted faults: [planted-faults-run1.txt](planted-faults-run1.txt) (31 of 45, before the tests for what it missed),
   run 2 (43 of 44, on the reviewed commit), [planted-faults-run3.txt](planted-faults-run3.txt) (56 of 59, on the fixed
-  checker; the test of the relabelled quote was too weak, and two checks gave one message), and the final run,
+  checker; the test of the relabeled quote was too weak, and two checks gave one message), and the final run,
   [planted-faults.txt](planted-faults.txt): **60 of 60 caught**. The faults are in
   [tools/planted_faults.py](tools/planted_faults.py), with the ones left out as equivalent and why.
 
@@ -63,7 +63,7 @@ finding was taken:
 
 | Finding | What was done |
 |---|---|
-| RE-1 blocker: the signed PCR selection was never checked (CVE-2024-29039) | The checker parses `quote.msg` itself, needs the selection sha256:0-15, compares magic, type, signer and extraData with `tpm2_print`'s reading, and hashes the printed PCR values against the signed digest. Test: a genuine software TPM's quote of PCR 16 labelled as PCR 4 fails, the honest quote of the same PC passes the quote and fails the firmware log |
+| RE-1 blocker: the signed PCR selection was never checked (CVE-2024-29039) | The checker parses `quote.msg` itself, needs the selection sha256:0-15, compares magic, type, signer and extraData with `tpm2_print`'s reading, and hashes the printed PCR values against the signed digest. Test: a genuine software TPM's quote of PCR 16 labeled as PCR 4 fails, the honest quote of the same PC passes the quote and fails the firmware log |
 | RE-2 blocker: `-q`'s value is read as a file first, and the programs ran in the evidence folder | The programs run on copies in a new private folder, and the checker compares extraData with the nonce itself. Test: a file named like the new nonce that holds the old one |
 | RE-3 blocker: the system's CA directory and store were trusted besides `--ek-roots` | `openssl verify -no-CApath -no-CAstore -CAfile ROOTS`. Test: a certificate for the EK's key from a CA in `SSL_CERT_DIR` |
 | RE-4: missing parts exited 0 | openssl is required (exit 2 without it); with roots but no certificate, without `ima.bin`, without `SHA256SUMS` or with a file it does not list: FAIL. `ek.der` and `ek.pem` must be the same certificate. PCR 11 without records passes only when PCR 11 was never extended |

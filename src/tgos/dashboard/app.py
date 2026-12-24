@@ -655,7 +655,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         row.set_title(GLib.markup_escape_text(x.title))
         if x.said:
             row.set_subtitle(marked(x.said))
-        if "What to do" in x.said:                                   # something to follow: as easy to read as the rest, not small and grey
+        if "What to do" in x.said:                                   # something to follow: as easy to read as the rest, not small and gray
             row.add_css_class("tgos-read")
         if x.code:
             row.add_suffix(self.code_label(x))
@@ -904,7 +904,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         # Your games first: the listed games of this user's libraries (Steam and the other launchers), with the same advice as `tgos games` (tgos.games.advice).
         lib = gv.library
         if lib.read:
-            # the same colours as the review status below: only a recorded whole match is green
+            # the same colors as the review status below: only a recorded whole match is green
             advice_status = {"verified": "pass", "open": "warn", "pending": "warn", "windows": "fail", "unknown": "unknown"}
             yours = group("Your games on this PC", lib.message)
             mine = [gm for gm in gv.items if gm.on_this_pc]

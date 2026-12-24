@@ -22,17 +22,17 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **iommu**
 
 - Engine: Enable VT-d / AMD-Vi (IOMMU) in firmware setup and restart into Protected Gaming Mode, the default start of TGOS (adds intel_iommu=on iommu.passthrough=0 iommu.strict=1).
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart into Protected Gaming Mode, the normal start of TGOS.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart into Protected Gaming Mode, the normal start of TGOS.
 
 **iommu_fw**
 
 - Engine: Enable VT-d / AMD-Vi (IOMMU) in firmware setup, then restart.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
 
 **fw_dma**
 
 - Engine: The firmware reports its DMA protection disabled or lowered on this boot: enable 'Kernel DMA Protection' / 'Pre-boot DMA Protection' (and VT-d / AMD-Vi) in firmware setup. The kernel parameters are not the cause.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. The PC's firmware says that its own memory protection is off. Turn on "Kernel DMA Protection" or "Pre-boot DMA Protection" in the BIOS settings, and VT-d or AMD-Vi.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. The PC's firmware says that its own memory protection is off. Turn on "Kernel DMA Protection" or "Pre-boot DMA Protection" in the BIOS settings, and VT-d or AMD-Vi.
 
 **no_cmdline**
 
@@ -42,7 +42,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **sha256_bank**
 
 - Engine: The TPM works, but the firmware's measurement log has no SHA-256 values. Enable the SHA-256 PCR bank in firmware setup (under TPM, Security Device or Trusted Computing) or update the firmware. If Windows with BitLocker is on this PC, have its recovery key ready first.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. The security chip works, but the PC's firmware doesn't record the start in the form that's needed. Turn on the "SHA-256 PCR bank" in the BIOS settings (under TPM, Security Device or Trusted Computing), or install the newest BIOS.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. The security chip works, but the PC's firmware doesn't record the start in the form that's needed. Turn on the "SHA-256 PCR bank" in the BIOS settings (under TPM, Security Device or Trusted Computing), or install the newest BIOS.
 
 **key_proof_missing**
 
@@ -52,27 +52,27 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **key_proof_failed**
 
 - Engine: Check this PC again. If it fails again, update TGOS and install the newest BIOS from the maker of the board or PC. If it still fails, report the TPM model and the detail to the verifier's operator.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Check this PC again. If it fails again, update TGOS, and install the newest BIOS from the maker of the board or PC. If it still fails, tell the people who run the check the name of the security chip and what's written here.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Check this PC again. If it fails again, update TGOS, and install the newest BIOS from the maker of the board or PC. If it still fails, tell the people who run the check the name of the security chip and what's written here.
 
 **no_log**
 
 - Engine: The system has no measurement log of this start (without root it cannot be read: run tgos status with sudo). If this kernel was started by kexec, a fast restart that leaves the firmware out, restart the PC fully. Otherwise the firmware hands over no log: check that the TPM is enabled in firmware setup and that the PC starts in UEFI mode, not CSM or legacy, then update the firmware.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Shut the PC down completely and start it again. If that doesn't help, make sure in the BIOS settings that the TPM is on and that the PC starts in UEFI mode, not CSM or Legacy. Then install the newest BIOS.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Shut the PC down completely and start it again. If that doesn't help, make sure in the BIOS settings that the TPM is on and that the PC starts in UEFI mode, not CSM or Legacy. Then install the newest BIOS.
 
 **log_mismatch**
 
 - Engine: Restart once, without using the firmware's setup or boot menu. If the same PCR differs after every restart, the log of this PC's own firmware is incomplete, which is a firmware bug: update the firmware, and on an AMD PC that offers both choose the AMD fTPM instead of Pluton. If Windows with BitLocker is on this PC, have its recovery key ready first.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Restart once, without opening the BIOS settings or a boot menu. If this comes back after every restart, there's a fault in the PC's own firmware: install the newest BIOS. On an AMD PC that offers both, choose "AMD fTPM" and not "Pluton" in the BIOS settings.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Restart once, without opening the BIOS settings or a boot menu. If this comes back after every restart, there's a fault in the PC's own firmware: install the newest BIOS. On an AMD PC that offers both, choose "AMD fTPM" and not "Pluton" in the BIOS settings.
 
 **log_gap**
 
 - Engine: Restart once, without using the firmware's setup or boot menu. If the same PCR differs after every restart, this PC's firmware most likely leaves measurements out of the log it hands to the system. Update the firmware, and on an AMD PC that offers both choose the AMD fTPM instead of Pluton in firmware setup; report it to the PC's maker. MB-1 cannot pass while the log does not replay, because Epic's requirement asks for a log that replays against the TPM (D-107).
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Restart once, without opening the BIOS settings or a boot menu. If this comes back after every restart, the PC's own firmware most likely leaves something out of the record. Install the newest BIOS. On an AMD PC that offers both, choose "AMD fTPM" and not "Pluton" in the BIOS settings. Report it to the PC's maker.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Restart once, without opening the BIOS settings or a boot menu. If this comes back after every restart, the PC's own firmware most likely leaves something out of the record. Install the newest BIOS. On an AMD PC that offers both, choose "AMD fTPM" and not "Pluton" in the BIOS settings. Report it to the PC's maker.
 
 **pcrs_unreadable**
 
 - Engine: The TPM's SHA-256 PCR values cannot be read: check in firmware setup that the TPM is enabled and that its SHA-256 PCR bank is active, then restart. If Windows with BitLocker is on this PC, have its recovery key ready first.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Make sure in the BIOS settings that the TPM is on, and its "SHA-256 PCR bank" too. Then restart.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Make sure in the BIOS settings that the TPM is on, and its "SHA-256 PCR bank" too. Then restart.
 
 **unsigned_module**
 
@@ -82,17 +82,17 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **secureboot**
 
 - Engine: Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS and Bazzite start with Secure Boot on only if their kernel key is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
 
 **pk_test_key**
 
-- Engine: The firmware's platform key is a test key (PKfail). The private key of such test keys has been published, so anyone with administrator rights on any system on this PC could enrol new Secure Boot keys with it. Install the board maker's firmware update that replaces the platform key (fwupd may offer one), or ask the maker for one. The verdict does not count this warning: a boot component verified by a key enrolled that way fails SB-2 and K-1.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. The main key of this PC's Secure Boot is a test key that's publicly known. With it, someone who has administrator rights on this PC could add Secure Boot keys of their own. Install the newest BIOS from the board's maker, or ask the maker for one that replaces this key. Until then the result stays the same: TGOS would notice a start with a key like that.
+- Engine: The firmware's platform key is a test key (PKfail). The private key of such test keys has been published, so anyone with administrator rights on any system on this PC could enroll new Secure Boot keys with it. Install the board maker's firmware update that replaces the platform key (fwupd may offer one), or ask the maker for one. The verdict does not count this warning: a boot component verified by a key enrolled that way fails SB-2 and K-1.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. The main key of this PC's Secure Boot is a test key that's publicly known. With it, someone who has administrator rights on this PC could add Secure Boot keys of their own. Install the newest BIOS from the board's maker, or ask the maker for one that replaces this key. Until then the result stays the same: TGOS would notice a start with a key like that.
 
 **tpm**
 
 - Engine: Enable the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) in firmware setup.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.
 
 **no_mark_general**
 
@@ -122,7 +122,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **a sentence of one check**
 
 - Engine: This PC's firmware db (as the TPM measured it) lacks Microsoft UEFI CA 2023. While Secure Boot is on, bootupd 0.3.2 then refuses `bootupctl update`, because a new shim that only that certificate signed would not start here, and it writes no new GRUB either (KI-260). From TGOS 0.1.9 on (D-217), bootloader-update.service still updates GRUB at the next start when every other boot file stays the same; on older versions and on other systems nothing updates it here until db holds the certificate. Windows Update adds it on many PCs that also run Windows, a firmware update from the PC's maker may add it, and fwupd can install Microsoft's signed update of db (`fwupdmgr refresh`, then `fwupdmgr update`) where it offers one.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If that changes nothing: this PC's firmware lacks a newer Secure Boot certificate, and the new boot program may need it. On many PCs that also run Windows, Windows Update installs it. In TGOS, `fwupdmgr refresh` and then `fwupdmgr update` in Konsole can install it, and a newer BIOS can include it.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If that changes nothing: this PC's firmware lacks a newer Secure Boot certificate, and the new boot program may need it. On many PCs that also run Windows, Windows Update installs it. In TGOS, `fwupdmgr refresh` and then `fwupdmgr update` in Konsole can install it, and a newer BIOS can include it.
 
 **mok**
 
@@ -162,17 +162,17 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **BITLOCKER_NOTE**
 
 - Engine: If Windows with BitLocker is on this PC, have its recovery key ready first.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward.
 
 **_R_ACTION_ON_PATH**
 
 - Engine: An application on the boot path returned to the firmware and the firmware started another boot option. Reboot; if it repeats, restore the boot loader (`sudo bootupctl update`) and check the firmware boot order.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Restart. If this comes back, run `sudo bootupctl update` in Konsole, and make sure in the BIOS settings that TGOS comes first in the boot order.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Restart. If this comes back, run `sudo bootupctl update` in Konsole, and make sure in the BIOS settings that TGOS comes first in the boot order.
 
 **_R_BOOT_ATTEMPT**
 
 - Engine: Reboot cleanly into a TGOS boot menu entry. A firmware boot-attempt marker after the first boot application means that an application returned to the firmware and another boot option ran, or that PCR 4 was extended after boot (treated as tampering). If it repeats, restore the boot loader (`sudo bootupctl update`) and check the firmware boot order.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Restart. If this comes back, run `sudo bootupctl update` in Konsole, and make sure in the BIOS settings that TGOS comes first in the boot order.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Restart. If this comes back, run `sudo bootupctl update` in Konsole, and make sure in the BIOS settings that TGOS comes first in the boot order.
 
 **_R_AFTER_KERNEL**
 
@@ -181,7 +181,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **_R_ANOMALY**
 
-- Engine: Reboot cleanly into a TGOS boot menu entry. The event log shows measurements that the boot components never make in that place (extended after boot, relabelled, duplicated or out of order); a boot whose log shows them is treated as tampering. If it repeats on a clean boot, report the event log (`sudo tgos status --json`) as a TGOS issue.
+- Engine: Reboot cleanly into a TGOS boot menu entry. The event log shows measurements that the boot components never make in that place (extended after boot, relabeled, duplicated or out of order); a boot whose log shows them is treated as tampering. If it repeats on a clean boot, report the event log (`sudo tgos status --json`) as a TGOS issue.
 - Simple: Restart the PC normally. If this comes back, report it to TGOS. Include what `sudo tgos status --json` prints in Konsole.
 
 **_R_MOK_MISSING**
@@ -197,7 +197,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **_R_DEBUG_MODE**
 
 - Engine: Turn the firmware's debugger / debug mode off in firmware setup: Secure Boot guarantees do not hold while it is on.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Turn off the debug mode in the BIOS settings. While it's on, Secure Boot protects nothing.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Turn off the debug mode in the BIOS settings. While it's on, Secure Boot protects nothing.
 
 **_R_PATH**
 
@@ -227,12 +227,12 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **_R_PRESHIM**
 
 - Engine: Boot TGOS directly: start it from its own firmware boot entry (first in the boot order), not through firmware setup or the one-time boot menu - if you used one, reboot once without it. If this happens on every boot, a boot option earlier in the boot order runs and returns to the firmware (for example removable media or a network boot loader): remove it or move TGOS before it. If the detail shows a path Fv(...)/FvFile(...) on every boot, the program comes from this PC's own firmware, for example the Absolute/Computrace agent of business laptops: look for it in firmware setup under Security and disable it; if that is not possible, this PC cannot meet the requirement. What ran before shim cannot be identified from PCR 4, so such a boot is not accepted.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Restart once, without opening the BIOS settings or a boot menu. If this comes back at every start, another program starts before TGOS, for example from a USB stick or the network. Remove it, or put TGOS first in the boot order. On some business laptops the PC's own firmware starts one (Absolute or Computrace): turn it off in the BIOS settings, under Security. If you can't, this PC can't meet the requirements.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Restart once, without opening the BIOS settings or a boot menu. If this comes back at every start, another program starts before TGOS, for example from a USB stick or the network. Remove it, or put TGOS first in the boot order. On some business laptops the PC's own firmware starts one (Absolute or Computrace): turn it off in the BIOS settings, under Security. If you can't, this PC can't meet the requirements.
 
 **_R_REVOKED**
 
 - Engine: A program or driver that Microsoft revoked in dbx was measured on this boot (the detail names its PCR, its event and its Authenticode SHA-256). shim measures an image before it checks it (shim 16.1 verify.c), and firmware may too, so it either ran because this PC's dbx lacks the revocation, or it was refused and the firmware went on to the next boot option. Boot TGOS's own entry (shim -> GRUB -> kernel; `sudo bootupctl update` restores its boot files), take the revoked program out of the boot order and the ESP (for PCR 2: the device or the driver that the firmware loaded), and bring the firmware's dbx up to date (`fwupdmgr update`, Windows Update or a firmware update). If the detail says that an allowlist lists it, that allowlist is out of date and the entry must be removed from it.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. A boot program or driver that Microsoft has blocked was part of this start. The Advanced view names it. Take it out of the boot order, or remove the device that brings it. Then run `sudo bootupctl update` and `fwupdmgr update` in Konsole, and restart.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. A boot program or driver that Microsoft has blocked was part of this start. The Advanced view names it. Take it out of the boot order, or remove the device that brings it. Then run `sudo bootupctl update` and `fwupdmgr update` in Konsole, and restart.
 
 **_R_SHIM_VALIDATION**
 

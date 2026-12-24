@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The helper `ujust tgos-updates` of an image against the real bootc, ostree and rpm-ostree daemon of that image (VIRTUAL: containers of the image).
 # Reading the helper found less than running it: this test goes through the guide's ways with the real programs (lab/helper-harness.sh) and judges what the
-# boot menu would hold afterwards (fourth review of 0.1.6, REV4-R5; the fifth review added the scenarios after "dev").
+# boot menu would hold afterward (fourth review of 0.1.6, REV4-R5; the fifth review added the scenarios after "dev").
 #
 #   lab/image-helper-test.sh IMAGE [--tree] [--only SCENARIO] [--out FILE]
 #

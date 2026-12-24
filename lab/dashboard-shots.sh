@@ -5,7 +5,7 @@
 #
 # In the guest, with the image's own programs only: /etc/tgos/attestation.conf names the lab verifier (port 8080) and its key,
 # tgos-attest.service and tgos-status.service are started like the dashboard's buttons do, and tgos-dashboard draws its pages in
-# cage, a Wayland compositor without a screen (software rendering), in the light and in the dark colour scheme: four pages of the
+# cage, a Wayland compositor without a screen (software rendering), in the light and in the dark color scheme: four pages of the
 # Advanced view (Overview, All checks, Games, Attestation), and the pages Overview and Games of the simple view, which a person sees first.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need curl python3

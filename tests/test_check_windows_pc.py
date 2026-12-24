@@ -103,7 +103,7 @@ def test_a_firmware_agent_before_the_boot_manager():
 
 
 @pytest.mark.parametrize("change, what", [
-    ({"tpm_version": None}, "TPM 2.0"), ({"tpm_version": 1}, "TPM 2.0"), ({"pcrs": {}}, "TPM 2.0"), ({"log": b""}, "Measurement log"), ({"log": b"rubbish" * 20}, "Measurement log"),
+    ({"tpm_version": None}, "TPM 2.0"), ({"tpm_version": 1}, "TPM 2.0"), ({"pcrs": {}}, "TPM 2.0"), ({"log": b""}, "Measurement log"), ({"log": b"garbage" * 20}, "Measurement log"),
     ({"tables": {}}, "IOMMU"), ({"firmware": "legacy"}, "Firmware mode"), ({"machine": "ARM64"}, "Processor")])
 def test_what_is_missing_is_named(change, what):
     assert list(fixes(facts(**change))) == [what]

@@ -293,7 +293,7 @@ tgos-updates WHAT="":
             rc=$?
             allowed $rc
             echo "Nothing changed. The message above says why. Usual reasons: no internet connection; \"unauthorized\" or \"manifest unknown\""
-            echo "(this version isn't published, or not any more); a signature that TGOS's rule refuses."
+            echo "(this version isn't published, or not anymore); a signature that TGOS's rule refuses."
             exit "$rc"
         }
         loaded=$(rpm-ostree status --json | jq -r '.deployments[0].staged == true')

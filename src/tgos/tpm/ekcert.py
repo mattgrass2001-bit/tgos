@@ -679,11 +679,11 @@ OID_BASIC_CONSTRAINTS, OID_KEY_USAGE, OID_EXTENDED_KEY_USAGE, OID_SUBJECT_ALT_NA
 _KU_KEY_CERT_SIGN, _KU_CRL_SIGN = 5, 6            # keyUsage bit numbers (RFC 5280 4.2.1.3)
 _KU_NAMES = {_KU_KEY_CERT_SIGN: "keyCertSign", _KU_CRL_SIGN: "cRLSign"}
 
-# Audit EK-5. RFC 5280 4.2: a certificate that marks critical an extension the relying party does not recognise MUST be
-# refused. These are the extensions TGOS reads, or recognises as ones that only identify or locate and restrict nothing.
+# Audit EK-5. RFC 5280 4.2: a certificate that marks critical an extension the relying party does not recognize MUST be
+# refused. These are the extensions TGOS reads, or recognizes as ones that only identify or locate and restrict nothing.
 # Every certificate of the path (the EK certificate and every intermediate, strict or pinned non-strict) is refused if it
 # marks any other extension critical. Trust anchors are a pinned name and key (RFC 5280 6.1.1 d); their extensions are
-# not read. Not recognised, so refused when critical: nameConstraints, policyConstraints, policyMappings,
+# not read. Not recognized, so refused when critical: nameConstraints, policyConstraints, policyMappings,
 # inhibitAnyPolicy (constraints TGOS does not evaluate), cRLDistributionPoints and freshestCRL (TGOS checks no
 # revocation), the TCG DICE extensions (TcbInfo and others) and every vendor extension. The stored trust set and the
 # vectors mark only the first five critical (tests/test_audit_ekcert.py).
@@ -1076,7 +1076,7 @@ def validate_ek_certificate(cert_der: bytes, ek: PublicArea, store: TrustStore,
     answer is a result, and one that cannot be checked is untrusted (INV-21, audit EK-4)."""
     try:
         return _validate_ek_certificate(cert_der, ek, store, extra_intermediates, now)
-    except Exception as exc:  # noqa: BLE001 - defence in depth: the readers above raise ValueError, handled inside
+    except Exception as exc:  # noqa: BLE001 - defense in depth: the readers above raise ValueError, handled inside
         return EKCertResult(problems=[f"EK certificate could not be checked: {type(exc).__name__}: {exc}"])
 
 

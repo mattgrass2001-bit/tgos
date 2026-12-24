@@ -513,7 +513,7 @@ def test_a_first_start_that_passes_the_check_ends_the_count(fu):
 def test_at_the_end_of_the_count_greenboot_makes_the_previous_version_the_next_start(fu):
     """The start in which GRUB started entry 1: unfinalized leaves the trigger (the running version is not the default one), and greenboot's
     own fallback step makes it the default (forced way back), as for a kernel that GRUB could not start. The count starts again, so that
-    a power cut in this start does not leave GRUB's -1, which starts the second entry for good (KI-207, D-176)."""
+    a power loss in this start does not leave GRUB's -1, which starts the second entry for good (KI-207, D-176)."""
     env = {"boot_success": "0", "boot_counter": "-1", "tgos_counted": NEW, "greenboot_next_deployment_id": NEW, "fallback": "1"}
     pc = on(fu, PC([d(NEW), d(RUNNING, booted=True)], env))
     assert fu.main(["tgos-failed-updates", "unfinalized"]) == 0
@@ -634,7 +634,7 @@ def test_a_pc_leaves_its_rest_when_there_is_a_better_version(fu, left, menu, cou
 
 
 def test_at_rest_a_trigger_for_an_update_that_was_never_written_is_cleared(fu):
-    """The power went after greenboot had named the update and before `arm`: greenboot would take the next start for GRUB's fallback and make the
+    """The power went out after greenboot had named the update and before `arm`: greenboot would take the next start for GRUB's fallback and make the
     other entry, an update that never starts, the first one, uncounted."""
     env = {"boot_success": "0", "boot_counter": "-3", "tgos_left": OLDER}
     pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], env | {"greenboot_next_deployment_id": OLDER, "fallback": "1"}))
@@ -816,7 +816,7 @@ def test_a_failed_write_at_the_shutdown_leaves_boot_read_only_and_is_only_logged
 
 @pytest.mark.parametrize("note", [None, {"boot_id": "another-start"}, {"format": "tgos-update-notice/0"}, "not json", [THIS_BOOT]])
 def test_without_a_passing_check_in_this_start_nothing_is_counted(fu, note):
-    """Review of E-224, F3: where greenboot's check never finishes (its unit masked, a check that waits for ever), a count would end in
+    """Review of E-224, F3: where greenboot's check never finishes (its unit masked, a check that waits forever), a count would end in
     the previous version and stay there (boot_counter=-1, which only a passing check clears), with nothing said. `record`, which greenboot
     runs only after a passing check, leaves its note of this start; without it nothing is counted, as before."""
     staged(fu, checked=note is not None)
@@ -1026,7 +1026,7 @@ def test_the_counted_version_starting_is_left_alone(fu):
 def test_the_previous_version_chosen_in_the_boot_menu_stays_a_choice_for_one_start(fu, local_changes, counter):
     """While the count runs GRUB starts another entry by itself only at its end (-1). Any other start of the previous version is a choice in
     the boot menu: greenboot would take it for GRUB's fallback and make it the default. The count stays until this start passes the check
-    (D-176; before, it went with the trigger, and a power cut in this start left the next ones uncounted). When this start was the last one
+    (D-176; before, it went with the trigger, and a power loss in this start left the next ones uncounted). When this start was the last one
     of the count, the version that was not chosen keeps one: otherwise the choice would have ended its count."""
     ident = RUNNING[7:] if local_changes else RUNNING
     env = {"saved_entry": "x"} | counted_for(ident) | {"boot_counter": counter}
@@ -1385,7 +1385,7 @@ def test_a_check_that_fails_on_the_only_version_never_ends_in_the_firmwares_sett
     (FAILED_FOR_GOOD | {"tgos_left": "running:" + OLDER}, None),                         # that one passed the check here once
     (FAILED_FOR_GOOD | {"tgos_left": NEW}, None),                                        # another version than the one in the menu
     (FAILED_FOR_GOOD, [d(OLDER), d(RUNNING, booted=True)]),                              # the running one is GRUB's second entry
-    (FAILED_FOR_GOOD | {"boot_counter": "-2"}, None),                                    # at rest already: GRUB counts on downwards
+    (FAILED_FOR_GOOD | {"boot_counter": "-2"}, None),                                    # at rest already: GRUB counts on downward
     ({"boot_success": "0", "boot_counter": "-7"}, [d(RUNNING, booted=True)]),
     ({"boot_success": "1"}, [d(RUNNING, booted=True)]),                                  # the only version, and its check passed
     ({"boot_success": "0", "boot_counter": "2", "greenboot_next_deployment_id": NEW}, [d(RUNNING, booted=True)]),   # an update to be written

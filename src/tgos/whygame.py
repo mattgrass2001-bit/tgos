@@ -209,7 +209,7 @@ class Facts:
     crashed_after: float = 0.0                              # when a process that was left over crashed, after the game had shut down
     memory: Full | None = None                              # the kernel closed a program shortly before the end, because the PC's memory was full
     woke: float = 0.0                                       # when the PC woke up, if that was shortly before the end
-    drive_gone: bool = False                                # Steam's list has this game on a drive that is not there any more
+    drive_gone: bool = False                                # Steam's list has this game on a drive that is not there anymore
     shut: float = 0.0                                       # when the game shut down in order, by its own log; its launcher can see the end much later
     tries: int = 1                                          # short starts of the same game in a row, this one included (in_a_row)
 
@@ -506,7 +506,7 @@ def explain(f: Facts) -> Why:
         return _memory(f, True, True)
     if f.drive_gone and (failed or f.signal):
         return Why("drive", "likely", closed(f, "its drive is gone"),
-                   f"The drive with this game isn't there any more. {LIKELY} Plug it in again, or restart the PC if it's a built-in drive. Then restart Steam and start the game.",
+                   f"The drive with this game isn't there anymore. {LIKELY} Plug it in again, or restart the PC if it's a built-in drive. Then restart Steam and start the game.",
                    ["Steam's list still has this game on a drive that isn't there."],
                    ["If the drive disappears again, try another cable or USB port. A built-in drive that disappears may be failing: copy your saved games and files to another one."], True, True)
     if f.missing_runtime and early and not let_in and not f.signal and not f.graphics and not stopped and not no_start and (not refused or refused.code in (204, 206)):

@@ -2,7 +2,7 @@
 
 Verdict: **not ready.** One high finding will make the Windows job fail on its first run, whatever the guide says. The rest can follow.
 
-Checked here: 36 tests pass, and `guide-join.py check` prints "consistent". I did not run the Windows or macOS paths: there is no `pwsh` or `zsh` in this container. Windows claims below rest on PowerShell's documented behaviour.
+Checked here: 36 tests pass, and `guide-join.py check` prints "consistent". I did not run the Windows or macOS paths: there is no `pwsh` or `zsh` in this container. Windows claims below rest on PowerShell's documented behavior.
 
 1. **HIGH. The swapped run on Windows will always be judged "NOT AS EXPECTED".**
    - Where: `.github/scripts/guide-join.py`, `run()`: `fine = got == want and (rc == 0) == good`. The swapped run is added with `good=False` for every system.
@@ -56,7 +56,7 @@ Checked here: 36 tests pass, and `guide-join.py check` prints "consistent". I di
    - The run's own summary line "AS THE GUIDE SAYS" must be read as "in stdin mode on GitHub's image". The workflow header says this, which is good.
 
 10. **Test gaps.**
-    - No test pins the Windows exit-code behaviour (finding 1).
+    - No test pins the Windows exit-code behavior (finding 1).
     - No test for `pick_folder` (candidates, free space, Windows paths).
     - No test for `release_assets` and `download` against redirects (all tests use `file://` URLs).
     - No test that `main()` writes the summary on exit 2.

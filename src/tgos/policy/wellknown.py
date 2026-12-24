@@ -263,13 +263,13 @@ class WellKnownKeys:
         return bool(k and k.epic_listed and ROLE_DB in k.roles and ROLE_OPTION_ROM not in k.roles)
 
     def is_option_rom_only(self, spki_fp: str) -> bool:
-        """A recognised, not Epic-listed CA whose only signing role is option ROMs / drivers (Microsoft Option ROM UEFI
+        """A recognized, not Epic-listed CA whose only signing role is option ROMs / drivers (Microsoft Option ROM UEFI
         CA 2023). Firmware logs it in PCR 7 for a GPU/NIC option ROM; it never signs a Linux boot path."""
         k = self.match(spki_fp)
         return bool(k and not k.epic_listed and ROLE_OPTION_ROM in k.roles and not set(k.roles) & SIGNING_ROLES)
 
     def is_kernel_path_key(self, spki_fp: str) -> bool:
-        """A recognised key that may verify GRUB, MokManager or the kernel once shim runs: a shim vendor certificate, an
+        """A recognized key that may verify GRUB, MokManager or the kernel once shim runs: a shim vendor certificate, an
         enrolled MOK or a kernel signer (KERNEL_PATH_ROLES). K-1 requires it of every authority shim logs after its
         SbatLevel (audit 2026-12-15, SB-2); whether the key is Epic-listed is K-1's separate question."""
         k = self.match(spki_fp)

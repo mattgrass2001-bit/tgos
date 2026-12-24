@@ -72,7 +72,7 @@ update into the boot menu. So a version that ran well and then stops was started
   stay GRUB's choice as before. After greenboot's own way back: arm-next's name of the version left (bootc and rpm-ostree path) is told
   and not listed; no name, `arm`'s name, another version's name or an unreadable environment list the version as before.
 - `tests/test_login_notice.py`: the notice's words. It must not say that updates skip the version.
-- On the code before E-273: 53 of the 73 new test ids fail. The 20 that pass are controls and guards for behaviour that must stay
+- On the code before E-273: 53 of the 73 new test ids fail. The 20 that pass are controls and guards for behavior that must stay
   ([old-code.txt](old-code.txt)). The fixes after the release review's reading: 11 of their new cases fail on the branch before them
   (`868f7a0`), and so do the two changed tests (the program's word rule and the restart tests' unit).
 - `tests/test_physical_restarts.py`: the restart tests' unit waits for greenboot's check (the release review's point 2).
@@ -127,7 +127,7 @@ then updated to this one, so that it has two TGOS deployments and the new one is
    - that `/var/lib/tgos/failed-updates.json` does not list the version;
    - K-10 on that start.
 
-   Restore the `.ostree.cfs` afterwards.
+   Restore the `.ostree.cfs` afterward.
 3. A counted version whose check fails (review R-1). Restart once more so that a count is armed. Add a required greenboot check that
    fails (`/etc/greenboot/check/required.d/99-lab-fail.sh` with `exit 1`, mode 0755) and restart. greenboot restarts after each failed
    check; after the fourth it goes back by itself. Record:
@@ -135,7 +135,7 @@ then updated to this one, so that it has two TGOS deployments and the new one is
    - that the fifth start runs the previous deployment and greenboot says "FALLBACK BOOT DETECTED!";
    - `/run/tgos/update-notice.json` of kind `start_count_ended`, and no entry in `/var/lib/tgos/failed-updates.json`.
 
-   Remove the script afterwards. (`/etc` is the deployment's own, so the previous deployment's check passes.)
+   Remove the script afterward. (`/etc` is the deployment's own, so the previous deployment's check passes.)
 4. A menu choice during a count. With a count armed, choose the boot menu's second entry once, by hand or with `grub2-reboot 1`. Record:
    - `journalctl -u greenboot-healthcheck.service` should say "chosen in the boot menu";
    - after the next restart, the first entry starts again, and `bootc status`'s order is unchanged;

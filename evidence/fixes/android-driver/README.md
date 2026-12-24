@@ -37,7 +37,7 @@ kernel that has the driver and lacks what the guard needs.
 | The places are read from made-up descriptions of a kernel with every kind of entry, and a wrong or short description, a missing place or a refusal by the kernel ends with the message | UNIT | the same |
 | A whole PC | VIRTUAL, 2026-12-22: 7 of 7 checks on a build with the new base ([output](vm/new-base.txt)); the kernel took the guard, a program got no `binderfs` by either way to mount, and root did. With 0.1.8 both ways gave it to the program ([output](vm/0.1.8.txt)). In that run the guard still came only before the login. With the order of today 8 of 8 passed ([output](vm/new-base-new-order.txt)): the guard was in 0.08 s before logind, which starts the services of accounts that linger | the VM case `androids-driver-and-programs` |
 
-Not shown: Waydroid itself with the guard (its mount as root is shown), a real PC, and the driver's own behaviour: the lab only mounts `binderfs` and never opens the driver.
+Not shown: Waydroid itself with the guard (its mount as root is shown), a real PC, and the driver's own behavior: the lab only mounts `binderfs` and never opens the driver.
 
 ## What stays open
 
@@ -59,4 +59,4 @@ or Podman that mounts `binderfs`. What it found wrong, and what changed:
 - The program read the kernel's types by the rules of older kernels (5 bits for the kind, 16 for the number of parts; today 7 and 24). It works with 7.3.9 either way. A later kernel could have been read wrongly, with wrong places and the message of success. It uses today's
   rules now and ends at a kind that it does not know.
 - Without the kernel's description of its types the unit was passed over without a word, while D-241 says that a failure is shown. The condition is gone.
-- About a dozen of the faults that the review planted passed the tests: a wrong number of the call, swapped addresses, a licence that the kernel does not take, a refusal that nobody looks at, and the build's check that never stops, among others. Each has a test now.
+- About a dozen of the faults that the review planted passed the tests: a wrong number of the call, swapped addresses, a license that the kernel does not take, a refusal that nobody looks at, and the build's check that never stops, among others. Each has a test now.

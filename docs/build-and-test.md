@@ -199,7 +199,7 @@ sections below say which ones a release runs, and when each procedure last ran.
 | `lab/deploy-tgos.sh` | `VM` | copies `src/tgos` and the well-known key data into a guest, such as the quick start's Fedora VM, and installs its runtime packages |
 | `lab/windows-disk.sh` | `OUT.raw [MIB]` (32768) | a disk with the partitions that Windows 11's setup makes, and no Microsoft software, for tests of the installer |
 | `lab/vm-console.py` | `VM [--user tgos] [--password-file FILE] [--timeout SECS] -- COMMAND...` | logs in on the serial console with the lab console password and runs commands |
-| `lab/vm-display.py` | `VM COMMAND...`: `shot`, `click`, `type`, `typefile`, `key`, `wait`, `until`, `colour` | the screen of a VM: pictures, mouse and keys through QMP |
+| `lab/vm-display.py` | `VM COMMAND...`: `shot`, `click`, `type`, `typefile`, `key`, `wait`, `until`, `color` | the screen of a VM: pictures, mouse and keys through QMP |
 | `lab/mokmanager-enroll.py` | `VM [--password universalblue] [--timeout SECS] [--transcript FILE]` | confirms a queued key in MokManager over the serial console, with the keys a person would press |
 | `lab/pty-drive.py`, `lab/pty-screen.py` | `SECONDS 'REGEX=>ANSWER'... -- COMMAND`, `SECONDS COMMAND` | answer a program's questions, or print the screen it left, for tests on TGOS, which has no `expect` or `script` |
 | `lab/xcheck-credential.sh` | `[VM]` (`fc45-generic`) | the verifier's `TPM2_MakeCredential` checked against a (virtual) TPM |
@@ -670,7 +670,7 @@ bash lab/release-all.sh --start-at STEP          # STEP 3, 4 or 5
   kept in `evidence/M6/VM-VERSION-earlier-N/`.
 - A build made with `lab/release-build.sh --skip-tests` cannot be continued: `release.txt` has to name the unit tests that passed.
 - A continuation starts the lab registry again, and the verifier from the code that step 1 froze.
-- The judgement of the installation and steps 5 and 6 run in every continuation.
+- The judgment of the installation and steps 5 and 6 run in every continuation.
 
 Continuations ran for 0.1.3 (`--start-at 5`, E-048) and 0.1.5 (`--start-at 4`, [log](../evidence/M5/0.1.5/release-run.log),
 line 204). The checks of the images above came later, with the reviews of 0.1.6 and 0.1.7, and have not run in a continuation
@@ -980,7 +980,7 @@ It finds the parts by the kernel's own build files, which Bazzite's image holds 
 When the driver for Fanatec wheels comes back, `udev-check.py` will stop at two lines of `71-fanatec.rules`: read them, then add them to its list.
 
 `data/reference/kernel-fixes.json` says which published repairs each kernel lacks (K-15, [D-340](decisions.md#d-340)). `python3 -I tools/kernel-fixes.py --records RECORDS` writes it again in five seconds. Run it with a new base, before a release run, and before a verifier is updated: with a list older than eight days K-15
-does not pass any more. The records must not be newer than kernel.org's pages; the program stops then.
+does not pass anymore. The records must not be newer than kernel.org's pages; the program stops then.
 
 To refuse a released kernel (a vulnerable one, threat-model R10), set `withdrawn` of its entries to the reason by hand,
 run `tools/bootfiles.py verify`, and publish a version and a verifier with the changed list.

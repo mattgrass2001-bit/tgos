@@ -62,7 +62,7 @@ def upstream(ours: str, listed: dict) -> str:
     """How far the kernel of the pinned base is behind the kernel project."""
     number = kernel.number(ours)
     if number[:2] not in listed:
-        return f"Linux {number[0]}.{number[1]}, the series of TGOS's kernel, is not listed by kernel.org any more: it gets no more repairs"
+        return f"Linux {number[0]}.{number[1]}, the series of TGOS's kernel, is not listed by kernel.org anymore: it gets no more repairs"
     version, day, ended = listed[number[:2]]
     behind = (kernel.number(version) + (0,))[2] - (number + (0,))[2]
     return (f"the kernel project's newest {number[0]}.{number[1]} is {version} of {day}; TGOS's kernel is " + (f"{behind} version{'s' * (behind != 1)} behind" if behind > 0 else "that one")

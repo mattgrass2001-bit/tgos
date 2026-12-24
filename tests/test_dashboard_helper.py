@@ -434,7 +434,7 @@ def test_interpret_refresh():
     real = (FIX / "status-fc45-generic-general.json").read_text()
     out = act.interpret_refresh(CommandResult(["/usr/bin/pkexec", "/usr/bin/tgos", "status", "--json"], 1, real))
     assert out.ok and out.status["verdict"]["state"] == "not_met"          # exit 1 = verdict not met, still data
-    assert "cancelled" in act.interpret_refresh(CommandResult(["/usr/bin/pkexec", "x"], 126)).message
+    assert "canceled" in act.interpret_refresh(CommandResult(["/usr/bin/pkexec", "x"], 126)).message
     assert "Not authorized" in act.interpret_refresh(CommandResult(["/usr/bin/pkexec", "x"], 127)).message
     missing = act.interpret_refresh(CommandResult(["/usr/bin/pkexec", "x"], None, spawn_error="No such file or directory"))
     assert not missing.ok and "sudo x" in missing.message
@@ -458,7 +458,7 @@ def test_interpret_mode_switch():
     no_mode = act.interpret_mode("protected", CommandResult(argv, 2, "", _argparse_invalid_choice_stderr()))
     assert not no_mode.ok and "no `tgos mode` command" in no_mode.message and "boot menu" in no_mode.message
     assert act.interpret_mode("protected", CommandResult(argv, 0)).ok
-    assert "cancelled" in act.interpret_mode("general", CommandResult(argv, 126)).message
+    assert "canceled" in act.interpret_mode("general", CommandResult(argv, 126)).message
     fail = act.interpret_mode("general", CommandResult(argv, 1, "", "error: no General mode entry available\n"))
     assert not fail.ok and "no General mode entry" in fail.message and "Nothing was restarted" in fail.message
     assert "pkexec" in act.interpret_mode("general", CommandResult(argv, None, spawn_error="not found")).message

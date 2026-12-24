@@ -21,7 +21,7 @@ already: to keep it for good, remove the pin and set it again (the file ostree w
 A pin costs space, and ostree, which makes room on /boot for a new kernel by removing an old version early, does not remove a pinned one.
 So no version is kept this way, and an earlier pin of this program goes, when /boot has no room for the loaded version's kernel or the disk
 is short of space: an update that does not fit would be worse than no way back. For the same reason a version that this program pinned is
-removed at a shutdown with nothing loaded when the disk is nearly full: updates may not come any more then, and only an update would remove
+removed at a shutdown with nothing loaded when the disk is nearly full: updates may not come anymore then, and only an update would remove
 it. Whatever goes wrong here is only written to the journal: the shutdown and the loaded version go on, as without this program.
 """
 import json
@@ -242,7 +242,7 @@ def main() -> int:
     for d in mine:
         if d is not keep and pin(d, False) and not why:
             log(5, f"{name(d, digest[d['id']])} " + ("runs now, and TGOS's pin is removed: ostree keeps the running version" if d["booted"] else
-                                                     "is not needed any more: it leaves this PC with this restart"))
+                                                     "is not needed anymore: it leaves this PC with this restart"))
     ours = {d["id"] for d in (*mine, *([keep] if keep else []))}
     note({d["id"]: written(d) for d in deployments() if d["pinned"] and d["id"] in ours})
     return 0

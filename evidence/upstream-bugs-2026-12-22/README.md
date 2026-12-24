@@ -150,5 +150,5 @@ it, twice, so it was not made and not replaced by another one. What the document
 | D4: Xwayland 26.1.0 is out | Named on the page; the patch applies to it |
 | D5: the review is not linked | Linked |
 
-The reviewer looked at the first version of both changes. What was changed afterwards is what the reviewer had suggested and tried, except for
+The reviewer looked at the first version of both changes. What was changed afterward is what the reviewer had suggested and tried, except for
 the 60 Hz of X2, which nobody else has looked at.

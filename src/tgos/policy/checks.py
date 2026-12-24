@@ -136,7 +136,7 @@ class RuntimeState:
         behind its own switch), sits behind an AMD-Vi unit (sysfs iommu link ivhdN), is not removable (untrusted devices
         always get DMA domains), memory encryption is inactive ('sme'/'sev' CPU flags), and it is bound to its GPU driver
         (amdgpu, or radeon on old APUs): a DMA card in an internal slot can claim vendor 0x1002 / class 0x0300 and be
-        PASID-capable, but it cannot pass the GPU driver's initialisation."""
+        PASID-capable, but it cannot pass the GPU driver's initialization."""
         flags = self.cpu_flags if self.cpu_flags is not None else []
         if not isinstance(flags, (list, tuple)) or {"sme", "sev"} & {str(f) for f in flags}:
             return []
@@ -254,7 +254,7 @@ REMEDIATION = {
     "unsigned_module": "A kernel module without a valid signature was loaded since this start. Remove the driver or program that loads it, then restart.",
     "secureboot": "Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS and Bazzite start with Secure Boot on only if their kernel key is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen.",
     "pk_test_key": ("The firmware's platform key is a test key (PKfail). The private key of such test keys has been "
-                    "published, so anyone with administrator rights on any system on this PC could enrol new Secure "
+                    "published, so anyone with administrator rights on any system on this PC could enroll new Secure "
                     "Boot keys with it. Install the board maker's firmware update that replaces the platform key "
                     "(fwupd may offer one), or ask the maker for one. The verdict does not count this warning: a boot "
                     "component verified by a key enrolled that way fails SB-2 and K-1."),
@@ -863,7 +863,7 @@ def pcr11_reading(cmd: kcmd.KernelCmdline, ctx: EvalContext, earlier: list[Check
     must hold the word tgos.mode=protected (review B1). The finding's own problems are not in the list.
 
     `state`: for the words about the kernel's state, which the initrd measures before the system starts (K-13). `pins_deployment`
-    waits for a repair of what the system's files are afterwards (KI-314), and that does not touch them: an initrd whose own file
+    waits for a repair of what the system's files are afterward (KI-314), and that does not touch them: an initrd whose own file
     holds the measuring program is enough (`records_state`, D-331). A protected start stops when that program cannot measure."""
     from .deployment import judge
     by = {c.id: c for c in earlier}
@@ -1480,7 +1480,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     # --- Secure Boot ---------------------------------------------------------------------------------------------
     if mb is not None and mb.secure_boot is not None:
         ok = mb.secure_boot and mb.pk_present and mb.kek_present and mb.db_present
-        # E-235, D-117: a known test platform key (PKfail) is a WARN, never a FAIL: whatever its holder enrols shows in
+        # E-235, D-117: a known test platform key (PKfail) is a WARN, never a FAIL: whatever its holder enrolls shows in
         # the authorities of the boot that uses it (SB-2, K-1), and a revoked program fails K-1 whatever dbx holds (D-078).
         st = (WARN if mb.pk_test_key else PASS) if ok else FAIL
         pk_note = (f" The platform key is a known test key (PKfail): {mb.pk_test_key}." if mb.pk_test_key else
@@ -1504,7 +1504,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     option_rom = [a for a in certs if wk.is_option_rom_only(a.spki_sha256)]
     boot_certs = [a for a in certs if not wk.is_option_rom_only(a.spki_sha256)]
     if mb is not None:
-        # Fail closed: an authority that is not a recognisable certificate (unparseable payload, or a db image hash)
+        # Fail closed: an authority that is not a recognizable certificate (unparseable payload, or a db image hash)
         # cannot be "a well-known key", so it can never be silently ignored. Unknown certificates fail too: the log
         # cannot prove they did not verify the boot path.
         non_cert = [a for a in mb.authorities if a.kind not in ("x509", "sbat")]
@@ -1524,10 +1524,10 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
             detail += ". No boot-path authority: only option-ROM authorities are logged."
         if mb.pcr7_unexplained:
             detail += (f". PCR 7 events the policy cannot evaluate ({', '.join(mb.pcr7_unexplained[:4])}): an authority "
-                       "may be hidden behind a relabelled event type.")
+                       "may be hidden behind a relabeled event type.")
         if vendor_leaf:
             detail += (". A certificate built into a shim's vendor_db verified part of the boot chain; such leaves are "
-                       "recognised in MokListRT but are never accepted as boot authorities.")
+                       "recognized in MokListRT but are never accepted as boot authorities.")
         if option_rom and st == WARN:
             detail += (". Option-ROM authorities verified a device option ROM (e.g. a GPU GOP driver), not the boot chain, "
                        "and are not counted; Epic has not said whether it accepts them (research/R1, open question 8).")
@@ -1879,7 +1879,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     #    security state", firmware MUST extend EV_EFI_ACTION "DMA Protection Disabled" into PCR 7 (repeated by the
     #    EDK2 trusted boot chain guide). TCG PFP 1.06 r52 defines no DMA event: its Table 30 lists every EV_EFI_ACTION
     #    string, and its other PCR 7 events are the Secure Boot variables and authorities, "UEFI Debug Mode" and SPDM
-    #    device authentication. measured.py keeps the digest-bound event as a note (relabelled, it is an anomaly); here
+    #    device authentication. measured.py keeps the digest-bound event as a note (relabeled, it is an anomaly); here
     #    it fails IO-1;
     #  * the IOMMU hardware state (groups, domain types, DMAR/IVRS): reported by the running kernel. In remote
     #    attestation it is attester-reported, not TPM-bound: it can add failures but never make a pass.
@@ -1990,7 +1990,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
               else "IOMMU groups not reported")
         dmar = rt.dmar_or_ivrs_present                     # attester JSON in remote mode: any type
         hw += (", DMAR/IVRS table present" if dmar is True else ", no DMAR/IVRS table" if dmar is False else
-               ", DMAR/IVRS presence not reported" if dmar is None else ", DMAR/IVRS value unrecognised")
+               ", DMAR/IVRS presence not reported" if dmar is None else ", DMAR/IVRS value unrecognized")
         if reasons:
             detail = ("Handheld exemption applied (Epic exempts handhelds from the IOMMU rule): " if st == NA else "") \
                 + "; ".join(reasons) + "."
@@ -2094,7 +2094,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     k8_basis = ("measured" if kaslr_off or user_aslr else "runtime" if aslr_bad or cmd is None else
                 "measured" if rt.randomize_va_space is None else
                 "measured+attester-reported" if ctx.mode == "remote" else "measured+runtime")
-    add(Check("K-8", "Kernel and user address space randomisation",
+    add(Check("K-8", "Kernel and user address space randomization",
               FAIL if kaslr_off or user_aslr or aslr_bad else PASS, k8_basis,
               f"nokaslr on measured command line: {kaslr_off}; " + "".join(f"measured {f}; " for f in user_aslr)
               + "randomize_va_space="
@@ -2178,7 +2178,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     # (remote, the attester claims no virtualization) means "the attester reports none - not TPM-bound, not proof of
     # bare metal", never a virtual platform (review L1).
     virt = rt.virtualization if isinstance(rt.virtualization, str) else ""
-    disclosure = "Results validate software behaviour only; anti-cheat vendors may legitimately refuse VMs."
+    disclosure = "Results validate software behavior only; anti-cheat vendors may legitimately refuse VMs."
     # D-355: a virtual machine also gives itself away by its signs. The basis is "measured" when only the bound start-up log says it: what the
     # PC reports itself stays a report, which a baseline counts against it.
     basis = "measured" if vm.measured and not vm.reported else "runtime"

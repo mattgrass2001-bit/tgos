@@ -60,7 +60,7 @@ INTEL = {
     800: ("H810", "B860", "Q870", "Z890", "W880"),
 }
 # PCI device ids (vendor 0x8086) of the desktop chipsets' LPC/eSPI controllers, from pci.ids. W790 is left out: pci.ids gives it an id in
-# the 600 series' range, which TGOS could not confirm; a W790 board is recognised by its name.
+# the 600 series' range, which TGOS could not confirm; a W790 board is recognized by its name.
 PCH = {
     0x0684: "H470", 0x0685: "Z490", 0x0687: "Q470", 0x0697: "W480", 0xA3C8: "B460", 0xA3DA: "H410",
     0x4384: "Q570", 0x4385: "Z590", 0x4386: "H570", 0x4387: "B560", 0x4388: "H510", 0x438F: "W580",
