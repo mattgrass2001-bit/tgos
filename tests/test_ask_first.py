@@ -3,9 +3,11 @@
 uupd starts bootc or rpm-ostree through two small programs. Right before an upgrade they ask which version the address names. The stand-in for rpm-ostree and bootc is
 test_failed_updates.py's; here it also answers for skopeo, in the shape of `skopeo inspect` (1.20).
 """
+import datetime as dt
 import json
 import os
 import re
+import shlex
 import subprocess
 
 import pytest
@@ -369,4 +371,36 @@ def test_the_answer_has_time_within_the_programs_limit(fu):
 
 def test_the_twins_differ_in_the_tool_alone():
     one, two = (PROGRAMS[t].read_text().split("\ntool=")[1] for t in ("bootc", "rpm-ostree"))
+    one = re.sub(r"(?ms)^if \[\[ \"\$\*\" == \"status --format=json\" \]\]; then$.*?^fi$\n", "", one)          # below
     assert one == two.replace("/usr/bin/rpm-ostree", "/usr/bin/bootc", 1).replace("offered rpm-ostree", "offered bootc", 1)
+
+
+def bootc_status(days, staged=None):
+    """bootc's answer to uupd for a running version of that age, as bootc 1.17 writes its date (with and without parts of a second)."""
+    stamp = (dt.datetime.now(dt.UTC) - dt.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S") + (".442881708Z" if days % 2 else "Z")
+    image = {"image": {"image": REF.split("docker://")[1], "transport": "registry"}, "version": NEW, "timestamp": stamp, "imageDigest": GOOD}
+    return {"apiVersion": "org.containers.bootc/v1", "status": {"staged": staged, "booted": {"image": image, "incompatible": False}, "rollback": None}}
+
+
+@pytest.mark.parametrize("days, staged, warns", [(0, None, False), (31, None, False), (88, None, False), (91, None, True), (400, None, True), (40, {"image": {}}, True)])
+def test_uupd_does_not_warn_of_a_month_without_an_update_on_a_pc_that_has_the_newest_version(tmp_path, days, staged, warns):
+    """E-760, D-387. uupd 1.5.10 warns by the date alone, every day and as critical. Seen with the real uupd: without the date it says the same as before but for that warning.
+    The date stays when a restart would help, and after 90 days, so that a PC whose updates are held back hears of it at all."""
+    before = bootc_status(days, staged)
+    tool = tmp_path / "bootc"
+    tool.write_text(f"#!/bin/bash\ncat <<'EOF'\n{json.dumps(before)}\nEOF\nexit 7\n")
+    tool.chmod(0o755)
+    mine = PROGRAMS["bootc"].read_text().replace("tool=/usr/bin/bootc\n", f"tool={tool}\n")
+    p = subprocess.run(["bash", "-c", mine, "x", "status", "--format=json"], capture_output=True, text=True)
+    if not warns:
+        del before["status"]["booted"]["image"]["timestamp"]
+    assert (p.returncode, json.loads(p.stdout)) == (7, before) and p.stderr == ""
+
+
+@pytest.mark.parametrize("said", ["", "error: bootc is not booted", '{"status": {"staged": null, "booted": null}}', '{"status": {"booted": {"image": {"timestamp": "soon"}}}}', "{"])
+def test_a_status_without_a_date_is_handed_on_as_it_is(tmp_path, said):
+    tool = tmp_path / "bootc"
+    tool.write_text(f"#!/bin/bash\necho {shlex.quote(said)}\n")
+    tool.chmod(0o755)
+    p = subprocess.run(["bash", "-c", PROGRAMS["bootc"].read_text().replace("tool=/usr/bin/bootc\n", f"tool={tool}\n"), "x", "status", "--format=json"], capture_output=True, text=True)
+    assert (p.returncode, p.stdout.strip(), p.stderr) == (0, said, "")

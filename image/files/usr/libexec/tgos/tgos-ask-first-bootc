@@ -2,10 +2,20 @@
 # The daily update (uupd) runs this in place of /usr/bin/bootc (UUPD_BOOTC_BINARY in uupd.service.d/20-tgos-failed-updates.conf; KI-351, D-305).
 # Right before an upgrade it asks which version the address names now. When that is one that updates skip on this PC (it failed here, or it is older than the
 # running one), nothing is downloaded. Everything else, and an upgrade without an answer, goes to bootc unchanged. tgos-ask-first-rpm-ostree is its twin.
+# It hands on bootc's status without the date of the running version while that is less than 90 days old (E-760, D-387). uupd warns every day, as critical, that there "hasn't
+# been an update in over a month. Consider rebooting or running updates manually", also on a PC that asked today and has the newest version: a month between two versions of TGOS is
+# ordinary. An update that fails is told by TGOS with its reason. After 90 days uupd may warn again, because a PC whose updates are held back learns it from nothing else (KI-350).
+# With a loaded version the date stays: then a restart does help.
 tool=/usr/bin/bootc
 if [[ "${1:-}" == upgrade && " $* " != *" --check"* ]]; then
   # uupd keeps what its commands print to itself, so the reason goes to the journal directly; it stays under uupd's unit there.
   systemd-cat -t tgos-failed-updates -p warning timeout 150 /usr/libexec/tgos/tgos-failed-updates offered bootc </dev/null
   [[ $? != 77 ]] || exit 0
+fi
+if [[ "$*" == "status --format=json" ]]; then
+  said=$("$tool" "$@"); rc=$?
+  jq -c 'if .status.staged == null and (.status.booted.image.timestamp[:19] + "Z" | fromdate) > now - 90 * 86400
+         then del(.status.booted.image.timestamp) else . end' <<<"$said" 2>/dev/null || printf '%s\n' "$said"
+  exit "$rc"
 fi
 exec "$tool" "$@"
