@@ -9,5 +9,3 @@
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # "kernel-layer [ROUNDS]" and "kernel-layer-whole [audit] [seal] [check]" for a kernel whose code is sealed from outside the VM (lab/kernel-layer/).
 # A push that changes this file starts them; an empty list starts nothing.
-stay-awake-2 on-this-checkout a-pc-at-work-stays-awake
-taken-last-2 on-this-checkout the-game-is-taken-last
