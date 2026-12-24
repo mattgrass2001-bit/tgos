@@ -121,10 +121,10 @@ def helper(path: Path = HELPER):
 
 def mask(fd: int, everything: bool, ioctl=fcntl.ioctl) -> bool:
     """Tell the kernel which events of this controller we want. False: it did not take it."""
-    keys = bytearray(b"\xff" * 96 if everything else 96)                      # KEY_CNT / 8
-    keys[CENTER // 8] |= 1 << CENTER % 8
+    keys, axes = ({A, B, NORTH, WEST, START, CENTER, *DPAD}, {STICK_X, STICK_Y, HAT_X, HAT_Y}) if everything else ({CENTER}, set())
     done = True
-    for kind, codes in ((EV_KEY, bytes(keys)), (EV_ABS, (b"\xff" if everything else b"\0") * 8), (2, bytes(8)), (4, bytes(8))):     # EV_REL, EV_MSC: never
+    for kind, size, wanted in ((EV_KEY, 96, keys), (EV_ABS, 8, axes), (2, 8, set()), (4, 8, set())):        # sizes: KEY_CNT / 8, ABS_CNT / 8. EV_REL and EV_MSC never:
+        codes = bytes(sum(1 << code % 8 for code in wanted if code // 8 == at) for at in range(size))         # some controllers type too, and that is none of ours
         room = ctypes.create_string_buffer(codes, len(codes))
         try:
             ioctl(fd, EVIOCSMASK, struct.pack("@IIQ", kind, len(codes), ctypes.addressof(room)))
@@ -167,7 +167,7 @@ class Pads:
         if self.locked:
             return
         self.devices.scan()
-        now = {node: fd for node, (fd, _ident, _axes) in self.devices.devices.items()}
+        now = {node: opened[0] for node, opened in self.devices.devices.items()}
         self.pads = {node: known for node, known in self.pads.items() if now.get(node) == known[0]}
         for node, fd in now.items():
             if node not in self.pads:

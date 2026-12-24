@@ -183,7 +183,53 @@ def test_the_masks_as_the_kernel_reads_them():
     assert P.mask(3, False, ioctl)
     assert ABOUT.bits_from_bytes(seen[KEY]) == {P.CENTER} and not any(seen[ABS]) and not any(seen[2]) and not any(seen[4])
     assert P.mask(3, True, ioctl)
-    assert {P.A, P.B, P.CENTER, *P.DPAD} <= ABOUT.bits_from_bytes(seen[KEY]) and seen[ABS] == b"\xff" * 8
+    assert ABOUT.bits_from_bytes(seen[KEY]) == {P.A, P.B, P.NORTH, P.WEST, P.START, P.CENTER, *P.DPAD}
+    assert ABOUT.bits_from_bytes(seen[ABS]) == {0, 1, P.HAT_X, P.HAT_Y} and not any(seen[2]) and not any(seen[4])
+
+
+def test_with_the_real_program_that_knows_controllers_and_one_that_types_too(tmp_path):
+    """The Watcher of tgos-controller-activity itself, whose own notes on a device grew once. The second controller has letter keys (KI-570): they never reach us."""
+    import ctypes
+    buttons, ends, masks, said = {0x130, 0x131, 0x133, 0x134, 0x13b, 0x13c}, {}, {}, []
+    caps = {"event1": (buttons, {0, 1, 16, 17}, set()), "event2": (buttons | set(range(1, 120)), {0, 1, 16, 17}, set())}
+    for name in caps:
+        (tmp_path / name).write_text("")
+
+    def opener(node):
+        out, into = os.pipe()
+        os.set_blocking(out, False)
+        ends[node.name], names[out] = into, node.name
+        return out
+
+    def ioctl(fd, request, raw):
+        if request == P.EVIOCSMASK:
+            kind, size, at = struct.unpack("@IIQ", raw)
+            masks.setdefault(names[fd], {})[kind] = ABOUT.bits_from_bytes(ctypes.string_at(at, size))
+            return raw
+        keys, axes, rel = caps[names[fd]]
+        bits = {ABOUT.EVIOCGBIT_KEY: keys, ABOUT.EVIOCGBIT_ABS: axes, ABOUT.EVIOCGBIT_REL: rel}.get(request)
+        if bits is None:
+            return ABOUT.ABSINFO.pack(0, -32768, 32767, 0, 0, 0)
+        return bytes(sum(1 << code % 8 for code in bits if code // 8 == at) for at in range(len(raw)))
+    names = {}
+    watcher = ABOUT.Watcher(dev_input=tmp_path, properties=lambda n: {"ID_INPUT_JOYSTICK": "1", **({"ID_INPUT_KEYBOARD": "1"} if n.name == "event2" else {})},
+                            capabilities=lambda n: caps[n.name], driver_of=lambda n: "xpad", opener=opener, closer=os.close, ioctl=ioctl, poke=lambda: (True, ""),
+                            access=lambda n: True, identity=lambda n: n.name, fd_identity=lambda fd: names[fd], name_of=lambda n: "Made-up")
+    pads = P.Pads(watcher, lambda *what: said.append(what), ABOUT, lambda: 0.0, lambda fd, all_: P.mask(fd, all_, ioctl))
+    pads.lock(False)
+    pads.scan()
+    assert len(pads.pads) == 2
+    pads.listen("all")
+    for name in caps:
+        assert not {code for code in masks[name][KEY] if code < 0x130}, name
+        os.write(ends[name], ABOUT.EVENT.pack(0, 0, KEY, P.B, 1))
+        node = str(tmp_path / name)
+        assert pads.read(node)
+    assert said == [("key", "back")]                                           # the second within the same moment is the same press
+    pads.listen("center")
+    assert all(masks[name][KEY] == {P.CENTER} and not masks[name][ABS] for name in caps)
+    pads.lock(True)
+    assert not watcher.devices
 
 
 def test_the_charge_is_the_lowest_one(tmp_path):

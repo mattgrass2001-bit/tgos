@@ -111,7 +111,7 @@ Item {
             color: key.here ? Look.mute : "#38ffffff"
             Rectangle {
                 width: rail.width * Math.max(0, Math.min(1, slide.value)); height: 12; radius: 6
-                color: key.here ? Look.blue : "white"
+                color: Look.blue
                 Rectangle { anchors { horizontalCenter: parent.right; verticalCenter: parent.verticalCenter } width: 32; height: 32; radius: 16; color: key.here ? Look.blue : "white" }
             }
             Spring { id: slide; target: key.level; response: 0.18; calm: key.calm }
