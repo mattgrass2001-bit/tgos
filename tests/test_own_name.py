@@ -5,7 +5,10 @@ that is gone or new.
 """
 
 import importlib.util
+import json
+import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -23,11 +26,11 @@ LANGUAGES = 'en: |\n            Bazzite has it.\n            Two lines.\n\n     
 
 
 def base(root, without=()):
-    """A tree with every text that the program looks for, as often as it wants it."""
+    """A tree with every text that the program looks for, and with 23 makers of Bazzite."""
     texts = {}
     for name, old, _new, *times in own.EDITS:
         have = texts.get(name, "")
-        for _ in range((times or [1])[0] - have.count(old)):
+        for _ in range((23 if times else 1) - have.count(old)):
             have += old + "\n"
         texts[name] = have
     dx = next(old for n, old, *_ in own.EDITS if n == own.SHOP)
@@ -140,7 +143,31 @@ def test_the_notes_of_a_version_come_from_the_list_of_releases(tmp_path):
     """TGOS's versions are marked as pre-releases, and `releases/latest` answers "Not Found" then."""
     own.edit(base(tmp_path))
     text = (tmp_path / own.JUST / "10-update.just").read_text()
-    assert "'https://api.github.com/repos/mattgrass2001-bit/tgos/releases?per_page=1' | jq -r '.[0].body'" in text and "releases/latest" not in text
+    assert "'https://api.github.com/repos/mattgrass2001-bit/tgos/releases?per_page=20' | jq -rn '" in text and "releases/latest" not in text
+
+
+NO_NOTES = f"GitHub did not send the notes. Try again later, or read them in a browser: {own.PROJECT}/releases\n"
+
+
+@pytest.mark.skipif(shutil.which("jq") is None, reason="needs jq")
+@pytest.mark.parametrize("answer,shown", [
+    ([{"name": "TGOS 0.9.1", "tag_name": "v0.9.1", "body": "Two repairs."}, {"name": "TGOS 0.9.0", "body": "x"}], "# TGOS 0.9.1\n\nTwo repairs.\n"),
+    ([{"name": "TGOS 0.9.1 (Withdrawn)", "body": "x"}, {"name": "TGOS 0.9.0", "tag_name": "v0.9.0", "body": "The new look."}], "# TGOS 0.9.0\n\nThe new look.\n"),
+    ([{"name": None, "tag_name": "v0.9.1", "body": None}], "# v0.9.1\n\n\n"),
+    ([{"name": "TGOS 0.9.1 (withdrawn)", "body": "x"}], NO_NOTES),
+    ([], NO_NOTES),
+    ({"message": "API rate limit exceeded", "documentation_url": "https://docs.github.com/"}, NO_NOTES),
+    (None, NO_NOTES),
+    ("<html>Bad gateway</html>", NO_NOTES),
+])
+def test_the_notes_name_their_version_and_pass_over_one_that_was_withdrawn(tmp_path, answer, shown):
+    """RL-68. The line of the recipe itself, with a `curl` that gives a recorded kind of answer; None: no connection."""
+    own.edit(base(tmp_path))
+    line = next(x for x in (tmp_path / own.JUST / "10-update.just").read_text().splitlines() if own.NOTES in x)
+    assert "{{" not in line, "just would read that as its own"
+    (tmp_path / "answer").write_text("" if answer is None else answer if isinstance(answer, str) else json.dumps(answer))
+    run = subprocess.run(["bash", "-c", f'curl() {{ cat "$ANSWER"; }}\ncurl -s {line}'], env={"PATH": os.environ["PATH"], "ANSWER": str(tmp_path / "answer")}, capture_output=True, text=True)
+    assert run.stdout == shown
 
 
 def test_the_button_that_only_explains_says_so(tmp_path):
@@ -185,6 +212,30 @@ def test_the_credit_stays(tmp_path):
         assert re.search("built on Bazzite|Bazzite, which TGOS is built on", (tmp_path / name).read_text()), name
     makers = (tmp_path / "usr/share/bazzite-updater/KAboutData_OS.json").read_text()
     assert makers.count('"task": "Maintainer of Bazzite"') == 23 and "Bazzite: © 2023-%CurrentYear" in makers
+
+
+@pytest.mark.parametrize("people", [1, 22, 24])
+def test_the_makers_of_bazzite_are_called_that_however_many_they_are(tmp_path, people):
+    """RL-51: a new base can name one more. The page about TGOS must not list them as its own."""
+    makers = base(tmp_path) / own.UPDATER / "KAboutData_OS.json"
+    makers.write_text(makers.read_text().replace('"task": "Maintainer"\n', "") + '"task": "Maintainer"\n' * people)
+    assert own.edit(tmp_path)[1] == []
+    assert makers.read_text().count('"task": "Maintainer of Bazzite"') == people and '"task": "Maintainer"' not in makers.read_text()
+
+
+def test_a_text_that_stands_there_twice_is_named_and_left(tmp_path):
+    """The second one can belong to something else."""
+    name, old, new, *_ = next(e for e in own.EDITS if e[0] == own.PORTAL_PROGRAM)
+    path = base(tmp_path) / name
+    path.write_text(before := path.read_text() + old)
+    assert own.edit(tmp_path)[1] == [f"/{name} has {old.strip()[:80]!r} 2 times, not once"]
+    assert old in path.read_text() and path.read_text().count(new) == before.count(new)
+
+
+def test_a_list_of_makers_in_other_words_is_named(tmp_path):
+    makers = base(tmp_path) / own.UPDATER / "KAboutData_OS.json"
+    makers.write_text(makers.read_text().replace('"task": "Maintainer"', '"task": "Developer"'))
+    assert own.edit(tmp_path)[1] == [f"""/{own.UPDATER}/KAboutData_OS.json has '"task": "Maintainer"' 0 times, not at least once"""]
 
 
 def test_the_start_and_the_names_that_programs_use_are_not_touched():

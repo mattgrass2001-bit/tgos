@@ -204,8 +204,8 @@ def flaw_note(adv: Advisory, chipset: str, date: tuple[int, int, int] | None) ->
     which = (f"its {named} boards (TGOS counts {chipset} boards among them; {adv.maker} does not name {chipset})" if named
              else f"boards with the {chipset} chipset")
     what = (f"{adv.maker} lists {which} as having the pre-boot DMA flaw ({adv.cve}, CERT VU#382314): their firmware said that it "
-            "protected memory against devices before the start, but switched the IOMMU on too late, so a device in a PCIe slot could read "
-            "and change memory before Linux or Windows starts.")
+            "protected memory from devices before the start but switched the IOMMU on too late, so a device in a PCIe slot could reach "
+            "memory before the system starts.")
     later = (f" {adv.maker} said in December 2025 that the update for {chipset} boards was not out yet." if chipset in adv.pending else "")
     setting = adv.setting or "turn on its pre-boot DMA protection if firmware setup has such a setting"
     iso = "%04d-%02d-%02d" % date if date else ""
