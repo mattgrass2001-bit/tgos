@@ -137,7 +137,7 @@ def desktop(pc, tmp_path, monkeypatch):  # noqa: F811
     monkeypatch.setattr(sources, "local_boot_id", lambda: pc.boot_id)
     monkeypatch.setattr(sources, "_not_root_only", lambda st: None)
     shown = []
-    monkeypatch.setattr(notice, "show", lambda n, on_sent: shown.append(n.title) or on_sent() or True)
+    monkeypatch.setattr(notice, "show", lambda n, on_sent, **_: shown.append(n.title) or on_sent() or True)
 
     class Desktop:
         def window(self):

@@ -549,6 +549,7 @@ TITLES = {"too_hot": "This PC switched itself off because it got too hot", "mach
 
 BITLOCKER = "If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards."
 OVERCLOCK = ("Turn off any overclock and any memory profile (XMP or EXPO). Those are in the BIOS settings: restart the PC and keep tapping Del or F2 as soon as it starts. "
+             "Some PCs use a different key: check the manual. "
              f"{BITLOCKER}")
 SOFTWARE_HELP = ["If it was just this once, you don't need to do anything.",
                  "If it keeps happening and began with an update of TGOS, the Updates page says whether this PC can go back.",
@@ -561,6 +562,7 @@ HELP = {"machine_check": ["That's usually an overclock or undervolt, a memory pr
         "asked_for": ["There's nothing to fix."]}
 THREE_KEYS = ("Next time it freezes, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once, and wait two minutes: the PC should close everything and "
               "restart. If that does nothing, hold the power button.")       # D-290
+ENDS = "froze, didn't wake up from sleep, lost its power or was turned off with the power button"
 FREEZE_HELP = [f"If the PC froze or went off by itself and that happens again, check that it doesn't get too hot. {OVERCLOCK}", THREE_KEYS]
 
 
@@ -696,13 +698,17 @@ def unclean_end(before: dict, watched: bool, unread: bool, ends: int, now: float
     todo = [*([nothing] if nothing else []), *FREEZE_HELP]
     if unread:
         known.append("The system hit an error and saved a log of it, but the PC's BIOS doesn't hand it over.")
-        todo = [*SOFTWARE_HELP, "A BIOS update from the maker of the PC or its board can repair that, so the next crash leaves a log."]
+        todo = [*SOFTWARE_HELP, "A BIOS update from the maker of the PC or its board can repair that, so the next crash leaves a log.",
+                "Until then the PC doesn't restart by itself after a crash: hold the power button to turn it off."]
     elif not watched:
         known.append("No crash log could be saved that time, so the system may have crashed before that." if off else
-                     "No crash log could be saved that time. It was most likely a crash, a freeze, a power cut, an empty battery or the power button.")
+                     f"No crash log could be saved that time. Most likely the PC crashed, {ENDS}.")
     elif not off:
-        known.append("The system didn't record a crash. It was most likely a freeze, a power cut, an empty battery or the power button.")
-    return a_report(f"unclean-end-{stamp(began)}", when, title, summary, known, todo)
+        known.append(f"The system didn't record a crash. Most likely the PC {ENDS}.")
+    if unread or off[:1] == ["watchdog"]:                    # the PC knows that nobody switched it off: that is told after the login, like a crash
+        return a_report(f"system-crash-{stamp(when)}", when, title if unread else "This PC froze and restarted itself", summary, known, todo,
+                        crash={"notice": True, "panic": False, "reason": "unread" if unread else "watchdog", "version": before["version"], "last_restart": ends >= MAX_ENDS})
+    return a_report(f"unclean-end-{stamp(when)}", when, title, summary, known, todo)
 
 
 def as_text(report: dict) -> list[str]:
@@ -754,9 +760,9 @@ def version_here() -> str:
     return m[1] if m else ""
 
 
-def keep_dump(crashed: dict, ends: int, now: float) -> tuple[str, bool]:
+def keep_dump(crashed: dict, ends: int, now: float, just: bool) -> tuple[str, bool]:
     """Make a report of what is in the store, and empty it. Returns "" when nothing is left in it, else why the PC may not restart by itself; and whether another Linux
-    wrote the dump: its kernel is not the one of the start that the dump would be about."""
+    wrote the dump: its kernel is not the one of the start that the dump would be about. `just`: that start is the one right before this, and it ended without a shutdown."""
     found, another = records(), False
     if found:
         when = max(r.when for r in found)
@@ -768,7 +774,7 @@ def keep_dump(crashed: dict, ends: int, now: float) -> tuple[str, bool]:
             print(f"tgos-crash-report: the dump could not be read in full ({type(exc).__name__}); it is kept whole", flush=True)
             f, log = {"panic": any(r.kind == "Panic" for r in found), "reason": "other", "driver": "", "release": "", "uptime": 0, "errors_before": 0}, []
         another = bool(f["release"]) and crashed.get("kernel", "") not in ("", f["release"])
-        off = went_off() if crashed.get("state") == "open" and not f["panic"] and not another else []
+        off = went_off() if just and not f["panic"] and not another else []      # the PC notes only its last end
         report = another_systems(f, when) if another else crash_report(f, when, crashed, ends, off)
         raw = b"".join(b"== %s ==\n%s\n" % (r.name.encode(), r.data) for r in found)
         try:
@@ -832,7 +838,7 @@ def collect() -> int:
             switch(False)                                    # the store is still on, and shows what it holds only when it is switched on
         switch(True)
         if dump := bool(stored()):
-            kept, another = keep_dump(crashed, ends, now)
+            kept, another = keep_dump(crashed, ends, now, ended and watched)
             if kept == "no: disk" and crashed:               # the start that can save it knows then whose it is
                 try:
                     put(session_file(), json.dumps({**mine, "crashed": {k: crashed[k] for k in ("state", "version", "kernel", "started", "stopped")}}).encode(), 0o600)

@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import contextlib
 import datetime as dt
+import json
 import os
 import re
 import shutil
@@ -69,6 +70,7 @@ CRASHES_IN_A_ROW = re.compile(r"no: [0-9]+ starts in a row ended without a shutd
 TOLD_KEPT = 20                    # ids of reports in a user's crash-told
 REPORTS_KEPT = 10                 # as many crashes tgos-crash-report keeps
 FAULTS = {"too_hot": "This PC switched itself off because it got too hot", "machine_check": "This PC stopped because of a hardware error"}      # the titles of its reports
+RESTARTED = {"watchdog": "This PC froze and restarted itself", "unread": "This PC stopped without being shut down"}      # nobody's hand was in it, and the PC knows it (E-760, D-389)
 
 
 @dataclass
@@ -337,32 +339,70 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
 
 def main(env=os.environ, sleep=time.sleep) -> int:
     status = wait_for_status()
-    notice = notice_for(status) if status is not None else NO_RESULT
-    if notice is None:
-        return 0                                            # nothing to say, and no mark is used up
-    return tell(notice, mark_path(sources.local_boot_id(), env), sleep)
+    say = notice_for(status) if status is not None else NO_RESULT
+    mark = mark_path(sources.local_boot_id(), env)
+
+    def now() -> LoginNotice | None:                        # the notice can wait for hours, and somebody can have pressed "Check now" since
+        status = wait_for_status(wait=0)
+        return notice_for(status) if status is not None else NO_RESULT
+    while say is not None:                                  # None: nothing to say, and no mark is used up
+        tell(say, mark, sleep, still=lambda: now() == say)
+        if told(mark) or now() == say:
+            break
+        say = now()
+    return 0
 
 
-def tell(notice: LoginNotice, mark: Path | None, sleep=time.sleep) -> int:
-    """Once per mark. It is made when the notice is on the screen, so a session that ends before that leaves it to the next login."""
-    if mark is not None and os.path.lexists(mark):
+def told(mark: Path | None) -> bool:
+    return mark is not None and os.path.lexists(mark)
+
+
+def tell(notice: LoginNotice, mark: Path | None, sleep=time.sleep, still=lambda: True, on_sent=lambda: None) -> int:
+    """Once per mark. It is made when the notice is on the screen, so a session that ends before that leaves it to the next login of the same start. `still()`: is it news after the wait too?"""
+    if told(mark):
         return 0
     for attempt in range(TRIES):                            # at an early login the desktop's notification service may not be there yet
-        if show(notice, on_sent=lambda: first_time(mark)):
+        if show(notice, on_sent=lambda: (first_time(mark), on_sent()), still=lambda: not told(mark) and still()):      # another login of the same person can have told it meanwhile
             return 0
         if attempt + 1 < TRIES:
             sleep(STEP * 2)
     return 0
 
 
-def update_main(env=os.environ, sleep=time.sleep) -> int:
+def update_main(env=os.environ, sleep=time.sleep, home: Path | None = None) -> int:
     """`tgos-dashboard --update-notice`: one notice per start and login if TGOS was updated, greenboot went back or GRUB started
-    the previous version."""
-    note = wait_for_update_note()
-    notice = update_notice_for(note) if note is not None else None
-    if notice is None:
-        return 0                                            # nothing happened, or no note: no mark is used up
-    return tell(notice, mark_path(sources.local_boot_id(), env, "update-notice"), sleep)
+    the previous version. One that a full-screen program kept away until the PC was switched off comes at the next start, if that has no news of its own."""
+    note, mark = wait_for_update_note(), mark_path(sources.local_boot_id(), env, "update-notice")
+    if note is None or told(mark):
+        return 0
+    waiting = problems.user_dir(home or Path.home(), env).parent / "update-notice.json"
+    notice = update_notice_for(note)
+    if notice is None:                                      # nothing happened
+        note = _kept(waiting, note)
+        notice = update_notice_for(note) if note else None
+        if notice is None:
+            return 0                                        # no mark is used up
+    elif note.get("kind") in LASTS:
+        with contextlib.suppress(OSError):
+            waiting.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            waiting.write_text(json.dumps(note), "utf-8")
+    return tell(notice, mark, sleep, on_sent=lambda: waiting.unlink(missing_ok=True))
+
+
+LASTS = ("updated", "older_offered", "not_written", "went_back", "went_back_unlisted", "count_ended", "count_ended_unlisted", "start_count_ended")      # still true at the next start
+
+
+def _kept(waiting: Path, note: dict) -> dict | None:
+    """The note that nobody has seen, if this start runs the same version: else it is no longer true."""
+    try:
+        old = json.loads(waiting.read_text("utf-8"))
+    except (OSError, ValueError):
+        return None
+    if isinstance(old, dict) and old.get("kind") in LASTS and str(old.get("now")).partition(" ")[0] == str(note.get("now")).partition(" ")[0] != "":
+        return old
+    with contextlib.suppress(OSError):
+        waiting.unlink()
+    return None
 
 
 # --- the PC crashed ----------------------------------------------------------------------------------------------------------------------
@@ -422,6 +462,13 @@ def stays_stopped(answer: Path = CRASH_ANSWER, setting: Path = KERNEL_PANIC, ear
         return False
 
 
+def _times(crashes: list[dict]) -> tuple[str, bool]:
+    """How often the PC crashed, from the reports about it, newest first; and whether all of it was on one day."""
+    first, n = on_the_clock(crashes[-1]["when"], day_only=True), len(crashes)
+    one_day = first == on_the_clock(crashes[0]["when"], day_only=True)
+    return f"{'crashed' if one_day else 'has crashed'} {'at least ' if n >= REPORTS_KEPT else ''}{n} times {'on' if one_day else 'since'} {first}", one_day
+
+
 def crash_notice_for(found: list[dict], version: str, now: float, told: frozenset = frozenset(), stopped: bool = False) -> tuple[LoginNotice, str] | None:
     """What to say about the crashes that are not in `told`, and the id of the report that it is about, or None. A fault of the hardware goes before a later crash: an unstable PC crashes in
     many ways, and only one of them says so. `version`: the TGOS that runs now. `stopped`: another crash in this start would stop the PC (stays_stopped)."""
@@ -430,12 +477,11 @@ def crash_notice_for(found: list[dict], version: str, now: float, told: frozense
         return None
     last = news[0]
     c = next((c for c in news if c["reason"] in FAULTS), last)
-    of_version = [x for x in found if x["notice"] and x["panic"] and version and x["version"] == version and x["when"] <= last["when"]]
-    at, times, often = on_the_clock(c["when"]), len(of_version), ""
-    if last["panic"] and last["version"] == version and times > 1:
-        first = on_the_clock(of_version[-1]["when"], day_only=True)
-        one_day = first == on_the_clock(last["when"], day_only=True)
-        often = f"{'crashed' if one_day else 'has crashed'} {'at least ' if times >= REPORTS_KEPT else ''}{times} times {'on' if one_day else 'since'} {first}"
+    until_now = [x for x in found if x["notice"] and x["panic"] and x["when"] <= last["when"]]
+    of_version = [x for x in until_now if version and x["version"] == version]
+    at, often, one_day = on_the_clock(c["when"]), "", False
+    if last["panic"] and last["version"] == version and len(of_version) > 1:
+        often, one_day = _times(of_version)
     see = "Click to see what to do."
     if c["reason"] == "too_hot":                            # the PC noted that it happened, and not when
         title, say = FAULTS["too_hot"], ["Anything you hadn't saved is gone. Check that all fans turn, that no dust blocks the air and that the PC has room around it."]
@@ -452,12 +498,22 @@ def crash_notice_for(found: list[dict], version: str, now: float, told: frozense
         see = "Click to see the report."
         title, say = "This PC stopped without being shut down", [f"The system hit an internal error on {at}, and after that the PC stopped. That error can be why."]
         if last["panic"]:
-            title, say = "This PC crashed and had to restart", [f"The system hit an error on {at} and stopped. Anything you hadn't saved is gone."]
+            title, say = "This PC crashed and had to restart", [f"The system hit an error on {at} and stopped."]
+            lately = [x for x in until_now if last["when"] - x["when"] <= CRASH_DAYS * 86400]
+            if not stopped or len(lately) == 1:             # else there is no room for it, and after so many crashes nobody needs to read it
+                say.append("Anything you hadn't saved is gone.")
             if version and last["version"] not in ("", version):
                 say.append(f"TGOS {last['version']} was running then, and this PC runs {version} now.")
-            if not stopped:
+            if len(lately) > 1:                             # with whatever version: a PC that also crashes with the older one has another fault
+                see = "Click to see what to do."
+                say.append(f"The PC {_times(lately)[0]}.")
+            elif not stopped:
                 say.append("If it was just this once, you don't need to do anything.")
-    if stopped and c["reason"] not in FAULTS:               # after a hardware error the kernel restarts the PC in any case
+        elif last["reason"] in RESTARTED:
+            see = "Click to see what to do."
+            title, say = RESTARTED[last["reason"]], [f"It was on {at}. Anything you hadn't saved is gone." if last["reason"] == "watchdog" else
+                                                     f"The system hit an error on {at}, and the PC stopped. Anything you hadn't saved is gone."]
+    if stopped and last["reason"] not in FAULTS:            # after a hardware error the kernel restarts the PC in any case; what comes next may be a crash of another kind
         say.append("If it crashes again, it won't restart by itself: hold the power button to turn it off. One normal restart sets that back.")
     return LoginNotice(title, " ".join(x for x in (*say, see) if x), page="problems", on_screen=STAYS), c["id"]
 

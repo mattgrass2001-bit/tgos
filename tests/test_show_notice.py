@@ -9,13 +9,14 @@ import pytest
 HELPERS = Path(__file__).resolve().parents[1] / "image/files/usr/libexec/tgos"
 
 
-def ran(tmp_path, *argv, full=(), refused=0) -> tuple[int, list[str]]:
+def ran(tmp_path, *argv, full=(), refused=0, always=False, limits=False) -> tuple[int, list[str]]:
     """The program's exit status and what it did, in order: "sleep N", "sent ..." and "refused". `full` holds the desktop's answers about a full-screen program, one for each look."""
     (tmp_path / "bin").mkdir()
     (tmp_path / "looks").write_text("".join(f"{x}\n" for x in full))
     (tmp_path / "refused").write_text("x" * refused)
     for name, does in {
-            "busctl": f'read -r now <{tmp_path}/looks || exit 1; sed -i 1d {tmp_path}/looks; echo "$now"',
+            **({"timeout": f'echo "limit $1" >>{tmp_path}/did; shift; exec "$@"'} if limits else {}),
+            "busctl": 'echo "b true"' if always else f'read -r now <{tmp_path}/looks || exit 1; sed -i 1d {tmp_path}/looks; echo "$now"',
             "sleep": f'echo "sleep $1" >>{tmp_path}/did',
             "notify-send": f'if [[ -s {tmp_path}/refused ]]; then truncate -s -1 {tmp_path}/refused; echo refused >>{tmp_path}/did; exit 1; fi; echo "sent $*" >>{tmp_path}/did'}.items():
         (tmp_path / "bin" / name).write_text(f"#!/bin/bash\n{does}\n")
@@ -34,6 +35,15 @@ def test_an_ordinary_notice_waits_until_no_program_fills_the_screen(tmp_path):
 
 def test_an_urgent_one_does_not_wait(tmp_path):
     assert ran(tmp_path, "--urgency=critical", "T", "B", full=["b true"] * 3) == (0, [SENT + "--urgency=critical T B"])
+
+
+def test_it_waits_six_hours_at_most(tmp_path):
+    """"Do Not Disturb" can be on for good: then the notice goes into the desktop's list."""
+    assert ran(tmp_path, "--urgency=normal", "T", "B", always=True) == (0, ["sleep 5"] * 4320 + [SENT + "--urgency=normal T B"])
+
+
+def test_a_desktop_that_does_not_answer_holds_nothing_up_for_long(tmp_path):
+    assert ran(tmp_path, "--urgency=critical", "T", "B", limits=True) == (0, ["limit 30", SENT + "--urgency=critical T B"])
 
 
 def test_a_desktop_that_cannot_say_it_holds_nothing_up(tmp_path):

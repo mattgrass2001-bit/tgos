@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import builtins
 import configparser
+import contextlib
 import dataclasses
 import json
 import os
@@ -24,6 +25,13 @@ from tgos.dashboard import notice, sources
 REPO = Path(__file__).resolve().parents[1]
 FIX = Path(__file__).parent / "fixtures"
 BOOT = "6d1a7c58-0b7e-4f5e-9a35-2f1c0e8b9d41"
+REAL_SHOW = notice.show
+
+
+@pytest.fixture(autouse=True)
+def home(monkeypatch, tmp_path):
+    """A notice about an update that nobody has seen yet is kept in the home folder."""
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
 
 
 def check(cid, status="pass", title=None, **extra):
@@ -55,9 +63,9 @@ def test_a_check_that_did_not_finish_is_told_and_not_left_to_silence(monkeypatch
         assert notice.notice_for(broken) is notice.NO_RESULT
     n, shown = notice.NO_RESULT, []
     assert n.title == "This PC's security check didn't finish" and n.page == "overview" and f'press "{simple.AGAIN}"' in n.body and "restart the PC" in n.body
-    monkeypatch.setattr(notice, "wait_for_status", lambda: None)
+    monkeypatch.setattr(notice, "wait_for_status", lambda **_: None)
     monkeypatch.setattr(sources, "local_boot_id", lambda: BOOT)
-    monkeypatch.setattr(notice, "show", lambda n, on_sent: shown.append(n) or on_sent() or True)
+    monkeypatch.setattr(notice, "show", lambda n, on_sent, **_: shown.append(n) or on_sent() or True)
     env = {"XDG_RUNTIME_DIR": str(tmp_path)}
     assert notice.main(env) == 0 and notice.main(env) == 0 and shown == [n]
 
@@ -373,7 +381,7 @@ def test_a_notice_that_is_no_news_any_more_after_the_wait_is_not_shown():
 @pytest.mark.parametrize("which", ["login", "update", "crash"])
 def test_a_session_that_ends_while_a_notice_waits_has_not_told_it(monkeypatch, tmp_path, which):
     """The next login says it."""
-    monkeypatch.setattr(notice, "wait_for_status", lambda: status("not_met", ["SB-1"]))
+    monkeypatch.setattr(notice, "wait_for_status", lambda **_: status("not_met", ["SB-1"]))
     monkeypatch.setattr(notice, "wait_for_update_note", lambda: note("went_back"))
     monkeypatch.setattr(sources, "local_boot_id", lambda: BOOT)
     env, real, titles = {"XDG_RUNTIME_DIR": str(tmp_path)}, notice.show, []
@@ -413,9 +421,9 @@ def test_the_unit_of_a_closed_game_has_the_time_to_wait_and_holds_up_no_other_ga
 
 def test_the_login_entry_runs_it_once(monkeypatch, tmp_path):
     shown, results = [], [status("met"), status("not_met", ["SB-1"]), status("not_met", ["SB-1"])]
-    monkeypatch.setattr(notice, "wait_for_status", lambda: results.pop(0))
+    monkeypatch.setattr(notice, "wait_for_status", lambda **_: results.pop(0))
     monkeypatch.setattr(sources, "local_boot_id", lambda: BOOT)
-    monkeypatch.setattr(notice, "show", lambda n, on_sent: shown.append(n.title) or on_sent() or True)
+    monkeypatch.setattr(notice, "show", lambda n, on_sent, **_: shown.append(n.title) or on_sent() or True)
     env = {"XDG_RUNTIME_DIR": str(tmp_path)}
     assert notice.main(env) == 0 and shown == []                                      # met: nothing, and the mark is not used up
     assert notice.main(env) == 0 and notice.main(env) == 0 and len(shown) == 1
@@ -425,10 +433,10 @@ def test_the_login_entry_runs_it_once(monkeypatch, tmp_path):
 
 
 def test_a_desktop_that_is_not_ready_yet_is_asked_again_and_a_lost_notice_comes_at_the_next_login(monkeypatch, tmp_path):
-    monkeypatch.setattr(notice, "wait_for_status", lambda: status("not_met", ["SB-1"]))
+    monkeypatch.setattr(notice, "wait_for_status", lambda **_: status("not_met", ["SB-1"]))
     monkeypatch.setattr(sources, "local_boot_id", lambda: BOOT)
     answers, slept = [False, False, True], []
-    monkeypatch.setattr(notice, "show", lambda n, on_sent: (answers[0] and on_sent(), answers.pop(0))[1])
+    monkeypatch.setattr(notice, "show", lambda n, on_sent, **_: (answers[0] and on_sent(), answers.pop(0))[1])
     env = {"XDG_RUNTIME_DIR": str(tmp_path)}
     assert notice.main(env, slept.append) == 0 and answers == [] and slept == [notice.STEP * 2] * 2
     assert notice.mark_path(BOOT, env).exists()
@@ -457,8 +465,8 @@ def test_the_autostart_entry_is_installed_and_starts_the_notice(tmp_path):
 # tgos-failed-updates writes /run/tgos/update-notice.json at every healthy start under greenboot (tests/test_failed_updates.py,
 # section "the note for the desktop"); `tgos-dashboard --update-notice` shows it once per start and login.
 
-def note(kind, left="0.1.9", now="0.1.8", boot_id=BOOT):
-    return {"format": "tgos-update-notice/1", "boot_id": boot_id, "kind": kind, "left": left, "now": now}
+def note(kind, left="0.1.9", now="0.1.8", boot_id=BOOT, **more):
+    return {"format": "tgos-update-notice/1", "boot_id": boot_id, "kind": kind, "left": left, "now": now, **more}
 
 
 def test_an_update_that_greenboot_took_back_is_told_with_both_versions():
@@ -616,7 +624,7 @@ def test_the_update_entry_runs_it_once_per_start_and_login(monkeypatch, tmp_path
     shown, notes = [], [note("none"), None, note("went_back"), note("went_back"), note("not_started")]
     monkeypatch.setattr(notice, "wait_for_update_note", lambda: notes.pop(0))
     monkeypatch.setattr(sources, "local_boot_id", lambda: BOOT)
-    monkeypatch.setattr(notice, "show", lambda n, on_sent: shown.append(n.title) or on_sent() or True)
+    monkeypatch.setattr(notice, "show", lambda n, on_sent, **_: shown.append(n.title) or on_sent() or True)
     env = {"XDG_RUNTIME_DIR": str(tmp_path)}
     assert notice.update_main(env) == 0 and notice.update_main(env) == 0 and shown == []     # nothing to say: no mark used up
     assert not (tmp_path / "tgos").exists()
@@ -630,12 +638,74 @@ def test_the_update_entry_runs_it_once_per_start_and_login(monkeypatch, tmp_path
     assert dash_main.main(["--update-notice"]) == 0 and called == [1]
 
 
+def update_login(monkeypatch, tmp_path, boot, kind, full=(), sleep=lambda s: None, **more):
+    """A login of the start BOOT with this note; the titles that the desktop got."""
+    monkeypatch.setattr(sources, "local_boot_id", lambda: boot)
+    monkeypatch.setattr(notice, "wait_for_update_note", lambda: note(kind, boot_id=boot, **more))
+    gi, _ = held(*full)
+    monkeypatch.setattr(notice, "show", lambda n, real=REAL_SHOW, **k: real(n, gi, **k | {"sleep": sleep}))
+    with contextlib.suppress(SystemExit):
+        notice.update_main({"XDG_RUNTIME_DIR": str(tmp_path / "run")})
+    return [c[4].value[3] for c in gi[1].bus.calls]
+
+
+def off(_seconds):
+    raise SystemExit                                                                 # the PC is switched off out of the full-screen program
+
+
+@pytest.mark.parametrize("kind", ["went_back", "went_back_unlisted", "count_ended", "start_count_ended", "older_offered", "not_written", "updated"])
+def test_what_a_full_screen_kept_away_until_the_switching_off_comes_at_the_next_start(monkeypatch, tmp_path, kind):
+    """A PC in the living room that opens Steam's Big Picture at the login and is switched off from there never said that TGOS went back."""
+    assert update_login(monkeypatch, tmp_path, "a" * 36, kind, [True], off) == []
+    assert len(update_login(monkeypatch, tmp_path, "b" * 36, "none", left="")) == 1
+    assert update_login(monkeypatch, tmp_path, "c" * 36, "none", left="") == []         # once
+
+
+@pytest.mark.parametrize("kind", ["not_started", "change_not_started", "check_failed", "no_updates"])
+def test_what_is_only_about_one_start_is_not_kept_for_the_next(monkeypatch, tmp_path, kind):
+    """The first three speak of "this start", and the last comes again by itself."""
+    assert update_login(monkeypatch, tmp_path, "a" * 36, kind, [True], off, weeks=3) == []
+    assert update_login(monkeypatch, tmp_path, "b" * 36, "none", left="") == []
+
+
+def test_a_kept_notice_gives_way_to_news_and_to_another_version(monkeypatch, tmp_path):
+    waiting = tmp_path / "home/.local/state/tgos/update-notice.json"
+    update_login(monkeypatch, tmp_path, "a" * 36, "went_back", [True], off)
+    assert waiting.exists() and update_login(monkeypatch, tmp_path, "b" * 36, "updated", left="0.1.7", now="0.1.9") == ["TGOS was updated to 0.1.9"] and not waiting.exists()
+    update_login(monkeypatch, tmp_path, "c" * 36, "went_back", [True], off)
+    assert update_login(monkeypatch, tmp_path, "d" * 36, "none", left="", now="0.1.9") == [] and not waiting.exists()       # it runs another version now
+    for damaged in ("{", "[]", "{}", '{"kind": "updated"}', '{"kind": ["updated"], "now": 1}'):
+        waiting.write_text(damaged)
+        assert update_login(monkeypatch, tmp_path, "e" * 36, "none", left="") == []
+
+
+def test_two_logins_at_the_same_time_show_it_once(monkeypatch, tmp_path):
+    env = {"XDG_RUNTIME_DIR": str(tmp_path / "run")}
+    mark = notice.mark_path("a" * 36, env, "update-notice")
+    assert update_login(monkeypatch, tmp_path, "a" * 36, "went_back", [True, False], lambda s: notice.first_time(mark)) == []
+
+
+@pytest.mark.parametrize("later, title", [("met", None), ("not_met", "This PC doesn't meet the anti-cheat requirements"), (None, "This PC's security check didn't finish")])
+def test_a_check_that_finished_while_the_notice_waited_is_not_told_as_unfinished(monkeypatch, tmp_path, later, title):
+    """No result within three minutes, a program fills the screen, and somebody presses "Check now" before it is closed."""
+    now = [None]
+    monkeypatch.setattr(sources, "local_boot_id", lambda: BOOT)
+    monkeypatch.setattr(notice, "wait_for_status", lambda **_: now[0])
+    gi, _ = held(*[True] * 20)
+
+    def sleep(_seconds):
+        now[0] = later and status(later, ["SB-1"] if later == "not_met" else [])
+    monkeypatch.setattr(notice, "show", lambda n, real=notice.show, **k: real(n, gi, **k | {"sleep": sleep}))
+    assert notice.main({"XDG_RUNTIME_DIR": str(tmp_path)}) == 0
+    assert [c[4].value[3] for c in gi[1].bus.calls] == ([title] if title else [])
+
+
 def test_the_status_notice_and_the_update_notice_have_their_own_marks(monkeypatch, tmp_path):
     shown = []
-    monkeypatch.setattr(notice, "wait_for_status", lambda: status("not_met", ["SB-1"]))
+    monkeypatch.setattr(notice, "wait_for_status", lambda **_: status("not_met", ["SB-1"]))
     monkeypatch.setattr(notice, "wait_for_update_note", lambda: note("not_started"))
     monkeypatch.setattr(sources, "local_boot_id", lambda: BOOT)
-    monkeypatch.setattr(notice, "show", lambda n, on_sent: shown.append(n.title) or on_sent() or True)
+    monkeypatch.setattr(notice, "show", lambda n, on_sent, **_: shown.append(n.title) or on_sent() or True)
     env = {"XDG_RUNTIME_DIR": str(tmp_path)}
     assert notice.main(env) == 0 and notice.update_main(env) == 0 and notice.main(env) == 0 and notice.update_main(env) == 0
     assert shown == ["This PC doesn't meet the anti-cheat requirements", "TGOS started the previous version"]
@@ -644,7 +714,7 @@ def test_the_status_notice_and_the_update_notice_have_their_own_marks(monkeypatc
 def test_a_desktop_that_never_answers_gets_the_update_notice_at_the_next_login(monkeypatch, tmp_path):
     monkeypatch.setattr(notice, "wait_for_update_note", lambda: note("went_back"))
     monkeypatch.setattr(sources, "local_boot_id", lambda: BOOT)
-    monkeypatch.setattr(notice, "show", lambda n, on_sent: False)
+    monkeypatch.setattr(notice, "show", lambda n, on_sent, **_: False)
     env, slept = {"XDG_RUNTIME_DIR": str(tmp_path)}, []
     assert notice.update_main(env, slept.append) == 0 and len(slept) == notice.TRIES - 1
     assert not notice.mark_path(BOOT, env, "update-notice").exists()

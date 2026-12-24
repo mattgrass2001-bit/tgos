@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from test_crash_report import BUTTON, FATAL, FLOOD, HOT, NOTED, NOW, NULL, OLD, PC, REPO, lines_of, panic
+from test_crash_report import BUTTON, FATAL, FLOOD, HOT, WATCHDOG, NOTED, NOW, NULL, OLD, PC, REPO, lines_of, panic
 from tgos import problems
 from tgos.dashboard import notice
 from tgos.dashboard.__main__ import main, parse_args
@@ -124,12 +124,41 @@ def sudden_end(pc, *bits, at=0, last=None):
 
 @pytest.mark.parametrize("bits, title, body", [
     ((HOT, BUTTON), "This PC switched itself off because it got too hot", "Anything you hadn't saved is gone. Check that all fans turn, that no dust blocks the air and that the PC has room around it. Click to see what to do."),
-    ((FLOOD,), "This PC stopped because of a hardware error", "That's usually an overclock, a memory profile (XMP or EXPO), heat, the power supply or a failing part. Click to see what to do."), ((BUTTON,), None, None)])
+    ((FLOOD,), "This PC stopped because of a hardware error", "That's usually an overclock, a memory profile (XMP or EXPO), heat, the power supply or a failing part. Click to see what to do."),
+    ((WATCHDOG, BUTTON), "This PC froze and restarted itself", "It was on December 22 at 15:37. Anything you hadn't saved is gone. Click to see what to do."), ((BUTTON,), None, None)])
 def test_a_pc_that_went_off_because_of_its_hardware_is_told(pc, tmp_path, bits, title, body):
     """E-760, D-389: nobody saw a crash screen, and the page Problems is not where a player looks first. A freeze, a power cut and the power button need no notice (D-251)."""
     sudden_end(pc, *bits)
-    assert say(pc, stopped=True) == (title and (title, body))
+    assert say(pc) == (title and (title, body))
     assert run(pc, tmp_path / "anna") == ([title] if title else []) and run(pc, tmp_path / "anna") == []
+
+
+def test_a_crash_whose_log_the_bios_keeps_is_told(pc):
+    pc.before("open")
+    pc.crashed(panic(*NULL, *FATAL))
+    pc.firmware, pc.last_line = {}, {OLD: NOW - 60}
+    pc.collect()
+    assert say(pc) == ("This PC stopped without being shut down", "The system hit an error on December 22 at 15:37, and the PC stopped. Anything you hadn't saved is gone. Click to see what to do.")
+
+
+def test_crashes_with_an_older_version_too_are_no_single_one(pc):
+    """It crashes with an update, the person goes back, and it crashes again: "you don't need to do anything" is wrong then, and going back is no way out."""
+    for n in range(5):
+        crash(pc, at=n * DAY, version="0.1.11")
+    title, body = say(pc, now=NOW + 4 * DAY)
+    assert title == "This PC crashed and had to restart" and "TGOS 0.1.11 was running then, and this PC runs 0.1.10 now. The PC has crashed 5 times since December 22. Click to see what to do." in body
+    crash(pc, at=5 * DAY)
+    title, body = say(pc, now=NOW + 5 * DAY)
+    assert "The PC has crashed 6 times since December 22." in body and "just this once" not in body
+    crash(pc, at=30 * DAY)
+    assert "just this once" not in say(pc, now=NOW + 30 * DAY)[1] and say(pc, version="0.1.12", now=NOW + 30 * DAY)[1].count("just this once") == 1      # the others are long ago
+
+
+def test_after_a_hardware_error_and_another_crash_the_next_one_can_stop_the_pc(pc):
+    crash(pc, *HARDWARE)
+    crash(pc, at=3600, ends=2)
+    title, body = say(pc, now=NOW + 3700, stopped=True)
+    assert title == "This PC stopped because of a hardware error" and "it won't restart by itself: hold the power button" in body and len(body) <= notice.BODY
 
 
 def test_crashes_of_one_day_are_not_since_a_day(pc):
@@ -162,7 +191,7 @@ def test_where_the_memory_ran_out_each_time_the_advice_is_about_that(pc):
 
 def test_every_notice_fits_on_the_screen(pc):
     """Plasma shows three lines of a title and eight of a body, and nothing says that more follows (E-760)."""
-    reasons, seen = [*pc.prog.REASONS, "too_hot"], set()
+    reasons, seen = [*pc.prog.REASONS, "too_hot", "watchdog", "unread"], set()
     for reason in reasons:
         for panics in (True, False):
             for n in (1, 2, 10):
@@ -173,7 +202,7 @@ def test_every_notice_fits_on_the_screen(pc):
                         got, _ = notice.crash_notice_for(rows, "0.1.10-dev.20261222", NOW - 84 * DAY, stopped=stopped)
                         seen.add(got.title)
                         assert len(got.title) <= 80 and len(got.body) <= 345 and re.search(r"Click to see (the report|what to do)\.$", got.body) and "TGOS can't" not in got.body, got
-    assert len(seen) == 6
+    assert len(seen) == 7
 
 
 @pytest.mark.parametrize("began, crashed_at, login", [(-40 * DAY, 0, -40 * DAY), (73 * 365 * DAY, 73 * 365 * DAY, 0)], ids=["the clock's battery is empty", "the clock stood in 2099"])

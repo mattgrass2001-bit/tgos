@@ -495,8 +495,8 @@ def after_a_login(home: Path, boot: str, tell, now: float | None = None, run=gam
         p = at_the_login(s, same)
         save(p, home)
         from .dashboard import notice
-        if any(c["notice"] and c["panic"] and s.at - 1 <= c["when"] <= s.seen + SOON for c in notice.crashes()):
-            note(home, s, "login")                           # then the whole PC crashed: that has its own notice, and the three keys did nothing there
+        if any(c["notice"] and (c["panic"] or c["reason"] in notice.FAULTS) and s.at - 1 <= c["when"] <= s.seen + SOON for c in notice.crashes()):
+            note(home, s, "login")                           # then the whole PC crashed, or its hardware gave up: that has its own notice, and "just play on" is wrong there
         else:
             tell(p, lambda: note(home, s, "login"))
         return 0

@@ -690,7 +690,7 @@ def test_a_dump_that_the_store_does_not_show_ends_the_restarts_and_is_not_silent
     pc.crashed(panic(*NULL, *FATAL))
     pc.firmware = {}
     assert pc.collect() == 0
-    assert pc.allow == "no: a crash dump in the firmware cannot be read" and not pc.store_on and pc.report("unclean-end")
+    assert pc.allow == "no: a crash dump in the firmware cannot be read" and not pc.store_on and pc.report()["crash"]["reason"] == "unread"
     assert "the kernel's store does not show" in capsys.readouterr().out
 
 
@@ -930,7 +930,7 @@ def test_a_start_that_ended_without_a_report_is_noted_without_a_notice(pc):
     pc.collect()
     r = pc.report("unclean-end")
     assert r["id"] == "unclean-end-20261222T200000Z" and "crash" not in r
-    assert "The system didn't record a crash. It was most likely a freeze, a power cut, an empty battery or the power button." in said(r)
+    assert "The system didn't record a crash. Most likely the PC froze, didn't wake up from sleep, lost its power or was turned off with the power button." in said(r)
     assert (pc.root / f"var/lib/tgos/problems/{r['id']}.txt").stat().st_mode & 0o777 == 0o644       # nothing in it is a secret
     assert "No crash log" not in said(r)
 
@@ -939,7 +939,7 @@ def test_where_no_report_could_be_kept_a_crash_is_one_of_the_causes(pc):
     """The start had not passed its health check, or the firmware had no room, or it was the fourth crash in a row."""
     pc.before("open", armed=False)
     pc.collect()
-    assert "No crash log could be saved that time. It was most likely a crash, a freeze, " in said(pc.report("unclean-end"))
+    assert "No crash log could be saved that time. Most likely the PC crashed, froze, didn't wake up from sleep, " in said(pc.report("unclean-end"))
 
 
 # --- why the PC went off (E-760, D-389) ------------------------------------------------------------------------------------------------------
@@ -971,7 +971,7 @@ def one_report(pc) -> dict:
     ((TOO_HOT,), "This PC switched itself off because it got too hot", "The PC got too hot and switched itself off to protect its parts.", "Check that all fans turn"),
     ((FLOOD,), "This PC stopped because of a hardware error", "The hardware hit an error, and the PC stopped because of it.", "the power supply or a failing part"),
     ((PARITY,), "This PC stopped because of a hardware error", "The hardware hit an error, and the PC stopped because of it.", "the power supply or a failing part"),
-    ((WATCHDOG,), "This PC stopped without being shut down", "The system stood still, so the PC restarted itself.", "Next time it freezes"),
+    ((WATCHDOG,), "This PC froze and restarted itself", "The system stood still, so the PC restarted itself.", "Next time it freezes"),
     ((BUTTON,), "This PC stopped without being shut down", "The power button was held down until the PC went off.", "If you held it just to switch the PC off, there's nothing to fix.")])
 def test_the_pc_says_why_it_went_off(here, bits, title, fact, help):
     here.before("open")
@@ -982,8 +982,8 @@ def test_the_pc_says_why_it_went_off(here, bits, title, fact, help):
     assert r["title"] == title and r["summary"] == "It was running until December 22 at about 14:38, then it stopped without shutting down." and r["time"] == "2026-12-22T20:38:54Z"
     assert r["sections"][0]["lines"] == [fact, "If Windows ran before TGOS started again, it may have happened there."] and help in said(r) and "most likely" not in said(r)
     told = title != "This PC stopped without being shut down"
-    assert r["id"] == ("system-crash-20261222T203854Z" if told else "unclean-end-20261222T200000Z")
-    assert r.get("crash") == ({"notice": True, "panic": False, "reason": "too_hot" if "hot" in title else "machine_check", "version": "0.1.10", "last_restart": False} if told else None)
+    assert r["id"] == ("system-crash-20261222T203854Z" if told else "unclean-end-20261222T203854Z")
+    assert r.get("crash") == ({"notice": True, "panic": False, "reason": "too_hot" if "hot" in title else "watchdog" if "froze" in title else "machine_check", "version": "0.1.10", "last_restart": False} if told else None)
     assert here.allow == "yes" and (here.root / f"var/lib/tgos/problems/{r['id']}.txt").stat().st_mode & 0o777 == 0o644
 
 
@@ -1006,7 +1006,7 @@ def test_what_says_nothing_for_certain_changes_nothing(pc, lines):
     pc.collect()
     r = one_report(pc)
     assert r["title"] == "This PC stopped without being shut down" and "crash" not in r and "Windows ran" not in said(r)
-    assert "The system didn't record a crash. It was most likely a freeze, a power cut, an empty battery or the power button." in said(r)
+    assert "The system didn't record a crash. Most likely the PC froze," in said(r)
 
 
 @pytest.mark.parametrize("how", ["stopping", "a crash", None])
@@ -1018,6 +1018,32 @@ def test_the_journal_is_asked_only_after_a_sudden_end(pc, how):
     pc.kernel_said = [NOTED.format(1, HOT)]
     pc.collect()
     assert pc.asked == [] and not any("switched itself off" in f.read_text() for f in (pc.root / "var/lib/tgos/problems").iterdir())
+
+
+@pytest.mark.parametrize("how", ["stopping", "open"])
+def test_a_log_that_a_full_disk_held_back_does_not_get_the_reason_of_a_later_end(pc, how):
+    """The PC notes only its last end. The log is about the start before that one."""
+    pc.before(how, armed=False)
+    noted = json.loads(pc.session.read_text())
+    pc.session.write_text(json.dumps({**noted, "crashed": {"state": "open", "version": "0.1.9", "kernel": KERNEL, "started": "2026-12-22T19:00:00Z", "stopped": ""}}))
+    pc.crashed(panic(*NULL, kind="Oops"))
+    pc.kernel_said = [NOTED.format(1, HOT)]
+    pc.last_line = {OLD: NOW - 30}
+    pc.collect()
+    (r,) = [json.loads(f.read_text()) for f in (pc.root / "var/lib/tgos/problems").glob("*.json") if "0.1.9 was running" in f.read_text()]
+    assert r["title"] == "This PC stopped without being shut down" and r["crash"]["reason"] == "null_pointer" and "too hot" not in " ".join(r["sections"][0]["lines"])
+    assert pc.asked == [] if how == "stopping" else sum("got too hot" in f.read_text() for f in (pc.root / "var/lib/tgos/problems").glob("*.json")) == 1
+
+
+def test_two_ends_of_starts_with_one_time_are_two_reports(pc):
+    """An empty clock battery: every start begins at the same time, and the network sets the clock later."""
+    for end in (NOW - 90000, NOW - 60):
+        pc.session.unlink(missing_ok=True)
+        pc.before("open")
+        pc.session.write_text(json.dumps({**json.loads(pc.session.read_text()), "started": "2026-12-01T00:00:00Z"}))
+        pc.last_line = {OLD: end}
+        pc.collect()
+    assert len([f for f in pc.files() if f.startswith("unclean-end") and f.endswith(".json")]) == 2
 
 
 @pytest.mark.parametrize("bits, title, fact", [((), "This PC stopped without being shut down", ""), ((BUTTON,), "This PC stopped without being shut down", "The power button was held down until the PC went off."),
@@ -1088,7 +1114,11 @@ def test_a_dump_that_the_firmware_does_not_show_is_a_crash_and_no_power_cut(pc, 
     pc.crashed(panic(*NULL, *FATAL))
     pc.firmware = {}
     pc.collect()
-    assert ("saved a log of it, but the PC's BIOS doesn't hand it over" in said(pc.report("unclean-end"))) is said_so and ("power cut" in said(pc.report("unclean-end"))) is not said_so
+    r = one_report(pc)
+    assert r["title"] == "This PC stopped without being shut down" and r["id"].startswith("system-crash-" if said_so else "unclean-end-")
+    assert ("saved a log of it, but the PC's BIOS doesn't hand it over" in said(r)) is said_so and ("lost its power" in said(r)) is not said_so
+    assert r.get("crash") == ({"notice": True, "panic": False, "reason": "unread", "version": "0.1.10", "last_restart": False} if said_so else None)
+    assert ("Until then the PC doesn't restart by itself after a crash" in said(r)) is said_so and pc.allow == "no: a crash dump in the firmware cannot be read"
 
 
 # --- another Linux on the same PC ---------------------------------------------------------------------------------------------------------------
@@ -1173,7 +1203,7 @@ def test_one_start_with_a_clock_far_ahead_deletes_no_report(pc):
     pc.boot("33333333-3333-4333-8333-333333333333")
     pc.collect()                                                                 # and so did the start in 2099
     assert "system-crash-20261221T000000Z.json" in pc.files()
-    assert [f for f in pc.files() if f.endswith(".json") and "unclean" in f] == ["unclean-end-20261222T200000Z.json", "unclean-end-20991204T213854Z.json"]
+    assert [f for f in pc.files() if f.endswith(".json") and "unclean" in f] == ["unclean-end-20261222T200000Z.json", "unclean-end-20261222T214854Z.json"]
 
 
 # --- text that a program wrote ---------------------------------------------------------------------------------------------------------------
