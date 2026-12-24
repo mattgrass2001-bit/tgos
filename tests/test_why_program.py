@@ -114,6 +114,7 @@ def pc(quiet, monkeypatch):  # noqa: F811
     monkeypatch.setattr(X, "unseen", UNSEEN)
     monkeypatch.setattr(L, "seen_by_systemd", UNITS)
     monkeypatch.setattr(graphics, "can_read", lambda: True)
+    monkeypatch.setattr(L, "since_the_pc_started", lambda at: at > time.time() - 7200)      # GitHub's machines start a minute before the tests, after the games in here
     # The app menus of the PC that runs the tests are not read: those of the image and of the system's Flatpaks lie below the test's own folder.
     monkeypatch.setattr(X, "menus", lambda home, env=None: [home / ".local/share/applications", home / "flatpak/exports/share/applications", home / "usr/applications"])
     quiet.__class__ = Pc
