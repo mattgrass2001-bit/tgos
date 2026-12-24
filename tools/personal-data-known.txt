@@ -34,7 +34,7 @@ home folder: staff	tests/ lab/
 home folder: tester	tests/ lab/
 home folder: x.identity	tests/ lab/
 home folder: x.public	tests/ lab/
-home folder: me	src/tgos/games.py
+home folder: me	src/tgos/games.py evidence/edge-case-rounds/
 home folder: meg	src/tgos/games.py
 home folder: al	evidence/fixes/gameperf-harness/ evidence/perf/2026-12-15-aa-vkcube/mutants.txt evidence/ima-modules/e374/review/
 home folder: alice	evidence/fixes/gameperf-harness/ evidence/perf/2026-12-15-aa-vkcube/mutants.txt evidence/ima-modules/e374/review/
@@ -114,6 +114,7 @@ serial number: S4EWNX0N123456A
 serial number: SERIAL0042
 serial number: MARKERSERIAL0042
 Steam account: userdata/1000001
+Steam account: userdata/12345678
 e-mail address: x@y.org
 certificate: MIIBszCCAVmgAwIBAgIDXsLn
 
