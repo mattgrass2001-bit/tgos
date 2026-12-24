@@ -417,7 +417,7 @@ def last_words(r: Record, run=gamelogs.run_bounded) -> list[str]:
     out = []
     for line in got.stdout.splitlines()[:60]:
         x = graphics.row(line)
-        if x and (m := LAST_WORDS.search(without_secrets(x.text[:4096]))):
+        if x and (m := LAST_WORDS.search(without_secrets(x.text[:4096]))) and not (r.unit == KWIN and "Wayland connection" in m[0]):      # a helper in KWin's unit says that, because KWin is gone
             out.append(gamelogs.quoted(m[0].strip()))
     return list(dict.fromkeys(reversed(out)))[-3:]
 

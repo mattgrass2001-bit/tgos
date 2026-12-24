@@ -7707,7 +7707,7 @@ def logged_out_and_in_again(v: Edge):
 
 
 WAITING = "ls ~/.local/state/tgos/waiting 2>/dev/null | wc -l"          # the notices that nobody has seen yet
-LATER = r"^That was (yesterday )?at \d\d:\d\d\. "
+LATER = r"^(That was yesterday at \d\d:\d\d\. )?It hit an error at \d\d:\d\d "          # the day only if it isn't today
 
 
 def words_of(v: Edge, title: str) -> list[str]:

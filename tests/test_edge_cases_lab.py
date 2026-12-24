@@ -6179,7 +6179,7 @@ class Unseen(Crashing):
     def tells(self, later=True):
         if self.kept:
             title, self.kept = f'"Lab Tool {self.kept}" crashed', self.kept if self.still_waits else None
-            self.bodies = {**self.bodies, title: "That was at 20:15. It hit an error." if later and not self.without_when else "It hit an error at 20:15."}
+            self.bodies = {**self.bodies, title: "It hit an error." if later and self.without_when else "It hit an error at 20:15 and had to stop."}
             for _ in range(1 + self.tells_twice):
                 self.send(f"TGOS: {title}", 8)
 

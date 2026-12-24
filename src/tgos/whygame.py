@@ -1743,6 +1743,8 @@ def _tell_card(p: Problem, on_sent=None, urgent: bool = True, still=lambda: True
         own, when = f"That was at {graphics.clock(at)}", f"That was {day}at {graphics.clock(at)}"
         if p.summary.startswith(("That was on ", own)):          # it says so itself
             return _body(replace(p, summary=p.summary.replace(own, when, 1)))
+        if not day and f" at {graphics.clock(at)}" in p.summary:                 # "It hit an error at 23:07": today that is enough
+            return _body(p)
         return _body(p, f"{when}. ")
     what = notice.LoginNotice(p.title, late() if earlier and at else _body(p), page="problems", on_screen=ON_SCREEN, urgent=urgent, late=late if at else None)
     for attempt in range(notice.TRIES):
