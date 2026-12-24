@@ -99,6 +99,12 @@ put("etc/xdg/kdeglobals", "KDE", {"LookAndFeelPackage": "org.tgos.dark.desktop",
 put("etc/xdg/kdeglobals", "General", {"font": sans.format(10, 400), "menuFont": sans.format(10, 400), "toolBarFont": sans.format(10, 400), "smallestReadableFont": sans.format(9, 400),
                                       "fixed": "Fira Code,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"})
 put("etc/xdg/kdeglobals", "WM", {"activeFont": sans.format(11, 600)})
+# signs in bars are 16 like those in lists. Here and not in the looks' defaults, for the same reason
+put("etc/xdg/kdeglobals", "MainToolbarIcons", {"Size": "16"})
+put("etc/xdg/kdeglobals", "ToolbarIcons", {"Size": "16"})
+put("etc/xdg/kdeglobals", "KDE", {"ShowIconsInMenuItems": "false", "ShowIconsOnPushButtons": "false"})
+put("etc/xdg/kdeglobals", "KFileDialog Settings", {"Places Icons Auto-resize": "false", "Places Icons Static Size": "16"})
+put("etc/xdg/dolphinrc", "PlacesPanel", {"IconSize": "16"})
 put("etc/xdg/kcminputrc", "Mouse", {"cursorTheme": "breeze_cursors"})
 put("etc/xdg/kdeglobals", "Desktop Entry", {"DefaultProfile": "TGOS.profile"})
 dark = "/usr/share/wallpapers/TGOS/contents/images_dark/3840x2160.jxl"
