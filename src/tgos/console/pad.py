@@ -1,4 +1,4 @@
-"""Tells the console mode's screens which button of a controller was pressed: a direction, A, B, Y, X, the center button.
+"""Tells the console mode's screens which button of a controller was pressed: a direction, A, B, Y, X, Start, the center button. And whose signs the buttons carry.
 
 It opens the same devices as tgos-controller-activity and by the same tests, read-only and without grabbing them, so a game sees every event as before.
 Nothing is made up: no key, no pointer, no second controller. How much it listens is up to the screens:
@@ -32,6 +32,7 @@ DPAD = {0x220: (0, -1), 0x221: (0, 1), 0x222: (-1, 0), 0x223: (1, 0)}
 STICK_X, STICK_Y, HAT_X, HAT_Y = 0x00, 0x01, 0x10, 0x11
 TOP_IS_NORTH = {"playstation", "sony", "nintendo"}      # drivers that name the buttons by their place; the others call the left one, X, north
 A_IS_RIGHT = {"nintendo"}                               # its A is on the right, and that is what its players press for yes
+KINDS = {"playstation": "playstation", "sony": "playstation", "nintendo": "nintendo"}      # what is printed on the buttons; on all others it is A, B, X, Y as Xbox has them
 FIRST, NEXT = 0.42, 0.11        # seconds until a held direction goes on, and from then on
 ON, OFF = 0.55, 0.35            # the way of the stick to one side at which a direction begins and ends
 TWICE = 0.04                    # the same press from a second device within this time is one press: Steam shows some controllers a second time
@@ -44,7 +45,8 @@ class Pad:
         self.axes = axes
         top = NORTH if driver in TOP_IS_NORTH else WEST
         yes, no = (B, A) if driver in A_IS_RIGHT else (A, B)
-        self.keys = {no: "back", top: "more", WEST if top == NORTH else NORTH: "x", START: "more", CENTER: "center"}
+        self.keys = {no: "back", top: "more", WEST if top == NORTH else NORTH: "x", START: "start", CENTER: "center"}
+        self.kind = KINDS.get(driver, "xbox")
         self.yes = yes
         self.hat = [0, 0]
         self.stick = [0.0, 0.0]
@@ -143,6 +145,7 @@ class Pads:
         self.locked = True                              # until the lock says otherwise
         self.said: dict[tuple, tuple[float, str]] = {}
         self.pressed = ""                               # the controller whose A is down
+        self.kind = ""                                  # of the controller that was used last
 
     def listen(self, mode: str) -> None:
         if mode in ("all", "center") and mode != self.mode:
@@ -214,6 +217,7 @@ class Pads:
         self.said[what] = (now, node)
         if before and before[1] != node and now - before[0] < TWICE:
             return
+        self.hold(node)
         if what[0] == "press":
             if what[1]:
                 if self.pressed:
@@ -224,6 +228,12 @@ class Pads:
             else:
                 return
         self.tell(*what)
+
+    def hold(self, node: str) -> None:
+        """This controller is the one in somebody's hands now."""
+        if node in self.pads and (kind := self.pads[node][1].kind) != self.kind:
+            self.kind = kind
+            self.tell("kind", kind)
 
     def held(self) -> None:
         now = self.clock()
@@ -254,6 +264,7 @@ ABOUT = """<node><interface name="org.tgos.Pad1">
 <signal name="Press"><arg name="down" type="b"/></signal>
 <signal name="Key"><arg name="what" type="s"/></signal>
 <signal name="Battery"><arg name="percent" type="i"/></signal>
+<signal name="Kind"><arg name="kind" type="s"/></signal>
 <property name="Front" type="b" access="read"/>
 </interface></node>"""
 
@@ -263,7 +274,7 @@ def serve(bus, known=lambda who: None) -> None:
     from gi.repository import Gio, GLib, GLibUnix
 
     about = helper(Path(os.environ.get("TGOS_PAD_HELPER") or HELPER))
-    kinds = {"go": ("Go", "(ii)"), "press": ("Press", "(b)"), "key": ("Key", "(s)"), "battery": ("Battery", "(i)")}
+    kinds = {"go": ("Go", "(ii)"), "press": ("Press", "(b)"), "key": ("Key", "(s)"), "battery": ("Battery", "(i)"), "kind": ("Kind", "(s)")}
 
     def tell(what, *values):
         name, form = kinds[what]
@@ -345,8 +356,10 @@ def serve(bus, known=lambda who: None) -> None:
         later["asker"] = Gio.bus_watch_name_on_connection(bus, sender, Gio.BusNameWatcherFlags.NONE, None, left)
         pads.listen(values.unpack()[0])
         hold()
-        later["battery"] = None
+        later["battery"], pads.kind = None, ""  # say both again: the one who listens may have come just now
         sync()
+        if pads.pads:
+            pads.hold(next(iter(pads.pads)))
         answer.return_value(None)
 
     def front(*_):                              # one of our screens is in front: TGOS's notices ask, because a program that fills the screen hides them (tgos-show-notice)
@@ -357,5 +370,6 @@ def serve(bus, known=lambda who: None) -> None:
     Gio.bus_watch_name_on_connection(bus, LOCK[0], Gio.BusNameWatcherFlags.NONE, lambda *_: (ask(), look()), lambda *_: (pads.lock(True), sync()))
     folder = Gio.File.new_for_path("/dev/input").monitor_directory(Gio.FileMonitorFlags.NONE, None)
     folder.connect("changed", soon)
+    later["folder"] = folder                    # nothing else keeps it, and without it a new controller is only found at the next look
     GLib.timeout_add_seconds(15, look)
     look()

@@ -19,4 +19,5 @@ QtObject {
     readonly property int big: 44                    // the bar, menus, questions
     readonly property int tile: 32                   // pictures, cards
     readonly property int key: 22                    // buttons, fields, lines
+    property string pad: "xbox"                      // whose signs are on the buttons of the controller: xbox, playstation, nintendo (Sign.qml)
 }

@@ -16,6 +16,16 @@ Item {
         { text: qsTr("TV and picture"), icon: "tv", page: "PicturePage.qml" }, { text: qsTr("Updates"), icon: "refresh-cw", page: "UpdatesPage.qml" }, { text: qsTr("Security"), icon: "shield-check", page: "SecurityPage.qml" },
         { text: qsTr("Console mode"), icon: "gamepad-2", page: "ConsolePage.qml" }]
     readonly property var page: view.item
+    readonly property bool radio: open && sections[index].page === "NetworkPage.qml"
+    property bool joining: false         // an attempt to join a network goes on
+    Loader {                             // stays until the attempt is over, wherever the controller is by then
+        id: wifi
+        active: settings.radio || settings.joining
+        source: "Wifi.qml"
+        onLoaded: { item.host = settings.host; settings.host.wifi = Qt.binding(() => wifi.item) }
+        Binding { target: wifi.item; property: "shown"; value: settings.radio; when: !!wifi.item }
+        Connections { target: wifi.item; function onPendingChanged(): void { settings.joining = wifi.item.pending } }
+    }
     property bool eager: false           // right was pressed before the lines were there
 
 
@@ -35,6 +45,8 @@ Item {
     function back(): bool { if (inside) { inside = false; return true } return false }
     onOpenChanged: { inside = false; if (open) { index = 0 } }
     onIndexChanged: { list.at = ""; eager = false }
+    readonly property bool ready: !!page && !page.wait
+    onReadyChanged: if (ready && eager) { settle.restart() }
 
     Rectangle { anchors.fill: parent; gradient: Gradient { GradientStop { position: 0; color: "#10141c" } GradientStop { position: 1; color: "#07090d" } } }
     Text { x: 96; y: 60; text: qsTr("Settings"); color: Look.text; font { pixelSize: 56; weight: Font.DemiBold } }
@@ -70,7 +82,7 @@ Item {
             Loader {
                 id: view
                 readonly property string wanted: settings.open ? settings.sections[settings.index].page : ""
-                onWantedChanged: { if (wanted) { setSource(wanted, { host: settings.host }) } else { source = "" } if (!settings.calm) { come.value = 0; come.running = true } }
+                onWantedChanged: { item?.closing(); if (wanted) { setSource(wanted, { host: settings.host }) } else { source = "" } if (!settings.calm) { come.value = 0; come.running = true } }
             }
             Column {                     // the shapes of the lines while they are being read
                 visible: settings.page?.wait ?? false
@@ -87,7 +99,7 @@ Item {
                 held: settings.held
                 calm: settings.calm
                 onRowsChanged: if (settings.inside && index < 0) { settings.inside = false } else if (settings.eager) { settle.restart() }
-                Timer { id: settle; interval: 100; onTriggered: if (settings.eager && list.enter()) { settings.eager = false; settings.inside = true } }      // the lines come in twos and threes
+                Timer { id: settle; interval: 100; onTriggered: if (settings.eager && settings.ready) { settings.eager = false; if (list.enter()) { settings.inside = true } else { nudge.go(1, 0) } } }      // the lines come in twos and threes
             }
             Text {
                 id: words

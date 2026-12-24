@@ -7,6 +7,7 @@ Item {
     property bool all: false
     readonly property bool there: there_.registered
     property int charge: -1
+    property string kind                 // xbox, playstation or nintendo: whose signs the buttons have
     signal go(int x, int y)
     signal press(bool down)
     signal key(string what)
@@ -15,7 +16,7 @@ Item {
         DBus.SessionBus.asyncCall({ service: "org.tgos.ConsoleService", path: "/org/tgos/Pad", iface: "org.tgos.Pad1", member: "Listen", arguments: [new DBus.string(all ? "all" : "center")], signature: "(s)" });
     }
     onAllChanged: listen()
-    onThereChanged: { charge = -1; if (there) { listen() } }
+    onThereChanged: { charge = -1; kind = ""; if (there) { listen() } }
     Timer { interval: 2000; repeat: true; running: !pad.there; triggeredOnStart: true; onTriggered: pad.listen() }       // asking starts it, also after it has ended
 
     DBus.DBusServiceWatcher { id: there_; busType: DBus.BusType.Session; watchedService: "org.tgos.ConsoleService" }
@@ -28,5 +29,6 @@ Item {
         function dbusPress(down): void { pad.press(down) }
         function dbusKey(what): void { pad.key(what) }
         function dbusBattery(percent): void { pad.charge = percent }
+        function dbusKind(kind): void { pad.kind = kind }
     }
 }

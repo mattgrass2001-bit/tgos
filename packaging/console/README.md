@@ -1,20 +1,21 @@
-# Console mode: the first screens
+# Console mode: its files
 
-A trial of the couch interface that [the plan](../../docs/console-mode.md) describes. **It is in no version of TGOS:** there is no `install.sh` here, so the image build leaves the folder out.
+What [console mode](../../docs/console-mode.md) is made of. The image build runs `install.sh`, as it does for every folder here. **A version without console mode is a build without this folder:** nothing else refers to it, and the code in `src/tgos/console` then lies there unused.
 
 | File | What it is |
 |---|---|
-| `qml/Main.qml` | The window: a sheet of 1920 by 1080 points, scaled to the screen. Arrow keys, Enter and Escape work; a controller isn't read yet, and no game starts yet |
-| `qml/Home.qml` | The home screen: the games that were played last in the bar, the chosen one across the whole screen |
-| `qml/Library.qml`, `qml/Cover.qml` | Every installed game on one page, with a tab for each store. Only the rows on the screen exist |
-| `qml/Tile.qml`, `qml/Backdrop.qml`, `qml/Plate.qml`, `qml/Hint.qml` | A game in the bar, the picture behind everything, a picture with round corners and a ring, a button of the controller with its meaning |
-| `qml/Spring.qml` | The movement: it can turn around at any moment and keeps its speed at every refresh rate |
+| `qml/Main.qml` | The window: a sheet of 1920 by 1080 points, scaled to the screen. Every press comes in here, whether from a controller or a keyboard, and goes to what is on top |
+| `qml/Home.qml`, `Library.qml`, `GamePage.qml`, `Starting.qml` | The home screen, every installed game, the page of one game, and what stands there between Play and the game |
+| `qml/Menu.qml`, `Question.qml`, `Choice.qml`, `Typing.qml`, `Toast.qml` | What lies over them: the menu, a question, a list to choose from, the keyboard, a short notice |
+| `qml/Settings.qml`, `*Page.qml`, `Page.qml` | The settings, a file for each page |
+| `qml/Windows.qml`, `Pad.qml`, `Service.qml`, `Sound.qml`, `Session.qml`, `Calm.qml` | The ways to the system: KDE's list of windows, the controller, our service, sound, power, reduced motion. Each is loaded on its own, so one that fails takes nothing else along |
+| `qml/Look.qml`, `lines.js`, `Line.qml` | Colors and corners, and the line drawings ([Lucide](https://lucide.dev), `LICENSE.lucide`) |
+| `qml/Spring.qml`, `Nudge.qml` | The movements. A spring can turn around at any moment and keeps its speed at every refresh rate; a nudge answers a press that leads nowhere |
+| `launcher.py.in` | `/usr/bin/tgos-console` and the service's program |
+| `org.tgos.ConsoleService.service`, `tgos-console.service` | The session bus starts the service when the screens ask for it |
+| `check.py` | Stops the build when the base lacks something that console mode needs |
 
-The list of games comes from [`tgos.console.library`](../../src/tgos/console/library.py): `PYTHONPATH=src python3 -m tgos.console.library > games.json`.
+To look at it on an installed TGOS: `tgos-console`, or with the screens of a checkout, `TGOS_CONSOLE_SCREENS=$PWD/packaging/console/qml/Main.qml tgos-console`. With `list=file:///absolute/path/games.json` it shows that list instead of this PC's games
+(`PYTHONPATH=src python3 -m tgos.console.library > games.json` writes one, and `QML_XHR_ALLOW_FILE_READ=1` has to be set). The arrow keys, Enter, Escape, X, Y and M stand for the controller.
 
-To look at it, with Qt 6.12 and its `qml` program (Fedora: `qt6-qtdeclarative-devel`; the TGOS image doesn't have it):
-
-    QML_XHR_ALLOW_FILE_READ=1 qml qml/Main.qml -- list=file:///absolute/path/games.json
-
-Seen on 2026-12-24 (VIRTUAL): Qt 6.12.1 of the base 45.20261221 in a container without a graphics card, drawn in software, with made-up games, up to 608 of them in the library. Not seen: a graphics card, a
-television, a controller, a real library.
+Its tests: `tests/test_console.py`, `tests/test_pad.py`, `tests/test_library.py`; `bench/consoleperf.py` for speed, on the PC it runs on; and the lab cases `the-console-mode-with-a-controller` and `random-presses-in-the-console-mode` ([`lab/edge-cases.py`](../../lab/edge-cases.py)) for the installed system.

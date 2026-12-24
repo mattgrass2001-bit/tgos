@@ -8,8 +8,8 @@ Item {
     readonly property bool there: !!sink && sink.name !== "auto_null"
     readonly property real level: there ? sink.volume / PulseAudio.NormalVolume : 0
     readonly property bool muted: there && sink.muted
-    readonly property string output: there ? sink.description : ""
-    readonly property int outputs: list.count
+    readonly property var all: { const found = []; for (let i = 0; i < list.count; i++) { const d = list.itemAt(i)?.device; if (d) { found.push(d) } } return found }
+    readonly property string output: there ? OutputNames.of(sink, all, true) : ""
 
     function louder(by: real): bool {
         const next = Math.max(0, Math.min(1, Math.round((level + by) * 20) / 20));
@@ -19,10 +19,10 @@ Item {
         return true;
     }
     function next(): bool {
-        for (let i = 0; i < list.count; i++) {
-            if (list.itemAt(i).device === sink) { list.itemAt((i + 1) % list.count).device.default = true; return list.count > 1 }
-        }
-        return false;
+        const at = all.indexOf(sink);
+        if (at < 0 || all.length < 2) { return false }
+        all[(at + 1) % all.length].default = true;
+        return true;
     }
     Repeater {
         id: list

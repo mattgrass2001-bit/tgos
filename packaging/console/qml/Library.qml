@@ -15,6 +15,7 @@ Item {
     readonly property var stores: [""].concat([...new Set(games.map(g => g.store))].sort((a, b) => games.filter(g => g.store === b).length - games.filter(g => g.store === a).length || a.localeCompare(b)))
     readonly property var row: store === "" ? games : games.filter(g => g.store === store)
     readonly property var game: index >= 0 && index < row.length ? row[index] : null
+    readonly property bool shops: ready && stores.length > 2      // with one store there is nothing to choose
     property int column: 0               // where the controller goes back to after a short last row
     signal chosen(var entry)
 
@@ -35,15 +36,17 @@ Item {
             return true;
         }
         const line = Math.floor(index / across) + y;
-        if (line < 0) { index = -1; return true }
+        if (line < 0) { if (!shops) { return nudge.go(0, y) } index = -1; return true }
         if (line > Math.floor((row.length - 1) / across)) { return nudge.go(0, y) }
         index = Math.min(line * across + column, row.length - 1);
         return true;
     }
     function act(): void { if (game) { chosen(game) } else { nudge.go(0, 1) } }
     function find(id: string): void { store = ""; index = Math.max(0, games.findIndex(g => g.id === id)); column = index % across; slide.jump() }
-    onRowChanged: { if (index >= row.length) { index = row.length - 1 } if (index < 0) { column = 0; slide.jump() } }
-    onReadyChanged: if (ready && row.length) { index = 0 }
+    onRowChanged: { if (index >= row.length) { index = row.length - 1 } if (index < 0) { column = 0; slide.jump() } settle() }
+    onReadyChanged: settle()
+    onShopsChanged: settle()
+    function settle(): void { if (index < 0 && !shops && row.length) { index = 0 } }
     onStoresChanged: if (!stores.includes(store)) { store = "" }
 
     Rectangle { anchors.fill: parent; gradient: Gradient { GradientStop { position: 0; color: "#10141c" } GradientStop { position: 1; color: "#07090d" } } }
@@ -98,16 +101,17 @@ Item {
             visible: library.ready && library.games.length === 0
             spacing: 14
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: library.unread ? qsTr("Your games couldn’t be read") : qsTr("No games yet"); color: "white"; font { pixelSize: 44; weight: Font.DemiBold } }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: library.unread ? qsTr("Open the library again in a moment.") : qsTr("Games you install show up here."); color: Look.text; font.pixelSize: 32 }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: library.unread ? qsTr("Trying again…") : qsTr("Games you install show up here."); color: Look.text; font.pixelSize: 32 }
         }
     }
 
     Row {
+        id: head
         x: 96; y: 60
         spacing: 12
         Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Library"); color: "white"; rightPadding: 28; font { pixelSize: 56; weight: Font.DemiBold } }
         Repeater {
-            model: library.ready && library.stores.length > 2 ? library.stores : []
+            model: library.shops ? library.stores : []
             Rectangle {
                 id: tab
                 required property string modelData
@@ -126,7 +130,7 @@ Item {
             }
         }
     }
-    Text { anchors { right: parent.right; rightMargin: 96 } y: 76; text: library.clock; color: Look.text; font { pixelSize: 30; features: { "tnum": 1 } } }
+    Text { visible: head.x + head.width + 30 < x; anchors { right: parent.right; rightMargin: 96 } y: 76; text: library.clock; color: Look.text; font { pixelSize: 30; features: { "tnum": 1 } } }
 
     function refuse(): void { nudge.go(1, 0) }
     Nudge { id: nudge; calm: library.calm }

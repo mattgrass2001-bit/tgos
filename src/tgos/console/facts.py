@@ -1,5 +1,5 @@
 """What the console mode's settings show and change where no part of KDE does it for a screen of ours: the picture on the TV, updates, the security checks, the
-launchers that are here, and starting straight into console mode. Everything runs as the person who is signed in, and needs no password.
+launchers that are here and the games they start, and starting straight into console mode. Everything runs as the person who is signed in, and needs no password.
 
 `answer(what, value)` takes and gives plain dictionaries (service.py carries them as JSON). A question that can't be answered gives {"error": why}, for the log.
 """
@@ -7,8 +7,11 @@ from __future__ import annotations
 
 import os
 import re
+import select
+import signal
 import subprocess
 import threading
+import time
 from dataclasses import asdict
 from pathlib import Path
 
@@ -60,57 +63,101 @@ def screens(text: str) -> list[dict]:
     return [s for s in out if s["on"]]
 
 
+def tell_kscreen(*what: str) -> None:
+    said = run(["kscreen-doctor", *what])
+    if "not found" in said:                                     # it ends with 0 then too
+        raise Failed(said.strip()[-300:])
+
+
 class Picture:
-    """Changes one screen. A new resolution goes back by itself unless somebody says in time that it can be seen: the TV may show nothing at all."""
+    """Changes one screen. What it changes goes back by itself unless somebody says in time that it can be seen: the TV may show nothing at all. Going back is tried until the old picture
+    is really there, because a TV that is switched off or to another input for a moment is no screen in that moment."""
 
-    def __init__(self, ask=lambda: run(["kscreen-doctor", "-o"]), tell=lambda *what: run(["kscreen-doctor", *what]), wait: float = KEEP_WITHIN):
-        self.ask, self.tell, self.wait = ask, tell, wait
+    def __init__(self, ask=lambda: run(["kscreen-doctor", "-o"]), tell=tell_kscreen, wait: float = KEEP_WITHIN, again: float = 3.0):
+        self.ask, self.tell, self.wait, self.again = ask, tell, wait, again
         self.lock = threading.RLock()
-        self.back: tuple[threading.Timer, str] | None = None
+        self.back: dict | None = None                           # {"name": the screen, and what it had: "mode": (width, height, hz), "hdr", "vrr"}
+        self.timer: threading.Timer | None = None
+        self.turn = 0                                           # which timer counts: one that has gone off already may be waiting for the lock while the next change is made
 
-    def screen(self, name: str) -> dict:
+    def screen(self, name: str = "") -> dict:
         found = screens(self.ask())
         if not found:
             raise Failed("no screen is on")
-        return next((s for s in found if s["name"] == name), found[0])
+        if not name:
+            return found[0]
+        if not (mine := next((s for s in found if s["name"] == name), None)):
+            raise Failed(f"{name} is not among the screens that are on")
+        return mine
+
+    def put(self, name: str, key: str, value) -> dict:
+        """Changes one thing and looks whether it is so now."""
+        now = self.screen(name)
+        if key == "mode":
+            value = next((m["id"] for m in now["modes"] if value in (m["id"], (m["width"], m["height"], m["hz"]))), None)
+            if value is None:
+                raise Failed(f"{name} has no such mode")
+        elif now[key] is None:
+            raise Failed(f"{name} can't do that")
+        if now[key] != value:
+            self.tell(f"output.{name}." + {"mode": f"mode.{value}", "hdr": f"hdrAndWcg.{'enable' if value else 'disable'}", "vrr": f"vrrpolicy.{'automatic' if value else 'never'}"}[key])
+            now = self.screen(name)
+            if now[key] != value:
+                raise Failed(f"{name} did not take {key} {value}")
+        return now
 
     def change(self, value: dict) -> dict:
         with self.lock:
             now = self.screen(str(value.get("name", "")))
-            where = f"output.{now['name']}."
-            if "mode" in value:
-                if value["mode"] not in [m["id"] for m in now["modes"]]:
-                    raise Failed(f"{now['name']} has no mode {value['mode']}")
-                before = f"{where}mode.{now['mode']}"
-                if self.back:                                   # a second change before the first was kept goes back to the picture that was seen last
-                    before = self.back[1]
-                    self.keep()
-                if now["mode"]:
-                    timer = threading.Timer(self.wait, self.restore)
-                    timer.daemon = True
-                    self.back = (timer, before)
-                    timer.start()
-                self.tell(f"{where}mode.{value['mode']}")
-            elif isinstance(value.get("hdr"), bool) and now["hdr"] is not None:
-                self.tell(f"{where}hdrAndWcg.{'enable' if value['hdr'] else 'disable'}")
-            elif isinstance(value.get("vrr"), bool) and now["vrr"] is not None:
-                self.tell(f"{where}vrrpolicy.{'automatic' if value['vrr'] else 'never'}")
-            else:
+            key = next((k for k in ("mode", "hdr", "vrr") if k in value), None)
+            new = value.get(key)
+            if key == "mode" and new not in [m["id"] for m in now["modes"]] or key in ("hdr", "vrr") and (not isinstance(new, bool) or now[key] is None) or key is None:
                 raise Failed(f"{now['name']} can't do that")
-            return self.screen(now["name"])
+            old = next(((m["width"], m["height"], m["hz"]) for m in now["modes"] if m["id"] == now["mode"]), None) if key == "mode" else now[key]
+            if self.back and self.back["name"] != now["name"]:
+                self.restore()
+                if self.back:
+                    raise Failed(f"the old picture of {self.back['name']} has to come back first")
+            self.turn += 1
+            self.back = {"name": now["name"], key: old} | (self.back or {})     # a second change before the first was kept goes back to the picture that was seen last
+            try:
+                now = self.put(now["name"], key, new)
+            except Failed:
+                self.later(0)
+                raise
+            self.later(self.wait)                               # from now on: a TV can need two seconds to change
+            return now
 
-    def keep(self) -> None:
+    def later(self, seconds: float) -> None:
+        if self.timer:
+            self.timer.cancel()
+        self.turn += 1
+        self.timer = threading.Timer(seconds, self.restore, [self.turn])
+        self.timer.daemon = True
+        self.timer.start()
+
+    def keep(self) -> dict:
+        """False: it was too late, and the old picture is back."""
         with self.lock:
-            if self.back:
-                self.back[0].cancel()
+            had, self.back = self.back is not None, None
+            if self.timer:
+                self.timer.cancel()
+            return {"kept": had}
+
+    def restore(self, turn: int | None = None) -> None:
+        with self.lock:
+            if not self.back or turn not in (None, self.turn):
+                return
+            name = self.back["name"]
+            try:
+                here = self.screen(name)
+                for key in [k for k in self.back if k != "name"]:
+                    if key != "mode" or self.back[key] in [(m["width"], m["height"], m["hz"]) for m in here["modes"]]:        # else another TV hangs there now
+                        self.put(name, key, self.back[key])
                 self.back = None
-
-    def restore(self) -> None:
-        with self.lock:
-            if self.back:
-                before = self.back[1]
-                self.keep()
-                self.tell(before)
+            except Failed as e:
+                print(f"the old picture is not back yet: {e}", flush=True)
+                self.later(self.again)
 
 
 # --- updates and security: the dashboard's own reading ------------------------------------------------------------------------------------------------------------
@@ -126,23 +173,37 @@ def updates() -> dict:
     if v.state != "ok":
         raise Failed(v.message)
     # `look`: more than a line can say went wrong, and the dashboard says it
-    return {"running": v.running, "busy": v.updating, "ready": bool(v.restart), "after": v.restart, "look": bool(v.check or v.not_written or v.lost or v.trouble)}
+    # `ready`: a new version is loaded. `other`: the next start runs something else, for example the older version that somebody chose
+    return {"running": v.running, "busy": v.updating, "ready": bool(v.restart and v.ready), "other": bool(v.restart and not v.ready), "after": v.restart,
+            "look": bool(v.check or v.not_written or v.lost or v.trouble)}
+
+
+BY_THE_PERSONS_SYSTEMD = ["systemd-run", "--user", "--quiet", "--collect"]      # this service can't get other rights (NoNewPrivileges), and it is never a launcher's parent (INV-22)
 
 
 def security() -> dict:
-    from ..dashboard import simple
+    """What the dashboard says in its first line. It measures again by itself when the last measurement is old, and so does this."""
+    from ..dashboard import actions, simple
     from ..dashboard.model import build_model
     from ..dashboard.sources import gather
-    v = simple.build(build_model(gather(read_library=False)))
+    m = build_model(gather(read_library=False))
+    if (m.source.kind == "none" or m.source.stale) and actions.unit_startable(actions.STATUS_UNIT):
+        try:
+            run([*BY_THE_PERSONS_SYSTEMD, "--wait", "--", actions.PKEXEC, actions.TRIGGER, "status"], 90)
+        except Failed as e:
+            print(f"no new measurement: {e}", flush=True)
+        m = build_model(gather(read_library=False))
+    v = simple.build(m)
     return {"look": v.look, "title": v.title, "text": v.text, "mode": v.mode}
 
 
-# --- the launchers, and starting straight into console mode ---------------------------------------------------------------------------------------------------------
+# --- the launchers, and the games they start --------------------------------------------------------------------------------------------------------------------------
 
-# name, picture, its start menu entries, the address that opens it, and the names its windows have
-LAUNCHERS = (("Steam", "steam", ("steam.desktop", "com.valvesoftware.Steam.desktop"), "steam://open/bigpicture", ("steam", "steamwebhelper")),
-             ("Heroic", "heroic", ("com.heroicgameslauncher.hgl.desktop", "heroic.desktop"), "", ("heroic", "com.heroicgameslauncher.hgl")),
-             ("Lutris", "lutris", ("net.lutris.Lutris.desktop",), "", ("lutris", "net.lutris.lutris")))
+# name, picture, its start menu entries (installed with the system or from a package of the maker's, and from Flathub), the address that opens it, what to know before
+LAUNCHERS = (("Steam", "steam", ("steam.desktop", "com.valvesoftware.Steam.desktop"), "steam://open/bigpicture", ""),
+             ("Heroic", "heroic", ("heroic.desktop", "com.heroicgameslauncher.hgl.desktop"), "", ""),
+             ("Lutris", "lutris", ("net.lutris.Lutris.desktop", "net.lutris.Lutris.desktop"), "", "You’ll need a mouse"),
+             ("Epic Games", "epic", ("", "com.epicgames.launcher.desktop"), "", "You’ll need a mouse"))
 
 
 def data_folders(env=os.environ) -> list[Path]:
@@ -150,24 +211,100 @@ def data_folders(env=os.environ) -> list[Path]:
     return [Path(d) for d in (home, *(env.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")) if d.startswith("/")]
 
 
+def entry(files, folders: list[Path] | None = None) -> str:
+    """The first of these start menu entries that is here, else ""."""
+    return next((f for f in files if f for d in (folders if folders is not None else data_folders()) if (d / "applications" / f).is_file()), "")
+
+
 def launchers(folders: list[Path] | None = None) -> list[dict]:
-    """The programs to get games with that are on this PC. Steam has an address that opens its own full-screen interface; the others open by their start menu entry (`launch`)."""
-    out = []
-    for name, picture, files, address, windows in LAUNCHERS:
-        if found := next((f for f in files for d in (folders if folders is not None else data_folders()) if (d / "applications" / f).is_file()), None):
-            out.append({"id": picture, "name": name, "open": address, "entry": found, "windows": list(windows)})
-    return out
+    """The programs to get games with that are on this PC."""
+    return [{"id": picture, "name": name, "about": about} for name, picture, files, _address, about in LAUNCHERS if entry(files, folders)]
+
+
+def opens(file: str, address: str = "") -> None:
+    """Opens a program by its start menu entry, as the start menu does: KDE starts it in a unit of its own, so its rules for launchers hold (D-282), and a game that it starts is no child of
+    ours (INV-22). Opening the bare address instead would go through the desktop portal, which asks with a window for a mouse when two programs could open it, and becomes the program's parent.
+    ExitType=cgroup: without KDE's own unit for the program, this one lives as long as the program."""
+    run([*BY_THE_PERSONS_SYSTEMD, "--property=ExitType=cgroup", "--slice=app.slice", "--", "kstart", "--application", file.removesuffix(".desktop"), *(["--url", address] if address else [])])
 
 
 def launch(value: dict) -> dict:
-    """Opens a launcher by its start menu entry, as the start menu does. (`kde-open` would show the entry in a text editor.) The person's systemd starts it, never this service or the
-    console, so that a game that it starts is no child of ours (INV-22). ExitType=cgroup: without KDE's own unit for the program, the unit lives as long as the program."""
-    entry = next((x["entry"] for x in launchers() if x["id"] == value.get("id")), None)
-    if not entry:
+    here = next(((files, address) for _name, picture, files, address, _about in LAUNCHERS if picture == value.get("id")), None)
+    if not here or not (file := entry(here[0])):
         raise Failed("no such launcher here")
-    run(["systemd-run", "--user", "--quiet", "--collect", "--property=ExitType=cgroup", "--slice=app.slice", "--", "kstart", "--application", entry.removesuffix(".desktop")])
+    opens(file, here[1])
     return {}
 
+
+def handler(address: str) -> str:
+    """The program that has registered this kind of address with the system, for a launcher that came as a single file."""
+    from gi.repository import Gio
+    found = Gio.AppInfo.get_default_for_uri_scheme(address.partition(":")[0])
+    return found.get_id() or "" if found else ""
+
+
+def play(value: dict) -> dict:
+    """Asks the launcher that a game belongs to to start it. The address comes from the list of games that this service has read itself, never from whoever asks."""
+    name = str(value.get("id", ""))
+    if name not in LISTED:
+        games()
+    if not (game := LISTED.get(name)):
+        raise Failed("no such game here")
+    files = next(files for _name, picture, files, _address, _about in LAUNCHERS if picture == name.partition(":")[0])
+    if not (file := entry((files[game.flatpak],)) or handler(game.open)):
+        raise Failed(f"nothing here opens the games of {game.store}")
+    opens(file, game.open)
+    return {}
+
+
+# --- whose window it is, and a game that hangs ---------------------------------------------------------------------------------------------------------------------------
+
+def unit(pid) -> str:
+    """The unit of systemd that a program belongs to, for example "app-steam-app400-1234.scope"; "" when it is in none of its own. Every program may read that, and it says nothing of what is in a game."""
+    if not isinstance(pid, int) or pid < 2:
+        return ""
+    try:
+        path = Path(f"/proc/{pid}/cgroup").read_text().strip().rpartition("\n")[2].partition("::")[2]
+    except OSError:
+        return ""
+    name = next((part for part in reversed(path.split("/")) if part.endswith((".service", ".scope"))), "")
+    return "" if re.match(r"user@|session-|init\.scope", name) else name
+
+
+def stop(value: dict, patience: float = 3.0) -> dict:
+    """Ends the programs whose windows a person has asked to close in vain: first politely, then for good. For a game that Steam has started, that is everything in the game's own unit."""
+    ended = []
+    for pid in [p for p in value.get("pids", []) if isinstance(p, int) and p > 1][:20]:
+        its = unit(pid)
+        try:
+            if os.stat(f"/proc/{pid}").st_uid != os.getuid() or re.match(r"plasma-|tgos-|app-org\.tgos\.|dbus", its):
+                continue
+            ended.append((os.pidfd_open(pid), its))
+        except OSError:
+            continue
+    for fd, _its in ended:
+        kill(fd, signal.SIGTERM)
+    end = time.monotonic() + patience
+    for fd, its in ended:
+        if not select.select([fd], [], [], max(0.0, end - time.monotonic()))[0]:
+            kill(fd, signal.SIGKILL)
+        os.close(fd)
+        if re.fullmatch(r"app-steam-app\d+-\d+\.scope", its):
+            try:
+                run(["systemctl", "--user", "kill", "--signal=KILL", its])
+            except Failed:
+                pass                                            # nothing was left in it
+    return {"ended": len(ended)}
+
+
+def kill(fd: int, how: signal.Signals) -> None:
+    try:
+        signal.pidfd_send_signal(fd, how)
+    except OSError:
+        pass
+
+
+# --- opening after signing in ----------------------------------------------------------------------------------------------------------------------------------------
 
 def autostart(env=os.environ) -> Path:
     return Path(env.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "autostart" / AUTOSTART
@@ -183,18 +320,27 @@ def start(value: dict, file: Path | None = None) -> dict:
         os.replace(new, file)
     elif value.get("on") is False:
         file.unlink(missing_ok=True)
-    return {"on": file.is_file()}
+    try:                                                        # KDE's settings switch an entry off by marking it, and leave the file
+        return {"on": not re.search(r"^Hidden\s*=\s*true\s*$", file.read_text(errors="replace"), re.M | re.I)}
+    except FileNotFoundError:
+        return {"on": False}
+
+
+LISTED: dict[str, library.Game] = {}
 
 
 def games() -> dict:
     missing: list[str] = []
-    return {"games": [asdict(g) for g in library.games(Path.home(), left_out=missing)], "left_out": missing}
+    found = library.games(Path.home(), left_out=missing)
+    LISTED.update({g.id: g for g in found})
+    return {"games": [asdict(g) for g in found], "left_out": missing}
 
 
 PICTURE = Picture()
 ANSWERS = {
-    "games": lambda v: games(), "launchers": lambda v: {"launchers": launchers()}, "launch": launch, "start": start, "updates": lambda v: updates(), "security": lambda v: security(),
-    "screen": lambda v: PICTURE.change(v) if len(v) > 1 else PICTURE.screen(str(v.get("name", ""))), "keep": lambda v: PICTURE.keep() or {}, "back": lambda v: PICTURE.restore() or {},
+    "games": lambda v: games(), "play": play, "launchers": lambda v: {"launchers": launchers()}, "launch": launch, "unit": lambda v: {"unit": unit(v.get("pid"))}, "stop": stop,
+    "start": start, "updates": lambda v: updates(), "security": lambda v: security(),
+    "screen": lambda v: PICTURE.change(v) if len(v) > 1 else PICTURE.screen(str(v.get("name", ""))), "keep": lambda v: PICTURE.keep(), "back": lambda v: PICTURE.restore() or {},
 }
 
 

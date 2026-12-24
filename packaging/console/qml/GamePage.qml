@@ -7,6 +7,7 @@ Item {
     property bool calm: false
     property bool held: false
     property bool running: false
+    property bool there: false           // and it has a window by now
     property string clock
     readonly property var facts: !game ? [] : [
         { name: qsTr("Last played"), value: When.last(game.last) },
@@ -33,7 +34,7 @@ Item {
         spacing: 36
         transform: Translate { x: nudge.x; y: nudge.y }
         Name { game: page.game; width: 1500 }
-        Key { icon: "play"; text: page.running ? qsTr("Keep playing") : qsTr("Play"); here: true; pressed: page.held; calm: page.calm; onClicked: page.act() }
+        Key { icon: "play"; text: page.running ? page.there ? qsTr("Keep playing") : qsTr("Keep waiting") : qsTr("Play"); here: true; pressed: page.held; calm: page.calm; onClicked: page.act() }
         Rectangle {
             width: strip.width; height: strip.height
             radius: Look.tile
@@ -62,7 +63,7 @@ Item {
         }
     }
     Text { anchors { right: parent.right; rightMargin: 96 } y: 76; text: page.clock; color: Look.text; font { pixelSize: 30; features: { "tnum": 1 } } }
-    Hint { anchors { right: parent.right; rightMargin: 96; bottom: parent.bottom; bottomMargin: 60 } letter: "B"; text: qsTr("Back") }
+    Hint { anchors { right: parent.right; rightMargin: 96; bottom: parent.bottom; bottomMargin: 60 } button: "no"; text: qsTr("Back") }
     function refuse(): void { nudge.go(1, 0) }
     Nudge { id: nudge; calm: page.calm }
 }

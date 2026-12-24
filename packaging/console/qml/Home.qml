@@ -9,6 +9,7 @@ Item {
     property bool ready: false           // false: the list is still being read
     property bool calm: false
     property string running              // id of the running game
+    property bool there: false           // it has a window by now
     property string clock
     property string battery              // "78%", "" when no controller tells
     property int index: 0
@@ -61,8 +62,9 @@ Item {
         }
         Row {
             spacing: 44
-            Hint { letter: "A"; text: words.shown?.page ? qsTr("Open") : words.shown && words.shown.id === home.running ? qsTr("Keep playing") : qsTr("Play") }
-            Hint { visible: !words.shown?.page; letter: "Y"; text: qsTr("More") }
+            Hint { button: "yes"; text: words.shown?.page ? qsTr("Open") : words.shown && words.shown.id === home.running ? home.there ? qsTr("Keep playing") : qsTr("Keep waiting") : qsTr("Play") }
+            Hint { visible: !words.shown?.page; button: "more"; text: qsTr("More") }
+            Hint { button: "start"; text: qsTr("Menu") }
         }
     }
     function facts(game): string { return [game.store, When.played(game.last), When.long(game.minutes)].filter(f => f).join(" · ") }

@@ -25,10 +25,11 @@ Item {
         textFormat: Text.PlainText
         horizontalAlignment: name.centered ? Text.AlignHCenter : Text.AlignLeft
         wrapMode: Text.Wrap
-        maximumLineCount: 2
+        maximumLineCount: size > 70 ? 2 : 3
         elide: Text.ElideRight
         lineHeight: 0.95
         color: "white"
-        font { pixelSize: 112; weight: Font.Bold; letterSpacing: -3 }
+        readonly property int size: text.length <= 30 ? 112 : text.length <= 46 ? 84 : 66      // "Warhammer 40,000: Space Marine 2 - Master Crafted Edition" has to fit too
+        font { pixelSize: size; weight: Font.Bold; letterSpacing: -3 }
     }
 }

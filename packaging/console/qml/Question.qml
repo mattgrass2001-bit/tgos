@@ -57,7 +57,7 @@ Item {
                         required property var modelData
                         required property int index
                         tall: true
-                        width: 214; height: 170
+                        width: implicitWidth; height: 170
                         text: modelData.text
                         icon: modelData.icon
                         here: question.index === index

@@ -24,6 +24,6 @@ Rectangle {
         anchors.centerIn: parent
         spacing: 20
         Line { anchors.verticalCenter: parent.verticalCenter; name: toast.icon }
-        Text { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, 780); text: toast.text; textFormat: Text.PlainText; elide: Text.ElideRight; color: Look.text; font { pixelSize: 30 } }
+        Text { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, 780); text: toast.text; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: Look.text; font { pixelSize: 30 } }
     }
 }

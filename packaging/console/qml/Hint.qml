@@ -2,7 +2,8 @@
 import QtQuick
 
 Row {
-    property string letter
+    id: hint
+    property string button               // as in Sign.qml
     property string text
     spacing: 14
     Rectangle {
@@ -10,7 +11,7 @@ Row {
         width: 40; height: 40; radius: Look.key
         color: "#2effffff"
         border { width: 2; color: "#73ffffff" }
-        Text { anchors.centerIn: parent; text: parent.parent.letter; color: Look.text; font { pixelSize: 22; weight: Font.DemiBold } }
+        Sign { anchors.centerIn: parent; button: hint.button }
     }
-    Text { anchors.verticalCenter: parent.verticalCenter; text: parent.text; color: Look.text; font { pixelSize: 32; weight: Font.DemiBold } }
+    Text { anchors.verticalCenter: parent.verticalCenter; text: hint.text; textFormat: Text.PlainText; color: Look.text; font { pixelSize: 32; weight: Font.DemiBold } }
 }

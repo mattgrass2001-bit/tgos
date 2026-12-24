@@ -20,7 +20,7 @@ Item {
     readonly property bool fits: text.length >= least && text.length <= most
     readonly property var letters: signs ? ["`~€£¥§°…–—", "!@#$%^&*()", "-_=+[]{}\\|", ";:'\"<>,.?/"] : ["1234567890", "qwertyuiop", "asdfghjkl-", "zxcvbnm._@"]
     readonly property var lines: letters.map(l => [...l].map(c => ({ text: shift ? c.toUpperCase() : c, wide: 1 }))).concat([[{ what: "shift", icon: "arrow-big-up", wide: 1 }, { what: "signs", text: signs ? "abc" : "#+=", wide: 1 },
-        { what: "space", text: qsTr("Space"), letter: "Y", wide: secret ? 4 : 5 }].concat(secret ? [{ what: "see", icon: "eye", wide: 1 }] : [], [{ what: "drop", icon: "delete", letter: "X", wide: 1 }, { what: "done", text: qsTr("Done"), wide: 2 }])])
+        { what: "space", text: qsTr("Space"), button: "more", wide: secret ? 4 : 5 }].concat(secret ? [{ what: "see", icon: "eye", wide: 1 }] : [], [{ what: "drop", icon: "delete", button: "cross", wide: 1 }, { what: "done", text: qsTr("Done"), button: "start", wide: 2 }])])
     signal chosen(string text)
 
     onOpenChanged: if (open) { title = request.title; secret = !!request.secret; least = request.least ?? 1; most = request.most ?? 64; text = ""; plain = false; shift = 0; signs = false; line = 1; column = 0 }
@@ -76,7 +76,7 @@ Item {
         border { width: 2; color: Look.edge }
         opacity: show.value
         transform: Translate { x: nudge.x; y: 70 * (1 - show.value) + nudge.y }
-        Text { id: head; x: 40; y: 30; width: parent.width - 80; text: typing.title; textFormat: Text.PlainText; elide: Text.ElideRight; color: Look.text; font.pixelSize: 32 }
+        Text { id: head; x: 40; y: 30; width: parent.width - 80; text: typing.title; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: Look.text; font.pixelSize: 32 }
         Rectangle {
             id: field
             anchors { left: parent.left; right: parent.right; top: head.bottom; leftMargin: 36; rightMargin: 36; topMargin: 18 }
@@ -128,7 +128,7 @@ Item {
                                 Line { visible: !!place.key.icon; anchors.centerIn: parent; name: place.key.icon ?? ""; color: place.here ? Look.ink : Look.text }
                                 Text { visible: !place.key.icon; anchors.centerIn: parent; text: place.key.text ?? ""; textFormat: Text.PlainText; color: place.here ? Look.ink : Look.text; font { pixelSize: place.key.what ? 30 : 36 } }
                                 Rectangle { visible: typing.shift === 2 && place.key.what === "shift"; anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 10 } width: 26; height: 4; radius: 2; color: place.here ? Look.ink : "white" }
-                                Text { visible: !!place.key.letter; anchors { right: parent.right; top: parent.top; rightMargin: 12; topMargin: 8 } text: place.key.letter ?? ""; color: place.here ? Look.inkMute : Look.mute; font { pixelSize: 22; weight: Font.DemiBold } }
+                                Sign { visible: !!place.key.button; anchors { right: parent.right; top: parent.top; rightMargin: 10; topMargin: 8 } button: place.key.button ?? ""; color: place.here ? Look.inkMute : Look.mute; size: 20 }
                             }
                             MouseArea { anchors.fill: parent; onClicked: { typing.line = strip.index; typing.column = place.index; typing.act() } }
                         }

@@ -9,7 +9,9 @@ import ctypes
 import fcntl
 import os
 import signal
+import subprocess
 import sys
+import threading
 from pathlib import Path
 
 APP = "org.tgos.Console"
@@ -55,12 +57,45 @@ def show(file: Path, arguments: list[str]) -> int:
     call["application"](app, ctypes.byref(argc), argv, 0x060000)
     call["engine"](engine, ctypes.byref(path), None)
     call["shown"](ctypes.byref(windows), engine)
+    threading.Thread(target=beware, daemon=True).start()    # Qt's part runs outside of Python's lock, so this holds no frame up
     signal.signal(signal.SIGINT, signal.SIG_DFL)            # Python's own answer to it would wait until Qt is done
     sys.stderr.flush()
     if not windows.length:
         print(f"tgos-console: {file} can't be shown", file=sys.stderr, flush=True)
         os._exit(1)
     os._exit(call["exec"]() & 0xFF)                         # without taking Qt apart by hand: the windows are closed and nothing is left to write
+
+
+def stranger(run=subprocess.run) -> str:
+    """Who answers the screens in place of tgos-console.service; "" when it is that service itself, or nobody can say. A name on the session bus belongs to whoever takes it first, and a program that
+    waits there could tell the page Security that all is well."""
+    from .service import NAME
+    bus = ["busctl", "--user", "--timeout=30", "call", "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus"]
+
+    def ask(argv):
+        try:
+            p = run(argv, capture_output=True, text=True, timeout=40, stdin=subprocess.DEVNULL)
+        except (OSError, subprocess.TimeoutExpired):
+            return ""
+        return p.stdout.strip() if p.returncode == 0 else ""
+
+    ask([*bus, "StartServiceByName", "su", NAME, "0"])
+    owner = ask([*bus, "GetConnectionUnixProcessID", "s", NAME]).removeprefix("u ")
+    main = ask(["systemctl", "--user", "show", "-P", "MainPID", "tgos-console.service"])
+    file = ask(["systemctl", "--user", "show", "-P", "FragmentPath", "tgos-console.service"])
+    if not owner or not main or owner == main and file.startswith("/usr/lib/systemd/user/"):
+        return ""
+    return f"process {owner} has the name {NAME}, and tgos-console.service is process {main} from {file or 'nowhere'}"
+
+
+def beware() -> None:
+    if who := stranger():
+        print(f"tgos-console: {who}", file=sys.stderr, flush=True)
+        try:
+            subprocess.run(["notify-send", "--urgency=critical", "--app-name=TGOS", "Console mode can’t open", "Another program stands in its way. Restart your PC and try again."], timeout=10)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        os._exit(1)
 
 
 def only_one(folder: str | None) -> int | None:

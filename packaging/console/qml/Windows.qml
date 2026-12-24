@@ -1,35 +1,130 @@
-// Which windows are open, from the list KDE has for task bars. That is how the console knows that a game has opened and closed: no game is looked into, and no title is read.
+// Which windows are open, from the list KDE has for task bars. That is how the console knows that a game has opened and closed: no game is looked into.
+//
+// Whose window is it? Steam's games carry their number: in the name of the window (steam_app_400), or in the unit of systemd that Steam starts them in. A game of another launcher runs in
+// that launcher's unit, next to the launcher's own windows, whose names are known. A browser, a voice chat or a password window that opens meanwhile is in neither, and is left alone.
 import QtQuick
 import org.kde.taskmanager
 
 Item {
     id: windows
     property string me                   // the console's own name among them
+    property var ask: null               // the way to the service, which says to which unit a program belongs
+    property var start: null             // what was started: {house, steam: the number of Steam's game, names: of its windows, tool: a store and no game, all: its old windows count too}
     property var before: []              // the windows that were there before the start
-    property var tool: null              // or a store was opened instead: the names of its windows
-    property bool playing: false         // a window of the game is open
-    readonly property bool there: { all.count; return look(w => w.AppId === me).length > 0 }
-    // The launchers' own windows, and the small questions that scripts of theirs ask
-    readonly property var launchers: ["steam", "steamwebhelper", "heroic", "com.heroicgameslauncher.hgl", "lutris", "net.lutris.lutris", "com.epicgames.launcher", "epicgameslauncher", "epicgameslauncher.exe", "zenity", "yad"]
+    property bool late: false            // nothing new has opened for a while: perhaps the game was open already
+    property bool playing: false         // a window of what was started is open
+    property bool closing: false         // its last window has closed. A game's first one often closes before its next one opens
+    readonly property bool there: { all.count; return of(w => w.name === mine).length > 0 }
+    readonly property string mine: me.toLowerCase()
+    readonly property var houses: ({
+        steam: { names: ["steam", "steamwebhelper"], unit: /steam/i }, heroic: { names: ["heroic", "com.heroicgameslauncher.hgl"], unit: /heroic/i },
+        lutris: { names: ["lutris", "net.lutris.lutris"], unit: /lutris/i }, epic: { names: ["com.epicgames.launcher", "epicgameslauncher", "epicgameslauncher.exe"], unit: /epicgames|lutris|heroic/i } })
+    readonly property var launchers: [].concat(...Object.values(houses).map(h => h.names), ["zenity", "yad"])          // the two are the small questions that scripts of the launchers ask
+    readonly property var system: ["polkit-kde-authentication-agent-1", "org.kde.polkit-kde-authentication-agent-1", "kwalletd6", "org.kde.kwalletd6", "ksecretd", "org.kde.ksecretd", "plasmashell", "org.kde.plasmashell",
+        "krunner", "org.kde.krunner", "kded6", "org.kde.kded6", "xdg-desktop-portal-kde", "org.freedesktop.impl.portal.desktop.kde", "ksmserver-logout-greeter", "org.kde.kwin.killer", "kwin_killer_helper"]
+    signal opened()                      // one more window of what was started
+    signal entered(string steam, string name)      // a game was started in the store that is open: Steam's number of it, and what its program is called
 
-    function look(test): var { const found = []; for (let i = 0; i < list.count; i++) { const w = list.itemAt(i)?.model; if (w?.IsWindow && test(w)) { found.push(i) } } return found }
-    function game(w): bool { return tool ? tool.includes(w.AppId.toLowerCase()) : w.AppId !== me && !launchers.includes(w.AppId.toLowerCase()) && !before.includes(String(w.WinIdList)) }
-    function expect(names: var): void { gone.interval = 6000; tool = names; before = look(w => true).map(i => String(list.itemAt(i).model.WinIdList)); playing = false; counted = 0; Qt.callLater(count) }
+    function of(test: var): var { const found = []; for (let i = 0; i < list.count; i++) { const w = list.itemAt(i); if (w?.model.IsWindow && test(w)) { found.push(w) } } return found }
+    function number(w: var): string { return /^steam_app_([1-9]\d*)$/.exec(w.name)?.[1] ?? /^app-steam-app(\d+)-/.exec(w.unit ?? "")?.[1] ?? "" }
+    function called(w: var): string { const m = w.model; return (/^applications:/.test(m.LauncherUrlWithoutIcon) ? m.AppName : m.display) || m.AppName || m.AppId }       // what the start menu calls it, or else the title of its window
+    function old(w: var): bool { return before.includes(w.win) }
+    function nobodys(w: var): bool { return w.name === mine || system.includes(w.name) || launchers.includes(w.name) }
+    function belongs(w: var): bool {
+        const s = start;
+        if (!s) { return false }
+        if (s.tool) { return s.names.includes(w.name) }
+        if (nobodys(w)) { return false }
+        if (s.steam && number(w)) { return number(w) === s.steam }
+        if (s.names.includes(w.name)) { return s.all || !old(w) }
+        if (old(w)) { return late && !!w.unit && houses[s.house].unit.test(w.unit) }
+        if (w.unit === null) { return false }                    // the answer is on its way
+        return houses[s.house].unit.test(w.unit) || !s.names.length && (w.unit === "" || w.full)      // nobody can say whose it is: the first one that opens, or that fills the screen
+    }
+    function its(): var { const found = of(belongs), fresh = found.filter(w => !old(w) || start.all || start.tool || number(w)); return fresh.length ? fresh : found }
+
+    // Something is about to open: an entry of the library, or a store. True: it is open already
+    function follow(entry: var): bool {
+        const [house, id] = entry.id.split(":");
+        before = of(w => true).map(w => w.win);
+        begin({ house: house, steam: house === "steam" && !entry.tool ? id : "", names: entry.tool ? houses[house].names : [], tool: !!entry.tool, all: false });
+        return playing;
+    }
+    // What is open already, although nobody started it here
+    function adopt(w: var): void {
+        const house = Object.keys(houses).find(h => houses[h].names.includes(w.name));
+        before = of(w => nobodys(w) || !number(w) && !(house && houses[house].unit.test(w.unit ?? ""))).map(w => w.win);        // from a store, the games that are open already count
+        begin({ house: house ?? Object.keys(houses).find(h => houses[h].unit.test(w.unit ?? "")) ?? "steam", steam: number(w), names: house ? houses[house].names : number(w) ? [] : [w.name], tool: !!house, all: true });
+    }
+    function begin(what: var): void { gone.stop(); start = what; playing = closing = late = false; counted = 0; patience.restart(); count() }
+
     property int counted: 0
-    signal opened()                      // one more window of the game
-    function count(): void { const n = look(game).length; if (n) { gone.stop(); playing = true; if (n > counted) { opened() } } else if (playing) { gone.start() } counted = n }
-    function front(mine: bool): void { for (const i of look(mine ? w => w.AppId === me : game)) { all.requestActivate(all.makeModelIndex(i)) } }
-    function quit(): void { gone.interval = 1500; for (const i of look(game)) { all.requestClose(all.makeModelIndex(i)) } }
+    function count(): void {
+        if (!start) { return }
+        const found = its(), n = found.length;
+        if (n) {
+            gone.stop();
+            closing = false;
+            if (!start.tool && !start.steam) { for (const w of found) { if (!start.names.includes(w.name)) { start.names.push(w.name) } } }
+            const more = n > counted;
+            counted = n;
+            playing = true;
+            if (more) { opened() }
+        } else {
+            counted = 0;
+            if (playing && !closing) { closing = true; gone.start() }
+        }
+        if (start.tool) {
+            const game = of(w => !old(w) && w.unit !== null && !nobodys(w) && (number(w) !== "" || w.unit === "" || houses[start.house].unit.test(w.unit)))[0];
+            if (game) {
+                const n = number(game);
+                gone.stop();
+                start = { house: start.house, steam: n, names: [game.name], tool: false, all: false };
+                counted = 0;
+                entered(n, called(game));
+                playing = closing = false;
+                Qt.callLater(count);
+            }
+        }
+    }
+    function still(house: string): bool { return of(w => houses[house]?.names.includes(w.name)).length > 0 }      // this store's window is open
 
-    Timer { id: gone; interval: 6000; onTriggered: windows.playing = false }     // a game's first window often closes before its next one opens
+    function raise(found: var): bool { for (const w of found) { all.requestActivate(all.makeModelIndex(w.index)) } return found.length > 0 }
+    function front(): void { raise(of(w => w.name === mine)) }
+    function forward(): bool { return raise(its()) || raise(asking()) }        // the game, or the launcher's question that holds it up
+    function asking(): var { return !start || start.tool ? [] : of(w => houses[start.house].names.includes(w.name) && !old(w)).slice(-1) }
+    readonly property bool launcher: { all.count; return !!start && !start.tool && still(start.house) }
+    function showLauncher(): bool { const w = asking(); return raise(w.length ? w : of(w => houses[start?.house]?.names.includes(w.name)).slice(-1)) }
+    function active(): var { return of(w => w.model.IsActive)[0] ?? null }
+    function back(win: string): bool { return raise(of(w => w.win === win)) }
+    function quit(): void { for (const w of its()) { all.requestClose(all.makeModelIndex(w.index)) } gone.interval = 1500 }
+    function pids(): var { return its().map(w => w.pid).filter(p => p > 1) }
+
+    onPlayingChanged: if (playing) { gone.interval = start?.tool ? 4000 : 6000 }
+    Timer { id: gone; interval: 6000; onTriggered: { windows.playing = false; windows.closing = false } }
+    Timer { id: patience; interval: 20000; onTriggered: { windows.late = true; windows.count() } }
     TasksModel { id: all; groupMode: TasksModel.GroupDisabled; sortMode: TasksModel.SortDisabled; filterByScreen: false; filterByVirtualDesktop: false; filterByActivity: false }
     Repeater {
         id: list
         model: all
         Item {
+            id: one
             required property var model
-            readonly property string named: model.AppId
-            onNamedChanged: Qt.callLater(windows.count)
+            required property int index
+            readonly property string win: String(model.WinIdList)
+            readonly property string name: (model.AppId ?? "").toLowerCase()
+            readonly property int pid: model.AppPid ?? 0
+            readonly property bool full: !!model.IsFullScreen
+            property var unit: null      // null: not known yet, "": nobody can say
+            function find(): void {
+                const asked = pid;
+                if (pid > 1 && windows.ask) { windows.ask("unit", { pid: pid }, answer => { if (one && one.pid === asked) { one.unit = answer.unit ?? "" } }) } else { unit = "" }
+            }
+            onPidChanged: find()
+            Component.onCompleted: find()
+            onUnitChanged: Qt.callLater(windows.count)
+            onNameChanged: Qt.callLater(windows.count)
+            onFullChanged: Qt.callLater(windows.count)
         }
         onItemAdded: Qt.callLater(windows.count)
         onItemRemoved: Qt.callLater(windows.count)

@@ -13,7 +13,7 @@ wrong = []
 for module in sorted({m for f in qml.glob("*.qml") for m in re.findall(r"^import ([a-zA-Z][\w.]*)", f.read_text(), re.M)}):
     if not (root / "usr/lib64/qt6/qml" / module.replace(".", "/") / "qmldir").is_file():
         wrong.append(f"the base has no QML module {module}")
-for program in ("kscreen-doctor", "kde-open", "xdg-open", "kstart"):
+for program in ("kscreen-doctor", "kstart", "systemd-run", "systemctl", "busctl", "pkexec"):
     if not (root / "usr/bin" / program).is_file():
         wrong.append(f"the base has no {program}")
 if root == Path("/"):               # inside the image: Qt can be asked itself

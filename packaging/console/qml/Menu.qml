@@ -10,11 +10,12 @@ Item {
     property string clock
     property string battery
     property var game: null              // the running game
+    property bool there: true            // and it has a window by now
     property int minutes: 0              // how long it has been running
     property var sound: null
     property string row: "top"
     property int column: 0
-    readonly property var blocks: game ? [{ text: game.tool ? qsTr("Go back") : qsTr("Keep playing"), icon: "play", what: "close" }, { text: qsTr("Home"), icon: "house", what: "home" }, { text: game.tool ? qsTr("Quit") : qsTr("Quit game"), icon: "x", what: "quit", letter: "X" }]
+    readonly property var blocks: game ? [{ text: game.tool ? qsTr("Go back") : there ? qsTr("Keep playing") : qsTr("Keep waiting"), icon: "play", what: "close" }, { text: qsTr("Home"), icon: "house", what: "home" }, { text: !there ? qsTr("Stop") : game.tool ? qsTr("Quit") : qsTr("Quit game"), icon: "x", what: "quit", button: "cross" }]
         : [{ text: qsTr("Home"), icon: "house", what: "home" }, { text: qsTr("Library"), icon: "layout-grid", what: "library" }, { text: qsTr("Desktop"), icon: "monitor", what: "desktop" }]
     readonly property var rows: ["top"].concat(sound?.there ? ["volume", "output"] : [], ["settings", "power"])
     signal chosen(string what)
@@ -34,6 +35,7 @@ Item {
     }
     onOpenChanged: if (open) { row = "top"; column = 0 }
     onRowsChanged: if (!rows.includes(row)) { row = "top" }
+    onGameChanged: { row = "top"; column = 0 }          // the blocks are others now, and nobody meant the one that has come under the finger
 
     visible: show.value > 0
     enabled: open
@@ -67,7 +69,7 @@ Item {
                     anchors { left: menu.game ? art.right : parent.left; leftMargin: 24; right: time.left; rightMargin: 20; verticalCenter: art.verticalCenter }
                     spacing: 2
                     Text { width: parent.width; text: menu.game ? menu.game.name : qsTr("Menu"); textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; lineHeight: 0.95; color: "white"; font { pixelSize: menu.game ? 35 : 44; weight: Font.DemiBold } }
-                    Text { visible: !!menu.game; text: menu.minutes < 1 ? qsTr("Just started") : menu.minutes < 60 ? qsTr("Playing for %1 min").arg(menu.minutes) : qsTr("Playing for %1 h %2 min").arg(Math.floor(menu.minutes / 60)).arg(menu.minutes % 60); color: Look.mute; font.pixelSize: 28 }
+                    Text { visible: !!menu.game; text: !menu.there ? qsTr("Starting…") : menu.minutes < 1 ? qsTr("Just started") : menu.minutes < 60 ? qsTr("Playing for %1 min").arg(menu.minutes) : qsTr("Playing for %1 h %2 min").arg(Math.floor(menu.minutes / 60)).arg(menu.minutes % 60); color: Look.mute; font.pixelSize: 28 }
                 }
                 Text { id: time; anchors { right: parent.right; rightMargin: 14; verticalCenter: art.verticalCenter } text: menu.clock; color: Look.text; font { pixelSize: 32; features: { "tnum": 1 } } }
             }
@@ -80,7 +82,7 @@ Item {
                         required property int index
                         tall: true
                         width: menu.game ? (index ? 186 : 232) : 201
-                        text: modelData.text; icon: modelData.icon; letter: modelData.letter ?? ""
+                        text: modelData.text; icon: modelData.icon; button: modelData.button ?? ""
                         here: menu.row === "top" && menu.column === index
                         pressed: here && menu.held
                         calm: menu.calm
@@ -89,7 +91,7 @@ Item {
                 }
             }
             Key { visible: !!menu.sound?.there; width: parent.width; icon: menu.sound?.muted ? "volume-x" : "volume-2"; text: qsTr("Volume"); level: menu.sound?.level ?? 0; here: menu.row === "volume"; pressed: here && menu.held; calm: menu.calm; onClicked: menu.row = "volume" }
-            Key { visible: !!menu.sound?.there; width: parent.width; icon: "headphones"; text: qsTr("Play sound on"); value: menu.sound?.output ?? ""; here: menu.row === "output"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "output"; menu.act() } }
+            Key { visible: !!menu.sound?.there; width: parent.width; icon: "headphones"; text: qsTr("Play sound on"); about: menu.sound?.output ?? ""; here: menu.row === "output"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "output"; menu.act() } }
             Key { width: parent.width; icon: "sliders-horizontal"; text: qsTr("Settings"); here: menu.row === "settings"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "settings"; menu.act() } }
             Item {
                 visible: menu.battery !== ""

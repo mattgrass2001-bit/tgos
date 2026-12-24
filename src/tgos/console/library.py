@@ -26,6 +26,7 @@ from .. import games as G
 from .. import launchers as L
 
 SECONDS = 3.0
+FLATPAKS = ".var/app"
 PLAIN = re.compile(r"[A-Za-z0-9._-]{1,100}")
 LARGEST_PICTURE = 20 * 1024 * 1024
 MAX_CONFIG_BYTES = 8 * 1024 * 1024      # Steam's localconfig.vdf of an account with many games is several MB, and 7 MB take a second to read
@@ -58,6 +59,18 @@ class Game:
     wide: str = ""
     hero: str = ""
     logo: str = ""
+    flatpak: bool = False   # the launcher it belongs to is the one from Flathub, whose files lie in a folder of their own
+
+
+class Reading:
+    """One launcher's turn. Called at every file and every game, it ends the turn when the time is over; `missed` says why games may be missing from what was read."""
+
+    def __init__(self, seconds: float = 60.0):
+        self.end, self.missed = time.monotonic() + seconds, []
+
+    def __call__(self) -> None:
+        if time.monotonic() > self.end:
+            raise L.OutOfTime
 
 
 def picture(path: Path) -> str:
@@ -90,10 +103,13 @@ def count(value) -> int:
         return 0
 
 
-def read_json(path: Path):
+def read_json(path: Path, missed: list | None = None):
+    """None when there is no such file, or it can't be read; MISSED hears of the second."""
     try:
         return json.loads(G.read_small(path, MAX_LIST_BYTES).decode("utf-8-sig", "replace"))
-    except (OSError, G.VdfError, ValueError, RecursionError):
+    except (OSError, G.VdfError, ValueError, RecursionError) as e:
+        if missed is not None and path.exists():
+            missed.append(f"{path.name}: {e}")
         return None
 
 
@@ -139,27 +155,31 @@ def steam_pictures(cache: Path, account: Path | None, appid: int) -> dict[str, s
     return found
 
 
-def steam(home: Path, tick):
+def steam(home: Path, tick: Reading):
     seen_apps: set[int] = set()
     for root in G.steam_roots(home):
         account = steam_account(root)
         played = below(read_vdf(account / "config/localconfig.vdf", MAX_CONFIG_BYTES), "UserLocalConfigStore", "Software", "Valve", "Steam", "apps") if account else {}
         seen: set[Path] = set()                      # a drive can stand in both of Steam's lists, and behind a link
-        for folder in G.library_folders(root, [], home)[:G.MAX_LIBRARIES]:
+        for folder in G.library_folders(root, tick.missed, home)[:G.MAX_LIBRARIES]:
             apps = G.steamapps_dir(folder)
-            if not apps or (real := apps.resolve()) in seen:
+            if not apps:
+                tick.missed.append("a folder with games is not there")          # a drive that isn't plugged in, or not yet
+                continue
+            if (real := apps.resolve()) in seen:
                 continue
             seen.add(real)
             for file in sorted(apps.glob("appmanifest_*.acf"))[:G.MAX_MANIFESTS]:
                 tick()
-                state = below(read_vdf(file), "AppState")
+                if not (state := below(read_vdf(file), "AppState")):
+                    tick.missed.append(f"{file.name} can't be read")
                 appid, name, flags = G.number(G.get_ci(state, "appid")), G.get_ci(state, "name"), G.number(G.get_ci(state, "StateFlags"))
                 if not appid or appid in seen_apps or not isinstance(name, str) or G.TOOL_NAME.match(name) or not (flags or 0) & G.STATE_FULLY_INSTALLED:
                     continue
                 seen_apps.add(appid)
                 mine = below(played, str(appid))
                 yield Game(f"steam:{appid}", name, "Steam", f"steam://rungameid/{appid}", max(when(G.get_ci(state, "LastPlayed")), when(G.get_ci(mine, "LastPlayed"))),
-                           count(G.get_ci(mine, "Playtime")), count(G.get_ci(state, "SizeOnDisk")), **steam_pictures(root / "appcache/librarycache", account, appid))
+                           count(G.get_ci(mine, "Playtime")), count(G.get_ci(state, "SizeOnDisk")), **steam_pictures(root / "appcache/librarycache", account, appid), flatpak=root.is_relative_to(home / FLATPAKS))
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -173,12 +193,12 @@ def heroic_picture(base: Path, address) -> str:
     return picture(base / "images-cache" / sha256(address.encode("utf-8", "replace")).hexdigest()) if address else ""
 
 
-def heroic(home: Path, tick):
+def heroic(home: Path, tick: Reading):
     for base in (home / rel for rel in L.HEROIC):
         times = read_json(base / "store/timestamp.json")
         times = times if isinstance(times, dict) else {}
         for file, key, runner, store in HEROIC_LISTS:
-            library = read_json(base / file)
+            library = read_json(base / file, tick.missed)
             for game in L.dicts(library.get(key) if isinstance(library, dict) else None):
                 tick()
                 app, name = L.text(game.get("app_name")), L.text(game.get("title"))
@@ -190,13 +210,13 @@ def heroic(home: Path, tick):
                 art = {kind: heroic_picture(base, game.get(field)) for kind, field in
                        (("tall", "art_square"), ("wide", "art_cover"), ("hero", "art_background"), ("logo", "art_logo"))}
                 yield Game(f"heroic:{runner}:{app}", name, store, f"heroic://launch?appName={quote(app)}&runner={runner}&gui=false",
-                           when(note.get("lastPlayed")), count(note.get("totalPlayed")), **art)
+                           when(note.get("lastPlayed")), count(note.get("totalPlayed")), **art, flatpak=base.is_relative_to(home / FLATPAKS))
 
 
 # --------------------------------------------------------------------------------------------------------------
 # Lutris
 # --------------------------------------------------------------------------------------------------------------
-def lutris(home: Path, tick):
+def lutris(home: Path, tick: Reading):
     """Every installed game, the ones it runs in an emulator too. Steam's own games in its list are left to Steam."""
     for data in (home / rel for rel in L.LUTRIS_DATA):
         path = data / "pga.db"
@@ -212,7 +232,8 @@ def lutris(home: Path, tick):
                 numbers = [c for c in ("lastplayed", "playtime") if c in cols]
                 rows = [dict(r) for r in con.execute("SELECT id, " + ", ".join([f"substr({c}, 1, 400) AS {c}" for c in want] + numbers) +
                                                      f" FROM games WHERE installed = 1 LIMIT {G.MAX_OTHER}")]
-        except (OSError, G.VdfError):
+        except (OSError, G.VdfError) as e:
+            tick.missed.append(f"{path.name}: {e}")
             continue
         for row in rows:
             tick()
@@ -221,16 +242,16 @@ def lutris(home: Path, tick):
                 continue
             art = {kind: first(data / folder / f"{slug}.{end}" for end in ("jpg", "png")) if PLAIN.fullmatch(slug) else ""
                    for kind, folder in (("tall", "coverart"), ("wide", "banners"))}
-            yield Game(f"lutris:{row['id']}", name, "Lutris", f"lutris:rungameid/{row['id']}", when(row.get("lastplayed")), count(float(count_hours(row)) * 60), **art)
+            yield Game(f"lutris:{row['id']}", name, "Lutris", f"lutris:rungameid/{row['id']}", when(row.get("lastplayed")), count(float(count_hours(row)) * 60), **art, flatpak=data.is_relative_to(home / FLATPAKS))
 
 
 # --------------------------------------------------------------------------------------------------------------
 # Epic's own launcher for Linux
 # --------------------------------------------------------------------------------------------------------------
-def epic(home: Path, tick):
+def epic(home: Path, tick: Reading):
     """Where it keeps pictures and how it writes down the time played was not seen yet, so both stay empty."""
     for folder in (home / rel for rel in L.EPIC_LINUX):
-        records = G.epic_records(folder, [], tick) or []
+        records = G.epic_records(folder, tick.missed, tick) or []
         titles = G.epic_titles(folder, tick) if records else {}
         for game in records:
             tick()
@@ -241,7 +262,7 @@ def epic(home: Path, tick):
             if not place.is_absolute() or not place.is_dir() or (game.get("complete") is False and not game.get("version")):
                 continue
             yield Game(f"epic:{app}", titles.get((space, app), ("", ""))[0] or place.name or app, "Epic Games",
-                       f"com.epicgames.launcher://apps/{space}%3A{item}%3A{app}?action=launch&silent=true")
+                       f"com.epicgames.launcher://apps/{space}%3A{item}%3A{app}?action=launch&silent=true", flatpak=folder.is_relative_to(home / FLATPAKS))
 
 
 def count_hours(row: dict) -> float:
@@ -251,23 +272,20 @@ def count_hours(row: dict) -> float:
 
 def games(home: Path, seconds: float = SECONDS, launchers=(epic, heroic, lutris, steam), left_out: list | None = None) -> list[Game]:
     """All of them, the one that was played last first, then by name. Each launcher has `seconds`; one that needs longer keeps what was read by then.
-    `left_out` gets the name of every launcher whose games may be missing, so that a screen does not say "No games yet" then."""
+    `left_out` gets the name of every launcher whose games may be missing, because it was slow, a file of it can't be read or a drive is not there, so that a screen does not say
+    "No games yet" then."""
     found: dict[str, Game] = {}
     for launcher in launchers:
-        end = time.monotonic() + seconds
-
-        def tick(end=end):
-            if time.monotonic() > end:
-                raise L.OutOfTime
-
+        turn = Reading(seconds)
         try:
-            for game in launcher(home, tick):
+            for game in launcher(home, turn):
                 game.name = G.clean(game.name, 120)
                 if game.name:
                     found.setdefault(game.id, game)
-        except Exception:  # noqa: BLE001 - one launcher's broken file, or slow one, must not hide the games of the others
-            if left_out is not None:
-                left_out.append(launcher.__name__)
+        except Exception as e:  # noqa: BLE001 - one launcher's broken file, or slow one, must not hide the games of the others
+            turn.missed.append(f"{type(e).__name__}: {e}")
+        if turn.missed and left_out is not None:
+            left_out.append(launcher.__name__)
     return sorted(found.values(), key=lambda g: (-g.last, G.name_key(g.name), g.id))
 
 

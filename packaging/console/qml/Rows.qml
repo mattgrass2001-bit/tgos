@@ -16,6 +16,7 @@ Item {
     property bool card: true
     readonly property int index: rows.findIndex(r => r.key === at)
     property int last: 0
+    property string missed: ""           // the line the controller was on when it went away: when it comes back soon, the controller goes back to it
     implicitHeight: lines.height
 
     function can(i: int): bool { const r = rows[i]; return !!r && !!(r.act || r.turn) }
@@ -35,8 +36,10 @@ Item {
     }
     function act(): bool { const r = rows[index]; if (!r || !r.act) { return false } r.act(); return true }
     // the line went away: the one that stands in its place now, or the nearest above
-    onRowsChanged: if (index >= 0) { last = index } else if (at !== "") { let i = Math.min(last, rows.length - 1); while (i > 0 && !can(i)) { i-- } if (!can(i)) { i = step(-1, 1) } at = i >= 0 ? rows[i].key : "" }
+    onRowsChanged: if (missed !== "" && rows.some(r => r.key === missed)) { at = missed } else if (index >= 0) { last = index } else if (at !== "") { const was = at; let i = Math.min(last, rows.length - 1); while (i > 0 && !can(i)) { i-- } if (!can(i)) { i = step(-1, 1) } at = i >= 0 ? rows[i].key : ""; missed = was; forget.restart() }
     onIndexChanged: if (index >= 0) { last = index }
+    onAtChanged: missed = ""
+    Timer { id: forget; interval: 15000; onTriggered: list.missed = "" }
 
     Rectangle { visible: list.card && list.rows.length > 0; anchors { left: parent.left; right: parent.right } y: Math.min(0, slide.value); height: Math.min(lines.height, list.height); radius: Look.tile; color: "#12ffffff"; border { width: 2; color: "#1affffff" } transform: Translate { y: -Math.min(0, slide.value) } }
     Item {

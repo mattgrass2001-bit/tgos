@@ -7,7 +7,7 @@ Item {
     property string text
     property string icon
     property string value                // what it is set to, on the right
-    property string letter               // the button of the controller that does the same
+    property string button               // the button of the controller that does the same (Sign.qml)
     property string head                 // not a button: a word above others
     property string about                // a smaller line below the text
     property real level: -1              // 0 to 1: a slider stands where the word would be
@@ -23,7 +23,7 @@ Item {
     readonly property color ink: here ? Look.ink : Look.text
     signal clicked
 
-    implicitWidth: Math.max(name.implicitWidth, second.visible ? second.implicitWidth : 0) + words.start + 48 + more.width
+    implicitWidth: tall ? Math.max(214, block.width + 52) : Math.max(name.implicitWidth, second.visible ? second.implicitWidth : 0) + words.start + 48 + more.width
     implicitHeight: tall ? 128 : head ? 64 : about ? 112 : 76
     z: here ? 1 : 0
     Accessible.ignored: head !== ""
@@ -69,8 +69,8 @@ Item {
                 visible: key.level < 0
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
-                Text { id: name; width: Math.min(implicitWidth, key.width - 48 - words.start - more.width); text: key.text; textFormat: Text.PlainText; elide: Text.ElideRight; color: key.ink; font { pixelSize: 32 } }
-                Text { id: second; visible: key.about !== ""; width: Math.min(implicitWidth, key.width - 48 - words.start - more.width); text: key.about; textFormat: Text.PlainText; elide: Text.ElideRight; color: key.here ? Look.inkMute : Look.mute; font.pixelSize: 28 }
+                Text { id: name; width: Math.min(implicitWidth, key.width - 48 - words.start - more.width); text: key.text; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: key.ink; font { pixelSize: 32 } }
+                Text { id: second; visible: key.about !== ""; width: Math.min(implicitWidth, key.width - 48 - words.start - more.width); text: key.about; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: key.here ? Look.inkMute : Look.mute; font.pixelSize: 28 }
             }
         }
         Row {
@@ -85,6 +85,7 @@ Item {
                 text: key.level < 0 ? key.value : Math.round(key.level * 100)
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
+                maximumLineCount: 1
                 color: key.here ? Look.inkMute : Look.mute
                 font { pixelSize: 30; features: { "tnum": 1 } }
             }
@@ -117,12 +118,12 @@ Item {
             Spring { id: slide; target: key.level; response: 0.18; calm: key.calm }
         }
         Rectangle {
-            visible: key.letter !== ""
+            visible: key.button !== ""
             anchors { right: parent.right; top: parent.top; margins: 12 }
             width: 34; height: 34; radius: 17
             color: key.here ? "#1a15181d" : "#2effffff"
             border { width: 2; color: key.here ? Look.inkMute : "#73ffffff" }
-            Text { anchors.centerIn: parent; text: key.letter; color: key.ink; font { pixelSize: 22; weight: Font.DemiBold } }
+            Sign { anchors.centerIn: parent; button: key.button; color: key.ink }
         }
     }
     MouseArea { anchors.fill: parent; onClicked: key.clicked() }

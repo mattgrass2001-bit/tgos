@@ -19,7 +19,7 @@ Page {
         if (!all.length) { return [] }
         const top = [{ key: key + "-title", head: title }];
         if (chosen) { top.push({ key: key + "-level", first: key === "out", text: title, icon: chosen.muted ? quiet : drawing, level: chosen.volume / PulseAudio.NormalVolume, turn: x => louder(chosen, 0.05 * x), act: () => chosen.muted = !chosen.muted }) }
-        return top.concat(all.map(d => ({ key: key + d.name, text: d.description, marked: d === chosen, act: () => d.default = true })));
+        return top.concat(all.map(d => ({ key: key + d.name, text: plain(OutputNames.of(d, all, key === "out")), marked: d === chosen, act: () => d.default = true })));
     }
     Repeater { id: outputs; model: PulseObjectFilterModel { sourceModel: SinkModel {} filterOutInactiveDevices: true } Item { required property var model; readonly property var device: model.PulseObject } }
     Repeater { id: inputs; model: PulseObjectFilterModel { sourceModel: SourceModel {} filterOutInactiveDevices: true; filterVirtualDevices: true } Item { required property var model; readonly property var device: model.PulseObject } }
