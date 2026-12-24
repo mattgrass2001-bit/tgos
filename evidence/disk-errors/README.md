@@ -64,12 +64,14 @@ When a disk refuses new data, btrfs counts write errors and makes the file syste
 
 - What btrfs counted for the file system of the home folder brings no notice of its own before the restart. The program asks the kernel for the id of that file system (`BTRFS_IOC_FS_INFO`) and starts no other program for it, because a disk that fails may not give one out any more.
 - An ordinary notice that still waits for the end of a game is taken back.
+- A home folder on ext4, for a person who chose the partitions, is seen too. Since Linux 6.15 an ext4 that gave up is no longer called read-only by the kernel; only its own options have the word `emergency_ro` or `shutdown`.
 - Errors of another disk are told as ever, so that nobody copies files to it.
 
 | Level | What was tried |
 |---|---|
 | UNIT | `tests/test_disk_errors.py`: write errors, a home folder that is read-only, and a second disk with a read error at the same time: one urgent notice with the order copy, restart, stick, and one about the second disk. After the restart the counts that btrfs could still save are told |
 | Real btrfs, no whole PC | A file system in a file whose store ran full, in a container with Linux 6.18: btrfs made it read-only, the id that the program got is the one in `/sys/fs/btrfs`, and two runs of the program brought one notice. The files that had been saved before could be read |
+| Real ext4, no whole PC | The same container: after an error that was set off by hand (`trigger_fs_error`) `statvfs()` still says that the file system can be written to, a new file is refused, and the program sees that it stopped |
 @@MX-VM@@
 
 ## 5. An SSD that loses its connection

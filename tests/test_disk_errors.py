@@ -381,6 +381,16 @@ def test_a_home_that_went_read_only_is_told_at_once_and_once(tmp_path, monkeypat
     assert title == "TGOS can't save your files right now" and len(title) <= 95 and len(body) <= 280
 
 
+@pytest.mark.parametrize("options, stopped", [("rw,errors=remount-ro", False), ("rw,errors=remount-ro,emergency_ro", True), ("rw,shutdown", True), ("rw,shutdown_not", False)])
+def test_an_ext4_that_gave_up_is_seen_by_its_own_options(tmp_path, options, stopped):
+    """Since Linux 6.15 the mount stays "rw". The lines are those of Linux 6.18 after an error that was set off by hand (/sys/fs/ext4/loop1/trigger_fs_error)."""
+    dev = tmp_path.stat().st_dev
+    lines = tmp_path / "mountinfo"
+    lines.write_text(f"70 28 {os.major(dev)}:{os.minor(dev) + 1} / /other rw,relatime - ext4 /dev/loop2 rw,emergency_ro\n71 28 {os.major(dev)}:{os.minor(dev)} / /home rw,relatime shared:1 - ext4 /dev/loop1 {options}\n")
+    assert dh.stopped_writing(tmp_path, lines) is stopped
+    assert dh.stopped_writing(tmp_path, tmp_path / "nothing") is False
+
+
 def test_a_disk_that_stopped_saving_has_one_notice_with_one_order(pc, monkeypatch):
     """MX-01: "Restart the PC now, then copy your files" came together with "Copy your files now". The copy comes first: after the restart the disk may not start the PC any more, and then the installer's stick is the way to the files."""
     urgent, flag = [], stops_writing(monkeypatch, pc.home)

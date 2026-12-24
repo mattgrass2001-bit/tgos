@@ -466,10 +466,22 @@ def file_system(place: Path) -> str:
         return ""
 
 
+def stopped_writing(place: Path, mountinfo: Path = Path("/proc/self/mountinfo")) -> bool:
+    """Whether the file system of PLACE takes no more data. An ext4 that gave up no longer becomes read-only since Linux 6.15: only its own options say so, the last field of its line."""
+    if os.statvfs(place).f_flag & os.ST_RDONLY:
+        return True
+    dev = os.stat(place).st_dev
+    try:
+        mounts = [line.split() for line in mountinfo.read_text(errors="replace").splitlines()]
+    except OSError:
+        return False
+    return any(m[2] == f"{os.major(dev)}:{os.minor(dev)}" and {"emergency_ro", "shutdown"} & set(m[-1].split(",")) for m in mounts)
+
+
 def tell_read_only(home: Path, session: Path, run=subprocess.run) -> bool:
     """Whether the file system of the home folder has stopped writing. Told at once, because whatever is saved from now on is lost, and once a session, for it stays so until the restart. The copy comes
     before the restart: a disk that takes no more data may not start the PC again."""
-    if not os.statvfs(home).f_flag & os.ST_RDONLY:
+    if not stopped_writing(home):
         return False
     mark = session / "read-only-told"
     if not mark.exists() and not run([str(SHOW), "--urgency=critical", "--icon=drive-harddisk", "TGOS can't save your files right now",
