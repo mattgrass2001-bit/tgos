@@ -299,6 +299,8 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-380](#d-380) | What only TGOS's own open points keep open is unknown and not failed (K-11), and a version that cannot list itself is no question mark | accepted, for 0.9; UNIT | 2026-12-24 |
 | [D-381](#d-381) | A repair of the kernel that is out for up to 30 days is a calm line on the dashboard, after that a warning | accepted, for 0.9; UNIT | 2026-12-24 |
 | [D-382](#d-382) | How a PC could learn the record of its own system files: from the signed image, not from a list in the network; not in 0.9 | proposed; THEORETICAL | 2026-12-24 |
+| [D-383](#d-383) | A new installation whose files get their seal by themselves says so calmly; the warning is for a seal that does not come | accepted, for 0.9; UNIT | 2026-12-24 |
+| [D-384](#d-384) | The log of a start: what TGOS causes is repaired at its cause, no line is filtered away, and the lab judges the log | accepted, for 0.9; @LEVEL@ | 2026-12-24 |
 
 ## Records
 
@@ -8611,6 +8613,43 @@ does (2026-12-22)**
   1. *A signed list that the PC downloads after the release.* One more key, one more file to keep, one more request that shows a server which PCs run TGOS, for a row that does not count.
   2. *A list in the next version.* That is what happens today: each version names the ones before it. It helps verifiers, and a PC that went back to an older version.
 - **Why not in 0.9:** K-11 cannot pass on any PC before KI-314 is settled, so the label would change nothing that a player sees. It also changes how the image is built and signed, shortly before the last test pass.
+
+### D-383
+
+**A new installation whose files get their seal by themselves says so calmly (2026-12-24)**
+
+- **Status:** accepted, for 0.9 (E-752). UNIT.
+- **Context:** TGOS seals the files of a version with fs-verity after its first start; an update is normally sealed before its first start ([D-214](#d-214)). So on a new installation the first start always runs with files that are not sealed yet, and the page showed an amber note for K-11 (seen on a virtual PC, E-750). Nothing was wrong, and
+  there was nothing to do but restart some time.
+- **Decision:** `tgos status` looks at the running version's `.ostree.cfs` on the PC itself and says in K-11's evidence whether the seal is on its way (`seal_coming`):
+  1. Yes, when the version was marked as sealed after this start: the next start uses the seal.
+  2. Yes, when it is not marked and is younger than three days: `tgos-verity-migrate` begins two minutes into every start.
+  3. No in every other case: it was sealed before this start and the initramfs did not use it, it is still not sealed after three days, or the clock is wrong. Then the amber note stays, with the command that says why.
+
+  The dashboard shows the row in grey only with a yes and when nothing else is wrong with K-11, and the simple view keeps the line. K-11 itself stays `fail`, for the PC and for a verifier.
+- **Rejected alternative and why:** to seal the files during the installation. The installer would take minutes longer on a hard disk, and it is not TGOS's program that writes them there.
+- **Limit:** root can change the file's marks, and so the colour of this line. It proves nothing and does not count.
+- **Evidence:** E-752, `tests/test_start_without_warnings.py`, `tests/test_deployment_pin.py`, `tests/test_dashboard_plain.py`, `tests/test_dashboard_simple.py`.
+
+### D-384
+
+**The log of a start: what TGOS causes is repaired at its cause, and the lab judges the log (2026-12-24)**
+
+- **Status:** accepted, for 0.9 (E-750, E-752). @LEVEL@.
+- **Context:** the first ten minutes of a start of 0.1.10 on the development PC hold 531 errors and warnings although nothing is wrong ([record](../evidence/start-without-warnings/README.md)). Of these 126 came from TGOS or from something in its base that TGOS can change ([KI-420](known-issues.md)). An error that is always there hides the one that matters.
+- **Decision:**
+  1. A line goes when its cause goes. No filter, no lower log level and no `quiet` hides one: `LogFilterPatterns=` would hide the same words on the day when they are true.
+  2. TGOS's initramfs gets an `/etc/nsswitch.conf` that also reads `/usr/lib/group`. It is one of the module's files that every build compares.
+  3. `image/build/quiet-start.py` changes seven places in files of the base, by their exact text. When a later base no longer has one of them, the build says so and goes on: no protection depends on any of them.
+  4. In Protected Gaming Mode a udev rule tells udisks not to ask SATA disks for their health. The kernel refuses that there in any case, and TGOS reads the health before the refusal begins. In the General mode udisks asks as before.
+  5. A kernel parameter, a driver or a service that a person or another PC may need is not removed for a quieter log. What stays is listed with its reason.
+  6. The lab's case `a-start-without-warnings` fails when a repaired line comes back, when the kernel or a service says an error that nobody has read, and when the dashboard warns of something on an untouched PC. News among the desktop's messages is only shown, because which of them come depends on the moment.
+- **Rejected alternatives and why:**
+  1. *Copy `/etc/nsswitch.conf` of the system into the initramfs.* It names services such as `sss` and `systemd` for the names of users, which the initramfs does not run.
+  2. *Only `ID_ATA_SMART_ACCESS=none` for the disks.* That is udisks' own switch, but its version 2.12.0, which the base has, writes an error for it. It asks only disks with `ID_ATA_FEATURE_SET_SMART_ENABLED`, so the rule takes that away as well.
+  3. *Replace input-remapper's rule file.* A change of the base's file would then go unnoticed; `udev-check.py` reads the whole rule and stops at another one.
+- **Consequences:** a log without any warning is not possible: the kernel, the BIOS and KDE write some at every start.
+- **Evidence:** E-750, E-752, `tests/test_start_without_warnings.py`, `tests/test_initramfs_contents.py`, `tests/test_base_checks.py`, `tests/test_edge_cases_lab.py`.
 
 ### D-281
 

@@ -1,6 +1,6 @@
-# A start without warnings (E-750, E-751)
+# A start without warnings (E-750 to E-752)
 
-What a PC with TGOS complains about at a start when nothing is wrong with it: on the dashboard, and in the log of the start. Decisions: [D-380](../../docs/decisions.md#d-380), [D-381](../../docs/decisions.md#d-381), [D-382](../../docs/decisions.md#d-382).
+What a PC with TGOS complains about at a start when nothing is wrong with it: on the dashboard, and in the log of the start. Decisions: [D-380](../../docs/decisions.md#d-380), [D-381](../../docs/decisions.md#d-381), [D-382](../../docs/decisions.md#d-382), [D-383](../../docs/decisions.md#d-383), [D-384](../../docs/decisions.md#d-384).
 
 ## The dashboard
 
@@ -13,8 +13,48 @@ The first start of 0.1.10 on the development PC (2026-12-23, PHYSICAL, [record](
 | SB-5, warning: fixes of the boot loader | The PC still started with the older GRUB. The newer one was already written, and the next start uses it ([D-230](../../docs/decisions.md#d-230)) | Gone after the next restart (not seen yet on that PC) |
 | K-14, new in 0.9: changed settings | The same missing lab run as K-11 | Grey in the Advanced view; the simple view does not name it. A change of the settings is a note as before |
 | K-15, new in 0.9: fixes of the kernel | A newer Linux comes out every few days, and Bazzite and TGOS need some time | A calm grey line for the first 30 days, then a warning (D-381) |
+| K-11, warning: the files are not sealed yet. Seen on the virtual PC below, a new installation | TGOS seals its files (fs-verity) by itself, beginning two minutes into a start, and the next start uses the seal | A calm grey line while the seal is on its way; a warning when it was there before the start and was not used, or is not there after three days (D-383) |
 
 [Pictures and all sentences](../simple-dashboard/README.md) of the simple view.
+
+## The log of a start
+
+We read every line with the level "warning" or worse, for two PCs on which nothing was wrong: no service had failed on either.
+
+| Start | Level | Lines | Critical, errors, warnings |
+|---|---|---|---|
+| The development PC with 0.1.10, the first ten minutes, 2026-12-23 | PHYSICAL (the log itself is private and not kept here) | 531, with 57 causes | 3, 194, 334 |
+| A virtual PC with the developer build `dev-g2f6bb7a`, freshly installed, until a minute after the login, 2026-12-24 ([list](vm-before.txt)) | VIRTUAL, run 51538909902 | 211 | 1, 58, 152 |
+| The same with the repairs below | VIRTUAL | AFTER | AFTER |
+
+Whose the 531 lines of the development PC were: 233 came from programs and a theme that were installed there by hand, 126 from TGOS or from something in its base that TGOS could repair, and 172 from KDE, the kernel, the BIOS, or a protection at work (58 of them from `sudo` calls, mostly our own while we looked).
+Of the 126 the repairs below end 106, and one more was repaired on `dev` before ([D-244](../../docs/decisions.md#d-244)). No text of the kernel reached the screen in the five starts that we looked at, by the log.
+
+### What TGOS repairs (D-384)
+
+| Lines on the development PC | In the virtual PC | What the log said | Cause | Repair |
+|---|---|---|---|---|
+| 62 | 62 | `Failed to resolve group 'disk'` and others, `Failed to parse ACL` | TGOS's initramfs had no `/etc/nsswitch.conf`, so udev and `systemd-tmpfiles` did not find the groups that stand in `/usr/lib/group` | `99tgos-pin/tgos-nsswitch.conf` |
+| 32 | 5 | `input-remapper-control --command autoload ... failed` | Bazzite's rule runs it for every input device before the bus is there. The program itself says that it has nothing to do before somebody logs in; the login loads the key maps | The rule asks for the bus first |
+| 1, then every ten minutes | - | `Error updating SMART data ... Operation not permitted` | Protected Gaming Mode lets no program read the health of SATA disks ([KI-34](../../docs/known-issues.md)); TGOS reads it once at every start, before that | `61-tgos-disk-health.rules` tells udisks not to ask, in that mode only |
+| 3 | 3 | `"/home" already exists and is not a directory`, the same for `/srv` and `/root` | They are links into `/var` on this kind of system | The three lines are gone from `tmpfiles.d` |
+| 1 | 1 | `fchmod() of / failed: Read-only file system` | `/` cannot be changed | The line is gone from `tmpfiles.d` |
+| 1 | 1 | `Couldn't write 'bbr'` | Bazzite's network setting was also tried in the initramfs, which lacks the module; the system sets it later | The line is gone from the initramfs's copy only |
+| 1 | - | `Conflict with earlier configuration for group 'plugdev'` | Two files, one with the group's number and one without | The same number in both |
+| 1 | 1 | `lm_sensors.service: Referenced but unset environment variable` | Two words that nobody has to set | They are set, and empty |
+| 2 | 2 | `No limit for Set-Printer-Attributes` | CUPS's settings lack a word, and CUPS then takes the limits that we wrote down now | `cupsd.conf` |
+| 2 | 2 | `Detected locale "C"` | KDE's login screen reads the quotes in `/etc/locale.conf` as a part of the language's name (plasma-login-manager 6.8.4, `src/auth/Auth.cpp`) | The installer writes the line without them **[UNTESTED]**. An installed PC keeps the line until its language is set again; the lab's own installation has the quotes, too |
+
+### What stays, and why
+
+- **The kernel and the BIOS** (some ten lines): the BIOS describes a timer, a power button or a card's power saving in a way that Linux does not use, or the processor lacks something. The kernel says so once. Nothing on the PC is broken by it, and only a new BIOS or kernel changes it.
+- **Protections at work:** `Lockdown: ... is restricted` and `lockdown_is_locked_down: ... suppressed` say that the kernel refused a program something. Without them nobody could see it.
+- **Home areas:** `couldn't list homed users`, three lines. `accounts-daemon` asks for systemd's home areas, which are off until somebody makes one ([D-266](../../docs/decisions.md#d-266)). A filter could hide the line, but it would hide it on the day when home areas are used and broken, too.
+- **KDE and Fedora's programs** (most of the rest): notes for developers, functions of laptops that a desktop PC does not have, key names that the keyboard library does not know yet. They come from inside those programs.
+- **Not repaired here, although it could be done** (19 lines on the development PC): the heat control for laptops (`thermald`) starts on a desktop PC, finds nothing to do and ends, 8 lines; a system extension that brings a folder `/usr/local/bin` of its own hides the link behind which seven other folders would be made; Fedora's installer named the
+  router as the source of the time twice, 2 lines; Bazzite's program for televisions fails once for a Bluetooth device on a PC without such a connection; and a chip's driver in the initramfs works without its faster helper. Each needs a test on hardware that we do not have, or would take a folder or a setting away that another PC needs.
+
+The case `a-start-without-warnings` of `lab/edge-cases.py` reads the log of such a start in every full pass from now on: it fails when one of the repaired lines comes back, when the kernel or a service says an error that nobody has read (`lab/startlog.py` has the list), and when the dashboard warns of something.
 
 ## How long a repair takes
 

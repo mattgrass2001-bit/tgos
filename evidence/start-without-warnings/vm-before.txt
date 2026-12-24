@@ -1,0 +1,132 @@
+ 56 times: plasmashell | QSqlQuery::value: not positioned on a valid record
+  4 times: systemd-tmpfiles | Failed to parse ACL "d:group::r-x,d:group:adm:r-x,d:group:wheel:r-x,group::r-x,group:adm:r-x,group:wheel:r-x", ignoring: Invalid argument
+  3 times: (udev-worker) | sr0: Process '/usr/sbin/pktsetup -i -d 11:0' failed with exit code 1.
+  3 times: accounts-daemon | Unable to open /etc/tcb: No such file or directory
+  3 times: accounts-daemon | couldn't list homed users: GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Could not activate remote peer 'org.freedesktop.home1': unit failed
+  2 times: systemd-tmpfiles | Failed to parse ACL "d:group:adm:r-x,d:group:wheel:r-x,group:adm:r-X,group:wheel:r-X", ignoring: Invalid argument
+  2 times: systemd-tmpfiles | Failed to parse ACL "d:group:adm:r-x,d:group:wheel:r-x,group:adm:r-x,group:wheel:r-x", ignoring: Invalid argument
+  2 times: systemd-tmpfiles | Failed to parse ACL "group:adm:r--,group:wheel:r--", ignoring: Invalid argument
+  2 times: plasmalogin-helper | Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+  2 times: dbus-broker-launch | Service file '/usr/share//dbus-1/services/org.kde.dolphin.FileManager1.service' is not named after the D-Bus name 'org.freedesktop.FileManager1'.
+  2 times: dbus-broker-launch | Service file '/usr/share//dbus-1/services/org.kde.plasma.Notifications.service' is not named after the D-Bus name 'org.freedesktop.Notifications'.
+  2 times: kwin_wayland | XKB: [XKB-107] inet:442:58: unrecognized keysym "XF86ElectronicPrivacyScreenOn"
+  2 times: kwin_wayland | XKB: [XKB-107] inet:443:58: unrecognized keysym "XF86ElectronicPrivacyScreenOff"
+  2 times: kwin_wayland | XKB: [XKB-107] inet:444:58: unrecognized keysym "XF86ActionOnSelection"
+  2 times: kwin_wayland | XKB: [XKB-107] inet:445:58: unrecognized keysym "XF86ContextualInsert"
+  2 times: kwin_wayland | XKB: [XKB-107] inet:446:58: unrecognized keysym "XF86ContextualQuery"
+  2 times: plasma-keyboard | qtvirtualkeyboard currently is not supported at client-side, use QT_IM_MODULES=qtvirtualkeyboard at compositor-side.
+  2 times: wireplumber | spa.bluez5: BlueZ system service is not available
+  2 times: org_kde_powerdevil | org.kde.powerdevil.chargethresholdhelper.getthreshold failed "Charge thresholds are not supported by the kernel for this hardware"
+  2 times: kactivitymanagerd | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: App info not found for 'org.kde.ActivityManager'")
+  2 times: gmenudbusmenuproxy | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: App info not found for 'org.kde.gmenudbusmenuproxy'")
+  2 times: polkit-kde-authentication-agent-1 | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Unable to open /proc/2378/root")
+  2 times: xembedsniproxy | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: App info not found for 'org.kde.xembedsniproxy'")
+  1 times: kernel | Speculative Return Stack Overflow: IBPB-extending microcode not applied!
+  1 times: kernel | Speculative Return Stack Overflow: WARNING: See https://kernel.org/doc/html/latest/admin-guide/hw-vuln/srso.html for mitigation options.
+  1 times: kernel | virt/tdx: TDX not supported by the host platform
+  1 times: systemd-tmpfiles | /usr/lib/tmpfiles.d/static-nodes-permissions.conf:12: Failed to resolve group 'audio': Unknown group
+  1 times: systemd-tmpfiles | /usr/lib/tmpfiles.d/static-nodes-permissions.conf:13: Failed to resolve group 'audio': Unknown group
+  1 times: systemd-tmpfiles | /usr/lib/tmpfiles.d/static-nodes-permissions.conf:14: Failed to resolve group 'disk': Unknown group
+  1 times: systemd-tmpfiles | /usr/lib/tmpfiles.d/static-nodes-permissions.conf:18: Failed to resolve group 'kvm': Unknown group
+  1 times: systemd-tmpfiles | /usr/lib/tmpfiles.d/static-nodes-permissions.conf:19: Failed to resolve group 'kvm': Unknown group
+  1 times: systemd-tmpfiles | /usr/lib/tmpfiles.d/static-nodes-permissions.conf:20: Failed to resolve group 'kvm': Unknown group
+  1 times: kernel | hid_tmff_new: loading out-of-tree module taints kernel.
+  1 times: systemd-tmpfiles | /usr/lib/tmpfiles.d/systemd.conf:11: Failed to resolve group 'utmp': Unknown group
+  1 times: systemd-tmpfiles | /usr/lib/tmpfiles.d/var.conf:15: Failed to resolve group 'utmp': Unknown group
+  1 times: systemd-tmpfiles | /usr/lib/tmpfiles.d/var.conf:16: Failed to resolve group 'utmp': Unknown group
+  1 times: systemd-tmpfiles | /usr/lib/tmpfiles.d/var.conf:17: Failed to resolve group 'utmp': Unknown group
+  1 times: systemd-sysctl | Couldn't write 'bbr' to 'net/ipv4/tcp_congestion_control', ignoring: No such file or directory
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:13 Failed to resolve group 'clock', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:34 Failed to resolve group 'clock', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:43 Failed to resolve group 'tty', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:44 Failed to resolve group 'tty', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:45 Failed to resolve group 'tty', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:46 Failed to resolve group 'tty', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:49 Failed to resolve group 'kmem', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:51 Failed to resolve group 'input', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:54 Failed to resolve group 'video', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:55 Failed to resolve group 'video', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:56 Failed to resolve group 'video', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:57 Failed to resolve group 'video', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:58 Failed to resolve group 'video', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:59 Failed to resolve group 'video', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:61 Failed to resolve group 'render', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:62 Failed to resolve group 'render', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:63 Failed to resolve group 'render', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:65 Failed to resolve group 'sgx', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:66 Failed to resolve group 'sgx', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:71 Failed to resolve group 'audio', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:82 Failed to resolve group 'audio', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:83 Failed to resolve group 'audio', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:84 Failed to resolve group 'video', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:86 Failed to resolve group 'lp', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:87 Failed to resolve group 'lp', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:88 Failed to resolve group 'lp', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:89 Failed to resolve group 'lp', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:90 Failed to resolve group 'lp', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:91 Failed to resolve group 'lp', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:93 Failed to resolve group 'disk', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:101 Failed to resolve group 'disk', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:102 Failed to resolve group 'disk', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:103 Failed to resolve group 'disk', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:104 Failed to resolve group 'disk', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:105 Failed to resolve group 'disk', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:106 Failed to resolve group 'disk', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:107 Failed to resolve group 'disk', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:116 Failed to resolve group 'kvm', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:121 Failed to resolve group 'kvm', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:123 Failed to resolve group 'kvm', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/50-udev-default.rules:125 Failed to resolve group 'kvm', ignoring: Unknown group
+  1 times: systemd-udevd | /usr/lib/udev/rules.d/60-block.rules:16 Failed to resolve group 'disk', ignoring: Unknown group
+  1 times: systemd-tmpfiles | "/home" already exists and is not a directory.
+  1 times: systemd-tmpfiles | "/srv" already exists and is not a directory.
+  1 times: systemd-tmpfiles | "/root" already exists and is not a directory.
+  1 times: systemd-tmpfiles | fchmod() of / failed: Read-only file system
+  1 times: (udev-worker) | event0: Process '/bin/input-remapper-control --command autoload --device /dev/input/event0' failed with exit code 1.
+  1 times: (udev-worker) | event2: Process '/bin/input-remapper-control --command autoload --device /dev/input/event2' failed with exit code 1.
+  1 times: (udev-worker) | event3: Process '/bin/input-remapper-control --command autoload --device /dev/input/event3' failed with exit code 1.
+  1 times: (udev-worker) | event4: Process '/bin/input-remapper-control --command autoload --device /dev/input/event4' failed with exit code 1.
+  1 times: (udev-worker) | event1: Process '/bin/input-remapper-control --command autoload --device /dev/input/event1' failed with exit code 1.
+  1 times: (dprobe-wrapper) | lm_sensors.service: Referenced but unset environment variable evaluates to an empty string: BUS_MODULES, HWMON_MODULES
+  1 times: systemd | Failed to subscribe to NameOwnerChanged signal for 'fi.w1.wpa_supplicant1': Device or resource busy
+  1 times: kwin_wayland | KWIN environment variables: QList("KWIN_USE_OVERLAYS=0")
+  1 times: kernel | lockdown_is_locked_down: 18 callbacks suppressed
+  1 times: kwin_wayland | Input method is trying to show itself but without a context. Aborting.
+  1 times: kwin_wayland | Failed to find a working output layer configuration: EACCESS
+  1 times: kwin_wayland | Enabled layers:
+  1 times: kwin_wayland | src KWin::RectF(0,0 1280x800) -> dst KWin::Rect(0,0 1280x800)
+  1 times: kwin_wayland | drmModeListLessees() failed: Permission denied
+  1 times: kwin_wayland | Applying output configuration failed: EACCESS
+  1 times: systemd-logind | Existing logind session ID 3 used by new audit session, ignoring.
+  1 times: pkexec | pam_systemd(polkit-1:session): Failed to check if /run/user/0/bus exists, ignoring: Permission denied
+  1 times: plasmashell | Member visible of the object PlasmaQuick::Dialog overrides a member of the base object. Consider renaming it or adding final or override specifier
+  1 times: org_kde_powerdevil | [  2379] Watching for DPMS state changes unimplemented
+  1 times: org_kde_powerdevil | [  2379][  0.597026] (ddca_get_display_refs         ) Called with include_invalid_displays=false
+  1 times: org_kde_powerdevil | [  2379][  0.597031] (ddca_get_display_refs         ) Returning DDCA_Display_Ref list:
+  1 times: kded6 | Failed to connect to Bolt manager DBus interface: 
+  1 times: backlighthelper | no kernel backlight interface found
+  1 times: org_kde_powerdevil | org.kde.powerdevil.backlighthelper.brightness failed -1
+  1 times: cupsd | No limit for Set-Printer-Attributes defined in policy default - using CUPS-Add-Modify-Printers's policy.
+  1 times: cupsd | No limit for Set-Printer-Attributes defined in policy authenticated - using CUPS-Add-Modify-Printers's policy.
+  1 times: kded6 | PendingCall Error: "Could not activate remote peer 'org.bluez': unit failed"
+  1 times: kded6 | No object for name "@DEFAULT_SOURCE@"
+  1 times: plasmashell | Activity added twice "5a2788f5-bbf1-4da7-a07e-0ecacc339bef"
+  1 times: kactivitymanagerd | The Wayland connection broke. Did the Wayland compositor die?
+  1 times: kactivitymanagerd | Attempting wayland reconnect
+  1 times: systemd | plasma-kactivitymanagerd.service: Failed with result 'exit-code'.
+  1 times: org_kde_powerdevil | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: App info not found for 'org.kde.org_kde_powerdevil'")
+  1 times: ksecretd | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+  1 times: xdg-desktop-portal-kde | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+  1 times: kded6 | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+  1 times: plasma-keyboard | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+  1 times: kdeconnectd | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+  1 times: org_kde_powerdevil | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+  1 times: kaccess | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+  1 times: foreground_booster | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: App info not found for ''")
+  1 times: ksplashqml | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+  1 times: plasmashell | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+  1 times: plasmashell | No object for name "@DEFAULT_SOURCE@"
+  1 times: systemd | dbus-:1.3-org.kde.KSplash@1.service: Failed with result 'exit-code'.
