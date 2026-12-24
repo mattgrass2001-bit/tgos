@@ -82,6 +82,9 @@ def steam(package: Path) -> list[str]:
         found = [filled(x, values) for x in sentences(library, part)]
         if not any((m := pattern.match(TIME + x)) and tuple(g for g in m.groups()[1:] if g is not None) == want for x in found):
             out.append(f"Steam: no sentence with \"{part.strip()}\" that TGOS can read" + (f". There is: {ascii(found[0])[:200]}" if found else ""))
+    further = [filled(x, ("570", "4712")) for x in sentences(library, "adding PID %d as a tracked process") if '"' not in x]
+    if not any((m := gamelogs.STEAM_ADD.match(TIME + x)) and not gamelogs.command_in(m) for x in further) or any((m := gamelogs.STEAM_ADD.match(TIME + x)) and gamelogs.command_in(m) for x in further):
+        out.append("Steam: no sentence about a game's further processes that TGOS can tell from a start" + (f". There is: {ascii(further[0])[:200]}" if further else ""))
     if not any(gamelogs.STEAM_UNIT.fullmatch(filled(x, ("570", "4711"))) for x in sentences(wrapper, ".scope")):
         out.append("Steam: the unit of a game has another name than app-steam-app<number>-<number>.scope")
     if b"\0gameprocess_log\0" not in library:

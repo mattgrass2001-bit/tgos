@@ -826,7 +826,7 @@ def details(f: Facts, w: Why) -> list[str]:
     """The facts behind the explanation, each once: what the summary and the title say already is not repeated."""
     s, said = f.session, f"{w.title} {w.summary}"
     no_reason = w.cause in ("unknown", "error", "crash")
-    out = [*w.reason, f"It ran from {clock(s.start)} to {clock(f.shut or s.end or s.start)}{'' if for_how_long(f.lasted) in w.title else f' ({for_how_long(f.lasted)})'}." if f.timed else
+    out = [*w.reason, f"It started at {clock(s.start)} and did so little that the system noted no end of it." if s.unseen_end else f"It ran from {clock(s.start)} to {clock(f.shut or s.end or s.start)}{'' if for_how_long(f.lasted) in w.title else f' ({for_how_long(f.lasted)})'}." if f.timed else
            f"It started at {clock(s.start)}. The PC's clock changed while it ran, so there's no telling how long it ran or whether it crashed." if s.clock_moved else
            f"Steam found it already running at {clock(s.start)}, and it ended at {clock(s.end or s.start)}."]
     if f.shut:
@@ -948,7 +948,7 @@ def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=game
     f = Facts(s, name, own, gamelogs.shipped_anti_cheats(there.folder), ready=s.ready)
     if s.launcher == "steam":
         prefix = there.prefix
-        s.proton = s.proton or s.by_system and prefix is not None
+        s.proton = s.proton or not s.root and prefix is not None       # no line with a command
         if s.proton:
             for ac in {str(a) for e in own if e.get("profile") == "proton-runtime" and games.advice(e).kind in ("open", "verified") for a in (e.get("anti_cheat") or [])} & set(RUNTIMES):
                 app, tool = RUNTIMES[ac]
@@ -1180,9 +1180,10 @@ class Watcher:
     def _read(self, follow, log, new: bool) -> None:
         """What a log holds at the watcher's first look is old news, everything after it is new. The clock is not asked: it can be corrected after the login."""
         for line in follow.lines():
-            s = log.feed(line)
-            if (m := gamelogs.STEAM_END.match(line)) and (m[2] in self.wrote or len(self.wrote) < gamelogs.MAX_PIDS):
+            m = gamelogs.STEAM_END.match(line)
+            if m and m[2] in log.running and (m[2] in self.wrote or len(self.wrote) < gamelogs.MAX_PIDS):      # an end alone doesn't count: then Steam writes the start in a new form
                 self.wrote[m[2]] = time.monotonic()
+            s = log.feed(line)
             for x in log.running.values():
                 if id(x) not in self.turns:
                     fresh = new or not follow.old
@@ -1274,12 +1275,14 @@ def start_check(s: Session | str, run=subprocess.run) -> None:
 
 
 def watch(home: Path, ended=start_check, sleep=time.sleep, turns: int | None = None, log: graphics.NewLines | None = None, crashes: graphics.NewLines | None = None) -> int:
-    w, card, programs = Watcher(home, ended), Card(ended, log), whyprogram.Programs(ended, crashes)
+    w, card = Watcher(home, ended), Card(ended, log)
     from .dashboard import notice, sources
     # Once per login, not when this program is started again. The folder of the mark outlives a login by some seconds, and who sees the desktop end logs in again at once: so the login's number is in its name.
     login = "".join(c for c in os.environ.get("XDG_SESSION_ID", "")[:20] if c.isalnum())
     mark = notice.mark_path(sources.local_boot_id(), kind=f"graphics-login-{login}")
-    if notice.first_time(mark):
+    first = notice.first_time(mark)
+    programs = whyprogram.Programs(ended, crashes, w.born - (whyprogram.AT_LOGIN if first else whyprogram.ANEW))
+    if first:
         ended(graphics.UNIT[1].format(at=int(time.time())))
     elif mark is not None:
         w.born = min(w.born, _written(mark) or w.born)          # this program was started again: a game that began since the login still runs
@@ -1327,7 +1330,8 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
     if started_again(mine, running):
         print(STARTED_AGAIN)
         return 0
-    in_our_time(s, run)
+    if not s.launched or abs(time.time() - s.end) > OFF:         # it has just ended, and by Steam's log hours ago or in some hours
+        by_its_unit(s, run)
     if _long_ago(s):
         print("That was long ago: nothing to tell.")
         return 0
@@ -1379,14 +1383,28 @@ def the_start(mine: list[Session], at: int) -> Session | None:
         (s for s in mine if s.launcher == "steam" and (int(s.start) - at) % 900 == 0 and abs(s.start - at) < 27 * 3600), key=lambda s: s.nth, default=None)
 
 
-def in_our_time(s: Session, run=gamelogs.run_bounded) -> None:
-    """A game that has just ended, and whose end lies hours from now by Steam's log: the log has the clock of another time zone. Then the times are taken from the system's record of the game's unit."""
-    if s.launcher != "steam" or s.by_system or s.clock_moved or abs(time.time() - s.end) <= OFF:
+def by_its_unit(s: Session, run=gamelogs.run_bounded) -> None:
+    """Puts right what Steam's log doesn't say, by the system's record of the game's unit: the log can have the clock of another time zone, and a start without its command is a real one if the unit began with it."""
+    if s.launcher != "steam" or s.by_system or s.clock_moved or s.flatpak or s.end is None:
         return
-    x = next((x for x in reversed(gamelogs.seen_by_systemd(time.time() - graphics.DAY, time.time() + 1, run)) if x.app == s.app and gamelogs.same_moment(x.start, s.start)), None)
-    if x and abs(x.start - s.start) > OFF:
-        by = 900 * round((x.start - s.start) / 900)
-        s.start, s.end, s.code_at = s.start + by, s.end + by, s.code_at + by if s.code_at else 0.0
+    units = [x for x in reversed(gamelogs.seen_by_systemd(min(s.start, time.time()) - graphics.DAY, time.time() + 1, run)) if x.app == s.app]
+    x = next((x for x in units if min(abs(x.start - s.start), abs(x.end - s.end)) <= gamelogs.WRITTEN), None) or next((x for x in units if gamelogs.same_start(s.start, s.end, x)), None)
+    if x is None:
+        return
+    if min(abs(x.start - s.start), abs(x.end - s.end)) > gamelogs.WRITTEN:
+        by = gamelogs.ZONE * round((x.start - s.start) / gamelogs.ZONE)
+        s.start, s.end, s.wrote_end, s.code_at = s.start + by, s.end + by, s.wrote_end + by, s.code_at + by if s.code_at else 0.0
+    s.launched = s.launched or abs(x.start - s.start) <= gamelogs.BEFORE + 1
+
+
+def tells_the_card(card: graphics.Stop, ended: list[Session], running: list[Session], gone=gamelogs.unit_gone) -> bool:
+    """Does a game run that this stop of the card can have hit? Then the watcher tells it (Card). The log of a launcher that died, or that writes the end in a new form, has a start without an end for ever."""
+    for s in running:
+        if s.launched and not s.setup and gamelogs.since_the_pc_started(s.start) and not any(same_game(x, s) and later(x, s) for x in ended) \
+                and graphics.touches(card, set() if s.flatpak else s.pids) is not False:
+            if s.launcher != "steam" or s.flatpak or not gone(f"app-steam-app{s.app}-*.scope"):
+                return True
+    return False
 
 
 def told_lately(path: Path, days: int = 1) -> list[tuple[float, str]]:
@@ -1596,6 +1614,8 @@ def _what_ended_last(args, home: Path) -> int:
     now = time.time()
     ended, running, lost = ([s for s in x if not want or called(s, want, home, entries)] for x in (*read_logs(home), gamelogs.unwritten(home, now - graphics.DAY, now + 1)))
     s = ended[-1] if ended else None
+    if s:
+        by_its_unit(s)
     if lost and (s is None or lost[-1].end > (s.end or 0.0)):    # a game that ended, and Steam's log doesn't have it
         s, ended = lost[-1], lost
     still = max((x for x in running if x.launched and (s is None or later(x, s))), key=lambda x: x.start, default=None)

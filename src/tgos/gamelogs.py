@@ -2,7 +2,7 @@
 
 It reads log files and folders' names, and nothing else (D-256). It never opens, traces, signals or loads anything into a game, a launcher or an
 anti-cheat, does not read /proc, and needs no root. The one program it runs is `journalctl`, for the crashes that systemd has
-already recorded.
+already recorded; and `systemctl show`, for whether a unit still runs.
 
 The formats are those of a real PC (evidence/why-game-quit/README.md):
 
@@ -43,6 +43,7 @@ MAX_LINE = 8192                     # a longer line is cut before it is matched
 MAX_PIDS = 4096
 STAMP = r"\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\] "
 STEAM_ADD = re.compile(STAMP + r"AppID (\d{1,20}) adding PID (\d{1,10}) as a tracked process\b[ ,:]*(\S.*)?")          # the last part is the command
+A_COMMAND = re.compile(r"(?i)(?:\w+ ?[:=] ?)?[\"']|.*(?:/|SteamLaunch)")       # ... if it looks like one: Steam can add other words to its line about each further process
 STEAM_GONE = re.compile(STAMP + r"AppID (\d{1,20}) no longer tracking PID (\d{1,10})\b(?:, exit code (-?\d{1,10})\s*$)?")          # without a number that is one and nothing more, the code is not known
 STEAM_OUTSIDE = re.compile(STAMP + r"AppID (\d{1,20}) PID (\d{1,10}) was launched outside Steam\b")
 STEAM_END = re.compile(STAMP + r"Remove (\d{1,20}) from running list")
@@ -104,6 +105,7 @@ class Session:
     root: int = 0                    # ... and the one that Steam launched, if its line says so: its code counts, whatever the others end with
     code_at: float = 0.0             # ... and when it ended: the others can live on for a while
     by_system: bool = False          # Steam's log does not have it: the times are those of the unit that Steam made for the game, by systemd's records
+    unseen_end: bool = False         # ... and these have no end, because the unit did next to nothing: it is taken as gone at once
 
     @property
     def says_how(self) -> bool:
@@ -151,6 +153,11 @@ ONE_LAUNCH = 5                      # seconds within which a second command belo
 SETUP = "iscriptevaluator.exe"      # Steam's install step, started as a Proton program under the game's app (reports of others, not seen here)
 
 
+def command_in(m: re.Match) -> str:
+    """The launch command in a line of STEAM_ADD, "" if there is none: then it's about a further process."""
+    return m[4] if m[4] and A_COMMAND.match(m[4]) else ""
+
+
 class SteamLog:
     """Reads gameprocess_log.txt line by line. `feed` returns the session that a line ends, else None. A second start of a game whose end Steam did
     not write (Steam or the PC died) replaces the first."""
@@ -165,7 +172,7 @@ class SteamLog:
         line = line[:MAX_LINE].rstrip("\r\n")
         m = STEAM_ADD.match(line)
         if m:
-            at, app, pid, command = local_seconds(m[1]), m[2], int(m[3]), m[4]
+            at, app, pid, command = local_seconds(m[1]), m[2], int(m[3]), command_in(m)
             if at is None:
                 return None
             s = self.running.get(app)
@@ -264,7 +271,7 @@ def open_log(path: Path) -> int | None:
     """A log as a file descriptor, or None. No links, regular files only: a pipe would hold the reader up."""
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
-    except OSError:
+    except (OSError, ValueError):                       # the second: a name with a zero byte
         return None
     if stat.S_ISREG(os.fstat(fd).st_mode):
         return fd
@@ -588,7 +595,7 @@ SIGNALS = {4: "the program stopped at an instruction that can't be run", 5: "the
 WINDOWS_FAULTS = {0xC0000005: SIGNALS[11], 0xC000001D: SIGNALS[4], 0x80000003: SIGNALS[5], 0xC0000409: SIGNALS[5], 0xC0000374: "the program's memory was damaged", 0xC00000FD: "the program called itself without end",
                   0xC0000094: SIGNALS[8], 0xE06D7363: "the program hit an error that it didn't expect", 0xE0434352: "the program hit an error that it didn't expect"}
 COREDUMP = "MESSAGE_ID=fc2e22bc6ee647b6b90729ab34a250b1"          # systemd: SD_MESSAGE_COREDUMP
-CRASH_FIELDS = "COREDUMP_PID,COREDUMP_SIGNAL,COREDUMP_USER_UNIT,COREDUMP_COMM,COREDUMP_EXE,COREDUMP_TIMESTAMP,COREDUMP_CODE,_UID"
+CRASH_FIELDS = "COREDUMP_PID,COREDUMP_SIGNAL,COREDUMP_USER_UNIT,COREDUMP_COMM,COREDUMP_EXE,COREDUMP_TIMESTAMP,COREDUMP_CODE,_UID,_SYSTEMD_UNIT"
 EPIC_ITSELF = re.compile(r"(?i)epic.?games.?laun|webkit")     # the launcher's own processes: the AppImage, its program, and the parts that draw its window
 STEAM_ITSELF = re.compile(r"(?i)steam|bwrap|xdg-dbus-proxy|pressure-vessel|pv-|srt-")            # the same for Steam in a Flatpak, with the sandbox's programs
 FLATPAK = re.compile(r"/\.var/app/([A-Za-z0-9_.-]{1,200})/")                                # the app whose data folder a log lies in
@@ -665,12 +672,13 @@ def run_bounded(argv: list[str], seconds: float = JOURNAL_SECONDS, most: int = J
 
 
 def record(line: str | bytes) -> Record | None:
-    """A crash from a line of `journalctl --output=json`. Not one that another account wrote: systemd writes each with the rights of the person whose program crashed."""
+    """A crash from a line of `journalctl --output=json`. Not one that another account wrote: systemd writes each with the rights of the person whose program crashed. And not one that a program wrote itself, also
+    from inside a sandbox: the journal notes the unit of every writer, and systemd's own is systemd-coredump@....service."""
     try:
         row = json.loads(line)
     except (ValueError, RecursionError):
         return None
-    if not isinstance(row, dict) or row.get("_UID") not in (None, str(os.getuid()), "0"):
+    if not isinstance(row, dict) or row.get("_UID") not in (None, str(os.getuid()), "0") or not str(row.get("_SYSTEMD_UNIT") or "systemd-coredump").startswith("systemd-coredump"):
         return None
     pid, sig, unit, comm, exe, at, code, written = (row.get(k) for k in (*CRASH_FIELDS.split(",")[:7], "__REALTIME_TIMESTAMP"))
     pid, sig, at, written = (int(x) if isinstance(x, str) and re.fullmatch(r"[0-9]{1,17}", x) else 0 for x in (pid, sig, at, written))
@@ -756,15 +764,25 @@ def unescaped(text: str) -> str:
 
 UNIT_STARTED, UNIT_USED = "MESSAGE_ID=39f53479d3a045ac8e11786248231fbf", "MESSAGE_ID=ae8f7b866b0347b9af31fe1c80b127c0"     # systemd: "Started ...", and at its end "Consumed ... CPU time"
 UNIT_STOPPING = "MESSAGE_ID=de5b426a63be47a7b6ac3eaac82e2f6f"                           # systemd: "Stopping ...": somebody asked it to stop a unit, or the session ends
-UNIT_FIELDS = "MESSAGE_ID,USER_UNIT,_UID"
+UNIT_FIELDS = "MESSAGE_ID,USER_UNIT,_UID,_SYSTEMD_USER_UNIT"
 STEAM_UNIT = re.compile(r"app-steam-app(\d{1,20})-\d{1,10}\.scope")
 SAME_START = 15                     # seconds between two units of one game: Steam runs its install step before a first start in a unit of its own
 WRITTEN = 90                        # seconds between a unit's end and the line about it in Steam's log
+ZONE = 900                          # seconds: time zones lie whole quarters of an hour apart
+
+
+def unit_gone(unit: str, ask=subprocess.run) -> bool:
+    """Has this unit of the person's own systemd ended, or each one of a pattern? Not if systemd gives no answer."""
+    try:
+        r = ask(["systemctl", "--user", "show", "--property=ActiveState", "--", unit], capture_output=True, text=True, timeout=20, stdin=subprocess.DEVNULL, check=False)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+    return r.returncode == 0 and not re.search(r"^ActiveState=(?!inactive|failed)", (r.stdout or "")[:8192], re.M)
 
 
 @dataclass
 class UnitLine:
-    """The start or the end of the unit of a game of Steam's."""
+    """The start or the end of the unit of a game of Steam's, as the person's own systemd wrote it: that runs in init.scope."""
     unit: str
     app: str
     at: float
@@ -776,15 +794,23 @@ def unit_line(line: str | bytes) -> UnitLine | None:
         row = json.loads(line)
     except (ValueError, RecursionError):
         return None
-    if not isinstance(row, dict) or row.get("_UID") != str(os.getuid()) or not all(isinstance(row.get(k), str) for k in ("USER_UNIT", "MESSAGE_ID", "__REALTIME_TIMESTAMP")):
+    if not isinstance(row, dict) or row.get("_UID") != str(os.getuid()) or row.get("_SYSTEMD_USER_UNIT") not in (None, "init.scope") or not all(isinstance(row.get(k), str) for k in ("USER_UNIT", "MESSAGE_ID", "__REALTIME_TIMESTAMP")):
         return None
     m, at = STEAM_UNIT.fullmatch(row["USER_UNIT"]), row["__REALTIME_TIMESTAMP"]
     kind = "MESSAGE_ID=" + row["MESSAGE_ID"]
     return UnitLine(m[0], m[1], int(at) / 1e6, kind == UNIT_USED) if m and kind in (UNIT_STARTED, UNIT_USED) and re.fullmatch(r"[0-9]{1,17}", at) else None
 
 
-def seen_by_systemd(since: float, until: float, run=run_bounded) -> list[Session]:
-    """The starts of Steam's games whose unit ended in that time, in their order. The unit is there from the first process of the game to the last one, whatever Steam's log says or is called."""
+def since_the_pc_started(at: float, uptime: Path = Path("/proc/uptime")) -> bool:
+    try:
+        return at > time.time() - float(uptime.read_text().split()[0])
+    except (OSError, ValueError, IndexError):
+        return False
+
+
+def seen_by_systemd(since: float, until: float, run=run_bounded, gone=unit_gone) -> list[Session]:
+    """The starts of Steam's games whose unit ended in that time, in their order. The unit is there from the first process of the game to the last one, whatever Steam's log says or is called. systemd writes no line
+    about the end of one that did next to nothing (less than a second of the processor's time, little memory): a game that can't start at all. So it is asked about a start without an end."""
     try:
         r = run(["journalctl", "--quiet", "--no-pager", "--reverse", f"--lines={4 * JOURNAL_RECORDS}", "--output=json", f"--output-fields={UNIT_FIELDS}", "--grep=app-steam-app",
                  f"--since=@{int(since)}", f"--until=@{int(until)}", f"_UID={os.getuid()}", UNIT_STARTED, UNIT_USED])
@@ -802,6 +828,13 @@ def seen_by_systemd(since: float, until: float, run=run_bounded) -> list[Session
                 before.end = max(before.end, s.end)
             else:
                 out.append(s)
+    for unit, at in list(began.items())[-20:]:
+        if since_the_pc_started(at) and gone(unit):
+            del began[unit]
+            app = STEAM_UNIT.fullmatch(unit)[1]
+            if not any(x == app and 0 <= t - at <= SAME_START for x, t in ((*((s.app, s.start) for s in out), *((STEAM_UNIT.fullmatch(u)[1], t) for u, t in began.items())))):       # else it was the install step
+                out.append(Session("steam", app, at, at, by_system=True, unseen_end=True))
+    out.sort(key=lambda s: s.start)
     for unit, at in began.items():                        # an install step that has ended, and the game itself still runs
         out = [s for s in out if not (s.app == STEAM_UNIT.fullmatch(unit)[1] and 0 <= at - s.end <= SAME_START)]
     for n, s in enumerate(out, 1):
@@ -821,23 +854,24 @@ def starts_in_steams_log(home: Path) -> list[tuple[str, float, float]]:
             if at is None:
                 continue
             if m.re is STEAM_ADD:
-                began[m[2]] = at if m[4] else began.get(m[2], at)
-            else:
-                out.append((m[2], began.pop(m[2], at), at))
+                began[m[2]] = at if command_in(m) else began.get(m[2], at)
+            elif m[2] in began:                           # an end alone doesn't count: then the line about the start has changed, and nobody could tell of this one
+                out.append((m[2], began.pop(m[2]), at))
     return out
 
 
-def same_moment(a: float, b: float) -> bool:
-    """Steam's log writes the PC's own clock without its zone, so a difference of whole quarters of an hour is one of the zone (travel, the end of daylight-saving time)."""
-    return abs(a - b) < 15 * 3600 and (a - b + WRITTEN) % 900 <= 2 * WRITTEN
+def same_start(start: float, end: float, s: Session) -> bool:
+    """Is that, from Steam's log, the start S from systemd's records? One of the two moments is enough to know it again: a process that a game leaves behind keeps its unit for half an hour (seen on a real PC).
+    Steam's log has the PC's own clock without its zone. After a journey both moments are off by the same whole quarters of an hour."""
+    off = start - s.start
+    return abs(off) <= WRITTEN or abs(end - s.end) <= WRITTEN or abs(off) < 27 * 3600 and (off + WRITTEN) % ZONE <= 2 * WRITTEN and abs(end - s.end - off) <= WRITTEN
 
 
 def unwritten(home: Path, since: float, until: float, run=run_bounded) -> list[Session]:
-    """The starts of Steam's games that have ended, and that Steam's log does not have: its lines or its name have changed, or Steam itself was gone before the game. One of the two moments is enough to know a start
-    again: a process that a game leaves behind keeps its unit for half an hour (seen on a real PC)."""
+    """The starts of Steam's games that have ended, and that Steam's log does not have: its lines or its name have changed, or Steam itself was gone before the game."""
     seen = seen_by_systemd(since, until, run)
     logged = starts_in_steams_log(home) if seen else []
-    return [s for s in seen if not any(app == s.app and (same_moment(start, s.start) or same_moment(end, s.end)) for app, start, end in logged)]
+    return [s for s in seen if not any(app == s.app and same_start(start, end, s) for app, start, end in logged)]
 
 
 def unread(logs: list[Path]) -> bool:

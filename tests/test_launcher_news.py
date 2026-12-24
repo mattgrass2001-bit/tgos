@@ -37,13 +37,13 @@ def test_steam_as_it_is(tmp_path):
 
 
 @pytest.mark.parametrize("old,new,part", [
-    ("as a tracked process \"", "as a process \"", "adding PID"), ("AppID %s adding", "App %s: adding", "adding PID"), ("AppID %s adding PID %d", "AppID %s (%d) adding PID %d", "adding PID"),
+    ("as a tracked process \"", "as a process \"", "adding PID"), ("AppID %s adding", "App %s: adding", "adding PID"), ("AppID %s adding PID %d", "AppID %s (%d) adding PID %d", "adding PID"), ("a tracked process\0", "a tracked process, from /proc/%d", "further processes"),
     (", exit code %d", ", result %d", "exit code"), ("exit code %d", "exit code 0x%s", "exit code"), ("Remove %d from running list\n", "%d has ended\n", "from running list"),
     ("Remove %d from", "Remove app %d from", "from running list"), ("was launched outside Steam", "was started elsewhere", "launched outside"), ("gameprocess_log", "games_log", "gameprocess_log"),
 ])
 def test_a_changed_sentence_of_steams_is_found(tmp_path, old, new, part):
-    said = ln.steam(package(tmp_path, lambda x: x.replace(old, new)))
-    assert said and all(part in x for x in said), said
+    said = ln.steam(package(tmp_path, lambda x: (x + "\0").replace(old, new).rstrip("\0")))
+    assert said and all(part in x or "further processes" in x for x in said) and any(part in x for x in said), said
 
 
 def test_another_name_for_the_units_is_found(tmp_path):

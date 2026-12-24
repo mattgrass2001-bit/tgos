@@ -438,12 +438,12 @@ def told_path(home: Path) -> Path:
 
 
 def told(home: Path) -> list[tuple[float, float, str]]:
-    """(when, its last line then, where: "game" or "login") of the stops that a notice was about."""
+    """(when, its last line then, where: "game", "login" or "program") of the stops that a notice was about. One about a program that crashed with the card doesn't stand for the game that went too."""
     try:
         rows = [x.split() for x in told_path(home).read_text("ascii", "replace")[-4096:].splitlines()]
     except OSError:
         return []
-    return [(float(r[0]), float(r[1]), r[2]) for r in rows if len(r) == 3 and all(re.fullmatch(r"[0-9]{1,12}", x) for x in r[:2]) and r[2] in ("game", "login")]
+    return [(float(r[0]), float(r[1]), r[2]) for r in rows if len(r) == 3 and all(re.fullmatch(r"[0-9]{1,12}", x) for x in r[:2]) and r[2] in ("game", "login", "program")]
 
 
 def was_told(home: Path, s: Stop, where: tuple[str, ...] = ("game", "login")) -> bool:
@@ -497,7 +497,7 @@ def after_a_login(home: Path, boot: str, tell, now: float | None = None, run=gam
         if was_told(home, s, ("login",)):
             break                                            # what is older belongs to a login that had its message
         same = s.boot == here
-        if (was_told(home, s) and (s.fine or same)) or end - s.seen > SOON:
+        if (was_told(home, s, ("game", "login", "program")) and (s.fine or same)) or end - s.seen > SOON:
             continue
         p = at_the_login(s, same)
         save(p, home)
