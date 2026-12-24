@@ -979,6 +979,9 @@ python3 -I tools/kernel-flaws.py --records RECORDS --base ROOT --closed image/fi
 
 It finds the parts by the kernel's own build files, which Bazzite's image holds in `/usr/src/kernels`. It goes by the version's number, so a fix that Fedora or Bazzite took in early still counts as open, and a flaw without a CVE is not there at all.
 
+After the first build on the new base, look for `NOTE` in the build's lines (`image-build.txt` of the lab, the last step of the build on GitHub). `own-name: NOTE` names each text about the system that the new base words
+otherwise, and each new one that says Bazzite ([D-420](decisions.md#d-420)): change it in `EDITS` of `image/build/own-name.py`, or put it on `KEEP` with the reason. `quiet-start: NOTE` names a repair of the start's log that no longer fits.
+
 When the driver for Fanatec wheels comes back, `udev-check.py` will stop at two lines of `71-fanatec.rules`: read them, then add them to its list.
 
 `data/reference/kernel-fixes.json` says which published repairs each kernel lacks (K-15, [D-340](decisions.md#d-340)). `python3 -I tools/kernel-fixes.py --records RECORDS` writes it again in five seconds. Run it with a new base, before a release run, and before a verifier is updated: with a list older than eight days K-15
