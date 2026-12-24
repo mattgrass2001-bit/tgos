@@ -55,6 +55,7 @@ KERNEL_EV, INITRD_EV = 88, 93
 K735_FILE = "4da7444c0b19515b5e0ba302d59e73cc2be5fb491fe803451df4f9d296354016"
 K735_AUTH = "ddc846e0eee958cee60d5db88b26d9cc153db6f9017c06bfb4df95387003e330"
 INITRD_735 = "82821ce657efe784e5ee93ff4c9005b801cf3a0bf207921fd3791a588054fff8"
+K735 = "7.3.5-ogc3.1.fc45.x86_64"
 K736_FILE = "bdf8e89daa152f482a73aadff4878cf89fe05e6ceab6716de732fe0fe7381562"
 K736_AUTH = "b063c38eeef0b2810fa029ae1002f33c88eee5c9763e0e4e722efeaa3532b3e2"
 INITRD_736 = "25cacde12b1dd17406dd8765d910ce4db7485e4c606f6a37d937d1506b2f3553"
@@ -368,7 +369,7 @@ def withdrawn_beside(changes: dict):
 def test_a_withdrawal_that_cannot_be_read_refuses_its_kernel(tmp_path, wk_copy, changes):
     lst = wk_copy.bootfiles = list_with(tmp_path, withdrawn_beside(changes))
     assert len(lst) == ENTRIES and len(lst.skipped) == 1 and not lst.unusable
-    assert set(lst.refused) == ({K735_AUTH} if changes.get("vmlinuz_sha256") else {K735_AUTH, K735_FILE})
+    assert set(lst.refused) == {K735_AUTH, *([] if changes.get("vmlinuz_sha256") else [K735_FILE]), *([] if "kernel_version" in changes else [K735])}
     c, v = local(raw(), wk=wk_copy)
     k = c["K-10"]
     assert k.status == FAIL and "cannot be read" in k.detail and f"entry {ENTRIES}" in k.detail and v["state"] == "not_met", k.detail
@@ -421,9 +422,12 @@ def test_a_refused_kernel_stays_refused_beside_a_list_that_names_it(tmp_path, wk
 
 @pytest.mark.parametrize("cause, withdrawn", [("withdrawn", "a flaw (test)"), ("list unreadable", 7)])
 @pytest.mark.parametrize("wrong", [{"vmlinuz_authenticode_sha256": "0" + K735_AUTH[1:]}, {"vmlinuz_sha256": "0" + K735_FILE[1:]},
-                                   {"vmlinuz_authenticode_sha256": K735_FILE, "vmlinuz_sha256": K735_AUTH}], ids=["Authenticode", "the file's", "swapped"])
+                                   {"vmlinuz_authenticode_sha256": K735_FILE, "vmlinuz_sha256": K735_AUTH},
+                                   {"vmlinuz_authenticode_sha256": "0" + K735_AUTH[1:], "vmlinuz_sha256": "0" + K735_FILE[1:]}],
+                         ids=["Authenticode", "the file's", "swapped", "both"])
 def test_a_withdrawal_with_one_wrong_digest_of_the_kernel_counts(tmp_path, wk_copy, wrong, cause, withdrawn):
-    """A kernel has one digest of each kind. With a digit wrong in one, or the two swapped, the entry would withdraw a kernel that does not exist."""
+    """A kernel has one digest of each kind. With a digit wrong in one, or the two swapped, the entry would withdraw a kernel that does not exist. With one
+    wrong in both, the version still says which kernel is meant."""
     wk_copy.bootfiles = list_with(tmp_path, withdrawn_beside({"withdrawn": withdrawn, **wrong}))
     k = k10(raw(), wk=wk_copy)
     assert k.status == FAIL and k.evidence["cause"] == cause, k.detail
@@ -451,6 +455,16 @@ def test_verify_names_what_the_programs_read_past(tmp_path, change, said):
     (tmp_path / "boot-files.json").write_text(LIST.read_text().replace('"entries":', '"blocked": [], "entries":', 1))
     assert "the unknown key 'blocked'" in tool(ROOT / "tools/bootfiles.py", "--file", tmp_path / "boot-files.json", "verify").stderr
     assert tool(ROOT / "tools/bootfiles.py", "verify").returncode == 0
+
+
+@pytest.mark.parametrize("where, key", [("entry", "status"), ("list", "blocked")])
+def test_verify_names_the_same_in_the_list_of_deployments(tmp_path, where, key):
+    d = json.loads((ROOT / "data/reference/deployments.json").read_text())
+    (d["entries"][0] if where == "entry" else d)[key] = "x"
+    (tmp_path / "deployments.json").write_text(json.dumps(d))
+    r = tool(ROOT / "tools/deployments.py", "--file", tmp_path / "deployments.json", "verify")
+    assert r.returncode == 1 and f"the unknown key '{key}'" in r.stderr, r.stderr
+    assert tool(ROOT / "tools/deployments.py", "verify").returncode == 0
 
 
 def test_no_tool_writes_a_list_again_that_has_a_key_twice(tmp_path):
@@ -704,6 +718,25 @@ def test_a_verifier_with_an_older_list_says_that_the_list_may_be_older(tmp_path,
     wk_copy.bootfiles = list_with(tmp_path, lambda e: e.__setitem__(slice(None), e[2:4]))              # and the kernel is not named either
     k = k10(raw(), wk=wk_copy, mode="remote")
     assert "newest release it names is 0.1.8" in k.detail and "or it runs another kernel" in k.detail and k.evidence["cause"] == "not listed"
+
+
+def test_a_verifier_that_does_not_know_a_newer_grub_does_not_speak_of_the_start_files(wk_copy):
+    """A newer release can bring a newer GRUB. K-1 names it, and K-10 has compared nothing: no word about an initramfs built on the PC."""
+    wk_copy.grubs = measured.GrubAllowlist([], "an older list")
+    c, v = local(raw(V018), vec=V018, wk=wk_copy, mode="remote")
+    k = c["K-10"]
+    assert k.status == FAIL and k.evidence["cause"] == "no kernel" and v["state"] == "not_met", k.detail
+    assert "MB-2 and K-1 say" in k.remediation and "initramfs" not in k.remediation and c["K-1"].status == FAIL
+    assert "A remote verifier needs the build in its" in c["K-1"].remediation
+
+
+@pytest.mark.parametrize("mode", ["remote", "local"])
+def test_a_kernel_that_was_signed_again_is_a_release_that_the_list_may_not_know(wk_copy, mode):
+    """The signature is no part of the Authenticode digest, so a verifier with an older list knows the kernel and not its file."""
+    k = k10(redigest(raw(), KERNEL_EV, OTHER), wk=wk_copy, mode=mode)
+    assert k.status == FAIL and "PCR 9 holds no measurement of the kernel file of" in k.detail
+    older = "a release that this list does not name yet, with the same kernel signed again; the newest release it names is" in k.detail
+    assert older == (k.evidence["cause"] == "not listed") == k.remediation.startswith("A verifier whose list is older") == (mode == "remote"), k.detail
 
 
 def test_control_the_pcs_own_list_names_what_is_installed_so_the_file_was_changed(wk_copy):

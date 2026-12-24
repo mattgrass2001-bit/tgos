@@ -10,6 +10,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import os
 import re
 import threading
 import warnings
@@ -20,6 +21,7 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
 
+from ..evidence import strict_json_loads
 from .structures import ROCA_PROBLEM, PublicArea, parse_public, rsa_key_has_roca_fingerprint
 
 # The library warns when a certificate's serial number is zero or negative, and says that a future release will raise an
@@ -330,7 +332,7 @@ class Revocations:
             raw = Path(path).read_bytes()
             if len(raw) > REVOCATIONS_MAX_BYTES:
                 raise ValueError(f"larger than {REVOCATIONS_MAX_BYTES} bytes")
-            doc = json.loads(raw.decode("utf-8"))
+            doc = strict_json_loads(raw.decode("utf-8"))              # of a key that stands twice, one value would be lost (D-466)
             if not isinstance(doc, dict) or doc.get("format") != REVOCATIONS_FORMAT:
                 raise ValueError(f"not of format {REVOCATIONS_FORMAT}")
             issuers, names, crls, revoked = doc.get("issuers"), doc.get("names"), doc.get("crls"), doc.get("revoked")
@@ -733,10 +735,13 @@ class TrustStore:
         skipped = []
         before = len(self.lenient_intermediates)
         # D-119: the revocation list sits next to the index of the hash-pinned trust set that covers this directory
-        # (data/tpm-roots/revoked.json for data/tpm-roots/physical), so the documented command uses it without a flag.
-        found = find_pinned_index(Path(directory) / PINNED_INDEX_NAME, levels=2)
-        if found is not None and (found[0] / REVOCATIONS_NAME).exists():
-            self.add_revocations(found[0] / REVOCATIONS_NAME)
+        # (data/tpm-roots/revoked.json for data/tpm-roots/physical), so the documented command uses it without a flag. It counts
+        # also where that index cannot be read or is missing (D-466).
+        above = [d := Path(directory).resolve(), *list(d.parents)[:2]]
+        if found := next((d for d in above if os.path.lexists(d / REVOCATIONS_NAME)), None):
+            self.add_revocations(found / REVOCATIONS_NAME)
+        if (index := next((d / PINNED_INDEX_NAME for d in above if os.path.lexists(d / PINNED_INDEX_NAME)), None)) and not load_pinned_index(index):
+            skipped.append(f"{index.name}: not a readable list of the trust set, so no certificate that is not strict DER is used")
         for p in sorted(Path(directory).glob("**/*")):
             if p.is_file() and p.suffix.lower() in (".pem", ".crt", ".cer", ".der"):
                 try:

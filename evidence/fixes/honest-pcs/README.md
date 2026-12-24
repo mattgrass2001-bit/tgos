@@ -54,7 +54,7 @@ Not shown: that these are all. The addresses are known from other projects' file
 [D-466](../../../docs/decisions.md#d-466), [KI-545](../../../docs/known-issues.md). An entry of `boot-files.json` that cannot be read and may withdraw a kernel refuses that kernel, and every kernel where none can be told. K-10 and `tgos verifier` say that the list needs repair. `tests/test_boot_files.py` has the forms, and the
 control: an entry that cannot be read and says nothing about a withdrawal costs no other entry its pass. A key that stands twice makes a list unreadable, in `deployments.json` and `kernel-modules.json` too, and K-11 is unknown while its list has an unreadable part. A withdrawal counts at any place in the
 list, in each list of several, and for a kernel that it names with a wrong second digest or with its two digests exchanged. A list in a verifier's own folder is not replaced by the package's, whether it is damaged, a link to nothing, or beside a shim allowlist that is missing or damaged; the lists of GRUB builds and of kernel repairs neither. A day of refusal under a misspelled key, twice in an entry or outside the entries is a mistake too. The tools refuse to write a list again that has a key twice, and
-`tools/bootfiles.py verify` stops on a key that the list does not have.
+`tools/bootfiles.py verify` and `tools/deployments.py verify` stop on a key that the list does not have. The list of revoked TPM certificates follows the same rules (`tests/test_tpm_revocation.py`): it is not read with a key twice, and it counts whatever state the index beside it is in.
 
 The three published lists have no such entry, before and after.
 
@@ -62,6 +62,7 @@ The three published lists have no such entry, before and after.
 
 [D-467](../../../docs/decisions.md#d-467), [KI-546](../../../docs/known-issues.md). `tests/test_maker_certificate_service.py` runs a PC with 0.1.8's start against a verifier whose list ends at 0.1.7, and against one that knows 0.1.8's kernel only with another initrd. Both say `not_met`, as before. The text said "it was exchanged or built on
 this PC"; now it names the newest release in the list and both explanations, and the advice begins with the verifier. The signed check carries `newest_release`, `cause` and `unreadable`.
+Two more such starts: a release with a GRUB that the verifier does not know, where K-10 compares nothing and points to MB-2 and K-1, and a kernel that was only signed again.
 
 ## 5. The chip maker's service (E-913)
 

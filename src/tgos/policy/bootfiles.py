@@ -230,9 +230,11 @@ class BootFilesList:
                     kernel = kernel.strip().lower() if isinstance(kernel, str) else ""
                     if _HEX64.fullmatch(kernel):
                         refused.setdefault(kernel, why)
-                        file = raw.get("vmlinuz_sha256")
+                        file, version = raw.get("vmlinuz_sha256"), raw.get("kernel_version")
                         if isinstance(file, str) and _HEX64.fullmatch(file.strip().lower()):
                             refused.setdefault(file.strip().lower(), why)
+                        if isinstance(version, str) and version.strip():                # with a digit wrong in the digests it still says which kernel is meant
+                            refused.setdefault(version.strip(), why)
                     else:
                         unusable.append(why)
         if len(data["entries"]) > MAX_ENTRIES:
@@ -273,12 +275,13 @@ class BootFilesList:
     def withdrawal(self, authenticode_sha256: str, files: Sequence[str] = ()) -> tuple[str, str]:
         """Why this kernel is not accepted although an entry names it, as (cause, text), or ("", ""): an entry of any list
         withdraws it (an older deployment's list cannot undo that, review RB-2), or may do so and cannot be read (D-466). One
-        that has either digest of the kernel in either place counts too: a file has one of each, so the other one is a mistake. `files`:
+        that has either digest of the kernel in either place, or the kernel's version, counts too: a file has one of each, and a version is one
+        kernel (tools/bootfiles.py verify), so what does not fit is a mistake. `files`:
         SHA-256 digests that end with the kernel file's and the initrd's that started, to name the PC's own release and not
         another one with the same kernel."""
         found = self.kernels(authenticode_sha256)
-        same = [authenticode_sha256, *sorted({e.vmlinuz_sha256 for e in found})]
-        withdrawn = next((e for e in self.entries if e.withdrawn and (e.vmlinuz_authenticode_sha256 in same or e.vmlinuz_sha256 in same)), None)
+        same = [authenticode_sha256, *sorted({e.vmlinuz_sha256 for e in found} | {e.kernel_version for e in found})]
+        withdrawn = next((e for e in self.entries if e.withdrawn and {e.vmlinuz_authenticode_sha256, e.vmlinuz_sha256, e.kernel_version} & set(same)), None)
         if withdrawn is not None:
             own = next((e.label for e in found if tuple(files)[-1 - len(e.initrd_sha256):] == (e.vmlinuz_sha256, *e.initrd_sha256)),
                        withdrawn.kernel_version)
@@ -558,6 +561,7 @@ def boot_files_finding(pcr9: list[tuple[int, str]], kernel_authenticode: str | N
                           "passes" + (f" ({_first(reference.skipped)})" if reference.skipped else ""))
         return f
     if not kernel_authenticode:
+        f.cause = "no kernel"
         f.problems.append("no kernel on TGOS's boot path in PCR 4 (shim -> GRUB -> kernel), so no kernel to compare")
         return f
     kernels = reference.kernels(kernel_authenticode)
@@ -579,8 +583,10 @@ def boot_files_finding(pcr9: list[tuple[int, str]], kernel_authenticode: str | N
     file_digests = {e.vmlinuz_sha256 for e in accepted}
     at = [i for i, (_, d) in enumerate(pcr9) if d in file_digests]
     if not at:
+        f.cause = "" if own_list or not pcr9 else "not listed"
         f.problems.append(f"PCR 9 holds no measurement of the kernel file of {accepted[0].label}: GRUB did not load "
-                          "this kernel's file, or PCR 9 was not bound")
+                          "this kernel's file, or PCR 9 was not bound" +
+                          (f", or the PC runs a release that this list does not name yet, with the same kernel signed again; {age}{unread}" if f.cause else ""))
         return f
     if len(at) > 1:
         f.problems.append(f"the kernel file is measured {len(at)} times in PCR 9 (#{', #'.join(str(pcr9[i][0]) for i in at[:4])}):"

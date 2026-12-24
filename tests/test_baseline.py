@@ -232,6 +232,7 @@ def test_a_processor_that_never_had_umip_meets_the_baseline(tmp_path):
     r = signed["result"]
     cpu = next(c for c in r["checks"] if c["id"] == "CPU-1")
     assert cpu["status"] == "warn" and cpu["evidence"] == {"missing": ["umip"]} and "missing: umip" in cpu["detail"] and not cpu["remediation"], cpu
+    assert "(attester-reported, not TPM-bound)" in cpu["detail"], "it is the PC's own word"
     assert r["verdicts"]["tgos_baseline_v1"]["state"] == "met" and r["verdicts"]["eac_linux_v2_platform_requirements"]["state"] == "met"
 
 

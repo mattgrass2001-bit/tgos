@@ -1,5 +1,5 @@
 """Planted faults: each must make at least one test fail (E-910 to E-915). From the root of the repository:
-`python3 evidence/fixes/honest-pcs/planted-faults.py [words of one fault]`. About ten minutes with four processors."""
+`python3 evidence/fixes/honest-pcs/planted-faults.py [words of one fault]`. About half an hour with four processors."""
 import concurrent.futures as cf, os, queue, shutil, subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
@@ -13,7 +13,7 @@ TESTS = {EK: ("test_ek_not_strict_der", "test_audit_ekcert", "test_tpm_revocatio
          BF: ("test_boot_files", "test_maker_certificate_service"), CH: ("test_boot_files", "test_baseline", "test_maker_certificate_service", "test_deployment_pin"),
          DE: ("test_deployment_pin", "test_boot_files"), KM: ("test_kernel_modules", "test_boot_files"),
          CL: ("test_boot_files", "test_maker_certificate_service", "test_refusal_dates"), ME: ("test_refusal_dates", "test_boot_files"), WK: ("test_boot_files",), KF: ("test_boot_files",),
-         WG: ("test_why_game",), TB: ("test_boot_files",), TD: ("test_boot_files",), TK: ("test_boot_files",),
+         WG: ("test_why_game",), TB: ("test_boot_files",), TD: ("test_boot_files", "test_deployments_tool"), TK: ("test_boot_files",),
          PL: ("test_dashboard_plain",), SE: ("test_player_session", "test_maker_certificate_service")}
 M = [
  # the certificate that is not strict DER (D-465)
@@ -95,8 +95,20 @@ M = [
  ("a misspelling without withdr is not seen", BF, 'if stem in like or any(len(w) < 20 and difflib.get_close_matches(w, [word], cutoff=0.8) for w in words):', 'if stem in like:'),
  ("a misspelled word among others is not seen", BF, 'words = {like, *re.split("[^a-z]+", like)}', "words = {like}"),
  ("the kernel file's digest does not count for what cannot be read", BF, "                            refused.setdefault(file.strip().lower(), why)\n", "                            pass\n"),
- ("the kernel file's digest does not count for a withdrawal", BF, "(e.vmlinuz_authenticode_sha256 in same or e.vmlinuz_sha256 in same)), None)", "e.vmlinuz_authenticode_sha256 in same), None)"),
- ("a withdrawal with its two digests exchanged withdraws nothing", BF, "(e.vmlinuz_authenticode_sha256 in same or e.vmlinuz_sha256 in same)), None)", "(e.vmlinuz_authenticode_sha256 == authenticode_sha256 or e.vmlinuz_sha256 in same[1:])), None)"),
+ ("the kernel file's digest does not count for a withdrawal", BF, "{e.vmlinuz_authenticode_sha256, e.vmlinuz_sha256, e.kernel_version} & set(same)), None)", "{e.vmlinuz_authenticode_sha256, e.kernel_version} & set(same)), None)"),
+ ("only the Authenticode digest counts for a withdrawal", BF, "{e.vmlinuz_authenticode_sha256, e.vmlinuz_sha256, e.kernel_version} & set(same)), None)", "e.vmlinuz_authenticode_sha256 == authenticode_sha256), None)"),
+ ("the kernel's version does not count for a withdrawal", BF, "{e.vmlinuz_authenticode_sha256, e.vmlinuz_sha256, e.kernel_version} & set(same)), None)", "{e.vmlinuz_authenticode_sha256, e.vmlinuz_sha256} & set(same)), None)"),
+ ("the kernel's version does not count for what cannot be read", BF, "                            refused.setdefault(version.strip(), why)\n", "                            pass\n"),
+ ("a start in another way gets the advice about changed files", BF, '        f.cause = "no kernel"\n', ""),
+ ("a kernel that was signed again blames the PC", BF, 'f.cause = "" if own_list or not pcr9 else "not listed"', 'f.cause = ""'),
+ ("a kernel that was signed again calls the PC's own list old", BF, 'f.cause = "" if own_list or not pcr9 else "not listed"', 'f.cause = "not listed"'),
+ ("of a key that stands twice in the list of revocations the last value wins", EK, 'doc = strict_json_loads(raw.decode("utf-8")) ', 'doc = json.loads(raw.decode("utf-8")) '),
+ ("the list of revocations is not looked for beside a damaged index", EK, "if os.path.lexists(d / REVOCATIONS_NAME)), None):", "if os.path.lexists(d / REVOCATIONS_NAME) and load_pinned_index(d / PINNED_INDEX_NAME)), None):"),
+ ("a list of revocations that is a link to nothing is none", EK, "if os.path.lexists(d / REVOCATIONS_NAME)), None):", "if (d / REVOCATIONS_NAME).exists()), None):"),
+ ("a damaged index is not named", EK, "and not load_pinned_index(index):", "and False:"),
+ ("a misspelled key in the list of deployments passes the check", TD, "    problems = list(lst.skipped) + _unknown_keys(path)\n", "    problems = list(lst.skipped)\n"),
+ ("a verifier tells the PC's own word about its processor as a fact", CH, 'said += " (attester-reported, not TPM-bound)" if ctx.mode == "remote" else ""', "pass"),
+ ("the title blames the start files where another way of starting is the reason", WG, ', ("files_not_reached", FILES_NOT_REACHED)', ""),
  ("a missing own list says nothing where other versions' lists are", BF, "    if extras and not is_there(base): ", "    if False: "),
  ("a missing own list says nothing where other versions' lists are (deployments)", DE, "    if extras and not is_there(base): ", "    if False: "),
  ("a missing own list says nothing where other versions' lists are (kernel modules)", KM, "    if extras and not is_there(base): ", "    if False: "),
@@ -150,7 +162,7 @@ M = [
  ("a verifier blames the player", CH, "wk, local=ctx.mode == \"local\"))", "wk, local=True))"),
  ("the PC's own list is called old", CH, "wk, local=ctx.mode == \"local\"))", "wk, local=False))"),
  ("a withdrawn version gets the advice about changed files", CH, '{"withdrawn": REMEDIATION["files_withdrawn"], ', "{"),
- ("a damaged list gets the advice about changed files", CH, '"list unreadable": REMEDIATION[f"{whose}files_unreadable"]}', "}"),
+ ("a damaged list gets the advice about changed files", CH, '"list unreadable": REMEDIATION[f"{whose}files_unreadable"],', ""),
  ("tgos verifier does not say that nothing passes", CL, "    elif files.unusable:\n", "    elif False:\n"),
  ("tgos verifier does not say what it cannot read", CL, "    for item in files.skipped:                   # D-466: never dropped without a word\n", "    for item in ():\n"),
  # CPU-1 (D-469)

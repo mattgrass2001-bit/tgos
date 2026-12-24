@@ -269,9 +269,12 @@ REMEDIATION = {
                        "newer one, `ujust tgos-updates status` names the command that loads the newer one again.",
     "files_unreadable": "The start files were not compared: the list of published versions (data/reference/boot-files.json) is missing or has a part "
                         "that cannot be read. Install the TGOS update and restart. If this stays, the damaged list is the previous version's, and the "
-                        "update after that one replaces it.",
+                        "update after that one replaces it, or a pinned version's: `ostree admin status` shows that one, and with "
+                        "`sudo ostree admin pin --unpin NUMBER` the next update removes it.",
     "files_part_unreadable": "The list of published versions (data/reference/boot-files.json) has a part that cannot be read, and it may be the one "
                              "for this start. Install the TGOS update and restart. If this stays, the PC's own files are the reason:",
+    "files_not_reached": "The start files were not compared, because the way this PC started is not the one that TGOS accepts: MB-2 and K-1 say what stood "
+                         "in the way and what to do. This says nothing about the start files themselves.",
     # The same two at a verifier, whose list the player cannot repair.
     "verifier_files_unreadable": "The start files were not compared: the verifier's list of published versions (data/reference/boot-files.json) is "
                                  "missing or has a part that cannot be read. Whoever runs the verifier has to put a whole copy from the TGOS package "
@@ -839,7 +842,8 @@ def boot_files_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
                      f"after the kernel file #{f.pcr9_kernel_index}, nothing after them) are those of {e.label}, as "
                      f"published in {reference.label}.", "", req, evidence)
     whose = "" if local else "verifier_"
-    fixed = {"withdrawn": REMEDIATION["files_withdrawn"], "list unreadable": REMEDIATION[f"{whose}files_unreadable"]}.get(f.cause, "")
+    fixed = {"withdrawn": REMEDIATION["files_withdrawn"], "list unreadable": REMEDIATION[f"{whose}files_unreadable"],
+             "no kernel": REMEDIATION["files_not_reached"]}.get(f.cause, "")
     first = "" if f.cause != "not listed" else REMEDIATION[f"{whose}files_part_unreadable"] + " " if reference.skipped else \
         REMEDIATION["files_not_listed"] + " " if not local else ""
     return Check("K-10", title, FAIL, "measured", "; ".join(f.problems) + ".", fixed or first +
@@ -2188,6 +2192,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
         extra = [f for f in ("user_shstk", "ibt") if f in cpu_flags]
         said = (f"missing: {', '.join(missing)}" + (", with clearcpuid= on the start line" if cleared else "") if bad else
                 "SMEP and SMAP active; missing: umip (it hides the addresses of a few kernel tables from programs)" if missing else "SMEP, SMAP, UMIP active")
+        said += " (attester-reported, not TPM-bound)" if ctx.mode == "remote" else ""
         add(Check("CPU-1", "CPU memory protections (SMEP/SMAP/UMIP)", FAIL if bad else WARN if missing else PASS, "runtime",
                   said + (f"; CET: {', '.join(extra)}" if extra else "; CET shadow stack/IBT not reported"),
                   "Use a CPU/firmware exposing SMEP and SMAP; do not pass nosmep/nosmap/clearcpuid=." if bad else "", "TGOS-CPU-1",

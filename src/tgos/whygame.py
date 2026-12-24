@@ -106,6 +106,7 @@ OLD_LOADER = "The PC started with an old boot program that has known security ho
 WITHDRAWN = "This version of TGOS was withdrawn"
 LIST_DAMAGED = "The list of TGOS versions that the start files are compared with is damaged"
 FILES_UNKNOWN = "The system's start files aren't on the list of TGOS versions that they were compared with"
+FILES_NOT_REACHED = "The system's start files weren't compared, because this PC started in another way than TGOS's own"
 # In a few words, in the order in which a notice names them: first what a player can know and change.
 SHORT = {"SB-1": "Secure Boot", "TPM-1": "the security chip (TPM)", "IO-1": "the memory protection (IOMMU)", "PM-2": "a part of Protected Gaming Mode", "K-3": "the system lock",
          "K-4": "the lock against swapping the system", "K-2": "the lock against unsigned drivers", "K-5": "the guard for system programs", "SB-3": "the added Secure Boot keys",
@@ -309,7 +310,7 @@ def failed_name(c: Checks, i: str) -> str:
     fix = str(c.fixes.get(i) or "")
     if i == "K-10":
         for advice, name in (("files_withdrawn", WITHDRAWN), ("files_unreadable", LIST_DAMAGED), ("verifier_files_unreadable", LIST_DAMAGED), ("files_part_unreadable", FILES_UNKNOWN),
-                             ("verifier_files_part_unreadable", FILES_UNKNOWN), ("files_not_listed", FILES_UNKNOWN)):
+                             ("verifier_files_part_unreadable", FILES_UNKNOWN), ("files_not_listed", FILES_UNKNOWN), ("files_not_reached", FILES_NOT_REACHED)):
             if REMEDIATION[advice] in fix:
                 return name
     return OLD_LOADER if old_loader(i, fix) else PLAIN[i][1]

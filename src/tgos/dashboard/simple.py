@@ -119,7 +119,8 @@ SENTENCES = {
     REMEDIATION["no_mark"]: RESTORE_IF,
     REMEDIATION["files_withdrawn"]: "Install TGOS updates, then restart. If you went back to this version from a newer one, `ujust tgos-updates status` in Konsole shows the command that loads the newer one again.",
     REMEDIATION["files_unreadable"]: "This says nothing about the files on this PC: the list of TGOS versions that they're compared with is damaged. Install TGOS updates, then restart. "
-                                     "If this comes back, the next update after that one replaces the damaged list.",
+                                     "If this comes back, the next update after that one replaces the damaged list. If you pinned an older version, the damaged list can be that one's.",
+    REMEDIATION["files_not_reached"]: "This says nothing about the start files themselves. What to do stands at the other failed checks: once they pass, TGOS compares the files.",
     REMEDIATION["verifier_files_unreadable"]: "This says nothing about the files on this PC: the service's list of TGOS versions is damaged. Whoever runs the service has to replace it. "
                                               "Check again later.",
     REMEDIATION["verifier_files_part_unreadable"]: "The service's list of TGOS versions is damaged in one place. Whoever runs the service has to replace it. If this comes back after that:",
@@ -428,6 +429,7 @@ BY_ADVICE = {
     REMEDIATION["verifier_files_unreadable"]: whygame.LIST_DAMAGED,
     REMEDIATION["verifier_files_part_unreadable"]: whygame.FILES_UNKNOWN,
     REMEDIATION["files_not_listed"]: whygame.FILES_UNKNOWN,
+    REMEDIATION["files_not_reached"]: whygame.FILES_NOT_REACHED,
 }
 
 

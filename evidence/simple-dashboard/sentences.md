@@ -111,8 +111,13 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **files_unreadable**
 
-- Engine: The start files were not compared: the list of published versions (data/reference/boot-files.json) is missing or has a part that cannot be read. Install the TGOS update and restart. If this stays, the damaged list is the previous version's, and the update after that one replaces it.
-- Simple: This says nothing about the files on this PC: the list of TGOS versions that they're compared with is damaged. Install TGOS updates, then restart. If this comes back, the next update after that one replaces the damaged list.
+- Engine: The start files were not compared: the list of published versions (data/reference/boot-files.json) is missing or has a part that cannot be read. Install the TGOS update and restart. If this stays, the damaged list is the previous version's, and the update after that one replaces it, or a pinned version's: `ostree admin status` shows that one, and with `sudo ostree admin pin --unpin NUMBER` the next update removes it.
+- Simple: This says nothing about the files on this PC: the list of TGOS versions that they're compared with is damaged. Install TGOS updates, then restart. If this comes back, the next update after that one replaces the damaged list. If you pinned an older version, the damaged list can be that one's.
+
+**files_not_reached**
+
+- Engine: The start files were not compared, because the way this PC started is not the one that TGOS accepts: MB-2 and K-1 say what stood in the way and what to do. This says nothing about the start files themselves.
+- Simple: This says nothing about the start files themselves. What to do stands at the other failed checks: once they pass, TGOS compares the files.
 
 **verifier_files_unreadable**
 
@@ -463,6 +468,8 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - The list of TGOS versions that the start files are compared with is damaged
 
 - The system's start files aren't on the list of TGOS versions that they were compared with
+
+- The system's start files weren't compared, because this PC started in another way than TGOS's own
 
 - It shows whether this PC meets the security requirements: what Epic publishes for Easy Anti-Cheat on Linux, plus a few things that only TGOS asks for. TGOS checks this itself. Whether a game lets you play is up to its publisher and its anti-cheat.
 

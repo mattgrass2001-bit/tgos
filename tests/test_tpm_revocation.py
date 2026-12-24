@@ -16,6 +16,7 @@ import datetime as dt
 import hashlib
 import importlib.util
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -286,6 +287,44 @@ def test_a_stored_anchor_that_its_issuer_revoked_is_not_used(world, ek):
     assert any("test/test-ica-as-root.crt" in d and "was revoked" in d for d in st.dropped_anchors), st.dropped_anchors
     r = _check(root, ek, _leaf(ek, ik))
     assert not r.ok, r
+
+
+@pytest.mark.parametrize("twice", ["revoked", "serial"])
+def test_a_list_with_a_key_twice_is_not_read(world, ek, twice):
+    """Of two values the last would win without a word (D-466)."""
+    root, k, ik, _ica = world
+    _write_list(root, [(k.public_key(), 0x5001)])
+    assert not _check(root, ek, _leaf(ek, ik)).ok, "control: the issuing CA is revoked"
+    text = (root / LIST).read_text()
+    (root / LIST).write_text(text.rstrip()[:-1] + ', "revoked": []}' if twice == "revoked" else re.sub(r'("serial": *"0x5001")', r'\1, "serial": "0x9999"', text))
+    r = _check(root, ek, _leaf(ek, ik))
+    assert not r.ok and any("could not be read" in p for p in r.problems), r.problems
+
+
+@pytest.mark.parametrize("index", ["damaged", "missing", "a link to nothing"])
+def test_the_list_counts_whatever_state_the_index_beside_it_is_in(world, ek, index):
+    root, k, ik, _ica = world
+
+    def damage():
+        (root / "index.json").unlink()
+        if index == "damaged":
+            (root / "index.json").write_text('{"format": ')
+        elif index == "a link to nothing":
+            (root / "index.json").symlink_to("nothing.json")
+    damage()
+    assert _check(root, ek, _leaf(ek, ik)).ok, "control: without a list of revocations"
+    said = [s for s in _verifier_store(root).skipped if s.startswith("index.json")]
+    assert bool(said) == (index != "missing"), said
+    _write_list(root, [(k.public_key(), 0x5001)])
+    r = _check(root, ek, _leaf(ek, ik))
+    assert not r.ok and any("revoked" in p for p in r.problems), r.problems
+
+
+def test_a_list_that_is_a_link_to_nothing_refuses_every_ek_certificate(world, ek):
+    root, _k, ik, _ica = world
+    (root / LIST).symlink_to("nothing.json")
+    r = _check(root, ek, _leaf(ek, ik))
+    assert not r.ok and any("could not be read" in p for p in r.problems), r.problems
 
 
 @pytest.mark.parametrize("damage", ["not json", "format", "hash", "key swapped", "serial", "missing issuer",

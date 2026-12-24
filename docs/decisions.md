@@ -9202,7 +9202,8 @@ does (2026-12-22)**
 - **Decision:**
   1. An entry that has anything under `withdrawn`, or a key that looks like it or like a misspelling of it anywhere inside, and cannot be read refuses the kernel that it names. Where no kernel can be told, the whole list refuses every kernel until it is repaired. So does such a key outside the entries, and a list that is there and
      cannot be read: only a file that does not exist is no list.
-  2. A withdrawal counts for a kernel when either of its two digests is one of that kernel's, in either place: a kernel file has one of each, so another one beside it is a mistake. `tools/bootfiles.py verify` stops on two Authenticode digests for one file or one kernel version, and on a key that the list does not have.
+  2. A withdrawal counts for a kernel when either of its two digests is one of that kernel's, in either place, or when it names the kernel's version: a kernel file has one of each, and a version is one kernel, so what does not fit is a mistake. `tools/bootfiles.py verify` stops on two Authenticode digests for one file or one kernel
+     version, and on a key that the list does not have; `tools/deployments.py verify` on such a key too.
   3. K-10 then says that the list is what is wrong, and that its keeper has to repair it, not the player. `tgos verifier` says it when it starts.
   4. A list in which one object has a key twice is not read at all, because of two values one would win without a word. The same holds for the lists of deployments and of kernel modules (`deployments.json`, `kernel-modules.json`).
      The tools that write these lists read them in the same way, so none of them writes such a list again with one of the two values gone.
@@ -9212,6 +9213,7 @@ does (2026-12-22)**
      where it reads the ones that the verdict needs. And on a PC, the lists of its other installed versions do not stand in for the running version's own when that is missing (`boot-files.json`, `deployments.json`, `kernel-modules.json`).
   8. The same holds for the day from which on a build is refused ([D-331](#d-331), [D-332](#d-332)): under a misspelled key, twice in an entry, or outside the entries it would never come. In `boot-files.json` such an entry cannot be read. A verifier does not start with such a `grub-allowlist.json`; in the list of another
      installed version the mistake is named.
+  9. The list of revoked TPM certificates ([D-119](#d-119)) follows the same rules: with a key twice it cannot be read, which refuses every EK certificate, and it counts whatever state the index beside it is in.
 - **Why a misspelled key counts and an unknown one does not:** a PC that went back to an older version also reads the lists of the newer one, which may have keys that the older does not know. An unknown key alone must not refuse it.
 - **What follows for the list:** its format name never changes in this file, and no new key gets a name with `withdr` or `refus` in it, or an older version refuses its start ([building](build-and-test.md#changing-the-base)). A new format needs a new file name.
 - **Consequence:** a mistake in the list stops every PC at that verifier, and it is seen at once. The image build and `tools/bootfiles.py verify` stop on such a list, so it does not reach a release.
@@ -9225,7 +9227,8 @@ does (2026-12-22)**
 - **Context:** a verifier compares a start with the list it was installed with. A PC with a newer release than that list knows was told that its initrd "was exchanged or built on this PC", and advised to undo a change that it did not have ([KI-546](known-issues.md)).
 - **Decision:**
   1. K-10 still fails: what is not listed is not proven. But a verifier's result names both explanations, a list that does not know the PC's release (a newer one, or a developer build) or a changed file, and says that the list cannot tell which. It names the newest release in the list, and the advice begins with updating the verifier.
-  2. On the PC itself the list is the PC's own and names each installed version, so there the text says that the initrd was exchanged or built on the PC. While a part of the list cannot be read, neither text accuses anybody: that part may be the one for this start, and the advice begins with it. Where the
+  2. On the PC itself the list is the PC's own and names each installed version, so there the text says that the initrd was exchanged or built on the PC. A verifier's list may also know the kernel and not its file, because a new signature changes only the file. And where the way of the start is not
+     accepted, for example because a newer release brought a GRUB that the verifier does not know, no file was compared: K-10 then says that, and points to MB-2 and K-1. While a part of the list cannot be read, neither text accuses anybody: that part may be the one for this start, and the advice begins with it. Where the
      damaged list is a verifier's, the advice says that its keeper has to replace it, because the player cannot.
   3. A kernel that was withdrawn gets its own advice, to install the update, and not the one about changed start files. The dashboard and `tgos why` name the check after its reason: withdrawn, a damaged list, or files that the list does not name.
   4. The signed check carries `newest_release`, `cause` and `unreadable` in its evidence, so that a game server can tell its own old list from a changed PC. `tgos verifier` prints the newest release when it starts.
