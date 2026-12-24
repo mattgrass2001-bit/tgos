@@ -1,0 +1,33 @@
+name: Launcher news
+
+# Once a week: do today's Steam and today's Epic Games Launcher still write their logs in the form that `tgos why` reads? If not, one issue stands open in this repository, with what is missing,
+# until `dev` reads it again (D-407). Before this, a changed log would have been found by a player whose game closed without an explanation.
+# It fetches the two public installers, unpacks them and looks for texts in them. Nothing of them is started or kept, and nothing in the repository changes.
+#
+# GitHub starts a schedule from the default branch only, so this file counts as it stands on `main`; the reader and the tool come from `dev`.
+on:
+  schedule:
+    - cron: "20 6 * * 5"                             # Fridays: Valve and Epic mostly publish in the days before
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write                                      # the one issue
+
+concurrency:
+  group: tgos-launcher-news
+
+jobs:
+  look:
+    name: are the logs still in the known form
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+          persist-credentials: false
+      - run: command -v unsquashfs || { sudo apt-get update -q && sudo apt-get install -y -q squashfs-tools; }
+      - run: bash tools/launcher-news-issue.sh
+        env:
+          GH_TOKEN: ${{ github.token }}

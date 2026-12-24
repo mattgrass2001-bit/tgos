@@ -63,7 +63,7 @@ def test_the_management_engines_version_as_the_kernel_shows_it(tmp_path):
     assert tpmrefcode.me_version(str(tmp_path / "none" / "fw_ver")) is None
 
 
-BITLOCKER = "if Windows with BitLocker is on this PC, have its recovery key ready first."
+BITLOCKER = "have any BitLocker recovery key and disk passphrase ready first."
 
 
 def notes(maker: str, parts=(6, 32, 0, 6), date="", me=None, cpu=None, virtualization="none", vendor="") -> list[tpminfo.Note]:
