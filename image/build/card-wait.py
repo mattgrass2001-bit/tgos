@@ -1,11 +1,14 @@
 #!/usr/bin/python3
-"""Let an SD card, and a disk with the name "steamgames", wait until the PC is unlocked (KI-318, D-271).
+"""Let an SD card, and a disk with the name "steamgames", wait until the PC is unlocked (KI-318, D-271), and keep ntfsfix away from Windows' disks (KI-505, D-440).
 
 usage: card-wait.py [ROOT]
 
 The base's udev rules start /usr/libexec/hwsupport/block-device-event.sh as root for each such disk that is plugged in. It checks that the disk came within the last 30 seconds and
 then has it repaired and mounted, also while the screen is locked and before anybody has logged in. This puts one line before that: wait for tgos-wait-for-unlock.
-It has to stand after the check of the 30 seconds, or a disk that waited longer would never be mounted.
+It has to stand after the check of the 30 seconds, or a disk that waited longer would never be mounted. tgos-wait-for-unlock also ends it there for a disk that is built in: the rules
+start for an eMMC disk too, which has a name like an SD card's and may hold Windows.
+For a disk with NTFS the second script, steamos-automount.sh, runs ntfsfix. That empties the journal, which a Windows that is asleep (Fast Startup) still needs, and marks each NTFS volume as damaged, a sound one
+too. This takes that line out. The driver that mounts the disk next looks by itself: when Windows is asleep it mounts read-only and changes nothing.
 The build stops when one of the base's five files is no longer the one that was read (AS_READ), when another file starts one of its two scripts, or when another udev rule names a mount.
 Whoever stops here reads the new files, looks where the line belongs, and writes their new SHA-256 into AS_READ.
 """
@@ -18,6 +21,8 @@ from pathlib import Path
 EVENT = "usr/libexec/hwsupport/block-device-event.sh"
 MOUNTS = "usr/libexec/hwsupport/steamos-automount.sh"
 WAIT = '/usr/libexec/tgos/tgos-wait-for-unlock "$DEVBASE" || exit 0'
+REPAIR = '        ntfsfix "${DEVICE}" || ret=$?\n'
+NO_REPAIR = "        : # TGOS (D-440): no ntfsfix. It empties the journal that a sleeping Windows still needs; the driver mounts such a disk read-only.\n"
 PLACE = re.compile(r'^( +)(/usr/libexec/hwsupport/steamos-automount\.sh add "\$\{DEVBASE\}")$', re.M)
 AS_READ = {                                                                     # Bazzite 45.20261221
     EVENT: "a648cd3602665b0e1daa861d3942a4cca5d9d5b109fde3cc10a4e2b09247619d",
@@ -60,6 +65,10 @@ def main(root: Path) -> str | None:
     text = (root / EVENT).read_text()
     if len(PLACE.findall(text)) != 1:
         return f"/{EVENT} has no single place for the wait"
+    mounts = (root / MOUNTS).read_text()
+    if mounts.count(REPAIR) != 1 or mounts.count("ntfsfix") != 1:
+        return f"/{MOUNTS} does not start ntfsfix once: read how it treats NTFS now"
+    (root / MOUNTS).write_text(mounts.replace(REPAIR, NO_REPAIR))
     (root / EVENT).write_text(PLACE.sub(lambda m: f"{m[1]}{WAIT}\n{m[0]}", text))
     return None
 
@@ -68,4 +77,4 @@ if __name__ == "__main__":
     why = main(Path(sys.argv[1] if len(sys.argv) > 1 else "/"))
     if why:
         sys.exit(why)
-    print("SD cards and disks named steamgames wait until the PC is unlocked")
+    print("SD cards and disks named steamgames wait until the PC is unlocked, and nothing runs ntfsfix by itself")

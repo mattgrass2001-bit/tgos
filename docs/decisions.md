@@ -309,6 +309,8 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-389](#d-389) | When the PC went off by itself, TGOS says why where the processor has noted it; heat and a hardware error get a notice | accepted, for version 0.9, adds to [D-251](#d-251); UNIT | 2026-12-24 |
 | [D-395](#d-395) | A disk that could not read, save or keep some data is told of, from btrfs's own counts; and a home folder that has gone read-only, at once | accepted, for version 0.9, adds to [D-056](#d-056); UNIT, VIRTUAL | 2026-12-24 |
 | [D-396](#d-396) | A newer version that is out and that the update server does not offer counts as an update that did not work; the month warning waits for 90 days on a PC with added packages too | accepted, for version 0.9, adds to [D-387](#d-387); UNIT | 2026-12-24 |
+| [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
+| [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
 
 ## Records
 
@@ -9090,3 +9092,50 @@ does (2026-12-22)**
   4. *Switch on more of the kernel's own protections and call it a match.* All of them fall with the kernel. Those worth a trial are listed in the [survey](../evidence/kernel-layer/survey-2.md), each with what is known of its price.
 - **Consequences:** the gap stays open, and what a layer would need is known more exactly. One idea for the kernel itself came out of it: the switches of the security modules' hooks could be read-only after the start, as others are; the kernel leaves them changeable. It was not proposed to anyone.
 - **Evidence:** E-574 to E-578, [record](../evidence/kernel-layer/README.md), [second survey](../evidence/kernel-layer/survey-2.md).
+
+### D-425
+
+**A developer build has the number of the version it leads up to and is called its pre-release (2026-12-24)**
+
+- **Status:** accepted, from the first developer build with the number 0.9.0. The names are shown by unit tests (UNIT); the way from 0.1.10 to such a build and back is E-845.
+- **Context:** the developer branch `dev` is where software goes before its tests are done, and `main` gets it when they are. The developer builds kept the number of the last release until the next release was prepared, so a build with nearly all of 0.9 called
+  itself 0.1.10 on the page Updates and in the terminal's greeting, and the boot menu gave no number at all. Somebody who tries it could not tell it from the tested 0.1.10 there.
+- **Decision:**
+  1. After a release the number on `dev` is raised to the next version's at once, not when its release is prepared.
+  2. A developer build says "pre-release" beside that number: in the name of the system, which the boot menu shows, in the terminal's greeting, in the notice after the change, and on the page Updates and in `ujust tgos-updates status`, with the start of its digest, because all builds of one number are pre-releases of it.
+     The tested version has the same number without the word; its line in the boot menu stays `TGOS (Bazzite-based)`, without a number. Two places do not say it: the dashboard's box "About" has the number alone, and the desktop's "About this System" still has Bazzite's name and Fedora's number (read in
+     KDE's and Bazzite's sources, not on a screen).
+  3. A pre-release gets no page among the project's releases on GitHub. From 0.9 on installed PCs read that page and would tell their owners of an update that does not come ([D-396](#d-396)).
+  4. The development PC follows the developer builds, so that they are used while the tests still run. `tools/load-dev-build.py` loads its first one: that PC has added packages, which `bootc switch` would drop, and `rpm-ostree rebase` does not bring a version's kernel parameters (KI-08), so the program adds them. It pins the last tested version first, which therefore
+     stays in the boot menu however many builds follow. For the first build of a new version a VM goes the
+     whole way first: from the last tested version to the build, a start that passes its checks, and back (`lab/github-dev-test.sh`). The builds after it come by the daily update, untested.
+- **What a pre-release does not change:** it is no release. The release run, the page of [criteria](release-criteria-0.9.md) and [D-140](#d-140)'s start of the published version on the development PC come before `stable` moves, as before.
+- **The change of the signing keys ([D-360](#d-360)):** from the first developer build that ships new keys until its version is `stable`, `ujust tgos-updates` cannot load the last tested version there, because that one is not signed with the new keys. The pinned version has its own keys, and the ways back below do not load it again.
+- **The way back on the development PC:** while a build runs, `python3 -I tools/load-dev-build.py --back`: the pinned version starts next, with its packages, and nothing is loaded. When a build does not start, the pinned version's line in the boot menu, and there **at once** `ujust tgos-updates hold`,
+  because that PC follows the version's own address (D-140); a PC that follows `stable` uses `ujust tgos-updates`. Until then the daily update still follows the first entry of the boot menu, the developer builds, and loads a newer one with the settings of the older version that runs. If it
+  has done so before the command, the command offers `bootc switch`, which drops added packages: answer no, and use `--back` there too.
+- **Rejected:** (1) A number of its own, such as `0.9.0-pre.1`: the programs that compare versions, the lists of boot files and the lab read three numbers, and GitHub's build of the tag has to give the image that was tested. (2) A third address between `dev` and `stable` for builds that passed a
+  short test: another place to publish and to keep apart, for one PC. (3) To hold the development PC on single builds that were tried in a VM: it would see each change a day or more later, and trying things early is what the builds are for.
+- **Consequences:** `ujust tgos-updates back` and the button on the page Updates choose between two version numbers, so they do not go from a pre-release to the tested version, which follows another address, nor from one build to the other. There the boot menu and `ujust tgos-updates` are the way back
+  ([guide](install-and-recovery.md#6-updates)).
+- **Evidence:** E-845, `tests/test_pre_release.py`, `tests/test_load_dev_build.py`, a second review of the way back.
+
+### D-440
+
+**The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-870). VIRTUAL with an emulated eMMC disk, and 19 of 19 checks with SD cards and a USB disk in a VM with the whole image; **[UNTESTED]** on a PC with an eMMC disk.
+- **Context:** the base's scripts for SD cards ([D-271](#d-271)) start for each disk with the name `mmcblk*`. A built-in eMMC disk has such a name too. So root ran `ntfsfix` on a Windows there at each start, also when it was asleep, `fsck -y` on the partitions of other systems,
+  and mounted an EFI partition that was not in use so that every program could write to it ([KI-505](known-issues.md)). For a disk with NTFS `ntfsfix` is wrong in any case: it empties the journal of a sleeping Windows, and marks a sound disk as damaged.
+- **Decision:**
+  1. `tgos-wait-for-unlock` goes on only for an SD card (the kernel's type `SD`) and for a disk whose path in `/sys` goes through a USB port. No answer counts as "built in".
+  2. `card-wait.py` takes `ntfsfix` out of the base's script. The driver `lowntfs-3g` looks for a sleeping Windows by itself and mounts read-only then.
+  3. The build stops when the base's script does not have exactly that one `ntfsfix`.
+- **Rejected alternatives and why:**
+  1. A rule of udev's in the place of the base's. A change of the base's rule would then go past the build's check of the five files, and a rule cannot be tried as easily as a program.
+  2. The property `HOTPLUG` of `lsblk`, or `removable` in `/sys`. In a VM both say 0 for a USB disk when the mainboard does not say what its port is for. Games on a USB disk would then stay away on some PCs.
+  3. `ntfsfix` only when Windows is not asleep. It would still mark each sound disk as damaged, and what the driver itself does not write to (a journal that Windows left open) may belong to a Windows that is asleep.
+  4. Not mounting NTFS cards at all. People keep games on them.
+- **Consequences:** a built-in eMMC disk opens with a click **[UNTESTED]**, as Windows' partition on an SSD does. A card with NTFS that a sleeping Windows still uses is read-only until Windows was shut down completely, and so is one that was pulled out of a running
+  Windows without "Eject", until it was in Windows once more. The base's service for built-in drives still mounts the named ext4 and btrfs partitions of SSDs and hard disks at each start.
+- **Evidence:** E-870, [record](../evidence/fixes/windows-on-a-built-in-disk/README.md), `tests/test_card_wait.py`, `tests/test_sleeping_windows.py`, the VM case `a-card-waits-until-the-pc-is-unlocked`.
