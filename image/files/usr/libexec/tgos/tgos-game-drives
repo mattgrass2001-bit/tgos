@@ -292,12 +292,11 @@ def check(raw: str, home: str, mounts: list[Mount], ids: dict[str, str] | None =
                 out.append(Finding("note", "This folder is on a drive that mounts when it is first used (`autofs`), and it was not mounted when the table was read, so its file system is not known. Run this again."))
             if ro and not windows_left_it:
                 out.append(Finding("problem", "The drive is mounted read-only: Steam cannot install or update games here."))
-                if m.fstype in NTFS | {"fuseblk"}:
-                    # A Windows that sleeps on this very disk keeps it read-only by a file, which ntfsfix does not touch: it would empty the journal and change nothing for the person
-                    gone = ("copy your games to a drive with Btrfs or ext4: this one stays read-only." if os.path.exists(os.path.join(m.point, "hiberfil.sys")) else
-                            f"close the drive in the file manager and run `sudo ntfsfix {shlex_quote(m.source)}` once: a Windows that is only asleep would lose what it had not saved.")
-                    out.append(Finding("note", "Most likely Windows has not let go of this drive. Start that Windows and shut it down completely (hold Shift while you click Shut down), or eject the drive there. "
-                                               f"Only if that Windows is gone for good, {gone}"))
+            if windows_left_it:
+                # A Windows that sleeps on this very disk keeps it read-only by a file, which ntfsfix does not touch: it would empty the journal and change nothing for the person
+                gone = ("copy your games to a drive with Btrfs or ext4: this one stays read-only." if os.path.exists(os.path.join(m.point, "hiberfil.sys")) else
+                        f"close the drive in the file manager and run `sudo ntfsfix {shlex_quote(m.source)}` once: a Windows that is only asleep would lose what it had not saved.")
+                out.append(Finding("note", f"Only if that Windows is gone for good, {gone}"))
             if "noexec" in m.options:
                 out.append(Finding("problem", "The drive is mounted with `noexec`: programs cannot be started from it, so its games will not run. Mount it without that option (it is set by the mount options, "
                                               "for example in /etc/fstab, or by the file manager that mounted it)."))
