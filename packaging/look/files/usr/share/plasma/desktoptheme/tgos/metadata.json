@@ -1,0 +1,16 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "TGOS"
+            }
+        ],
+        "Description": "Glass surfaces with one hairline and one soft shadow",
+        "EnabledByDefault": true,
+        "Id": "tgos",
+        "License": "Apache-2.0",
+        "Name": "TGOS",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "5.0"
+}

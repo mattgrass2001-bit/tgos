@@ -1,0 +1,181 @@
+#!/usr/bin/python3 -I
+"""The games that were played last, for the start menu: one line of JSON, [{"name", "open", "picture"}], the newest first.
+
+It reads what Steam, Heroic and Lutris write down themselves, with the readers of `tgos games`, and nothing else: no launcher is asked, none of its files is
+changed, nothing is sent. (Lutris's list is a database, read from a copy in memory below /run/user.) "open" is an address that the launcher itself has
+registered with the system (steam://, heroic://, lutris:), made only from an id that has the form the launcher gives it. A picture is a file that the launcher
+has already fetched. Whatever cannot be read is left out: the menu then shows fewer games, never an error.
+"""
+import json
+import re
+import sys
+from datetime import datetime
+from hashlib import sha256
+from pathlib import Path
+from time import monotonic, time
+from urllib.parse import quote
+
+sys.path.insert(0, "/usr/lib/tgos/src")
+from tgos import games as G  # noqa: E402
+from tgos import launchers as L  # noqa: E402
+
+MOST = 12                                            # the menu shows three; the others are for the places of games that somebody took out
+PLAIN = re.compile(r"[A-Za-z0-9._-]{1,100}")
+PICTURES = "library_header.jpg", "header.jpg", "library_header_image.jpg"
+LARGEST = 20 * 1024 * 1024
+HIDDEN = re.compile(r'"id":\s*"hidden"[^{}]{0,400}?"added":\s*\[([\d,\s]{0,200000})\]')
+# Heroic's store -> its list of the player's games, the list's name in it, and the store's word in heroic://
+HEROIC_LISTS = (("store_cache/legendary_library.json", "library", "legendary"), ("store_cache/gog_library.json", "games", "gog"),
+                ("store_cache/nile_library.json", "library", "nile"), ("sideload_apps/library.json", "games", "sideload"))
+
+
+def picture(path: Path) -> str:
+    """The file's address, or nothing when it is no file that a menu should load. A JPEG that was cut off while it was fetched would be gray below."""
+    try:
+        if not path.is_file() or not 0 < (size := path.stat().st_size) <= LARGEST:
+            return ""
+        with path.open("rb") as f:
+            if f.read(2) == b"\xff\xd8":
+                f.seek(max(0, size - 4096))                # some programs write a few words behind the end
+                if b"\xff\xd9" not in f.read():
+                    return ""
+        return path.resolve(strict=True).as_uri()
+    except (OSError, ValueError, RuntimeError):
+        return ""
+
+
+def played(value) -> float:
+    """Seconds since 1970, 0 for never. A time that is still to come is a wrong clock and counts as never."""
+    try:
+        when = datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp() if isinstance(value, str) and not value.isdigit() else float(value or 0)
+    except (ValueError, TypeError, OverflowError, AttributeError):
+        return 0.0
+    return when if 0 < when < time() + 86400 else 0.0
+
+
+def changed(file: Path) -> float:
+    try:
+        return file.stat().st_mtime
+    except OSError:
+        return 0.0
+
+
+def hidden(root: Path) -> set[int]:
+    """The games that somebody hid in Steam: it keeps them as a collection "hidden", in the settings that it shares between PCs and in an older file."""
+    found = set()
+    for file in (*root.glob("userdata/*/config/cloudstorage/cloud-storage-namespace-1.json"), *root.glob("userdata/*/config/localconfig.vdf")):
+        try:
+            if file.stat().st_size > LARGEST:
+                continue
+            text = file.read_text(errors="replace")
+        except OSError:
+            continue
+        for ids in HIDDEN.findall(text.replace("\\", "")):               # a text inside a text: the quotes have backslashes before them
+            found |= {int(n) for n in re.findall(r"\d{1,10}", ids)}
+    return found
+
+
+def steam(home: Path, late):
+    seen = set()                                     # a drive can stand in both of Steam's lists, and behind a link
+    for root in G.steam_roots(home):
+        cache, unwanted = root / "appcache/librarycache", hidden(root)
+        for folder in G.library_folders(root, [], home)[:G.MAX_LIBRARIES]:
+            apps = G.steamapps_dir(folder)
+            if not apps or late() or (real := apps.resolve()) in seen:
+                continue
+            seen.add(real)
+            for file in sorted(apps.glob("appmanifest_*.acf"), key=changed, reverse=True)[:G.MAX_MANIFESTS]:       # Steam writes the day of playing into it
+                if late():
+                    return
+                try:
+                    state = G.get_ci(G.read_vdf(file), "AppState")
+                except (OSError, G.VdfError):
+                    continue
+                if not isinstance(state, dict):
+                    continue
+                appid, name, flags = G.number(G.get_ci(state, "appid")), G.get_ci(state, "name"), G.number(G.get_ci(state, "StateFlags"))
+                when = played(G.get_ci(state, "LastPlayed"))
+                if not when or not appid or appid in unwanted or not isinstance(name, str) or G.TOOL_NAME.match(name) or not (flags or 0) & G.STATE_FULLY_INSTALLED:
+                    continue
+                yield when, name, f"steam://rungameid/{appid}", lambda cache=cache, appid=appid: steams_picture(cache, appid)
+
+
+def steams_picture(cache: Path, appid: int) -> str:
+    """Steam puts them into a folder for each game, since 2024 with a folder for each version of the picture in between; before 2023 all lay side by side."""
+    places = [cache / str(appid) / name for name in PICTURES] + [p for name in PICTURES for p in sorted((cache / str(appid)).glob(f"*/{name}"))] + [cache / f"{appid}_header.jpg"]
+    return next(filter(None, map(picture, places)), "")
+
+
+def heroic(home: Path, late):
+    for base in (home / rel for rel in L.HEROIC):
+        times = read(base / "store/timestamp.json")
+        if not isinstance(times, dict) or not times:
+            continue
+        for file, key, store in HEROIC_LISTS:
+            library = read(base / file)
+            for game in L.dicts(library.get(key) if isinstance(library, dict) else None):
+                app, name = L.text(game.get("app_name")), L.text(game.get("title"))
+                note = times.get(app)
+                when = played(note.get("lastPlayed")) if isinstance(note, dict) else 0
+                if when and name and PLAIN.fullmatch(app) and game.get("is_installed") is not False:
+                    pictures = [game.get("art_cover"), game.get("art_background"), game.get("art_square")]
+                    yield when, name, f"heroic://launch?appName={quote(app)}&runner={store}", lambda base=base, pictures=pictures: heroics_picture(base, pictures)
+
+
+def heroics_picture(base: Path, addresses: list) -> str:
+    """Heroic keeps a picture under the SHA-256 of its address. A game that was added by hand has a file of the player's."""
+    for address in filter(None, map(L.text, addresses)):
+        found = picture(Path(address.removeprefix("file://"))) if address.startswith(("/", "file:///")) else picture(base / "images-cache" / sha256(address.encode()).hexdigest())
+        if found:
+            return found
+    return ""
+
+
+def lutris(home: Path, late):
+    for data in (home / rel for rel in L.LUTRIS_DATA):
+        path = data / "pga.db"
+        if not path.is_file():
+            continue
+        try:
+            with L.database(path, 0.5) as con:
+                rows = [dict(r) for r in con.execute("SELECT id, substr(name, 1, 400) AS name, substr(slug, 1, 400) AS slug, runner, lastplayed FROM games WHERE installed = 1 "
+                                                     "AND lastplayed > 0 ORDER BY lastplayed DESC LIMIT 12")] if L.real_table(con, "games") else []
+        except Exception:  # noqa: BLE001 - the broken list of one Lutris must not hide the other one's
+            continue
+        for row in rows:
+            name, slug, when = L.text(row["name"]), L.text(row["slug"]), played(row["lastplayed"])
+            if when and name and isinstance(row["id"], int) and row["runner"] != "steam" and not L.is_launcher(name):
+                files = [data / kind / f"{slug}.{end}" for kind in ("banners", "coverart") for end in ("jpg", "png")] if PLAIN.fullmatch(slug) else []
+                yield when, name, f"lutris:rungameid/{row['id']}", lambda files=files: next(filter(None, map(picture, files)), "")
+
+
+def read(path: Path):
+    try:
+        return G.read_json(path)
+    except (OSError, G.VdfError):
+        return None
+
+
+def recent(home: Path, seconds: float = 2.0) -> list[dict]:
+    end, found = monotonic() + seconds, []
+    for launcher in (heroic, lutris, steam):         # the one that can have thousands of files comes last
+        try:
+            for game in launcher(home, lambda: monotonic() > end):
+                found.append(game)
+        except Exception:  # noqa: BLE001 - one launcher's broken file must not empty the menu
+            continue
+    out, seen = [], set()
+    for _, name, address, find in sorted(found, key=lambda g: -g[0]):
+        name = G.clean(name, 80)
+        if name and name.casefold() not in seen and len(out) < MOST:
+            seen.add(name.casefold())
+            try:
+                shown = find()
+            except Exception:  # noqa: BLE001 - a game without its picture is still a game
+                shown = ""
+            out.append({"name": name, "open": address, "picture": shown})
+    return out
+
+
+if __name__ == "__main__":
+    print(json.dumps(recent(Path.home())))
