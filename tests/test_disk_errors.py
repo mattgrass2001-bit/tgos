@@ -93,9 +93,9 @@ def pc(tmp_path):
 # --- what is told ------------------------------------------------------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("count, title, why", [
-    ("read_errs", "The disk EXAMPLE SSD 1TB (nvme0n1) couldn't read some of its data", "The disk may be failing."),
-    ("write_errs", "The disk EXAMPLE SSD 1TB (nvme0n1) couldn't save some data", "The disk may be failing."),
-    ("flush_errs", "The disk EXAMPLE SSD 1TB (nvme0n1) couldn't save some data", "The disk may be failing."),
+    ("read_errs", "The disk EXAMPLE SSD 1TB (nvme0n1) couldn't read some of its data", "The disk may be failing, or it loses its connection."),
+    ("write_errs", "The disk EXAMPLE SSD 1TB (nvme0n1) couldn't save some data", "The disk may be failing, or it loses its connection."),
+    ("flush_errs", "The disk EXAMPLE SSD 1TB (nvme0n1) couldn't save some data", "The disk may be failing, or it loses its connection."),
     ("corruption_errs", "Some data from the disk EXAMPLE SSD 1TB (nvme0n1) came back damaged", "A file or a game may be broken."),
     ("generation_errs", "Some data from the disk EXAMPLE SSD 1TB (nvme0n1) came back damaged", "A file or a game may be broken."),
 ])

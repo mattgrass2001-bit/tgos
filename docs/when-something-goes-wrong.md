@@ -171,7 +171,7 @@ From version 0.9 on, TGOS looks for the reason when a game from Steam or Epic's 
 | "crashed", or "with an error" | Start it again. If it crashes every time, let Steam check its files: the game's Properties, Installed Files, Verify integrity |
 | "the PC ran out of memory" | [The section about memory](#the-pc-ran-out-of-memory-or-a-notice-says-memory-shortage-avoided) |
 | "the graphics card stopped responding" | [The section about the graphics card](#my-game-is-frozen-or-a-notice-says-the-graphics-card-stopped-responding) |
-| "its drive is gone" | Plug the drive in again, or restart the PC if it is a built-in one. Then restart Steam. If it happens again, try another cable. A built-in drive that disappears may be failing: copy your files to another one |
+| "its drive is gone" | Plug the drive in again, or restart the PC if it is a built-in one. Then restart Steam. If it happens again, try another cable. A built-in drive that disappears may be failing or lose its connection: copy your files to another one, and see [what to check](#a-notice-says-a-disk-is-failing-data-is-damaged-or-files-cant-be-saved-or-that-two-disks-hold-the-same-tgos) |
 | "after the PC woke up" | Start it again. Next time, close the game before the PC sleeps |
 | "without saying why" | Start it again and watch for a message in the game's own window. If you closed it yourself, ignore the notice |
 
@@ -333,7 +333,11 @@ A click on the notice opens the dashboard's page **Updates**. It has the details
   ([Install from the ISO](install-and-recovery.md#2-install-from-the-iso)).
 - **"The disk ... shows warning signs"**: the disk still works, but it has had errors. Keep a copy of your files on another disk.
 - **"The disk ... couldn't read some of its data"** or **"... couldn't save some data"** (from version 0.9 on): the disk answered with an error. Copy your important files to another disk **now**.
-  A disk with a cable: shut down and press the cable in firmly at both ends. If the notice comes again, replace the disk.
+  Then make sure that the connection is not the cause:
+  - A disk with a cable: shut down and press the cable in firmly at both ends.
+  - An SSD on the mainboard (its name begins with `nvme`): shut down and take the PC off the power for ten seconds. If the notice comes again, install the newest BIOS and the newest firmware of the SSD, from their makers' pages. Mind [the BitLocker key](#four-things-to-know-first) first.
+
+  If the notice still comes, replace the disk.
 - **"Some data from the disk ... came back damaged"** (from version 0.9 on): TGOS checks what it reads from the disk, and something was not what had been saved. Copy your important files to another disk **now**. Then:
   1. Let the launcher check the files of your games, also of those that still start. In Steam: right-click the game, **Properties**, **Installed Files**, **Verify integrity of game files**. A file of your own that no longer opens has to come from a copy.
   2. If the memory (RAM) runs overclocked or with a memory profile (XMP or EXPO), turn that off in [the BIOS settings](#four-things-to-know-first). Mind the BitLocker key first. Bad memory damages files on a disk that is fine.

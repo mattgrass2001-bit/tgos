@@ -71,3 +71,11 @@ When a disk refuses new data, btrfs counts write errors and makes the file syste
 | UNIT | `tests/test_disk_errors.py`: write errors, a home folder that is read-only, and a second disk with a read error at the same time: one urgent notice with the order copy, restart, stick, and one about the second disk. After the restart the counts that btrfs could still save are told |
 | Real btrfs, no whole PC | A file system in a file whose store ran full, in a container with Linux 6.18: btrfs made it read-only, the id that the program got is the one in `/sys/fs/btrfs`, and two runs of the program brought one notice. The files that had been saved before could be read |
 @@MX-VM@@
+
+## 5. An SSD that loses its connection
+
+Changed on the same day (case RR-05 of the edge cases, from public reports). An NVMe SSD can drop off the PC's bus when its power saving and the mainboard's do not get on. The kernel then writes "controller is down; will reset", and btrfs counts read or write errors although the SSD is fine. In
+[one report](https://discussion.fedoraproject.org/t/nvme-i-o-timeouts-and-dropouts/201330) ten seconds without power brought it back, and a newer BIOS ended it. The notice named only a failing disk, and the help page said to replace it.
+
+Now the notice for such an SSD says "The disk may be failing, or it loses its connection." The help page still puts the copy of the files first. Then it says to take the PC off the power for ten seconds and to install the newest BIOS and firmware before the SSD is replaced. UNIT for the words of the
+notice (`tests/test_disk_errors.py`). No SSD that does this was tried **[UNTESTED]**, and TGOS does not look for the kernel's lines.
