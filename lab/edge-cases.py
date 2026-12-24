@@ -7542,6 +7542,337 @@ def the_look_on_the_desktop(v: Edge):
     v.r.check(bar == BAR, f"and TGOS's own desktop comes back the same way: {bar}")
 
 
+OURS, KDES = "the page stands", "KDE's own page"             # what the frames of the look's pages write into the journal
+SIGN_IN, PARTS_OF_THE_PAGES = OPENS.format("plasmalogin", "plasma-login-greeter"), "/usr/lib64/qt6/qml/org/tgos/signin"
+PEOPLE = ("Maximiliane-Alexandra Constanze von Hohenstein-Wittelsbach zu Bayern", "\u0639\u0628\u062f \u0627\u0644\u0631\u062d\u0645\u0646 \u0628\u0646 \u0645\u062d\u0645\u062f \u0627\u0644\u0623\u0646\u0635\u0627\u0631\u064a", "Ben", "Carla", "Dimitrios", "Eva", "Friedrich")
+
+
+def typed(v: Edge, text: str) -> None:
+    """A password by a quick typist, and Return: QEMU presses one key after the other, each for a tenth of a second."""
+    for key in (*text, "ret"):
+        v.qmp("send-key", keys=[{"type": "qcode", "data": key}])
+    time.sleep(1.5)
+
+
+def pages_of(v: Edge, who: str, page: str) -> list[str]:
+    """What the frame of this page has said in this start, once for each time that it came: whose page took the screen."""
+    return v.answer(f"sudo journalctl -b --no-pager -o cat _UID=$(id -u {who}) | grep -F 'tgos-{page}: ' | sed 's/.*tgos-{page}: //'").splitlines()
+
+
+def comes(v: Edge, who: str, page: str, before: int, seconds: int = 60) -> str:
+    """Whose page it is, when one more has come than there were BEFORE."""
+    for _ in range(seconds):
+        if len(now := pages_of(v, who, page)) > before:
+            return now[-1]
+        wait(1)
+    return "no page"
+
+
+def sign_in_page(v: Edge, who: str = "tgos", how: str = "sudo systemctl start plasmalogin.service") -> str:
+    """A new sign-in screen that has WHO in front, with nothing left of the last one. Nobody is signed in at the screen."""
+    v.out("sudo systemctl stop plasmalogin.service; sudo systemctl stop user@$(id -u plasmalogin).service; sudo systemctl reset-failed plasmalogin.service; "
+          f"printf '[Greeter]\nPreselectedUser={who}\n' | sudo tee /etc/plasmalogin.conf.d/91-lab-who.conf")
+    before = len(pages_of(v, "plasmalogin", "sign-in"))
+    v.out(how)
+    page = comes(v, "plasmalogin", "sign-in", before)
+    wait(6)
+    return page
+
+
+def signed_in(v: Edge, who: str = "tgos") -> bool:
+    """WHO's desktop is at the screen, within a minute and a half."""
+    for _ in range(45):
+        if v.out("loginctl show-session $(loginctl show-seat seat0 -P ActiveSession) -P Name -P Class | xargs") == f"{who} user" and v.yes(f"pgrep -u {who} -x plasmashell >/dev/null"):
+            wait(12)
+            return True
+        wait(2)
+    return False
+
+
+def signed_out(v: Edge, who: str = "tgos") -> None:
+    v.out(f"sudo -u {who} env XDG_RUNTIME_DIR=/run/user/$(id -u {who}) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u {who})/bus "
+          f"qdbus-qt6 org.kde.Shutdown /Shutdown org.kde.Shutdown.logout; for i in $(seq 60); do pgrep -u {who} -x plasmashell >/dev/null || break; sleep 1; done; sleep 5")
+
+
+def locked(v: Edge) -> str:
+    """The desktop is locked, and whose page has come."""
+    before = len(pages_of(v, "tgos", "lock"))
+    v.out("sudo loginctl lock-sessions")
+    return comes(v, "tgos", "lock", before)
+
+
+def opens(v: Edge, seconds: int = 12) -> bool:
+    for _ in range(seconds):
+        if shown(v) == "Class=user LockedHint=no":
+            return True
+        wait(1)
+    return False
+
+
+def a_pc_with_people(v: Edge) -> None:
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; mkdir -p ~/.config/environment.d; "
+          "printf 'KWIN_COMPOSE=O2\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\n' > ~/.config/environment.d/lab.conf; sudo systemctl unmask plasmalogin.service")
+
+
+@case("D-510 RR-33", 60)
+def the_sign_in_and_the_lock(v: Edge):
+    """TGOS's pages for signing in and for the lock as people meet them: from the start of the PC to the desktop, on four screens, with ten accounts, long names and other languages, a wrong password three times,
+    Caps Lock, the keys on the screen, a password that only a German keyboard can type, an account without a password, the desktop locked and opened twenty times, a white picture of the person's own, somebody
+    else's open desktop, a restart from the sign-in screen, and a second monitor. The pictures are for eyes."""
+    a_pc_with_people(v)
+    v.out("".join(f"sudo useradd -m -c '{name}' lab-{n}; echo 'lab-{n}:{PASSWORD}' | sudo chpasswd; " for n, name in enumerate(PEOPLE)) + "sudo useradd -m -c 'No Password' lab-open; sudo passwd -d lab-open")
+    v.off()
+    front = f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE}"
+    v.start(front, wait=False)
+    monitor = Monitor(v.dir / "run/vnc.sock")
+    monitor.size(1920, 1080)
+    for i in range(9):
+        wait(3)
+        v.picture(f"front-00-start-{i}")
+    v.up()
+    v.r.check(v.ssh(SIGN_IN)[0] == 0 and pages_of(v, "plasmalogin", "sign-in")[-1:] == [OURS], "after the start the sign-in screen has TGOS's page")
+    v.picture("front-01-ten-accounts")
+    page = sign_in_page(v)
+    v.r.check(page == OURS, f"and again when it starts anew: {page}")
+    for width, height in ((1280, 720), (1080, 1920), (3840, 2160)):
+        monitor.size(width, height)
+        wait(6)
+        v.picture(f"front-02-{width}x{height}")
+        v.r.check(v.screen()[:2] == (width, height), f"the screen has {width}x{height} points")
+    monitor.size(1920, 1080)
+    wait(5)
+    keys(v, 0.1, "caps_lock")
+    wait(1)
+    v.picture("front-03-caps-lock")
+    keys(v, 0.1, "caps_lock")
+    v.click(1828, 1030)                                               # the button for the keys on the screen
+    wait(4)
+    v.picture("front-04-keys-on-the-screen")
+    of_the_page = "sudo -u plasmalogin env DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u plasmalogin)/bus busctl --user"
+    v.r.check(v.answer(f"{of_the_page} get-property org.kde.KWin /VirtualKeyboard org.kde.kwin.VirtualKeyboard visible") == "b true", "the button shows the keys on the screen")
+    v.click(1828, 1030)
+    wait(2)
+    for _ in range(3):
+        typed(v, "111")
+        wait(1)
+        v.picture("front-05-wrong-password")
+        wait(3)
+    wrong = v.answer("sudo journalctl -b --no-pager -o cat | grep -c 'pam_unix(plasmalogin:auth): authentication failure'")
+    v.r.check(wrong == "3" and shown(v) == "Class=greeter LockedHint=no", f"three wrong passwords were asked three times: {wrong}")
+    typed(v, PASSWORD)
+    v.picture("front-06-goes-in")
+    v.r.check(signed_in(v), "and the right one opens the desktop after them")
+
+    first = 0
+    for n in range(20):
+        page = locked(v)
+        time.sleep((1, 4)[n % 2])                                     # half the time somebody is quicker than the password check
+        typed(v, PASSWORD)
+        first += (came := opens(v))
+        if not came:
+            v.picture(f"front-07-still-locked-{n}")
+            wait(12)
+            typed(v, PASSWORD)
+            if page != OURS or not opens(v):
+                break
+    v.r.check(first == 20, f"the desktop was locked and opened with the first password {first} times of 20, the last time on {page}")
+    v.r.check(locked(v) == OURS, "the lock is TGOS's page")
+    wait(4)
+    v.picture("front-08-lock-at-rest")
+    typed(v, "111")
+    v.picture("front-08-lock-wrong-password")
+    wait(4)
+    keys(v, 0.1, "caps_lock")
+    wait(1)
+    v.picture("front-08-lock-caps-lock")
+    keys(v, 0.1, "caps_lock")
+    for width, height in ((1080, 1920), (3840, 2160), (1920, 1080)):
+        monitor.size(width, height)
+        wait(6)
+        keys(v, 0.1, "shift")
+        wait(2)
+        v.picture(f"front-09-lock-{width}x{height}")
+    typed(v, PASSWORD)
+    v.r.check(opens(v), "it opens after a wrong password and after the monitor has changed three times")
+    v.out("python3 -c 'import struct, zlib; c = lambda k, d: struct.pack(\">I\", len(d)) + k + d + struct.pack(\">I\", zlib.crc32(k + d)); "
+          "open(\"white.png\", \"wb\").write(b\"\\x89PNG\\r\\n\\x1a\\n\" + c(b\"IHDR\", struct.pack(\">IIBBBBB\", 640, 360, 8, 2, 0, 0, 0)) + c(b\"IDAT\", zlib.compress((b\"\\0\" + b\"\\xf4\" * 1920) * 360)) + c(b\"IEND\", b\"\"))'; "
+          "kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image $HOME/white.png")
+    v.r.check(locked(v) == OURS, "the lock has a white picture of the person's own")
+    wait(3)
+    typed(v, "111")
+    v.picture("front-10-lock-white-picture")
+    wait(4)
+    typed(v, PASSWORD)
+    v.r.check(opens(v), "and opens")
+
+    locked(v)
+    v.out("printf '[Greeter]\nPreselectedUser=lab-3\n' | sudo tee /etc/plasmalogin.conf.d/91-lab-who.conf; sudo busctl call org.freedesktop.DisplayManager /org/freedesktop/DisplayManager/Seat0 org.freedesktop.DisplayManager.Seat SwitchToGreeter")
+    v.ssh(SIGN_IN)
+    start = v.answer(BOOT_ID)
+    v.click(1870, 1030)
+    wait(1)
+    v.click(1790, 934)
+    wait(3)
+    v.picture("front-11-somebody-else-is-signed-in")
+    keys(v, 0.1, "ret")
+    wait(8)
+    v.r.check(v.answer(BOOT_ID) == start and v.yes("pgrep -u tgos -x plasmashell >/dev/null"), "Restart asks first while somebody else is signed in, and Return means Cancel")
+    v.out("sudo loginctl activate $(loginctl list-sessions --json=short | jq -r '.[] | select(.user == \"tgos\" and .seat == \"seat0\") | .session')")
+    wait(3)
+    typed(v, PASSWORD)
+    v.r.check(opens(v), "and their desktop is where they left it")
+
+    v.out("kwriteconfig6 --file kxkbrc --group Layout --key LayoutList de; kwriteconfig6 --file kxkbrc --group Layout --key Use true; sleep 6; echo \"$USER:zyzzyva9\" | sudo chpasswd")
+    letters = v.answer("busctl --json=short get-property org.freedesktop.Accounts /org/freedesktop/Accounts/User$(id -u) org.tgos.SignIn Letters | jq -r .data")
+    v.r.check(letters == "de", f"the account has told the sign-in screen its keyboard layout: {letters}")
+    signed_out(v)
+    page = sign_in_page(v)
+    v.picture("front-12-german-keyboard")
+    v.r.say(v.out("sudo cat /run/user/$(id -u plasmalogin)/tgos-letters /run/user/$(id -u plasmalogin)/tgos-letters.who"))
+    typed(v, "yzyyzva9")                                              # the keys that have these letters on them in the USA; on a German keyboard they give the password
+    v.r.check(page == OURS and signed_in(v), "a password that was set with a German keyboard opens the desktop")
+    v.out(f"rm ~/.config/kxkbrc; sleep 5; echo \"$USER:{PASSWORD}\" | sudo chpasswd")
+    signed_out(v)
+    for language in "de_DE", "ar_EG":
+        v.out(f"sudo localectl set-locale LANG={language}.UTF-8")
+        page = sign_in_page(v)
+        typed(v, "111")
+        v.picture(f"front-13-{language}")
+        v.r.check(page == OURS, f"the page comes with {language}: {page}")
+    v.out("sudo localectl set-locale LANG=en_US.UTF-8")
+    page = sign_in_page(v, "lab-open")
+    v.picture("front-14-no-password")
+    keys(v, 0.1, "ret")
+    v.r.check(page == OURS and signed_in(v, "lab-open"), "an account without a password opens with Return")
+    signed_out(v, "lab-open")
+
+    refused = "\n".join(x[:300] for x in refused_by_selinux(v).splitlines() if re.search(r'comm="(letters|sign-in|busctl|jq|awk|plasma-login|kscreenlocker|ksmserver)|tgos', x))
+    v.r.check(not refused, "SELinux refused nothing of the pages" + (f":\n{refused}" if refused else ""))
+    said = v.answer("sudo journalctl -b --no-pager -o cat _UID=$(id -u plasmalogin) + _UID=$(id -u tgos) | grep -E 'org/tgos/signin/|tgos/sign-in/|/(LockScreen|Logout).qml:|tgos-(sign-in|lock|power): [^tK]|/letters:' | sort | uniq -c | head -30")
+    v.r.check(not said, "the pages have nothing to complain of" + (f":\n{said}" if said else ""))
+    fell = v.answer("coredumpctl -q --no-pager list 2>/dev/null; systemctl --failed --plain --no-legend")
+    v.r.check(not fell, "nothing has crashed" + (f":\n{fell}" if fell else ""))
+
+    page, start = sign_in_page(v), v.answer(BOOT_ID)
+    v.click(1870, 1030)
+    wait(1)
+    v.picture("front-15-power")
+    v.click(1790, 934)
+    v.another_start(start)
+    v.r.check(v.answer(BOOT_ID) != start, "Restart at the sign-in screen restarts the PC")
+    v.off()
+    v.start(f"{front} -device virtio-gpu-pci,id=lab-second -vnc unix:{v.dir}/run/vnc2.sock,display=lab-second")
+    Monitor(v.dir / "run/vnc.sock").size(1920, 1080)
+    Monitor(v.dir / "run/vnc2.sock").size(1280, 1024)
+    page = sign_in_page(v)
+    v.picture("front-16-two-screens")
+    v.qmp("screendump", filename=str(OUT / "pictures/front-16-the-second-screen.png"), device="lab-second", format="png")
+    typed(v, PASSWORD)
+    v.r.check(page == OURS and signed_in(v), "with two screens of different size the desktop opens")
+    v.r.say(v.out("for x in /sys/class/drm/card*-*; do echo \"$x $(cat $x/status) $(head -1 $x/modes)\"; done"))
+
+
+@case("D-511 KI-630 UI-14", 45)
+def a_sign_in_or_a_lock_that_fails(v: Edge):
+    """Nobody is locked out by TGOS's pages. When their files can't be loaded KDE's own come, for signing in, for the lock and for restarting, and the password opens them. When the lock's program crashes the PC
+    stays locked and a new page comes. When the sign-in program crashes, once or again and again, when its KWin does, when the password check never answers, and when the password has to be changed first, there is
+    a sign-in screen again, and the password opens the desktop."""
+    a_pc_with_people(v)
+    v.out(f"sudo useradd -m -c Second lab-second; echo 'lab-second:{PASSWORD}' | sudo chpasswd")
+    v.off()
+    v.start(MOUSE)
+    v.ssh(SIGN_IN)
+    gone = f"sudo mkdir -p /run/lab-empty; sudo mount --bind /run/lab-empty {PARTS_OF_THE_PAGES}; ls {PARTS_OF_THE_PAGES} | wc -l"
+    v.r.check(v.answer(gone) == "0", "the files of TGOS's pages are gone")
+    page = sign_in_page(v)
+    v.picture("fails-01-kdes-sign-in")
+    v.r.check(page == KDES, f"the sign-in screen has KDE's own page: {page}")
+    typed(v, PASSWORD)
+    v.r.check(signed_in(v), "and the password opens the desktop there")
+    page = locked(v)
+    wait(3)
+    keys(v, 0.1, "shift")
+    wait(2)
+    v.picture("fails-02-kdes-lock")
+    typed(v, PASSWORD)
+    v.r.check(page == KDES and opens(v), f"the lock has KDE's own page, and the password opens it: {page}")
+    before = len(pages_of(v, "tgos", "power"))
+    v.out("qdbus-qt6 org.kde.LogoutPrompt /LogoutPrompt org.kde.LogoutPrompt.promptAll")
+    page = comes(v, "tgos", "power", before)
+    v.picture("fails-03-kdes-restart")
+    v.r.check(page == KDES, f"the screen for restarting has KDE's own page: {page}")
+    keys(v, 0.1, "esc")
+    v.r.check(v.yes(f"sudo umount {PARTS_OF_THE_PAGES}"), "the files are back")
+    page = locked(v)
+    wait(2)
+    typed(v, PASSWORD)
+    v.r.check(page == OURS and opens(v), f"the lock has TGOS's page again, and the password opens it: {page}")
+
+    page, before = locked(v), len(pages_of(v, "tgos", "lock"))
+    v.out("pkill -SEGV -x kscreenlocker_g")
+    page = comes(v, "tgos", "lock", before)
+    v.r.check(page == OURS and shown(v) == "Class=user LockedHint=yes", f"the program of the lock crashes: the PC stays locked, and there is a new page: {shown(v)}, {page}")
+    wait(3)
+    typed(v, PASSWORD)
+    v.r.check(opens(v), "and the password opens it")
+    signed_out(v)
+
+    crash = "sudo pkill -SEGV -u plasmalogin -x {}"
+    runs = "sudo pgrep -u plasmalogin -x plasma-login-gr | xargs"
+    page, old = sign_in_page(v), v.answer(runs)
+    v.out(crash.format("plasma-login-gr"))
+    wait(8)
+    now = v.answer(runs)
+    v.picture("fails-04-after-a-crash")
+    v.r.check(page == OURS and now not in ("", old), f"the sign-in program crashes, and there is a new one: {old}, then {now or 'none'}")
+    typed(v, PASSWORD)
+    v.r.check(signed_in(v), "and the password opens the desktop")
+    signed_out(v)
+    page = sign_in_page(v)
+    for _ in range(5):
+        v.out(crash.format("plasma-login-gr"))
+        wait(2)
+    v.r.check(v.ssh(SIGN_IN)[0] == 0, "it crashes five times, and there is a sign-in screen again")
+    v.picture("fails-05-after-five-crashes")
+    typed(v, PASSWORD)
+    v.r.check(signed_in(v), "and the password opens the desktop")
+    signed_out(v)
+    page = sign_in_page(v)
+    v.out(crash.format("kwin_wayland"))
+    wait(10)
+    v.r.check(v.ssh(SIGN_IN)[0] == 0, "its KWin crashes, and there is a sign-in screen again")
+    v.picture("fails-06-after-a-crash-of-kwin")
+    typed(v, PASSWORD)
+    v.r.check(signed_in(v), "and the password opens the desktop")
+    signed_out(v)
+
+    v.out("printf 'auth required pam_exec.so quiet /usr/bin/sleep 900\naccount required pam_permit.so\nsession required pam_permit.so\n' | sudo tee /etc/pam.d/plasmalogin")
+    page, before = sign_in_page(v), len(pages_of(v, "plasmalogin", "sign-in"))
+    typed(v, PASSWORD)
+    wait(14)
+    v.picture("fails-07-the-check-does-not-answer")
+    v.out("sudo rm /etc/pam.d/plasmalogin")
+    page = comes(v, "plasmalogin", "sign-in", before, 120)
+    wait(6)
+    v.picture("fails-08-a-new-screen")
+    typed(v, PASSWORD)
+    v.r.check(page == OURS and signed_in(v), f"a password check never answers: after a minute there is a new screen, and the password opens the desktop: {page}")
+    signed_out(v)
+
+    v.out("sudo chage -d 0 lab-second")
+    page, before = sign_in_page(v, "lab-second"), len(pages_of(v, "plasmalogin", "sign-in"))
+    typed(v, PASSWORD)
+    wait(14)
+    v.picture("fails-09-the-password-must-be-changed")
+    page = comes(v, "plasmalogin", "sign-in", before, 120)
+    v.r.say(f"the password of an account has to be changed first: {page} after it (KI-631)")
+    v.r.check(v.ssh(SIGN_IN)[0] == 0, "a password that has to be changed first leaves a sign-in screen")
+    page = sign_in_page(v)
+    typed(v, PASSWORD)
+    v.r.check(page == OURS and signed_in(v), "and other people can sign in")
+    v.r.say("==> what the sign-in screen's units said <==\n" + v.out("sudo journalctl -b --no-pager -o short-monotonic --no-hostname _UID=$(id -u plasmalogin) | grep -E 'tgos-|plasma-login|sign-in' | tail -60 | cut -c1-220"))
+
+
 SATA = "-blockdev driver=null-co,node-name=lab-sata,size=1073741824,read-zeroes=on -device ide-hd,drive=lab-sata,bus=ide.3"
 ASKED_FOR_HEALTH = ("for d in /sys/class/block/sd*; do udevadm info -q property $d | grep -E '^(DEVNAME|ID_ATA|ID_ATA_FEATURE_SET_SMART|ID_ATA_FEATURE_SET_SMART_ENABLED|ID_ATA_SMART_ACCESS)=' "
                     "| sort | xargs; done")
