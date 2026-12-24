@@ -243,6 +243,8 @@ for t in bootc rpm-ostree; do
 done
 [[ $(env $(sed -n 's/^Environment=\(UUPD_.*\)/\1/p' /usr/lib/systemd/system/uupd-manual.service.d/20-tgos-failed-updates.conf) uupd config-dump | jq -r '.modules.system | .["bootc-binary"], .["rpm-ostree-binary"]' | xargs) == \
    "/usr/libexec/tgos/tgos-ask-first-bootc /usr/libexec/tgos/tgos-ask-first-rpm-ostree" ]] || { echo "uupd no longer takes its tools from UUPD_BOOTC_BINARY and UUPD_RPMOSTREE_BINARY: read it again (KI-351)" >&2; exit 1; }
+[[ $(env $(sed -n 's/^Environment=\(UUPD_.*\)/\1/p' /usr/lib/systemd/system/uupd.service.d/60-tgos-update-ready.conf) uupd config-dump | jq -r '.modules.system."notify-staged"') == true ]] || \
+  { echo "uupd no longer takes UUPD_NOTIFY_STAGED: nobody hears that an update waits for a restart (60-tgos-update-ready.conf)" >&2; exit 1; }
 type skopeo systemd-cat timeout >/dev/null
 bash -n /usr/libexec/tgos/tgos-screen-open; bash -n /usr/libexec/tgos/tgos-wait-for-unlock; bash -n /usr/libexec/hwsupport/block-device-event.sh; type loginctl pgrep gdbus >/dev/null
 # The base's virtual display for Sunshine stays off the network (KI-347, D-301).
