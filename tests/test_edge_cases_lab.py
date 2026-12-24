@@ -469,6 +469,9 @@ class LostAccount:
             return 0, "1002" if self.there() else "1001"
         if command.startswith("sudo -u lab-guest cat"):
             return 0, "cat: Permission denied\n1" if self.there() else "mine\n0"
+        if "bootc switch" in command and "tgos:edge-older" in command:
+            self.v.next = "older"
+            return 0, "Queued for next boot"
         if "tgos-updates back" in command and self.ended:
             return 0, "Version 0.1.10 did not start properly here several times in a row" if self.refuses else "Go back to 0.1.10?"
         return None
@@ -486,6 +489,36 @@ def test_what_the_way_back_loses_is_told(name, state, change, bad, tmp_path, mon
     v.disks = state(v, monkeypatch, **change)
     found = failures(v, name)
     assert all(any(b in x for x in found) for b in bad) and bool(found) == bool(bad), found
+
+
+class StuckDesktop:
+    """KI-608: a PC on which a start script in ~/.config keeps the desktop away. HELPS False: putting the settings aside changes nothing."""
+
+    def __init__(self, v, monkeypatch, helps=True):
+        self.v, self.helps, self.stuck = v, helps, False
+        monkeypatch.setattr(v, "type", self.typed)
+
+    def typed(self, text):
+        if text == "mv ~/.config ~/.config-old\r":
+            self.stuck = not self.helps
+
+    def ssh(self, command):
+        if "plasma-workspace/env; printf" in command:
+            self.stuck = True
+        if "pgrep -u tgos -x plasmashell" in command:
+            return (1 if self.stuck else 0), ""
+        if command.startswith("cat ~/lab-diary"):
+            return 0, "mine\nlab.sh"
+        return None
+
+
+@pytest.mark.parametrize("helps", [True, False])
+def test_a_desktop_that_stays_away_is_told(helps, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = StuckDesktop(v, monkeypatch, helps)
+    found = failures(v, "a-setting-that-keeps-the-desktop-away")
+    assert not found if helps else len(found) == 1 and "after the settings were put aside the desktop comes" in found[0], found
 
 
 class DamagedStore:
@@ -2843,7 +2876,7 @@ def healthy(name, tmp_path, monkeypatch):
     v.disks = {"settings-in-the-start-proof": Changes, "settings-in-the-start-proof-after-an-update": ChangesOfAnUpdate, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "selinux-off-a-new-password-and-on-again": lambda: SelinuxOff(v, monkeypatch), "a-grub-that-the-list-does-not-know": lambda: StuckMenu(v, monkeypatch),
-               "a-damaged-update-store": lambda: DamagedStore(v),
+               "a-damaged-update-store": lambda: DamagedStore(v), "a-setting-that-keeps-the-desktop-away": lambda: StuckDesktop(v, monkeypatch),
                "four-bad-starts-after-a-lost-boot-memory": lambda: LostMemory(v, monkeypatch), "an-account-made-after-the-update-comes-along": lambda: LostAccount(v, monkeypatch), "a-restart-past-a-lock": lambda: Lock(v), "a-restored-backup-is-older-than-the-withdrawal": lambda: Restored(v, monkeypatch),
                OWN: lambda: OwnPackages(v, monkeypatch),
                "a-pc-that-goes-off-without-a-word": lambda: WentOff(v, monkeypatch), "a-notice-waits-for-a-full-screen-program": lambda: FullScreen(v, monkeypatch),

@@ -23,7 +23,7 @@ password, nothing shows while you type.
 <https://aka.ms/myrecoverykey>: Windows may ask for it afterwards. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use another key: look in the manual.
 
 **Going back a version keeps your home folder:** your files, and the games and saves in it. System settings changed since the
-update (a new password, a Wi-Fi network saved for all users) go back to how they were.
+update (a new password, a Wi-Fi network saved for all users) go back to how they were. An account that was made since then comes along (from version 0.9 on).
 
 ## "A game (or something else) stopped working after an update"
 
@@ -44,7 +44,8 @@ reasons: [Updates](install-and-recovery.md#6-updates).
 
 1. Restart the PC. If it hangs, hold the power button until it is off, then switch it on.
    In the boot menu, pick `TGOS (Bazzite-based) (ostree:1)`. If that has the same trouble and the menu has a line with
-   `(ostree:2)`, do it again with that one.
+   `(ostree:2)`, do it again with that one. If every version has it, the update isn't the cause: go on with
+   [the next section](#the-version-before-has-the-same-trouble).
 2. There, open the dashboard's page **Updates** (as above) and press **Keep TGOS ...**, or run
    `ujust tgos-updates back` in a terminal. It keeps this version. No second restart is needed.
    If that version is 0.1.8, it has neither: follow [Still on 0.1.8?](#still-on-018).
@@ -58,6 +59,29 @@ that otherwise runs is not noticed, so do not wait for this.
 **If you added a kernel parameter yourself** (`rpm-ostree kargs`) and the PC does not start with it, the fifth start works too, but the four dead
 ones come again at every restart. The page **Updates** shows the command that ends this. In version 0.9 it is
 `sudo /usr/libexec/tgos/tgos-failed-updates put-first` **[UNTESTED]**.
+
+## "The version before has the same trouble"
+
+Then the cause is something that both versions share: the settings of your account, a setting of this PC, or its hardware.
+
+**The login screen comes, but not your desktop.** Log in with another account, if the PC has one. If its desktop opens, or there is no other account, put the settings of yours aside.
+Your files, games and saves stay where they are.
+
+1. Press **Ctrl**, **Alt** and **F3** together. Type the name of your account and press Enter, then your password. Nothing shows while you type it.
+2. Type `mv ~/.config ~/.config-old` and press Enter, then `systemctl reboot`.
+3. The desktop opens as on the first day. The old settings are in the folder `.config-old` in your home folder (Ctrl+H in the file manager shows it): copy back what you miss.
+
+If the desktop still doesn't open, your settings weren't the cause. Log in the same way again and take them back: `mv ~/.config ~/.config-new`, then `mv ~/.config-old ~/.config`.
+
+**No login screen comes.** Try [General mode](#the-pc-hangs-or-the-screen-stays-black-no-update-before) (step 3 there). A second screen, a new device or a changed BIOS setting can be the cause too: take back what you changed last.
+
+**Something else is broken in both versions, and an older one worked.** You can load that one by its number:
+
+1. Find the number on the [page of releases](https://github.com/mattgrass2001-bit/tgos/releases). `rpm-ostree status` lists packages that you added (LayeredPackages): note them, this step drops them.
+2. `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:X.Y.Z` with that number (for NVIDIA: `tgos-nvidia:X.Y.Z`), then restart.
+3. The PC stays on that version and gets no updates and no security fixes. When a newer version is out, run `ujust tgos-updates` and restart.
+
+If step 2 ends with an error about the signature, your version doesn't accept one that old: take a newer number.
 
 ## "The PC hangs or the screen stays black" (no update before)
 
@@ -317,6 +341,8 @@ A click on the notice opens the dashboard's page **Updates**. It has the details
 - **"TGOS started the previous version"**: if you chose it in the boot menu, nothing is wrong. Otherwise the newer version did
   not start, and updates may load it again. To skip it, press **Keep TGOS ...** on that page. If it says the version
   failed to start several times in a row and this happens again, see [Recovery](install-and-recovery.md#7-recovery).
+- **"TGOS started the newer version again"** (from version 0.9 on): you had gone back, and the older version didn't start any more. The PC runs the newer one, and doesn't offer the older one again. If the newer one
+  has trouble too, see ["The version before has the same trouble"](#the-version-before-has-the-same-trouble).
 - **"TGOS started without your last change to it"** (from version 0.9 on): the PC runs without a package or a kernel setting that you added. Either the start with it did not work, or you picked the
   other line in the boot menu. If you still need the change, make it again.
 - **"TGOS couldn't install the last update"** ("could not" up to 0.1.10): TGOS works as before, but newer versions do not arrive. If it says that something is
@@ -343,6 +369,17 @@ A click on the notice opens the dashboard's page **Updates**. It has the details
 | A newer version is out, but the update server didn't offer it at the last update | Run `ujust update` and restart. If the page Updates still says it, load the version by its number. [Updates](install-and-recovery.md#6-updates) has the steps, and says how to get back to daily updates |
 | Only that it did not work | Run `ujust update`. The last lines say why |
 
+## "The update system doesn't answer"
+
+The page Updates or `ujust tgos-updates` says that the state of updates can't be read, or a notice says that this PC's update system is damaged (from version 0.9 on). The PC works, but it gets no updates.
+
+1. Restart the PC and look again.
+2. If it's the same, load TGOS once more. Take the newest number on the [page of releases](https://github.com/mattgrass2001-bit/tgos/releases):
+   `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:X.Y.Z` (for NVIDIA: `tgos-nvidia:X.Y.Z`). Then restart. Packages that you added are gone after it: add them again.
+3. Run `ujust tgos-updates` and restart, so that the PC gets the daily updates again.
+
+If a file of the system was damaged, the disk may be failing. Copy your files to another disk, and open the page **Problems**.
+
 ## "A notice says a disk is failing, data is damaged or files can't be saved, or that two disks hold the same TGOS"
 
 - **"The disk ... is failing"**: copy your files to another disk **now**, before you do anything else. Then replace the disk. If TGOS is on it, install TGOS on the new one
@@ -361,6 +398,8 @@ A click on the notice opens the dashboard's page **Updates**. It has the details
   Shut down and unplug the disk that you do not want to use. The notice names both by model and size.
 
 ## "Nothing starts at all"
+
+This is for a PC that shows no login screen, with any line of the boot menu. If the login screen comes, see ["The version before has the same trouble"](#the-version-before-has-the-same-trouble).
 
 You need a USB stick with the TGOS installer. No stick any more? Make one on another PC:
 [Install from the ISO](install-and-recovery.md#2-install-from-the-iso), steps 1 and 2. Start the broken PC from the stick with

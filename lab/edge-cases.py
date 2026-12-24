@@ -7402,6 +7402,43 @@ def an_account_made_after_the_update_comes_along(v: Edge):
     v.r.check("did not start properly here several times in a row" in said, f"TGOS does not offer the version that stopped starting:\n{said}")
     v.restart()
     v.runs("good", "the next start")
+    v.r.say(v.out(f"sudo bootc switch --enforce-container-sigpolicy {REGISTRY}/tgos:edge-older 2>&1 | tail -n 3", 1800))
+    v.restart()
+    v.runs("older", "a version that is loaded by its number, as the help page says (\"The version before has the same trouble\")")
+    v.verdict()
+
+
+@case("KI-608", 35)
+def a_setting_that_keeps_the_desktop_away(v: Edge):
+    """A start script of the person's account never ends, and an update came with the same restart. The version before has the same trouble, because both read the same home folder. The help page's steps at the
+    text login have to bring the desktop back, with the person's files."""
+    aside = re.search(r"Type `(mv ~/\.config ~/\.config-old)`", (REPO / "docs/when-something-goes-wrong.md").read_text())[1]
+
+    def desktop(comes: bool, when: str) -> None:
+        there = v.ssh("for i in $(seq 120); do pgrep -u tgos -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0
+        v.picture(re.sub("[^a-z]+", "-", when))
+        v.r.check(there == comes, f"{when} the desktop {'comes' if comes else 'does not come'}")
+    opens_by_itself(v, "tgos")
+    v.restart()
+    desktop(True, "before all this")
+    v.out("mkdir -p ~/.config/plasma-workspace/env; printf 'while :; do sleep 1; done\n' >~/.config/plasma-workspace/env/lab.sh; echo mine >~/lab-diary; sync")
+    v.update("good")
+    v.restart()
+    desktop(False, "after the update")
+    v.r.say(v.out("printf 'y\ny\n' | sudo timeout 300 ujust tgos-updates back 2>&1"))
+    v.restart()
+    v.runs("older", "after going back")
+    desktop(False, "in the version before")
+    v.type("\rtgos\r")
+    time.sleep(5)
+    v.type(f"{PASSWORD}\r")
+    time.sleep(10)
+    v.type(f"{aside}\r")
+    time.sleep(3)
+    v.r.say("the text login:\n" + v.console(12))
+    v.restart()
+    desktop(True, "after the settings were put aside")
+    v.r.check(v.out("cat ~/lab-diary; ls ~/.config-old/plasma-workspace/env") == "mine\nlab.sh", "the person's files are there, and the old settings are in .config-old")
     v.verdict()
 
 

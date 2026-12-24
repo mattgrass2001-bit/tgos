@@ -9,5 +9,5 @@
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # "kernel-layer [ROUNDS]" and "kernel-layer-whole [audit] [seal] [check]" for a kernel whose code is sealed from outside the VM (lab/kernel-layer/).
 # A push that changes this file starts them; an empty list starts nothing.
-way-back on-this-checkout updates four-bad-starts-after-a-lost-boot-memory an-account-made-after-the-update-comes-along a-damaged-update-store a-grub-that-the-list-does-not-know selinux-off-a-new-password-and-on-again
+way-back on-this-checkout updates four-bad-starts-after-a-lost-boot-memory an-account-made-after-the-update-comes-along a-damaged-update-store a-grub-that-the-list-does-not-know selinux-off-a-new-password-and-on-again a-setting-that-keeps-the-desktop-away
 stick installs a-damaged-disk-and-the-stick
