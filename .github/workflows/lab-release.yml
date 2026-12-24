@@ -7,6 +7,7 @@ name: Lab, release run
 #
 # It starts when a branch wip/... or release/... changes lab/github/release.txt: one line with the version before, for example "0.1.9". A line "after" with one or more of the three
 # tests that follow a release run, for example "after rpmostree-shutdown-test", builds this branch's version again and repeats only these: for a test that gave no answer.
+# "after security-suite" runs the whole security suite on such a build, without the rest of a release run: for a change to the suite itself.
 on:
   push:
     branches: ["wip/**", "release/**"]
@@ -32,7 +33,7 @@ jobs:
         run: |
           asked=$(grep -v '^#' lab/github/release.txt | grep . || true)
           run='{"part":"run","name":"release run"}'; after='{"part":"after","name":"the tests after it"}'
-          one='(count-starts-test|updates-back-test|rpmostree-shutdown-test)' old="" parts="" tests=""
+          one='(count-starts-test|updates-back-test|rpmostree-shutdown-test|security-suite)' old="" parts="" tests=""
           if [[ $asked =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then old=$asked parts="[$run,$after]"
           elif [[ $asked =~ ^after(\ $one)+$ ]]; then tests=${asked#after } parts="[$after]"
           elif [[ -n $asked ]]; then echo "lab/github/release.txt: one line, a version or \"after\" and names of tests"; exit 1; fi

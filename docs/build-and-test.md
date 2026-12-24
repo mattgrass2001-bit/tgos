@@ -485,6 +485,7 @@ runs `lab/release-all.sh` from it. The lab's keys are made there and go with the
 that otherwise follow the run in the same VM: `lab/count-starts-test.sh`, `lab/updates-back-test.sh` and `lab/rpmostree-shutdown-test.sh`.
 The line `after rpmostree-shutdown-test` (or another of the three, or several) starts only this second machine with that test. It is for a test that gave no answer; the image
 is built again, and its id shows that it is the same.
+`after security-suite` runs the whole [security suite](#the-security-suite) on such a build and nothing else, for a change to the suite itself.
 Three artifacts stay for two weeks:
 
 | Artifact | What it holds |
