@@ -296,6 +296,11 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-292](#d-292) | TGOS restarts nothing by itself after a hang of the graphics card, ends no program for it, and changes no setting of the drivers | accepted, for the version after 0.1.10 | 2026-12-23 |
 | [D-378](#d-378) | A name that TGOS did not write stands in quotation marks, unless TGOS's list has it as the title of that app; a message at the login names nobody's program; what is "my" crash is decided by the account | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-379](#d-379) | What should happen where no document said it: no new approval while the verifier is away, notices fit for a stranger's eyes, hardware that nobody tried does not hold a release | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
+| [D-380](#d-380) | What only TGOS's own open points keep open is unknown and not failed (K-11), and a version that cannot list itself is no question mark | accepted, for 0.9; UNIT | 2026-12-24 |
+| [D-381](#d-381) | A repair of the kernel that is out for up to 30 days is a calm line on the dashboard, after that a warning | accepted, for 0.9; UNIT | 2026-12-24 |
+| [D-382](#d-382) | How a PC could learn the record of its own system files: from the signed image, not from a list in the network; not in 0.9 | proposed; THEORETICAL | 2026-12-24 |
+| [D-383](#d-383) | A new installation whose files get their seal by themselves says so calmly; the warning is for a seal that does not come | accepted, for 0.9; UNIT | 2026-12-24 |
+| [D-384](#d-384) | The log of a start: what TGOS causes is repaired at its cause, no line is filtered away, and the lab judges the log | accepted, for 0.9; VIRTUAL | 2026-12-24 |
 | [D-390](#d-390) | What a player reads is confident: it says what TGOS does and what to do next. A limit stands there only when it is definite and the reader would otherwise decide wrongly; how something was tested belongs in the records | accepted, for 0.9 and the pages about 0.1.10 | 2026-12-24 |
 
 ## Records
@@ -1833,7 +1838,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   left-behind `smartctl` (`KillMode=process`). Such a `smartctl`, stuck in the kernel on a disk that does not answer
   (smartctl's own command timeout is 60 s), still holds the capability at the drop: it is recorded as a holder and PM-2
   fails until it ends (fails closed, INV-13). A disk that did not answer is shown as a warning. USB disks are not read
-  (their bridges vary). udisks still logs its failures every 10 minutes.
+  (their bridges vary). udisks still logs its failures every 10 minutes (up to 0.1.10; after it udisks is told not to ask, [D-384](#d-384)).
 - **Later:** since [D-129](#d-129) (E-264, `dev`) TGOS's initramfs takes the capability from PID 1's bounding set before
   udev, so no process in the real root has it. The initramfs then reads the SATA disks itself just before
   (`tgos-initrd-smart.service` in `99tgos-pin`, the same command, limits and sandbox), and `tgos-disk-health` in the real
@@ -1919,8 +1924,8 @@ Open decisions that only the maintainer can take are not recorded here until the
   closed as fixed in 6.6.0 "when using the 'allow using as pointer and keyboard' setting"), this service should go.
 - **Evidence:** [image/files/usr/libexec/tgos/tgos-controller-activity](../image/files/usr/libexec/tgos/tgos-controller-activity),
   [tests/test_controller_activity.py](../tests/test_controller_activity.py), [on-the-pc.txt](../evidence/fixes/controller-activity/on-the-pc.txt)
-  (PHYSICAL with a made-up controller), E-127, [the review](../evidence/fixes/controller-activity/README.md). Not yet seen with a real
-  controller, nor started by the image.
+  (PHYSICAL with a made-up controller), E-127, [the review](../evidence/fixes/controller-activity/README.md). Started by the
+  image, with a made-up controller and Plasma's own lock, in a VM (VIRTUAL, E-740). Not yet seen with a real controller.
 
 ### D-050
 
@@ -3987,6 +3992,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Status:** accepted. UNIT: systemd's log records built as systemd 262 writes them, and a simulated TPM through the real
   verifier (`tests/test_deployment_pin.py`, E-240). No real PC and no lab VM has booted an initrd that measures a
   deployment, so K-11 has never passed on a boot.
+  Changed by [D-380](#d-380): `unknown`, not `fail`, when nothing but the missing mark keeps it open.
 - **Context:** [D-115](#d-115) (proposed) has TGOS's own initrd measure the deployment it mounted into PCR 11, between
   systemd's `enter-initrd` and `leave-initrd`; its prototype measures `tgos-deployment:composefs-verity:cfs-sha256:<hex>`,
   the SHA-256 of the deployment's `.ostree.cfs` (D-115's text still says `sha256:`; the image has no `fsverity` program).
@@ -7012,7 +7018,7 @@ does (2026-12-22)**
 - **Context:** the firewall's usual zone, Fedora's `FedoraWorkstation`, lets every other computer in from port 1025 up, on every network. At home that is wanted: people host games, stream from one PC to another and pair their phone. In a hotel or a café the same ports are open to
   strangers ([KI-310](known-issues.md), [record](../evidence/fixes/open-wifi/README.md)). [D-242](#d-242) closed the one program of the base that answered them; what the PC's owner starts still does.
 - **Decision:** a script of NetworkManager (`pre-up.d/90-tgos-open-wifi`) puts a Wi-Fi network that needs no password into firewalld's own zone `public`, before NetworkManager calls the network ready. "No password" means no key at all, or the newer encryption without one (OWE, "Enhanced
-  Open"). It leaves alone: a network with a password, one that has a zone of its own in its settings, the PC as a hotspot, and a firewall whose usual zone the PC's owner has changed. The change is not written into the network's settings; NetworkManager keeps it for as long as the PC is connected, also when firewalld loads its settings again. The build stops when the base has another usual zone.
+  Open"). It leaves alone: a network with a password, one that has a zone of its own in its settings, the PC as a hotspot, and a firewall whose usual zone the PC's owner has changed. The change is not written into the network's settings; NetworkManager keeps it for as long as the PC is connected, and gives it out again after firewalld has loaded its settings again. The build stops when the base has another usual zone.
 - **Rejected alternatives and why:**
   1. `public` as the usual zone everywhere, as Fedora Server and other distributions have it. Games hosted at home, Remote Play and KDE Connect would stop without saying why ([D-242](#d-242), point 4).
   2. Ask at each new network, as Windows does ("public or private"). People do not know what the question means, and a notice at the wrong moment is one more annoyance. A network without a password is the case where the answer is clear.
@@ -7022,7 +7028,10 @@ does (2026-12-22)**
   network works with the usual zone, and the journal says why. A Wi-Fi with one password for all guests keeps the usual zone.
 - **Later (E-725):** when `firewalld` gives no answer, because it starts again or is off for now, the script reads the usual zone in its file and tells NetworkManager all the same, which gives the zone out when `firewalld` is back. One moment stays: when the PC goes from such a network to another one on
   the same card while the script is still busy, the other one can get `public` until the next connection. Nothing is opened by that. A repair needs two more questions and a step back at each connection, and nobody has seen that NetworkManager lets the script go on then.
-- **Evidence:** E-389, E-725, [record](../evidence/fixes/open-wifi/README.md), `tests/test_open_wifi.py`, the VM case `a-wifi-network-without-a-password`.
+- **Later (E-742): three moments stay, and are named.** Until NetworkManager calls the network ready, the usual zone holds, as this decision says. It also holds each time firewalld loads its settings again, for about 30 to 75 ms in a VM, because firewalld asks for the zone in the saved network, which has none. And while firewalld
+  itself is started again there is no firewall at all for a part of a second, on every network and with every zone, and then the usual zone for a moment (together about half a second in namespaces, UNIT). We tried to give NetworkManager the zone in the saved network, in memory. The firewalld of the base (2.5.2) passes over such a network, so a reload stays open; only the later connections of the same start of the PC would gain, and an open network at home that is given a password would keep `public` for good.
+  So the script stays. The moments at a connection and at a reload would be gone with `public` as the usual zone and a script that gives `FedoraWorkstation` to every other network; the one while firewalld is started again would stay. That is another design, and one for a version after 0.9. [The measurements](../evidence/fixes/open-wifi/README.md#later-the-moment-while-the-firewall-loads-its-settings-again-e-742).
+- **Evidence:** E-389, E-725, E-740, E-742, [record](../evidence/fixes/open-wifi/README.md), `tests/test_open_wifi.py`, the VM cases `a-wifi-network-without-a-password` and `an-open-network-with-the-name-of-the-one-at-home`.
 
 ### D-263
 
@@ -7077,6 +7086,7 @@ does (2026-12-22)**
 **A judge sees which published repairs the started kernel lacks: K-15, shown and not counted (2026-12-23)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-662). UNIT, with genuine measurements of 0.1.8 and of a developer build; **[UNTESTED]** on a PC.
+  Changed by [D-381](#d-381): on the dashboard a calm line while the first missing repair has been out for up to 30 days, then the warning.
 - **Context:** whoever takes over the kernel after an honest start can undo every protection, and no measurement of the start shows it. The way there is mostly a published flaw. 0.1.10's kernel has 552 by the kernel project's records. By reading, a program without root can reach 85 of them with the guards of [D-264](#d-264), of which [D-341](#d-341) closes four, and up to 107 on 0.1.10, which has none of these
   (E-660, [record](../evidence/fixes/kernel-flaws-7.3.9/README.md)). The verdict said nothing about it: K-10 names the TGOS version that a kernel belongs to, and a kernel with a thousand published flaws passes it. SB-5 does this for GRUB ([D-183](#d-183)); the kernel had nothing like it.
 - **Decision:**
@@ -7925,6 +7935,7 @@ does (2026-12-22)**
 **Checks that do not count, and a PC without a verifier, are shown in plain words (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-531). UNIT; the three pages were drawn with real GTK 4.14 in a container, with made-up results.
+  Changed by [D-380](#d-380) (a version that cannot list itself is grey too) and [D-383](#d-383) (grey while the seal is on its way).
 - **Context:** two pictures of 0.1.9's dashboard on the development PC show K-11 as a red FAIL, K-13 UNKNOWN and SB-5 WARNING, each "shown, not counted", and the page Attestation with a large yellow "UNAUTHENTICATED" on a PC that never had a
   verifier. A player reads both as a fault of the PC.
 - **Decision:**
@@ -8019,7 +8030,7 @@ does (2026-12-22)**
 
 **The dashboard opens in a simple view, and a switch shows the technical one (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-630). UNIT; the pages were drawn with real GTK 4.14 in a container. Not seen on a KDE desktop.
+- **Status:** accepted, for the version after 0.1.10 (E-630). UNIT; the pages were drawn with real GTK 4.14 in a container. *Later:* seen on the KDE desktop of a virtual PC (VIRTUAL, E-750).
 - **Context:** the dashboard's first page says "Local verification on this machine: the measured boot log is checked against this machine's TPM PCRs". That is exact, and a player who wants to know whether a game
   will start cannot use it. [D-258](#d-258) gave plain words to four checks that do not count. The checks that do count, and what to do about them, stayed technical.
 - **Decision:**
@@ -8331,7 +8342,7 @@ does (2026-12-22)**
 
 **A version that was only offered stands apart in the list of skipped versions (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-730). UNIT, with the programs of the tags v0.1.8, v0.1.9 and v0.1.10.
+- **Status:** accepted, for the version after 0.1.10 (E-730). UNIT, with the programs of the tags v0.1.8, v0.1.9 and v0.1.10; a package that is lost with a failed version, in a VM: VIRTUAL, E-740.
 - **Context:** every version on a PC reads the same `/var/lib/tgos/failed-updates.json`. [D-304](#d-304) notes an older version there that an update offered. The released programs do not know the word `"by": "older"`: they skip everything under `entries` as a version that failed on this PC. A person who goes back to one of them, past
   a version that was only offered, would never get that good version, and would read that it had failed. D-304 is in no release yet, so the file can still be written in another way.
 - **Decision:** offers stand under the key `offered` of the same file, and `entries` holds only versions that failed or were left on this PC. The program reads both. The name of the format stays, because the released programs read the file by it.
@@ -8572,6 +8583,102 @@ does (2026-12-22)**
   2. A signed list of versions that were taken back, asked for once a day. It would be one more key and one more file to keep, for what the daily update does.
   3. To hide every notice while the screen is shared. TGOS cannot see that for every program that records, and a warning about a failing disk would be lost.
 - **Consequences:** a server that follows point 1 lets nobody new in while its verifier is down. That is its operator's risk to plan for; TGOS cannot take it away without making the check worth less.
+
+### D-380
+
+**What only TGOS's own open points keep open is unknown and not failed (2026-12-24)**
+
+- **Status:** accepted, for 0.9 (E-751). UNIT.
+- **Context:** the first start of 0.1.10 on the development PC met every requirement, and the page still showed a red cross for K-11 ([record](../evidence/start-without-warnings/README.md)). Nothing was wrong with the PC. K-11 stood open because no published
+  initrd has the mark `pins_deployment`: the initrd measures the deployment, but somebody with root's rights can prepare a start that puts other files over the measured ones, and the repair waits for a review ([KI-314](known-issues.md)). That holds for every PC. [D-258](#d-258) had made the row grey on the dashboard. `tgos status` and a verifier's result still said `fail`.
+- **Decision:**
+  1. K-11 is `unknown` when nothing but the missing mark keeps it open, for the PC itself and for a verifier. With any other problem beside it, it fails as before. K-13 and K-14 did this already.
+  2. On the PC itself K-11 stays `unknown` when nothing but "no list names this deployment" is open: a version cannot hold the digest of a file system that the list is a part of ([D-121](#d-121)). The engine says so in the evidence (`only_unlisted`), and the dashboard shows the row in grey. A verifier that does not
+     find the deployment in its list goes on failing it: there the answer is about the PC.
+- **Rejected alternatives and why:**
+  1. *Leave K-11 out of the page until it can pass.* The row stays in the Advanced view: who looks for it must find why it says nothing.
+  2. *Mark the initrd before KI-314 is closed.* That would claim a proof that the record is not.
+- **Consequences:** `--require-pass K-11` refuses `unknown` as it refused `fail`. No verdict changes, because K-11 does not count.
+- **Evidence:** E-751, `tests/test_deployment_pin.py`, `tests/test_dashboard_plain.py`.
+
+### D-381
+
+**A repair of the kernel that is out for up to 30 days is a calm line, after that a warning (2026-12-24)**
+
+- **Status:** accepted, for 0.9 (E-751). UNIT.
+- **Context:** K-15 ([D-340](#d-340)) warns as soon as a newer Linux repairs a published flaw. That happened every four to eight days since 7.3.3, so nearly every start of every up-to-date PC would show a warning that its owner cannot do anything about. A warning that is always there is not read any more on the day when it matters.
+- **What was measured (2026-12-24):** the days between a version of Linux and the first stable Bazzite image with it or a newer one, by kernel.org's dates and the labels of Bazzite's images. The 22 versions from 7.2.4 to 7.3.9 took 2 to 23 days, four of them more than 14
+  ([table](../evidence/start-without-warnings/README.md#how-long-a-repair-takes)). A TGOS version comes later: 12 days after Bazzite's image for 7.3.6 (0.1.8), and 6 for 7.3.9 (0.1.10).
+- **Decision:**
+  1. The dashboard shows K-15 in grey while the first missing repair has been out for up to 30 days. The line stays on the page, also in the simple view, and names the day. After that it is the amber warning that says why it matters.
+  2. When no repair is missing but TGOS's list is older than eight days, the row is grey too, until the list is 30 days old. Then it is a question mark: a PC that gets no updates ends there.
+  3. The engine decides it with the day of the check and says it in K-15's evidence (`overdue`). It is not there when K-15 passes: a pass can be taken back later because the record of the start proves nothing, and that must not look calm.
+  4. The status of K-15, its technical text, `tgos status`, the verdict and a verifier's result stay as they are. A maker's own limit is still `--require-fixes DAYS`; the documents' example has the same 30 days.
+- **Rejected alternatives and why:**
+  1. *Leave out the line for 30 days.* A missing repair is a fact about this PC, and the page hides no fact.
+  2. *Count only repairs in the kernel's own series.* One flaw of 7.3 is repaired only in 7.4 so far. The last version of 7.0, 7.1 and 7.2 came 13 to 16 days after the next series began, so from then on every new repair is of this kind.
+  3. *Fourteen days.* Bazzite alone took longer for four of the 22 versions. The warning would come and go on PCs that take every update.
+- **Limit:** the list does not know whether a flaw is used in attacks. The kernel project's records, from which it is made, do not say so. So the calm line can also stand for such a flaw during the 30 days. A mark for it would need a second source, such as the list of exploited flaws by the American agency CISA, and somebody who
+  keeps it; that is left for a later version. Until then such a flaw is a reason for a TGOS version of its own at once, as 0.1.10 was for [KI-261](known-issues.md), and its notes name it.
+- **Consequences:** a PC that takes its updates shows no warning, as long as Bazzite and TGOS keep to these times. The slowest cases together (23 and 12 days) would pass the 30 days: then the warning shows on an up-to-date PC too, and TGOS owes it a new version.
+- **Evidence:** E-751, `tests/test_kernel_fixes.py`, `tests/test_dashboard_plain.py`, `tests/test_dashboard_simple.py`.
+
+### D-382
+
+**How a PC could learn the record of its own system files (2026-12-24)**
+
+- **Status:** proposed, for a version after 0.9. THEORETICAL: nothing of it is built or tried **[UNTESTED]**.
+- **Context:** K-11 compares the digest of the started file system with a list. The list is a file of that file system, so a version never knows itself, and on the PC the row stays grey ([D-380](#d-380)). The question was whether a PC can get a list that names its version safely after the release.
+- **What a solution must keep:** a verifier and a PC fetch no reference values from the network ([D-119](#d-119)); a wrong list must not make a changed system pass; no server learns which PC runs which version; K-11 says nothing before [KI-314](known-issues.md) is closed.
+- **Proposal:** put the digest of `.ostree.cfs` into the image's manifest as a label, not into the file system. The manifest names the layers and is what the update key signs, so the label comes with the same signature as the system itself, through the same download, and needs no new server and no new key. A label does not change the file system, so nothing
+  goes in a circle. The deployment's ostree commit keeps the manifest, and `tgos status` could read it from there. A build would make the deployment once, read the digest and write the label into the manifest before it is signed.
+- **What it would not do:**
+  1. It is worth no more than the PC's own word: root can write a commit. It says "these are the files that were signed" to the PC's owner. A game's verifier goes on using its own list, which names a release soon after it is out.
+  2. A PC with packages of its own (`rpm-ostree install`) has another digest, which no list and no label can name. Its row stays grey.
+- **Rejected alternatives and why:**
+  1. *A signed list that the PC downloads after the release.* One more key, one more file to keep, one more request that shows a server which PCs run TGOS, for a row that does not count.
+  2. *A list in the next version.* That is what happens today: each version names the ones before it. It helps verifiers, and a PC that went back to an older version.
+- **Why not in 0.9:** K-11 cannot pass on any PC before KI-314 is settled, so the label would change nothing that a player sees. It also changes how the image is built and signed, shortly before the last test pass.
+
+### D-383
+
+**A new installation whose files get their seal by themselves says so calmly (2026-12-24)**
+
+- **Status:** accepted, for 0.9 (E-752). UNIT.
+- **Context:** TGOS seals the files of a version with fs-verity after its first start; an update is normally sealed before its first start ([D-214](#d-214)). So on a new installation the first start always runs with files that are not sealed yet, and the page showed an amber note for K-11 (seen on a virtual PC, E-750). Nothing was wrong, and
+  there was nothing to do but restart some time.
+- **Decision:** `tgos status` looks at the running version's `.ostree.cfs` on the PC itself and says in K-11's evidence whether the seal is on its way (`seal_coming`):
+  1. `tgos-verity-migrate`, the program that seals, leaves a note in `/run` for each version: sealed in this start, or left without the seal, whatever the reason was. `/run` is empty after a restart, so no clock is compared.
+  2. Yes, when the note says that the running version was sealed in this start: the next start uses the seal.
+  3. Yes, when the version is not sealed, nothing was tried in this start yet (the program begins two minutes into every start), the file system has fs-verity, and the version is younger than three days. The days count for each version.
+  4. No in every other case: the version was sealed before this start and the initramfs did not use it, the program could not seal it, or it waits for longer than three days. Then the amber note stays, with the command that says why.
+
+  The dashboard shows the row in grey only with a yes and when nothing else is wrong with K-11, and the simple view keeps the line. K-11 itself stays `fail`, for the PC and for a verifier. When the event log does not match the TPM (MB-1, except the gap that [D-107](#d-107) excuses) or IMA's seal contradicts it (MB-2, `mismatch`), the policy takes this answer back, as it does with the other words that make a row calm (D-258, D-380, D-381). On the PC itself a seal that is only missing fails MB-2 and leaves the other rows as they are.
+- **Rejected alternatives and why:** (1) To seal the files during the installation. The installer would take minutes longer on a hard disk, and it is not TGOS's program that writes them there. (2) To go by the age of the version and the time of its mark alone, as the first form did: a review showed that it went on promising the seal where the program had failed or the file system has no fs-verity, and that a clock that is set during the start turns the answer around.
+- **Limit:** root can change the file's marks and the note, and so the colour of this line. It proves nothing and does not count.
+- **Evidence:** E-752, `tests/test_start_without_warnings.py`, `tests/test_deployment_pin.py`, `tests/test_dashboard_plain.py`, `tests/test_dashboard_simple.py`.
+
+### D-384
+
+**The log of a start: what TGOS causes is repaired at its cause, and the lab judges the log (2026-12-24)**
+
+- **Status:** accepted, for 0.9 (E-750, E-752). VIRTUAL; not on a real PC yet. The installer's line without quotes is **[UNTESTED]**.
+- **Context:** the first ten minutes of a start of 0.1.10 on the development PC hold 531 errors and warnings although nothing is wrong ([record](../evidence/start-without-warnings/README.md)). Of these 126 came from something in the image that TGOS can change ([KI-420](known-issues.md)). An error that is always there hides the one that matters.
+- **Decision:**
+  1. A line goes when its cause goes. No filter, no lower log level and no `quiet` hides one: `LogFilterPatterns=` would hide the same words on the day when they are true.
+  2. TGOS's initramfs gets an `/etc/nsswitch.conf` that also reads `/usr/lib/group`. It is one of the module's files that every build compares.
+  3. `image/build/quiet-start.py` makes eight edits (nine lines in seven files of the base), by their exact text. When a later base no longer has one of them, the build says so and goes on: no protection depends on any of them.
+  4. In Protected Gaming Mode a udev rule tells udisks not to ask SATA disks for their health. The kernel refuses that there in any case, and TGOS reads the health before the refusal begins. In the General mode udisks asks as before.
+  5. A kernel parameter, a driver or a service that a person or another PC may need is not removed for a quieter log. What stays is listed with its reason.
+  6. The same goes for a notice at the login that doesn't concern the person. Bazzite told everybody at every login that it took Fcitx5 out, until they pressed a button (seen on a new installation, E-750). It now comes only to a person whose folder holds settings of Fcitx5.
+  7. The lab's case `a-start-without-warnings` fails when a repaired line comes back, when the kernel or a service says an error that nobody has read, when the dashboard warns of something on an untouched PC, and when a notice of Bazzite's waits there. News among the desktop's messages is only shown, because which of them come depends on the moment.
+- **Rejected alternatives and why:**
+  1. *Copy `/etc/nsswitch.conf` of the system into the initramfs.* It names services such as `sss` and `systemd` for the names of users, which the initramfs does not run.
+  2. *Only `ID_ATA_SMART_ACCESS=none` for the disks.* That is udisks' own switch, but its version 2.12.0, which the base has, writes an error for it. It asks only disks with `ID_ATA_FEATURE_SET_SMART_ENABLED`, so the rule takes that away as well.
+  3. *Have the key remapper's rule wait for the bus.* The program asks its service, which starts a little later, and fails until then. So the service itself says when it is there.
+  4. *Replace input-remapper's rule file.* A change of the base's file would then go unnoticed; `udev-check.py` reads the whole rule and stops at another one.
+- **Consequences:** a log without any warning is not possible: the kernel, the BIOS and KDE write some at every start. The key remapper's rule sees only a service that systemd started. When that has ended and the remapper's window starts one by itself, a keyboard that is plugged in later gets its key map from the window or at the next login.
+- **Evidence:** E-750, E-752, `tests/test_start_without_warnings.py`, `tests/test_initramfs_contents.py`, `tests/test_base_checks.py`, `tests/test_edge_cases_lab.py`.
 
 ### D-281
 

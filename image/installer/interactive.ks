@@ -67,3 +67,9 @@ else
   fi
 fi
 %end
+
+# The installer writes the language in quotes, LANG="de_DE.UTF-8". That is allowed, but KDE's login screen (plasma-login-manager 6.8.4, Auth.cpp) takes the
+# quotes for a part of the name, finds no such language and says so at every start (D-384). `localectl` writes the same line without them.
+%post --log=/root/tgos-ks-language.log
+sed -i -E 's/^([A-Z_]+)="([A-Za-z0-9_.@-]+)"$/\1=\2/' /etc/locale.conf && cat /etc/locale.conf
+%end

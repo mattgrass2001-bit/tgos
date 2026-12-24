@@ -4,18 +4,20 @@ What the TGOS Security Dashboard shows first in the version after 0.1.10, and ho
 Decisions: [D-325](../../docs/decisions.md#d-325), and [D-326](../../docs/decisions.md#d-326) for the shorter and more casual words. Code: [`simple.py`](../../src/tgos/dashboard/simple.py) (the words) and [`app.py`](../../src/tgos/dashboard/app.py) (the window).
 
 **Level: UNIT.** The statuses were made by TGOS's real policy engine: from captures of lab VMs (`tests/fixtures`), from the event logs of TGOS 0.1.8 in `tests/vectors`, and from start options that were changed on purpose. The
-pictures were drawn with real GTK 4.14.5 and libadwaita 1.5 in a container, without a desktop. TGOS has GTK 4.24. Nobody has used the window on a KDE desktop yet **[UNTESTED]**.
+pictures were drawn with real GTK 4.14.5 and libadwaita 1.5 in a container, without a desktop. TGOS has GTK 4.24. The window was seen on the KDE desktop of a virtual PC ([before](../start-without-warnings/dashboard-before.png) and [after](../start-without-warnings/dashboard-after.png) the warnings went, VIRTUAL, E-750, E-752). Nobody has used it there yet, and it was not on a real PC **[UNTESTED]**.
 
 ## Pictures
 
 | | Simple, what everybody sees first | Advanced, one click away |
 |---|---|---|
-| Everything in order | [light](met-simple.png) | [light](met-advanced.png) |
+| Everything in order, with the newest TGOS | [light](met-simple.png) | [light](met-advanced.png) |
+| The same PC when no newer TGOS came for a month | [light](met-late-simple.png) | |
 | Secure Boot and the memory protection (IOMMU) are off | [light](not-met-simple.png), [dark](not-met-simple-dark.png) | [light](not-met-advanced.png) |
 | General mode | [light](general-simple.png) | |
 | The page Games | [light](games-simple.png) | |
 
-In these pictures the result comes from a file with a made-up PC. The line about the system files (K-11) and the line "3 more checks gave no answer" (K-12, K-13 and K-14) are there because that PC's record of its start is TGOS 0.1.8's, which does not hold what these checks read.
+In these pictures the PC is made up. The first row is a PC whose TGOS is as new as the code (E-751): nothing is a warning, and one grey line says that newer fixes for the kernel are out. The made-up status has no data about the kind of the security chip, the board and the certificates, so three cards of the Advanced picture say "Not reported", which they don't on such a PC. Until 2026-12-24 that picture showed a PC with TGOS 0.1.8's record of its start, which does not hold what K-11 to K-14 read, and with
+0.1.8's old kernel and boot loader. So it showed four notes that a PC with the newest version normally does not have (the one about the boot loader goes with the second start after an update). That state is still in [examples.md](examples.md). The other pictures are from 2026-12-23.
 The container's GTK does not colour icons outside a theme folder, so they were moved into one for the pictures; on TGOS they are coloured without that ([pictures of 0.1.10](../dashboard/screens/tgos-0.1.10-protected/)).
 
 ## The words
@@ -27,7 +29,7 @@ Tests compare both files with what the code writes.
 
 ## What was checked
 
-- **Nothing is hidden.** [`tests/test_dashboard_simple.py`](../../tests/test_dashboard_simple.py) builds the page for the captures of lab VMs, for 28 states of a PC that the real policy engine judged, for every check gone wrong
+- **Nothing is hidden.** [`tests/test_dashboard_simple.py`](../../tests/test_dashboard_simple.py) builds the page for the captures of lab VMs, for 32 states of a PC that the real policy engine judged, for every check gone wrong
   alone in five ways, and for every pair of the counted checks. Each time it compares the page with the checks and the verdict: the page is not milder, and every failed or unclear check is named or counted. Every advice keeps its commands and
   the warning about Windows' BitLocker recovery key.
 - **Nothing gets lost on the way to the screen.** [`tests/test_dashboard_window.py`](../../tests/test_dashboard_window.py) compares what the window draws, with a stand-in for GTK, with what the page has to say: the sign, the colour, the
@@ -49,7 +51,7 @@ Tests compare both files with what the code writes.
 
 ## What this does not show
 
-- The window on a KDE desktop, with TGOS's own GTK, or with a screen reader that speaks **[UNTESTED]**.
+- The window on the KDE desktop of a real PC, in the hands of a player, or with a screen reader that speaks **[UNTESTED]**.
 - Whether a person who has never used Linux understands every line. The texts were read by reviewers, not tried with players.
 - The steps themselves. Most were tried before, each with its own record: the blue screen and the removal of a key in [install-and-recovery.md](../../docs/install-and-recovery.md#7-recovery), for example. The command that names a
   driver without a signature (`grep -l E /sys/module/*/taint`) was not run on a PC with such a driver, and the blue screen after `sudo mokutil --enable-validation` was not seen: its words come from shim's source **[UNTESTED]**.

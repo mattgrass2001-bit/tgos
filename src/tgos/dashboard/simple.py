@@ -570,7 +570,8 @@ def notes(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
     counting = {*c.passed, *c.failed, *c.open}
     for r in by.values():
         look = r.shown or r.status
-        if look not in ("fail", "warn", "unknown") or r.id in ("PM-1",) or (r.id == "VIRT-1" and m.platform.is_virtual and not c.by_signs):       # said above, in words of their own
+        coming = r.shown_label in plain.ON_ITS_WAY             # calm, and never left out (D-381, D-383)
+        if (look not in ("fail", "warn", "unknown") and not coming) or r.id in ("PM-1",) or (r.id == "VIRT-1" and m.platform.is_virtual and not c.by_signs):       # said above, in words of their own
             continue
         if r.id in counting and (r.id not in c.warned or r.id in ATTENTION_ANYWAY):
             continue

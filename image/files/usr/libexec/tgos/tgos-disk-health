@@ -3,8 +3,8 @@
 
 Why. A SATA disk's health (SMART) is read with raw ATA commands, and the kernel lets only a process with CAP_SYS_RAWIO send them. Protected
 Gaming Mode takes that capability from every process for the whole start (tgos-protected-hardening: the IOMMU domain type lock), so udisks,
-smartd and KDE's disk monitor can no longer read a SATA disk's health: udisks fails every 10 minutes and smartd skips the disk (KI-34,
-DEVELOPMENT.md E-121). A failing disk would then give no warning. NVMe disks are not affected (their health needs no raw commands).
+smartd and KDE's disk monitor can no longer read a SATA disk's health: smartd skips the disk, and udisks failed every 10 minutes up to 0.1.10
+(KI-34, DEVELOPMENT.md E-121); 61-tgos-disk-health.rules tells it not to ask (D-384). A failing disk would then give no warning. NVMe disks are not affected (their health needs no raw commands).
 
 How. `tgos-disk-health check` runs as tgos-disk-health.service right after the switch to the real root, ordered before
 tgos-protected-hardening, which drops the capability (D-056). Its only capability is CAP_SYS_RAWIO, /sys is read-only for it (so it cannot

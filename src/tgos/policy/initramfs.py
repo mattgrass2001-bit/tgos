@@ -35,6 +35,7 @@ FILES: dict[str, tuple[str, int | None]] = {
     **{f"{UNITS}/{u}.service.d/tgos-pcr-cap.conf": ("tgos-pcr-cap.conf", None)
        for u in ("emergency", "rescue", "dracut-emergency")},
     "usr/lib/ostree/prepare-root.conf": ("prepare-root-initrd.conf", 0o644),
+    "etc/nsswitch.conf": ("tgos-nsswitch.conf", None),
 }
 # systemctl --root add-wants TARGET UNIT, as install() calls it.
 WANTS: tuple[tuple[str, str], ...] = (

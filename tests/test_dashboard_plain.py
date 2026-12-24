@@ -58,7 +58,7 @@ def test_a_check_that_no_pc_can_pass_yet_does_not_look_failed(cid, status):
 def test_files_without_their_seal_are_a_note():
     m = model(check("K-11", "fail", {"only_unproven": False, "only_unsealed": True}))
     r = row(m, "K-11")
-    assert (r.shown, r.shown_label) == ("warn", "NOTE") and "weren't sealed yet" in r.plain and group(m, "K-11").status == "warn"
+    assert (r.shown, r.shown_label) == ("warn", "NOTE") and "didn't use the seal" in r.plain and "-u tgos-pin-config -u tgos-verity-migrate" in r.plain and group(m, "K-11").status == "warn"
 
 
 @pytest.mark.parametrize("evidence", [{}, {"only_unproven": False}, {"only_unproven": "true"}, {"only_unproven": 1}, {"only_unsealed": "yes"}, None, [], "x"])
@@ -88,8 +88,21 @@ def test_the_real_checks_are_grey_only_while_the_lab_run_is_missing():
     assert looks(pins=False, reference=T.LISTED) == ("n/a", "n/a") == looks(pins=False, mode="remote")
     withdrawn = T.listing(T.dp.Deployment("tgos", T.CFS, ("0.2.0",), "a flaw"))
     assert looks(pins=False, reference=withdrawn) == ("fail", "n/a")
-    assert looks(pins=True) == ("unknown", "pass")                                         # with the mark the grey text goes away
+    assert looks(pins=True) == ("n/a", "pass") and looks(pins=True, reference=T.LISTED) == ("pass", "pass")        # with the mark: a version cannot list itself (D-380)
+    assert looks(pins=True, mode="remote")[0] == "fail"
+    for coming, shown in ((True, "n/a"), (False, "warn"), (1, "warn")):
+        assert looks(pins=False, words=UNSEALED, seal_coming=coming)[0] == shown
+    assert looks(pins=False, words=UNSEALED, seal_coming=True, mode="remote")[0] == "warn" and looks(pins=False, words=["enter-initrd"], seal_coming=True)[0] == "fail"
     assert looks(pins=False, words=UNSEALED) == ("warn", "n/a") and looks(pins=True, words=UNSEALED) == ("warn", "pass")
+
+
+@pytest.mark.parametrize("nothing_proven", [{"log_bound": False}, {"boot_seal": "mismatch"}])
+def test_a_record_that_proves_nothing_leaves_no_calm_line(nothing_proven):
+    """Whatever keeps K-11 and K-13 open there, it isn't only TGOS's missing lab run, the version's own list or a seal that comes with the next restart."""
+    for kw, calm, taken_back in (({"pins": False}, "n/a", "unknown"), ({"pins": True}, "n/a", "unknown"), ({"pins": False, "words": UNSEALED, "seal_coming": True}, "n/a", "warn")):
+        assert looks(**kw)[0] == calm and looks(**kw, **nothing_proven) == (taken_back, "unknown"), kw
+    text = row(model(check("K-11", "unknown")), "K-11").plain
+    assert "can't trust the record of this start" in text and "look at the failed checks first" in text and plain.NOTHING_TO_DO not in text
 
 
 @pytest.mark.parametrize("kw", [
@@ -106,6 +119,46 @@ def test_another_problem_beside_the_missing_mark_keeps_the_failure(kw, words):
         return
     k11, k13 = looks(pins=False, **({"words": words} if words else {}), **kw)
     assert k11 == "fail" and (k13 == "unknown" or "unpinned" in str(kw)), (k11, k13)
+
+
+def test_files_that_get_their_seal_by_themselves_are_a_calm_line():
+    """The first start after an installation (D-383). Only the engine's word True makes it calm, and only when nothing else is open."""
+    r = row(model(check("K-11", "fail", {"only_unsealed": True, "seal_coming": True})), "K-11")
+    assert (r.shown, r.shown_label, r.status) == ("n/a", plain.WITH_RESTART, "fail") and "your next restart uses the seal" in r.plain
+    for odd in (False, None, 1, "true"):
+        assert row(model(check("K-11", "fail", {"only_unsealed": True, "seal_coming": odd})), "K-11").shown == "warn", odd
+    assert row(model(check("K-11", "fail", {"only_unsealed": False, "seal_coming": True})), "K-11").shown == "fail"
+
+
+def test_a_version_that_cannot_list_itself_is_no_question_mark():
+    r = row(model(check("K-11", "unknown", {"only_unproven": False, "only_unlisted": True})), "K-11")
+    assert (r.shown, r.shown_label) == ("n/a", plain.NOT_JUDGED) and "can't be the judge of its own files" in r.plain and plain.NOTHING_TO_DO in r.plain
+    for odd in ({}, {"only_unlisted": 1}, {"only_unlisted": "true"}, {"only_unlisted": False}):
+        assert row(model(check("K-11", "unknown", odd)), "K-11").shown == "unknown", odd
+    assert row(model(check("K-11", "fail", {"only_unlisted": True})), "K-11").shown == "fail"
+
+
+LACKS = [{"fixed_in": "7.3.10", "published": "2026-12-19", "flaws": 548}]
+
+
+@pytest.mark.parametrize("status, evidence, shown, words", [
+    ("warn", {"overdue": False, "fix_count": 1, "lacks_fixes": LACKS}, "n/a", "came out on December 19, 2026. You'll get them with a TGOS update."),
+    ("warn", {"overdue": True, "fix_count": 1, "lacks_fixes": LACKS}, "warn", "that matters: a harmful program could use one"),
+    ("warn", {"overdue": None, "fix_count": 1, "lacks_fixes": LACKS}, "warn", "The first of these fixes came out on December 19, 2026."),
+    ("warn", {"fix_count": 1, "lacks_fixes": LACKS}, "warn", "that matters"),                             # a result by an older verifier
+    ("warn", {"overdue": 0, "fix_count": 1, "lacks_fixes": LACKS}, "warn", "that matters"),
+    ("warn", {"overdue": False, "fix_count": 1, "lacks_fixes": "x"}, "n/a", "came out. You'll get"), ("warn", {"overdue": False, "lacks_fixes": [None]}, "n/a", "came out. You'll get"),
+    ("unknown", {"overdue": False, "fix_count": 0, "list_read": "2026-12-23"}, "n/a", "when TGOS last looked on December 23, 2026."),
+    ("unknown", {"overdue": True, "fix_count": 0, "list_read": "2026-12-23"}, "unknown", "can't say whether"),
+    ("unknown", {"overdue": False, "fix_count": 1, "lacks_fixes": LACKS}, "unknown", "can't say whether"),     # a warning that the engine took back
+    ("unknown", {"overdue": None, "fix_count": 0}, "unknown", "can't say whether"), ("unknown", {}, "unknown", "can't say whether")])
+def test_a_repair_of_the_kernel_is_a_calm_line_until_it_is_late(status, evidence, shown, words):
+    """D-381. Only the look and the words change with the day: the status and the engine's text stay in the row, and the row stays in the list."""
+    m = model(check("K-15", status, evidence))
+    r = row(m, "K-15")
+    assert r.shown == shown and words in r.plain and plain.NO_EFFECT in r.plain and "{" not in r.plain, r.plain
+    assert (r.status, r.detail) == (status, "technical text of K-15") and "K-15" in {p.id for p in m.problems}
+    assert r.shown_label == ({"warn": plain.WITH_UPDATE, "unknown": plain.NONE_KNOWN}[status] if shown == "n/a" else {"warn": "NOTE", "unknown": "UNKNOWN"}[status])
 
 
 def test_the_boot_loaders_gap_stays_visible_as_a_note():
