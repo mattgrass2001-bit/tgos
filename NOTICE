@@ -46,4 +46,4 @@ source, and the README or record next to it names that source.
 TGOS's images are built on Bazzite and Fedora, and hold their software under
 its own licences. This notice covers the repository, not those images.
 Fedora's and Bazzite's names and logos are their owners' (docs/known-issues.md,
-KI-16).
+KI-16; docs/decisions.md, D-420).

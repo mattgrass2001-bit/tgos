@@ -304,8 +304,8 @@ Details that matter:
   the running version already follows that address it puts the running entry first with `ostree admin set-default` (since the version after 0.1.10 through `tgos-failed-updates put-first`, which reads the entry's place after the password, D-376; a switch would
   change nothing; `bootc rollback` refuses if the other version has local changes). `nvidia` and `desktop` keep a hold. Like every
   change of the address it names local rpm-ostree changes first, also those loaded for the next start, because `bootc switch` drops
-  them; a change of the same version that is loaded for the next start (a kernel parameter) has to start first. `/usr/bin/bazzite-rollback-helper` (`brh`, `bruh`, the Bazzite Portal's "Rollback" and "Move to the ...
-  update track") is TGOS's own: it explains this way and stops, because Bazzite's rolls back for one day only and rebases to stock
+  them; a change of the same version that is loaded for the next start (a kernel parameter) has to start first. `/usr/bin/bazzite-rollback-helper` (`brh`, `bruh`, Setup Portal's "Go back to the previous
+  version") is TGOS's own: it explains this way and stops, because Bazzite's rolls back for one day only and rebases to stock
   Bazzite. A build check (`build/rollback-check.py`) stops the build if anything else in the image rolls back, rebases or switches, and
   Bazzite's terminal tips about going back are replaced. Every service that loads system images (Bazzite's updater, rpm-ostree's daemon,
   bootc's own update service) and the helper's switch run with `CONTAINERS_POLICY_JSON=/etc/containers/policy.json`, so a policy in root's

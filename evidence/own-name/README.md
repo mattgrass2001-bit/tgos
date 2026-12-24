@@ -1,0 +1,83 @@
+# Bazzite's name in TGOS (E-835)
+
+TGOS is built on [Bazzite](https://bazzite.gg), and up to 0.1.10 most of the system called itself Bazzite: the welcome window, the greeting in a terminal, the page About this System, the shop, the updater. A player who had installed TGOS read "Welcome to Bazzite",
+and was sent to Bazzite's chat for help with a system that Bazzite's people do not know.
+
+The rule, [D-420](../../docs/decisions.md#d-420): what the system says about itself says TGOS. Bazzite's name stays wherever leaving it out would make its work look like ours, and wherever a program goes by it.
+
+**Level:** UNIT. The texts were changed in an unpacked image (the developer build `dev-g59f3635`, on the base Bazzite 45.20261221, desktop and NVIDIA). The programs that show them were opened from it in a container, on a computed screen. It has not been seen on a whole
+virtual PC or on a real one yet.
+
+## How the places were found
+
+Every file of the image that a person can meet was searched for the name: programs and scripts that print something, menu entries, notices, pages, settings, the recipes that `ujust` lists, the texts of the start, and the installer. For each place we looked up what reads it
+before it was touched. `image/build/own-name.py` now does the changes in each build and searches again: a place that is neither changed nor on its list of reasons (`KEEP`) is named in the log of the build. So a new base's new texts are seen.
+
+`tests/test_own_name.py` reads TGOS's own programs in the same way.
+
+## Changed
+
+103 texts in the desktop image and 105 in the NVIDIA one.
+
+| Where | Up to 0.1.10 | Now |
+|---|---|---|
+| KDE's page About this System | "Bazzite", bazzite.gg | "TGOS", "Version 0.9.0, built on Bazzite 45", TGOS's page ([picture](screens/about-this-system.png)) |
+| The app for the first steps | "Bazzite Portal", in the menu, the window and KDE's search | "Setup Portal", with a name in each language that had one. Who types "bazzite" or "portal" finds it too |
+| Its page Welcome | Bazzite's documentation, chat, forum and Reddit group | TGOS's help page, Bazzite's handbook (named as such), TGOS's page for questions, and what is new ([picture](screens/setup-portal.png)) |
+| Its other pages | "Manage Bazzite", "Bazzite CLI", "Bazzite Updater", "Rollback to the prior Bazzite deployment" | "Manage your system", "Command line extras", "System Updater" (the app's real name), "Go back to the previous version" |
+| Three of its buttons | "Move to the stable update track", "... testing ...", "Move to a 'verified' image" | Gone. They are about Bazzite's images. On TGOS the first two only explained that, and the third said that nothing is to be done |
+| The greeting in a terminal and its tips, English and Swedish | "Welcome to Bazzite", links to Bazzite's issues, Discord and Bluesky | "Welcome to TGOS", TGOS's help and issues, and the handbook "of Bazzite, which TGOS is built on" |
+| `fastfetch`, `sysin` | "bazzite:stable", "bazzite version" | "TGOS 0.9.0", "tgos version" |
+| System Updater, the page Announcements | The news of Bazzite, with versions that TGOS does not have | The release notes of TGOS ([picture](screens/updater-news.png)) |
+| System Updater, the page about the system | "The operating system for the next generation of gamers", home page "Unknown" | "A gaming system built on Bazzite", TGOS's pages, both copyrights, and Bazzite's makers, each as "Maintainer of Bazzite" ([picture](screens/updater-about.png)) |
+| The shop (Bazaar) | "Bazzite" in the introductions of its lists, in eight languages, and a button to Bazzite DX, another system | "TGOS". The button and its text are gone: following them would have replaced TGOS |
+| Notices and announcements | "Bazzite" as the sender, "Bazzite noticed that ..." | "TGOS" |
+| `ujust` and other commands | "send them to Bazzite Support", "Update Bazzite with ...", Bazzite's issues | whoever helps you, "Update TGOS with ...", TGOS's issues. `ujust changelogs` shows the notes of TGOS's newest version |
+| The menu | "Discourse", Bazzite's forum | Hidden |
+| The PC's name, if the one that was chosen is too long | `bazzite` | `tgos` |
+| Descriptions of two services, which the start can show | "Configure Bazzite for current hardware" | "Configure the system for current hardware" |
+| TGOS's own texts | "TGOS and Bazzite start with Secure Boot on only if ...", "Bazzite does not support this" and three more | What TGOS does |
+
+A tip said that the system "deduplicates files across your entire drive". Neither TGOS nor Bazzite does that by itself (the service has to be switched on), so the sentence went.
+
+## Kept, and why
+
+| What | Why |
+|---|---|
+| "Built on Bazzite" on both pages about the system and in the greeting, the list of its makers, their copyright | The credit |
+| The offline handbook, the menu entry Documentation that opens it, and every link to docs.bazzite.gg | It is their work, and it is about their parts |
+| Licences, copyright notices, package descriptions, the maker's name in the password window ("Vendor: Bazzite") | Theirs, and true |
+| "Bazzite's own tool" for the readiness check of Easy Anti-Cheat games; "Epic's guide for Bazzite"; whose key signs a driver | Without the name the sentence would claim the work, or name a page that does not exist |
+| "Bazzite Buddy" (a plugin), "Bazzite Breeze" (a theme), "with added Bazzite tweaks" (power profiles) | Names of their works |
+| Names of files, packages, services, `ujust` recipes and folders | Programs and guides go by them. They are not sentences |
+| `ID_LIKE`, `VARIANT_ID` and the version in `/usr/lib/os-release`, `/usr/share/ublue-os/image-info.json` | Programs read them to know what they run on |
+| What players and publishers wrote, quoted in the list of games | Quotations |
+| "TGOS (Bazzite-based)" where a text tells which line of the boot menu to choose | That is what the menu says (next section) |
+
+The Portal's Polish translation (`usr/share/yafti/locale/pl.yml`) still says Bazzite. No program of this base reads it.
+
+## After 0.9, because it changes the start or its proof (KI-480)
+
+| What a person sees | Where it comes from | Why not now |
+|---|---|---|
+| "TGOS (Bazzite-based)" in the boot menu, in `fastfetch`, `hostnamectl` and System Updater | `PRETTY_NAME` in os-release | The names of the boot menu's entries are part of what the security chip records at a start. The guide, the help page and the dashboard name the line too |
+| "Bazzite" in the BIOS's list of what to start | bootupd takes it from `/usr/lib/fedora-release` ("Bazzite release 45") when TGOS is installed | The file is also in the initramfs, which is measured and stands in the lists of the verifier. An entry that a PC already has keeps its name |
+| The logo's name (`LOGO`), the CPE name and the support pages in os-release | `image/build/branding.py` | os-release is copied into the initramfs |
+
+## Pictures
+
+Logos, wallpapers and icons are not part of this: they belong to TGOS's new look. The start button, the login screen, the logo on both pages about the system, the start's picture and the wallpapers are still Bazzite's or Fedora's (KI-16).
+
+## What was run
+
+- `own-name.py` on the unpacked desktop image: "103 texts changed, 0 not found, 0 place(s) left without a reason". On Bazzite's NVIDIA image without TGOS's own changes: "105 texts changed, 0 not found, 2 place(s) left without a reason"; the two are tips about going back, which TGOS replaces earlier in a real build.
+- KDE's About this System, Setup Portal and System Updater were opened from the changed files. System Updater got its news from a test server on the same computer: a feed in the form of GitHub's, made from the real release notes. GitHub's own feed could not be reached from there **[UNTESTED]**.
+- In a terminal: the greeting, `fastfetch`, `sysin`, `ujust --list`, `brh rollback`; and the name of the search in KDE's list (`krunner --list`).
+- The unit tests.
+
+## Limits
+
+- An account that exists already keeps "Bazzite Portal" as the name of its autostart entry (System Settings, Autostart), until the switch "Launch at startup" in the Portal is used. New accounts get the new name.
+- A PC whose name is `bazzite` keeps it. TGOS does not rename a PC.
+- KDE writes "TGOS 45" on its page: 45 is Fedora's number, which other programs need in os-release. The line below says TGOS's own number.
+- KDE's search shows its texts from a compiled file, where a text can only change to one of the same length. That is why it says "Setup Portal's Actions".

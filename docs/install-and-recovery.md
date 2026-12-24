@@ -539,7 +539,7 @@ and loads a new version in the background. It is used from the next restart on. 
 - **Automatic updates off or on.** `sudo systemctl disable --now uupd.timer` ends the daily update, and
   `sudo systemctl enable --now uupd.timer` starts it again. Without the daily update no fix arrives by
   itself: look for one with `sudo bootc upgrade`. `ujust tgos-updates status` and the dashboard's page Updates say which it is.
-  From 0.1.10 on, Bazzite's updater app ("System Updater") has a switch "Automatic updates" for the same timer.
+  From 0.1.10 on, the app System Updater has a switch "Automatic updates" for the same timer.
   Universal Blue's `ujust toggle-updates`, which other guides name, is not in Bazzite's image and so not in TGOS (E-313).
 
 ```sh
@@ -591,14 +591,14 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   In 0.1.8 and older, which do not have `back`, do this instead,
   in this order: start the previous version from the boot menu (the entries with
   `ostree:1`), run `ujust tgos-updates hold` in a terminal, and restart. Without the hold the updater installs the same version
-  again the next day; `sudo bootc rollback` alone does not last for the same reason, and neither Bazzite's updater app nor the
-  Bazzite Portal rolls back in TGOS: the app's rollback card is off
+  again the next day; `sudo bootc rollback` alone does not last for the same reason, and neither System Updater nor Setup
+  Portal (up to 0.1.10 "Bazzite Portal") rolls back in TGOS: the app's rollback card is off
   ([picture](../evidence/M5/0.1.6/by-hand/24-updater-app-without-a-rollback-card.png)), and the Portal's rollback explains
   this way and stops without a restart ([picture](../evidence/M5/0.1.6/by-hand/22-portal-rollback-gives-the-tgos-way.png),
   [picture](../evidence/M5/0.1.6/by-hand/23-no-restart-after-it.png)). The app's Rebase page is off too
   ([picture](../evidence/M5/0.1.6/by-hand/25-updater-app-menu-without-a-rebase-page.png)), and the Portal's "Move to the
   stable update track" gives the same explanation and rebases nothing
-  ([picture](../evidence/M5/0.1.6/by-hand/20-portal-update-track-gives-the-tgos-way.png)).
+  ([picture](../evidence/M5/0.1.6/by-hand/20-portal-update-track-gives-the-tgos-way.png)). Version 0.9 no longer has that button.
   `hold` makes the version you run the next start and keeps it. It first names the version that would start next and the versions
   the restart removes, and asks "Keep VERSION?": answer yes in the version you started from the boot menu. On a PC with local
   rpm-ostree changes (packages from `rpm-ostree install`, overrides or removed packages, initramfs settings), it then names them, says that they are not taken along, and asks again: answer yes. After the
@@ -1011,5 +1011,5 @@ says "Nothing had to be loaded, and no restart is needed." ([log](../evidence/M5
 ([picture](../evidence/M5/0.1.6/by-hand/26-updater-app-names-bazzite-and-the-base-date.png), 0.1.6), but its "Start update"
 looks at the real address ([picture](../evidence/M5/0.1.6/by-hand-public/10-updater-system-part-asked-github.png)). That
 date is a limit of the display, kept on purpose: the image's own date stays that of its Bazzite base, because with it a PC
-with local rpm-ostree changes can follow a version that is taken back within one base (above). The name belongs to the open
-item about Fedora's and Bazzite's names and logos.
+with local rpm-ostree changes can follow a version that is taken back within one base (above). From version
+0.9 on, what the system says about itself says TGOS ([D-420](decisions.md#d-420)).
