@@ -231,6 +231,10 @@ The old version asked for one message id and three fields too, so it could not h
 - `XDG_CONFIG_HOME` and `XDG_STATE_HOME` count only if the player's `systemd --user` knows them too, not if a shell alone sets them.
 - A game that restarts again and again is told three times in ten minutes, all games together six times, and after that only when it has stayed closed for a minute.
 
+## Other launchers
+
+[What Heroic, Lutris, Bottles and Faugus Launcher write down about a game](other-launchers.md) (E-792), and the way to add Heroic after 0.9.
+
 ## Run it
 
 `PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_why_game.py tests/test_problems.py tests/test_dashboard_window.py`
