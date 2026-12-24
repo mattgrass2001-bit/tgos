@@ -59,7 +59,7 @@ Those reports were read through GitLab's public interface, although gitlab.freed
 
 - 116 reports gave a stop, with the state that the report's own log shows. Many are "it is not known whether it came back", because a report holds only a part of the log.
 - 37 more hold a word like "ring … timeout" but gave none: they tell it in prose, or their lines lack the card's address, which the kernel always writes.
-- How long a restart took, where the log shows both ends: a part of the card 0 to 0.1 seconds (after the 2 seconds of waiting); the whole card 0, 1, 1.4, 3, 4.7, 5, 5.4, 5.7, 6.5, 14.3 and once 57.8 seconds. So TGOS waits 10 seconds before it says anything.
+- How long a restart took, where the log shows both ends: a part of the card 0 to 0.1 seconds (after the 2 seconds of waiting); the whole card 0, 1, 1.4, 3, 4.7, 5, 5.4, 5.7, 6.5, 14.3 and once 57.8 seconds. So TGOS waits 10 seconds before it says anything, and since 2026-12-24 up to 70 while the driver has not written how it ended ([D-385](../../../docs/decisions.md#d-385)): the message "restart the PC" came too early for the two slowest of these.
 - It showed three faults, all repaired: the last line of an unfinished restart was not the one that was quoted, a hang of the part for video was told like one of the picture, and more helper programs of browsers had to be known by name.
 
 The lines in `tests/test_graphics.py` are such lines, or the texts in the drivers' source. The base's own `journalctl` (systemd 262.2) was run on a journal made of them, with the arguments that TGOS gives it: it finds the stop, its end and the start before (UNIT).
@@ -97,7 +97,7 @@ into the kernel's log, and the game was a stand-in in Steam's log. What the PC s
 | Step | Seen |
 |---|---|
 | The three keys for one second, and a short press of the power button | nothing, and Plasma's question whether to switch off |
-| The lines of a part that was restarted, while a game runs | the message in the game after ten seconds ([picture](card-came-back.png)). After a minute an ordinary message takes its place: it leaves the screen ([picture](card-came-back-a-minute-later.png)), and the bell in the bar shows that Plasma's list has one |
+| The lines of a part that was restarted, while a game runs | the message in the game after ten seconds ([picture](card-came-back.png); its words have changed since, [D-385](../../../docs/decisions.md#d-385)). After a minute an ordinary message takes its place: it leaves the screen ([picture](card-came-back-a-minute-later.png)), and the bell in the bar shows that Plasma's list has one |
 | The game ends | `tgos why` names the graphics card, and there is no second message |
 | The lines of a card that does not come back, while another game runs | the message says that the driver could not restart it, and to restart the PC ([picture](card-is-gone-on-the-screen.png)) |
 | KWin is stopped, so that nothing is drawn any more; a short press of the power button | nothing |

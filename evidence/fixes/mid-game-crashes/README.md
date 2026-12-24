@@ -17,7 +17,7 @@ Read in the base image (Bazzite 45.20261207, kernel 7.3.6) and run in QEMU with 
 
 [lab/cloud/crash-lab.sh](../../../lab/cloud/crash-lab.sh): the kernel of the base, 7.3.9, its systemd and the firmware interface in QEMU without KVM, with TGOS's own programs and units, a
 stand-in for greenboot's target, a btrfs disk, and no SELinux. The crash is the kernel's own SysRq function. The logs hold what each start said, and end with the checks. They were made one
-after the other: `loop`, `full` and `soft` with commit `6173dabd`, the other three with `ef449952`. What changed in between is not used in those three.
+after the other: `loop`, `full` and `soft` with commit `6173dabd`, the next three with `ef449952`, `off` later. What changed in between is not used in those three.
 
 | Case | Seen | Log |
 |---|---|---|
@@ -27,6 +27,7 @@ after the other: `loop`, `full` and `soft` with commit `6173dabd`, the other thr
 | `busy`: no crash; the PC is switched off while about 200 MB still wait for a disk that writes 5 MB/s | The note about the shutdown was there at once, before the disk had it. The next start has no report. | [busy.log](small-systems/busy.log) |
 | `hang`: no crash; the program never comes to its answer | Its time limit ended it, nothing was armed in that start, and the shutdown was noted all the same. The next start has no report. | [hang.log](small-systems/hang.log) |
 | `soft`: a crash; in the next start an error that the kernel survives, then `systemctl soft-reboot` | The run after it, under the same kernel, made the report of the error, with its version, and armed nothing. After an ordinary restart it was armed again. | [soft.log](small-systems/soft.log) |
+| `off` (2026-12-24, [D-389](../../../docs/decisions.md#d-389)): no crash; the PC resets by itself, as after a hardware error | The program read the journal from inside its own unit, without a capability and behind its filter for system calls. The report has the time of the journal's last line, the hardware as the reason, and the mark for a notice. 8 of 8 checks. **Not shown: the kernel's own line about the reset.** In a virtual machine the kernel writes none, so the test put the words on the kernel's command line, and the lab's copy of the program looked for them there. | [off.log](small-systems/off.log) |
 
 What these systems showed before they passed:
 
@@ -57,7 +58,7 @@ of each case was looked at as a whole: which services ran, what SELinux refused,
 | `a-crash-with-an-update` | A crash with a loaded update that waits for a restart: the old version started and the update had to be loaded again. A crash five seconds after the update's first health check: the update stayed. | [record](whole-pc/a-crash-with-an-update.txt) |
 
 Pictures of the last run: [the notice after the first crash](pictures/crash-nobody-was-there.png), [the page Problems after a click on it](pictures/crash-the-page-problems.png) and
-[the notice after the third crash](pictures/crash-in-general-mode.png). The second notice in them, about Fcitx5, is Bazzite's.
+[the notice after the third crash](pictures/crash-in-general-mode.png). The second notice in them, about Fcitx5, is Bazzite's. The words of the notice and the report have changed since (E-760, [D-385](../../../docs/decisions.md#d-385)); the pictures show the old ones.
 
 The runs, all VIRTUAL:
 
@@ -78,4 +79,4 @@ What the first run showed:
 ## What this does not show
 
 - Any real firmware, graphics driver or game. Every crash was made on purpose, most of them with SysRq, so the reports name that as the cause.
-- A freeze, a hang of the graphics card and a power cut. They leave no dump ([KI-300](../../../docs/known-issues.md)). What TGOS does about a hang of the card came later: [E-580](../graphics-hangs/README.md).
+- A freeze, a hang of the graphics card and a power cut. They leave no dump ([KI-300](../../../docs/known-issues.md)). What TGOS does about a hang of the card came later: [E-580](../graphics-hangs/README.md). Since E-760 the report of such an end has the time at which the PC ran last, what to do, and on a Ryzen the reason that the processor noted ([D-389](../../../docs/decisions.md#d-389)); no real PC has shown that **[UNTESTED]**.
