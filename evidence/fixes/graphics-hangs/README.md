@@ -99,15 +99,27 @@ into the kernel's log, and the game was a stand-in in Steam's log. What the PC s
 | The three keys for one second, and a short press of the power button | nothing, and Plasma's question whether to switch off |
 | The lines of a part that was restarted, while a game runs | the message in the game after ten seconds ([picture](card-came-back.png)). After a minute an ordinary message takes its place: it leaves the screen ([picture](card-came-back-a-minute-later.png)), and the bell in the bar shows that Plasma's list has one |
 | The game ends | `tgos why` names the graphics card, and there is no second message |
-| The lines of a card that does not come back, while another game runs | the message says that the driver could not restart it, and to restart the PC ([picture](card-is-gone.png)) |
+| The lines of a card that does not come back, while another game runs | the message says that the driver could not restart it, and to restart the PC ([picture](card-is-gone-on-the-screen.png)) |
 | KWin is stopped, so that nothing is drawn any more; a short press of the power button | nothing |
 | The three keys for seven seconds | a shutdown in order, and the desktop again after about a minute (56 to 73 seconds in the four runs). TGOS does not call it a crash |
-| The next login | the message that the card had stopped before the restart, and the three keys for the next time ([picture](card-the-next-login.png)) |
+| The next login | the message that the card had stopped before the restart, and the three keys for the next time ([picture](card-the-next-login-on-the-screen.png)) |
 | The three keys for seven seconds while a program forbids a shutdown | nothing |
 | The three keys for half a second after that | `sysrq: Resetting`, and the PC starts again at once |
 
 SELinux refused none of it. The first of four runs failed in four checks. What the program had printed reached the journal only at its end, so the reports were missing there: now it writes at once. And we had expected a restart at once in the step before the last. The second passed. The third,
 after the repairs of the reviews, failed in one new check: it waited for a signal that Plasma sends only for a message without buttons. The fourth is the one in the file, with the program as it is now.
+
+### Is the message on the screen? (E-741, VIRTUAL)
+
+Two of the four pictures of that run did not show their message. The case took each picture as soon as the desktop had accepted the message, and Plasma draws it a moment later. On the picture of the card that does not come back Plasma had only made room for it, and on the one after the login
+the desktop's bar was not there yet. So the record claimed more than it showed: nobody had seen the message after the login, which is the one that matters after a black screen.
+
+The case now looks at the screen itself. An urgent message has an orange edge, four points wide, that nothing else on this desktop has. The case waits up to 45 seconds for it, takes the picture then, and fails without it. Before each message during the game it checks that no urgent one is there,
+and after a minute that it has gone. On the twelve pictures of two later runs (not in the repository) it finds each urgent message that a person sees there, and nothing else. The run with it, on the published developer build `dev-g2f6bb7a`: 31 of 31 checks ([output](whole-pc-on-the-screen.txt)). All three messages were on the screen, those during a game at
+the first look, the one after the login at the second, a second later. The program did not change for it. The two empty pictures are replaced by those of this run; `whole-pc.txt` still names them.
+
+The clock in the bar is a minute behind on some of these pictures. That is Plasma's own clock. It was so in the four runs whose pictures we compared, and also in a look without a game ([output](the-bars-clock.txt), [seven looks](the-bars-clock.png)): from 08:16:03 to 08:16:57 it showed 08:15, and at 08:17:03 it showed 08:16.
+After a login it is right. We did not find the reason, and do not know whether a real PC shows it too.
 
 ## Keys that are held on (E-738, VIRTUAL)
 

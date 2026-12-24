@@ -93,7 +93,7 @@ TAKEN_AWAY = {
     "networks": [
         ("an open network keeps the usual zone", WIFI, "export LC_ALL=C\n", "export LC_ALL=C\nexit 0\n", "home or firewall"),
         ("the script goes by the network's name", WIFI, 'connection show uuid "$CONNECTION_UUID"', 'connection show id "$CONNECTION_ID"', "home"),
-        ("the public zone is written into the saved network", WIFI, 'nmcli --wait 10 device modify "$1" connection.zone public', 'nmcli connection modify uuid "$CONNECTION_UUID" connection.zone public', "home or firewall"),
+        ("the public zone is written into the saved network's file", WIFI, 'nmcli connection modify --temporary uuid "$CONNECTION_UUID" connection.zone public', 'nmcli connection modify uuid "$CONNECTION_UUID" connection.zone public', "home or firewall"),
         ("a network that is encrypted without a password counts as one with a password", WIFI, "( -z $key || $key == owe )", "-z $key", "shared"),
         ("a cable is public too", WIFI, "[[ $type == 802-11-wireless ]] || exit 0\n", "", "shared"),
         ("the agent does not look at the certificate", AGENT, "_OPENER = urllib.request.build_opener(", "_OPENER = urllib.request.build_opener(urllib.request.HTTPSHandler(context=__import__('ssl')._create_unverified_context()), ", "over_https"),
