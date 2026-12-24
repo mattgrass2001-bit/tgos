@@ -104,6 +104,8 @@ put("etc/xdg/kwinrc", "org.kde.kdecoration2", {"ButtonsOnLeft": "", "ButtonsOnRi
 # Alt+Tab lies over the open windows. KWin would hide all of them but the chosen one, and show the wallpaper in between
 for keys in "TabBox", "TabBoxAlternative":
     put("etc/xdg/kwinrc", keys, {"HighlightWindows": "false"})
+# somebody who shakes the mouse in a game would get a huge arrow over it, also where the game draws its own. The switch for it stays in the settings
+put("etc/xdg/kwinrc", "Plugins", {"shakecursorEnabled": "false"})
 # what opens from the bar goes back into it as fast as every other window goes
 put("etc/xdg/kwinrc", "Effect-slidingpopups", {"SlideOutTime": "100"})
 put("etc/xdg/kcminputrc", "Mouse", {"cursorTheme": "breeze_cursors"})

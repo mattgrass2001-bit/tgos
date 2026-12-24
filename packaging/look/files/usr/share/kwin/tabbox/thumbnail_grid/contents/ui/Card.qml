@@ -58,35 +58,20 @@ Item {
             anchors.centerIn: parent
             width: Math.max(1, Math.round(thumbnail.implicitWidth * part))
             height: Math.max(1, Math.round(thumbnail.implicitHeight * part))
-            // drawn twice as large and then made smaller, or the letters in it would flicker
-            layer { enabled: true; smooth: true; mipmap: true; textureSize: Qt.size(width * 2 * Screen.devicePixelRatio, height * 2 * Screen.devicePixelRatio) }
+            // drawn exactly twice as large and then halved, or the letters in it would flicker
+            layer { enabled: true; smooth: true; textureSize: Qt.size(width * 2 * Screen.devicePixelRatio, height * 2 * Screen.devicePixelRatio) }
             // the round corners, and a line, or a window in the color of the panel would have no edge
             layer.effect: Kirigami.ShadowedTexture { radius: 8; border { width: thumbnail.implicitWidth > 0 ? 1 : 0; color: Qt.alpha(Kirigami.Theme.textColor, 0.10) } }
 
             KWin.WindowThumbnail { id: thumbnail; anchors.fill: parent; wId: card.windowId; visible: card.seen }
         }
 
-        // for the pointer only: with the keyboard a window is closed with Alt+F4. Made when it is needed, because the panel has to be there at once.
+        // for the pointer only: with the keyboard a window is closed with Alt+F4. A file of its own, read when it is needed, because the panel has to be there at once.
         Loader {
             anchors { right: parent.right; top: parent.top; margins: 8 }
             active: card.closeable && card.pointed && over.hovered
-            sourceComponent: Rectangle {
-                // on a ground of its own: the picture below can have any color
-                implicitWidth: cross.implicitWidth
-                implicitHeight: cross.implicitHeight
-                radius: 8
-                color: Kirigami.Theme.backgroundColor
-                Push {
-                    id: cross
-                    implicitHeight: 32
-                    iconSize: 16
-                    iconName: "window-close-symbolic"
-                    text: i18ndc("kwin", "@info:tooltip as in: 'close this window'", "Close window")
-                    framed: true
-                    focusPolicy: Qt.NoFocus
-                    onClicked: card.closes()
-                }
-            }
+            source: "Close.qml"
+            onLoaded: item.closes.connect(card.closes)
         }
     }
 

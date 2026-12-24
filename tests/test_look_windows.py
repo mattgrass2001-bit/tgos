@@ -72,7 +72,7 @@ def test_the_buttons_stand_at_the_end_and_stay_where_a_person_puts_them(tmp_path
     subprocess.run(["bash", LOOK / "install.sh", tmp_path], check=True, capture_output=True)
     text = (tmp_path / "etc/xdg/kwinrc").read_text()
     assert text == (f"[Wayland]\nVirtualKeyboardEnabled=true\n\n[{KEY}]\nButtonsOnLeft=\nBorderSize=Tiny\nButtonsOnRight=EHIAX\n\n[TabBox]\nHighlightWindows=false\n\n[TabBoxAlternative]\n"
-                    "HighlightWindows=false\n\n[Effect-slidingpopups]\nSlideOutTime=100\n")
+                    "HighlightWindows=false\n\n[Plugins]\nshakecursorEnabled=false\n\n[Effect-slidingpopups]\nSlideOutTime=100\n")
 
 
 def test_the_buttons_of_other_programs_have_the_same_signs():

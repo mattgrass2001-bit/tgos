@@ -7539,6 +7539,7 @@ def the_windows_of_the_look(v: Edge):
 
     in_kwin(v, settle)
     cost: dict = {}
+    v.out("cp ~/.config/kwinrc ~/lab-kwinrc")            # and not "kwriteconfig6 --delete", which writes that the account wants no frame of the look
     for _ in range(3):
         for library in "org.tgos.frame", "org.kde.breeze":
             v.out(f"kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library {library}; qdbus-qt6 org.kde.KWin /KWin reconfigure; sleep 2")
@@ -7549,7 +7550,8 @@ def the_windows_of_the_look(v: Edge):
                 in_kwin(v, code)
                 wait(5)
                 cost.setdefault(what, {}).setdefault(library, []).append(int(v.answer(time_of)) - int(first))
-    v.out("kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library --delete; qdbus-qt6 org.kde.KWin /KWin reconfigure")
+    v.out("cp ~/lab-kwinrc ~/.config/kwinrc; qdbus-qt6 org.kde.KWin /KWin reconfigure")
+    v.r.check((frame := v.answer(which)) == "org.tgos.frame", f"and the account has the look's frame again: {frame}")
     for what, by in cost.items():
         ours, kdes = (min(by[x]) for x in ("org.tgos.frame", "org.kde.breeze"))
         v.r.check(0 < ours <= 1.25 * kdes + 50, f"200 changes of {what} cost KWin no more than with KDE's own frame: {ours} ms, with KDE's {kdes} ms of {by}")
