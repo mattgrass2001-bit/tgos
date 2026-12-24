@@ -94,7 +94,6 @@ def setting(key: str) -> str:
 
 CSS = """
 .look { padding: 0; border-spacing: 0; }
-.look > radio { min-width: 0; min-height: 0; padding: 0; margin: 0; border: none; background: none; box-shadow: none; outline: none; -gtk-icon-size: 0; }
 .look:focus-visible { outline: none; }
 .look .picture { border-radius: 8px; outline: 2px solid transparent; outline-offset: 2px; transition: outline-color 100ms; }
 .look:hover .picture { outline-color: alpha(currentColor, 0.12); }
@@ -221,23 +220,26 @@ class Heroic:
     def __init__(self, changed):
         self.changed, self.state, self.path = changed, "there" if is_installed(HEROIC, os.environ) else "absent", None
         if self.state == "absent":
-            systemd("GetUnit", GLib.Variant("(s)", (HEROIC_UNIT,)), lambda answer: answer and self.watch(answer[0]))     # from a sign-in that was cut off a moment ago
+            self.find()                                              # one from before this window may still be running
 
     def install(self):
         self.put("busy")
-        systemd("StartUnit", GLib.Variant("(ss)", (HEROIC_UNIT, "replace")), lambda answer: self.started() if answer else self.put("failed"))
+        systemd("StartUnit", GLib.Variant("(ss)", (HEROIC_UNIT, "replace")), lambda answer: self.find() if answer else self.put("failed"))
 
-    def started(self):
-        systemd("LoadUnit", GLib.Variant("(s)", (HEROIC_UNIT,)), lambda answer: self.watch(answer[0]) if answer else self.put("failed"))
+    def find(self):
+        systemd("LoadUnit", GLib.Variant("(s)", (HEROIC_UNIT,)), self.watch)
 
     def put(self, state: str):
         if state != self.state:
             self.state = state
             self.changed()
 
-    def watch(self, path: str):
-        self.path = path
-        self.look()
+    def watch(self, answer):
+        if answer:
+            self.path = answer[0]
+            self.look()
+        elif self.state == "busy":
+            self.put("failed")
 
     def look(self):
         ask("org.freedesktop.systemd1", self.path, "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", ("org.freedesktop.systemd1.Unit", "ActiveState")), self.told)
@@ -333,6 +335,7 @@ class Welcome:
             box.append(picture)
             box.append(Gtk.Label(label=name.capitalize()))
             choice = Gtk.CheckButton(child=box, group=first, css_classes=["look"])
+            choice.get_first_child().set_visible(False)              # its dot: the ring around the picture says it
             choice.update_property([Gtk.AccessibleProperty.LABEL], [name.capitalize()])
             choice.connect("toggled", lambda choice, name=name: choice.get_active() and not self.telling and name != self.looks.name and self.choose(name))
             first = first or choice
