@@ -235,6 +235,12 @@ On an Intel PC whose firmware lists its slots for ATS, a card can send ready-mad
 After 0.9: let the initrd write into its record whether the table lists slots (ATSR), so that IO-1 can tell the PCs apart; then find out what those PCs can do, for example `pci=noats` where no device inside the processor needs ATS (SATC).
 Look also whether Linux has the repair for `pci=noats` on such PCs. Done when IO-1 fails or passes such a PC for a stated reason, seen on a real one.
 
+### 17. Games that Heroic starts
+
+TGOS says why a game closed only for games of Steam and Epic's launcher ([KI-305](known-issues.md)). [What the other launchers write down](../evidence/why-game-quit/other-launchers.md) was read for 0.9. Heroic keeps a log for each game, without an exit code. It waits for the version after 0.9, because nobody has
+seen a real log of it, and a wrong guess would blame an anti-cheat. In this order: real logs from a VM; Heroic in `tgos why` on request, without a notice; then notices for what was written down only, after an independent review.
+Done when `tgos why` names a Heroic game with the right start and end in a VM, for a normal end, the Stop button, a crash and a refused start, and blames no anti-cheat in any of them; or when a record says why not.
+
 ## What version 0.9 needs, and what is left for 1.0
 
 0.9 is the version after 0.1.10. A list of about 145 edge cases and ten release criteria was set on 2026-12-22 for 1.0, and divided on 2026-12-23
