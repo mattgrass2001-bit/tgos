@@ -589,7 +589,7 @@ def test_two_processes_that_crash_together_are_one_crash_however_late_the_second
 def test_of_several_notices_that_wait_only_the_last_one_is_shown(firefox, monkeypatch):
     """They wait while a game fills the screen, each in a program of its own."""
     waiting = []
-    monkeypatch.setattr(W, "_tell_card", lambda p, sent=None, urgent=True, still=None: waiting.append((p.title, still)))
+    monkeypatch.setattr(W, "_tell_card", lambda p, sent=None, urgent=True, still=None, on_seen=None: waiting.append((p.title, still)))
     firefox.menu("discord", "Discord", "usr/applications")
     X.check(X.INSTANCE.fullmatch(f"program-{int(NOW)}-{int(NOW + 2)}"), firefox.home, None, journalctl(dump()), systemd(), lambda _: None)
     assert [still() for _, still in waiting] == [True]
@@ -604,14 +604,16 @@ def test_of_several_notices_that_wait_only_the_last_one_is_shown(firefox, monkey
 class Desktop:
     """The real notices on a desktop that a program fills in these times, FULL, in seconds after NOW. There is one clock: whoever waits moves it, and what else happens meanwhile, LATER, is done on the way."""
 
-    def __init__(self, pc, monkeypatch, *full):
+    def __init__(self, pc, monkeypatch, *full, locked=()):
+        self.locked = types.SimpleNamespace(pop=lambda _: any(a <= self.now - NOW < b for a, b in locked))
+        monkeypatch.setattr(notice, "away", [0.0])
         self.pc, self.full, self.now, self.shown, self.later, real = pc, full, NOW, [], [], notice.show
         monkeypatch.setattr(W.time, "time", lambda: self.now)
         monkeypatch.setattr(notice, "boot_clock", lambda: self.now)
 
         def show(n, **k):
             gi = fakes()
-            gi[1].bus.full = self
+            gi[1].bus.full, gi[1].bus.locked = self, self.locked
             ok = real(n, gi, sleep=self.sleep, clock=lambda: self.now, **k)
             self.shown += [(round(self.now - NOW), c[4].value[3]) for c in gi[1].bus.calls]
             self.said = [c[4].value[4] for c in gi[1].bus.calls]
@@ -634,6 +636,15 @@ class Desktop:
 
 
 DISCORD = dict(unit=f"app-discord@{HEX}.service", comm="Discord", exe="/usr/bin/Discord")
+
+
+@pytest.mark.parametrize("full,locked,at", [((0, 0), (0, 7200), 7202), ((0, 7200), (0, 0), None), ((0, 3000), (3000, 9000), 9002), ((5400, 9100), (0, 5400), None), ((5400, 8000), (0, 5400), 8002)])
+def test_who_comes_back_to_a_locked_pc_hears_of_a_crash_after_more_than_an_hour(firefox, monkeypatch, full, locked, at):
+    """An hour is long for somebody who has gone on with something else, not for somebody who wasn't there."""
+    desk = Desktop(firefox, monkeypatch, full, locked=[locked])
+    desk.now -= 9
+    desk.crash()
+    assert [round(t / 10) for t, _ in desk.shown] == ([round(at / 10)] if at else []) and (at is None) == (not list(W._kept_in(firefox.home).iterdir()) and not desk.shown)
 
 
 def test_a_notice_that_nobody_saw_makes_no_program_fall_silent(firefox, monkeypatch):
@@ -846,13 +857,14 @@ def test_two_notices_about_one_end_that_wait_for_the_screen(pc, monkeypatch):
     pc.ran("5", start=int(NOW) - 40, lasted=40, code=1)
     row, shown, waited = dump(pid=5000, unit="app-steam-app5-77.scope", comm="zed", exe="/home/a/zed", at=NOW - 0.5, took=12), [], []
 
-    def show(what, on_open=None, on_sent=None, still=None, since=None):
+    def show(what, on_open=None, on_sent=None, still=None, since=None, on_seen=None):
         if not waited:
             waited.append(what.title)
             assert X.check(X.INSTANCE.fullmatch(f"program-{int(NOW + 11)}-{int(NOW + 11)}"), pc.home, None, journalctl(row), systemd(), lambda _: None) == 0
         if still():
             shown.append(what.title)
             on_sent()
+            on_seen()
         return True
     monkeypatch.setattr(notice, "show", show)
     assert W.check(f"steam-5-{int(NOW) - 40}", pc.home, ENTRIES, None, journalctl(), lambda _: None) == 0

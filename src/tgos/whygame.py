@@ -353,6 +353,7 @@ ONLY_WINDOWS = f"No setting on this PC changes that. {USE_WINDOWS}"
 MODE_FIX = "Restart the PC to get back to Protected Gaming Mode. Then start the game again."
 LOOK = "Start it again and watch for a message in the game's own window."
 STEPS = "You can fix that yourself, step by step."
+RESTARTS = re.compile(r"Restart the PC|\b(?:so|or) restart the PC|step by step|read the steps")          # advice that is done, or no longer right, once the PC was restarted. Not "If it keeps happening, restart the PC"
 OPEN_BIOS = "To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual."
 SILENT = "The game didn't say why it closed."
 CLOSE_SOME = "Before you play again, close programs you don't need, web browsers first."
@@ -1351,10 +1352,7 @@ def watch(home: Path, ended=start_check, sleep=time.sleep, turns: int | None = N
     first = notice.first_time(mark)
     programs = whyprogram.Programs(ended, crashes, whyprogram.AT_LOGIN if first else whyprogram.ANEW)
     if first:
-        ended(graphics.UNIT[1].format(at=int(time.time())))
-        with contextlib.suppress(OSError):
-            if any(_kept_in(home).iterdir()):
-                ended(f"waiting-{int(time.time())}")
+        ended(graphics.UNIT[1].format(at=int(time.time())))      # and that looks for a notice that nobody saw (check_card)
     elif mark is not None:
         w.missed = w.born - whyprogram.ANEW
         w.born = min(w.born, _written(mark) or w.born)          # this program was started again: a game that began since the login still runs
@@ -1458,8 +1456,8 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
         problems.remove(problems.user_dir(home), lambda x: x.id == i)
     # What ended before this PC was started is no news here: Steam's folder can have come from another PC.
     if w.notify and notices_on(home) and not _started_before(s) and not over and not (often and often in before) and f"start-{name}" not in before:
-        if w.cause == "graphics":
-            (tell or functools.partial(_tell_card, urgent=False, still=lambda: not started_again()))(p, lambda: graphics.note(home, f.graphics, "game"))     # so that the next login does not tell it again
+        if w.cause == "graphics" and tell:
+            tell(p, lambda: graphics.note(home, f.graphics, "game"))     # so that the next login does not tell it again
         else:
             seen = [x for x in (f"start-{name}", often, f"{crashes}last" if whyprogram.LAST_TIME in p.summary else "") if x]
             if tell:
@@ -1467,56 +1465,75 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
                 for x in seen:
                     _note(lately, x)
             else:
-                tell_or_keep(home, p, None, lambda: not started_again() and f"start-{name}" not in _lately(lately), note=seen)      # a second check, about a crash that was written down late, can have told it meanwhile
+                tell_or_keep(home, p, lambda: not started_again() and f"start-{name}" not in _lately(lately), note=seen,      # a second check, about a crash that was written down late, can have told it meanwhile
+                             card=(f.graphics.at, f.graphics.last, "game") if w.cause == "graphics" else None, name=name)
     return 0
 
 
-def tell_or_keep(home: Path, p: Problem, on_sent=None, still=lambda: True, earlier: bool = False, note: list[str] = ()) -> None:
+def tell_or_keep(home: Path, p: Problem, still=lambda: True, earlier: bool = False, note: list[str] = (), card: tuple[float, float, str] | None = None, name: str = "") -> None:
     """The notice about a report. It can wait for hours behind a program that fills the screen. If the session ends meanwhile, the file about it is left, and the next login tells it (kept). NOTE: what counts as told
-    once it is on the screen (told_lately). The file holds that too."""
+    once it is on the screen (told_lately). CARD: ... and which stop of the graphics card (graphics.note). NAME: the check of the game's start. The file holds all of that."""
     mark = _kept_in(home) / p.id
     with contextlib.suppress(OSError):
         mark.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         mark.touch(mode=0o600)
-        mark.write_text("".join(f"{x}\n" for x in note), "utf-8")
+        mark.write_text("".join(f"{x}\n" for x in ([f"check {name}"] if name else []) + ([f"card {card[0]} {card[1]} {card[2]}"] if card else []) + list(note)), "utf-8")
+        problems.sync_folder(mark.parent)
 
     def done() -> None:
         with contextlib.suppress(OSError):
             mark.unlink(missing_ok=True)
+            problems.sync_folder(mark.parent)
 
     def news() -> bool:
         return still() or done() or False
 
     def sent() -> None:
-        done()
         for x in note:
             _note(problems.user_dir(home).parent / "game-told", x)
-        if on_sent:
-            on_sent()
-    _tell_card(p, sent, urgent=False, still=news, **({"earlier": True} if earlier else {}))
+        if card:
+            graphics.note(home, card[:2], card[2])
+    _tell_card(p, sent, urgent=False, still=news, on_seen=done, **({"earlier": True} if earlier else {}))
 
 
 def _kept_in(home: Path) -> Path:
     return problems.user_dir(home).parent / "waiting"
 
 
+def _left(file: Path) -> tuple[list[str], str, tuple[float, float, str] | None]:
+    """What tell_or_keep wrote there: NOTE, NAME and CARD."""
+    lines = [x for x in gamelogs.tail(file) if x]
+    card = next((m for m in map(re.compile(r"card ([0-9.]{1,20}) ([0-9.]{1,20}) (game|program)").fullmatch, lines) if m), None)
+    name = next((m[1] for m in map(re.compile(rf"check ({INSTANCE.pattern})").fullmatch, lines) if m), "")
+    return [x for x in lines if not x.startswith(("card ", "check "))], name, (float(card[1]), float(card[2]), card[3]) if card else None
+
+
 def kept(home: Path, tell=tell_or_keep) -> int:
     """`tgos why --check waiting-TIME`, once per login: the newest notice that nobody saw because the session ended first, if it is news. The page Problems has the others."""
+    from .dashboard import notice, sources
     try:
         files = {x.name: x for x in list(_kept_in(home).iterdir())[:1000]}
     except OSError:
         files = {}
-    news = [p for p in problems.read_folder(problems.user_dir(home), os.getuid())[0]
-            if p.id in files and -60 <= time.time() - (problems.seconds(p.time) or 0) < (whyprogram.STALE if p.kind == "program" else OLD_NEWS)] if files and notices_on(home) else []
-    newest = max(news, key=lambda p: p.time, default=None)
-    for name, file in files.items():
-        if newest is None or name != newest.id:
+    here = sources.local_boot_id() or ""
+
+    def news(p: Problem, name: str) -> bool:
+        if not -60 <= time.time() - (problems.seconds(p.time) or 0) - notice.away[0] < (whyprogram.STALE if p.kind == "program" else OLD_NEWS):
+            return False
+        if p.boot_id and here and p.boot_id != here and RESTARTS.search(p.summary):
+            return False                                         # it says to restart the PC, or to set something up that needs a restart: that has been done
+        m = INSTANCE.fullmatch(name)
+        return not m or not any((x.launcher, x.app) == (m[1], m[2]) and x.launched and x.start >= int(m[3]) + 1 for log in read_logs(home) for x in log)          # the game was started again since
+    found = sorted((p for p in problems.read_folder(problems.user_dir(home), os.getuid())[0] if p.id in files), key=lambda p: p.time, reverse=True) if files and notices_on(home) else []
+    newest, note, name, card = next(((p, *what) for p in found for what in [_left(files[p.id])] if news(p, what[1])), (None, [], "", None))
+    for i, file in files.items():
+        if newest is None or i != newest.id:
             with contextlib.suppress(OSError):
                 file.unlink()
     if newest is None:
         print("No notice was left over from the last session.")
     else:
-        tell(home, newest, earlier=True, note=[x for x in gamelogs.tail(files[newest.id]) if x])
+        tell(home, newest, lambda: news(newest, name), earlier=True, note=note, card=card, name=name)
     return 0
 
 
@@ -1602,7 +1619,26 @@ def check_card(m: re.Match, home: Path, entries: list[dict] | None, tell=None, r
     show = (tell or _tell_card) if notices_on(home) else lambda *_: None
     if m[4]:
         from .dashboard import sources
-        return graphics.after_a_login(home, sources.local_boot_id() or "", show, float(m[5]), run)
+        waits = _kept_in(home)
+
+        def then() -> None:
+            nonlocal waits
+            with contextlib.suppress(OSError):
+                if waits and any(waits.iterdir()):
+                    start_check(f"waiting-{int(time.time())}")
+            waits = None
+
+        def first(p: Problem, on_sent=None) -> None:
+            """This notice stands for each that was left over about the same stop."""
+            for file in list(waits.iterdir())[:1000] if waits.is_dir() else []:
+                if (card := _left(file)[2]) and card[0] - 1 <= problems.seconds(p.time) <= card[1] + 1:
+                    file.unlink(missing_ok=True)
+            then()
+            show(p, on_sent)
+        try:
+            return graphics.after_a_login(home, sources.local_boot_id() or "", first, float(m[5]), run)
+        finally:
+            then()
     at, (launcher, app, start) = float(m[2]), INSTANCE.fullmatch(m[3]).groups()
     ended, running = read_logs(home)
     same = lambda s: (s.launcher, s.app, int(s.start)) == (launcher, app, int(start))  # noqa: E731
@@ -1636,7 +1672,7 @@ def _body(p: Problem, before: str = "") -> str:
     return text + end
 
 
-def _tell_card(p: Problem, on_sent=None, urgent: bool = True, still=lambda: True, earlier: bool = False) -> None:
+def _tell_card(p: Problem, on_sent=None, urgent: bool = True, still=lambda: True, earlier: bool = False, on_seen=None) -> None:
     """The notice about the card. The desktop may just be drawing itself anew, or not be ready after a login, so it is tried for a while, as long as it is `still` news. EARLIER: it was in the session before, so it says when."""
     from .dashboard import notice
     at, since = problems.seconds(p.time), notice.boot_clock()
@@ -1647,7 +1683,7 @@ def _tell_card(p: Problem, on_sent=None, urgent: bool = True, still=lambda: True
         return _body(p, f"That was {day}at {graphics.clock(at)}. ")
     what = notice.LoginNotice(p.title, late() if earlier and at else _body(p), page="problems", on_screen=ON_SCREEN, urgent=urgent, late=late if at else None)
     for attempt in range(notice.TRIES):
-        if (attempt and not still()) or notice.show(what, on_open=open_page, on_sent=on_sent, still=still, since=since):
+        if (attempt and not still()) or notice.show(what, on_open=open_page, on_sent=on_sent, still=still, since=since, on_seen=on_seen):
             return
         if attempt + 1 < notice.TRIES:
             time.sleep(notice.STEP * 2)

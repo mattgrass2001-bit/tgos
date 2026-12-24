@@ -737,7 +737,7 @@ def leaves(all_: list[Crashed], run=gamelogs.run_bounded) -> tuple[list[Crashed]
 def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subprocess.run, sleep=time.sleep) -> int:
     """`tgos why --check program-FIRST-LAST`: the crashes that were recorded between these two seconds, which the watcher saw. Explain them, save the report, and show one notice."""
     from . import whygame
-    from .dashboard import sources
+    from .dashboard import notice, sources
     first, last = int(m[1]), int(m[2])
     found = gamelogs.crashes(first - EARLIER, last + 2, run)
     if found is None:                                        # a PC that has just run out of something is slow to answer
@@ -835,15 +835,15 @@ def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subp
     mine_ = [at for at, what in whygame.told_lately(path) if what == "program"][-1:]
 
     def still() -> bool:
-        """Of several notices that wait behind a full screen the last one is shown, and none after an hour: the page Problems has them all."""
-        return time.time() - now < STALE and [at for at, what in whygame.told_lately(path) if what == "program"][-1:] == mine_
+        """Of several notices that wait behind a full screen the last one is shown, and none after an hour, but for the time in which nobody sat there: the page Problems has them all."""
+        return time.time() - now - notice.away[0] < STALE and [at for at, what in whygame.told_lately(path) if what == "program"][-1:] == mine_
     card = lambda: a.card and graphics.note(home, a.card, "program")  # noqa: E731
     if tell:
         tell(p, card)
         for what in seen:
             whygame._note(path, what)
     else:
-        whygame.tell_or_keep(home, p, card, still, note=seen)
+        whygame.tell_or_keep(home, p, still, note=seen, card=a.card and (a.card.at, a.card.last, "program"))
     return 0
 
 

@@ -465,12 +465,13 @@ def was_told(home: Path, s: Stop, where: tuple[str, ...] = ("game", "login")) ->
     return any(w in where and s.at - 1 <= at <= s.last + 1 and s.begun < last + 1 for at, last, w in told(home))
 
 
-def note(home: Path, s: Stop, where: str) -> None:
+def note(home: Path, s: Stop | tuple[float, float], where: str) -> None:
+    at, last = s if isinstance(s, tuple) else (s.at, s.last)
     path = told_path(home)
     try:
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         new = path.with_name(".graphics-told.new")
-        new.write_text("".join(f"{int(at)} {int(last)} {w}\n" for at, last, w in [*told(home), (s.at, s.last, where)][-KEEP:]), "ascii")
+        new.write_text("".join(f"{int(at)} {int(last)} {w}\n" for at, last, w in [*told(home), (at, last, where)][-KEEP:]), "ascii")
         os.replace(new, path)
     except OSError as exc:
         print(f"tgos why: not noted, so it can be told twice ({exc})", file=sys.stderr)

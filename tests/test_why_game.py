@@ -4,6 +4,7 @@ The log lines are those of a real PC, with the names and ids cut (evidence/why-g
 only in reports of others. The folders are written by the tests; nothing of the PC that runs them is read."""
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
 import re
@@ -19,6 +20,7 @@ import pytest
 from tgos import cli
 from tgos import gamelogs as L
 from tgos import games as G
+from tgos import graphics
 from tgos import problems as P
 from tgos import whygame as W
 
@@ -3809,23 +3811,27 @@ def left_over(pc, monkeypatch, tmp_path, kind="game_quit", age=600, still=lambda
     return p
 
 
-def next_login(pc, monkeypatch, seen=True):
-    """What the login hands over, and which notices come: (title, whether it says when that was)."""
+def next_login(pc, monkeypatch, seen=True, run=None, meanwhile=lambda: None):
+    """What the login hands over, and which notices come: (title, whether it says when that was). MEANWHILE: what happens while the notice waits."""
     handed, shown = [], []
 
-    def tell(p, on_sent, urgent, still, earlier=False):
-        assert still() and not urgent
-        shown.append((p.title, earlier))
-        if seen:
-            on_sent()
+    def tell(p, on_sent, urgent=True, still=lambda: True, earlier=False, on_seen=lambda: None):
+        meanwhile()
+        if still():
+            shown.append((p.title, earlier))
+            if seen:
+                on_sent()
+                on_seen()
     nothing = lambda: types.SimpleNamespace(rows=lambda: [], close=lambda: None, p=None)  # noqa: E731
     with monkeypatch.context() as m:
         m.setattr(W, "_tell_card", tell)
+        m.setattr(W, "start_check", handed.append)
         m.setenv("XDG_RUNTIME_DIR", str(pc.home / f"run{time.monotonic()}"))
         W.watch(pc.home, handed.append, lambda _: None, 1, nothing(), nothing())
-        for name in handed:
-            if name.startswith("waiting-"):
-                assert W.check(name, pc.home) == 0
+        assert len(handed) == 1 and handed[0].startswith("graphics-login-")
+        for name in handed:                                                           # the first one hands over the second
+            assert W.check(name, pc.home, run=run or journal()) == 0
+        assert len(handed) <= 2
     return shown
 
 
@@ -3859,9 +3865,94 @@ def test_what_the_next_login_tells_counts_as_told_only_then(pc, monkeypatch, tmp
     assert len(next_login(pc, monkeypatch)) == 1 and W._lately(file) == ["program-Zed-11", "last-program-Zed"]
 
 
+BOOTS = "{0}{0}{0}{0}{0}{0}{0}{0}-{1}{1}{1}{1}-{2}{2}{2}{2}-{3}{3}{3}{3}-{4}{4}{4}{4}{4}{4}{4}{4}{4}{4}{4}{4}"
+
+
+@pytest.mark.parametrize("says,boot,told", [
+    ("The driver couldn't restart it. Restart the PC before you go on.", "b", 0), ("The driver couldn't restart it. Restart the PC before you go on.", "a", 1),
+    ("TGOS is in General mode. " + W.MODE_FIX, "b", 0), ("Secure Boot is off. " + W.STEPS, "b", 0), ("TGOS's own check of it passed, so restart the PC and start the game again.", "b", 0),
+    ("Start it again. If it keeps crashing, restart the PC.", "b", 1), ("Start it again.", "b", 1), ("Restart the PC before you go on.", "", 1)])
+def test_a_restart_makes_the_advice_to_restart_old(pc, monkeypatch, tmp_path, says, boot, told):
+    from tgos.dashboard import sources
+    p = left_over(pc, monkeypatch, tmp_path)
+    P.save(dataclasses.replace(p, summary=says, boot_id=BOOTS.format(*boot * 5) if boot else ""), P.user_dir(pc.home))
+    left_over(pc, monkeypatch, tmp_path, age=900)                                     # an older one takes its place
+    monkeypatch.setattr(sources, "local_boot_id", lambda: BOOTS.format(*"aaaaa"))
+    assert next_login(pc, monkeypatch) == [('"Zed" crashed 600' if told else '"Zed" crashed 900', True)]
+
+
+@pytest.mark.parametrize("again,told", [(None, 1), (300, 0), (-900, 1)])
+@pytest.mark.parametrize("while_it_waits", [False, True])
+def test_a_game_that_was_started_again_since_makes_its_kept_notice_old(pc, monkeypatch, tmp_path, again, told, while_it_waits):
+    pc.game("5", "Zed")
+    start = int(time.time()) - 620
+    lines = steam_lines("5", start, 20, 139)
+    more = steam_lines("5", start + again, 200, 0) if again else []
+    pc.log.write_text("\n".join([*(more if again and again < 0 else []), *lines]) + "\n")
+    left_over(pc, monkeypatch, tmp_path, name=f"steam-5-{start}")
+
+    def play():
+        pc.log.write_text("\n".join([*lines, *more] if not again or again > 0 else [*more, *lines]) + "\n")
+    if not while_it_waits:
+        play()
+    assert len(next_login(pc, monkeypatch, meanwhile=play)) == told and not list(W._kept_in(pc.home).iterdir())
+
+
+@pytest.mark.parametrize("kind,wait,told", [("program", 3000, 0), ("program", 60, 1), ("game_quit", 3000, 1), ("game_quit", 86000, 0)])
+def test_a_kept_notice_that_waits_once_more_gets_old_too(pc, monkeypatch, tmp_path, kind, wait, told):
+    left_over(pc, monkeypatch, tmp_path, kind, age=1200)
+    real, late = time.time, [0]
+    monkeypatch.setattr(W.time, "time", lambda: real() + late[0])
+    assert len(next_login(pc, monkeypatch, meanwhile=lambda: late.__setitem__(0, wait))) == told
+
+
+@pytest.mark.parametrize("ago,told", [(0, ["The graphics card stopped responding before the PC was restarted"]), (5000, ['"Zed" crashed 600'])])
+def test_a_stop_of_the_card_is_told_once_after_a_login(pc, monkeypatch, tmp_path, ago, told):
+    """By the login's own look at the card, if the PC was restarted soon after, else by the notice that was left over."""
+    at = time.time() - 600
+
+    def looks(home, boot, tell, now, run):
+        if not ago:
+            tell(P.Problem("graphics", "x", P.utc(at), told[0], "s"), lambda: graphics.note(home, (at, at), "login"))
+        return 0
+    monkeypatch.setattr(graphics, "after_a_login", looks)
+    left_over(pc, monkeypatch, tmp_path, card=(at, at + 2, "game"))
+    assert [t for t, _ in next_login(pc, monkeypatch)] == told and [w for *_, w in graphics.told(pc.home)] == ["game" if ago else "login"] and not list(W._kept_in(pc.home).iterdir())
+
+
+def test_a_look_at_the_card_that_breaks_does_not_take_the_kept_notice_with_it(pc, monkeypatch, tmp_path):
+    left_over(pc, monkeypatch, tmp_path)
+    monkeypatch.setattr(graphics, "after_a_login", lambda *_: 1 / 0)
+    handed = []
+    monkeypatch.setattr(W, "start_check", handed.append)
+    with pytest.raises(ZeroDivisionError):
+        W.check(f"graphics-login-{int(time.time())}", pc.home)
+    assert len(handed) == 1 and W.WAITED.fullmatch(handed[0])
+
+
+def test_a_game_that_closed_with_the_graphics_card_has_its_notice_kept_too(pc, monkeypatch):
+    pc.game("5", "Zed")
+    start = int(time.time()) - 100
+    pc.ran("5", start=start, lasted=90, code=1)
+    stop = graphics.Stop(start + 85.0, start + 87.0, "amdgpu", "0000:03:00.0", state="recovered", card=True, seen=start + 87.0, begun=start + 85.0, words=["amdgpu: GPU reset begin!"])
+    monkeypatch.setattr(W, "stopped_card", lambda *_: (stop, False, True))
+    waits = []
+
+    def tell(p, on_sent, urgent, still, on_seen):
+        waits.append(([x.read_text().splitlines() for x in W._kept_in(pc.home).iterdir()], still()))
+        on_sent()
+        waits.append(len(list(W._kept_in(pc.home).iterdir())))
+        on_seen()
+    monkeypatch.setattr(W, "_tell_card", tell)
+    assert W.check(f"steam-5-{start}", pc.home, ENTRIES, None, journal(), lambda _: None) == 0
+    (((first, second, *_),), still), left = waits
+    assert first == f"check steam-5-{start}" and second == f"card {start + 85.0} {start + 87.0} game" and still and left == 1 and not list(W._kept_in(pc.home).iterdir())
+    assert graphics.was_told(pc.home, stop, ("game",)) and "start-steam-5-" in " ".join(W._lately(P.user_dir(pc.home).parent / "game-told"))
+
+
 def test_a_notice_that_is_no_news_any_more_is_not_kept(pc, monkeypatch):
     p = P.Problem("game_quit", P.make_id("game/Zed", int(time.time())), P.utc(time.time()), "t", "s")
-    monkeypatch.setattr(W, "_tell_card", lambda p, sent, urgent, still: still())
+    monkeypatch.setattr(W, "_tell_card", lambda p, sent, urgent, still, on_seen: still())
     W.tell_or_keep(pc.home, p, still=lambda: False)
     assert list((P.user_dir(pc.home).parent / "waiting").iterdir()) == []
 
