@@ -6,8 +6,10 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 import types
+from pathlib import Path
 
 import pytest
 
@@ -941,3 +943,74 @@ def test_a_log_in_another_form_is_known_as_one(heroic):
     assert logs.look(heroic.home) == [] and logs.unknown == {other}
     heroic.ran(app="Other")
     assert [s.app for s in logs.look(heroic.home)] == ["Other_legendary"] and not logs.unknown and known.exists()
+
+
+# --- a Windows game that crashes: only Wine writes of it --------------------------------------------------------------------------------------
+
+LAB = Path(__file__).resolve().parents[1] / "evidence/why-game-quit/heroic"
+WINE = "wine: Unhandled page fault on write access to 0000000000000000 at address 0000000140001534 (thread 0160), starting debugger..."
+DUMP = ("Unhandled exception: page fault on write access to 0x0000000000000000 in 64-bit code (0x00000140001534).", "Threads:", "process  tid      prio    name (all IDs are in hex)", "00000030 services.exe",
+        "0000015c (D) S:\\Games\\Quail\\{}", "\t00000160    0 <== ", "System information:", "    Wine build: wine-11.0", "    Host version: 7.3.9")
+
+
+def wines(program="Quail.exe"):
+    return WINE, *(x.format(program) for x in DUMP)
+
+
+@pytest.mark.parametrize("name, cause", (("win-crash", "crash"), ("win-plain", "crash"), ("win-normal", "unknown"), ("win-abort", "unknown"), ("win-error", "unknown"), ("win-killed", "unknown"), ("win-stop", "stopped"),
+                                         ("win-quit", None), ("lin-crash", "crash"), ("lin-normal", "unknown"), ("lin-script", "crash"), ("lin-refused", "not_started"), ("lin-stop", "stopped"), ("lin-quiet", None)))
+def test_the_real_logs_of_the_lab(heroic, monkeypatch, name, cause):
+    """What Heroic 2.22.4 wrote in a VM: evidence/why-game-quit/heroic.md. The crash of lin-plain stands only in systemd's list, so it isn't here."""
+    monkeypatch.setenv("TZ", "America/Chicago")
+    time.tzset()
+    try:
+        seen = (LAB / "what-the-lab-saw.txt").read_text().partition(f"--- the log of {name}\n")[2].partition("##### ")[0]
+        made, ended = (time.mktime(time.strptime(re.search(rf"^{kind}.* (\d{{4}}-\S+ [\d:]+)\.\d+ .*{name}_sideload{rest}$", seen, re.M)[1], "%Y-%m-%d %H:%M:%S")) for kind, rest in (("d", ""), ("-", "/launch.log")))
+        d, stand = heroic.logs / f"games/{name}_sideload", heroic.home / "Games/Heroic/Stand"
+        for x in (d, stand):
+            x.mkdir(parents=True)
+        for x in ("standin-game", "standin-game.exe"):
+            (stand / x).write_text("")
+        (d / "launch.log").write_text((LAB / f"{name}.launch.log").read_text().replace("/var/home/tgos", str(heroic.home)))
+        (heroic.logs / "heroic.log").write_text("".join(f"{x}\n" for x in seen.partition("--- heroic.log meanwhile")[2].partition("--- crash records")[0].splitlines() if x.startswith("(")))
+        for x, at in ((d / "launch.log", ended), (d, made), (heroic.logs / "heroic.log", ended)):
+            os.utime(x, (at, at))
+        if cause is None:
+            assert not W.sessions(heroic.home)
+            return
+        f, w, text = why(heroic.home)
+        assert w.cause == cause and w.notify == (cause == "crash") and f.session.start == made and "SECRET" not in text and "standin-game.exe crash" not in text
+        assert ("Wine, which runs Windows games here, wrote: \"Unhandled page fault on write access to 0000000000000000" in text) == (name in ("win-crash", "win-plain"))
+    finally:
+        monkeypatch.undo()
+        time.tzset()
+
+
+def test_a_crash_that_wine_wrote_of_is_the_games_if_its_program_is(heroic):
+    folder = heroic.home / "Games/Heroic/Quail"
+    heroic.ran(lasted=40, output=wines())
+    assert why(heroic.home)[1].cause == "unknown"                 # no such program lies there: it can be one of Wine's own
+    (folder / "bin").mkdir()
+    (folder / "bin/Quail.exe").write_text("")
+    f, w, text = why(heroic.home)
+    assert w.cause == "crash" and w.notify and w.title.endswith(" crashed after 40 seconds") and "starting debugger" not in text and "The system recorded" not in text and "launcher recorded" not in text
+    heroic.ran(lasted=4000, output=wines())
+    f, w, text = why(heroic.home)
+    assert w.cause == "crash" and w.save and not w.notify
+    heroic.stop(at=T0 + 3999)
+    assert why(heroic.home)[1].cause == "stopped"
+
+
+def test_a_crash_that_wine_wrote_of_while_the_game_went_on_is_a_helpers(heroic):
+    folder = heroic.home / "Games/Heroic/Quail"
+    folder.mkdir(parents=True)
+    (folder / "Quail.exe").write_text("")
+    for output, lasted in (((*wines(), *["0150:fixme:win:something stub"] * 100), 40), ((WINE, "bye"), 40)):                # ... or nobody knows whose it is
+        heroic.ran(title="Rocket League", lasted=lasted, output=output)
+        f, w, text = why(heroic.home)
+        assert w.cause == "unknown" and not w.notify and w.title.endswith(": a part of it had crashed") and "Wine, which runs" in text
+        heroic.ran(title="Rocket League", lasted=4000, output=output)
+        f, w, text = why(heroic.home)
+        assert w.cause == "normal" and not w.save and "A program of it had crashed." in text and "looks like a normal end" not in text
+    heroic.ran(prefix=False, lasted=40, output=wines())           # a game's Linux version has no Wine
+    assert "Wine" not in why(heroic.home)[2]

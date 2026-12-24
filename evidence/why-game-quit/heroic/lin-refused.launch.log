@@ -1,0 +1,41 @@
+(13:32:15) [INFO]:    Launching "lin-refused" (sideload)
+(13:32:15) [INFO]:    Native? true
+(13:32:15) [INFO]:    Installed in: /var/home/tgos/Games/Heroic/Stand 
+
+(13:32:15) [INFO]:    System Info: 
+CPU: 4x Intel(R) Xeon(R) 6973P-C
+Memory: 6.17 GB (used: 1.73 GB)
+GPUs:
+  GPU 0:
+    Name: Red Hat, Inc. QEMU
+    IDs: D=1050 V=1af4 SD=1100 SV=1af4
+    Driver: virtio-pci
+OS: TGOS 45.20261221-tgos.0.9.0 (Bazzite 45.20261221, KDE) (linux)
+
+The current system is not a Steam Deck
+We are running inside a Flatpak container
+We are not running from an AppImage
+
+Software Versions:
+  Heroic: 2.22.4 Hajrudin
+  Legendary: 0.21.1 Lowlife
+  gogdl: 1.3.0
+  comet: comet 0.2.0
+  Nile: 1.2.0 Robert Speedwagon
+
+(13:32:15) [INFO]:    Game Settings: {
+  "preferSystemLibs": false,
+  "launcherArgs": "normal 20",
+  "nvidiaPrime": false,
+  "enviromentOptions": [],
+  "wrapperOptions": [],
+  "showMangohud": true,
+  "language": "",
+  "beforeLaunchScriptPath": "",
+  "afterLaunchScriptPath": "",
+  "steamRuntime": false
+} 
+ Stored at: /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/GamesConfig/lin-refused.json 
+
+(13:32:15) [ERROR]:   Launch aborted: Mangohud is enabled, but `mangohud` executable could not be found on $PATH. Make sure to install Mangohud's flatpak package with runtime 26.08 and restart Heroic.
+============= End of log =============

@@ -97,6 +97,7 @@ class Heroic:
     busy: bool = False               # ... and it still runs
     more: bool = False               # something was written behind the end
     by_force: bool = False           # a signal ended it, by a word of the shell's that TGOS doesn't know: a crash, or somebody ended it
+    wine: str = ""                   # what Wine wrote when a program of a Windows game crashed. If that was the game's end, the session has a signal too
 
     @property
     def much_else(self) -> bool:
@@ -437,6 +438,26 @@ def shell_said(line: str) -> int | None:
     return n if n in SIGNALS or m[1].endswith("gamemoderun") else None
 
 
+# What Wine itself writes when a Windows program crashes and has no crash reporter of its own: `wine: Unhandled page fault on write access to 0000000000000000 at address 0000000140001534 (thread 0160), starting
+# debugger...`. Its debugger then lists all programs of the game's Windows folder, and marks the one that crashed: `0000015c (D) S:\Games\Quail\Quail.exe`. systemd has no record of such a crash.
+WINE_SAYS = re.compile(r"wine: (\S.{3,400}?) \(thread [0-9a-f]{1,8}\), starting debugger\.\.\.\s*")
+WINE_CRASHED = re.compile(r"[0-9a-f]{1,8} \(D\) (\S.{0,1000}?)\s*")
+WINE_ENDS = "    Host version: "       # the last line of that list
+STILL_RUNS = 60                     # lines behind it: a game that ends with this crash gets a few of Proton's, one that goes on gets more
+
+
+def wine_said(lines: list[str]) -> tuple[str, str, bool]:
+    """(Wine's words about the last crash of a Windows program in this log, that program's name or "", did the log end soon after that?), or ("", "", False)."""
+    at = next((n for n in range(len(lines) - 1, -1, -1) if lines[n].startswith("wine: ") and WINE_SAYS.fullmatch(lines[n])), None)
+    if at is None:
+        return "", "", False
+    behind = lines[at + 1:]
+    crashed = next(((n, m[1]) for n, m in enumerate(map(WINE_CRASHED.fullmatch, behind)) if m), None)
+    through = next((n for n, x in enumerate(behind) if x.startswith(WINE_ENDS)), crashed[0] if crashed else -1)
+    name = re.split(r"[\\/]", crashed[1])[-1] if crashed else ""
+    return quoted(WINE_SAYS.fullmatch(lines[at])[1], 240), name, sum(1 for x in behind[through + 1:] if x.strip()) <= STILL_RUNS
+
+
 def both_ends(path: Path, most: int = HEROIC_HEAD) -> tuple[list[str], list[str], os.stat_result] | None:
     """(the first lines of a log, its last lines, its state), at most `most` bytes of each. The same lines if the log is short. If a script of the player's wrote a lot behind the game, the lines around that script's
     start stand before the last ones."""
@@ -582,6 +603,10 @@ def _heroic_start(log: Path) -> Session | None:
         said = [n for x in ([x for x in last[:after if h.script else ends] if x.strip()][-3:], behind_it[-3:]) for n in map(shell_said, x) if n is not None]
         s.signal, h.by_force = (said[-1] or None, not said[-1]) if said else (None, False)
         h.more = bool(behind_it)
+        words, program, last_act = wine_said(last[:after if h.script else ends]) if h.prefix else ("", "", False)
+        if words and (not program or h.has(program)):            # one of Wine's or Proton's own programs says nothing about the game
+            h.wine = words
+            s.signal = s.signal or (11 if program and last_act else None)      # any of SIGNALS: what it was is told in Wine's words
         runs = next(filter(None, map(HEROIC_STARTS.fullmatch, behind)), None) or (None if begins or quiet else HEROIC_FIRST.fullmatch(first[at]))      # a script of the player's ran before Heroic's first line
         day = time.localtime(start)
         since = clock if begins else day.tm_hour * 3600 + day.tm_min * 60 + day.tm_sec      # a script's words have no time

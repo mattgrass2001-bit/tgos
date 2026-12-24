@@ -572,9 +572,10 @@ def explain(f: Facts) -> Why:
         return Why("error", "recorded", titled(f, f" closed{when} with an error ({f'code {s.exit_code}' if s.exit_code else f'signal {s.signal}'})"),
                    told("That code usually means a crash." if usual else "", "Easy Anti-Cheat had already let it start." if loaded else "", f"Start it again. If it keeps happening, {files(s)}.",
                         "" if usual else "If you closed it yourself, nothing's wrong.", only), no_record, [*_runtime(f), *again(s)], True, at_once or (bool(acs) and soon))
-    if f.crashed_before and not f.shut and (early or f.timed and s.end - f.crashed_before <= LINGERS):
+    part = early and s.heroic and s.heroic.wine                   # Wine wrote that a program crashed, and not which, or the log went on
+    if (f.crashed_before and (early or f.timed and s.end - f.crashed_before <= LINGERS) or part) and not f.shut:
         return Why("unknown", "unknown", titled(f, f" closed{when}: a part of it had crashed"),
-                   told(f"That can be why the game closed. Start it again. If it keeps happening, {files(s)}.", "" if at_once else IF_YOU, only), [], [*_runtime(f), *again(s)], True, bool(acs) and soon)
+                   told(f"That can be why the game closed. Start it again. If it keeps happening, {files(s)}.", "" if at_once else IF_YOU, only), [], [*_runtime(f), *again(s)], True, bool(acs) and soon and not s.heroic)
     if f.memory and not f.shut:
         return _memory(f, False, at_once, only)
     if at_once:
@@ -588,10 +589,16 @@ def _wrote(x: Said) -> str:
     return f"{x.who} wrote: \"{x.words}\"" + (f" (number {x.code})." if x.who == "Easy Anti-Cheat" else ".")
 
 
+def wine_wrote(s: Session) -> str:
+    return f"Wine, which runs Windows games here, wrote: \"{s.heroic.wine}\"."
+
+
 def _recorded(f: Facts) -> list[str]:
     """Who says that the game crashed."""
     if f.signal:
         return [f"The system recorded the crash (signal {f.signal}{': ' + gamelogs.SIGNALS[f.signal] if f.signal in gamelogs.SIGNALS else ''})."]
+    if f.session.heroic and f.session.heroic.wine:
+        return [wine_wrote(f.session)]
     n = f.session.signal
     return [f"The game's launcher recorded the crash (signal {n}: {gamelogs.SIGNALS[n]})."] if n in gamelogs.SIGNALS else []
 
@@ -809,6 +816,8 @@ def details(f: Facts, w: Why) -> list[str]:
         out.append("Its launcher runs as a Flatpak. TGOS can't see crashes of games in there." if s.flatpak and not s.heroic else "This account couldn't read the system's list of crashes.")
     elif no_reason and not f.graphics_read and f.timed and not s.flatpak:
         out.append("This account can't read the system's log, so a problem with the graphics card or the memory wouldn't show up here.")
+    if s.heroic and s.heroic.wine and wine_wrote(s) not in out:
+        out.append(wine_wrote(s))
     if f.crashed_before:
         out.append(f"One of its processes crashed at {clock(f.crashed_before)}. That can also have been a helper that the game doesn't need.")
     if g := f.graphics_other or (f.graphics if w.cause != "graphics" else None):       # the second: another reason came first
@@ -1464,6 +1473,8 @@ def in_a_line(f: Facts, w: Why) -> str:
         return f"Its own log says that it shut down normally.{left}{said}"
     if f.crashed_before:
         return f"One of its processes had crashed at {problems.local_time(problems.utc(f.crashed_before))}. That can have been a helper that the game doesn't need.{said}"
+    if s.heroic and s.heroic.wine:
+        return f"A program of it had crashed. {wine_wrote(s)} That can have been a helper that the game doesn't need.{said}"
     if s.clock_moved:
         return "The PC's clock changed while it ran, so there's no telling whether it crashed." + said
     if f.signal is None:

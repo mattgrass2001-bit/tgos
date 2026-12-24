@@ -1,0 +1,1938 @@
+##### win-normal: pressed at 2026-12-24 13:26:08, the game runs: True
+--- the programs
+2836    1533 tgos     Thu Dec 24 13:25:28 2026  |   \_ bwrap    |   \_ /usr/bin/bwrap --args 78 -- heroic-run --remote-debugging-port=9333
+   2893    2836 tgos     Thu Dec 24 13:25:31 2026  |   |   \_ bwr  |   |   \_ /usr/bin/bwrap --args 78 -- heroic-run --remote-debugging-port=9333
+   2894    2893 tgos     Thu Dec 24 13:25:31 2026  |   |      her  |   |       \_ /bin/sh /app/bin/heroic-run --remote-debugging-port=9333
+   2905    2894 tgos     Thu Dec 24 13:25:31 2026  |   |      her  |   |       |   \_ /app/bin/heroic/heroic --remote-debugging-port=9333
+   2919    2905 tgos     Thu Dec 24 13:25:31 2026  |   |      her  |   |       |       \_ /app/bin/heroic/heroic --type=zygote --no-zygote-sandbox
+   2971    2919 tgos     Thu Dec 24 13:25:32 2026  |   |      her  |   |       |       |   \_ /app/bin/heroic/heroic --type=gpu-process --ozone-platform=wayland --enable-crash-reporter=22fb521e-0600-4bac-9eb1-633a9406bf16,no_channel --user-data-dir=/var/home/t
+   2921    2905 tgos     Thu Dec 24 13:25:31 2026  |   |      zyp  |   |       |       \_ [zypak-sandbox] <defunct>
+   2978    2905 tgos     Thu Dec 24 13:25:32 2026  |   |      her  |   |       |       \_ /app/bin/heroic/heroic --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=none --enable-crash-reporter=22fb521e-0600-4bac-
+   3006    2905 tgos     Thu Dec 24 13:25:33 2026  |   |      her  |   |       |       \_ /app/bin/heroic/heroic --type=renderer --enable-crash-reporter=22fb521e-0600-4bac-9eb1-633a9406bf16,no_channel --user-data-dir=/var/home/tgos/.var/app/com.heroicgameslaun
+   3561    2905 tgos     Thu Dec 24 13:26:37 2026  |   |      gam  |   |       |       \_ /bin/bash /app/bin/gamemoderun /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/tools/runtimes/umu/umu_run.py /var/home/tgos/Games/Heroic/Stand/standin-g
+   3563    3561 tgos     Thu Dec 24 13:26:37 2026  |   |      pyt  |   |       |           \_ python3 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/tools/runtimes/umu/umu_run.py /var/home/tgos/Games/Heroic/Stand/standin-game.exe normal 20
+   3572    3563 tgos     Thu Dec 24 13:26:37 2026  |   |      ste  |   |       |               \_ /var/home/tgos/.local/share/umu/steamrt4/pressure-vessel/bin/steam-runtime-launch-client --pass-env-matching=* --bus-name=org.freedesktop.portal.Flatpak --app-pat
+   2923    2893 tgos     Thu Dec 24 13:25:31 2026  |   |      cat  |   |       \_ cat
+   2924    2893 tgos     Thu Dec 24 13:25:31 2026  |   |      cat  |   |       \_ cat
+   2934    2893 tgos     Thu Dec 24 13:25:31 2026  |   |      bwr  |   |       \_ /usr/bin/bwrap --args 74 -- /app/bin/zypak-helper child - /app/bin/heroic/heroic --type=zygote
+   2935    2934 tgos     Thu Dec 24 13:25:31 2026  |   |      her  |   |           \_ /app/bin/heroic/heroic --type=zygote
+   2880    1533 tgos     Thu Dec 24 13:25:31 2026  |   \_ flatpak  |   \_ /usr/libexec/flatpak-session-helper
+   2885    1533 tgos     Thu Dec 24 13:25:31 2026  |   \_ p11-kit  |   \_ server --sh -n /run/user/1000/.flatpak-helper/pkcs11-flatpak-2880 --provider p11-kit-trust.so pkcs11:model=p11-kit-trust?write-protected=yes
+   3019    2885 tgos     Thu Dec 24 13:25:33 2026  |   |   \_ p11  |   |   \_ p11-kit-remote --provider p11-kit-trust.so pkcs11:model=p11-kit-trust?write-protected=yes
+   2888    1533 tgos     Thu Dec 24 13:25:31 2026  |   \_ bwrap    |   \_ /usr/bin/bwrap --args 79 -- /usr/bin/xdg-dbus-proxy --args=80
+   2889    2888 tgos     Thu Dec 24 13:25:31 2026  |   |   \_ xdg  |   |   \_ /usr/bin/xdg-dbus-proxy --args=80
+   2910    1533 tgos     Thu Dec 24 13:25:31 2026  |   \_ flatpak  |   \_ /usr/libexec/flatpak-portal
+   2925    2910 tgos     Thu Dec 24 13:25:31 2026  |   |   \_ bwr  |   |   \_ /usr/bin/bwrap --args 74 -- /app/bin/zypak-helper child - /app/bin/heroic/heroic --type=zygote
+   3604    2910 tgos     Thu Dec 24 13:26:38 2026  |   |   \_ bwr  |   |   \_ /usr/bin/bwrap --args 94 -- /usr/lib/pressure-vessel/from-host/libexec/steam-runtime-tools-0/pv-adverb --prefix=/usr/lib/pressure-vessel/from-host --generate-locales --fd 9 --regener
+   3614    3604 tgos     Thu Dec 24 13:26:38 2026  |   |      bwr  |   |       \_ /usr/bin/bwrap --args 94 -- /usr/lib/pressure-vessel/from-host/libexec/steam-runtime-tools-0/pv-adverb --prefix=/usr/lib/pressure-vessel/from-host --generate-locales --fd 9 --reg
+   3615    3614 tgos     Thu Dec 24 13:26:38 2026  |   |      pv-  |   |           \_ /usr/lib/pressure-vessel/from-host/libexec/steam-runtime-tools-0/pv-adverb --prefix=/usr/lib/pressure-vessel/from-host --generate-locales --fd 9 --regenerate-ld.so-cache /run
+   3638    3615 tgos     Thu Dec 24 13:26:38 2026  |   |      pyt  |   |               \_ python3 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/tools/proton/Proton-CachyOS-latest/proton waitforexitandrun /var/home/tgos/Games/Heroic/Stand/st
+   3666    3638 tgos     Thu Dec 24 13:26:40 2026  |   |      umu  |   |               |   \_ c:\windows\system32\umu.exe /var/home/tgos/Games/Heroic/Stand/standin-game.exe normal 20
+   3668    3615 tgos     Thu Dec 24 13:26:40 2026  |   |      win  |   |               \_ /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/tools/proton/Proton-CachyOS-latest/files/lib/wine/../../bin/wineserver
+   3672    3615 tgos     Thu Dec 24 13:26:40 2026  |   |      ser  |   |               \_ C:\windows\system32\services.exe
+   3675    3615 tgos     Thu Dec 24 13:26:40 2026  |   |      win  |   |               \_ C:\windows\system32\winedevice.exe
+   3686    3615 tgos     Thu Dec 24 13:26:40 2026  |   |      svc  |   |               \_ C:\windows\system32\svchost.exe -k LocalServiceNetworkRestricted
+   3691    3615 tgos     Thu Dec 24 13:26:40 2026  |   |      plu  |   |               \_ C:\windows\system32\plugplay.exe
+   3697    3615 tgos     Thu Dec 24 13:26:40 2026  |   |      svc  |   |               \_ C:\windows\system32\svchost.exe -k LocalSystemNetworkRestricted
+   3706    3615 tgos     Thu Dec 24 13:26:40 2026  |   |      win  |   |               \_ C:\windows\system32\winedevice.exe
+   3728    3615 tgos     Thu Dec 24 13:26:40 2026  |   |      lsa  |   |               \_ C:\windows\system32\lsass.exe
+   3733    3615 tgos     Thu Dec 24 13:26:41 2026  |   |      exp  |   |               \_ C:\windows\system32\explorer.exe /desktop
+   3751    3615 tgos     Thu Dec 24 13:26:42 2026  |   |      rpc  |   |               \_ C:\windows\system32\rpcss.exe
+   3760    3615 tgos     Thu Dec 24 13:26:42 2026  |   |      tab  |   |               \_ C:\windows\system32\tabtip.exe
+   3762    3615 tgos     Thu Dec 24 13:26:42 2026  |   |      xal  |   |               \_ \\?\S:\config\heroic\tools\proton\Proton-CachyOS-latest\files\share\wine/../xalia/xalia.exe
+   3768    3615 tgos     Thu Dec 24 13:26:42 2026  |   |      sta  |   |               \_ S:\Games\Heroic\Stand\standin-game.exe normal 20
+   3770    3615 tgos     Thu Dec 24 13:26:42 2026  |   |      con  |   |               \_ C:\windows\system32\conhost.exe --server 0x30
+   3609    1533 tgos     Thu Dec 24 13:26:38 2026  |   \_ bwrap    |   \_ /usr/bin/bwrap --args 93 -- /usr/bin/xdg-dbus-proxy --args=92
+   3610    3609 tgos     Thu Dec 24 13:26:38 2026  |       \_ xdg  |       \_ /usr/bin/xdg-dbus-proxy --args=92
+   2355       1 root     Thu Dec 24 13:23:29 2026  \_ cupsd        \_ /usr/bin/cupsd -l
+   2684       1 root     Thu Dec 24 13:25:15 2026  \_ tgos-verity  \_ /usr/bin/python3 -I /usr/libexec/tgos/tgos-verity-migrate
+app-flatpak-com.heroicgameslauncher.hgl-3374751719.scope        loaded active running app-flatpak-com.heroicgameslauncher.hgl-3374751719.scope
+app-flatpak-com.heroicgameslauncher.hgl-3643678843.scope        loaded active running app-flatpak-com.heroicgameslauncher.hgl-3643678843.scope
+app-flatpak-com.heroicgameslauncher.hgl-892468114.scope         loaded active running app-flatpak-com.heroicgameslauncher.hgl-892468114.scope
+run-p2834-i8945.service                                         loaded active running [systemd-run] /usr/bin/flatpak run com.heroicgameslauncher.hgl --remote-debugging-port=9333
+picture: win-normal.png
+the log's last line has come: True
+--- the log of win-normal
+2026-12-24 13:27:08
+-rw-r--r--. 1 tgos tgos 13253 2026-12-24 13:27:03.040620258 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/win-normal_sideload/launch.log
+(the log: win-normal.launch.log)
+--- heroic.log meanwhile
+(13:26:08) [INFO]:    [Backend]:         Launching win-normal (win-normal)
+(13:26:09) [INFO]:    [Backend]:         Preventing display from sleep
+(13:26:09) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:26:09) [DEBUG]:   [Backend]:         Logging to file(s) /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/win-normal_sideload/launch.log
+(13:26:09) [INFO]:    [Backend]:         Preventing machine to sleep
+(13:26:09) [INFO]:    [Runtime]:         Downloading runtime umu with download link https://github.com/Open-Wine-Components/umu-launcher/releases/download/1.4.4/umu-launcher-1.4.4-zipapp.tar
+(13:26:09) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:26:09) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:26:09) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:26:09) [DEBUG]:   [Backend]:         Running Wine command: createprefix
+(13:26:36) [INFO]:    [Backend]:         Created/Updated Wineprefix at /var/home/tgos/Games/Heroic/Prefixes/lab
+(13:26:36) [INFO]:    [Runtime]:         Downloading runtime eac_runtime with download link https://github.com/lutris/buildbot/releases/download/2022.06.23/eac_runtime-20240114.tar.xz
+(13:26:36) [INFO]:    [Runtime]:         Downloading runtime battleye_runtime with download link https://github.com/lutris/buildbot/releases/download/2024-05-21/battleeye_runtime.tar.xz
+(13:26:37) [INFO]:    [Backend]:         launching non-native sideloaded: /var/home/tgos/Games/Heroic/Stand/standin-game.exe normal 20
+(13:26:37) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:26:37) [DEBUG]:   [Backend]:         Running Wine command: /var/home/tgos/Games/Heroic/Stand/standin-game.exe normal 20
+(13:26:37) [INFO]:    [Backend]:         Preventing display to sleep
+(13:27:03) [INFO]:    [Backend]:         Stopping Display Power Saver Blocker
+(13:27:03) [WARNING]: refresh not implemented on Sideload Library Manager
+(13:27:03) [INFO]:    [Frontend]:        Refreshing sideload Library
+(13:27:03) [INFO]:    [Backend]:         Stopping Power Saver Blocker
+(13:27:03) [INFO]:    [Backend]:         Stopping Display Sleep Blocker
+drwxr-xr-x. 1 tgos tgos 20 2026-12-24 13:26:09.044851508 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/win-normal_sideload
+--- crash records
+2026-12-24T13:26:37-06:00 tgos-lab flatpak[2905]: (13:26:37) [INFO]:    [Backend]:         launching non-native sideloaded: /var/home/tgos/Games/Heroic/Stand/standin-game.exe normal 20
+2026-12-24T13:26:37-06:00 tgos-lab flatpak[2905]: (13:26:37) [DEBUG]:   [Backend]:         Running Wine command: /var/home/tgos/Games/Heroic/Stand/standin-game.exe normal 20
+--- tgos why
+"win-normal" closed after 54 seconds without saying why
+=======================================================
+2026-12-24 13:27
+
+It left no crash report. Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.
+
+What you can do
+---------------
+  If there's no message, install the game again.
+  Still no luck? Try another Proton version: in Heroic, open the game's Settings and pick another Wine Version.
+
+Details
+-------
+  Windows games can crash without leaving a record.
+  It was started at 13:26:09 and ended at 13:27:03. That includes the time that Heroic needed to get it ready.
+  These are TGOS's own security checks of this PC, not the game's.
+  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
+  ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
+  ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: Secure Boot is on (SB-1)
+  ✔ Passed: Only software signed with well-known keys started the PC (SB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
+  ✔ Passed: The system's kernel is signed with a well-known key (K-1)
+  ✔ Passed: Only signed drivers can be loaded (K-2)
+  ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
+  ✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)
+  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)
+  ✔ Passed: No start option weakens the protection (K-6)
+  ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 13:23 on 2026-12-24.
+{
+  "name": "win-normal",
+  "started": "2026-12-24T19:26:09Z",
+  "ended": "2026-12-24T19:27:03Z",
+  "cause": "unknown",
+  "source": "unknown",
+  "report": {
+    "kind": "game_quit",
+    "id": "game-20261224T192703Z-win-normal",
+    "time": "2026-12-24T19:27:03Z",
+    "title": "\"win-normal\" closed after 54 seconds without saying why",
+    "summary": "It left no crash report. Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.",
+    "sections": [
+      {
+        "heading": "What you can do",
+        "lines": [
+          "If there's no message, install the game again.",
+          "Still no luck? Try another Proton version: in Heroic, open the game's Settings and pick another Wine Version."
+        ]
+      },
+      {
+        "heading": "Details",
+        "lines": [
+          "Windows games can crash without leaving a record.",
+          "It was started at 13:26:09 and ended at 13:27:03. That includes the time that Heroic needed to get it ready.",
+          "These are TGOS's own security checks of this PC, not the game's.",
+          "This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.",
+          "✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.",
+          "✔ Passed: The start of the PC was recorded in the security chip (MB-1)",
+          "✔ Passed: The record names every part that started the PC (MB-2)",
+          "✔ Passed: Secure Boot is on (SB-1)",
+          "✔ Passed: Only software signed with well-known keys started the PC (SB-2)",
+          "✔ Passed: No unknown keys were added to Secure Boot (SB-3)",
+          "✔ Passed: The system's kernel is signed with a well-known key (K-1)",
+          "✔ Passed: Only signed drivers can be loaded (K-2)",
+          "✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)",
+          "✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)",
+          "✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)",
+          "✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)",
+          "✔ Passed: No start option weakens the protection (K-6)",
+          "✔ Passed: Protected Gaming Mode is in force (PM-2)",
+          "✔ Passed: The system's start files are those of a published TGOS version (K-10)",
+          "Measured at 13:23 on 2026-12-24."
+        ]
+      }
+    ],
+    "boot_id": "097b986e-2d97-4971-8564-16c20e5b3349",
+    "format": "tgos-problem/1"
+  },
+  "later_start_without_an_end": null
+}
++++ ok: the button "Play Now (win-crash)" in Heroic's window is pressed
+
+##### win-crash: pressed at 2026-12-24 13:27:11, the game runs: True
+the log's last line has come: True
+--- the log of win-crash
+2026-12-24 13:27:45
+-rw-r--r--. 1 tgos tgos 18705 2026-12-24 13:27:40.721696621 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/win-crash_sideload/launch.log
+(the log: win-crash.launch.log)
+--- heroic.log meanwhile
+(13:27:12) [INFO]:    [Backend]:         Launching win-crash (win-crash)
+(13:27:12) [INFO]:    [Backend]:         Preventing display from sleep
+(13:27:12) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:27:12) [DEBUG]:   [Backend]:         Logging to file(s) /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/win-crash_sideload/launch.log
+(13:27:12) [INFO]:    [Backend]:         Preventing machine to sleep
+(13:27:12) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:27:12) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:27:12) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:27:12) [DEBUG]:   [Backend]:         Running Wine command: createprefix
+(13:27:15) [INFO]:    [Backend]:         Created/Updated Wineprefix at /var/home/tgos/Games/Heroic/Prefixes/lab
+(13:27:16) [INFO]:    [Backend]:         launching non-native sideloaded: /var/home/tgos/Games/Heroic/Stand/standin-game.exe crash 20
+(13:27:16) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:27:16) [DEBUG]:   [Backend]:         Running Wine command: /var/home/tgos/Games/Heroic/Stand/standin-game.exe crash 20
+(13:27:16) [INFO]:    [Backend]:         Preventing display to sleep
+(13:27:40) [INFO]:    [Backend]:         Stopping Display Power Saver Blocker
+(13:27:40) [INFO]:    [Frontend]:        Refreshing sideload Library
+(13:27:40) [WARNING]: refresh not implemented on Sideload Library Manager
+(13:27:40) [INFO]:    [Backend]:         Stopping Power Saver Blocker
+(13:27:40) [INFO]:    [Backend]:         Stopping Display Sleep Blocker
+drwxr-xr-x. 1 tgos tgos 20 2026-12-24 13:27:12.135638689 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/win-crash_sideload
+--- crash records
+2026-12-24T13:27:16-06:00 tgos-lab flatpak[2905]: (13:27:16) [INFO]:    [Backend]:         launching non-native sideloaded: /var/home/tgos/Games/Heroic/Stand/standin-game.exe crash 20
+2026-12-24T13:27:16-06:00 tgos-lab flatpak[2905]: (13:27:16) [DEBUG]:   [Backend]:         Running Wine command: /var/home/tgos/Games/Heroic/Stand/standin-game.exe crash 20
+--- tgos why
+"win-crash" closed after 29 seconds without saying why
+======================================================
+2026-12-24 13:27
+
+It left no crash report. Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.
+
+What you can do
+---------------
+  If there's no message, install the game again.
+  Still no luck? Try another Proton version: in Heroic, open the game's Settings and pick another Wine Version.
+
+Details
+-------
+  Windows games can crash without leaving a record.
+  It was started at 13:27:12 and ended at 13:27:40. That includes the time that Heroic needed to get it ready.
+  These are TGOS's own security checks of this PC, not the game's.
+  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
+  ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
+  ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: Secure Boot is on (SB-1)
+  ✔ Passed: Only software signed with well-known keys started the PC (SB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
+  ✔ Passed: The system's kernel is signed with a well-known key (K-1)
+  ✔ Passed: Only signed drivers can be loaded (K-2)
+  ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
+  ✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)
+  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)
+  ✔ Passed: No start option weakens the protection (K-6)
+  ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 13:23 on 2026-12-24.
+{
+  "name": "win-crash",
+  "started": "2026-12-24T19:27:12Z",
+  "ended": "2026-12-24T19:27:40Z",
+  "cause": "unknown",
+  "source": "unknown",
+  "report": {
+    "kind": "game_quit",
+    "id": "game-20261224T192740Z-win-crash",
+    "time": "2026-12-24T19:27:40Z",
+    "title": "\"win-crash\" closed after 29 seconds without saying why",
+    "summary": "It left no crash report. Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.",
+    "sections": [
+      {
+        "heading": "What you can do",
+        "lines": [
+          "If there's no message, install the game again.",
+          "Still no luck? Try another Proton version: in Heroic, open the game's Settings and pick another Wine Version."
+        ]
+      },
+      {
+        "heading": "Details",
+        "lines": [
+          "Windows games can crash without leaving a record.",
+          "It was started at 13:27:12 and ended at 13:27:40. That includes the time that Heroic needed to get it ready.",
+          "These are TGOS's own security checks of this PC, not the game's.",
+          "This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.",
+          "✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.",
+          "✔ Passed: The start of the PC was recorded in the security chip (MB-1)",
+          "✔ Passed: The record names every part that started the PC (MB-2)",
+          "✔ Passed: Secure Boot is on (SB-1)",
+          "✔ Passed: Only software signed with well-known keys started the PC (SB-2)",
+          "✔ Passed: No unknown keys were added to Secure Boot (SB-3)",
+          "✔ Passed: The system's kernel is signed with a well-known key (K-1)",
+          "✔ Passed: Only signed drivers can be loaded (K-2)",
+          "✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)",
+          "✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)",
+          "✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)",
+          "✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)",
+          "✔ Passed: No start option weakens the protection (K-6)",
+          "✔ Passed: Protected Gaming Mode is in force (PM-2)",
+          "✔ Passed: The system's start files are those of a published TGOS version (K-10)",
+          "Measured at 13:23 on 2026-12-24."
+        ]
+      }
+    ],
+    "boot_id": "097b986e-2d97-4971-8564-16c20e5b3349",
+    "format": "tgos-problem/1"
+  },
+  "later_start_without_an_end": null
+}
++++ ok: the button "Play Now (win-abort)" in Heroic's window is pressed
+
+##### win-abort: pressed at 2026-12-24 13:27:48, the game runs: True
+the log's last line has come: True
+--- the log of win-abort
+2026-12-24 13:28:22
+-rw-r--r--. 1 tgos tgos 12783 2026-12-24 13:28:16.664501301 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/win-abort_sideload/launch.log
+(the log: win-abort.launch.log)
+--- heroic.log meanwhile
+(13:27:49) [INFO]:    [Backend]:         Launching win-abort (win-abort)
+(13:27:49) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:27:49) [DEBUG]:   [Backend]:         Logging to file(s) /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/win-abort_sideload/launch.log
+(13:27:49) [INFO]:    [Backend]:         Preventing machine to sleep
+(13:27:49) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:27:49) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:27:49) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:27:49) [DEBUG]:   [Backend]:         Running Wine command: createprefix
+(13:27:52) [INFO]:    [Backend]:         Created/Updated Wineprefix at /var/home/tgos/Games/Heroic/Prefixes/lab
+(13:27:52) [INFO]:    [Backend]:         launching non-native sideloaded: /var/home/tgos/Games/Heroic/Stand/standin-game.exe abort 20
+(13:27:52) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:27:52) [DEBUG]:   [Backend]:         Running Wine command: /var/home/tgos/Games/Heroic/Stand/standin-game.exe abort 20
+(13:27:52) [INFO]:    [Backend]:         Preventing display to sleep
+(13:28:16) [INFO]:    [Backend]:         Stopping Display Power Saver Blocker
+(13:28:16) [INFO]:    [Frontend]:        Refreshing sideload Library
+(13:28:16) [WARNING]: refresh not implemented on Sideload Library Manager
+(13:28:16) [INFO]:    [Backend]:         Stopping Power Saver Blocker
+(13:28:16) [INFO]:    [Backend]:         Stopping Display Sleep Blocker
+drwxr-xr-x. 1 tgos tgos 20 2026-12-24 13:27:49.168711079 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/win-abort_sideload
+--- crash records
+2026-12-24T13:27:52-06:00 tgos-lab flatpak[2905]: (13:27:52) [INFO]:    [Backend]:         launching non-native sideloaded: /var/home/tgos/Games/Heroic/Stand/standin-game.exe abort 20
+2026-12-24T13:27:52-06:00 tgos-lab flatpak[2905]: (13:27:52) [DEBUG]:   [Backend]:         Running Wine command: /var/home/tgos/Games/Heroic/Stand/standin-game.exe abort 20
+--- tgos why
+"win-abort" closed after 27 seconds without saying why
+======================================================
+2026-12-24 13:28
+
+It left no crash report. Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.
+
+What you can do
+---------------
+  If there's no message, install the game again.
+  Still no luck? Try another Proton version: in Heroic, open the game's Settings and pick another Wine Version.
+
+Details
+-------
+  Windows games can crash without leaving a record.
+  It was started at 13:27:49 and ended at 13:28:16. That includes the time that Heroic needed to get it ready.
+  These are TGOS's own security checks of this PC, not the game's.
+  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
+  ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
+  ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: Secure Boot is on (SB-1)
+  ✔ Passed: Only software signed with well-known keys started the PC (SB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
+  ✔ Passed: The system's kernel is signed with a well-known key (K-1)
+  ✔ Passed: Only signed drivers can be loaded (K-2)
+  ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
+  ✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)
+  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)
+  ✔ Passed: No start option weakens the protection (K-6)
+  ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 13:23 on 2026-12-24.
+{
+  "name": "win-abort",
+  "started": "2026-12-24T19:27:49Z",
+  "ended": "2026-12-24T19:28:16Z",
+  "cause": "unknown",
+  "source": "unknown",
+  "report": {
+    "kind": "game_quit",
+    "id": "game-20261224T192816Z-win-abort",
+    "time": "2026-12-24T19:28:16Z",
+    "title": "\"win-abort\" closed after 27 seconds without saying why",
+    "summary": "It left no crash report. Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.",
+    "sections": [
+      {
+        "heading": "What you can do",
+        "lines": [
+          "If there's no message, install the game again.",
+          "Still no luck? Try another Proton version: in Heroic, open the game's Settings and pick another Wine Version."
+        ]
+      },
+      {
+        "heading": "Details",
+        "lines": [
+          "Windows games can crash without leaving a record.",
+          "It was started at 13:27:49 and ended at 13:28:16. That includes the time that Heroic needed to get it ready.",
+          "These are TGOS's own security checks of this PC, not the game's.",
+          "This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.",
+          "✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.",
+          "✔ Passed: The start of the PC was recorded in the security chip (MB-1)",
+          "✔ Passed: The record names every part that started the PC (MB-2)",
+          "✔ Passed: Secure Boot is on (SB-1)",
+          "✔ Passed: Only software signed with well-known keys started the PC (SB-2)",
+          "✔ Passed: No unknown keys were added to Secure Boot (SB-3)",
+          "✔ Passed: The system's kernel is signed with a well-known key (K-1)",
+          "✔ Passed: Only signed drivers can be loaded (K-2)",
+          "✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)",
+          "✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)",
+          "✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)",
+          "✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)",
+          "✔ Passed: No start option weakens the protection (K-6)",
+          "✔ Passed: Protected Gaming Mode is in force (PM-2)",
+          "✔ Passed: The system's start files are those of a published TGOS version (K-10)",
+          "Measured at 13:23 on 2026-12-24."
+        ]
+      }
+    ],
+    "boot_id": "097b986e-2d97-4971-8564-16c20e5b3349",
+    "format": "tgos-problem/1"
+  },
+  "later_start_without_an_end": null
+}
++++ ok: the button "Play Now (win-error)" in Heroic's window is pressed
+
+##### win-error: pressed at 2026-12-24 13:28:24, the game runs: True
+the log's last line has come: True
+--- the log of win-error
+2026-12-24 13:28:58
+-rw-r--r--. 1 tgos tgos 12806 2026-12-24 13:28:53.004598370 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/win-error_sideload/launch.log
+(the log: win-error.launch.log)
+--- heroic.log meanwhile
+(13:28:25) [INFO]:    [Backend]:         Launching win-error (win-error)
+(13:28:25) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:28:25) [DEBUG]:   [Backend]:         Logging to file(s) /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/win-error_sideload/launch.log
+(13:28:25) [INFO]:    [Backend]:         Preventing machine to sleep
+(13:28:25) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:28:25) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:28:25) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:28:25) [DEBUG]:   [Backend]:         Running Wine command: createprefix
+(13:28:28) [INFO]:    [Backend]:         Created/Updated Wineprefix at /var/home/tgos/Games/Heroic/Prefixes/lab
+(13:28:28) [INFO]:    [Backend]:         launching non-native sideloaded: /var/home/tgos/Games/Heroic/Stand/standin-game.exe error 20
+(13:28:28) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:28:28) [DEBUG]:   [Backend]:         Running Wine command: /var/home/tgos/Games/Heroic/Stand/standin-game.exe error 20
+(13:28:28) [INFO]:    [Backend]:         Preventing display to sleep
+(13:28:53) [INFO]:    [Backend]:         Stopping Display Power Saver Blocker
+(13:28:53) [INFO]:    [Frontend]:        Refreshing sideload Library
+(13:28:53) [WARNING]: refresh not implemented on Sideload Library Manager
+(13:28:53) [INFO]:    [Backend]:         Stopping Power Saver Blocker
+(13:28:53) [INFO]:    [Backend]:         Stopping Display Sleep Blocker
+drwxr-xr-x. 1 tgos tgos 20 2026-12-24 13:28:25.396476598 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/win-error_sideload
+--- crash records
+2026-12-24T13:28:28-06:00 tgos-lab flatpak[2905]: (13:28:28) [INFO]:    [Backend]:         launching non-native sideloaded: /var/home/tgos/Games/Heroic/Stand/standin-game.exe error 20
+2026-12-24T13:28:28-06:00 tgos-lab flatpak[2905]: (13:28:28) [DEBUG]:   [Backend]:         Running Wine command: /var/home/tgos/Games/Heroic/Stand/standin-game.exe error 20
+--- tgos why
+"win-error" closed after 28 seconds without saying why
+======================================================
+2026-12-24 13:28
+
+It left no crash report. Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.
+
+What you can do
+---------------
+  If there's no message, install the game again.
+  Still no luck? Try another Proton version: in Heroic, open the game's Settings and pick another Wine Version.
+
+Details
+-------
+  Windows games can crash without leaving a record.
+  It was started at 13:28:25 and ended at 13:28:53. That includes the time that Heroic needed to get it ready.
+  These are TGOS's own security checks of this PC, not the game's.
+  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
+  ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
+  ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: Secure Boot is on (SB-1)
+  ✔ Passed: Only software signed with well-known keys started the PC (SB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
+  ✔ Passed: The system's kernel is signed with a well-known key (K-1)
+  ✔ Passed: Only signed drivers can be loaded (K-2)
+  ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
+  ✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)
+  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)
+  ✔ Passed: No start option weakens the protection (K-6)
+  ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 13:23 on 2026-12-24.
+{
+  "name": "win-error",
+  "started": "2026-12-24T19:28:25Z",
+  "ended": "2026-12-24T19:28:53Z",
+  "cause": "unknown",
+  "source": "unknown",
+  "report": {
+    "kind": "game_quit",
+    "id": "game-20261224T192853Z-win-error",
+    "time": "2026-12-24T19:28:53Z",
+    "title": "\"win-error\" closed after 28 seconds without saying why",
+    "summary": "It left no crash report. Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.",
+    "sections": [
+      {
+        "heading": "What you can do",
+        "lines": [
+          "If there's no message, install the game again.",
+          "Still no luck? Try another Proton version: in Heroic, open the game's Settings and pick another Wine Version."
+        ]
+      },
+      {
+        "heading": "Details",
+        "lines": [
+          "Windows games can crash without leaving a record.",
+          "It was started at 13:28:25 and ended at 13:28:53. That includes the time that Heroic needed to get it ready.",
+          "These are TGOS's own security checks of this PC, not the game's.",
+          "This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.",
+          "✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.",
+          "✔ Passed: The start of the PC was recorded in the security chip (MB-1)",
+          "✔ Passed: The record names every part that started the PC (MB-2)",
+          "✔ Passed: Secure Boot is on (SB-1)",
+          "✔ Passed: Only software signed with well-known keys started the PC (SB-2)",
+          "✔ Passed: No unknown keys were added to Secure Boot (SB-3)",
+          "✔ Passed: The system's kernel is signed with a well-known key (K-1)",
+          "✔ Passed: Only signed drivers can be loaded (K-2)",
+          "✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)",
+          "✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)",
+          "✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)",
+          "✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)",
+          "✔ Passed: No start option weakens the protection (K-6)",
+          "✔ Passed: Protected Gaming Mode is in force (PM-2)",
+          "✔ Passed: The system's start files are those of a published TGOS version (K-10)",
+          "Measured at 13:23 on 2026-12-24."
+        ]
+      }
+    ],
+    "boot_id": "097b986e-2d97-4971-8564-16c20e5b3349",
+    "format": "tgos-problem/1"
+  },
+  "later_start_without_an_end": null
+}
++++ ok: the button "Play Now (win-stop)" in Heroic's window is pressed
+
+##### win-stop: pressed at 2026-12-24 13:29:01, the game runs: True
++++ ok: the button "Playing (Stop) (win-stop)" in Heroic's window is pressed
+the log's last line has come: True
+--- the log of win-stop
+2026-12-24 13:29:26
+-rw-r--r--. 1 tgos tgos 12184 2026-12-24 13:29:21.076725428 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/win-stop_sideload/launch.log
+(the log: win-stop.launch.log)
+--- heroic.log meanwhile
+(13:29:01) [INFO]:    [Backend]:         Launching win-stop (win-stop)
+(13:29:01) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:29:01) [DEBUG]:   [Backend]:         Logging to file(s) /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/win-stop_sideload/launch.log
+(13:29:01) [INFO]:    [Backend]:         Preventing machine to sleep
+(13:29:01) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:29:01) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:29:01) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:29:01) [DEBUG]:   [Backend]:         Running Wine command: createprefix
+(13:29:04) [INFO]:    [Backend]:         Created/Updated Wineprefix at /var/home/tgos/Games/Heroic/Prefixes/lab
+(13:29:05) [INFO]:    [Backend]:         launching non-native sideloaded: /var/home/tgos/Games/Heroic/Stand/standin-game.exe normal 600
+(13:29:05) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:29:05) [DEBUG]:   [Backend]:         Running Wine command: /var/home/tgos/Games/Heroic/Stand/standin-game.exe normal 600
+(13:29:05) [INFO]:    [Backend]:         Preventing display to sleep
+(13:29:19) [ERROR]:   [Backend]:         Aborting not possible. Could not find a matching abort controller for win-stop
+(13:29:19) [INFO]:    [Backend]:         Trying to kill standin-game.exe
+(13:29:19) [INFO]:    [Backend]:         Killed standin-game.exe
+(13:29:19) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:29:19) [DEBUG]:   [Backend]:         Running Wine command: wineboot -k
+(13:29:21) [INFO]:    [Backend]:         Stopping Display Power Saver Blocker
+(13:29:21) [INFO]:    [Frontend]:        Refreshing sideload Library
+(13:29:21) [WARNING]: refresh not implemented on Sideload Library Manager
+(13:29:21) [INFO]:    [Backend]:         Stopping Power Saver Blocker
+(13:29:21) [INFO]:    [Backend]:         Stopping Display Sleep Blocker
+drwxr-xr-x. 1 tgos tgos 20 2026-12-24 13:29:01.421636392 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/win-stop_sideload
+--- crash records
+2026-12-24T13:29:05-06:00 tgos-lab flatpak[2905]: (13:29:05) [INFO]:    [Backend]:         launching non-native sideloaded: /var/home/tgos/Games/Heroic/Stand/standin-game.exe normal 600
+2026-12-24T13:29:05-06:00 tgos-lab flatpak[2905]: (13:29:05) [DEBUG]:   [Backend]:         Running Wine command: /var/home/tgos/Games/Heroic/Stand/standin-game.exe normal 600
+2026-12-24T13:29:19-06:00 tgos-lab flatpak[2905]: (13:29:19) [INFO]:    [Backend]:         Trying to kill standin-game.exe
+2026-12-24T13:29:19-06:00 tgos-lab flatpak[2905]: (13:29:19) [INFO]:    [Backend]:         Killed standin-game.exe
+--- tgos why
+"win-stop" closed after 20 seconds, at 2026-12-24 13:29. It was stopped in Heroic: with the Stop button, or because Heroic was closed.
+{
+  "name": "win-stop",
+  "started": "2026-12-24T19:29:01Z",
+  "ended": "2026-12-24T19:29:21Z",
+  "cause": "stopped",
+  "source": "recorded",
+  "report": null,
+  "later_start_without_an_end": null
+}
++++ ok: the button "Play Now (win-killed)" in Heroic's window is pressed
+
+##### win-killed: pressed at 2026-12-24 13:29:29, the game runs: True
+PID COMMAND         COMMAND
+   7744 standin-game.ex S:\Games\Heroic\Stand\standin-game.exe normal 600
+the log's last line has come: True
+--- the log of win-killed
+2026-12-24 13:29:52
+-rw-r--r--. 1 tgos tgos 12708 2026-12-24 13:29:46.242839429 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/win-killed_sideload/launch.log
+(the log: win-killed.launch.log)
+--- heroic.log meanwhile
+(13:29:29) [INFO]:    [Backend]:         Launching win-killed (win-killed)
+(13:29:29) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:29:29) [DEBUG]:   [Backend]:         Logging to file(s) /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/win-killed_sideload/launch.log
+(13:29:29) [INFO]:    [Backend]:         Preventing machine to sleep
+(13:29:29) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:29:29) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:29:29) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:29:29) [DEBUG]:   [Backend]:         Running Wine command: createprefix
+(13:29:32) [INFO]:    [Backend]:         Created/Updated Wineprefix at /var/home/tgos/Games/Heroic/Prefixes/lab
+(13:29:32) [INFO]:    [Backend]:         launching non-native sideloaded: /var/home/tgos/Games/Heroic/Stand/standin-game.exe normal 600
+(13:29:32) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:29:32) [DEBUG]:   [Backend]:         Running Wine command: /var/home/tgos/Games/Heroic/Stand/standin-game.exe normal 600
+(13:29:32) [INFO]:    [Backend]:         Preventing display to sleep
+(13:29:46) [INFO]:    [Backend]:         Stopping Display Power Saver Blocker
+(13:29:46) [INFO]:    [Frontend]:        Refreshing sideload Library
+(13:29:46) [WARNING]: refresh not implemented on Sideload Library Manager
+(13:29:46) [INFO]:    [Backend]:         Stopping Power Saver Blocker
+(13:29:46) [INFO]:    [Backend]:         Stopping Display Sleep Blocker
+drwxr-xr-x. 1 tgos tgos 20 2026-12-24 13:29:29.456763389 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/win-killed_sideload
+--- crash records
+2026-12-24T13:29:32-06:00 tgos-lab flatpak[2905]: (13:29:32) [INFO]:    [Backend]:         launching non-native sideloaded: /var/home/tgos/Games/Heroic/Stand/standin-game.exe normal 600
+2026-12-24T13:29:32-06:00 tgos-lab flatpak[2905]: (13:29:32) [DEBUG]:   [Backend]:         Running Wine command: /var/home/tgos/Games/Heroic/Stand/standin-game.exe normal 600
+--- tgos why
+"win-killed" closed after 17 seconds without saying why
+=======================================================
+2026-12-24 13:29
+
+It left no crash report. Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.
+
+What you can do
+---------------
+  If there's no message, install the game again.
+  Still no luck? Try another Proton version: in Heroic, open the game's Settings and pick another Wine Version.
+
+Details
+-------
+  Windows games can crash without leaving a record.
+  It was started at 13:29:29 and ended at 13:29:46. That includes the time that Heroic needed to get it ready.
+  These are TGOS's own security checks of this PC, not the game's.
+  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
+  ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
+  ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: Secure Boot is on (SB-1)
+  ✔ Passed: Only software signed with well-known keys started the PC (SB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
+  ✔ Passed: The system's kernel is signed with a well-known key (K-1)
+  ✔ Passed: Only signed drivers can be loaded (K-2)
+  ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
+  ✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)
+  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)
+  ✔ Passed: No start option weakens the protection (K-6)
+  ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 13:23 on 2026-12-24.
+{
+  "name": "win-killed",
+  "started": "2026-12-24T19:29:29Z",
+  "ended": "2026-12-24T19:29:46Z",
+  "cause": "unknown",
+  "source": "unknown",
+  "report": {
+    "kind": "game_quit",
+    "id": "game-20261224T192946Z-win-killed",
+    "time": "2026-12-24T19:29:46Z",
+    "title": "\"win-killed\" closed after 17 seconds without saying why",
+    "summary": "It left no crash report. Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.",
+    "sections": [
+      {
+        "heading": "What you can do",
+        "lines": [
+          "If there's no message, install the game again.",
+          "Still no luck? Try another Proton version: in Heroic, open the game's Settings and pick another Wine Version."
+        ]
+      },
+      {
+        "heading": "Details",
+        "lines": [
+          "Windows games can crash without leaving a record.",
+          "It was started at 13:29:29 and ended at 13:29:46. That includes the time that Heroic needed to get it ready.",
+          "These are TGOS's own security checks of this PC, not the game's.",
+          "This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.",
+          "✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.",
+          "✔ Passed: The start of the PC was recorded in the security chip (MB-1)",
+          "✔ Passed: The record names every part that started the PC (MB-2)",
+          "✔ Passed: Secure Boot is on (SB-1)",
+          "✔ Passed: Only software signed with well-known keys started the PC (SB-2)",
+          "✔ Passed: No unknown keys were added to Secure Boot (SB-3)",
+          "✔ Passed: The system's kernel is signed with a well-known key (K-1)",
+          "✔ Passed: Only signed drivers can be loaded (K-2)",
+          "✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)",
+          "✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)",
+          "✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)",
+          "✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)",
+          "✔ Passed: No start option weakens the protection (K-6)",
+          "✔ Passed: Protected Gaming Mode is in force (PM-2)",
+          "✔ Passed: The system's start files are those of a published TGOS version (K-10)",
+          "Measured at 13:23 on 2026-12-24."
+        ]
+      }
+    ],
+    "boot_id": "097b986e-2d97-4971-8564-16c20e5b3349",
+    "format": "tgos-problem/1"
+  },
+  "later_start_without_an_end": null
+}
++++ ok: the button "Play Now (win-plain)" in Heroic's window is pressed
+
+##### win-plain: pressed at 2026-12-24 13:29:55, the game runs: True
+the log's last line has come: True
+--- the log of win-plain
+2026-12-24 13:30:27
+-rw-r--r--. 1 tgos tgos 14997 2026-12-24 13:30:22.372011643 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/win-plain_sideload/launch.log
+(the log: win-plain.launch.log)
+--- heroic.log meanwhile
+(13:29:55) [INFO]:    [Backend]:         Launching win-plain (win-plain)
+(13:29:55) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:29:55) [DEBUG]:   [Backend]:         Logging to file(s) /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/win-plain_sideload/launch.log
+(13:29:55) [INFO]:    [Backend]:         Preventing machine to sleep
+(13:29:55) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:29:55) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:29:55) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:29:55) [DEBUG]:   [Backend]:         Running Wine command: createprefix
+(13:29:58) [INFO]:    [Backend]:         Created/Updated Wineprefix at /var/home/tgos/Games/Heroic/Prefixes/lab
+(13:29:58) [INFO]:    [Backend]:         launching non-native sideloaded: /var/home/tgos/Games/Heroic/Stand/standin-game.exe crash 20
+(13:29:58) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:29:58) [DEBUG]:   [Backend]:         Running Wine command: /var/home/tgos/Games/Heroic/Stand/standin-game.exe crash 20
+(13:29:58) [INFO]:    [Backend]:         Preventing display to sleep
+(13:30:22) [INFO]:    [Backend]:         Stopping Display Power Saver Blocker
+(13:30:22) [INFO]:    [Frontend]:        Refreshing sideload Library
+(13:30:22) [WARNING]: refresh not implemented on Sideload Library Manager
+(13:30:22) [INFO]:    [Backend]:         Stopping Power Saver Blocker
+(13:30:22) [INFO]:    [Backend]:         Stopping Display Sleep Blocker
+drwxr-xr-x. 1 tgos tgos 20 2026-12-24 13:29:55.265880303 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/win-plain_sideload
+--- crash records
+2026-12-24T13:29:58-06:00 tgos-lab flatpak[2905]: (13:29:58) [INFO]:    [Backend]:         launching non-native sideloaded: /var/home/tgos/Games/Heroic/Stand/standin-game.exe crash 20
+2026-12-24T13:29:58-06:00 tgos-lab flatpak[2905]: (13:29:58) [DEBUG]:   [Backend]:         Running Wine command: /var/home/tgos/Games/Heroic/Stand/standin-game.exe crash 20
+--- tgos why
+"win-plain" closed after 27 seconds without saying why
+======================================================
+2026-12-24 13:30
+
+It left no crash report. Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.
+
+What you can do
+---------------
+  If there's no message, install the game again.
+  Still no luck? Try another Proton version: in Heroic, open the game's Settings and pick another Wine Version.
+
+Details
+-------
+  Windows games can crash without leaving a record.
+  It was started at 13:29:55 and ended at 13:30:22. That includes the time that Heroic needed to get it ready.
+  These are TGOS's own security checks of this PC, not the game's.
+  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
+  ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
+  ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: Secure Boot is on (SB-1)
+  ✔ Passed: Only software signed with well-known keys started the PC (SB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
+  ✔ Passed: The system's kernel is signed with a well-known key (K-1)
+  ✔ Passed: Only signed drivers can be loaded (K-2)
+  ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
+  ✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)
+  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)
+  ✔ Passed: No start option weakens the protection (K-6)
+  ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 13:23 on 2026-12-24.
+{
+  "name": "win-plain",
+  "started": "2026-12-24T19:29:55Z",
+  "ended": "2026-12-24T19:30:22Z",
+  "cause": "unknown",
+  "source": "unknown",
+  "report": {
+    "kind": "game_quit",
+    "id": "game-20261224T193022Z-win-plain",
+    "time": "2026-12-24T19:30:22Z",
+    "title": "\"win-plain\" closed after 27 seconds without saying why",
+    "summary": "It left no crash report. Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.",
+    "sections": [
+      {
+        "heading": "What you can do",
+        "lines": [
+          "If there's no message, install the game again.",
+          "Still no luck? Try another Proton version: in Heroic, open the game's Settings and pick another Wine Version."
+        ]
+      },
+      {
+        "heading": "Details",
+        "lines": [
+          "Windows games can crash without leaving a record.",
+          "It was started at 13:29:55 and ended at 13:30:22. That includes the time that Heroic needed to get it ready.",
+          "These are TGOS's own security checks of this PC, not the game's.",
+          "This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.",
+          "✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.",
+          "✔ Passed: The start of the PC was recorded in the security chip (MB-1)",
+          "✔ Passed: The record names every part that started the PC (MB-2)",
+          "✔ Passed: Secure Boot is on (SB-1)",
+          "✔ Passed: Only software signed with well-known keys started the PC (SB-2)",
+          "✔ Passed: No unknown keys were added to Secure Boot (SB-3)",
+          "✔ Passed: The system's kernel is signed with a well-known key (K-1)",
+          "✔ Passed: Only signed drivers can be loaded (K-2)",
+          "✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)",
+          "✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)",
+          "✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)",
+          "✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)",
+          "✔ Passed: No start option weakens the protection (K-6)",
+          "✔ Passed: Protected Gaming Mode is in force (PM-2)",
+          "✔ Passed: The system's start files are those of a published TGOS version (K-10)",
+          "Measured at 13:23 on 2026-12-24."
+        ]
+      }
+    ],
+    "boot_id": "097b986e-2d97-4971-8564-16c20e5b3349",
+    "format": "tgos-problem/1"
+  },
+  "later_start_without_an_end": null
+}
++++ ok: the button "Play Now (lin-normal)" in Heroic's window is pressed
+
+##### lin-normal: pressed at 2026-12-24 13:30:30, the game runs: True
+--- the programs
+2836    1533 tgos     Thu Dec 24 13:25:28 2026  |   \_ bwrap    |   \_ /usr/bin/bwrap --args 78 -- heroic-run --remote-debugging-port=9333
+   2893    2836 tgos     Thu Dec 24 13:25:31 2026  |   |   \_ bwr  |   |   \_ /usr/bin/bwrap --args 78 -- heroic-run --remote-debugging-port=9333
+   2894    2893 tgos     Thu Dec 24 13:25:31 2026  |   |      her  |   |       \_ /bin/sh /app/bin/heroic-run --remote-debugging-port=9333
+   2905    2894 tgos     Thu Dec 24 13:25:31 2026  |   |      her  |   |       |   \_ /app/bin/heroic/heroic --remote-debugging-port=9333
+   2919    2905 tgos     Thu Dec 24 13:25:31 2026  |   |      her  |   |       |       \_ /app/bin/heroic/heroic --type=zygote --no-zygote-sandbox
+   2971    2919 tgos     Thu Dec 24 13:25:32 2026  |   |      her  |   |       |       |   \_ /app/bin/heroic/heroic --type=gpu-process --ozone-platform=wayland --enable-crash-reporter=22fb521e-0600-4bac-9eb1-633a9406bf16,no_channel --user-data-dir=/var/home/t
+   2921    2905 tgos     Thu Dec 24 13:25:31 2026  |   |      zyp  |   |       |       \_ [zypak-sandbox] <defunct>
+   2978    2905 tgos     Thu Dec 24 13:25:32 2026  |   |      her  |   |       |       \_ /app/bin/heroic/heroic --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=none --enable-crash-reporter=22fb521e-0600-4bac-
+   3006    2905 tgos     Thu Dec 24 13:25:33 2026  |   |      her  |   |       |       \_ /app/bin/heroic/heroic --type=renderer --enable-crash-reporter=22fb521e-0600-4bac-9eb1-633a9406bf16,no_channel --user-data-dir=/var/home/tgos/.var/app/com.heroicgameslaun
+   8853    2905 tgos     Thu Dec 24 13:30:31 2026  |   |      gam  |   |       |       \_ /bin/bash ./gamemoderun /var/home/tgos/Games/Heroic/Stand/standin-game normal 20
+   8855    8853 tgos     Thu Dec 24 13:30:31 2026  |   |      sta  |   |       |           \_ /var/home/tgos/Games/Heroic/Stand/standin-game normal 20
+   2923    2893 tgos     Thu Dec 24 13:25:31 2026  |   |      cat  |   |       \_ cat
+   2924    2893 tgos     Thu Dec 24 13:25:31 2026  |   |      cat  |   |       \_ cat
+   2934    2893 tgos     Thu Dec 24 13:25:31 2026  |   |      bwr  |   |       \_ /usr/bin/bwrap --args 74 -- /app/bin/zypak-helper child - /app/bin/heroic/heroic --type=zygote
+   2935    2934 tgos     Thu Dec 24 13:25:31 2026  |   |      her  |   |           \_ /app/bin/heroic/heroic --type=zygote
+   2880    1533 tgos     Thu Dec 24 13:25:31 2026  |   \_ flatpak  |   \_ /usr/libexec/flatpak-session-helper
+   2885    1533 tgos     Thu Dec 24 13:25:31 2026  |   \_ p11-kit  |   \_ server --sh -n /run/user/1000/.flatpak-helper/pkcs11-flatpak-2880 --provider p11-kit-trust.so pkcs11:model=p11-kit-trust?write-protected=yes
+   3019    2885 tgos     Thu Dec 24 13:25:33 2026  |   |   \_ p11  |   |   \_ p11-kit-remote --provider p11-kit-trust.so pkcs11:model=p11-kit-trust?write-protected=yes
+   2888    1533 tgos     Thu Dec 24 13:25:31 2026  |   \_ bwrap    |   \_ /usr/bin/bwrap --args 79 -- /usr/bin/xdg-dbus-proxy --args=80
+   2889    2888 tgos     Thu Dec 24 13:25:31 2026  |   |   \_ xdg  |   |   \_ /usr/bin/xdg-dbus-proxy --args=80
+   2910    1533 tgos     Thu Dec 24 13:25:31 2026  |   \_ flatpak  |   \_ /usr/libexec/flatpak-portal
+   2925    2910 tgos     Thu Dec 24 13:25:31 2026  |       \_ bwr  |       \_ /usr/bin/bwrap --args 74 -- /app/bin/zypak-helper child - /app/bin/heroic/heroic --type=zygote
+   2355       1 root     Thu Dec 24 13:23:29 2026  \_ cupsd        \_ /usr/bin/cupsd -l
+app-flatpak-com.heroicgameslauncher.hgl-3643678843.scope        loaded active running app-flatpak-com.heroicgameslauncher.hgl-3643678843.scope
+app-flatpak-com.heroicgameslauncher.hgl-892468114.scope         loaded active running app-flatpak-com.heroicgameslauncher.hgl-892468114.scope
+run-p2834-i8945.service                                         loaded active running [systemd-run] /usr/bin/flatpak run com.heroicgameslauncher.hgl --remote-debugging-port=9333
+picture: lin-normal.png
+the log's last line has come: True
+--- the log of lin-normal
+2026-12-24 13:30:56
+-rw-r--r--. 1 tgos tgos 1400 2026-12-24 13:30:51.170152396 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-normal_sideload/launch.log
+(the log: lin-normal.launch.log)
+--- heroic.log meanwhile
+(13:30:30) [INFO]:    [Backend]:         Launching lin-normal (lin-normal)
+(13:30:30) [DEBUG]:   [Backend]:         Logging to file(s) /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-normal_sideload/launch.log
+(13:30:31) [INFO]:    [Backend]:         Preventing machine to sleep
+(13:30:31) [INFO]:    [Backend]:         launching native sideloaded game: /var/home/tgos/Games/Heroic/Stand/standin-game normal 20
+(13:30:31) [INFO]:    [Backend]:         Backend: HEROIC_APP_NAME=lin-normal HEROIC_APP_RUNNER=sideload GAMEID=umu-0 HEROIC_APP_SOURCE=sideload LD_PRELOAD= /app/bin/gamemoderun /var/home/tgos/Games/Heroic/Stand/standin-game normal 20
+(13:30:31) [DEBUG]:   [Backend]:         Logging to file(s) /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/runners/sideload.log
+(13:30:31) [INFO]:    [Backend]:         Preventing display to sleep
+(13:30:51) [INFO]:    [Backend]:         Stopping Display Power Saver Blocker
+(13:30:51) [INFO]:    [Frontend]:        Refreshing sideload Library
+(13:30:51) [WARNING]: refresh not implemented on Sideload Library Manager
+(13:30:51) [INFO]:    [Backend]:         Stopping Power Saver Blocker
+(13:30:51) [INFO]:    [Backend]:         Stopping Display Sleep Blocker
+drwxr-xr-x. 1 tgos tgos 20 2026-12-24 13:30:30.977053701 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-normal_sideload
+--- crash records
+2026-12-24T13:30:31-06:00 tgos-lab flatpak[2905]: (13:30:31) [INFO]:    [Backend]:         launching native sideloaded game: /var/home/tgos/Games/Heroic/Stand/standin-game normal 20
+2026-12-24T13:30:31-06:00 tgos-lab flatpak[2905]: (13:30:31) [INFO]:    [Backend]:         Backend: HEROIC_APP_NAME=lin-normal HEROIC_APP_RUNNER=sideload GAMEID=umu-0 HEROIC_APP_SOURCE=sideload LD_PRELOAD= /app/bin/gamemoderun /var/home/tgos/Games/Heroic/Stand/standin-game normal 20
+--- tgos why
+"lin-normal" closed after 20 seconds without saying why
+=======================================================
+2026-12-24 13:30
+
+It left no crash report. Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.
+
+What you can do
+---------------
+  If there's no message, install the game again.
+
+Details
+-------
+  It ran from 13:30:30 to 13:30:51.
+  These are TGOS's own security checks of this PC, not the game's.
+  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
+  ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
+  ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: Secure Boot is on (SB-1)
+  ✔ Passed: Only software signed with well-known keys started the PC (SB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
+  ✔ Passed: The system's kernel is signed with a well-known key (K-1)
+  ✔ Passed: Only signed drivers can be loaded (K-2)
+  ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
+  ✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)
+  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)
+  ✔ Passed: No start option weakens the protection (K-6)
+  ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 13:23 on 2026-12-24.
+{
+  "name": "lin-normal",
+  "started": "2026-12-24T19:30:30Z",
+  "ended": "2026-12-24T19:30:51Z",
+  "cause": "unknown",
+  "source": "unknown",
+  "report": {
+    "kind": "game_quit",
+    "id": "game-20261224T193051Z-lin-normal",
+    "time": "2026-12-24T19:30:51Z",
+    "title": "\"lin-normal\" closed after 20 seconds without saying why",
+    "summary": "It left no crash report. Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.",
+    "sections": [
+      {
+        "heading": "What you can do",
+        "lines": [
+          "If there's no message, install the game again."
+        ]
+      },
+      {
+        "heading": "Details",
+        "lines": [
+          "It ran from 13:30:30 to 13:30:51.",
+          "These are TGOS's own security checks of this PC, not the game's.",
+          "This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.",
+          "✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.",
+          "✔ Passed: The start of the PC was recorded in the security chip (MB-1)",
+          "✔ Passed: The record names every part that started the PC (MB-2)",
+          "✔ Passed: Secure Boot is on (SB-1)",
+          "✔ Passed: Only software signed with well-known keys started the PC (SB-2)",
+          "✔ Passed: No unknown keys were added to Secure Boot (SB-3)",
+          "✔ Passed: The system's kernel is signed with a well-known key (K-1)",
+          "✔ Passed: Only signed drivers can be loaded (K-2)",
+          "✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)",
+          "✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)",
+          "✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)",
+          "✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)",
+          "✔ Passed: No start option weakens the protection (K-6)",
+          "✔ Passed: Protected Gaming Mode is in force (PM-2)",
+          "✔ Passed: The system's start files are those of a published TGOS version (K-10)",
+          "Measured at 13:23 on 2026-12-24."
+        ]
+      }
+    ],
+    "boot_id": "097b986e-2d97-4971-8564-16c20e5b3349",
+    "format": "tgos-problem/1"
+  },
+  "later_start_without_an_end": null
+}
++++ ok: the button "Play Now (lin-crash)" in Heroic's window is pressed
+
+##### lin-crash: pressed at 2026-12-24 13:30:59, the game runs: True
+the log's last line has come: True
+--- the log of lin-crash
+2026-12-24 13:31:25
+-rw-r--r--. 1 tgos tgos 1472 2026-12-24 13:31:20.176281580 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-crash_sideload/launch.log
+(the log: lin-crash.launch.log)
+--- heroic.log meanwhile
+(13:30:59) [INFO]:    [Backend]:         Launching lin-crash (lin-crash)
+(13:30:59) [DEBUG]:   [Backend]:         Logging to file(s) /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-crash_sideload/launch.log
+(13:30:59) [INFO]:    [Backend]:         Preventing machine to sleep
+(13:30:59) [INFO]:    [Backend]:         launching native sideloaded game: /var/home/tgos/Games/Heroic/Stand/standin-game crash 20
+(13:30:59) [INFO]:    [Backend]:         Backend: HEROIC_APP_NAME=lin-crash HEROIC_APP_RUNNER=sideload GAMEID=umu-0 HEROIC_APP_SOURCE=sideload LD_PRELOAD= /app/bin/gamemoderun /var/home/tgos/Games/Heroic/Stand/standin-game crash 20
+(13:31:00) [INFO]:    [Backend]:         Preventing display to sleep
+(13:31:20) [INFO]:    [Backend]:         Stopping Display Power Saver Blocker
+(13:31:20) [INFO]:    [Frontend]:        Refreshing sideload Library
+(13:31:20) [WARNING]: refresh not implemented on Sideload Library Manager
+(13:31:20) [INFO]:    [Backend]:         Stopping Power Saver Blocker
+(13:31:20) [INFO]:    [Backend]:         Stopping Display Sleep Blocker
+drwxr-xr-x. 1 tgos tgos 20 2026-12-24 13:30:59.841195155 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-crash_sideload
+--- crash records
+2026-12-24T13:30:59-06:00 tgos-lab flatpak[2905]: (13:30:59) [INFO]:    [Backend]:         launching native sideloaded game: /var/home/tgos/Games/Heroic/Stand/standin-game crash 20
+2026-12-24T13:30:59-06:00 tgos-lab flatpak[2905]: (13:30:59) [INFO]:    [Backend]:         Backend: HEROIC_APP_NAME=lin-crash HEROIC_APP_RUNNER=sideload GAMEID=umu-0 HEROIC_APP_SOURCE=sideload LD_PRELOAD= /app/bin/gamemoderun /var/home/tgos/Games/Heroic/Stand/standin-game crash 20
+2026-12-24T13:31:20-06:00 tgos-lab audit[9264]: ANOM_ABEND auid=1000 uid=1000 gid=1000 ses=2 subj=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 pid=9264 comm="standin-game" exe="/var/home/tgos/Games/Heroic/Stand/standin-game" sig=11 res=1
+2026-12-24T13:31:20-06:00 tgos-lab kernel: standin-game[9264]: segfault at 0 ip 000000000040197c sp 00007ffd150deb60 error 6 in standin-game[197c,401000+7e000] likely on CPU 0 (core 0, socket 0)
+2026-12-24T13:31:20-06:00 tgos-lab systemd-coredump[9385]: Process 9264 (standin-game) of user 1000 terminated abnormally with signal 11/SEGV, processing...
+2026-12-24T13:31:20-06:00 tgos-lab systemd[1]: Created slice system-systemd\x2dcoredump.slice - Slice /system/systemd-coredump.
+2026-12-24T13:31:20-06:00 tgos-lab systemd[1]: Started systemd-coredump@0-62-9385_6451-0.service - Process Core Dump (PID 9385/UID 0).
+2026-12-24T13:31:20-06:00 tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-coredump@0-62-9385_6451-0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+2026-12-24T13:31:20-06:00 tgos-lab systemd-coredump[9386]: Process 9264 (standin-game) of user 1000 dumped core.
+                                                           #0  0x000000000040197c main (/var/home/tgos/Games/Heroic/Stand/standin-game + 0x197c)
+                                                           #1  0x0000000000401f28 __libc_start_call_main (/var/home/tgos/Games/Heroic/Stand/standin-game + 0x1f28)
+                                                           #2  0x00000000004040f0 __libc_start_main_impl (/var/home/tgos/Games/Heroic/Stand/standin-game + 0x40f0)
+                                                           #3  0x0000000000401805 _start (/var/home/tgos/Games/Heroic/Stand/standin-game + 0x1805)
+2026-12-24T13:31:20-06:00 tgos-lab systemd[1]: systemd-coredump@0-62-9385_6451-0.service: Deactivated successfully.
+2026-12-24T13:31:20-06:00 tgos-lab audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-coredump@0-62-9385_6451-0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+{"COREDUMP_TIMESTAMP":"1798140680000000","COREDUMP_SIGNAL":"11","COREDUMP_UID":"1000","COREDUMP_EXE":"/var/home/tgos/Games/Heroic/Stand/standin-game","COREDUMP_CMDLINE":"/var/home/tgos/Games/Heroic/Stand/standin-game crash 20","_SOURCE_REALTIME_TIMESTAMP":"1798140680174504","COREDUMP_CGROUP":"/user.slice/user-1000.slice/user@1000.service/app.slice/app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","COREDUMP_COMM":"standin-game","COREDUMP_USER_UNIT":"app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","COREDUMP_UNIT":"user@1000.service","COREDUMP_PID":"9264"}
+--- tgos why
+"lin-crash" crashed after 20 seconds
+====================================
+2026-12-24 13:31
+
+Start it again. If it keeps crashing, install the game again.
+
+Details
+-------
+  The system recorded the crash (signal 11: the program used a wrong memory address).
+  It ran from 13:30:59 to 13:31:20.
+  These are TGOS's own security checks of this PC, not the game's.
+  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
+  ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
+  ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: Secure Boot is on (SB-1)
+  ✔ Passed: Only software signed with well-known keys started the PC (SB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
+  ✔ Passed: The system's kernel is signed with a well-known key (K-1)
+  ✔ Passed: Only signed drivers can be loaded (K-2)
+  ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
+  ✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)
+  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)
+  ✔ Passed: No start option weakens the protection (K-6)
+  ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 13:23 on 2026-12-24.
+{
+  "name": "lin-crash",
+  "started": "2026-12-24T19:30:59Z",
+  "ended": "2026-12-24T19:31:20Z",
+  "cause": "crash",
+  "source": "recorded",
+  "report": {
+    "kind": "game_quit",
+    "id": "game-20261224T193120Z-lin-crash",
+    "time": "2026-12-24T19:31:20Z",
+    "title": "\"lin-crash\" crashed after 20 seconds",
+    "summary": "Start it again. If it keeps crashing, install the game again.",
+    "sections": [
+      {
+        "heading": "Details",
+        "lines": [
+          "The system recorded the crash (signal 11: the program used a wrong memory address).",
+          "It ran from 13:30:59 to 13:31:20.",
+          "These are TGOS's own security checks of this PC, not the game's.",
+          "This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.",
+          "✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.",
+          "✔ Passed: The start of the PC was recorded in the security chip (MB-1)",
+          "✔ Passed: The record names every part that started the PC (MB-2)",
+          "✔ Passed: Secure Boot is on (SB-1)",
+          "✔ Passed: Only software signed with well-known keys started the PC (SB-2)",
+          "✔ Passed: No unknown keys were added to Secure Boot (SB-3)",
+          "✔ Passed: The system's kernel is signed with a well-known key (K-1)",
+          "✔ Passed: Only signed drivers can be loaded (K-2)",
+          "✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)",
+          "✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)",
+          "✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)",
+          "✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)",
+          "✔ Passed: No start option weakens the protection (K-6)",
+          "✔ Passed: Protected Gaming Mode is in force (PM-2)",
+          "✔ Passed: The system's start files are those of a published TGOS version (K-10)",
+          "Measured at 13:23 on 2026-12-24."
+        ]
+      }
+    ],
+    "boot_id": "097b986e-2d97-4971-8564-16c20e5b3349",
+    "format": "tgos-problem/1"
+  },
+  "later_start_without_an_end": null
+}
++++ ok: the button "Play Now (lin-error)" in Heroic's window is pressed
+
+##### lin-error: pressed at 2026-12-24 13:31:28, the game runs: True
+the log's last line has come: True
+--- the log of lin-error
+2026-12-24 13:31:53
+-rw-r--r--. 1 tgos tgos 1394 2026-12-24 13:31:48.494398648 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-error_sideload/launch.log
+(the log: lin-error.launch.log)
+--- heroic.log meanwhile
+(13:31:28) [INFO]:    [Backend]:         Launching lin-error (lin-error)
+(13:31:28) [DEBUG]:   [Backend]:         Logging to file(s) /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-error_sideload/launch.log
+(13:31:28) [INFO]:    [Backend]:         Preventing machine to sleep
+(13:31:28) [INFO]:    [Backend]:         launching native sideloaded game: /var/home/tgos/Games/Heroic/Stand/standin-game error 20
+(13:31:28) [INFO]:    [Backend]:         Backend: HEROIC_APP_NAME=lin-error HEROIC_APP_RUNNER=sideload GAMEID=umu-0 HEROIC_APP_SOURCE=sideload LD_PRELOAD= /app/bin/gamemoderun /var/home/tgos/Games/Heroic/Stand/standin-game error 20
+(13:31:28) [INFO]:    [Backend]:         Preventing display to sleep
+(13:31:48) [INFO]:    [Backend]:         Stopping Display Power Saver Blocker
+(13:31:48) [INFO]:    [Frontend]:        Refreshing sideload Library
+(13:31:48) [WARNING]: refresh not implemented on Sideload Library Manager
+(13:31:48) [INFO]:    [Backend]:         Stopping Power Saver Blocker
+(13:31:48) [INFO]:    [Backend]:         Stopping Display Sleep Blocker
+drwxr-xr-x. 1 tgos tgos 20 2026-12-24 13:31:28.316315231 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-error_sideload
+--- crash records
+2026-12-24T13:31:28-06:00 tgos-lab flatpak[2905]: (13:31:28) [INFO]:    [Backend]:         launching native sideloaded game: /var/home/tgos/Games/Heroic/Stand/standin-game error 20
+2026-12-24T13:31:28-06:00 tgos-lab flatpak[2905]: (13:31:28) [INFO]:    [Backend]:         Backend: HEROIC_APP_NAME=lin-error HEROIC_APP_RUNNER=sideload GAMEID=umu-0 HEROIC_APP_SOURCE=sideload LD_PRELOAD= /app/bin/gamemoderun /var/home/tgos/Games/Heroic/Stand/standin-game error 20
+{"COREDUMP_EXE":"/var/home/tgos/Games/Heroic/Stand/standin-game","COREDUMP_UID":"1000","COREDUMP_COMM":"standin-game","COREDUMP_TIMESTAMP":"1798140680000000","COREDUMP_SIGNAL":"11","COREDUMP_CGROUP":"/user.slice/user-1000.slice/user@1000.service/app.slice/app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","COREDUMP_USER_UNIT":"app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","COREDUMP_CMDLINE":"/var/home/tgos/Games/Heroic/Stand/standin-game crash 20","_SOURCE_REALTIME_TIMESTAMP":"1798140680174504","COREDUMP_UNIT":"user@1000.service","COREDUMP_PID":"9264"}
+--- tgos why
+"lin-error" closed after 20 seconds without saying why
+======================================================
+2026-12-24 13:31
+
+It left no crash report. Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.
+
+What you can do
+---------------
+  If there's no message, install the game again.
+
+Details
+-------
+  It ran from 13:31:28 to 13:31:48.
+  These are TGOS's own security checks of this PC, not the game's.
+  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
+  ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
+  ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: Secure Boot is on (SB-1)
+  ✔ Passed: Only software signed with well-known keys started the PC (SB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
+  ✔ Passed: The system's kernel is signed with a well-known key (K-1)
+  ✔ Passed: Only signed drivers can be loaded (K-2)
+  ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
+  ✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)
+  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)
+  ✔ Passed: No start option weakens the protection (K-6)
+  ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 13:23 on 2026-12-24.
+{
+  "name": "lin-error",
+  "started": "2026-12-24T19:31:28Z",
+  "ended": "2026-12-24T19:31:48Z",
+  "cause": "unknown",
+  "source": "unknown",
+  "report": {
+    "kind": "game_quit",
+    "id": "game-20261224T193148Z-lin-error",
+    "time": "2026-12-24T19:31:48Z",
+    "title": "\"lin-error\" closed after 20 seconds without saying why",
+    "summary": "It left no crash report. Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.",
+    "sections": [
+      {
+        "heading": "What you can do",
+        "lines": [
+          "If there's no message, install the game again."
+        ]
+      },
+      {
+        "heading": "Details",
+        "lines": [
+          "It ran from 13:31:28 to 13:31:48.",
+          "These are TGOS's own security checks of this PC, not the game's.",
+          "This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.",
+          "✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.",
+          "✔ Passed: The start of the PC was recorded in the security chip (MB-1)",
+          "✔ Passed: The record names every part that started the PC (MB-2)",
+          "✔ Passed: Secure Boot is on (SB-1)",
+          "✔ Passed: Only software signed with well-known keys started the PC (SB-2)",
+          "✔ Passed: No unknown keys were added to Secure Boot (SB-3)",
+          "✔ Passed: The system's kernel is signed with a well-known key (K-1)",
+          "✔ Passed: Only signed drivers can be loaded (K-2)",
+          "✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)",
+          "✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)",
+          "✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)",
+          "✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)",
+          "✔ Passed: No start option weakens the protection (K-6)",
+          "✔ Passed: Protected Gaming Mode is in force (PM-2)",
+          "✔ Passed: The system's start files are those of a published TGOS version (K-10)",
+          "Measured at 13:23 on 2026-12-24."
+        ]
+      }
+    ],
+    "boot_id": "097b986e-2d97-4971-8564-16c20e5b3349",
+    "format": "tgos-problem/1"
+  },
+  "later_start_without_an_end": null
+}
++++ ok: the button "Play Now (lin-stop)" in Heroic's window is pressed
+
+##### lin-stop: pressed at 2026-12-24 13:31:56, the game runs: True
++++ ok: the button "Playing (Stop) (lin-stop)" in Heroic's window is pressed
+the log's last line has come: True
+--- the log of lin-stop
+2026-12-24 13:32:12
+-rw-r--r--. 1 tgos tgos 1377 2026-12-24 13:32:07.359476220 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-stop_sideload/launch.log
+(the log: lin-stop.launch.log)
+--- heroic.log meanwhile
+(13:31:56) [INFO]:    [Backend]:         Launching lin-stop (lin-stop)
+(13:31:56) [DEBUG]:   [Backend]:         Logging to file(s) /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-stop_sideload/launch.log
+(13:31:56) [INFO]:    [Backend]:         Preventing machine to sleep
+(13:31:57) [INFO]:    [Backend]:         launching native sideloaded game: /var/home/tgos/Games/Heroic/Stand/standin-game normal 600
+(13:31:57) [INFO]:    [Backend]:         Backend: HEROIC_APP_NAME=lin-stop HEROIC_APP_RUNNER=sideload GAMEID=umu-0 HEROIC_APP_SOURCE=sideload LD_PRELOAD= /app/bin/gamemoderun /var/home/tgos/Games/Heroic/Stand/standin-game normal 600
+(13:31:57) [INFO]:    [Backend]:         Preventing display to sleep
+(13:32:07) [ERROR]:   [Backend]:         Aborting not possible. Could not find a matching abort controller for lin-stop
+(13:32:07) [INFO]:    [Backend]:         Trying to kill standin-game
+(13:32:07) [INFO]:    [Backend]:         Killed standin-game
+(13:32:07) [INFO]:    [Backend]:         Stopping Display Power Saver Blocker
+(13:32:07) [INFO]:    [Frontend]:        Refreshing sideload Library
+(13:32:07) [WARNING]: refresh not implemented on Sideload Library Manager
+(13:32:07) [INFO]:    [Backend]:         Stopping Power Saver Blocker
+(13:32:07) [INFO]:    [Backend]:         Stopping Display Sleep Blocker
+drwxr-xr-x. 1 tgos tgos 20 2026-12-24 13:31:56.890433358 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-stop_sideload
+--- crash records
+2026-12-24T13:31:57-06:00 tgos-lab flatpak[2905]: (13:31:57) [INFO]:    [Backend]:         launching native sideloaded game: /var/home/tgos/Games/Heroic/Stand/standin-game normal 600
+2026-12-24T13:31:57-06:00 tgos-lab flatpak[2905]: (13:31:57) [INFO]:    [Backend]:         Backend: HEROIC_APP_NAME=lin-stop HEROIC_APP_RUNNER=sideload GAMEID=umu-0 HEROIC_APP_SOURCE=sideload LD_PRELOAD= /app/bin/gamemoderun /var/home/tgos/Games/Heroic/Stand/standin-game normal 600
+2026-12-24T13:32:07-06:00 tgos-lab flatpak[2905]: (13:32:07) [INFO]:    [Backend]:         Trying to kill standin-game
+2026-12-24T13:32:07-06:00 tgos-lab flatpak[2905]: (13:32:07) [INFO]:    [Backend]:         Killed standin-game
+{"COREDUMP_UNIT":"user@1000.service","COREDUMP_TIMESTAMP":"1798140680000000","COREDUMP_CGROUP":"/user.slice/user-1000.slice/user@1000.service/app.slice/app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","COREDUMP_CMDLINE":"/var/home/tgos/Games/Heroic/Stand/standin-game crash 20","COREDUMP_UID":"1000","COREDUMP_USER_UNIT":"app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","COREDUMP_PID":"9264","COREDUMP_COMM":"standin-game","COREDUMP_EXE":"/var/home/tgos/Games/Heroic/Stand/standin-game","_SOURCE_REALTIME_TIMESTAMP":"1798140680174504","COREDUMP_SIGNAL":"11"}
+--- tgos why
+"lin-stop" closed after 10 seconds, at 2026-12-24 13:32. It was stopped in Heroic: with the Stop button, or because Heroic was closed.
+{
+  "name": "lin-stop",
+  "started": "2026-12-24T19:31:56Z",
+  "ended": "2026-12-24T19:32:07Z",
+  "cause": "stopped",
+  "source": "recorded",
+  "report": null,
+  "later_start_without_an_end": null
+}
++++ ok: the button "Play Now (lin-refused)" in Heroic's window is pressed
+
+##### lin-refused: pressed at 2026-12-24 13:32:15, the game runs: None
+the log's last line has come: True
+--- the log of lin-refused
+2026-12-24 13:32:25
+-rw-r--r--. 1 tgos tgos 1354 2026-12-24 13:32:15.596503304 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-refused_sideload/launch.log
+(the log: lin-refused.launch.log)
+--- heroic.log meanwhile
+(13:32:15) [INFO]:    [Backend]:         Launching lin-refused (lin-refused)
+(13:32:15) [DEBUG]:   [Backend]:         Logging to file(s) /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-refused_sideload/launch.log
+(13:32:15) [INFO]:    [Backend]:         Stopping Display Power Saver Blocker
+(13:32:15) [INFO]:    [Backend]:         Preventing machine to sleep
+(13:32:15) [INFO]:    [Frontend]:        Refreshing sideload Library
+(13:32:15) [WARNING]: refresh not implemented on Sideload Library Manager
+(13:32:15) [INFO]:    [Backend]:         Stopping Power Saver Blocker
+drwxr-xr-x. 1 tgos tgos 20 2026-12-24 13:32:15.581503255 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-refused_sideload
+--- crash records
+{"COREDUMP_USER_UNIT":"app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","COREDUMP_CGROUP":"/user.slice/user-1000.slice/user@1000.service/app.slice/app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","COREDUMP_EXE":"/var/home/tgos/Games/Heroic/Stand/standin-game","COREDUMP_UID":"1000","COREDUMP_PID":"9264","COREDUMP_TIMESTAMP":"1798140680000000","COREDUMP_COMM":"standin-game","COREDUMP_SIGNAL":"11","COREDUMP_CMDLINE":"/var/home/tgos/Games/Heroic/Stand/standin-game crash 20","COREDUMP_UNIT":"user@1000.service","_SOURCE_REALTIME_TIMESTAMP":"1798140680174504"}
+--- tgos why
+"lin-refused" couldn't start
+============================
+2026-12-24 13:32
+
+Heroic didn't start the game. It wrote: "Mangohud is enabled, but `mangohud` executable could not be found on $PATH. Make sure to install Mangohud's flatpak package with runtime 26.08 and restart Heroic". Fix that in Heroic, then start the game again.
+
+Details
+-------
+  That was at 13:32:15.
+  These are TGOS's own security checks of this PC, not the game's.
+  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
+  ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
+  ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: Secure Boot is on (SB-1)
+  ✔ Passed: Only software signed with well-known keys started the PC (SB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
+  ✔ Passed: The system's kernel is signed with a well-known key (K-1)
+  ✔ Passed: Only signed drivers can be loaded (K-2)
+  ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
+  ✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)
+  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)
+  ✔ Passed: No start option weakens the protection (K-6)
+  ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 13:23 on 2026-12-24.
+{
+  "name": "lin-refused",
+  "started": "2026-12-24T19:32:15Z",
+  "ended": "2026-12-24T19:32:15Z",
+  "cause": "not_started",
+  "source": "said",
+  "report": {
+    "kind": "game_quit",
+    "id": "game-20261224T193215Z-lin-refused",
+    "time": "2026-12-24T19:32:15Z",
+    "title": "\"lin-refused\" couldn't start",
+    "summary": "Heroic didn't start the game. It wrote: \"Mangohud is enabled, but `mangohud` executable could not be found on $PATH. Make sure to install Mangohud's flatpak package with runtime 26.08 and restart Heroic\". Fix that in Heroic, then start the game again.",
+    "sections": [
+      {
+        "heading": "Details",
+        "lines": [
+          "That was at 13:32:15.",
+          "These are TGOS's own security checks of this PC, not the game's.",
+          "This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.",
+          "✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.",
+          "✔ Passed: The start of the PC was recorded in the security chip (MB-1)",
+          "✔ Passed: The record names every part that started the PC (MB-2)",
+          "✔ Passed: Secure Boot is on (SB-1)",
+          "✔ Passed: Only software signed with well-known keys started the PC (SB-2)",
+          "✔ Passed: No unknown keys were added to Secure Boot (SB-3)",
+          "✔ Passed: The system's kernel is signed with a well-known key (K-1)",
+          "✔ Passed: Only signed drivers can be loaded (K-2)",
+          "✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)",
+          "✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)",
+          "✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)",
+          "✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)",
+          "✔ Passed: No start option weakens the protection (K-6)",
+          "✔ Passed: Protected Gaming Mode is in force (PM-2)",
+          "✔ Passed: The system's start files are those of a published TGOS version (K-10)",
+          "Measured at 13:23 on 2026-12-24."
+        ]
+      }
+    ],
+    "boot_id": "097b986e-2d97-4971-8564-16c20e5b3349",
+    "format": "tgos-problem/1"
+  },
+  "later_start_without_an_end": null
+}
++++ ok: the button "Play Now (lin-quiet)" in Heroic's window is pressed
+
+##### lin-quiet: pressed at 2026-12-24 13:32:28, the game runs: None
+the log's last line has come: False
+--- the log of lin-quiet
+2026-12-24 13:33:39
+-rw-r--r--. 1 tgos tgos 178 2026-12-24 13:32:28.978547305 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-quiet_sideload/launch.log
+(the log: lin-quiet.launch.log)
+--- heroic.log meanwhile
+(13:32:28) [INFO]:    [Backend]:         Launching lin-quiet (lin-quiet)
+(13:32:28) [DEBUG]:   [Backend]:         Logging to file(s) /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-quiet_sideload/launch.log
+(13:32:29) [INFO]:    [Backend]:         Preventing machine to sleep
+(13:32:29) [INFO]:    [Backend]:         launching native sideloaded game: /var/home/tgos/Games/Heroic/Stand/standin-game crash 20
+(13:32:29) [INFO]:    [Backend]:         Backend: HEROIC_APP_NAME=lin-quiet HEROIC_APP_RUNNER=sideload GAMEID=umu-0 HEROIC_APP_SOURCE=sideload LD_PRELOAD= /app/bin/gamemoderun /var/home/tgos/Games/Heroic/Stand/standin-game crash 20
+(13:32:29) [INFO]:    [Backend]:         Preventing display to sleep
+(13:32:49) [INFO]:    [Backend]:         Stopping Display Power Saver Blocker
+(13:32:49) [INFO]:    [Frontend]:        Refreshing sideload Library
+(13:32:49) [WARNING]: refresh not implemented on Sideload Library Manager
+(13:32:49) [INFO]:    [Backend]:         Stopping Power Saver Blocker
+(13:32:49) [INFO]:    [Backend]:         Stopping Display Sleep Blocker
+drwxr-xr-x. 1 tgos tgos 20 2026-12-24 13:32:28.977547302 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-quiet_sideload
+--- crash records
+2026-12-24T13:32:29-06:00 tgos-lab flatpak[2905]: (13:32:29) [INFO]:    [Backend]:         launching native sideloaded game: /var/home/tgos/Games/Heroic/Stand/standin-game crash 20
+2026-12-24T13:32:29-06:00 tgos-lab flatpak[2905]: (13:32:29) [INFO]:    [Backend]:         Backend: HEROIC_APP_NAME=lin-quiet HEROIC_APP_RUNNER=sideload GAMEID=umu-0 HEROIC_APP_SOURCE=sideload LD_PRELOAD= /app/bin/gamemoderun /var/home/tgos/Games/Heroic/Stand/standin-game crash 20
+2026-12-24T13:32:49-06:00 tgos-lab audit[10657]: ANOM_ABEND auid=1000 uid=1000 gid=1000 ses=2 subj=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 pid=10657 comm="standin-game" exe="/var/home/tgos/Games/Heroic/Stand/standin-game" sig=11 res=1
+2026-12-24T13:32:49-06:00 tgos-lab kernel: standin-game[10657]: segfault at 0 ip 000000000040197c sp 00007ffcca48b010 error 6 in standin-game[197c,401000+7e000] likely on CPU 0 (core 0, socket 0)
+2026-12-24T13:32:49-06:00 tgos-lab systemd-coredump[10725]: Process 10657 (standin-game) of user 1000 terminated abnormally with signal 11/SEGV, processing...
+2026-12-24T13:32:49-06:00 tgos-lab systemd[1]: Started systemd-coredump@1-4148-10725_10863-0.service - Process Core Dump (PID 10725/UID 0).
+2026-12-24T13:32:49-06:00 tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-coredump@1-4148-10725_10863-0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+2026-12-24T13:32:49-06:00 tgos-lab systemd-coredump[10726]: Process 10657 (standin-game) of user 1000 dumped core.
+                                                            #0  0x000000000040197c main (/var/home/tgos/Games/Heroic/Stand/standin-game + 0x197c)
+                                                            #1  0x0000000000401f28 __libc_start_call_main (/var/home/tgos/Games/Heroic/Stand/standin-game + 0x1f28)
+                                                            #2  0x00000000004040f0 __libc_start_main_impl (/var/home/tgos/Games/Heroic/Stand/standin-game + 0x40f0)
+                                                            #3  0x0000000000401805 _start (/var/home/tgos/Games/Heroic/Stand/standin-game + 0x1805)
+2026-12-24T13:32:49-06:00 tgos-lab systemd[1]: systemd-coredump@1-4148-10725_10863-0.service: Deactivated successfully.
+2026-12-24T13:32:49-06:00 tgos-lab audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-coredump@1-4148-10725_10863-0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+{"COREDUMP_EXE":"/var/home/tgos/Games/Heroic/Stand/standin-game","COREDUMP_CGROUP":"/user.slice/user-1000.slice/user@1000.service/app.slice/app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","_SOURCE_REALTIME_TIMESTAMP":"1798140680174504","COREDUMP_USER_UNIT":"app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","COREDUMP_PID":"9264","COREDUMP_COMM":"standin-game","COREDUMP_CMDLINE":"/var/home/tgos/Games/Heroic/Stand/standin-game crash 20","COREDUMP_SIGNAL":"11","COREDUMP_TIMESTAMP":"1798140680000000","COREDUMP_UID":"1000","COREDUMP_UNIT":"user@1000.service"}
+{"_SOURCE_REALTIME_TIMESTAMP":"1798140769236543","COREDUMP_SIGNAL":"11","COREDUMP_CMDLINE":"/var/home/tgos/Games/Heroic/Stand/standin-game crash 20","COREDUMP_UNIT":"user@1000.service","COREDUMP_PID":"10657","COREDUMP_CGROUP":"/user.slice/user-1000.slice/user@1000.service/app.slice/app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","COREDUMP_UID":"1000","COREDUMP_TIMESTAMP":"1798140769000000","COREDUMP_COMM":"standin-game","COREDUMP_USER_UNIT":"app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","COREDUMP_EXE":"/var/home/tgos/Games/Heroic/Stand/standin-game"}
+--- tgos why
+A game from Heroic started at 2026-12-24 13:32. Its logs are switched off in Heroic, so there's no telling whether it still runs or how it closed. To switch them on, open the game's Settings > Advanced in Heroic and tick "Enable verbose logs". The start before that:
+
+"lin-refused" couldn't start
+============================
+2026-12-24 13:32
+
+Heroic didn't start the game. It wrote: "Mangohud is enabled, but `mangohud` executable could not be found on $PATH. Make sure to install Mangohud's flatpak package with runtime 26.08 and restart Heroic". Fix that in Heroic, then start the game again.
+
+Details
+-------
+  That was at 13:32:15.
+  These are TGOS's own security checks of this PC, not the game's.
+  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
+  ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
+  ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: Secure Boot is on (SB-1)
+  ✔ Passed: Only software signed with well-known keys started the PC (SB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
+  ✔ Passed: The system's kernel is signed with a well-known key (K-1)
+  ✔ Passed: Only signed drivers can be loaded (K-2)
+  ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
+  ✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)
+  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)
+  ✔ Passed: No start option weakens the protection (K-6)
+  ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 13:23 on 2026-12-24.
+{
+  "name": "lin-refused",
+  "started": "2026-12-24T19:32:15Z",
+  "ended": "2026-12-24T19:32:15Z",
+  "cause": "not_started",
+  "source": "said",
+  "report": {
+    "kind": "game_quit",
+    "id": "game-20261224T193215Z-lin-refused",
+    "time": "2026-12-24T19:32:15Z",
+    "title": "\"lin-refused\" couldn't start",
+    "summary": "Heroic didn't start the game. It wrote: \"Mangohud is enabled, but `mangohud` executable could not be found on $PATH. Make sure to install Mangohud's flatpak package with runtime 26.08 and restart Heroic\". Fix that in Heroic, then start the game again.",
+    "sections": [
+      {
+        "heading": "Details",
+        "lines": [
+          "That was at 13:32:15.",
+          "These are TGOS's own security checks of this PC, not the game's.",
+          "This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.",
+          "✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.",
+          "✔ Passed: The start of the PC was recorded in the security chip (MB-1)",
+          "✔ Passed: The record names every part that started the PC (MB-2)",
+          "✔ Passed: Secure Boot is on (SB-1)",
+          "✔ Passed: Only software signed with well-known keys started the PC (SB-2)",
+          "✔ Passed: No unknown keys were added to Secure Boot (SB-3)",
+          "✔ Passed: The system's kernel is signed with a well-known key (K-1)",
+          "✔ Passed: Only signed drivers can be loaded (K-2)",
+          "✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)",
+          "✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)",
+          "✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)",
+          "✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)",
+          "✔ Passed: No start option weakens the protection (K-6)",
+          "✔ Passed: Protected Gaming Mode is in force (PM-2)",
+          "✔ Passed: The system's start files are those of a published TGOS version (K-10)",
+          "Measured at 13:23 on 2026-12-24."
+        ]
+      }
+    ],
+    "boot_id": "097b986e-2d97-4971-8564-16c20e5b3349",
+    "format": "tgos-problem/1"
+  },
+  "later_start_without_an_end": "2026-12-24T19:32:28Z"
+}
++++ ok: the button "Play Now (lin-plain)" in Heroic's window is pressed
+
+##### lin-plain: pressed at 2026-12-24 13:33:42, the game runs: True
+the log's last line has come: True
+--- the log of lin-plain
+2026-12-24 13:34:07
+-rw-r--r--. 1 tgos tgos 1339 2026-12-24 13:34:02.651938047 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-plain_sideload/launch.log
+(the log: lin-plain.launch.log)
+--- heroic.log meanwhile
+(13:33:42) [INFO]:    [Backend]:         Launching lin-plain (lin-plain)
+(13:33:42) [DEBUG]:   [Backend]:         Logging to file(s) /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-plain_sideload/launch.log
+(13:33:42) [INFO]:    [Backend]:         Preventing machine to sleep
+(13:33:42) [INFO]:    [Backend]:         launching native sideloaded game: /var/home/tgos/Games/Heroic/Stand/standin-game crash 20
+(13:33:42) [INFO]:    [Backend]:         Backend: HEROIC_APP_NAME=lin-plain HEROIC_APP_RUNNER=sideload GAMEID=umu-0 HEROIC_APP_SOURCE=sideload LD_PRELOAD= /var/home/tgos/Games/Heroic/Stand/standin-game crash 20
+(13:33:42) [INFO]:    [Backend]:         Preventing display to sleep
+(13:34:02) [ERROR]:   [Backend]:         Error running command "HEROIC_APP_NAME=lin-plain HEROIC_APP_RUNNER=sideload GAMEID=umu-0 HEROIC_APP_SOURCE=sideload LD_PRELOAD= /var/home/tgos/Games/Heroic/Stand/standin-game crash 20": Error: Process terminated with signal SIGSEGV
+    at ChildProcess.<anonymous> (/app/bin/heroic/resources/app.asar/src/backend/launcher.ts:1781:13)
+    at ChildProcess.emit (node:events:509:28)
+    at maybeClose (node:internal/child_process:1124:16)
+    at Socket.<anonymous> (node:internal/child_process:481:11)
+    at Socket.emit (node:events:509:28)
+    at Pipe.<anonymous> (node:net:351:12)
+(13:34:02) [INFO]:    [Backend]:         Stopping Display Power Saver Blocker
+(13:34:02) [INFO]:    [Frontend]:        Refreshing sideload Library
+(13:34:02) [WARNING]: refresh not implemented on Sideload Library Manager
+(13:34:02) [INFO]:    [Backend]:         Stopping Power Saver Blocker
+(13:34:02) [INFO]:    [Backend]:         Stopping Display Sleep Blocker
+drwxr-xr-x. 1 tgos tgos 20 2026-12-24 13:33:42.410838592 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-plain_sideload
+--- crash records
+2026-12-24T13:33:42-06:00 tgos-lab flatpak[2905]: (13:33:42) [INFO]:    [Backend]:         launching native sideloaded game: /var/home/tgos/Games/Heroic/Stand/standin-game crash 20
+2026-12-24T13:33:42-06:00 tgos-lab flatpak[2905]: (13:33:42) [INFO]:    [Backend]:         Backend: HEROIC_APP_NAME=lin-plain HEROIC_APP_RUNNER=sideload GAMEID=umu-0 HEROIC_APP_SOURCE=sideload LD_PRELOAD= /var/home/tgos/Games/Heroic/Stand/standin-game crash 20
+2026-12-24T13:34:02-06:00 tgos-lab audit[11182]: ANOM_ABEND auid=1000 uid=1000 gid=1000 ses=2 subj=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 pid=11182 comm="standin-game" exe="/var/home/tgos/Games/Heroic/Stand/standin-game" sig=11 res=1
+2026-12-24T13:34:02-06:00 tgos-lab kernel: standin-game[11182]: segfault at 0 ip 000000000040197c sp 00007fff4afe6b50 error 6 in standin-game[197c,401000+7e000] likely on CPU 1 (core 1, socket 0)
+2026-12-24T13:34:02-06:00 tgos-lab systemd-coredump[11288]: Process 11182 (standin-game) of user 1000 terminated abnormally with signal 11/SEGV, processing...
+2026-12-24T13:34:02-06:00 tgos-lab systemd[1]: Started systemd-coredump@2-12349-11288_15132-0.service - Process Core Dump (PID 11288/UID 0).
+2026-12-24T13:34:02-06:00 tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-coredump@2-12349-11288_15132-0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+2026-12-24T13:34:02-06:00 tgos-lab systemd-coredump[11289]: Process 11182 (standin-game) of user 1000 dumped core.
+                                                            #0  0x000000000040197c main (/var/home/tgos/Games/Heroic/Stand/standin-game + 0x197c)
+                                                            #1  0x0000000000401f28 __libc_start_call_main (/var/home/tgos/Games/Heroic/Stand/standin-game + 0x1f28)
+                                                            #2  0x00000000004040f0 __libc_start_main_impl (/var/home/tgos/Games/Heroic/Stand/standin-game + 0x40f0)
+                                                            #3  0x0000000000401805 _start (/var/home/tgos/Games/Heroic/Stand/standin-game + 0x1805)
+2026-12-24T13:34:02-06:00 tgos-lab systemd[1]: systemd-coredump@2-12349-11288_15132-0.service: Deactivated successfully.
+2026-12-24T13:34:02-06:00 tgos-lab audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-coredump@2-12349-11288_15132-0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+2026-12-24T13:34:02-06:00 tgos-lab flatpak[2905]: (13:34:02) [ERROR]:   [Backend]:         Error running command "HEROIC_APP_NAME=lin-plain HEROIC_APP_RUNNER=sideload GAMEID=umu-0 HEROIC_APP_SOURCE=sideload LD_PRELOAD= /var/home/tgos/Games/Heroic/Stand/standin-game crash 20": Error: Process terminat
+{"COREDUMP_CMDLINE":"/var/home/tgos/Games/Heroic/Stand/standin-game crash 20","COREDUMP_UNIT":"user@1000.service","COREDUMP_COMM":"standin-game","COREDUMP_PID":"10657","COREDUMP_CGROUP":"/user.slice/user-1000.slice/user@1000.service/app.slice/app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","COREDUMP_USER_UNIT":"app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","COREDUMP_EXE":"/var/home/tgos/Games/Heroic/Stand/standin-game","COREDUMP_TIMESTAMP":"1798140769000000","COREDUMP_SIGNAL":"11","COREDUMP_UID":"1000","_SOURCE_REALTIME_TIMESTAMP":"1798140769236543"}
+{"_SOURCE_REALTIME_TIMESTAMP":"1798140842648713","COREDUMP_CMDLINE":"./standin-game crash 20","COREDUMP_EXE":"/var/home/tgos/Games/Heroic/Stand/standin-game","COREDUMP_PID":"11182","COREDUMP_UID":"1000","COREDUMP_SIGNAL":"11","COREDUMP_CGROUP":"/user.slice/user-1000.slice/user@1000.service/app.slice/app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","COREDUMP_COMM":"standin-game","COREDUMP_USER_UNIT":"app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","COREDUMP_UNIT":"user@1000.service","COREDUMP_TIMESTAMP":"1798140842000000"}
+--- tgos why
+"lin-plain" crashed after 20 seconds
+====================================
+2026-12-24 13:34
+
+Start it again. If it keeps crashing, install the game again.
+
+Details
+-------
+  The system recorded the crash (signal 11: the program used a wrong memory address).
+  It ran from 13:33:42 to 13:34:02.
+  These are TGOS's own security checks of this PC, not the game's.
+  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
+  ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
+  ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: Secure Boot is on (SB-1)
+  ✔ Passed: Only software signed with well-known keys started the PC (SB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
+  ✔ Passed: The system's kernel is signed with a well-known key (K-1)
+  ✔ Passed: Only signed drivers can be loaded (K-2)
+  ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
+  ✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)
+  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)
+  ✔ Passed: No start option weakens the protection (K-6)
+  ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 13:23 on 2026-12-24.
+{
+  "name": "lin-plain",
+  "started": "2026-12-24T19:33:42Z",
+  "ended": "2026-12-24T19:34:02Z",
+  "cause": "crash",
+  "source": "recorded",
+  "report": {
+    "kind": "game_quit",
+    "id": "game-20261224T193402Z-lin-plain",
+    "time": "2026-12-24T19:34:02Z",
+    "title": "\"lin-plain\" crashed after 20 seconds",
+    "summary": "Start it again. If it keeps crashing, install the game again.",
+    "sections": [
+      {
+        "heading": "Details",
+        "lines": [
+          "The system recorded the crash (signal 11: the program used a wrong memory address).",
+          "It ran from 13:33:42 to 13:34:02.",
+          "These are TGOS's own security checks of this PC, not the game's.",
+          "This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.",
+          "✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.",
+          "✔ Passed: The start of the PC was recorded in the security chip (MB-1)",
+          "✔ Passed: The record names every part that started the PC (MB-2)",
+          "✔ Passed: Secure Boot is on (SB-1)",
+          "✔ Passed: Only software signed with well-known keys started the PC (SB-2)",
+          "✔ Passed: No unknown keys were added to Secure Boot (SB-3)",
+          "✔ Passed: The system's kernel is signed with a well-known key (K-1)",
+          "✔ Passed: Only signed drivers can be loaded (K-2)",
+          "✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)",
+          "✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)",
+          "✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)",
+          "✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)",
+          "✔ Passed: No start option weakens the protection (K-6)",
+          "✔ Passed: Protected Gaming Mode is in force (PM-2)",
+          "✔ Passed: The system's start files are those of a published TGOS version (K-10)",
+          "Measured at 13:23 on 2026-12-24."
+        ]
+      }
+    ],
+    "boot_id": "097b986e-2d97-4971-8564-16c20e5b3349",
+    "format": "tgos-problem/1"
+  },
+  "later_start_without_an_end": null
+}
++++ ok: the button "Play Now (lin-script)" in Heroic's window is pressed
+
+##### lin-script: pressed at 2026-12-24 13:34:10, the game runs: True
+the log's last line has come: True
+--- the log of lin-script
+2026-12-24 13:35:11
+-rw-r--r--. 1 tgos tgos 1841 2026-12-24 13:35:06.071213768 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-script_sideload/launch.log
+(the log: lin-script.launch.log)
+--- heroic.log meanwhile
+(13:34:10) [INFO]:    [Backend]:         Launching lin-script (lin-script)
+(13:34:10) [DEBUG]:   [Backend]:         Logging to file(s) /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-script_sideload/launch.log
+(13:34:10) [INFO]:    [Backend]:         Preventing machine to sleep
+(13:34:15) [INFO]:    [Backend]:         launching native sideloaded game: /var/home/tgos/Games/Heroic/Stand/standin-game crash 20
+(13:34:15) [INFO]:    [Backend]:         Backend: HEROIC_APP_NAME=lin-script HEROIC_APP_RUNNER=sideload GAMEID=umu-0 HEROIC_APP_SOURCE=sideload LD_PRELOAD= /app/bin/gamemoderun /var/home/tgos/Games/Heroic/Stand/standin-game crash 20
+(13:34:15) [INFO]:    [Backend]:         Preventing display to sleep
+(13:35:06) [INFO]:    [Backend]:         Stopping Display Power Saver Blocker
+(13:35:06) [INFO]:    [Frontend]:        Refreshing sideload Library
+(13:35:06) [WARNING]: refresh not implemented on Sideload Library Manager
+(13:35:06) [INFO]:    [Backend]:         Stopping Power Saver Blocker
+(13:35:06) [INFO]:    [Backend]:         Stopping Display Sleep Blocker
+drwxr-xr-x. 1 tgos tgos 20 2026-12-24 13:34:10.764977911 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-script_sideload
+--- crash records
+2026-12-24T13:34:15-06:00 tgos-lab flatpak[2905]: (13:34:15) [INFO]:    [Backend]:         launching native sideloaded game: /var/home/tgos/Games/Heroic/Stand/standin-game crash 20
+2026-12-24T13:34:15-06:00 tgos-lab flatpak[2905]: (13:34:15) [INFO]:    [Backend]:         Backend: HEROIC_APP_NAME=lin-script HEROIC_APP_RUNNER=sideload GAMEID=umu-0 HEROIC_APP_SOURCE=sideload LD_PRELOAD= /app/bin/gamemoderun /var/home/tgos/Games/Heroic/Stand/standin-game crash 20
+2026-12-24T13:34:35-06:00 tgos-lab audit[11609]: ANOM_ABEND auid=1000 uid=1000 gid=1000 ses=2 subj=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 pid=11609 comm="standin-game" exe="/var/home/tgos/Games/Heroic/Stand/standin-game" sig=11 res=1
+2026-12-24T13:34:35-06:00 tgos-lab kernel: standin-game[11609]: segfault at 0 ip 000000000040197c sp 00007ffc94105f20 error 6 in standin-game[197c,401000+7e000] likely on CPU 2 (core 2, socket 0)
+2026-12-24T13:34:35-06:00 tgos-lab systemd-coredump[11705]: Process 11609 (standin-game) of user 1000 terminated abnormally with signal 11/SEGV, processing...
+2026-12-24T13:34:35-06:00 tgos-lab systemd[1]: Started systemd-coredump@3-4150-11705_6983-0.service - Process Core Dump (PID 11705/UID 0).
+2026-12-24T13:34:35-06:00 tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-coredump@3-4150-11705_6983-0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+2026-12-24T13:34:36-06:00 tgos-lab systemd-coredump[11706]: Process 11609 (standin-game) of user 1000 dumped core.
+                                                            #0  0x000000000040197c main (/var/home/tgos/Games/Heroic/Stand/standin-game + 0x197c)
+                                                            #1  0x0000000000401f28 __libc_start_call_main (/var/home/tgos/Games/Heroic/Stand/standin-game + 0x1f28)
+                                                            #2  0x00000000004040f0 __libc_start_main_impl (/var/home/tgos/Games/Heroic/Stand/standin-game + 0x40f0)
+                                                            #3  0x0000000000401805 _start (/var/home/tgos/Games/Heroic/Stand/standin-game + 0x1805)
+2026-12-24T13:34:36-06:00 tgos-lab audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-coredump@3-4150-11705_6983-0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+2026-12-24T13:34:36-06:00 tgos-lab systemd[1]: systemd-coredump@3-4150-11705_6983-0.service: Deactivated successfully.
+{"COREDUMP_CGROUP":"/user.slice/user-1000.slice/user@1000.service/app.slice/app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","COREDUMP_CMDLINE":"./standin-game crash 20","_SOURCE_REALTIME_TIMESTAMP":"1798140842648713","COREDUMP_USER_UNIT":"app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","COREDUMP_UID":"1000","COREDUMP_PID":"11182","COREDUMP_EXE":"/var/home/tgos/Games/Heroic/Stand/standin-game","COREDUMP_UNIT":"user@1000.service","COREDUMP_SIGNAL":"11","COREDUMP_TIMESTAMP":"1798140842000000","COREDUMP_COMM":"standin-game"}
+{"COREDUMP_TIMESTAMP":"1798140875000000","COREDUMP_CMDLINE":"/var/home/tgos/Games/Heroic/Stand/standin-game crash 20","COREDUMP_SIGNAL":"11","COREDUMP_USER_UNIT":"app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","COREDUMP_UID":"1000","_SOURCE_REALTIME_TIMESTAMP":"1798140876041164","COREDUMP_COMM":"standin-game","COREDUMP_EXE":"/var/home/tgos/Games/Heroic/Stand/standin-game","COREDUMP_PID":"11609","COREDUMP_CGROUP":"/user.slice/user-1000.slice/user@1000.service/app.slice/app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","COREDUMP_UNIT":"user@1000.service"}
+--- tgos why
+"lin-script" crashed after 19 seconds
+=====================================
+2026-12-24 13:34
+
+Start it again. If it keeps crashing, install the game again.
+
+Details
+-------
+  The system recorded the crash (signal 11: the program used a wrong memory address).
+  It ran from 13:34:15 to 13:34:35.
+  These are TGOS's own security checks of this PC, not the game's.
+  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
+  ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
+  ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: Secure Boot is on (SB-1)
+  ✔ Passed: Only software signed with well-known keys started the PC (SB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
+  ✔ Passed: The system's kernel is signed with a well-known key (K-1)
+  ✔ Passed: Only signed drivers can be loaded (K-2)
+  ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
+  ✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)
+  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)
+  ✔ Passed: No start option weakens the protection (K-6)
+  ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 13:23 on 2026-12-24.
+{
+  "name": "lin-script",
+  "started": "2026-12-24T19:34:10Z",
+  "ended": "2026-12-24T19:34:35Z",
+  "cause": "crash",
+  "source": "recorded",
+  "report": {
+    "kind": "game_quit",
+    "id": "game-20261224T193435Z-lin-script",
+    "time": "2026-12-24T19:34:35Z",
+    "title": "\"lin-script\" crashed after 19 seconds",
+    "summary": "Start it again. If it keeps crashing, install the game again.",
+    "sections": [
+      {
+        "heading": "Details",
+        "lines": [
+          "The system recorded the crash (signal 11: the program used a wrong memory address).",
+          "It ran from 13:34:15 to 13:34:35.",
+          "These are TGOS's own security checks of this PC, not the game's.",
+          "This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.",
+          "✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.",
+          "✔ Passed: The start of the PC was recorded in the security chip (MB-1)",
+          "✔ Passed: The record names every part that started the PC (MB-2)",
+          "✔ Passed: Secure Boot is on (SB-1)",
+          "✔ Passed: Only software signed with well-known keys started the PC (SB-2)",
+          "✔ Passed: No unknown keys were added to Secure Boot (SB-3)",
+          "✔ Passed: The system's kernel is signed with a well-known key (K-1)",
+          "✔ Passed: Only signed drivers can be loaded (K-2)",
+          "✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)",
+          "✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)",
+          "✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)",
+          "✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)",
+          "✔ Passed: No start option weakens the protection (K-6)",
+          "✔ Passed: Protected Gaming Mode is in force (PM-2)",
+          "✔ Passed: The system's start files are those of a published TGOS version (K-10)",
+          "Measured at 13:23 on 2026-12-24."
+        ]
+      }
+    ],
+    "boot_id": "097b986e-2d97-4971-8564-16c20e5b3349",
+    "format": "tgos-problem/1"
+  },
+  "later_start_without_an_end": null
+}
++++ ok: the button "Play Now (lin-killed)" in Heroic's window is pressed
+
+##### lin-killed: pressed at 2026-12-24 13:35:14, the game runs: True
+PID COMMAND         COMMAND
+  12092 standin-game    /var/home/tgos/Games/Heroic/Stand/standin-game normal 600
+the log's last line has come: True
+--- the log of lin-killed
+2026-12-24 13:35:30
+-rw-r--r--. 1 tgos tgos 1466 2026-12-24 13:35:24.708277709 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-killed_sideload/launch.log
+(the log: lin-killed.launch.log)
+--- heroic.log meanwhile
+(13:35:14) [INFO]:    [Backend]:         Launching lin-killed (lin-killed)
+(13:35:14) [DEBUG]:   [Backend]:         Logging to file(s) /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-killed_sideload/launch.log
+(13:35:14) [INFO]:    [Backend]:         Preventing machine to sleep
+(13:35:14) [INFO]:    [Backend]:         launching native sideloaded game: /var/home/tgos/Games/Heroic/Stand/standin-game normal 600
+(13:35:14) [INFO]:    [Backend]:         Backend: HEROIC_APP_NAME=lin-killed HEROIC_APP_RUNNER=sideload GAMEID=umu-0 HEROIC_APP_SOURCE=sideload LD_PRELOAD= /app/bin/gamemoderun /var/home/tgos/Games/Heroic/Stand/standin-game normal 600
+(13:35:14) [INFO]:    [Backend]:         Preventing display to sleep
+(13:35:24) [INFO]:    [Backend]:         Stopping Display Power Saver Blocker
+(13:35:24) [INFO]:    [Frontend]:        Refreshing sideload Library
+(13:35:24) [WARNING]: refresh not implemented on Sideload Library Manager
+(13:35:24) [INFO]:    [Backend]:         Stopping Power Saver Blocker
+(13:35:24) [INFO]:    [Backend]:         Stopping Display Sleep Blocker
+drwxr-xr-x. 1 tgos tgos 20 2026-12-24 13:35:14.312248330 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/lin-killed_sideload
+--- crash records
+2026-12-24T13:35:14-06:00 tgos-lab flatpak[2905]: (13:35:14) [INFO]:    [Backend]:         launching native sideloaded game: /var/home/tgos/Games/Heroic/Stand/standin-game normal 600
+2026-12-24T13:35:14-06:00 tgos-lab flatpak[2905]: (13:35:14) [INFO]:    [Backend]:         Backend: HEROIC_APP_NAME=lin-killed HEROIC_APP_RUNNER=sideload GAMEID=umu-0 HEROIC_APP_SOURCE=sideload LD_PRELOAD= /app/bin/gamemoderun /var/home/tgos/Games/Heroic/Stand/standin-game normal 600
+{"COREDUMP_COMM":"standin-game","COREDUMP_UNIT":"user@1000.service","COREDUMP_EXE":"/var/home/tgos/Games/Heroic/Stand/standin-game","_SOURCE_REALTIME_TIMESTAMP":"1798140842648713","COREDUMP_CGROUP":"/user.slice/user-1000.slice/user@1000.service/app.slice/app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","COREDUMP_CMDLINE":"./standin-game crash 20","COREDUMP_USER_UNIT":"app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","COREDUMP_TIMESTAMP":"1798140842000000","COREDUMP_PID":"11182","COREDUMP_SIGNAL":"11","COREDUMP_UID":"1000"}
+{"COREDUMP_COMM":"standin-game","COREDUMP_USER_UNIT":"app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","COREDUMP_CGROUP":"/user.slice/user-1000.slice/user@1000.service/app.slice/app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","_SOURCE_REALTIME_TIMESTAMP":"1798140876041164","COREDUMP_EXE":"/var/home/tgos/Games/Heroic/Stand/standin-game","COREDUMP_UNIT":"user@1000.service","COREDUMP_UID":"1000","COREDUMP_TIMESTAMP":"1798140875000000","COREDUMP_CMDLINE":"/var/home/tgos/Games/Heroic/Stand/standin-game crash 20","COREDUMP_SIGNAL":"11","COREDUMP_PID":"11609"}
+--- tgos why
+"lin-killed" closed after 10 seconds, at 2026-12-24 13:35. It was stopped from outside, for example with its launcher's Stop button, or by the system because the memory was full.
+{
+  "name": "lin-killed",
+  "started": "2026-12-24T19:35:14Z",
+  "ended": "2026-12-24T19:35:24Z",
+  "cause": "stopped",
+  "source": "recorded",
+  "report": null,
+  "later_start_without_an_end": null
+}
++++ ok: the button "Play Now (win-quit)" in Heroic's window is pressed
+
+##### win-quit: pressed at 2026-12-24 13:35:32, the game runs: True
+the log's last line has come: False
+--- the log of win-quit
+2026-12-24 13:36:55
+-rw-r--r--. 1 tgos tgos 12026 2026-12-24 13:35:39.840276004 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/win-quit_sideload/launch.log
+(the log: win-quit.launch.log)
+--- heroic.log meanwhile
+(13:35:32) [INFO]:    [Backend]:         Launching win-quit (win-quit)
+(13:35:32) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:35:32) [DEBUG]:   [Backend]:         Logging to file(s) /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/win-quit_sideload/launch.log
+(13:35:32) [INFO]:    [Backend]:         Preventing machine to sleep
+(13:35:33) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:35:33) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:35:33) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:35:33) [DEBUG]:   [Backend]:         Running Wine command: createprefix
+(13:35:35) [INFO]:    [Backend]:         Created/Updated Wineprefix at /var/home/tgos/Games/Heroic/Prefixes/lab
+(13:35:36) [INFO]:    [Backend]:         launching non-native sideloaded: /var/home/tgos/Games/Heroic/Stand/standin-game.exe normal 600
+(13:35:36) [INFO]:    [Backend]:         Checking if wine version exists: Proton-CachyOS-latest
+(13:35:36) [DEBUG]:   [Backend]:         Running Wine command: /var/home/tgos/Games/Heroic/Stand/standin-game.exe normal 600
+(13:35:36) [INFO]:    [Backend]:         Preventing display to sleep
+drwxr-xr-x. 1 tgos tgos 20 2026-12-24 13:35:32.866276789 -0600 /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs/games/win-quit_sideload
+--- crash records
+2026-12-24T13:35:36-06:00 tgos-lab flatpak[2905]: (13:35:36) [INFO]:    [Backend]:         launching non-native sideloaded: /var/home/tgos/Games/Heroic/Stand/standin-game.exe normal 600
+2026-12-24T13:35:36-06:00 tgos-lab flatpak[2905]: (13:35:36) [DEBUG]:   [Backend]:         Running Wine command: /var/home/tgos/Games/Heroic/Stand/standin-game.exe normal 600
+{"COREDUMP_PID":"11182","COREDUMP_CMDLINE":"./standin-game crash 20","COREDUMP_UID":"1000","COREDUMP_TIMESTAMP":"1798140842000000","COREDUMP_USER_UNIT":"app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","COREDUMP_EXE":"/var/home/tgos/Games/Heroic/Stand/standin-game","COREDUMP_CGROUP":"/user.slice/user-1000.slice/user@1000.service/app.slice/app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","COREDUMP_SIGNAL":"11","COREDUMP_UNIT":"user@1000.service","_SOURCE_REALTIME_TIMESTAMP":"1798140842648713","COREDUMP_COMM":"standin-game"}
+{"COREDUMP_PID":"11609","COREDUMP_UNIT":"user@1000.service","_SOURCE_REALTIME_TIMESTAMP":"1798140876041164","COREDUMP_CMDLINE":"/var/home/tgos/Games/Heroic/Stand/standin-game crash 20","COREDUMP_SIGNAL":"11","COREDUMP_USER_UNIT":"app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","COREDUMP_EXE":"/var/home/tgos/Games/Heroic/Stand/standin-game","COREDUMP_UID":"1000","COREDUMP_COMM":"standin-game","COREDUMP_CGROUP":"/user.slice/user-1000.slice/user@1000.service/app.slice/app-flatpak-com.heroicgameslauncher.hgl-892468114.scope","COREDUMP_TIMESTAMP":"1798140875000000"}
+--- tgos why
+"win-quit" started at 2026-12-24 13:35 and is still running. If it isn't, Heroic closed before the game did. The start before that:
+
+"lin-killed" closed after 10 seconds, at 2026-12-24 13:35. It was stopped from outside, for example with its launcher's Stop button, or by the system because the memory was full.
+{
+  "name": "lin-killed",
+  "started": "2026-12-24T19:35:14Z",
+  "ended": "2026-12-24T19:35:24Z",
+  "cause": "stopped",
+  "source": "recorded",
+  "report": null,
+  "later_start_without_an_end": "2026-12-24T19:35:32Z"
+}
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/sideload_apps
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/sideload_apps/library.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/GamesConfig
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/GamesConfig/lin-stop.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/GamesConfig/win-stop.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/GamesConfig/lin-killed.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/GamesConfig/lin-refused.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/GamesConfig/lin-normal.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/GamesConfig/win-error.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/GamesConfig/win-killed.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/GamesConfig/lin-error.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/GamesConfig/win-quit.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/GamesConfig/win-crash.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/GamesConfig/win-abort.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/GamesConfig/lin-plain.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/GamesConfig/win-normal.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/GamesConfig/lin-quiet.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/GamesConfig/lin-crash.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/GamesConfig/win-plain.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/GamesConfig/lin-script.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/store_cache
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/store_cache/gog_playtime_sync_queue.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/store_cache/pci_ids_device.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/store_cache/pci_ids_vendor.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/store_cache/wikigameinfo.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/store_cache/gog_api_info.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/store_cache/gog_library.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/store_cache/gog_install_info.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/store_cache/gog_achievements.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/store_cache/legendary_install_info.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/store_cache/legendary_library.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/store_cache/legendary_gameinfo.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/store_cache/nile_install_info.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/store_cache/nile_library.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/gog_store
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/store
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/store/migrations.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/store/wine-downloader-info.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/store/config.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/store/timestamp.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/nile_store
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/zoom_store
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/SingletonLock
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/SingletonSocket
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/SingletonCookie
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/Crashpad
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/Crashpad/client_id
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/DevToolsActivePort
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/config.json
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/images-cache
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/blob_storage
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/blob_storage/55067f6c-5fa0-4482-9f5a-7e8fa49694ea
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/Local Storage
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/Local Storage/leveldb
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/Cache
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/Cache/Cache_Data
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/Cache/No_Vary_Search
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/Shared Dictionary
+/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/Shared Dictionary/cache
+{
+	"win-normal": {
+		"firstPlayed": "2026-12-24T19:26:08.989Z",
+		"lastPlayed": "2026-12-24T19:27:03.042Z",
+		"totalPlayed": 0
+	},
+	"win-crash": {
+		"firstPlayed": "2026-12-24T19:27:12.129Z",
+		"lastPlayed": "2026-12-24T19:27:40.722Z",
+		"totalPlayed": 0
+	},
+	"win-abort": {
+		"firstPlayed": "2026-12-24T19:27:49.157Z",
+		"lastPlayed": "2026-12-24T19:28:16.665Z",
+		"totalPlayed": 0
+	},
+	"win-error": {
+		"firstPlayed": "2026-12-24T19:28:25.311Z",
+		"lastPlayed": "2026-12-24T19:28:53.005Z",
+		"totalPlayed": 0
+	},
+	"win-stop": {
+		"firstPlayed": "2026-12-24T19:29:01.414Z",
+		"lastPlayed": "2026-12-24T19:29:21.078Z",
+		"totalPlayed": 0
+	},
+	"win-killed": {
+		"firstPlayed": "2026-12-24T19:29:29.452Z",
+		"lastPlayed": "2026-12-24T19:29:46.244Z",
+		"totalPlayed": 0
+	},
+	"win-plain": {
+		"firstPlayed": "2026-12-24T19:29:55.260Z",
+		"lastPlayed": "2026-12-24T19:30:22.373Z",
+		"totalPlayed": 0
+	},
+	"lin-normal": {
+		"firstPlayed": "2026-12-24T19:30:30.968Z",
+		"lastPlayed": "2026-12-24T19:30:51.171Z",
+		"totalPlayed": 0
+	},
+	"lin-crash": {
+		"firstPlayed": "2026-12-24T19:30:59.836Z",
+		"lastPlayed": "2026-12-24T19:31:20.177Z",
+		"totalPlayed": 0
+	},
+	"lin-error": {
+		"firstPlayed": "2026-12-24T19:31:28.304Z",
+		"lastPlayed": "2026-12-24T19:31:48.495Z",
+		"totalPlayed": 0
+	},
+	"lin-stop": {
+		"firstPlayed": "2026-12-24T19:31:56.885Z",
+		"lastPlayed": "2026-12-24T19:32:07.360Z",
+		"totalPlayed": 0
+	},
+	"lin-refused": {
+		"firstPlayed": "2026-12-24T19:32:15.577Z",
+		"lastPlayed": "2026-12-24T19:32:15.598Z",
+		"totalPlayed": 0
+	},
+	"lin-quiet": {
+		"firstPlayed": "2026-12-24T19:32:28.972Z",
+		"lastPlayed": "2026-12-24T19:32:49.239Z",
+		"totalPlayed": 0
+	},
+	"lin-plain": {
+		"firstPlayed": "2026-12-24T19:33:42.402Z",
+		"lastPlayed": "2026-12-24T19:34:02.654Z",
+		"totalPlayed": 0
+	},
+	"lin-script": {
+		"firstPlayed": "2026-12-24T19:34:10.761Z",
+		"lastPlayed": "2026-12-24T19:35:06.072Z",
+		"totalPlayed": 0
+	},
+	"lin-killed": {
+		"firstPlayed": "2026-12-24T19:35:14.305Z",
+		"lastPlayed": "2026-12-24T19:35:24.709Z",
+		"totalPlayed": 0
+	},
+	"win-quit": {
+		"firstPlayed": "2026-12-24T19:35:32.861Z"
+	}
+}{
+  "defaultSettings": {
+    "analyticsOptIn": false,
+    "checkUpdatesInterval": 10,
+    "enableUpdates": false,
+    "addDesktopShortcuts": false,
+    "addStartMenuShortcuts": false,
+    "autoInstallDxvk": true,
+    "autoInstallVkd3d": true,
+    "autoInstallDxvkNvapi": true,
+    "addSteamShortcuts": false,
+    "preferSystemLibs": false,
+    "checkForUpdatesOnStartup": false,
+    "autoUpdateGames": false,
+    "customWinePaths": [],
+    "defaultInstallPath": "/var/home/tgos/Games/Heroic",
+    "libraryTopSection": "disabled",
+    "defaultSteamPath": "/var/home/tgos/.steam/steam",
+    "defaultWinePrefix": "/var/home/tgos/Games/Heroic/Prefixes",
+    "defaultWinePrefixDir": "/var/home/tgos/Games/Heroic/Prefixes",
+    "hideChangelogsOnStartup": false,
+    "language": "en",
+    "maxWorkers": 0,
+    "minimizeOnLaunch": false,
+    "nvidiaPrime": false,
+    "enviromentOptions": [],
+    "wrapperOptions": [],
+    "showFps": false,
+    "useGameMode": true,
+    "wineCrossoverBottle": "Heroic",
+    "winePrefix": "/var/home/tgos/Games/Heroic/Prefixes/shared",
+    "wineVersion": {
+      "bin": "/var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/tools/proton/Proton-CachyOS-latest/proton",
+      "name": "Proton-CachyOS-latest",
+      "type": "proton"
+    },
+    "enableEsync": true,
+    "enableFsync": true,
+    "enableMsync": false,
+    "enableWineWayland": false,
+    "enableHDR": false,
+    "enableWoW64": false,
+    "eacRuntime": true,
+    "gamepadRepeatDelay": 50,
+    "gamepadInitialRepeatDelay": 300,
+    "battlEyeRuntime": true,
+    "framelessWindow": false,
+    "hideWindowOnProtocolLaunch": false,
+    "beforeLaunchScriptPath": "",
+    "afterLaunchScriptPath": "",
+    "disableUMU": false,
+    "verboseLogs": true,
+    "downloadProtonToSteam": false,
+    "advertiseAvxForRosetta": false,
+    "noTrayIcon": false,
+    "showValveProton": false,
+    "steamGridDbApiKey": "",
+    "disableGOGPresence": false
+  },
+  "version": "v0"
+}               total        used        free      shared  buff/cache   available
+Mem:            5886        1813         685          43        3724        4072
+Swap:           2942          12        2930
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda3        42G   19G   23G  45% /var
+/var/home/tgos/Games/Heroic:
+Prefixes
+Stand
+
+/var/home/tgos/Games/Heroic/Prefixes/lab:
+config_info
+creation_sync_guard
+dosdevices
+drive_c
+gstreamer-1.0
+installed_games
+pfx
+pfx.lock
+shadercache
+system.reg
+system.reg.old
+tracked_files
+upscaler_files
+user.reg
+userdef.reg
+version
++++ ok: the logs are above
