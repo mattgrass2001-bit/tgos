@@ -762,6 +762,8 @@ class Programs:
         self.back, self.born, self.run, self.gone, self.known = back, time.monotonic(), run, gone, set()
         self.lost: list[float] = []                              # when games were handed over whose end Steam's log didn't have
         self.began: dict[str, tuple[float, float, float]] = {}   # by unit: when its start was seen, when that was by its record, and when systemd is asked next whether it still runs
+        self.named: set[str] = set()                             # Steam's numbers of the games that had a unit with the known name
+        self.without: dict[str, float] = {}                      # ... and of those that run without one: when that was seen first
         self.over: dict[str, tuple[float, float, float]] = {}    # by Steam's number of a game: when the end of its unit was seen, when its start (0: before this watcher), and when it ended
 
     def _unit(self, x: gamelogs.UnitLine, now: float) -> None:
@@ -769,10 +771,18 @@ class Programs:
             self.over.pop(x.app, None)                           # that was its install step, or it was started again at once
             if len(self.began) < gamelogs.MAX_PIDS:
                 self.began[x.unit] = now, x.at, now + LOG_LATE
+                self.named.add(x.app)
             return
         seen = self.began.pop(x.unit)[0] if x.unit in self.began else self.over[x.app][1] if x.app in self.over else 0.0
         if not any(u.startswith(f"app-steam-app{x.app}-") for u in self.began):
             self.over[x.app] = now, seen, x.at
+
+    def names_known(self, running: list[str]) -> bool | None:
+        """Does Steam still name its units in the way that TGOS knows? RUNNING: the games of its log that it started since this watcher began. The name is also how a running game keeps its memory (tgos-game-memory).
+        True once a unit with that name came, False if a game has run for LOG_LATE seconds without one, None while nobody can tell."""
+        now = time.monotonic()
+        self.without = {app: self.without.get(app, now) for app in running if app not in self.named}
+        return True if self.named else False if self.log.p is not None and any(now - at >= LOG_LATE for at in self.without.values()) else None
 
     def look(self, wrote: dict[str, float] = {}) -> list[str]:  # noqa: B006
         """WROTE: when Steam's log said last that a game has ended (whygame.Watcher). Returns the games that have ended and whose end that log doesn't have."""

@@ -35,7 +35,7 @@ from .games import clean
 from .problems import Problem, Section
 
 LINES = 2000              # kernel lines that are read at once, the newest first
-PICK = "amdgpu|i915|xe [0-9a-f]{4}:|NVRM|nvidia|Killed process|oom-kill:constraint=|PM: suspend exit"       # ... of these only: a card that hangs can come with thousands of lines about its slot
+PICK = "amdgpu|i915|xe [0-9a-f]{4}:|NVRM|nvidia|Not enough memory for command submission|Killed process|oom-kill:constraint=|PM: suspend exit"       # ... of these only: a card that hangs can come with thousands of lines about its slot
 GAP = 60                  # seconds: lines about one card that come closer than this belong to the same stop
 AROUND = 180              # what is read around a stop to know how it went on
 DAY = 24 * 3600
@@ -82,6 +82,7 @@ RULES = {
         (r"\bGT\d+: reset done", "ok card"),
     )),
 }
+FULL = re.compile(r"\bNot enough memory for command submission!|\bFailed to pin framebuffer: (?:-ENOMEM|-12\b)")     # amdgpu refuses work: the card's own memory is full. Nothing has stopped (KI-82)
 FLIP = re.compile(r"\bflip_done timed out")                       # the driver waited in vain for the screen to show the next picture
 FAULT = re.compile(r"\bpage fault \(")                           # after it amdgpu names a program in the same words as after a stop, and nothing need have stopped
 NAMED = (re.compile(r"^\s*Process (.{0,40}?) pid (\d{1,10}) thread "), re.compile(r"\bin (.{1,40}?) ?\[(\d{1,10})\]\s*$"), re.compile(r"\] (?=\S)(.{1,40}?)\[(\d{1,10})\] context reset due to"))

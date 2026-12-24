@@ -703,7 +703,7 @@ A game that you added to Steam couldn't start
 =============================================
 2026-12-16 05:03
 
-A file that it needs is most likely missing or damaged, or Proton isn't installed. Start it again. If that doesn't help, install the game again.
+A file that it needs is most likely missing or damaged, or Proton isn't installed. Start it again. If that doesn't help, open it without Steam and watch for a message.
 
 What you can do
 ---------------

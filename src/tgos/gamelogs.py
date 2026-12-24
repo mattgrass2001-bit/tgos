@@ -35,7 +35,7 @@ from dataclasses import dataclass, field
 from itertools import islice
 from pathlib import Path
 
-from .games import QUOTES, VdfError, clean, get_ci, library_folders, read_vdf, steam_roots, steamapps_dir
+from .games import QUOTES, VdfError, clean, get_ci, library_folders, read_small, read_vdf, steam_roots, steamapps_dir
 from .launchers import EPIC_LINUX
 
 MAX_TAIL = 2 * 1024 * 1024          # of a log, the end is read
@@ -44,6 +44,8 @@ MAX_PIDS = 4096
 STAMP = r"\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\] "
 STEAM_ADD = re.compile(STAMP + r"AppID (\d{1,20}) adding PID (\d{1,10}) as a tracked process\b[ ,:]*(\S.*)?")          # the last part is the command
 A_COMMAND = re.compile(r"(?i)(?:\w+ ?[:=] ?)?[\"']|.*(?:/|SteamLaunch)")       # ... if it looks like one: Steam can add other words to its line about each further process
+STEAMS_OWN = re.compile(r"(?<![^\s\"'/])(?:reaper|steam-launch-wrapper)(?=[\s\"']|$)")       # Steam's own programs, with which the command of a start begins
+OPENS = re.compile(r"(?i)\b(?:lutris|heroic|bottles|faugus|battle\.net|minigalaxy|gamehub|itch)")     # launchers that a shortcut in Steam can only wake: then it is over at once, and nothing is wrong
 STEAM_GONE = re.compile(STAMP + r"AppID (\d{1,20}) no longer tracking PID (\d{1,10})\b(?:, exit code (-?\d{1,10})\s*$)?")          # without a number that is one and nothing more, the code is not known
 STEAM_OUTSIDE = re.compile(STAMP + r"AppID (\d{1,20}) PID (\d{1,10}) was launched outside Steam\b")
 STEAM_END = re.compile(STAMP + r"Remove (\d{1,20}) from running list")
@@ -104,6 +106,8 @@ class Session:
     first: int = 0                   # Steam's log: the process whose exit code is the game's
     root: int = 0                    # ... and the one that Steam launched, if its line says so: its code counts, whatever the others end with
     code_at: float = 0.0             # ... and when it ended: the others can live on for a while
+    wrapped: bool = False            # a player's launch options put another program around it
+    opens: bool = False              # its command names another launcher, which can be open already
     by_system: bool = False          # Steam's log does not have it: the times are those of the unit that Steam made for the game, by systemd's records
     unseen_end: bool = False         # ... and these have no end, because the unit did next to nothing: it is taken as gone at once
 
@@ -158,6 +162,15 @@ def command_in(m: re.Match) -> str:
     return m[4] if m[4] and A_COMMAND.match(m[4]) else ""
 
 
+def wrapped(command: str) -> bool:
+    """Does another program stand before Steam's own in the command of a start? Then a player put it there, in the game's launch options. Settings such as DXVK_HUD=1 are none. The command itself is not kept."""
+    m = STEAMS_OWN.search(command)
+    before = command[:m.start()].split() if m else []
+    if before and not command[m.start() - 1].isspace():
+        before.pop()                                             # the folder of Steam's own program
+    return any(not re.fullmatch(r"(?:\S*/)?(?:sh|bash|env|exec)|-c|\w+=.*", w.strip("\"'")) for w in before)
+
+
 class SteamLog:
     """Reads gameprocess_log.txt line by line. `feed` returns the session that a line ends, else None. A second start of a game whose end Steam did
     not write (Steam or the PC died) replaces the first."""
@@ -181,8 +194,8 @@ class SteamLog:
                 guest = app in self.outside and any(x != app for x in self.running)
                 self.outside.discard(app)
                 s = self.running[app] = Session("steam", app, at, setup=SETUP in command.lower() if command else False, nth=self.count, launched=bool(command), guest=guest, root=pid if command else 0)
-            if command and "/proton" in command:
-                s.proton = True
+            if command:
+                s.proton, s.wrapped, s.opens = s.proton or "/proton" in command, s.wrapped or wrapped(command), s.opens or OPENS.search(command) is not None
             if len(s.pids) < MAX_PIDS:
                 s.pids.add(pid)
             return None
@@ -398,8 +411,27 @@ def installed(home: Path, app: str) -> Installed:
             out.name = clean(name, 120) if isinstance(name, str) else ""
             if isinstance(folder, str) and folder and "/" not in folder and folder not in (".", "..") and (apps / "common" / folder).is_dir():
                 out.folder = apps / "common" / folder
+    if not out.name and len(app) > 9:
+        out.name = shortcut(home, app)
     out.gone = not out.name and any(_on_a_lost_drive(root, app) for root in steam_roots(home))
     return out
+
+
+def shortcut(home: Path, app: str) -> str:
+    """The name of a program that the player added to Steam by hand. Steam writes its number with 32 bits into that list, and with 64 bits, of which these are the upper half, in other places."""
+    from . import launchers
+    wanted = {int(app), int(app) >> 32}
+    for root in steam_roots(home):
+        try:
+            files = sorted((root / "userdata").glob("*/config/shortcuts.vdf"))[:20]
+            lists = [get_ci(launchers.parse_binary_vdf(read_small(f)), "shortcuts") for f in files]
+        except (OSError, ValueError, VdfError):
+            continue
+        for x in (x for one in lists if isinstance(one, dict) for x in one.values() if isinstance(x, dict)):
+            number, name = get_ci(x, "appid"), get_ci(x, "AppName")
+            if isinstance(number, int) and number and number & 0xFFFFFFFF in wanted and isinstance(name, str):
+                return clean(name, 120)
+    return ""
 
 
 def _on_a_lost_drive(root: Path, app: str) -> bool:

@@ -732,7 +732,7 @@ def test_a_game_whose_launcher_went_too_is_told_with_the_desktop(pc):
 
 class Lines:
     def __init__(self):
-        self.next = []
+        self.next, self.p = [], None
 
     def rows(self):
         out, self.next = [L.record(json.dumps(x)) for x in self.next], []
