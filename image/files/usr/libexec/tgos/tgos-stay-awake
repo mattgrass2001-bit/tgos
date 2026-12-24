@@ -31,8 +31,8 @@ OVER = 600               # seconds that are looked back: a download that stops f
 NETWORK = 30_000_000     # bytes, in both directions
 DISKS = 600_000_000      # bytes, read and written
 PROCESSORS = 300         # seconds of one processor core: half of one all the time
-MINUTES = 3              # of these ten minutes at least so many have to have their part (a twentieth of it all). One large mail every quarter of an hour is no work, and would keep the PC awake for good
-STAYS = 0.75             # and so much of it is enough to stay awake: numbers that go up and down around the bound must not change Plasma's list all the time
+MINUTES = 5              # of these ten minutes at least so many have to have their part (a twentieth of it all). A mail with large pictures every quarter of an hour is no work, and would keep the PC awake for good
+STAYS, STILL = 0.75, 2   # and so much of it, in so many minutes, is enough to stay awake: work that comes and goes must not change Plasma's list all the time
 NO_LIMIT = 2**31 - 1     # milliseconds; Gio's word for a call that waits as long as it takes
 WHO, WHY = "TGOS", "A game is open or this PC is still working"                              # Plasma remembers a click on "never again" by these two; no comma or colon, which it separates them by
 NAME, PATH = "org.freedesktop.PowerManagement.Inhibit", "/org/freedesktop/PowerManagement/Inhibit"
@@ -88,14 +88,14 @@ class Work:
         if a_game_is_open():
             self.looks, self.why = self.looks[-1:], "a game is open"                           # what the game did is no work any more when it has ended
             return self.why
-        part = STAYS if self.why else 1
-        self.why = next((words for kind, bound, words in self.KINDS if self.has(kind, bound * part)), "")
+        part, minutes = (STAYS, STILL) if self.why else (1, MINUTES)
+        self.why = next((words for kind, bound, words in self.KINDS if self.has(kind, bound * part, minutes)), "")
         return self.why
 
-    def has(self, kind: str, bound: float) -> bool:
+    def has(self, kind: str, bound: float, minutes: int) -> bool:
         """A device that comes counts from the look after it on, and one that begins at 0 again is no minus."""
         did = [sum(max(n - old.get(name, n), 0) for name, n in new.items() if name.startswith(kind)) for (_, old), (_, new) in pairwise(self.looks)]
-        return sum(did) >= bound and sum(d >= bound / 20 for d in did) >= MINUTES
+        return sum(did) >= bound and sum(d >= bound / 20 for d in did) >= minutes
 
 
 class Plasma:
@@ -139,15 +139,15 @@ class Plasma:
 
 
 def one_look(work: Work, plasma: Plasma, said: str) -> str:
-    """Hold the sleep off or not, and say so once. The answer is what was said last."""
+    """Hold the sleep off or not, and say so when that or its reason changes. The answer is what was said last."""
     why = work.look()
     if why and not plasma.on_battery():
-        now = "This PC doesn't go to sleep by itself for now" if plasma.hold() else said
+        now = f"This PC doesn't go to sleep by itself for now: {why}" if plasma.hold() else said
     else:
         plasma.release()
-        now, why = "This PC may go to sleep by itself", ""
+        now = "This PC may go to sleep by itself"
     if now != said:
-        print(f"{now}: {why}" if why else now, flush=True)
+        print(now, flush=True)
     return now
 
 

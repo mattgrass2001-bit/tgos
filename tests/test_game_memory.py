@@ -1103,8 +1103,8 @@ def read(path: Path) -> dict:
 
 
 def test_each_steam_game_brings_the_unit_and_the_unit_cleans_up():
-    assert read(UNITS / "app-steam-.scope.d/50-tgos-memory.conf") == {"Unit": {"Wants": "tgos-game-memory.service"}, "Scope": {"OOMPolicy": "continue", "ManagedOOMPreference": "avoid"}}
-    assert read(UNITS / "app-steam@.service.d/50-tgos-memory.conf") == {"Service": {"OOMPolicy": "continue", "ManagedOOMPreference": "avoid"}}   # no score: see the next test
+    assert read(UNITS / "app-steam-.scope.d/50-tgos-memory.conf") == {"Unit": {"Wants": "tgos-game-memory.service"}, "Scope": {"OOMPolicy": "continue"}}
+    assert read(UNITS / "app-steam@.service.d/50-tgos-memory.conf") == {"Service": {"OOMPolicy": "continue"}}                                    # no score: see the next test
     s = read(UNITS / "tgos-game-memory.service")["Service"]
     assert s["ExecStart"] == "/usr/libexec/tgos/tgos-game-memory on"
     assert s["ExecStopPost"] == "/usr/libexec/tgos/tgos-game-memory off"                                                          # also after a kill or a failed start, where ExecStop= does not run
@@ -1116,20 +1116,20 @@ def test_each_steam_game_brings_the_unit_and_the_unit_cleans_up():
 def test_the_desktop_is_never_the_kernels_choice_before_a_game_or_steam():
     """The program with the most memory and the highest score is ended. The game's processes get 100, so KWin and the panel need it too: with 200 they went before a game of 5 GiB (review)."""
     for unit in ("plasma-kwin_wayland", "plasma-plasmashell"):
-        assert read(UNITS / f"{unit}.service.d/30-tgos-memory.conf") == {"Service": {"OOMScoreAdjust": "100"} | ({"ManagedOOMPreference": "avoid"} if "kwin" in unit else {})}
+        assert read(UNITS / f"{unit}.service.d/30-tgos-memory.conf") == {"Service": {"OOMScoreAdjust": "100"}}
     ours = {f for f in UNITS.rglob("*") if f.is_file() and "OOMScoreAdjust" in f.read_text()}
     assert ours == {UNITS / f"plasma-{x}.service.d/30-tgos-memory.conf" for x in ("kwin_wayland", "plasmashell")}
 
 
-def test_systemd_oomd_leaves_tgos_own_programs_out():
-    """It ends one group every 15 seconds or more, those with "avoid" after all others. A small program that has started again by then would always be there before the game that fills the memory."""
-    assert read(UNITS / "tgos-.service.d/50-tgos-memory.conf") == {"Service": {"ManagedOOMPreference": "omit"}}
-    again = [f for f in UNITS.glob("*.service") if "Restart" in read(f)["Service"]]
-    assert len(again) >= 4 and all(f.name.startswith("tgos-") for f in again)
+def test_systemd_oomd_may_end_apps_and_no_part_of_the_desktop():
+    """The base's file for every slice has it watch the session's, the background's and the one that holds them all too. In a VM it ended the window manager there while an app filled the memory (KI-561)."""
+    ours = {f.parent.name: read(f) for f in UNITS.rglob("*") if f.is_file() and "ManagedOOM" in f.read_text()}
+    assert ours == {f"{s}.slice.d": {"Slice": {"ManagedOOMMemoryPressure": "auto"}} for s in ("-", "session", "background")}                  # not app.slice: there it is the last help
+    assert all(f.name > "10-oomd-per-slice-defaults.conf" for s in ours for f in (UNITS / s).iterdir())                                       # the later name counts
 
 
 def test_no_other_file_of_the_image_changes_these_units():
-    ours = {UNITS / f"{x}.d/50-tgos-memory.conf" for x in ("app-steam-.scope", "app-steam@.service", "tgos-.service")}
+    ours = {UNITS / "app-steam-.scope.d/50-tgos-memory.conf", UNITS / "app-steam@.service.d/50-tgos-memory.conf"}
     folders = {"service.d", "scope.d", "app-.scope.d", "app-.service.d", "app-steam-.scope.d", "app-steam@.service.d", "tgos-game-memory.service.d", "tgos-game-.service.d", "tgos-.service.d"}
     for root in (UNITS, ROOT / "image/files/etc/systemd/user", ROOT / "image/files/usr/local/lib/systemd/user"):
         assert {f for d in folders for f in (root / d).glob("*") if f.is_file()} <= ours

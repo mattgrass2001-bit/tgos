@@ -51,7 +51,7 @@ class Pc:
     def __init__(self, tmp, m, monkeypatch):
         self.m, self.proc, self.sys, self.clock, self.work, self.plasma, self.said = m, tmp / "proc", tmp / "sys", 1000.0, m.Work(), Plasma(), FREE
         self.does = {"net": 5_000.0, "disk": 100_000.0, "cpu": 0.2}                                                 # each second
-        self.has, self.swapped = {"rx": 7e9, "disk": 5e9, "cpu": 900.0}, 0.0                                        # swapped: pages that went into the swap
+        self.has, self.swapped, self.waited = {"rx": 7e9, "disk": 5e9, "cpu": 900.0}, 0.0, 44444                    # swapped: pages that went into the swap; waited: for a disk, which is no work of the processors
         (self.proc / "self").mkdir(parents=True); (self.sys / "class/net").mkdir(parents=True)
         (self.proc / "self/cgroup").write_text(f"0::/{SLICE}/tgos-stay-awake.service\n")
         self.apps = self.sys / "fs/cgroup" / SLICE; self.apps.mkdir(parents=True)
@@ -70,7 +70,7 @@ class Pc:
         (self.sys / "class/net/eth0/statistics/rx_bytes").write_text(f"{int(self.has['rx'])}\n")
         (self.proc / "vmstat").write_text(f"nr_free_pages 5\npgpgin {int(self.has['disk']) // 2048}\npgpgout {int(self.has['disk']) // 2048 + int(self.swapped) * 4}\npswpin 3\npswpout {int(self.swapped)}\n")
         ticks = int(self.has["cpu"] * 100)
-        (self.proc / "stat").write_text(f"cpu  {ticks - 3} 1 1 {int(self.clock * 1600)} 44444 1 0 0 55 0\ncpu0 1 2 3 4 5 6 7 0 0 0\nintr 5\n")
+        (self.proc / "stat").write_text(f"cpu  {ticks - 3} 1 1 {int(self.clock * 1600)} {int(self.waited)} 1 0 0 55 0\ncpu0 1 2 3 4 5 6 7 0 0 0\nintr 5\n")
 
     def look(self):
         self.said = self.m.one_look(self.work, self.plasma, self.said)
@@ -79,7 +79,7 @@ class Pc:
         """So many minutes, each with one look; whether the sleep was held off after each."""
         self.does |= does; held = []
         for _ in range(minutes):
-            self.clock += 60
+            self.clock += 60; self.waited += 6000
             for name, kind in (("rx", "net"), ("disk", "disk"), ("cpu", "cpu")):
                 self.has[name] += self.does[kind] * 60
             self.write(); self.look(); held.append(self.plasma.entries == 1)
@@ -122,12 +122,33 @@ def test_a_download_that_stops_for_some_minutes_is_still_one(pc):
 
 
 @pytest.mark.parametrize("every", (5, 12, 15, 20, 24))
-@pytest.mark.parametrize("burst", ({"net": 300_000}, {"net": 5 * MB}, {"disk": 60 * MB}, {"cpu": 14.0}), ids=("a page with pictures", "a large mail", "a look through the disk", "a minute of computing"))
-def test_a_minute_of_work_now_and_then_does_not_keep_it_awake(pc, every, burst):
-    """With the ten minutes that are looked back and Plasma's fifteen, one such minute every 24 would keep it awake for good. And each change of the list makes Plasma count its minutes for the dark screen anew."""
+@pytest.mark.parametrize("job", ({"net": 300_000}, {"net": 5 * MB}, {"disk": 60 * MB}, {"cpu": 14.0}), ids=("a page with pictures", "a large mail", "a look through the disk", "a minute of computing"))
+@pytest.mark.parametrize("shares", ((1,), (0.4, 0.6), (0.2, 0.45, 0.35), (0.15, 0.35, 0.35, 0.15)), ids=("in a minute", "over two looks", "in two minutes", "in three minutes"))
+def test_a_small_job_now_and_then_does_not_keep_it_awake(pc, every, job, shares):
+    """With the ten minutes that are looked back and Plasma's fifteen, one such job every 24 minutes would keep it awake for good. And each change of the list makes Plasma count its minutes for the dark screen anew."""
+    if len(shares) > 2 and every < 12:
+        pytest.skip("more than half of the time is work")
     for _ in range(20):
-        pc.passes(1, **burst); pc.passes(every - 1, net=5_000, disk=100_000, cpu=0.2)
+        for share in shares:
+            pc.passes(1, **{kind: much * share for kind, much in job.items()})
+        pc.passes(every - len(shares), net=5_000, disk=100_000, cpu=0.2)
     assert pc.plasma.changes == 0
+
+
+@pytest.mark.parametrize("every", (2, 3, 4, 5, 6))
+@pytest.mark.parametrize("first", (0, 20))
+def test_a_job_every_few_minutes_does_not_change_the_list_all_the_time(pc, every, first):
+    """A cloud that is synchronized, 12 MB each time, alone and after a download."""
+    pc.passes(first, net=MB); changes = pc.plasma.changes
+    for _ in range(100):
+        pc.passes(1, net=200_000); pc.passes(every - 1, net=5_000)
+    assert pc.plasma.changes - changes <= 1
+
+
+def test_the_journal_names_the_work_that_keeps_it_awake_now(pc, capsys):
+    """The help page sends people to its last line."""
+    pc.passes(30, net=5 * MB); pc.passes(60, net=5_000, cpu=1.0)
+    assert capsys.readouterr().out.splitlines() == [f"{HELD}: the network is at work", f"{HELD}: the processors are at work"] and pc.plasma.changes == 1
 
 
 def test_work_that_goes_up_and_down_around_the_bound_changes_little(pc):
@@ -168,7 +189,7 @@ def test_after_a_game_its_own_work_does_not_count_any_more(pc):
 def test_a_download_beside_a_game_goes_on_after_it(pc):
     """The minutes until it is seen again are fewer than Plasma's fifteen."""
     pc.game(); pc.passes(60, net=10 * MB); pc.game(populated=0)
-    assert True in pc.passes(4)
+    assert True in pc.passes(6)
 
 
 @pytest.mark.parametrize("name", ("app-steam@autostart.service", "app-org.mozilla.firefox@1f.service", "app-steam-app570-3.scope.d", "x-app-steam-app570-3.scope"))
@@ -207,7 +228,7 @@ class Bus:
             return self.answers(limit, self.owner) if self.owner else self.fails("org.freedesktop.DBus.Error.NameHasNoOwner: no such name")
         if name == "org.freedesktop.UPower":
             return self.answers(limit, self.battery) if self.battery is not None else self.fails("org.freedesktop.DBus.Error.ServiceUnknown: not there")
-        if name != self.owner:
+        if name not in (self.owner, "org.freedesktop.PowerManagement.Inhibit"):
             return self.fails("org.freedesktop.DBus.Error.NameHasNoOwner: gone")
         if method == "Inhibit":
             assert given == ("(ss)", ("TGOS", "A game is open or this PC is still working"))
@@ -296,6 +317,8 @@ def test_plasma_and_upower_that_are_not_there(plasma, capsys):
     assert not p.hold() and not p.on_battery() and capsys.readouterr() == ("", "")
     bus.battery = True
     assert p.on_battery()
+    bus.battery = False
+    assert not p.on_battery()
 
 
 def test_what_a_vpn_or_a_container_moves_counts_once(pc):
