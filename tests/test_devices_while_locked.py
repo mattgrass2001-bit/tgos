@@ -1466,6 +1466,11 @@ def test_each_part_of_a_device_has_the_watchdogs_whole_time(pc, monkeypatch):
     pc.plug("1-1", ("03",) * 9)
     pc.door.look()
     assert said == ["WATCHDOG=1"] * 9
+    for h in parts_for_hid(pc, "1-1"):
+        pc.write(pc.hid / "drivers/hid-generic/unbind", h.name)
+    said.clear()
+    pc.door.look()
+    assert said == ["WATCHDOG=1"] * 9 and set(hid_drivers(pc).values()) == {"hid-generic"}
 
 
 @pytest.mark.parametrize("news, about", [([b"add@/x\0SUBSYSTEM=usb\0"], True), ([b"unbind@/x\0SUBSYSTEM=hid\0"], "locked"), ([b"add@/x\0SUBSYSTEM=pci\0"], True), ([b"add@/x\0SUBSYSTEM=thunderbolt\0"], True), *(([b"add@/x\0SUBSYSTEM=%s\0" % name], True) for name in (b"mmc", b"sdio", b"memstick", b"firewire")), ([b"add@/bus/pci/drivers/x\0SUBSYSTEM=drivers\0"], True), ([b"add@/x\0SUBSYSTEM=usbmisc\0", b"add@/x\0SUBSYSTEM=net\0"], False), ([b"add@/x\0SUBSYSTEM=usb\0X=1\0", b"a\0SUBSYSTEM=net\0"], True),
