@@ -112,6 +112,8 @@ SHADES = {"TGOS": {"Text": "#232629", "NeutralText": "#a65300", "NegativeText": 
           "TGOS-Dark": {"Text": "#eef0f3", "NeutralText": "#f0b04f", "NegativeText": "#ff7b82", "PositiveText": "#5fd08d"}}
 # left is right where people read from right to left. GTK asks for the name with "-rtl" first
 MIRRORED = ("arrow-left", "arrow-right"), ("chevron-left", "chevron-right"), ("chevrons-left", "chevrons-right"), ("undo-2", "redo-2"), ("reply", "forward"), ("panel-left", "panel-right")
+# drawings without a counterpart that are turned around themselves
+FLIPPED = ("external-link",)
 DRAWN = json.loads((Path(__file__).parent / "lines.json").read_text())
 
 
@@ -250,9 +252,8 @@ def theme(at: Path, name, inherits, shades):
         write(at / "types/22", names, line(drawing, shades))
     for drawing, names in DRAWN["names"].items():
         write(at / "lines/22", names, line(drawing, shades))
-    for pair in MIRRORED:
-        for one, other in (pair, pair[::-1]):
-            write(at / "lines/22", [f"{n}{s}-rtl" for n in DRAWN["names"][one] for s in ("", "-symbolic")], line(other, shades), False)
+    for one, other in (*MIRRORED, *(pair[::-1] for pair in MIRRORED), *((same, same) for same in FLIPPED)):
+        write(at / "lines/22", [f"{n}{s}" for n in DRAWN["names"][one] for s in ("-rtl", "-symbolic-rtl", "-rtl-symbolic")], line(other, shades, one == other), False)
 
 
 def main(out: Path):
