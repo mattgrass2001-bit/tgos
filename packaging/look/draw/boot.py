@@ -24,7 +24,8 @@ SHIELD = 90                                             # as in the loading pict
 LINE, THICK, BELOW = 162, 3, 99                         # the line: how long, how thick, how far below the middle
 REST = .2                                               # the line where it is not lit: as with a slider
 RUN, FRAMES = 54, 60                                    # the bright piece that runs along it, and its pictures: 30 a second, and Plymouth starts again after 2 seconds
-ROOM = 2 * (BELOW + THICK)                              # how high a picture of the line is: no higher than it must be, because Plymouth reads all of them before it shows the first one
+ROOM = 2 * (BELOW + THICK)                              # how high a picture of the line is: no higher than it must be, because Plymouth reads all of them before it shows the first one,
+                                                        # and on a screen with a scale of 2 it works through every point that is not clear, thirty times a second
 MESSAGE = 182                                           # a message of the system stands 10 below this, and so below all that a question shows. A second picture, clear and one wide, says so
 FIELD, HIGH, CORNER = 280, 36, 8
 FIELD_BELOW = 82                                        # the field's middle is where the line was
@@ -171,17 +172,17 @@ def shield():
 
 
 def line(frame):
-    """The line at one moment: the bright piece comes in at the left, slowly at first, and leaves at the right."""
-    at = -RUN + (LINE + RUN) * (.5 - .5 * math.cos(math.pi * frame / FRAMES))
+    """The line at one moment: the bright piece starts at the left, slowly at first, and as much of it as leaves at the right comes in at the left, so that the line is never empty."""
+    turn = frame / FRAMES
+    at = LINE * (turn - .6 * math.sin(2 * math.pi * turn) / (2 * math.pi))
     top = ROOM // 2 + BELOW
-    black = (0, 0, 0, 1.)                               # as the ground: Plymouth reads such a point many times faster than a clear one
 
     def pixel(x, y):
         if not top <= y < top + THICK:
-            return (0, 0, 0, 0.) if abs(x - (LINE - 1) / 2) < SHIELD / 2 and abs(y - (ROOM - 1) / 2) < SHIELD / 2 else black
+            return (0, 0, 0, 0.)
         edge = box(x, y, 0, top, LINE, THICK, THICK / 2)
-        bright = box(x, y, at, top, RUN, THICK, THICK / 2)
-        return over(over(color("text", bright * edge), color("text", REST * edge)), black)
+        bright = max(box(x, y, left, top, RUN, THICK, THICK / 2) for left in (at, at - LINE))
+        return over(color("text", bright * edge), color("text", REST * edge))
     return pixel
 
 
@@ -212,8 +213,8 @@ def draw(out):
     png(out / "bullet.png", *dot())
     clear = lambda x, y: (0, 0, 0, 0.)
     png(out / "progress-1.png", 1, 2 * MESSAGE, clear)
-    png(out / "lock.png", 1, 1, clear)                  # Plymouth stops without these two; the field needs no lock, and the sign of the keyboard is in the picture with its name
-    png(out / "keyboard.png", 1, 20, clear)
+    png(out / "lock.png", 1, 1, clear)                  # the field needs no lock, but Plymouth shows plain text when this picture is missing
+    png(out / "keyboard.png", 1, 20, clear)             # the sign is in the picture with the layouts' names, and Plymouth shows no name when this one is missing
 
 
 # --- by hand: the pictures with letters ---------------------------------------------------------------------------------------------------------------------------

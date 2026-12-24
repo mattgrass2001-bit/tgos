@@ -19,14 +19,14 @@ VerticalAlignment=.5
 DialogHorizontalAlignment=.5
 DialogVerticalAlignment=.5
 TitleHorizontalAlignment=.5
-TitleVerticalAlignment=.8
+TitleVerticalAlignment=.68
 MessageBelowAnimation=true
 Transition=none
 TransitionDuration=0.0
 ProgressBarWidth=162
 ProgressBarHeight=3
 ProgressBarHorizontalAlignment=.5
-ProgressBarVerticalAlignment=.593
+ProgressBarVerticalAlignment=.5934
 ProgressBarBackgroundColor=0x303031
 ProgressBarForegroundColor=0xf0f2f5
 
@@ -39,34 +39,39 @@ UseEndAnimation=false
 [reboot]
 UseEndAnimation=false
 
+# The words of these four are the base's own: Plymouth has them in many languages, and a sentence of ours would stay English.
 [updates]
+UseEndAnimation=false
 UseAnimation=false
 UseProgressBar=true
 ProgressBarShowPercentComplete=true
 SuppressMessages=true
-Title=Installing updates
-SubTitle=Keep your PC on
+Title=Installing Updates...
+SubTitle=Do not turn off your computer
 
 [system-upgrade]
+UseEndAnimation=false
 UseAnimation=false
 UseProgressBar=true
 ProgressBarShowPercentComplete=true
 SuppressMessages=true
-Title=Installing a new version
-SubTitle=Keep your PC on
+Title=Upgrading System...
+SubTitle=Do not turn off your computer
 
 [firmware-upgrade]
+UseEndAnimation=false
 UseAnimation=false
 UseProgressBar=true
 ProgressBarShowPercentComplete=true
 SuppressMessages=true
-Title=Updating your PC's firmware
-SubTitle=Keep your PC on
+Title=Upgrading Firmware...
+SubTitle=Do not turn off your computer
 
 [system-reset]
+UseEndAnimation=false
 UseAnimation=false
 UseProgressBar=true
 ProgressBarShowPercentComplete=true
 SuppressMessages=true
-Title=Resetting your PC
-SubTitle=Keep your PC on
+Title=Resetting System...
+SubTitle=Do not turn off your computer

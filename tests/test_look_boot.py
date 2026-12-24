@@ -16,6 +16,17 @@ from test_look import LOOK, program
 THEME = LOOK / "files/usr/share/plymouth/themes/tgos"
 MODULE = LOOK / "files/usr/lib/dracut/modules.d/46tgos-look/module-setup.sh"
 sys.path.insert(0, str(LOOK / "draw"))
+NAMES = 26547                                       # how wide the picture with the layouts' names is
+SHIELD = ([0, 0, 0, 0, 0, 0, 0, 0, 0, 0],           # how much of each 9 by 9 points it covers, in tenths
+          [0, 0, 2, 6, 9, 9, 6, 2, 0, 0],
+          [0, 3, 10, 10, 10, 10, 10, 10, 3, 0],
+          [0, 3, 10, 10, 10, 10, 6, 10, 3, 0],
+          [0, 3, 10, 6, 10, 4, 5, 10, 3, 0],
+          [0, 3, 10, 5, 1, 4, 10, 10, 3, 0],
+          [0, 0, 9, 10, 7, 10, 10, 9, 0, 0],
+          [0, 0, 4, 10, 10, 10, 10, 4, 0, 0],
+          [0, 0, 0, 3, 9, 9, 3, 0, 0, 0],
+          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 boot, colors, check = program(LOOK / "draw/boot.py"), program(LOOK / "draw/colors.py"), program(LOOK / "check.py")
 
 
@@ -24,11 +35,13 @@ def png(path):
     data = path.read_bytes()
     width, height, depth, kind, _, _, interlace = struct.unpack(">IIBBBBB", data[16:29])
     assert (depth, kind, interlace) == (8, 6, 0), f"{path.name}: another kind of PNG than Plymouth was tried with"
-    at, packed = 8, b""
+    at, packed, kind = 8, b"", b""
     while at < len(data):
-        size = struct.unpack(">I", data[at:at + 4])[0]
-        packed += data[at + 8:at + 8 + size] if data[at + 4:at + 8] == b"IDAT" else b""
+        size, kind = struct.unpack(">I4s", data[at:at + 8])
+        assert zlib.crc32(data[at + 4:at + 8 + size]) == struct.unpack(">I", data[at + 8 + size:at + 12 + size])[0], f"{path.name} is damaged: Plymouth would show plain text"
+        packed += data[at + 8:at + 8 + size] if kind == b"IDAT" else b""
         at += size + 12
+    assert kind == b"IEND", f"{path.name} is cut short"
     flat, rows, last = zlib.decompress(packed), [], bytes(4 * width)
     for y in range(height):
         how, row = flat[y * (4 * width + 1)], bytearray(flat[y * (4 * width + 1) + 1:(y + 1) * (4 * width + 1)])
@@ -113,23 +126,28 @@ def test_the_shield_and_the_line_stand_where_the_loading_picture_has_them(drawn)
     assert abs(left - (width - right)) <= 1 and abs(top - (height - bottom)) <= 1, "it is not in the middle of its picture"
     width, height, rows = png(drawn / "throbber-0030.png")
     assert (width, height) == (boot.LINE, boot.ROOM) and height % 2 == 0
-    lit = [[(*on_black(p), 1.) if any(on_black(p)) else (0, 0, 0, 0.) for p in row] for row in rows]
-    assert filled(lit) == (0, height // 2 + boot.BELOW, width, height // 2 + boot.BELOW + boot.THICK)
+    assert filled(rows) == (0, height // 2 + boot.BELOW, width, height // 2 + boot.BELOW + boot.THICK)
 
 
-def test_the_first_picture_does_not_wait_long_for_the_others(drawn):
-    """Plymouth reads every picture of the line before it shows anything, and a clear point costs it many times what a full one does. Only the shield's place may be clear: the line is drawn over the shield.
-    Measured in a small VM without a processor of its own (evidence/start-picture): 3.4 s of its processor with high and clear pictures, 1.7 s with these, 1.1 s with the base's."""
-    points = clear = 0
+def test_the_shield_is_bright_and_has_its_shape(drawn):
+    """The lab's case finds the shield by comparing the screen with what boot.py draws, so a shield that nobody can see has to fail here. The map is the shield as it was agreed on, in tenths of each 9 by 9 points."""
+    width, height, rows = png(drawn / "watermark.png")
+    assert max((p for row in rows for p in row), key=lambda p: p[3]) == (*hexed("text"), 255) and contrast(hexed("text"), (0, 0, 0)) > 12
+    assert {p[:3] for row in rows for p in row if p[3]} == {hexed("text")}
+    tenths = [[round(sum(rows[y][x][3] for y in range(top, top + 9) for x in range(left, left + 9)) / 81 / 25.5) for left in range(0, 90, 9)] for top in range(0, 90, 9)]
+    off = [(x, y, tenths[y][x], SHIELD[y][x]) for y in range(10) for x in range(10) if abs(tenths[y][x] - SHIELD[y][x]) > 1]
+    assert not off, tenths
+
+
+def test_a_picture_of_the_line_is_little_work(drawn):
+    """Plymouth reads every picture of the line before it shows anything, and on a screen with a scale of 2 it works through every point that is not clear, thirty times a second. So the pictures are as low
+    as they can be, and only the line itself is not clear (measured: evidence/start-picture)."""
+    points = 0
     for f in sorted(drawn.glob("throbber-*.png")):
         width, height, rows = png(f)
         points += width * height
-        for y, row in enumerate(rows):
-            for x, p in enumerate(row):
-                place = abs(x + .5 - width / 2) < boot.SHIELD / 2 and abs(y + .5 - height / 2) < boot.SHIELD / 2
-                assert (p[3] == 0) if place else (p[3] == 255), (f.name, x, y)
-                clear += place
-    assert points <= 2_000_000 and clear <= 500_000, (points, clear)
+        assert {y for y, row in enumerate(rows) if any(p[3] for p in row)} == set(range(height // 2 + boot.BELOW, height // 2 + boot.BELOW + boot.THICK)), f.name
+    assert points <= 2_000_000
 
 
 def test_a_message_never_stands_on_the_question(drawn):
@@ -141,18 +159,18 @@ def test_a_message_never_stands_on_the_question(drawn):
 
 
 def test_the_line_runs_evenly_and_starts_again_without_a_jump(drawn):
-    """The bright piece only goes to the right, never further than a finger's width at once, and it is gone when the pictures start again."""
-    middle, shown = boot.ROOM // 2 + boot.BELOW + 1, []
-    dim = tuple(round(c * boot.REST) for c in hexed("text"))
+    """The bright piece only goes to the right, never further than a finger's width at once. What leaves at the right comes in at the left, so the line never looks empty or stopped, in no picture."""
+    middle, whole, places = boot.ROOM // 2 + boot.BELOW + 1, light(hexed("text")), []
     for i in range(1, boot.FRAMES + 1):
         row = [on_black(p) for p in png(drawn / f"throbber-{i:04}.png")[2][middle]]
-        lit = [x for x, c in enumerate(row) if max(abs(a - b) for a, b in zip(c, dim)) > 60]
-        shown.append((min(lit), max(lit)) if lit else None)
-    there = [s for s in shown if s]
-    assert shown[0] is None or shown[0][1] < 4, "it starts at the left edge"
-    assert shown[-1] is None or shown[-1][0] > boot.LINE - 4, "it has left at the right edge"
-    steps = [b[1] - a[1] if b[1] < boot.LINE - 1 else b[0] - a[0] for a, b in zip(there, there[1:])]
-    assert min(steps) >= 0 and max(steps) <= 7, steps
+        lit = [x for x, c in enumerate(row) if light(c) > whole / 2]
+        assert boot.RUN - 5 <= len(lit) <= boot.RUN + 1, (i, len(lit))
+        breaks = [b for a, b in zip(lit, lit[1:]) if b != a + 1]
+        assert len(breaks) <= 1 and (not breaks or (lit[0] <= 1 and lit[-1] >= boot.LINE - 2)), (i, lit)
+        places.append(breaks[0] if breaks else lit[0])              # where the piece begins
+    assert places[0] <= 2, "it starts at the left edge"
+    steps = [(b - a) % boot.LINE for a, b in zip(places, places[1:] + places[:1])]
+    assert max(steps) <= 6 and min(steps) >= 1 and sum(steps) == boot.LINE, steps
 
 
 def test_the_field_for_the_password(drawn):
@@ -176,7 +194,7 @@ def test_the_field_for_the_password(drawn):
 @pytest.mark.parametrize("name, color", [("keymap-render.png", "mute"), ("capslock.png", "warn")])
 def test_the_pictures_with_letters_can_be_read(name, color):
     width, height, rows = png(THEME / name)
-    assert height == 20
+    assert height == 20 and width == {"keymap-render.png": NAMES, "capslock.png": 124}[name], "the places of the names are written into Plymouth: a narrower picture lacks the last ones"
     most = max((p for row in rows for p in row), key=lambda p: p[3])
     assert most == (*hexed(color), 255) and contrast(most[:3], (0, 0, 0)) >= 4.5
 
@@ -189,15 +207,37 @@ def test_the_colors_in_the_theme_are_the_ones_of_the_look():
     assert "UseFirmwareBackground" not in "".join(k for g in settings().values() for k in g), "the logo of the mainboard's maker would stand behind the shield"
 
 
+def test_the_theme_says_where_the_pictures_are_and_where_they_stand():
+    """Every one of these gives another start with a wrong value, and Plymouth says nothing: the old picture, plain text, or a message on top of the question (tried in evidence/start-picture)."""
+    groups = settings()
+    two = groups["two-step"]
+    assert groups["Plymouth Theme"]["ModuleName"] == "two-step" and two["ImageDir"] == "/usr/share/plymouth/themes/tgos"
+    middle = [two[f"{what}{way}Alignment"] for what in ("Watermark", "", "Dialog") for way in ("Horizontal", "Vertical")] + [two["TitleHorizontalAlignment"], two["ProgressBarHorizontalAlignment"]]
+    assert middle == [".5"] * 8, "the pictures are drawn for the middle of the screen"
+    assert two["MessageBelowAnimation"] == "true" and two["Transition"] == "none"
+
+
 def test_every_way_of_starting_and_stopping_has_words_where_it_takes_long():
     groups = settings()
-    assert set(groups) == {"Plymouth Theme", "two-step", "boot-up", "shutdown", "reboot", "updates", "system-upgrade", "firmware-upgrade", "system-reset"}
-    for name in "updates", "system-upgrade", "firmware-upgrade", "system-reset":
-        assert groups[name]["Title"] and groups[name]["SubTitle"] == "Keep your PC on" and groups[name]["UseProgressBar"] == "true"
-    # the middle of the bar is where the line is, on a screen of 1080
-    two = groups["two-step"]
-    high = float(two["ProgressBarVerticalAlignment"]) * (1080 - int(two["ProgressBarHeight"]))
-    assert abs(high - (540 + boot.BELOW)) <= 1.5 and int(two["ProgressBarWidth"]) == boot.LINE and int(two["ProgressBarHeight"]) == boot.THICK
+    long = "updates", "system-upgrade", "firmware-upgrade", "system-reset"
+    assert set(groups) == {"Plymouth Theme", "two-step", "boot-up", "shutdown", "reboot", *long}
+    # without this Plymouth takes the pictures of the line for an end that is played once, and the line is gone for the rest of the way
+    assert {groups[name]["UseEndAnimation"] for name in ("boot-up", "shutdown", "reboot", *long)} == {"false"}
+    # the base's own words, which Plymouth has in many languages
+    assert [groups[name]["Title"] for name in long] == ["Installing Updates...", "Upgrading System...", "Upgrading Firmware...", "Resetting System..."]
+    for name in long:
+        assert groups[name]["SubTitle"] == "Do not turn off your computer" and groups[name]["UseProgressBar"] == groups[name]["ProgressBarShowPercentComplete"] == "true"
+
+
+@pytest.mark.parametrize("high", [600, 768, 800, 1080, 1200, 1440, 1600, 2160])
+def test_the_bar_of_an_update_never_touches_the_shield_or_the_words(high):
+    """Plymouth places the bar and the title by a share of the screen's height only: the bar is where the line is on a screen of 1080, and elsewhere near it."""
+    two = settings()["two-step"]
+    bar = int(float(two["ProgressBarVerticalAlignment"]) * (high - int(two["ProgressBarHeight"])))
+    title = int(float(two["TitleVerticalAlignment"]) * (high - 24))
+    assert int(two["ProgressBarWidth"]) == boot.LINE and int(two["ProgressBarHeight"]) == boot.THICK
+    assert bar >= high / 2 + boot.SHIELD / 2 + 8 and title >= bar + boot.THICK + 10 + 16 + 8 and title + 60 < high, "the shield, the bar, the share in percent 10 below it, the title, the sentence"
+    assert high != 1080 or bar == 540 + boot.BELOW
 
 
 # --- what the build asks the base for ------------------------------------------------------------------------------------------------------------------------------
@@ -259,6 +299,14 @@ def test_the_initramfs_gets_the_letters_of_the_look(tmp_path, old):
         assert str(link.readlink()) == new and fonts == {new[1:]}, "one font, and Plymouth's name leads to it"
     else:
         assert said.returncode == 1 and "Plymouth" in said.stdout
+
+
+@pytest.mark.parametrize("there", [True, False])
+def test_dracut_takes_the_module_in_when_the_theme_is_there(tmp_path, there):
+    if there:
+        (tmp_path / "usr/share/plymouth/themes/tgos").mkdir(parents=True)
+        (tmp_path / "usr/share/plymouth/themes/tgos/tgos.plymouth").touch()
+    assert (subprocess.run(["bash", "-uc", f". {MODULE}; check"], env={"dracutsysrootdir": str(tmp_path), "PATH": "/usr/bin:/bin"}).returncode == 0) == there
 
 
 def test_every_line_of_the_boot_menu_can_be_told_from_the_others_on_a_plain_text_screen():
