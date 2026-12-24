@@ -95,7 +95,7 @@ FocusScope {
             elide: Text.ElideRight
             renderType: Text.NativeRendering
         }
-        Field {
+        Entry {
             id: who
             anchors.horizontalCenter: parent.horizontalCenter
             visible: front.asksName
@@ -106,7 +106,7 @@ FocusScope {
             onAccepted: front.typing()
             onMoved: letters.numbersOff = !pad.locked
         }
-        Field {
+        Entry {
             id: secret
             anchors.horizontalCenter: parent.horizontalCenter
             visible: front.asksSecret

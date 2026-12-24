@@ -12,7 +12,6 @@ T.AbstractButton {
     property bool framed: false          // it stands alone, so it needs a ground to be known as a button
     property bool filled: false          // the one button that matters
     property bool wordless: iconName !== "" && !textFirst
-    property real radius: 8
     property int iconSize: textFirst ? 16 : 22
     property real radius: 8              // less where it stands inside something: the corner outside minus the gap
 

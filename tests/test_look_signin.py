@@ -62,8 +62,8 @@ def test_kdes_page_at_the_sign_in_goes_out_of_sight_only_while_ours_works():
 def test_the_locks_field_stands_behind_one_loader_that_has_a_way_back():
     """An error behind any other Loader would leave a locked PC without a field, and KDE's page would not come (UI-14)."""
     text = bare(LOCK)
-    assert re.search(r"(?m)^    Front \{", text) and "Field {" in bare(PARTS / "Front.qml")
-    assert "Loader" not in bare(PARTS / "Front.qml") and "Loader" not in bare(PARTS / "Field.qml")
+    assert re.search(r"(?m)^    Front \{", text) and "Entry {" in bare(PARTS / "Front.qml")
+    assert "Loader" not in bare(PARTS / "Front.qml") and "Loader" not in bare(PARTS / "Entry.qml")
     behind = re.findall(r'source: "file:///usr/lib64/qt6/qml/org/tgos/signin/(\w+)\.qml"', LOCK.read_text())
     assert text.count("Loader {") == len(behind) == 2 and set(behind) == {"Playing", "Told"}, "only what nobody needs to come in"
     listed = (PARTS / "qmldir").read_text()
@@ -312,3 +312,16 @@ def test_nobody_restarts_or_shuts_down_from_the_lock():
     text = LOCK.read_text()
     assert not re.search(r"session\.(?:requestReboot|requestShutdown|requestLogout)|system-(?:reboot|shutdown)", text)
     assert "ask" in re.search(r"function end\(.*?\n    \}", (SIGN_IN / "SignIn.qml").read_text(), re.S)[0], "at the sign-in it would end somebody else's open desktop without a word"
+
+
+@pytest.mark.parametrize("file", sorted(LOOK.rglob("*.qml")), ids=lambda f: f"{f.parent.parent.name}-{f.stem}")
+def test_nothing_is_declared_twice(file):
+    """Two branches that add the same line are merged without a word, and then Qt loads neither the file nor any page that uses it."""
+    names = re.findall(r"(?m)^    (?:(?:readonly|required|default) )*property [\w.<>]+ (\w+)", file.read_text())
+    assert len(names) == len(set(names)), sorted({n for n in names if names.count(n) > 1})
+
+
+def test_no_part_has_the_name_of_a_shared_one():
+    """Qt takes the one of the module that a file imports, not the one beside the file, and the page does not load."""
+    shared, ours = ({p.stem for p in (LOOK / "files/usr/lib64/qt6/qml/org/tgos" / name).glob("*.qml")} for name in ("look", "signin"))
+    assert shared and ours and not shared & ours
