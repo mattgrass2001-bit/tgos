@@ -314,7 +314,7 @@ def ended_from_outside(rows: list[Record], home: Path, run=gamelogs.run_bounded)
         asked = []
     asked = [x for x in asked if x.get("_UID") == str(os.getuid()) and isinstance(x.get("__REALTIME_TIMESTAMP"), str) and x["__REALTIME_TIMESTAMP"].isdigit()]
     for r in rows:
-        before = [(x.get("USER_UNIT"), x.get("MESSAGE_ID") == gamelogs.UNIT_STOPPING.partition("=")[2]) for x in asked if 0 <= r.at - int(x["__REALTIME_TIMESTAMP"]) / 1e6 <= CLOSING_TIME]
+        before = [(x.get("USER_UNIT"), x.get("MESSAGE_ID") == gamelogs.UNIT_STOPPING.partition("=")[2]) for x in asked if 0 <= r.at - int(x["__REALTIME_TIMESTAMP"]) // 10**6 <= CLOSING_TIME]       # a crash is dated by the whole second
         if r.unit and (r.unit, True) in before:
             out.setdefault(id(r), "the system was closing it")
         elif next((stops for unit, stops in before if unit == KWIN), False):       # the newest line about it. A program that loses its screen at a logout often aborts, and its own unit is stopped only after that

@@ -361,9 +361,9 @@ def test_a_program_that_was_ended_from_outside_did_not_crash(firefox, capsys, si
     assert (last is None) == (not told)
 
 
-@pytest.mark.parametrize("before,told", [(1, 0), (149, 0), (170, 1), (-2, 1)])
+@pytest.mark.parametrize("before,told", [(1, 0), (149, 0), (170, 1), (-2, 1), (-0.4, 0), (-1.2, 1)])
 def test_what_crashes_while_systemd_closes_it_is_not_told(firefox, before, told):
-    """At a logout, or because it was slow. A stop after the crash is what follows from it."""
+    """At a logout, or because it was slow. A stop after the crash is what follows from it. The record of a crash has only whole seconds, so one in the same second comes first."""
     assert len(firefox.check(dump(), stopping(FIREFOX, NOW - before))) == told
 
 
@@ -371,7 +371,7 @@ def test_that_another_program_was_closed_says_nothing(firefox):
     assert len(firefox.check(dump(), stopping("app-flatpak-org.other-1.scope"))) == 1
 
 
-@pytest.mark.parametrize("ago,since,told", [(3, None, 0), (100, None, 0), (200, None, 1), (-2, None, 1), (12, 5, 1), (5, 12, 0)])
+@pytest.mark.parametrize("ago,since,told", [(3, None, 0), (100, None, 0), (200, None, 1), (-2, None, 1), (-0.37, None, 0), (12, 5, 1), (5, 12, 0)])
 def test_a_program_that_lost_its_screen_at_the_logout_did_not_crash(firefox, ago, since, told):
     """Its own unit is stopped only ten seconds after KWin. Who logs in again at once would read of it. AGO: seconds before the crash in which KWin was asked to stop; SINCE: ... in which it began."""
     began = [{**stopping(X.KWIN, NOW - since), "MESSAGE_ID": L.UNIT_STARTED.partition("=")[2], "MESSAGE": "Started KDE Wayland Compositor."}] if since else []
