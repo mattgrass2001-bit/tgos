@@ -40,11 +40,17 @@ button.suggested-action.support, button.suggested-action.favorite { color: inher
 button.flat.suggested-action.support { background-color: transparent; }
 button.suggested-action.support:hover, button.suggested-action.favorite:hover { background-color: alpha(currentColor, 0.15); }
 button.suggested-action.support:active, button.suggested-action.favorite:active { background-color: alpha(currentColor, 0.22); }
+/* While a program is fetched, the program draws its progress around this button, always in half height: the button takes that shape and grows by the four pixels to that line */
+stack > button.pill:not(.suggested-action) { border-radius: 9999px; box-shadow: 0 0 0 4px alpha(currentColor, 0.09); }
+stack > button.pill:not(.suggested-action):hover { box-shadow: 0 0 0 4px alpha(currentColor, 0.15); }
+stack > button.pill:not(.suggested-action):active { box-shadow: 0 0 0 4px alpha(currentColor, 0.22); }
 .app-developer link { color: inherit; }
 .installed-pill, .sp-section .installed-pill { color: var(--tgos-muted); background-color: alpha(currentColor, 0.1); }
 .small-pill.dimmed, .small-pill.error, .colored, .card.colored { background-color: alpha(currentColor, 0.07); color: inherit; }
+.small-pill.error { color: var(--error-color); }
 .search-pill, .installed-size, .transaction-tile-title { font-size: 100%; font-weight: 400; }
 .installed-size { font-size: 90%; }
+.user-data-list-view .caption-heading { font-weight: 400; color: var(--tgos-muted); }
 .origin-title, .origin-rounded-box label { text-transform: none; }
 
 /* Lists of programs stand in the same line as the words above them */

@@ -472,6 +472,10 @@ book-open: open-book
 paintbrush: paintbrush
 zoom-in: zoom-plus
 zoom-out: zoom-minus
+external-link: adw-external-link
+pencil: adw-entry-edit
+check: adw-entry-apply
+send: adw-mail-send
 """
 
 TYPES = """
