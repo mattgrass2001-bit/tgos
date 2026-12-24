@@ -1,0 +1,7 @@
+# TGOS: the system-wide setting of one message of KWin (KConfig reads /etc/xdg before the person's own ~/.config/kwin.notifyrc, which wins).
+#
+# When the part of the desktop that shows Steam and most games (Xwayland) crashes, KWin says "Xwayland has crashed" with the number of the exit status. TGOS tells the
+# same crash itself, in plain words, with what closed because of it and what to do (`tgos why`, D-405), so KWin's message would be the second one about it.
+# To have KWin's back: System Settings > Notifications > Application Settings > KWin > Configure Events > Xwayland Crash > Show a message in a popup.
+[Event/xwaylandcrash]
+Action=None
