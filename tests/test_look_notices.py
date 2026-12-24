@@ -75,9 +75,9 @@ def test_the_module_names_its_files():
     said = (NOTICES / "qmldir").read_text()
     named = dict(re.findall(r"^(?:singleton )?(\w+) 1\.0 (\w+\.qml)$", said, re.M))
     # the preview needs types of KDE's item, which a clock without the notices does not have: it is only loaded where a notice has a file
-    assert named == {p.stem: p.name for p in NOTICES.glob("*.qml") if p.name != "Preview.qml"} and "singleton Store 1.0 Store.qml" in said
-    assert 'source: "Preview.qml"' in text("Card.qml")
-    assert [f.name for f in NOTICES.glob("*.qml") if f.name != "Preview.qml" and "import plasma.applet." in f.read_text()] == []
+    assert named == {p.stem: p.name for p in NOTICES.glob("*.qml") if p.name not in ("Preview.qml", "Made.qml")} and "singleton Store 1.0 Store.qml" in said
+    assert 'source: "Preview.qml"' in text("Card.qml") and 'source: "Made.qml"' in text("Answers.qml")
+    assert [f.name for f in NOTICES.glob("*.qml") if f.name not in ("Preview.qml", "Made.qml") and "import plasma.applet." in f.read_text()] == []
 
 
 @pytest.mark.parametrize("file", QMLS, ids=lambda f: f"{f.parts[-4][-12:]}-{f.stem}")
@@ -89,6 +89,9 @@ def test_a_file_is_whole_and_keeps_the_rules_of_the_look(file):
     assert len(ids) == len(set(ids)), "two things have one name"
     raw = file.read_text()
     assert not re.search(r'color: "(?!transparent)|#[0-9a-fA-F]{6}', raw), "a color that is no color of the scheme"
+    if file.name == "Endless.qml":               # it turns to and fro for as long as nobody knows how far a job is, and stands still where movements are off
+        assert "longDuration > 1" in body
+        body = body.replace("duration: 1000", "")
     assert not re.search(r"duration: \d|Animator\b|SpringAnimation|SmoothedAnimation|Screen\.devicePixelRatio", body), "movements follow the system's speed"
     assert not re.search(r"\bMouseArea \{", body) or re.search(r"\bPress \{|\bpressed\b", body), "a place that can be pressed and shows nothing"
     lines = [line for line in re.findall(r"(?m)^\s*(import [\w.]+).*$", raw)]
@@ -213,6 +216,8 @@ def test_a_flood_of_notices_has_a_limit():
 def test_a_file_keeps_to_the_measures_of_every_other_screen(file, monkeypatch):
     if file.name == "Button.qml":                # the letters of the clock are a person's choice
         monkeypatch.setattr(test_look, "MEASURES", {name: said for name, said in test_look.MEASURES.items() if name not in ("weight", "pointSize")})
+    if file.name == "Endless.qml":
+        monkeypatch.setitem(test_look.OTHER_TIMES, file.name, {"duration": {"1000"}, r"easing\.type": {"Easing.InOutSine"}})
     test_look.test_a_file_keeps_to_the_measures_that_all_screens_share(file)
 
 
@@ -229,3 +234,24 @@ def test_beside_the_pointer_stands_the_date_and_only_what_somebody_asked_for():
     assert re.search(r"toolTipSubText: \[chosen\.showSeconds === 1 \? time\(clock\.dateTime, true\) : \"\", \.\.\.elsewhere\]", main)
     assert re.search(r'name="showSeconds".*?<default>0</default>', (CLOCK / "contents/config/main.xml").read_text(), re.S)
     assert "z => z !== root.chosen.lastSelectedTimezone" in main, "the bar has that time already"
+
+
+def test_what_a_second_review_found_does_not_come_back():
+    store, card, popup, answers = text("Store.qml"), text("Card.qml"), text("Popup.qml"), text("Answers.qml")
+    clock, bell = (CLOCK / "contents/ui/main.qml").read_text(), (POPUP / "contents/ui/main.qml").read_text()
+    # made by an item of a bar, the cards end the whole desktop at the next notice after that bar was taken away
+    assert "Qt.createComponent(card, Component.PreferSynchronous, globals.popupInstantiator)" in store and "createComponent" not in bell and "Store.deal(Kde.Globals" in bell
+    assert not re.search(r"\bbreak\b", store[store.index("function count()"):store.index("readonly property Connections news")]), "news in an older notice stands below notices that were seen"
+    assert "card.openable && !Kde.DragHelper.dragActive" in popup, "a picture that is dragged out opens its own notice"
+    assert "clocks.find(" in store and "if (clock) { clock.expanded = true }" in store and "function onWanted" not in clock, "of two clocks one opens"
+    assert "if (!zones.includes(chosen.lastSelectedTimezone)) { chosen.lastSelectedTimezone = zones[0]" in clock and "zoned.valid ? zoned : here" in clock
+    assert "card.note.dismissed = !away" in card and '"window-restore"' in card, "a copy that was put away comes back"
+    assert r"replace(/<br\s*\/?>/gi" in card and '"quot"' in card
+    assert "moving: owner.job && !owner.ended\n" in answers and "Endless {" in answers, "a copy of unknown size does not look dead"
+    assert "onOpenedChanged: if (opened) { Store.looked() }" in clock and "function onLooked() { Kde.Globals.popupNotificationsModel.hideInhibitionSummary() }" in bell
+
+
+@pytest.mark.parametrize("package", [POPUP, CLOCK], ids=lambda p: p.name)
+def test_the_name_of_a_part_is_said_in_every_language(package):
+    said = json.loads((package / "metadata.json").read_text())["KPlugin"]
+    assert all(said.get(f"Name[{language}]") for language in check.LANGUAGES)
