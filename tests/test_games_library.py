@@ -626,7 +626,7 @@ def test_the_windows_precheck_names_the_games_to_keep_on_windows(tmp_path):
     order = ["Apex Legends (anti-cheat: Javelin)", "League of Legends", "VALORANT", "Keep Windows for these too", "Rainbow Six Siege X",
              "These have a Linux path that TGOS meets", "Fortnite (anti-cheat: Easy Anti-Cheat, BattlEye)", "ELDEN RING"]   # played first
     assert [text.index(x) for x in order] == sorted(text.index(x) for x in order), text
-    assert "2 other installed game(s) are not on TGOS's list" in text and "choose Windows in the boot menu" in text
+    assert "2 other installed game(s) are not on TGOS's list" in text and "start Windows from the PC's own boot menu" in text
     assert counts == {"read": True, "verified": 1, "open": 1, "pending": 1, "windows": 3, "unknown": 0, "not_listed": 2}   # finding 1
     assert not any(isinstance(v, str) for v in counts.values())                # the --json file gets no names
 

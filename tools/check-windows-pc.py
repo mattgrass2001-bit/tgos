@@ -20,7 +20,8 @@ your games that TGOS's list knows. It reads, through Windows' own functions:
     board's maker lists such boards as having the pre-boot DMA flaw (src/tgos/status/boardinfo.py).
     These, and the certificates, never change the exit status.
 
-It cannot see what Linux will do on this PC. "Nothing found" is therefore no promise: it means that the known obstacles in the firmware are not there.
+"No setting has to be changed" means that no line above it starts with [FIX ]. docs/install-and-recovery.md, section 1, names the boards and graphics cards to
+avoid, and the first start of TGOS shows the rest.
 
 It also reads which of your games are on TGOS's game list (the folder data, next to src and tools; needs PyYAML: python -m pip install pyyaml), from
 the lists of Steam, the Epic Games Launcher and the Riot Client on this PC, and says which of them you would keep playing on Windows. Their names are
@@ -172,7 +173,7 @@ def assess(facts: dict) -> list[tuple[str, str, str]]:
     if any("nvidia" in g.lower() for g in gpus):
         add(INFO, "Graphics", "; ".join(gpus) + ". NVIDIA needs the NVIDIA image of TGOS (GTX 16 / RTX 20 or newer), which no real graphics card has run yet.")
     elif gpus:
-        add(INFO, "Graphics", "; ".join(gpus) + ". So far one real graphics card has drawn the TGOS desktop, a Radeon RX 9070 XT.")      # evidence/physical/first-start-2026-12-10.md
+        add(INFO, "Graphics", "; ".join(gpus) + ". TGOS has the drivers for AMD and Intel graphics. On a real PC, a Radeon RX 9070 XT has drawn its desktop.")      # evidence/physical/first-start-2026-12-10.md
     return out
 
 
@@ -278,7 +279,7 @@ GAME_GROUPS = (   # (advice kinds, heading): the games one keeps on Windows firs
     (("windows",), "Keep Windows for these: their anti-cheat runs only on Windows"),
     (("pending",), "Keep Windows for these too: their anti-cheat could run on Linux, but the publisher has not turned it on, or only for Valve's SteamOS"),
     (("verified", "open"), "These have a Linux path that TGOS meets"),
-    (("unknown",), "TGOS makes no claim about these"),
+    (("unknown",), "Unknown: TGOS's sources about these are missing or disagree"),
 )
 
 
@@ -319,9 +320,9 @@ def assess_games(rep: games.Report) -> tuple[list[str], dict]:
     if rep.unsure:
         lines.append(f"{games.UNSURE}: {', '.join(rep.unsure)}.")
     if rep.not_listed:
-        lines.append(f"{len(rep.not_listed)} other installed game(s) are not on TGOS's list: TGOS has no information about them.")
+        lines.append(f"{len(rep.not_listed)} other installed game(s) are not on TGOS's list of games with an anti-cheat.")
     if any(m.advice.kind in ("windows", "pending") for m in rep.listed):
-        lines.append("TGOS installs next to Windows, so these stay playable there: choose Windows in the boot menu.")
+        lines.append("TGOS installs next to Windows, so these stay playable there: start Windows from the PC's own boot menu (docs/install-and-recovery.md, section 1).")
     for p in rep.problems:
         lines.append(f"Could not read: {p}")
     lines.append(rep.note)
@@ -539,8 +540,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{len(todo)} point(s) to change first; see {GUIDE}.")
         print('Before you change anything in firmware setup: if BitLocker or "Device encryption" is on in Windows, have its recovery key ready '
               "(https://aka.ms/myrecoverykey). Windows may ask for it at the next start.")
+    elif any("likely refuses TGOS" in sentence for sentence in closing(facts)):
+        print("One thing to settle before you install TGOS: the firmware's list of revoked boot programs, see below.")
     else:
-        print("Nothing found that speaks against trying TGOS on this PC. That is no promise: only a start of TGOS itself shows whether it works here.")
+        print("No setting has to be changed for TGOS. docs/install-and-recovery.md, section 1, names the boards and graphics cards to avoid; the first start of TGOS shows the rest.")
     for sentence in closing(facts):
         print(sentence)
     counts = None if a.no_games else print_games()
