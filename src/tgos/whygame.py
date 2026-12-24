@@ -960,6 +960,8 @@ def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=game
     f.said = [x for x in (own_log.said, gamelogs.eac_said(prefix, s)) if x]
     f.eac_wrote, f.eac_unclear = gamelogs.eac_wrote(prefix, s), gamelogs.eac_unclear(prefix, s)
     crash = gamelogs.crash_of(s, run)
+    if s.unseen_end and crash.record and crash.at > s.end:
+        s.end, s.unseen_end = crash.at, False
     f.checks, f.signal, f.crashed_before, f.shut = checks, crash.signal, crash.earlier, own_log.closed
     f.desktop, f.desktop_at, f.blind, f.ended = crash.desktop, crash.desktop_at, crash.blind, crash.ended
     if crash.record:

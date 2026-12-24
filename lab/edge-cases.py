@@ -7233,10 +7233,10 @@ def another_person_at_the_screen(v: Edge):
     v.runs("older", "after it")
 
 
-# A game's stand-in, with the lines that Steam writes about a game. Arguments: its number, how many seconds it runs, whether it crashes then (it reads the memory at 0, as a game with a mistake does), and Steam's number, 480 if none is given.
+# A game's stand-in, with the lines that Steam writes about a game. It works for more than a second, as a game does: of a unit that did less than one, systemd writes no end into its log. Arguments: its number, how many seconds it runs, whether it crashes then (it reads the memory at 0, as a game with a mistake does), and Steam's number, 480 if none is given.
 PLAYS = r"""log=~/.local/share/Steam/logs/gameprocess_log.txt; app=${4:-480}; mkdir -p ${log%/*} ~/.local/share/Steam/steamapps
 says() { echo "[$(date '+%F %T')] $*" >>$log; }
-systemd-run --user --quiet --scope --unit=app-steam-app$app-$1 python3 -c "import ctypes, time; time.sleep($2); $3 and ctypes.string_at(0)" & game=$!
+systemd-run --user --quiet --scope --unit=app-steam-app$app-$1 python3 -c "import ctypes, time; any(time.process_time() > 1.5 for _ in iter(int, 1)); time.sleep($2); $3 and ctypes.string_at(0)" & game=$!
 says "AppID $app adding PID $game as a tracked process \"/lab/game.exe\""
 wait $game; says "AppID $app no longer tracking PID $game, exit code $?"; says "Remove $app from running list"
 """
@@ -7444,7 +7444,7 @@ PLAYS_ANEW = PLAYS.replace('says "AppID $app adding PID $game as a tracked proce
 @case("D-406", 20)
 def a_launcher_that_writes_its_log_in_another_way(v: Edge):
     """An update of Steam has changed the words of its log. A game that crashes is still told, by the system's own records: its name, its time and the crash. One that ends without an error is not told as a crash, and `tgos why` knows it.
-    Then the log is gone altogether, and a third game crashes."""
+    Then the log is gone altogether, and a third game crashes that did next to nothing before, so that systemd writes no line about its end either."""
     opens_by_itself(v, "tgos")
     listen(v)
     v.out(f"mkdir -p ~/.local/share/Steam/logs ~/.local/share/Steam/steamapps; touch {STEAMS_LOG}; sync")
@@ -7455,7 +7455,7 @@ def a_launcher_that_writes_its_log_in_another_way(v: Edge):
         before = everybody_told(v)
         if gone:
             v.out("rm -rf ~/.local/share/Steam/logs")
-        plays = PLAYS_ANEW.replace("mkdir -p ${log%/*} ", "log=/dev/null; mkdir -p ") if gone else PLAYS_ANEW
+        plays = PLAYS_ANEW.replace("mkdir -p ${log%/*} ", "log=/dev/null; mkdir -p ").replace("> 1.5", ">= 0") if gone else PLAYS_ANEW
         v.out(program_of("tgos", f"set -- {n} 20 {crashes} {app}\n{plays}", f"--unit=lab-plays-{n}"))
         wait(100)
         now = everybody_told(v)[len(before):]

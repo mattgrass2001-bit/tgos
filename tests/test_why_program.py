@@ -1165,6 +1165,10 @@ def test_a_game_that_is_gone_at_once_has_no_line_about_its_end(pc, monkeypatch):
     monkeypatch.setattr(L.seen_by_systemd, "__defaults__", (L.run_bounded, lambda _: True))
     told, = look(pc, got[0], first)[1]
     assert told.title == "Call of Duty closed right away: it doesn't support Linux" and "did so little that the system noted no end of it." in P.as_text(told)
+    pc.game("5", "Zed")                                                                                              # its crash says when it ended
+    begun, = unit_ran(NOW - 40, None, ZED)
+    told, = look(pc, f"steam-5-{int(NOW) - 40}", begun, dump(pid=1, unit=ZED, comm="zed", exe="/home/a/zed", at=NOW - 20))[1]
+    assert told.title == '"Zed" crashed after 20 seconds' and "no end of it" not in P.as_text(told)
     monkeypatch.setattr(L, "since_the_pc_started", lambda at: False)
     assert look(pc, got[0], first) == (1, [])                                                                         # the PC went off while it ran
 
