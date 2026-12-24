@@ -116,9 +116,11 @@ EPIC_NAMES = {"SecureBoot": "SB-1", "SetupMode": "SB-1", "Tpm2": "TPM-1", "TpmPc
 OURS = "These are TGOS's own security checks of this PC, not the game's."
 UNLESS = " One that failed is only the reason if the text above says so."
 THE_DASHBOARD = "The Overview page of the TGOS Security Dashboard"
+CHECK_NOW = "Open the TGOS Security Dashboard and press \"Check now\". The Overview page then says what to do."
 VIRTUAL = "This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines."
 SIGNS = ("TGOS sees signs of a virtual machine (the check VIRT-1 names them). In one, the results describe the virtual machine, not a real PC, and anti-cheats may refuse "
          "virtual machines.")
+REFUSED_ONCE = ((", and anti-cheats may refuse virtual machines.", "."), ("This is a virtual machine. The results describe", "The results below describe"))    # where the title has said it
 MORE_THAN_A_RESTART = re.compile(r"(?i)firmware|\bremove\b")      # in the advice for a check that General mode fails anyway
 
 
@@ -294,12 +296,14 @@ def failed_name(c: Checks, i: str) -> str:
     return OLD_LOADER if old_loader(i, c.fixes.get(i)) else PLAIN[i][1]
 
 
-def checks_section(c: Checks, note: str = "", todo: dict[str, str] | None = None) -> Section:
-    """TGOS's checks of this PC, passed and failed. `todo`: what to do about each, where it is not told in the policy engine's words."""
+def checks_section(c: Checks, note: str = "", todo: dict[str, str] | None = None, title: str = "") -> Section:
+    """TGOS's checks of this PC, passed and failed. `todo`: what to do about each, where it is not told in the policy engine's words. `title`: of the report that they stand in."""
     if not c.known:
         return Section("Security checks of this PC", ["The PC was restarted after that, so there are no security checks from then."] if c.restarted else [])
     unproven = c.unproven
     lines = [SIGNS if c.by_signs else VIRTUAL] if c.virtual else []
+    for long, short_ in REFUSED_ONCE if "virtual machine" in title else ():
+        lines = [x.replace(long, short_) for x in lines]
     do = {i: f". What to do: {x}" for i, x in (c.fixes if todo is None else todo).items() if x}
     lines += [f"\u2718 Failed: {failed_name(c, i)} ({i}){do.get(i, '.')}" for i in c.failed if i not in unproven]
     lines += [f"? Not proven, because {why}: \"{PLAIN[i][0]}\" ({i})" for i, why in unproven.items()]
@@ -510,7 +514,7 @@ def explain(f: Facts) -> Why:
     if f.woke and (f.signal or failed) and not no_start:                              # whoever has just woken the PC sits in front of it: a notice also after hours
         slept = (f.shut or s.end or f.woke) - f.woke
         return Why("wake", "likely", titled(f, f" {'crashed' if crashed else 'closed'} {'right' if round(slept) < 2 else for_how_long(slept)} after the PC woke up"),
-                   f"Many games can't go on after the PC has slept. {LIKELY} Start it again. Next time, save and close the game before the PC sleeps.",
+                   f"Some games can't go on after the PC has slept. {LIKELY} Start it again. Next time, save and close the game before the PC sleeps.",
                    [f"The PC woke up at {clock(f.woke)}.", *_recorded(f)], [], True, True)
     if f.memory and (f.signal or failed) and not no_start and not shut:
         else_ = apart()
@@ -519,7 +523,7 @@ def explain(f: Facts) -> Why:
     if crashed:
         else_ = apart()
         fine = "" if not acs or shut else "Easy Anti-Cheat had already let it start, so this looks like an ordinary crash." if loaded else (
-            "This looks like an ordinary crash, not like a failed security check." if early else "")
+            "This looks like an ordinary crash, not like a failed security check." if early and not else_ else "")
         do = (f"Start it again. If it keeps crashing, {files(s)}." if early or not f.timed else
               f"If you were just closing it, nothing's wrong: some games crash on the way out. If not, start it again, and if it keeps crashing, {files(s)}.")
         return Why("crash", "recorded", titled(f, f" crashed{when}"), told(else_, use[0]) if shut else told(fine, do, else_), _recorded(f),
@@ -640,10 +644,12 @@ def _more_than_a_restart(c: Checks, i: str) -> bool:
     return i in OF_THE_MODE and i in c.failed and bool(fix) and not (fix.startswith("Restart") and not MORE_THAN_A_RESTART.search(fix))
 
 
-def plainly(fix: str) -> str:
-    """An advice of the policy engine in the words of the dashboard's simple view, BitLocker's recovery key first. What that view has no words for stays as it is."""
+def plainly(fix: str, no_chip: bool = False) -> str:
+    """An advice of the policy engine in the words of the dashboard's simple view, BitLocker's recovery key first. What that view has no words for stays as it is.
+    `no_chip`: the security chip is missing, and that's why there's no record of the start."""
     from .dashboard import simple                                    # here: it imports this module
-    return simple.advice(fix)[0]
+    said = simple.advice(fix)[0]
+    return said.replace(simple.NO_RECORD, simple.NO_CHIP) if no_chip else said
 
 
 def _fixes(f: Facts) -> list[str]:
@@ -655,13 +661,14 @@ def _fixes(f: Facts) -> list[str]:
             return ["If restarting the PC doesn't help, ask the game's support, and send them the words that are quoted below."]
         names = f.ready.failing if f.ready else []
         ours, rest = [n for n in names if n in EPIC_NAMES], [n for n in names if n not in EPIC_NAMES]
-        return ([f"{THE_DASHBOARD} says what to do{f' about {words(epic_words(ours))}' if ours else ''}."] if ours or not rest else []) + (
+        says = f"{THE_DASHBOARD} says what to do{f' about {words(epic_words(ours))}' if ours else ''}." if c.known or c.restarted else CHECK_NOW
+        return ([says] if ours or not rest else []) + (
             [f"Ask the game's support about {words(epic_words(rest))}."] if rest else [])
     general = c.mode == "general"
     steps: dict[str, list[str]] = {}                             # one step often helps with several of them
     for i in failed:
         if i in c.fixes and i not in unproven and (not general or i not in OF_THE_MODE or _more_than_a_restart(c, i)):
-            steps.setdefault(plainly(c.fixes[i]), []).append(i)
+            steps.setdefault(plainly(c.fixes[i], "TPM-1" in c.failed), []).append(i)
     todo = [f"{'How to turn on' if switches(ids) else 'About'} {words(['the boot program' if old_loader(i, c.fixes[i]) else SHORT[i] for i in ids])}: {fix}" for fix, ids in steps.items()]
     return [MODE_FIX, *todo] if general else todo or [f"{THE_DASHBOARD} says what to do about each failed check."]
 
@@ -680,7 +687,7 @@ def _refused(f: Facts, said: Said, kind: str, use: list[str], lacks: str, genera
                    _fixes(f) if lacks else ["When you ask Epic's support, send them the line that Fortnite wrote. It's under Details."], True, True)
     title, what, do, todo = EAC_MEANS.get(said.code, EAC_UNKNOWN)
     if said.code == 204 and kind in ("open", "verified"):
-        todo = ["The publisher had turned Linux support on before. Look at the game's news: it may be off for now, or for good."]
+        what, todo = what.replace(NEVER_OR_AGAIN, "has turned Linux support off again"), ["Look at the game's news: Linux support may be off for now, or for good."]
     why = ""
     if said.code not in (204, 505):                               # those two say why; the others leave it open, and these are the likely reasons
         if use:
@@ -698,12 +705,13 @@ def _refused(f: Facts, said: Said, kind: str, use: list[str], lacks: str, genera
                [*_runtime(f), *todo], True, True)
 
 
+NEVER_OR_AGAIN = "hasn't turned on Linux support, or has turned it off again"
 # What a number of Easy Anti-Cheat's launcher means: the end of the title, what happened, what to do, and further steps for the report. Epic publishes no list of them: the meanings are from
 # reports of players and developers (evidence/why-game-quit/README.md). A number that is not here gets no meaning.
 EAC_MEANS = {
-    204: ("its anti-cheat isn't set up for Linux", "Easy Anti-Cheat found no Linux version of itself in this game. Most likely the publisher hasn't turned on Linux support, or has turned it off again.",
+    204: ("its anti-cheat isn't set up for Linux", "Easy Anti-Cheat found no Linux version of itself in this game. Most likely the publisher " + NEVER_OR_AGAIN + ".",
           ONLY_WINDOWS, []),
-    206: ("Easy Anti-Cheat couldn't load", "Easy Anti-Cheat's Linux part didn't load.", "Start the game again and read the small window that opens: newer games say there what's missing.", []),
+    206: ("Easy Anti-Cheat couldn't load", "Easy Anti-Cheat's Linux part didn't load.", "Start the game again. If a small window opens, read it: it can say what's missing.", []),
     210: ("Easy Anti-Cheat had an error", "It wrote \"{words}\" and nothing more.", "Start the game again. If it keeps happening, check the game's files.", []),
     505: ("Easy Anti-Cheat couldn't reach its server", "Online play doesn't work without it. That's most likely a network problem.",
           "Check your internet connection, and turn off any VPN or ad blocker. Then start the game again.", []),
@@ -720,7 +728,7 @@ def _not_on_linux(f: Facts, kind: str, ac: str, use: list[str], soon: bool, ifyo
     dates = sorted(str(e.get("last_reviewed")) for e in f.entries if e.get("last_reviewed"))
     reason = [f"{SILENT} The reason is from TGOS's list of games{f', last checked on {day(dates[0])}' if dates else ''}."]
     if is_steamos(f, kind):
-        reason.append("TGOS isn't SteamOS and doesn't pretend to be.")
+        reason.append("TGOS and SteamOS are two different systems.")
     reason += [t for ac_id, t in OWN_BOX.items() if any(ac_id in (e.get("anti_cheat") or []) for e in f.entries)]
     return Why("steamos" if is_steamos(f, kind) else kind, "known", closed(f, no_linux(f, kind)), f"{_list_says(f, kind, ac)} {LIKELY} {use[0]}{ifyou}", reason, use, True, soon)
 
@@ -787,7 +795,7 @@ def _beside(c: Checks, said: str) -> dict[str, str]:
     """What to do about each check, to stand beside it: only what is not `said` above, and each advice once."""
     out: dict[str, str] = {}
     for i in (*c.failed, *c.open, *c.warned):
-        fix = plainly(c.fixes.get(i, ""))
+        fix = plainly(c.fixes.get(i, ""), "TPM-1" in c.failed)
         if fix and i not in c.unproven and fix not in said and not (MODE_FIX in said and i in OF_THE_MODE and not _more_than_a_restart(c, i)):
             out[i] = "same step as above." if fix in out.values() else fix
     return out
@@ -799,7 +807,7 @@ def report(f: Facts, w: Why, boot_id: str = "") -> Problem:
     todo = [x for x in w.todo if x not in w.summary]              # the summary has said it
     todo += [OPEN_BIOS] if any("BIOS settings" in x and "tapping" not in x for x in todo) else []
     whose = [OURS + (UNLESS if c.failed else "")] if c.known else []
-    lines = [*details(f, w), *whose, *checks_section(c, todo=_beside(c, f"{w.summary} {' '.join(todo)}")).lines]
+    lines = [*details(f, w), *whose, *checks_section(c, todo=_beside(c, f"{w.summary} {' '.join(todo)}"), title=w.title).lines]
     from .dashboard.simple import BITLOCKER, BITLOCKER_AGAIN         # here: it imports this module
     first = next((x for x in (*todo, *lines) if BITLOCKER in x), "")
     todo, lines = ([x if x is first else x.replace(BITLOCKER, BITLOCKER_AGAIN) for x in part] for part in (todo, lines))

@@ -89,7 +89,7 @@ def test_a_loaded_change_that_goes_is_part_of_the_question():
 def test_what_is_done_already_is_said_and_not_offered_again():
     v = back(done=True)
     assert v.back == "done" and v.back_text.startswith("Done already: 0.1.8 starts next") and v.back_text.endswith(
-        "If an update loads a newer version before you restart, that one starts instead; 0.1.8 normally stays on this PC, to go back to.")   # KI-180
+        "If an update loads a newer version before you restart, that one starts instead. 0.1.8 stays on this PC too, as long as there's room for it.")   # KI-180
     assert "Restart" not in back(done=True, restart=False).back_text
     with pytest.raises(ValueError):
         upd.back_command(v)
@@ -276,4 +276,4 @@ def test_the_page_reads_the_real_program():
     out = subprocess.run([sys.executable, "-I", str(FILES / upd.PROGRAM.lstrip("/")), "status", "--json"], capture_output=True, text=True, timeout=60,
                          env={"PATH": "/nonexistent"})
     v = upd.view(CommandResult(upd.STATUS_COMMAND, out.returncode, out.stdout, out.stderr))
-    assert out.returncode == 1 and v.state == "unavailable" and v.message.startswith("rpm-ostree doesn't answer"), out
+    assert out.returncode == 1 and v.state == "unavailable" and v.message.startswith("The state of updates can't be read right now: "), out

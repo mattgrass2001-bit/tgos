@@ -615,7 +615,7 @@ def last_record(boot_id: str) -> float | None:
 
 def noted(off: list[str]) -> list[str]:
     """Other systems do not clear the chipset's note, so it can be about one of them."""
-    return [*(OFF[why] for why in off), *(["If Windows ran after that, it may have happened there."] if off else [])]
+    return [*(OFF[why] for why in off), *(["If Windows ran before TGOS started again, it may have happened there."] if off else [])]
 
 
 def a_report(name: str, when: float, title: str, summary: str, known: list[str], todo: list[str], **more) -> dict:
@@ -640,7 +640,8 @@ def crash_report(f: dict, when: float, crashed: dict, ends: int, off: list[str])
         title, summary = "This PC crashed and had to restart", "The system hit an error and stopped. Anything you hadn't saved is gone."
     elif state == "open":
         title = "This PC stopped without being shut down"
-        summary = f"The system hit an internal error on {on_the_clock(when)}, and after that the PC stopped without shutting down. That error can be why."
+        summary = f"The system hit an internal error on {on_the_clock(when)}, and after that the PC stopped without shutting down."
+        summary += "" if cause in TITLES else " That error can be why."
         known, todo = [*known, *noted(off)], [*todo, THREE_KEYS]
     else:
         title = "The system reported an internal error"

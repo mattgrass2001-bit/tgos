@@ -155,6 +155,9 @@ def _read_cmdline(path: Path) -> str:
         return ""
 
 
+GONE = "General mode was chosen, but its entry in the boot menu is gone, so the PC starts as usual"
+
+
 def not_protected(default: dict) -> str:
     """Why the next ordinary start isn't Protected Gaming Mode, and what to do; "" if it is. `default`: the boot menu's first entry, from bootentries.status."""
     if default.get("tgos_mode") == "protected":
@@ -183,17 +186,16 @@ def status(boot: Path = be.BOOT, sysroot: Path = be.SYSROOT, cmdline_path: Path 
     if root_only:
         next_boot = {"mode": "unknown", "entry": "?",
                      "note": "only shown to an administrator (sudo tgos mode status)"}
-    elif nxt.startswith(be.ENTRY_ID_PREFIX):
-        next_boot = {"mode": "general" if nxt in general_ids else "protected",
-                     "entry": nxt if nxt in general_ids else "default",
-                     "note": "" if nxt in general_ids else f"next_entry={nxt} does not exist; GRUB falls back to the default entry"}
-    elif nxt:
+    elif nxt in general_ids:
+        next_boot = {"mode": "general", "entry": nxt, "note": ""}
+    elif nxt and not nxt.startswith(be.ENTRY_ID_PREFIX):
         next_boot = {"mode": "unknown", "entry": nxt, "note": "next_entry set by something other than TGOS"}
     elif default is None:
         next_boot = {"mode": "unknown", "entry": "?", "note": f"the boot menu's settings weren't found: {'; '.join(errors)}"}
     else:
         dmode = default.get("tgos_mode")
-        next_boot = {"mode": dmode if dmode in ("protected", "general") else "unmarked", "entry": "default", "note": not_protected(default)}
+        next_boot = {"mode": dmode if dmode in ("protected", "general") else "unmarked", "entry": "default",
+                     "note": not_protected(default) or (GONE if nxt else "")}         # a chosen entry that isn't there: GRUB takes the default one
     return {
         "current_mode": mode_from_cmdline(cmdline),
         "kernel_cmdline": cmdline,

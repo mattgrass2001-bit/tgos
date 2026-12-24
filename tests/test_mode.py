@@ -104,9 +104,22 @@ def test_status_next_boot(system, tmp_path):  # noqa: F811
     assert st["general_entries_up_to_date"] and len(st["general_entries"]) == 2
     _env_file(boot, {"next_entry": "tgos-general-7"})
     st = md.status(boot, sysroot, cmd, root)
-    assert st["next_boot"]["mode"] == "protected" and "does not exist" in st["next_boot"]["note"]
+    assert st["next_boot"] == {"mode": "protected", "entry": "default",
+                               "note": "General mode was chosen, but its entry in the boot menu is gone, so the PC starts as usual"}
     _env_file(boot, {"next_entry": "1"})
     assert md.status(boot, sysroot, cmd, root)["next_boot"]["mode"] == "unknown"
+
+
+def test_a_chosen_entry_that_is_gone_promises_no_protection_that_the_default_entry_lacks(system, tmp_path):  # noqa: F811
+    """GRUB starts the default entry then, and that one can have lost its protection settings (review of E-760)."""
+    boot, sysroot, root = system
+    cmd = tmp_path / "cmdline"
+    cmd.write_text("rw tgos.mode=protected\n")
+    p = boot / "loader.1" / "entries" / "ostree-2.conf"
+    p.write_text(p.read_text().replace(" tgos.mode=protected", ""))
+    _env_file(boot, {"next_entry": "tgos-general-7"})
+    now = md.status(boot, sysroot, cmd, root)["next_boot"]
+    assert now["mode"] == "unmarked" and now["entry"] == "default" and "ujust tgos-restore-parameters" in now["note"]
 
 
 def test_boot_sync_clears_consumed_one_shot(system, tmp_path):  # noqa: F811

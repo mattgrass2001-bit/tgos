@@ -1063,10 +1063,10 @@ def test_status_does_not_guess_when_systemctl_does_not_answer(fu, capsys):
         assert lines[6] == "Daily update: its timer (uupd.timer) isn't on this system, or systemd doesn't answer."
 
 
-@pytest.mark.parametrize("fault, why", [(subprocess.TimeoutExpired(["rpm-ostree"], 30), "it took too long"),
-                                        (subprocess.CalledProcessError(1, ["rpm-ostree"]), "it gave an error"),
-                                        (FileNotFoundError("rpm-ostree"), "it gave an error"),
-                                        (ValueError("Expecting value"), "it gave an error")])
+@pytest.mark.parametrize("fault, why", [(subprocess.TimeoutExpired(["rpm-ostree"], 30), "took too long to answer"),
+                                        (subprocess.CalledProcessError(1, ["rpm-ostree"]), "gave an error"),
+                                        (FileNotFoundError("rpm-ostree"), "gave an error"),
+                                        (ValueError("Expecting value"), "gave an error")])
 def test_status_says_plainly_when_rpm_ostree_does_not_answer(fu, capsys, fault, why):
     """No exception's text for a person (review M2)."""
     def run(cmd, timeout=30):
@@ -1075,7 +1075,7 @@ def test_status_says_plainly_when_rpm_ostree_does_not_answer(fu, capsys, fault, 
     assert fu.main(["x", "status"]) == 1
     assert capsys.readouterr().out.splitlines() == [
         "What updates do on this PC. Nothing is changed.",
-        f"rpm-ostree doesn't answer ({why}), so the state of updates can't be read right now. Nothing was changed. Try again in a minute; `rpm-ostree status` shows the same."]
+        f"The state of updates can't be read right now: the system's update service (rpm-ostree) {why}. Try again in a minute. If it's the same then, restart the PC."]
     assert fu.logged == []
 
 
@@ -1138,14 +1138,14 @@ RAN = TIMER_ON["uupd.service"]
     ({**ON, "UnitFileState": "enabled-runtime"}, RAN, "on, next run Wed 2026-12-16 04:00:00 CST;"),
     ({**ON, "UnitFileState": "static"}, RAN, "on, next run"),
     ({**ON, "LoadState": "masked", "UnitFileState": "masked", "ActiveState": "inactive"}, RAN,
-     "switched off for good (uupd.timer is masked): no update comes by itself."),
-    ({**ON, "LoadState": "masked", "UnitFileState": "masked-runtime"}, RAN, "switched off for good (uupd.timer is masked): no update comes by itself."),
+     "switched off (uupd.timer is masked), so no update comes by itself. To turn it on again, run `sudo systemctl unmask uupd.timer` in Konsole, then restart the PC."),
+    ({**ON, "LoadState": "masked", "UnitFileState": "masked-runtime"}, RAN, "switched off (uupd.timer is masked), so no update comes by itself. To turn it on again, run `sudo systemctl unmask uupd.timer` in Konsole, then restart the PC."),
     ({"LoadState": "not-found"}, RAN, "its timer (uupd.timer) isn't on this system, or systemd doesn't answer."),
     ({}, {}, "its timer (uupd.timer) isn't on this system, or systemd doesn't answer."),
     ({**ON, "NextElapseUSecRealtime": ""}, RAN, "on; last run ended Tue 2026-12-15 04:03:12 CST, without an error."),
     # the service itself may be switched off too: then the timer starts nothing
-    (ON, {**RAN, "LoadState": "masked"}, "switched off for good (uupd.service is masked): no update comes by itself."),
-    ({**ON, "ActiveState": "failed"}, {**RAN, "LoadState": "masked"}, "switched off for good (uupd.service is masked): no update comes by itself."),
+    (ON, {**RAN, "LoadState": "masked"}, "switched off (uupd.service is masked), so no update comes by itself. To turn it on again, run `sudo systemctl unmask uupd.service` in Konsole, then restart the PC."),
+    ({**ON, "ActiveState": "failed"}, {**RAN, "LoadState": "masked"}, "switched off (uupd.service is masked), so no update comes by itself. To turn it on again, run `sudo systemctl unmask uupd.service` in Konsole, then restart the PC."),
     # the service: its last run, or that it runs now
     (ON, {**RAN, "ActiveState": "failed", "SubState": "failed", "Result": "exit-code"},
      "on, next run Wed 2026-12-16 04:00:00 CST; last run ended Tue 2026-12-15 04:03:12 CST, with an error."),
@@ -1433,7 +1433,7 @@ def test_the_page_hears_that_nothing_can_be_said(fu, capsys):
     pc = PC([])
     pc.service = False
     doc = page(fu, capsys, None, rc=1, pc=pc)
-    assert doc["error"].startswith("rpm-ostree doesn't answer (it gave an error), so the state of updates can't be read right now.")
+    assert doc["error"].startswith("The state of updates can't be read right now: the system's update service (rpm-ostree) gave an error. ")
 
 
 # --- updates that do not come (D-387) -----------------------------------------------------------------------------------------------------------------------------------------

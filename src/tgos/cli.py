@@ -121,8 +121,7 @@ def cmd_status(args) -> int:
     if hasattr(os, "geteuid") and os.geteuid() != 0:
         # Without root the event log and EFI variables are unreadable; reporting that as platform failures would be
         # made-up evidence (review agent-6).
-        print("tgos status must run as root (it reads the TPM event log and EFI variables). Use sudo, or the "
-              "TGOS Security dashboard.", file=sys.stderr)
+        print("`tgos status` needs an administrator's rights. Run `ujust tgos-status` instead, or open the TGOS Security Dashboard.", file=sys.stderr)
         return EXIT_PRIVILEGE
     rt = collectors.collect_runtime()
     local = collectors.collect_local_measured_boot()

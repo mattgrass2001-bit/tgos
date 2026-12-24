@@ -243,7 +243,7 @@ Details
   The game didn't say why it closed. Epic publishes what Easy Anti-Cheat needs on Linux, and TGOS checks for the same things.
   It ran from 05:03:44 to 05:03:58.
   These are TGOS's own security checks of this PC, not the game's.
-  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  The results below describe the virtual machine, not a real PC.
   ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1)
   (14 lines: Passed)
   Measured at 04:48 on 2026-12-16.
@@ -278,11 +278,11 @@ Game X closed after 14 seconds: its anti-cheat isn't set up for Linux
 =====================================================================
 2026-12-16 05:03
 
-Easy Anti-Cheat found no Linux version of itself in this game. Most likely the publisher hasn't turned on Linux support, or has turned it off again. No setting on this PC changes that. To play it, use Windows.
+Easy Anti-Cheat found no Linux version of itself in this game. Most likely the publisher has turned Linux support off again. No setting on this PC changes that. To play it, use Windows.
 
 What you can do
 ---------------
-  The publisher had turned Linux support on before. Look at the game's news: it may be off for now, or for good.
+  Look at the game's news: Linux support may be off for now, or for good.
 
 Details
 -------
@@ -303,7 +303,7 @@ Game X closed after 14 seconds: Easy Anti-Cheat couldn't load
 =============================================================
 2026-12-16 05:03
 
-Easy Anti-Cheat's Linux part didn't load. Start the game again and read the small window that opens: newer games say there what's missing.
+Easy Anti-Cheat's Linux part didn't load. Start the game again. If a small window opens, read it: it can say what's missing.
 
 What you can do
 ---------------
@@ -407,7 +407,7 @@ Game X crashed after 70 seconds
 ===============================
 2026-12-16 05:04
 
-This looks like an ordinary crash, not like a failed security check. Start it again. If it keeps crashing, check the game's files in Steam. Also: the memory protection (IOMMU) isn't on. Easy Anti-Cheat needs that.
+Start it again. If it keeps crashing, check the game's files in Steam. Also: the memory protection (IOMMU) isn't on. Easy Anti-Cheat needs that.
 
 What you can do
 ---------------
@@ -614,7 +614,7 @@ Reason from: likely. Saved, with a notice.
 ================================================
 2026-12-16 13:06
 
-Many games can't go on after the PC has slept. That's most likely why the game closed. Start it again. Next time, save and close the game before the PC sleeps.
+Some games can't go on after the PC has slept. That's most likely why the game closed. Start it again. Next time, save and close the game before the PC sleeps.
 
 Details
 -------
@@ -909,7 +909,7 @@ On Linux, its anti-cheat (BattlEye) has only let it run on SteamOS, Valve's own 
 Details
 -------
   The game didn't say why it closed. The reason is from TGOS's list of games, last checked on December 22, 2026.
-  TGOS isn't SteamOS and doesn't pretend to be.
+  TGOS and SteamOS are two different systems.
   It ran from 05:03:44 to 05:05:24.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
@@ -940,7 +940,7 @@ Details
   These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
   ✘ Failed: No working TPM 2.0 security chip was found (TPM-1).
   ✘ Failed: Secure Boot is off or not set up (SB-1).
-  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: If this PC also has Windows, get its BitLocker recovery key first here too. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart. TGOS can only check this once the problem with the record of the PC's start is fixed.
+  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: If this PC also has Windows, get its BitLocker recovery key first here too. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart. TGOS can only check this once the security chip (TPM) works.
   ? Not proven, because without the security chip (TPM) nothing can prove it: "The start of the PC was recorded in the security chip" (MB-1)
   ? Not proven, because without the security chip (TPM) nothing can prove it: "Only signed drivers can be loaded" (K-2)
   ? Not proven, because without the security chip (TPM) nothing can prove it: "The kernel is locked against changes from the start (lockdown)" (K-3)
@@ -1015,7 +1015,7 @@ Game X closed after 14 seconds: its anti-cheat needs Secure Boot
 ================================================================
 2026-12-16 05:03
 
-Secure Boot isn't on. That's most likely why the game closed. The Overview page of the TGOS Security Dashboard says what to do about Secure Boot.
+Secure Boot isn't on. That's most likely why the game closed. Open the TGOS Security Dashboard and press "Check now". The Overview page then says what to do.
 
 Details
 -------
@@ -1032,11 +1032,11 @@ Game X closed: its anti-cheat isn't set up for Linux
 ====================================================
 2026-12-16 05:03
 
-Easy Anti-Cheat found no Linux version of itself in this game. Most likely the publisher hasn't turned on Linux support, or has turned it off again. No setting on this PC changes that. To play it, use Windows.
+Easy Anti-Cheat found no Linux version of itself in this game. Most likely the publisher has turned Linux support off again. No setting on this PC changes that. To play it, use Windows.
 
 What you can do
 ---------------
-  The publisher had turned Linux support on before. Look at the game's news: it may be off for now, or for good.
+  Look at the game's news: Linux support may be off for now, or for good.
 
 Details
 -------
@@ -1363,7 +1363,6 @@ That was at 05:08, while Game X was running, and the driver restarted the part o
 What happened
 -------------
   The graphics card stopped responding at 05:08, while Game X was running, and the driver restarted the part of it that had stopped. The program whose work was stopped loses its picture then, and most games close or freeze.
-  The log doesn't show what caused it.
 
 What you can do
 ---------------
@@ -1393,7 +1392,6 @@ That was at 05:08, while Game X was running, and the driver couldn't restart it.
 What happened
 -------------
   The graphics card stopped responding at 05:08, while Game X was running, and the driver couldn't restart it. Every open program can lose its picture then, and most games close or freeze.
-  The log doesn't show what caused it.
 
 What you can do
 ---------------
@@ -1424,7 +1422,6 @@ What happened
 -------------
   At 05:08 the graphics card stopped responding, and the driver restarted it. Every open program loses its picture then, and most games close or freeze.
   The desktop needs the card too. If it can't go on after that, it ends, and the login screen comes back.
-  The log doesn't show what caused it.
 
 What you can do
 ---------------
@@ -1453,8 +1450,7 @@ That was on December 16 at 05:08. The restart gave the card a fresh start, so ju
 What happened
 -------------
   On December 16 at 05:08 the graphics card stopped responding, and the driver couldn't restart it. Soon after that the PC was restarted or switched off.
-  After a stop like that, the screen can stay black even though the rest of the PC still works. The next start begins from scratch, so the problem doesn't carry over.
-  The log doesn't show what caused it.
+  After a stop like that, the screen can stay black even though the rest of the PC still works. The next start begins from scratch, for the card too.
 
 What you can do
 ---------------

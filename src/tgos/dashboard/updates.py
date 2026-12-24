@@ -34,9 +34,9 @@ NOT_STARTING = ("Restart the PC. At every start the boot menu shows for five sec
                 "do it again with \"(ostree:2)\", if the menu has it. Once one has started, open this page again: it tells you what to keep.")
 KEPT = ("Your files, games and saves in your home folder stay. System settings that changed since the update are the way they were in {keep}: if you changed your "
         "password since then, the old one is back, and Wi-Fi networks saved for all users since then are gone.")
-UNTIL_THEN = "Until then this PC doesn't have the fixes in {leave}, and a game that asks for a newer version may turn this PC away."
+UNTIL_THEN = "Until then this PC doesn't have the fixes in {leave}."
 # An update loaded before that restart starts instead. tgos-keep-version then keeps the version to go back to, if there is room (KI-180, D-157).
-SOON = "If an update loads a newer version before you restart, that one starts instead; {keep} normally stays on this PC, to go back to."
+SOON = "If an update loads a newer version before you restart, that one starts instead. {keep} stays on this PC too, as long as there's room for it."
 BUSY = "Nothing was changed: the dashboard is still busy with something else. Try again in a moment."
 ON_HOLD = "nothing newer: "                      # tgos-failed-updates, follows(): how the words for a held version or build begin
 HELD = re.compile(re.escape(ON_HOLD) + r"held on (.+) \(`(ujust tgos-updates(?: dev)?)` ends that\)(.*)")

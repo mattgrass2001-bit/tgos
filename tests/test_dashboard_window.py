@@ -261,7 +261,7 @@ def test_after_going_back_the_page_is_read_again_and_a_restart_offered(screen):
     s.finish(0)
     heading, body = s.dialog.said()
     assert heading == "Restart now?" and body.startswith("From the next restart on, this PC runs TGOS 0.1.8. Updates skip 0.1.9. If an update loads a newer "
-                                                         "version before you restart, that one starts instead; 0.1.8 normally stays on this PC")
+                                                         "version before you restart, that one starts instead. 0.1.8 stays on this PC too")
     assert s.dialog.answers() == {"cancel": "Later", "yes": "Restart now"} and s.ran[2:] == [upd.STATUS_COMMAND]
     s.finish(doc=DOC | {"next": NEXT, "back": BACK | {"done": True}})
     assert "Done already: 0.1.8 starts next" in s.text() and s.button("Go back") is None

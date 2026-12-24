@@ -173,7 +173,7 @@ def read_disk(name: str, seconds: float = PER_DISK_SECONDS, run=None) -> dict:
         entry["reasons"] = [f"smartctl could not be started: {clean(e.strerror or e)}"]
         return entry
     if status is None:
-        entry["verdict"], entry["reasons"] = "warning", [f"It didn't answer for {seconds:.0f} seconds when the PC started"]
+        entry["verdict"], entry["reasons"] = "warning", ["It didn't answer in time when the PC started"]
         return entry
     try:
         report = json.loads(out or "")

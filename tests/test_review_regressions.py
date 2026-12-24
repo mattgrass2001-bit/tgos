@@ -528,7 +528,7 @@ def test_verifier7_ek_certificate_falls_back_to_the_manufacturer_service(tmp_pat
 def test_agent6_status_refuses_to_guess_without_root(monkeypatch, capsys):
     monkeypatch.setattr(os, "geteuid", lambda: 1000)
     assert cli.main(["status"]) == 4
-    assert "must run as root" in capsys.readouterr().err
+    assert "Run `ujust tgos-status` instead" in capsys.readouterr().err
 
 
 def _sha1_only(raw: bytes) -> bytes:

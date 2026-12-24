@@ -176,7 +176,7 @@ def test_easy_anti_cheats_own_words_win_over_every_guess(pc):
 
 
 @pytest.mark.parametrize("code,said,must", [
-    (206, "Failed to load the anti-cheat module.", "Easy Anti-Cheat's Linux part didn't load. Start the game again and read the small window"),
+    (206, "Failed to load the anti-cheat module.", "Easy Anti-Cheat's Linux part didn't load. Start the game again. If a small window opens, read it"),
     (210, "Unexpected error. (#1)", 'It wrote "Unexpected error. (#1)" and nothing more. Start the game again.'),
     (505, "Could not reach the Easy Anti-Cheat CDN, launching with null client", "That's most likely a network problem. Check your internet connection"),
     (777, "Something new", 'It wrote: "Something new". Start the game again.')])
@@ -725,7 +725,7 @@ def test_the_dashboard_is_not_said_to_know_what_it_does_not():
     w, _ = of([entry()], ready=L.Readiness(T0, ["Btf", "SomethingNew"]), checks=W.Checks())
     assert w.todo == ['Ask the game\'s support about "Btf" and "SomethingNew".'] and w.summary.endswith(w.todo[0])
     w, _ = of([entry()], ready=L.Readiness(T0, ["SecureBoot", "SomethingNew"]), checks=W.Checks())
-    assert w.todo == [f"{W.THE_DASHBOARD} says what to do about Secure Boot.", 'Ask the game\'s support about "SomethingNew".']
+    assert w.todo == [W.CHECK_NOW, 'Ask the game\'s support about "SomethingNew".']
 
 
 def test_advice_for_a_warning_or_an_unclear_check_is_not_dropped():
@@ -754,7 +754,7 @@ def test_a_virtual_machine_is_never_hidden():
     assert c.virtual and c.warned == ["TPM-1"]
     w, text = of([entry()], checks=c)
     assert w.cause == "not_ready" and w.title.endswith("its anti-cheat doesn't support virtual machines") and w.summary.startswith("TGOS is running in a virtual machine.")
-    assert "This is a virtual machine. The results describe the virtual machine, not a real PC" in text
+    assert "The results below describe the virtual machine, not a real PC." in text and "may refuse" not in text                   # the title has said that its anti-cheat does
     assert "The PC has a TPM 2.0 security chip" not in text and "nothing shows that it's a real chip (TPM-1)" in text
     assert W.read_checks({**status(TPM_1="pass"), "verdict": {"state": "met_on_virtual_tpm", "counted_checks": ["TPM-1"]}}, "b").virtual
 
@@ -991,6 +991,26 @@ def test_a_recorded_crash_is_not_blamed_on_the_anti_cheat():
     assert w.summary == f"The game doesn't support Linux anyway. The publisher hasn't turned on Linux support for its anti-cheat, BattlEye. {W.ONLY_WINDOWS}"
     assert "not like a failed security check" not in w.summary                # nobody knows that of a game that lets no Linux PC in
     assert w.todo[0] == W.ONLY_WINDOWS
+
+
+def test_a_crash_is_not_said_to_be_no_failed_check_where_one_has_failed():
+    """The report named the failed check three sentences later (review of E-760)."""
+    clean_, _ = of([entry()], crash=6)
+    assert clean_.summary.startswith("This looks like an ordinary crash, not like a failed security check. Start it again.")
+    w, _ = of([entry()], crash=6, checks=failing("IO-1"))
+    assert w.title == "Game X crashed after 20 seconds" and w.summary.startswith("Start it again. If it keeps crashing,") and "the memory protection (IOMMU) isn't on" in w.summary
+
+
+def test_without_a_security_chip_no_second_fault_is_named():
+    """The record of the start is missing because the chip is: the dashboard said so, and the report sent the player to look for "the problem with the record" (review of E-760)."""
+    from tgos.dashboard import simple
+    from tgos.policy.checks import REMEDIATION
+    fix = f"{REMEDIATION['iommu_fw']} {REMEDIATION['no_cmdline']}"
+    for missing, says, never in (("TPM-1", simple.NO_CHIP, simple.NO_RECORD), ("MB-1", simple.NO_RECORD, simple.NO_CHIP)):
+        c = W.Checks([i for i in ALL if i not in (missing, "IO-1")], [missing, "IO-1"], [], {"IO-1": fix}, "protected")
+        for entries in (RICOCHET, [entry()]):                     # beside the check, and among the steps
+            text = of(entries, checks=c)[1]
+            assert says in text and never not in text, text
 
 
 def test_only_the_online_play_of_a_game_with_a_story_mode_is_closed(pc):
@@ -1363,7 +1383,7 @@ def test_small_things_that_only_a_changed_program_would_show(pc):
     assert "Also: " not in w.summary                                                            # Epic's servers had let the player in
     for status, kind in (("fully_verified", "verified"), ("platform_requirements_satisfied", "open")):
         e = entry(profile="proton-runtime", status=status)
-        assert G.advice(e).kind == kind and "The publisher had turned Linux support on before." in of([e], said=[L.Said("Easy Anti-Cheat", False, "x", 204)])[0].todo[0]
+        assert G.advice(e).kind == kind and "Most likely the publisher has turned Linux support off again." in of([e], said=[L.Said("Easy Anti-Cheat", False, "x", 204)])[0].summary
 
 
 def test_small_things_that_only_a_changed_program_would_show_too():
@@ -1559,7 +1579,7 @@ def test_every_line_that_a_report_can_hold():
     f = W.Facts(L.Session("steam", "5", T0, T0 + 40, 0), "X", [entry()])
     assert W.report(f, W.explain(f)).time == P.utc(T0 + 40)                               # the time of the end
     w, _ = of([entry(profile="proton-runtime")], said=[L.Said("Easy Anti-Cheat", False, "x", 204)])
-    assert "had turned Linux support on before." in w.todo[0] and w.cause == "refused"
+    assert "the publisher has turned Linux support off again." in w.summary and w.todo[0] == "Look at the game's news: Linux support may be off for now, or for good." and w.cause == "refused"
 
 
 def test_the_report_has_two_parts_and_says_nothing_twice():
@@ -2286,7 +2306,7 @@ def test_nothing_to_repair_is_only_said_of_a_whole_result():
     assert passed in of([entry()], ready=L.Readiness(T0, ["SecureBoot"]))[1]
     for c in (W.Checks(), W.Checks(restarted=True), W.Checks([i for i in ALL if i != "SB-1"], [], ["SB-1"])):
         w, text = of([entry()], checks=c, ready=L.Readiness(T0, ["SecureBoot"]))
-        assert passed not in text and w.todo[0] == f"{W.THE_DASHBOARD} says what to do about Secure Boot."
+        assert passed not in text and w.todo[0] == (f"{W.THE_DASHBOARD} says what to do about Secure Boot." if c.known or c.restarted else W.CHECK_NOW)       # there it says so only after a check
     w, text = of([entry()], checks=W.Checks(), said=[L.Said("Fortnite", False, "Sanction state updated: x", 2)])
     assert passed not in text and "Restart the PC and start the game again. If that doesn't help, ask Epic's support." in w.summary
 

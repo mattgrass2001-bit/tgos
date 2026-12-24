@@ -387,7 +387,7 @@ def clock(at: float) -> str:
 
 def _report(s: Stop, title: str, summary: str, what: list[str], todo: list[str], boot: str = "", more: list[str] = ()) -> Problem:
     """`boot`: the start of the PC in which the advice still helps. In a later one the page Problems says that it's over (D-385)."""
-    sections = [Section("What happened", [*what, "The log doesn't show what caused it."]), Section("What you can do", todo), Section("Details", [*seen(s), *more])]
+    sections = [Section("What happened", what), Section("What you can do", todo), Section("Details", [*seen(s), *more])]
     return Problem("graphics", problems.make_id("graphics", s.at), problems.utc(s.at), clean(title, problems.MAX_TITLE), clean(summary, problems.MAX_SUMMARY),
                    [Section(x.heading, [clean(line, problems.MAX_LINE) for line in x.lines]) for x in sections], str(uuid.UUID(boot)) if boot else "")
 
@@ -419,7 +419,7 @@ def at_the_login(s: Stop, same_start: bool) -> Problem:
     return _report(s, "The graphics card stopped responding before the PC was restarted",
                    f"That was on {on_the_clock(s.at)}. The restart gave the card a fresh start, so just play on. If the screen ever stays black, {KEYS}, once. The PC should restart within two minutes.",
                    [f"On {on_the_clock(s.at)} the graphics card stopped responding, and {how(s)}. Soon after that the PC was restarted or switched off.",
-                    "After a stop like that, the screen can stay black even though the rest of the PC still works. The next start begins from scratch, so the problem doesn't carry over."],
+                    "After a stop like that, the screen can stay black even though the rest of the PC still works. The next start begins from scratch, for the card too."],
                    [f"If the screen ever stays black, {ONCE} {OR_ELSE}", AGAIN, AFTER_AN_UPDATE], more=more)
 
 

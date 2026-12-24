@@ -2054,7 +2054,8 @@ def daily() -> tuple[str, str]:
     nxt = f", next run {timer['NextElapseUSecRealtime']}" if active and timer.get("NextElapseUSecRealtime") else ""
     for unit, masked in ((DAILY[0], load == "masked" or state.startswith("masked")), (DAILY[1], run.get("LoadState") == "masked")):
         if masked:
-            return f"Daily update: switched off for good ({unit} is masked): no update comes by itself.", f"{what} {do}".strip()
+            return (f"Daily update: switched off ({unit} is masked), so no update comes by itself. To turn it on again, run `sudo systemctl unmask {unit}` in Konsole, then restart the PC.",
+                    f"{what} {do}".strip())
     if load != "loaded":
         return f"Daily update: its timer ({DAILY[0]}) isn't on this system, or systemd doesn't answer.", f"{what} {do}".strip()
     if state in ENABLED and active:
@@ -2135,7 +2136,9 @@ def could_not_be_written(why: str, deps: list[dict]) -> str:
         return (f"The last update couldn't be installed, because {why}. Delete something big, a game for example, then "
                 + ("restart the PC." if new else "run `ujust update` in Konsole and restart the PC."))
     if why not in (FULL["/boot"], NO_ROOM):
-        return f"The last update couldn't be installed: {why}. " + ("The next restart tries what's loaded now." if new else "This PC stays on its version until that works.")
+        return f"The last update couldn't be installed: {why}. " + (
+            "The next restart tries what's loaded now." if new else
+            "This PC stays on its version until that works. To try again now, run `ujust update` in Konsole, then restart the PC.")
     said = f"The last update couldn't be installed, because {why}. "
     pinned = [(n, d) for n, d in enumerate(deps) if d.get("pinned") is True and d.get("booted") is not True]        # ostree counts its places so too
     if not pinned:
@@ -2152,9 +2155,9 @@ def facts() -> dict:
     try:
         doc = status()
     except (OSError, subprocess.SubprocessError, ValueError) as exc:
-        why = "it took too long" if isinstance(exc, subprocess.TimeoutExpired) else "it gave an error"
-        return out | {"error": f"rpm-ostree doesn't answer ({why}), so the state of updates can't be read right now. Nothing was changed. Try again in a minute; "
-                               "`rpm-ostree status` shows the same."}
+        why = "took too long to answer" if isinstance(exc, subprocess.TimeoutExpired) else "gave an error"
+        return out | {"error": f"The state of updates can't be read right now: the system's update service (rpm-ostree) {why}. Try again in a minute. "
+                               "If it's the same then, restart the PC."}
     deps = doc.get("deployments") or []
     running = next((d for d in deps if d.get("booted") is True), None)
     staged, nxt = loaded(deps), next_start(deps)
@@ -2281,8 +2284,8 @@ def back() -> int:
         print(f"Not in {short(good)}: {missing(p)}. If you still need any of it, make the change again there (`sudo rpm-ostree install NAME` for a package).")
     if p["drop"]:
         print(f"A copy of {short(bad)} that is loaded for the next start is removed.")
-    print(f"Updates go on: the next version that is published is loaded as usual. Until then this PC doesn't have the fixes in {short(bad)}, and a "
-          "game that asks for a newer version may turn this PC away. Your files in your home folder are not touched; system "
+    print(f"Updates go on: the next version that is published is loaded as usual. Until then this PC doesn't have the fixes in {short(bad)}. "
+          "Your files in your home folder are not touched; system "
           f"settings that changed since the update (a new password, a Wi-Fi network saved for all users) are as they were in {short(good)}.")
     if not reply(f"Keep {short(good)} and skip {short(bad)}?"):
         print("Nothing changed.")

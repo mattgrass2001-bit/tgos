@@ -980,7 +980,7 @@ def test_the_pc_says_why_it_went_off(here, bits, title, fact, help):
     assert here.collect() == 0
     r = one_report(here)
     assert r["title"] == title and r["summary"] == "It was running until December 22 at about 14:38, then it stopped without shutting down." and r["time"] == "2026-12-22T20:38:54Z"
-    assert r["sections"][0]["lines"] == [fact, "If Windows ran after that, it may have happened there."] and help in said(r) and "most likely" not in said(r)
+    assert r["sections"][0]["lines"] == [fact, "If Windows ran before TGOS started again, it may have happened there."] and help in said(r) and "most likely" not in said(r)
     told = title != "This PC stopped without being shut down"
     assert r["id"] == ("system-crash-20261222T203854Z" if told else "unclean-end-20261222T200000Z")
     assert r.get("crash") == ({"notice": True, "panic": False, "reason": "too_hot" if "hot" in title else "machine_check", "version": "0.1.10", "last_restart": False} if told else None)
@@ -1029,7 +1029,8 @@ def test_an_error_and_then_a_sudden_end(here, bits, title, fact):
     here.kernel_said = [NOTED.format(1, x) for x in bits]
     here.collect()
     r = here.report()
-    assert r["title"] == title and r["summary"] == "The system hit an internal error on December 22 at 15:37, and after that the PC stopped without shutting down. That error can be why."
+    assert r["title"] == title and r["summary"] == "The system hit an internal error on December 22 at 15:37, and after that the PC stopped without shutting down." + (
+        "" if FLOOD in bits else " That error can be why.")          # the title has named the cause
     assert fact in said(r) and "can't tell" not in said(r) and "Next time it freezes, hold the left Ctrl, left Alt and Delete keys down" in said(r) and len(here.files()) == 3
     assert r["crash"] == {"notice": True, "panic": False, "reason": "machine_check" if FLOOD in bits else "null_pointer", "version": "0.1.10", "last_restart": False}
 

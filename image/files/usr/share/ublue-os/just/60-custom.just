@@ -3,7 +3,7 @@
 # one name the one in this file runs: that is how `ujust check-anticheat` loses Bazzite's options that change the
 # protected kernel parameters (image/build/rollback-check.py relies on it, and build.sh looks).
 
-# TGOS platform-integrity status from this boot's TPM-backed measurements (EAC Linux v2 checks)
+# Check this PC: does it meet the security requirements of Easy Anti-Cheat for Linux, and if not, what to do
 [group("tgos")]
 [no-exit-message]
 tgos-status:
@@ -314,7 +314,7 @@ install-epic-games-launcher:
     echo "This downloads the Epic Games Launcher for Linux (Preview) from Epic Games:"
     echo "  ${URL}"
     echo "Epic supports the AppImage on Fedora-family systems. You get Epic's own file, unchanged."
-    echo "No kernel parameters are needed: Protected Gaming Mode already measures the ones Epic's guide lists for Bazzite."
+    echo "You can skip the kernel parameters in Epic's guide for Bazzite: Protected Gaming Mode already has them."
     read -rp "Continue? [y/N] " answer || answer=""
     [[ ${answer,,} == y* ]] || exit 0
     mkdir -p "${HOME}/Applications" "${HOME}/.local/share/applications"
