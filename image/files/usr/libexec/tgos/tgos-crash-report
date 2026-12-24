@@ -559,9 +559,9 @@ HELP = {"machine_check": ["That's usually an overclock or undervolt, a memory pr
         "out_of_memory": ["Close big programs before you play, web browsers with many tabs first. System Monitor shows what uses the most."],
         "drive": ["If it happens again, the drive may be failing: copy what matters to you to another drive."],
         "asked_for": ["There's nothing to fix."]}
-FREEZE_HELP = [f"If the PC froze or went off by itself and that happens again, check that it doesn't get too hot. {OVERCLOCK}",      # the keys: D-290
-               "Next time it freezes, hold the left Ctrl key, the left Alt key and the Delete key down together for five seconds, once, and wait two minutes: the PC should close everything and "
-               "restart. If that does nothing, hold the power button."]
+THREE_KEYS = ("Next time it freezes, hold the left Ctrl key, the left Alt key and the Delete key down together for five seconds, once, and wait two minutes: the PC should close everything and "
+              "restart. If that does nothing, hold the power button.")       # D-290
+FREEZE_HELP = [f"If the PC froze or went off by itself and that happens again, check that it doesn't get too hot. {OVERCLOCK}", THREE_KEYS]
 
 
 def on_the_clock(when: float) -> str:
@@ -641,7 +641,7 @@ def crash_report(f: dict, when: float, crashed: dict, ends: int, off: list[str])
     elif state == "open":
         title = "This PC stopped without being shut down"
         summary = f"The system hit an internal error on {on_the_clock(when)}, and after that the PC stopped without shutting down. That error can be why."
-        known += noted(off)
+        known, todo = [*known, *noted(off)], [*todo, THREE_KEYS]
     else:
         title = "The system reported an internal error"
         summary = "The system hit an internal error" + (" during a shutdown." if late else ". The PC kept running until it was shut down." if state == "stopping" else ".")
@@ -654,8 +654,8 @@ def crash_report(f: dict, when: float, crashed: dict, ends: int, off: list[str])
     if crashed.get("version"):
         known.append(f"TGOS {crashed['version']} was running.")
     if ends >= MAX_ENDS and cause not in TITLES:             # after a hardware error the kernel restarts the PC in any case
-        todo = [*todo, f"This PC has now stopped {ends} times in a row without shutting down. If it crashes again before a normal restart or shutdown, it won't restart by itself: "
-                       "hold the power button to turn it off."]
+        todo = [f"This PC has now stopped {ends} times in a row without shutting down. If it crashes again before a normal restart or shutdown, it won't restart by itself: hold the power button "
+                "to turn it off.", *(x for x in todo if x != SOFTWARE_HELP[0])]
     return a_report(f"system-crash-{stamp(when)}", when, TITLES.get(cause, title), summary, known, [*todo, "If you ask for help, the technical log is useful. Read it before you post it."],
                     crash={"notice": state == "open", "panic": f["panic"], "reason": cause, "version": crashed.get("version", ""), "last_restart": ends >= MAX_ENDS})
 
