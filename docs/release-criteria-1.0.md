@@ -48,5 +48,5 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 | 13.2, 13.4 | A real PC sleeps in the middle of a check or for more than ten minutes, and wakes without a network | With the light sleep of a VM (E-736); the rest UNIT (E-720, E-726) |
 | 13.4 | Two games ask a real security chip in the same moment | With a TPM in software it is shown in a VM (E-736) |
 | 13.6 | A real USB dock and a real Thunderbolt dock, taken off at a locked PC and through a sleep | A dock that QEMU plays (E-736) |
-| 13.7 | A real controller by cable and by Bluetooth: what holds the lock of the screen off, and what does not | UNIT (E-725) |
-| 13.8 | A real Wi-Fi card joins an open network again after a sleep | Two simulated radios (E-389) |
+| 13.7 | A real controller by cable and by Bluetooth: what holds the lock of the screen off, and what does not | One that the kernel makes up, at Plasma's own lock in a VM (E-740) |
+| 13.8 | A real Wi-Fi card joins an open network again after a sleep | Two simulated radios and a light sleep (E-389, E-740) |

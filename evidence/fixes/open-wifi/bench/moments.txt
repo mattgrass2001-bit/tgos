@@ -1,0 +1,48 @@
+=== 0 line that tells it in memory, 0 corrected words
+NetworkManager-1.58.1-3.fc45.x86_64 firewalld-2.5.2-1.fc45.noarch nftables-1.1.6-4.fc45.x86_64
+joined; the zone: public
+the firewall loads its settings again, 5 times
+  498 packets came in at port 5000; how long it was open each time, in ms: [130, 113, 126, 115, 112]
+left and joined again, 3 times
+  207 packets came in at port 5000; how long it was open each time, in ms: [82, 79, 85]
+firewalld itself is started again
+  645 packets came in at port 5000; how long it was open each time, in ms: [805]
+at the end; the zone: public
+the network gets a password, by hand, and is saved
+  its file: key-mgmt=wpa-psk
+=== 1 line that tells it in memory, 0 corrected words
+NetworkManager-1.58.1-3.fc45.x86_64 firewalld-2.5.2-1.fc45.noarch nftables-1.1.6-4.fc45.x86_64
+joined; the zone: public
+the firewall loads its settings again, 5 times
+  572 packets came in at port 5000; how long it was open each time, in ms: [153, 126, 151, 141, 132]
+left and joined again, 3 times
+  0 packets came in at port 5000; how long it was open each time, in ms: []
+firewalld itself is started again
+  599 packets came in at port 5000; how long it was open each time, in ms: [723]
+at the end; the zone: public
+the network gets a password, by hand, and is saved
+  its file: zone=public key-mgmt=wpa-psk
+=== 1 line that tells it in memory, 2 corrected words
+NetworkManager-1.58.1-3.fc45.x86_64 firewalld-2.5.2-1.fc45.noarch nftables-1.1.6-4.fc45.x86_64
+joined; the zone: public
+the firewall loads its settings again, 5 times
+  0 packets came in at port 5000; how long it was open each time, in ms: []
+left and joined again, 3 times
+  0 packets came in at port 5000; how long it was open each time, in ms: []
+firewalld itself is started again
+  565 packets came in at port 5000; how long it was open each time, in ms: [687]
+at the end; the zone: public
+the network gets a password, by hand, and is saved
+  its file: zone=public key-mgmt=wpa-psk
+=== 0 line that tells it in memory, 2 corrected words
+NetworkManager-1.58.1-3.fc45.x86_64 firewalld-2.5.2-1.fc45.noarch nftables-1.1.6-4.fc45.x86_64
+joined; the zone: public
+the firewall loads its settings again, 5 times
+  579 packets came in at port 5000; how long it was open each time, in ms: [128, 119, 124, 184, 153]
+left and joined again, 3 times
+  233 packets came in at port 5000; how long it was open each time, in ms: [99, 92, 92]
+firewalld itself is started again
+  516 packets came in at port 5000; how long it was open each time, in ms: [613]
+at the end; the zone: public
+the network gets a password, by hand, and is saved
+  its file: key-mgmt=wpa-psk

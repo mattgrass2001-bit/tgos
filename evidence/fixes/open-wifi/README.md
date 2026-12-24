@@ -30,6 +30,7 @@ reach whatever waits on the PC: a game that hosts, Steam, KDE Connect, a program
 | What `nmcli` says about such networks when a setting is not there; `nmcli device modify` changes the zone of the connection and not of the saved network | UNIT, NetworkManager 1.46 of Ubuntu, not the base's | by hand |
 | That a zone given in this way is asked for again after a reload, that DHCP is not started again by it, and that it is allowed while the script runs | read, not run | `src/core/devices/nm-device.c` of 1.58.1, the base's version |
 | A whole PC with two simulated radios (`mac80211_hwsim`), one of them an access point in a network namespace of its own | VIRTUAL: 14 of 14 checks with a developer build ([output](vm/this-build.txt)); the published 0.1.9 fails 4 of them ([output](vm/published-0.1.9.txt)) | the VM case `a-wifi-network-without-a-password` |
+| The same PC with a saved network at home and an open one with the same name (E-740) | VIRTUAL: [output](../../together/vm/an-open-network-with-the-name-of-the-one-at-home.txt) | the VM case `an-open-network-with-the-name-of-the-one-at-home` |
 
 Not shown: a real Wi-Fi card and a real access point; a hotel's sign-in page; IPv6 and UDP from the other computer; how System Settings shows the zone.
 
@@ -37,6 +38,8 @@ Not shown: a real Wi-Fi card and a real access point; a hotel's sign-in page; IP
 
 - From the moment the PC joins the network until it has an address and the script has run, the usual zone holds. This is the whole wait for the network's DHCP, seconds as a rule. NetworkManager runs no script earlier. A computer nearby can use IPv6's own local addresses in that time. If the script fails, the usual zone stays; the journal then
   has a line of `nm-dispatcher`.
+- Each time `firewalld` loads its settings again (`firewall-cmd --reload`), the usual zone holds for a moment: 30 to 55 ms in a VM. When `firewalld` itself is started again it is most of a second. A connection that somebody makes in such a moment stays. Nothing in TGOS does either by itself. [More](#later-the-moment-while-the-firewall-loads-its-settings-again-e-742).
+- `firewall-cmd --runtime-to-permanent` writes the zone `public` into the network's file (reported by a review that ran it with Fedora's NetworkManager and firewalld; no log was kept).
 - When the PC goes from such a network to another one on the same card while the script is still busy, the other network can get `public` until the next connection: games at home are not found then. Nothing is opened by it (UNIT, with stand-ins; not seen with the real NetworkManager).
 - Whoever changes the zone or "metered connection" of the network in its settings while connected gives it the usual zone again until the next connection, unless they chose another one (tried with 1.46).
 - A Wi-Fi with one password for all guests, a cable in a hotel, and a phone network keep the usual zone. The PC cannot tell them from home.
@@ -47,11 +50,31 @@ Not shown: a real Wi-Fi card and a real access point; a hotel's sign-in page; IP
 The script asked `firewalld` for the usual zone and ended without an answer. When `firewalld` was starting again or was off for a moment, NetworkManager was never told, and gave the network the usual zone for the whole connection once `firewalld` was back. Now the script reads the usual zone in `/etc/firewalld/firewalld.conf` when it gets no answer,
 and tells NetworkManager also when the firewall does not take the change. UNIT, with stand-ins (`tests/test_open_wifi.py`). Not shown: the real NetworkManager at a restart of `firewalld`, and whether SELinux lets a script of NetworkManager read that file.
 
+## Later: the moment while the firewall loads its settings again (E-742)
+
+Until 2026-12-24 this page and [D-262](../../../docs/decisions.md#d-262) said that the zone holds also when `firewalld` loads its settings again. It does afterwards. The older VM case looked three seconds later. A new one, in which another computer knocks a hundred times a second all the while,
+found the moment in between: at each of three reloads five or six knocks reached port 5000, the last one 10 ms before `firewall-cmd --reload` ended ([output](vm/two-networks.txt), VIRTUAL; the case asked for no such moment at all then, so it ends with "FAIL").
+
+**Why.** While `firewalld` loads its settings, it asks NetworkManager for the zone in the *saved* network, finds none there, and lets the traffic in (`reload` in its `core/fw.py`). TGOS had told NetworkManager the zone for the connection alone. NetworkManager gives it out again when `firewalld` says that it is done.
+
+**What we tried.** To tell NetworkManager the zone in the saved network, in memory and not in its file (`nmcli connection modify --temporary`). A review ran that with the real NetworkManager 1.58.1 and `firewalld` 2.5.2 before it went anywhere, and it does not close the moment: `firewalld` 2.5.2 looks for a name that does not exist (`NM_VOLATILE` in `core/fw_nm.py`; it is
+`VOLATILE`), takes the way for a NetworkManager from before 1.12, and passes over every network that has a change in memory. A whole PC said the same ([output](vm/two-networks-zone-in-memory.txt), VIRTUAL). We repeated the measurement in [namespaces](bench/start.sh), with a cable in place of the radio, a fixed address and a packet every millisecond ([output](bench/moments.txt), UNIT):
+
+| How long port 5000 was open, in ms | At 5 reloads | At 3 connections after the first | When `firewalld` is started again |
+|---|---|---|---|
+| As it is | 112 to 130 each | 79 to 85 each | 805 |
+| The zone in memory | 126 to 153 each | never | 723 |
+| The zone in memory, and `firewalld`'s word corrected | never | never | 687 |
+| As it is, and `firewalld`'s word corrected | 119 to 184 each | 92 to 99 each | 613 |
+
+**What we decided:** the script stays as it is ([D-262](../../../docs/decisions.md#d-262)). The first connection after each start of the PC has such a moment in every variant, so whoever waits for one gets one. A change in memory brings trouble of its own: when the network at home had no password and its owner gives it one, as our own help page advises, the zone `public` is saved with it for good
+(the last lines of the output). And the third row needs a changed file of the base. The moments would all be gone if the usual zone were `public` and the script gave `FedoraWorkstation` to every other network; that is another design, with other faults to look for.
+
 ## Review
 
 A reviewer who did not write the change read it, NetworkManager's source of the same version, and the tests, and planted faults. What it found, and what was done:
 
-- **`firewall-cmd --reload` gave the network the usual zone again**, because NetworkManager hands out the zones that it knows. The script tells NetworkManager now, and the VM case reloads the firewall.
+- **`firewall-cmd --reload` gave the network the usual zone again**, because NetworkManager hands out the zones that it knows. The script tells NetworkManager now, and the VM case reloads the firewall. (It looks three seconds later; [what happens before that](#later-the-moment-while-the-firewall-loads-its-settings-again-e-742).)
 - The usual zone holds during the whole wait for an address, not "a moment". The text above says so.
 - Three planted faults went unnoticed (another card than `wlan0`, the language of `nmcli`'s words, the zone in the message). The tests notice them now, and so for the new line.
 
