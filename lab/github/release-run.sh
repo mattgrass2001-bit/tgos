@@ -125,9 +125,12 @@ tests() {
   local rc=0
   step "the unit tests of step 1"
   lab bash -euo pipefail -c 'lab/image-update-test.sh registry; lab/release-build.sh --tests-only' || rc=1
-  grep -E "^SKIPPED|passed" "$REPO/evidence/M4/$VER/unit-tests.txt" | tail -40
+  # the reasons of failures too: this log is all that is left of the machine
+  { grep -aE "^E  |cannot find" "$REPO/evidence/M4/$VER/unit-tests.txt" | cut -c1-400 | sort | uniq -c | sort -rn | head -60; grep -aE "^SKIPPED|passed" "$REPO/evidence/M4/$VER/unit-tests.txt" | tail -40; } || true
   step "the publishing scripts with the real skopeo"
-  lab bash -euo pipefail -c 'lab/github-scripts-test.sh --out /srv/tgos-lab/github-scripts.txt' || rc=1
+  # in a release run lab/image-build.sh has loaded the tools image before
+  lab bash -euo pipefail -c 'source lab/bases.sh; for try in 1 2 3; do podman pull -q "$DESKTOP_BASE" && break; sleep $((try * 20)); done
+    lab/github-scripts-test.sh --out /srv/tgos-lab/github-scripts.txt' || rc=1
   return $rc
 }
 

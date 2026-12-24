@@ -188,3 +188,19 @@ esac
     assert ("snapshot tgos-dev create m6-protected-9.8.6\n" in did) == (not broken)
     assert did.index("image-validate.sh create") < did.index("verifier-start.sh 8080")                 # the verifier trusts certificates that come with the first VM's TPM
     assert "the published 9.8.6 (sha256:aaaa" in (copy.parent / "lab/installed.log").read_text()
+
+
+@needs_tools
+@pytest.mark.parametrize("unit, scripts", [(0, 0), (1, 0), (0, 1)])
+def test_what_step_1_checks_before_it_builds(copy, unit, scripts):
+    """The publishing scripts need the tools image, which nothing else loads there; and the machine is gone afterwards, so its log says why a test failed."""
+    record = copy / "evidence/M4/9.8.7/unit-tests.txt"
+    record.parent.mkdir(parents=True)
+    record.write_text("E       AssertionError: a reason\nld: cannot find libasan.so\nFAILED tests/test_a.py::test_one\nSKIPPED [1] tests/test_c.py:1: why\n1 failed, 5 passed, 1 skipped in 9.99s\n")
+    (copy / "lab/host-container.sh").write_text(f'#!/bin/bash\necho "in the lab: $*"\ncase "$*" in *--tests-only*) exit {unit} ;; *github-scripts-test*) exit {scripts} ;; esac\n')
+    (copy / "lab/host-container.sh").chmod(0o755)
+    r = script(copy, "tests")
+    assert r.returncode == unit | scripts, r.stdout + r.stderr
+    first, last = r.stdout.split("=== ")[1:]
+    assert "release-build.sh --tests-only" in first and "a reason\n" in first and "cannot find libasan.so\n" in first and "SKIPPED [1] " in first and "1 failed, 5 passed" in first
+    assert last.index('podman pull -q "$DESKTOP_BASE"') < last.index("lab/github-scripts-test.sh --out")
