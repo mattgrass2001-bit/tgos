@@ -43,7 +43,8 @@ ready before the login, and now comes after it. A program that starts with the s
   that are plugged in together with the screen open.
 - Another disk that gets the same name within two seconds, while the first one's start waits, is mounted in its place after the unlocking. The base starts nothing for it as long as the first start runs, so without this it would
   not be mounted at all. The base's rules ask for the kind and the name of a disk only when they start, so a USB stick without the name `steamgames` can come in this way. Somebody has unlocked the PC by then.
-- `ublue-os-media-automount.service` mounts the partitions of built-in disks at each start, before the login. It leaves out what can be unplugged.
+- `ublue-os-media-automount.service` mounts the partitions of built-in disks at each start, before the login. It leaves out what `lsblk` calls `HOTPLUG`. In a VM that was 0 for a USB disk ([`sdb`](../windows-on-a-built-in-disk/vm/published.txt),
+  2026-12-24). By the service's script such a disk is mounted before the login when it is in at the start, has ext4 or btrfs and a name; that was not tried.
 
 ## Seen
 
