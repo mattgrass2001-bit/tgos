@@ -9129,12 +9129,13 @@ does (2026-12-22)**
 - **Context:** Plasma puts a PC on mains power to sleep after 15 minutes without a key, a mouse or a controller ([KI-560](known-issues.md)). It doesn't look at what the PC does, only at a list of programs that ask it to wait. Browsers, video players, Heroic, Lutris and many games ask.
   Steam's downloads and other games don't. So a download of an hour stops after a quarter of it, and a player who waits in a login queue comes back to a PC that sleeps and a place in the queue that is lost.
 - **Decision:** the user unit `tgos-stay-awake.service` runs [`tgos-stay-awake`](../image/files/usr/libexec/tgos/tgos-stay-awake) in the desktop session.
-  1. *What counts as work.* A game that Steam started is open, or in the last ten minutes the PC moved 30 MB in the network, read and wrote 600 MB on its disks, or used 300 seconds of a processor core. A PC that is only switched on, with a chat and some pages open, stays below that.
-     The ten minutes are there for a download that pauses.
+  1. *What counts as work.* A game that Steam started is open, or in the last ten minutes the PC moved 30 MB in the network, read and wrote 600 MB on its disks (without the swap, which lies in the memory), or used 300 seconds of a processor core. A PC that is only switched on, with a
+     chat and some pages open, stays below that. The ten minutes are there for a download that pauses. At least three of them must have a part of the work: one large mail every quarter of an hour would keep the PC awake for good otherwise. To stay awake three quarters of each bound are enough.
   2. *What it does.* It asks Plasma to hold off the sleep (`org.freedesktop.PowerManagement.Inhibit`), as a video player does. Plasma shows that in its battery menu under the name TGOS, and the person can say no there for good. It makes one entry and keeps it, because each change makes Plasma count its times anew.
-  3. *What stays.* Plasma's 15 minutes, counted from the end of the work. "Sleep" in the menu, the power button and the lid. The screen locks and goes dark after its own times.
-  4. *On battery it holds nothing.* A laptop that somebody forgets has to save its battery.
-  5. *Nothing is left behind.* If the program ends, Plasma drops the entry by itself.
+  3. *What stays.* Plasma's 15 minutes, counted anew when the program lets go: a minute after the end of a game, and up to ten after the end of other work, whose last minutes still count. "Sleep" in the menu, the power button and the lid. The screen locks and goes dark after its own times.
+  4. *On battery it holds nothing.* A laptop that somebody forgets has to save its battery. The program asks UPower, as Plasma does itself for its choice between the two times.
+  5. *What is left behind.* If the program ends, Plasma drops the entry by itself. It waits for Plasma's answer as long as that takes: with a limit of five seconds an answer that came late, as in a shortage of memory, left an entry whose number nobody knew, and the PC would not have slept until
+     the next login. One case stays: the program is ended while Plasma's program hasn't read its call yet. Such an entry is there until Plasma's program starts anew.
 - **Rejected alternatives and why:**
   1. *No sleep by itself on mains power* (two lines in `/etc/xdg/powerdevilrc`). The simplest way. But then a PC that does nothing runs all night, every night, and most people never look at that setting. The 15 minutes are right for a PC with nothing to do.
   2. *A longer time.* An hour helps the login queue and not the download of 150 GB.
@@ -9152,10 +9153,15 @@ does (2026-12-22)**
 - **Status:** accepted, for version 0.9 (E-951). UNIT for the settings; what systemd does with them was read in the source of systemd 262.
 - **Context:** `systemd-oomd` ends one program of a person's session when all of them stood still for more than 80 % of 20 seconds for lack of memory. That is Fedora's default. It chooses the control group whose memory the kernel scans most, and never looks at the scores of [D-280](#d-280)
   ([KI-561](known-issues.md)). A game uses its memory all the time, so it can be the one; and if KWin is, the whole session ends.
-- **Decision:** `ManagedOOMPreference=avoid` in the drop-ins for each game that Steam starts (`app-steam-.scope.d`) and for `plasma-kwin_wayland.service`. Both are taken only when there is no other group in their slice. The panel, Xwayland and the browser stay in the choice, or it would be the same as before.
+- **Decision:**
+  1. `ManagedOOMPreference=avoid` in the drop-ins for each game that Steam starts (`app-steam-.scope.d`), for Steam itself (`app-steam@.service.d`) and for `plasma-kwin_wayland.service`. They are taken only after every other group of their slice. The panel, Xwayland and the browser stay in the choice,
+     or it would be the same as before.
+  2. `ManagedOOMPreference=omit` for TGOS's own programs in a person's session (`tgos-.service.d`): they are never taken. `systemd-oomd` ends one group and then waits 15 seconds or more. Four of these programs start again by themselves within a minute, so one of them would always be there before
+     the game, and a game that fills the memory by itself would never be reached.
 - **Rejected alternatives and why:**
-  1. *`omit`*, which takes a group out of the choice for good. If the game itself is what fills the memory, nothing would be ended and the PC would stand still for longer.
+  1. *`omit` for the game*, which takes it out of the choice for good. If the game itself is what fills the memory, nothing would help and the PC would stand still for longer.
   2. *To switch the rule off for the desktop's programs.* It is the last help against a standstill that the kernel doesn't end, and [D-280](#d-280)'s limit covers one program that grows, not ten that are too large together.
   3. *The mark for all of Plasma.* With the mark on every large group of `session.slice` the order is the old one.
-- **Consequences:** another app of the person ends in the game's place, the browser for example. KDE shows its notice about that.
+- **Consequences:** another app of the person ends in the game's place, the browser for example; first the one that the kernel scans most. If the game itself is what fills the memory, the price is higher than before: the person's other apps end first, one every 15 seconds or more, the small ones too, and
+  then the game. The kernel's own choice, which counts the size, comes before that when the memory is used up to the last page. KDE shows its notice for apps that it started, not for Steam and its games (`OOMPolicy=continue`).
 - **Evidence:** E-951, [record](../evidence/fixes/oomd-game-last/README.md), `tests/test_game_memory.py`, the VM case `the-game-is-taken-last`.

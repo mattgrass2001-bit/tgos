@@ -1104,7 +1104,7 @@ def read(path: Path) -> dict:
 
 def test_each_steam_game_brings_the_unit_and_the_unit_cleans_up():
     assert read(UNITS / "app-steam-.scope.d/50-tgos-memory.conf") == {"Unit": {"Wants": "tgos-game-memory.service"}, "Scope": {"OOMPolicy": "continue", "ManagedOOMPreference": "avoid"}}
-    assert read(UNITS / "app-steam@.service.d/50-tgos-memory.conf") == {"Service": {"OOMPolicy": "continue"}}                                    # no score: see the next test
+    assert read(UNITS / "app-steam@.service.d/50-tgos-memory.conf") == {"Service": {"OOMPolicy": "continue", "ManagedOOMPreference": "avoid"}}   # no score: see the next test
     s = read(UNITS / "tgos-game-memory.service")["Service"]
     assert s["ExecStart"] == "/usr/libexec/tgos/tgos-game-memory on"
     assert s["ExecStopPost"] == "/usr/libexec/tgos/tgos-game-memory off"                                                          # also after a kill or a failed start, where ExecStop= does not run
@@ -1121,8 +1121,15 @@ def test_the_desktop_is_never_the_kernels_choice_before_a_game_or_steam():
     assert ours == {UNITS / f"plasma-{x}.service.d/30-tgos-memory.conf" for x in ("kwin_wayland", "plasmashell")}
 
 
+def test_systemd_oomd_leaves_tgos_own_programs_out():
+    """It ends one group every 15 seconds or more, those with "avoid" after all others. A small program that has started again by then would always be there before the game that fills the memory."""
+    assert read(UNITS / "tgos-.service.d/50-tgos-memory.conf") == {"Service": {"ManagedOOMPreference": "omit"}}
+    again = [f for f in UNITS.glob("*.service") if "Restart" in read(f)["Service"]]
+    assert len(again) >= 4 and all(f.name.startswith("tgos-") for f in again)
+
+
 def test_no_other_file_of_the_image_changes_these_units():
-    ours = {UNITS / "app-steam-.scope.d/50-tgos-memory.conf", UNITS / "app-steam@.service.d/50-tgos-memory.conf"}
+    ours = {UNITS / f"{x}.d/50-tgos-memory.conf" for x in ("app-steam-.scope", "app-steam@.service", "tgos-.service")}
     folders = {"service.d", "scope.d", "app-.scope.d", "app-.service.d", "app-steam-.scope.d", "app-steam@.service.d", "tgos-game-memory.service.d", "tgos-game-.service.d", "tgos-.service.d"}
     for root in (UNITS, ROOT / "image/files/etc/systemd/user", ROOT / "image/files/usr/local/lib/systemd/user"):
         assert {f for d in folders for f in (root / d).glob("*") if f.is_file()} <= ours

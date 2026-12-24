@@ -137,11 +137,12 @@ If Windows ran in between, the reason can be from there.
 
 ## "The PC doesn't go to sleep by itself"
 
-From version 0.9 on, TGOS keeps a PC that is plugged in awake while a Steam game is open, or while it downloads, copies or computes something. When that has ended, the PC goes to sleep after its usual time: 15 minutes, if you haven't changed it.
+From version 0.9 on, TGOS keeps a PC that is plugged in awake while a Steam game is open, or while it downloads, copies or computes something. After a game the PC goes to sleep in its usual time: 15 minutes, if you haven't changed it. After a download or a copy it takes up to 25.
 On battery a laptop goes to sleep as always. "Sleep" in the menu works at any time.
 
 - Close the game that is still open, also one that is only paused.
-- Click the battery symbol, or the power symbol on a PC without a battery, next to the clock. It names the programs that keep the PC awake. There you can also forbid a program to do that, TGOS too.
+- Look which program keeps the PC awake. Next to the clock, click the battery symbol. A PC without a battery has "Power Management" behind the small arrow there. You can also forbid a program to do that, TGOS too.
+- Is it TGOS, and no game is open? Then type `journalctl --user -u tgos-stay-awake` in a terminal. The last line says what kind of work it is: the network, the disks or the processors.
 
 ## "bad shim signature", or a blue screen about MOK
 

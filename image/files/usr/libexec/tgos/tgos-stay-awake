@@ -6,28 +6,34 @@ player waits (a login queue, a long cutscene, an autopilot) loses its connection
 
 How. Once a minute this program looks whether the PC is at work: a game that Steam started is open, or in the last ten minutes the network, the disks or the processors had more to do than on a PC that
 is only switched on. While that is so, it asks Plasma not to go to sleep by itself, as a video player does. Plasma shows that in its battery menu, under the name TGOS, and one click there turns it
-off for good. The screen still locks and goes dark as set. "Sleep" in the menu, the power button and the lid of a laptop work as always. When the work is done Plasma counts its 15 minutes anew.
+off for good. The screen still locks and goes dark as set. "Sleep" in the menu, the power button and the lid of a laptop work as always. When a game has ended Plasma counts its 15 minutes anew; after
+other work it takes up to 25, because the last ten minutes still count.
 
 On battery it holds nothing: a laptop that is left alone has to save its battery.
 
-It reads four numbers of the kernel and the names of the person's own running games, and stores and sends nothing.
+It reads some numbers of the kernel and the names of the person's own running games, and stores and sends nothing.
 
 To switch it off for one user: `systemctl --user mask --now tgos-stay-awake.service` (undo with `unmask`).
 """
 import re
 import sys
 import time
+from itertools import pairwise
 from pathlib import Path
 
 PROC = Path("/proc")
 SYS = Path("/sys")
 GAME = re.compile(r"app-steam-app[^/]*\.scope")
+PAGE = 4096
 EVERY = 60               # seconds between two looks
 OVER = 600               # seconds that are looked back: a download that stops for some minutes is still one
 # So much in that time is work. A PC that is only switched on, with a chat and some pages open, stays below it; a download on a line of half a megabit a second does not.
 NETWORK = 30_000_000     # bytes, in both directions
 DISKS = 600_000_000      # bytes, read and written
 PROCESSORS = 300         # seconds of one processor core: half of one all the time
+MINUTES = 3              # of these ten minutes at least so many have to have their part (a twentieth of it all). One large mail every quarter of an hour is no work, and would keep the PC awake for good
+STAYS = 0.75             # and so much of it is enough to stay awake: numbers that go up and down around the bound must not change Plasma's list all the time
+NO_LIMIT = 2**31 - 1     # milliseconds; Gio's word for a call that waits as long as it takes
 WHO, WHY = "TGOS", "A game is open or this PC is still working"                              # Plasma remembers a click on "never again" by these two; no comma or colon, which it separates them by
 NAME, PATH = "org.freedesktop.PowerManagement.Inhibit", "/org/freedesktop/PowerManagement/Inhibit"
 
@@ -50,20 +56,15 @@ def network() -> dict[str, float]:
 
 
 def disks() -> dict[str, float]:
-    """The bytes that were read from and written to disks."""
-    return {f"disk {name}": int(kib) * 1024 for name, kib in re.findall(r"^(pgpgin|pgpgout) (\d+)$", read(PROC / "vmstat"), re.M)}
+    """The bytes that were read from and written to disks. What goes into the swap and comes back is no work, and lies in the memory: the kernel counts it here too, in pages."""
+    kernel = {name: int(n) for name, n in re.findall(r"^(pgpgin|pgpgout|pswpin|pswpout) (\d+)$", read(PROC / "vmstat"), re.M)}
+    return {f"disk {way}": kernel[f"pgpg{way}"] * 1024 - kernel.get(f"pswp{way}", 0) * PAGE for way in ("in", "out") if f"pgpg{way}" in kernel}
 
 
 def processors() -> dict[str, float]:
     """The seconds that all processors were at work: programs, the kernel and its interrupts, without waiting for a disk."""
     times = re.search(r"^cpu +(\d+) (\d+) (\d+) \d+ \d+ (\d+) (\d+)", read(PROC / "stat"), re.M)
     return {"cpu": sum(map(int, times.groups())) / 100} if times else {}                      # the kernel counts in hundredths there, on every PC
-
-
-def on_battery() -> bool:
-    """A battery of the PC, not one of a mouse or a controller, is in use, and no power supply is connected."""
-    supplies = [d for d in (SYS / "class/power_supply").glob("*") if read(d / "scope") != "Device"]
-    return any(read(d / "type") == "Battery" and read(d / "status") == "Discharging" for d in supplies) and not any(read(d / "type") != "Battery" and read(d / "online") == "1" for d in supplies)
 
 
 def a_game_is_open() -> bool:
@@ -74,70 +75,77 @@ def a_game_is_open() -> bool:
 
 class Work:
     """What the PC did in the last ten minutes."""
+    KINDS = (("net", NETWORK, "the network is at work"), ("disk", DISKS, "the disks are at work"), ("cpu", PROCESSORS, "the processors are at work"))
 
     def __init__(self) -> None:
         self.looks: list[tuple[float, dict[str, float]]] = []
+        self.why = ""
 
     def look(self) -> str:
         """What keeps the PC at work, in words for the journal; empty if nothing does."""
         now = time.monotonic()                                                                 # it stands still while the PC sleeps
-        self.looks = [x for x in self.looks if now - x[0] <= OVER] + [(now, {**network(), **disks(), **processors()})]
+        self.looks = [x for x in self.looks if now - x[0] <= OVER + EVERY / 2] + [(now, {**network(), **disks(), **processors()})]
         if a_game_is_open():
-            return "a game is open"
-        before = self.looks[0][1]
-        did = lambda kind: sum(max(n - before.get(name, n), 0) for name, n in self.looks[-1][1].items() if name.startswith(kind))  # noqa: E731  (a device that came meanwhile counts once it is in the oldest look)
-        return ("the network is at work" if did("net") >= NETWORK else "the disks are at work" if did("disk") >= DISKS else "the processors are at work" if did("cpu") >= PROCESSORS else "")
+            self.looks, self.why = self.looks[-1:], "a game is open"                           # what the game did is no work any more when it has ended
+            return self.why
+        part = STAYS if self.why else 1
+        self.why = next((words for kind, bound, words in self.KINDS if self.has(kind, bound * part)), "")
+        return self.why
+
+    def has(self, kind: str, bound: float) -> bool:
+        """A device that comes counts from the look after it on, and one that begins at 0 again is no minus."""
+        did = [sum(max(n - old.get(name, n), 0) for name, n in new.items() if name.startswith(kind)) for (_, old), (_, new) in pairwise(self.looks)]
+        return sum(did) >= bound and sum(d >= bound / 20 for d in did) >= MINUTES
 
 
 class Plasma:
-    """Plasma's list of the programs that hold off the sleep. It drops an entry when the program that made it leaves the bus, so nothing is left behind if this one ends."""
+    """Plasma's list of the programs that hold off the sleep. It drops an entry when the program that made it leaves the bus, so nothing is left behind if this one ends. (Only an entry that Plasma has not read yet at
+    that moment stays, until Plasma's program starts anew.) An entry is made and taken back without a limit of time: Plasma works through a call also when nobody waits for it any more, and then nobody knows the number to take it back."""
 
     def __init__(self) -> None:
-        from gi.repository import Gio, GLib                                                    # only here: the tests do without them
-        self.gio, self.glib, self.bus = Gio, GLib, Gio.bus_get_sync(Gio.BusType.SESSION)
+        from gi.repository import Gio, GLib                                                    # only here: most tests do without them
+        self.gio, self.glib, self.bus, self.system = Gio, GLib, Gio.bus_get_sync(Gio.BusType.SESSION), Gio.bus_get_sync(Gio.BusType.SYSTEM)
         self.held: tuple[str, int] | None = None                                               # with which program of Plasma's, and its number for the entry
         self.told = ""
 
-    def call(self, name: str, path: str, method: str, *args):
+    def call(self, bus, name: str, path: str, method: str, *args, limit: int = 5000):
         """The first value of the answer; None if there is none."""
         given = self.glib.Variant(f"({''.join('u' if isinstance(a, int) else 's' for a in args)})", args)
         try:
-            answer = self.bus.call_sync(name, path, method.rpartition(".")[0], method.rpartition(".")[2], given, None, self.gio.DBusCallFlags.NO_AUTO_START, 5000, None).unpack()
+            answer = bus.call_sync(name, path, method.rpartition(".")[0], method.rpartition(".")[2], given, None, self.gio.DBusCallFlags.NO_AUTO_START, limit, None).unpack()
         except self.glib.Error as e:
-            if "NameHasNoOwner" not in e.message and e.message != self.told:
+            if not re.search("NameHasNoOwner|ServiceUnknown", e.message) and e.message != self.told:
                 self.told = e.message
-                print(f"Plasma does not answer: {e.message}", file=sys.stderr, flush=True)
+                print(f"No answer about the sleep: {e.message}", file=sys.stderr, flush=True)
             return None
         return answer[0] if answer else True
 
-    def owner(self) -> str:
-        """The program that keeps the list now. After a restart of it the list is empty."""
-        return self.call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus.GetNameOwner", NAME) or ""
+    def on_battery(self) -> bool:
+        """Whether the PC runs on its battery: the same question to the same service as Plasma's own, which chooses its times by the answer."""
+        return self.call(self.system, "org.freedesktop.UPower", "/org/freedesktop/UPower", "org.freedesktop.DBus.Properties.Get", "org.freedesktop.UPower", "OnBattery") is True
 
     def hold(self) -> bool:
-        """Whether Plasma holds off the sleep. An entry that is there already stays: each change makes Plasma count its times for the screen anew."""
-        owner = self.owner()
+        """Whether Plasma holds off the sleep. An entry that is there already stays: each change makes Plasma count its times for the screen anew. After a restart of Plasma's program the list is empty."""
+        owner = self.call(self.bus, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus.GetNameOwner", NAME)
         if owner and (self.held is None or self.held[0] != owner):
-            number = self.call(NAME, PATH, f"{NAME}.Inhibit", WHO, WHY)
+            number = self.call(self.bus, owner, PATH, f"{NAME}.Inhibit", WHO, WHY, limit=NO_LIMIT)
             self.held = None if number is None else (owner, number)
         return bool(owner) and self.held is not None
 
     def release(self) -> None:
-        if self.held is not None and self.held[0] == self.owner():
-            self.call(NAME, PATH, f"{NAME}.UnInhibit", self.held[1])
+        if self.held is not None:
+            self.call(self.bus, self.held[0], PATH, f"{NAME}.UnInhibit", self.held[1], limit=NO_LIMIT)
         self.held = None
 
 
 def one_look(work: Work, plasma: Plasma, said: str) -> str:
     """Hold the sleep off or not, and say so once. The answer is what was said last."""
     why = work.look()
-    if why and on_battery():
-        why = ""
-    if why:
+    if why and not plasma.on_battery():
         now = "This PC doesn't go to sleep by itself for now" if plasma.hold() else said
     else:
         plasma.release()
-        now = "This PC may go to sleep by itself"
+        now, why = "This PC may go to sleep by itself", ""
     if now != said:
         print(f"{now}: {why}" if why else now, flush=True)
     return now

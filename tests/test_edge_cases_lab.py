@@ -2614,6 +2614,7 @@ class Oomd:
 
     def __init__(self, v, **change):
         self.game_marked, self.window_marked, self.asks_first, self.deaf, self.ended = False, True, True, False, ""
+        self.small = ["app-org.kde.kdeconnect.daemon@autostart.service", "dconf.service", "app-steam-app236390-4711.scope"]            # who goes when the game itself fills the memory
         self.__dict__.update(change)
         self.without = False
 
@@ -2625,10 +2626,14 @@ class Oomd:
         marked = self.game_marked if self.game_marked == "always" else not self.without and self.game_marked is not None
         if command.startswith("getfattr"):
             return 1, f"{int(bool(marked))}\n{int(self.window_marked)}"
-        if "MemoryHigh=$((" in command:
+        if "MemoryHigh=1000M" in command:
             self.ended = "" if self.deaf else "app-org.example.Other-1.scope" if marked and self.asks_first else "app-steam-app236390-4711.scope"
         if command.startswith("for i in $(seq 60); do for u in"):
             return 0, self.ended
+        if command.startswith("for i in $(seq 900); do systemctl --user is-active -q app-steam"):
+            return 0, "95" if self.small[-1].startswith("app-steam") else ""
+        if "-u systemd-oomd | grep -o 'Killed" in command:
+            return 0, "\n".join(self.small)
         if "-u systemd-oomd | grep -i killed | tail -n 1" in command:
             return 0, f"Killed /user.slice/user-1000.slice/user@1000.service/app.slice/{self.ended} due to memory pressure" if self.ended else ""
         return None
@@ -2636,7 +2641,8 @@ class Oomd:
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"game_marked": None}, "setting avoid: the mark"), ({"game_marked": "always"}, "setting none: the mark"), ({"window_marked": False}, "the mark that systemd-oomd reads"),
-    ({"asks_first": False}, "setting avoid: systemd-oomd ended app-steam-app"), ({"deaf": True}, "systemd-oomd ended nobody")])
+    ({"asks_first": False}, "setting avoid: systemd-oomd ended app-steam-app"), ({"deaf": True}, "systemd-oomd ended nobody"), ({"small": ["dconf.service"]}, "more than 900 seconds"),
+    ({"small": ["tgos-stay-awake.service", "app-steam-app236390-4711.scope"]}, "after these: ['tgos-")])
 def test_the_case_of_systemd_oomd_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)

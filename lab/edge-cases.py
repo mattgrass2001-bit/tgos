@@ -7604,7 +7604,8 @@ def a_pc_at_work_stays_awake(v: Edge):
 @case("KI-561", 25)
 def the_game_is_taken_last(v: Edge):
     """All apps of a person stand still because the memory is short, and systemd-oomd ends one (D-476). It takes the one that the kernel takes most memory from, here a game's stand-in. Then the same
-    with this version's setting: it takes the other app. The limits are the lab's: a small share for all apps together, and 2 seconds at 5 % in place of 20 at 80 %."""
+    with this version's setting: it takes the other app. Then the game itself is what fills the memory: it ends too, after the small programs, and TGOS's own stay. The limits are the lab's: 1000 MB
+    for all apps together, less than the 1500 that the stand-ins use all the time (the game alone uses 1200), and 2 seconds at 5 % in place of 20 at 80 %."""
     limits = "systemctl --user set-property --runtime app.slice MemoryHigh={0} ManagedOOMMemoryPressure=kill ManagedOOMMemoryPressureLimit={1} ManagedOOMMemoryPressureDurationSec={2}"
     other, without = "app-org.example.Other-1.scope", "~/.config/systemd/user/app-steam-.scope.d/99-lab.conf"
     the_desktop_stays_open(v)
@@ -7615,13 +7616,20 @@ def the_game_is_taken_last(v: Edge):
               + IN_A_SCOPE.format(GAME_UNIT, f"{SCORE}{SHORT}/frames game 60 900 1200 100 100 -", "game") + "; "
               + IN_A_SCOPE.format(other, f"{SCORE}{SHORT}/frames other 10 900 300 100 100 -", "other") + f"; for i in $(seq 90); do [ \"$(cat {SHORT}/*.txt | grep -c ready)\" = 2 ] && break; sleep 1; done")
         marks = v.out(f"getfattr --absolute-names -n user.oomd_avoid {APPS}/{GAME_UNIT} 2>&1 | grep -c '=\"1\"'; getfattr --absolute-names -n user.oomd_avoid {APPS}/../session.slice/plasma-kwin_wayland.service 2>&1 | grep -c '=\"1\"'").split()
-        v.out(limits.format(f"$(($(cat {APPS}/memory.current) - 700 * 1048576))", "5%", "2s"))
+        v.out(limits.format("1000M", "5%", "2s"))
         ended = v.out(f"for i in $(seq 60); do for u in {other} {GAME_UNIT}; do systemctl --user is-active -q $u || {{ echo $u; break 2; }}; done; sleep 1; done")
+        still = v.out(f"grep full {APPS}/memory.pressure")
         v.out(limits.format("infinity", "80%", "20s"))
         said = v.out("sudo journalctl -b --no-pager -o cat -u systemd-oomd | grep -i killed | tail -n 1 | cut -c1-400")
         want = GAME_UNIT if setting == "none" else other
         v.r.check(marks == ["0" if setting == "none" else "1", "1"], f"setting {setting}: the mark that systemd-oomd reads is at KDE's window manager, and at the game with this version's setting only ({marks})")
-        v.r.check(ended == want and want in said, f"setting {setting}: systemd-oomd ended {ended or 'nobody'}, expected {want} ({said})")
+        v.r.check(ended == want and want in said, f"setting {setting}: systemd-oomd ended {ended or 'nobody'}, expected {want} ({said}; {still})")
+        if setting == "avoid":
+            v.out(limits.format("1000M", "5%", "2s"))
+            lasted = v.out(f"for i in $(seq 900); do systemctl --user is-active -q {GAME_UNIT} || {{ echo $i; break; }}; sleep 1; done")
+            v.out(limits.format("infinity", "80%", "20s"))
+            small = v.out("sudo journalctl -b --no-pager -o cat -u systemd-oomd | grep -o 'Killed [^ ]*' | sed 's|.*/||' | tail -n +3").split()
+            v.r.check(bool(lasted) and GAME_UNIT in small and not any(x.startswith("tgos-") for x in small), f"a game that fills the memory by itself ends after {lasted or 'more than 900'} seconds, after these: {small}")
         v.out(f"pkill -TERM -x frames; for i in $(seq 60); do pgrep -x frames >/dev/null || break; sleep 1; done; systemctl --user reset-failed")
     v.r.check(v.ssh("pgrep -u tgos -x plasmashell; pgrep -u tgos -x kwin_wayland")[0] == 0, "the desktop is still open")
     v.out(f"systemctl --user unmask tgos-game-memory.service; rm -r {SHORT}")

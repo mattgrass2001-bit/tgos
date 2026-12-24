@@ -6,7 +6,7 @@ sleep 3; export WAYLAND_DISPLAY=lab
 pd() { /usr/libexec/org_kde_powerdevil >>/tmp/pd.log 2>&1 & P=$!; }
 now() { cut -d' ' -f1 /proc/uptime; }
 list() { echo "$(now)    Plasma's list: $(busctl --user get-property org.kde.Solid.PowerManagement.PolicyAgent /org/kde/Solid/PowerManagement/PolicyAgent org.kde.Solid.PowerManagement.PolicyAgent ActiveInhibitions)"; }
-F=/tmp/fake; G=$F/sys/fs/cgroup/user.slice/user@1000.service/app.slice/app-steam-app570-42.scope; mkdir -p $F/proc/self $F/sys/class/{net,power_supply} "$G"; n=0
+F=/tmp/fake; G=$F/sys/fs/cgroup/user.slice/user@1000.service/app.slice/app-steam-app570-42.scope; mkdir -p $F/proc/self $F/sys/class/net "$G"; n=0
 echo "0::/user.slice/user@1000.service/app.slice/tgos-stay-awake.service" >$F/proc/self/cgroup; work() { n=$((n + $1)); echo "cpu $n 0 0 0 0 0 0 0 0 0" >$F/proc/stat; }; work 0; echo "populated 0" >"$G/cgroup.events"
 sed -e "s|^PROC = .*|PROC = Path('$F/proc')|; s|^SYS = .*|SYS = Path('$F/sys')|; s|^EVERY = 60 |EVERY = 3 |; s|^OVER = 600 |OVER = 15 |; s|^PROCESSORS = 300 |PROCESSORS = 7 |" /lab/tgos-stay-awake >/tmp/sa.py
 diff /lab/tgos-stay-awake /tmp/sa.py
@@ -15,5 +15,6 @@ echo "$(now) B: a game is open for 60 s"; echo "populated 1" >"$G/cgroup.events"
 echo "$(now) PowerDevil is started again"; kill $P; sleep 2; pd; sleep 12; list; sleep 15
 echo "$(now) sleep from the menu, while it holds"; busctl --user call org.freedesktop.PowerManagement /org/freedesktop/PowerManagement org.freedesktop.PowerManagement Suspend; sleep 16
 echo "$(now) C: the game ends"; echo "populated 0" >"$G/cgroup.events"; sleep 12; list; sleep 25
+echo "$(now) the PC runs on its battery, with a game open"; touch /tmp/battery; echo "populated 1" >"$G/cgroup.events"; sleep 8; list; echo "$(now) and on mains power again"; rm /tmp/battery; sleep 8; list; echo "populated 0" >"$G/cgroup.events"; sleep 3
 echo "$(now) D: the processors are at work for 45 s, then the program is ended"; for _ in $(seq 45); do work 90; sleep 1; done; list; ps -o rss=,args= -C python3 | sed 's/^/          KiB: /'; pkill -f /tmp/sa.py; sleep 1; list
 sleep 30; echo "$(now) the end"
