@@ -1,0 +1,7 @@
+# How long the bar and the pointer say that a program is starting, in seconds. KDE's 5 are too short for Steam or a program on a slow disk: the button then looks
+# as if nobody had pressed it, and a second press starts a second copy
+[TaskbarButtonSettings]
+Timeout=20
+
+[BusyCursorSettings]
+Timeout=20
