@@ -1,0 +1,8 @@
+Anaconda's check asks for the folders of /: True
+without the folders it takes 74 of the 88 names that the image already has: audio avahi avahi-autoipd brlapi cdrom cgred chrony clock cockpit-ws colord dbus dialout dip disk dnsmasq dockerroot empower etcd flatpak floppy gamemode geoclue input kmem kube kvm lock man mem mysql nfsnobody nm-openconnect nm-openvpn openvpn passim pcscd pipewire plasma-setup plasmalogin plugdev polkitd power printadmin rdma render rpc rpcuser rtkit sgx ssh_keys sshd sssd systemd-bus-proxy systemd-coredump systemd-journal systemd-network systemd-oom systemd-resolve systemd-timesync tape tcpdump tss tty unbound usbmuxd users usershares utempter utmp vboxadd vboxsf video wheel wsdd
+with them it takes 0
+power: (False, 'User name is reserved for system: power')
+video: (False, 'User name is reserved for system: video')
+anna: (True, None)
+matthew: (True, None)
+power2: (True, None)
