@@ -332,6 +332,12 @@ def test_without_a_result(cases):
         assert next(iter(bad.values())) in x.text and x.do == 'What to do: Press "Check now". If this comes back, restart the PC.' and "Refresh" not in everything(v)
     v = S.build(model({"checks": [], "verdict": {"state": "met", "failing": [], "not_evaluated": [], "unverified": []}}))
     assert v.look != "pass" and v.title == "This PC couldn't be fully checked" and v.attention[0].title == "15 checks have no result"
+    m = model({"checks": [], "verdict": None, "meta": {"error": "FileNotFoundError: [Errno 2] x"}})                    # the check itself ran into an error (helper.build_snapshot)
+    v = hides_nothing(m)
+    x, = v.attention
+    assert (v.title, v.text, v.button) == ("The result of the last check can't be used", 'Press "Check now". It takes a few seconds.', "refresh")
+    assert "Error" not in x.title and x.text == "In technical words: The last check broke off: FileNotFoundError: [Errno 2] x" and x.do.startswith('What to do: Press "Check now".')
+    assert m.verdict.note == "The last check broke off." and model(None, "none").verdict.note == "No platform status available yet."
     broken = copy.deepcopy(cases["met"]) | {"verdict": {"state": "met", "failing": "SB-1"}}
     v = hides_nothing(model(broken))
     assert v.look == "unknown" and v.title == "The result of the last check can't be used" and v.button == "refresh"
@@ -340,7 +346,7 @@ def test_without_a_result(cases):
 def test_the_line_with_the_age():
     m = model(pc())
     assert S.checked_text(m.source, NOW) == "Last checked 20 s ago." and S.checked_text(m.source, NOW + 600) == "Last checked 10 min ago."
-    assert S.checked_text(m.source, NOW - 600).startswith("Last checked at 20")
+    assert S.checked_text(m.source, NOW - 600) == ""                                                                 # the clock was set back: "There's no telling when" stands above it, and no time beside that
     assert S.checked_text(model(None, "none").source, NOW) == "" and "from a file, not from this PC" in S.checked_text(model(pc(), "file").source, NOW)
 
 
@@ -436,6 +442,9 @@ def test_the_page_says_how_to_do_what_it_asks_for(cases):
     assert [h[0] for h in S.build(model(cases["start options were lost"])).help] == ["The commands"] and not S.build(model(cases["General mode"])).help
     st = changed(cases["met"], "MB-2", status="fail", remediation=measured._R_SHIM_VALIDATION)
     assert S.build(model(st)).help == [S.KONSOLE_HELP, S.BLUE_CHECKS] and "within 10 seconds" in S.BLUE_CHECKS[1] and "a password" in S.BLUE_CHECKS[1] and "press the down arrow once for Yes" in S.BLUE_CHECKS[1]
+    assert S.help_for("Restart the PC normally.") == [] and [h[0] for h in S.help_for(f"{S.REPORT} In Konsole, run `x`.")] == ["The commands", "Reporting it"]
+    for text in (S.REPORT, S.AFTER):                                # wherever a page says that, it says where, too
+        assert S.help_for(text)[-1] == S.REPORT_HELP and f"{S.PROJECT}/issues" in S.REPORT_HELP[1]
     assert all("a US keyboard" in h[1] for h in (S.BLUE_HELP, S.BLUE_CHECKS)) and "press Q for the letter a" in S.BLUE_HELP[1] and "usually there already" in S.BLUE_HELP[1]
 
 
@@ -641,7 +650,7 @@ NOT_SHORTENED = re.compile(r"\b(?:because|cause|nothing|version) of it is\b|\bWh
 # None: the whole module. Of app.py only what draws the simple view and asks the questions of both views. The page Updates also draws the words of tgos-failed-updates: tests/test_failed_updates.py.
 ROOTS = "../../image/files/usr/libexec/tgos/"
 SAID_BY = {"dashboard/simple.py": None, "dashboard/plain.py": None, "dashboard/updates.py": None, "dashboard/notice.py": None, "whygame.py": None, "graphics.py": None, "games.py": None, "problems.py": None,
-           "dashboard/app.py": ("build_simple_overview", "build_simple_games", "build_updates", "build_problems", "render_page", "on_game_notices", "on_back", "on_restart", "_restart", "on_view", "read_updates", "on_refresh", "_run_mode"),
+           "dashboard/app.py": ("build_simple_overview", "build_simple_games", "build_updates", "build_problems", "report_body", "on_copy", "did_not_open", "render_page", "on_game_notices", "on_back", "on_restart", "_restart", "on_view", "read_updates", "on_refresh", "_run_mode"),
            "dashboard/sources.py": ("read_library_in_time",), "dashboard/actions.py": ("_spawn_failed", "_pkexec_denied"),
            ROOTS + "tgos-crash-report": ("REASONS", "OFF", "TITLES", "BITLOCKER", "OVERCLOCK", "SOFTWARE_HELP", "HELP", "THREE_KEYS", "FREEZE_HELP", "DRIVER", "lasted", "noted", "seen", "crash_report", "another_systems", "unclean_end"), ROOTS + "tgos-disk-health": ("judge", "messages"),
            ROOTS + "tgos-failed-updates": ("back_now", "now_starts", "MEANWHILE")}
@@ -823,6 +832,17 @@ def test_a_saved_report_is_read_in_plain_words(cases):
     assert S.report_line(f"  - {W.PLAIN['K-5'][1]}") == (f"  - {S._bare(W.PLAIN['K-5'][1])}", "") and "(" not in S.report_line(W.PLAIN["K-5"][1])[0]
     for odd in ("", "    12:00:01 kernel: something (else) happened", "What to do: Do the new thing."):
         assert S.report_line(odd) == (odd, "")
+
+
+def test_a_report_does_not_send_its_reader_to_the_window_that_is_open():
+    """The same report is read in a terminal, where the name of the program is what somebody needs."""
+    for before, after in (("Open the TGOS Security Dashboard, or run: ujust tgos-status. It says what to do about this: Secure Boot is off.", "The Overview page says what to do about this: Secure Boot is off."),
+                          ("Open the TGOS Security Dashboard: it says what to do about each failed check.", "The Overview page says what to do about each failed check."),
+                          ("If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.",
+                           "If it began with an update of TGOS, the Updates page says whether this PC can go back.")):
+        assert S.report_line(before) == (after, "")
+    theirs = [t for name in ("whygame.py", "graphics.py") for _n, t in said_in(REPO / "src/tgos" / name, None) if "Security Dashboard" in t]
+    assert theirs and not [t for t in theirs if re.search("Security Dashboard|ujust tgos-status", S.report_line(t)[0])]
 
 
 def test_an_advice_that_a_report_cut_into_two_lines_is_read_as_one(cases):

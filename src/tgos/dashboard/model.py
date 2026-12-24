@@ -788,10 +788,10 @@ def build_verdict(status: dict | None, by: dict[str, CheckRow], platform: Platfo
                   gating: tuple[str, ...] = VERDICT_CHECKS, untrusted_source: bool = False, stale: bool = False) -> VerdictView:
     scope = ("Local verification on this machine: the measured boot log is checked against this machine's TPM PCRs "
              "and the running kernel is inspected. This is not remote attestation and does not prove the TPM is genuine.")
-    v = status.get("verdict") if isinstance(status, dict) else None
+    v, meta = (status.get("verdict"), status.get("meta")) if isinstance(status, dict) else (None, None)
     if not isinstance(v, dict):
         return VerdictView(False, "unknown", "NO DATA", "unknown", scope=scope,
-                           note="No platform status available yet.", gating=list(gating),
+                           note="The last check broke off." if isinstance(meta, dict) and meta.get("error") else "No platform status available yet.", gating=list(gating),
                            untrusted_source=untrusted_source)
     lists = {key: _id_list(v.get(key)) for key in ("failing", "not_evaluated", "unverified")}
     if any(ids is None for ids in lists.values()):   # KI-69: a verdict of an unexpected shape is not shown at all
@@ -1570,7 +1570,7 @@ def build_model(inp: Inputs) -> DashboardModel:
                                        f"{untrusted_attestation(inp)}. Files that the user chose are never used as this "
                                        "machine's attestation."))
     if meta.get("error"):
-        notices.append(Notice("error", f"Status helper error: {meta['error']}"))
+        notices.append(Notice("error", f"The last check broke off: {meta['error']}", "unreadable"))
     platform = build_platform(by, meta)
     mode = build_mode(by) if status else ModeView("unknown", MODE_LABEL["unknown"], "unknown", "No status data.",
                                                   MODE_EXPLANATION["unknown"])
