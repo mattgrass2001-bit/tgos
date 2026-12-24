@@ -227,6 +227,136 @@ def test_what_a_person_reads():
     assert [x for x in texts if "Bazzite" in x or "!" in x or len(x) > 60 or re.search(r"\b(is|are|do|does|was|can)(n't| not)\b.*\bsorry\b|please", x, re.I)] == []
 
 
+# --- what the window does, without a window --------------------------------------------------------------------------------------------------------------------
+
+class Toolkit:
+    """In place of GLib: a value is what it was made of, and what is to happen later happens when the test says so."""
+    later = []
+
+    @staticmethod
+    def Variant(_kind, value):
+        return value
+
+    @classmethod
+    def timeout_add(cls, _time, then):
+        cls.later.append(then)
+        return 1
+    timeout_add_seconds = timeout_add
+
+
+@pytest.fixture
+def asked(monkeypatch):
+    """Every question to the account's systemd, with the place for its answer."""
+    said = []
+    Toolkit.later = []
+    monkeypatch.setattr(welcome, "GLib", Toolkit, raising=False)
+    monkeypatch.setattr(welcome, "ask", lambda _name, _path, _interface, method, values, then=None: said.append((method, values, then)))
+    return said
+
+
+def test_somebody_presses_faster_than_the_desktop_changes(monkeypatch):
+    """One command after the other, the last press wins, and what was pressed in between is left out."""
+    runs = []
+    monkeypatch.setattr(welcome, "run", lambda command, _seconds, then: runs.append((command, then)))
+    look = object.__new__(welcome.Look)
+    look.waiting, look.busy, look.idle, look.name, look.evening, look.changed, look.seen = [], False, None, "dark", False, lambda: None, lambda: None
+    for name in "light", "dark", "light", "dark":
+        look.choose(name)
+    look.change_in_the_evening(True)
+    assert look.evening and [c[-1] for c, _ in runs] == ["org.tgos.light.desktop"], "the second waits for the first"
+    runs[0][1](True)
+    runs[1][1](True)
+    assert [c[-1] for c, _ in runs] == ["org.tgos.light.desktop", "org.tgos.dark.desktop", "true"] and look.busy
+    ended = []
+    look.idle = lambda: ended.append(1)
+    runs[2][1](True)
+    assert not look.busy and ended == [1], "the program ends after the last command, not before"
+    look.choose("light")
+    assert not look.evening, "Plasma's program ends the change in the evening"
+
+
+def test_a_look_that_was_refused_is_not_shown_as_chosen(monkeypatch):
+    monkeypatch.setattr(welcome, "run", lambda _command, _seconds, then: then(False))
+    look = object.__new__(welcome.Look)
+    look.waiting, look.busy, look.idle, look.name, look.evening, look.timer, shown = [], False, None, "dark", False, 0, []
+    look.read = lambda: setattr(look, "name", "dark")
+    look.changed = lambda: shown.append(look.name)
+    look.choose("light")
+    assert shown and shown[-1] == "dark"
+
+
+@pytest.mark.parametrize("states, there, end", [(["activating", "activating", "inactive"], True, "there"), (["activating", "failed"], False, "failed"), ([None], False, "failed"), (["inactive"], False, "failed")],
+                         ids=["it is installed", "it is not", "no answer", "it ended at once"])
+def test_the_installation_shows_how_it_went(monkeypatch, asked, states, there, end):
+    monkeypatch.setattr(welcome, "is_installed", lambda *_: there and len(shown) > 0)
+    shown = []
+    heroic = welcome.Heroic(lambda: shown.append(heroic.state))
+    assert asked[0][:2] == ("LoadUnit", (welcome.HEROIC_UNIT,)) and heroic.state == "absent"
+    heroic.install()
+    assert shown == ["busy"] and asked[1][:2] == ("StartUnit", (welcome.HEROIC_UNIT, "replace"))
+    asked[1][2](("/job",))
+    asked[2][2](("/unit",))
+    for n, state in enumerate(states):
+        method, values, then = asked[3 + n]
+        assert (method, values[1]) == ("Get", "ActiveState")
+        then(state and (state,))
+        while Toolkit.later:
+            Toolkit.later.pop()()
+    assert shown == ["busy", end] and len(asked) == 3 + len(states), "and then it asks no more"
+
+
+@pytest.mark.parametrize("refused", [1, 2])
+def test_a_systemd_that_does_not_answer_ends_the_waiting(monkeypatch, asked, refused):
+    monkeypatch.setattr(welcome, "is_installed", lambda *_: False)
+    heroic = welcome.Heroic(lambda: None)
+    heroic.install()
+    if refused == 2:
+        asked[1][2](("/job",))
+    asked[refused][2](None)
+    assert heroic.state == "failed"
+
+
+class App:
+    ended = False
+
+    def quit(self):
+        self.ended = True
+
+
+@pytest.mark.parametrize("answer, on, steam, word", [((True,), True, False, "waiting 1\n"), ((False,), True, True, "done\n"), (None, True, True, "done\n"), ((False,), False, False, "done\n")],
+                         ids=["somebody signs out", "closed", "closed, and nobody answers", "closed, without Steam"])
+def test_the_end_of_the_welcome(monkeypatch, asked, tmp_path, answer, on, steam, word):
+    """Closing counts as done, and then Steam starts as at every later sign-in. Signing out closes every window too, and that is no answer."""
+    shipped, state, mine = tmp_path / "shipped", tmp_path / ".local/state/tgos/welcome", tmp_path / ".config/autostart/steam.desktop"
+    shipped.write_text(STEAM)
+    monkeypatch.setattr(welcome.steam_at_sign_in, "__defaults__", (shipped,))
+    monkeypatch.setattr(os, "environ", {"HOME": str(tmp_path)})
+    welcome.write(state, "waiting 1\n")
+    window = object.__new__(welcome.Welcome)
+    window.app, window.over = App(), True
+    window.looks = type("", (), {"busy": False, "idle": None})()
+    window.heroic, window.steam = type("", (), {"state": "absent"})(), type("", (), {"get_active": lambda self: on})()
+    window.closed(answer)
+    assert state.read_text() == word and mine.exists() == steam
+    if steam:
+        assert asked[0][0] == "Reload" and not window.app.ended
+        asked[0][2](None)
+        method, values, then = asked[1]
+        assert (method, values) == ("StartUnit", ("app-steam@autostart.service", "replace"))
+        then(None)
+    assert window.app.ended and len(asked) == 2 * steam
+
+
+def test_an_installation_goes_on_without_the_window():
+    window = object.__new__(welcome.Welcome)
+    window.app, window.looks, window.heroic = App(), type("", (), {"busy": False})(), type("", (), {"state": "busy"})()
+    window.end()
+    assert not window.app.ended
+    window.heroic.state = "there"
+    window.end()
+    assert window.app.ended
+
+
 # --- what the image gets ----------------------------------------------------------------------------------------------------------------------------------
 
 BOXES = {
