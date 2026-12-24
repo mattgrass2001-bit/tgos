@@ -1059,8 +1059,8 @@ why, and what was not shown. A choice between alternatives also gets a record in
    The first only counts. The user names come from `--user NAME` (again for more), or else `$USER`, plus
    `~/.config/tgos/redact-names`, which stays outside the repository. They become `user`, the network name `lab-pc`, also in
    file names. Binary files, such as pictures, are reported and never changed. Its own description says that it is used on
-   every new evidence folder before a commit; it came with 1a67945 (2026-12-10). It does not look for serial numbers, disk ids, MAC
-   addresses, the names of a TPM's keys or its EK certificate: cut those by hand and say so in the file, as the notes at the
+   every new evidence folder before a commit; it came with 1a67945 (2026-12-10). It looks for these names and nothing else: step 2 finds
+   serial numbers, disk ids, MAC addresses and more. Cut those by hand and say so in the file, as the notes at the
    end of [evidence/README.md](../evidence/README.md) record.
 
    It also looks **inside archives** (E-157, `tools/archive_privacy.py`): tar (plain, gzip, xz, bz2, and several tars one
@@ -1085,10 +1085,25 @@ why, and what was not shown. A choice between alternatives also gets a record in
    `user` (Windows' and macOS's own folders and placeholders such as `$USER` pass), an e-mail address (other than
    `example.*`, `.invalid` and a few project and vendor addresses), a MAC address, a disk id (`ata-`, `wwn-`, `nvme-`,
    `scsi-`, `usb-...-0:0`), a certificate, a private key or a PGP block, in a name, a header or a member (in a binary member,
-   in its printable strings). Serial numbers in free text and the names of a TPM's keys are still not looked for, in archives
-   or outside them. What else is not read: [record](../evidence/fixes/archive-privacy-2026-12-15/README.md#not-covered).
-2. Scan the diff for personal data ([CONTRIBUTING.md](../CONTRIBUTING.md), rule 4), run the link check on the changed documents, and run
-   the unit tests if code or data changed.
+   in its printable strings). Serial numbers in free text and the names of a TPM's keys are not looked for in archives. What else is not read: [record](../evidence/fixes/archive-privacy-2026-12-15/README.md#not-covered).
+2. Search the commits for personal data, in the repository's folder and before the push ([CONTRIBUTING.md](../CONTRIBUTING.md), rule 4):
+
+   ```
+   git log -p origin/dev.. | python3 -I tools/personal-data.py diff
+   python3 -I tools/personal-data.py files evidence/NEW-FOLDER
+   ```
+
+   The first reads what each commit adds, its message and the names of its files. `git diff origin/dev...` in its place misses what one commit adds and a later one takes out: that is public
+   with the branch all the same. The second reads whole files, before anything is committed. Both name the place, the kind and the text, and end with 1 when there is something: you decide what
+   it is. They find a person's folder, an e-mail address with any ending, a MAC address in every spelling, a disk's id, a certificate, a private key, a serial number, the UUID of a mainboard, a
+   machine-id, the name of a Wi-Fi network, a Steam account, a public IP address, the name of a PC, an account in a shell's prompt and a recovery key of BitLocker
+   ([D-489](decisions.md#d-489)). They do not find:
+   - a person's name, and what stands in a picture (they name the pictures: look at them);
+   - a serial number, the name of a network or a machine-id without the word for it, such as in the table of `nvme list`;
+   - the UUID of a file system, a TPM's keys, and the changes of a merge commit, unless `git log` gets `--cc`.
+
+   What is made up, public or from a lab VM stands in `tools/personal-data-known.txt`. Add a line there only for such a value. `tests/test_personal_data.py` reads every file of the repository in each run of
+   the unit tests, except for machine-ids: one of a lab VM looks like the one of a PC. Then run the link check on the changed documents, and the unit tests if code or data changed.
 3. When a fact about the current state changes, update [status.md](status.md) and search the other documents for the old
    wording ([CONTRIBUTING.md](../CONTRIBUTING.md), "Record it").
 
