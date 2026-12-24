@@ -9,7 +9,7 @@ IntensityAmount=0
 IntensityEffect=0
 
 [ColorEffects:Inactive]
-ChangeSelectionColor=false
+ChangeSelectionColor=true
 Color=112,111,110
 ColorAmount=0
 ColorEffect=0

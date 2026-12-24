@@ -33,7 +33,7 @@ def group(name, c, ground, other, text="text", mute="mute", sel=""):
 
 def scheme(id_, c):
     return ("# Written by packaging/look/draw/colors.py\n[ColorEffects:Disabled]\nColor=56,56,56\nColorAmount=0\nColorEffect=0\nContrastAmount=0.55\nContrastEffect=1\nIntensityAmount=0\nIntensityEffect=0\n\n"
-            "[ColorEffects:Inactive]\nChangeSelectionColor=false\nColor=112,111,110\nColorAmount=0\nColorEffect=0\nContrastAmount=0\nContrastEffect=0\nEnable=false\nIntensityAmount=0\nIntensityEffect=0\n\n"
+            "[ColorEffects:Inactive]\nChangeSelectionColor=true\nColor=112,111,110\nColorAmount=0\nColorEffect=0\nContrastAmount=0\nContrastEffect=0\nEnable=false\nIntensityAmount=0\nIntensityEffect=0\n\n"
             + group("Colors:Button", c, "button", "button2")
             # behind the login and lock screens, which are dark in both schemes
             + group("Colors:Complementary", DARK, "window", "window2")

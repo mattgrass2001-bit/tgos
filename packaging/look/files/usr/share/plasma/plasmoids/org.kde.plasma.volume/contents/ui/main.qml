@@ -27,6 +27,8 @@ PlasmoidItem {
     readonly property alias battery: battery
     readonly property alias quiet: quiet
 
+    readonly property int room: Screen.height > 0 ? Screen.height - 90 : 600        // what the bar leaves; asked here, because the panel is on no screen yet when it is made
+
     toolTipMainText: net.about
     toolTipSubText: [sound.about, battery.hasBatteries ? battery.about : ""].filter(t => t).join("\n")
     preferredRepresentation: Plasmoid.formFactor === PlasmaCore.Types.Planar ? fullRepresentation : compactRepresentation

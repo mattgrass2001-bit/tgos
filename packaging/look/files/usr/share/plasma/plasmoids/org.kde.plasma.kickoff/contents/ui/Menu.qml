@@ -27,13 +27,16 @@ FocusScope {
     property string zone: ""
     property int place: 0
 
-    // two rows of what is pinned below the games, three without them
-    readonly property int home: field.height + 8 + gap + (withGames ? playing.height + games.height + 16 : 0) + every.height + (withGames ? 2 : 2.9) * pins.cellHeight + 8 + foot.height
+    // Two rows of what is pinned below the games, three without them. All of it is known before the menu is on the screen: a menu that grows after that stands
+    // over the bar the first time.
+    FontMetrics { id: letters; font: playing.font }
+    readonly property int gameHeight: Math.round((Layout.preferredWidth - 36) / 3 * 215 / 460) + 26
+    readonly property int home: field.height + 8 + gap + (withGames ? playing.height + gameHeight + 16 : 0) + every.height + (withGames ? 2 : 2.9) * pins.cellHeight + 8 + foot.height
 
     Layout.preferredWidth: 600
     Layout.minimumWidth: 420
     Layout.maximumWidth: 600
-    Layout.preferredHeight: Math.min(home, Screen.desktopAvailableHeight - 90)
+    Layout.preferredHeight: Math.min(home, start.room)
     Layout.minimumHeight: Math.min(360, Layout.preferredHeight)
     Layout.maximumHeight: Layout.preferredHeight
 
@@ -258,7 +261,7 @@ FocusScope {
         Page {
             here: menu.page === "home"
 
-            Title { id: playing; visible: menu.withGames; x: 4; width: parent.width - 8; text: menu.words.keepPlaying; horizontalAlignment: Text.AlignLeft }
+            Title { id: playing; height: Math.ceil(letters.height); visible: menu.withGames; x: 4; width: parent.width - 8; text: menu.words.keepPlaying; horizontalAlignment: Text.AlignLeft }
 
             Row {
                 id: games
@@ -266,7 +269,7 @@ FocusScope {
                 readonly property real card: (width - 2 * spacing) / 3
                 visible: menu.withGames
                 anchors { left: parent.left; right: parent.right; top: playing.bottom; topMargin: 8 }
-                height: visible ? Math.round(card * 215 / 460) + 26 : 0
+                height: menu.withGames ? menu.gameHeight : 0
                 spacing: 10
 
                 Repeater {
@@ -300,7 +303,7 @@ FocusScope {
                 text: menu.words.allApps
                 iconName: Application.layoutDirection === Qt.RightToLeft ? "go-next-symbolic-rtl" : "go-next-symbolic"
                 textFirst: true
-                onClicked: { menu.wantsAll = true; search.forceActiveFocus() }
+                onClicked: { list.currentIndex = -1; menu.wantsAll = true; search.forceActiveFocus() }
             }
 
             GridView {

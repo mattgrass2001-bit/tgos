@@ -51,6 +51,8 @@ RowLayout {
         Binding on value { value: slide.source; when: !knob.pressed; restoreMode: Binding.RestoreNone }
         onMoved: slide.moved(value)
         onPressedChanged: if (!pressed) { slide.released() }
+        // a value that is neither dragged nor the system's own came from a screen reader
+        onValueChanged: if (!pressed && Math.abs(value - Math.max(from, Math.min(to, slide.source))) > 1) { slide.moved(value); slide.released() }
 
         function by(part: real): void {
             const next = Math.max(from, Math.min(to, value + part * 5));

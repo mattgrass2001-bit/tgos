@@ -24,7 +24,7 @@ FocusScope {
     Layout.maximumWidth: Layout.preferredWidth
     // One height for all pages: a window that changes its size under a resting pointer would take the next click for a click somewhere else. On a PC with
     // few lines, each is a little higher
-    Layout.preferredHeight: Math.min(Math.max(home.implicitHeight + 16, 316), Screen.desktopAvailableHeight - 90)
+    Layout.preferredHeight: Math.min(Math.max(home.implicitHeight + 16, 316), status.room)
     Layout.minimumHeight: Layout.preferredHeight
     Layout.maximumHeight: Layout.preferredHeight
     focus: true

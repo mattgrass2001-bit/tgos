@@ -23,6 +23,8 @@ PlasmoidItem {
     readonly property alias runnerModel: runnerModel
     readonly property alias processRunner: processRunner
 
+    readonly property int room: Screen.height > 0 ? Screen.height - 90 : 600        // what the bar leaves; asked here, because the menu is on no screen yet when it is made
+
     Plasmoid.icon: Plasmoid.configuration.icon || "tgos-start"
     toolTipMainText: Plasmoid.title
     toolTipSubText: ""
@@ -73,7 +75,7 @@ PlasmoidItem {
         onTriggered: root.lookForGames()
     }
 
-    onExpandedChanged: if (!expanded) { closing.restart() }
+    onExpandedChanged: if (!root.expanded) { closing.restart() }
     // when the closing window is gone from the screen
     Timer { id: closing; interval: Kirigami.Units.longDuration + 50; onTriggered: if (!root.expanded) { if (root.coming) { root.take(root.coming) } root.lookForGames() } }
 

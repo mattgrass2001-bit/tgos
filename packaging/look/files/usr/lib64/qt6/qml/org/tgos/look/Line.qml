@@ -20,14 +20,16 @@ T.AbstractButton {
     implicitHeight: about !== "" ? 52 : 40
     leftPadding: 10
     rightPadding: 10
+    // for the ones who hear the screen. What is seen follows `on`, so that a switch never shows a state that the system does not have
+    checkable: switches || chooses
+    checked: on
+    onToggled: checked = Qt.binding(() => on)
     focusPolicy: Qt.TabFocus
     hoverEnabled: true
     opacity: enabled ? 1 : 0.45
     Accessible.role: switches || chooses ? Accessible.CheckBox : Accessible.Button
     Accessible.name: text
     Accessible.description: [value, about].filter(t => t).join(", ")
-    Accessible.checkable: switches || chooses
-    Accessible.checked: on
     Keys.onReturnPressed: click()
     Keys.onEnterPressed: click()
 

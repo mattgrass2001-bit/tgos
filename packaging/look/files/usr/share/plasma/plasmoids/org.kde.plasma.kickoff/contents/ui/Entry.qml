@@ -43,6 +43,9 @@ Item {
         Behavior on scale { NumberAnimation { duration: area.pressed ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: area.pressed ? Easing.OutQuad : Easing.OutBack } }
     }
 
+    // a result of the search can come without a sign of its own
+    Kirigami.Icon { anchors.fill: icon; visible: !icon.valid; roundToIconSize: false; source: "application-x-executable" }
+
     Text {
         id: label
         anchors {
@@ -55,9 +58,9 @@ Item {
         text: entry.name.replace(/\n/g, " ")
         textFormat: Text.PlainText
         color: Kirigami.Theme.textColor
-        font: Kirigami.Theme.defaultFont
+        font { family: Kirigami.Theme.defaultFont.family; pointSize: Kirigami.Theme.defaultFont.pointSize - (entry.tile ? 1 : 0) }
         horizontalAlignment: entry.tile ? Text.AlignHCenter : Text.AlignLeft
-        wrapMode: entry.tile ? Text.Wrap : Text.NoWrap
+        wrapMode: entry.tile ? Text.WordWrap : Text.NoWrap              // a word that is too long for its line ends in dots, not in the middle of the next line
         maximumLineCount: entry.tile ? 2 : 1
         elide: Text.ElideRight
         renderType: Text.NativeRendering
