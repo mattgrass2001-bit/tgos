@@ -316,6 +316,8 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-442](#d-442) | The installer stops before it writes, and says what is wrong in plain words | accepted, for version 0.9; @@INST-LEVEL@@ | 2026-12-24 |
 | [D-443](#d-443) | Nothing on a card is deleted, opened to everybody or taken from the person at the screen without a question | accepted, for version 0.9, adds to [D-440](#d-440); VIRTUAL | 2026-12-24 |
 | [D-444](#d-444) | Nothing on TGOS's disk is taken into use because of its type in the partition table | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
+| [D-480](#d-480) | A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts; the first is the Xbox Elite Series 2 over Bluetooth | accepted, beside [D-077](#d-077); UNIT | 2026-12-24 |
+| [D-481](#d-481) | Pedals and handbrakes without buttons count as game controllers by what they have, not by a list of models | accepted; UNIT | 2026-12-24 |
 
 ## Records
 
@@ -1906,6 +1908,8 @@ Open decisions that only the maintainer can take are not recorded here until the
   `LockPersonality`, `RestrictRealtime`, `SystemCallArchitectures=native`, `RestrictNamespaces`, `MemoryDenyWriteExecute`,
   `SystemCallFilter=@system-service` (with `EPERM`), `RestrictSUIDSGID`, `UMask=0077`, `CPUQuota=20%`, `TasksMax=8` and
   `MemoryMax=96M` (all in effect in a systemd 262 user manager on the development PC: seccomp mode 2, no new privileges).
+- **Since 0.9 (E-960):** it also reads a controller with letter keys that has a gamepad's buttons and stick, without getting its keys ([D-480](#d-480)), and leaves the devices of three more drivers closed: `tmff2`, `hid-t150` (Thrustmaster's
+  wheels) and `hid-hori-control-systems` (HORI's truck wheel), which act on the wheel when it is opened ([KI-572](known-issues.md)). With these wheels only Steam, the launcher or the game keeps the screen on.
 - **Rejected alternatives and why:**
   1. Turning KWin's plugin on in `/etc/xdg/kwinrc` (`[Plugins] gamecontrollerEnabled=true`): it brings back the 6.7.0
      complaint (sticks move the pointer, Start opens the menu when no game holds the controller), the hotplug race KWin named,
@@ -9238,3 +9242,32 @@ does (2026-12-22)**
   4. Only a swap without a hibernated session. The swap of another Linux is not TGOS's to use in any case, and an encrypted TGOS never used it.
 - **Consequences:** a swap partition that a player made for TGOS and did not write into `/etc/fstab` is not used any more. TGOS has its swap in the PC's memory. A hibernated Linux on TGOS's disk keeps the mark in its swap, by which TGOS knows that its drives have to be left alone.
 - **Evidence:** E-874, [record](../evidence/fixes/another-linux-on-the-disk/README.md), `tests/test_nothing_by_partition_type.py`, the VM case `another-linux-on-the-disk-of-tgos`.
+
+### D-480
+
+**A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts (2026-12-24)**
+
+- **Status:** accepted. UNIT: the base's own udev with published report descriptors; no real controller.
+- **Context:** [D-075](#d-075) takes from the player's programs every event node that udev calls a keyboard and every hidraw node whose report descriptor declares keys. The Xbox Elite Series 2 over Bluetooth is one HID device with sticks, buttons
+  and a whole keyboard, so both were taken ([KI-570](known-issues.md)). systemd's hardware database calls it a controller for one firmware version only.
+- **Decision:**
+  1. `61-tgos-controllers.hwdb` sets `ID_INPUT_JOYSTICK=1` for its two Bluetooth numbers (`045E:0B22`, and `045E:0B05` of the older firmware) when the device also has the buttons A and B and the left stick. The rule keeps such a node as every controller's.
+  2. `tgos-hid-keyboard` answers `known-controller` for a hidraw node whose own HID device has a number of its list `CONTROLLERS` and declares an application collection Game Pad beside the keyboard. The list has `0005:045E:0B22` alone: the base gives the older firmware's hidraw node to nobody.
+  3. The service of [D-057](#d-057) watches a device with keys only if udev calls it a controller and it has the buttons A and B and the left stick. It asks the kernel to keep everything but controller buttons and axes from it (`EVIOCSMASK` for the keys and for the types of events, because every key's scan code comes as an event of its own), and closes the device if the kernel refuses.
+- **Rejected:** (1) Every device with a gamepad and a keyboard: keyboards with analog keys can declare a gamepad too, and their keys would be open again. (2) By the name "Xbox Wireless Controller", as a rule of the base does: any keyboard can carry a name. (3) By Microsoft's number alone: Microsoft makes
+  keyboards. (4) To give the controller without its keys: the kernel makes one node for both.
+- **Consequences:** every program of the person at the screen can read the keys that this controller types, as with the base alone. With the older firmware (`045E:0B05`) that is more than the base gives, which knows this one by no rule: there the controller works for nobody. A controller of another model that is built the same way needs its own line; until then the way back for one device ([guide](linux-annoyances.md)) gives it.
+- **Evidence:** E-960, [record](../evidence/fixes/controllers-with-keys/README.md), `tests/test_input_access.py` (`test_ki570_`), `tests/test_controller_activity.py`.
+
+### D-481
+
+**Pedals and handbrakes without buttons count as game controllers by what they have, not by a list of models (2026-12-24)**
+
+- **Status:** accepted. UNIT: the base's own udev with made-up devices; no real pedal.
+- **Context:** udev decides by a device's axes and buttons what it is. Three axes and no button is a motion sensor to it, and a single axis is nothing, so games get no access to such pedals ([KI-571](known-issues.md)). systemd's database corrects three models.
+- **Decision:** `60-input-tgos-pedals.rules` sets `ID_INPUT_JOYSTICK=1` for a USB device that has only the axes of sticks, wheels and pedals (codes 0 to 10), no relative axis, no key or button except at most one of a joystick or gamepad, and no property that says motion sensor. What udev or the database has already
+  answered stays. `udev-check.py` reads the rule and stops the build if it could reach a device with keys.
+- **Rejected:** (1) A list of models: a [list kept by owners](https://github.com/JacKeTUs/simracing-hwdb) has more than thirty, new ones and home-made ones are always missing, and small makers share the numbers of a chip's maker. (2) Every device that udev calls a motion sensor: those of controllers and handhelds are
+  read as such by programs. (3) To wait for systemd: the three models there came one at a time.
+- **Consequences:** the player's programs can read such a device, as every controller. The service of [D-057](#d-057) counts a pressed pedal as activity.
+- **Evidence:** E-960, [record](../evidence/fixes/controllers-with-keys/README.md), `tests/test_input_access.py` (`test_ki571_`).
