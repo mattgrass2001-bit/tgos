@@ -494,8 +494,8 @@ def record() -> int:
         kind, left = "start_count_ended", another
     elif said or ended:
         kind, left = ("count_ended_unlisted" if ended else "went_back_unlisted"), other
-    elif grub:
-        kind, left = "not_started", another
+    elif grub:                                              # the running image with a change of this PC's own is no update (E-760)
+        kind, left = "change_not_started" if digest(wanted) and digest(wanted) == digest(running) else "not_started", another
     before = ran_before()
     last = updated_from(deps, running)                      # also notes this start's version, whatever is told
     if kind == "none" and last is not None:

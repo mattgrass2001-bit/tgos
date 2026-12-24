@@ -7,7 +7,7 @@ UNIT: greenboot's part is the boot menu and the journal lines that it leaves. Th
 """
 import pytest
 
-from test_failed_updates import BACK, BAD, GOOD, NEXT, PC, dep, desk, fu, grub_says, on, told, v      # noqa: F401
+from test_failed_updates import BACK, BAD, GOOD, NEXT, PC, dep, desk, fu, grub_says, listed, on, told, v      # noqa: F401
 from tgos.dashboard import notice
 
 GRUB, ENDED = grub_says(BAD), {"boot_counter": "-1", "tgos_counted": BAD}
@@ -59,6 +59,18 @@ def test_a_third_version_chosen_in_the_boot_menu_is_not_called_this_one_without_
     on(desk, PC([dep(v("0.1.9"), GOOD), with_packages(dep(v("0.1.10"), BAD), "vlc"), dep(v("0.1.8"), NEXT, booted=True)], journal=BACK))
     assert desk.main(["x", "record"]) == 0
     assert "without that change" not in notice.update_notice_for(told(desk)).body and "lost" not in told(desk)
+
+
+@pytest.mark.parametrize("package", ["vlc", "x" * 400, None], ids=["a package", "a long list", "a kernel parameter"])
+def test_an_own_change_that_did_not_start_is_not_called_an_update(desk, package):
+    """E-760: "instead of the update that was loaded ... The daily update can load it again". No update was loaded, and none brings the package back."""
+    new = dep(v("0.1.10"), BAD, checksum="c" * 64) | {"requested-packages": [package] if package else []}
+    on(desk, PC([dep(v("0.1.10"), BAD, booted=True, checksum="a" * 64), new], journal=grub_says("c" * 64)))
+    assert desk.main(["x", "record"]) == 0 and listed(desk) == [] and told(desk)["kind"] == "change_not_started"
+    n = notice.update_notice_for(told(desk))
+    assert n.title == "TGOS started without your last change to it" and "update" not in n.body and len(n.body) <= 326        # " Click to see more." comes after it
+    assert n.body.startswith("This start runs 0.1.10 without " + ("what you changed with rpm-ostree: package " + package[:9] if package else "that change (a kernel setting"))
+    assert n.body.endswith("If you still need the change, make it again.")
 
 
 def test_after_the_checks_of_a_version_that_had_run_the_package_is_named_too():

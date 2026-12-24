@@ -131,6 +131,11 @@ def update_notice_for(note: dict) -> LoginNotice | None:
         weeks, trouble = note.get("weeks"), _version(note.get("trouble"), 300)
         return LoginNotice(f"The daily update hasn't worked for {weeks if type(weeks) is int and 2 <= weeks < 1000 else 'some'} weeks",
                            f"This PC still runs {now or 'the version it had'}. {trouble or 'The Updates page of the TGOS Security Dashboard says what to do.'}", page="updates")
+    if kind == "change_not_started":                        # the running version with a package or the like that was added on this PC: no update (E-760)
+        lost = lost if len(lost) <= 120 else lost[:117] + "..."
+        return LoginNotice("TGOS started without your last change to it",
+                           f"This start runs {now or 'this version'} without {f'what you changed with rpm-ostree: {lost}' if lost else 'that change (a kernel setting, for example)'}. "
+                           "Either the start with it didn't work, or the other line was picked in the boot menu. If you still need the change, make it again.", page="updates")
     if kind == "not_written":                               # ostree could not write it at the shutdown, a full /boot for example (KI-250)
         why = note.get("why")
         why = why if isinstance(why, str) and 0 < len(why) <= 300 and why.isprintable() else "the journal says why"
