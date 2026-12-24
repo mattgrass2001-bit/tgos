@@ -447,18 +447,18 @@ def fill(name, short, to, chosen, games):
     c = Copy(new, sum(p for p, _ in sizes.values()))
     print(f"Copying to {name}, into the new folder tgos-files-{number}. Ctrl+C stops it.")
     for f in chosen.values():
-        print(f"{shown(os.path.basename(f['path']))}:")
+        print(f"{shown(os.path.basename(f['path']))} ({f['where']}):")
         c.folder(f["path"], games or not f["home"])
         c.show("", every=0)
         print()
     if c.lost or c.renamed:
         with open(os.path.join(new, "tgos-files.txt"), "x", encoding="utf-8") as f:
-            f.write("\n".join([*(["Not copied, or not completely:", *c.lost, ""] if c.lost else []), *(["Other names, because this drive can't keep the old ones:", *c.renamed, ""] if c.renamed else [])]))
+            f.write("\n".join([*(["Not copied, or not completely:", *c.lost, ""] if c.lost else []), *(["Other names, because this drive can't keep the old ones or had them already:", *c.renamed, ""] if c.renamed else [])]))
     print(f"Files in the folder tgos-files-{number} on the drive: {c.files} ({size(c.done)})")
     if c.links:
         print(f"Links left out, because this drive can't keep them: {c.links}. A link holds no file.")
     if c.renamed:
-        print(f"Names changed a little, because this drive can't keep the old ones: {len(c.renamed)}")
+        print(f"Names changed a little, because this drive can't keep them or had them already: {len(c.renamed)}")
     if c.lost:
         print(f"NOT in the copy, or not completely: {len(c.lost)}", *(f"  {x}" for x in c.lost[:5]), sep="\n")
     if c.lost or c.renamed:

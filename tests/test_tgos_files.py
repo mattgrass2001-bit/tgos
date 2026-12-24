@@ -441,7 +441,7 @@ def test_what_fat_can_not_keep(pc):
     code, text = pc.typed("sdb1")
     kept = sorted(str(x.relative_to(pc.on("sdb1", "tgos-files-1/kid"))).lower() for x in pc.on("sdb1", "tgos-files-1/kid").rglob("*") if x.is_file())
     assert code == 1 and len(kept) == 5 and {"at 12_30.png", "save", "save-2"} < set(kept)
-    assert "Links left out, because this drive can't keep them: 1." in text and "Names changed a little, because this drive can't keep the old ones: 3" in text
+    assert "Links left out, because this drive can't keep them: 1." in text and "Names changed a little, because this drive can't keep them or had them already: 3" in text
     assert "NOT in the copy, or not completely: 1\n  kid/large.iso: too large for this drive (FAT32 takes files up to 4 GB)\n" in text
     assert "at 12_30.png   (was: at 12:30.png)" in pc.on("sdb1", "tgos-files-1/tgos-files.txt").read_text()
 

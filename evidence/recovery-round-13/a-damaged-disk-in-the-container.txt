@@ -2,7 +2,7 @@
 
 == a disk like TGOS's: btrfs with the subvolumes root and home, files once, lists twice ==
 Both copies of the list of what is in use (the extent tree) are zeroed, and 4 kB in the middle of broken.jpg
-117e980da9f1bef3b4920f98f5f33768cd47b6e756425f22febd9fb1610e715c  disk.img
+687b1bf32b36c196d851205c7819dd0c1352d51466c670bcedf97d8797127c97  disk.img
 
 == how the installer's rescue mode mounts it ==
 $ mount -t btrfs -o ro /dev/loop1 m
@@ -41,11 +41,11 @@ exit 0
 $ tgos-files /dev/loop2
 Adding up the files ...
 Copying to loop2 (Lab Stick, 315 MB), into the new folder tgos-files-2. Ctrl+C stops it.
-player:
+player (Lab Disk, 419 MB):
 
 Files in the folder tgos-files-2 on the drive: 6 (4 MB)
 Links left out, because this drive can't keep them: 1. A link holds no file.
-Names changed a little, because this drive can't keep the old ones: 2
+Names changed a little, because this drive can't keep them or had them already: 2
 NOT in the copy, or not completely: 1
   player/Pictures/broken.jpg: can't be read, or not to its end
 The file tgos-files.txt in that folder names all of them.
@@ -62,22 +62,22 @@ exit 1
 2019-07-01        11  tgos-files-2/player/diary.txt
 2026-12-24         2  tgos-files-2/player/saves-2/two
 2026-12-24         9  tgos-files-2/player/Übung_ 1.txt
-2026-12-24       224  tgos-files-2/tgos-files.txt
+2026-12-24       244  tgos-files-2/tgos-files.txt
 an older copy
 --- tgos-files.txt:
 Not copied, or not completely:
 player/Pictures/broken.jpg: can't be read, or not to its end
 
-Other names, because this drive can't keep the old ones:
+Other names, because this drive can't keep the old ones or had them already:
 player/saves-2   (was: saves)
 player/Übung_ 1.txt   (was: Übung: 1.txt)
 --- as they were saved:
-7f178a344f2924c633b8e8f9b84c69fec06315a205c2d2688d1a26a0f43cce6f  Pictures/broken.jpg
-7baf97c98392ab1e8cca832989a97672a53001294c9e593a793b589ed32c8a71  Pictures/holiday.jpg
+137663c40d3fdfc600a4943013e07580d401d63d135baecd58261a078070679a  Pictures/broken.jpg
+566760027e6255abbed9f2477bfb37118c48497552ca3e07c231791ec7a05229  Pictures/holiday.jpg
 b8bce4c38dc604ef792cee268bdbc1d41338bc24bb91700dcc8d5e07c4a6b35f  diary.txt
 --- in the copy:
-d349ec3567cf55d511adc547d8c4f7857fa6ba8323f7463b59b332651294fe74  Pictures/broken.jpg
-7baf97c98392ab1e8cca832989a97672a53001294c9e593a793b589ed32c8a71  Pictures/holiday.jpg
+177f09637abb73a1e33b1a6d1b9effc8ac2f2167d404c56e8c092166ff62723e  Pictures/broken.jpg
+566760027e6255abbed9f2477bfb37118c48497552ca3e07c231791ec7a05229  Pictures/holiday.jpg
 b8bce4c38dc604ef792cee268bdbc1d41338bc24bb91700dcc8d5e07c4a6b35f  diary.txt
 
 == what is refused, before anything is written ==
@@ -135,7 +135,7 @@ exit 0
 $ tgos-files /dev/loop3 all
 Adding up the files ...
 Copying to loop3 (Linux Disk, 315 MB), into the new folder tgos-files-1. Ctrl+C stops it.
-player:
+player (Lab Disk, 419 MB):
 
 Files in the folder tgos-files-1 on the drive: 7 (54 MB)
 NOT in the copy, or not completely: 1
@@ -146,17 +146,17 @@ You can unplug loop3 now. `exit` restarts the PC.
 exit 1
 m:
 total 20
-drwx------ 2 0 0 16384 Dec 24 23:23 lost+found
-drwxr-xr-x 3 0 0  4096 Dec 24 23:23 tgos-files-1
+drwx------ 2 0 0 16384 Dec 24 23:27 lost+found
+drwxr-xr-x 3 0 0  4096 Dec 24 23:27 tgos-files-1
 
 m/tgos-files-1/player:
 total 20
 drwxr-xr-x 2 1000 1000 4096 Jul  1  2019 Pictures
-drwxr-xr-x 2 1000 1000 4096 Dec 24 23:23 Saves
+drwxr-xr-x 2 1000 1000 4096 Dec 24 23:27 Saves
 -rw-r--r-- 1 1000 1000   11 Jul  1  2019 diary.txt
-lrwxrwxrwx 1    0    0    8 Dec 24 23:23 photos -> Pictures
-drwxr-xr-x 2 1000 1000 4096 Dec 24 23:23 saves
--rw-r--r-- 1 1000 1000    9 Dec 24 23:23 Übung: 1.txt
+lrwxrwxrwx 1    0    0    8 Dec 24 23:27 photos -> Pictures
+drwxr-xr-x 2 1000 1000 4096 Dec 24 23:27 saves
+-rw-r--r-- 1 1000 1000    9 Dec 24 23:27 Übung: 1.txt
 
 == not one byte of the PC's disk has changed ==
 disk.img: OK
@@ -190,11 +190,11 @@ exit 0
 $ tgos-files /dev/loop2
 Adding up the files ...
 Copying to loop2 (Lab Stick, 315 MB), into the new folder tgos-files-1. Ctrl+C stops it.
-player:
+player (Lab Disk, 419 MB):
 
 Files in the folder tgos-files-1 on the drive: 7 (6 MB)
 Links left out, because this drive can't keep them: 1. A link holds no file.
-Names changed a little, because this drive can't keep the old ones: 2
+Names changed a little, because this drive can't keep them or had them already: 2
 The file tgos-files.txt in that folder names all of them.
 Lab Disk, 419 MB: It is badly damaged, but it can be read. A copied file can be damaged too, and nothing says which. Open the important ones before you erase this disk.
 Writing the rest to the drive. This can take some minutes. Don't unplug it yet.
@@ -205,7 +205,7 @@ exit 0
 $ tgos-files /dev/loop2 all
 Adding up the files ...
 Copying to loop2 (Lab Stick, 315 MB), into the new folder tgos-files-2. Ctrl+C stops it.
-player:
+player (Lab Disk, 419 MB):
   0 MB of 56 MB  player                                       ^C
 Stopped. The copy is NOT complete. Don't unplug the drive yet.
 You can unplug loop2 now. `exit` restarts the PC.
@@ -242,7 +242,7 @@ exit 0
 $ tgos-files /dev/loop2
 Adding up the files ...
 Copying to loop2 (Lab Stick, 315 MB), into the new folder tgos-files-3. Ctrl+C stops it.
-player:
+player (First Disk, 315 MB):
 
 Files in the folder tgos-files-3 on the drive: 3 (90 MB)
 NOT in the copy, or not completely: 3
@@ -269,7 +269,7 @@ exit 0
 $ tgos-files /dev/loop2
 Adding up the files ...
 Copying to loop2 (Lab Stick, 315 MB), into the new folder tgos-files-4. Ctrl+C stops it.
-player:
+player (First Disk, 315 MB and Second Disk, 315 MB):
 
 Files in the folder tgos-files-4 on the drive: 6 (180 MB)
 Writing the rest to the drive. This can take some minutes. Don't unplug it yet.
