@@ -68,6 +68,8 @@ def test_the_page_updates_calls_only_a_developer_build_a_pre_release():
     at = "ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/"
     assert fu.words(d | {"container-image-reference": at + "tgos-dev:latest"}) == "TGOS 0.9.0 pre-release (build abababababab)"
     assert fu.words(d | {"container-image-reference": at + "tgos-nvidia-dev@" + digest}) == "TGOS 0.9.0 pre-release (build abababababab)"
+    dev, old = d | {"container-image-reference": at + "tgos-dev:latest"}, d | {"version": "45.20261221-tgos.0.1.10", "container-image-reference-digest": "sha256:" + "cd" * 32}
+    assert (fu.label(dev, old), fu.label(old, dev), fu.label(d, None)) == ("0.9.0 pre-release", "0.1.10", "0.9.0")          # the notice after the change
     assert fu.words(d | {"container-image-reference": at + "tgos:stable"}) == "TGOS 0.9.0"
 
 
@@ -76,5 +78,5 @@ def test_the_lab_asks_githubs_registry_and_judges_the_way_back():
     assert 'developer-*) pc "${2#developer-}" ;;' in run
     assert 'if [[ $1 == developer-* ]]; then real_registry && "$REPO/lab/github-dev-test.sh" tgos-dev "${1#developer-}" "${@:2}"; return; fi' in run     # never the lab's own registry
     back = test[test.index('step "back: $OLD chosen'):]
-    assert test.index("sudo ostree admin pin 0") < test.index("sudo ujust tgos-updates dev 2>&1") and "/tmp/load-dev-build.py --digest $DIGEST" in test and back.count('healthy "$s"') == 1 and "$OLD runs again, starts next" in back
+    assert test.index("sudo ostree admin pin 0") < test.index("sudo ujust tgos-updates dev 2>&1") and "/tmp/load-dev-build.py --digest $DIGEST" in test and back.count('healthy "$s"') == 3 and "$OLD runs again, starts next" in back
     assert test.rstrip().endswith('| tee -a "$OUT"') and 'RESULT: FAIL" | tee -a "$OUT"; exit 1' in test

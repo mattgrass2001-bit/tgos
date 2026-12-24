@@ -570,6 +570,8 @@ def test_the_greeting_names_tgos_and_not_bazzites_address(tmp_path):
     assert "${MOTD_GREENBOOT}" in (motd / "template.md").read_text() and "MOTD_IMAGE" not in (motd / "template.sv.md").read_text()
     with pytest.raises(SystemExit):
         us.tgos_motd(motd, "0.1.7; rm -rf /")
+    (motd / "template.md").write_text("\U000f12e9 `${MOTD_IMAGE_NAME}:${MOTD_IMAGE_BRANCH}`\n")
+    assert us.tgos_motd(motd, "0.9.0", "dev-g1234567") == 1 and "`TGOS 0.9.0 pre-release` · updates" in (motd / "template.md").read_text()          # D-425
 
 
 def test_the_build_runs_the_check_after_tgos_files_are_in_place():

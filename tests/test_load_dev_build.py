@@ -55,8 +55,10 @@ class PC:
             text = json.dumps({"deployments": self.deps})
         elif line == "rpm-ostree kargs":
             text = " ".join(self.kargs)
-        elif line == "sudo rpm-ostree cleanup -p":
-            self.deps = [d for d in self.deps if not d.get("staged")]
+        elif line == "sudo rpm-ostree cleanup -p":                       # everything before the running version goes
+            self.deps = self.deps[next(i for i, d in enumerate(self.deps) if d.get("booted")):]
+        elif cmd[:4] == ["sudo", "ostree", "admin", "set-default"]:
+            self.deps.insert(0, self.deps.pop(int(cmd[4])))
         elif line == "sudo ostree admin pin 0":
             self.deps[0]["pinned"] = True
         elif cmd[:3] == ["sudo", "rpm-ostree", "rebase"]:
@@ -151,3 +153,21 @@ def test_a_failure_takes_the_build_back(pc, monkeypatch, capsys, what):
     assert pc.deps[0]["booted"] and pc.deps[0]["pinned"]
     said = capsys.readouterr()
     assert "taken back" in said.err and "LOADED" not in said.out
+
+
+@pytest.mark.parametrize("runs", ["build 1", "build 2", "a build with the next one loaded", "the tested version, from the boot menu", "it, with a build loaded"])
+def test_back_makes_the_pinned_version_the_next_start(pc, monkeypatch, capsys, runs):
+    old = version(f"{IMAGE}:0.1.10", OLD, pinned=True)
+    builds = [version(DEV, "sha256:" + c * 64) for c in "654"]
+    pc.deps = {"build 1": [builds[2], old], "build 2": [builds[1], builds[2], old], "a build with the next one loaded": [builds[0] | {"staged": True}, builds[1], old],
+               "the tested version, from the boot menu": [builds[1], builds[2], old], "it, with a build loaded": [builds[0] | {"staged": True}, builds[1], old]}[runs]
+    me = pc.deps[-1] if runs.startswith(("the tested", "it,")) else next(d for d in pc.deps if not d.get("staged"))
+    me["booted"] = True
+    assert go(monkeypatch, "--back") == 0
+    assert ldb.digest(pc.deps[0]) == OLD and not any(d.get("staged") for d in pc.deps) and any(d.get("booted") for d in pc.deps)
+    assert "BACK: 45-tgos.0.1.10 starts at the next restart" in capsys.readouterr().out
+
+
+def test_back_needs_one_pinned_tested_version(pc, monkeypatch):
+    pc.deps = [version(DEV, NEW, booted=True, pinned=True), version(f"{IMAGE}:0.1.10", OLD)]
+    assert go(monkeypatch, "--back") == 1 and changed(pc) == []

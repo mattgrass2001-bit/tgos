@@ -8,13 +8,14 @@
 # stays in the boot menu however many developer builds follow.
 #   without PACKAGE   `ujust tgos-updates dev`, a restart, `ujust tgos-updates`, a restart
 #   with PACKAGE      a PC on which that Fedora package was added: `ujust tgos-updates` and `bootc switch` do not take it along, so tools/load-dev-build.py loads the build and pins OLD, as on
-#                     the development PC. The way back is the pinned version, chosen in the boot menu, and `ujust tgos-updates` there, which makes it the next start
+#                     the development PC, which follows OLD's own address (D-140). Two ways back: OLD chosen in the boot menu, as when a build does not start, and `ujust tgos-updates hold`
+#                     there, which makes it the next start; then the build once more, and `load-dev-build.py --back` in it
 # Evidence: evidence/developer-builds/BUILD[-PACKAGE].txt, which ends in RESULT: PASS or FAIL. The helper runs as root (sudo ujust), as in lab/github-update-test.sh: over ssh, pkexec has no agent.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need python3 skopeo
 usage="usage: github-dev-test.sh VM OLD [PACKAGE]"
 VM="${1:?$usage}" OLD="${2:?$usage}" PKG="${3:-}"
-[[ "$OLD" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$PKG" =~ ^[A-Za-z0-9.+-]*$ ]] || die "$usage"
+[[ "$OLD" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$PKG" =~ ^[A-Za-z0-9-]*$ ]] || die "$usage"
 VER=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$REPO/src/tgos/__init__.py")
 read -r TESTED DEV < <(python3 -I -c 'import json, sys; s = json.load(open(sys.argv[1])); print(s["desktop"] + ":" + s["tag"], s["dev"]["desktop"] + ":" + s["dev"]["tag"])' "$REPO/data/update-source.json")
 gssh() { "$REPO/lab/vm-ssh.sh" "$VM" "$@"; }
@@ -25,24 +26,28 @@ state() {  # what runs, the boot menu, the check of the start and the verdict
     grep -E '^(PRETTY_NAME|BUILD_ID)=' /etc/os-release
     sudo rpm-ostree status --json | python3 -c 'import json, sys
 for n, d in enumerate(json.load(sys.stdin)[\"deployments\"]):
-    print(f\"--- {n}:\", \" \".join(w for w in (\"booted\", \"staged\", \"pinned\") if d.get(w)) or \"-\", d.get(\"version\"), str(d.get(\"container-image-reference-digest\"))[:19],
+    print(f\"--- {n}:\", \" \".join(w for w in (\"booted\", \"staged\", \"pinned\") if d.get(w)) or \"-\", d.get(\"version\"), str(d.get(\"container-image-reference-digest\") or (d.get(\"base-commit-meta\") or {}).get(\"ostree.manifest-digest\"))[:19],
           d.get(\"container-image-reference\"), \"packages:\", *(d.get(\"requested-packages\") or [\"none\"]))'
     sudo sh -c 'grep -h ^title /boot/loader/entries/*.conf' | sort
     echo \"--- greenboot: \$(systemctl is-active greenboot-success.target)\"
+    echo \"--- parameters of the protected entry that this start lacks: \$(python3 -I -c 'import tomllib
+have = open(\"/proc/cmdline\").read().split()
+print(*(w for e in tomllib.load(open(\"/usr/lib/bootc/kargs.d/10-tgos-protected.toml\", \"rb\"))[\"kargs\"] for w in e.split() if w not in have))' 2>&1)\"
     echo \"--- failed units: \$(systemctl --failed --no-legend --plain | cut -d' ' -f1 | xargs)\"
     sudo tgos status >/dev/null 2>&1; echo \"--- tgos status: exit \$? (3 = met on a virtual TPM)\"" 2>&1
 }
 reboot_wait() {
-  local old new; old=$(gssh 'cat /proc/sys/kernel/random/boot_id')
+  local old new=""; old=$(gssh 'cat /proc/sys/kernel/random/boot_id')
   gssh 'sudo systemctl reboot' >/dev/null 2>&1 || true
   for _ in $(seq 1 180); do
     sleep 5
     new=$(gssh 'cat /proc/sys/kernel/random/boot_id' 2>/dev/null || true)
     [[ -n "$new" && "$new" != "$old" ]] && break
   done
+  [[ -n "$new" && "$new" != "$old" ]] || echo "+++ FAILED: the PC did not restart"          # a refused restart, too (KI-286)
   gssh 'timeout 300 systemctl is-system-running --wait' 2>&1 | tail -1 || true
 }
-healthy() { expect "$1" "greenboot: active$" "the start passed its check"; expect "$1" "failed units: $" "no unit failed"; expect "$1" "tgos status: exit 3" "the verdict: met on a virtual TPM"; }
+healthy() { expect "$1" "greenboot: active$" "the start passed its check"; expect "$1" "failed units: $" "no unit failed"; expect "$1" "this start lacks: $" "it has every protected kernel parameter of its version"; expect "$1" "tgos status: exit 3" "the verdict: met on a virtual TPM"; }
 IFS=$'\t' read -r DIGEST VERSION BUILD < <(skopeo inspect --no-creds --no-tags "docker://$DEV" | python3 -I -c 'import json, sys
 d = json.load(sys.stdin); print(d["Digest"], d["Labels"]["org.opencontainers.image.version"], d["Labels"]["org.opencontainers.image.revision"], sep="\t")')
 [[ "$BUILD" =~ ^dev-g[0-9a-f]{7}$ ]] || die "$DEV is no developer build: '$BUILD'"
@@ -57,20 +62,25 @@ step "the PC before: version $OLD"
 "$REPO/lab/vm-start.sh" "$VM" --sb on --tpm on --iommu on --wait-ssh 600 2>&1 | tail -1
 vm_oom "$VM"
 gssh 'sudo systemctl disable --now uupd.timer' >/dev/null 2>&1        # no daily run during the test
-if [[ -n "$PKG" ]]; then gssh "sudo rpm-ostree install $PKG 2>&1 | tail -3"; reboot_wait; fi
+if [[ -n "$PKG" ]]; then TESTED="${TESTED%:*}:$OLD"; gssh "sudo rpm-ostree rebase ostree-image-signed:docker://$TESTED --install $PKG 2>&1 | tail -3"; reboot_wait; fi
 s=$(state); echo "$s"
 expect "$s" "^--- 0: booted .*-tgos\.${OLD//./\\.} .*$TESTED packages: ${PKG:-none}\$" "$OLD runs from $TESTED${PKG:+ with the package $PKG}"
 healthy "$s"
 
+load_build() {  # the PC with the package
+  local o; o=$(gssh "python3 -I /var/tmp/load-dev-build.py --digest $DIGEST 2>&1; echo rc=\$?")
+  echo "$o"; expect "$o" "^rc=0\$" "it was loaded"
+}
 step "the developer build"
 if [[ -n "$PKG" ]]; then
-  gssh 'cat > /tmp/load-dev-build.py' < "$REPO/tools/load-dev-build.py"
-  o=$(gssh "python3 -I /tmp/load-dev-build.py --digest $DIGEST 2>&1; echo rc=\$?")
+  gssh 'cat > /var/tmp/load-dev-build.py' < "$REPO/tools/load-dev-build.py"
+  load_build
 else
   gssh 'sudo ostree admin pin 0'
   o=$(gssh "yes | sudo ujust tgos-updates dev 2>&1 | tail -12; echo rc=\${PIPESTATUS[1]}")
+  echo "$o"; expect "$o" "^rc=0\$" "it was loaded"
 fi
-echo "$o"; expect "$o" "^rc=0\$" "it was loaded"
+[[ "$(skopeo inspect --no-creds --no-tags --format '{{.Digest}}' "docker://$DEV")" == "$DIGEST" ]] || echo "!!! a newer build was published meanwhile: the PC may have that one, and then the checks of the name fail"
 reboot_wait
 s=$(state); echo "$s"
 expect "$s" "^--- 0: booted .*-tgos\.${VER//./\\.} ${DIGEST:0:19} .*$DEV packages: ${PKG:-none}\$" "$BUILD runs and follows $DEV${PKG:+, with the package $PKG}"
@@ -83,7 +93,7 @@ o=$(gssh 'ujust tgos-updates status 2>&1 | head -4; echo "warnings and worse in 
 expect "$o" "^Running: TGOS ${VER//./\\.} pre-release \(build ${DIGEST:7:12}\)" "the page Updates names the pre-release and its build"
 
 if [[ -n "$PKG" ]]; then
-  step "back: $OLD chosen in the boot menu (as grub2-reboot does it), then ujust tgos-updates there"
+  step "back: $OLD chosen in the boot menu (as grub2-reboot does it), then ujust tgos-updates hold there"
   o=$(gssh 'sudo python3 -I -' <<'PY' 2>&1 || true
 import glob, os, sys
 sys.path.insert(0, "/usr/lib/tgos/src")
@@ -102,8 +112,9 @@ PY
   reboot_wait
   s=$(state); echo "$s"
   expect "$s" "^--- 1: booted pinned .*-tgos\.${OLD//./\\.} " "$OLD runs, and the developer build still starts next"
-  o=$(gssh "yes | sudo ujust tgos-updates 2>&1 | tail -4; echo rc=\${PIPESTATUS[1]}"); echo "$o"
-  expect "$o" "^rc=0\$" "ujust tgos-updates ends without an error"
+  healthy "$s"
+  o=$(gssh "yes | sudo ujust tgos-updates hold 2>&1 | tail -4; echo rc=\${PIPESTATUS[1]}"); echo "$o"
+  expect "$o" "^rc=0\$" "ujust tgos-updates hold ends without an error"
 else
   step "back: ujust tgos-updates"
   o=$(gssh "yes | sudo ujust tgos-updates 2>&1 | tail -6; echo rc=\${PIPESTATUS[1]}"); echo "$o"
@@ -113,6 +124,18 @@ reboot_wait
 s=$(state); echo "$s"
 expect "$s" "^--- 0: booted .*-tgos\.${OLD//./\\.} .*$TESTED packages: ${PKG:-none}\$" "$OLD runs again, starts next and follows $TESTED${PKG:+, with the package $PKG}"
 healthy "$s"
+if [[ -n "$PKG" ]]; then
+  step "the build once more, and back from the running build with load-dev-build.py --back"
+  load_build
+  reboot_wait
+  o=$(gssh "grep ^BUILD_ID= /etc/os-release; python3 -I /var/tmp/load-dev-build.py --back 2>&1; echo rc=\$?"); echo "$o"
+  expect "$o" "^BUILD_ID=\"TGOS ${VER//./\\.} $BUILD " "the build runs again"
+  expect "$o" "^rc=0\$" "it makes $OLD the next start"
+  reboot_wait
+  s=$(state); echo "$s"
+  expect "$s" "^--- 0: booted pinned .*-tgos\.${OLD//./\\.} .*$TESTED packages: $PKG\$" "$OLD runs again, starts next and follows $TESTED, with the package $PKG"
+  healthy "$s"
+fi
 timeout 300 "$REPO/lab/vm-stop.sh" "$VM" 2>&1 | tail -1
 } 2>&1 | tee "$OUT" || echo "+++ FAILED: the test stopped early (see above)" | tee -a "$OUT"
 if grep -q "^+++ FAILED" "$OUT"; then echo "RESULT: FAIL" | tee -a "$OUT"; exit 1; fi

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Load the newest developer build for the next restart of a PC that has Fedora packages of its own (D-425). It never restarts the PC. For the desktop image.
 
-    python3 -I tools/load-dev-build.py [--look] [--digest sha256:...]
+    python3 -I tools/load-dev-build.py [--look | --back] [--digest sha256:...]
 
 `ujust tgos-updates dev` is the way for every other PC: it uses `bootc switch`, which does not take added packages along (D-140). This does the same with `rpm-ostree rebase`, and
 what bootc would have done besides: rpm-ostree does not bring the new version's kernel parameters (KI-08), so those of its protected entry are added to its boot entry.
@@ -11,7 +11,8 @@ what bootc would have done besides: rpm-ostree does not bring the new version's 
   after    the loaded version is from that address, has the same added packages and every protected parameter of its own image; tgos-verity-migrate has ended (KI-284)
 
 If a step fails after the build was loaded, it is taken back (`rpm-ostree cleanup -p`), and the PC starts the running version as before. --look does the first part only and changes nothing.
---digest: load the build only if the address has this one. Package names are never printed: they are nobody's business in a log. Runs as a user who may use sudo."""
+--digest: load the build only if the address has this one. --back: the pinned tested version starts next again, with its packages and its settings, whichever version runs now. That is
+better than its line in the boot menu, which is for a build that does not start: an update that is loaded while the older version runs for once would take its settings from there. Package names are never printed: they are nobody's business in a log. Runs as a user who may use sudo."""
 from __future__ import annotations
 
 import argparse
@@ -25,6 +26,7 @@ import time
 import tomllib
 from pathlib import Path
 
+SIGNED = "ostree-image-signed:docker://"
 SOURCE = Path("/usr/lib/tgos/data/update-source.json")
 PROTECTED = "/usr/lib/bootc/kargs.d/10-tgos-protected.toml"
 # What was asked for on a PC, and what of it is not in the image already.
@@ -97,7 +99,7 @@ def before(image: str) -> tuple[dict, bool]:
     deps = deployments()
     show(deps)
     run = next((d for d in deps if d.get("booted")), None)
-    if run is None or not digest(run) or not (run.get("container-image-reference") or "").startswith(f"ostree-image-signed:docker://{image}:"):
+    if run is None or not digest(run) or not (run.get("container-image-reference") or "").startswith(f"{SIGNED}{image}:"):
         raise Stop(f"no version of {image} runs")
     first = deps[0]
     if first is run:
@@ -124,7 +126,7 @@ def loaded(run: dict, ref: str, want: str) -> dict:
 
 def load(image: str, address: str, want: str, wait: int) -> None:
     run, copy = before(image)
-    ref = f"ostree-image-signed:docker://{address}"
+    ref = SIGNED + address
     now = json.loads(out(["skopeo", "inspect", "--no-creds", "--no-tags", f"docker://{address}"]))
     version, build = now["Labels"]["org.opencontainers.image.version"], now["Labels"]["org.opencontainers.image.revision"]
     print(f"{address}: {version} {build} {now['Digest']}")
@@ -167,9 +169,33 @@ def load(image: str, address: str, want: str, wait: int) -> None:
     print(f"LOADED: {version} ({build}) starts at the next restart. {run.get('version')} stays in the boot menu.")
 
 
+def back(image: str) -> None:
+    idle()
+    deps = deployments()
+    show(deps)
+    kept = [d for d in deps if d.get("pinned") and (d.get("container-image-reference") or "").startswith(f"{SIGNED}{image}:")]
+    if len(kept) != 1:
+        raise Stop(f"{len(kept)} pinned versions of {image}, not one")
+    if deps[0].get("staged"):                              # a build that was loaded meanwhile would start instead
+        out(["sudo", "rpm-ostree", "cleanup", "-p"])
+        deps = deployments()
+    n = next((i for i, d in enumerate(deps) if d.get("checksum") == kept[0]["checksum"] and d.get("pinned")), None)
+    if n is None:
+        raise Stop("the pinned version is gone")
+    if n:
+        out(["sudo", "ostree", "admin", "set-default", str(n)])
+    deps = deployments()
+    show(deps)
+    if deps[0].get("checksum") != kept[0]["checksum"]:
+        raise Stop("another version starts next")
+    print(f"BACK: {kept[0].get('version')} starts at the next restart")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--look", action="store_true", help="look only, change nothing")
+    what = ap.add_mutually_exclusive_group()
+    what.add_argument("--look", action="store_true", help="look only, change nothing")
+    what.add_argument("--back", action="store_true", help="the pinned tested version starts next again")
     ap.add_argument("--digest", default="", help="load the build only if the address has this one")
     ap.add_argument("--wait", type=int, default=20, help=argparse.SUPPRESS)
     a = ap.parse_args()
@@ -182,6 +208,8 @@ def main() -> int:
         if a.look:
             before(source["desktop"])
             print("LOOK: everything is as it must be, and nothing was changed")
+        elif a.back:
+            back(source["desktop"])
         else:
             load(source["desktop"], f"{source['dev']['desktop']}:{source['dev']['tag']}", a.digest, a.wait)
     except (Stop, KeyError, ValueError, OSError) as e:

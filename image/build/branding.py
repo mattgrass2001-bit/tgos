@@ -7,8 +7,8 @@ Rules:
     does not change the desktop variant, the Fedora release or the package set's vulnerability identity.
   * Bazzite's support/bug URLs are NOT presented as TGOS's: they move to TGOS_BASE_* fields (attribution).
   * RELEASE_TYPE=development: this is an unreleased development build.
-  * A developer build has the number of the version it leads up to (D-425). Its PRETTY_NAME, which is the line in the boot menu and in the
-    desktop's "About this System", says that it is a pre-release of that version: the tested version has the same number.
+  * A developer build has the number of the version it leads up to (D-425). Its PRETTY_NAME, which is the line in the boot menu, says
+    that it is a pre-release of that version: the tested version has the same number.
 Also writes /usr/share/tgos/image-info.json (base image digest and versions).
 """
 import argparse
