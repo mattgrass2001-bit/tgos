@@ -3961,10 +3961,15 @@ THE_LOGINS_NOTE = "jq -r '[.kind, .weeks, .trouble] | join(\" | \")' /run/tgos/u
 def weeks_without_an_update(v: Edge):
     """The update server refuses every connection, and the PC is used once a week: its clock goes on as in `a-month-without-the-internet`. After two weeks of failed daily updates one message at the login says so, and why. The next
     login doesn't say it again. Then the server is back and has nothing newer, and a week later no message comes, although the last one is long enough ago."""
+    def logged_in(n: int) -> None:
+        desktop_is_open(v)
+        ahead = int(v.answer("date +%s")) - time.time()
+        v.r.check(abs(ahead - n * 86400) < 3600, f"the PC's clock is {n} days ahead of the real one: {ahead / 86400:.1f}")
+
     def on_day(n: int) -> None:
         v.off()
         v.start(time.strftime("-rtc base=%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + n * 86400)))
-        desktop_is_open(v)
+        logged_in(n)
 
     def daily_update(when: str, why: str) -> None:
         said = v.out("sudo systemctl reset-failed uupd.service; sudo timeout 1800 systemctl start uupd.service; echo exit $?; sudo systemctl stop uupd.service", 2000)
@@ -3978,8 +3983,10 @@ def weeks_without_an_update(v: Edge):
     opens_by_itself(v, "tgos")
     listen(v)
     v.serve("older")
+    # Masked, not disabled: at each login of the desktop Bazzite's bazzite-privileged-user-setup runs `timedatectl set-ntp true`, which switches chronyd on again, or else systemd-timesyncd.
+    v.out("sudo systemctl mask --now chronyd.service systemd-timesyncd.service")
     # The timer stays switched on, but doesn't make up for the days while the PC was off: that run would come at any moment of the first 15 minutes.
-    v.out("printf '[Timer]\nPersistent=false\n' | sudo systemctl edit --stdin --drop-in=90-lab.conf uupd.timer; sudo systemctl enable uupd.timer; sudo systemctl disable chronyd; sudo sed -i 's/^10.0.2.2 /127.0.0.1 /' /etc/hosts; sync")
+    v.out("printf '[Timer]\nPersistent=false\n' | sudo systemctl edit --stdin --drop-in=90-lab.conf uupd.timer; sudo systemctl enable uupd.timer; sudo sed -i 's/^10.0.2.2 /127.0.0.1 /' /etc/hosts; sync")
     v.r.check(v.answer("timeout 10 bash -c '</dev/tcp/registry.tgos.lab/5000' 2>&1 | grep -o 'Connection refused' | sort -u") == "Connection refused", "the server refuses every connection")
     daily_update("on the first day", "server")
     for day in (7, 15):
@@ -3988,14 +3995,14 @@ def weeks_without_an_update(v: Edge):
         daily_update(f"day {day}:", "server")
     before = v.screen()
     v.restart()
-    desktop_is_open(v)
+    logged_in(15)
     high = on_the_screen(v, before)
     v.picture("no-update-for-two-weeks")
     note, titles = v.answer(THE_LOGINS_NOTE), told(v)
     v.r.check(note.startswith("no_updates | 2 | ") and "the update server couldn't be reached" in note, f"the next login has something to say: {note}")
     v.r.check(titles == ["The daily update hasn't worked for 2 weeks"] and high >= MESSAGE, f"one message on the screen says so, {high} points high: {titles}")
     v.restart()
-    desktop_is_open(v)
+    logged_in(15)
     says_nothing("the login after that one:")
     v.out("sudo sed -i 's/^127.0.0.1 ghcr.io /10.0.2.2 ghcr.io /; s/^127.0.0.1 registry/10.0.2.2 registry/' /etc/hosts")
     daily_update("the server is back:", "")

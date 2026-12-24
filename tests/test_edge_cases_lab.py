@@ -5878,14 +5878,16 @@ class ClosedGames(Told):
 class Weeks(Told):
     """D-387: a daily update that fails, and the login that says so after two weeks, once a week at most."""
     FAULTS = "silent", "early", "each_time", "goes_on", "no_reason", "forgets", "gets_through"
-    cut, first, last, told_on, why, note = False, None, None, None, "", ("none", "", "")
+    cut, first, last, told_on, why, note, held = False, None, None, None, "", ("none", "", ""), False
 
     def __init__(self, v, monkeypatch, **change):
         super().__init__(v, monkeypatch, **change)
         v.clock, v.served, self.makes_up = self.begun, "good", True          # what the case before this one left at the address
 
     def login(self):
-        """`v.clock` is the PC's own: the days pass there."""
+        """`v.clock` is the PC's own: the days pass there. Bazzite's setup at the login switches the time service on, unless it's masked."""
+        if not self.held:
+            self.v.clock = self.begun
         today, self.note = self.v.clock, ("none", "", "")
         if self.makes_up:
             self.runs_now()
@@ -5905,6 +5907,10 @@ class Weeks(Told):
             self.cut, self.makes_up = not self.gets_through, "[Timer]\nPersistent=false\n" not in command
         elif "s/^127.0.0.1 registry/10.0.2.2 registry/' /etc/hosts" in command:
             self.cut = False
+        elif command == "sudo systemctl mask --now chronyd.service systemd-timesyncd.service":
+            self.held = True
+        elif command == "date +%s":
+            return 0, str(int(self.v.clock))
         elif "/dev/tcp/registry.tgos.lab/5000" in command:
             return 0, "Connection refused" if self.cut else ""
         elif "systemctl start uupd.service" in command:
