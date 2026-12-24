@@ -52,3 +52,8 @@ def test_every_encrypted_drive_has_its_key_and_the_right_windows_and_disk_are_pi
     for needle in ("check first that the top line is the disk of your photo", 'crypto_LUKS` in the photo and "Encrypted (LUKS)" here',
                    "mark the other one instead and compare again", "If Windows has a second drive, such as `D:`, write down its recovery key too"):
         assert needle in flat.replace("> ", ""), needle
+
+
+def test_the_help_page_says_that_a_drive_from_windows_asks_for_its_recovery_key():
+    said = section(HELP, "## A drive from Windows asks for a password")
+    assert "48-digit BitLocker recovery key, with the dashes" in said and "#11-windows-recovery-key" in said
