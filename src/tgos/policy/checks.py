@@ -252,7 +252,7 @@ REMEDIATION = {
                "requirement asks for a log that replays against the TPM (D-107).",
     "pcrs_unreadable": "The TPM's SHA-256 PCR values cannot be read: check in firmware setup that the TPM is enabled and that its SHA-256 PCR bank is active, then restart. With BitLocker or an encrypted disk, have the recovery key or passphrase ready first.",
     "unsigned_module": "A kernel module without a valid signature was loaded since this start. Remove the driver or program that loads it, then restart.",
-    "secureboot": "Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS and Bazzite start with Secure Boot on only if their kernel key is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen.",
+    "secureboot": "Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS starts with Secure Boot on only if the key of its kernel is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen.",
     "pk_test_key": ("The firmware's platform key is a test key (PKfail). The private key of such test keys has been "
                     "published, so anyone with administrator rights on any system on this PC could enrol new Secure "
                     "Boot keys with it. Install the board maker's firmware update that replaces the platform key "

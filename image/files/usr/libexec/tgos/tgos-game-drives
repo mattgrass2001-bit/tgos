@@ -149,8 +149,9 @@ def check(raw: str, home: str, mounts: list[Mount]) -> tuple[str, list[Finding]]
         if m is not None:
             ro = "ro" in m.options or "ro" in m.super_options
             look = f"{m.source} mounted at {m.point}, file system {m.fstype}, {'READ-ONLY' if ro else 'read-write'}{', noexec' if 'noexec' in m.options else ''}"
-            faq = ("Bazzite's FAQ says that a Windows game library is unsupported there and can cause compatibility problems or data loss, and that the same applies to FAT32 and exFAT. "
-                   "It recommends Btrfs or ext4 for gaming drives.")
+            # What Bazzite's FAQ says about such a drive: unsupported, compatibility problems or data loss, the same for FAT32 and exFAT, and Btrfs or ext4 for games
+            faq = ("Playing games from a Windows library is not supported and can cause compatibility problems or data loss, and the same applies to FAT32 and exFAT. "
+                   "For games, use a drive with Btrfs or ext4.")
             # Said first: it has a simple way out, which the words about the format below do not give. TGOS's NTFS driver mounts a drive read-only that Windows left
             # unfinished (Fast Startup, on by default, or hibernation); nothing on the screen says why.
             windows_left_it = ro and (m.fstype in NTFS or m.fstype == "fuseblk")

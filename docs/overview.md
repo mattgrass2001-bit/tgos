@@ -135,4 +135,4 @@ decisions, never for an exception. Please report a weakness in private ([SECURIT
 | [examples/](../examples) | For makers of games and anti-cheats: a game server and a player whose proof is tied to their connection ([one-pc-one-player.md](one-pc-one-player.md)) |
 | [research/](../research), [docs/](.) | Research R1 to R9 with sources; the documents listed above |
 | [evidence/](../evidence) | The raw output behind the results |
-| [LICENSE](../LICENSE), [NOTICE](../NOTICE) | The Apache License 2.0 ([D-098](decisions.md#d-098)), and the files that keep other terms. The names and logos of Fedora and Bazzite in the image are an open question ([KI-16](known-issues.md#open-decisions)) |
+| [LICENSE](../LICENSE), [NOTICE](../NOTICE) | The Apache License 2.0 ([D-098](decisions.md#d-098)), and the files that keep other terms. Where the image names Fedora and Bazzite is decided in [D-420](decisions.md#d-420); their logos in it are an open question ([KI-16](known-issues.md#open-decisions)) |
