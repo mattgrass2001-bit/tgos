@@ -1,0 +1,11 @@
+a new file system:                     write_errs 0 read_errs 0 flush_errs 0 corruption_errs 0 generation_errs 0 
+six bytes damaged, mounted again:      write_errs 0 read_errs 0 flush_errs 0 corruption_errs 0 generation_errs 0 
+another file read, exit 0:             write_errs 0 read_errs 0 flush_errs 0 corruption_errs 0 generation_errs 0 
+the damaged file read, exit 1:         write_errs 0 read_errs 0 flush_errs 0 corruption_errs 3 generation_errs 0 
+read once more, exit 1:                write_errs 0 read_errs 0 flush_errs 0 corruption_errs 5 generation_errs 0 
+unmounted and mounted again:           write_errs 0 read_errs 0 flush_errs 0 corruption_errs 5 generation_errs 0 
+read by an account without rights:     write_errs 0 read_errs 0 flush_errs 0 corruption_errs 5 generation_errs 0 
+btrfs device stats by that account:    ERROR: cannot check m: Permission denied
+after a scrub:                         write_errs 0 read_errs 0 flush_errs 0 corruption_errs 6 generation_errs 0 
+the damaged file deleted:              write_errs 0 read_errs 0 flush_errs 0 corruption_errs 6 generation_errs 0 
+after btrfs device stats --reset:      write_errs 0 read_errs 0 flush_errs 0 corruption_errs 0 generation_errs 0 

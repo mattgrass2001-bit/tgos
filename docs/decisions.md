@@ -307,6 +307,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-387](#d-387) | Updates that don't come for two weeks are told, with the reason and the step; Bazzite's daily warning about an old version waits for 90 days | accepted, for version 0.9, changes [D-110](#d-110), [D-156](#d-156) and [D-305](#d-305); UNIT, VIRTUAL | 2026-12-24 |
 | [D-388](#d-388) | A damaged rule for signatures is replaced by the image's own, and never by a weaker one | accepted, for version 0.9; UNIT, VIRTUAL | 2026-12-24 |
 | [D-389](#d-389) | When the PC went off by itself, TGOS says why where the processor has noted it; heat and a hardware error get a notice | accepted, for version 0.9, adds to [D-251](#d-251); UNIT | 2026-12-24 |
+| [D-395](#d-395) | A disk that could not read, save or keep some data is told of, from btrfs's own counts; and a home folder that has gone read-only, at once | accepted, for version 0.9, adds to [D-056](#d-056); UNIT, VIRTUAL | 2026-12-24 |
 
 ## Records
 
@@ -8230,6 +8231,34 @@ does (2026-12-22)**
   4. To guess where there is no line, for example from the last temperature. A wrong cause sends somebody to buy a cooler.
 - **Consequences:** nothing changes on Intel's processors and on older ones of AMD: there the kernel writes no such line. The time in the report can be some minutes early, because the journal goes to the disk every five minutes.
 - **Evidence:** E-760, `tests/test_crash_report.py`, `tests/test_crash_notice.py`, [the run in a small system](../evidence/fixes/mid-game-crashes/README.md) (case `off`).
+
+### D-395
+
+**A disk that could not read, save or keep some data is told of, from the counts of the file system (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-790). UNIT and VIRTUAL. It adds to [D-056](#d-056), the warning from a SATA disk's own health data, which stays.
+- **Context:** TGOS's disks have btrfs, which checks each block that it reads and counts, for each disk, what the disk could not read or save and what came back different. The counts are readable by everybody and stay over a restart. Nobody looked at them ([KI-425](known-issues.md)).
+  One question was open: a fault of the kernel makes fs-verity call good files corrupt now and then ([KI-279](known-issues.md#platform-limitations)). If that raised the counts, the notice would come on PCs whose disk is fine.
+- **Decision:**
+  1. **The counts can be trusted for this.** In Linux 7.3.9 they are raised in four places: a disk that answers with an error, a block of data whose checksum does not fit, a scrub, and a write of the super block that fails. fs-verity's check raises none, so KI-279 does not either. None of 40 recorded logs with fs-verity's error has a line with btrfs's counts.
+  2. **`tgos-disk-health errors`** looks two minutes after the login and then every ten minutes, in both modes, as the person at the screen and without any right (`tgos-disk-errors.timer`). It remembers the counts in the person's own folder and tells what has grown.
+     Counts that somebody has set back start again. When the home folder cannot be written, the note lives in memory until the restart.
+  3. **Three kinds, each with its own words:** a disk that couldn't read, one that couldn't save, and damaged data. The first two are the disk's own answer. Damaged data can come from bad memory just as well, and the notice says so. Each says first to copy the important files.
+  4. **The same kind comes once in seven days at most,** because a damaged file that is read each day counts each day. What grew meanwhile is told after that. Another kind is told at once.
+  5. **No number is named.** Reading one damaged place again counts again, so the number is not a number of files.
+  6. **Errors from before the first look are told once,** with the sentence that they may be old.
+  7. **An ordinary notice, which waits for the end of a game** ([D-386](#d-386)) and then stays until it is closed, because the next login does not repeat it.
+  8. **A home folder that has gone read-only is told at once, over a game too.** btrfs stops writing when it can't keep its own lists in order. Whatever a player does from then on is lost, and only a restart helps. This is looked for while the ordinary notice waits, too.
+  9. **Only real disks count.** An encrypted device or a RAID is followed to the disks below it. A disk image, memory, and a disk that was unplugged while it was in use are left out. If a file system lies on several disks, all are named, because the kernel does not say which of them it means.
+- **Rejected alternatives and why:**
+  1. A service of root that writes the note for everybody. The counts need no right to be read, and a service of root that is not there cannot be attacked.
+  2. To watch the kernel's log for "bdev ... errs". Its lines go when the log gets too long, and an account without an administrator's rights cannot read them.
+  3. A regular scrub, which reads the whole disk. It takes hours and slows games, and a disk that is used is read anyway. It can come later.
+  4. An urgent notice for each error. The harm is done by then, and it would cover a match.
+  5. To name the damaged files. Only the kernel's log has them, as numbers, and most belong to games that their launcher repairs.
+- **Consequences:** damage in btrfs's own lists is not counted on an ordinary read. A program that changes its buffer while it reads past the cache, as some virtual machines do, can raise the count of a disk that is fine; btrfs prevents it for writing. ext4 and XFS have no such notice.
+  In the Steam session (gamescope) there are no notices, as before. No real disk with errors has been tried **[UNTESTED]**.
+- **Evidence:** E-790, [record](../evidence/disk-errors/README.md), `tests/test_disk_errors.py`, `tests/test_together_notices.py`, the case `a-disk-that-had-errors-is-told-of` of `lab/edge-cases.py`.
 
 ### D-335
 

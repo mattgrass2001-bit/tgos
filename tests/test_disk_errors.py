@@ -61,6 +61,7 @@ def btrfs(root: Path, on=("nvme0n1p3",), fs: str = FS, devid: int = 1, missing: 
 class PC:
     def __init__(self, tmp_path: Path):
         self.root, self.home, self.run, self.at, self.shown, self.works = tmp_path / "sys", tmp_path / "home", tmp_path / "run", NOW, [], True
+        self.env, self.asked = {}, []                      # more of the environment; who was asked whether the home folder is read-only
         for d in (self.home, self.run):
             d.mkdir()
         block(self.root, "nvme0n1", NVME, "EXAMPLE SSD 1TB", parts=("nvme0n1p1", "nvme0n1p3"))
@@ -77,8 +78,9 @@ class PC:
         def show(argv, meanwhile):
             assert argv[0] == str(dh.SHOW) and argv[1:4] == ["--urgency=normal", "--expire-time=0", "--icon=drive-harddisk"]
             self.shown.append(tuple(argv[-2:]))
+            meanwhile()
             return 0 if self.works else 1
-        self.ended = dh.errors(self.root, {"XDG_RUNTIME_DIR": str(self.run)}, self.home, show, lambda: self.at, lambda home, session: None)
+        self.ended = dh.errors(self.root, {"XDG_RUNTIME_DIR": str(self.run)} | self.env, self.home, show, lambda: self.at, lambda home, session: self.asked.append((home, session)))
         return self.shown[had:]
 
 
@@ -268,6 +270,17 @@ def test_the_note_does_not_grow_without_end(pc):
     assert len(note) == dh.KEPT and "00000059/1" in note and "00000009/1" not in note
 
 
+def test_where_the_note_lies_and_when_it_is_written(pc, tmp_path):
+    """Nothing is written while nothing changes. XDG_STATE_HOME counts only as a whole path, as its rules say."""
+    pc.counts(read_errs=1)
+    pc.env = {"XDG_STATE_HOME": "relative"}
+    pc.look()
+    os.utime(pc.state, (1, 1))
+    assert pc.look() == [] and pc.state.stat().st_mtime == 1
+    pc.env = {"XDG_STATE_HOME": str(tmp_path / "elsewhere")}
+    assert len(pc.look()) == 1 and (tmp_path / "elsewhere/tgos/disk-errors.json").exists()
+
+
 # --- a disk that stopped taking data -----------------------------------------------------------------------------------------------------------------------
 
 def test_a_home_that_went_read_only_is_told_at_once_and_once(tmp_path, monkeypatch):
@@ -284,6 +297,15 @@ def test_a_home_that_went_read_only_is_told_at_once_and_once(tmp_path, monkeypat
     assert len(ran) == 2 and "--urgency=critical" in ran[1]
     title, body = ran[1][-2:]
     assert title == "TGOS can't save your files right now" and "Restart the PC now" in body and len(title) <= 95 and len(body) <= 280
+
+
+def test_each_look_asks_for_it_first_and_again_while_a_notice_waits(pc):
+    pc.counts()
+    pc.look()
+    assert pc.asked == [(pc.home, pc.run / "tgos")]
+    pc.counts(read_errs=1)
+    pc.look()
+    assert len(pc.asked) == 3
 
 
 def test_it_is_told_too_while_another_notice_waits_for_a_game_to_end(tmp_path):

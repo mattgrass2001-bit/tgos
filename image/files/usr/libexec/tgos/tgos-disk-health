@@ -412,7 +412,7 @@ def error_counts(sys_root: Path = Path("/sys")) -> dict[str, tuple[list[str], di
 
 def about_errors(kind: str, disks: list[str], first: bool, sys_root: Path = Path("/sys")) -> tuple[str, str]:
     """(title, body) of the notice. FIRST: nobody has looked at this disk's counts before, so the errors can be old."""
-    model = clean(kernels_model(sys_root / "class/block" / disks[0]))[:40].strip()
+    model = kernels_model(sys_root / "class/block" / disks[0])[:40].strip()
     disk = f"one of the disks {', '.join(disks[:4])}" if len(disks) > 1 else f"the disk {model} ({disks[0]})" if model else f"the disk {disks[0]}"
     failing = "It may be failing, or its cable is loose." if disks[0].startswith("sd") else "It may be failing."
     title, why = {

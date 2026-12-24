@@ -326,11 +326,19 @@ A click on the notice opens the dashboard's page **Updates**. It has the details
 | A package that you added does not fit | `sudo rpm-ostree uninstall NAME`, then `ujust update` |
 | Only that it did not work | Run `ujust update`. The last lines say why |
 
-## "A notice says a disk is failing, or that two disks hold the same TGOS"
+## "A notice says a disk is failing or has damaged data, or that two disks hold the same TGOS"
 
 - **"The disk ... is failing"**: copy your files to another disk **now**, before you do anything else. Then replace the disk. If TGOS is on it, install TGOS on the new one
   ([Install from the ISO](install-and-recovery.md#2-install-from-the-iso)).
 - **"The disk ... shows warning signs"**: the disk still works, but it has had errors. Keep a copy of your files on another disk.
+- **"The disk ... couldn't read some of its data"** or **"... couldn't save some data"** (from version 0.9 on): the disk answered with an error. Copy your important files to another disk **now**.
+  A disk with a cable: shut down and press the cable in firmly at both ends. If the notice comes again, replace the disk.
+- **"There is damaged data on the disk ..."** (from version 0.9 on): TGOS checks everything that it reads from the disk, and something was not what had been saved. Copy your important files to another disk **now**. Then:
+  1. If a game crashes or doesn't start, let its launcher repair the files. In Steam: right-click the game, **Properties**, **Installed Files**, **Verify integrity of game files**. A file of your own that no longer opens has to come from a copy.
+  2. If the memory (RAM) runs overclocked or with a memory profile (XMP or EXPO), turn that off in [the BIOS settings](#four-things-to-know-first). Mind the BitLocker key first. Bad memory damages files on a disk that is fine.
+  3. If the notice comes again, replace the disk or have the memory tested.
+- **"TGOS can't save your files right now"** (from version 0.9 on): there was a problem with the disk, and TGOS stopped writing to it to protect what is there. Restart the PC now, then copy your important files to another disk. If it
+  comes again, replace the disk.
 - **"Two disks hold the same TGOS"**: one disk is a copy of the other, for example after you moved to a larger one. The PC cannot tell them apart, so files and updates may go to either one.
   Shut down and unplug the disk that you do not want to use. The notice names both by model and size.
 
