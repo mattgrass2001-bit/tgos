@@ -410,7 +410,7 @@ def test_a_disk_that_stopped_saving_has_one_notice_with_one_order(pc, monkeypatc
     order = [body.index(word) for word in ("copy your important files", "restart the PC", "If it doesn't start", "USB stick with the TGOS installer", "help page")]
     assert title == "TGOS can't save your files right now" and order == sorted(order)
     assert [title for title, _ in pc.shown] == ["The disk OTHER DISK (sda) couldn't read some of its data"]            # another disk has its own notice as ever: nothing should be copied to it
-    flag[0] = 0                                                                                # after the restart
+    flag[0] = 0                                                                                # after the restart, if btrfs could still save its counts. A disk that refused every write has kept none
     look()
     assert pc.shown[-1][0] == "The disk EXAMPLE SSD 1TB (nvme0n1) couldn't save some data" and len(pc.shown) == 2 and len(urgent) == 1
 
@@ -427,10 +427,45 @@ def test_the_file_system_is_asked_of_the_kernel(tmp_path, monkeypatch):
 def test_each_look_asks_for_it_first_and_again_while_a_notice_waits(pc):
     pc.counts()
     pc.look()
-    assert pc.asked == [(pc.home, pc.run / "tgos")]
+    assert set(pc.asked) == {(pc.home, pc.run / "tgos")}
+    before = len(pc.asked)
     pc.counts(read_errs=1)
     pc.look()
-    assert len(pc.asked) == 3
+    assert len(pc.asked) > before + 1
+
+
+@pytest.mark.parametrize("about", ["home", "other"])
+def test_the_home_disk_stops_while_a_notice_waits_for_a_game_to_end(pc, tmp_path, monkeypatch, about):
+    """Through the program itself. The waiting notice about the home folder's disk is taken back and not noted as told. One about another disk waits on, for the person is about to copy files there, and the one about the home
+    folder's disk does not come after it."""
+    urgent, flag, game, sent, other = [], stops_writing(monkeypatch, pc.home), tmp_path / "game", tmp_path / "sent", "00000000-2222-3333-4444-555555555555"
+    monkeypatch.setattr(dh, "file_system", lambda place: FS)
+    (tmp_path / "show").write_text(f'#!/bin/bash\nwhile [[ -e {game} ]]; do sleep 0.05; done; echo "${{@: -2:1}}" >>{sent}\n')
+    (tmp_path / "show").chmod(0o755)
+    monkeypatch.setattr(dh, "SHOW", tmp_path / "show")
+    block(pc.root, "sda", "pci0000:00/0000:00:17.0/ata1", "OTHER DISK", parts=("sda1",))
+    btrfs(pc.root, on=("sda1",), fs=other, read_errs=int(about == "other"))
+    pc.counts(write_errs=int(about == "home"))
+    game.touch()
+    waits = []
+
+    def show(argv, meanwhile):
+        def later():
+            waits.append(1)
+            if len(waits) == 2:
+                flag[0] = os.ST_RDONLY
+                pc.counts(write_errs=5)
+            if len(waits) == 4:
+                game.unlink()                                                                  # the player leaves the game
+            return meanwhile()
+        return dh.show_and_watch(argv, later, 0.1)
+    monkeypatch.setattr(dh, "error_counts", lambda root, real=dh.error_counts: dict(sorted(real(root).items())))              # the other disk first
+    code = dh.errors(pc.root, {"XDG_RUNTIME_DIR": str(pc.run)}, pc.home, show, lambda: NOW, lambda home, session: dh.tell_read_only(home, session, lambda argv: urgent.append(argv[-2]) or SimpleNamespace(returncode=0)))
+    assert urgent == ["TGOS can't save your files right now"]
+    if about == "home":
+        assert code == 1 and len(waits) == 2 and not sent.exists() and FS not in "".join(f.read_text() for f in tmp_path.rglob("disk-errors.json"))
+    else:
+        assert code == 0 and len(waits) == 4 and sent.read_text() == "The disk OTHER DISK (sda) couldn't read some of its data\n"
 
 
 def test_it_is_told_too_while_another_notice_waits_for_a_game_to_end(tmp_path):

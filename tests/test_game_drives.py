@@ -144,6 +144,32 @@ def test_read_only_is_found_in_the_mount_options_and_in_the_file_system_options(
         assert done.returncode == 1 and "mounted read-only" in done.stdout and "READ-ONLY" in done.stdout and "Windows" not in done.stdout, (opts, sup, done.stdout)
 
 
+def test_a_windows_that_sleeps_on_this_very_drive_is_not_ended_by_ntfsfix(box):
+    """The driver keeps the drive read-only for the file `hiberfil.sys` on it. ntfsfix leaves that file alone, empties the journal, and the drive stays read-only (KI-505)."""
+    mounts = [mount_line(str(box.real), "ntfs3", "ro,relatime")]
+    said = box.run([box.lib], mounts).stdout
+    assert "Only if that Windows is gone for good, close the drive in the file manager and run `sudo ntfsfix /dev/sdb1` once:" in said and "stays read-only" not in said
+    (box.real / "hiberfil.sys").touch()
+    said = box.run([box.lib], mounts).stdout
+    assert "Only if that Windows is gone for good, copy your games to a drive with Btrfs or ext4: this one stays read-only." in said and "ntfsfix" not in said
+
+
+def test_a_library_on_built_in_emmc_storage_is_told_apart_from_an_sd_card(box, monkeypatch, tmp_path):
+    """Both are called mmcblk, and `lsblk` says of both that they can be unplugged. TGOS mounts neither at the start; a card is opened when it is put in."""
+    m = load()
+    for name, kind in (("mmcblk0", "MMC"), ("mmcblk1", "SD")):
+        (tmp_path / "sys" / name / "device").mkdir(parents=True)
+        (tmp_path / "sys" / name / "device/type").write_text(kind + "\n")
+    monkeypatch.setattr(m, "Path", lambda *parts: Path(str(Path(*parts)).replace("/sys/class/block", str(tmp_path / "sys"))))
+    part = lambda name, **more: {"name": f"/dev/{name}", "type": "part", "fstype": "ext4", "size": "58G", "hotplug": True, "mountpoints": [None], "label": "Games", "partlabel": None, "uuid": name} | more
+    drives = [part("mmcblk0p3"), part("mmcblk1p1", label="Card"), part("mmcblk0p1", fstype="ntfs"), part("mmcblk0p2", mountpoints=["/x"]), part("mmcblk9p1")]
+    monkeypatch.setattr(m, "disks", lambda: drives)
+    said = m.not_there("/gone/SteamLibrary", [], {}).text
+    assert said.endswith("TGOS doesn't mount a drive on built-in eMMC storage by itself: /dev/mmcblk0p3 (Games, 58G). If your games are on it, open it in the file manager after each start, or give it a place in /etc/fstab."), said
+    del drives[0]
+    assert "eMMC" not in m.not_there("/gone/SteamLibrary", [], {}).text
+
+
 def test_noexec_is_a_problem_and_nosuid_is_not(box):
     done = box.run([box.lib], [mount_line(str(box.real), "ext4", "rw,nosuid,nodev,noexec,relatime")])
     assert done.returncode == 1 and "`noexec`" in done.stdout and "noexec" in done.stdout.split("Drive:")[1].splitlines()[0]

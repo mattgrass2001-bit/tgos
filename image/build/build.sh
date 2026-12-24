@@ -249,7 +249,7 @@ done
 [[ $(env $(sed -n 's/^Environment=\(UUPD_.*\)/\1/p' /usr/lib/systemd/system/uupd.service.d/60-tgos-update-ready.conf) uupd config-dump | jq -r '.modules.system."notify-staged"') == true ]] || \
   { echo "uupd no longer takes UUPD_NOTIFY_STAGED: nobody hears that an update waits for a restart (60-tgos-update-ready.conf)" >&2; exit 1; }
 type skopeo systemd-cat timeout >/dev/null
-bash -n /usr/libexec/tgos/tgos-screen-open; bash -n /usr/libexec/tgos/tgos-wait-for-unlock; bash -n /usr/libexec/tgos/tgos-card-check; bash -n /usr/libexec/hwsupport/block-device-event.sh; type loginctl pgrep gdbus lsblk findmnt fsck.vfat fsck.exfat od timeout iconv >/dev/null
+bash -n /usr/libexec/tgos/tgos-screen-open; bash -n /usr/libexec/tgos/tgos-wait-for-unlock; bash -n /usr/libexec/tgos/tgos-card-check; bash -n /usr/libexec/hwsupport/block-device-event.sh; type loginctl pgrep gdbus lsblk findmnt blockdev fsck.vfat fsck.exfat od timeout iconv >/dev/null
 # The base's virtual display for Sunshine stays off the network (KI-347, D-301).
 python3 "$CTX/image/build/virtual-monitor.py"
 bash -n /usr/libexec/sunshine-start-vmon; bash -n /usr/libexec/sunshine-stop-vmon; type unshare krfb-virtualmonitor >/dev/null

@@ -262,9 +262,10 @@ def longest_notices(tmp_path, monkeypatch, shown):
     (tmp_path / "keyboards").write_text("".join(f"{x * 40}\n" for x in "WMNO"))                                                      # tgos-devices-while-locked cuts a name to 40 characters
     title, body, _ = by_notify_send(tmp_path, REPO / "image/files/usr/libexec/tgos/tgos-keyboard-notice", {"loginctl": f"[[ $1 == show-seat ]] && echo c2 || echo {os.getuid()}"}, str(tmp_path / "keyboards"))
     yield "a keyboard, after the unlocking", title, body, BESIDE_AN_ICON
-    damaged = {"systemd-run": 'while [[ $1 != */tgos-show-notice ]]; do shift; done; exec bash "$@"'}
-    for how, code in (*itertools.product(("open", "closed"), "45"), ("closed", "ntfs")):
-        yield "a card with errors", *by_notify_send(tmp_path, CARD, damaged, how, code, "W" * 64)[:2], BESIDE_AN_ICON                 # tgos-card-check cuts a name to 32 letters
+    damaged = {"systemd-run": 'while [[ $1 != */tgos-show-notice ]]; do shift; done; exec bash "$@"', "blockdev": "echo 1000", "findmnt": "false"}
+    opened = damaged | {"findmnt": "true"}
+    for tools, how, code in (*itertools.product((damaged,), ("open", "closed"), "456"), *itertools.product((opened,), ("closed",), "456"), (damaged, "closed", "ntfs")):
+        yield "a card with errors", *by_notify_send(tmp_path, CARD, tools, how, code, "W" * 64, *(["/dev/x"] if how == "closed" else []))[:2], BESIDE_AN_ICON                 # tgos-card-check cuts a name to 32 letters
 
 
 def kept(p: P.Problem) -> P.Problem:

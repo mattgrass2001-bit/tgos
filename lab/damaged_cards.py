@@ -9,6 +9,7 @@ FAULT is one of
     short     the chain of the last file's clusters ends too early, so the file is longer than what the card has of it
     growing   the last file was being written to when the card was pulled out: its entry has a quarter of the length, and the card has all of it
     start     the first of two copies of something is damaged: FAT32: of the table that says which cluster follows which; exFAT: of the boot sectors
+    table     FAT32 only: another part of the first of those two tables is damaged, where a repair takes that one for the good one
     entry     exFAT: the last file's entry has a wrong checksum. FAT32: its chain leads into the clusters of the file before it
 FILE is made anew. Each of its files has 32768 bytes: 1.JPG is full of the byte 1, 2.JPG of 2, 3.JPG of 3.
 """
@@ -18,7 +19,7 @@ import sys
 from pathlib import Path
 
 MIB, SIZE = 1 << 20, 32768
-FAULTS = "dirty", "orphan", "short", "growing", "start", "entry"
+FAULTS = "dirty", "orphan", "short", "growing", "start", "table", "entry"
 
 
 def exfat_entry(name: str, cluster: int, written: int = SIZE) -> bytes:
@@ -96,6 +97,9 @@ def vfat(image: bytearray, fault: str) -> None:
         link(free + 5, end)
     if fault == "start":
         image[tables[0]:tables[0] + sector] = bytes(sector)
+    if fault == "table":
+        which = tables[0] + 4 * chains[1][0] // sector * sector                   # the part with the first cluster of 2.JPG; it begins behind the first 128 clusters
+        image[which:which + sector] = bytes(sector)
     information = struct.unpack_from("<H", image, 48)[0] * sector
     left = struct.unpack_from("<I", image, information + 488)[0]
     if fault != "dirty":                                                        # the note of how much is free is written last, so it is wrong after a card was pulled out
@@ -107,6 +111,8 @@ def vfat(image: bytearray, fault: str) -> None:
 def card(path: Path, kind: str, name: str, fault: str = "", mib: int = 60) -> None:
     if fault and fault not in FAULTS:
         raise ValueError(f"no such fault: {fault}")
+    if fault == "table" and kind == "exfat":
+        raise ValueError("exFAT has one table")
     with path.open("wb") as f:
         f.truncate(mib * MIB)
     subprocess.run([str(c) for c in (["mkfs.exfat", "-L", name, path] if kind == "exfat" else ["mkfs.fat", "-F", "32", "-n", name, path])], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)

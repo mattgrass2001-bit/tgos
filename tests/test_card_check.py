@@ -20,9 +20,10 @@ pytestmark = pytest.mark.skipif(not all(shutil.which(p) for p in TOOLS), reason=
 
 @pytest.fixture
 def pc(tmp_path):
-    """The program with a systemd-run that writes down what it was asked for, and a `timeout` that is over sooner."""
+    """The program with a systemd-run that writes down what it was asked for, a `timeout` that is over sooner, and a card that is there and not open."""
     (tmp_path / "bin").mkdir()
-    for name, does in (("systemd-run", f'printf "%s\\n" "$@" >{tmp_path}/told'), ("timeout", '[[ $1 == 300 ]] && exec /usr/bin/timeout 5 "${@:2}"')):
+    for name, does in (("systemd-run", f'printf "%s\\n" "$@" >{tmp_path}/told'), ("timeout", '[[ $1 == 300 ]] && exec /usr/bin/timeout 5 "${@:2}"'),
+                       ("blockdev", f'[[ "$*" == "--getsize64 /dev/mmcblk0p1" && ! -e {tmp_path}/gone ]] || {{ echo "cannot open" >&2; exit 1; }}; echo 1000'), ("findmnt", f'[[ "$*" == "-rno TARGET /dev/mmcblk0p1" ]] && cat {tmp_path}/open 2>/dev/null')):
         (tmp_path / "bin" / name).write_text(f"#!/bin/bash\n{does}\n")
         (tmp_path / "bin" / name).chmod(0o755)
 
@@ -37,8 +38,11 @@ def pc(tmp_path):
         return p
 
     def tell(how="open", code=4, name="CARD"):
-        p = run(how, str(code), name)
+        (tmp_path / "told").unlink(missing_ok=True)
+        p = run(how, str(code), name, *(["/dev/mmcblk0p1"] if how == "closed" else []))
         assert (p.returncode, p.stdout, p.stderr) == (0, "", "")
+        if not (tmp_path / "told").exists():
+            return None
         told = (tmp_path / "told").read_bytes().decode().splitlines()                 # it is valid UTF-8, or systemd-run would refuse it
         return told
     run.look, run.tell = look, tell
@@ -79,6 +83,45 @@ def test_the_person_hears_of_it_as_the_first_account(pc):
         assert pc.tell("open", code, "")[-2] == "The card couldn't be checked"
 
 
+@pytest.mark.parametrize("code", [4, 5, 6, "ntfs"])
+def test_a_card_that_was_pulled_out_meanwhile_is_not_called_damaged(pc, tmp_path, code):
+    """The look breaks off then as with a card that can't be read, and the mount fails."""
+    assert pc.tell("closed", code)
+    (tmp_path / "gone").touch()
+    assert pc.tell("closed", code) is None
+
+
+@pytest.mark.parametrize("code", [4, 5, 6, "ntfs"])
+def test_a_card_that_the_person_has_opened_meanwhile_is_not_called_closed(pc, tmp_path, code):
+    """udisks refuses the second mount. The person can write on it: the notice says not to. NTFS was not looked at, so there is nothing to say."""
+    (tmp_path / "open").write_text("/run/media/player/CARD\n")
+    if code == "ntfs":
+        assert pc.tell("closed", code) is None
+    else:
+        *_, title, body = pc.tell("closed", code)
+        assert title == ("The card CARD couldn't be checked" if code == 5 else "The card CARD has errors") and body.startswith("Nothing on it was changed.") and re.search("[Ss]ave nothing new on", body) and "opened" not in body
+
+
+@pytest.mark.parametrize("how, begins", [("open", "Nothing on it was changed. Copy the files that still open to another drive, save nothing new on the card, and don't repair it"), ("closed", "It can't be opened, and nothing on it was changed. Don't repair it")])
+def test_nobody_is_sent_to_a_repair_that_empties_files(pc, how, begins):
+    *_, title, body = pc.tell(how, 6)
+    assert title == "The card CARD has errors" and body.startswith(begins) and "PhotoRec" in body and "Disks" not in body
+
+
+def test_another_part_of_the_first_table_is_damaged(pc, tmp_path):
+    """The repair of the app Disks (`fsck.vfat -a`, the same as -y) goes by the damaged table then, and empties files that are whole on the card and in the second table."""
+    card = tmp_path / "card"
+    dc.card(card, "vfat", "CARD", "table", mib=36)
+    assert pc.look("vfat", card).returncode == 6
+    p = subprocess.run(["fsck.vfat", "-a", card], capture_output=True, text=True, env={**os.environ, "LC_ALL": "C"})
+    assert "Using first FAT" in p.stdout and p.stdout.count("Truncating file to 0 bytes") == 2
+    dc.card(card, "vfat", "CARD", "start", mib=36)
+    p = subprocess.run(["fsck.vfat", "-a", card], capture_output=True, text=True, env={**os.environ, "LC_ALL": "C"})
+    assert "using second FAT" in p.stdout and "Truncating" not in p.stdout                       # here it is right
+    with pytest.raises(ValueError):
+        dc.card(card, "exfat", "CARD", "table", mib=36)
+
+
 @pytest.mark.parametrize("name, shown", [
     ("", "The card has errors"), ("Été 2026", "The card Été 2026 has errors"), ("<b>x</b>\\n&", "The card _b_x__b__n_ has errors"), ('A" is fine. "B', "The card A_ is fine. _B has errors"), ("旅行写真家族二〇二六年", "The card 旅行写真家族二〇二六年 has errors"),
     ("ö" * 40, f"The card {'ö' * 32} has errors")])
@@ -92,7 +135,7 @@ END = "/dev/mmcblk0p1: 3 files, 192/120958 clusters"
 @pytest.mark.parametrize("words, code, want", [
     ("There is no label in boot sector, but there is volume label 'X' in root directory", 1, 0), ("FATs differ but appear to be intact.\n  Using first FAT.", 1, 0), ('Orphaned long file name part "x"\n  Auto-deleting.', 1, 0),
     ('Orphaned long file name part "truncated.jpg"\n  Auto-deleting.', 1, 0), ("/unreadable.jpg\n  Bad short file name (a?).", 1, 0),
-    ("FATs differ - using second FAT.", 1, 4), ("/A\n  Contains a free cluster (12). Assuming EOF.", 1, 4), ("/A\n  Cluster 3 out of range (9 > 7). Setting to EOF.", 1, 4), ("/A\n  Circular cluster chain. Truncating to 3 clusters.", 1, 4),
+    ("FATs differ - using second FAT.", 1, 4), ("FATs differ but appear to be intact.\n  Using first FAT.\n/A\n  Contains a free cluster (12). Assuming EOF.", 1, 6), ("/A\n  Contains a free cluster (12). Assuming EOF.", 1, 4), ("/A\n  Cluster 3 out of range (9 > 7). Setting to EOF.", 1, 4), ("/A\n  Circular cluster chain. Truncating to 3 clusters.", 1, 4),
     ("/A  and\n/B\n  share clusters.", 1, 4), ("/DIR\n  Has a large number of bad entries. (3/4)", 1, 4), ("/A\n  Duplicate directory entry.\n  First  Size 3 bytes", 1, 4), (" Start does point to root directory. Deleting dir. ", 1, 4),
     ("Bad FAT32 root directory! (bad start cluster 1)", 1, 4), ("No root directory! Creating a new one.", 1, 4), ("Root directory has zero size", 1, 4), ("  Cluster 7 is unreadable. Skipping it.", 1, 4), ("Got 0 bytes instead of 512 at 0", 1, 4),
     ("Internal error: something", 1, 4), ("", 2, 4), ("anything", 8, 4), ("", 127, 4)])
@@ -128,7 +171,7 @@ def stand_in(tmp_path, kind, words, code):
     (tmp_path / "card").touch()
 
 
-@pytest.mark.parametrize("args", [(), ("look", "vfat"), ("open", "4"), ("repair", "vfat", "/dev/x"), ("vfat", "/dev/x", "A")])
+@pytest.mark.parametrize("args", [(), ("look", "vfat"), ("open", "4"), ("closed", "4", "A"), ("repair", "vfat", "/dev/x"), ("vfat", "/dev/x", "A")])
 def test_other_words_do_nothing(pc, args):
     p = pc(*args)
     assert p.returncode == 2 and not p.stdout and "tgos-card-check look TYPE DEVICE" in p.stderr

@@ -312,14 +312,14 @@ def test_a_card_with_errors_is_mounted_read_only_and_the_notice_says_what_became
     assert mounts(base, kind) == (0, [*looked, "mounted,rw after 0"])
     for steam in (0, 1):
         assert mounts(base, kind, look=found, steam=steam) == (0, [*looked, told, f"tgos-card-check open {found} A B", "mounted,ro after 4"])
-        assert mounts(base, kind, look=found, mount=1, steam=steam) == (1, [*looked, told, f"tgos-card-check closed {found} A B"])
+        assert mounts(base, kind, look=found, mount=1, steam=steam) == (1, [*looked, told, f"tgos-card-check closed {found} A B /dev/x"])
     assert mounts(base, kind, mount=1) == (1, looked)                                                             # no errors were found, so it says none
 
 
 def test_a_card_with_ntfs_that_does_not_open_is_told_of(base):
     """One that was pulled out during a copy can have two first entries that differ. ntfsfix made it open again, but nobody may run that by itself (KI-505), so the notice says who can repair it."""
     assert cw.main(base) is None
-    assert mounts(base, "ntfs", mount=1) == (1, ["tgos-card-check closed ntfs A B"]) and mounts(base, "ext4", mount=1)[1][-1].startswith("Steam:")
+    assert mounts(base, "ntfs", mount=1) == (1, ["tgos-card-check closed ntfs A B /dev/x"]) and mounts(base, "ext4", mount=1)[1][-1].startswith("Steam:")
 
 
 @pytest.mark.parametrize("old, new", [('send_steam_url "system', 'send_steam "system'), ('options s "$OPTS")', 'options s "$OPTIONS")')])
@@ -399,9 +399,24 @@ def test_the_image_has_both():
     build = (REPO / "image/build/build.sh").read_text()
     assert build.count('python3 "$CTX/image/build/card-wait.py"\n') == 1
     assert build.index('install -m "$mode" "$CTX/image/files/$f"') < build.index("card-wait.py")
-    assert "; type loginctl pgrep gdbus lsblk findmnt fsck.vfat fsck.exfat od timeout iconv >/dev/null\n" in build and "bash -n /usr/libexec/tgos/tgos-card-check" in build and "bash -n /usr/libexec/tgos/tgos-screen-open" in build
+    assert "; type loginctl pgrep gdbus lsblk findmnt blockdev fsck.vfat fsck.exfat od timeout iconv >/dev/null\n" in build and "bash -n /usr/libexec/tgos/tgos-card-check" in build and "bash -n /usr/libexec/tgos/tgos-screen-open" in build
 
 
 def test_no_file_of_tgos_names_the_scripts():
     """card-wait.py runs after TGOS's files are in place, and would stop at one."""
-    assert not [f for f in (REPO / "image/files").rglob("*") if cw.names_a_script(f)]
+    files = REPO / "image/files"
+    assert not [f for f in files.rglob("*") if cw.names_a_script(f)]
+    looked_at = {str(f.relative_to(files)) for top in cw.LOOKED_AT for f in (files / top).rglob("*") if f.is_file() and f.parent.name != "__pycache__" and cw.HARMS_WINDOWS.search(f.read_bytes())}
+    assert looked_at == cw.SAYS_IT                                                 # and those only say the word
+    program = (files / "usr/libexec/tgos/tgos-game-drives").read_text()
+    assert program.count("ntfsfix") == 2 and program.count("run `sudo ntfsfix {shlex_quote(m.source)}` once") == 1 and "# A Windows that sleeps on this very disk keeps it read-only by a file, which ntfsfix does not touch" in program
+
+
+def test_the_build_goes_on_with_tgos_own_files_in_place(base):
+    """build.sh puts them there before this step."""
+    files = REPO / "image/files"
+    for f in files.rglob("*"):
+        if f.is_file() and not f.is_symlink() and f.parent.name != "__pycache__":
+            (base / f.relative_to(files)).parent.mkdir(parents=True, exist_ok=True)
+            (base / f.relative_to(files)).write_bytes(f.read_bytes())
+    assert cw.main(base) is None

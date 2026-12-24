@@ -32,7 +32,7 @@ NO_REPAIR = """        : # TGOS (D-440): no ntfsfix. It empties the journal that
 """
 TELLS = [                                                                       # (a line of the base's, what comes in its place)
     ("""        send_steam_url "system/devicemountresult" "${DEVBASE}/${FSCK_ERROR}"\n""", """        send_steam_url "system/devicemountresult" "${DEVBASE}/${FSCK_ERROR}" || true # TGOS: a card is opened also when Steam doesn't listen\n"""),
-    ("""                                 options s "$OPTS")\n""", """                                 options s "$OPTS") || { [[ -z "${TGOS_FOUND:-}" && "${ID_FS_TYPE}" != "ntfs" ]] || /usr/libexec/tgos/tgos-card-check closed "${TGOS_FOUND:-ntfs}" "${ID_FS_LABEL}" || true; exit 1; }
+    ("""                                 options s "$OPTS")\n""", """                                 options s "$OPTS") || { [[ -z "${TGOS_FOUND:-}" && "${ID_FS_TYPE}" != "ntfs" ]] || /usr/libexec/tgos/tgos-card-check closed "${TGOS_FOUND:-ntfs}" "${ID_FS_LABEL}" "${DEVICE}" || true; exit 1; }
     [[ -z "${TGOS_FOUND:-}" ]] || /usr/libexec/tgos/tgos-card-check open "${TGOS_FOUND}" "${ID_FS_LABEL}" || true\n"""),
 ]
 PLACE = re.compile(r'^( +)(/usr/libexec/hwsupport/steamos-automount\.sh add "\$\{DEVBASE\}")$', re.M)
@@ -46,6 +46,7 @@ AS_READ = {                                                                     
 }
 SCRIPTS = re.compile(rb"steamos-automount\.sh|block-device-event\.sh")
 HARMS_WINDOWS, NTFS_3G = re.compile(rb"ntfsfix|remove_hiberfile"), ("ntfsfix", "ntfs-3g", "lowntfs-3g", "mount.ntfs-3g", "mount.lowntfs-3g")
+SAYS_IT = {"usr/libexec/tgos/tgos-game-drives"}                                   # `ujust check-game-drives` names ntfsfix in an advice and starts nothing
 LOOKED_AT = ("etc", "usr/bin", "usr/lib/systemd", "usr/lib/udev", "usr/libexec", "usr/share/applications", "usr/share/dbus-1", "usr/share/polkit-1", "usr/share/ublue-os")
 RULES = ("etc/udev/rules.d", "usr/lib/udev/rules.d")
 STARTS_A_MOUNT = re.compile(r"^(?!\s*#).*\b(?:RUN|PROGRAM|IMPORT|SYSTEMD_(?:USER_)?WANTS)\b.*(?i:mount)")
@@ -73,7 +74,7 @@ def main(root: Path) -> str | None:
     if others:
         return f"something else starts the scripts that mount a disk with nobody at the PC: {', '.join(others)}"
     harms = [str(f.relative_to(root)) for top in LOOKED_AT for f in sorted((root / top).rglob("*"))
-             if f.name not in NTFS_3G and str(f.relative_to(root)) not in AS_READ and f.is_file() and not f.is_symlink() and HARMS_WINDOWS.search(f.read_bytes())]
+             if f.name not in NTFS_3G and str(f.relative_to(root)) not in {*AS_READ, *SAYS_IT} and f.is_file() and not f.is_symlink() and HARMS_WINDOWS.search(f.read_bytes())]
     if harms:
         return f"something else may change the disk of a sleeping Windows, with ntfsfix or remove_hiberfile: {', '.join(harms)}"
     rules = [f"{f.relative_to(root)}: {line.strip()}" for top in RULES for f in sorted((root / top).glob("*.rules")) if f.is_file()

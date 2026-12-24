@@ -1,9 +1,9 @@
 #!/usr/bin/bash
 # Looks for errors on a card with FAT or exFAT, writes nothing on it, and tells the person at the screen (KI-513, D-443). The base's script for SD cards calls it (image/build/card-wait.py).
 #
-#   tgos-card-check look TYPE DEVICE     TYPE is vfat or exfat. Exit code 0: nothing that harms a file. 4: there is something. 5: the look did not come to its end
-#   tgos-card-check open CODE NAME       the notice after a look that ended with CODE: the card is mounted read-only
-#   tgos-card-check closed CODE NAME     the same, when the card could not be mounted. CODE is "ntfs" for a card with NTFS, which nobody looks at before
+#   tgos-card-check look TYPE DEVICE            TYPE is vfat or exfat. Exit code 0: nothing that harms a file. 4: there is something. 5: the look did not come to its end. 6: like 4, and a repair makes it worse
+#   tgos-card-check open CODE NAME              the notice after a look that ended with CODE: the card is mounted read-only
+#   tgos-card-check closed CODE NAME DEVICE     the same, when the card could not be mounted. CODE is "ntfs" for a card with NTFS, which nobody looks at before
 #
 # The base ran `fsck -y` there as root, without a question. For a file with a damaged entry that means: delete it, or cut it short. The photos were still on the card, and a program that looks for
 # lost files would have found them. With a code other than 0 the base's script mounts the card read-only.
@@ -25,17 +25,30 @@ look() {
   ((ended != 124)) || { echo "The look at $device was ended after five minutes."; return 5; }
   # What it quotes is chosen by the card, and the names of files stand in lines of their own.
   [[ $kind != vfat || $ended != 1 ]] || ! grep -qE "$END" <<<"$said" || sed -E 's/"[^"]*"//g; /^\//d' <<<"$said" | grep -qE "$HARM" || return 0
+  # FAT has the table that says where the files are twice. When only the beginning of the first one is damaged, a repair takes the second. With another fault in the first one it takes that for the good
+  # one, and empties the files whose places it has lost. The second one, or a program that looks for lost files, would have them.
+  [[ $kind != vfat ]] || ! grep -q 'Using first FAT' <<<"$said" || return 6
   return 4
 }
 
 tell() {
   local how=$1 code=$2 name title body
+  if [[ $how == closed ]]; then
+    (($(blockdev --getsize64 "$4" 2>/dev/null || echo 0) > 0)) || return 0          # pulled out meanwhile: it may have no error at all
+    ! findmnt -rno TARGET "$4" >/dev/null || how=theirs                              # the person was faster and has opened it in the file manager
+    [[ $how$code != theirsntfs ]] || return 0
+  fi
   # The card chooses its own name: letters, digits and a few signs of it are shown, so that it cannot speak in TGOS's words.
   name=$(iconv -c -f UTF-8 -t UTF-8 <<<"$3" | LC_ALL=C.UTF-8 sed -E 's/[^[:alnum:] ._-]/_/g; s/^(.{32}).*/\1/')
   title="The card${name:+ $name} has errors"
-  [[ $code == 4 ]] || title="The card${name:+ $name} couldn't be checked"
+  [[ $code == [46] ]] || title="The card${name:+ $name} couldn't be checked"
   body='You can read it, and nothing on it was changed. Copy what matters to you to another drive first. Then the app Disks can repair the card: choose it there, and "Repair Filesystem" in the menu of its partition. A repair can delete damaged files.'
   [[ $how == open ]] || body="It can't be opened, and nothing on it was changed. The app Disks can repair it: choose the card there, and \"Repair Filesystem\" in the menu of its partition. A repair can delete damaged files."
+  [[ $how != theirs ]] || body='Nothing on it was changed. Save nothing new on it, and copy what matters to you to another drive first. Then the app Disks can repair the card: choose it there, and "Repair Filesystem" in the menu of its partition. A repair can delete damaged files.'
+  if [[ $code == 6 ]]; then
+    body="Nothing on it was changed. Copy the files that still open to another drive, save nothing new on the card, and don't repair it: its list of where the files are is damaged, and a repair can empty the others for good. A program for lost files, such as PhotoRec, can bring them back."
+    [[ $how != closed ]] || body="It can't be opened, and nothing on it was changed. Don't repair it: its list of where the files are is damaged, and a repair can empty them for good. A program for lost files, such as PhotoRec, can bring them back."
+  fi
   if [[ $code == ntfs ]]; then
     title="The card${name:+ $name} can't be opened"
     body='Nothing on it was changed. Windows can check the card for errors: right-click it there, "Properties", "Tools", "Check". Without Windows the app Disks can repair it: choose the card there, and "Repair Filesystem" in the menu of its partition.'
@@ -46,6 +59,6 @@ tell() {
 
 case "$#${1-}" in
   3look) look "$2" "$3" ;;
-  3open | 3closed) tell "$@" ;;
+  3open | 4closed) tell "$@" ;;
   *) sed -n '4,6s/^#   //p' "$0" >&2; exit 2 ;;
 esac

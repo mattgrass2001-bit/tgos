@@ -28,6 +28,8 @@ args = [a for a in sys.argv[1:] if not a.startswith("--")]
 drive = next(d for d in json.loads((here / "lsblk.json").read_text())["blockdevices"] if d["name"] == args[0])
 where = args[1] if len(args) > 1 else "/run/media/system/" + "_".join((drive["label"] or drive["partlabel"]).split())
 log = here / "mounted"
+if len(args) == 1 and ("/" in where[len("/run/media/system/"):] or where.endswith(("/.", "/.."))):
+    sys.exit("Discovered device has a label that is no folder's name")
 if drive.get("broken") or f" {where}\\n" in (log.read_text() if log.exists() else ""):
     sys.exit("Failed to start transient mount unit")
 with log.open("a") as f:
@@ -226,8 +228,26 @@ def test_a_dry_run_writes_nothing(pc):
 
 def test_a_long_name_with_odd_letters_fits_into_a_folders_name(pc):
     for name, uuid in (("sda1", "11111111-a"), ("sdb1", "22222222-b")):
-        pc.drive(name, fstype="btrfs", label="Bob's/Games" + "x" * 200, uuid=uuid)
+        pc.drive(name, fstype="btrfs", label="Bob's Games" + "x" * 200, uuid=uuid)
     assert pc.start()["sdb1"] == "Bob_s_Games" + "x" * 39 + "-22222222", pc.said
+
+
+@pytest.mark.parametrize("label, folder", [("Games/Steam", "Games_Steam-11111111"), (".", ".-11111111"), ("..", "..-11111111")])
+def test_a_name_that_is_no_folders_name_gets_one(pc, label, folder):
+    """systemd-mount would refuse such a drive when it had to find the folder itself."""
+    pc.drive("sda1", label=label, uuid="11111111-a")
+    pc.drive("sdb1", label="Games")
+    for _ in range(2):
+        assert pc.start() == {"sda1": folder, "sdb1": "Games"} and pc.code == 0, pc.said
+
+
+def test_the_name_of_another_disk_in_an_old_code_page_stops_nothing(pc):
+    """A USB stick that a German Windows called MÜLLER: lsblk gives its name out as it is on the stick, which is no UTF-8."""
+    pc.drive("sda1", label="Games")
+    pc.drive("sdb1", fstype="vfat", label="M@LLER", hotplug=True)
+    (pc.folder / "bin/lsblk").write_text(f"#!/bin/sh\nLC_ALL=C sed 's/M@LLER/M\\x9aLLER/' {pc.folder}/lsblk.json\n")
+    assert pc.start() == {"sda1": "Games"} and pc.code == 0, pc.said
+    assert b"M\x9aLLER" in subprocess.run([pc.folder / "bin/lsblk"], capture_output=True).stdout
 
 
 def test_one_that_cannot_be_mounted_does_not_stop_the_others(pc):
@@ -407,7 +427,17 @@ def test_without_such_a_drive_todays_advice_stays(player):
     player.mount("empty")
     for answers in (True, False):
         said = player.check(GONE, answers=answers)
-        assert TODAY in said and "at the start if it has a name and a partition with ext4 or btrfs.\n" in said, said
+        assert TODAY in said and "By itself, TGOS mounts a built-in SSD or hard disk at the start if it has a name and a partition with ext4 or btrfs.\n" in said, said
+
+
+def test_the_name_of_another_disk_in_an_old_code_page_does_not_hide_the_drives(player):
+    player.drive("sdb1")
+    player.drive("sdc1", fstype="vfat", label="M@LLER", hotplug=True)
+    player.check(GONE)
+    (player.folder / "bin/lsblk").write_text(f"#!/bin/sh\nLC_ALL=C sed 's/M@LLER/M\\x9aLLER/' {player.folder}/lsblk.json\n")
+    done = subprocess.run([sys.executable, "-I", str(CHECK), "--vdf", str(player.folder / "l.vdf"), "--mountinfo", str(player.folder / "mi"), "--home", str(player.folder)], capture_output=True, text=True,
+                          env={"PATH": f"{player.folder}/bin:{os.environ['PATH']}"}, timeout=60)
+    assert "a built-in drive without a name: /dev/sdb1" in done.stdout and not done.stderr, done
 
 
 def test_a_drive_without_a_name_gets_the_way_to_one(player):

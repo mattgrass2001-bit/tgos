@@ -50,15 +50,16 @@ def with_places(blockdevices: list, taken: dict) -> list:
             print(f"Skipping {dev['name']}: its btrfs file system has a folder already, from another disk")
             continue
         name = "_".join(dev["label"].split()) if dev["label"] else dev["partlabel"]
+        plain = name if "/" not in name and name not in (".", "..") else None         # systemd-mount finds no folder for such a name
         own = re.sub(r"[^\\w.+-]", "_", name)[:50] + "-" + str(dev["uuid"])[:8]
-        place = next((x for x in (known.get(dev["uuid"]), name, own) if x in (name, own) and x not in taken), None)
+        place = next((x for x in (known.get(dev["uuid"]), plain, own) if x and x in (plain, own) and x not in taken), None)
         if place is None:
             print(f"Skipping {dev['name']}: another drive has its name and its UUID")
             continue
         taken[place] = dev["uuid"]
         if dev["name"] not in usb:
             now.setdefault(dev["uuid"], place)
-        found.append((dev, place if place != name else None))
+        found.append((dev, place if place != plain else None))
     if known | now != known and os.getenv("DRY_RUN") != "1":
         try:
             os.makedirs(os.path.dirname(PLACES), exist_ok=True)
@@ -76,6 +77,14 @@ def main() -> None:
 PIECES = [                                                                     # (what stands there, how often, what comes in its place)
     ("import os\nimport subprocess\n", "import os\nimport re\nimport subprocess\nimport sys\n"),
     ("\ndef main() -> None:\n", NEW_FUNCTIONS),
+    ('''            "--json",
+        ],
+        text=True,
+''', '''            "--json",
+        ],
+        encoding="utf-8",
+        errors="replace",  # TGOS: a FAT disk from a German Windows can have a name that is no UTF-8, and lsblk gives it out as it is
+'''),
     ("LABEL,PARTLABEL,PARTUUID", "LABEL,PARTLABEL,PARTUUID,UUID,SUBSYSTEMS"),
     ("                fnmatch.fnmatch(block_dev[\"name\"].split(\"/\")[-1], pat)\n", "                re.fullmatch(pat, block_dev[\"name\"].split(\"/\")[-1])\n"),
     ('["sd[a-z][0-9]", "nvme[0-9]n[0-9]p[0-9]"]', '["sd[a-z]+[0-9]+", "nvme[0-9]+n[0-9]+p[0-9]+"]'),                 # partition 10 and higher, and the 27th disk, too (GL-64)
