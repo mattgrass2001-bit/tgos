@@ -2102,6 +2102,8 @@ def arm_next(turning_to: dict | None = None) -> int:
     env = grub_vars()
     if PICKED in env and turning_to is not None:
         env = put_back(env)                                 # `count_next` leaves the count of an update as it is: it holds until the menu is turned round, and the next start of this version ends it
+        if env.get(COUNT[0], "") not in ("", str(attempts() + 1)) and not at_rest(env[COUNT[0]]):
+            edit_env("set", f"{COUNT[0]}={attempts() + 1}")  # at its end GRUB starts the second line, which is the update once the menu is turned round
         edit_env("unset", PICKED)
         del env[PICKED]
     elif PICKED in env:                                     # after each wake-up too: GRUB has taken one off again
