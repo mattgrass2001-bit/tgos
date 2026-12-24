@@ -402,7 +402,7 @@ def test_but_never_the_version_that_starts_next_once_more(fu, monkeypatch):
 
 
 def test_the_week_begins_anew(fu, monkeypatch):
-    """For another version that starts next, and more than four weeks after the last update that waited: 0.1.10 does not remove the note when it runs in between."""
+    """For another version that starts next, and more than half a year after the last update that waited: 0.1.10 does not remove the note when it runs in between."""
     clock = [1766000000.0]
     monkeypatch.setattr(fu.time, "time", lambda: clock[0])
 
@@ -412,7 +412,7 @@ def test_the_week_begins_anew(fu, monkeypatch):
             clock[0] += 86400
     pc = picked(fu, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
     waits(6)
-    clock[0] += 28 * 86400
+    clock[0] += 182 * 86400
     waits(6)
     pc.deps[0]["serial"] = 1                                                                # the same image once more, with a kernel parameter, and it ran
     fu.last_file().write_text(json.dumps(json.loads(fu.last_file().read_text()) | {"entry": fu.entry_of(pc.deps[0])}))
@@ -431,7 +431,8 @@ def test_days_on_which_an_update_waited_count(fu, monkeypatch):
     assert day(fu, pc)
 
 
-@pytest.mark.parametrize("gaps", [[24], [19, 29], [7 * 24], [7 * 24 + 1], [14 * 24]], ids=["daily", "at irregular hours", "once a week", "a bit later each week", "every second weekend"])
+@pytest.mark.parametrize("gaps", [[24], [19, 29], [7 * 24], [7 * 24 + 1], [14 * 24], [29 * 24], [182 * 24]],
+                         ids=["daily", "at irregular hours", "once a week", "a bit later each week", "every second weekend", "every fifth weekend", "twice a year"])
 def test_the_eighth_day_brings_the_update_however_the_pc_is_used(desk, monkeypatch, gaps):
     clock = [1766000000.0]
     monkeypatch.setattr(desk.time, "time", lambda: clock[0])
@@ -494,6 +495,95 @@ def test_a_newer_version_without_a_network_does_not_keep_updates_away(desk, monk
             break
         clock[0] += 86400
     assert n == 8
+
+
+BAZZITE = "44.20261220"
+
+
+@pytest.mark.parametrize("tool", PROGRAMS)
+@pytest.mark.parametrize("used", [BAZZITE, v("0.1.8")], ids=["Bazzite", "0.1.8"])
+def test_a_version_in_use_that_writes_no_note(desk, monkeypatch, tool, used):
+    """The PC ran 0.1.10, went back to Bazzite or to 0.1.8, and was used with that for weeks. Now 0.1.10 is picked once."""
+    clock = [1766000000.0]
+    monkeypatch.setattr(desk.time, "time", lambda: clock[0])
+    on(desk, Net([dep(NEW, GOOD, booted=True), dep(used, BAD)]))
+    assert desk.main(["x", "record"]) == 0
+    pc = on(desk, Net([dep(used, BAD), dep(NEW, GOOD, booted=True)]))
+    pc.names = NEXT, NEWER
+    assert desk.main(["x", "record"]) == 0
+    for _ in range(7):
+        assert not day(desk, pc, tool=tool) and lies_there(pc, BAD)
+        clock[0] += 86400
+    assert day(desk, pc, tool=tool) and pc.next_start() == NEXT
+
+
+@pytest.mark.parametrize("kind", ["", "check_failed"], ids=["greenboot's check is switched off", "the check failed"])
+def test_a_version_that_is_used_without_a_passed_check(desk, kind):
+    """`record` never ran in 0.1.10, but its daily update did. The note of the version in use stays the one of 0.1.9, so that `record` can tell of the update if it runs one day."""
+    on(desk, Net([dep(OLD, GOOD, booted=True)]))
+    assert desk.main(["x", "record"]) == 0
+    desk.note_file().unlink()
+    if kind:
+        desk.write_json(desk.note_file(), {"format": desk.NOTE_FORMAT, "boot_id": desk.BOOT_ID.read_text().strip(), "kind": kind})
+    on(desk, Net([dep(NEW, BAD, booted=True), dep(OLD, GOOD)]))
+    assert desk.main(["x", "before", "uupd"]) == 0 and desk.ran_before() == GOOD
+    pc = on(desk, Net([dep(NEW, BAD), dep(OLD, GOOD, booted=True)]))
+    pc.names = NEXT, NEWER
+    assert desk.main(["x", "record"]) == 0 and day(desk, pc) == bool(kind)
+    pc = on(desk, Net([dep(NEW, BAD, booted=True), dep(OLD, GOOD)]))
+    assert desk.main(["x", "record"]) == 0 and desk.main(["x", "before", "uupd"]) == 0 and not desk.unchecked_use_file().exists()
+
+
+def test_where_no_update_would_come_the_days_do_not_count(desk, monkeypatch):
+    """Developer builds are in use, and the newest tested version is picked: its address names that version itself. The days are kept for the update that has to wait."""
+    clock = [1766000000.0]
+    monkeypatch.setattr(desk.time, "time", lambda: clock[0])
+    pc = picked(desk, (NEWER, NEXT), (NEW, GOOD), (GOOD, NEW))
+    for _ in range(20):
+        assert not day(desk, pc) and lies_there(pc, NEXT) and desk.waits_note() == {} and desk.facts()["trouble"] == ""
+        clock[0] += 86400
+    pc.names = BAD, v("0.1.12")
+    assert not day(desk, pc) and desk.waits_note()["days"] == 1 and desk.facts()["trouble"].startswith("Updates wait for a restart")
+    pc.broken = subprocess.CalledProcessError(1, ["skopeo"])                                # no answer: as if an update came
+    clock[0] += 86400
+    pc.names = GOOD, NEW
+    assert not day(desk, pc) and desk.waits_note()["days"] == 2
+
+
+def test_the_day_after_a_failed_download_tries_again(desk, monkeypatch):
+    """The eighth day's update breaks off, or nothing newer is out yet. That does not begin a new week."""
+    clock = [1766000000.0]
+    monkeypatch.setattr(desk.time, "time", lambda: clock[0])
+    pc = picked(desk, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
+    for _ in range(7):
+        assert not day(desk, pc)
+        clock[0] += 86400
+    monkeypatch.setitem(globals(), "upgrade", lambda *a: None)
+    for _ in range(3):
+        assert day(desk, pc) and lies_there(pc, BAD)
+        clock[0] += 86400
+    monkeypatch.undo()
+    monkeypatch.setattr(desk.time, "time", lambda: clock[0])
+    assert day(desk, pc) and pc.next_start() == NEXT
+
+
+def test_without_an_answer_too_the_version_that_starts_next_is_not_loaded_once_more(fu, monkeypatch):
+    clock = [1766000000.0]
+    monkeypatch.setattr(fu.time, "time", lambda: clock[0])
+    pc = picked(fu, (NEW, BAD), (OLD, GOOD), (BAD, NEW))
+    for _ in range(9):
+        day(fu, pc)
+        clock[0] += 86400
+    assert fu.main(["x", "before", "uupd"]) == 0
+    pc.deps.insert(0, dep(NEW, BAD, staged=True, checksum="d" * 64))
+    assert fu.main(["x", "after", "uupd"]) == 0 and lies_there(pc, BAD)
+
+
+def test_another_systems_line_in_the_boot_menu_does_not_count(fu):
+    pc = picked(fu, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
+    pc.deps.insert(0, dep("44.1", "sha256:" + "8" * 64) | {"osname": "another"})
+    now = next(d for d in pc.deps if d["booted"])
+    assert fu.digest(fu.in_use(pc.deps, now)) == BAD and not day(fu, pc)
 
 
 # --- three versions in the boot menu, which `tgos-keep-version` and a pinned version make -----------------------------------------------------------------------------
@@ -573,12 +663,53 @@ def test_what_a_person_loaded_in_the_picked_version_is_updated_as_ever(fu, tool)
     assert day(fu, pc, tool=tool) and pc.next_start() == NEXT and not fu.waits_file().exists()
 
 
+def test_the_page_says_what_becomes_of_the_settings_after_the_week_too(desk, monkeypatch):
+    """The update has worked then, so what the last run noted says nothing."""
+    clock, x = [1766000000.0], "TGOS 0.1.10"
+    monkeypatch.setattr(desk.time, "time", lambda: clock[0])
+    monkeypatch.setenv("SERVICE_RESULT", "success")
+    said = lambda: desk.facts()["trouble"]
+    pc = picked(desk, (NEW, BAD), (OLD, GOOD), (BAD, NEW))
+    for _ in range(7):
+        assert not day(desk, pc) and said().startswith("Updates wait for a restart")
+        assert desk.main(["x", "record"]) == 0 and said().startswith("Updates wait for a restart")        # it is picked once more
+        clock[0] += 86400
+    for _ in range(3):
+        assert not day(desk, pc) and lies_there(pc, BAD)
+        assert said() == (f"The next new version replaces {x} and the settings that you changed there, because updates have waited for 7 days. To keep them, restart the PC now. {x} starts then.")
+        assert any(m.startswith("an update has waited here on 7 days for 45.20261207-tgos.0.1.10") for p, m in desk.logged if p == 4)
+        clock[0] += 86400
+    pc.names = NEXT, NEWER
+    assert day(desk, pc) and pc.next_start() == NEXT
+    assert said() == (f"The restart removes {x} with the settings that you changed there. To keep them, run `sudo ostree admin set-default 1` in Konsole, then restart. {x} starts then.")
+    pc.run(["ostree", "admin", "set-default", "1"])
+    assert lies_there(pc, BAD) and said().startswith("The next new version replaces")
+    pc.deps[0]["pinned"] = True
+    assert said() == ""
+
+
+def test_a_pinned_version_keeps_its_settings(desk, monkeypatch):
+    monkeypatch.setenv("SERVICE_RESULT", "success")
+    pc = picked(desk, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
+    pc.deps[0]["pinned"] = True
+    assert not day(desk, pc) and desk.facts()["trouble"].endswith(" Restart the PC: after seven days of waiting updates go on, and 0.1.10 stays in the boot menu with those settings.")
+
+
+def test_ujust_update_says_that_the_update_waits(fu):
+    """Bazzite's `ujust update` prints from the unit's journal what is JSON with one of three names, and "completed" at the end."""
+    pc = picked(fu, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
+    fu.logged.clear()
+    assert not day(fu, pc)
+    shown = subprocess.run(["jq", "-r", "-R", 'fromjson? | [(.title, .output, .description) | select(.)] | join(" ")'], input="\n".join(m for _, m in fu.logged), capture_output=True, text=True, check=True).stdout
+    assert shown.startswith("Updates wait for a restart, because") and shown.count("\n") == 1
+
+
 def test_the_page_updates_says_what_to_do(desk, monkeypatch):
     clock = [1766000000.0]
     monkeypatch.setattr(desk.time, "time", lambda: clock[0])
     pc = picked(desk, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
-    pc.uupd = json.dumps({"level": "INFO", "msg": "x", "module": "system", "exit_code": 0}) + "\n"
     monkeypatch.setenv("SERVICE_RESULT", "success")
+    monkeypatch.setattr(desk, "SOURCE", FILES.parents[1] / "data/update-source.json")       # `held_back` would ask the page of releases with it
     assert not day(desk, pc) and desk.tries()["why"] == "waits"
     assert desk.daily()[1] == "Updates wait for a restart, because an update from this version would lose the settings that you changed in the one that starts next. " \
         "Restart the PC: after seven days of waiting updates go on, and those settings are lost."
@@ -587,11 +718,12 @@ def test_the_page_updates_says_what_to_do(desk, monkeypatch):
     assert desk.main(["x", "record"]) == 0 and desk.tries() == {} and desk.daily()[1] == ""
 
 
-@pytest.mark.parametrize("text", ["{", "[]", "{}", '{"format": "tgos-update-waits/1", "for": "x", "days": "1", "last": 1}', '{"format": "tgos-update-waits/0", "for": "x", "days": 9, "last": 1}',
-                                  '{"format": "tgos-update-waits/1", "days": 9}'])
+@pytest.mark.parametrize("text", ["{", "[]", "{}", '{"format": "tgos-update-waits/1", "for": "ENTRY", "days": "1", "last": 1}', '{"format": "tgos-update-waits/0", "for": "ENTRY", "days": 9, "last": 1}',
+                                  '{"format": "tgos-update-waits/1", "days": 9, "last": 1}', '{"format": "tgos-update-waits/1", "for": "ENTRY", "days": 9}',
+                                  '{"format": "tgos-update-waits/1", "for": "ENTRY", "days": 9, "last": "x"}', '{"format": "tgos-update-waits/1", "for": "ENTRY", "last": 1}'])
 def test_a_note_that_cannot_be_read_begins_the_week_anew(fu, text):
     pc = picked(fu, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
-    fu.waits_file().write_text(text)
+    fu.waits_file().write_text(text.replace("ENTRY", fu.entry_of(pc.deps[0])))
     assert not day(fu, pc) and lies_there(pc, BAD) and fu.waits_note()["days"] == 1
 
 

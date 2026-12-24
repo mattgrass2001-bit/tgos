@@ -76,6 +76,15 @@ def test_a_third_line_that_is_picked_runs_once(stopped, asks_rpm_ostree):
     assert [pc.start() for _ in range(9)][-1] == "healthy" and pc.booted == "A"
 
 
+def test_bootc_gives_no_answer_once_when_the_second_line_is_picked():
+    """Another program holds ostree's lock at that moment. Without an answer greenboot takes the pick for a way back of GRUB's and makes that version the default (KI-490)."""
+    pc = PC({"A": "ok", "O": "ok"}, ["A", "O"])
+    assert pc.start() == "healthy"
+    pc.shut_down()
+    pc.bootc_misses = 1
+    assert pc.start(1) == "healthy" and pc.booted == "O" and pc.menu == ["A", "O"]
+
+
 @pytest.mark.parametrize("kind", BROKEN)
 def test_a_boot_menu_that_cannot_be_written_does_not_end_the_way_back(kind):
     """/boot is full: bootc's way back fails every time, so the broken version stays the first entry. Each count ends in the working one."""

@@ -23,6 +23,7 @@ import os
 import re
 import subprocess
 import sys
+import types
 from collections import deque
 from pathlib import Path
 
@@ -70,7 +71,7 @@ def checksum(name):
     return name.encode().hex().ljust(64, "0")
 
 
-NUMBER = {"O": 7, "A": 8, "N": 9, "M": 10}                     # which TGOS version is the newer one, for `back`
+NUMBER = {"O": 10, "A": 11, "N": 12, "M": 13}                  # which TGOS version is the newer one, for `back`; from 0.1.9 on each notes that it ran
 
 
 def digest_of(row):
@@ -94,6 +95,7 @@ class PC:
         self.listed, self.rolled_back = [dict(e) for e in listed], rolled_back
         self.names_updates = True                           # greenboot can ask rpm-ostree at a shutdown (not with layered packages: KI-186)
         self.bootc_silent = False                           # bootc does not answer while the PC shuts down
+        self.bootc_misses = 0                               # nor on this many questions of the next start
         self.rollback_fails = False                         # ostree cannot write the boot menu (/boot is full, for one)
         self.writes_left = None                             # the power goes before the write after this many; None: it stays on
         self.off()
@@ -103,6 +105,7 @@ class PC:
         fu.log = lambda prio, msg: self.logged.append((prio, msg))
         fu.OSTREE_BOOTED, fu.STAGED, fu.LOCKED = Mark(True), Mark(), Mark()
         fu.boot_writable = lambda: True
+        fu.time = types.SimpleNamespace(**vars(fu.time) | {"sleep": lambda s: None})          # nothing here answers later
         fu.checked_now = lambda: self.checked
         fu.load = lambda quiet=False: [dict(e) for e in self.listed]
         fu.save = self.save_list
@@ -160,7 +163,8 @@ class PC:
                 self.set(**dict(kv.split("=", 1) for kv in cmd[3:]))
             return ""
         if cmd[:2] == ["bootc", "status"]:
-            if self.bootc_silent and self.stops:
+            if self.bootc_silent and self.stops or self.bootc_misses:
+                self.bootc_misses = max(0, self.bootc_misses - 1)
                 raise subprocess.TimeoutExpired(cmd, timeout)
             other = next((v for v in self.menu if v != self.booted), None)
             entry = lambda v: None if v is None else {"image": {"imageDigest": digest(v)}, "ostree": {"checksum": checksum(v), "stateroot": "default"}}

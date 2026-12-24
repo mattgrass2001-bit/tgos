@@ -547,8 +547,9 @@ def record() -> int:
         kind, left = "older_offered", offered
     late = {}
     try:
-        if before and digest(running) != before or running is next_start(deps) and tries().get("why") == "waits":
-            tries_file().unlink(missing_ok=True)            # another version than at the last start: whatever kept updates away is over
+        # Another version than at the last start: whatever kept updates away is over. But they wait for as long as another version starts next, also when this one is picked again.
+        if starts_instead(deps, running) is None if tries().get("why") == "waits" else before and digest(running) != before:
+            tries_file().unlink(missing_ok=True)
         elif kind == "none" and (late := overdue(running)):
             kind = "no_updates"
     except Exception as exc:                                # noqa: BLE001  as above
@@ -672,6 +673,18 @@ def last_file() -> Path:
 def note_last(now: dict) -> None:
     """NOW is the version that this PC uses. Its entry in the boot menu too: a kernel parameter puts the same image there once more, and one with which the PC does not start never ran (KI-417)."""
     write_json(last_file(), {"format": LAST_FORMAT, "digest": digest(now), "version": str(now.get("version") or ""), "entry": entry_of(now)})
+
+
+def unchecked_use_file() -> Path:
+    """Which version was in use when an update ran in a start without a passed check (`stays`)."""
+    return STATE.with_name("used-unchecked.json")
+
+
+def used_unchecked(d: dict) -> bool:
+    try:
+        return json.loads(unchecked_use_file().read_text())["entry"] == entry_of(d)
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
 
 
 def ran_last(d: dict, no_entry: bool = True) -> bool:
@@ -1234,23 +1247,25 @@ def starts_instead(deps: list[dict], now: dict | None) -> dict | None:
 
 def in_use(deps: list[dict], now: dict | None) -> dict | None:
     """`starts_instead`, if the settings that this PC is used with are not in NOW: the last version that ran without being picked in the boot menu is that one (or nobody noted which one was), or it is still in the
-    menu below, and the first one got its settings from it and has not run yet: an update, or a package more. None when NOW ran last like that: `back` before the restart; an update that was written
-    and not started; a kernel parameter with which the PC does not start (KI-417)."""
+    menu below, and the first one got its settings from it and has not run yet: an update, or a package more. Bazzite and TGOS up to 0.1.8 write no such note, so they count as used too, and so does a
+    version in which an update ran without a passed check (`stays`). None when NOW ran last like that: `back` before the restart; an update that was written and not started; a kernel parameter with
+    which the PC does not start (KI-417)."""
     first = starts_instead(deps, now)
     if first is None:
         return None
-    return first if not ran_before() or ran_last(first) or not ran_last(now) and any(ran_last(d) for d in deps if d.get("staged") is not True) else None
+    noted = ran_before() and (tgos_version(first) or (0,)) >= (0, 1, 9)
+    return first if not noted or ran_last(first) or used_unchecked(first) or not ran_last(now) and any(ran_last(d) for d in deps if d.get("staged") is not True) else None
 
 
 def waits_for(deps: list[dict], now: dict | None) -> dict | None:
     """The version that starts next, while an update has to wait for it (KI-490, D-430), that is on WAIT days. Days on which an update waited, not the time since the first: the PC may have been off, and a
-    version without this program (0.1.10) does not remove the note when it runs. Four weeks without an update that waited begin anew (a PC that is used once a week still gets its updates), and so does
+    version without this program (0.1.10) does not remove the note when it runs. Half a year without an update that waited begins anew (a PC that is used once a month still gets its updates), and so does
     an update that ran to its end where nothing has to wait (`after`). A start of the other version alone does not, or somebody who picks this one at every start would never get an update."""
     first = in_use(deps, now)
     if first is None:
         return None
     note, mine, t = waits_note(), entry_of(first), int(time.time())
-    if note.get("for") != mine or t - note["last"] > 4 * WAIT * DAY:
+    if note.get("for") != mine or t - note["last"] > 26 * WAIT * DAY:
         note = {"format": WAITS_FORMAT, "for": mine, "days": 0, "last": 0}
     today, that_day = (time.localtime(x - 4 * 3600)[:3] for x in (t, note["last"]))         # uupd.timer's days begin at 4 a.m.: it runs once in each, at whatever hour the PC is on
     if note["days"] == 0 or today != that_day:
@@ -1260,6 +1275,12 @@ def waits_for(deps: list[dict], now: dict | None) -> dict | None:
         except OSError as exc:                              # it waits all the same: no room for this note is none for an update either
             log(4, f"{waits_file()} cannot be written ({exc})")
     return first if note["days"] <= WAIT else None
+
+
+def waited_enough(first: dict) -> bool:
+    """Whether the WAIT days for FIRST are over."""
+    note = waits_note()
+    return note.get("for") == entry_of(first) and note["days"] > WAIT
 
 
 def an_update(new: dict, now: dict | None, first: dict) -> bool:
@@ -1272,15 +1293,37 @@ def stays(deps: list[dict]) -> None:
     """The running version was picked in the boot menu, and it starts next as well now (`back`, `put-first`, a command by hand): from here on it is the one with the settings, before any restart, and
     nothing waits. Not before `record` in this start, which tells of a new version by that note."""
     now = next((d for d in deps if d.get("booted") is True), None)
-    if now is None or now is not next_start(deps) or not digest(now) or not checked_now():
+    if now is None or now is not next_start(deps) or not digest(now):
         return
     try:
+        if not checked_now():
+            if not note_file().exists():                    # greenboot's check is switched off, or `record` had no answer: a note of its own, for `in_use` alone
+                write_json(unchecked_use_file(), {"entry": entry_of(now)})
+            return
+        unchecked_use_file().unlink(missing_ok=True)
         if not ran_last(now, no_entry=False):
             note_last(now)
         if tries().get("why") == "waits":
             tries_file().unlink(missing_ok=True)
     except OSError as exc:
         log(4, f"that {name(now)} is the version in use now could not be noted ({exc})")
+
+
+def named_by(source: dict) -> dict:
+    """What the address of SOURCE names now, by the registry's word."""
+    look = json.loads(run(["skopeo", "inspect", "--no-tags", "docker://" + address(source)], ASK_WAIT))
+    labels = look.get("Labels") or {}
+    version = next((labels[k] for k in ("org.opencontainers.image.version", "version") if k in labels), None)      # as ostree-ext names it (version_for_config)
+    return {"container-image-reference": source["container-image-reference"], "container-image-reference-digest": look["Digest"],
+            "version": version if isinstance(version, str) and LABEL.fullmatch(version) else ""}
+
+
+def names_itself(now: dict) -> bool:
+    """Whether NOW's address names NOW: a held version, or the newest one of its channel. Then no update comes from here, and the days of waiting are kept for one that does."""
+    try:
+        return bool(ON_A_REGISTRY.fullmatch(address(now))) and digest(named_by(now)) == digest(now)
+    except UNREAD:
+        return False
 
 
 def offered(tool: str) -> int:
@@ -1299,21 +1342,23 @@ def asked(tool: str) -> str:
     if (there := loaded(deps)) is not None and still(there, still_note(), now) is None:     # one that `after` has not removed yet, or could not, is no person's
         no_wait()                                           # the place of the version that would start next is taken already,
         answered("goes on")                                 # by a person since `before`, perhaps: `after` must leave it
+    elif there is None and tool == "bootc" and (first := in_use(deps, now)) is not None and not waited_enough(first) and names_itself(now):
+        log(6, f"{address(now)} names {name(now)}, which runs. There is no update that could wait for the version that starts next.")
+        return "left"
     elif (first := waits_for(deps, now)) is not None:
         log(4, f"no update was looked for: version {name(now or {})} was picked in the boot menu, and {name(first)} starts next. An update from here would take that one's place with the settings of this "
                f"one, and what was changed there (a password, an account, a Wi-Fi network) would be gone. Updates go on when that one runs again. In this one they go on after {WAIT} days on which one waited.")
+        log(4, json.dumps({"output": " ".join(TROUBLE["waits"][::2])}))                      # `ujust update` shows such lines of the journal, and says "completed" otherwise
         return "waits"
+    elif (first := in_use(deps, now)) is not None and first.get("pinned") is not True:
+        log(4, f"an update has waited here on {WAIT} days for {name(first)}, which starts next. From now on a new version takes its place, and what was changed there goes with it. A restart keeps it.")
     # Whose address TOOL follows, and what it compares with. rpm-ostree takes the first deployment, also when it is neither loaded nor running, as after `back`
     # (rpmostree_syscore_get_origin_merge_deployment); bootc what is loaded, otherwise the running version (its status.rs, `spec`).
     first = next((d for d in deps if d.get("osname") == (now or {}).get("osname")), None) if tool == "rpm-ostree" else loaded(deps)
     source = first or now or {}
     if not ON_A_REGISTRY.fullmatch(address(source)):
         return ""
-    look = json.loads(run(["skopeo", "inspect", "--no-tags", "docker://" + address(source)], ASK_WAIT))
-    labels = look.get("Labels") or {}
-    version = next((labels[k] for k in ("org.opencontainers.image.version", "version") if k in labels), None)      # as ostree-ext names it (version_for_config)
-    new = {"container-image-reference": source["container-image-reference"], "container-image-reference-digest": look["Digest"],
-           "version": version if isinstance(version, str) and LABEL.fullmatch(version) else ""}
+    new = named_by(source)
     if not DIGEST.fullmatch(digest(new)):
         return ""
     if loaded(deps) is None and digest(new) == digest(in_use(deps, now)):
@@ -1718,7 +1763,7 @@ def never_written(expected: str, ident: str, manager: str, count: str) -> str:
 def below_the_second() -> bool:
     """`picked_below`, before greenboot's check of this start, which may change the order of the boot menu."""
     try:
-        return picked_below(deployments())
+        return picked_below(patiently(2))
     except UNREAD as exc:
         log(4, f"the place of the running version in the boot menu could not be read ({exc!r}); it is taken for the second one")
         return False
@@ -1736,11 +1781,14 @@ def settle(expected: str, counting: str, counted: str, left: str) -> int:
     the first one next, when its trigger is set. Until that is done the count must bring the PC back here, and once it is done it must
     not count against this version: both hold when the count starts again now. GRUB then starts the first entry that many times
     whichever version it is, and each start of this version that comes this far clears the count."""
-    try:
-        now = booted_by_bootc()
-    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
-        now = None
-        log(4, f"bootc's status cannot be read ({exc!r})")
+    now = None
+    for again in (5, 0):                                    # without an answer greenboot makes a version that was picked in the boot menu the default: another program may hold ostree's lock for a moment
+        try:
+            now = booted_by_bootc()
+            break
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+            log(4, f"bootc's status cannot be read ({exc!r})")
+            time.sleep(again)
     if now is None:
         log(4, f"GRUB counts the starts of {version(counted)[:19]} ({COUNT[0]}={counting}), but the running deployment cannot be named: "
                "left alone")
@@ -2435,9 +2483,11 @@ def facts() -> dict:
     out["daily"], trouble = daily()
     if trouble.startswith(TROUBLE["behind"][0]) and not out["follows"].startswith(TESTED):
         trouble = ""                                        # on hold since then, or at another address: that was the person's choice
-    if trouble.startswith(TROUBLE["waits"][0]) and starts_instead(deps, running) is None:
+    if trouble.startswith(TROUBLE["waits"][0]) and (other := starts_instead(deps, running)) is None:
         trouble = ""                                        # this version starts next as well since then
-    out["trouble"] = "" if out["updating"] or staged is not None or out["not_written"] else trouble          # what is loaded came after it, or matters more
+    elif trouble.startswith(TROUBLE["waits"][0]) and other.get("pinned") is True:
+        trouble = trouble.replace("those settings are lost", f"{short(other)} stays in the boot menu with those settings")
+    out["trouble"] = "" if out["updating"] or out["not_written"] else at_stake(deps, running) or ("" if staged is not None else trouble)          # what is loaded came after it, or matters more
     entries = failed_here(entries)
     p = plan(doc, {e["digest"] for e in entries})           # root reads the list again in back-now: this person may not read it
     if p is RUNS and out["updating"] is None:                        # plan() takes "cannot be told" for an update that runs
@@ -2449,6 +2499,21 @@ def facts() -> dict:
     return out | {"back": {"possible": True, "leave": short(p["bad"]), "keep": short(p["good"]), "restart": p["restart"],
                            "drop": p["drop"], "missing": missing(p), "instead": twin(deps), "done": by == "user", "failed": by not in (None, "user"), "digest": digest(p["bad"]),
                            "checksum": entry_of(p["good"]), "drop_checksum": goes(p)}}
+
+
+def at_stake(deps: list[dict], now: dict) -> str:
+    """For `facts`, once updates wait no longer for the version that starts next: what becomes of the settings that were changed there, and how to keep them. From the state, not from what the last update
+    noted: that one worked, and says nothing (KI-490)."""
+    first = in_use(deps, now)
+    if first is None or first.get("pinned") is True:
+        return ""
+    if loaded(deps) is not None:                            # `drop_loaded` does it in the same way; `rpm-ostree cleanup -p` would remove both
+        return (f"The restart removes TGOS {short(first)} with the settings that you changed there. To keep them, run `sudo ostree admin set-default {deps.index(first)}` in Konsole, "
+                f"then restart. TGOS {short(first)} starts then.")
+    if waited_enough(first):
+        return (f"The next new version replaces TGOS {short(first)} and the settings that you changed there, because updates have waited for {WAIT} days. To keep them, restart the PC now. "
+                f"TGOS {short(first)} starts then.")
+    return ""
 
 
 def show_status() -> int:
