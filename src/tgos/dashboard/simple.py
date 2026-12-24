@@ -819,7 +819,7 @@ WHY_NOT = {                                                          # actions.O
     "blocked": f"{BLOCKED} Nothing was changed.",
     "lost": RESTORE,
     "other": "The next start of this PC is another system, not TGOS. To go back to TGOS, run `sudo bootc rollback` in Konsole. Then restart.",
-    "loaded": "What's loaded for the next start isn't Protected Gaming Mode. The Updates page shows what it is. If it's TGOS, run `ujust tgos-restore-parameters` in Konsole. Then restart.",
+    "loaded": "What's loaded for the next start isn't Protected Gaming Mode. The Updates page shows what it is. If it's TGOS, run `ujust tgos-restore-parameters` in Konsole. Then restart. If it's another system, `sudo rpm-ostree cleanup -p` drops it.",
     "armed": f"{BLOCKED} General mode stays chosen for the next start. If you don't want that, run `sudo tgos mode protected` in Konsole.",
 }
 RESTARTS = "Restarting now..."

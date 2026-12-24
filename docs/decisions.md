@@ -7858,7 +7858,7 @@ does (2026-12-22)**
 **What a player is told after a crash, and who may read what (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-520). UNIT (`tests/test_crash_notice.py`, `tests/test_crash_report.py`), VIRTUAL.
-- **Changed by** [D-386](#d-386) and [D-389](#d-389): the notice waits for a program that fills the screen and counts as told only when it was seen. A PC that went off from heat, a hardware error or a freeze that it noticed itself gets a notice too, although it left no dump (item 2), and one about heat or a hardware error goes before a newer crash. The crashes of a week are counted whichever version ran, and "just this once" is said only when nothing else happened in that week. A report whose time is ahead of the clock is told.
+- **Changed by** [D-386](#d-386) and [D-389](#d-389): the notice waits for a program that fills the screen and counts as told only when it was seen. A PC that went off from heat, a hardware error or a freeze that it noticed itself gets a notice too, although it left no dump (item 2), and one about heat or a hardware error goes before a newer crash. The crashes of a week are counted whichever version ran, and "just this once" is said only when nothing else happened in that week. The way back to the version before is named unless that one crashed twice in the week, too. A report whose time is ahead of the clock is told.
 - **Context:** the end of a kernel log can hold names of programs and people, folder names, network addresses and serial numbers, and a program can write lines into it that look like the kernel's.
 - **Decision:**
   1. **One notice for each crash and user.** The user unit `tgos-crash-notice.service` reads the saved reports after the login, also days later, and shows the newest crash that this user has not been told about, up to seven days old. It stays until it is closed,
@@ -8128,7 +8128,7 @@ does (2026-12-22)**
   2. **A guess is called one once,** with "most likely" or "can be why". The section "How sure this is" is gone, and so are the number of passed checks and what a publisher asks for on Windows, except where this PC lacks it.
   3. **New reasons:** the PC's memory was full and the system closed the game, or another program just before; the drive with the game is gone; the PC had just woken up. How each is recognised and how sure it is stands in [the record](../evidence/why-game-quit/README.md#what-a-report-looks-like-now).
   4. **A crash in the first two minutes gets a notice also for a game without an anti-cheat.** So do an error in the first minute, and, at any time, a full memory that closed the game, a drive that is gone, a wake-up just before, a program that could not be started, and a stop of the graphics card that no notice has told yet.
-     A game without an anti-cheat that crashes or ends with an error gets one such notice a day for the same error, because some do so whenever they are closed. Another error, an end in the first ten seconds and the third short start in a row are told each time.
+     A game without an anti-cheat that crashes or ends with an error gets one such notice a day for the same error, because some do so whenever they are closed. Another error and an end in the first ten seconds are told each time, and the third short start in a row once more.
   5. **The message about the graphics card waits for the driver's last word:** ten seconds as before if the driver has written how the stop ended, and up to 70 if it has not. A game that ends meanwhile is told as closed, with the card as the reason, in one notice.
      One start of a game gets at most two such messages, the second only if the card had come back at first and is lost later. The game is named only if it was its picture that stopped; another program's own error is no reason for the game's end.
   6. **At the login a stop of the last seven days is told,** not only of the last day, once, and not when the notice about a crash of the whole PC tells the same event.
@@ -8136,9 +8136,9 @@ does (2026-12-22)**
 - **Rejected alternatives and why:**
   1. A notice for each crash of a game, whenever it comes. Some games crash whenever they are closed, and nobody can tell the two apart from outside. A later crash is saved for the page Problems.
   2. "Restart the PC" after ten seconds, corrected by a second notice. Whoever follows the first one loses a game that would have gone on.
-  3. To count every line of the kernel about a group of programs at a limit ("Memory cgroup out of memory") as a full memory. A service or a container can have a limit of its own with memory to spare. Only an app of the desktop's counts (a group whose name begins with `app-`), because TGOS itself limits the one that fills the memory ([D-280](#d-280)). The first version counted none, and so missed what a full memory looks like on TGOS.
-  4. To take any program of the person's that was closed right before the end for the game, where no log lists the game's processes. The first version did, and a browser tab that the kernel closed became "the system closed the game". Now such a program has to be named like the game, or the game itself was killed
-     in the same three seconds and the program is no browser, chat or part of the desktop.
+  3. To count every line of the kernel about a group of programs at a limit ("Memory cgroup out of memory") as a full memory. A service or a container can have a limit of its own with memory to spare. Only an app of the desktop's counts (a group whose name begins with `app-` or `dbus-`), because TGOS itself limits the one that fills the memory ([D-280](#d-280)). The first version counted none, and so missed what a full memory looks like on TGOS.
+  4. To take any program of the person's that was closed right before the end for the game, where no log lists the game's processes. The first version did, and a browser tab that the kernel closed became "the system closed the game". Now such a program has to be named like the game, or it was closed
+     in the last three seconds and is no browser, chat or part of the desktop. The code of the end cannot be asked for: Epic's launcher mostly writes none.
   5. The words of `systemd-oomd`. Its line was never seen on a PC of ours. `tgos why` names both possibilities for such an end: a Stop button, or the system because the memory was full ([KI-426](known-issues.md)).
 - **Consequences:** the message about a card whose driver stays silent comes up to a minute later than before. The new sentences and the new reasons have run in the unit tests only **[UNTESTED]**.
 - **Evidence:** E-760, [record](../evidence/error-messages/README.md), [examples of every report](../evidence/why-game-quit/examples.md), `tests/test_why_game.py`, `tests/test_graphics.py`.
@@ -8203,7 +8203,7 @@ does (2026-12-22)**
   1. The damaged file accepted nothing: the container tools refuse to work with it.
   2. The replacement is the file of a fresh installation. Its default is to reject, and TGOS's images are accepted only with this version's keys.
   3. Nothing of the damaged file is taken over, so nobody can put a rule in by damaging it. Writing the file needs root, as before.
-  4. If the image's own copy cannot be read either, or `skopeo` refuses that too, nothing is written, and the program ends with an error and `skopeo`'s words in the journal.
+  4. If the image's own copy cannot be read either, or `skopeo` refuses that too, the damaged file stays, and the program ends with an error and `skopeo`'s words in the journal. If it can be read as JSON, it still gets TGOS's rule and the rights of a file of root's.
 - **Rejected alternatives and why:**
   1. To repair the file and keep what can still be read. Whoever guesses what a rule for signatures meant can guess too much.
   2. To write only TGOS's rule. Then Bazzite's own images, and containers from other places, would be refused, unlike on a fresh PC.

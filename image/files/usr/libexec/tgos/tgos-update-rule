@@ -186,8 +186,8 @@ def skopeo_says(policy: Path | dict) -> str:
     return (why[0][:-1] if why[0].count('"') % 2 else why[0])[:300] if why else ""      # an older skopeo puts all of its words in quotes
 
 
-def refused(data: str, rules: dict) -> str:
-    """Why the container tools load nothing with POLICY, whose text is DATA; OSError when that is so and the image's copy cannot take its place. "" also when it isn't sure: a file that may be right
+def refused(data: str, rules: dict) -> tuple[str, str]:
+    """(why the container tools load nothing with POLICY, whose text is DATA; why the image's copy cannot take its place). The first is "" also when it isn't sure: a file that may be right
     stays. The image's own file needs no question. And a skopeo that refuses TGOS's rule alone too, one that is too old for it for example, doesn't show that this file is damaged."""
     image: str | OSError
     try:
@@ -195,25 +195,22 @@ def refused(data: str, rules: dict) -> str:
     except OSError as e:
         image = e
     if data == image or not (why := skopeo_says(POLICY)) or skopeo_says({"default": [{"type": "reject"}], "transports": {"docker": rules}}):
-        return ""
+        return "", ""
     try:
         if isinstance(image, OSError):
             raise image
         better = json.loads(image)
         repair(better, rules)
-        no = skopeo_says(better)
+        return why, skopeo_says(better)
     except (OSError, ValueError, AttributeError, TypeError) as e:
-        no = str(e)
-    if no:
-        raise OSError(f"{why}; and the image's copy is no better: {no}")
-    return why
+        return why, str(e) or "it cannot be read"
 
 
 def keep(data: bytes) -> Path:
     """DATA, a damaged policy.json, in a file beside POLICY that no program reads. One that is kept already stays as it is: a person's own rules may be only in there."""
     for old in sorted(POLICY.parent.glob(f"{DAMAGED}*")):
         with contextlib.suppress(OSError):
-            if read_file(old, MAX_POLICY) == data:
+            if read_file(old, MAX_POLICY, follow=False) == data:
                 return old
     today = f"{DAMAGED}-{time.strftime('%Y-%m-%d')}"
     for name in (DAMAGED, today, *(f"{today}-{n}" for n in range(2, 100))):
@@ -237,7 +234,7 @@ def roots_own() -> None:
 
 def fix_policy(rules: dict) -> tuple[bool, bool]:
     """Repair POLICY. Returns (whether it holds TGOS's rule now, whether it was written)."""
-    source, why = POLICY, ""
+    source, why, ok = POLICY, "", True
     try:
         unsafe = writable_by_others(os.lstat(POLICY))                 # a link is judged by itself here; its content is read through it below
     except OSError:
@@ -254,8 +251,12 @@ def fix_policy(rules: dict) -> tuple[bool, bool]:
             source, why = FROM_IMAGE, "the file was not a regular file of a sane size"
             text = text_of(source)
         try:
-            if source == POLICY and (no := refused(text, rules)):
+            no, worse = refused(text, rules) if source == POLICY else ("", "")
+            if no and not worse:
                 raise ValueError(no)
+            if no:                                                    # the rule and the file's owner are looked after all the same
+                log(3, f"{POLICY} is damaged ({no}): updates cannot be loaded. And the image's copy cannot take its place ({worse})")
+                ok = False
             policy = json.loads(text)
             wrong, removed = repair(policy, rules)
         except (ValueError, AttributeError, TypeError) as e:          # no JSON, or not the shape of a policy
@@ -273,7 +274,7 @@ def fix_policy(rules: dict) -> tuple[bool, bool]:
         log(3, f"{POLICY} cannot be read ({e}): updates cannot be loaded. The original is {FROM_IMAGE}")
         return False, False
     if not wrong and not removed and not why and not unsafe:
-        return True, False
+        return ok, False
     try:
         write(POLICY, (json.dumps(policy, indent=4) + "\n").encode())
     except OSError as e:
@@ -285,7 +286,7 @@ def fix_policy(rules: dict) -> tuple[bool, bool]:
         log(5, f"{POLICY}: put back the rule that updates must be signed ({why or 'missing or different for ' + ', '.join(wrong)})")
     if removed:
         log(5, f"{POLICY}: written without {len(removed)} rule(s) that would have won over TGOS's rule: {', '.join(removed)}")
-    return True, True
+    return ok, True
 
 
 def main() -> int:

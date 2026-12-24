@@ -119,6 +119,8 @@ def sudden_end(pc, *bits, at=0, last=None):
     pc.session.unlink(missing_ok=True)
     pc.before("open")
     pc.kernel_said, pc.last_line = [NOTED.format(1, x) for x in bits], {OLD: last or pc.clock - 60}
+    for listed in (pc.root / "sys/firmware/efi/efivars").iterdir():               # a new start lists no dump that was deleted in the one before
+        listed.unlink()
     pc.collect()
 
 
@@ -159,9 +161,36 @@ def test_the_count_does_not_begin_again_with_the_version_that_the_person_went_ba
     for n in range(7):
         crash(pc, at=n * DAY, version="0.1.11" if n < 5 else "0.1.10")
     title, body = say(pc, now=NOW + 6 * DAY)
-    assert title == "This PC crashed and had to restart" and "The PC has crashed 7 times since December 22. Click to see what to do." in body and "began with the update" not in body
+    assert title == "This PC has crashed 7 times since December 22"
+    assert body == "The last time was on December 28 at 15:37. It happened with another version of TGOS too, so it's probably not an update. Check for heat and overclocking. Click to see what to do."
     crash(pc, at=20 * DAY)
     assert say(pc, now=NOW + 20 * DAY)[0] == "This PC has crashed 3 times since December 27"      # the others are long ago
+
+
+def test_one_crash_with_the_version_before_does_not_hide_the_way_back(pc):
+    crash(pc, version="0.1.9")
+    for n in range(4, 7):
+        crash(pc, at=n * DAY)
+    title, body = say(pc, now=NOW + 6 * DAY)
+    assert title == "This PC has crashed 4 times since December 22" and "If it began with the update to TGOS 0.1.10, the Updates page says whether this PC can go back." in body
+
+
+def test_a_full_memory_is_the_advice_also_across_an_update(pc):
+    full = ("0 Kernel panic - not syncing: System is deadlocked on memory", FATAL[1])
+    for n in range(4):
+        crash(pc, *full, at=n * DAY, version="0.1.9" if n < 2 else "0.1.10")
+    assert "Close big programs before you play" in say(pc, now=NOW + 3 * DAY)[1]
+
+
+def test_old_crashes_are_not_told_again_after_many_freezes(pc, tmp_path):
+    """Their names fell out of the list of what a person was told, while their reports were still there."""
+    for n in range(8):
+        crash(pc, at=n * 600)
+    assert len(run(pc, tmp_path / "anna")) == 1
+    for n in range(8, 34):
+        sudden_end(pc, WATCHDOG, at=n * 600)
+        assert run(pc, tmp_path / "anna") == ["This PC froze and restarted itself"]
+    assert run(pc, tmp_path / "anna") == []
 
 
 @pytest.mark.parametrize("bits", [(HOT,), (FLOOD,), (WATCHDOG,)])
@@ -438,7 +467,7 @@ def test_the_list_of_told_crashes_stays_short_and_holds_only_names_of_reports(pc
     crash(pc)
     told = tmp_path / "anna/.local/state/tgos/crash-told"
     told.parent.mkdir(parents=True)
-    told.write_text("".join(f"system-crash-20260101T0000{n:02d}Z\n" for n in range(40)) + "x\n../..\n\xff")
+    told.write_text("".join(f"system-crash-20260101T0000{n:02d}Z\n" for n in range(notice.TOLD_KEPT + 20)) + "x\n../..\n\xff")
     assert run(pc, tmp_path / "anna")
     assert len(told.read_text().split()) == notice.TOLD_KEPT and told.read_text().endswith("system-crash-20261222T213754Z\n") and "x\n" not in told.read_text()
 

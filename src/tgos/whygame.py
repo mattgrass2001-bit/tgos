@@ -56,15 +56,14 @@ QUIET = 60                # ... its game has stayed closed for this long: a rest
 EPIC_LOGS = 3             # the newest logs of Epic's launcher that are read: each start of the launcher has its own
 KILLED = re.compile(r"[Oo]ut of memory: Killed process (\d{1,10}) ")
 # The kernel's own line when the memory of the whole PC was full. One that begins with "Memory cgroup" is about a group of programs at a limit. On TGOS that is nearly always the same thing: while a game
-# runs and nothing is left, tgos-game-memory gives the app that fills the memory such a limit (D-280). The kernel's line before it names the group: only an app of the desktop's counts. A service or a
+# runs and nothing is left, tgos-game-memory gives the app that fills the memory such a limit (D-280). The kernel's line before it names the group: only an app of the desktop's counts (systemd's names begin with app-, those that D-Bus starts with dbus-). A service or a
 # container can have a limit of its own with memory to spare, and a game of Steam's never gets one from there.
 FULL = re.compile(r"(?P<limit>Memory cgroup o|O)ut of memory(?: \([^)]{1,40}\))?: Killed process (?P<pid>\d{1,10}) \((?P<name>.{0,40}?)\) total-vm:\d+kB"
                   r"(?:, anon-rss:(?P<anon>\d{1,12})kB, file-rss:\d+kB, shmem-rss:(?P<shmem>\d{1,12})kB, UID:(?P<uid>\d{1,10})\b)?")
-FULL_APP = re.compile(r"oom-kill:constraint=CONSTRAINT_MEMCG,.*,oom_memcg=/[^,]*/app\.slice/(?!app-steam-app)app-[^/,]+,task_memcg=.*,pid=(\d{1,10}),uid=\d+$")
+FULL_APP = re.compile(r"oom-kill:constraint=CONSTRAINT_MEMCG,.*,oom_memcg=/[^,]*/app\.slice/(?!app-steam-app)(?:app|dbus)-[^/,]+,task_memcg=.*,pid=(\d{1,10}),uid=\d+$")
 FULL_ITSELF = 10          # seconds: a game of which the kernel closed a process this long before its end was closed by that (D-385). It can live on without a helper (D-282)
 FULL_FIRST = 60           # ... and this long if that was the process whose exit code is the game's: the others can live on for a while
-FULL_KILLED = 30          # ... or this long if the code says that the game was killed
-FULL_UNLISTED = 3         # ... and this long where no log lists the game's processes (Epic's launcher, a launcher in a Flatpak), the game was killed, and the program can have been the game
+FULL_UNLISTED = 3         # ... and this long where no log lists the game's processes (Epic's launcher, a launcher in a Flatpak) and the program can have been the game
 AFTER = 2                 # the launcher's log has whole seconds, the kernel's lines have not: what came later than this is not why the game closed
 LAUNCHERS = re.compile(r"(?i)epic.?games.?laun|webkit|steam|bwrap")                # what is none of their games
 FULL_BEFORE = 3 * 60      # ... and so long before it, a full memory can be why it closed, whichever program the kernel had taken
@@ -918,14 +917,16 @@ def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=game
 
 
 def its_own(s: Session, pid: int, name: str, at: float, end: float) -> bool:
-    """Whether the program that the kernel closed at AT was the game. NAME: "" for another account's. Where no log lists the game's processes, only a program that is named like the game is it for certain; another
-    one is if the game was killed in the same moment, and the program is none that a player has open beside a game."""
-    killed = s.exit_code == 137 or s.signal == 9
+    """Whether the program that the kernel closed at AT was the game. NAME: "" for another account's. Where no log lists the game's processes, it is a program that is named like the game, or one that was closed in
+    the same moment and is none that a player has open beside a game: Epic's launcher writes neither a name nor, mostly, a code."""
     if s.pids and not s.flatpak:
-        return pid in s.pids and at >= end - (FULL_FIRST if pid == s.first else FULL_KILLED if killed else FULL_ITSELF)
+        killed = s.exit_code == 137 and s.code_at - FULL_ITSELF <= at <= s.code_at + AFTER      # one of its processes was killed, and the first one ended with that code right after it
+        return pid in s.pids and at >= end - (FULL_FIRST if pid == s.first or killed else FULL_ITSELF)
     if not name or LAUNCHERS.search(name):
         return False
-    return gamelogs.named_like(s, name) and at >= end - FULL_ITSELF or killed and at >= end - FULL_UNLISTED and not graphics.beside_a_game(name)
+    if gamelogs.named_like(s, name):
+        return at >= end - FULL_ITSELF
+    return at >= end - FULL_UNLISTED and not graphics.beside_a_game(name) and not (s.launcher == "epic" and s.exit_code == 0)
 
 
 def just_before(s: Session, end: float | None, run=gamelogs.run_bounded) -> tuple[Full | None, float]:
@@ -1261,8 +1262,8 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
     except (OSError, ValueError) as exc:
         print(f"tgos why: the report couldn't be saved: {exc}", file=sys.stderr)
     lately = problems.user_dir(home).parent / "game-told"
-    # once a day: a small tool that always ends with an error, a game that crashes on the way out. Another error is news, and one that keeps the game from starting is told each time.
-    often = f"{s.launcher}-{s.app}-{w.cause}-{s.exit_code}-{f.signal or s.signal}" if w.cause in ("error", "crash") and s.lasted > AT_START and f.tries < TRIES and not anti_cheats(f) else ""
+    # once a day: a small tool that always ends with an error, a game that crashes on the way out. Another error is news. One that keeps the game from starting is told each time, and the third short start in a row once.
+    often = f"{s.launcher}-{s.app}-{w.cause}-{s.exit_code}-{f.signal or s.signal}" if w.cause in ("error", "crash") and s.lasted > AT_START and f.tries != TRIES and not anti_cheats(f) else ""
     if w.notify and notices_on(home) and not (often and often in _lately(lately)):
         if w.cause == "graphics":
             (tell or functools.partial(_tell_card, urgent=False, still=lambda: not started_again()))(p, lambda: graphics.note(home, f.graphics, "game"))     # so that the next login does not tell it again

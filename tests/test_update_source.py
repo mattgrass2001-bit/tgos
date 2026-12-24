@@ -270,7 +270,7 @@ def test_where_nothing_can_take_the_damaged_files_place_the_program_ends_with_an
     f.chmod(0o755)
     rc, now, written = rule(tmp_path, text, monkeypatch, skopeo=f)
     out = capsys.readouterr().out
-    assert rc == 1 and now == text and not written and "Unknown key; and the image's copy is no better: " in out and "<3>" in out and "accepted only with" not in out
+    assert rc == 1 and now == text and not written and "Unknown key): updates cannot be loaded. And the image's copy cannot take its place (" in out and "<3>" in out and "accepted only with" not in out
     assert not list((tmp_path / "etc").glob("policy.json.damaged*"))
 
 
@@ -289,6 +289,25 @@ def test_a_file_that_the_container_tools_take_or_do_not_judge_stays(tmp_path, mo
     policy["transports"]["docker"] |= OWN
     rc, now, written = rule(tmp_path, policy, monkeypatch, default=us.with_rules(BAZZITE, SRC), skopeo=a_skopeo(tmp_path, says))
     assert rc == 0 and not written and json.loads(now) == policy and (tmp_path / "asked").exists() and not (tmp_path / "etc/policy.json.damaged").exists()
+
+
+def test_a_damaged_file_that_stays_still_gets_the_rule_and_roots_rights(tmp_path, monkeypatch, capsys):
+    """Nothing can take its place, and whoever repairs it by hand finds TGOS's rule in it. Until then nobody else may write it."""
+    f = a_skopeo(tmp_path, 'Error: loading trust policy: invalid policy in "x": Unknown key "comment"')
+    (tmp_path / "etc").mkdir()
+    (tmp_path / "etc/policy.json").write_text("")
+    monkeypatch.setattr(Path, "mkdir", (lambda real: lambda self, *a, **k: real(self, *a, **k | {"exist_ok": True}))(Path.mkdir))
+    (tmp_path / "etc/policy.json").chmod(0o666)
+    rc, now, written = rule(tmp_path, json.dumps(BAZZITE | {"comment": 1}), monkeypatch, skopeo=f)
+    assert rc == 1 and written and json.loads(now) == us.with_rules(BAZZITE, SRC) | {"comment": 1} and stat.S_IMODE((tmp_path / "etc/policy.json").stat().st_mode) == 0o644
+
+
+def test_a_kept_file_that_is_a_link_to_the_damaged_one_keeps_nothing(tmp_path, monkeypatch, capsys):
+    (tmp_path / "etc").mkdir()
+    (tmp_path / "etc/policy.json.damaged").symlink_to("policy.json")
+    monkeypatch.setattr(Path, "mkdir", (lambda real: lambda self, *a, **k: real(self, *a, **k | {"exist_ok": True}))(Path.mkdir))
+    assert rule(tmp_path, "{ my own registry", monkeypatch, default=us.with_rules(BAZZITE, SRC))[0] == 0
+    assert [f.read_text() for f in (tmp_path / "etc").glob("policy.json.damaged-*")] == ["{ my own registry"]
 
 
 def test_no_kept_file_is_written_over_or_kept_twice(tmp_path, monkeypatch, capsys):

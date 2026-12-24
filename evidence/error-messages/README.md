@@ -208,12 +208,15 @@ All are repaired but the ones in the table above. A further reading for words th
 
 **A second round looked only at these repairs.** Three reviewers read and ran them again and reported 21 findings, 2 high. All are repaired. The most important ones:
 
-- A game of Epic's launcher was told as "closed by the system" when the kernel had closed a browser tab. Now the closed program has to be named like the game, or the game was killed in the same moment. The other way round, a game of Steam's whose main program was closed counts also when its helpers live on for a while.
+- A game of Epic's launcher was told as "closed by the system" when the kernel had closed a browser tab. Now the closed program has to be named like the game, or it was closed in the same moment and is no browser, chat or part of the desktop. The other way round, a game of Steam's whose main program was closed counts also when its helpers live on for a while.
 - "If it was just this once, you don't need to do anything" still came the day after heat, a hardware error or a freeze, because only crashes were counted. Now every such end of the last week counts, and so do crashes with another version.
 - The rule of one notice a day also hid a different error of the same game, and crashes right at its start.
 - Reports of freezes pushed the logs of real crashes out. They are counted apart now, ten of each.
 - "Restart the PC: that repairs them" stayed on the page after the restart that had repaired it. An update refused for a signature of another address was told as a plain failure. A damaged file of rules could take the place of an older one that had been kept.
 - With another system loaded for the next start, the button for Protected Gaming Mode said that TGOS had lost its protection settings, and named a command that would have changed the other system.
+
+**A last look at these 21 repairs** by one more reviewer found no blocker and nine points, two of which had to be repaired: with the first form of the rule for Epic's games most of them would not have been told at all, because the launcher writes no code for their end,
+and after more than twenty freezes in a week old crashes would have been told again. The others were smaller, and are repaired too, but for a limit that the [record of closed games](../why-game-quit/README.md#limits-that-stay) names. The files with a damaged rule were tried with the image's own `skopeo` 1.25.1.
 
 Each repair has a test that fails without it, but for sentences that only `tests/test_player_texts.py` reads. After these repairs the pictures and the runs in a VM below show some older words.
 

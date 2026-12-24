@@ -2530,9 +2530,24 @@ def test_a_game_of_epics_launcher_that_the_system_closed(pc, kernel_log, more):
     for at, name, uid in ((T0 + 7199, "Epic Games Laun", None), (T0 + 7190, "game.exe", None), (T0 + 7199, "FortniteClient-", os.getuid() + 1), (T0 + 7100, "FortniteClient-", None),
                           *((T0 + 7199, x, None) for x in ("firefox", "Isolated Web Co", "chrome", "plasmashell"))):
         assert not explained(pc, journal(kernel=[kill(at, 777, name, uid=uid)]))[0].memory.game, (at, name, uid)
-    killed = more in (" exit_code=137", " signal=9")                                                                      # a name that says nothing: it was the game if that was killed, too
-    assert explained(pc, journal(kernel=[kill(T0 + 7199, 777, "game.exe")]))[0].memory.game is killed
+    # Most of Epic's games have a name of 32 digits in the log, and most ends no code: a program that nobody has open beside a game was the game.
+    f, w, _ = explained(pc, journal(kernel=[kill(T0 + 7199, 777, "RocketLeague.ex")]))
+    assert f.memory.game and w.notify and (w.cause, w.source) == ("memory", "recorded")
     assert explained(pc, journal(kernel=[kill(T0 + 7203, 777, "FortniteClient-")]))[0].memory is None                     # after its end
+
+
+def test_a_game_of_epics_launcher_that_ended_without_an_error_was_not_the_program_that_was_closed(pc, kernel_log):
+    pc.epic_ran(lasted=7200, more=" exit_code=0")
+    f, w, _ = explained(pc, journal(kernel=[kill(T0 + 7199, 777, "blender")]))
+    assert not f.memory.game and w.source != "recorded" and not w.notify
+
+
+def test_a_helper_that_was_closed_long_before_a_forced_stop_was_not_the_game(pc, kernel_log):
+    """25 seconds after it the person forced the game to stop, which leaves the same code as the kernel does."""
+    pc.game("5", "Hollow Knight")
+    pc.ran("5", lasted=7200, code=137)
+    f, w, _ = explained(pc, journal(kernel=[kill(T0 + 7175, 5001, "crashhandler64")]))
+    assert not f.memory.game and not w.notify
 
 
 def test_a_game_that_shut_down_in_order_was_not_closed_by_the_system(pc, kernel_log):
@@ -2566,8 +2581,12 @@ def test_a_helper_that_was_closed_for_memory_is_not_the_game(pc, kernel_log, at,
 def test_a_game_whose_other_programs_live_on_for_a_while_was_closed_all_the_same(pc, kernel_log, code, pid, later, game):
     """The rest of its group lives on (D-282), and Steam says that the game has ended when the last one has. The process whose code is the game's, or a code that says "killed", settles it."""
     pc.game("5", "Hollow Knight")
-    pc.ran("5", lasted=7200, code=code)
-    f, w, text = explained(pc, journal(kernel=[kill(T0 + 7200 - later, pid, "hollow_knight")]))
+    end = T0 + 7200
+    with pc.log.open("a") as f:
+        f.write("\n".join([f"[{stamp(T0)}] AppID 5 adding PID 5000 as a tracked process {GAME % 5}", f"[{stamp(T0)}] AppID 5 adding PID 5001 as a tracked process",
+                           f"[{stamp(end - later + 1)}] AppID 5 no longer tracking PID 5000, exit code {code}", f"[{stamp(end)}] AppID 5 no longer tracking PID 5001, exit code -1",
+                           f"[{stamp(end)}] Remove 5 from running list"]) + "\n")
+    f, w, text = explained(pc, journal(kernel=[kill(end - later, pid, "hollow_knight")]))
     assert f.memory.game is game and (w.title.endswith(": the PC ran out of memory") and w.notify) is game
 
 
@@ -2619,6 +2638,12 @@ def test_another_error_of_the_same_game_is_told(pc, monkeypatch):
     assert ends_so_each_time(pc, monkeypatch, [7200], code=3, lasted=40) == ['"Tool" closed after 40 seconds with an error (code 3)']
     assert ends_so_each_time(pc, monkeypatch, [9000], code=0, lasted=40, core=11) == ['"Tool" crashed after 40 seconds']
     assert ends_so_each_time(pc, monkeypatch, [10000], code=0, lasted=40, core=6) == ['"Tool" crashed after 40 seconds']
+
+
+def test_a_small_tool_that_ends_with_an_error_each_time_is_no_news_at_each_of_ten_starts(pc, monkeypatch):
+    """The third short start in a row is told, and the ones after it are not: nine of ten were."""
+    pc.game("5", "Tool")
+    assert len(ends_so_each_time(pc, monkeypatch, [120 * n for n in range(10)], code=1, lasted=40)) == 2
 
 
 def test_a_game_that_dies_at_its_start_is_told_at_each_try(pc, monkeypatch):

@@ -168,7 +168,8 @@ def not_protected(default: dict) -> str:
     if default.get("tgos_deployment") is False:         # as after `bootc switch` to another system: TGOS's parameters don't belong there
         return f"The next start is {default['title']}, {OTHER}. To go back to TGOS, run: sudo bootc rollback, then restart."
     if default.get("loaded_other"):
-        return f"{UNSURE}. To see what it is, run: ujust tgos-updates status. If it's TGOS, run: ujust tgos-restore-parameters, then restart."
+        return (f"{UNSURE}. To see what it is, run: ujust tgos-updates status. If it's TGOS, run: ujust tgos-restore-parameters, then restart. "
+                "If it's another system, this drops it: sudo rpm-ostree cleanup -p")
     return f"{LOST}, so a restart wouldn't turn on Protected Gaming Mode. Run: ujust tgos-restore-parameters, then restart."
 
 
@@ -363,7 +364,8 @@ def cli_main(args) -> int:
         try:
             if args.json or out["notes"]:
                 print(json.dumps(out, indent=2) if args.json else "\n".join(out["notes"]))
-            sys.stdout.flush()                          # before anything that systemctl writes
+            if sys.stdout:                              # None: it was closed
+                sys.stdout.flush()                      # before anything that systemctl writes
         except OSError:                                 # a full disk, for example: an error, so nothing of it may stay for a later restart
             if args.reboot and args.action == "general":
                 undo_general(boot, before)

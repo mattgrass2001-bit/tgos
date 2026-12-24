@@ -304,11 +304,19 @@ def test_a_loaded_start_without_the_parameters_is_not_called_protected(switch):
     mode.STAGED.write_bytes(b"kargs\0\0\0root=UUID=1\0rw\0quiet\0")
     rc, _, err = switch("protected", "--reboot")
     assert rc == 1 and mode.LOST not in err and switch.restarts == []
-    assert err == f"{mode.UNSURE}. To see what it is, run: ujust tgos-updates status. If it's TGOS, run: ujust tgos-restore-parameters, then restart.\n"
+    assert err == f"{mode.UNSURE}. To see what it is, run: ujust tgos-updates status. If it's TGOS, run: ujust tgos-restore-parameters, then restart. If it's another system, this drops it: sudo rpm-ostree cleanup -p\n"
     assert mode.UNSURE in switch("status")[1] and mode.LOST not in switch("status")[1]
     shown = actions.interpret_mode("protected", actions.CommandResult(["tgos"], rc, "", err))
     says = simple.did_not_work("protected", shown.why, shown.message)
     assert shown.why == "loaded" and says.startswith("What's loaded for the next start isn't Protected Gaming Mode. The Updates page shows what it is.")
+
+
+def test_a_switch_with_a_closed_output_still_works(switch, monkeypatch):
+    be.regenerate(switch.boot, switch.sysroot, switch.boot.parent / "root")
+    with monkeypatch.context() as m:
+        m.setattr(sys, "stdout", None)
+        rc = cli.main(["mode", "general", "--boot", str(switch.boot), "--sysroot", str(switch.sysroot)])
+    assert rc == 0 and switch.env()["next_entry"].startswith(be.ENTRY_ID_PREFIX)
 
 
 @pytest.mark.parametrize("words", [[], ["--json"]])

@@ -92,6 +92,7 @@ class Session:
     launched: bool = True            # Steam's log: the line with the launch command was there, so this is a start for certain
     flatpak: bool = False            # its launcher runs in a Flatpak: the process numbers in its log are the sandbox's own
     first: int = 0                   # Steam's log: the process whose exit code is the game's
+    code_at: float = 0.0             # ... and when it ended: the others can live on for a while
 
     @property
     def lasted(self) -> float:
@@ -170,7 +171,7 @@ class SteamLog:
             if s is not None and (int(m[3]) in s.pids or len(s.pids) >= MAX_PIDS):      # not a late line about the start before this one
                 s.end = local_seconds(m[1])
                 if int(m[4]) != -1:                        # every process but the first ends with -1
-                    s.exit_code, s.first = int(m[4]), int(m[3])
+                    s.exit_code, s.first, s.code_at = int(m[4]), int(m[3]), s.end or 0.0
             return None
         m = STEAM_END.match(line)
         if m:

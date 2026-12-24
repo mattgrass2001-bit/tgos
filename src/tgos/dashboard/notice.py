@@ -67,7 +67,7 @@ KERNEL_PANIC = Path("/proc/sys/kernel/panic")              # seconds until the k
 EARLY_PANIC = Path("/run/tgos-panic-restart")               # what TGOS set there in the initramfs; deleted when the health check has passed
 CHECK_WAIT = 120                                           # seconds; the check waits up to 60 s for the network
 CRASHES_IN_A_ROW = re.compile(r"no: [0-9]+ starts in a row ended without a shutdown\n?")
-TOLD_KEPT = 20                    # ids of reports in a user's crash-told
+TOLD_KEPT = 100                   # ids of reports in a user's crash-told: many more than tgos-crash-report keeps, or an old crash would be told again
 REPORTS_KEPT = 10                 # as many crashes tgos-crash-report keeps
 FAULTS = {"too_hot": "This PC switched itself off because it got too hot", "machine_check": "This PC stopped because of a hardware error"}      # the titles of its reports
 RESTARTED = {"watchdog": "This PC froze and restarted itself", "unread": "This PC stopped without being shut down"}      # nobody's hand was in it, and the PC knows it (E-760, D-389)
@@ -481,8 +481,9 @@ def crash_notice_for(found: list[dict], version: str, now: float, told: frozense
     lately = [x for x in until_now if last["when"] - x["when"] <= CRASH_DAYS * 86400]
     of_version = [x for x in until_now if version and x["version"] == version]
     at, often, one_day = on_the_clock(c["when"]), "", False
-    if last["panic"] and len(of_version) > 1 and all(x["version"] == version for x in lately):       # a PC that also crashes with another version has another fault
-        often, one_day = _times(of_version, more)
+    others = [x for x in lately if x["version"] != version]
+    if last["panic"] and last["version"] == version and len(of_version) > 1:
+        often, one_day = _times(lately if others else of_version, more)
     see = "Click to see what to do."
     if c["reason"] == "too_hot":                            # the PC noted that it happened, and not when
         title, say = FAULTS["too_hot"], ["Anything you hadn't saved is gone. Check that all fans turn, that no dust blocks the air and that the PC has room around it."]
@@ -491,8 +492,10 @@ def crash_notice_for(found: list[dict], version: str, now: float, told: frozense
         say = [f"It {often}, and the hardware reported an error." if often else when, "That's usually an overclock, a memory profile (XMP or EXPO), heat, the power supply or a failing part."]
     elif often:
         title, say = f"This PC {often}", [f"The last time was {'at ' + at.partition(' at ')[2] if one_day else 'on ' + at}."]
-        if all(x["reason"] == "out_of_memory" for x in of_version):
+        if all(x["reason"] == "out_of_memory" for x in (lately if others else of_version)):
             say.append("Each time there was no memory left. Close big programs before you play, web browsers with many tabs first.")
+        elif len(others) > 1:                               # going back is no way out
+            say.append("It happened with another version of TGOS too, so it's probably not an update. Check for heat and overclocking.")
         else:
             say.append(f"If it began with the update to TGOS {version}, the Updates page says whether this PC can go back. If not, check for heat and overclocking.")
     else:
