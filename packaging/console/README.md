@@ -16,5 +16,5 @@ To look at it, with Qt 6.12 and its `qml` program (Fedora: `qt6-qtdeclarative-de
 
     QML_XHR_ALLOW_FILE_READ=1 qml qml/Main.qml -- list=file:///absolute/path/games.json
 
-Seen on 2026-12-24 (VIRTUAL): Qt 6.12.1 of the base 45.20261221 in a container without a graphics card, drawn in software, with made-up games, 608 of them in the library. Not seen: a graphics card, a
+Seen on 2026-12-24 (VIRTUAL): Qt 6.12.1 of the base 45.20261221 in a container without a graphics card, drawn in software, with made-up games, up to 608 of them in the library. Not seen: a graphics card, a
 television, a controller, a real library.

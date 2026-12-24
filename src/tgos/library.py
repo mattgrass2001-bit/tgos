@@ -1,10 +1,10 @@
-"""The games of Steam, Heroic and Lutris with everything a library screen shows: how to start each one, its pictures, when and how long it was played.
+"""The games of Steam, Heroic, Lutris and Epic's own launcher with everything a library screen shows: how to start each one, its pictures, when and how long it was played.
 
 `tgos games` asks which games are installed, because their anti-cheats matter. A library screen asks more, and this module answers it with the same readers
 and the same rules: it reads the files of the person who runs it and nothing else. No launcher is asked, no program is started, nothing is written next to
 their files, nothing is sent and nothing is looked up. A file that cannot be read costs its own games or its own picture, never the list.
 
-  open     an address that the launcher itself has registered with the system (steam://, heroic://, lutris:), made only from an id that has the form the
+  open     an address that the launcher itself has registered with the system (steam://, heroic://, lutris:, com.epicgames.launcher://), made only from an id that has the form the
            launcher gives it. The launcher starts the game, so the game is the launcher's child and never ours (INV-22).
   tall, wide, hero, logo
            pictures that the launcher, or the player, has already put on this PC, read in place. A game without one has "".
@@ -28,7 +28,8 @@ from . import launchers as L
 SECONDS = 3.0
 PLAIN = re.compile(r"[A-Za-z0-9._-]{1,100}")
 LARGEST_PICTURE = 20 * 1024 * 1024
-MAX_CONFIG_BYTES = 32 * 1024 * 1024     # Steam's localconfig.vdf of an account with many games is several MB
+MAX_CONFIG_BYTES = 8 * 1024 * 1024      # Steam's localconfig.vdf of an account with many games is several MB, and 7 MB take a second to read
+MAX_LIST_BYTES = 32 * 1024 * 1024       # Heroic writes down every game a player owns, about 4 KB each
 STEAM_ACCOUNT_BASE = 76561197960265728  # a SteamID64 is this number and the account's number, which names the folder below userdata
 
 # The names that Steam's pictures have had (appcache/librarycache). Since 2024 each lies in a folder of its own version below the game's folder,
@@ -40,7 +41,8 @@ STEAM_OWN = {"tall": "p", "wide": "", "hero": "_hero", "logo": "_logo"}     # a 
 
 # Heroic's store -> its list of the player's games, the list's name in it, the store's word in heroic://, and the name to show
 HEROIC_LISTS = (("store_cache/legendary_library.json", "library", "legendary", "Epic Games"), ("store_cache/gog_library.json", "games", "gog", "GOG"),
-                ("store_cache/nile_library.json", "library", "nile", "Amazon Games"), ("sideload_apps/library.json", "games", "sideload", "Heroic"))
+                ("store_cache/nile_library.json", "library", "nile", "Amazon Games"), ("store_cache/zoom_library.json", "games", "zoom", "ZOOM Platform"),
+                ("sideload_apps/library.json", "games", "sideload", "Heroic"))
 
 
 @dataclass
@@ -90,8 +92,8 @@ def count(value) -> int:
 
 def read_json(path: Path):
     try:
-        return G.read_json(path)
-    except (OSError, G.VdfError):
+        return json.loads(G.read_small(path, MAX_LIST_BYTES).decode("utf-8-sig", "replace"))
+    except (OSError, G.VdfError, ValueError, RecursionError):
         return None
 
 
@@ -120,7 +122,7 @@ def steam_account(root: Path) -> Path | None:
         return None
     users = below(read_vdf(root / "config/loginusers.vdf"), "users")
     for number, user in users.items():
-        if isinstance(user, dict) and G.get_ci(user, "MostRecent") == "1" and number.isascii() and number.isdigit():
+        if isinstance(user, dict) and G.get_ci(user, "MostRecent") == "1" and number.isascii() and number.isdigit() and len(number) <= 20:
             return folders.get(str(int(number) - STEAM_ACCOUNT_BASE))
     return next(iter(folders.values())) if len(folders) == 1 else None
 
@@ -168,7 +170,7 @@ def heroic_picture(base: Path, address) -> str:
     address = L.text(address)
     if address.startswith(("/", "file:///")):
         return picture(Path(address.removeprefix("file://")))
-    return picture(base / "images-cache" / sha256(address.encode()).hexdigest()) if address else ""
+    return picture(base / "images-cache" / sha256(address.encode("utf-8", "replace")).hexdigest()) if address else ""
 
 
 def heroic(home: Path, tick):
@@ -182,7 +184,7 @@ def heroic(home: Path, tick):
                 app, name = L.text(game.get("app_name")), L.text(game.get("title"))
                 install = game["install"] if isinstance(game.get("install"), dict) else {}
                 here = game.get("is_installed") is not False if runner == "sideload" else game.get("is_installed") is True
-                if not here or not name or not PLAIN.fullmatch(app) or install.get("is_dlc") is True or L.is_launcher(name):
+                if not here or not name or not PLAIN.fullmatch(app) or install.get("is_dlc") is True or install.get("platform") == "Browser" or L.is_launcher(name):
                     continue
                 note = times.get(app) if isinstance(times.get(app), dict) else {}
                 art = {kind: heroic_picture(base, game.get(field)) for kind, field in
@@ -222,32 +224,53 @@ def lutris(home: Path, tick):
             yield Game(f"lutris:{row['id']}", name, "Lutris", f"lutris:rungameid/{row['id']}", when(row.get("lastplayed")), count(float(count_hours(row)) * 60), **art)
 
 
+# --------------------------------------------------------------------------------------------------------------
+# Epic's own launcher for Linux
+# --------------------------------------------------------------------------------------------------------------
+def epic(home: Path, tick):
+    """Where it keeps pictures and how it writes down the time played was not seen yet, so both stay empty."""
+    for folder in (home / rel for rel in L.EPIC_LINUX):
+        records = G.epic_records(folder, [], tick) or []
+        titles = G.epic_titles(folder, tick) if records else {}
+        for game in records:
+            tick()
+            space, item, app = ids = [L.text(game.get(k)) for k in ("namespace", "itemId", "artifactId")]
+            if not all(map(PLAIN.fullmatch, ids)) or game.get("parentInstallationId") or game.get("isFab") is True or app.startswith("UE_"):
+                continue
+            place = Path(L.text(game.get("dir")) or ".")
+            if not place.is_absolute() or not place.is_dir() or (game.get("complete") is False and not game.get("version")):
+                continue
+            yield Game(f"epic:{app}", titles.get((space, app), ("", ""))[0] or place.name or app, "Epic Games",
+                       f"com.epicgames.launcher://apps/{space}%3A{item}%3A{app}?action=launch&silent=true")
+
+
 def count_hours(row: dict) -> float:
     value = row.get("playtime")
     return value if isinstance(value, (int, float)) and value == value else 0.0      # NaN is not equal to itself
 
 
-def games(home: Path, seconds: float = SECONDS, launchers=(heroic, lutris, steam)) -> list[Game]:
-    """All of them, the one that was played last first, then by name. What takes longer than `seconds` is left out; Steam, which can have thousands of
-    files, comes last."""
-    end, found = time.monotonic() + seconds, {}
-
-    def tick():
-        if time.monotonic() > end:
-            raise L.OutOfTime
-
+def games(home: Path, seconds: float = SECONDS, launchers=(epic, heroic, lutris, steam), left_out: list | None = None) -> list[Game]:
+    """All of them, the one that was played last first, then by name. Each launcher has `seconds`; one that needs longer keeps what was read by then.
+    `left_out` gets the name of every launcher whose games may be missing, so that a screen does not say "No games yet" then."""
+    found: dict[str, Game] = {}
     for launcher in launchers:
+        end = time.monotonic() + seconds
+
+        def tick(end=end):
+            if time.monotonic() > end:
+                raise L.OutOfTime
+
         try:
             for game in launcher(home, tick):
                 game.name = G.clean(game.name, 120)
                 if game.name:
                     found.setdefault(game.id, game)
-        except L.OutOfTime:
-            continue
-        except Exception:  # noqa: BLE001 - one launcher's broken file must not hide the games of the others
-            continue
+        except Exception:  # noqa: BLE001 - one launcher's broken file, or slow one, must not hide the games of the others
+            if left_out is not None:
+                left_out.append(launcher.__name__)
     return sorted(found.values(), key=lambda g: (-g.last, G.name_key(g.name), g.id))
 
 
 if __name__ == "__main__":
-    print(json.dumps([asdict(g) for g in games(Path.home())]))
+    missing: list[str] = []
+    print(json.dumps({"games": [asdict(g) for g in games(Path.home(), left_out=missing)], "left_out": missing}))

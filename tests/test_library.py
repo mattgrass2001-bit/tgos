@@ -1,4 +1,4 @@
-"""The library screen's list (tgos.library): Steam, Heroic and Lutris as they lie on the disk, with invented games."""
+"""The library screen's list (tgos.library): Steam, Heroic, Lutris and Epic's launcher as they lie on the disk, with invented games."""
 import json
 import sqlite3
 from hashlib import sha256
@@ -49,6 +49,10 @@ def lutris(home, *rows):
     con.commit()
     con.close()
     return home / LUTRIS
+
+
+def epic(home, *records):
+    return put(home / Y.L.EPIC_LINUX[0] / "installations.jsonl", "".join(json.dumps(r) + "\n" for r in ({"version": 1}, *records)))
 
 
 def test_nothing_is_there(tmp_path):
@@ -112,6 +116,31 @@ def test_lutris(tmp_path):
     assert (out.name, out.last, out.minutes, out.tall) == ("Out", 0, 0, "")
 
 
+def test_epics_own_launcher(tmp_path):
+    where = tmp_path / "Games/Fort Night"
+    where.mkdir(parents=True)
+    one = {"installationId": "1", "artifactId": "Fort", "namespace": "fn", "itemId": "4fe75bbc", "dir": str(where), "complete": True}
+    epic(tmp_path, one, {**one, "installationId": "2", "artifactId": "Gone", "dir": str(tmp_path / "gone")}, {**one, "installationId": "3", "artifactId": "AddOn", "parentInstallationId": "1"},
+         {**one, "installationId": "4", "artifactId": "a?action=x&b"}, {**one, "installationId": "5", "artifactId": "Old"}, {"installationId": "5", "deleted": True},
+         {**one, "installationId": "6", "artifactId": "Loading", "complete": False})
+    (game,) = Y.games(tmp_path)
+    assert (game.id, game.name, game.store) == ("epic:Fort", "Fort Night", "Epic Games")
+    assert game.open == "com.epicgames.launcher://apps/fn%3A4fe75bbc%3AFort?action=launch&silent=true"
+    assert (game.last, game.minutes, game.tall) == (0, 0, "")            # not seen yet where it keeps these
+
+
+def test_a_long_list_of_owned_games_hides_no_installed_one(tmp_path):
+    owned = [{"app_name": f"a{i}", "title": f"Owned {i}", "is_installed": i == 1500, "extra": "x" * 4000} for i in range(1600)]
+    path = heroic(tmp_path, "store_cache/legendary_library.json", "library", owned) / "store_cache/legendary_library.json"
+    assert path.stat().st_size > 6_000_000
+    assert [g.name for g in Y.games(tmp_path)] == ["Owned 1500"]
+
+
+def test_a_web_page_in_heroic_is_no_game(tmp_path):
+    heroic(tmp_path, "sideload_apps/library.json", "games", [{"app_name": "w", "title": "A page", "is_installed": True, "install": {"platform": "Browser"}}, {"app_name": "g", "title": "By Hand"}])
+    assert [g.name for g in Y.games(tmp_path)] == ["By Hand"]
+
+
 def test_the_last_played_first_then_by_name(tmp_path):
     steam(tmp_path, (1, "Zebra", 4, 0), (2, "apple", 4, 0), (3, "Middle", 4, 1_790_000_000), (4, "Tomorrow", 4, 99_999_999_999))
     assert [g.name for g in Y.games(tmp_path)] == ["Middle", "apple", "Tomorrow", "Zebra"]       # a time to come is a wrong clock
@@ -128,9 +157,30 @@ def test_broken_files_cost_only_their_own_games(tmp_path):
     assert [g.name for g in Y.games(tmp_path)] == ["Night Harbor"]
 
 
-def test_no_time_left_is_an_empty_list_and_no_error(tmp_path):
+def test_odd_words_cost_only_their_own_value(tmp_path):
+    root = steam(tmp_path, (620, "Night Harbor", 4, 0), played={620: (1, 1)})
+    put(root / "config/loginusers.vdf", '"users" { "' + "7" * 5000 + '" { "MostRecent" "1" } }')
+    heroic(tmp_path, "store_cache/gog_library.json", "games", [{"app_name": "1", "title": "Fernwood", "is_installed": True, "art_square": "https://x/\ud800"},
+                                                              {"app_name": "2", "title": "North Ridge", "is_installed": True}])
+    left_out = []
+    assert [g.name for g in Y.games(tmp_path, left_out=left_out)] == ["Night Harbor", "Fernwood", "North Ridge"] and left_out == []
+
+
+def test_no_time_left_is_said_and_no_error(tmp_path):
     steam(tmp_path, (620, "Night Harbor", 4, 0))
-    assert Y.games(tmp_path, seconds=0) == []
+    left_out = []
+    assert Y.games(tmp_path, seconds=0, left_out=left_out) == [] and "steam" in left_out
+
+
+def test_a_slow_launcher_takes_no_time_from_the_next(tmp_path):
+    steam(tmp_path, (620, "Night Harbor", 4, 0))
+
+    def slow(home, tick):
+        while True:
+            tick()
+        yield
+    left_out = []
+    assert [g.name for g in Y.games(tmp_path, seconds=0.2, launchers=(slow, Y.steam), left_out=left_out)] == ["Night Harbor"] and left_out == ["slow"]
 
 
 def test_a_picture_must_be_a_file_of_a_sane_size(tmp_path):

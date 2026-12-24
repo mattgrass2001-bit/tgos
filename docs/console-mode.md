@@ -1,7 +1,7 @@
 # Console mode: the plan
 
 **State on 2026-12-24: a proposal. No version of TGOS contains any of it.** A concept with three home screens exists, a list of games ([`src/tgos/library.py`](../src/tgos/library.py)), and a home
-screen and a library in Qt Quick ([`packaging/console`](../packaging/console/README.md)). It is meant as an update of its own after version 0.9.
+screen and a library in Qt Quick ([`packaging/console`](../packaging/console/README.md)). It is meant as an update of its own after version 0.9, and it borrows the desktop's new look, which is in no version yet either.
 
 Console mode is a full-screen interface for a television and a controller. It is optional: a person turns it on, or lets the PC start in it. It has the look of the desktop, the same games, and its own words are as short as the dashboard's.
 
@@ -17,7 +17,7 @@ This way most of what TGOS hangs on the desktop session goes on working: the loc
 
 Two things follow from it, both tried with test windows in the base's KWin:
 
-- **The home screen is a normal full-screen window**, so that a password dialog comes up above it. The menu over a game is a panel in KWin's `overlay` layer, which lies above a full-screen game.
+- **The home screen is a normal full-screen window**, so that a password dialog comes up above it. Typing the password needs a keyboard for now, also when Easy Anti-Cheat asks for it at its first start. The menu over a game is a panel in KWin's `overlay` layer, which lies above a full-screen game.
 - **The console shows notices itself.** KDE holds ordinary notices back while anything is full screen, and TGOS's own wait up to six hours for a free moment. Behind a full-screen console nobody would see them.
 
 | Instead of this | Why not |
@@ -42,9 +42,10 @@ Two things follow from it, both tried with test windows in the base's KWin:
 
 Small on purpose, and useful by itself:
 
-- Open it from the start menu, and leave it from its own menu.
+- Open it from the start menu, and leave it from its own menu. The controller's center button opens it too if [trial 2](#what-has-to-be-tried-first-on-a-real-pc) shows that Steam leaves the button to us.
 - Home: the games that were played last, with the picture and the name of the one that is chosen.
-- Library: every installed game of Steam, Heroic and Lutris.
+- Library: the installed games of Steam, Heroic, Lutris and Epic's own launcher, which Fortnite comes from. Not yet: programs that somebody added to Steam by hand.
+- One game at a time: starting a second one asks to quit the first.
 - A page for each game: play, last played, play time, size, and what TGOS's checks say.
 - The menu over a game: keep playing, home, quit, volume, where the sound goes, battery of the controller, sleep, turn off. This part waits for [the first trial](#what-has-to-be-tried-first-on-a-real-pc).
 - TGOS's own notices, at the moments at which they appear on the desktop.
@@ -54,11 +55,11 @@ Small on purpose, and useful by itself:
 
 **It is done when**
 
-1. all of its screens work with a controller alone, with a keyboard alone and with a mouse alone, on a real television, with an Xbox and a PlayStation controller, by cable and by Bluetooth;
+1. all of it works with a controller alone, except unlocking and typing a password, with a keyboard alone and with a mouse alone, on a real television, with an Xbox and a PlayStation controller, by cable and by Bluetooth;
 2. every press shows something in the next picture, no movement loses its place when buttons are pressed at random for an hour, and nothing is cut off from 1280 by 720 to 4K, with the longest names;
-3. a game that starts, crashes, hangs, needs a question answered or never appears ends on a screen that says what happened, for each of the three launchers;
+3. a game that starts, crashes, hangs, needs a question answered or never appears ends on a screen that says what happened, for each of the four launchers;
 4. a crash of the console ends no game, and the desktop is there;
-5. `tgos status` and a proof of the start give the same result with and without it, a match with an anti-cheat was played with it, and the test of the first rule above passes;
+5. `tgos status` and a proof of the start give the same verdict with and without it, a match with an anti-cheat was played with it, and the test of the first rule above passes;
 6. somebody who did not write it has tried to break it.
 
 ## What is small and what is large
@@ -66,25 +67,28 @@ Small on purpose, and useful by itself:
 | Part | Size | Why |
 |---|---|---|
 | Colors, pictures, icons, movement | small | The desktop's look has them. The home screen and the library above are about 590 lines together |
-| The list of games of Steam, Heroic and Lutris | small | Written: 400 made-up games in 0.13 s (tried) |
-| Games of Epic's Linux launcher, GOG, itch, Bottles, Faugus | small to medium | TGOS finds them already; the way to start each has to be added and tried |
-| Volume, sound output, Wi-Fi, brightness, batteries, power, updates | small | KDE's parts for these load in a program of our own (tried), and most need no password |
+| The list of games of Steam, Heroic, Lutris and Epic's launcher | small | Written: 400 made-up games in 0.13 s (tried). It has read no real launcher's files yet, and it finds no pictures for games of Epic's launcher |
+| Quitting a game | medium | Ask its window to close, and after a second question end the game's own programs, never the launcher |
+| Games of itch, Bottles, Faugus | small to medium | TGOS finds them already; the way to start each has to be added and tried |
+| Volume, sound output, Wi-Fi, brightness, batteries, power, updates | small | KDE's parts for these load in a program of our own (tried; no service ran behind them, so none was seen to work), and most need no password |
 | Start in console mode | small | A setting, read after the sign-in |
 | Resolution, HDR, variable refresh rate, edges of the picture | medium | KWin can do all of it, and HDR differs from game to game. Each change needs "Keep this?" with a way back by itself, because nobody can repair a black television from the couch |
 | Pairing controllers and headphones | medium | KDE's part does it; our own window has to ask the questions |
-| Typing | medium | Keys of our own for our own fields. For other programs' windows the system's on-screen keyboard works with arrow keys (tried) |
+| Typing | medium | Keys of our own for our own fields. For other programs' windows the system's on-screen keyboard may do: with two settings changed, arrow keys and Enter typed letters in a window of our own and in the sign-in screen (tried) |
 | Lock screen with a controller | medium | A lock screen of our own look loads and gets the keys (tried). Unlocking with it was not shown. The desktop gets the same one |
 | A program to hold the screens | medium | The trials run in KDE's `plasmawindowed`. A release needs a small program of our own, and with it a stage in the build that compiles |
 | **Who has the controller: the console, Steam, or the game** | large | Linux tells every program every button, and from Proton's code (read) a Windows game hears the buttons even while our menu has the focus. Steam uses the center button too. The two working projects we read freeze the game or put a made-up controller in between, and we do neither |
 | **Windows of other programs that want a mouse** | large | Sign-ins, licenses and questions of the launchers. They need a pointer on the stick, switched off whenever a game is in front |
-| **Signing in with a controller** | large | The sign-in screen is KDE's and can probably be steered by settings alone. A short PIN needs a small service of its own and a decision record |
+| **Signing in with a controller** | large | The sign-in screen is KDE's. A controller would need KWin's own controller plugin, which we rejected for the desktop ([D-057](decisions.md#d-057)), or a sign-in screen of our own. A short PIN needs a small service of its own and a decision record |
+| **Installing, moving and removing games** | large | Every launcher does it its own way, most in windows for a mouse. Until then the console opens the launcher |
+| **Several people** | large | Each one is an account of the PC, and switching goes through the sign-in screen |
 | **Real televisions and controllers** | large | Wake by controller, sleep, HDMI, delays: each brand is different |
 
-## What stays impossible
+## What stays out of reach
 
-- **The passphrase or PIN of an encrypted disk** is asked for before any of TGOS runs. It needs a keyboard. After sleep it is not asked again.
+- **The passphrase or PIN of an encrypted disk** is asked for before any of TGOS runs. It needs a keyboard, and so do the installer and the screen that asks about the Secure Boot key. After sleep it is not asked again.
 - **Turning a television on and off with a graphics card alone.** The kernel's drivers for them give no control line for it (read). Some boards have a chip for it, and there are USB adapters. The page for it appears only when the PC has one.
-- **A new Xbox controller plugged in by cable while the PC is locked** waits until somebody unlocks, as every new device of that kind does ([D-273](decisions.md#d-273)).
+- **A new Xbox controller plugged in by cable while the PC is locked** waits until somebody unlocks, except in the first minute after a start. That is our own choice ([D-273](decisions.md#d-273)).
 - **Games that need Windows.** The library says so on their page.
 
 ## Measures for the couch
@@ -96,10 +100,10 @@ nearly solid, because words on clear glass over a moving picture are hard to rea
 |---|---|---|
 | A / Cross | open, play | the game's |
 | B / Circle | one step back, never ends a game | the game's |
-| X / Square | on a running game: quit, after one question | the game's |
-| Y / Triangle | search | the game's |
+| X / Square | in the menu over a game: quit, after one question; while typing: delete | the game's |
+| Y / Triangle | more about the chosen game; in the library: search; while typing: space | the game's |
 | Menu / Options | what can be done with the chosen thing | the game's |
-| Center button | our menu | our menu; in games of Steam it is Steam's, and ours when held |
+| Center button | our menu | our menu; in games of Steam it is Steam's, and ours when held, if trial 2 works |
 
 ## What has to be tried first, on a real PC
 
@@ -112,7 +116,7 @@ nearly solid, because words on clear glass over a moving picture are hard to rea
 6. The scale on a large television. KWin picks one by itself, and at some scales the window of a Proton game is a pixel off ([KI-190](known-issues.md#platform-limitations)).
 7. Two screens: on which one the console, a new game and a password dialog open.
 8. Whether the sign-in screen can be steered with a controller by settings alone.
-9. Which question of Steam, Heroic and Lutris stops a start, and how soon the console can know it.
+9. Which question of Steam, Heroic, Lutris and Epic's launcher stops a start, and how soon the console can know it.
 
 ## Order
 
@@ -121,3 +125,5 @@ nearly solid, because words on clear glass over a moving picture are hard to rea
 3. Everything a person needs without getting up: pairing, Wi-Fi, updates, the lock screen.
 4. Start in console mode; signing in with a controller.
 5. More launchers, display settings, a pointer for other programs' windows.
+
+The choice of the session (the first table above) gets a decision record when the first screens go into a version.

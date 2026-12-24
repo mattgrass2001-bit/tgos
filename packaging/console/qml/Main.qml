@@ -37,7 +37,7 @@ Window {
             anchors.fill: parent
             calm: window.calm
             clock: now.text
-            apps: [{ name: qsTr("Library"), about: qsTr("All your games, from every store"), image: Qt.resolvedUrl("library.svg").toString(), page: "library" }]
+            apps: [{ name: qsTr("Library"), about: qsTr("Every game you’ve installed"), image: Qt.resolvedUrl("library.svg").toString(), page: "library" }]
             onChosen: entry => { if (entry.page) { window.page = entry.page } }
             visible: opacity > 0
             opacity: 1 - open.value
@@ -72,7 +72,11 @@ Window {
         const ask = new XMLHttpRequest();
         ask.onreadystatechange = () => {
             if (ask.readyState !== XMLHttpRequest.DONE) { return }
-            try { home.games = JSON.parse(ask.responseText) } catch (e) { home.games = [] }
+            try {
+                const list = JSON.parse(ask.responseText);
+                home.games = list.games;
+                library.unread = list.left_out.length > 0;
+            } catch (e) { home.games = []; library.unread = true }
             home.ready = true;
         };
         ask.open("GET", listFile);

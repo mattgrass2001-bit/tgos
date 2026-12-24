@@ -5,12 +5,13 @@ Item {
     id: library
     property var games: []
     property bool ready: false
+    property bool unread: false          // a launcher's list could not be read, so "No games" would be a guess
     property bool calm: false
     property bool held: false
     property string clock
     property string store                // "": all of them
     property int index: 0                // -1: the controller is on the stores
-    readonly property int across: 6
+    readonly property int across: 7
     readonly property var stores: [""].concat([...new Set(games.map(g => g.store))].sort((a, b) => games.filter(g => g.store === b).length - games.filter(g => g.store === a).length || a.localeCompare(b)))
     readonly property var row: store === "" ? games : games.filter(g => g.store === store)
     readonly property var game: index >= 0 && index < row.length ? row[index] : null
@@ -58,18 +59,18 @@ Item {
             x: 96
             width: library.across * cellWidth
             height: port.height
-            cellWidth: 293
-            cellHeight: 476
+            cellWidth: 251
+            cellHeight: 426
             topMargin: 32
             interactive: false
-            cacheBuffer: 476
+            cacheBuffer: 426
             contentY: -32 - slide.value
             model: library.ready ? library.row.length : 0
             delegate: Cover {
                 required property int index
                 readonly property var game: library.row[index] ?? ({})
-                width: 261
-                height: 444
+                width: 221
+                height: 394
                 name: game.name ?? ""
                 image: game.tall || game.wide || ""
                 below: game.store ?? ""
@@ -83,11 +84,11 @@ Item {
             x: 96; y: 32
             visible: !library.ready
             columns: library.across
-            columnSpacing: 32; rowSpacing: 128
+            columnSpacing: 30; rowSpacing: 131
             Repeater {
-                model: 12
+                model: 14
                 Rectangle {
-                    width: 261; height: 348; radius: 26; color: "white"; opacity: 0.09
+                    width: 221; height: 295; radius: 26; color: "white"; opacity: 0.09
                     SequentialAnimation on opacity { running: !library.calm && !library.ready; loops: Animation.Infinite; NumberAnimation { to: 0.045; duration: 700; easing.type: Easing.InOutSine } NumberAnimation { to: 0.09; duration: 700; easing.type: Easing.InOutSine } }
                 }
             }
@@ -96,8 +97,8 @@ Item {
             anchors.centerIn: parent
             visible: library.ready && library.games.length === 0
             spacing: 14
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("No games yet"); color: "white"; font { pixelSize: 44; weight: Font.DemiBold } }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Games you install show up here."); color: "#dbf0f2f5"; font.pixelSize: 32 }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: library.unread ? qsTr("Your games couldn’t be read") : qsTr("No games yet"); color: "white"; font { pixelSize: 44; weight: Font.DemiBold } }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: library.unread ? qsTr("Open the library again in a moment.") : qsTr("Games you install show up here."); color: "#dbf0f2f5"; font.pixelSize: 32 }
         }
     }
 
