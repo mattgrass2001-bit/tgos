@@ -12,7 +12,7 @@
     "Rollback Last Update" only swaps two versions, and the updater installs the newer one again the next day; the guide says to use `ujust tgos-updates back`.
   * Bazzite's terminal tips (one is shown in every new terminal) that describe Bazzite's way back get TGOS's tip instead.
   * Bazzite's greeting in a new terminal named `ghcr.io/ublue-os/bazzite:stable` as the image, which is not where TGOS's updates come from: it names TGOS's version and the
-    helper instead (hands-on session of 0.1.6, E-055). The rest of the greeting is Bazzite's (DEVELOPMENT.md section 6, names and logos).
+    helper instead (hands-on session of 0.1.6, E-055). The words of the rest are own-name.py's.
 """
 import argparse
 import json
