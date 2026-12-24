@@ -1,44 +1,38 @@
-# What tools/personal-data.py finds in this repository and what is not personal data: "KIND: TEXT", and after a tab the folders or files where that holds (none: everywhere).
+# What tools/personal-data.py finds in this repository and what is not personal data: "KIND: TEXT", and after a tab the folders or files where that holds, from the root of the repository
+# (none: everywhere). The name of a person's folder and an account's name always need a folder. tests/test_personal_data.py says which line nothing needs any more: take it out.
 # Add a line only for a value that is made up, that stands on a public page of another project or a maker, or that belongs to a lab VM. Anything else is taken out of the file instead.
 
 # Names that tests and lab scripts make up. Somebody can really have such a name, so they count in these folders only.
-home folder: al	tests/ lab/
-home folder: alexq	tests/ lab/
-home folder: alice	tests/ lab/
-home folder: alice-b	tests/ lab/
+home folder: al	bench/tests/
+home folder: alexq	tests/
+home folder: alice	tests/ bench/tests/
 home folder: anna	tests/ lab/
-home folder: bo	tests/ lab/
-home folder: bob	tests/ lab/
-home folder: carol	tests/ lab/
-home folder: dave	tests/ lab/
-home folder: erin	tests/ lab/
-home folder: eve	tests/ lab/
-home folder: first	tests/ lab/
-home folder: frank	tests/ lab/
-home folder: homed-user	tests/ lab/
-home folder: jp	tests/ lab/
-home folder: linuxbrewer	tests/ lab/
-home folder: local.private	tests/ lab/
-home folder: local.public	tests/ lab/
-home folder: me	tests/ lab/
-home folder: meg	tests/ lab/
-home folder: newname	tests/ lab/
-home folder: nobody	tests/ lab/
-home folder: OldName	tests/ lab/
-home folder: owner	tests/ lab/
-home folder: pass	tests/ lab/
-home folder: person	tests/ lab/
-home folder: second	tests/ lab/
-home folder: someone	tests/ lab/
-home folder: staff	tests/ lab/
-home folder: tester	tests/ lab/
-home folder: x.identity	tests/ lab/
-home folder: x.public	tests/ lab/
+home folder: bo	tests/
+home folder: bob	tests/ bench/tests/
+home folder: carol	tests/ bench/tests/
+home folder: dave	bench/tests/
+home folder: first	tests/
+home folder: frank	bench/tests/
+home folder: homed-user	tests/
+home folder: jp	tests/
+home folder: linuxbrewer	tests/
+home folder: local.private	tests/
+home folder: local.public	tests/
+home folder: me	tests/
+home folder: meg	tests/
+home folder: newname	tests/
+home folder: OldName	tests/
+home folder: pass	tests/
+home folder: someone	tests/
+home folder: staff	bench/tests/
+home folder: tester	lab/
+home folder: x.identity	tests/
+home folder: x.public	tests/
 home folder: me	src/tgos/games.py evidence/edge-case-rounds/
 home folder: meg	src/tgos/games.py
-home folder: al	evidence/fixes/gameperf-harness/ evidence/perf/2026-12-15-aa-vkcube/mutants.txt evidence/ima-modules/e374/review/
+home folder: al	evidence/fixes/gameperf-harness/ evidence/perf/2026-12-15-aa-vkcube/mutants.txt
 home folder: alice	evidence/fixes/gameperf-harness/ evidence/perf/2026-12-15-aa-vkcube/mutants.txt evidence/ima-modules/e374/review/
-home folder: alice-b	evidence/fixes/gameperf-harness/ evidence/perf/2026-12-15-aa-vkcube/mutants.txt evidence/ima-modules/e374/review/
+home folder: alice-b	evidence/fixes/gameperf-harness/
 home folder: first	evidence/fixes/homebrew-owner/
 home folder: second	evidence/fixes/homebrew-owner/
 home folder: ltester	evidence/M5/0.1.8/iso-by-hand/
@@ -48,24 +42,23 @@ home folder: Downloads	evidence/update-keys/
 home folder: update-keys.json	evidence/update-keys/
 home folder: FIRST-PERSON	docs/edge-cases.md evidence/edge-case-rounds/
 home folder: installation.py	evidence/edge-case-rounds/
-home folder: system	docs/edge-cases.md evidence/edge-case-rounds/
 home folder: rol_faq.html	evidence/M7/sources/awacy-games.json
-name of a PC: MARKS	tests/
-name of a PC: pc	tests/
+account name: anna	tests/
+account name: gamer	tests/ evidence/input-devices-2026-12-15/
+account name: ltester	evidence/M5/0.1.8/iso-by-hand/
+name of a PC: pc	bench/tests/
 name of a PC: a	evidence/fixes/everyday-defaults/
 name of a PC: mode	evidence/fixes/everyday-defaults/
 name of a PC: same	evidence/fixes/everyday-defaults/
 name of a PC: wrong	evidence/fixes/everyday-defaults/
-name of a PC: Bob	evidence/audit-2026-12-15/
-name of a PC: Accepts	evidence/fixes/round4/verdict/kcl-man.txt
 name of a PC: nothing	evidence/fixes/hands-on/honest-machines.md
-name of a PC: set	evidence/physical/hostname-renaming-2026-12-15.md
-name of a PC: annas-pc	evidence/fixes/graphics-hangs/
+name of a PC: m4-capbset	evidence/M4/iommu-lock-experiment-fc45.txt
+name of a PC: annas-pc	tests/ evidence/fixes/graphics-hangs/
 Wi-Fi network: {name}
 Wi-Fi network: Home	tests/
-Wi-Fi network: lab-home	tests/
 Wi-Fi network: labN	evidence/
 Wi-Fi network: hand	evidence/
+Wi-Fi network: W	evidence/fixes/open-wifi/bench/
 
 # Lab VMs
 name of a PC: bench-fc45
@@ -82,8 +75,6 @@ MAC address: 02:00:00:00:77:02
 MAC address: 0e:36:94:b4:7e:ad
 MAC address: 7e:32:cf:06:25:67
 MAC address: 9a:9f:8b:94:cb:46
-certificate: MIIEKjCCApKgAwIBAgIUSNn8wiANz4z50HE4pYPDWMuvSyMwDQYJKoZIhvcNAQEL
-certificate: MIIEEDCCAnigAwIBAgIUX84aXouwCMNG4/XEDLLWlj8zrjIwDQYJKoZIhvcNAQEL
 
 # Made up, in tests and reviews
 MAC address: 00:11:22:33:44:55
@@ -108,6 +99,8 @@ disk id: scsi-SATA_WDC_WD10EZEX-08W_WD-WCC6Y0ABCDEF
 disk id: usb-Some_Thing_1234-0:0
 disk id: wwn-0x5002538e40a1b2c3
 disk id: WWN-0x5002538e
+disk id: eui.0025385b21404321
+disk id: nqn.2014.08.org.nvmexpress:144d144dS4EWNX0N123456A
 serial number: 00008030001C2D3E
 serial number: 1320222012345
 serial number: S4EWNX0N123456A
@@ -118,7 +111,8 @@ Steam account: userdata/12345678
 e-mail address: x@y.org
 certificate: MIIBszCCAVmgAwIBAgIDXsLn
 
-# Public: addresses in the labels, drivers and packages of other projects, a maker's contact, servers on the internet
+# Public: addresses in the labels, drivers and packages of other projects, a maker's contact, servers on the internet, certificates of makers: Red Hat's for the firmware of VMs, Universal Blue's,
+# Microsoft's for the firmware of PCs and the two roots of AMD's TPMs
 e-mail address: 0.1.8@ghcr.io
 e-mail address: bug-grub@gnu.org
 e-mail address: build-alp@suse.de
@@ -138,12 +132,12 @@ e-mail address: sarmahaj@redhat.com
 e-mail address: saypaul@redhat.com
 e-mail address: sunhaiyong@zdbr.net
 e-mail address: zbyszek@amutable.com
+certificate: MIIDoDCCAoigAwIBAgIJAP71iOjzlsDxMA0GCSqGSIb3DQEBCwUAMFExKzApBgNV
+certificate: MIIFtjCCA56gAwIBAgIUffh69d7nONn6wvijghk3S+ChgKcwDQYJKoZIhvcNAQEL
+certificate: MIIGEDCCA/igAwIBAgIKYQjTxAAAAAAABDANBgkqhkiG9w0BAQsFADCBkTELMAkG
 public IP address: 140.82.114.34
 public IP address: 172.182.252.136
 public IP address: 198.44.55.245
-public IP address: 8.8.8.8
-public IP address: 8.8.4.4
-public IP address: 9.9.9.9
 
 # Not what they look like: certificates' numbers, versions, sections of standards, cut-off names of units, drivers
 serial number: 6108d3c4000000000004
@@ -165,14 +159,11 @@ public IP address: 1.20.0.3
 public IP address: 170.0.0.192
 public IP address: 171.0.0.192
 public IP address: 3.3.4.5
-public IP address: 3.3.4.8
 public IP address: 3.87.0.5
-public IP address: 6.0.18.6
 public IP address: 6.0.24.6
 public IP address: 6.6.96.1
 public IP address: 7.2.3.0
 public IP address: 7.2.4.1
 public IP address: 7.2.5.1
-public IP address: 9.4.3.4
 e-mail address: sshd-keygen@ed25519.servi
 e-mail address: systemd-zram-setup@zram0.vice

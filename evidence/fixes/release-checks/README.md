@@ -12,7 +12,7 @@
 | When the registry did not say what `stable` gives, the comparison with it was left out | The run stops (D-488) |
 | When the registry failed between the two editions, nothing said that they were different now | The message says which version each edition gives now, and the next run finishes the move (D-488) |
 | A second newer Bazzite changed the text of the open issue on GitHub, and nobody got a message, also when it had an urgent repair of the kernel | Each newer base gets a comment, which GitHub sends as a message |
-| The documented search for personal data found 3 of 23 kinds | `tools/personal-data.py` finds 23 of 23 ([D-489](../../../docs/decisions.md#d-489)). It read the whole repository, 12,873 files, and found no person's data that was not known before |
+| The documented search for personal data found 7 of 23 made-up lines, such as Linux tools print them | `tools/personal-data.py` finds all of them, and more kinds ([D-489](../../../docs/decisions.md#d-489)). It reads the whole repository in each run of the unit tests, and found no person's data that was not known before |
 | Nothing noticed when the README, the guide or the help page did not name the newest version | `tools/newest-version.py`: a test that fails as soon as one of the pages names the new version and another does not, and the last step of a release, which wants all of them. The steps for publishing name each place, and now fit each other |
 
 ## What was run
