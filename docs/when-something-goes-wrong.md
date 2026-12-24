@@ -327,8 +327,9 @@ are still there, and its start files can be written again: [the steps](install-a
 
 Windows keeps its drives locked after a shutdown with Fast Startup, which is on by default, or after hibernation. In Windows, turn
 Fast Startup off (Control Panel, Power Options, "Choose what the power buttons do", "Change settings that are currently
-unavailable") and shut Windows down. Then start TGOS again. Do not force the drive to mount for writing: that can damage files that
-Windows was still using.
+unavailable") and shut Windows down. Then start TGOS again. A disk, stick or card that was pulled out of a running Windows without
+"Eject" is read-only too: plug it into Windows once more and eject it there. Do not force a drive to mount for writing: that can
+damage files that Windows was still using.
 
 ## "Windows starts instead of TGOS"
 

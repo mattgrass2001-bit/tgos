@@ -30,6 +30,7 @@ jobs:
         shell: pwsh
         run: |
           python tools\check-windows-pc.py; "exit $LASTEXITCODE"
+          python -c "import runpy; print(repr(runpy.run_path('tools/check-windows-pc.py')['collect_disks']()))"
           exit 0
       - name: The check as a standard user
         shell: pwsh
@@ -54,24 +55,3 @@ jobs:
             "== $script (exit $($p.ExitCode))"; Get-Content C:\public-check\out.txt, C:\public-check\err.txt
           }
           net user tgostest /delete
-      - name: What bcdboot without /s does to the fallback file, and to the firmware's boot order
-        shell: pwsh
-        continue-on-error: true
-        run: |
-          function fallback { mountvol S: /S; Get-FileHash S:\EFI\Boot\bootx64.efi, S:\EFI\Microsoft\Boot\bootmgfw.efi | Format-Table Hash, Path -AutoSize; mountvol S: /D }
-          "== before"; fallback
-          mountvol S: /S; Set-Content S:\EFI\Boot\bootx64.efi 'stands for TGOS'; mountvol S: /D
-          "== fallback replaced"; fallback
-          "== bcdboot C:\Windows"; bcdboot C:\Windows; "exit $LASTEXITCODE"
-          "== after"; fallback
-          "== boot order without Windows"; bcdedit /set '{fwbootmgr}' displayorder '{bootmgr}' /remove; bcdedit /enum '{fwbootmgr}'
-          "== bcdboot C:\Windows"; bcdboot C:\Windows; "exit $LASTEXITCODE"
-          bcdedit /enum '{fwbootmgr}'
-      - name: The same with /f UEFI
-        shell: cmd
-        continue-on-error: true
-        run: |
-          bcdedit /set {fwbootmgr} displayorder {bootmgr} /remove
-          bcdboot C:\Windows /f UEFI
-          echo exit %errorlevel%
-          bcdedit /enum {fwbootmgr}

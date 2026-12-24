@@ -170,9 +170,11 @@ SSD, OLD = (0, "Fast SSD 1TB", 1000204886016), (1, "OLD DISK 500", 500107862016)
 def test_windows_starting_from_another_disk_is_said_twice():
     f = facts(disks={"system": [OLD], "windows": [SSD]})
     (line,) = [text for kind, what, text in pc.assess(f) if what == "Disks"]
-    assert line == "Windows is on Disk 0 (Fast SSD 1TB, 932 GB), but it starts from Disk 1 (OLD DISK 500, 466 GB). Do not give Disk 1 (OLD DISK 500, 466 GB) to TGOS: erasing it would stop Windows from starting."
+    assert line == ("Windows is on Disk 0 (Fast SSD 1TB, 932 GB), but it starts from Disk 1 (OLD DISK 500, 466 GB). Windows needs all of these disks. Do not give TGOS any of these "
+                    "disks as a whole disk, unless Windows may go. Erasing Disk 1 (OLD DISK 500, 466 GB) would stop Windows from starting, and erasing Disk 0 (Fast SSD 1TB, 932 GB) "
+                    "would delete Windows.")
     (again,) = [s for s in pc.closing(f) if "starts from" in s]
-    assert "Do not give Disk 1 (OLD DISK 500, 466 GB) to TGOS" in again
+    assert again.endswith("Do not give TGOS any of these as a whole disk: Disk 0 (Fast SSD 1TB, 932 GB) and Disk 1 (OLD DISK 500, 466 GB).")     # both
     assert "Disks" not in fixes(f)                     # nothing to change: the exit status stays 0
 
 
@@ -287,3 +289,16 @@ def test_an_answer_that_cannot_be_read_is_a_sentence(monkeypatch, change):
     devices = {k: v for k, v in devices.items() if v is not None}
     found = _read(monkeypatch, devices, change.get("start", "\\Device\\HarddiskVolume1"))
     assert isinstance(found, str) and found
+
+
+def test_a_disk_that_looks_like_one_windows_needs_is_named(monkeypatch):
+    drive = "\\\\.\\PhysicalDrive"
+    devices = _two_disks() | {drive + "2": _disk("NVMe", "Fast SSD 1TB", 17, SSD[2]), drive + "3": _disk("", "Another disk", 11, SSD[2])}
+    found = _read(monkeypatch, devices)
+    assert found == {"system": [OLD], "windows": [SSD], "alike": [(2, *SSD[1:])]} and "SERIAL" not in repr(found)
+    ((_, _, line),) = pc.assess_disks(found)
+    closing = [s for s in pc.closing(facts(disks=found)) if "Take care" in s]
+    assert len(closing) == 1
+    for text in (line, *closing):
+        assert "Disk 2 (Fast SSD 1TB, 932 GB) looks the same" in text and "does not show Windows' disk numbers" in text and "serial numbers" in text
+

@@ -149,6 +149,7 @@ def test_a_read_only_windows_drive_says_first_that_windows_did_not_let_go_of_it(
         assert done.returncode == 1 and levels(done.stdout) == ["PROBLEM", "PROBLEM"], done.stdout
         first = next(l for l in done.stdout.splitlines() if l.startswith("  PROBLEM: "))
         assert "did not let go of it" in first and "Fast Startup" in first and "hibernation" in first and "Start Windows" in first and "Do not force" in first, done.stdout
+        assert "pulled out of a running Windows" in first and "eject it there" in first, done.stdout
         assert done.stdout.count("mounted read-only") == 1, done.stdout
 
 

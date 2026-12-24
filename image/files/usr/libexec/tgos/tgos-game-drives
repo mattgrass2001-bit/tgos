@@ -157,7 +157,8 @@ def check(raw: str, home: str, mounts: list[Mount]) -> tuple[str, list[Finding]]
             if windows_left_it:
                 out.append(Finding("problem", "The drive is mounted read-only: Steam cannot install or update games here. A Windows drive is read-only mostly because Windows did not let go of it: "
                                               "Fast Startup is on, or Windows was put into hibernation. Start Windows and turn off Fast Startup (Control Panel, Power Options, \"Choose what the power buttons do\", "
-                                              "\"Change settings that are currently unavailable\"), then shut Windows down and start TGOS again. Do not force the drive to mount for writing: "
+                                              "\"Change settings that are currently unavailable\"), then shut Windows down and start TGOS again. A drive that was pulled out of a running Windows "
+                                              "without \"Eject\" is read-only too: plug it into Windows once more and eject it there. Do not force the drive to mount for writing: "
                                               "that can damage files that Windows was still using."))
             if m.fstype in NTFS:
                 out.append(Finding("problem", f"This is a Windows (NTFS) drive. {faq} In Steam, the Storage page of the settings adds a drive."))

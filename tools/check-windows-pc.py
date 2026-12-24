@@ -197,17 +197,41 @@ def other_boot_disks(info) -> list[tuple[int, str, int]]:
     return [d for d in info.get("system") or [] if d[0] not in on]
 
 
+def names(disks, word: str = "and") -> str:
+    """"A", "A and B", "A, B and C"."""
+    said = [disk_name(d) for d in disks]
+    return f" {word} ".join([", ".join(said[:-1]), said[-1]] if len(said) > 1 else said)
+
+
+def needed_disks(info: dict) -> list[tuple[int, str, int]]:
+    """Every disk that Windows is on or starts from: none of them may go to TGOS as a whole disk."""
+    return sorted(set(info.get("windows") or []) | set(info.get("system") or []))
+
+
+def look_alike(info) -> str:
+    """A sentence when another disk has the model and size of one that Windows needs, as the installer shows them, else ""."""
+    if not isinstance(info, dict) or not info.get("alike"):
+        return ""
+    looks = "looks" if len(info["alike"]) == 1 else "look"
+    return (f"Take care: {names(info['alike'])} {looks} the same as a disk that Windows needs, and the installer does not show Windows' disk numbers. Shut down and unplug "
+            "the disks that Windows needs while you install TGOS, or compare the serial numbers: the installer shows one when the pointer rests on a disk, and the disk's "
+            "label has it.")
+
+
 def assess_disks(info: dict | str) -> list[tuple[str, str, str]]:
     """Which disks Windows needs, for the choice of the disk for TGOS. `info`: what collect_disks() returned. It never changes the exit status."""
     what = "Disks"
     if not isinstance(info, dict) or not info.get("system") or not info.get("windows"):
         why = info if isinstance(info, str) else "no disk was named"
         return [(UNKNOWN, what, f"Which disk Windows starts from could not be told ({why}). Before you give TGOS a whole disk, unplug it once and see that Windows still starts.")]
-    start, on = [", ".join(disk_name(d) for d in info[k]) for k in ("system", "windows")]
-    other = ", ".join(disk_name(d) for d in other_boot_disks(info))
+    on, needed, other = names(info["windows"]), needed_disks(info), other_boot_disks(info)
+    whole = f"Do not give TGOS {'that whole disk' if len(needed) == 1 else 'any of these disks as a whole disk'}, unless Windows may go."
     if other:
-        return [(INFO, what, f"Windows is on {on}, but it starts from {other}. Do not give {other} to TGOS: erasing it would stop Windows from starting.")]
-    return [(INFO, what, f"Windows is on {on} and starts from {start}. Do not give TGOS that whole disk, unless Windows may go.")]
+        text = (f"Windows is on {on}, but it starts from {names(other)}. Windows needs all of these disks. {whole} Erasing {names(other, 'or')} would stop Windows from "
+                f"starting, and erasing {names(info['windows'], 'or')} would delete Windows.")
+    else:
+        text = f"Windows is on {on} and starts from {names(info['system'])}. {whole}"
+    return [(INFO, what, f"{text} {look_alike(info)}".rstrip())]
 
 
 FIRMWARE_NOTES = ("AMD-FTPM-ATTEST", "AMD-FTPM-STUTTER", "INTC-302-303", "ST-TPM-FAIL")
@@ -281,8 +305,9 @@ def closing(facts: dict) -> list[str]:
         return [n for n in (block.get("notes") or [] if isinstance(block, dict) else []) if isinstance(n, dict)]
     out = []
     if other := other_boot_disks(facts.get("disks")):
-        names = ", ".join(disk_name(d) for d in other)
-        out.append(f"Windows starts from {names}, not only from the disk it is on. Do not give {names} to TGOS: Windows would no longer start.")
+        out.append(f"Windows starts from {names(other)}, which is not the disk it is on. Do not give TGOS any of these as a whole disk: {names(needed_disks(facts['disks']))}.")
+    if warning := look_alike(facts.get("disks")):
+        out.append(warning)
     tpm = notes("tpm_info")
     if any(n.get("id") in FIRMWARE_NOTES or (str(n.get("id")).startswith(("ROCA", "TPM-REF-CODE")) and n.get("level") == "warn") for n in tpm):
         out.append("The TPM's firmware or key is on a list of faulty ones (the INFO lines above). That does not stop TGOS, but a firmware update from the maker "
@@ -490,7 +515,8 @@ def disk_model(data: bytes) -> tuple[str, int]:
 
 def collect_disks() -> dict | str:
     """{"system": [(disk, model, bytes)], "windows": [...]}: the disks with the partition that Windows started from (on a UEFI PC the EFI system
-    partition) and with the drive Windows is on. Or a sentence that says why that could not be read. No administrator rights, never raises."""
+    partition) and with the drive Windows is on. "alike", only when there is one: other disks with the model and size of one of those. Or a sentence
+    that says why that could not be read. No administrator rights, never raises."""
     try:
         import ctypes
         import uuid
@@ -520,6 +546,13 @@ def collect_disks() -> dict | str:
             finally:
                 k32.CloseHandle(handle)
 
+        def disk(n: int) -> tuple[tuple[int, str, int], int]:
+            drive = f"\\\\.\\PhysicalDrive{n}"
+            # IOCTL_STORAGE_QUERY_PROPERTY: StorageDeviceProperty, PropertyStandardQuery
+            model, bus = disk_model(query(drive, 0x002D1400, struct.pack("<IIB3x", 0, 0, 0)))
+            size = struct.unpack_from("<q", query(drive, 0x000700A0), 24)[0]     # IOCTL_DISK_GET_DRIVE_GEOMETRY_EX
+            return (n, model or "model not named", size), bus
+
         start = registry()(r"SYSTEM\Setup", "SystemPartition")           # \Device\HarddiskVolume1
         if not start or not start.startswith("\\Device\\"):
             return "Windows does not name the partition it started from"
@@ -540,14 +573,22 @@ def collect_disks() -> dict | str:
                 return "Windows names no disk for one of its partitions"
             found[role] = []
             for n in numbers:
-                drive = f"\\\\.\\PhysicalDrive{n}"
-                # IOCTL_STORAGE_QUERY_PROPERTY: StorageDeviceProperty, PropertyStandardQuery
-                model, bus = disk_model(query(drive, 0x002D1400, struct.pack("<IIB3x", 0, 0, 0)))
+                one, bus = disk(n)
                 if bus in (15, 16):                                        # a VHD file, Storage Spaces
                     return "Windows runs from a virtual disk or from Storage Spaces"
-                size = struct.unpack_from("<q", query(drive, 0x000700A0), 24)[0]     # IOCTL_DISK_GET_DRIVE_GEOMETRY_EX
-                found[role].append((n, model or "model not named", size))
-        return found
+                found[role].append(one)
+        needed = {d[0]: d for d in needed_disks(found)}
+        looks = {(d[1].casefold(), round(d[2] / 2**30)) for d in needed.values()}
+        alike = []
+        for n in range(32):                                                # other disks that the installer would show the same way
+            if n not in needed:
+                try:
+                    one = disk(n)[0]
+                except (OSError, struct.error, ValueError):                # no such disk, or a card reader without a card
+                    continue
+                if (one[1].casefold(), round(one[2] / 2**30)) in looks:
+                    alike.append(one)
+        return found | ({"alike": alike} if alike else {})
     except Exception as exc:  # noqa: BLE001 - shown only; the rest of the check goes on
         return f"{exc.__class__.__name__}: {exc}"
 

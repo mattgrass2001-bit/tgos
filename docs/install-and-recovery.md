@@ -104,7 +104,8 @@ starts from, which you must not give to TGOS. The line about the disks, the note
   Unplugging the Windows disk during the installation does not protect a partition on the disk for TGOS.
 - **Windows' drives in TGOS:** after a shutdown with Fast Startup, which is on by default, or after hibernation, Windows keeps its
   drives locked, and TGOS opens them read-only. To write to them, turn Fast Startup off in Windows (Control Panel, Power
-  Options, "Choose what the power buttons do", "Change settings that are currently unavailable") and shut Windows down.
+  Options, "Choose what the power buttons do", "Change settings that are currently unavailable") and shut Windows down. A disk,
+  stick or card that was pulled out of Windows without "Eject" is read-only too: plug it into Windows once more and eject it there.
 - **Starting Windows afterwards:** TGOS's boot menu does not list Windows. Make TGOS the first entry in the firmware's boot
   order (it is called "Bazzite" there) and start Windows the other way, once each time:
   - from TGOS, type `boot-windows` in a terminal (§3). It asks for your password and restarts straight into Windows; the
