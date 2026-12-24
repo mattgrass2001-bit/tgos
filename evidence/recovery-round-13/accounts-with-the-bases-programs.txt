@@ -1,0 +1,54 @@
+== the version before the update: owner ==
+$ rpm -q --qf '%{NAME}-%{VERSION}-%{RELEASE}\n' shadow-utils 2>/dev/null; useradd -m -u 1000 -G wheel owner; echo 'owner:one' | chpasswd -c YESCRYPT; id owner
+  uid=1000(owner) gid=1000(owner) groups=1000(owner),10(wheel)
+  Creating mailbox file: No such file or directory
+== after the update: kid, an administrator with a password; and tot, whose account is locked and has no group of its own ==
+$ useradd -m -c 'The Kid, 2nd' -G wheel kid; echo 'kid:secret' | chpasswd -c YESCRYPT; useradd -m -N -g 100 tot; id kid; id tot; echo hello > /var/home/kid/diary; chown kid: /var/home/kid/diary; chmod 600 /var/home/kid/diary; ls -ln /var/home; grep -c . /etc/subuid
+  uid=1001(kid) gid=1001(kid) groups=1001(kid),10(wheel)
+  uid=1002(tot) gid=100(users) groups=100(users)
+  total 12
+  drwx------ 4 1001 1001 4096 Dec 24 21:50 kid
+  drwx------ 4 1000 1000 4096 Dec 24 21:50 owner
+  drwx------ 4 1002  100 4096 Dec 24 21:50 tot
+  3
+  Creating mailbox file: No such file or directory
+  Creating mailbox file: No such file or directory
+$ grep -E '^(kid|tot)' /etc/passwd /etc/group /etc/subuid; grep ^wheel /etc/group
+  /etc/passwd:kid:x:1001:1001:The Kid, 2nd:/var/home/kid:/bin/bash
+  /etc/passwd:tot:x:1002:100::/var/home/tot:/bin/bash
+  /etc/group:kid:x:1001:
+  /etc/subuid:kid:589824:65536
+  /etc/subuid:tot:655360:65536
+  wheel:x:10:owner,kid
+== back in the version before, as up to now: kid is not here, and the next new account gets number 1001 ==
+$ id kid; useradd guest; id guest
+  uid=1001(guest) gid=1001(guest) groups=1001(guest)
+  id: ‘kid’: no such user
+  Creating mailbox file: No such file or directory
+$ cat /var/home/kid/diary
+  hello
+== back in the version before, with take_along ==
+<5> the account kid was made in version 45.20261221-tgos.0.1.10 (an unknown image, no digest), which this PC left: it is here now too, with its number (1001), password and groups
+<5> the account tot was made in version 45.20261221-tgos.0.1.10 (an unknown image, no digest), which this PC left: it is here now too, with its number (1002), password and groups
+$ id kid; id tot; grep -E '^(kid|tot)' /etc/passwd /etc/group /etc/subuid; grep ^wheel /etc/group; ls -l /etc/passwd /etc/shadow /etc/group /etc/gshadow
+  uid=1001(kid) gid=1001(kid) groups=1001(kid),10(wheel)
+  uid=1002(tot) gid=100(users) groups=100(users)
+  /etc/passwd:kid:x:1001:1001:The Kid, 2nd:/var/home/kid:/bin/bash
+  /etc/passwd:tot:x:1002:100::/var/home/tot:/bin/bash
+  /etc/group:kid:x:1001:
+  /etc/subuid:kid:589824:65536
+  /etc/subuid:tot:655360:65536
+  wheel:x:10:owner,kid
+  -rw-r--r-- 1 root root   57 Dec 24 21:50 /etc/group
+  ---------- 1 root root  950 Dec 24 21:50 /etc/gshadow
+  -rw-r--r-- 1 root root  170 Dec 24 21:50 /etc/passwd
+  ---------- 1 root root 1365 Dec 24 21:50 /etc/shadow
+the password of kid is the same: True | that of tot, locked: True
+$ useradd guest; id guest
+  uid=1003(guest) gid=1003(guest) groups=1003(guest)
+  useradd: warning: the home directory /var/home/guest already exists.
+  useradd: Not copying any file from skel directory into it.
+  Creating mailbox file: No such file or directory
+$ cat /var/home/kid/diary
+  cat: /var/home/kid/diary: Permission denied
+== once more: nothing to do ==

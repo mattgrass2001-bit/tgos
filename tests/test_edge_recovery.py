@@ -716,7 +716,9 @@ def test_the_end_of_a_count_is_remembered_when_the_power_goes_and_a_person_helps
     assert pc.start() == "healthy"
     pc.kinds["N"] = "dies"
     assert [pc.start() for _ in range(4)] == ["dies"] * 4
+    before = dict(pc.env), pc.kept
     for n in range(12):
+        pc.env, pc.kept = dict(before[0]), before[1]
         cut_off(pc, n)
         if pc.env.get("tgos_left", "").startswith("ended:"):
             break
@@ -826,3 +828,76 @@ def test_grubs_own_program_takes_the_new_environment(tmp_path):
     assert env.read_bytes().startswith(fu.ENV_START) and env.stat().st_size == fu.ENV_SIZE
     fu.edit_env("set", "boot_success=1", "boot_counter=4")
     assert fu.grub_vars() == {"boot_success": "1", "boot_counter": "4"}
+
+
+# --- what is lost with a damaged environment (KI-600, D-495) ------------------------------------------------------------------------------
+@pytest.mark.parametrize("saves_success", [True, False])
+@pytest.mark.parametrize("kind", BROKEN)
+def test_a_damaged_environment_does_not_make_the_version_that_was_left_the_end_of_a_count(kind, saves_success):
+    """The name of the version that this PC left was in GRUB's environment alone. With a new, empty one the running version's starts were counted
+    towards it, and four starts that were cut off ended in the version that never starts, at every start from then on."""
+    pc = after_update(kind, saves_success=saves_success)
+    while pc.start() != "healthy":
+        pass
+    pc.shut_down()
+    assert pc.menu == ["A", "N"]
+    assert pc.kept == pc.env["tgos_left"] == digest("N")
+    pc.damage()
+    assert pc.start() == "healthy" and pc.env["tgos_left"] == digest("N") and COUNT not in pc.env
+    for _ in range(9):
+        cut_off(pc, 0)
+    assert pc.start() == "healthy" and pc.booted == "A"
+
+
+@pytest.mark.parametrize("kind", BROKEN)
+def test_the_same_for_a_version_that_worked_and_is_not_on_the_list(kind):
+    """`arm-next` counted the starts of a version that worked before; it is told, not listed (D-135)."""
+    pc = PC({"N": "ok", "A": "ok"}, ["N", "A"])
+    assert pc.start() == "healthy"
+    pc.kinds["N"] = kind
+    while pc.start() != "healthy":
+        pass
+    assert pc.booted == "A" and not pc.listed and pc.kept.endswith(digest("N"))
+    pc.damage()
+    assert pc.start() == "healthy" and COUNT not in pc.env
+
+
+def test_no_power_cut_that_damages_the_environment_brings_a_version_back_that_never_starts():
+    """Up to four starts in a row are cut off here, as many as end a count, and one of the cuts also damages the environment."""
+    states, bad, worst = walk({"A": "ok", "O": "ok", "N": "dies"}, ["A", "O"], ["N"], damage=True, cuts=4, failing_writes=False, by_hand=False)
+    assert not bad, told(bad)
+    assert sum(s[0][5] is True for s in states) > 30 and worst <= 6
+
+
+@pytest.mark.parametrize("env, kept, want", [
+    ({}, "ended:" + digest("N"), "ended:" + digest("N")),
+    ({SUCCESS: "0", "boot_indeterminate": "0"}, digest("N"), digest("N")),                      # GRUB has started once with the new one
+    ({"tgos_counted": "running:" + digest("A")}, digest("N"), None),                           # not a new one: TGOS 0.1.10 removed the name there
+    ({COUNT: "3"}, digest("N"), None),
+    ({}, "", None)])
+def test_only_a_new_environment_takes_the_name_from_the_copy(env, kept, want):
+    pc = PC({"A": "ok", "N": "dies"}, ["A", "N"], env)
+    pc.kept = kept
+    assert pc.fu.left_from_copy(dict(env)).get("tgos_left") == pc.env.get("tgos_left") == want
+
+
+def test_the_copy_is_a_whole_file_or_none(tmp_path):
+    fu, said = program(), []
+    fu.STATE, fu.log = tmp_path / "tgos/failed-updates.json", lambda *a: said.append(a)
+    assert fu.kept_left() == ""
+    for left in ("ended:" + digest("N"), "told:running:" + checksum("N"), digest("N")):
+        fu.keep_left(left)
+        assert fu.kept_left() == left and oct(fu.left_file().stat().st_mode & 0o777) == "0o644"
+    fu.keep_left("")
+    assert fu.kept_left() == "" and [p.name for p in fu.left_file().parent.iterdir()] == ["left-version.json"]
+    for text in ("rubbish\n", "", '{"left": "sha256:12"}', '{"left": 5}', '{}', '[]', "null"):
+        fu.left_file().write_text(text)
+        assert fu.kept_left() == ""
+    fu.left_file().write_bytes(b"\xff\xfe")
+    assert fu.kept_left() == ""
+    fu.keep_left(digest("N"))
+    assert fu.kept_left() == digest("N") and not said
+    fu.left_file().unlink()
+    fu.left_file().mkdir()
+    fu.keep_left(digest("N"))                                                       # a start never ends for it
+    assert fu.kept_left() == "" and len(said) == 1

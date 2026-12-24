@@ -202,6 +202,8 @@ NO_ANSWER = "The update system doesn't answer right now. Nothing changed. Try ag
 SOURCE = Path("/usr/lib/tgos/data/update-source.json")      # TGOS's addresses (data/update-source.json): the tested and the developer ones
 DAILY = ("uupd.timer", "uupd.service")                     # Bazzite's daily update; `systemctl disable --now` of the timer ends it
 TESTED = "the tested versions of the "                       # ... and for one that gets each tested version
+SAME_TROUBLE = ("How to load a still older version: \"The version before has the same trouble\" on "
+                "https://github.com/mattgrass2001-bit/tgos/blob/main/docs/when-something-goes-wrong.md")
 HELD = "nothing newer: "                                    # how `follows` begins for a PC on hold; src/tgos/dashboard/updates.py knows it (ON_HOLD)
 SAME = "the same build as now, with other packages, another address or other kernel parameters"   # a loaded or next deployment of the running image
 # The note for the person's desktop (E-222, D-110): src/tgos/dashboard/notice.py reads this format, and only from a file that root alone
@@ -252,6 +254,10 @@ GAVE_UP = (("full", re.compile(r"no space left|min-free-space|not enough (free|d
 # The project's page of releases, for `held_back` (KI-427, D-396). A version that was taken back has "withdrawn" in the name of its release there.
 RELEASES, RELEASED = "https://api.github.com/repos/mattgrass2001-bit/tgos/releases?per_page=10", re.compile(r"v([0-9]{1,4})\.([0-9]{1,4})\.([0-9]{1,4})")
 BOOT_ID = Path("/proc/sys/kernel/random/boot_id")
+CMDLINE = Path("/proc/cmdline")
+ETC, DEPLOY = Path("/etc"), Path("/ostree/deploy")          # DEPLOY: <osname>/deploy/<checksum>.<serial>, the files of every version on this PC
+PEOPLE = range(1000, 60000)                                 # the numbers of people's accounts: UID_MIN to UID_MAX of the base's login.defs
+ALONG = "tgos-accounts-along/1"                             # only here: a version whose program has this word takes accounts along (`lost_accounts`)
 
 
 def to_journal() -> bool:
@@ -351,6 +357,8 @@ def write_json(path: Path, doc: dict) -> None:
         with os.fdopen(fd, "w") as f:
             json.dump(doc, f)
             f.write("\n")
+            f.flush()
+            os.fsync(f.fileno())                            # a power cut right after this finds the old file or the new one, never an empty one
         os.chmod(tmp, 0o644)
         os.replace(tmp, path)
     except BaseException:
@@ -500,12 +508,17 @@ def record() -> int:
     if other is not None and (unsaved is None or digest(other) in on_disk):
         kind, left = ("count_ended" if ended else "went_back"), other
     elif stopped:
-        kind, left = "start_count_ended", another
+        newer = (tgos_version(running or {}) or (0,)) > (tgos_version(another or {}) or (0,)) != (0,)
+        kind, left = "older_did_not_start" if newer else "start_count_ended", another          # after `back`, the older one was the first entry
     elif said or ended:
         kind, left = ("count_ended_unlisted" if ended else "went_back_unlisted"), other
     elif grub:                                              # the running image with a change of this PC's own is no update (E-760)
         kind, left = "change_not_started" if digest(wanted) and digest(wanted) == digest(running) else "not_started", another
     before = ran_before()
+    try:
+        take_along(ran_last(deps), running)                 # before `updated_from`, which notes this start's version
+    except Exception as exc:                                # noqa: BLE001  whatever it is: the rest of this program matters more
+        log(3, f"whether accounts were made in the version that this PC left could not be told ({exc!r})")
     last = updated_from(deps, running)                      # also notes this start's version, whatever is told
     if kind == "none" and last is not None:
         kind, left = "updated", last
@@ -527,6 +540,8 @@ def record() -> int:
             kind = "no_updates"
     except Exception as exc:                                # noqa: BLE001  as above
         log(4, f"whether updates come could not be told ({exc!r})")
+    if only_general(running):
+        late = (late or {}) | {"only_general": True}
     try:
         tell(kind, left, running, why, lost, late)
     except OSError as exc:
@@ -558,6 +573,88 @@ def forget_ended() -> None:
             edit_env("set", f"{LEFT}={TOLD if name.startswith(RUNNING) else ''}{name}")
     except (OSError, subprocess.SubprocessError) as exc:
         log(4, f"that the end of a count has been told could not be written to GRUB's environment ({exc!r})")
+
+
+def ran_last(deps: list[dict]) -> dict | None:
+    """The version that `updated_from` noted at an earlier start, if it is still on this PC: the one that this PC uses, or used until it went back."""
+    try:
+        doc = json.loads(last_file().read_text())
+        return next((d for d in deps if doc["format"] == LAST_FORMAT and digest(d) == doc["digest"] and doc.get("entry", entry_of(d)) == entry_of(d)), None)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
+def by_name(path: Path) -> dict[str, list[str]]:
+    """The lines of an account file (/etc/passwd and the like), by their first field."""
+    lines = [line.split(":") for line in path.read_text("utf-8", "surrogateescape").splitlines()]
+    return {f[0]: f for f in lines if len(f) >= 4}
+
+
+def people(etc: Path) -> dict[str, list[str]]:
+    return {n: f for n, f in by_name(etc / "passwd").items() if len(f) == 7 and f[2].isdecimal() and int(f[2]) in PEOPLE}
+
+
+def etc_of(d: dict) -> Path:
+    """The system settings of a version on this PC."""
+    return DEPLOY / str(d.get("osname") or "default") / "deploy" / entry_of(d) / "etc"
+
+
+def take_along(left: dict | None, now: dict | None) -> None:
+    """Make the accounts here that were made in LEFT, the newer version that this PC ran before. Each version has its own /etc and all share /home. So such an account is gone after going back, and
+    the next one that somebody makes would get its number, and with it that person's private files (KI-601, D-496). Only the way back from a newer version: in any other
+    direction a missing account is one that somebody deleted."""
+    if left is None or now is None or left is now or not (tgos_version(left) or (0,)) > (tgos_version(now) or (0,)) != (0,):
+        return
+    there, here = etc_of(left), people(ETC)
+    numbers = {f[2] for f in here.values()}
+    for who, (_, _, uid, gid, about, home, shell) in people(there).items():
+        if who in here:
+            continue
+        if uid in numbers:
+            log(3, f"the account {who} of version {name(left)} is not here, and another one has its number ({uid}) and so its files in {home}")
+            continue
+        try:
+            groups, mine = by_name(there / "group"), by_name(ETC / "group")
+            own = next((n for n, f in groups.items() if f[2] == gid), "")               # "": one of the image's own, such as "users"
+            if own and gid not in {f[2] for f in mine.values()}:
+                run(["groupadd", "-g", gid, own])
+            run(["useradd", "-M", "-u", uid, "-g", gid, "-c", about, "-d", home, "-s", shell, who])
+            password = by_name(there / "shadow")[who][1]    # as it is there: "" is an account without one, "!" in front one that is locked
+            run(["usermod", "-p", "", who]) if not password else subprocess.run(["chpasswd", "-e"], input=f"{who}:{password}\n", check=True, capture_output=True, text=True, timeout=30)
+            for group in [n for n, f in groups.items() if who in f[3].split(",") and n in mine]:
+                run(["usermod", "-aG", group, who])
+            log(5, f"the account {who} was made in version {name(left)}, which this PC left: it is here now too, with its number ({uid}), password and groups")
+        except (OSError, KeyError, IndexError, subprocess.SubprocessError) as exc:
+            log(3, f"the account {who} of version {name(left)} could not be made here ({exc!r}): its files in {home} belong to the number {uid}")
+
+
+def ends_file() -> Path:
+    return BEFORE / "starts-that-ended"                     # in /run: of this start
+
+
+def note_ends(env: dict[str, str]) -> None:
+    """How many starts of the version that is counted ended early right before this one, for `only_general`: GRUB's count, and it is gone when this start has passed."""
+    left = env.get(COUNT[0], "")
+    ends = attempts() - int(left) if left.isdecimal() else 0            # it begins with one more, and GRUB took one off for this start
+    if ends > 0:
+        BEFORE.mkdir(mode=0o755, parents=True, exist_ok=True)
+        ends_file().write_text(version(env.get(COUNTED, "")))
+
+
+def only_general(now: dict | None) -> bool:
+    """Whether NOW runs in General mode because its starts in Protected Gaming Mode end early, as far as this PC can tell: starts of it ended before this one, and since then none in
+    Protected Gaming Mode has passed. Each start in General mode ends GRUB's count (D-135), so the PC does not go back by itself, and the notice at the login must not advise a restart that stops again (KI-603)."""
+    kept = STATE.with_name("only-general.json")
+    try:
+        if re.findall(r"(?:^|\s)tgos\.mode=(\S*)", CMDLINE.read_text())[-1:] != ["general"]:
+            kept.unlink(missing_ok=True)
+            return False
+        me = {digest(now), str((now or {}).get("checksum") or "")} - {""}
+        if ends_file().exists() and ends_file().read_text() in me:
+            write_json(kept, {"version": ends_file().read_text()})
+        return json.loads(kept.read_text())["version"] in me
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
 
 
 def updated_from(deps: list[dict], now: dict | None) -> dict | None:
@@ -1307,6 +1404,9 @@ def edit_env(*args: str) -> None:
     (with_boot_rw: `mount -o remount,rw`, then `remount,bind,ro`), in greenboot's unit (PrivateMounts=yes: a mount namespace of the
     command's own). The first makes the file system writable everywhere, the second makes only this namespace's mount read-only again:
     greenboot leaves /boot so at every start, and this adds nothing to it."""
+    for a in args[1:]:
+        if a == LEFT or a.startswith(LEFT + "="):
+            keep_left(a[len(LEFT) + 1:])                    # first: the power can go in the write to GRUB's environment, and damage it
     was = boot_writable()
     if was is False:
         run(["mount", "-o", "remount,rw", "/boot"], EDITENV_WAIT)
@@ -1327,6 +1427,30 @@ def to_disk(path: Path) -> None:
         log(5, f"{path} is written, but not yet in the place where GRUB reads it after a power cut ({exc!r})")
 
 
+def left_file() -> Path:
+    return STATE.with_name("left-version.json")
+
+
+def keep_left(left: str) -> None:
+    """A copy of tgos_left on the system's disk. A damaged environment of GRUB takes tgos_left with it, and `count_next` would then count towards the
+    version that this PC left: four starts that are cut off would end in it, at every start (KI-600, D-495). Only a changed one is written."""
+    if left == kept_left():
+        return
+    try:
+        write_json(left_file(), {"left": left})
+    except OSError as exc:
+        log(5, f"{left_file()} could not be written ({exc}): if GRUB's environment is damaged, {left[:26] or 'an older name'} is lost with it")
+
+
+def kept_left() -> str:
+    """That copy, or "" when there is none or it is not one of the names that this program writes."""
+    try:
+        left = json.loads(left_file().read_text())["left"]
+        return left if DIGEST.fullmatch(version(left)) or CHECKSUM.fullmatch(version(left)) else ""
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return ""
+
+
 def clear_trigger(counted: bool = False) -> None:
     """greenboot's trigger, and the count that `arm` started for it when COUNTED names it."""
     edit_env("unset", *TRIGGER, *((COUNT[0], COUNTED) if counted else ()))
@@ -1338,7 +1462,11 @@ def unfinalized() -> int:
     if not OSTREE_BOOTED.exists():
         return 0
     make_env_usable()
-    env = grub_vars()
+    env = left_from_copy(grub_vars())
+    try:
+        note_ends(env)
+    except OSError as exc:
+        log(4, f"{ends_file()} cannot be written ({exc})")
     expected = env.get(TRIGGER[0], "")
     counting, counted = env.get(COUNT[0], ""), env.get(COUNTED, "")
     if not counting:
@@ -1394,7 +1522,7 @@ def make_env_usable() -> None:
     """Write GRUB's environment anew when it is damaged: empty, cut short or something else, as after a crash of the PC while it was written.
     grub2-editenv then refuses every change for good, so greenboot could not note that this start passed (its unit fails at every start), and
     no update would ever be taken back again. A missing file is made by grub2-editenv itself. What a damaged one held cannot be read by
-    GRUB either, so nothing is lost with it."""
+    GRUB either, so nothing is lost with it but the name of the version that this PC left (`left_from_copy`)."""
     try:
         data = GRUBENV.read_bytes()
     except OSError:
@@ -1406,6 +1534,21 @@ def make_env_usable() -> None:
         log(4, f"{GRUBENV} was damaged ({len(data)} bytes) and is written anew, empty: greenboot can write its count of starts again (D-176)")
     except (OSError, subprocess.SubprocessError) as exc:
         log(3, f"{GRUBENV} is damaged ({len(data)} bytes) and could not be written anew ({exc!r}): greenboot cannot take an update back")
+
+
+def left_from_copy(env: dict[str, str]) -> dict[str, str]:
+    """ENV with tgos_left from its copy when GRUB's environment is a new, empty one (KI-600, D-495). Such a one names no version at all: after every start
+    that passed, tgos_counted or tgos_left is in it."""
+    left = "" if {LEFT, COUNTED, COUNT[0], TRIGGER[0]} & env.keys() else kept_left()
+    if not left:
+        return env
+    try:
+        edit_env("set", f"{LEFT}={left}")
+    except (OSError, subprocess.SubprocessError) as exc:
+        log(3, f"GRUB's environment names no version, and {LEFT}={left[:26]} could not be written to it ({exc!r})")
+        return env
+    log(4, f"GRUB's environment is new and names no version. This PC left {version(left)[:19]} before it passed greenboot's check: noted there again")
+    return env | {LEFT: left}
 
 
 def version(name: str) -> str:
@@ -1766,6 +1909,7 @@ def arm_next(turning_to: dict | None = None) -> int:
         return 0
     read_afresh(GRUBENV)
     env = grub_vars()
+    keep_left(env.get(LEFT, ""))                            # written by a version of TGOS that kept no copy, or removed by it
     if STAGED.exists():                                     # not a shutdown: a wake-up from a hibernation took one off this session's count
         n = str(attempts() + 1)
         if env.get(COUNTED, "").startswith(RUNNING) and env.get(COUNT[0], n) != n:
@@ -1948,7 +2092,7 @@ def plan(doc: dict, skipped: set[str]) -> dict | No:
         # Also when the next start is this same image with another package or kernel parameter: the version before it may still be there,
         # as the third entry (tgos-keep-version, D-157).
         others = [d for d in rest if digest(d) != digest(booted)]
-        other = next((d for d in others if digest(d) not in skipped), others[0] if others else None)      # one on the list is no way back
+        other = next((d for d in others if digest(d) not in skipped and not gave_up(d)), others[0] if others else None)      # one on the list is no way back
         if other is None and booted is not rest[0]:
             return No(f"{twin(deps)} There is no other version in the boot menu to go back to. Nothing changed.".strip(),
                       f"{twin(deps)} There's no other version on this PC to go back to.".strip())
@@ -1983,6 +2127,11 @@ def plan(doc: dict, skipped: set[str]) -> dict | No:
         return No(f"Version {name(good)} is itself on this PC's list of versions that updates skip, so back does not go to it. Nothing "
                   "changed. Use `ujust tgos-updates hold` in the version you want to keep instead (see the guide, section 6).",
                   f"Updates skip the older version, {short(good)}, on this PC, so there's no good version to go back to.")
+    if good is not booted and gave_up(good):
+        return No(f"Version {name(good)} did not start properly here several times in a row, so this PC runs {name(bad)} again. Nothing changed. To try {short(good)} once more, "
+                  "choose it in the boot menu. Once it has started, `ujust tgos-updates back` keeps it.",
+                  f"The older version, {short(good)}, didn't start properly here several times in a row, so this PC runs {short(bad)} again. To try {short(good)} once more, choose it in "
+                  "the boot menu. Once it has started, this page lets you keep it.")
     staged = loaded(deps)
     if staged is not None and digest(staged) == digest(good):
         return No(f"A change of {short(good)} is loaded for the next start (a kernel parameter, for example). Restart the computer first, "
@@ -1994,6 +2143,22 @@ def plan(doc: dict, skipped: set[str]) -> dict | No:
                   f"{words(staged)} is loaded for the next start. Restart the PC first: it may fix the trouble.")
     return {"bad": bad, "good": good, "restart": good is not booted, "moves": good is not rest[0] or staged is not None,
             "drop": staged is not None, "last": staged or bad}
+
+
+def gave_up(d: dict) -> bool:
+    """Whether this PC left D because its starts ended or failed, and it has not started well since (tgos_left; the copy, because only root reads GRUB's environment)."""
+    return version(kept_left()) in {digest(d), str(d.get("checksum") or "")} - {""}
+
+
+def lost_accounts(p: dict) -> str:
+    """The accounts that the version to go back to does not have and will not take along (`take_along`), in words."""
+    try:
+        good = etc_of(p["good"])
+        if not p["restart"] or ALONG in (good.parent / SELF[1:]).read_text("utf-8", "replace"):
+            return ""
+        return ", ".join(n for n in sorted(people(ETC).keys() - people(good).keys()) if n.isprintable())
+    except OSError:
+        return ""
 
 
 def twin(deps: list[dict]) -> str:
@@ -2247,7 +2412,7 @@ def facts() -> dict:
         return out | {"back": {"possible": False, "why": p.short}}
     by = None if p["moves"] else next((e.get("by") or "greenboot" for e in entries if e["digest"] == digest(p["bad"])), None)
     return out | {"back": {"possible": True, "leave": short(p["bad"]), "keep": short(p["good"]), "restart": p["restart"],
-                           "drop": p["drop"], "missing": missing(p), "instead": twin(deps), "done": by == "user", "failed": by not in (None, "user"), "digest": digest(p["bad"]),
+                           "drop": p["drop"], "missing": missing(p), "accounts": lost_accounts(p), "instead": twin(deps), "done": by == "user", "failed": by not in (None, "user"), "digest": digest(p["bad"]),
                            "checksum": entry_of(p["good"]), "drop_checksum": goes(p)}}
 
 
@@ -2311,7 +2476,7 @@ def back() -> int:
     mine = any(e["digest"] == digest(bad) and e.get("by") == "user" for e in entries)
     if mine and not p["moves"]:
         print(f"Already done: {name(good)} starts next, and updates do not load {name(bad)} again."
-              + (" Restart the computer now." if p["restart"] else ""))
+              + (" Restart the computer now." if p["restart"] else f" Does {short(good)} have the same trouble? {SAME_TROUBLE}"))
         return 0
     if good.get("booted") is True:
         print(f"You run version {name(good)}. The newer version {name(bad)} is in the boot menu too.")
@@ -2323,6 +2488,9 @@ def back() -> int:
         print(twin(doc["deployments"]))
     if missing(p):
         print(f"Not in {short(good)}: {missing(p)}. If you still need any of it, make the change again there (`sudo rpm-ostree install NAME` for a package).")
+    if lost_accounts(p):
+        print(f"{short(good)} doesn't have these accounts, because they were made since: {lost_accounts(p)}. Their files stay in /home. Make them again there first, before any other account: the next "
+              "new one gets the number of the first of them, and with it that one's files.")
     if p["drop"]:
         print(f"A copy of {short(bad)} that is loaded for the next start is removed.")
     print(f"Updates go on: the next version that is published is loaded as usual. Until then this PC doesn't have the fixes in {short(bad)}. "

@@ -122,6 +122,7 @@ def fu(tmp_path, monkeypatch):
     monkeypatch.setattr(m, "LOCKED", tmp_path / "run/ostree/staged-deployment-locked", raising=False)
     monkeypatch.setattr(m, "GREENBOOT_CONF", tmp_path / "greenboot.conf", raising=False)
     monkeypatch.setattr(m, "BEFORE", tmp_path / "run/tgos", raising=False)
+    monkeypatch.setattr(m, "STATE", tmp_path / "failed-updates.json")
     (tmp_path / "boot_id").write_text(THIS_BOOT + "\n")
     monkeypatch.setattr(m, "BOOT_ID", tmp_path / "boot_id", raising=False)
     m.logged = []
