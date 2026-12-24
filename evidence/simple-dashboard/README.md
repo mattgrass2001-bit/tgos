@@ -10,12 +10,14 @@ pictures were drawn with real GTK 4.14.5 and libadwaita 1.5 in a container, with
 
 | | Simple, what everybody sees first | Advanced, one click away |
 |---|---|---|
-| Everything in order | [light](met-simple.png) | [light](met-advanced.png) |
+| Everything in order, with the newest TGOS | [light](met-simple.png) | [light](met-advanced.png) |
+| The same PC when no newer TGOS came for a month | [light](met-late-simple.png) | |
 | Secure Boot and the memory protection (IOMMU) are off | [light](not-met-simple.png), [dark](not-met-simple-dark.png) | [light](not-met-advanced.png) |
 | General mode | [light](general-simple.png) | |
 | The page Games | [light](games-simple.png) | |
 
-In these pictures the result comes from a file with a made-up PC. The line about the system files (K-11) and the line "3 more checks gave no answer" (K-12, K-13 and K-14) are there because that PC's record of its start is TGOS 0.1.8's, which does not hold what these checks read.
+In these pictures the PC is made up. The first row is a PC whose TGOS is as new as the code (E-751): nothing is a warning, and one grey line says that newer fixes for the kernel are out. Until 2026-12-24 that picture showed a PC with TGOS 0.1.8's record of its start, which does not hold what K-11 to K-14 read, and with
+0.1.8's old kernel and boot loader. So it showed four notes that no PC with the newest version has. That state is still in [examples.md](examples.md). The other pictures are from 2026-12-23.
 The container's GTK does not colour icons outside a theme folder, so they were moved into one for the pictures; on TGOS they are coloured without that ([pictures of 0.1.10](../dashboard/screens/tgos-0.1.10-protected/)).
 
 ## The words

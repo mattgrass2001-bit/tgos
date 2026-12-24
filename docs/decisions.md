@@ -296,6 +296,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-292](#d-292) | TGOS restarts nothing by itself after a hang of the graphics card, ends no program for it, and changes no setting of the drivers | accepted, for the version after 0.1.10 | 2026-12-23 |
 | [D-378](#d-378) | A name that TGOS did not write stands in quotation marks, unless TGOS's list has it as the title of that app; a message at the login names nobody's program; what is "my" crash is decided by the account | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-379](#d-379) | What should happen where no document said it: no new approval while the verifier is away, notices fit for a stranger's eyes, hardware that nobody tried does not hold a release | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
+| [D-380](#d-380) | What only TGOS's own open points keep open is unknown and not failed (K-11), and a version that cannot list itself is no question mark | accepted, for 0.9; UNIT | 2026-12-24 |
+| [D-381](#d-381) | A repair of the kernel that is out for up to 30 days is a calm line on the dashboard, after that a warning | accepted, for 0.9; UNIT | 2026-12-24 |
+| [D-382](#d-382) | How a PC could learn the record of its own system files: from the signed image, not from a list in the network; not in 0.9 | proposed; THEORETICAL | 2026-12-24 |
 
 ## Records
 
@@ -3986,6 +3989,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Status:** accepted. UNIT: systemd's log records built as systemd 262 writes them, and a simulated TPM through the real
   verifier (`tests/test_deployment_pin.py`, E-240). No real PC and no lab VM has booted an initrd that measures a
   deployment, so K-11 has never passed on a boot.
+  Changed by [D-380](#d-380): `unknown`, not `fail`, when nothing but the missing lab run keeps it open.
 - **Context:** [D-115](#d-115) (proposed) has TGOS's own initrd measure the deployment it mounted into PCR 11, between
   systemd's `enter-initrd` and `leave-initrd`; its prototype measures `tgos-deployment:composefs-verity:cfs-sha256:<hex>`,
   the SHA-256 of the deployment's `.ostree.cfs` (D-115's text still says `sha256:`; the image has no `fsverity` program).
@@ -8551,6 +8555,62 @@ does (2026-12-22)**
   2. A signed list of versions that were taken back, asked for once a day. It would be one more key and one more file to keep, for what the daily update does.
   3. To hide every notice while the screen is shared. TGOS cannot see that for every program that records, and a warning about a failing disk would be lost.
 - **Consequences:** a server that follows point 1 lets nobody new in while its verifier is down. That is its operator's risk to plan for; TGOS cannot take it away without making the check worth less.
+
+### D-380
+
+**What only TGOS's own open points keep open is unknown and not failed (2026-12-24)**
+
+- **Status:** accepted, for 0.9 (E-751). UNIT.
+- **Context:** the first start of 0.1.10 on the development PC met every requirement, and the page still showed a red cross for K-11 ([record](../evidence/start-without-warnings/README.md)). Nothing was wrong with the PC. K-11 stood open because no lab run has shown yet that the
+  published initrd measures the deployment ([KI-314](known-issues.md)), which holds for every PC. [D-258](#d-258) had made the row grey on the dashboard. `tgos status` and a verifier's result still said `fail`.
+- **Decision:**
+  1. K-11 is `unknown` when nothing but the missing lab run keeps it open, for the PC itself and for a verifier. With any other problem beside it, it fails as before. K-13 and K-14 did this already.
+  2. On the PC itself K-11 stays `unknown` when nothing but "no list names this deployment" is open: a version cannot hold the digest of a file system that the list is a part of ([D-121](#d-121)). The engine says so in the evidence (`only_unlisted`), and the dashboard shows the row in grey. A verifier that does not
+     find the deployment in its list goes on failing it: there the answer is about the PC.
+- **Rejected alternatives and why:**
+  1. *Leave K-11 out of the page until it can pass.* The row stays in the Advanced view: who looks for it must find why it says nothing.
+  2. *Mark the initrd as shown without the lab run.* That would claim a proof that nobody has.
+- **Consequences:** `--require-pass K-11` refuses `unknown` as it refused `fail`. No verdict changes, because K-11 does not count.
+- **Evidence:** E-751, `tests/test_deployment_pin.py`, `tests/test_dashboard_plain.py`.
+
+### D-381
+
+**A repair of the kernel that is out for up to 30 days is a calm line, after that a warning (2026-12-24)**
+
+- **Status:** accepted, for 0.9 (E-751). UNIT.
+- **Context:** K-15 ([D-340](#d-340)) warns as soon as a newer Linux repairs a published flaw. That happened every four to eight days since 7.3.3, so nearly every start of every up-to-date PC would show a warning that its owner cannot do anything about. A warning that is always there is not read any more on the day when it matters.
+- **What was measured (2026-12-24):** the days between a version of Linux and the first stable Bazzite image with it or a newer one, by kernel.org's dates and the labels of Bazzite's images. The 22 versions from 7.2.4 to 7.3.9 took 2 to 23 days, four of them more than 14
+  ([table](../evidence/start-without-warnings/README.md#how-long-a-repair-takes)). A TGOS version comes some days later: 0.1.10 was `stable` two days after its base.
+- **Decision:**
+  1. The dashboard shows K-15 in grey while the first missing repair has been out for up to 30 days. The line stays on the page, also in the simple view, and names the day. After that it is the amber warning that says why it matters.
+  2. When no repair is missing but TGOS's list is older than eight days, the row is grey too, until the list is 30 days old. Then it is a question mark: a PC that gets no updates ends there.
+  3. The engine decides it with the day of the check and says it in K-15's evidence (`overdue`). It is not there when K-15 passes: a pass can be taken back later because the record of the start proves nothing, and that must not look calm.
+  4. The status of K-15, its technical text, `tgos status`, the verdict and a verifier's result stay as they are. A maker's own limit is still `--require-fixes DAYS`; the documents' example has the same 30 days.
+- **Rejected alternatives and why:**
+  1. *Leave out the line for 30 days.* A missing repair is a fact about this PC, and the page hides no fact.
+  2. *Count only repairs in the kernel's own series.* One flaw of 7.3 is repaired only in 7.4 so far. The last version of 7.0, 7.1 and 7.2 came 13 to 16 days after the next series began, so from then on every new repair is of this kind.
+  3. *Fourteen days.* Bazzite alone took longer for four of the 22 versions. The warning would come and go on PCs that take every update.
+- **Limit:** the list does not know whether a flaw is used in attacks. The kernel project's records, from which it is made, do not say so. So the calm line can also stand for such a flaw during the 30 days. A mark for it would need a second source, such as the list of exploited flaws by the American agency CISA, and somebody who
+  keeps it; that is left for a later version. Until then such a flaw is a reason for a TGOS version of its own at once, as 0.1.10 was for [KI-261](known-issues.md), and its notes name it.
+- **Consequences:** a PC that takes its updates shows no warning, as long as Bazzite and TGOS keep to these times.
+- **Evidence:** E-751, `tests/test_kernel_fixes.py`, `tests/test_dashboard_plain.py`, `tests/test_dashboard_simple.py`.
+
+### D-382
+
+**How a PC could learn the record of its own system files (2026-12-24)**
+
+- **Status:** proposed, for a version after 0.9. THEORETICAL: nothing of it is built or tried **[UNTESTED]**.
+- **Context:** K-11 compares the digest of the started file system with a list. The list is a file of that file system, so a version never knows itself, and on the PC the row stays grey ([D-380](#d-380)). The question was whether a PC can get a list that names its version safely after the release.
+- **What a solution must keep:** a verifier and a PC fetch no reference values from the network ([D-119](#d-119)); a wrong list must not make a changed system pass; no server learns which PC runs which version; K-11 says nothing before a lab run has shown that the initrd measures ([KI-314](known-issues.md)).
+- **Proposal:** put the digest of `.ostree.cfs` into the image's manifest as a label, not into the file system. The manifest names the layers and is what the update key signs, so the label comes with the same signature as the system itself, through the same download, and needs no new server and no new key. A label does not change the file system, so nothing
+  goes in a circle. The deployment's ostree commit keeps the manifest, and `tgos status` could read it from there. A build would make the deployment once, read the digest and write the label into the manifest before it is signed.
+- **What it would not do:**
+  1. It is worth no more than the PC's own word: root can write a commit. It says "these are the files that were signed" to the PC's owner. A game's verifier goes on using its own list, which names a release soon after it is out.
+  2. A PC with packages of its own (`rpm-ostree install`) has another digest, which no list and no label can name. Its row stays grey.
+- **Rejected alternatives and why:**
+  1. *A signed list that the PC downloads after the release.* One more key, one more file to keep, one more request that shows a server which PCs run TGOS, for a row that does not count.
+  2. *A list in the next version.* That is what happens today: each version names the ones before it. It helps verifiers, and a PC that went back to an older version.
+- **Why not in 0.9:** K-11 cannot pass on any PC before KI-314 is settled, so the label would change nothing that a player sees. It also changes how the image is built and signed, shortly before the last test pass.
 
 ### D-281
 

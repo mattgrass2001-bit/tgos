@@ -883,6 +883,15 @@ def test_a_pc_with_the_newest_tgos_shows_no_warning(cases):
     assert (late.code, late.look) == ("K-15", "warn") and "that matters" in late.text
 
 
+@pytest.mark.parametrize("cid, status, look", [("K-11", "fail", "fail"), ("K-11", "unknown", "unknown"), ("K-14", "warn", "warn"), ("K-14", "unknown", "unknown"), ("K-13", "fail", "fail"), ("K-15", "unknown", "unknown")])
+def test_a_real_reason_is_shown_beside_the_grey_ones(cases, cid, status, look):
+    """Only the engine's own mark moves a row out of the simple view. Without it, or with it set to False, the page names the check."""
+    for evidence in ({}, {"only_unproven": False, "only_unlisted": False, "overdue": None}, {"only_unproven": "true", "only_unlisted": 1, "overdue": 0}):
+        st = copy.deepcopy(cases["met, with the newest TGOS"])
+        next(r for r in st["checks"] if r["id"] == cid).update(status=status, evidence=evidence)
+        assert [x.look for x in S.build(model(st)).notes if x.code == cid] == [look], (cid, evidence)
+
+
 def test_a_record_that_proves_nothing_is_not_a_calm_line():
     """The engine takes K-15's answer back when the record of the start does not match the security chip, and leaves its evidence there."""
     for context in ({"log_bound": False}, {"boot_seal": "mismatch"}):
