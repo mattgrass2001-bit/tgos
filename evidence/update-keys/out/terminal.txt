@@ -6,3 +6,16 @@ public halves: ['main', 'spare', 'first-main', 'first-spare', 'developer']
 check safe : exit 0
 check working : exit 0
 check with the other paper: exit 1
+--- make --one-stick, and a new stick from the file
+  files in Downloads before this download: 0
+make: exit 0
+stick: ['READ-ME.txt', 'first-main.key', 'keys.json', 'main.key', 'safe-copy-last-seen.txt', 'update-keys.py']
+file: ['TGOS-safe-copy-0a2ba3.zip'] {'TGOS-update-keys/main.key': 412, 'TGOS-update-keys/spare.key': 412, 'TGOS-update-keys/first-main.key': 412, 'TGOS-update-keys/first-spare.key': 412, 'TGOS-update-keys/to-print.txt': 1936, 'TGOS-update-keys/keys.json': 796, 'TGOS-update-keys/READ-ME.txt': 437}
+  files in Downloads before this download: 1
+check of the stick, and of a new download: exit 0
+check of the file with the other paper: exit 1
+the stick is lost. copy of the file onto a new working stick, with the program from elsewhere: exit 0
+  files in Downloads before this download: 1
+new stick: ['READ-ME.txt', 'first-main.key', 'keys.json', 'main.key', 'update-keys.py'] | another passphrase: True | check of it, and of a new download: exit 0
+the old file is lost. copy of that stick onto another one: exit 0
+third stick: ['READ-ME.txt', 'first-main.key', 'keys.json', 'main.key', 'update-keys.py']

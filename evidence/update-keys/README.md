@@ -1,4 +1,4 @@
-# The keys for updates: off GitHub, off the PC (E-700 to E-702)
+# The keys for updates: off GitHub, off the PC (E-700 to E-703)
 
 The question: can the keys that PCs trust for tested versions leave GitHub and the development PC, and be replaced, without cutting any PC with 0.1.6 to 0.1.10 off from updates? The decision is
 [D-360](../../docs/decisions.md#d-360), the guide [docs/update-keys.md](../../docs/update-keys.md).
@@ -17,13 +17,41 @@ last lines are not those of the refusal before. The base's `skopeo` and `bootc` 
 
 **The program for the sticks** (`tools/update-keys.py`):
 
-- `tests/test_update_keys.py` tries it with folders in the place of sticks, and a made-up terminal and registry. 22 of 22 faults that were planted in the newer checks were noticed ([out/planted-faults.txt](out/planted-faults.txt), made by
+- `tests/test_update_keys.py` tries it with folders in the place of sticks, and a made-up terminal and registry. 64 of 64 faults that were planted in the newer checks are noticed ([out/planted-faults.txt](out/planted-faults.txt), made by
   [tools/planted_faults.py](tools/planted_faults.py)). An earlier round on the first version of the program noticed 33 of 34 (no output kept).
-- `make` and `check` ran on a real terminal with the base's Python 3.15.3 and `skopeo` 1.25.1, and with two loop-mounted file systems that were taken away and mounted again ([out/terminal.txt](out/terminal.txt), what was on the screen in
+- `make` and `check` ran on a real terminal with the base's Python 3.15.3 and `skopeo` 1.25.1, in a window of 80 columns, and with two loop-mounted file systems that were taken away and mounted again ([out/terminal.txt](out/terminal.txt), what was on the screen in
   [out/terminal-screen.txt](out/terminal-screen.txt), made by [tools/terminal.py](tools/terminal.py)). Two things were not as with a real stick: the cloud machine's kernel has no FAT, so they were ext4, and the program was told that a loop device is a stick.
 - Its look into an image was run on both real, published images of 0.1.9, reading only and without a login ([out/look-at-0.1.9.txt](out/look-at-0.1.9.txt)). They have exactly the keys and the rule that it expects of a version before the change.
 
-**Two independent reviews** read the change, one of them with the real `skopeo` and a throw-away registry. No finding would have cut a PC off or let a false update through by itself. The gravest were in what the person at the terminal does: 12 characters of a digest
+## With one USB stick (E-703)
+
+`make --one-stick` ([D-361](../../docs/decisions.md#d-361)) writes the safe copy into one closed file for a cloud drive, and `copy` makes a new stick from it. UNIT, with keys made for the test:
+
+- **On a real terminal** with the base's Python: `make --one-stick`, `check` of the stick with a new download, `check` of the file with the other paper (refused), `copy` of the file onto a new working stick with a program that was not on the old one, `check` of that stick, and `copy` of it onto a third. It is the second half of [out/terminal.txt](out/terminal.txt) and
+  [out/terminal-screen.txt](out/terminal-screen.txt). A folder stood for the cloud drive; the PC's own copy was gone before the file came back.
+- **In the unit tests**, what does not count as the file that came back: none, a copy that stayed on the PC, a download of last time (in `check` and `finish`), one on a stick, a link, an empty one, one that is no zip, one of an earlier run, a cut one, one with one changed bit, one with another page, and one whose spare was
+  replaced. All were refused before the passphrase was asked for. Ten ways in which somebody in the cloud drive could change it: with the stick each is seen; without it eight are seen, and two are not (a changed page of text, and a byte behind the end), because nothing on the PC knows the
+  file then. A key file that asks for 2 GB of memory is refused.
+- A working stick made with `copy` has the main keys only and a new passphrase, and checks, signs and finishes like the lost one. It says that it does not know the file, unless the program ran from the lost stick. `copy` from a stick takes the other stick for the new one, and never says to delete keys on
+  the only other one.
+- On the second version of the program (commit ada36dd8) 39 of the 116 tests fail. The program before this change does not know the names that the tests use, so they do not start on it.
+
+**Three independent reviews** of the first version, on the code, on what a person at the terminal would do wrong, and on the claims, found 22 points, and a second look at each confirmed them. The gravest: the program called a file good that had never left the PC, or that lay on the one stick; it then said to
+delete "the file that came back", which could be the only safe copy; and `finish` took an old download. The file could also carry a program that somebody added. All are repaired but one: the program cannot see where the file was.
+
+**Three more reviews** of the second version found 16 points. The gravest: with only one stick open, `copy` said to delete the keys on it, which is the last copy when the safe one is gone; and the yearly check of the file was content with a download of last year. The others: `copy` put the spare onto the stick
+that goes to every release, and named the wrong stick when it copied from one to another; a `copy` that stopped did not say which folder was unfinished; a changed file could be noted as the right one; the last text of `finish` could be read as "delete the new keys"; two runs gave the file one name; nothing
+asked for the safe copy between two yearly checks. All are repaired.
+
+**A last review** read the third version (commit 08d3b5ba) and tried it on a terminal emulator. It found no order of steps in which the program deletes the last good copy, no way in which the file alone gives a key away, and 10 points. The gravest: in a window of 80 columns `copy` left most of the typed
+passphrase on the screen, because the question and the answer took two lines and one was erased; `check` called a stick "worth nothing" when the project has other keys, which whoever has the GitHub login can cause; and nothing said that a passphrase must not be copied with the mouse, although the desktop keeps
+copied text on the disk. The others: `finish` took a folder on a disk of the PC for the second copy, Ctrl and C left half a folder on a new stick, and a day in the future silenced the reminder. All are repaired, and the screen is tried on a real pseudo-terminal in six widths.
+
+**Not shown:** a real cloud drive, a real browser, a real stick, the real keys.
+
+## The reviews
+
+**Two independent reviews** read the change of E-700 to E-702, one of them with the real `skopeo` and a throw-away registry. No finding would have cut a PC off or let a false update through by itself. The gravest were in what the person at the terminal does: 12 characters of a digest
 were enough to type, and another image with the same 12 can be made in hours; the guide named a source for the digests that a stolen login controls. The others: a file on `dev` could make GitHub's job go green for a version that no PC takes; two partitions
 of one stick passed for two sticks; a file name written in an odd way inside an image was not seen; the release run's own test would have stopped at the first version with a developer key. All are repaired, and what cannot be repaired is in the guide,
 ["What this does not solve"](../../docs/update-keys.md#what-this-does-not-solve).
