@@ -1099,10 +1099,24 @@ def test_status_lists_the_skipped_versions_and_why(fu, capsys):
 def test_the_command_that_takes_a_skipped_version_fits_the_pc(fu):
     """bootc refuses with local rpm-ostree changes, and rpm-ostree refuses an older version without a word more."""
     plain = dep(v("0.1.9"), GOOD, booted=True)
-    package, older = plain | {"requested-packages": ["vlc"]}, {"digest": BAD, "by": "older"}
-    left = {"digest": NEXT, "by": "user"}
-    assert [fu.take_anyway(*x) for x in (([], package), ([left, older], plain), ([left], package), ([left, older], package))] == [
-        "", "sudo bootc upgrade", "sudo rpm-ostree upgrade", "sudo rpm-ostree upgrade --allow-downgrade"]
+    package, older = plain | {"requested-packages": ["vlc"]}, {"digest": BAD, "version": v("0.1.7"), "by": "older"}
+    left, unnamed = {"digest": NEXT, "version": v("0.1.10"), "by": "user"}, {"digest": NEXT}
+    source = json.loads((REPO / "data/update-source.json").read_text())
+    assert [fu.take_anyway(*x, source) for x in (([], package), ([left], plain), ([left], package), ([unnamed], plain))] == ["", "sudo bootc upgrade", "sudo rpm-ostree upgrade", "sudo bootc upgrade"]
+
+
+def test_no_command_is_named_that_loads_an_older_version_or_nothing(fu, capsys):
+    """The page called the older version that D-304 refuses "the newest" and named the command that loads it: what somebody who holds the PC back would want (review of E-760)."""
+    source = json.loads((REPO / "data/update-source.json").read_text())
+    pc, held = dep(v("0.1.9"), GOOD, booted=True), dep(v("0.1.9"), GOOD, booted=True) | {"container-image-reference": f"ostree-image-signed:docker://{source['desktop']}:0.1.9"}
+    older, left, old = {"digest": BAD, "version": v("0.1.7"), "by": "older", "came_back_to": v("0.1.9")}, {"digest": NEXT, "version": v("0.1.10"), "by": "user"}, {"digest": BAD, "version": v("0.1.8")}
+    package = {"requested-packages": ["vlc"]}
+    for entries, running in (([older], pc), ([left, older], pc), ([older], pc | package), ([left], held), ([old], pc), ([old], pc | package)):
+        assert fu.take_anyway(entries, running, source) == "", (entries, running)
+    fu.STATE.parent.mkdir(parents=True)
+    fu.STATE.write_text(json.dumps({"format": fu.FORMAT, "entries": [], "offered": [older]}))
+    lines = looked(fu, capsys, [pc])
+    assert any("older than 0.1.9" in x for x in lines) and not any("To take the newest version" in x for x in lines), lines
 
 
 def test_status_says_how_to_see_a_list_it_cannot_read(fu, capsys):
@@ -1505,6 +1519,12 @@ def test_weeks_without_an_update_are_told_once_a_week_with_the_reason(days):
     (gave_up("error: Get \"https://ghcr.io/v2/\": dial tcp: lookup ghcr.io: no such host"), "exit-code", "couldn't be reached", "`ujust update`"),
     (UNSIGNED_UPDATE, "exit-code", "signature on it couldn't be verified", "Restart the PC"),
     (gave_up("error: Could not depsolve transaction; 1 problem detected:\n Problem: conflicting requests"), "exit-code", "a package that you added", "rpm-ostree uninstall NAME"),
+    # another maker's key, or a certificate that a hotel's network put in between: neither is TGOS's signature (review of E-760)
+    (gave_up("error: package some-app-1.2-1.x86_64 cannot be verified and repo some-app is GPG enabled: /var/cache/x.rpm could not be verified.\n digests SIGNATURES NOT OK"), "exit-code",
+     "a package that you added", "rpm-ostree status"),
+    (gave_up('error: Get "https://ghcr.io/v2/": tls: failed to verify certificate: x509: invalid signature: parent certificate cannot sign this kind of certificate'), "exit-code",
+     "couldn't be reached", "`ujust update`"),
+    (gave_up('error: loading trust policy: invalid policy in "/etc/containers/policy.json": Unknown key "comment"'), "exit-code", "rules for signed updates are damaged", "Restart the PC"),
     (gave_up("error: something that nobody has seen yet"), "exit-code", "The last update didn't work.", "To see why, run `ujust update`"),
     ("", "exit-code", "The last update didn't work.", "To see why, run `ujust update`"),                                        # uupd did not even begin
 ])
@@ -1522,6 +1542,16 @@ def test_the_notice_and_the_page_say_the_same_reason_and_step(desk, days, capsys
     assert updates.view(CommandResult([], 0, json.dumps(doc), "")).news() == [doc["trouble"]]
     days.live(1, CAME, "success")
     assert desk.main(["x", "status", "--json"]) == 0 and json.loads(capsys.readouterr().out)["trouble"] == ""
+
+
+def test_one_sentence_about_the_last_update_and_not_two(desk, days, capsys):
+    """/boot was full at the shutdown, and the daily run after that was offline: two reasons for "the last update", with two steps (review of E-760)."""
+    days.live(15, OFFLINE)
+    doc = json.loads(desk.note_file().read_text())
+    desk.note_file().write_text(json.dumps(doc | {"why": desk.FULL["/boot"]}))
+    assert desk.main(["x", "status", "--json"]) == 0
+    seen = json.loads(capsys.readouterr().out)
+    assert "/boot" in seen["not_written"] and seen["trouble"] == ""
 
 
 def test_a_pc_that_asked_and_had_the_newest_version_is_never_told(days):
@@ -1625,7 +1655,7 @@ RED = ("ERROR greenboot::greenboot > required script error:\nERROR greenboot::gr
        "ERROR greenboot            > Greenboot error: ...\n")
 
 
-@pytest.mark.parametrize("journal, name", [(RED, " (02_watchdog.sh)"), (NORMAL, "")])
+@pytest.mark.parametrize("journal, name", [(RED, " The check was 02_watchdog.sh."), (NORMAL, "")])
 def test_a_start_that_did_not_pass_its_checks_is_told_and_counts_as_none_that_did(desk, monkeypatch, capsys, journal, name):
     pc = on(desk, PC([dep(v("0.1.9"), GOOD, booted=True)], journal=journal))
     pc.shows, desk.SOURCE = TIMER_ON, REPO / "data/update-source.json"
@@ -1636,13 +1666,24 @@ def test_a_start_that_did_not_pass_its_checks_is_told_and_counts_as_none_that_di
     from tgos.dashboard.actions import CommandResult
     n = notice.update_notice_for(told(desk))
     assert (n.title, n.page) == ("This start of TGOS didn't pass its checks", "updates") and n.body == (
-        f"This PC runs, but something in it isn't right{name}. Restart it once. If this comes again, run `ujust update` in Konsole and restart it: a newer version can repair it.")
+        f"You can use this PC, but one of the checks at its start failed. Restart it once. If this comes again, run `ujust update` in Konsole and restart it: a newer version can repair it.{name}")
     assert desk.main(["x", "status", "--json"]) == 0
     seen = updates.view(CommandResult([], 0, capsys.readouterr().out, ""))
     assert seen.news() == ["This start didn't pass its checks. " + n.body]
     assert desk.main(["x", "status"]) == 0 and seen.check in capsys.readouterr().out.splitlines()
     desk.main(["x", "record"])                                                               # a healthy start says nothing of it
     assert desk.checked_now() and desk.in_note("trouble", "check_failed") == ""
+
+
+def test_a_check_that_passed_before_greenboot_failed_keeps_its_note(desk, monkeypatch):
+    """greenboot runs `record` after its checks and writes GRUB's memory after that. When only this fails, the news of the start stays, that TGOS went back for example (review of E-760)."""
+    on(desk, PC([dep(v("0.1.9"), GOOD, booted=True)], journal=RED))
+    desk.main(["x", "record"])
+    before = told(desk)
+    monkeypatch.setenv("SERVICE_RESULT", "exit-code")
+    monkeypatch.setattr(desk, "rest", lambda: 0)
+    desk.main(["x", "rest"])
+    assert told(desk) == before and before["kind"] != "check_failed" and desk.checked_now()
 
 
 def test_a_check_that_passed_or_a_pc_that_restarts_leaves_no_such_note(desk, monkeypatch):

@@ -236,13 +236,15 @@ TROUBLE = {
                   "Restart the PC. If this comes again, section 6 of TGOS's guide \"Installing, updating and recovering TGOS\" says what to do."),
     "package": ("The last update didn't work, because a package that you added doesn't fit it.", False,
                 "In Konsole, `rpm-ostree status` lists what you added (LayeredPackages). Remove it with `sudo rpm-ostree uninstall NAME`, then run `ujust update`."),
+    "policy": ("The last update didn't work, because this PC's rules for signed updates are damaged.", False, "Restart the PC: that repairs them."),
     "failed": ("The last update didn't work.", True, "To see why, run `ujust update` in Konsole."),
 }
 # What bootc, rpm-ostree and ostree print when they give up, as uupd 1.5.10 passes it on.
 GAVE_UP = (("full", re.compile(r"no space left|min-free-space|not enough (free|disk) space|disk is full", re.I)),
-           ("signature", re.compile(r"signature|sigstore|rejected by policy|image rejected", re.I)),
-           ("package", re.compile(r"depsolve|packages not found|forbidden base package", re.I)),
-           ("server", re.compile(r"dial tcp|no such host|connection (refused|reset|timed out)|i/o timeout|handshake timeout|deadline exceeded|network is "
+           ("policy", re.compile(r"invalid policy in", re.I)),                              # tgos-update-rule repairs it at the next start (D-388)
+           ("package", re.compile(r"depsolve|packages not found|forbidden base package|cannot be verified and repo", re.I)),      # the last: another maker's key, not TGOS's
+           ("signature", re.compile(r"signature was required|signature verification failed|rejected by policy|image rejected", re.I)),
+           ("server", re.compile(r"x509:|failed to verify certificate|dial tcp|no such host|connection (refused|reset|timed out)|i/o timeout|handshake timeout|deadline exceeded|network is "
                                  r"unreachable|no route to host|unexpected eof|toomanyrequests|bad gateway|service unavailable|unexpected http status: 5", re.I)))
 BOOT_ID = Path("/proc/sys/kernel/random/boot_id")
 
@@ -1472,7 +1474,7 @@ def rest() -> int:
 def check_failed() -> None:
     """After greenboot's unit has failed for good, and the PC runs on (KI-227): a note for the login and the page, where `record` leaves the one of a healthy
     start (E-760). Only a new terminal showed it before, in greenboot's words. Nothing when the unit only stops at a shutdown, or greenboot restarts the PC."""
-    if os.environ.get("SERVICE_RESULT", "success") == "success" or stopping():
+    if os.environ.get("SERVICE_RESULT", "success") == "success" or checked_now() or stopping():     # `record` ran, so the checks passed: greenboot failed only after that
         return
     try:
         names = FAILED_CHECK.findall(run(JOURNAL, 5))
@@ -2089,14 +2091,14 @@ def what_failed(e: dict) -> str:
     return f"{short(e) if e.get('version') else 'an unknown version'} ({e['digest'][7:19]}), {why}{' on ' + when if when else ''}"
 
 
-def take_anyway(entries: list[dict], running: dict) -> str:
-    """The command that loads the version which the address names, also one that updates skip; "" when none is skipped. bootc refuses with changes made by
-    rpm-ostree, and rpm-ostree takes an older version only with a word more (D-304)."""
-    if not entries:
+def take_anyway(entries: list[dict], running: dict, source: dict) -> str:
+    """The command that loads a newer version which updates skip; "" when none is skipped, or when it would load another one: the older version that TGOS has just
+    refused (D-304), because the address names that one now, or nothing at all on a PC on hold. bootc refuses with changes made by rpm-ostree."""
+    now, dev = tgos_version(running), "-dev" in address(running)                       # all developer builds have one number
+    newer = [e for e in entries if dev or now is None or (tgos_version(e) or now + (1,)) > now]
+    if not newer or any(e.get("by") == OLDER for e in entries) or follows(running, source).startswith(HELD):
         return ""
-    if not own_changes(running, None):
-        return "sudo bootc upgrade"
-    return "sudo rpm-ostree upgrade" + (" --allow-downgrade" if any(e.get("by") == OLDER for e in entries) else "")
+    return "sudo rpm-ostree upgrade" if own_changes(running, None) else "sudo bootc upgrade"
 
 
 def words(d: dict) -> str:
@@ -2195,9 +2197,9 @@ def facts() -> dict:
         entries, state = [], "unreadable"
     except ValueError:
         entries, state = [], "damaged"
-    out |= {"skipped_list": state, "skipped": [what_failed(e) for e in entries], "take": take_anyway(entries, running)}
+    out |= {"skipped_list": state, "skipped": [what_failed(e) for e in entries], "take": take_anyway(entries, running, source)}
     out["daily"], trouble = daily()
-    out["trouble"] = "" if out["updating"] or staged is not None else trouble                # what is loaded came after it, or matters more
+    out["trouble"] = "" if out["updating"] or staged is not None or out["not_written"] else trouble          # what is loaded came after it, or matters more
     entries = failed_here(entries)
     p = plan(doc, {e["digest"] for e in entries})           # root reads the list again in back-now: this person may not read it
     if p is RUNS and out["updating"] is None:                        # plan() takes "cannot be told" for an update that runs
@@ -2245,7 +2247,8 @@ def show_status() -> int:
         print("Versions that updates skip:")
         for e in f["skipped"]:
             print(f"  - {e}")
-        print(f"To take the newest version all the same: `{f['take']}`, then restart.")
+        if f["take"]:
+            print(f"To take the newest version all the same: `{f['take']}`, then restart.")
     else:
         print("Versions that updates skip: none.")
     print(f["daily"])

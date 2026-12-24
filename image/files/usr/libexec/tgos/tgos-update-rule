@@ -10,8 +10,9 @@ not written. A byte that is not UTF-8 does not make a file unreadable: the conta
 encoding/json) read it as U+FFFD and go on, and so does this program (KI-100). A policy.json in root's home is only named in the journal.
 
 A file that is damaged (empty, cut short by a power cut, a slip in an editor) ended all updates for good: the container tools load nothing with it. So it is replaced like a missing one,
-by the image's copy with TGOS's rule, and kept beside it as policy.json.damaged (E-760, D-388). The PC is never less strict with TGOS's images for it: the image's copy refuses what no
-rule names, and the rule is this version's. When the image's copy cannot be read either, nothing is written.
+by the image's copy with TGOS's rule, and kept beside it as policy.json.damaged (E-760, D-388). Whether a file that is JSON is damaged, the image's own skopeo says: a word that it does not
+know, a key twice or an empty list is enough for it. The PC is never less strict with TGOS's images for it: the rule for TGOS's addresses is this version's. Other registries are allowed as
+in the image's copy again, also where the damaged file refused them. When the image's copy cannot be read either, nothing is written.
 
 The keys that the rules name are files in /etc too, and an update keeps a changed one in the same way: a new key of a new version (after a theft, threat model R8) would never
 arrive (KI-101). So they are compared with the image's own copy in /usr/etc, which ostree keeps as the image has it, and put back if they differ, are missing or are links (D-072).
@@ -28,15 +29,19 @@ through the link, so the administrator's other rules stay), and a key file with 
 import errno
 import json
 import os
+import re
 import stat
+import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 RULES = Path("/usr/share/tgos/update-rules.json")
 POLICY = Path("/etc/containers/policy.json")
 DAMAGED = "policy.json.damaged"                                    # beside POLICY; no program reads it
 FROM_IMAGE = Path("/usr/etc/containers/policy.json")
+SKOPEO = "/usr/bin/skopeo"
 ROOTS_OWN = Path("/root/.config/containers/policy.json")          # /root is a link to /var/roothome: the file survives every update
 ETC = Path("/etc")
 IMAGE_ETC = Path("/usr/etc")                                       # the image's own /etc, as ostree keeps it
@@ -168,6 +173,36 @@ def repair(policy: dict, rules: dict) -> tuple[list[str], list[str]]:
     return wrong, removed
 
 
+def refused(data: str) -> str:
+    """Why the container tools load nothing with POLICY, whose text is DATA, in skopeo's words. "" when they take it, and when skopeo doesn't answer: a file that may be right stays. The
+    copy that skopeo is asked for does not exist; it reads the policy first. The image's own file needs no question."""
+    try:
+        if data == text_of(FROM_IMAGE):
+            return ""
+    except OSError:
+        pass
+    try:
+        p = subprocess.run([SKOPEO, "--policy", str(POLICY), "copy", "dir:/nonexistent", "dir:/nonexistent"], stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                           errors="replace", timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    why = re.search(r"invalid policy in [^\n]*", p.stderr) if p.returncode else None
+    return why[0].rstrip('"')[:300] if why else ""
+
+
+def keep(data: bytes) -> Path:
+    """DATA, a damaged policy.json, in a file beside POLICY that no program reads. An earlier one stays: a person's own rules may be only in there."""
+    there = POLICY.with_name(DAMAGED)
+    try:
+        free = not os.path.lexists(there) or read_file(there, MAX_POLICY) == data
+    except OSError:
+        free = False
+    if not free:
+        there = POLICY.with_name(f"{DAMAGED}-{time.strftime('%Y-%m-%d')}")
+    write(there, data, 0o600)
+    return there
+
+
 def roots_own() -> None:
     """The container tools read a policy.json in the caller's home before the one in /etc. Bazzite's updater and `ujust tgos-updates` are started with
     CONTAINERS_POLICY_JSON=/etc/containers/policy.json, so they do not; what root runs by hand does. Say so: this program cannot repair that file."""
@@ -199,6 +234,8 @@ def fix_policy(rules: dict) -> tuple[bool, bool]:
             source, why = FROM_IMAGE, "the file was not a regular file of a sane size"
             text = text_of(source)
         try:
+            if source == POLICY and (no := refused(text)):
+                raise ValueError(no)
             policy = json.loads(text)
             wrong, removed = repair(policy, rules)
         except (ValueError, AttributeError, TypeError) as e:          # no JSON, or not the shape of a policy
@@ -207,10 +244,9 @@ def fix_policy(rules: dict) -> tuple[bool, bool]:
             policy = json.loads(text_of(FROM_IMAGE))
             wrong, removed = repair(policy, rules)
             why = "the file was damaged"
-            log(4, f"{POLICY} is damaged ({e}), and nothing can be loaded with it: the image's copy with TGOS's rule goes in its place. The damaged file is kept as "
-                   f"{POLICY.with_name(DAMAGED)}; a rule that was added on this PC is only in that one")
+            log(4, f"{POLICY} is damaged ({e}), and nothing can be loaded with it: the image's copy with TGOS's rule goes in its place")
             try:
-                write(POLICY.with_name(DAMAGED), read_file(POLICY, MAX_POLICY), 0o600)
+                log(4, f"the damaged file is kept as {keep(read_file(POLICY, MAX_POLICY))}; a rule that was added on this PC is only in that one")
             except OSError as kept:
                 log(4, f"the damaged file could not be kept ({kept})")
     except (OSError, ValueError, AttributeError, TypeError) as e:

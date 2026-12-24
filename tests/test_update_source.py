@@ -154,8 +154,9 @@ def test_the_build_passes_the_variant_on_and_the_image_has_its_own_date():
 
 
 # --- at every start: the rule is still there (review PC-1 and UY-10) ----------------------------------------------------------------------------------------------------------
-def rule(tmp_path: Path, policy, monkeypatch, default=None):
+def rule(tmp_path: Path, policy, monkeypatch, default=None, skopeo="/nonexistent/skopeo"):
     m = module("update_rule", FILES / "usr/libexec/tgos/tgos-update-rule")
+    monkeypatch.setattr(m, "SKOPEO", str(skopeo))
     monkeypatch.setattr(m, "ROOT_UID", os.geteuid())           # the files of the test are the test user's, as root's are on a PC (failed for any run that is not root's)
     (tmp_path / "etc").mkdir()
     (tmp_path / "rules.json").write_text(json.dumps(us.rules_for(SRC)))
@@ -220,6 +221,58 @@ def test_a_missing_file_comes_back(tmp_path, monkeypatch):
 
 NO_POLICY = ["", "\0" * 300, "{ not json", json.dumps({"default": ANY})[:-4], "[]", "null", '"text"', "{}", '{"transports": {"docker": {}}}',
              *(json.dumps({"default": ANY, "transports": t}) for t in ([], None, {"docker": [1]}))]
+
+
+def a_skopeo(tmp_path: Path, says: str) -> Path:
+    """A stand-in: the words and the way out of the image's skopeo 1.25.1 (`skopeo --policy FILE copy dir:/nonexistent dir:/nonexistent`), and a note of what it was asked."""
+    f = tmp_path / "skopeo"
+    f.write_text(f"#!/bin/sh\necho \"$@\" >> {tmp_path}/asked\necho '{says}' >&2\nexit 1\n")
+    f.chmod(0o755)
+    return f
+
+
+SLIPS = {"a comment": lambda p: json.dumps(p | {"comment": "mine"}), "a key twice": lambda p: json.dumps(p)[:-1] + ', "default": [{"type": "reject"}]}',
+         "a wrong word": lambda p: json.dumps(p | {"default": [{"type": "rejct"}]}), "an empty list": lambda p: json.dumps(p | {"default": p["default"], "transports": p["transports"] | {"oci": {"": []}}})}
+
+
+@pytest.mark.parametrize("slip", SLIPS)
+def test_a_slip_that_only_the_container_tools_see_is_repaired_too(tmp_path, monkeypatch, capsys, slip):
+    """The file is JSON, and yet skopeo, podman and bootc refuse all of it: every update failed, and at every start this program said that all was well (review of E-760)."""
+    good, text = us.with_rules(BAZZITE, SRC), SLIPS[slip](us.with_rules(BAZZITE, SRC) | {"default": [{"type": "reject"}]})
+    real = shutil.which("skopeo")                              # where there is one, it judges the file itself
+    for n, skopeo in enumerate([a_skopeo(tmp_path, 'Error: loading trust policy: invalid policy in "x": Unknown key "comment"'), *([real] if real else [])]):
+        (tmp_path / str(n)).mkdir()
+        rc, now, written = rule(tmp_path / str(n), text, monkeypatch, default=good, skopeo=skopeo)
+        out = capsys.readouterr().out
+        assert rc == 0 and written and json.loads(now) == good and "is damaged (invalid policy in " in out, out
+        assert (tmp_path / str(n) / "etc/policy.json.damaged").read_text() == text
+    assert (tmp_path / "asked").read_text().splitlines() == [f"--policy {tmp_path}/0/etc/policy.json copy dir:/nonexistent dir:/nonexistent"]
+
+
+@pytest.mark.parametrize("says", ["Error: determining manifest MIME type for dir:/nonexistent: open /nonexistent/manifest.json: no such file or directory", "Error: something else", ""])
+def test_a_file_that_the_container_tools_take_or_do_not_judge_stays(tmp_path, monkeypatch, says):
+    policy = us.with_rules(BAZZITE, SRC)
+    policy["transports"]["docker"] |= OWN
+    rc, now, written = rule(tmp_path, policy, monkeypatch, default=us.with_rules(BAZZITE, SRC), skopeo=a_skopeo(tmp_path, says))
+    assert rc == 0 and not written and json.loads(now) == policy and (tmp_path / "asked").exists() and not (tmp_path / "etc/policy.json.damaged").exists()
+
+
+def test_the_images_own_file_costs_no_question(tmp_path, monkeypatch):
+    good = us.with_rules(BAZZITE, SRC)
+    assert rule(tmp_path, good, monkeypatch, default=good, skopeo=a_skopeo(tmp_path, "x"))[0] == 0 and not (tmp_path / "asked").exists()
+
+
+def test_a_second_damaged_file_does_not_destroy_the_first_one_that_was_kept(tmp_path, monkeypatch, capsys):
+    """A person's own rules can be only in there, as the journal says."""
+    (tmp_path / "etc").mkdir()
+    (tmp_path / "etc/policy.json.damaged").write_text("my own rules")
+    monkeypatch.setattr(Path, "mkdir", (lambda real: lambda self, *a, **k: real(self, *a, **k | {"exist_ok": True}))(Path.mkdir))
+    for _ in range(2):
+        rc, now, written = rule(tmp_path, "", monkeypatch, default=us.with_rules(BAZZITE, SRC))
+        assert rc == 0 and written and json.loads(now) == us.with_rules(BAZZITE, SRC)
+    assert (tmp_path / "etc/policy.json.damaged").read_text() == "my own rules"
+    later, = (tmp_path / "etc").glob("policy.json.damaged-*")
+    assert later.read_text() == "" and later.name in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("text", NO_POLICY, ids=lambda t: t[:40].replace("\0", "0"))
