@@ -11,6 +11,7 @@
 # A push that changes this file starts them; an empty list starts nothing.
 silent-chip on-this-build updates a-security-chip-that-linux-cannot-use
 update-without-chip on-this-build updates an-update-that-cannot-use-the-chip an-update-that-cannot-use-the-chip-and-starts-in-general-mode
+old-menus on-this-build updates a-chip-that-stops-with-an-update-under-a-menu-of-grub2-mkconfig a-chip-that-stops-with-an-update-under-a-menu-that-does-not-count
 refusing-chip on-this-build a-security-chip-that-stops-answering
 ordinary-starts on-this-build general-mode-chosen-and-taken-back a-single-version-that-fails-its-check
 updates-as-before on-this-build updates cuts-with-a-broken-update
