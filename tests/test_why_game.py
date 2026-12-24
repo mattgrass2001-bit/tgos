@@ -2347,7 +2347,8 @@ def test_a_changed_clock_gives_no_length_anywhere():
         assert "right away" not in text and not re.search(r"after \d+ (second|minute|hour)", text), k
         assert w.title.startswith(("Game X closed: ", "Game X closed with ", "Game X crashed")) or not w.title, w.title
         assert "This account couldn't read the system's list" not in text
-        assert text.count("The PC's clock changed while it ran, so there's no telling how long it ran or whether it crashed.") == bool(w.title)
+        whether = "" if k.get("crash") else " or whether it crashed"                     # a recorded crash is one, whatever the clock did
+        assert text.count(f"The PC's clock changed while it ran, so there's no telling how long it ran{whether}.") == bool(w.title)
 
 
 def test_only_the_anti_cheat_that_the_tool_belongs_to_is_said_to_need_it():

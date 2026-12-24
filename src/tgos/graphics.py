@@ -380,7 +380,7 @@ AFTER_AN_UPDATE = "If it began with an update of TGOS, the Updates page of the T
 ONCE = f"{KEYS}, once, and wait two minutes: the PC should close everything and restart."      # not twice: the second press restarts at once (D-290)
 OR_ELSE = "Pressed again, the keys restart it at once, and what's not saved is lost. If they do nothing, hold the power button."
 RESTART = f"Restart the PC before you play again. If the screen stays black, {ONCE} {OR_ELSE}"
-STUCK = "If it doesn't close, press Stop in Steam, or say yes if the system asks whether to end it. The same goes for any other program that froze or closed."
+STUCK = "If it doesn't close, {}say yes if the system asks whether to end it. The same goes for any other program that froze or closed."
 
 
 def advice(s: Stop) -> list[str]:
@@ -398,17 +398,18 @@ def _report(s: Stop, title: str, summary: str, what: list[str], todo: list[str],
                    [Section(x.heading, [clean(line, problems.MAX_LINE) for line in x.lines]) for x in sections], str(uuid.UUID(boot)) if boot else "")
 
 
-def in_the_game(s: Stop, name: str) -> Problem:
+def in_the_game(s: Stop, name: str, launcher: str = "Steam") -> Problem:
     """The card stopped while a game ran, and the game has not ended. `name`: empty where nothing says that it was this game's picture."""
+    stuck = STUCK.format(f"press Stop in {launcher}, or " if launcher in ("Steam", "Heroic") else "")
     when, game = f"at {clock(s.at)}" + (f", while {name} was running" if name else ""), name or "the game"
     if not s.fine:
         say, todo = f"That was {when}, and {how(s)}. Save what you can, and restart the PC.", ["Save what you can in other programs."]
     elif s.all:                                              # what was in the card's memory is lost: Steam and the game have usually ended then (KI-335)
-        say, todo = (f"That was {when}. The driver restarted the card, but open programs lost their picture. If the game or Steam is gone, just start it again. If it's frozen, close it with Alt+F4 first.",
-                     [f"If {game} or Steam is gone, start it again. If it's frozen, close it with Alt+F4 first. {STUCK}", AFTER_THAT])
+        say, todo = (f"That was {when}. The driver restarted the card, but open programs lost their picture. If the game or {launcher} is gone, just start it again. If it's frozen, close it with Alt+F4 first.",
+                     [f"If {game} or {launcher} is gone, start it again. If it's frozen, close it with Alt+F4 first. {stuck}", AFTER_THAT])
     else:
         say, todo = (f"That was {when}, and {how(s)}. If the game is frozen, close it with Alt+F4 and start it again. Otherwise just keep playing.",
-                     [f"If {game} is frozen, close it with Alt+F4 and start it again. {STUCK}", AFTER_THAT])
+                     [f"If {game} is frozen, close it with Alt+F4 and start it again. {stuck}", AFTER_THAT])
     return _report(s, f"The graphics card {did(s)}", say, [f"The graphics card {did(s)} {when}, and {how(s)}. {effect(s)}"], [*todo, *advice(s)], s.boot)
 
 

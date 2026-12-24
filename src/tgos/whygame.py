@@ -412,17 +412,19 @@ def by_hand(s: Session) -> bool:
     return s.launcher == "steam" and len(s.app) > 9
 
 
-VERIFIED = ("epic", "gog", "amazon")        # the stores whose games Heroic can check and repair
+def heroic_checks(s: Session) -> bool:
+    """Can Heroic check and repair this game's files? Only those that it installed itself from a store that has lists of them."""
+    return s.heroic is not None and s.heroic.store in ("epic", "gog", "amazon") and not s.heroic.managed
 
 
 def files(s: Session) -> str:
-    return "check the game's files in Steam" if s.launcher == "steam" and not by_hand(s) else "check the game's files in Heroic" if s.heroic and s.heroic.store in VERIFIED else "install the game again"
+    return "check the game's files in Steam" if s.launcher == "steam" and not by_hand(s) else "check the game's files in Heroic" if heroic_checks(s) else "install the game again"
 
 
 def again(s: Session, when: str = "") -> list[str]:
     """How to do what a summary asks for after a crash or an end without a reason, and what to try after that. `when`: only then."""
     where = ("in Steam, open the game's Properties > Installed Files and pick Verify integrity" if s.launcher == "steam" and not by_hand(s) else
-             "in Heroic, open the game's page, then the menu with the three dots, and pick Verify and Repair" if s.heroic and s.heroic.store in VERIFIED else "")
+             "in Heroic, open the game's page, then the menu with the three dots, and pick Verify and Repair" if heroic_checks(s) else "")
     proton = {"steam": "in Steam, open the game's Properties > Compatibility", "heroic": "in Heroic, open the game's Settings and pick another Wine Version"}.get(s.launcher)
     return [*([f"{when or 'How to '}check the game's files: {where}."] if where else [f"{when}{files(s)}."] if when else []),
             *([f"Still no luck? Try another Proton version: {proton}."] if proton and s.proton else [])]
@@ -476,7 +478,8 @@ def explain(f: Facts) -> Why:
     ac = words(acs) or "an anti-cheat"
     kind = one_kind(f.entries)
     shut_out = kind in ("windows", "pending")
-    v2 = not s.heroic and any(e.get("profile") == "eac-linux-v2" and games.advice(e).kind in ("open", "verified") for e in f.entries)
+    v2 = any(e.get("profile") == "eac-linux-v2" and games.advice(e).kind in ("open", "verified") for e in f.entries)
+    v2, not_epics_way = v2 and not s.heroic, v2 and bool(s.heroic)      # Epic names its own launcher as the way to play Fortnite on Linux, so nothing that holds there is said about a start from Heroic
     ifyou = "" if at_once else f" {IF_YOU}"
     refused = next((x for x in f.said if not x.ok), None)
     let_in = [x for x in f.said if x.ok]                          # its log says that it started, or that the player may play: then nothing else blames it
@@ -509,9 +512,9 @@ def explain(f: Facts) -> Why:
 
     if f.memory and f.memory.game:
         return _memory(f, True, True)
-    if s.heroic and s.heroic.refused and s.lasted <= AT_ONCE:     # nothing of the game ran, so nothing of it can have refused anything
-        return Why("not_started", "said", titled(f, NOT_STARTED), f"Heroic didn't start the game. It wrote: \"{s.heroic.refused.rstrip('.')}\". Fix that in Heroic, then start the game again.", [], [], True,
-                   not s.heroic.told)
+    if s.heroic and s.heroic.refused and not f.signal and not s.signal:      # nothing of the game ran, so nothing of it can have refused anything
+        do = HEROIC_MEANS.get(s.heroic.refused, "Fix that in Heroic, then start the game again.")
+        return Why("not_started", "said", titled(f, NOT_STARTED), f"Heroic didn't start the game. It wrote: \"{s.heroic.refused.rstrip('.')}\". {do}", [], [], True, not s.heroic.told)
     if f.drive_gone and (failed or f.signal):
         return Why("drive", "likely", closed(f, "its drive is gone"),
                    f"The drive with this game isn't there any more. {LIKELY} Plug it in again, or restart the PC if it's a built-in drive. Then restart Steam and start the game.",
@@ -521,6 +524,8 @@ def explain(f: Facts) -> Why:
         return Why("runtime", "likely", closed(f, "a part of its anti-cheat is missing"), f"It needs a free tool from Steam that isn't installed. {LIKELY} {_runtime(f)[0]}",
                    [_wrote(refused)] if refused else [], [], True, soon)
     if refused and (early or not f.timed or refused.who == "Fortnite"):               # a game that ran on for longer did not end because of it
+        if refused.code == 204 and not_epics_way:
+            return Why("refused", "said", closed(f, "its anti-cheat didn't start"), f"Epic's own launcher is the way to play {f.name} on Linux. Start it from there.", [_wrote(refused)], [], True, True)
         return _refused(f, refused, kind, use, lacks, MODE_FIX if general else _next(f, missing), v2)
     if f.graphics and not f.shut and not no_start:                                    # also before `stopped`: a game that stands still is ended with Steam's button
         else_ = apart()
@@ -540,7 +545,7 @@ def explain(f: Facts) -> Why:
     if crashed:
         else_ = apart()
         fine = "" if not acs or shut else "Easy Anti-Cheat had already let it start, so this looks like an ordinary crash." if loaded else (
-            "This looks like an ordinary crash, not like a failed security check." if early and not else_ else "")
+            "This looks like an ordinary crash, not like a failed security check." if early and not else_ and not not_epics_way else "")
         do = (f"Start it again. If it keeps crashing, {files(s)}." if early or not f.timed else
               f"If you were just closing it, nothing's wrong: some games crash on the way out. If not, start it again, and if it keeps crashing, {files(s)}.")
         return Why("crash", "recorded", titled(f, f" crashed{when}"), told(else_, use[0]) if shut else told(fine, do, else_), _recorded(f),
@@ -742,6 +747,10 @@ EAC_MEANS = {
 EAC_UNKNOWN = ("Easy Anti-Cheat reported a problem", "It wrote: \"{words}\".", "Start the game again. If it keeps happening, search for that message on the game's support pages.", [])
 
 SIGNALS_HERE = (("secure_boot", "SB-1", "Secure Boot"), ("tpm", "TPM-1", "a security chip (TPM 2.0)"))       # what publishers name, and TGOS's check of the same thing
+HEROIC_MEANS = {
+    "No saved credentials": "That means that you're signed out of Epic there. Sign in to Epic again in Heroic, then start the game.",
+    "An exception occurred when launching the game": "Its log of the game says more: right-click the game in Heroic's library and pick Logs.",
+}
 NO_START = (126, 127)
 NOT_STARTED = " couldn't start"
 # A box that the anti-cheat shows itself, which TGOS cannot see (evidence/why-game-quit/README.md).
@@ -783,8 +792,8 @@ def details(f: Facts, w: Why) -> list[str]:
     """The facts behind the explanation, each once: what the summary and the title say already is not repeated."""
     s, said = f.session, f"{w.title} {w.summary}"
     no_reason = w.cause in ("unknown", "error", "crash")
-    out = [*w.reason, f"That was at {clock(s.start)}." if w.cause == "not_started" else f"It ran from {clock(s.start)} to {clock(f.shut or s.end or s.start)}{'' if for_how_long(f.lasted) in w.title else f' ({for_how_long(f.lasted)})'}." if f.timed else
-           f"It started at {clock(s.start)}. The PC's clock changed while it ran, so there's no telling how long it ran or whether it crashed." if s.clock_moved else
+    out = [*w.reason, f"That was at {clock(s.start)}." if w.cause == "not_started" else f"It ran from {clock(s.opened)} to {clock(f.shut or s.end or s.start)}{'' if for_how_long(f.lasted) in w.title else f' ({for_how_long(f.lasted)})'}." if f.timed else
+           f"It started at {clock(s.start)}. The PC's clock changed while it ran, so there's no telling how long it ran{'' if f.signal or s.signal in gamelogs.SIGNALS else ' or whether it crashed'}." if s.clock_moved else
            f"Steam found it already running at {clock(s.start)}, and it ended at {clock(s.end or s.start)}."]
     if f.shut:
         out.append(("" if "by its own log" in said else "Its own log says that it shut down normally.") + (f" A process that was left over crashed at {clock(f.crashed_after)}." if f.crashed_after else ""))
@@ -903,7 +912,7 @@ def later(x: Session, s: Session) -> bool:
 def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=gamelogs.run_bounded) -> Facts:
     """Everything the logs and the game list say about one start."""
     name, own, there = identify(s, home, entries)
-    f = Facts(s, name, own, gamelogs.shipped_anti_cheats(there.folder), ready=s.ready)
+    f = Facts(s, name, own, gamelogs.shipped_anti_cheats(None if s.heroic and s.heroic.much_else else there.folder), ready=s.ready)
     if s.launcher == "steam":
         prefix = there.prefix
         if s.proton:
@@ -919,6 +928,8 @@ def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=game
     own_log = gamelogs.fortnite_says(home, s) if s.app == "Fortnite" else gamelogs.OwnLog()
     f.said = [x for x in (own_log.said, gamelogs.eac_said(prefix, s)) if x]
     crash = gamelogs.crash_of(s, run)
+    if s.heroic and s.heroic.stopped and crash.signal and 0 < crash.at < s.heroic.stopped - AFTER:
+        s.heroic.stopped = None                              # it had crashed before somebody pressed Stop to get rid of what was left
     f.checks, f.signal, f.crashed_before, f.shut = checks, crash.signal, crash.earlier, own_log.closed
     f.graphics, f.graphics_other, f.graphics_read = stopped_card(s, f.shut or s.end, bool(f.signal), run)
     f.memory, f.woke = just_before(s, f.shut or s.end, run)
@@ -941,7 +952,7 @@ def its_own(s: Session, pid: int, name: str, at: float, end: float) -> bool:
     if not name or LAUNCHERS.search(name):
         return False
     if s.heroic:                                                  # its log names no process either, but the game's folder
-        return at >= end - FULL_ITSELF and gamelogs.lies_in(s.heroic.folder, name)
+        return at >= end - FULL_ITSELF and s.heroic.has(name)
     if gamelogs.named_like(s, name):
         return at >= end - FULL_ITSELF
     return at >= end - FULL_UNLISTED and not graphics.beside_a_game(name) and not (s.launcher == "epic" and s.exit_code == 0)
@@ -1032,7 +1043,7 @@ def read_logs(home: Path) -> tuple[list[Session], list[Session]]:
         count = log.count
     for s in map(gamelogs.heroic_start, gamelogs.heroic_logs(home)):
         if s is not None and s.end is not None:
-            out.append((s.wrote_end, s))
+            out.append((s.wrote_end if s.wrote_end <= time.time() + 60 else 0.0, s))      # a time that is still to come was written while the clock was wrong
         elif s is not None:
             running.append(s)
     return [s for _, s in sorted(out, key=lambda x: x[0])], running
@@ -1137,8 +1148,8 @@ class Watcher:
             self._read(follow, log, new)
         ended = self.heroic.look(self.home)
         self._runs(self.heroic, self.looked)
-        for s in ended:
-            self._ended(s, self.heroic, self.looked)
+        for s in ended:                                          # an old end that turns up now is no news: somebody has put a copy of Heroic's folder back
+            self._ended(s, self.heroic, self.looked and (id(s) in self.turns or time.time() - s.wrote_end < gamelogs.RECENT))
         self.looked = True
         self._hand_over()
 
@@ -1158,7 +1169,8 @@ class Watcher:
                 self.turns[id(x)] = (self.count if fresh else x.start / 1e11 if x.start >= self.born - 5 else 0), x
 
     def _ended(self, s: Session, log, fresh: bool) -> None:
-        self.over = max(self.over, self.turns.pop(id(s), (0, s))[0])
+        turn = self.turns.pop(id(s), (0, s))[0]
+        self.over = self.over if s.is_heroic else max(self.over, turn)      # Heroic that was opened from Steam and closed says nothing about the game that runs
         if fresh and not s.is_heroic:
             self.waiting[s.launcher, s.app] = time.monotonic(), s, log
 
@@ -1354,7 +1366,7 @@ def check_card(m: re.Match, home: Path, entries: list[dict] | None, tell=None, r
     if g.state == "open" and 0 <= time.time() - at < graphics.LAST_WORD:         # it has stopped once more since the watcher looked, and the driver's last word is still to come
         time.sleep(graphics.SETTLE)
         return check_card(m, home, entries, tell, run)
-    p = graphics.in_the_game(g, identify(s, home, game_entries() if entries is None else entries)[0] if graphics.touches(g, pids) else "")
+    p = graphics.in_the_game(g, identify(s, home, game_entries() if entries is None else entries)[0] if graphics.touches(g, pids) else "", LAUNCHER_NAMES[launcher])
     graphics.save(p, home)
     if show is _tell_card:                                       # it can wait a minute for the desktop: not if the game has ended by then, or its end has told it
         show = functools.partial(_tell_card, still=lambda: any(map(same, read_logs(home)[1])) and not graphics.was_told(home, g))
@@ -1442,7 +1454,8 @@ def in_a_line(f: Facts, w: Why) -> str:
     if s.clock_moved:
         return "The PC's clock changed while it ran, so there's no telling whether it crashed." + said
     if f.signal is None:
-        return ("It left no error. TGOS can't see crashes of games whose launcher runs as a Flatpak." if s.flatpak and not s.heroic else "It left no error, but this account couldn't read the system's list of crashes.") + said
+        return ("Heroic doesn't note whether a game ended with an error, and this account couldn't read the system's list of crashes." if s.heroic else
+                "It left no error. TGOS can't see crashes of games whose launcher runs as a Flatpak." if s.flatpak else "It left no error, but this account couldn't read the system's list of crashes.") + said
     why = "it may have crashed without leaving a record: " if s.proton else ""               # Wine can catch the fault and end in order
     return ("Heroic doesn't note whether a game ended with an error. There's no crash report, so it looks like a normal end." if s.heroic else "It left no error and no crash report, so it looks like a normal end.") + (f" If you didn't close it, {why}{LOOK[0].lower()}{LOOK[1:]}" if why or f.timed and f.lasted <= EARLY else "") + said
 
@@ -1454,7 +1467,7 @@ def no_end(s: Session, name: str) -> str:
     """A start without an end in the launcher's log."""
     start, launcher = problems.local_time(problems.utc(s.start)), LAUNCHER_NAMES[s.launcher]
     if s.heroic and s.heroic.quiet:
-        return (f"{name} started at {start}. Its logs are switched off in Heroic, so there's no telling how it closed. To switch them on, open the game's Settings > Advanced in Heroic and tick "
+        return (f"{name} started at {start}. Its logs are switched off in Heroic, so there's no telling {'how it closed' if _started_before(s) else 'whether it still runs or how it closed'}. To switch them on, open the game's Settings > Advanced in Heroic and tick "
                 "\"Enable verbose logs\".")
     if _started_before(s):                                       # it cannot be running
         return f"{name} started at {start} and was still open when the PC or {launcher} went off. If the PC crashed, `ujust tgos-why list` shows the report."

@@ -23,8 +23,8 @@ MANGOHUD = ("Launch aborted: Mangohud is enabled, but `mangohud` executable coul
 
 
 def clock(at: float) -> str:
-    """The time of day as the Flatpak writes it: without a date, and in UTC."""
-    return time.strftime("(%H:%M:%S)", time.gmtime(at))
+    """The time of day as Heroic writes it: without a date, and in this PC's zone."""
+    return time.strftime("(%H:%M:%S)", time.localtime(at))
 
 
 class Heroic:
@@ -38,8 +38,10 @@ class Heroic:
         with (self.logs / "heroic.log").open("a") as f:
             f.writelines(f"{clock(at)} {x}\n" for x in lines)
 
-    def ran(self, app="Quail", runner="legendary", title="Game X", start=T0, lasted: float | None = 14, output=("game says hello",), prefix=True, quiet=False, folder=None, error=""):
-        """One start of a game. LASTED None: it has not ended."""
+    def ran(self, app="Quail", runner="legendary", title="Game X", start=T0, lasted: float | None = 14, output=("game says hello",), prefix=True, quiet=False, folder=None, error="",
+            before=(), prepared=0, managed=False, after=()):
+        """One start of a game. LASTED None: it has not ended. BEFORE: what stands before Heroic's own words, PREPARED: how many seconds Heroic needed before it started the game, AFTER: what a script of the
+        player's wrote when it was over."""
         d, folder = self.logs / f"games/{app}_{runner}", folder or self.home / "Games/Heroic" / app
         d.mkdir(exist_ok=True)
         folder.mkdir(parents=True, exist_ok=True)
@@ -47,12 +49,15 @@ class Heroic:
         if log.exists():
             log.replace(d / "launch.log.old")
         settings = {"preferSystemLibs": False, "enviromentOptions": [{"key": "TOKEN", "value": "SECRET"}], **({"winePrefix": str(self.prefix)} if prefix else {})}
-        head = [f'{t} [INFO]:    Launching "{title}" ({runner})', f"{t} [INFO]:    Native? {str(not prefix).lower()}", f"{t} [INFO]:    Installed in: {folder} ", "",
+        head = [f'{t} [INFO]:    Launching "{title}" ({runner})', f"{t} [INFO]:    Native? {str(not prefix).lower()}", f"{t} [INFO]:    Installed in: {folder} ", *([f"{t} [INFO]:    Managed by a third-party app: The EA App "] if managed else []), "",
                 f"{t} [INFO]:    System Info: ", "GPUs:", "", f"{t} [INFO]:    Game Settings: {json.dumps(settings, indent=2)} ", f" Stored at: {self.home}/x.json ", ""]
-        body = [f"{t} [ERROR]:   {error}"] if error else [f"{t} [INFO]:    Launching {title}: TOKEN=SECRET /app/bin/legendary launch {app}", *output]
+        tool = [] if runner in ("sideload", "zoom") else [f"{clock(start + prepared)} [INFO]:    Game Output: "]
+        if runner == "legendary" and not managed and not any(x.startswith(("[cli]", "Traceback")) for x in output):
+            tool += [f"[cli] INFO: Launching {app}..."]
+        body = [f"{t} [ERROR]:   {error}"] if error else [f"{t} [INFO]:    Launching {title}: TOKEN=SECRET /app/bin/legendary launch {app}", "", *tool, *output]
         if quiet:
             head, body = [f"{t} [WARNING]: IMPORTANT: Logs are disabled", f"{t} [WARNING]: Enable verbose logs in Game's settings > Advanced tab > 'Enable verbose logs' before reporting an issue."], []
-        log.write_text("\n".join([*head, *body, *([END] if lasted is not None and not quiet else [])]) + "\n")
+        log.write_text("\n".join([*before, *head, *body, *([f"Running script after {title} (/x/after.sh)", *after] if after else []), *([END] if lasted is not None and not quiet else [])]) + "\n")
         os.utime(log, (start + (lasted or 0),) * 2)
         os.utime(d, (start, start))
         self.says(f"[INFO]:    [Backend]:         Launching {title} ({app})", f"[DEBUG]:   [Backend]:         Logging to file(s) {log}", at=start)
@@ -104,11 +109,26 @@ def test_the_start_and_the_end_are_those_of_the_files(heroic, monkeypatch, zone)
 
 
 def test_another_log_beside_it_does_not_move_the_start(heroic, monkeypatch):
-    """Heroic writes its log of an update or a repair into the same folder: then the time of day in the log counts, in this PC's zone or in UTC."""
+    """Heroic writes its log of an update or a repair into the same folder: then the time of day in the log counts."""
     log = heroic.ran(lasted=4000)
-    os.utime(log.parent, (T0 + 900.0 * 77 + 300,) * 2)
-    s, = W.sessions(heroic.home)
-    assert s.start == T0 and s.end == T0 + 4000
+    (log.parent / "repair.log").write_text("x")
+    for later in (900 * 77 + 300, 900 * 77):                     # ... also if the two happen to differ by a zone's quarters of an hour
+        os.utime(log.parent / "repair.log", (T0 + later + 40,) * 2)
+        os.utime(log.parent, (T0 + later,) * 2)
+        s, = W.sessions(heroic.home)
+        assert s.start == T0 and s.end == T0 + 4000 and not s.clock_moved
+
+
+def test_the_time_of_day_is_of_the_day_before_over_a_change_of_the_clocks(heroic, monkeypatch):
+    monkeypatch.setenv("TZ", "America/Chicago")
+    time.tzset()
+    try:
+        began, end = time.mktime((2026, 10, 31, 23, 0, 0, 0, 0, -1)), time.mktime((2026, 11, 1, 4, 0, 0, 0, 0, -1))
+        assert end - began == 6 * 3600
+        assert L.started_at(23 * 3600, end + 70, end, True, True) == began
+    finally:
+        monkeypatch.undo()
+        time.tzset()
 
 
 def test_the_package_of_heroic_is_read_too(pc):  # noqa: F811
@@ -160,6 +180,29 @@ def test_only_a_stop_of_this_start_counts(heroic):
     assert f.session.app == "Quail_legendary" and not f.session.heroic.stopped and w.cause == "unknown"
 
 
+def test_only_a_stop_shortly_before_the_end_counts(heroic):
+    """Closing Heroic during a download writes the same words as closing it during a game."""
+    heroic.ran(lasted=900, prefix=False, output=[CRASH])
+    for at, cause in ((T0 + 600, "crash"), (T0 + 4000, "crash"), (T0 + 86400 + 100, "crash"), (T0 + 895, "stopped")):
+        heroic.says("[INFO]:    [Backend]:         Trying to kill legendary", at=at)
+        assert why(heroic.home)[1].cause == cause, at - T0
+
+
+def test_a_crash_before_the_stop_wins(heroic):
+    """The game's program had crashed, something of it stayed open, and the player pressed Stop."""
+    heroic.ran(lasted=900)
+    heroic.stop(at=T0 + 899)
+    exe = str(heroic.home / "Games/Heroic/Quail/Game.exe")
+    assert why(heroic.home, crash(5, 11, T0 + 840, "Game.exe", exe))[1].cause == "crash"
+    assert why(heroic.home, crash(5, 11, T0 + 899.5, "Game.exe", exe))[1].cause == "stopped"      # some programs crash because they are ended
+
+
+def test_cyberpunk_with_mods_is_stopped_under_another_number(heroic):
+    heroic.ran("1423049311", "gog", lasted=400)
+    heroic.says('[INFO]:    [Gog]:             Abort command "gogdl launch /x/Cyberpunk 1597316373 --platform windows"', at=T0 + 399)
+    assert why(heroic.home)[1].cause == "stopped"
+
+
 def test_a_stop_is_found_after_heroic_was_started_again(heroic):
     heroic.ran()
     heroic.stop()
@@ -194,6 +237,43 @@ def test_a_crash_that_systemd_recorded_belongs_to_the_game_by_its_file(heroic):
     assert "It left no crash report." in text
 
 
+def test_a_crash_of_another_program_is_not_the_games(heroic, tmp_path):
+    folder = heroic.home / "Games/Heroic/Quail"
+    inside = {"python3": folder / "python3", "winedevice.exe": folder / "pfx/drive_c/windows/winedevice.exe"}
+    heroic.ran(prefix=False)
+    for x in inside.values():
+        x.parent.mkdir(parents=True, exist_ok=True)
+        x.write_text("")
+    (tmp_path / "link").symlink_to(folder)
+    for comm, exe, at, cause in (("python3", "/usr/bin/python3", 14, "unknown"), ("python3", "/x/wine-preloader", 14, "crash"), ("python3", "", 14, "crash"), ("other", str(inside["python3"]), 14, "crash"),
+                                 ("winedevice.exe", "/x/wine64-preloader", 14, "unknown"), ("python3", str(inside["python3"]), 14 + W.AFTER + 5, "unknown")):
+        assert why(heroic.home, crash(5, 11, T0 + at, comm, exe))[1].cause == cause, (comm, exe, at)
+    heroic.ran(prefix=False, folder=tmp_path / "link")            # a folder of games that is a link to another drive
+    assert why(heroic.home, crash(5, 11, T0 + 14, "GameThread", str(inside["python3"])))[1].cause == "crash"
+    assert not L.heroics_crash(why(heroic.home)[0].session, "app-steam-app5-9.scope", "python3", str(inside["python3"]), T0 + 14.0)
+
+
+def test_a_folder_that_holds_much_else_counts_only_itself(heroic):
+    """A game that the player added by hand can lie in the Downloads. Heroic then names that folder as the game's."""
+    for folder, much in (("/home/u", True), ("/var/home/u/Downloads", True), ("/run/media/u/Disk", True), ("/mnt/games", True), ("/opt/x/y", True), ("/usr/bin", True), ("/", True),
+                         ("/home/u/Games/Quail", False), ("/run/media/u/Disk/Quail", False), ("/mnt/games/Quail", False), ("/app/x", False)):
+        for store in ("heroic", "epic"):
+            assert L.Heroic(store=store, folder=L.Path(folder)).much_else == (much and store == "heroic"), folder
+    folder = heroic.home / "Downloads"
+    (folder / "Other").mkdir(parents=True)
+    for x in ("Game.x86_64", "Other/other"):
+        (folder / x).write_text("")
+    for name, much, found in (("Game.x86_64", True, True), ("other", True, False), ("other", False, True)):
+        assert L.lies_in(folder, name, much_else=much) == found == L.lies_in(folder, "x", str(next(folder.rglob(name))), much_else=much)
+    assert not L.lies_in(L.Path("/usr/bin"), "sh") and not L.lies_in(L.Path("/usr/bin"), "sh", "/usr/bin/sh")
+
+
+def test_a_list_of_crashes_that_cannot_be_read_is_said_without_a_claim_about_errors(heroic):
+    heroic.ran(lasted=4000)
+    f, w, text = why(heroic.home, lambda argv, **k: types.SimpleNamespace(returncode=1, stdout="", stderr="no"))
+    assert f.signal is None and "Heroic doesn't note whether a game ended with an error, and this account couldn't read the system's list of crashes." in text
+
+
 def test_a_start_that_heroic_refused_is_told_in_its_words(heroic):
     heroic.ran(lasted=0, error=MANGOHUD)
     f, w, text = why(heroic.home)
@@ -209,8 +289,99 @@ def test_what_the_tool_for_epics_games_says_is_told_too(heroic):
 
 
 def test_a_line_of_the_game_that_looks_like_a_refusal_is_none_once_it_ran(heroic):
-    heroic.ran(lasted=900, output=["[cli] ERROR: no such map"])
+    for lasted in (30, 900):
+        heroic.ran(lasted=lasted, output=["[cli] INFO: Launching Quail...", "[cli] ERROR: no such map"])
+        assert why(heroic.home)[1].cause == ("unknown" if lasted == 30 else "normal")
+        heroic.ran(lasted=lasted, runner="gog", output=["[cli] ERROR: no such map", "Launch aborted: by me", "(01:01:01) [ERROR]:   Launch aborted: by me", "more"])
+        assert why(heroic.home)[1].cause == ("unknown" if lasted == 30 else "normal")
+    heroic.ran(start=T0 + 1000, output=["[cli] ERROR: no such map"])
+    assert why(heroic.home, crash(5, 11, T0 + 1014, "Game.exe", str(heroic.home / "Games/Heroic/Quail/Game.exe")))[1].cause == "crash"
+
+
+TRACE = ["Traceback (most recent call last):", '  File "/x/legendary/cli.py", line 1, in main', "    raise ValueError('No saved credentials')"]
+
+
+@pytest.mark.parametrize("k, words, notice", (
+    (dict(lasted=200, output=["[cli] INFO: Logging in...", "[cli] ERROR: Login failed, cannot continue!"]), "Login failed, cannot continue!", True),
+    (dict(lasted=2, output=[*TRACE, "ValueError: No saved credentials"]), "No saved credentials\". That means that you're signed out of Epic there. Sign in to Epic again in Heroic", False),
+    (dict(lasted=2, output=[*TRACE, "requests.exceptions.HTTPError: 403 Client Error for url: https://x/?token=SECRET"]), "requests.exceptions.HTTPError", False),      # an address can hold a token
+    (dict(lasted=200, runner="sideload", output=[], error=MANGOHUD), "Mangohud is enabled, but", False),
+    (dict(lasted=200, runner="sideload", output=[], error=MANGOHUD, after=["bye"]), "Mangohud is enabled, but", False),
+    (dict(lasted=1, runner="sideload", output=[], error="An exception occurred when launching the game:\n(01:01:01) [ERROR]:   Error: spawn TOKEN=SECRET ENOENT"),
+     "An exception occurred when launching the game\". Its log of the game says more", True),
+))
+def test_the_order_of_the_lines_says_that_a_game_was_not_started(heroic, k, words, notice):
+    heroic.ran(title="Rust", **k)                                 # a game that the list has as one that Linux isn't let into
+    f, w, text = why(heroic.home)
+    assert (w.cause, w.source, w.notify) == ("not_started", "said", notice) and words in w.summary, text
+    assert "SECRET" not in text and "anti-cheat" not in w.title + w.summary and "support Linux" not in text
+
+
+def test_an_error_of_heroics_after_the_games_start_is_no_refusal(heroic):
+    heroic.ran(lasted=20, output=["hello", "(01:01:01) [ERROR]:   An exception occurred when launching the game:", "(01:01:01) [ERROR]:   Error: x"])
+    assert why(heroic.home)[1].cause == "unknown"
+    heroic.ran(lasted=100, runner="sideload", output=[], error="An exception occurred when launching the game:", start=T0 + 50)
+    assert why(heroic.home)[1].cause != "not_started"
+
+
+@pytest.mark.parametrize("managed, lasted, cause", ((True, 30, "not_started"), (True, 300, "normal"), (False, 300, "not_started")))
+def test_a_game_of_the_ea_apps_has_no_line_that_says_it_starts(heroic, managed, lasted, cause):
+    heroic.ran(lasted=lasted, managed=managed, output=["[cli] INFO: Logging in...", "[cli] ERROR: no such map"])
+    assert why(heroic.home)[1].cause == cause
+
+
+def test_no_repair_in_heroic_is_offered_for_a_game_of_the_ea_apps(heroic):
+    for managed in (False, True):
+        heroic.ran(managed=managed, output=["[cli] INFO: Logging in...", CRASH])
+        f, w, text = why(heroic.home)
+        assert w.cause == "crash" and ("Verify and Repair" in text) != managed and ("install the game again" in w.summary) == managed
+
+
+@pytest.mark.parametrize("before", (
+    ["Running script before Game X (/x/before.sh)", 'the script says: Installed in: /x', '"winePrefix": "/x",'],
+    ["{t} [WARNING]: Offline Mode is on but the game does not allow offline mode explicitly."],
+    ["{t} [WARNING]: Wine version Proton-9 is not valid, trying another one."],
+))
+def test_what_stands_before_heroics_first_line_hides_no_start(heroic, before):
+    heroic.ran(before=[x.format(t=clock(T0)) for x in before], prefix=False, output=[CRASH])
+    f, w, _ = why(heroic.home)
+    assert w.cause == "crash" and f.session.start == T0 and f.session.heroic.folder == heroic.home / "Games/Heroic/Quail" and f.session.heroic.prefix is None
+
+
+def test_the_length_is_the_games_own_without_what_heroic_prepared(heroic):
+    heroic.ran(prefix=False, lasted=185, prepared=180, output=[CRASH])
+    f, w, text = why(heroic.home)
+    assert f.session.start == T0 and w.title.endswith(" crashed after 5 seconds") and w.notify
+    assert f"It ran from {W.clock(T0 + 180)} to {W.clock(T0 + 185)}." in text
+    heroic.ran(prefix=False, lasted=185, prepared=300, output=[CRASH], start=T0 + 500)                # a time of day that doesn't fit is none
+    assert why(heroic.home)[1].title.endswith(" crashed after 3 minutes")
+
+
+def test_what_the_game_prints_is_never_read_as_heroics_words(heroic):
+    """D-400: folder and Windows folder come from Heroic's own part of the log."""
+    heroic.ran(prefix=False, output=[f"{clock(T0)} [INFO]:    Installed in: /x/y ", '  "winePrefix": "/x/other",', '"winePrefix": "/x/\ty",', f"{clock(T0)} [INFO]:    Native? false"])
+    s = why(heroic.home)[0].session
+    assert s.heroic.prefix is None and not s.proton and s.heroic.folder == heroic.home / "Games/Heroic/Quail"
+
+
+def test_the_last_words_of_a_game_can_stand_behind_the_end(heroic):
+    """Two programs write into the log at once: seen in 1 to 2 of 100 ends with a stand-in for Heroic."""
+    log = heroic.ran(prefix=False)
+    with log.open("a") as f:
+        f.write("\n".join([*(f"frame {n}" for n in range(30)), CRASH]) + "\n")
+    os.utime(log, (T0 + 14, T0 + 14))
+    f, w, _ = why(heroic.home)
+    assert f.session.end == T0 + 14 and w.cause == "crash"
+
+
+def test_only_the_games_own_part_of_the_last_lines_counts(heroic):
+    heroic.ran(prefix=False, lasted=900, after=["cleaning", CRASH])
     assert why(heroic.home)[1].cause == "normal"
+    heroic.ran(prefix=False, lasted=900, start=T0 + 1000, output=[CRASH], after=["one", "two", "three", "four"])
+    assert why(heroic.home)[1].cause == "crash"
+    for line, cause in (("./start.sh: line 9:   153 Killed                  ./helper", "normal"), (CRASH.replace("Segmentation fault", "Killed"), "stopped")):
+        heroic.ran(prefix=False, lasted=900, start=T0 + 2000, output=[line])
+        assert why(heroic.home)[1].cause == cause, line
 
 
 def test_a_game_whose_logs_are_switched_off_says_so(heroic, monkeypatch, capsys):
@@ -230,6 +401,18 @@ def test_no_check_of_this_pc_is_made_the_reason(heroic):
     bad = W.Checks([], list(W.PLAIN), [], {}, "protected")
     f, w, text = why(heroic.home, checks=bad)
     assert f.entries and f.name == "Fortnite" and w.cause == "unknown" and "Secure Boot" not in w.title + w.summary
+
+
+def test_epics_own_launcher_is_named_for_fortnite(heroic, pc):  # noqa: F811
+    """Epic starts Fortnite on Linux only from its own launcher (D-101). What Easy Anti-Cheat says elsewhere is nothing about the publisher."""
+    heroic.ran("Fortnite", title="Fortnite", output=[CRASH])
+    bad = W.Checks([], list(W.PLAIN), [], {}, "protected")
+    f, w, text = why(heroic.home, checks=bad)
+    assert w.cause == "crash" and "security check" not in w.summary
+    heroic.ran("Fortnite", title="Fortnite", start=T0 + 500)
+    pc.eac("x", prefix=heroic.prefix / "pfx", code=204, words="No anti-cheat module has been found for this game and platform.", opened=T0 + 503, written=T0 + 505)
+    f, w, text = why(heroic.home)
+    assert (w.cause, w.source) == ("refused", "said") and "Epic's own launcher is the way to play Fortnite on Linux." in w.summary and "publisher" not in text and "Windows" not in w.summary
 
 
 def test_easy_anti_cheats_own_words_count(heroic, pc):  # noqa: F811
@@ -266,14 +449,37 @@ def test_the_system_closed_the_game_because_the_memory_was_full(heroic, monkeypa
         assert w.cause == "memory" and w.notify == sure and f.memory.game == sure, name
 
 
+@pytest.mark.parametrize("launcher, says, not_", (("heroic", "press Stop in Heroic, or say yes", "Steam"), ("epic", "If it doesn't close, say yes", "Steam"), ("steam", "press Stop in Steam, or say yes", "Heroic")))
+def test_a_card_that_stopped_during_a_game_names_the_right_launcher(heroic, monkeypatch, launcher, says, not_):
+    heroic.ran(lasted=None)
+    s = W.read_logs(heroic.home)[1][0]
+    s.launcher = launcher
+    monkeypatch.setattr(W, "read_logs", lambda home: ([], [s]))
+    stop = W.graphics.Stop(float(T0 + 50), float(T0 + 52), "amdgpu", "0000:03:00.0", state="recovered", all=True)
+    monkeypatch.setattr(W.graphics, "stops", lambda *a, **k: [stop])
+    shown = []
+    assert W.check(f"graphics-now-{T0 + 50}-{launcher}-Quail_legendary-{T0}", heroic.home, ENTRIES, lambda p, done: shown.append(P.as_text(p))) == 0
+    assert says in shown[0] and not_ not in shown[0]
+
+
+def test_a_game_without_logs_may_still_run(heroic, monkeypatch):
+    heroic.ran(quiet=True)
+    s, = W.read_logs(heroic.home)[1]
+    for before, says in ((False, "no telling whether it still runs or how it closed."), (True, "no telling how it closed.")):
+        monkeypatch.setattr(W, "_started_before", lambda x: before)
+        assert says in W.no_end(s, "Game X")
+
+
 # --- the watcher ---------------------------------------------------------------------------------------------------------------------------
 
 @pytest.fixture
 def watcher(heroic, monkeypatch):
     told = []
+    monkeypatch.setattr(time, "time", lambda: T0 - 1.0)           # it begins with the login
     w = W.Watcher(heroic.home, told.append)
     for x in ("SETTLE", "RELAUNCH", "QUIET"):
         monkeypatch.setattr(W, x, 0)
+    monkeypatch.setattr(time, "time", lambda: T0 + 100.0)
     return w, told
 
 
@@ -302,6 +508,76 @@ def test_the_watcher_tells_each_end_once(heroic, watcher):
     assert len(told) == 2
 
 
+def test_a_copy_of_heroics_folder_that_is_put_back_is_no_news(heroic, watcher):
+    w, told = watcher
+    heroic.ran("Now", lasted=None)
+    w.look()
+    for n in range(4):
+        heroic.ran(f"Old{n}", start=T0 - 86400 * (n + 1), prefix=False, output=[CRASH], lasted=None if n == 3 else 14)
+    w.look()
+    assert not told and w.runs().app == "Now_legendary"
+    games = heroic.logs / "games"                                 # ... and the whole folder away for one look
+    games.rename(heroic.logs / "away")
+    w.look()
+    (heroic.logs / "away").rename(games)
+    w.look()
+    assert not told
+    heroic.ran("Now", lasted=90)
+    w.look()
+    assert [s.app for s in told] == ["Now_legendary"]
+
+
+def test_words_behind_the_end_do_not_tell_it_twice(heroic, watcher, monkeypatch):
+    w, told = watcher
+    monkeypatch.setattr(W, "SETTLE", 1000)                        # the end still waits for what comes after it
+    w.look()
+    log = heroic.ran(prefix=False, lasted=60)
+    w.look()
+    with log.open("a") as f:
+        f.write(CRASH + "\n")
+    os.utime(log, (T0 + 61, T0 + 61))
+    w.look()
+    assert not told
+    monkeypatch.setattr(W, "SETTLE", 0)
+    w.look()
+    w.look()
+    assert [(s.app, s.signal) for s in told] == [("Quail_legendary", 11)]
+
+
+def test_a_game_that_outlived_heroic_is_not_the_running_one_for_ever(heroic, watcher):
+    w, told = watcher
+    heroic.ran(lasted=None)
+    w.look()
+    w.look()
+    assert w.runs().app == "Quail_legendary"
+    (heroic.logs / "heroic.log").replace(heroic.logs / "heroic.log.old")
+    heroic.says("[INFO]:    [Backend]:         System Information:")
+    w.look()
+    assert w.runs() is None and not told
+    heroic.ran(start=T0 + 50, lasted=None)
+    w.look()
+    w.look()
+    assert w.runs().start == T0 + 50
+
+
+def test_heroic_that_was_opened_from_steam_does_not_end_the_game_that_runs(heroic, pc, watcher):  # noqa: F811
+    w, told = watcher
+    heroic.ran(lasted=None)
+    pc.log.write_text("")
+    w.look()
+    pc.log.write_text("\n".join(x.replace("/x/.local/share/Steam/ubuntu12_32/reaper", '"/opt/Heroic/heroic"') for x in steam_lines("3123456789", T0 + 1, 4)) + "\n")
+    w.look()
+    assert not told and w.runs().app == "Quail_legendary"
+
+
+def test_an_end_that_is_still_to_come_hides_no_other(heroic):
+    """The PC's clock was ahead when that game ended."""
+    soon = int(time.time()) + 5 * 3600
+    heroic.ran("Ahead", start=soon)
+    heroic.ran()
+    assert [s.app for s in W.sessions(heroic.home)] == ["Ahead_legendary", "Quail_legendary"]
+
+
 def test_the_check_of_a_start_and_of_one_that_is_followed_by_another(heroic, monkeypatch, capsys):
     monkeypatch.setattr(W, "game_entries", lambda explicit=None: ENTRIES)
     shown = []
@@ -312,6 +588,14 @@ def test_the_check_of_a_start_and_of_one_that_is_followed_by_another(heroic, mon
     assert W.check(name, heroic.home, ENTRIES, shown.append, journal()) == 0 and [p.title for p in shown] == ['"Game X" crashed after 14 seconds']
     heroic.ran(start=T0 + 30, lasted=None)
     assert W.check(name, heroic.home, ENTRIES, shown.append, journal()) == 0 and len(shown) == 1 and W.STARTED_AGAIN in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("command, itself", (
+    ("/usr/bin/flatpak run com.heroicgameslauncher.hgl", True), ('"/usr/bin/flatpak" "run" "com.heroicgameslauncher.hgl" "heroic://launch"', True), ("/x/exports/bin/com.heroicgameslauncher.hgl", True),
+    ("/opt/Heroic/heroic --no-sandbox", True), ('"/home/u/Apps/Heroic-2.22.4-linux-x86_64.AppImage"', True), ("/home/u/heroic.appimage --x", True), ("/usr/bin/xdg-open heroic://launch/x", True),
+    ("/home/u/.var/app/com.heroicgameslauncher.hgl/data/tool", False), ('"/home/u/heroic games/x/game.sh"', False), ("/home/u/Games/Heroic/Quail/quail", False), ("/x/heroic-tales", False)))
+def test_heroic_in_steam_is_told_from_a_folder_of_that_name(command, itself):
+    assert bool(L.HEROIC_ITSELF.search(command)) == itself
 
 
 @pytest.mark.parametrize("command", ('"/x/reaper" SteamLaunch AppId=9 -- "/usr/bin/flatpak" run com.heroicgameslauncher.hgl --no-gui "heroic://launch?appName=Quail&runner=legendary"',
