@@ -7732,7 +7732,7 @@ def the_windows_of_the_look(v: Edge):
                 in_kwin(v, code)
                 wait(5)
                 cost.setdefault(what, {}).setdefault(library, []).append(int(v.answer(time_of)) - int(first))
-    v.out("cp ~/lab-kwinrc ~/.config/kwinrc; qdbus-qt6 org.kde.KWin /KWin reconfigure")
+    v.out("cp ~/lab-kwinrc ~/.config/kwinrc; qdbus-qt6 org.kde.KWin /KWin reconfigure; sleep 2")
     v.r.check((frame := v.answer(which)) == "org.tgos.frame", f"and the account has the look's frame again: {frame}")
     for what, by in cost.items():
         ours, kdes = (min(by[x]) for x in ("org.tgos.frame", "org.kde.breeze"))

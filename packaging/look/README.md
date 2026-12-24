@@ -30,7 +30,8 @@ every ground it stands on (at least 4.5 to 1), that every icon name leads to a f
 
 **The build stops when the base no longer fits.** `check.py` asks for every module, font, pointer, icon and part of the bar that the look relies on, and for every type,
 property and signal of KDE's and Qt's that our QML files name. What a role of a model is called stands in no list, so that is found only by looking. `install.sh`
-reads each setting back after it has written it. The lab case `the-look-on-the-desktop` then uses the desktop in a VM and takes the pictures.
+reads each setting back after it has written it. After the build `try-windows.py` opens windows in the image's own KWin, and a frame, a motion or an Alt+Tab that fails there stops it
+too. The lab cases `the-look-on-the-desktop` and `the-windows-of-the-look` then use the desktop in a VM and take the pictures.
 
 ## The compiled parts
 
