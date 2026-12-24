@@ -252,7 +252,7 @@ REMEDIATION = {
                "requirement asks for a log that replays against the TPM (D-107).",
     "pcrs_unreadable": "The TPM's SHA-256 PCR values cannot be read: check in firmware setup that the TPM is enabled and that its SHA-256 PCR bank is active, then restart. If Windows with BitLocker is on this PC, have its recovery key ready first.",
     "unsigned_module": "A kernel module without a valid signature was loaded since this start. Remove the driver or program that loads it, then restart.",
-    "secureboot": "Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS and Bazzite start with Secure Boot on only if their kernel key is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen.",
+    "secureboot": "Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS starts with Secure Boot on only if the key of its kernel is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen.",
     # IN-12: only without_uefi() gives these two, on the PC itself. A BIOS installation has a BIOS boot partition and no EFI partition, so no setting makes it start by UEFI. It also takes the
     # place of Windows' start code on a disk that both share, and mbr2gpt refuses partitions of a kind that Windows does not know: a person cannot convert that Windows (evidence/fixes/bios-start-advice).
     "bios_start": "This PC started the old BIOS way (CSM, also called Legacy). Secure Boot needs a start by UEFI, and a TGOS that was installed the old way cannot start by UEFI: it has to be installed again. "

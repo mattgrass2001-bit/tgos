@@ -2377,6 +2377,16 @@ class Desk:
             return 0, PAGES[next((x for x in self.lacks if x in PAGES), "")]
         if command == ec.ANNOUNCEMENTS:
             return 0, "1 notify-send" if "a quiet login" in self.lacks else ""
+        if command == ec.THE_NAME:
+            return 0, "TGOS 0.9.0 pre-release"
+        if command == ec.THE_GREETING:
+            return 0, "Welcome to Bazzite" if "a greeting" in self.lacks else "Welcome to TGOS Handbook of Bazzite, which TGOS is built on"
+        if command == "/usr/libexec/bazzite-fetch-image":
+            return 0, "TGOS 0.9.0 " if "its number" in self.lacks else "TGOS 0.9.0 pre-release "
+        if command == ec.THE_ABOUT_PAGE:
+            return 0, "Name=TGOS|Variant=" + ("Desktop Edition" if "its credit" in self.lacks else "Version 0.9.0 pre-release, built on Bazzite 45 Desktop Edition")
+        if command == ec.THE_NEWS:
+            return 0, "" if "news" in self.lacks else "<title>TGOS 0.1.10</title> <title>TGOS 0.1.9</title>"
         if command == ec.THE_KEY_REMAPPER:
             return 0, "active not there" if "a rule that sees the service" in self.lacks else "active there"
         if command == ec.THE_SEAL:
@@ -2390,7 +2400,7 @@ A_PAGE = ["This virtual machine passed the checks", "It passed all 15 security c
 PAGES = {"": "\n".join(A_PAGE), "a page": "Traceback (most recent call last):\nImportError: x", "an answer": "\n".join(["This virtual machine couldn't be checked", "x", *A_PAGE[2:4], "[notes]"]),
          "calm notes": "\n".join([*A_PAGE[:-1], "  warn: Security fixes | y"]), "calm parts": "\n".join([*A_PAGE[:4], "  fail: Secure Boot | It's off.", *A_PAGE[5:]]),
          "nothing to do": "\n".join([*A_PAGE[:3], "  warn: Restart the PC | An update waits.", *A_PAGE[3:]]), "a word about the seal": "\n".join([*A_PAGE[:-2], A_PAGE[-1]])}
-DESKS = ("a-start-without-warnings", "a-start-without-a-monitor", "two-protons-at-once", "another-person-at-the-screen", "the-sound-devices-go", "hours-at-the-screen-for-the-key")
+DESKS = ("a-start-without-warnings", "the-system-says-its-own-name", "a-start-without-a-monitor", "two-protons-at-once", "another-person-at-the-screen", "the-sound-devices-go", "hours-at-the-screen-for-the-key")
 
 
 @pytest.mark.parametrize("name, lacks, said", [
@@ -2409,6 +2419,10 @@ DESKS = ("a-start-without-warnings", "a-start-without-a-monitor", "two-protons-a
     ("a-start-without-warnings", "calm notes", "the page has nothing to warn of:   warn: Security fixes | y"),
     ("a-start-without-warnings", "calm parts", "the page has nothing to warn of:   fail: Secure Boot | It's off."),
     ("a-start-without-warnings", "nothing to do", "the page has nothing to warn of:   warn: Restart the PC | An update waits."),
+    ("the-system-says-its-own-name", "a greeting", "the greeting in a terminal: Welcome to Bazzite"),
+    ("the-system-says-its-own-name", "its number", "`fastfetch` calls the image 'TGOS 0.9.0 ', and it is TGOS 0.9.0 pre-release"),
+    ("the-system-says-its-own-name", "its credit", "the page About this System: Name=TGOS|Variant=Desktop Edition"),
+    ("the-system-says-its-own-name", "news", "at the address of the updater's news: nothing"),
     ("two-protons-at-once", "a Proton of its own", "each with a Wine of its own"),
     ("another-person-at-the-screen", "a program that goes on", "and the program goes on drawing"),
     ("another-person-at-the-screen", "a lock that opens", "the first person is at the screen again, in the same desktop: Class=user LockedHint=yes"),
