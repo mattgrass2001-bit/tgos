@@ -5666,7 +5666,7 @@ class Forgotten:
             return (255, "") if self.place in ("rescue", "shell") else None
         if command == "sudo systemctl reboot":
             self.place = "menu"
-            self.draws("\x1b[H\x1b[J\x1b[2;30HGNU GRUB  version 2.12\r\n")
+            self.draws("\x1b[H\x1b[J\x1b[2;30HGRUB version 2.12\r\n")      # as the pinned base's GRUB draws it
         elif command == "id -un":
             return 0, "tgos"
         elif "--delete-if-present=console=ttyS0" in command:

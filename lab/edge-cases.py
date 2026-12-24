@@ -4824,7 +4824,7 @@ def a_forgotten_login_password(v: Edge):
     since = v.console_length()
     v.ssh("sudo systemctl reboot", 60)
     for _ in range(int(900 * SLOWER)):
-        if "GNUGRUB" in drawn(v, since):
+        if "GRUBversion" in drawn(v, since):             # Fedora's GRUB draws "GRUB version", without GNU
             break
         time.sleep(0.2)
     else:
