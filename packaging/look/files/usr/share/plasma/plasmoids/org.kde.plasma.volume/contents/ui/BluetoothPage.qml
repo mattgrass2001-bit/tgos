@@ -20,17 +20,18 @@ Subpage {
 
     Bluetooth.DevicesProxyModel { id: devices; hideBlockedDevices: true; Component.onCompleted: sourceModel = Bluetooth.SharedDevicesStateProxyModel }
 
-    ListView {
+    Rows {
         id: list
-        anchors.fill: parent
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-        currentIndex: -1
         model: page.on ? devices : null
         delegate: Line {
             required property var model
+            readonly property string key: model.Ubi
+            readonly property bool marked: activeFocus
+            onMarkedChanged: if (marked) { list.hold(this) }
+            onKeyChanged: list.moved(this)
+            function take(): void { forceActiveFocus(Qt.TabFocusReason) }
             readonly property bool moving: model.Connecting || model.Disconnecting
-            width: list.width - (list.contentHeight > list.height ? 10 : 0)
+            width: list.across
             iconName: model.Icon || "network-bluetooth"
             text: model.DeviceFullName || model.Name
             about: model.ConnectionFailed && !moving ? page.panel.words.failed : model.Connecting ? page.panel.words.connecting : ""

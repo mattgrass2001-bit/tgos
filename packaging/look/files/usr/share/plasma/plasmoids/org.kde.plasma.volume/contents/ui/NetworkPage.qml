@@ -31,22 +31,21 @@ Subpage {
         function onConnectionActivationFailed(path: string, message: string) { page.failed = page.asked; page.asked = "" }
     }
     Timer { id: patience; interval: 10000; onTriggered: page.asked = "" }
-    Timer { interval: 10200; repeat: true; running: page.here && page.panel.status.expanded && page.net.wifiOn && page.opened === ""; onTriggered: page.net.handler.requestScan() }
+    Timer { interval: 10200; repeat: true; running: page.here && page.panel.status.opened && page.net.wifiOn && page.opened === ""; onTriggered: page.net.handler.requestScan() }
 
-    ListView {
+    Rows {
         id: list
-        anchors.fill: parent
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
         model: networks
-        currentIndex: -1
-        displaced: Transition { NumberAnimation { properties: "y"; duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
 
         delegate: Item {
             id: network
             required property var model
             required property int index
             readonly property string key: model.Uuid || model.SpecificPath || model.ItemUniqueName
+            readonly property bool marked: line.activeFocus
+            onMarkedChanged: if (marked) { list.hold(this) }
+            onKeyChanged: list.moved(this)
+            function take(): void { line.forceActiveFocus(Qt.TabFocusReason) }
             readonly property bool active: model.ConnectionState === Network.Enums.Activated
             readonly property bool idle: model.ConnectionState === Network.Enums.Deactivated || model.ConnectionState === Network.Enums.UnknownState
             readonly property bool busy: (!active && !idle) || page.asked === key
@@ -54,9 +53,10 @@ Subpage {
                 && [Network.Enums.StaticWep, Network.Enums.WpaPsk, Network.Enums.Wpa2Psk, Network.Enums.SAE].includes(model.SecurityType)
             readonly property bool opened: page.opened === key
 
-            width: list.width - (list.contentHeight > list.height ? 10 : 0)
+            width: list.across
             height: line.implicitHeight + (opened ? below.implicitHeight + 8 : 0)
             clip: true
+            onHeightChanged: if (opened) { page.panel.reveal(network) }
             Behavior on height { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
 
             function connect(password: string): void {
@@ -81,6 +81,7 @@ Subpage {
             onActiveChanged: if (page.asked === key) { page.asked = "" }
             // the list must not move under somebody who is typing
             onOpenedChanged: {
+                list.calm();
                 networks.setData(networks.index(index, 0), opened, Network.NetworkModel.DelayModelUpdatesRole);
                 password.text = "";
                 if (opened && needsPassword) { password.forceActiveFocus() }
@@ -123,6 +124,7 @@ Subpage {
                         readonly property bool fits: network.model.SecurityType === Network.Enums.StaticWep ? /^(.{5}|[0-9a-fA-F]{10}|.{13}|[0-9a-fA-F]{26})$/.test(text) : /^.{8,64}$/.test(text)
                         anchors { left: parent.left; right: eye.left; leftMargin: 10; rightMargin: 4; verticalCenter: parent.verticalCenter }
                         clip: true
+                        activeFocusOnTab: true
                         echoMode: shown ? TextInput.Normal : TextInput.Password
                         inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
                         color: Kirigami.Theme.textColor

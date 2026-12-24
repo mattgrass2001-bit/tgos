@@ -12,6 +12,7 @@ RowLayout {
     property bool iconPressable: false
     property real source: 0
     property real to: 100
+    property real step: 5                // what an arrow key or a notch of the wheel moves
     property bool faded: false           // muted
     readonly property alias pressed: knob.pressed
     signal moved(real value)
@@ -51,11 +52,14 @@ RowLayout {
         Binding on value { value: slide.source; when: !knob.pressed; restoreMode: Binding.RestoreNone }
         onMoved: slide.moved(value)
         onPressedChanged: if (!pressed) { slide.released() }
-        // a value that is neither dragged nor the system's own came from a screen reader
-        onValueChanged: if (!pressed && Math.abs(value - Math.max(from, Math.min(to, slide.source))) > 1) { slide.moved(value); slide.released() }
+        // a value that is neither dragged nor the system's own came from a screen reader. Asked a moment later: when `source` and `to` change together, one of them is new first
+        onValueChanged: Qt.callLater(heard)
+        function heard(): void {
+            if (!pressed && Math.abs(value - Math.max(from, Math.min(to, slide.source))) > 1) { slide.moved(value); slide.released() }
+        }
 
         function by(part: real): void {
-            const next = Math.max(from, Math.min(to, value + part * 5));
+            const next = Math.max(from, Math.min(to, value + part * slide.step));
             slide.moved(next);
         }
         Keys.onLeftPressed: { by(mirrored ? 1 : -1); slide.released() }

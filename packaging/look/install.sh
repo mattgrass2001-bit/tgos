@@ -12,9 +12,16 @@ LOOKS="$DESTDIR/usr/share/plasma/look-and-feel"
 
 python3 -I -B "$HERE/check.py" before "${DESTDIR:-/}"
 
-(cd "$HERE/files" && find . -name __pycache__ -prune -o -type d -exec install -d -m 0755 "$DESTDIR/{}" \; && find . -name __pycache__ -prune -o -type f -exec install -m 0644 "{}" "$DESTDIR/{}" \; &&
-  chmod 0755 "$DESTDIR/usr/libexec/tgos/"{look-for-this-account,recent-games} &&
-  find . -type l -exec cp -P --remove-destination "{}" "$DESTDIR/{}" \;)
+cd "$HERE/files"
+while IFS= read -r -d '' file; do
+  mode=0644
+  case $file in ./usr/libexec/*) mode=0755 ;; esac
+  install -D -m "$mode" "$file" "$DESTDIR/$file"
+done < <(find . -name __pycache__ -prune -o -type f -print0)
+while IFS= read -r -d '' link; do
+  mkdir -p "$DESTDIR/${link%/*}"
+  cp -P --remove-destination "$link" "$DESTDIR/$link"
+done < <(find . -type l -print0)
 
 # the icons are drawn here: about 700 pictures under 5,000 names, twice
 rm -rf "$DESTDIR/usr/share/icons/TGOS" "$DESTDIR/usr/share/icons/TGOS-Dark"

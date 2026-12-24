@@ -18,7 +18,7 @@ FocusScope {
     readonly property int columns: 6
     readonly property int gap: 14
     // decided when the menu opens: a list of games that comes a moment later must not move what somebody is about to press
-    property bool withGames: Plasmoid.configuration.games
+    property bool withGames: Plasmoid.configuration.games && roomForGames
     readonly property string page: search.text.trim().length > 0 ? "found" : wantsAll ? "all" : "home"
     property bool wantsAll: false
     property var pinned: start.rootModel.favoritesModel
@@ -37,6 +37,9 @@ FocusScope {
     readonly property int resultHeight: Math.max(52, Math.ceil(normal.height + small.height) + 18)
     readonly property int gameHeight: Math.round((Layout.preferredWidth - 36) / 3 * 215 / 460) + Math.max(26, Math.ceil(normal.height) + 9)
     readonly property int home: field.height + 8 + gap + (withGames ? playing.height + gameHeight + 16 : 0) + every.height + (withGames ? 2 : 2.9) * pins.cellHeight + 8 + foot.height
+
+    // a low screen, or one with a large scale: what is pinned and the way to all programs come first
+    readonly property bool roomForGames: start.room >= field.height + 8 + gap + playing.height + gameHeight + 16 + every.height + tileHeight + 8 + foot.height
 
     Layout.preferredWidth: 600
     Layout.minimumWidth: 600                 // Plasma keeps a size that was once too small, and only ever lets it shrink
@@ -174,7 +177,7 @@ FocusScope {
         target: menu.start
         function onExpandedChanged() {
             if (menu.start.expanded) {
-                menu.withGames = menu.start.gamesKnown ? menu.start.games.length > 0 : Plasmoid.configuration.games;
+                menu.withGames = menu.roomForGames && (menu.start.gamesKnown ? menu.start.games.length > 0 : Plasmoid.configuration.games);
                 search.forceActiveFocus();
                 appear.restart();
             } else {

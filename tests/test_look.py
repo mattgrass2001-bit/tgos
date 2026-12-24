@@ -331,7 +331,8 @@ def base(installed, tmp_path):
     shutil.copytree(installed, root, symlinks=True, ignore=shutil.ignore_patterns("icons"))
     applets, modules = root / check.APPLETS, root / check.MODULES
     text = "".join(p.read_text() for p in [*(LOOK / "files").rglob("*.qml"), NEW_BAR])
-    for path in [*(applets / f"{x}.so" for x in set(re.findall(r'addWidget\("([\w.]+)"', text)) | {f"org.kde.plasma.{n}" for n in check.REPLACED}),
+    runners = re.findall('"([^"]+)"', re.search(r"(?s)\brunners: \[(.*?)\]", (MENU / "contents/ui/main.qml").read_text())[1])
+    for path in [*(root / f"usr/share/krunner/dbusplugins/{x}.desktop" if "-runner-" in x else root / f"usr/lib64/qt6/plugins/kf6/krunner/{x}.so" for x in runners), *(applets / f"{x}.so" for x in set(re.findall(r'addWidget\("([\w.]+)"', text)) | {f"org.kde.plasma.{n}" for n in check.REPLACED}),
                  *(modules / x.replace(".", "/") / "qmldir" for x in re.findall(r"(?m)^import (org\.[\w.]+)", text) if x != "org.tgos.look"),
                  root / "usr/share/fonts/a/AdwaitaSans-Regular.ttf", root / "usr/share/fonts/fira-code/FiraCode-Regular.ttf", root / "usr/share/icons/breeze_cursors/cursors/x",
                  root / "usr/share/kwin/tabbox/thumbnail_grid/x", root / check.LOOKS / "org.kde.breeze.desktop/x", root / "usr/lib64/qt6/plugins/org.kde.kdecoration3/org.kde.breeze.so"]:
@@ -340,9 +341,17 @@ def base(installed, tmp_path):
     (root / "usr/bin").mkdir(parents=True, exist_ok=True)
     for program, words in check.WORDS.items():
         (root / "usr/bin" / program).write_bytes("\0".join(words[:2]).encode("utf-16le") + "\0".join(words[2:]).encode())
+    (root / check.MODULES / "QtQuick").mkdir(exist_ok=True)
+    (root / check.MODULES / "QtQuick/plugins.qmltypes").write_text("\n".join(check.used(sorted((LOOK / "files").rglob("*.qml")))[0]))
     (root / check.GTK / "gtk.css").write_text("@import 'colors.css';\n@import 'kde_window_geometry.css';\n")
     (root / check.OSD / "plasmashell_osd.qmltypes").write_text('exports: ["org.kde.plasma.workspace.osd/OsdWindow 254.0"]')
     return root
+
+
+def test_the_build_stops_when_a_file_cannot_be_copied(tmp_path):
+    (tmp_path / "usr/lib64/qt6/qml/org/tgos").mkdir(parents=True)
+    (tmp_path / "usr/lib64/qt6/qml/org/tgos/look").write_text("a file where the folder should be")
+    assert subprocess.run(["bash", LOOK / "install.sh", tmp_path], capture_output=True).returncode
 
 
 def test_the_build_stops_when_a_base_lacks_what_the_look_relies_on(base):
@@ -366,6 +375,33 @@ def test_the_build_stops_when_a_base_lacks_what_the_look_relies_on(base):
     assert len(check.after(base)) == 3, "programs made with GTK 4 would keep their own gray"
     done = subprocess.run([sys.executable, "-I", "-B", LOOK / "check.py", "after", base], capture_output=True, text=True)
     assert done.returncode == 1 and '"/package" in startplasma-wayland' in done.stderr
+
+
+@pytest.mark.parametrize("name", ["RunnerModel", "showPowerSession", "runners", "PreferredDevice", "brightnessMax", "connectionActivationFailed", "canReboot", "ConnectionState"])
+def test_the_build_stops_when_kde_has_renamed_something_that_our_files_use(name, base):
+    """QML refuses the whole file then: the start button or the status panel would be missing, and nothing else would say so before somebody logs in."""
+    types = base / check.MODULES / "QtQuick/plugins.qmltypes"
+    types.write_text(re.sub(rf"\b{name}\b", name + "2", types.read_text()))
+    if name == "ConnectionState":
+        assert check.after(base) == [], "a role of a model: no list says which ones there are"
+    else:
+        assert check.after(base) == [f'"{name}", which our QML files use and no module of KDE has']
+
+
+def test_enter_in_the_start_menu_runs_no_command():
+    """"display" is a program of ImageMagick's too, and "reboot" would restart the PC without a question."""
+    runners = re.search(r"(?s)\brunners: \[(.*?)\]", (MENU / "contents/ui/main.qml").read_text())[1]
+    assert "krunner_services" in runners and "krunner_systemsettings" in runners and "shell" not in runners and "kill" not in runners
+
+
+def test_what_a_second_review_found_in_the_status_panel_stays_repaired():
+    """Each of these was seen in a running plasmashell (evidence/the-look): there is no way to run it in the unit tests."""
+    panel, look = SHARE / "plasma/plasmoids/org.kde.plasma.volume/contents/ui", LOOK / "files/usr/lib64/qt6/qml/org"
+    text = {f.name: f.read_text() for f in [*panel.glob("*.qml"), look / "tgos/look/Slide.qml", look / "kde/plasma/workspace/osd/Osd.qml"]}
+    assert not [n for n, x in text.items() if re.search(r"\bListView \{", x)], "it takes the arrow keys, and throws away a line that somebody is typing into"
+    assert "onValueChanged: Qt.callLater(heard)" in text["Slide.qml"], "a program that is turned down from above 100% was set to 100%"
+    assert int(re.search(r"maximumLineCount: (\d+)", text["Osd.qml"])[1]) > 2, "the brightness comes with a line for each screen"
+    assert "root.expanded }" not in text["main.qml"] and "onOpenedChanged: show(opened)" in text["main.qml"], "on the desktop the panel always counts as expanded"
 
 
 def test_whoever_chooses_other_icons_keeps_the_start_button(installed, base):
@@ -840,7 +876,20 @@ def test_another_look_is_left_to_plasma(name, login):
     choose(config, name)
     changed(login, NAMES[0])
     login()
-    assert (config / "kdedefaults/package").read_text() == name and "org.kde" not in (config / "kdedefaults/tgos-look-name").read_text()
+    assert (config / "kdedefaults/package").read_text() == name and sorted(x.name for x in (config / "tgos").glob("*.defaults")) == [f"{n}.defaults" for n in NAMES]
+
+
+@pytest.mark.parametrize("before", [NAMES[0], "org.kde.breeze.desktop"])
+def test_an_update_reaches_an_account_that_chose_its_look_during_the_last_day(before, login):
+    config = login()
+    choose(config, before)
+    login()
+    choose(config, NAMES[1])                                    # the switch for the dark mode, or the change in the evening
+    changed(login, NAMES[1])
+    login()
+    assert login.copied
+    login()
+    assert not login.copied
 
 
 @pytest.mark.parametrize("before", ["TGOS's look", "the base's look"])
@@ -997,6 +1046,16 @@ def test_the_first_browser_gets_its_place_in_the_bar_once(place, login):
     assert launchers(config) == saved, "somebody has taken it out again"
 
 
+def test_a_browser_that_was_there_from_the_start_and_was_taken_out_does_not_come_back(login):
+    (login.system / "usr/share/applications").mkdir(parents=True)
+    (login.system / "usr/share/applications/browser.desktop").write_text(BROWSER)
+    config = login()                                            # the first login, when Plasma has not made the bar yet
+    mine = ",".join(x for x in new_bar() if "browser" not in x)
+    (config / "plasma-org.kde.plasma.desktop-appletsrc").write_text(f"launchers={mine}\n")
+    login()
+    assert launchers(config) == mine
+
+
 def test_a_bar_that_a_person_arranged_gets_no_browser(login):
     config = login()
     (login.system / "usr/share/applications").mkdir(parents=True)
@@ -1029,6 +1088,25 @@ def test_the_picture_goes_and_comes_with_the_look(before, name, login):
     login()
     login()
     assert bar.read_text() == text and not (config / "tgos/picture").exists()
+
+
+def test_each_screen_gets_its_own_picture_back(login):
+    config = login()
+    pictures, bar = login.system / "usr/share/wallpapers", config / "plasma-org.kde.plasma.desktop-appletsrc"
+    for name in "TGOS", "TGOS-Shield":
+        (pictures / name).mkdir(parents=True)
+    (pictures / "convergence.jxl").touch()
+    text = "".join(f"[Containments][{n}][Wallpaper][org.kde.image][General]\nImage={x}\n" for n, x in ((1, f"file://{pictures}/TGOS-Shield/"), (9, f"{pictures}/TGOS/"), (11, f"{pictures}/convergence.jxl"), (19, "/a/b.jpg")))
+    bar.write_text(text)
+    login()
+    pictures.joinpath("TGOS").rename(pictures / "away")
+    login.there = False
+    login()
+    assert bar.read_text().count("convergence.jxl") == 3
+    pictures.joinpath("away").rename(pictures / "TGOS")
+    login.there = True
+    login()
+    assert bar.read_text() == text
 
 
 # -- the start menu ----------------------------------------------------------------------------------------------------------------------------------------

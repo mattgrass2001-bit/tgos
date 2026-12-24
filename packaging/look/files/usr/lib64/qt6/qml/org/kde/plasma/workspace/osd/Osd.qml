@@ -51,7 +51,7 @@ QtObject {
                 text: osd.showingProgress ? "" : osd.osdValue ?? ""
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
-                maximumLineCount: 1
+                maximumLineCount: 6                 // the brightness comes with a line for each screen
                 verticalAlignment: Text.AlignVCenter
             }
             ColumnLayout {

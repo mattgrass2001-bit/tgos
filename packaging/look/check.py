@@ -21,6 +21,40 @@ GTK = "etc/skel/.config/gtk-4.0"
 GEOMETRY = "37c0fd3a677ab26a28f68c9657120ea4f0ade6607e4fa51df1a84d0d489afe3b"
 
 
+def used(files: list[Path]) -> tuple[set[str], set[str]]:
+    """Every type, property and signal that our QML files name and do not declare themselves, and the modules that they come from."""
+    def bare(text: str) -> str:
+        return re.sub(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|`[^`]*`', lambda m: '""' if m[0][0] in '"`' else "", text, flags=re.S)
+    text = "\n".join(bare(f.read_text()) for f in files)
+    names = set(re.findall(r"\b(?:[A-Z]\w*\.)?([A-Z]\w+)\s*\{", text))
+    names |= set(re.findall(r"(?m)(?:^|[{;])[ \t]*(?:[A-Z]\w*\.)?([a-z]\w*)(?:\.\w+)*[ \t]*[:{]", text)) - {"else", "try", "default"}
+    names |= set(re.findall(r"function (on[A-Z]\w*)\(", text))
+    modules = dict(re.findall(r"(?m)^import (org\.[\w.]+)(?: as (\w+))?", text))
+    for one, two in re.findall(rf"\b(?:{'|'.join(filter(None, modules.values()))})\.(\w+)(?:\.(\w+))?", text):
+        names |= {one, two} - {""}
+    # and what is asked of an object of KDE's by the name that we gave it
+    objects = {x or y for x, y in re.findall(rf"\b(?:{'|'.join(filter(None, modules.values()))})\.\w+(?:\s*\{{[^{{}}]*?\bid: (\w+)| (\w+):)", text)}
+    names |= set(re.findall(rf"\b(?:{'|'.join(objects)})(?=\??\.(\w+))", text))
+    names = {name[2].lower() + name[3:].removesuffix("Changed") if re.match("on[A-Z]", name) else name for name in names}
+    ours = {f.stem for f in files} | set(re.findall(r"\b(?:property\s+[\w.<>]+|signal|function|id:|component)\s+(\w+)", text))
+    return names - ours, {m for m in modules if not m.startswith("org.tgos.")}
+
+
+def unknown(root: Path, files: list[Path]) -> list[str]:
+    """What KDE has renamed or taken out: a file that names it is not loaded at all, and the bar has a hole where the start button was."""
+    names, modules = used(files)
+    known, code = {"NormalVolume"}, b""                          # a number of PulseAudioQt's that stands in no list
+    for module in ("QtQml", "QtQuick", "org/kde/config", "org/kde/networkmanager", *(m.replace(".", "/") for m in modules)):
+        for file in (root / MODULES / module).rglob("*"):
+            if file.suffix == ".qmltypes":
+                known |= set(re.findall(r"\w+", file.read_text()))
+            elif file.suffix == ".qml":
+                known |= {file.stem, *re.findall(r"\b(?:property\s+[\w.<>]+|signal|function)\s+(\w+)", file.read_text())}
+            elif file.suffix == ".so":
+                code += file.read_bytes()                       # a few names are given to QML by the program alone
+    return [f'"{name}", which our QML files use and no module of KDE has' for name in sorted(names - known) if name.encode() not in code]
+
+
 def before(root: Path) -> list[str]:
     """A part that has another name now would stand in the tray beside the look's own."""
     ours = root / PACKAGES / "org.kde.plasma.volume/metadata.json"
@@ -50,6 +84,11 @@ def after(root: Path) -> list[str]:
     ours = [root / OSD / "Osd.qml"] + [f for name in ("kickoff", "volume") for f in (root / PACKAGES / f"org.kde.plasma.{name}").rglob("*.qml")] + list((root / MODULES / "org/tgos/look").glob("*.qml"))
     for module in sorted({m for f in ours for m in re.findall(r"(?m)^import (org\.[\w.]+)", f.read_text())}):
         need(f"the QML module {module}", f"{MODULES}/{module.replace('.', '/')}/qmldir")
+
+    gone += unknown(root, ours)
+    menu = (root / PACKAGES / "org.kde.plasma.kickoff/contents/ui/main.qml").read_text()
+    for part in re.findall(r'"([^"]+)"', re.search(r"(?s)\brunners: \[(.*?)\]", menu)[1]):
+        need(f"the part {part} of the search", f"usr/lib64/qt6/plugins/kf6/krunner/{part}.so", f"usr/share/krunner/dbusplugins/{part}.desktop")
 
     # whoever chooses another icon theme sees Breeze's pictures, or those of hicolor, where every theme ends
     for name in sorted({n for f in ours for n in re.findall(r'"([a-z0-9]+(?:-[a-z0-9]+)+)"', f.read_text())}):

@@ -54,7 +54,9 @@ PlasmoidItem {
         }
     }
     onInBarChanged: count(inBar)
-    onExpandedChanged: show(root.expanded)
+    // on the desktop the panel always stands open, and Plasma calls that expanded too
+    readonly property bool opened: expanded && (inBar || inTray)
+    onOpenedChanged: show(opened)
     Component.onDestruction: { count(false); show(false) }
 
     // ---- the network ----------------------------------------------------------------------------------------------------------------------------
@@ -70,13 +72,15 @@ PlasmoidItem {
 
         readonly property string icon: sign.connectionIcon
         readonly property bool wired: icon.startsWith("network-wired") && icon.indexOf("disconnected") < 0
+        // through a phone or a modem: KDE says which way it is by the picture alone
+        readonly property bool elsewhere: icon.startsWith("network-mobile") || icon.startsWith("network-wireless-bluetooth")
         readonly property bool hasWifi: devices.wirelessDeviceAvailable
         readonly property bool wifiOn: enabled.wirelessEnabled && enabled.wirelessHwEnabled && !Network.Configuration.airplaneModeEnabled
-        readonly property bool wifi: hasWifi && !wired
+        readonly property bool wifi: hasWifi && !wired && !elsewhere
         readonly property string name: wifi ? i18nd("plasmanetworkmanagement-libs", "Wi-Fi") : i18nd("plasma_applet_org.kde.plasma.bluetooth", "Network")
         readonly property string connected: i18ndc("plasmanetworkmanagement-libs", "A network device is connected, with global network connectivity", "Connected")
         readonly property string notConnected: i18ndc("plasmanetworkmanagement-libs", "description of unconnected network interface state", "Not connected")
-        readonly property string value: wired ? connected : hasWifi && !wifiOn ? root.words.off : wireless.wifiSSID !== "" ? wireless.wifiSSID : notConnected
+        readonly property string value: wired || elsewhere ? connected : hasWifi && !wifiOn ? root.words.off : wireless.wifiSSID !== "" ? wireless.wifiSSID : notConnected
         readonly property string about: name + ": " + value
         readonly property bool needsSignIn: status.connectivity === 2           // NetworkManager's "portal": a hotel's or a café's page wants an answer first
 
@@ -119,8 +123,8 @@ PlasmoidItem {
 
     // ---- brightness: one slider for every screen ------------------------------------------------------------------------------------------------
 
-    Brightness.KeyboardBrightnessControl { id: keys; isSilent: root.expanded }
-    Brightness.ScreenBrightnessControl { id: screens; isSilent: root.expanded }
+    Brightness.KeyboardBrightnessControl { id: keys; isSilent: root.opened }
+    Brightness.ScreenBrightnessControl { id: screens; isSilent: root.opened }
 
     QtObject {
         id: light

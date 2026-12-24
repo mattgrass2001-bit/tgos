@@ -135,6 +135,12 @@ PlasmoidItem {
         appletInterface: root
         mergeResults: true
         favoritesModel: rootModel.favoritesModel
+        // All that KDE's search knows but commands: "display", "sleep" or "reboot" is a word here, and Enter must not run the program that happens to have that name.
+        // KRunner (Alt+Space) still takes commands
+        runners: ["krunner_services", "krunner_systemsettings", "bazaarrunner", "krunner-yafti", "calculator", "unitconverter", "org.kde.datetime", "locations", "krunner_placesrunner",
+            "krunner_recentdocuments", "plasma-runner-baloosearch", "krunner_bookmarksrunner", "plasma-runner-browserhistory", "plasma-runner-browsertabs", "krunner_webshortcuts", "krunner_sessions",
+            "krunner_powerdevil", "kwin-runner-windows", "krunner_kwin", "krunner_plasma-desktop", "krunner_charrunner", "krunner_colors", "krunner_dictionary", "krunner_spellcheck", "krunner_keys",
+            "krunner_katesessions", "krunner_konsoleprofiles", "helprunner"]
     }
 
     Kicker.ProcessRunner { id: processRunner }

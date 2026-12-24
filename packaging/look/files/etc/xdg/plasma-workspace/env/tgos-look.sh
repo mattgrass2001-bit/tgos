@@ -18,50 +18,55 @@ if [ ! -e "$mark" ] && [ -x /usr/libexec/tgos/look-for-this-account ] && mkdir -
 fi
 
 # A new account without a browser loses the browser's place in the bar: Plasma saves only what it finds. The first browser that is there gets it back, once, in a
-# bar that nobody has arranged
+# bar that nobody has arranged. With a browser at the first login, when there is no bar yet, it has its place already
 bar="$config/plasma-org.kde.plasma.desktop-appletsrc"
 rest=applications:steam.desktop,applications:net.lutris.Lutris.desktop,applications:io.github.kolunmi.Bazaar.desktop,applications:org.tgos.Dashboard.desktop,applications:systemsettings.desktop
-if [ ! -e "$config/tgos/browser" ] && [ -w "$bar" ] && grep -qsE '^MimeType=(.*;)?x-scheme-handler/http(;|$)' \
+if [ ! -e "$config/tgos/browser" ] && grep -qsE '^MimeType=(.*;)?x-scheme-handler/http(;|$)' \
         "${XDG_DATA_HOME:-$HOME/.local/share}"/applications/*.desktop "$HOME"/.local/share/flatpak/exports/share/applications/*.desktop \
         /var/lib/flatpak/exports/share/applications/*.desktop /usr/share/applications/*.desktop; then
-    mkdir -p "$config/tgos" && : > "$config/tgos/browser" &&
+    mkdir -p "$config/tgos" && : > "$config/tgos/browser" && [ -w "$bar" ] &&
         sed -i --follow-symlinks "s|^launchers=preferred://filemanager,$rest\$|launchers=preferred://filemanager,preferred://browser,$rest|" "$bar"
 fi
 
-# back from a version without the look, which had to take another picture (see look-is-gone.sh)
-if [ -s "$config/tgos/picture" ] && picture=$(grep -xE '[A-Za-z0-9:/._-]+' "$config/tgos/picture") && [ -w "$bar" ]; then
-    sed -i --follow-symlinks "s|^Image=/usr/share/wallpapers/convergence.jxl\$|Image=$picture|" "$bar"
+# back from a version without the look, which had to take another picture (see look-is-gone.sh): each screen gets its own again
+if [ -s "$config/tgos/picture" ] && [ -w "$bar" ]; then
+    grep -xE '[0-9]+ [A-Za-z0-9:/._-]+' "$config/tgos/picture" | while read -r screen picture; do
+        sed -i --follow-symlinks "/^\[Containments\]\[$screen\]\[Wallpaper\]\[org\.kde\.image\]\[General\]\$/,/^\[/s|^Image=/usr/share/wallpapers/convergence.jxl\$|Image=$picture|" "$bar"
+    done
     rm -f "$config/tgos/picture"
 fi
 
 # Plasma copies the settings of a look into the account, and again only when another look is chosen. An update that changes TGOS's look makes it copy them
-# again. What a person chose is in other files and stays
+# again. What a person chose is in other files and stays. Each login keeps both looks as they are now: whoever chooses one during the day gets that one
 kept="$config/kdedefaults"
 name=$(sed -n 's/^LookAndFeelPackage=//p' "$config/kdeglobals" /etc/xdg/kdeglobals | head -n 1)
 now=$(cat "$kept/package")
-new="$looks/$name/contents/defaults"
 color() { sed -n 's/^ColorScheme=//p' "$1" | head -n 1; }
 again() {
     # a color scheme that a person chose alone is in the file of their own until an update changes these colors; then Plasma moves the choice to the copied settings
-    was="$kept/tgos-look"
-    [ "$(cat "$kept/tgos-look-name")" = "$now" ] || was="$looks/$now/contents/defaults"
+    was="$config/tgos/$now.defaults"
+    [ -f "$was" ] || was="$looks/$now/contents/defaults"
     mine=$(color "$kept/kdeglobals")
     if [ -n "$mine" ] && [ -n "$(color "$was")" ] && [ "$mine" != "$(color "$was")" ] && [ -z "$(color "$config/kdeglobals")" ]; then
         kwriteconfig6 --file "$config/kdeglobals" --group General --key ColorScheme "$mine"
     fi
 }
-case $name in
-org.tgos.*.desktop)
-    if [ -f "$new" ] && mkdir -p "$kept"; then
+case $name in org.tgos.*.desktop)
+    if [ -f "$looks/$name/contents/defaults" ]; then
         if [ "$name" != "$now" ]; then
             [ -z "$now" ] || again                                     # Plasma is about to copy it
-        elif [ "$(cat "$kept/tgos-look-name")" = "$name" ] && ! cmp -s "$new" "$kept/tgos-look"; then
+        elif [ -f "$config/tgos/$name.defaults" ] && ! cmp -s "$looks/$name/contents/defaults" "$config/tgos/$name.defaults"; then
             again
             rm -f "$kept/package"
-        fi                                                             # and else somebody has chosen it, maybe only a part of it, and has it as it is now
-        cmp -s "$new" "$kept/tgos-look" || cp -f "$new" "$kept/tgos-look"
-        [ "$(cat "$kept/tgos-look-name")" = "$name" ] || echo "$name" > "$kept/tgos-look-name"
+        fi
+    fi ;;
+esac
+for one in org.tgos.dark.desktop org.tgos.light.desktop; do
+    if [ -f "$looks/$one/contents/defaults" ] && ! cmp -s "$looks/$one/contents/defaults" "$config/tgos/$one.defaults" && mkdir -p "$config/tgos"; then
+        cp -f "$looks/$one/contents/defaults" "$config/tgos/$one.defaults"
     fi
+done
+case $name in org.tgos.*.desktop)
     # for a version without the look, which somebody may go back to: without this the account would name a look that is not there, and the bar would have no signs
     leave="$config/plasma-workspace/env/tgos-look-is-gone.sh"
     if ! cmp -s "$leave" /usr/share/tgos/look-is-gone.sh; then
