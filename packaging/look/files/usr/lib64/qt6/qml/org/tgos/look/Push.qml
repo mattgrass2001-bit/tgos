@@ -13,9 +13,11 @@ T.AbstractButton {
     property bool filled: false          // the one button that matters
     property bool wordless: iconName !== "" && !textFirst
     property int iconSize: textFirst ? 16 : 22
+    property real radius: 8              // less where it stands inside something: the corner outside minus the gap
 
-    implicitWidth: wordless ? implicitHeight : content.implicitWidth + 20
-    implicitHeight: 36
+    readonly property real besides: 20 + (iconName !== "" ? iconSize + 6 : 0)   // what stands next to the words
+    implicitWidth: wordless ? implicitHeight : Math.ceil(word.implicitWidth) + besides
+    implicitHeight: wordless ? 36 : Math.max(36, word.implicitHeight + 16)      // words that don't fit in one line get a second one
     focusPolicy: Qt.TabFocus
     hoverEnabled: true
     opacity: enabled ? 1 : 0.45
@@ -24,8 +26,8 @@ T.AbstractButton {
     Keys.onEnterPressed: click()
 
     background: Item {
-        Rectangle { anchors.fill: parent; radius: 9; visible: push.filled || push.framed; color: push.filled ? Kirigami.Theme.highlightColor : Qt.alpha(Kirigami.Theme.textColor, 0.09) }
-        Press { anchors.fill: parent; radius: 9; hovered: push.hovered; pressed: push.down; chosen: push.visualFocus || push.open }
+        Rectangle { anchors.fill: parent; radius: push.radius; visible: push.filled || push.framed; color: push.filled ? Kirigami.Theme.highlightColor : Qt.alpha(Kirigami.Theme.textColor, 0.09) }
+        Press { anchors.fill: parent; radius: push.radius; hovered: push.hovered; pressed: push.down; chosen: push.visualFocus || push.open }
     }
     contentItem: Item {
         implicitWidth: content.implicitWidth
@@ -34,15 +36,19 @@ T.AbstractButton {
             anchors.centerIn: parent
             spacing: 6
             layoutDirection: push.textFirst ? Qt.RightToLeft : Qt.LeftToRight
-            scale: push.down ? 0.94 : 1
-            Behavior on scale { NumberAnimation { duration: push.down ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: push.down ? Easing.OutQuad : Easing.OutBack } }
+            scale: push.down ? 0.92 : 1
+            Behavior on scale { NumberAnimation { duration: push.down ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
             Kirigami.Icon { source: push.iconName; visible: push.iconName !== ""; implicitWidth: push.iconSize; implicitHeight: push.iconSize }
             Text {
+                id: word
+                Layout.maximumWidth: Math.max(1, push.width - push.besides)
                 visible: !push.wordless && text !== ""
                 text: push.text
                 textFormat: Text.PlainText
                 color: push.filled ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
                 font: Kirigami.Theme.defaultFont
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
                 renderType: Text.NativeRendering
             }
         }

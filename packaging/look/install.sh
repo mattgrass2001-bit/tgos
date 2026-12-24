@@ -51,12 +51,14 @@ for link in usr/lib64/qt6/plugins/plasma/applets/org.tgos.*.so; do
   done
 done
 
-# Files of ours in one of KDE's modules, as the message for the volume and the brightness: Qt takes the ones inside KDE's program as long as this line tells it to
+# Files of ours in one of KDE's modules, as the message for the volume and the small window beside the pointer: Qt takes the ones inside KDE's program as long as this line tells it to
 while IFS= read -r -d '' module; do
   [ ! -e "$DESTDIR/$module/qmldir" ] || sed -i '/^prefer /d' "$DESTDIR/$module/qmldir"
 done < <(find usr/lib64/qt6/qml/org/kde -name '*.qml' -printf '%h\0' | sort -zu)
 
 python3 -I -B "$HERE/names.py" "${DESTDIR:-/}"
+# the buttons of the bar, out of KDE's program. Not where only the files are installed, for a test without the base
+[ ! -e "$DESTDIR/usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.taskmanager.so" ] || python3 -I -B "$HERE/taskbar.py" "${DESTDIR:-/}"
 
 # the base's own settings that name another look. /etc/xdg is what every account starts from
 python3 -I - "$DESTDIR" <<'PY'
