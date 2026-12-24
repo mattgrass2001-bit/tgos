@@ -1152,7 +1152,10 @@ def offered(tool: str) -> int:
     log(4, f"{address(source)} names {'version ' if new['version'] else ''}{name(new)} now, which {on_list(e)}. It was not loaded: " +
            ("an older version does not come by itself, also with a good signature, and the next newer version is loaded as usual. If the version that runs was "
             "taken back, TGOS's page for releases says so." if e.get("by") == OLDER else "the next version that is published is loaded as usual.") +
-           f" To load it all the same: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade{' --allow-downgrade' if e.get('by') == OLDER else ''}), then restart.")
+           f" To load it all the same: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade{' --allow-downgrade' if e.get('by') == OLDER else ''}), then restart." +
+           # Nobody has looked at the signature yet. A version with new keys refuses every one from before it (D-362)
+           (" If that ends with an error about the signature, this version does not accept the older one, for example because it was signed with earlier keys: stay on this version until the next one comes."
+            if e.get("by") == OLDER else ""))
     return UNWANTED
 
 

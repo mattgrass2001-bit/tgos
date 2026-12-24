@@ -153,6 +153,22 @@ This is not a crash. The PC is asking whether to trust the key that TGOS's syste
 No such screen or menu line? Use the other way in
 [section 7.2](install-and-recovery.md#72-bad-shim-signature-the-kernels-key-is-missing).
 
+## A program crashed
+
+From version 0.9 on, a notice tells you when a program that you opened crashes: "Kate crashed". Click it, or open the **TGOS Security Dashboard** and choose **Problems** at the top.
+
+1. Start the program again. What you hadn't saved can be lost; many programs offer to bring it back.
+2. If the notice names a cause, such as a full memory or the graphics card, do what it says first.
+3. If it keeps crashing, look for an update of the program, or install it again. To tell its makers, copy the report from the page Problems.
+
+| What the notice says | What to do |
+|---|---|
+| "The taskbar crashed and came back" | Nothing. Your programs keep running |
+| "A part of the desktop crashed: Steam and games may have closed" | Start them again |
+| "The desktop crashed and came back" | Start your programs again, and check that your last changes were saved. If it happens again, restart the PC |
+
+**No notice came?** A program that crashes again within the hour is only listed on the page Problems, and so is one that crashes day after day. Nothing is said when only a part of a program crashed, such as one tab of a browser, or when the program had already finished.
+
 ## "My game closed, and I don't know why"
 
 From version 0.9 on, TGOS looks for the reason when a game from Steam or Epic's launcher closes, with or without an anti-cheat.
@@ -175,7 +191,7 @@ From version 0.9 on, TGOS looks for the reason when a game from Steam or Epic's 
 | "after the PC woke up" | Start it again. Next time, close the game before the PC sleeps |
 | "without saying why" | Start it again and watch for a message in the game's own window. If you closed it yourself, ignore the notice |
 
-**No notice came?** You get none when the game ended normally, was stopped in Steam, or has no anti-cheat and closed without an error. A crash after a longer time of play stands only on the page Problems, because some games crash whenever they are closed. A game or tool that ends with the same error again and again gets one notice a day.
+**No notice came?** You get none when the game ended normally, was stopped in Steam, or has no anti-cheat and closed without an error. A crash after a longer time of play stands only on the page Problems, because some games crash whenever they are closed. The same holds for a game that crashed while it was closing. A game or tool that ends with the same error again and again gets one notice a day.
 Words in quotation marks where a game's name belongs are the name that a file on this PC gives it, not advice from TGOS.
 
 You do not want these notices? `ujust tgos-why notices-off`, or the button at the bottom of the page Problems. That also turns off the ones about the graphics card.

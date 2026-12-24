@@ -1,0 +1,92 @@
+=================== [18:57:03Z] the newest developer build, read without a login as a PC does
+ghcr.io/mattgrass2001-bit/tgos-dev:latest sha256:83df3a891873a7633584d390598db398bf9deaa9432a6d1b8df3edff4cd21360 45.20261221-tgos.0.9.0 dev-gae80e48
++++ ok: it has the number of this checkout, 0.9.0
+
+=================== [18:57:03Z] the PC before: version 0.1.10
+[lab 18:57:35] ssh is up after ~12s
+running
+PRETTY_NAME="TGOS (Bazzite-based)"
+BUILD_ID="TGOS 0.1.10 release on Bazzite Stable (F45.20261221)"
+--- 0: booted 45.20261221-tgos.0.1.10 sha256:221fb451b233 ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable packages: none
+title TGOS (Bazzite-based) (ostree:0)
+--- greenboot: active
+--- parameters of the protected entry that this start lacks: 
+--- failed units: 
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: 0.1.10 runs from ghcr.io/mattgrass2001-bit/tgos:stable
++++ ok: the start passed its check
++++ ok: no unit failed
++++ ok: it has every protected kernel parameter of its version
++++ ok: the verdict: met on a virtual TPM
+
+=================== [18:57:37Z] the developer build
+Deployment 0 is now pinned
+Developer builds are made from every change, before any test has run on them. One of them can break this PC.
+The version you run now stays in the boot menu, and 'ujust tgos-updates' brings the tested versions back.
+Follow the developer builds? [y/N] y
+Updates come from ghcr.io/mattgrass2001-bit/tgos-dev:latest and must be signed with TGOS's key.
+layers already present: 257; layers needed: 1 (285.6 MB)
+Deploying...done (2 minutes)
+Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest
+  Version: 45.20261221-tgos.0.9.0
+  Digest: sha256:83df3a891873a7633584d390598db398bf9deaa9432a6d1b8df3edff4cd21360
+Restart the computer now.
+rc=0
++++ ok: it was loaded
+running
+PRETTY_NAME="TGOS 0.9.0 pre-release (Bazzite-based)"
+BUILD_ID="TGOS 0.9.0 dev-gae80e48 on Bazzite Stable (F45.20261221)"
+--- 0: booted 45.20261221-tgos.0.9.0 sha256:83df3a891873 ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest packages: none
+--- 1: pinned 45.20261221-tgos.0.1.10 sha256:221fb451b233 ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable packages: none
+title TGOS (Bazzite-based) (ostree:1)
+title TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)
+--- greenboot: active
+--- parameters of the protected entry that this start lacks: 
+--- failed units: 
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: dev-gae80e48 runs and follows ghcr.io/mattgrass2001-bit/tgos-dev:latest
++++ ok: os-release names the build
++++ ok: the system calls itself a pre-release of 0.9.0
++++ ok: so does its line in the boot menu
++++ ok: 0.1.10 stays in the boot menu
++++ ok: the start passed its check
++++ ok: no unit failed
++++ ok: it has every protected kernel parameter of its version
++++ ok: the verdict: met on a virtual TPM
+What updates do on this PC. Nothing is changed.
+Running: TGOS 0.9.0 pre-release (build 83df3a891873)
+Updates follow: the developer builds of the desktop image, made before any test has run on them (`ujust tgos-updates dev`).
+Nothing is loaded for the next start.
+warnings and worse in the log of this start: 11
+Startup finished in 1.081s (kernel) + 5.887s (initrd) + 14.157s (userspace) = 21.126s 
++++ ok: the page Updates names the pre-release and its build
+
+=================== [19:02:13Z] back: ujust tgos-updates
+No changes in ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable => sha256:221fb451b233c1b4900556e849d68af84f3297f3976f57afcf1e1df5e10b4319
+Deploying...done (30 seconds)
+Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+  Version: 45.20261221-tgos.0.1.10
+  Digest: sha256:221fb451b233c1b4900556e849d68af84f3297f3976f57afcf1e1df5e10b4319
+Restart the computer now.
+rc=0
++++ ok: ujust tgos-updates ends without an error
+running
+PRETTY_NAME="TGOS (Bazzite-based)"
+BUILD_ID="TGOS 0.1.10 release on Bazzite Stable (F45.20261221)"
+--- 0: booted 45.20261221-tgos.0.1.10 sha256:221fb451b233 ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable packages: none
+--- 1: - 45.20261221-tgos.0.9.0 sha256:83df3a891873 ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest packages: none
+--- 2: pinned 45.20261221-tgos.0.1.10 sha256:221fb451b233 ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable packages: none
+title TGOS (Bazzite-based) (ostree:0)
+title TGOS (Bazzite-based) (ostree:2)
+title TGOS 0.9.0 pre-release (Bazzite-based) (ostree:1)
+--- greenboot: active
+--- parameters of the protected entry that this start lacks: 
+--- failed units: 
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: 0.1.10 runs again, starts next and follows ghcr.io/mattgrass2001-bit/tgos:stable
++++ ok: the start passed its check
++++ ok: no unit failed
++++ ok: it has every protected kernel parameter of its version
++++ ok: the verdict: met on a virtual TPM
+[lab 19:04:40] tgos-dev stopped
+RESULT: PASS (23 checks)

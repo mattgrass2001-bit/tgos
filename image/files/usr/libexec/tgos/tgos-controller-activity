@@ -11,11 +11,18 @@ does not handle, and people who turned those options off (D-057).
 How. This program runs in the desktop session as the user unit tgos-controller-activity.service. Every 3 s it looks for event devices that
 are game controllers by two tests: udev marks them ID_INPUT_JOYSTICK=1 and nothing that types or points (keyboard, mouse, touchpad, touch
 screen, tablet, pointing stick, switch, accelerometer), and the kernel's list of what the device has (sysfs `capabilities`, which has no
-side effects to read) shows a game controller button or a main stick, wheel or pedal axis, no letter keys and no relative pointer axes. A
-few kernel drivers change the device when its node is opened: hid-steam takes the 2015 Steam Controller out of its mouse and keyboard mode,
-and hid-wiimote turns on a Wii Remote's sensors and extensions. Devices bound to those two drivers are not opened (Steam itself, and
-Dolphin, read them); that leaves out every controller they drive, the Steam Deck's controls and the Wii U Pro Controller included. The rest it opens read-only, without grabbing them, so games see every event as before; after the open it checks the
-same capabilities again on the open file and that it opened the node it looked at.
+side effects to read) shows a game controller button or a main stick, wheel or pedal axis, no letter keys and no relative pointer axes. One
+kind of controller has letter keys too (KI-570): the Xbox Elite Series 2 over Bluetooth, whose keyboard types what its owner put on a button.
+A device with letter keys is watched only when udev calls it a game controller and it has the buttons A and B and the left stick; the kernel
+then drops everything but its controller buttons and its axes before it reaches this program (EVIOCSMASK), and where it can't, the device is
+closed again.
+
+A few kernel drivers change the device when its node is opened: hid-steam takes the 2015 Steam Controller out of its mouse and keyboard mode,
+hid-wiimote turns on a Wii Remote's sensors and extensions, two drivers for Thrustmaster's wheels switch the wheel on (with its fan, for some),
+and the one for HORI's truck wheel chooses the order of the axes by the program that opens it. Devices bound to those drivers are not opened;
+that leaves out every controller they drive, the Steam Deck's controls and the Wii U Pro Controller included, and the journal names each. The
+rest it opens read-only, without grabbing them, so games see every event as before; after the open it checks the same capabilities again on the
+open file and that it opened the node it looked at.
 
 A button press, a d-pad press, or a stick, trigger or pedal moved by at least a twentieth of its range (a tenth of a centred stick's way to
 one side) from the last position that counted is activity; releases, autorepeat, the jitter of an axis that rests off centre and its first report
@@ -27,6 +34,7 @@ is stored, logged or sent anywhere.
 
 To switch it off for one user: `systemctl --user mask --now tgos-controller-activity.service` (undo with `unmask`).
 """
+import array
 import errno
 import fcntl
 import os
@@ -59,9 +67,13 @@ EVIOCGABS_BASE = 0x80000000 | (ABSINFO.size << 16) | (ord("E") << 8) | 0x40  # _
 EVIOCGBIT_ABS = eviocgbit(EV_ABS, ABS_CNT // 8)
 EVIOCGBIT_KEY = eviocgbit(EV_KEY, KEY_CNT // 8)
 EVIOCGBIT_REL = eviocgbit(EV_REL, REL_CNT // 8)
+# struct input_mask: __u32 type, __u32 codes_size, __u64 codes_ptr. The kernel then gives this open file only the codes whose bit is set.
+INPUT_MASK = struct.Struct("@IIQ")
+EVIOCSMASK = 0x40000000 | (INPUT_MASK.size << 16) | (ord("E") << 8) | 0x93   # _IOW('E', 0x93, struct input_mask)
 
 CONTROLLER = "ID_INPUT_JOYSTICK"
-NOT_A_CONTROLLER = ("ID_INPUT_KEYBOARD", "ID_INPUT_MOUSE", "ID_INPUT_TOUCHPAD", "ID_INPUT_TOUCHSCREEN", "ID_INPUT_TABLET",
+TYPES = "ID_INPUT_KEYBOARD"
+NOT_A_CONTROLLER = ("ID_INPUT_MOUSE", "ID_INPUT_TOUCHPAD", "ID_INPUT_TOUCHSCREEN", "ID_INPUT_TABLET",
                     "ID_INPUT_POINTINGSTICK", "ID_INPUT_SWITCH", "ID_INPUT_ACCELEROMETER")
 # linux/input-event-codes.h: joystick and gamepad buttons (BTN_TRIGGER..BTN_THUMBR, 0x120-0x13f), the d-pad buttons
 # (BTN_DPAD_UP..BTN_DPAD_RIGHT) and the extra buttons (BTN_TRIGGER_HAPPY1..40); main axes of sticks, wheels and pedals
@@ -69,9 +81,12 @@ NOT_A_CONTROLLER = ("ID_INPUT_KEYBOARD", "ID_INPUT_MOUSE", "ID_INPUT_TOUCHPAD", 
 CONTROLLER_BUTTONS = set(range(0x120, 0x140)) | set(range(0x220, 0x224)) | set(range(0x2c0, 0x2e8))
 MAIN_AXES = {0x00, 0x01, 0x02, 0x06, 0x07, 0x08, 0x09, 0x0a}
 LETTER_KEYS = set(range(16, 26)) | set(range(30, 39)) | set(range(44, 51))
-# Kernel drivers that change the device when its event node is opened (Linux: hid-steam.c steam_input_open() turns the 2015 Steam
-# Controller's mouse and keyboard mode off; hid-wiimote-modules.c turns on the IR camera, the accelerometer and extensions).
-DRIVERS_NOT_OPENED = {"hid-steam", "wiimote"}   # struct hid_driver .name in hid-steam.c and hid-wiimote-core.c
+GAMEPAD_BUTTONS, STICK = {0x130, 0x131}, {0x00, 0x01}   # BTN_SOUTH and BTN_EAST (A and B), ABS_X and ABS_Y: what a controller that also types must have
+# Kernel drivers that change the device when its event node is opened (struct hid_driver .name). Linux: hid-steam.c steam_input_open() turns the
+# 2015 Steam Controller's mouse and keyboard mode off; hid-wiimote-modules.c turns on the IR camera, the accelerometer and extensions. Bazzite's
+# own modules (KI-572): hid-tmff2 (T128, T248, T300RS, TX, TS-PC, TS-XW and others) and hid-t150 (T150, TMX) send the wheel a command, and by hid-tmff2's own
+# help an opened wheel draws more power and runs its fan; hid-hori-control-systems (HORI's truck wheel) looks at the opening program's name.
+DRIVERS_NOT_OPENED = {"hid-steam", "wiimote", "tmff2", "hid-t150", "hid-hori-control-systems"}
 
 AXIS_SHARE = 0.05      # a movement of at least this share of the axis' range counts (at least 2 x fuzz and the flat zone)
 POKE_SECONDS = 5.0     # at most one call per this many seconds; activity in between gives one more call at its end
@@ -109,6 +124,11 @@ def is_controller(props: dict[str, str]) -> bool:
     return props.get(CONTROLLER) == "1" and not any(props.get(key) == "1" for key in NOT_A_CONTROLLER)
 
 
+def types(props: dict[str, str], keys: set[int]) -> bool:
+    """Whether the device also types: udev calls it a keyboard, or it has letter keys."""
+    return props.get(TYPES) == "1" or bool(keys & LETTER_KEYS)
+
+
 def bits_from_words(text: str) -> set[int]:
     """The bits of a sysfs capability mask: hexadecimal words of 64 bits, the most significant first ("1b 0 0 0 7fdb000000000000 0")."""
     found = set()
@@ -122,11 +142,28 @@ def bits_from_bytes(data: bytes) -> set[int]:
     return {8 * i + bit for i, byte in enumerate(data) for bit in range(8) if byte >> bit & 1}
 
 
-def has_controller_capabilities(keys: set[int], axes: set[int], rel: set[int]) -> bool:
-    """A game controller by what the kernel says it has: a controller button or a main axis, no letter keys, no pointer motion."""
-    if keys & LETTER_KEYS or rel & {REL_X, REL_Y}:
+def has_controller_capabilities(keys: set[int], axes: set[int], rel: set[int], also_types: bool = False) -> bool:
+    """A game controller by what the kernel says it has: a controller button or a main axis (for a device that also types: the buttons A and B and
+    the left stick), and no pointer motion."""
+    if rel & {REL_X, REL_Y}:
         return False
+    if also_types or keys & LETTER_KEYS:
+        return GAMEPAD_BUTTONS <= keys and STICK <= axes
     return bool(keys & CONTROLLER_BUTTONS or axes & MAIN_AXES)
+
+
+def only_controller_buttons(fd: int, ioctl=fcntl.ioctl) -> bool:
+    """Ask the kernel to give this open file nothing but controller buttons and axes. False if it can't. Two masks, because the kernel also sends the scan code of
+    every key, as an event of another type (EV_MSC): the one for "type 0" says which types pass, and the end of a report (EV_SYN) always does."""
+    for event_type, size, codes in ((EV_SYN, 8, (EV_KEY, EV_ABS)), (EV_KEY, KEY_CNT // 8, CONTROLLER_BUTTONS)):
+        mask = array.array("B", bytes(size))
+        for code in codes:
+            mask[code // 8] |= 1 << (code % 8)
+        try:
+            ioctl(fd, EVIOCSMASK, INPUT_MASK.pack(event_type, len(mask), mask.buffer_info()[0]))
+        except OSError:
+            return False
+    return True
 
 
 def sysfs_capabilities(node: Path, sys_input: Path = SYS_INPUT) -> tuple[set[int], set[int], set[int]]:
@@ -179,10 +216,10 @@ def read_axes(fd: int, ioctl=fcntl.ioctl) -> dict[int, list[int]]:
     return axes
 
 
-def counts(event_type: int, code: int, value: int, axes: dict[int, list[int]]) -> bool:
+def counts(event_type: int, code: int, value: int, axes: dict[int, list[int]], also_types: bool = False) -> bool:
     """Whether one event is activity of a person, not noise."""
-    if event_type == EV_KEY:
-        return value == 1                       # a press; not a release, not autorepeat
+    if event_type == EV_KEY:                    # a press; not a release, not autorepeat. (A key typed between the open and the kernel's mask is none of ours)
+        return value == 1 and (not also_types or code in CONTROLLER_BUTTONS)
     if event_type != EV_ABS:
         return False
     axis = axes.get(code)
@@ -220,7 +257,7 @@ class Watcher:
         self.identity = identity or (lambda path: (lambda st: (st.st_rdev, st.st_ino))(os.stat(path)))
         self.fd_identity = fd_identity or (lambda fd: (lambda st: (st.st_rdev, st.st_ino))(os.fstat(fd)))
         self.name_of = name_of
-        self.devices: dict[str, tuple[int, object, dict]] = {}   # node -> (fd, identity at open, axes)
+        self.devices: dict[str, tuple[int, object, dict, bool]] = {}   # node -> (fd, identity at open, axes, whether it also types)
         self.noted: set[object] = set()                        # identities already named in the journal as not opened
         self.last_poke: float | None = None
         self.pending = False
@@ -254,17 +291,19 @@ class Watcher:
 
     def consider(self, node: Path, ident) -> None:
         try:
-            if not is_controller(self.properties(node)):
+            props = self.properties(node)
+            if props.get(CONTROLLER) != "1":
                 return
-            if not has_controller_capabilities(*self.capabilities(node)):
-                return
+            caps = self.capabilities(node)
         except (OSError, ValueError):
             return                                      # udev or sysfs not ready yet: look again at the next scan
+        also_types = types(props, caps[0])
+        if not is_controller(props) or not has_controller_capabilities(*caps, also_types):
+            self.note(node, ident, "udev calls it a game controller, but it also types or points, or has no controller button or main axis")
+            return
         drv = self.driver_of(node)
         if drv in DRIVERS_NOT_OPENED:
-            if ident not in self.noted:
-                self.noted.add(ident)
-                log(6, f"not watching {node.name} ({self.name_of(node)}): its driver {drv} changes the device when it is opened")
+            self.note(node, ident, f"its driver {drv} changes the device when it is opened")
             return
         try:
             fd = self.opener(node)
@@ -274,17 +313,25 @@ class Watcher:
             same = self.fd_identity(fd) == ident
         except OSError:
             same = False
-        if not same or not has_controller_capabilities(*fd_capabilities(fd, self.ioctl)):
-            self.closer(fd)                             # replaced between the look and the open, or not a controller after all
+        caps = fd_capabilities(fd, self.ioctl)
+        also_types = also_types or types({}, caps[0])
+        if not same or not has_controller_capabilities(*caps, also_types) or also_types and not only_controller_buttons(fd, self.ioctl):
+            self.closer(fd)                             # replaced between the look and the open, not a controller after all, or its keys can't be kept out
             return
         axes = read_axes(fd, self.ioctl)
         for axis in axes.values():
             axis[2] = axis[2] or None                   # Linux says 0 for an axis until its first report, which then only says where it rests (128 of 0..255 for many sticks)
-        self.devices[str(node)] = (fd, ident, axes)
+        self.devices[str(node)] = (fd, ident, axes, also_types)
         log(6, f"watching game controller {node.name} ({self.name_of(node)})")
 
+    def note(self, node: Path, ident, why: str) -> None:
+        """One line in the journal for a game controller that is not watched."""
+        if ident not in self.noted:
+            self.noted.add(ident)
+            log(6, f"not watching {node.name} ({self.name_of(node)}): {why}")
+
     def close(self, node: str) -> None:
-        fd, _ident, _axes = self.devices.pop(node)
+        fd = self.devices.pop(node)[0]
         try:
             self.closer(fd)
         except OSError:
@@ -292,7 +339,7 @@ class Watcher:
 
     def read(self, node: str) -> bool:
         """Read what is waiting on one controller (at most READS_PER_STEP full reads); True if any of it was activity."""
-        fd, _ident, axes = self.devices[node]
+        fd, _ident, axes, also_types = self.devices[node]
         active = False
         for _ in range(READS_PER_STEP):
             try:
@@ -308,7 +355,7 @@ class Watcher:
                 break
             for offset in range(0, len(data) - EVENT.size + 1, EVENT.size):
                 _sec, _usec, event_type, code, value = EVENT.unpack_from(data, offset)
-                if counts(event_type, code, value, axes):
+                if counts(event_type, code, value, axes, also_types):
                     active = True
             if len(data) < EVENT.size * READ_EVENTS:
                 break
@@ -338,7 +385,7 @@ class Watcher:
         self.poke_failed = not ok
 
     def step(self, timeout: float, select_fn=select.select) -> None:
-        by_fd = {fd: node for node, (fd, _ident, _axes) in self.devices.items()}
+        by_fd = {known[0]: node for node, known in self.devices.items()}
         try:
             readable, _w, _x = select_fn(list(by_fd), [], [], timeout)
         except InterruptedError:
