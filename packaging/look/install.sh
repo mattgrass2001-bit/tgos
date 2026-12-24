@@ -102,7 +102,7 @@ put("etc/xdg/kdeglobals", "WM", {"activeFont": sans.format(11, 600)})
 # signs in bars are 16 like those in lists. Here and not in the looks' defaults, for the same reason
 put("etc/xdg/kdeglobals", "MainToolbarIcons", {"Size": "16"})
 put("etc/xdg/kdeglobals", "ToolbarIcons", {"Size": "16"})
-put("etc/xdg/kdeglobals", "KDE", {"ShowIconsInMenuItems": "false", "ShowIconsOnPushButtons": "false"})
+put("etc/xdg/kdeglobals", "KDE", {"ShowIconsInMenuItems": "false", "ShowIconsOnPushButtons": "false", "frameContrast": "0.1"})
 put("etc/xdg/kdeglobals", "KFileDialog Settings", {"Places Icons Auto-resize": "false", "Places Icons Static Size": "16"})
 put("etc/xdg/dolphinrc", "PlacesPanel", {"IconSize": "16"})
 put("etc/xdg/kcminputrc", "Mouse", {"cursorTheme": "breeze_cursors"})

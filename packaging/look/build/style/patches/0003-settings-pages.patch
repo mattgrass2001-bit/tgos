@@ -1,0 +1,187 @@
+diff --git a/kcm/kcm_colors/main.qml b/kcm/kcm_colors/main.qml
+index 12bec73..f38ae17 100644
+--- a/kcm/kcm_colors/main.qml
++++ b/kcm/kcm_colors/main.qml
+@@ -285,6 +285,12 @@ KCM.GridViewKCM {
+                         QtControls.ItemDelegate {
+                             width: parent.width
+                             highlighted: true
++                            background: Rectangle {
++                                anchors { fill: parent; margins: 4 }
++                                radius: 4
++                                color: Kirigami.Theme.highlightColor
++                            }
++                            Kirigami.Theme.highlightedTextColor: listPreviewColumn.Kirigami.Theme.highlightedTextColor
+                             text: i18n("Highlighted text") + listPreviewColumn.demoText(model.selectedPalette)
+                             activeFocusOnTab: false
+                         }
+diff --git a/kcm/kcm_landingpage/LookAndFeelBox.qml b/kcm/kcm_landingpage/LookAndFeelBox.qml
+index 2a104ae..7316cd4 100644
+--- a/kcm/kcm_landingpage/LookAndFeelBox.qml
++++ b/kcm/kcm_landingpage/LookAndFeelBox.qml
+@@ -12,6 +12,7 @@ import QtQuick.Layouts
+ 
+ import org.kde.kirigami as Kirigami
+ import org.kde.plasma.landingpage.kcm
++import org.tgos.look as Look
+ 
+ Column {
+     id: root
+@@ -40,7 +41,7 @@ Column {
+ 
+         text: root.text
+ 
+-        implicitWidth: root.implicitButtonWidth + implicitIndicatorWidth
++        implicitWidth: root.implicitButtonWidth
+         implicitHeight: root.implicitButtonHeight
+ 
+         ButtonGroup.group: root.group
+@@ -49,8 +50,8 @@ Column {
+         Kirigami.Theme.inherit: false
+         Kirigami.Theme.colorSet: Kirigami.Theme.View
+ 
+-        padding: Kirigami.Units.smallSpacing
+-        rightPadding: Kirigami.Units.smallSpacing + implicitIndicatorWidth
++        hoverEnabled: true
++        padding: 4
+ 
+         onToggled: root.toggled()
+ 
+@@ -61,45 +62,37 @@ Column {
+             layer.enabled: true
+         }
+ 
+-        background: Kirigami.ShadowedRectangle {
+-            Rectangle {
+-                width: root.implicitButtonWidth
+-                height: root.implicitButtonHeight
+-                topLeftRadius: parent.radius
+-                bottomLeftRadius: parent.radius
+-                topRightRadius: indicator.visible ? 0 : parent.radius;
+-                bottomRightRadius: indicator.visible ? 0 : parent.radius
+-                color: {
+-                    if (button.checked) {
+-                        return Kirigami.Theme.highlightColor;
+-                    } else if (button.hovered) {
+-                        return  Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.5);
+-                    } else {
+-                        return Kirigami.Theme.backgroundColor;
+-                    }
+-                }
+-            }
+-
+-            color: Kirigami.Theme.backgroundColor
+-            radius: Kirigami.Units.cornerRadius
++        background: null
+ 
+-            shadow {
+-                xOffset: 0
+-                yOffset: 2
+-                size: 10
+-                color: Qt.rgba(0, 0, 0, 0.3)
++        // The picture is not round, so an edge in the color of the page lies over its corners, and the ring around it
++        Rectangle {
++            z: 1
++            anchors.fill: parent
++            radius: 8
++            color: "transparent"
++            border { width: 4; color: root.Kirigami.Theme.backgroundColor }
++        }
++        Rectangle {
++            z: 1
++            anchors.fill: parent
++            radius: 8
++            color: "transparent"
++            border {
++                width: button.checked ? 2 : 1
++                color: button.checked ? Kirigami.Theme.highlightColor : Qt.alpha(Kirigami.Theme.textColor, button.down ? 0.35 : button.hovered ? 0.25 : 0.1)
+             }
+         }
+ 
+         indicator: AbstractButton {
+             id: indicator
+ 
+-            anchors.right: parent.right
+-
+-            implicitWidth: visible ? Kirigami.Units.iconSizes.small + leftPadding + rightPadding : 0
+-            implicitHeight: root.implicitButtonHeight
+-
+-            padding: Kirigami.Units.smallSpacing
++            // on the corner of the picture
++            z: 2
++            anchors { right: parent.right; bottom: parent.bottom; margins: 8 }
++            hoverEnabled: true
++            implicitWidth: 24
++            implicitHeight: 24
++            padding: 4
+ 
+             visible: root.popupEnabled
+ 
+@@ -115,18 +108,16 @@ Column {
+             }
+ 
+             background: Rectangle {
+-                color: {
+-                    if (indicator.pressed || indicator.popup?.visible) {
+-                        return Kirigami.Theme.highlightColor;
+-                    } else if (indicator.hovered || indicator.visualFocus) {
+-                        return Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.5);
+-                    } else {
+-                        return Kirigami.Theme.backgroundColor;
+-                    }
+-                }
++                radius: 8
++                color: Kirigami.Theme.backgroundColor
++                border { width: 1; color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.1) }
+ 
+-                topRightRadius: Kirigami.Units.cornerRadius
+-                bottomRightRadius: Kirigami.Units.cornerRadius
++                Look.Press {
++                    anchors.fill: parent
++                    hovered: indicator.hovered
++                    pressed: indicator.down || (indicator.popup?.visible ?? false)
++                    chosen: indicator.visualFocus
++                }
+             }
+ 
+             onClicked: {
+@@ -240,15 +231,15 @@ Column {
+ 
+                 color: Kirigami.Theme.backgroundColor
+ 
+-                radius: Kirigami.Units.cornerRadius
++                radius: 12
+ 
+                 border.width: 1
+-                border.color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, Kirigami.Theme.frameContrast)
++                border.color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.1)
+ 
+                 shadow {
+-                    size: 10
+-                    yOffset: 2
+-                    color: Qt.rgba(0, 0, 0, 0.2)
++                    size: 24
++                    yOffset: 4
++                    color: Qt.rgba(0, 0, 0, 0.18)
+                 }
+             }
+ 
+diff --git a/kcm/kcm_landingpage/MostUsedIcon.qml b/kcm/kcm_landingpage/MostUsedIcon.qml
+index e9e3369..81514de 100644
+--- a/kcm/kcm_landingpage/MostUsedIcon.qml
++++ b/kcm/kcm_landingpage/MostUsedIcon.qml
+@@ -33,11 +33,9 @@ QQC2.Button {
+     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
+                              implicitContentHeight + topPadding + bottomPadding)
+ 
+-    leftPadding: Kirigami.Units.largeSpacing
+-    rightPadding: Kirigami.Units.largeSpacing
+-    topPadding: Kirigami.Units.largeSpacing
+-    bottomPadding: Kirigami.Units.largeSpacing
+-    spacing: Kirigami.Units.smallSpacing
++    horizontalPadding: 10
++    verticalPadding: 8
++    spacing: 6
+ 
+     Accessible.name: label.text
+ 
