@@ -3903,6 +3903,7 @@ def the_older_version_once_after_the_days_update(v: Edge):
     said = v.answer(f"for i in $(seq 180); do sudo journalctl -b -u uupd.service -o cat --no-pager | grep -q 'Finished uupd.service' && break; sleep 5; done; {ran}", 1000)
     v.r.check(said.split() == ["0", "inactive", "1"], f"the daily update has run by its timer: {said.split()}")
     the_second_line_is_picked(v, "older")
+    v.out("sudo systemctl enable --now uupd.timer")                                 # the cases run with the timer switched off, in this version's /etc too
     said = v.answer("sleep 60; date +%s; date -d \"$(systemctl show -P NextElapseUSecRealtime uupd.timer)\" +%s; date -d 'tomorrow 04:00' +%s; date -d 'today 04:00' +%s; systemctl is-active uupd.timer; "
                     "sudo journalctl -b -u uupd.service -o cat --no-pager | grep -c Starting")
     v.r.say(f"now, the next daily update, 4 a.m. tomorrow and today, the timer, runs in this start: {said.split()}")

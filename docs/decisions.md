@@ -309,6 +309,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-389](#d-389) | When the PC went off by itself, TGOS says why where the processor has noted it; heat and a hardware error get a notice | accepted, for version 0.9, adds to [D-251](#d-251); UNIT | 2026-12-24 |
 | [D-395](#d-395) | A disk that could not read, save or keep some data is told of, from btrfs's own counts; and a home folder that has gone read-only, at once | accepted, for version 0.9, adds to [D-056](#d-056); UNIT, VIRTUAL | 2026-12-24 |
 | [D-396](#d-396) | A newer version that is out and that the update server does not offer counts as an update that did not work; the month warning waits for 90 days on a PC with added packages too | accepted, for version 0.9, adds to [D-387](#d-387); UNIT | 2026-12-24 |
+| [D-430](#d-430) | While a version that somebody picked in the boot menu runs, updates wait for the one that starts next, for a week at most, and that one is never loaded once more | accepted, for version 0.9, adds to [D-305](#d-305); UNIT, VIRTUAL | 2026-12-24 |
 
 ## Records
 
@@ -8292,6 +8293,32 @@ does (2026-12-22)**
 - **Consequences:** an installed PC contacts `api.github.com` once a day besides the registry `ghcr.io`, which is GitHub's too. It sends no account and nothing about the PC but its address in the network and curl's version. Who controls both the packages and the releases of the project's account is not noticed.
   When a version is taken back, the name of its release has to say "withdrawn" ([publishing](build-and-test.md#publishing-a-version)). A person who loads the version by its number is on hold after that, and TGOS does not ask on such a PC; the guide says so. It has not run in a VM or on a PC **[UNTESTED]**.
 - **Evidence:** E-791, [record](../evidence/stuck-updates/README.md), `tests/test_failed_updates.py`, `tests/test_ask_first.py`.
+
+### D-430
+
+**While a version that somebody picked in the boot menu runs, updates wait for the one that starts next (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-855). UNIT, VIRTUAL. It adds to [D-305](#d-305): the same question before an update has two more reasons to leave it out.
+- **Context:** each version on the disk has an `/etc` of its own. What an update loads gets the `/etc` of the version that *runs*, with the changes of its own image (ostree does that when the PC shuts down), and of the versions that neither run nor start next only pinned ones stay.
+  Normally the version that runs is also the one that starts next. It is not when somebody picks another line in the boot menu for one start. The daily update then loaded the newest version once more, or one that is newer still, with the settings of the picked version,
+  and the version that had the settings since the last update was removed: a changed password was the old one again, and accounts and Wi-Fi networks that were made since were gone, without a word ([KI-490](known-issues.md)).
+- **Decision:**
+  1. **An update waits** while another version starts next and that one was the last that ran without being picked. `tgos-failed-updates offered` answers "not wanted" then, before it asks the registry, for `bootc` and for `rpm-ostree`.
+     Which version ran last by itself is known since 0.1.9: `last-start.json` ([D-156](#d-156)).
+  2. **A week at most** from the first update that waited. Who stays in the picked version for so long uses that one's settings, and a PC must not go without repairs for ever. `ujust tgos-updates back` in the older version ends the wait at once: that version starts next then.
+  3. **The version that starts next is never loaded once more,** also after the week. It is on the PC already.
+  4. **The person is told:** the page Updates and `ujust tgos-updates status` say that updates wait for a restart, and why.
+  5. **`after` stays the second look.** Where the question had no answer (`rpm-ostree` did not say what is on the PC), an update that would take that place is removed again, as a version that failed here is.
+- **What does not wait:** before the restart that `ujust tgos-updates back` asks for, the version that runs is the one with the settings. The same when an update was written into the boot menu and never started. And what a person has loaded by hand in the picked version has taken the place already.
+- **Rejected alternatives and why:**
+  1. To leave out only the version that starts next. The first draft. The same loss comes with the next version that is published, and on the developer builds that is nearly every day.
+  2. To wait only if the other version's `/etc` has files that the running one lacks. A PC writes some of these files by itself, so the answer would nearly always be yes, and which files count would have to be kept up with each Bazzite.
+  3. To pin the other version (`ostree admin pin`) and let the update come. The new version would still have the old settings, and the person would have to find the right line in the boot menu. Three versions need the room of three on `/boot` too.
+  4. To carry the settings over. ostree merges by whole files; two versions that were both used have no order.
+  5. To wait without an end. Somebody who picks the older version at every start would get no repair any more.
+- **Consequences:** the repair works when the version that was *picked* has it. 0.1.10 and earlier ones do not wait, also beside version 0.9; [the guide](install-and-recovery.md#61-an-older-version-for-one-start) says what to do there. What a person loads by hand in the picked version (`sudo bootc upgrade`,
+  `sudo rpm-ostree install NAME`) still takes the other version's place, as the guide says.
+- **Evidence:** E-855, [record](../evidence/older-version-once/README.md), `tests/test_ask_first.py`, `lab/edge-cases.py the-older-version-once-and-the-daily-update`.
 
 ### D-335
 

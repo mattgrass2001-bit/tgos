@@ -25,6 +25,9 @@ password, nothing shows while you type.
 **Going back a version keeps your home folder:** your files, and the games and saves in it. System settings changed since the
 update (a new password, a Wi-Fi network saved for all users) go back to how they were.
 
+**An older version for one start:** pick its line in the boot menu. The next restart brings the newer version back, with its settings. To stay with the older one, press **Keep TGOS ...** on the
+page **Updates** there. 0.1.10 and older ones have [one rule more](install-and-recovery.md#61-an-older-version-for-one-start).
+
 ## "A game (or something else) stopped working after an update"
 
 1. Open the **TGOS Security Dashboard** (click the first icon in the bottom bar and type `TGOS`) and choose **Updates** at the top.
@@ -325,6 +328,7 @@ A click on the notice opens the dashboard's page **Updates**. It has the details
 | TGOS's signature could not be verified | Restart the PC. If it comes again, see [Updates](install-and-recovery.md#6-updates). The PC refused the update to protect you, so do not turn that check off |
 | A package that you added does not fit | `sudo rpm-ostree uninstall NAME`, then `ujust update` |
 | A newer version is out, but the update server didn't offer it at the last update | Run `ujust update` and restart. If the page Updates still says it, load the version by its number. [Updates](install-and-recovery.md#6-updates) has the steps, and says how to get back to daily updates |
+| Updates wait for a restart | Restart the PC. You picked another version in the boot menu, and updates go on in the one that you use otherwise ([more](install-and-recovery.md#61-an-older-version-for-one-start)) |
 | Only that it did not work | Run `ujust update`. The last lines say why |
 
 ## "A notice says a disk is failing, data is damaged or files can't be saved, or that two disks hold the same TGOS"

@@ -714,6 +714,18 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
 
 How these updates were tested, and the issues of 0.1.6 with their ways out, are in [§8](#8-how-updates-were-tested-and-issues-of-old-versions).
 
+### 6.1 An older version for one start
+
+Pick its line in the boot menu. Each version has its own system settings: passwords, accounts, Wi-Fi networks saved for all users. What you changed since the update is in the newer version only, and it is there again
+when that one starts next.
+
+- **From 0.9 on the daily update waits** in the version that you picked. An update that is loaded there takes over that version's settings and the place of the newer version, so the newer one's settings would be lost.
+  The page Updates and `ujust tgos-updates status` say "Updates wait for a restart". They go on as soon as the version that you use otherwise runs again ([D-430](decisions.md#d-430)).
+- **To stay with the older version,** run `ujust tgos-updates back` in it, or press the button on the page Updates. Updates go on at once then. Without that they go on after seven days, with the settings of the older version.
+- **0.1.10 and earlier versions do not wait.** When you pick one of them, let the day's update run in the newer version first (the page Updates names its last run), and restart into the newer version before 4 a.m., when
+  the next one is due.
+- **Load nothing by hand in the version that you picked** if you want the other one back. `sudo bootc upgrade` and `sudo rpm-ostree install NAME` take its place too, in every version, and `sudo rpm-ostree cleanup -p` removes it.
+
 ## 7. Recovery
 
 A short version for the common problems: [When something goes wrong](when-something-goes-wrong.md).
