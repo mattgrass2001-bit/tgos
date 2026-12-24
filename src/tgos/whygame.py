@@ -609,7 +609,8 @@ def _explain(f: Facts) -> Why:
         if f.around_it and not shut:
             return Why("crash", "recorded", titled(f, f" closed{when}: \"{f.around_it}\" crashed", " closed: a program around it crashed"),
                        told(f"\"{f.around_it}\", which runs around the game, crashed and took the game with it. Start it again. If it keeps happening, try it without that: in Steam, open the game's Properties > General and look at "
-                            "its launch options.", else_), _recorded(f), [*_runtime(f), *(_fixes(f) if else_ else [])], True, soon)
+                            "its launch options.", else_), _recorded(f), [*([f"If it keeps happening, try it without \"{f.around_it}\": in Steam, open the game's Properties > General and look at its launch options."] if s.native and s.proton else []),
+                                                  *_runtime(f), *(_fixes(f) if else_ else [])], True, soon)
         fine = "" if not acs or shut else "Easy Anti-Cheat had already let it start, so this looks like an ordinary crash." if loaded else (
             "This looks like an ordinary crash, not like a failed security check." if early and not else_ else "")
         do = (f"Start it again. If it keeps crashing, {files(s)}." if f.timed and f.lasted <= AT_START * 3 or not f.timed else f"Start it again. If it keeps crashing, {files(s)}. {CLOSING_IT}" if early else
@@ -803,7 +804,10 @@ def _refused(f: Facts, said: Said, kind: str, use: list[str], lacks: str, then: 
                    [wrote, *([f"Epic's launcher had checked this PC before the start, and wrote: {', '.join(clean(n, 40) for n in had)}."] if had else [])],
                    _fixes(f) if lacks else ["When you ask Epic's support, send them the line that Fortnite wrote. It's under Details."], True, True)
     title, what, do, todo = EAC_MEANS.get(said.code, EAC_UNKNOWN)
-    if said.code == 204 and kind in ("open", "verified"):
+    if s.native and s.proton and said.code in (204, 206):         # nothing is wrong with Linux support: explain() names the Linux version
+        title, do, todo = EAC_MEANS[206][0], "", []
+        what = "Easy Anti-Cheat found nothing for Linux in the game's Windows version." if said.code == 204 else what
+    if said.code == 204 and kind in ("open", "verified") and not s.native:
         what, todo = what.replace(NEVER_OR_AGAIN, "has turned Linux support off again"), ["Look at the game's news: Linux support may be off for now, or for good."]
     why = ""
     if said.code not in (204, 505):                               # those two say why; the others leave it open, and these are the likely reasons

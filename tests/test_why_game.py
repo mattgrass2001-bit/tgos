@@ -423,7 +423,7 @@ def test_whatever_ended_counter_strike_2_through_proton_its_linux_version_is_the
 def told_of(app, code=0, lasted=30, launcher="steam", signal=0, session=(), **facts):
     """(explanation, all its text) of a start with these facts, on a PC in order."""
     own = [e for e in ENTRIES if str(e.get("steam_appid")) == app or e["id"] == app]
-    s = L.Session(launcher, app, T0, T0 + lasted, exit_code=code, proton=True, **dict(session))
+    s = L.Session(launcher, app, T0, T0 + lasted, exit_code=code, proton=True, native=bool(own) and all(e.get("profile") == "native-linux" for e in own), **dict(session))
     f = W.Facts(s, "Game X", own, facts.pop("shipped", []), checks=a_pc(), signal=signal, known=list(dict.fromkeys(x for e in own for x in G.when_it_closes(e, launcher))), **facts)
     w = W.explain(f)
     return w, "\n".join([w.title, w.summary, *w.todo, *(W.details(f, w) if w.title else [])])
@@ -484,6 +484,20 @@ def test_the_help_page_names_both_tools_of_steam():
     page = (REPO / "docs/when-something-goes-wrong.md").read_text(encoding="utf-8")
     row, = [x for x in page.splitlines() if x.startswith('| "a part of its anti-cheat is missing"')]
     assert all(f'"{tool}"' in row for _app, tool in W.RUNTIMES.values())
+
+
+@pytest.mark.parametrize("code", [204, 206, 210, 505, 301, 99])
+def test_easy_anti_cheats_words_about_the_windows_version_of_a_linux_game(code):
+    """"To play it, use Windows. Start its Linux version instead." """
+    w, text = told_of("251570", code=1, said=[L.Said("Easy Anti-Cheat", False, "Some words.", code)])
+    assert w.cause == "refused" and w.summary.endswith("Start its Linux version instead.") and w.todo[0] == W.NATIVE, text
+    assert not re.search("(?i)windows\\.|linux support|no setting|start the game|small window", f"{w.summary} {' '.join(w.todo)}"), text
+
+
+def test_the_advice_about_gamescope_stays_for_a_linux_game_that_ran_through_proton():
+    for app, native in (("251570", True), ("377160", False)):
+        w, text = told_of(app, signal=6, around_it="gamescope")
+        assert text.count("Properties > General and look at its launch options") == 1 and (W.NATIVE in w.todo) is native, text
 
 
 def test_a_linux_version_that_ran_through_proton_is_named_after_every_end(pc, monkeypatch):

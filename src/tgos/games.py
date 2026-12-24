@@ -372,7 +372,7 @@ class Library:
     others: list[OtherApp] = field(default_factory=list)  # games of other launchers
     other_sources: list[str] = field(default_factory=list)   # the files and folders of other launchers that were read
     programs: list[str] = field(default_factory=list)         # whose they are: keys of PROGRAMS
-    slow: list[str] = field(default_factory=list)             # Steam's library folders whose drive did not answer in time; `problems` names them too
+    slow: list[str] = field(default_factory=list)             # Steam's library folders whose drive did not answer in time; `problems` names them too, with the time
 
 
 def _key(p: Path) -> str:
