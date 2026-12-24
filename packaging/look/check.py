@@ -6,6 +6,7 @@ would give a desktop with a hole in it, and nothing would say so before somebody
 A folder without Plasma, as in the unit tests, has nothing to be asked for."""
 import hashlib
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -21,6 +22,19 @@ GTK3 = "usr/share/themes/Breeze/gtk-3.0/gtk.css"
 GTKCONFIG = "usr/lib64/qt6/plugins/kf6/kded/gtkconfig.so"               # the part of KDE that writes its colors and window buttons for programs made with GTK
 # the file of Bazzite that plasma-workspace/env/tgos-look.sh exchanges in accounts that have it as it came
 GEOMETRY = "37c0fd3a677ab26a28f68c9657120ea4f0ade6607e4fa51df1a84d0d489afe3b"
+
+# GTK leaves out a rule that it cannot read, and says so where nobody looks. 2 is a file that is not there: the one with KDE's colors comes with the account
+READ = """
+import sys, gi
+gi.require_version("Gtk", sys.argv[1])
+from gi.repository import GLib, Gtk
+css = Gtk.CssProvider()
+css.connect("parsing-error", lambda _, at, why: why.code == 2 or print("line", (at.get_start_line() if sys.argv[1] == "3.0" else at.get_start_location().lines) + 1, why.message))
+try:
+    css.load_from_path(sys.argv[2])
+except GLib.Error as why:
+    print(why.message)
+"""
 
 
 def used(files: list[Path]) -> tuple[set[str], set[str]]:
@@ -71,8 +85,18 @@ def before(root: Path) -> list[str]:
     return gone
 
 
-def after(root: Path) -> list[str]:
+def misread(root: Path) -> list[str]:
+    """The rules for GTK programs that the base's own GTK does not understand. A PC that builds the look into a folder may lack GTK, the image has it."""
     gone = []
+    for version, file in ("3.0", GTK3), ("3.0", GTK3.replace("gtk.css", "gtk-dark.css")), ("4.0", f"{GTK}/kde_window_geometry.css"):
+        said = subprocess.run([sys.executable, "-I", "-c", READ, version, root / file], capture_output=True, text=True)
+        if said.returncode == 0 or root == Path("/"):
+            gone += [f"a GTK {version} that understands {file}: {line}" for line in (said.stdout or said.stderr if said.returncode else said.stdout).splitlines()[:9]]
+    return gone
+
+
+def after(root: Path) -> list[str]:
+    gone = misread(root)
 
     def need(what: str, *places: str) -> None:
         if not any(next(root.glob(place), None) for place in places):

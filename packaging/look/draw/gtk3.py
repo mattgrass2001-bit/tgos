@@ -42,8 +42,10 @@ OLD_NAMES = {"theme_fg_color": "window_fg_color", "theme_text_color": "view_fg_c
              "theme_unfocused_base_color": "view_bg_color", "theme_unfocused_selected_bg_color": "accent_bg_color", "theme_unfocused_selected_fg_color": "accent_fg_color", "insensitive_bg_color": "window_bg_color",
              "insensitive_base_color": "view_bg_color", "content_view_bg": "view_bg_color", "text_view_bg": "view_bg_color"}
 
-CORNERS = {"24px": "8px", "15px": "12px", "14px": "10px", "12px": "8px", "10px": "8px", "9px": "8px", "6px": "4px", "5px": "8px", "4.5px": "4px", "3px": "4px", "999px": "8px", "9999px": "8px", "99px": "8px"}
-SIZES = {"24pt": "135%", "20pt": "135%", "16pt": "135%", "15pt": "135%", "13pt": "100%", "11pt": "100%", "10pt": "100%", "9pt": "90%"}
+CORNERS = {"24px": "8px", "15px": "12px", "14px": "10px", "12px": "8px", "10px": "8px", "9px": "8px", "6px": "4px", "5px": "8px", "9.5px": "8px", "4.5px": "4px", "3px": "4px", "2px": "4px", "999px": "8px", "9999px": "8px", "99px": "8px"}
+SIZES = {"24pt": "135%", "20pt": "135%", "16pt": "135%", "15pt": "135%", "13pt": "100%", "11pt": "100%", "10pt": "100%", "9pt": "90%", "1rem": "100%", "0.75rem": "90%", "small": "90%", "smaller": "90%"}
+# what elementary, Xfce and a phone's keypad ask for, with fixed colors and sizes of its own; no program in the image does
+ELSEWHERE = r"\.storage-bar|\.source-list|\.terminal|\.checkerboard|XfdesktopIconView|keypad|scale\.(?:temperature|warmth)"
 SOFT = "100ms cubic-bezier(0.33, 1, 0.68, 1)"
 SIGNS = {"window-close": "x", "window-minimize": "minus", "window-maximize": "one-window", "window-restore": "two-windows", "check": "check"}
 
@@ -67,9 +69,10 @@ def names(css):
 def measures(css):
     css = css[css.index("* {"):]                    # behind its own colors
     css = re.sub(r"[^{}]*\{[^{}]*text-select-[^{}]*\}", "", css)                       # pictures of the handles for touch screens: gtk3.css draws them
+    css = re.sub(rf"(?<=\}}\n)\n*(?:{ELSEWHERE})[^{{}}]*\{{[^{{}}]*\}}\n", "", css)
     css = re.sub(r"(border(?:-(?:top|bottom)-(?:left|right))?-radius:)([^;]*);", lambda m: m[1] + re.sub(r"[\d.]+px", lambda n: CORNERS.get(n[0], n[0]), m[2]) + ";", css)
     css = re.sub(r"font-weight: (\w+);", lambda m: f"font-weight: {400 if m[1] in ('400', 'normal') else 600};", css)
-    css = re.sub(r"font-size: (\d+pt);", lambda m: f"font-size: {SIZES[m[1]]};", css)
+    css = re.sub(r"font-size: ([\d.]+(?:pt|rem)|small|smaller);", lambda m: f"font-size: {SIZES[m[1]]};", css)
     css = re.sub(r"(?:-gtk-scaled|image)\((?:url\(\"assets/slider-[^)]*\)[, ]*)+\)", "none", css)               # sliders are round everywhere
     css = re.sub(r"image\((-gtk-recolor\(url\(\"assets/[\w-]+\.svg\"\)\)), -gtk-recolor\(url\(\"[^)]*\.png\"\)\)\)", r"\1", css)
     css = re.sub(r"rgba\(0, 0, 6, ([\d.]+)\)", r"alpha(@window_fg_color,\1)", css)                                    # light's text, where the rules mean "the text"
