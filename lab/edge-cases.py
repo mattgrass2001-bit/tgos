@@ -2296,6 +2296,7 @@ def what_root_does_without_a_password(v: Edge):
     v.r.check("there" in said.split() and "group::" in said and not re.search(r"^user:\w+:", said, re.M), f"and the USB helper does not give it to a program: {' '.join(said.split())}")
 
     # Straight to firewalld: firewall-cmd asks polkit for "all" before it changes something, and the base always wanted a password for that
+    v.r.say("COUNTER-CHECK: the firewall's service is switched off now, so the next two checks have to fail\n" + v.out("sudo systemctl mask --now firewalld 2>&1; systemctl is-active firewalld"))
     bus = "busctl --system --timeout=10 call -- org.fedoraproject.FirewallD1 /org/fedoraproject/FirewallD1 org.fedoraproject.FirewallD1"
     # firewalld answers nobody while it waits for a password, up to 60 s
     port = "for i in $(seq 9); do said=$(sudo firewall-cmd --query-port=4/tcp 2>&1); case $said in yes|no) break;; esac; sleep 10; done; echo $said"
@@ -4286,6 +4287,7 @@ def a_wifi_network_without_a_password(v: Edge):
     v.out("sudo nmcli con down lab-own; sudo nmcli con delete lab-own; systemctl --user stop lab-game; sudo ip netns del lab")
     said = v.out("sudo journalctl -b -o short-precise --no-pager -u NetworkManager-dispatcher | tail -20")
     v.r.check(said.count("this Wi-Fi network has no password") == 2, f"the journal says it for the two networks that anybody can join, and for no other: {said[-900:]}")
+    v.r.say("COUNTER-CHECK: SELinux only writes down now and refuses nothing, so the next check has to fail\n" + v.out("sudo setenforce 0; getenforce"))
     refused = [x for x in refused_by_selinux(v).splitlines() if re.search(r"dispatcher|nmcli|busctl|firewalld", x)]
     v.r.check(not refused, "SELinux refused nothing of it" + (": " + refused[0][:600] if refused else ""))
     v.verdict()
