@@ -7613,6 +7613,8 @@ def the_everyday_programs_of_a_new_pc(v: Edge):
     v.picture("apps-02-offline")
     said = small_window(v, STAND_IN)
     v.r.check("You're offline" in said and "Open Network Settings" in said, f"without a connection a link says so: {said}")
+    said = v.answer("gio mime x-scheme-handler/https | head -1")
+    v.r.check("zz.tgos.Browser.desktop" in said, f"a link in a program made with GTK, as the dashboard, goes to the same window: {said}")
     since = time.time()
     v.out("sudo systemctl disable lab-offline.service; sudo nft delete table inet lab; sudo nmcli networking connectivity check")
     for i in range(80):
