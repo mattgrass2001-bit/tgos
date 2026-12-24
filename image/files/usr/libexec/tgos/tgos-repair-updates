@@ -3,8 +3,9 @@
 #
 # ostree keeps every version's files and one record (commit) for each. After a fault of the disk a record can be missing. The PC starts as before, but rpm-ostree and bootc read all records
 # before they do anything, also `bootc switch`, so no update comes any more. The way out: a version that does not run and has no good record goes; and the version that runs is loaded once
-# more, which writes its record and every other missing piece anew. Without ostree's notes on what it loaded before (the refs under ostree/container), or it would skip what it takes for
-# present. No file of a version is removed: with composefs the running system reads its files from this very store.
+# more, which writes its record and every other missing piece anew. Without ostree's notes on the layers of this image that it loaded before (refs under ostree/container), or it would skip
+# what it takes for present. The notes on the other version's layers stay, because bootc wants them; only when that is not enough, the other version goes with them.
+# No file of a version that runs is removed: with composefs the system reads its files from this very store.
 set -u
 export LC_ALL=C
 REPO=/ostree/repo
@@ -18,13 +19,13 @@ runs=${folder##*/}; runs=${runs%.*}
 version=$(jq -r '"TGOS " + .tgos_version' /usr/share/tgos/image-info.json)
 address=$(sed -n 's/^container-image-reference=//p' "$folder.origin" 2>/dev/null)
 [[ $runs =~ ^[0-9a-f]{64}$ && -n $address ]] || stop "This PC doesn't say which version of TGOS runs, so nothing was changed. $HELP says what else you can do."
-others=()                                                   # "INDEX NAME" of each other version without a good record, the last one first
-while read -r at name; do good "${name%.*}" || others=("$at $name" ${others[@]+"${others[@]}"}); done < <(
-  ostree admin status 2>/dev/null | grep -E '^[* ] \S+ [0-9a-f]{64}\.[0-9]+' | awk '{print NR - 1, ($1 == "*" ? "*" : $2)}' | grep -v '\*$')
+others() {                                                  # "INDEX NAME" of each version that does not run, the last one first
+  ostree admin status 2>/dev/null | grep -E '^[* ] \S+ [0-9a-f]{64}\.[0-9]+' | awk '{print NR - 1, ($1 == "*" ? "*" : $2)}' | grep -v '\*$' | sort -rn
+}
 
 if [[ ${1-} != now ]]; then
   echo "This repairs the update system of this PC: it loads the version that runs, $version, once more (up to 10 GB) and writes its lists anew. Your files, programs and settings stay."
-  [[ ${#others[@]} == 0 ]] || echo "The other version on this PC is damaged and goes, so until the next update there is none to go back to."
+  echo "If the other version on this PC is damaged too, it goes, and until the next update there is none to go back to."
   printf 'Repair it? [y/N] '
   read -r answer || answer=""
   [[ -t 0 ]] || echo "$answer"
@@ -55,16 +56,23 @@ name=${address##*/}; name=${name%%[:@]*}
 [[ $digest =~ $is_digest ]] || stop "This PC has no note of which build of $version runs, so nothing was changed. $HELP says what else you can do."
 address="${address%/*}/$name@$digest"
 echo "Asking the update server for $version..."
-skopeo inspect --no-tags --raw "docker://${address#*docker://}" >/dev/null || stop "The update server didn't answer, or doesn't have this version any more. Nothing changed. Check the internet connection, then try again."
+image=$(sed -E 's,^ostree-(image-signed|unverified-image|unverified-registry|remote-image:[^:]+|remote-registry:[^:]+):(docker://|registry:)?,,' <<<"$address")
+layers=$(set -o pipefail; skopeo inspect --no-tags --raw "docker://$image" | jq -r '.layers[].digest | "ostree/container/blob/" + sub(":"; "_3A_")') && [[ -n $layers ]] ||
+  stop "The update server didn't answer, or doesn't have this version any more. Nothing changed. Check the internet connection, then try again."
 
-for x in ${others[@]+"${others[@]}"}; do ostree admin undeploy "${x%% *}" || stop "The damaged version couldn't be removed. $HELP says what else you can do."; done
+answers() { good "$runs" && ostree prune --repo=$REPO --refs-only --no-prune >/dev/null && bootc status >/dev/null && rpm-ostree status >/dev/null; }      # prune: every list that a version or a layer needs is there
+remove() { echo "The other version on this PC is damaged too, and goes."; ostree admin undeploy "$1" &>/dev/null; }      # it ends with an error when a list is missing; `answers` has the last word
+
+while read -r at name; do good "${name%.*}" || remove "$at"; done < <(others)
 good "$runs" || rm -f "$(record "$runs")"                   # a damaged record too, or it would be taken for present
-ostree refs --repo=$REPO --delete ostree/container
+xargs ostree refs --repo=$REPO --delete ostree/container/image <<<"$layers"
 echo "Loading $version once more. That can take a while..."
 ostree container image pull $REPO "$address" || stop "Loading it didn't work (above). Run the same command again. If it doesn't help, $HELP says what else you can do."
 systemctl try-restart rpm-ostreed.service
-if good "$runs" && bootc status >/dev/null && rpm-ostree status >/dev/null; then
-  echo "Done: the update system answers again. To get the newest version, run: ujust update"
-else
-  stop "The update system still doesn't answer. $HELP says what else you can do."
+if ! answers 2>/dev/null; then                              # a piece that only the other version has
+  ostree refs --repo=$REPO --list ostree/container/blob | grep -vxF "$layers" | xargs -r ostree refs --repo=$REPO --delete
+  while read -r at _; do remove "$at"; done < <(others)
+  systemctl try-restart rpm-ostreed.service
 fi
+answers || stop "The update system still doesn't answer. $HELP says what else you can do."
+echo "Done: the update system answers again. To get the newest version, run: ujust update"

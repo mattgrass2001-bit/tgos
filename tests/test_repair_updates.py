@@ -15,7 +15,8 @@ DIGEST = {"runs": "sha256:" + "1" * 64, "noted": "sha256:" + "2" * 64}
 
 
 class Store:
-    """A PC with the versions RUNS (it runs) and OLD. `gone`/`damaged`: whose record is; `pulls`: whether the image comes; `answers`: whether it helps."""
+    """A PC with the versions RUNS (it runs) and OLD. `gone`/`damaged`: whose record is; `pulls`: whether the image comes; `answers`: whether it helps; `theirs`: a list of a
+    folder is gone that only OLD needs."""
 
     def __init__(self, at):
         self.at, self.calls = at, at / "calls"
@@ -37,16 +38,18 @@ class Store:
         name = self.names[who]
         return self.at / f"repo/objects/{name[:2]}/{name[2:]}.commit"
 
-    def run(self, answer="y\n", pulls=True, answers=True, updating="inactive", server=True):
+    def run(self, answer="y\n", pulls=True, answers=True, updating="inactive", server=True, theirs=False):
         repo, runs, old = self.at / "repo", self.names["runs"], self.names["old"]
         tools = {
             "ostree": f'''echo "ostree $*" >>{self.calls}
 case "$*" in
 "admin status") printf '* default {runs}.0\\n    origin: x\\n  default {old}.0 (rollback)\\n    origin: x\\n' ;;
 "show --repo={repo} --print-metadata-key=ostree.manifest-digest {runs}") echo "'{DIGEST["runs"]}'" ;;
+"refs --repo={repo} --list "*) printf 'ostree/container/blob/sha256_3A_%s\n' aa bb cc ;;
+"prune "*) {f"grep -q 'admin undeploy' {self.calls}" if theirs else ":"} ;;
 "container image pull "*) {f"printf 'record of runs' >{self.record('runs')}" if pulls else "exit 1"} ;;
 esac''',
-            "skopeo": f'echo "skopeo $*" >>{self.calls}; exit {0 if server else 1}', "bootc": f"exit {0 if answers else 1}", "rpm-ostree": f"exit {0 if answers else 1}",
+            "skopeo": f'echo "skopeo $*" >>{self.calls}; echo \'{{"layers": [{{"digest": "sha256:aa"}}, {{"digest": "sha256:bb"}}]}}\'; exit {0 if server else 1}', "bootc": f"exit {0 if answers else 1}", "rpm-ostree": f"exit {0 if answers else 1}",
             "systemctl": f"[[ $1 != is-active ]] || printf '{updating}\\ninactive\\n'", "mount": "exit 0", "unshare": 'shift 2; exec bash "$@"'}
         for name, body in tools.items():
             (self.at / "tools" / name).write_text(f"#!/bin/bash\n{body}\n")
@@ -60,7 +63,7 @@ esac''',
         self.calls.write_text("")
         r = subprocess.run(["bash", self.at / "program"], input=answer, capture_output=True, text=True, env={**os.environ, "PATH": f"{self.at / 'tools'}:{os.environ['PATH']}"})
         assert not r.stderr, r.stderr
-        return r, [c for c in self.calls.read_text().splitlines() if c != "ostree admin status" and "manifest-digest" not in c and "rev-parse" not in c]
+        return r, [c for c in self.calls.read_text().splitlines() if not re.match("ostree (admin status|show|rev-parse|prune|refs .*--list)", c)]
 
 
 @pytest.fixture
@@ -70,7 +73,7 @@ def pc(tmp_path):
 
 def steps(pc, digest, undeploy=False):
     return [f"skopeo inspect --no-tags --raw docker://ghcr.io/mattgrass2001-bit/tgos@{digest}", *(["ostree admin undeploy 1"] if undeploy else []),
-            f"ostree refs --repo={pc.at}/repo --delete ostree/container", f"ostree container image pull {pc.at}/repo {ADDRESS}@{digest}"]
+            f"ostree refs --repo={pc.at}/repo --delete ostree/container/image ostree/container/blob/sha256_3A_aa ostree/container/blob/sha256_3A_bb", f"ostree container image pull {pc.at}/repo {ADDRESS}@{digest}"]
 
 
 @pytest.mark.parametrize("damage", ["gone", "damaged"])
@@ -79,20 +82,26 @@ def test_the_running_versions_record_comes_back_with_the_very_image(pc, damage):
     pc.record("runs").unlink() if damage == "gone" else pc.record("runs").write_text("junk")
     r, calls = pc.run()
     assert r.returncode == 0 and calls == steps(pc, DIGEST["noted"]) and "Done: the update system answers again." in r.stdout
-    assert "TGOS 0.9.0" in r.stdout and "The other version" not in r.stdout and pc.record("old").exists()
+    assert "TGOS 0.9.0" in r.stdout and "and goes." not in r.stdout and pc.record("old").exists()
 
 
 @pytest.mark.parametrize("damage", ["gone", "damaged"])
-def test_another_version_without_a_good_record_goes_and_that_is_said_first(pc, damage):
+def test_another_version_without_a_good_record_goes(pc, damage):
     pc.record("old").unlink() if damage == "gone" else pc.record("old").write_text("junk")
     r, calls = pc.run()
     assert r.returncode == 0 and calls == steps(pc, DIGEST["runs"], undeploy=True)
-    said = r.stdout.split("Repair it?")[0]
-    assert "The other version on this PC is damaged and goes, so until the next update there is none to go back to." in said
+    assert "If the other version on this PC is damaged too, it goes" in r.stdout.split("Repair it?")[0] and "The other version on this PC is damaged too, and goes." in r.stdout
+
+
+def test_a_version_whose_lists_are_not_all_there_goes_last(pc):
+    """Its record is good, so nothing says before the image was loaded that the missing piece is its own. Its layers go first, or ostree stops at them while it removes the version."""
+    r, calls = pc.run(theirs=True)
+    assert r.returncode == 0 and calls == steps(pc, DIGEST["runs"]) + [f"ostree refs --repo={pc.at}/repo --delete ostree/container/blob/sha256_3A_cc", "ostree admin undeploy 1"]
+    assert r.stdout.index("The other version on this PC is damaged too, and goes.") < r.stdout.index("Done:")
 
 
 def test_with_good_records_the_image_is_loaded_all_the_same(pc):
-    """Another piece can be missing, which the versions share."""
+    """Another piece can be missing, which the versions share. The layers that only the other version has stay known: without them bootc gives no answer for it."""
     r, calls = pc.run()
     assert r.returncode == 0 and calls == steps(pc, DIGEST["runs"])
 

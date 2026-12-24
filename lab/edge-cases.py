@@ -7647,8 +7647,10 @@ def store_answers(v: Edge) -> bool:
 def repaired(v: Edge) -> bool:
     """What the notice and the help page say. A `bootc switch` alone, which the page named first, stops at the same record."""
     v.r.say("bootc switch: " + v.out(f"sudo bootc switch --enforce-container-sigpolicy {REGISTRY}/tgos:edge-kernel 2>&1 | tail -n 3", 1800))
+    asked = v.out("printf 'n\n' | ujust tgos-updates repair 2>&1", 120)                # as the person at the screen, who is not root
     said = v.out("printf 'y\n' | sudo timeout 1700 ujust tgos-updates repair 2>&1", 1800)
-    v.r.say(f"ujust tgos-updates repair:\n{said}")
+    v.r.say(f"ujust tgos-updates repair, answered with no:\n{asked}\nand with yes:\n{said}")
+    v.r.check("Repair it? [y/N]" in asked and "Nothing changed." in asked, "it asks first, and a no changes nothing")
     return v.r.check("Done: the update system answers again." in said and store_answers(v), "`ujust tgos-updates repair` brings the update system back, without a restart")
 
 

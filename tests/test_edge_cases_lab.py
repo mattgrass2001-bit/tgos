@@ -541,6 +541,8 @@ class DamagedStore:
             return 0, "ab" * 32
         if "rm -v /sysroot/ostree/repo/objects/ab/" in command:
             self.broken = True
+        if "printf 'n" in command and "ujust tgos-updates repair 2>&1" in command:
+            return 0, "Repair it? [y/N] n\nNothing changed."
         if "ujust tgos-updates repair 2>&1" in command:
             self.broken = self.broken and not self.heals
             return 0, "The update system still doesn't answer." if self.broken else "Done: the update system answers again. To get the newest version, run: ujust update"
