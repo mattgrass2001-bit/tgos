@@ -1,0 +1,10 @@
+#!/bin/sh
+# Starts KDE's sign-in program with TGOS's page over KDE's own (usr/share/tgos/sign-in). Nobody may be locked out: when the program ended with an error before, in
+# this start of the sign-in screen, it starts as KDE made it. plasma-login.service.d/50-tgos-look.conf starts this again after an error and leaves the note.
+program=${TGOS_GREETER:-/usr/libexec/plasma-login-greeter}
+[ ! -e "${XDG_RUNTIME_DIR:-/nowhere}/tgos-sign-in-failed" ] || exec "$program" "$@"
+
+# the page shows TGOS's own picture as it is, and darkens any other one, so that the words can be read
+picture=$(cat /usr/lib/plasmalogin/defaults.conf /usr/lib/plasmalogin/plasmalogin.conf.d/*.conf /etc/plasmalogin.conf.d/*.conf /etc/plasmalogin.conf 2>/dev/null | sed -n 's/^Image *= *//p' | tail -n 1)
+case $picture in */wallpapers/TGOS/*) set -- "$@" own-picture ;; esac
+QML_IMPORT_PATH=/usr/share/tgos/sign-in${QML_IMPORT_PATH:+:$QML_IMPORT_PATH} exec "$program" "$@"

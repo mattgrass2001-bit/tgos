@@ -1,0 +1,45 @@
+/* Puts TGOS's page over KDE's in the sign-in program. That program carries its page inside itself and asks other modules only for a few parts of it; this is the row at the
+   lower edge. Only the sign-in program looks in this folder (usr/libexec/tgos/sign-in), and nothing of KDE's is changed.
+   KDE's page stays below and is complete. It goes out of sight only while ours stands and works: with a mistake in ours, or in anything that it names, nobody is locked out.
+   So this file itself needs nothing but Qt. */
+import QtQuick
+
+Item {
+    id: footer
+    signal oskActivated()                // KDE's page listens for it
+
+    // the height of KDE's own row, which this one stands for
+    anchors { left: parent?.left; right: parent?.right; bottom: parent?.bottom }
+    height: kde.item?.height ?? 0
+
+    // KDE's own row
+    Loader {
+        id: kde
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        visible: !page.stands
+        source: "file:///usr/lib64/qt6/qml/org/kde/plasma/workspace/loginlockscreen/Footer.qml"
+        Connections { target: kde.item; ignoreUnknownSignals: true; function onOskActivated() { footer.oskActivated() } }
+    }
+
+    Loader {
+        id: page
+        readonly property bool stands: status === Loader.Ready && item.works
+        parent: footer.parent
+        anchors.fill: parent
+        z: 1
+        visible: stands
+        source: "file:///usr/share/tgos/sign-in/SignIn.qml"
+        onStandsChanged: console.info(stands ? "tgos-sign-in: the page stands" : "tgos-sign-in: KDE's own page")
+    }
+
+    Instantiator {
+        model: footer.parent ? [...footer.parent.children].filter(one => one !== footer && one !== page) : []
+        delegate: Binding {
+            required property var modelData
+            target: modelData
+            property: "visible"
+            value: false
+            when: page.stands
+        }
+    }
+}

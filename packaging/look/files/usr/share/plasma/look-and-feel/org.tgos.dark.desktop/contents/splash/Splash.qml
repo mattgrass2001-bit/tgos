@@ -38,7 +38,7 @@ Rectangle {
             width: Kirigami.Units.gridUnit * 9
             height: 3
             radius: 1.5
-            color: "#2b2e34"
+            color: Qt.alpha("#f0f2f5", 0.2)      // as in the start picture, which this one takes over from
 
             Rectangle {
                 height: parent.height
