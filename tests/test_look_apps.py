@@ -52,8 +52,9 @@ def test_every_color_of_the_gtk_3_theme_comes_from_the_settings(theme):
 
 @pytest.mark.parametrize("which", ["gtk3", "gtk4"])
 def test_the_corners_are_the_ones_of_the_look(theme, which):
+    """All but one: while the store fetches a program, it draws a line in half height around the button, which has that shape then."""
     css = (theme / "gtk.css").read_text() if which == "gtk3" else GTK4.read_text()
-    found = {size for selector, said in rules(css) for name, value in said.items() if re.fullmatch(r"border(-\w+-\w+)?-radius", name) for size in re.split(r"[ /]+", value)}
+    found = {size for selector, said in rules(css) if "button.pill" not in selector for name, value in said.items() if re.fullmatch(r"border(-\w+-\w+)?-radius", name) for size in re.split(r"[ /]+", value)}
     assert found <= CORNERS, found - CORNERS
     assert {"4px", "8px", "12px"} <= found
 

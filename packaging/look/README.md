@@ -20,6 +20,7 @@ rejected: [D-415 to D-418](../../docs/decisions.md#d-415). What was seen where: 
 | The status panel: network, sound, Bluetooth, brightness, power, Do Not Disturb, dark mode | `files/usr/share/plasma/plasmoids/org.kde.plasma.volume` | by hand |
 | What both are made of: buttons, lines, switches, sliders, placeholders, motion | `files/usr/lib64/qt6/qml/org/tgos/look` (the QML module `org.tgos.look`) | by hand |
 | The message for volume, brightness and the like | `files/usr/lib64/qt6/qml/org/kde/plasma/workspace/osd/Osd.qml` | by hand |
+| The store's front page and its picture | `files/usr/share/ublue-os/bazaar/content.yaml`, `files/usr/share/tgos/store` | the list by hand (the selection is Bazzite's work), the picture: `draw/store.py` |
 | Setup Portal, in the place of Bazzite's own Portal | `files/usr/libexec/tgos/setup-portal`, and `files/usr/bin/yafti_gtk.py` that leads to it | by hand |
 | Names after what a program does ("Files", "Terminal") | the programs' `.desktop` files | `names.py` |
 | The welcome at the first sign-in, and Steam's start after it | `files/usr/libexec/tgos/welcome`, `files/etc/xdg/plasma-workspace/env/tgos-welcome.sh`, `files/usr/lib/systemd/user/tgos-install-heroic.service` | by hand; its two pictures: `draw/welcome.py` |
@@ -66,6 +67,15 @@ KDE's own modules for all of them. A bar that somebody arranged without the pane
 
 - A page that waits for an answer shows gray shapes in the size of what will come. The panel keeps its size while pages change.
 - A switch shows at once what was asked for, and goes back if the system refuses.
+
+## The store
+
+The store is Bazaar, a compiled program that nothing here changes. Its page "Curated" is a file: the selection is Bazzite's, sorted into other sections with plain names, without
+three programs that the file names. `install.sh` adds two settings to its `main.yaml`, one to open on that page and one to hide its own updates, which `uupd` does every day.
+
+- With `force-adwaita-icons=false` it takes its signs from the icon theme like every other program: window buttons, tabs and the small signs of a program's page.
+- Version 0.10.0 opens its first window on "Explore" all the same: it asks for the setting before it has read the file. Only a second window opens on "Curated".
+- It can freeze by itself ([KI-652](../../docs/known-issues.md)).
 
 ## Setup Portal
 

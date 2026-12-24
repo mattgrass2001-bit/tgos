@@ -103,6 +103,11 @@ def plain(value) -> str:
     return text
 
 
+def told(value) -> str:
+    """A description without the name of the installer at its end: "Command-line tools for Android — installed using Brew"."""
+    return re.sub(r"(?:\s+[—–-]+\s*|\s*[,(]\s*)(?:installed|installs)\s+(?:using|with|via|through|from)\s+[\w./-]+(?:\s[\w./-]+)?\)?(?=\.?$)", "", plain(value), flags=re.I)
+
+
 def listed(value) -> list[dict]:
     return [x for x in value if isinstance(x, dict)] if isinstance(value, list) else []
 
@@ -165,7 +170,7 @@ def thing(raw: dict, known: set[str]) -> Thing | None:
     if not title or not choices:
         return None
     status = texts["status_script"] if runs(texts["status_script"], known) else ""
-    about = plain(raw.get("description"))
+    about = told(raw.get("description"))
     m = re.fullmatch(r"(.*?[^.\s]{2}[.!?]) (?=[^a-z])(.*)", about)
     line, rest = m.groups() if m else (about, "")
 

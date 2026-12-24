@@ -98,9 +98,9 @@ CSS = """
 .look .picture { border-radius: 8px; outline: 2px solid transparent; outline-offset: 2px; transition: outline-color 100ms; }
 .look:hover .picture { outline-color: alpha(currentColor, 0.12); }
 .look:active .picture { outline-color: alpha(currentColor, 0.3); transition: none; }
-.look:checked .picture { outline-color: var(--accent-bg-color); }
+.look:checked .picture, .both .look .picture { outline-color: var(--accent-bg-color); }
 .look:focus-visible .picture { outline-width: 4px; }
-.look:checked label { font-weight: 600; }
+.look:checked label, .both .look label { font-weight: 600; }
 @keyframes from-the-right { from { transform: translateX(24px); } }
 @keyframes from-the-left { from { transform: translateX(-24px); } }
 .forward { animation: from-the-right 200ms cubic-bezier(0.33, 1, 0.68, 1); }
@@ -327,7 +327,7 @@ class Welcome:
 
     def look_page(self):
         self.choices, first = {}, None
-        both = Gtk.Box(spacing=24, homogeneous=True, accessible_role=Gtk.AccessibleRole.RADIO_GROUP)
+        both = self.both = Gtk.Box(spacing=24, homogeneous=True, accessible_role=Gtk.AccessibleRole.RADIO_GROUP)
         for name in LOOKS:
             picture = Gtk.Picture(file=Gio.File.new_for_path(str(PICTURES / f"{name}.svg")), content_fit=Gtk.ContentFit.COVER, overflow=Gtk.Overflow.HIDDEN, css_classes=["picture"],
                                   accessible_role=Gtk.AccessibleRole.PRESENTATION)
@@ -341,17 +341,22 @@ class Welcome:
             first = first or choice
             self.choices[name] = choice
             both.append(choice)
-        self.evening = self.switch("Switch to dark in the evening", False, self.looks.change_in_the_evening)
+        self.evening = self.switch("Switch to dark in the evening", False, self.in_the_evening)
         return self.page("Pick your look", "You can change it any time in Settings.", both, self.rows(self.evening))
 
     def choose(self, name):
         self.looks.choose(name)
         self.show_look()
 
+    def in_the_evening(self, on):
+        self.looks.change_in_the_evening(on)
+        self.show_look()
+
     def show_look(self):
         self.telling = True
         self.choices[self.looks.name].set_active(True)
         self.evening.set_active(self.looks.evening)
+        (self.both.add_css_class if self.looks.evening else self.both.remove_css_class)("both")       # then both are picked, and both have the ring
         self.telling = False
 
     # -- step 2

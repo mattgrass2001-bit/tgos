@@ -2,7 +2,7 @@
 
 How it is built: [packaging/look](../../../packaging/look/README.md). Why: [D-520](../../../docs/decisions.md#d-520). The desktop itself: [the record of the look](../README.md).
 
-**In short:** WRITTEN AT THE END
+**In short:** Setup Portal, the first sign-in, the store, Disks, Firewall, Input Remapper, Web Apps, System Updater and the boxes of scripts have the look, in light and dark. All of it was seen in a container only (UNIT).
 
 ## How it was tried
 
@@ -42,3 +42,14 @@ The three steps in light and dark, Heroic's installation with a made-up `systemd
 - **Without an answer** (the program is killed, the power goes) the window comes back at the next sign-in, three times at most. Then Steam gets its autostart file and the window stays away.
 
 Not seen: a real first sign-in, Steam's own first start after it, and a real download of Heroic.
+
+## The store (E-1043)
+
+Every page of Bazaar 0.10.0 with Flathub's real data: front page, Explore, a category, the library with and without programs, the search, a program's page with its button ready, busy and installed, the menu, the settings, the questions, and all of it without a network. Light and dark, letters of 14 points,
+a window of 800 by 560.
+
+- **Its signs** come from the icon theme once `force-adwaita-icons` is off: window buttons, tabs, and the row of facts on a program's page. 70 names were added to our drawings.
+- **None of the 119 programs** of the front page is hidden by the base's own list, missing on Flathub or at its end of life (asked on 2026-12-24).
+- **It stopped answering** several times in the busy container. The [stack](store-freeze.txt) shows a lock that the program waits for and holds itself ([KI-652](../../../docs/known-issues.md)). For the pictures a small library made that lock harmless; the image has nothing of it.
+
+Not seen: a program installed to its end, and the window with KWin's frame.

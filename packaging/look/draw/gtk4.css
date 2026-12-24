@@ -167,7 +167,7 @@ button.flat.suggested-action.support { background-color: transparent; }
 button.suggested-action.support:hover, button.suggested-action.favorite:hover { background-color: alpha(currentColor, 0.15); }
 button.suggested-action.support:active, button.suggested-action.favorite:active { background-color: alpha(currentColor, 0.22); }
 /* While a program is fetched, the program draws its progress around this button, always in half height: the button takes that shape and grows by the four pixels to that line */
-widget > stack > button.pill:not(.suggested-action) { border-radius: 9999px; box-shadow: 0 0 0 4px alpha(currentColor, 0.09); }
+widget > stack > button.pill:not(.suggested-action) { border-radius: 16px; box-shadow: 0 0 0 4px alpha(currentColor, 0.09); }
 widget > stack > button.pill:not(.suggested-action):hover { box-shadow: 0 0 0 4px alpha(currentColor, 0.15); }
 widget > stack > button.pill:not(.suggested-action):active { box-shadow: 0 0 0 4px alpha(currentColor, 0.22); }
 .app-developer link { color: inherit; }

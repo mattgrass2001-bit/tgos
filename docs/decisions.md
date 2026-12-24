@@ -323,6 +323,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-480](#d-480) | A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts; the first is the Xbox Elite Series 2 over Bluetooth | accepted, beside [D-077](#d-077); UNIT | 2026-12-24 |
 | [D-481](#d-481) | Pedals and handbrakes without buttons count as game controllers by what they have, not by a list of models | accepted; UNIT | 2026-12-24 |
 | [D-520](#d-520) | Programs made with GTK 3 get a theme of our own under the name of KDE's, from the rules of adw-gtk3 | accepted, with [D-415](#d-415); UNIT | 2026-12-24 |
+| [D-521](#d-521) | Setup Portal is a program of our own that shows Bazzite's list | accepted, with [D-415](#d-415); UNIT | 2026-12-24 |
+| [D-522](#d-522) | One window at the first sign-in, and Steam starts after it | accepted, with [D-415](#d-415); UNIT | 2026-12-24 |
+| [D-523](#d-523) | The store keeps its program; its front page, picture and signs are TGOS's | accepted, with [D-415](#d-415); UNIT | 2026-12-24 |
 
 ## Records
 
@@ -9401,3 +9404,15 @@ does (2026-12-22)**
 - **Rejected:** (1) To ask nothing: whether somebody wants it light or dark, and which stores their games come from, is nothing the system can know. (2) Plasma's own welcome (`plasma-welcome`): it explains Plasma and is not in the base. (3) The age of the home folder as the sign of a new account: it says nothing after a move to another disk.
 - **Consequences:** after three sign-ins that end without an answer, for example with a power cut, the welcome gives up and Steam gets its autostart file. Without the look (`packaging/look` left out) everything is as in the base.
 - **Evidence:** `tests/test_look_welcome.py`, E-1042, [record](../evidence/the-look/apps/README.md#the-first-sign-in-e-1042).
+
+### D-523
+
+**The store keeps its program; its front page, picture and signs are TGOS's (2026-12-24)**
+
+- **Status:** accepted, with D-415.
+- **Context:** the store is Bazaar, a compiled program. Its front page came from Bazzite, with five loud banners and jokes under them.
+- **Decision:** a file of our own takes the page's place: Bazzite's selection without three programs, in eight sections with plain names in the nine languages that the old one had, below one quiet picture. One setting gives the program the signs of our icon theme, and rules by its own class names give it the shapes of the look.
+  Its switches for its own updates are hidden, because `uupd` updates the programs every day.
+- **Rejected:** (1) A store of our own: Bazaar finds, installs and removes programs well, and that work would be done twice. (2) Another store (Discover, GNOME Software): Bazzite took Bazaar for reasons that hold here too, and hooks for single programs hang on it.
+- **Consequences:** the first window opens on "Explore" and not on that page, because version 0.10.0 asks for the setting before it has read the file. Bazzite's later changes of the selection have to be taken over by hand.
+- **Evidence:** `tests/test_look_store.py`, E-1043, [record](../evidence/the-look/apps/README.md#the-store-e-1043).

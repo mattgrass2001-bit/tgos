@@ -372,3 +372,10 @@ def test_the_build_names_what_the_program_does_not_know_and_goes_on(system, caps
     (system / portal.LIST[1:]).write_text(yaml.safe_dump(data))
     assert check.portal_after(system) == []
     assert capsys.readouterr().err == "portal-check: NOTE: Setup Portal does not know an entry with 'icon': decky\n"
+
+
+def test_the_installer_behind_a_program_is_not_named():
+    assert portal.told("AI-powered IDE from Google — installed using Brew.") == "AI-powered IDE from Google"
+    assert portal.told("A tool (installed via Distrobox)") == "A tool"
+    for kept in "Decky Plugin — Bazzite Buddy", "Installed using Brew", "Apps installed using Flatpak are kept":
+        assert portal.told(kept) == kept

@@ -169,6 +169,19 @@ def after(root: Path) -> list[str]:
     return list(dict.fromkeys(gone))
 
 
+STORE, STORE_KEYS = "usr/share/ublue-os/bazaar", ("start-on-curated", "hide-auto-update-options", "light-uri", "dark-uri", "can-shrink", "overflow-count")
+
+
+def store_before(root: Path) -> list[str]:
+    """What the front page of the store and its signs rely on: words that the program reads, and that none of our programs is on the list of those that it hides."""
+    program, schema, hides = root / "usr/bin/bazaar", root / "usr/share/glib-2.0/schemas/io.github.kolunmi.Bazaar.gschema.xml", root / STORE / "blocklist.yaml"
+    code = program.read_bytes() if program.is_file() else b""
+    ours = set(re.findall(r"(?m)^ +- ([\w.-]+)$", (Path(__file__).parent / "files" / STORE / "content.yaml").read_text()))
+    hidden = set(re.findall(r"(?m)^ *- ([\w-]+(?:\.[\w-]+)+) *$", hides.read_text())) if hides.is_file() else set()
+    return [f'"{word}" in usr/bin/bazaar' for word in STORE_KEYS if word.encode() not in code] + [f"{app}, which stands on the front page of the store and is hidden by {STORE}/blocklist.yaml" for app in sorted(ours & hidden)] + (
+        [] if schema.is_file() and 'name="force-adwaita-icons"' in schema.read_text() else ["the setting force-adwaita-icons of the store"])
+
+
 def portal_before(root: Path) -> list[str]:
     """Setup Portal stands in the place of a program of Bazzite's and opens from that program's entry in the menu."""
     entry = root / f"usr/share/applications/{PORTAL_ENTRY}"
@@ -218,6 +231,6 @@ def first_sign_in(root: Path) -> list[str]:
 
 if __name__ == "__main__":
     when, root = sys.argv[1], Path(sys.argv[2])
-    asked = {"before": (before, portal_before, first_sign_in), "after": (after, portal_after)}[when]
+    asked = {"before": (before, portal_before, store_before, first_sign_in), "after": (after, portal_after)}[when]
     if (root / "usr/bin/startplasma-wayland").is_file() and (gone := [line for ask in asked for line in ask(root)]):
         sys.exit("The look needs what this base does not have:\n  " + "\n  ".join(gone))
