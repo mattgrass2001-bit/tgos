@@ -99,7 +99,7 @@ def main(argv: list[str] | None = None, now: datetime.datetime | None = None) ->
             if today["digest"] == digest:
                 print(f"{line}, which is `stable` today")
             elif today["made"] <= pinned["made"]:
-                print(f"{line}, and `stable` names an older image today: {today['version']}. Bazzite may have taken a version back; find out why")
+                print(f"{line}, and `stable` names an older image today: {today['version']}, {today['digest']}. Bazzite may have taken a version back; find out why")
                 newer = True
             else:
                 print(f"{line}. NEWER: {today['version']} (kernel {today['kernel']}, {age(today)}), {today['digest']}")

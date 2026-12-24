@@ -18,8 +18,17 @@ rj = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(rj)
 
 
+UP = "ssh up in the new boot after 41s; system state: running\n--- failed units: none\n"
+STARTS = ("reboot into the new deployment (default entry)", "bootc rollback (previous deployment becomes the default)", "roll forward again (bootc rollback swaps back)",
+          "reboot into stock Bazzite")
+
+
 def text(name: str) -> str:
-    return (FIX / name).read_text(encoding="utf-8")
+    """The fixtures were trimmed when nobody judged the state of a start (D-485) or the NVIDIA edition's rule for updates: what the scripts write about them is put in here."""
+    log = (FIX / name).read_text(encoding="utf-8")
+    if name.startswith("nvidia"):
+        return log + UP + "--- update rule: in force\n"
+    return "".join(line + (UP if line.rstrip("\n").endswith(STARTS) else "") for line in log.splitlines(True))
 
 
 # step 1's record of 0.1.1 (lab/release-build.sh writes one since 0.1.2), with the digests that the fixtures name
@@ -194,7 +203,7 @@ def test_the_script_does_not_cut_off_what_the_judge_looks_for():
 
 
 def test_leave_needs_the_way_back():
-    assert failed(rj.judge_leave(text("leave-0.1.1.txt")))[1:] == BACK_FACTS
+    assert failed(rj.judge_leave(text("leave-0.1.1.txt")))[1:] == [*BACK_FACTS[:2], "back: no service failed", *BACK_FACTS[2:]]
     for old, new, fact in (('NAME="TGOS"', 'NAME="Bazzite"', BACK_FACTS[1]), ("rw lockdown=integrity tgos.mode=protected", "rw", BACK_FACTS[2]),
                            ("BEGIN TGOS", "", BACK_FACTS[3]), ("MET_ON_VIRTUAL_TPM", "NOT_MET  failing: PM-2", BACK_FACTS[4]), ("rc=0", "rc=1", BACK_FACTS[0])):
         assert old in BACK and failed(rj.judge_leave(text("leave-0.1.1.txt") + BACK.replace(old, new)))[1:] == [fact], fact
@@ -482,7 +491,7 @@ def restarts_log(up=312, loops=(), n=40, order=("NRestarts", "ActiveState", "Sub
     for name, count, active, sub in rows:
         props = {"Id": name, "NRestarts": str(count), "ActiveState": active, "SubState": sub}
         blocks.append("\n".join(f"{k}={props[k]}" for k in order))
-    return (f"uptime: {up}\n" if up is not None else "") + "\n\n".join(blocks) + "\nend of the services: exit 0\n"
+    return (f"uptime: {up}\n" if up is not None else "") + UP.split("; ")[1] + "\n\n".join(blocks) + "\nend of the services: exit 0\n"
 
 
 @pytest.mark.parametrize("order", [("NRestarts", "ActiveState", "SubState", "Id"), ("Id", "NRestarts", "ActiveState", "SubState")])
@@ -505,7 +514,7 @@ def test_restarts_name_the_service_that_systemd_starts_again_and_again():
 def test_restarts_find_a_slow_loop_by_its_state(state):
     """A start that hangs until its limit (45 or 90 s), then 30 s of waiting: 2 restarts after five minutes (the edge-case thread's review)."""
     j = rj.judge_restarts(restarts_log(slow=[("slow.service", 2, *state)]))
-    assert failed(j) == ["no service that was started again is still waiting for its next try or starting"]
+    assert failed(j)[state[0] == "failed":] == ["no service that was started again is still waiting for its next try or starting"]
     assert "slow.service (2 times, " in j.report()
 
 
@@ -533,29 +542,177 @@ def test_restarts_on_the_command_line(tmp_path, capsys):
     assert rj.main(["restarts", str(log)]) == 0
 
 
-def test_release_test_reads_the_restarts_in_the_runtime_stage_before_its_checks():
+def test_release_test_reads_the_restarts_in_the_runtime_stage_before_its_checks(tmp_path):
     sh = (REPO / "lab" / "release-test.sh").read_text(encoding="utf-8")
     stage = sh[sh.index("if want runtime; then"):sh.index("if want suite; then")]
     assert stage.index('boot_from "$SNAP"') < stage.index('restarts "$OUT/restarts.txt"') < stage.index("image-runtime-checks.sh")
     assert 'result "no service started again and again" "$OUT/judged-restarts.txt"' in stage
-    # the remote command, as bash joins it: one argument, with the wait, the uptime line and the read
-    import subprocess
-    line = stage[stage.index("  gssh 'up="):stage.index(">\"$OUT/restarts.txt\"")]
-    r = subprocess.run(["bash", "-c", f"gssh() {{ printf '%s\\n' \"$#\" \"$1\"; }}\n{line}"], capture_output=True, text=True)
-    count, cmd = r.stdout.split("\n", 1)
-    assert count == "1", r.stdout
-    assert '[ "$up" -ge 300 ] || sleep $((300 - up))' in cmd and 'echo "uptime: ' in cmd
-    assert 'systemctl show "*.service" -p Id -p NRestarts -p ActiveState -p SubState' in cmd
+    # the function itself, with a PC that has just started
+    function = re.search(r"^restarts\(\) \{.*?^\}$", sh, re.M | re.S)[0]
+    services = restarts_log().split("none\n", 1)[1].split("\nend of")[0]
     for status, whole in ((0, True), (4, False)):                                       # the last line has systemctl's own exit status
-        pc = f"sleep() {{ :; }}; systemctl() {{ printf '{restarts_log().split('end of')[0]}'; return {status}; }}\n"
-        j = rj.judge_restarts(subprocess.run(["bash", "-c", pc + cmd], capture_output=True, text=True).stdout)
-        assert ("the read is whole" not in failed(j)) is whole, j.report()
+        pc = f"""VM=x; gssh() {{ bash -c "$1"; }}
+vm_state() {{ echo "system state: running"; echo "--- failed units: none"; }}
+sleep() {{ echo "$1" >"{tmp_path}/slept"; }}
+systemctl() {{ [[ "$*" == 'show *.service -p Id -p NRestarts -p ActiveState -p SubState' ]] && printf '{services}\\n'; return {status}; }}
+cut() {{ if [[ -e "{tmp_path}/slept" ]]; then echo 301; else echo 40; fi; }}
+export -f sleep systemctl cut
+"""
+        (tmp_path / "slept").unlink(missing_ok=True)
+        subprocess.run(["bash", "-euc", f"{pc}{function}\nrestarts '{tmp_path}/restarts.txt'"], check=True)
+        assert (tmp_path / "slept").read_text() == "260\n"
+        j = rj.judge_restarts((tmp_path / "restarts.txt").read_text())
+        assert failed(j) == ([] if whole else ["the read is whole"]), j.report()
+
+
+# --- a unit of the system that failed (D-485, RL-03) ------------------------------------------------------------------------------------------------------------
+def recorded(stage: str) -> tuple[str, list]:
+    """The log of a stage as 0.1.10's release run wrote it, with what the scripts write since then, and how it is judged."""
+    build = (REPO / "evidence/M4/0.1.10/release.txt").read_text()
+    name, judge = {"update": ("update-0.1.9-to-0.1.10.txt", lambda t: rj.judge_update(t, "0.1.9", "0.1.10", build)), "leave": ("leave.txt", rj.judge_leave),
+                   "fallback": ("fallback.txt", lambda t: rj.judge_fallback(t, "0.1.9", "0.1.10")), "nvidia": ("nvidia-open.txt", lambda t: rj.judge_nvidia(t, "0.1.10", build)),
+                   "restarts": ("restarts.txt", rj.judge_restarts)}[stage]
+    log = (REPO / "evidence/M5/0.1.10" / name).read_text()
+    return {"nvidia": log + "--- update rule: in force\n", "restarts": UP + log + "end of the services: exit 0\n"}.get(stage, log), judge
+
+
+@pytest.mark.parametrize("stage, starts", [("update", ["after update", "rolled back", "rolled forward"]), ("fallback", ["after"]), ("leave", ["stock Bazzite", "back"]),
+                                           ("restarts", ["after five minutes"])])
+def test_a_start_with_a_failed_unit_fails_its_stage(stage, starts):
+    log, judge = recorded(stage)
+    assert failed(judge(log)) == [] and log.count("; system state: running\n") == len(starts)
+    all_of_them = sorted(f"{s}: no service failed" for s in starts)
+    named = "degraded\n--- failed units: tgos-update-rule.service nvidia-cdi-refresh.service\ntgos-update-rule.service: Failed with result 'exit-code'."
+    for state in ("degraded", "maintenance", "starting", "", "ssh: connect to host 127.0.0.1 port 2222: Connection refused", named, "running\n--- failed units: NOT READ",
+                  "degraded\n--- failed units: none", "running\n--- failed units: tgos-update-rule.service"):
+        broken = re.sub(r"system state: running\n(--- failed units: none\n)?", lambda _: f"system state: {state}\n", log)
+        assert sorted(failed(judge(broken))) == all_of_them, state
+    assert "failed: nvidia-cdi-refresh.service tgos-update-rule.service" in judge(log.replace("system state: running", f"system state: {named}")).report()
+    assert sorted(failed(judge(re.sub(r"^.*system state: running\n", "", log, flags=re.M)))) == all_of_them                     # nobody asked
+    first = log.index("system state: running")
+    assert len(failed(judge(log[:first] + "system state: degraded" + log[first + len("system state: running"):]))) == 1         # one start of several is enough
+
+
+def test_the_nvidia_image_may_have_the_two_failed_units_of_a_vm_without_a_card_and_no_other():
+    log, judge = recorded("nvidia")
+    both = "nvidia-cdi-refresh.path nvidia-cdi-refresh.service"
+    assert judge(log).ok and f"--- failed units (this VM has no NVIDIA card): {both} \n" in log and "system state: degraded" in log
+    j = judge(log.replace(both, both + " greenboot-healthcheck.service"))                   # as the edge-case search tried it
+    assert failed(j) == ["NVIDIA image: no service failed"] and "degraded, failed: greenboot-healthcheck.service" in j.report()
+    for units in ("tgos-update-rule.service", "", "none"):
+        assert failed(judge(log.replace(both, units))) == ["NVIDIA image: no service failed"], units
+    assert judge(log.replace("system state: degraded", "system state: running")).ok          # 0.1.7: the units failed a moment after the question
+    assert judge(log.replace("system state: degraded", "system state: running").replace(both, "none")).ok
+    for rule in ("MISSING", "none in this version", "Traceback (most recent call last):"):
+        assert failed(judge(log.replace("update rule: in force", f"update rule: {rule}"))) == ["NVIDIA image: updates accepted only with TGOS's signature"]
+
+
+def test_a_service_that_systemd_gave_up_is_no_running_system(tmp_path, capsys):
+    """`systemctl show` of 0.1.10 with ActiveState=failed for nine services passed (RL-03)."""
+    given_up = restarts_log(slow=[("nvidia-cdi-refresh.service", 5, "failed", "failed")]).replace("system state: running\n--- failed units: none", "system state: degraded\n--- failed units: nvidia-cdi-refresh.path nvidia-cdi-refresh.service")
+    assert failed(rj.judge_restarts(restarts_log(slow=[("a.service", 0, "failed", "failed")]))) == ["after five minutes: no service failed"]
+    assert failed(rj.judge_restarts(given_up)) == ["after five minutes: no service failed", "no service was started again more than 2 times"]
+    assert rj.judge_restarts(given_up, rj.NO_CARD).ok
+    still = given_up.replace("ActiveState=failed\nSubState=failed", "ActiveState=activating\nSubState=auto-restart")            # it may fail, but not for ever
+    assert failed(rj.judge_restarts(still, rj.NO_CARD))[-1] == "no service that was started again is still waiting for its next try or starting"
+    (tmp_path / "restarts.txt").write_text(given_up)
+    assert [rj.main(["restarts", str(tmp_path / "restarts.txt"), *more]) for more in ([], ["--nvidia"])] == [1, 0]
+
+
+def lib(tmp_path, call: str, **programs: str) -> str:
+    """A function of lab/lib.sh, whose VM is this machine with `programs` in the place of its own."""
+    (tmp_path / "lab").mkdir(exist_ok=True)
+    shutil.copy(REPO / "lab/lib.sh", tmp_path / "lab")
+    for path, script in {"lab/vm-ssh.sh": 'shift; exec bash -c "$*"', "bin/sudo": 'exec "$@"', **{f"bin/{n}": t for n, t in programs.items()}}.items():
+        (tmp_path / path).parent.mkdir(exist_ok=True)
+        (tmp_path / path).write_text("#!/bin/bash\n" + script + "\n")
+        (tmp_path / path).chmod(0o755)
+    return subprocess.run(["bash", "-c", f'. "{tmp_path}/lab/lib.sh"; PATH="{tmp_path}/bin:$PATH"; {call}'], capture_output=True, text=True, check=True).stdout
+
+
+def test_the_lab_asks_systemd_what_the_judge_reads(tmp_path):
+    units = "a.service loaded failed failed Something\nb.path    loaded failed failed Another thing\n"
+    asked = lambda state, rc=0, names="": lib(tmp_path, 'echo "ssh back after 3s; $(vm_state vm)"', journalctl="printf 'one\\ntwo\\nthree\\n'",
+                                              systemctl=f"case $* in 'is-system-running --wait') echo {state}; exit 1;; '--failed --no-legend --plain') printf '{names}'; exit {rc};; esac")
+    first = "ssh back after 3s; system state: "
+    assert asked("running") == first + "running\n--- failed units: none\n"
+    assert asked("degraded", names=units) == first + "degraded\n--- failed units: a.service b.path\na.service: two three \nb.path: two three \n"
+    assert asked("running", rc=1) == first + "running\n--- failed units: NOT READ\n"
+    for said, ok in ((asked("running"), True), (asked("degraded", names=units), False), (asked("running", rc=1), False)):
+        j = rj.Judge()
+        rj._up(j, "x", said)
+        assert j.ok is ok
+
+
+def test_every_start_of_the_release_test_is_asked_for():
+    for script, starts in (("image-update-test.sh", 2), ("image-leave-test.sh", 1), ("image-nvidia-test.sh", 1), ("image-install-test.sh", 1), ("release-test.sh", 2)):
+        code = (REPO / "lab" / script).read_text(encoding="utf-8")
+        assert len(re.findall(r"\bvm_state\b", code)) == starts, script
+    assert "and clock and up\n" in (REPO / "lab/release-all.sh").read_text(encoding="utf-8")
+
+
+# --- the NVIDIA edition of the version before, its update to this build and the way back (D-486, RL-17) ----------------------------------------------------------
+PUBLISHED = "sha256:" + "ab12" * 16
+
+
+def nvidia_update() -> str:
+    """Put together from 0.1.10's log of the stage nvidia: the same facts after each of three starts."""
+    one = recorded("nvidia")[0]
+    facts = one[one.index("new boot reached ssh"):].replace("=================== [", "# [")
+    before = facts.replace("0.1.10", "0.1.9").replace(re.search(r"^booted\s+\S+ \S+ (\S+)", facts, re.M)[1], PUBLISHED[:19])
+    out, times = "", 0
+    for title, body in (("bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.9", "rc=0\n"), ("reboot into the NVIDIA image of 0.1.9", before),
+                        ("bootc switch --enforce-container-sigpolicy registry.tgos.lab:5000/tgos-nvidia:0.1.10", "rc=0\n"), ("reboot into the NVIDIA image of 0.1.10", facts),
+                        ("bootc rollback (the NVIDIA image of 0.1.9 becomes the default)", "Next boot: rollback deployment\nrc=0\n"), ("reboot: back on the NVIDIA image of 0.1.9", before)):
+        times += 1
+        out += f"\n=================== [10:0{times}:00Z] {title}\n{body}"
+    return out
+
+
+def judged_nvidia_update(log: str, published: str = PUBLISHED):
+    return rj.judge_nvidia_update(log, "0.1.9", "0.1.10", (REPO / "evidence/M4/0.1.10/release.txt").read_text(), published)
+
+
+def test_the_nvidia_edition_is_updated_from_the_published_version_and_goes_back():
+    log = nvidia_update()
+    j = judged_nvidia_update(log)
+    assert j.ok, j.report()
+    steps = log.split("\n=================== ")
+    for n, prefix in ((2, "before: "), (4, ""), (6, "rolled back: ")):
+        for old, new, fact in (("nvidia-cdi-refresh.path ", "tgos-update-rule.service ", "NVIDIA image: no service failed"), ("update rule: in force", "update rule: MISSING", "NVIDIA image: updates accepted only with TGOS's signature"),
+                               ("measured mode: protected", "measured mode: general", "NVIDIA image: attestation")):
+            broken = "\n=================== ".join(s.replace(old, new) if i == n else s for i, s in enumerate(steps))
+            assert broken != log and failed(judged_nvidia_update(broken)) == [prefix + fact.split(": ")[1] if prefix else fact], (n, fact)
+    for n, facts in ((1, ["signed switch to the published image accepted"]), (3, ["signed switch to this build accepted"]), (5, ["rollback accepted"])):
+        assert failed(judged_nvidia_update("\n=================== ".join(s.replace("rc=0", "rc=1") if i == n else s for i, s in enumerate(steps)))) == facts
+        assert facts[0] in failed(judged_nvidia_update("\n=================== ".join(steps[:n])))                             # it stopped before
+    assert not judged_nvidia_update("").ok
+    assert failed(judged_nvidia_update(log.replace("Key was rejected", "").replace("No such device", "Key was rejected by service"))) == ["kernel accepted the driver's signature in Protected Gaming Mode"]
+
+
+def test_the_nvidia_image_before_the_update_is_the_one_that_everybody_has():
+    places = [f"{s}: the published NVIDIA image of 0.1.9" for s in ("before", "rolled back")]
+    for published in ("", "sha256:" + "0" * 64):
+        assert failed(judged_nvidia_update(nvidia_update(), published)) == places
+    assert failed(judged_nvidia_update(nvidia_update().replace(" " + PUBLISHED[:19], ""))) == places
+    desktop = nvidia_update().replace("/tgos-nvidia:0.1.9 45", "/tgos:0.1.9 45")                                                # the desktop image of that version still runs
+    assert failed(judged_nvidia_update(desktop)) == places
+
+
+def test_the_nvidia_script_writes_what_the_judge_reads():
+    script = (REPO / "lab/image-nvidia-test.sh").read_text(encoding="utf-8")
+    titles = re.findall(r'^\s*(?:restart|step) "(.+)"$', script, re.M)
+    known = lambda title: title.replace("$OLD", "0.1.9").replace("$VER", "0.1.10").replace("$1", "x")
+    written = {known(t) for t in titles}
+    assert {t.split("] ")[1].split("\n")[0] for t in nvidia_update().split("\n=================== ")[1:]} - written == {
+        "bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.9", "bootc switch --enforce-container-sigpolicy registry.tgos.lab:5000/tgos-nvidia:0.1.10"}
+    assert "bootc switch --enforce-container-sigpolicy $1" in script and 'switch_to "$PUBLISHED:$OLD"' in script and 'switch_to "$REG/tgos-nvidia:$VER"' in script
 
 
 # --- stages: step 2 of a release run, a stage of which was run again (E-286) ---------------------------------------------------------------
 BUILD = "# TGOS 0.1.9 release build, 2026-12-22T16:29:45+00:00 (lab/release-build.sh; LAB registry and LAB signing key)\nRESULT: PASS\n"
-# the first summary of 0.1.9 candidate 4, word for word: only the suite failed
-FIRST = """# TGOS 0.1.9 release test on tgos-dev, stages update,fallback,runtime,suite,leave,nvidia, finished 2026-12-22T18:19:14+00:00 (VIRTUAL lab)
+# the first summary of 0.1.9 candidate 4, with the two lines about the NVIDIA image that the release test writes since D-485 and D-486: only the suite failed
+FIRST = """# TGOS 0.1.9 release test on tgos-dev, stages update,fallback,runtime,suite,leave,nvidia,nvidia-update, finished 2026-12-22T18:19:14+00:00 (VIRTUAL lab)
 unsigned and foreign-signed images refused: RESULT: PASS (6/6 facts)
 update 0.1.8 -> 0.1.9, rollback, roll-forward: RESULT: PASS (12/12 facts)
 deployment of 0.1.9 read for K-11 (updated VM): RESULT: PASS (2/2 facts)
@@ -565,7 +722,9 @@ runtime enforcement: RESULT: PASS (every runtime check)
 security suite: RESULT: FAIL (2/3 facts)
 leaving TGOS: RESULT: PASS (10/10 facts)
 NVIDIA-open image: RESULT: PASS (6/6 facts)
+no service of the NVIDIA image started again and again: RESULT: PASS (6/6 facts)
 deployment of the NVIDIA image 0.1.9 read for K-11: RESULT: PASS (2/2 facts)
+NVIDIA update 0.1.8 -> 0.1.9, rollback: RESULT: PASS (22/22 facts)
 RELEASE TEST: FAIL
 """
 
@@ -582,10 +741,10 @@ def on_second_vm(runs: str) -> str:
     return runs.replace("test on tgos-dev,", "test on tgos-second,")
 
 
-ALL = "update,fallback,runtime,suite,leave,nvidia"
+ALL = "update,fallback,runtime,suite,leave,nvidia,nvidia-update"
 FALLBACK_OK = FIRST.splitlines()[4]
 UPDATES = "\n".join(FIRST.splitlines()[1:5])
-REST = "\n".join(FIRST.splitlines()[5:11]).replace("RESULT: FAIL (2/3 facts)", "RESULT: PASS (3/3 facts)")
+REST = "\n".join(FIRST.splitlines()[5:13]).replace("RESULT: FAIL (2/3 facts)", "RESULT: PASS (3/3 facts)")
 SUITE_OK = again("suite", "security suite: RESULT: PASS (3/3 facts)")
 
 
@@ -593,7 +752,7 @@ def test_stages_need_the_failed_stage_to_pass_and_keep_what_passed_on_the_same_b
     assert failed(rj.judge_stages(FIRST, BUILD, "0.1.9")) == ["stage suite: security suite"]
     j = rj.judge_stages(FIRST + SUITE_OK, BUILD, "0.1.9")
     assert j.ok, j.report()
-    assert len(j.rows) == 11 and "run 2 of this stage" in j.report()
+    assert len(j.rows) == 13 and "run 2 of this stage" in j.report()
 
 
 @pytest.mark.parametrize("summary,why", [
@@ -639,7 +798,7 @@ def test_stages_know_every_result_line_of_the_release_test():
     script = (REPO / "lab" / "release-test.sh").read_text(encoding="utf-8")
     names = [n.replace("$OLD", "0.1.8").replace("$VER", "0.1.9") for n in re.findall(r'^\s+result "([^"]+)"', script, re.M)]
     known = [w for lines in rj._stage_lines("0.1.9").values() for _, w in lines]
-    assert len(names) == len(known) == 10
+    assert len(names) == len(known) == 12
     assert all(sum(re.fullmatch(w, n) is not None for w in known) == 1 for n in names), names
     default = re.search(r"STAGES=(\S+)$", script, re.M).group(1).split(",")
     assert default == list(rj._stage_lines("0.1.9"))
@@ -657,7 +816,7 @@ def test_the_command_judges_the_stages(tmp_path, capsys):
     (tmp_path / "summary.txt").write_text(FIRST + SUITE_OK)
     (tmp_path / "release.txt").write_text(BUILD)
     assert rj.main(["stages", str(tmp_path / "summary.txt"), "--to", "0.1.9", "--build", str(tmp_path / "release.txt")]) == 0
-    assert capsys.readouterr().out.rstrip().endswith("RESULT: PASS (11/11 facts)")
+    assert capsys.readouterr().out.rstrip().endswith("RESULT: PASS (13/13 facts)")
     assert rj.main(["stages", str(tmp_path / "none.txt"), "--to", "0.1.9", "--build", str(tmp_path / "release.txt")]) == 1
 
 
@@ -666,12 +825,15 @@ def test_the_command_judges_the_stages(tmp_path, capsys):
 def test_the_recorded_release_runs_pass(old, new):
     m5, build = REPO / "evidence/M5" / new, (REPO / "evidence/M4" / new / "release.txt").read_text()
     log = (m5 / f"update-{old}-to-{new}.txt").read_text()
+    nvidia = (m5 / "nvidia-open.txt").read_text()                                       # from before the rule for updates was read there
+    assert failed(rj.judge_nvidia(nvidia, new, build)) == ["NVIDIA image: updates accepted only with TGOS's signature"]
     judged = {"negative": rj.judge_negative(log), "update": rj.judge_update(log, old, new, build), "fallback": rj.judge_fallback((m5 / "fallback.txt").read_text(), old, new),
-              "leave": rj.judge_leave((m5 / "leave.txt").read_text()), "nvidia": rj.judge_nvidia((m5 / "nvidia-open.txt").read_text(), new, build),
+              "leave": rj.judge_leave((m5 / "leave.txt").read_text()), "nvidia": rj.judge_nvidia(nvidia + "--- update rule: in force\n", new, build),
               "suite": rj.judge_suite(json.loads((REPO / f"evidence/M6/tgos-dev-{new}/security-report.json").read_text()))}
     if new != "0.1.8":                                                                  # 0.1.8's run did not read the restarts, and nothing judged its stages together
-        judged["stages"] = rj.judge_stages((m5 / "summary.txt").read_text(), build, new)
-        read = (m5 / "restarts.txt").read_text()                                        # from before the read had an end mark
-        assert failed(rj.judge_restarts(read)) == ["the read is whole"]
-        judged["restarts"] = rj.judge_restarts(read + "end of the services: exit 0\n")
+        stages = rj.judge_stages((m5 / "summary.txt").read_text(), build, new)
+        assert failed(stages) == ["stage nvidia: no restarting service", "stage nvidia-update"], stages.report()      # they are new since then
+        read = (m5 / "restarts.txt").read_text()                                        # from before the read had an end mark, and before the units that failed were in it
+        assert failed(rj.judge_restarts(read)) == ["the read is whole", "after five minutes: no service failed"]
+        judged["restarts"] = rj.judge_restarts(UP + read + "end of the services: exit 0\n")
     assert all(j.ok for j in judged.values()), "\n".join(f"{stage}\n{j.report()}" for stage, j in judged.items() if not j.ok)

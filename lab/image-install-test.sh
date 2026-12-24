@@ -61,6 +61,7 @@ for _ in 1 2 3; do
   sleep 5; wait_ssh 900 || exit 1; state="not over: ${state:-no answer}"
 done
 echo "the installed system's start: $state"; [[ "$state" != "not over"* ]] || exit 1
+vm_state "$VM"
 
 step "what the installer produced"
 gssh 'set +e
@@ -69,7 +70,6 @@ gssh 'set +e
   echo "--- mokutil --sb-state: $(mokutil --sb-state | tr "\n" " ")"
   echo "--- enrolled MOKs:"; mokutil --list-enrolled | grep -E "Subject:|SHA1 Fingerprint" | sed "s/^ *//"
   echo "--- language: $(tr "\n" " " </etc/locale.conf) keyboard: $(tr "\n" " " </etc/vconsole.conf) time zone: $(timedatectl show -p Timezone --value)"
-  echo "--- failed services: $(systemctl --failed --no-legend --plain | cut -d" " -f1 | tr "\n" " ")"
   echo "--- installer logs"; sudo cat /root/tgos-ks-mok.log 2>/dev/null | tail -5; sudo tail -3 /root/tgos-ks-bootentries.log 2>/dev/null; sudo cat /root/tgos-install-report.txt 2>/dev/null | head -30
   echo "--- the clock chip (installer log)"; sudo cat /root/tgos-ks-clock.log 2>&1
   echo "--- the key file (installer log)"; sudo cat /root/tgos-ks-key-file.log 2>&1

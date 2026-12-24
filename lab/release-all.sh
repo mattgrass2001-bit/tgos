@@ -10,12 +10,12 @@
 #                      the images that passed step 2 (evidence/M5/VERSION/release-test-passed.txt).
 #   --stages LIST      with --start-at 2: run only these stages of step 2 again (for example suite), after a fault of the test itself, on the same images. Step 2 has
 #                      passed only when the last run of EVERY stage on this build passed (lab/release_judge.py stages reads evidence/M5/VERSION/summary.txt).
-#                      A stage that failed because of the image needs a new image, so step 1. Needs --from only for the stages update and fallback.
+#                      A stage that failed because of the image needs a new image, so step 1. Needs --from only for the stages update, fallback and nvidia-update.
 #
 # The version comes from src/tgos/__init__.py. Steps, with their evidence:
 #   1. lab/release-build.sh        unit tests, both images, bit-identical rebuild, signed publication   evidence/M4/VERSION
 #   2. lab/release-test.sh         update, refusal, rollback, an update that does not come up, enforcement,
-#                                  security suite, leaving TGOS and coming back, NVIDIA image (VM tgos-dev) evidence/M5/VERSION, M6/
+#                                  security suite, leaving TGOS and coming back, NVIDIA image and its update (VM tgos-dev) evidence/M5/VERSION, M6/
 #   3. lab/image-iso.sh            installer ISO and lab-only unattended ISO, every RPM verified         evidence/M4/VERSION/iso
 #   4. lab/image-install-test.sh   installation from the unattended ISO with the real MokManager step
 #                                  (VM tgos-iso is deleted and installed again)                          evidence/M5/VERSION/iso
@@ -39,7 +39,7 @@ while [[ $# -gt 0 ]]; do
 done
 [[ "$START" =~ ^[1-5]$ ]] || die "--start-at takes a step from 1 to 5"
 [[ -z "$STAGES" || "$START" == 2 ]] || die "--stages goes only with --start-at 2"
-(( START > 2 )) || [[ -n "$FROM" ]] || [[ -n "$STAGES" && ",$STAGES," != *,update,* && ",$STAGES," != *,fallback,* ]] || die "--from SNAPSHOT is needed for steps 1 and 2"
+(( START > 2 )) || [[ -n "$FROM" ]] || [[ -n "$STAGES" && ! ",$STAGES," =~ ,(update|fallback|nvidia-update), ]] || die "--from SNAPSHOT is needed for steps 1 and 2"
 VER=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$REPO/src/tgos/__init__.py")
 export PYTHONDONTWRITEBYTECODE=1
 L="$REPO/lab"; VM=tgos-iso
@@ -120,13 +120,15 @@ signed = want in log and f'"{src["namespace"]}": [{{"type": "sigstoreSigned", "k
 # since 0.1.8 (installer part's needs; no lab has run this yet): the installer's logs of the key file and of the clock chip
 keyfile = "TGOS: the kernel key is on the EFI partition as TGOS-KERNEL-KEY.cer" in log
 clock = re.search(r"^TGOS: the chip says .* now, as the new system expects it$", log, re.M) is not None
+up = re.search(r"^system state: running\n--- failed units: none$", log, re.M) is not None                  # lab/lib.sh, vm_state (D-485)
 ok = local == remote == "met_on_virtual_tpm" and at.get("agent_check") == "authenticated" and r["boot"]["mode"] == "protected" and german and signed \
-     and keyfile and clock
+     and keyfile and clock and up
 print(f"installed system: local {local}, remote {remote} ({at.get('agent_check')}), measured mode {r['boot']['mode']}, "
       f"system language {'German' if german else 'NOT German: the test must run in another language than English'}, "
       f"updates {'signed, from ' + src['desktop'] if signed else 'NOT from the signed source'}, "
       f"key file {'on the EFI partition' if keyfile else 'NOT written by the installer'}, "
-      f"clock chip {'as the new system expects it' if clock else 'NOT set as the new system expects it'}")
+      f"clock chip {'as the new system expects it' if clock else 'NOT set as the new system expects it'}, "
+      f"its services {'all started' if up else 'NOT all started, or not read'}")
 print("RESULT: PASS" if ok else "RESULT: FAIL")
 sys.exit(0 if ok else 1)
 EOF

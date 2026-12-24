@@ -57,13 +57,9 @@ jobs:
           PYTHONDONTWRITEBYTECODE: "1"
         run: |
           python -m pytest -q -rs -n 4 -p no:cacheprovider -o faulthandler_timeout=300 bench/tests tests | tee /tmp/tests.log
-          # What may skip here: tests that need the lab's packages and kernels, a capability or file system that a container does not have, or a user who is not root.
-          # Also bench/tests/test_wlframes_tearing.py's comparison of the test window's table with the installed Wayland protocol files. The table was made
-          # from libwayland 1.22 and wayland-protocols 1.45 and the comparison is exact; the packages are not installed here, and this distribution's
-          # versions were not compared.
-          # And one test of tests/test_kernel_layer.py: the container may not use userfaultfd. It runs on GitHub's bare machine, before every use of the tool it tests
-          # (lab/github/run.sh, the word kernel-layer), where a skipped test is a failure.
-          if grep '^SKIPPED' /tmp/tests.log | grep -vE 'tgos-lab distro|is not in the lab|CAP_SYS_RAWIO|binfmt_misc|loop device|root can search any folder|glibc-langpack|in UKI boots|protocol files are not on this machine|userfaultfd is not for this account'; then
-            echo "::error::The tests above were skipped, and nobody has said that they may. Install the program they need in the step before this one, or add their reason to the list here."
+          # A test may skip itself only for a reason that is in tests/allowed-skips.txt: the lab's packages and kernels, a capability or file system that a container does not
+          # have, or a user who is not root. The release run reads the same list.
+          python3 -I tools/skips.py /tmp/tests.log || {
+            echo "::error::The tests above were skipped, and nobody has said that they may. Install the program they need in the step before this one, or add their reason to tests/allowed-skips.txt."
             exit 1
-          fi
+          }

@@ -920,7 +920,7 @@ def test_every_variable_reaches_the_container_and_no_secret_is_on_a_command_line
         assert passed and set(passed) <= set(kept), name
         assert not re.search(r"-e (TOKEN|\w*SIGNING_KEY)=", text)
     steps = [s for job in JOBS.values() for s in job["steps"] if "env" in s]
-    assert {k for s in steps for k in s["env"]} - {"MUST_MATCH", "TAG", "VERSION", "DEV", "SHA", "SUFFIX"} <= set(kept)
+    assert {k for s in steps for k in s["env"]} - {"MUST_MATCH", "TAG", "VERSION", "BACK_FROM", "DEV", "SHA", "SUFFIX"} <= set(kept)
 
 
 KEYS = json.dumps(["a key"])
@@ -937,7 +937,11 @@ case "$*$policy" in
   *inspect*--raw*) [[ -d "$HAS_LIST" ]] || exit 1 ;;
   copy*"docker://"*".sig dir:"*) cp -r "$HAS_LIST" "$(sed 's/.* dir://' <<<"$*")" ;;
   copy*dir:*) cp -r "$(sed -E 's/.* dir:(\S+) .*/\1/' <<<"$*")" "$TMP_KEYS/../pushed-$(sed -E 's/.*\/(tgos[a-z-]*):.*/\1/' <<<"$*")" ;;
-  *inspect*io.tgos.version*) [[ -n "$NOW_STABLE" ]] || exit 1; echo "$NOW_STABLE" ;;
+  *inspect*io.tgos.version*) said=$NOW_STABLE; [[ "$*" != *nvidia* ]] || said=${NOW_STABLE_NVIDIA-$NOW_STABLE}
+    # what the real skopeo 1.25.1 of the base prints for a tag that is not there
+    [[ -n "$said" ]] || { echo 'time="x" level=fatal msg="Error parsing image name \"docker://x:stable\": reading manifest stable in x: manifest unknown"' >&2; exit 1; }
+    [[ "$said" != ERROR* ]] || { echo "time=x level=fatal msg=\"reading manifest stable in x: received unexpected HTTP status: ${said#ERROR }\"" >&2; exit 1; }; echo "$said" ;;
+  copy*"$COPY_FAILS") echo "received unexpected HTTP status: 503 Service Unavailable" >&2; exit 1 ;;
   *inspect*) echo "$UPLOADED" ;;
   generate-sigstore-key*) echo x >"$TMP_KEYS/other.pub" ;;
   login*) cat >/dev/null ;;
@@ -953,6 +957,8 @@ def in_container(tmp_path: Path, script: str, signatures: dict | None = None, **
     (tmp_path / "bin").mkdir()
     (tmp_path / "bin/skopeo").write_text(SKOPEO)
     (tmp_path / "bin/skopeo").chmod(0o755)
+    (tmp_path / "bin/sleep").write_text(f'#!/bin/bash\necho "$1" >>"{tmp_path}/slept"\n')
+    (tmp_path / "bin/sleep").chmod(0o755)
     (tmp_path / "signatures.json").write_text(json.dumps(signatures) if signatures else "")
     shutil.copy(GITHUB / "scripts/attach.py", tmp_path)
     for name in (script, "registry.sh"):
@@ -960,7 +966,7 @@ def in_container(tmp_path: Path, script: str, signatures: dict | None = None, **
         text = text.replace("/keys", str(keys)).replace("/etc/containers/registries.d", str(tmp_path)).replace("source /registry.sh", f"source '{tmp_path}/registry.sh'")
         (tmp_path / name).write_text(text)
     e = {"PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", "LOG": str(tmp_path / "log"), "TMP_KEYS": str(keys), "UPLOADED": A, "TOKEN": "t", "OWNER": "somebody", "REGISTRY": "ghcr.io",
-         "PRIVATE": "0", "NOW_STABLE": "", "HAS_LIST": "", "REFUSED": "nothing", "D_tgos": A, "D_nvidia": A} | env
+         "PRIVATE": "0", "NOW_STABLE": "", "HAS_LIST": "", "REFUSED": "nothing", "D_tgos": A, "D_nvidia": A, "COPY_FAILS": "nothing"} | env
     r = subprocess.run(["bash", str(tmp_path / script)], env=e, capture_output=True, text=True)
     return r, (tmp_path / "log").read_text().splitlines() if (tmp_path / "log").exists() else []
 
@@ -978,8 +984,16 @@ DEC07, NOV25 = "1796618635 2026-12-07T04:43:55Z", "1795621235 2026-11-25T15:40:3
 
 
 def stable(tmp_path, **env):
-    return in_container(tmp_path, "stable-in-container.sh", **({"VERSION": "0.1.7", "KEYS": json.dumps({"0.1.6": ["six"], "0.1.7": ["seven"], "0.1.8": ["eight"]}),
-                                                                "NEW_DATE": DEC07, "STABLE_DATE": DEC07} | env))
+    """The run that a person starts. When the version that is stable now is the later one, they have said that they want to go back from it."""
+    env = {"VERSION": "0.1.7", "KEYS": json.dumps({"0.1.6": ["six"], "0.1.7": ["seven"], "0.1.8": ["eight"]}), "NEW_DATE": DEC07, "STABLE_DATE": DEC07, "ATTEMPT": "1"} | env
+    number = lambda v: tuple(map(int, v.split(".")))
+    now = env.get("NOW_STABLE", "")
+    env.setdefault("BACK_FROM", now if re.fullmatch(r"[0-9.]+", now) and number(now) > number(env["VERSION"]) else "")
+    return in_container(tmp_path, "stable-in-container.sh", **env)
+
+
+def moved(log) -> list[str]:
+    return [re.search(r"/([\w-]+):stable$", c)[1] for c in log if c.startswith("copy") and c.endswith(":stable")]
 
 
 @linux
@@ -1082,6 +1096,90 @@ def test_stable_says_that_an_older_version_does_not_come_by_itself(tmp_path, now
     said = [line for line in r.stdout.splitlines() if line.startswith("::warning::") and "(D-304)" in line]
     assert len(said) == (2 if warned else 0) and all(f":{version} has a lower number than {now}." in line and "a new version with a higher number (D-088)" in line for line in said)
     assert [c for c in log if c.startswith("copy") and c.endswith(":stable")] == [log[-2], log[-1]]
+
+
+KNOWN = json.dumps({"0.1.10": ["old"], "0.9.0": ["k"], "0.9.1": ["k"]})
+
+
+@linux
+def test_an_old_run_that_is_started_again_does_not_take_the_newest_version_away(tmp_path):
+    """RL-08, D-488: 0.9.1 is stable, and somebody repeats the run that made 0.9.0 stable, or starts one on the tag v0.9.0, whose list does not know 0.9.1. It warned and moved."""
+    before = json.dumps({"0.1.10": ["old"], "0.9.0": ["k"]})
+    for n, (env, says) in enumerate([
+            ({"KEYS": before}, "does not know that version"), ({"KEYS": before, "BACK_FROM": "0.9.1"}, "on the tag v0.9.1"),     # an old commit never moves it, also not on purpose
+            ({"KEYS": before, "ATTEMPT": "2"}, "This is a run from before, started again"), ({"KEYS": KNOWN, "BACK_FROM": ""}, "0.9.1 in the field 'back_from'"),
+            ({"KEYS": KNOWN, "BACK_FROM": "0.9.2"}, "0.9.1 in the field 'back_from'"),
+            ({"KEYS": KNOWN, "BACK_FROM": "0.9.1", "ATTEMPT": "2"}, "Start a new run")]):                                          # the way back was right once, and 0.9.1 has come back since
+        r, log = stable(tmp_path / str(n), VERSION="0.9.0", NOW_STABLE="0.9.1", **env)
+        assert r.returncode != 0 and says in r.stderr and "Nothing was moved" in r.stderr and moved(log) == [], (env, r.stderr)
+    r, log = stable(tmp_path / "back", VERSION="0.9.0", NOW_STABLE="0.9.1", KEYS=KNOWN, BACK_FROM="0.9.1")
+    assert r.returncode == 0 and moved(log) == ["tgos", "tgos-nvidia"] and "a PC that already runs 0.9.1 keeps it" in r.stdout
+    # a repeated run does not bring a version that was taken back again to everybody, either
+    r, log = stable(tmp_path / "again", VERSION="0.9.1", NOW_STABLE="0.9.0", KEYS=KNOWN, ATTEMPT="3")
+    assert r.returncode != 0 and moved(log) == [] and "gives 0.9.0 (desktop) and 0.9.0 (NVIDIA)" in r.stderr
+
+
+@linux
+@pytest.mark.parametrize("version, now, back", [("0.9.1", "0.9.0", ""), ("0.9.0", "0.9.1", "0.9.1")])
+def test_a_move_that_stopped_halfway_says_so_and_the_next_run_finishes_it(tmp_path, version, now, back):
+    """RL-69: the registry failed between the two copies, and nothing said that the NVIDIA edition had stayed behind."""
+    env = {"VERSION": version, "NOW_STABLE": now, "KEYS": KNOWN, "BACK_FROM": back}
+    r, log = stable(tmp_path / "1", COPY_FAILS="tgos:stable", **env)
+    assert r.returncode != 0 and moved(log) == ["tgos"] and "::error::The registry failed before anything was moved. Start a new run with the same fields" in r.stderr
+    r, log = stable(tmp_path / "2", COPY_FAILS="tgos-nvidia:stable", **env)
+    assert r.returncode != 0 and moved(log) == ["tgos", "tgos-nvidia"]
+    assert f"::error::The registry failed halfway: PCs with the desktop edition get {version}, and PCs with the NVIDIA edition still get {now}. Start a new run" in r.stderr
+    for attempt in ("1", "2"):                                                                                              # a new run, or GitHub's "Re-run"
+        r, log = stable(tmp_path / f"then-{attempt}", **env | {"NOW_STABLE": version, "NOW_STABLE_NVIDIA": now, "ATTEMPT": attempt})
+        assert r.returncode == 0 and moved(log) == ["tgos", "tgos-nvidia"], r.stderr
+
+
+@linux
+@pytest.mark.parametrize("which", ["NOW_STABLE", "NOW_STABLE_NVIDIA"])
+def test_a_registry_that_does_not_say_what_is_stable_now_stops_the_run(tmp_path, which):
+    """RL-33: a 503 counted as "no stable yet", so nobody asked whether the PCs with the present version take the new one."""
+    env = {"NOW_STABLE": "0.1.6", "REFUSED": '"keyDatas":["six'}
+    r, log = stable(tmp_path / "1", **env | {which: "ERROR 503 Service Unavailable"})
+    assert r.returncode != 0 and moved(log) == [] and "does not say what" in r.stderr and "503 Service Unavailable" in r.stderr
+    assert (tmp_path / "1/slept").read_text().split() == ["10", "20"] and len([c for c in log if "io.tgos.version" in c]) == (3 if which == "NOW_STABLE" else 4)
+    for n, label in enumerate(("<no value>", "latest", "0.9")):
+        r, log = stable(tmp_path / f"label-{n}", **{"NOW_STABLE": "0.1.6", which: label})
+        assert r.returncode != 0 and moved(log) == [] and "does not say which version it is" in r.stderr
+
+
+def on_github(tmp_path: Path, script: str, tip: str = "", **env) -> tuple[subprocess.CompletedProcess, str, str]:
+    """A script of the machine's side, with a stand-in for the container's start and for git. Returns the run, what it would start, and the page that the run shows."""
+    (tmp_path / "bin").mkdir(parents=True)
+    for name, does in (("sudo", f'[[ "$1" == mkdir ]] || printf "%s\\n" "$@" >>"{tmp_path}/started"'), ("sleep", ":"), ("git", f'[[ "$*" == "ls-remote https://github.com/somebody/tgos refs/heads/dev" ]] && {tip or "exit 128"}')):
+        (tmp_path / "bin" / name).write_text(f"#!/bin/bash\n{does}\n")
+        (tmp_path / "bin" / name).chmod(0o755)
+    e = {"PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", "OWNER": "somebody", "TOKEN": "t", "RUN": "1", "GITHUB_STEP_SUMMARY": str(tmp_path / "page")} | env
+    r = subprocess.run(["bash", str(GITHUB / "scripts" / script)], env=e, capture_output=True, text=True)
+    return r, *((tmp_path / n).read_text() if (tmp_path / n).exists() else "" for n in ("started", "page"))
+
+
+@linux
+def test_the_person_who_goes_back_names_the_version_that_is_taken_back(tmp_path):
+    r, started, page = on_github(tmp_path / "1", "stable.sh", VERSION="0.1.9", BACK_FROM="0.1.10", GITHUB_RUN_ATTEMPT="2")
+    assert r.returncode == 0 and "BACK_FROM=0.1.10\n" in started and "ATTEMPT=2\n" in started and "the word \"withdrawn\" into the name of 0.1.10's release" in page, r.stderr
+    r, started, page = on_github(tmp_path / "2", "stable.sh", VERSION="0.1.10")
+    assert r.returncode == 0 and "BACK_FROM=\n" in started and "ATTEMPT=1\n" in started and "README and the guide" in page and "withdrawn" not in page
+    for n, back in enumerate(("0.1.9", "0.1.10", "latest", "0.1.11; rm -rf /")):                                               # 0.1.10 is the later number
+        r, started, page = on_github(tmp_path / f"bad-{n}", "stable.sh", VERSION="0.1.10", BACK_FROM=back)
+        assert r.returncode != 0 and not started and not page, back
+    steps = [s for s in JOBS["stable"]["steps"] if "env" in s]
+    assert steps[-1]["env"]["BACK_FROM"] == "${{ inputs.back_from }}" and WORKFLOW[True]["workflow_dispatch"]["inputs"]["back_from"]["default"] == ""
+
+
+@linux
+def test_only_the_newest_commit_of_dev_is_published(tmp_path):
+    """RL-21: "Re-run" on an old run of dev signed the old build and made it the newest again."""
+    old, new = "a" * 40, "b" * 40
+    r, started, page = on_github(tmp_path / "1", "dev.sh", f"echo '{new}\trefs/heads/dev'", SHA=new, SIGNING_KEY="k")
+    assert r.returncode == 0 and "COMMIT=gbbbbbbb\n" in started and "Developer build published" in page, r.stderr
+    for n, (tip, says) in enumerate(((f"echo '{new}\trefs/heads/dev'", f"the newest commit of dev is {new}"), ("exit 128", "did not answer"), ("true", "did not answer"))):
+        r, started, page = on_github(tmp_path / f"old-{n}", "dev.sh", tip, SHA=old, SIGNING_KEY="k")
+        assert r.returncode != 0 and not started and not page and says in r.stderr and "Nothing was published" in r.stderr, tip
 
 
 @linux
@@ -1199,7 +1297,7 @@ _GH_RUNS = {   # what GitHub knows in each kind of run; every other name the wor
     "trial":  {"github.event_name": "workflow_dispatch", "github.ref": "refs/heads/main", "github.ref_type": "branch", "github.ref_name": "main", "inputs.version": ""},
     "stable": {"github.event_name": "workflow_dispatch", "github.ref": "refs/heads/main", "github.ref_type": "branch", "github.ref_name": "main", "inputs.version": "0.1.7"},
 }
-_GH_OTHER = {n: "x" for n in ("matrix.name", "matrix.variant", "github.repository_owner", "github.run_id", "github.token", "github.sha", "secrets.TGOS_SIGNING_KEY", "secrets.TGOS_DEV_SIGNING_KEY")}
+_GH_OTHER = {n: "x" for n in ("matrix.name", "matrix.variant", "github.repository_owner", "github.run_id", "github.token", "github.sha", "secrets.TGOS_SIGNING_KEY", "secrets.TGOS_DEV_SIGNING_KEY", "inputs.back_from")}
 
 
 def _gh(run: str, expr: str):

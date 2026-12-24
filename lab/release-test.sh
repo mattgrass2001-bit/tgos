@@ -2,7 +2,7 @@
 # Release test of a TGOS version published in the lab registry (lab/release-build.sh), on a lab VM. Every stage records
 # facts, lab/release_judge.py decides, and the exit status is non-zero if any stage failed.
 #
-#   lab/release-test.sh VERSION --from SNAPSHOT [--vm VM] [--stages update,fallback,runtime,suite,leave,nvidia]
+#   lab/release-test.sh VERSION --from SNAPSHOT [--vm VM] [--stages update,fallback,runtime,suite,leave,nvidia,nvidia-update]
 #
 #   update   from SNAPSHOT (the previous version, Protected Gaming Mode): attest, signed `bootc switch` to VERSION, reboot,
 #            attest; unsigned and foreign-signed images refused; rollback and roll-forward, attested after each boot; the
@@ -13,16 +13,19 @@
 #   runtime  restarts of every service five minutes in (KI-228); lab/image-runtime-checks.sh: masked hardening unit, systemd-sysctl re-run, systemd.mask= on the measured line
 #   suite    the complete security suite (tests/system/securitysuite)
 #   leave    `bootc switch` to the unchanged Bazzite base: nothing of TGOS may stay behind; then back to TGOS with `bootc rollback`
-#   nvidia   `bootc switch` to the NVIDIA-open image of the same version (no GPU in the VM), and its deployment's digest
+#   nvidia   `bootc switch` to the NVIDIA-open image of the same version (no GPU in the VM), its restarts five minutes in, and its deployment's digest
+#   nvidia-update  from SNAPSHOT again: the NVIDIA-open image that is published for the previous version, from GitHub's registry; the signed update to this build's; rollback (D-486)
+#
+# After every start in which a stage looks at a system, the units that failed are written down too, and one that is not known to fail in every VM fails the stage (D-485).
 #
 # Evidence: evidence/M5/VERSION/ (logs, attestations, deployments-*.json, judged-*.txt, summary.txt) and evidence/M6/<vm>-VERSION/ (suite).
 # VIRTUAL lab: the best possible verdict is met_on_virtual_tpm.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need python3 curl
 
-VER="${1:-}"; [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { sed -n '2,18p' "$0"; exit 2; }
+VER="${1:-}"; [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { sed -n '2,21p' "$0"; exit 2; }
 shift
-VM=tgos-dev; FROM=""; STAGES=update,fallback,runtime,suite,leave,nvidia
+VM=tgos-dev; FROM=""; STAGES=update,fallback,runtime,suite,leave,nvidia,nvidia-update
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --from) FROM="$2"; shift 2 ;;
@@ -32,9 +35,9 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 for s in ${STAGES//,/ }; do
-  [[ ",update,fallback,runtime,suite,leave,nvidia," == *",$s,"* ]] || die "unknown stage '$s' (update, fallback, runtime, suite, leave, nvidia)"
+  [[ ",update,fallback,runtime,suite,leave,nvidia,nvidia-update," == *",$s,"* ]] || die "unknown stage '$s' (update, fallback, runtime, suite, leave, nvidia, nvidia-update)"
 done
-[[ "$STAGES" =~ ^[a-z]+(,[a-z]+)*$ ]] || die "--stages takes a list without spaces, for example runtime,suite"
+[[ "$STAGES" =~ ^[a-z-]+(,[a-z-]+)*$ ]] || die "--stages takes a list without spaces, for example runtime,suite"
 load_vm "$VM"
 SNAP="m6-protected-$VER"
 OUT="$REPO/evidence/M5/$VER"
@@ -48,9 +51,16 @@ stop() { "$REPO/lab/vm-stop.sh" "$VM" >/dev/null 2>&1 || true; }
 boot_from() {    # boot_from SNAPSHOT : whole-machine revert, start, wait for the end of the boot
   stop; "$REPO/lab/vm-snapshot.sh" "$VM" revert "$1" 2>&1 | tail -1
   "$REPO/lab/vm-start.sh" "$VM" --sb on --tpm on --iommu on --wait-ssh 600 2>&1 | tail -1
-  echo "system state: $(gssh 'timeout 300 systemctl is-system-running --wait' 2>&1 | tail -1)"
+  vm_state "$VM"
 }
 booted_version() { gssh "sudo bootc status --format=json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["status"]["booted"]["image"]["version"].split("-tgos.")[-1])'; }
+# `systemctl --failed` never lists a service that systemd starts again and again (KI-228): read the restarts of every service once five minutes have passed since the
+# start, before anything else changes the system (E-285).
+restarts() {     # restarts FILE
+  { gssh 'up=$(cut -d. -f1 /proc/uptime); [ "$up" -ge 300 ] || sleep $((300 - up)); echo "uptime: $(cut -d. -f1 /proc/uptime)"'
+    vm_state "$VM"
+    gssh 'systemctl show "*.service" -p Id -p NRestarts -p ActiveState -p SubState; echo "end of the services: exit $?"'; } >"$1" 2>&1 || true
+}
 SUMMARY=(); FAILED=0
 result() {       # result STAGE JUDGED-FILE
   local r; r=$(grep -E '^RESULT: ' "$2" | tail -1)
@@ -108,10 +118,7 @@ fi
 if want runtime; then
   log "stage runtime"
   boot_from "$SNAP"
-  # `systemctl --failed` never lists a service that systemd starts again and again (KI-228): read the restarts of every service once
-  # five minutes have passed since the start, before the runtime checks change anything (E-285).
-  gssh 'up=$(cut -d. -f1 /proc/uptime); [ "$up" -ge 300 ] || sleep $((300 - up)); echo "uptime: $(cut -d. -f1 /proc/uptime)"; '\
-'systemctl show "*.service" -p Id -p NRestarts -p ActiveState -p SubState; echo "end of the services: exit $?"' >"$OUT/restarts.txt" 2>&1 || true
+  restarts "$OUT/restarts.txt"
   "${JUDGE[@]}" restarts "$OUT/restarts.txt" | tee "$OUT/judged-restarts.txt" || true
   result "no service started again and again" "$OUT/judged-restarts.txt"
   { ALLOW_LEAD_VM=yes OUT="$OUT/runtime-checks" "$REPO/lab/image-runtime-checks.sh" "$VM" http://10.0.2.2:8080 "$KEY" \
@@ -152,10 +159,26 @@ if want nvidia; then
   "$REPO/lab/image-nvidia-test.sh" "$VER" "$VM" 2>&1 | quiet >"$OUT/nvidia-open.txt" || true
   "${JUDGE[@]}" nvidia "$OUT/nvidia-open.txt" --to "$VER" --build "$BUILD" | tee "$OUT/judged-nvidia.txt" || true
   result "NVIDIA-open image" "$OUT/judged-nvidia.txt"
+  restarts "$OUT/restarts-nvidia.txt"
+  "${JUDGE[@]}" restarts --nvidia "$OUT/restarts-nvidia.txt" | tee "$OUT/judged-restarts-nvidia.txt" || true
+  result "no service of the NVIDIA image started again and again" "$OUT/judged-restarts-nvidia.txt"
   # The NVIDIA image's only deployment in the release run: read it before the VM goes back to the snapshot
   "$REPO/lab/record-deployments.sh" "$VM" "$OUT/deployments-nvidia.json" || true
   "${JUDGE[@]}" deployments --to "$VER" "$OUT/deployments-nvidia.json" | tee "$OUT/judged-deployments-nvidia.txt" || true
   result "deployment of the NVIDIA image $VER read for K-11" "$OUT/judged-deployments-nvidia.txt"
+fi
+
+if want nvidia-update; then
+  [[ -n "$FROM" ]] || die "--from SNAPSHOT is required for the nvidia-update stage"
+  log "stage nvidia-update (a PC that has the NVIDIA-open image already)"
+  boot_from "$FROM"
+  OLD=$(booted_version)
+  export VM EV="$OUT"
+  { "$REPO/lab/image-update-test.sh" guest-trust; "$REPO/lab/image-nvidia-test.sh" update "$OLD" "$VER" "$VM"; } 2>&1 | quiet >"$OUT/nvidia-update.txt" || true
+  unset EV
+  "${JUDGE[@]}" nvidia-update "$OUT/nvidia-update.txt" --from "$OLD" --to "$VER" --build "$BUILD" --published "$(python3 -I "$REPO/tools/tested-images.py" show "$OLD" tgos-nvidia)" \
+    | tee "$OUT/judged-nvidia-update.txt" || true
+  result "NVIDIA update $OLD -> $VER, rollback" "$OUT/judged-nvidia-update.txt"
 fi
 
 stop
