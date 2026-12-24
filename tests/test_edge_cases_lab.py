@@ -2377,6 +2377,16 @@ class Desk:
             return 0, PAGES[next((x for x in self.lacks if x in PAGES), "")]
         if command == ec.ANNOUNCEMENTS:
             return 0, "1 notify-send" if "a quiet login" in self.lacks else ""
+        if command == ec.THE_NAME:
+            return 0, "TGOS 0.9.0 pre-release"
+        if command == ec.THE_GREETING:
+            return 0, "Welcome to Bazzite" if "a greeting" in self.lacks else "Welcome to TGOS Handbook of Bazzite, which TGOS is built on"
+        if command == "/usr/libexec/bazzite-fetch-image":
+            return 0, "TGOS 0.9.0 " if "its number" in self.lacks else "TGOS 0.9.0 pre-release "
+        if command == ec.THE_ABOUT_PAGE:
+            return 0, "Name=TGOS|Variant=" + ("Desktop Edition" if "its credit" in self.lacks else "Version 0.9.0 pre-release, built on Bazzite 45 Desktop Edition")
+        if command == ec.THE_NEWS:
+            return 0, "" if "news" in self.lacks else "<title>TGOS 0.1.10</title> <title>TGOS 0.1.9</title>"
         if command == ec.THE_KEY_REMAPPER:
             return 0, "active not there" if "a rule that sees the service" in self.lacks else "active there"
         if command == ec.THE_SEAL:
@@ -2390,7 +2400,7 @@ A_PAGE = ["This virtual machine passed the checks", "It passed all 15 security c
 PAGES = {"": "\n".join(A_PAGE), "a page": "Traceback (most recent call last):\nImportError: x", "an answer": "\n".join(["This virtual machine couldn't be checked", "x", *A_PAGE[2:4], "[notes]"]),
          "calm notes": "\n".join([*A_PAGE[:-1], "  warn: Security fixes | y"]), "calm parts": "\n".join([*A_PAGE[:4], "  fail: Secure Boot | It's off.", *A_PAGE[5:]]),
          "nothing to do": "\n".join([*A_PAGE[:3], "  warn: Restart the PC | An update waits.", *A_PAGE[3:]]), "a word about the seal": "\n".join([*A_PAGE[:-2], A_PAGE[-1]])}
-DESKS = ("a-start-without-warnings", "a-start-without-a-monitor", "two-protons-at-once", "another-person-at-the-screen", "the-sound-devices-go", "hours-at-the-screen-for-the-key")
+DESKS = ("a-start-without-warnings", "the-system-says-its-own-name", "a-start-without-a-monitor", "two-protons-at-once", "another-person-at-the-screen", "the-sound-devices-go", "hours-at-the-screen-for-the-key")
 
 
 @pytest.mark.parametrize("name, lacks, said", [
@@ -2409,6 +2419,10 @@ DESKS = ("a-start-without-warnings", "a-start-without-a-monitor", "two-protons-a
     ("a-start-without-warnings", "calm notes", "the page has nothing to warn of:   warn: Security fixes | y"),
     ("a-start-without-warnings", "calm parts", "the page has nothing to warn of:   fail: Secure Boot | It's off."),
     ("a-start-without-warnings", "nothing to do", "the page has nothing to warn of:   warn: Restart the PC | An update waits."),
+    ("the-system-says-its-own-name", "a greeting", "the greeting in a terminal: Welcome to Bazzite"),
+    ("the-system-says-its-own-name", "its number", "`fastfetch` calls the image 'TGOS 0.9.0 ', and it is TGOS 0.9.0 pre-release"),
+    ("the-system-says-its-own-name", "its credit", "the page About this System: Name=TGOS|Variant=Desktop Edition"),
+    ("the-system-says-its-own-name", "news", "at the address of the updater's news: nothing"),
     ("two-protons-at-once", "a Proton of its own", "each with a Wine of its own"),
     ("another-person-at-the-screen", "a program that goes on", "and the program goes on drawing"),
     ("another-person-at-the-screen", "a lock that opens", "the first person is at the screen again, in the same desktop: Class=user LockedHint=yes"),
@@ -4741,13 +4755,17 @@ class Cards:
 
     def __init__(self, v, **change):
         self.v, self.locked, self.login, self.stick, self.on, self.waits, self.starts = v, False, False, False, set(), set(), 0
-        self.card_at_once = self.stick_at_once = self.never = self.left = self.no_card = self.no_lock = self.only_logind = self.hint = self.remembers = self.deaf_after = False
+        self.card_at_once = self.stick_at_once = self.never = self.left = self.no_card = self.no_lock = self.only_logind = self.hint = self.remembers = self.deaf_after = self.writable = self.repaired = False
         self.__dict__.update(change)
         v.qmp = self.qmp
 
     def restarted(self):
         self.on, self.waits = set(), set()
         self.come("labcard", self.card_at_once)
+        self.come("labasleep", False)
+        if self.repaired and self.login:
+            with (self.v.dir / "edge-labasleep.raw").open("r+b") as f:
+                f.write(b"repaired")
 
     def come(self, name, at_once):
         (self.on if at_once or self.open() else self.waits).add(name)
@@ -4783,8 +4801,8 @@ class Cards:
             self.on -= {"steamgames"}
         if "findmnt" in command:
             name = re.search("LABEL=([a-z]+)", command)[1]
-            return 0, f"/run/media/tgos/{name} ext4" if name in self.on else ""
-        if command == "test -b /dev/disk/by-label/labcard":
+            return 0, f"/run/media/tgos/{name} {'ext4' if name != 'labasleep' else 'fuseblk rw,nosuid' if self.writable else 'fuseblk ro,nosuid'}" if name in self.on else ""
+        if command.startswith("test -b /dev/disk/by-label/labcard"):
             return int(self.no_card), ""
         if "systemctl list-units --failed" in command and "gos-wait-for-unlock" in command:
             return 0, "77 /usr/bin/bash /usr/libexec/tgos/tgos-wait-for-unlock sda" if "steamgames" in self.waits else ""
@@ -4793,16 +4811,19 @@ class Cards:
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"card_at_once": True}, "nobody has logged in, and the SD card is not mounted: /run/media"), ({"stick_at_once": True}, "with the screen locked the PC sees the disk and does not mount it: /run/media"),
-    ({"never": True}, "is mounted once the screen is unlocked: before no, after no"), ({"left": True}, "nothing waits for it any more: 77"), ({"no_card": True}, "the PC sees the SD card"),
+    ({"never": True}, "is mounted once the screen is unlocked: before no, after no"), ({"left": True}, "nothing waits for it any more: 77"), ({"no_card": True}, "the PC sees both SD cards"),
     ({"no_lock": True}, "`loginctl lock-sessions`: Class=user LockedHint=no"),
     ({"only_logind": True}, "a disk still waits, because Plasma's lock screen is there: /run/media"),
     ({"remembers": True}, "logind has started again and does not know that the screen is locked: Class=user LockedHint=yes"),
     ({"deaf_after": True}, "and it is mounted once the screen is unlocked: no"),
+    ({"writable": True}, "the card of the Windows that is asleep is mounted read-only: /run/media/tgos/labasleep fuseblk rw"),
+    ({"repaired": True}, "after three starts, one of them with a login, nothing on that Windows' card has changed"),
 ], ids=["healthy", "a card at the login screen", "a disk while locked", "never mounted again", "the waiting goes on", "no card", "the screen does not lock",
-        "logind's word alone counts", "logind keeps the hint", "never mounted again after logind's new start"])
+        "logind's word alone counts", "logind keeps the hint", "never mounted again after logind's new start", "the sleeping Windows' card is writable", "the sleeping Windows' card is repaired"])
 def test_the_case_of_the_card_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))
+    monkeypatch.setattr(ec.sleeping_windows, "volume", lambda path, name, asleep, mib: path.write_text(f"{name} {asleep}"))
     v = Dry(tmp_path)
     v.disks = Cards(v, **change)
     ec.a_card_waits_until_the_pc_is_unlocked(v)
