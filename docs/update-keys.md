@@ -124,6 +124,45 @@ puts the signatures next to the images and judges them as a PC of every version 
 
 The program runs from the stick and not from a checkout, because whoever can push can change a checkout. A new program for the stick is copied there only after its change was reviewed.
 
+## Before the first version with the new keys goes to all PCs: its way back
+
+A bad version is taken back by the older content under a higher number ([D-304](decisions.md#d-304)). For the version that brings the new keys this is the only way ([D-362](decisions.md#d-362)). Its PCs refuse 0.1.10, by the daily update and by hand, because 0.1.10 is signed with the first keys only.
+A PC that was installed with that version has no older one on its disk either. So its take-back is made and tested before `stable` moves. Below, BAD is the tag of the version with the new keys, for example `v0.9.0`, and NEW the next number, `0.9.1`:
+
+```
+git worktree add -b release/NEW ../take-back v0.1.10
+cd ../take-back
+git diff 9a60eceb^ 9a60eceb -- image tools tests lab/bazzite-switch-test.sh lab/github-scripts-test.sh lab/helper-harness.sh \
+  ':!image/README.md' ':!tests/test_update_source.py' ':!tests/test_edge_cases_lab.py' | git apply --3way --index
+git checkout 9a60eceb -- data/update-source.json tests/test_update_source.py
+git checkout BAD -- .github/scripts .github/workflows/image.yml tools/update-keys.py tests/test_update_keys.py release/update-keys.json release/tested-images.json \
+  data/reference/{boot-files,deployments,kernel-modules,grub-allowlist,shim-allowlist}.json tests/fixtures/kernel
+sed -i 's/^__version__ = .*/__version__ = "NEW"/' src/tgos/__init__.py
+sed -i 's/^ARG TGOS_VERSION=.*/ARG TGOS_VERSION=NEW/' image/Containerfile
+python3 -I tools/new-update-keys.py
+```
+
+This is 0.1.10 with a new number, the new public keys, and the part of [D-360](decisions.md#d-360) that knows a key for developer builds (`9a60eceb`). It **must** ship the new keys. With the first ones a PC would trust those again, which count as possibly copied, and `sign` refuses such a version.
+The commands were tried with keys made for the test ([record](../evidence/update-keys/README.md#a-way-back-from-the-version-with-the-new-keys-e-704)); no version was made this way yet **[UNTESTED]**.
+
+Then, as for every version ([publishing](build-and-test.md#publishing-a-version)): the date floor when BAD has a newer base ([KI-09](known-issues.md), D-088), the boot files of NEW (with the versions and counts in `tests/test_boot_files.py`, as
+`11b29435` did it for 0.1.10), a release run and its records. The version before it is BAD (one line in `lab/github/release.txt`), so the run also shows the way from BAD's system to that of NEW. Both images of NEW must not be dated before those of BAD: compare them now (`skopeo inspect --format '{{.Created}}'`), because on the day itself the job compares NEW with 0.1.10 only. Commit it all on the branch `release/NEW` and stop there: **no tag, no signature.** A signature is good for ever.
+One that lay ready on GitHub would let whoever has the login give every PC the older content, without the repairs made since, under a number that every PC takes.
+
+The next ordinary version gets the number after NEW, so that NEW can still be published while that one is being tried. When it is `stable`, the branch can go. From then on two versions have the same keys, and `stable` can go back between them.
+
+**On the day when BAD has to be withdrawn:**
+
+1. So that nobody installs BAD any more: put "(withdrawn)" into the name of its release on GitHub and a paragraph at the top of its text and of `release/notes-VERSION.md` that starts with `**Withdrawn.**` ([why this word](build-and-test.md#a-withdrawn-version)), mark the release of 0.1.10 as the latest one, and on `main` put the links, file names and checksums in the [README](../README.md) and the [guide](install-and-recovery.md) back to 0.1.10.
+2. "Run workflow" on the tag BAD, with `version` set to `0.1.10` and `back_from` to the number of BAD, without which no run goes back ([D-488](decisions.md#d-488)). `stable` gives 0.1.10 again at once, so no other PC loads BAD. (One that has loaded it already starts it at its next restart, unless its owner runs `sudo rpm-ostree cleanup -p` before.) The run warns that PCs with BAD refuse 0.1.10. That is as expected: they stay on BAD until step 4. `tools/switch-from-bazzite.py` of BAD cannot load `stable` until then.
+3. Push the tag of NEW from the prepared branch. GitHub builds it, compares it and waits for the signature: [sign it](#at-every-release-sign-it) with the working stick.
+4. Go on as with every version, up to moving `stable` to NEW and to its release page. PCs with BAD and those with 0.1.10 or an earlier version take it with their next daily update.
+5. **Before the next version gets its tag:** NEW's entries in `release/tested-images.json`, `data/reference/boot-files.json` and `data/reference/deployments.json` have to be on `dev` and `main`, too. Copy the entries, do not merge the branch: its code is older. Without them the job for the next version does not know NEW's keys, and stops because PCs with NEW would refuse it.
+
+NEW has the update program of 0.1.10, which does not compare numbers ([D-304](decisions.md#d-304)): as with 0.1.10, whoever has the GitHub login can lead its PCs to an older version that is signed with their keys, and that is BAD. So the next ordinary version should follow soon.
+
+Without the prepared branch the same steps begin with the commands above, and two builds and a release run come before the signature, some hours. A PC that still has the older version on its disk can go back sooner, with `ujust tgos-updates back`.
+
 ## Once, when the developer builds have the new keys: take the old key off GitHub and off the PC
 
 ```
