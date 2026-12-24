@@ -1,0 +1,66 @@
+the-way-back-and-a-game-that-asks-for-more: cases 13.1, D-131, D-176. VIRTUAL. 2026-12-24 09:08:47Z, seed 1798102300, e9a7588b5c89006289d3b4a6db8238931dfe183d, localhost/tgos:new (id 2efb60ca01ba38df730e5e5a43e797630df092779dd37e38dae6365116df178f) after localhost/tgos:pc (id 99fa998a3dac528a5e0ee6d8d54c5c4df48de6b6158d9233f7f616e22ead2526)
+the PC runs sha256:3d441f2e1b5098c9b710dfdd8e4b3ab2909378f609e04afdbaec74b39ce5752a: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.9 release on Bazzite Stable (F45.20261207)
+uupd.service: exit 0
++++ ok: the update "older" is loaded (+older | *before | 0.1.9)
++++ ok: the newer version: no service is started again and again
+the newer version: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the newer version (boot menu: *older | before; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:3fb98b6e0e5dc4552f6460e1afad8fc53179e1f7221601f1bc00a783d5000466 greenboot_next_deployment_id=sha256:3fb98b6e0e5dc4552f6460e1afad8fc53179e1f7221601f1bc00a783d5000466 boot_counter=4)
++++ ok: the version's own list names its initrd (image build 45.20261221-tgos.0.1.10)
++++ ok: with the newer version: the system says that it is TGOS 0.1.10 with the kernel 7.3.9-ogc1.1.fc45.x86_64
+K-10 pass (measured): The kernel (PCR 4 Authenticode b640931871783590...) and its initrd (PCR 9, directly after the kernel file #94, nothing after them) are those of tgos 7.3.9-ogc1.1.fc45.x86_64 (image build 45.20261221-tgos.0.1.10, 0.1.10), as published in boot-files.json (9 entries, SHA-256 8daef0667dc043aa...).
++++ ok: with the newer version: the PC meets every requirement: exit 3, met_on_virtual_tpm, failing: []
++++ ok: with the newer version: the key proof is certified
++++ ok: with the newer version: the signed result names the kernel that runs and its release: 7.3.9-ogc1.1.fc45.x86_64, ['image build 45.20261221-tgos.0.1.10', '0.1.10']
++++ ok: with the newer version: for the verifier it is the same PC as at first: {'6188824193b3b3d6534b84330b350912'}
++++ ok: with the newer version: the game that asks for 0.1.10 says yes: exit 0, signature valid (pinned verifier key); challenge as expected; required: the kernel and initrd of 0.1.10 or later (K-10); valid until 2026-12-24 09:29:57 UTC (599 s left by this machine's clock); note: hardware_trust is 'virtual', and --require-min-release does not ask for the TPM (add --require-met); signed verdict: met_on_virtual_tpm, hardware_trust: virtual
++++ ok: with the newer version: the game that asks for 0.1.9 says yes: exit 0, signature valid (pinned verifier key); challenge as expected; required: the kernel and initrd of 0.1.9 or later (K-10); valid until 2026-12-24 09:29:57 UTC (599 s left by this machine's clock); note: hardware_trust is 'virtual', and --require-min-release does not ask for the TPM (add --require-met); signed verdict: met_on_virtual_tpm, hardware_trust: virtual
+You run version 45.20261221-tgos.0.1.10 (registry.tgos.lab:5000/tgos:edge-cases, sha256:3fb98b6e0e5d). The older version 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:edge-cases, sha256:3d441f2e1b50) is in the boot menu.
+back makes 0.1.9 start from the next restart on, and updates do not load 0.1.10 again.
+Updates go on: the next version that is published is loaded as usual. Until then this PC doesn't have the fixes in 0.1.10, and a game that asks for a newer version may turn this PC away. Your files in your home folder are not touched; system settings that changed since the update (a new password, a Wi-Fi network saved for all users) are as they were in 0.1.9.
+Keep 0.1.9 and skip 0.1.10? [y/N] y
+the next starts of sha256:3d441f2e1b50 (the boot menu's first entry; sha256:3fb98b6e0e5d, which runs, was chosen in the boot menu, or `ujust tgos-updates back` made the other one the next start) are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+Done. Restart the computer now: 45.20261207-tgos.0.1.9 (registry.tgos.lab:5000/tgos:edge-cases, sha256:3d441f2e1b50) starts.
+Updates don't load 45.20261221-tgos.0.1.10 (registry.tgos.lab:5000/tgos:edge-cases, sha256:3fb98b6e0e5d) again; the next new version is loaded as usual. To try it once more later, run in 0.1.9: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: the question whether to go back says before it that a game may turn the PC away
++++ ok: the older version is the next start: exit 0, before | *older
++++ ok: and updates skip the one that was left on purpose: ["sha256:3fb98b6e0e5dc4552f6460e1afad8fc53179e1f7221601f1bc00a783d5000466"]
++++ ok: after the way back: no service is started again and again
+after the way back: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 1 0;
++++ ok: after the way back (boot menu: *before | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:3d441f2e1b5098c9b710dfdd8e4b3ab2909378f609e04afdbaec74b39ce5752a greenboot_next_deployment_id=sha256:3d441f2e1b5098c9b710dfdd8e4b3ab2909378f609e04afdbaec74b39ce5752a boot_counter=4)
+What updates do on this PC. Nothing is changed.
+Running: TGOS 0.1.9
+Updates follow: registry.tgos.lab:5000/tgos:edge-cases, which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions.
+Nothing is loaded for the next start.
+Versions that updates skip:
+  - 0.1.10 (3fb98b6e0e5d), left with `ujust tgos-updates back` on 2026-12-24
+Daily update: switched off (uupd.timer is disabled); `sudo systemctl enable --now uupd.timer` turns it on again; no run since the PC started (`journalctl -u uupd.service` lists earlier ones).
+To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide "Installing, updating and recovering TGOS" says; `ujust tgos-updates` alone follows the tested versions again.
++++ ok: after the way back: the system says that it is TGOS 0.1.9 with the kernel 7.3.6-ogc4.1.fc45.x86_64
+K-10 pass (measured): The kernel (PCR 4 Authenticode b063c38eeef0b281...) and its initrd (PCR 9, directly after the kernel file #94, nothing after them) are those of tgos 7.3.6-ogc4.1.fc45.x86_64 (0.1.9), as published in boot-files.json (9 entries, SHA-256 8daef0667dc043aa...).
++++ ok: after the way back: the PC meets every requirement: exit 3, met_on_virtual_tpm, failing: []
++++ ok: after the way back: the key proof is missing
++++ ok: after the way back: the signed result names the kernel that runs and its release: 7.3.6-ogc4.1.fc45.x86_64, ['0.1.9']
++++ ok: after the way back: for the verifier it is the same PC as at first: {'6188824193b3b3d6534b84330b350912'}
++++ ok: after the way back: the game that asks for 0.1.10 refuses, for the release and for nothing else: exit 1, signature valid (pinned key) but K-10 matched the kernel and initrd of 0.1.9, older than the required 0.1.10; signed verdict: met_on_virtual_tpm, hardware_trust: virtual
++++ ok: after the way back: the game that asks for 0.1.9 says yes: exit 0, signature valid (pinned verifier key); challenge as expected; required: the kernel and initrd of 0.1.9 or later (K-10); valid until 2026-12-24 09:31:06 UTC (599 s left by this machine's clock); note: subject.ek_pseudonym_bound is false (the verifier could not tie this pseudonym to the AK; the same TPM can have another pseudonym, or the AK is not shown to be in it); note: attestation_key.proof is 'missing', so it does not show that the key behind it is in the TPM; note: hardware_trust is 'virtual', and --require-min-release does not ask for the TPM (add --require-met); signed verdict: met_on_virtual_tpm, hardware_trust: virtual
++++ ok: tgos status: exit 3
++++ ok: the person has the version loaded that was left: exit 0, +older | *before | older, oot: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:edge-cases
+  Version: 45.20261221-tgos.0.1.10
+  Digest: sha256:3fb98b6e0e5dc4552f6460e1afad8fc53179e1f7221601f1bc00a783d5000466
+Total new layers: 258   Size: 4.7 GB
+Removed layers:   152   Size: 3.3 GB
+Added layers:     152   Size: 3.2 GB
++++ ok: forward again: no service is started again and again
+forward again: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.6-ogc4.1.fc45.x86_64 1 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: forward again (boot menu: *older | before; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:3fb98b6e0e5dc4552f6460e1afad8fc53179e1f7221601f1bc00a783d5000466 greenboot_next_deployment_id=sha256:3fb98b6e0e5dc4552f6460e1afad8fc53179e1f7221601f1bc00a783d5000466 boot_counter=4)
++++ ok: updates skip it no more: []
++++ ok: forward again: the system says that it is TGOS 0.1.10 with the kernel 7.3.9-ogc1.1.fc45.x86_64
+K-10 pass (measured): The kernel (PCR 4 Authenticode b640931871783590...) and its initrd (PCR 9, directly after the kernel file #94, nothing after them) are those of tgos 7.3.9-ogc1.1.fc45.x86_64 (image build 45.20261221-tgos.0.1.10, 0.1.10), as published in boot-files.json (9 entries, SHA-256 8daef0667dc043aa...).
++++ ok: forward again: the PC meets every requirement: exit 3, met_on_virtual_tpm, failing: []
++++ ok: forward again: the key proof is certified
++++ ok: forward again: the signed result names the kernel that runs and its release: 7.3.9-ogc1.1.fc45.x86_64, ['image build 45.20261221-tgos.0.1.10', '0.1.10']
++++ ok: forward again: for the verifier it is the same PC as at first: {'6188824193b3b3d6534b84330b350912'}
++++ ok: forward again: the game that asks for 0.1.10 says yes: exit 0, signature valid (pinned verifier key); challenge as expected; required: the kernel and initrd of 0.1.10 or later (K-10); valid until 2026-12-24 09:34:20 UTC (599 s left by this machine's clock); note: hardware_trust is 'virtual', and --require-min-release does not ask for the TPM (add --require-met); signed verdict: met_on_virtual_tpm, hardware_trust: virtual
++++ ok: forward again: the game that asks for 0.1.9 says yes: exit 0, signature valid (pinned verifier key); challenge as expected; required: the kernel and initrd of 0.1.9 or later (K-10); valid until 2026-12-24 09:34:20 UTC (599 s left by this machine's clock); note: hardware_trust is 'virtual', and --require-min-release does not ask for the TPM (add --require-met); signed verdict: met_on_virtual_tpm, hardware_trust: virtual
++++ ok: tgos status: exit 3
+RESULT: PASS (36 checks passed, 0 failed)

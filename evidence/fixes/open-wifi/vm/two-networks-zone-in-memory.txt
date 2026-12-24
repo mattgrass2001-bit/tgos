@@ -1,0 +1,90 @@
+an-open-network-with-the-name-of-the-one-at-home: cases 13.8, KI-310, D-262. VIRTUAL. 2026-12-24 09:34:56Z, seed 1798104735, cef0caef8eadce4e1628a49197eb7fb93839f6a4, as installed
+the PC runs sha256:05a10eec7fc6ee3be6412317e9d8df32b9c26e93d359c86cb2b00e4791e98c06: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g93a2fdd on Bazzite Stable (F45.20261221)
++++ ok: two simulated radios: radios: wlan0 wlan1
+NetworkManager-1.58.1-4.fc45.x86_64
+firewalld-2.5.2-1.fc45.noarch
+wpa_supplicant-2.12.1-1.fc45.x86_64
+iw-6.17-3.fc45.x86_64
+DefaultZone=FedoraWorkstation
+FlushAllOnReload=yes
+ReloadPolicy=INPUT:DROP,FORWARD:DROP,OUTPUT:DROP
++++ ok: the PC joins the network at home by itself: NetworkManager says "100 (connected)", with the network at home; the PC's card is 9a:9f:8b:94:cb:46, and the access point's list has 9a:9f:8b:94:cb:46
++++ ok: there the firewall's zone is "FedoraWorkstation", and another computer there finds: 22 open, 5000 open
++++ ok: the network at home is gone: NetworkManager says "30 (disconnected)", with no saved network, and sees by that name: nothing
++++ ok: an open network has its name now, and the PC sees that one alone: in 18 of 20 looks in a minute
++++ ok: and does not join it: at each look NetworkManager says "30 (disconnected)", and the access point's list has nobody
+knocks while `bash -c 'for i in 1 2 3; do nmcli --wait 40 con up uuid 0e523c51-07b6-4ba6-bf62-6908cf493b57 && exit 0; sleep 3; done; exit 1'` ran and for 4 s after it: {"exit": 0, "said": "Connection successfully activated (D-Bus active path: /org/freedesktop/NetworkManager/ActiveConnection/5)\n", "took": 339, "knocks": [34, 384], "22": [-339, 72, 278, 484, 690, 896, 1101, 1307, 1513, 1739, 1970, 2175, 2380, 2585, 2791, 2997, 3202, 3408, 3614, 3819], "5000": []}
++++ ok: the person joins it: exit 0, Connection successfully activated (D-Bus active path: /org/freedesktop/NetworkManager/ActiveConnection/5)
+
+before NetworkManager called it ready 0 knocks at port 5000 were let in (D-262 names that time)
++++ ok: from the moment it is ready 0 of 384 knocks at port 5000 are let in, and at port 22 19
++++ ok: the PC is in the open one: NetworkManager says "100 (connected)", with the open one; the PC's card is 9a:9f:8b:94:cb:46, and the access point's list has 9a:9f:8b:94:cb:46
++++ ok: there the firewall's zone is "public", and another computer there finds: 22 open, 5000 closed
+knocks while `firewall-cmd --reload` ran and for 4 s after it: {"exit": 0, "said": "success\n", "took": 516, "knocks": [51, 387], "22": [-516, -310, 103, 308, 514, 720, 927, 1134, 1341, 1549, 1761, 1970, 2179, 2384, 2589, 2796, 3001, 3207, 3412, 3619, 3824], "5000": [-74, -63, -52, -42, -31, -21]}
+knocks while `firewall-cmd --reload` ran and for 4 s after it: {"exit": 0, "said": "success\n", "took": 508, "knocks": [50, 382], "22": [-508, -302, 114, 321, 526, 736, 941, 1146, 1351, 1557, 1767, 1989, 2200, 2405, 2611, 2817, 3023, 3230, 3454, 3674, 3885], "5000": [-84, -74, -63, -53, -42, -32, -21, -11]}
+knocks while `firewall-cmd --reload` ran and for 4 s after it: {"exit": 0, "said": "success\n", "took": 465, "knocks": [46, 386], "22": [-465, -261, -54, 154, 361, 566, 774, 980, 1187, 1394, 1601, 1808, 2015, 2223, 2433, 2647, 2853, 3061, 3266, 3471, 3677, 3883], "5000": [-96, -85, -75, -64, -54, -43, -32, -22]}
++++ ok: the firewall loads its settings again, three times, and somebody knocks all the while; port 22 answers after each: [('success', [51, 387], 21), ('success', [50, 382], 21), ('success', [46, 386], 22)]
++++ FAILED: and port 5000 is not open for a moment, but it was: 6 knocks were let in, from -74 to -21 ms after the end of `firewall-cmd --reload`, 8 knocks were let in, from -84 to -11 ms after the end of `firewall-cmd --reload`, 8 knocks were let in, from -96 to -22 ms after the end of `firewall-cmd --reload`
++++ ok: after that the firewall's zone is "public", and another computer there finds: 22 open, 5000 closed
+knocks while `nmcli --wait 40 con up uuid 0e523c51-07b6-4ba6-bf62-6908cf493b57` ran and for 4 s after it: {"exit": 0, "said": "Connection successfully activated (D-Bus active path: /org/freedesktop/NetworkManager/ActiveConnection/6)\n", "took": 4152, "knocks": [405, 388], "22": [-4152, -41, 164, 370, 576, 781, 987, 1193, 1399, 1604, 1810, 2016, 2222, 2428, 2634, 2840, 3048, 3259, 3464, 3670, 3875], "5000": []}
++++ ok: the PC joins the open one again: exit 0, Connection successfully activated (D-Bus active path: /org/freedesktop/NetworkManager/ActiveConnection/6); port 22 answers after it
++++ ok: and this time port 5000 is not open before NetworkManager calls it ready either
++++ ok: the PC slept there
++++ ok: awake again, the PC joins the open one, which is saved now, by itself: NetworkManager says "100 (connected)", with the open one; the PC's card is 9a:9f:8b:94:cb:46, and the access point's list has 9a:9f:8b:94:cb:46
++++ ok: after the sleep the firewall's zone is "public", and another computer there finds: 22 open, 5000 closed
++++ ok: what is saved of the network at home is as it was before, 147 lines
++++ ok: and so are the files of both networks, 33 lines without a zone
++++ ok: the open one is gone and the one at home is back: the PC joins it by itself, with what was saved for it: NetworkManager says "100 (connected)", with the network at home; the PC's card is 9a:9f:8b:94:cb:46, and the access point's list has 9a:9f:8b:94:cb:46
++++ ok: there the firewall's zone is "FedoraWorkstation", and another computer there finds: 22 open, 5000 open
+Dec 24 09:35:34.276814 NetworkManager[1219]: <info>  [1798104934.2767] device (lo): state change: unavailable -> disconnected (reason 'connection-assumed', managed-type: 'external')
+Dec 24 09:35:34.277455 NetworkManager[1219]: <info>  [1798104934.2774] device (lo): Activation: starting connection 'lo' (df6fd27a-9d10-47ab-820a-2f1ed9421ea1)
+Dec 24 09:35:34.299009 NetworkManager[1219]: <info>  [1798104934.2989] device (enp0s2): state change: unavailable -> disconnected (reason 'carrier-changed', managed-type: 'full')
+Dec 24 09:35:34.302795 NetworkManager[1219]: <info>  [1798104934.3027] device (enp0s2): Activation: starting connection 'Wired connection 1' (a8d55e57-fa27-3f6b-a413-b51a3ad7309c)
+Dec 24 09:35:34.507885 NetworkManager[1219]: <info>  [1798104934.5078] device (lo): state change: secondaries -> activated (reason 'none', managed-type: 'external')
+Dec 24 09:35:34.583251 NetworkManager[1219]: <info>  [1798104934.5832] device (enp0s2): state change: secondaries -> activated (reason 'none', managed-type: 'full')
+Dec 24 09:35:40.333259 NetworkManager[1219]: <info>  [1798104940.3332] device (wlan1): state change: unavailable -> disconnected (reason 'supplicant-available', managed-type: 'full')
+Dec 24 09:35:40.333973 NetworkManager[1219]: <info>  [1798104940.3339] device (p2p-dev-wlan1): state change: unavailable -> disconnected (reason 'none', managed-type: 'full')
+Dec 24 09:35:40.334198 NetworkManager[1219]: <info>  [1798104940.3341] device (wlan0): state change: unavailable -> disconnected (reason 'supplicant-available', managed-type: 'full')
+Dec 24 09:35:40.334914 NetworkManager[1219]: <info>  [1798104940.3348] device (p2p-dev-wlan0): state change: unavailable -> disconnected (reason 'none', managed-type: 'full')
+Dec 24 09:35:43.176119 NetworkManager[1219]: <info>  [1798104943.1759] device (wlan1): state change: disconnected -> unmanaged (reason 'unmanaged-link-not-init', managed-type: 'removed')
+Dec 24 09:35:43.178629 NetworkManager[1219]: <info>  [1798104943.1786] device (p2p-dev-wlan1): state change: disconnected -> unmanaged (reason 'unmanaged-link-not-init', managed-type: 'removed')
+Dec 24 09:36:00.156080 NetworkManager[1219]: <info>  [1798104960.1560] device (wlan0): Activation: starting connection 'lab-home' (273ed131-68d2-41c9-ad65-f0def9f5c459)
+Dec 24 09:36:00.467639 NetworkManager[1219]: <info>  [1798104960.4676] device (wlan0): state change: secondaries -> activated (reason 'none', managed-type: 'full')
+Dec 24 09:36:18.005163 NetworkManager[1219]: <warn>  [1798104978.0049] device (wlan0): link timed out.
+Dec 24 09:36:18.005200 NetworkManager[1219]: <info>  [1798104978.0051] device (wlan0): state change: activated -> failed (reason 'ssid-not-found', managed-type: 'full')
+Dec 24 09:36:18.025543 NetworkManager[1219]: <info>  [1798104978.0255] device (wlan0): state change: failed -> disconnected (reason 'none', managed-type: 'full')
+Dec 24 09:37:34.587741 NetworkManager[1219]: <info>  [1798105054.5877] device (wlan0): Activation: starting connection 'lab-home' (0e523c51-07b6-4ba6-bf62-6908cf493b57)
+Dec 24 09:37:34.935000 NetworkManager[1219]: <info>  [1798105054.9349] audit: op="connection-update" uuid="0e523c51-07b6-4ba6-bf62-6908cf493b57" name="lab-home" args="connection.zone" pid=3883 uid=0 result="success"
+Dec 24 09:37:34.937167 nm-dispatcher[3848]: wlan0: this Wi-Fi network has no password. The firewall's zone is "public": other computers there reach no game or program of this PC.
+Dec 24 09:37:34.938337 NetworkManager[1219]: <info>  [1798105054.9383] device (wlan0): state change: secondaries -> activated (reason 'none', managed-type: 'full')
+Dec 24 09:37:35.110226 NetworkManager[1219]: <info>  [1798105055.1102] device (wlan0): state change: deactivating -> disconnected (reason 'new-activation', managed-type: 'full')
+Dec 24 09:37:35.121124 NetworkManager[1219]: <info>  [1798105055.1211] device (wlan0): Activation: starting connection 'lab-home' (0e523c51-07b6-4ba6-bf62-6908cf493b57)
+Dec 24 09:37:35.377690 NetworkManager[1219]: <info>  [1798105055.3776] device (wlan0): state change: secondaries -> activated (reason 'none', managed-type: 'full')
+Dec 24 09:37:58.799666 NetworkManager[1219]: <info>  [1798105078.7996] device (wlan0): state change: deactivating -> disconnected (reason 'new-activation', managed-type: 'full')
+Dec 24 09:37:58.817841 NetworkManager[1219]: <info>  [1798105078.8178] device (wlan0): Activation: starting connection 'lab-home' (0e523c51-07b6-4ba6-bf62-6908cf493b57)
+Dec 24 09:38:02.855898 NetworkManager[1219]: <info>  [1798105082.8558] device (wlan0): state change: secondaries -> activated (reason 'none', managed-type: 'full')
+Dec 24 09:38:09.381636 NetworkManager[1219]: <info>  [1798105089.3815] manager: sleep: sleep requested (sleeping: no  enabled: yes)
+Dec 24 09:38:09.381977 NetworkManager[1219]: <info>  [1798105089.3819] device (p2p-dev-wlan0): state change: disconnected -> unmanaged (reason 'unmanaged-nm-disabled', managed-type: 'full')
+Dec 24 09:38:09.394795 NetworkManager[1219]: <info>  [1798105089.3947] device (enp0s2): state change: deactivating -> disconnected (reason 'sleeping', managed-type: 'full')
+Dec 24 09:38:09.408307 NetworkManager[1219]: <info>  [1798105089.4082] device (enp0s2): state change: disconnected -> unmanaged (reason 'unmanaged-nm-disabled', managed-type: 'full')
+Dec 24 09:38:09.428580 NetworkManager[1219]: <info>  [1798105089.4285] device (wlan0): state change: deactivating -> disconnected (reason 'sleeping', managed-type: 'full')
+Dec 24 09:38:09.437704 NetworkManager[1219]: <info>  [1798105089.4376] device (wlan0): state change: disconnected -> unmanaged (reason 'unmanaged-nm-disabled', managed-type: 'full')
+Dec 24 09:38:35.191226 NetworkManager[1219]: <info>  [1798105115.1911] manager: sleep: wake requested (sleeping: yes  enabled: yes)
+Dec 24 09:38:35.203756 NetworkManager[1219]: <info>  [1798105115.2037] device (enp0s2): state change: unavailable -> disconnected (reason 'carrier-changed', managed-type: 'full')
+Dec 24 09:38:35.207660 NetworkManager[1219]: <info>  [1798105115.2076] device (enp0s2): Activation: starting connection 'Wired connection 1' (a8d55e57-fa27-3f6b-a413-b51a3ad7309c)
+Dec 24 09:38:35.235358 NetworkManager[1219]: <info>  [1798105115.2353] device (p2p-dev-wlan0): state change: unavailable -> unmanaged (reason 'unmanaged-link-not-init', managed-type: 'removed')
+Dec 24 09:38:35.236501 NetworkManager[1219]: <info>  [1798105115.2364] device (wlan0): state change: unavailable -> disconnected (reason 'supplicant-available', managed-type: 'full')
+Dec 24 09:38:35.236969 NetworkManager[1219]: <info>  [1798105115.2369] device (p2p-dev-wlan0): state change: unavailable -> disconnected (reason 'none', managed-type: 'full')
+Dec 24 09:38:35.462998 NetworkManager[1219]: <info>  [1798105115.4629] device (enp0s2): state change: secondaries -> activated (reason 'none', managed-type: 'full')
+Dec 24 09:38:53.788296 NetworkManager[1219]: <info>  [1798105133.7882] device (wlan0): Activation: starting connection 'lab-home' (0e523c51-07b6-4ba6-bf62-6908cf493b57)
+Dec 24 09:38:54.123277 NetworkManager[1219]: <info>  [1798105134.1232] device (wlan0): state change: secondaries -> activated (reason 'none', managed-type: 'full')
+Dec 24 09:39:14.004490 NetworkManager[1219]: <warn>  [1798105154.0044] device (wlan0): link timed out.
+Dec 24 09:39:14.004532 NetworkManager[1219]: <info>  [1798105154.0045] device (wlan0): state change: activated -> failed (reason 'ssid-not-found', managed-type: 'full')
+Dec 24 09:39:14.052476 NetworkManager[1219]: <info>  [1798105154.0524] device (wlan0): state change: failed -> disconnected (reason 'none', managed-type: 'full')
+Dec 24 09:39:18.305787 NetworkManager[1219]: <info>  [1798105158.3057] device (wlan0): Activation: starting connection 'lab-home' (273ed131-68d2-41c9-ad65-f0def9f5c459)
+Dec 24 09:39:18.601743 NetworkManager[1219]: <info>  [1798105158.6017] device (wlan0): state change: secondaries -> activated (reason 'none', managed-type: 'full')
++++ ok: SELinux is on, and what it refuses is written down: Enforcing
+audit records of this start: 3727 in auditd's log, 3729 in the journal
++++ ok: SELinux refused nothing of it
++++ ok: tgos status: exit 3
+RESULT: FAIL (24 checks passed, 1 failed)
