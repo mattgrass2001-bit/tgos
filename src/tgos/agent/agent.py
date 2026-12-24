@@ -397,6 +397,8 @@ def _config() -> attestconf.AttestationConf:
 
 
 def _cut(text: str, limit: int = MAX_REASON) -> str:
+    """A verifier's text for one line of a terminal: no escape sequence of it reaches one (review RB-10), and no line that looks like TGOS's own."""
+    text = "".join(c if c.isprintable() else repr(c)[1:-1] for c in text)
     return text if len(text) <= limit else f"{text[:limit]}... [{len(text)} characters]"
 
 

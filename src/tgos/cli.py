@@ -15,6 +15,15 @@ from .policy.baseline import TPM_BOUND_BASES  # one definition, shared with the 
 SYMBOL = {"pass": "PASS", "fail": "FAIL", "warn": "WARN", "unknown": "????", "n/a": " n/a"}
 
 
+def _for_terminal(doc):
+    """`doc` with the control characters of its texts written out (\\x1b, \\n): no escape sequence of a verifier reaches the terminal (review RB-10)."""
+    if isinstance(doc, str):
+        return "".join(c if c.isprintable() else repr(c)[1:-1] for c in doc)
+    if isinstance(doc, dict):
+        return {k: _for_terminal(v) for k, v in doc.items()}
+    return [_for_terminal(v) for v in doc] if isinstance(doc, list) else doc
+
+
 def _print_checks(checks: list[dict], verdict: dict, header: str) -> None:
     print(header)
     for c in checks:
@@ -33,6 +42,7 @@ def _print_checks(checks: list[dict], verdict: dict, header: str) -> None:
 # 4 insufficient privilege, 5 result NOT authenticated (no pinned verifier key: never authoritative, whatever verdict
 # it carries). Verdict exit codes always come with complete output. `tgos verify-result`: 0 valid for the pinned key
 # (and every --challenge/--expect-* matches), 1 invalid/expired/mismatch, 2 unreadable input, 5 no key pinned.
+# Any command: 130 stopped with Ctrl+C, 141 whoever read the output ended first (main). No failure ends with the code of a verdict.
 EXIT = {"met": 0, "not_met": 1, "met_on_virtual_tpm": 3}
 EXIT_ERROR, EXIT_PRIVILEGE, EXIT_UNAUTHENTICATED = 2, 4, 5
 UNAUTHENTICATED_BANNER = ("UNAUTHENTICATED RESULT: no verifier public key is pinned (--verifier-key, or VERIFIER_PUBLIC_KEY "
@@ -140,15 +150,29 @@ def cmd_status(args) -> int:
         print("\n" + "\n".join(boardinfo.text_lines(board)))
         print("\n" + "\n".join(sbcerts.text_lines(certs)))
         if attestation:
-            r = attestation["result"]
+            r = _for_terminal(attestation["result"])
+            by = r["verifier"] if isinstance(r.get("verifier"), dict) else {}
             print(f"\nLast remote attestation (saved; {att_check['boot']}): "
                   f"{r['verdicts']['eac_linux_v2_platform_requirements']['state']} "
                   f"- {att_check['signature']} - {att_check['lifetime_text']} "
-                  f"(TPM trust: {r['verdicts'].get('hardware_trust')}, verifier {r.get('verifier', {}).get('name')} "
-                  f"{r.get('verifier', {}).get('mode')}, issued_at {r.get('issued_at')})")
+                  f"(TPM trust: {r['verdicts'].get('hardware_trust')}, verifier {by.get('name')} "
+                  f"{by.get('mode')}, issued_at {r.get('issued_at')})")
         elif att_problem:
             print(f"\n{att_problem}")
+        if short := _in_short(checks, verdict):
+            print(f"\n{short}")
     return EXIT.get(verdict["state"], 1)
+
+
+def _in_short(checks, verdict: dict) -> str:
+    """The answer at the end of `tgos status`, where a person looks: what the notice at the login says about the same result."""
+    from .dashboard.notice import notice_for
+    from .dashboard.simple import MEANS
+
+    said = notice_for({"checks": [c.to_dict() for c in checks], "verdict": verdict})
+    if said:                                            # there is nothing to click in a terminal
+        return said.title + "\n" + re.sub(r"\bClick\b[^.]*\.", "The TGOS Security Dashboard says what to do.", said.body)
+    return f"This PC meets the security requirements\n{MEANS}" if verdict["state"] == "met" else ""         # nothing for met_on_virtual_tpm: the note above says what it means
 
 
 def _check_id(value) -> str:
@@ -185,7 +209,7 @@ def cmd_attest(args) -> int:
     except Exception as exc:  # noqa: BLE001 - a traceback would exit 1, which means 'not met' (audit VER-4)
         print(f"attestation failed: unexpected {type(exc).__name__}: {exc}", file=sys.stderr)
         return EXIT_ERROR
-    r = signed["result"]
+    r = _for_terminal(signed["result"])
     authenticated = signed.get("agent_check") == "authenticated"
     if args.json:
         from .agent.agent import for_relying_party
@@ -458,6 +482,7 @@ def cmd_verify_result(args) -> int:
     import base64
     import time
 
+    from .agent.agent import AgentError, check_pinned_key
     from .evidence import strict_json_loads
     from .verifier.service import result_lifetime, verify_result_signature
 
@@ -488,6 +513,12 @@ def cmd_verify_result(args) -> int:
         print(f"cannot check {args.file}: {exc}", file=sys.stderr)
         return EXIT_ERROR
     pinned = args.public_key or _pinned_verifier_key()
+    try:
+        check_pinned_key(pinned)
+    except AgentError:                          # a typo is no forged result
+        print(f"{'--public-key' if args.public_key else 'VERIFIER_PUBLIC_KEY in /etc/tgos/attestation.conf'} isn't a verifier's key: "
+              "it must be 32 bytes in base64, 44 characters that end in =", file=sys.stderr)
+        return EXIT_ERROR
     if not pinned:
         # A result can be re-signed by anyone who embeds their own key (review verifier-4/agent-3).
         consistent = verify_result_signature(signed)
@@ -578,7 +609,40 @@ def _print_without_encoding_errors() -> None:
         pass
 
 
+def _nothing_more_to_write() -> None:
+    """stdout and stderr go to /dev/null when they take nothing more. Python would otherwise try again at its end, print words of its own about it and exit with 120."""
+    for stream in filter(None, (sys.stdout, sys.stderr)):
+        try:
+            stream.flush()
+        except (OSError, ValueError):
+            os.dup2(os.open(os.devnull, os.O_WRONLY), stream.fileno())
+
+
 def main(argv: list[str] | None = None) -> int:
+    """The program `tgos`: whatever goes wrong ends in one line, and never with the exit code of a verdict (a traceback exits with 1, "not met"). Called with
+    `argv`, as by the dashboard's helper, it is the command alone, and an error is raised."""
+    if argv is not None:
+        return _run(argv)
+    try:
+        try:
+            return _run(sys.argv[1:])
+        finally:
+            if sys.stdout:
+                sys.stdout.flush()
+    except KeyboardInterrupt:
+        code, says = 128 + signal.SIGINT, ""
+    except BrokenPipeError:                             # `tgos status | head`: whoever read has seen enough
+        code, says = 128 + signal.SIGPIPE, None
+    except Exception as exc:  # noqa: BLE001
+        why = f"{exc.strerror}{f': {exc.filename}' if exc.filename else ''}" if isinstance(exc, OSError) and exc.strerror else f"{type(exc).__name__}: {exc}".removesuffix(": ")
+        code, says = EXIT_ERROR, f"tgos: that didn't work. The reason: {_for_terminal(why)}"
+    _nothing_more_to_write()
+    if says is not None:
+        print(says, file=sys.stderr)
+    return code
+
+
+def _run(argv: list[str]) -> int:
     _print_without_encoding_errors()
     p = argparse.ArgumentParser(prog="tgos", description="TGOS platform integrity tooling")
     p.add_argument("--version", action="version", version=__version__)

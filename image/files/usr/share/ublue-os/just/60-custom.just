@@ -5,25 +5,34 @@
 
 # TGOS platform-integrity status from this boot's TPM-backed measurements (EAC Linux v2 checks)
 [group("tgos")]
+[no-exit-message]
 tgos-status:
     #!/usr/bin/bash
     # pkexec refuses to run for somebody whose login shell is not in /etc/shells (Homebrew's zsh, for example), hence SHELL.
-    # The exit status of `tgos status` is the verdict (0 met, 1 not met, 3 met on a virtual TPM). just would call 1 and 3 an error of this recipe.
+    # The exit status of `tgos status` is the verdict (0 met, 1 not met, 3 met on a virtual TPM): 1 and 3 are no error of this recipe.
+    # [no-exit-message], here and below: just's "error: recipe ... failed" is no news to a player. So each way out that isn't a success says what happened itself.
     SHELL=/usr/bin/bash pkexec /usr/bin/tgos status
     rc=$?
-    [[ $rc == 1 || $rc == 3 ]] || exit $rc
+    case $rc in
+        1|3) exit 0 ;;
+        126) echo "You closed the password window, so this PC wasn't checked." >&2 ;;
+        127) echo "The system didn't allow it, so this PC wasn't checked. It needs the password of an administrator on this PC." >&2 ;;
+    esac
+    exit $rc
 
 # Which of your installed games have a Linux path, and which need Windows: "all" also lists every game TGOS knows (reads the lists of Steam, the Epic Games Launcher, Heroic, Lutris and other launchers; no password, sends nothing)
 [group("tgos")]
-tgos-games WHAT="":
+[no-exit-message]
+tgos-games *WHAT:
     #!/usr/bin/bash
     # Not through pkexec: the command reads the libraries of the user who runs it, and refuses root. Exit 1 (no game library found) is an
-    # answer, not an error of this recipe. quote(): the word reaches bash as one quoted string, never as code.
-    case {{ quote(WHAT) }} in
+    # answer, not an error of this recipe. *WHAT and quote(): all words reach bash as one quoted string, never as code.
+    what={{ quote(WHAT) }}
+    case "$what" in
         "") args=() ;;
         all) args=(--all) ;;
         details) args=(--details) ;;
-        *) echo "usage: ujust tgos-games [all|details]"; exit 2 ;;
+        *) args=(--find="$what") ;;
     esac
     /usr/bin/tgos games "${args[@]}"
     rc=$?
@@ -31,16 +40,17 @@ tgos-games WHAT="":
 
 # Why did my game close? What its anti-cheat wrote, what is known about it, and which security checks this PC passed and failed. Add a word of the game's name, or: list, notices-off, notices-on
 [group("tgos")]
-tgos-why WHAT="":
+[no-exit-message]
+tgos-why *WHAT:
     #!/usr/bin/bash
     # Not through pkexec: the command reads the logs of the user who runs it, and refuses root. Exit 1 (no such game in the logs) is an
-    # answer, not an error of this recipe. quote(): the word reaches bash as one quoted string, never as code.
+    # answer, not an error of this recipe. *WHAT and quote(): all words reach bash as one quoted string, never as code.
     what={{ quote(WHAT) }}
     case "$what" in
         "") args=() ;;
         list) args=(--list) ;;
-        notices-off) args=(--notices off) ;;
-        notices-on) args=(--notices on) ;;
+        notices-off|"notices off") args=(--notices off) ;;
+        notices-on|"notices on") args=(--notices on) ;;
         *) args=(-- "$what") ;;
     esac
     /usr/bin/tgos why "${args[@]}"
@@ -49,28 +59,45 @@ tgos-why WHAT="":
 
 # Restart into Protected Gaming Mode or General (developer) mode
 [group("tgos")]
+[no-exit-message]
 tgos-mode MODE="":
     #!/usr/bin/bash
-    set -euo pipefail
-    mode="{{ MODE }}"
-    if [[ -z $mode ]]; then
-        /usr/bin/tgos mode status
-        echo
-        echo "usage: ujust tgos-mode protected|general   (restarts the computer into that mode)"
-        exit 0
-    fi
-    SHELL=/usr/bin/bash exec pkexec /usr/bin/tgos mode "$mode" --reboot
+    mode={{ quote(MODE) }}
+    case "${mode,,}" in
+        ""|status)
+            /usr/bin/tgos mode status || exit
+            echo
+            echo "To change it: ujust tgos-mode protected, or: ujust tgos-mode general. Both restart the PC."
+            exit 0 ;;
+        protected|general) ;;
+        *) echo "There's no mode called '$mode'. Use: ujust tgos-mode protected, or: ujust tgos-mode general" >&2; exit 2 ;;
+    esac
+    SHELL=/usr/bin/bash pkexec /usr/bin/tgos mode "${mode,,}" --reboot
+    rc=$?
+    case $rc in
+        126) echo "You closed the password window, so nothing was changed." >&2 ;;
+        127) echo "The system didn't allow it, so nothing was changed. It needs the password of an administrator on this PC." >&2 ;;
+    esac
+    exit $rc
 
 # Put back the kernel parameters of Protected Gaming Mode on the default boot entry, if some were removed
 [group("tgos")]
+[no-exit-message]
 tgos-restore-parameters:
     #!/usr/bin/bash
-    set -euo pipefail
     list=/usr/lib/bootc/kargs.d/10-tgos-protected.toml
     mapfile -t args < <(sed -nE 's/^ *"([^"]+)",?$/--append-if-missing=\1/p' "$list")
-    (( ${#args[@]} > 5 )) || { echo "This system has no list of TGOS's parameters ($list)."; exit 1; }
-    SHELL=/usr/bin/bash pkexec rpm-ostree kargs "${args[@]}"
-    echo "Restart the computer, then check with: ujust tgos-status"
+    (( ${#args[@]} > 5 )) || { echo "This system has no list of TGOS's parameters ($list), so nothing was changed."; exit 1; }
+    SHELL=/usr/bin/bash pkexec rpm-ostree kargs --unchanged-exit-77 "${args[@]}"
+    rc=$?
+    case $rc in
+        0) echo "The protection settings are back. Restart the PC now, then check with: ujust tgos-status" ;;
+        77) echo "No protection setting is missing, so nothing was changed. If you put some back just now, restart the PC to use them."; exit 0 ;;
+        126) echo "You closed the password window, so nothing was changed." >&2 ;;
+        127) echo "The system didn't allow it, so nothing was changed. It needs the password of an administrator on this PC." >&2 ;;
+        *) echo "Nothing was changed. The message above says why. Try again in a minute." >&2 ;;
+    esac
+    exit $rc
 
 # Bazzite's own readiness check for Easy Anti-Cheat Linux v2: an independent second opinion beside tgos-status
 [group("gaming")]
@@ -129,9 +156,11 @@ check-game-drives:
 
 # Updates of TGOS: see what updates do on this PC ("status", changes nothing), follow all new tested versions, go "back" from a version that causes trouble (updates then skip only that one), "hold" this version, follow the untested builds of the developer branch ("dev"), or change to the image for "nvidia" graphics or back to "desktop"
 [group("tgos")]
+[no-exit-message]
 tgos-updates WHAT="":
     #!/usr/bin/bash
     set -euo pipefail
+    trap 'echo "This stopped before it was done. To see what updates do now, run: ujust tgos-updates status"' ERR
     what="{{ WHAT }}"
     # "back": the previous version starts next (or the older one started from the boot menu stays), and the daily update skips the version
     # left, by the list of tgos-failed-updates; later versions come as usual (E-170, D-085). The program names both versions and asks first.
@@ -141,10 +170,22 @@ tgos-updates WHAT="":
     info=/usr/share/tgos/image-info.json
     data=/usr/lib/tgos/data/update-source.json
     image=$(jq -er .variant "$info")
-    status=$(rpm-ostree status --json)
+    status=$(rpm-ostree status --json) || {
+        echo "The state of updates can't be read right now (the message above says why), so nothing was changed. Try again in a minute. If it's the same then, restart the PC."
+        exit 1
+    }
     # The question is printed also when the answer comes from a pipe, and the answer after it, so that a log shows what was asked (fifth review, HARN-11).
     reply() { printf '%s [y/N] ' "$1"; read -r answer || answer=""; [[ -t 0 ]] || echo "$answer"; [[ ${answer,,} == y* ]]; }
     ask() { reply "$1" || { echo "Nothing changed."; exit 1; }; }
+    # What pkexec's own exit status means. Any other is the program's.
+    allowed() {
+        case $1 in
+            126) echo "You closed the password window, so nothing was changed." ;;
+            127) echo "The system didn't allow it, so nothing was changed. It needs the password of an administrator on this PC." ;;
+            *) return 0 ;;
+        esac
+        exit "$1"
+    }
     # Two channels: the tested versions, and the builds that GitHub makes from every change of the developer branch before any test has run
     # on them ("dev", in repositories of their own). A PC stays in its channel for "hold", "nvidia" and "desktop"; no word means the tested versions.
     running=$(jq -r 'first(.deployments[] | select(.booted)) | ."container-image-reference" // ""' <<<"$status")
@@ -201,8 +242,9 @@ tgos-updates WHAT="":
         # ostree itself puts the running entry first. `bootc rollback` refuses when the other version has changes from rpm-ostree, and `rpm-ostree rollback` would
         # put the entry AFTER the running one first, which is a third version if there is one (fourth review, with the real programs). Judge by the order.
         # The place is read behind the password (D-376): an update that was loaded meanwhile moves it.
-        SHELL=/usr/bin/bash pkexec /usr/libexec/tgos/tgos-failed-updates put-first || true
+        SHELL=/usr/bin/bash pkexec /usr/libexec/tgos/tgos-failed-updates put-first && rc=0 || rc=$?
         if [[ $(rpm-ostree status --json | jq -r '.deployments[0].booted') != true ]]; then
+            allowed $rc
             echo "The order did not change (see the message above). Run this again."
             exit 1
         fi
@@ -218,15 +260,19 @@ tgos-updates WHAT="":
         fi
         next=$(q 'if $n.checksum == $b.checksum then "" elif $n.staged == true then "the loaded update " + ($n | name) else "version " + ($n | name) end')
         # "hold" keeps the running version, and the next restart removes every other one that is not pinned: never without a question, if another version goes.
-        # tgos-keep-version (D-157) keeps the next one after the running one if there is room, when it has another image: the question says so.
-        gone=$(q '[.deployments[] | select((.booted or .pinned == true) | not) | select(.checksum != $b.checksum) | name] | unique | join(", ")')
-        if [[ -n $hold && ( -n $next || -n $gone ) ]]; then
+        # tgos-keep-version (D-157) keeps the next one after the running one if there is room, when it has another image: so that one only may go.
+        may_go='def kept: .deployments | map(select(."container-image-reference-digest" != $b."container-image-reference-digest")) as $o
+            | if any($o[]; .pinned == true) then empty else .[([.[] | .booted] | index(true)):] | map(select(IN($o[]))) | first // empty | name end; '
+        gone=$(q "$may_go"'([.deployments[] | select((.booted or .pinned == true) | not) | select(.checksum != $b.checksum) | name] | unique) - [kept] | join(", ")')
+        kept=$(q "$may_go"'kept')
+        if [[ -n $hold && ( -n $next || -n $gone || -n $kept ) ]]; then
             [[ -z $next ]] || echo "You run version $now. Without hold, the next start would run $next."
-            echo "hold keeps the version you run now${gone:+. The next restart removes: $gone}."
-            kept=$(q '.deployments | map(select(."container-image-reference-digest" != $b."container-image-reference-digest")) as $o
-                | if any($o[]; .pinned == true) then empty else .[([.[] | .booted] | index(true)):] | map(select(IN($o[]))) | first // empty | name end')
-            [[ -z $kept ]] || echo "But $kept stays, to go back to, if it is the older version, updates do not skip it, and there is room for it."
-            [[ -n $next ]] || echo "If $now is the version that causes trouble, answer no: start the previous version from the boot menu (ostree:1) and run hold there."
+            if [[ -n $tag ]]; then this="TGOS $tag"; way="back. That goes back and skips only this version."
+            else this="the developer build that runs now"; way="(that brings the tested versions back)."; fi
+            echo "This keeps $this and stops all updates."
+            [[ -z $gone ]] || echo "The next restart removes: $gone."
+            [[ -z $kept ]] || echo "The next restart may${gone:+ also} remove: $kept."
+            [[ -n $next || $what != hold ]] || echo "Did $this cause the trouble? Answer no and run: ujust tgos-updates $way"
             ask "Keep $now?"
         fi
         # `bootc switch` writes a new origin with nothing but the image: every local rpm-ostree change, also one loaded for the next start, is dropped.
@@ -245,8 +291,9 @@ tgos-updates WHAT="":
         # The rule is the one in /etc, which tgos-update-rule.service keeps right, also if root has a policy.json of its own in its home.
         SHELL=/usr/bin/bash pkexec env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy "$src" || {
             rc=$?
+            allowed $rc
             echo "Nothing changed. The message above says why. Usual reasons: no internet connection; \"unauthorized\" or \"manifest unknown\""
-            echo "(this version is not published, or not any more); a signature that TGOS's rule refuses; a password window that was closed."
+            echo "(this version isn't published, or not any more); a signature that TGOS's rule refuses."
             exit "$rc"
         }
         loaded=$(rpm-ostree status --json | jq -r '.deployments[0].staged == true')
@@ -257,21 +304,27 @@ tgos-updates WHAT="":
 
 # Download Epic's official Epic Games Launcher AppImage (Fortnite on Linux uses EAC Linux v2) into ~/Applications
 [group("gaming")]
+[no-exit-message]
 install-epic-games-launcher:
     #!/usr/bin/bash
     set -euo pipefail
+    trap 'echo "This stopped before it was done. The message above says why."' ERR
     URL="https://launcher-public-service-prod06.ol.epicgames.com/launcher/api/installer/download/EpicGamesLauncher-x86_64.AppImage"
     DEST="${HOME}/Applications/EpicGamesLauncher-x86_64.AppImage"
     echo "This downloads the Epic Games Launcher for Linux (Preview) from Epic Games:"
     echo "  ${URL}"
-    echo "Epic supports the AppImage on Fedora-family systems. TGOS does not modify or repackage it."
+    echo "Epic supports the AppImage on Fedora-family systems. You get Epic's own file, unchanged."
     echo "No kernel parameters are needed: Protected Gaming Mode already measures the ones Epic's guide lists for Bazzite."
-    read -rp "Continue? [y/N] " answer
+    read -rp "Continue? [y/N] " answer || answer=""
     [[ ${answer,,} == y* ]] || exit 0
     mkdir -p "${HOME}/Applications" "${HOME}/.local/share/applications"
     tmp=$(mktemp "${DEST}.XXXXXX")
     trap 'rm -f "$tmp"' EXIT
-    curl --fail --location --proto '=https' --proto-redir '=https' --tlsv1.2 --output "$tmp" "$URL"
+    curl --fail --location --proto '=https' --proto-redir '=https' --tlsv1.2 --output "$tmp" "$URL" || {
+        if [[ $? == 22 ]]; then echo "Epic's server didn't hand out the file, so nothing was installed. Try again later."
+        else echo "The download didn't work, so nothing was installed. Check your internet connection and run this again."; fi
+        exit 1
+    }
     # An AppImage is an ELF executable carrying the AppImage magic "AI" at offset 8.
     if [[ $(head -c 4 "$tmp" | od -An -tx1 | tr -d ' \n') != 7f454c46 || $(dd if="$tmp" bs=1 skip=8 count=2 status=none) != AI ]]; then
         echo "The download is not an AppImage; nothing was installed."
@@ -291,20 +344,26 @@ install-epic-games-launcher:
 
 # Install Epic's Easy Anti-Cheat helper service, needed only by launchers that run inside a Flatpak sandbox
 [group("gaming")]
+[no-exit-message]
 install-eac-helper:
     #!/usr/bin/bash
     set -euo pipefail
+    trap 'echo "This stopped before it was done. The message above says why."' ERR
     URL="https://modules-cdn.eac-prod.on.epicgames.com/service/linux_x64/easyanticheat_eos_setup"
     echo "Epic's player guide: launchers inside a sandbox (Flatpak) need the EAC helper service on the host."
     echo "The Epic Games Launcher AppImage does not; it installs the anti-cheat service itself."
     echo "This downloads Epic's installer from ${URL}"
     echo "and runs it as root: easyanticheat_eos_setup install standalone"
     echo "To undo later: sudo easyanticheat_eos_setup uninstall standalone"
-    read -rp "Continue? [y/N] " answer
+    read -rp "Continue? [y/N] " answer || answer=""
     [[ ${answer,,} == y* ]] || exit 0
     dir=$(mktemp -d)
     trap 'rm -rf "$dir"' EXIT
-    curl --fail --location --proto '=https' --proto-redir '=https' --tlsv1.2 --output "$dir/easyanticheat_eos_setup" "$URL"
+    curl --fail --location --proto '=https' --proto-redir '=https' --tlsv1.2 --output "$dir/easyanticheat_eos_setup" "$URL" || {
+        if [[ $? == 22 ]]; then echo "Epic's server didn't hand out the file, so nothing was installed. Try again later."
+        else echo "The download didn't work, so nothing was installed. Check your internet connection and run this again."; fi
+        exit 1
+    }
     chmod 0755 "$dir/easyanticheat_eos_setup"
     echo "SHA-256: $(sha256sum "$dir/easyanticheat_eos_setup" | cut -d' ' -f1)"
     cd "$dir"

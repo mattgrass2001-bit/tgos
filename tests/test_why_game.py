@@ -2484,7 +2484,7 @@ def test_the_units_and_the_build():
 
 @pytest.mark.parametrize("real_just", [False, True])
 @pytest.mark.parametrize("what,rc,argv,recipe", [("", 0, "why", 0), ("", 1, "why", 0), ("", 2, "why", 2), ("list", 0, "why --list", 0), ("notices-off", 0, "why --notices off", 0),
-                                                 ("notices-on", 0, "why --notices on", 0), ("call of duty", 0, "why -- call of duty", 0), ("--watch", 1, "why -- --watch", 0),
+                                                 ("notices-on", 0, "why --notices on", 0), ("notices off", 0, "why --notices off", 0), ("notices on", 0, "why --notices on", 0), ("call of duty", 0, "why -- call of duty", 0), ("--watch", 1, "why -- --watch", 0),
                                                  ("'; touch pwned; '", 1, "why -- '; touch pwned; '", 0), ("$(touch pwned)", 1, "why -- $(touch pwned)", 0)])
 def test_the_recipe(tmp_path, what, rc, argv, recipe, real_just):
     """`ujust tgos-why`: no password, a word is never run as code, "no such game" is no failure of the recipe."""
@@ -2501,7 +2501,7 @@ def test_the_recipe(tmp_path, what, rc, argv, recipe, real_just):
         (tmp_path / "justfile").write_text(text.replace("/usr/bin/tgos why", f"{fake} why"))
         cmd = [just, "--justfile", str(tmp_path / "justfile"), "tgos-why", what]
     else:
-        body = text.split('\ntgos-why WHAT="":\n', 1)[1].split("\n\n", 1)[0]
+        body = text.split('\ntgos-why *WHAT:\n', 1)[1].split("\n\n", 1)[0]
         assert "pkexec" not in body.replace("Not through pkexec", "") and "{{ WHAT }}" not in body
         body = body.replace("{{ quote(WHAT) }}", shlex.quote(what)).replace("/usr/bin/tgos", str(fake))
         cmd = ["bash", "-c", "\n".join(line.removeprefix("    ") for line in body.splitlines())]

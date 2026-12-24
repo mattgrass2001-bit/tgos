@@ -624,8 +624,9 @@ def test_the_reason_comes_from_how_the_command_ended():
     from tgos.dashboard import actions as act
     mode, trigger = act.mode_command("/usr/bin/tgos", "general", "/usr/libexec/tgos/tgos-mode"), [act.PKEXEC, act.TRIGGER, "status"]
     wrong = "Error executing command as another user: Not authorized\n\nThis incident has been reported."
-    blocked = "error: the restart was refused, probably because another program blocks it (systemd-inhibit --list shows which one); the selection of General mode was undone, nothing is changed"
-    for argv, code, err, why in ((mode, 126, "", "cancelled"), (trigger, 126, "", "cancelled"), (mode, 127, wrong, "password"), (trigger, 127, wrong, "not here"), (mode, 1, blocked, "blocked"), (mode, 1, "x", ""),
+    from tgos.mode import LOST, REFUSED
+    blocked, lost = f"{REFUSED}, probably because another program is in the middle of something. Nothing was changed.", f"{LOST}, so a restart wouldn't turn on Protected Gaming Mode."
+    for argv, code, err, why in ((mode, 126, "", "cancelled"), (trigger, 126, "", "cancelled"), (mode, 127, wrong, "password"), (trigger, 127, wrong, "not here"), (mode, 1, blocked, "blocked"), (mode, 1, lost, "lost"), (mode, 1, "x", ""),
                                  (mode, 127, "Error executing /usr/bin/tgos: No such file or directory", ""), (mode, 127, "No authentication agent found.", ""), (trigger, 1, "x", "")):
         out = act.interpret_refresh(act.CommandResult(argv, code, "", err)) if argv is trigger else act.interpret_mode("general", act.CommandResult(argv, code, "", err))
         assert (out.ok, out.why) == (False, why), (argv, code, err)
