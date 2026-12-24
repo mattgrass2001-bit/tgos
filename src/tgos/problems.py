@@ -246,9 +246,12 @@ def read_all(home: Path, env=os.environ, system: Path = SYSTEM_DIR, root: int = 
     mine, bad = read_folder(user_dir(home, env), os.geteuid())
     theirs, more = read_folder(system, root, by_root=True)
     now = utc(time.time() + AHEAD)
+    behind = sum(p.time > now >= utc(p.written) for p in theirs) > 1        # the clock is wrong now, as with an empty battery, and not the reports
 
     def order(p: Problem) -> tuple[str, str]:
         """By its time. One from a day when the clock was years ahead would be the newest for years: it stands where its file was written, or last if that was no better."""
+        if behind:
+            return p.time, p.id
         return next((at for at in (p.time, utc(p.written)) if at <= now), ""), p.id
     return sorted(mine + theirs, key=order, reverse=True), bad + more
 
@@ -278,6 +281,16 @@ def _write(folder: Path, name: str, data: bytes, sync: bool = False) -> None:
         raise
 
 
+def sync_folder(folder: Path) -> None:
+    """Wait until the disk has the names of the files in this folder too: a file that is synced is still lost with its name."""
+    with contextlib.suppress(OSError):
+        fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+
 def save(p: Problem, folder: Path, keep: int = KEEP, sync: bool = False) -> Path:
     """Write a report and its text (`sync`: and wait for the disk, because the PC may be switched off next), and remove the player's oldest ones beyond `keep`, and beyond KEEP_OF_ONE of the same game. Those about other programs are
     counted by themselves. The new one always
@@ -291,6 +304,8 @@ def save(p: Problem, folder: Path, keep: int = KEEP, sync: bool = False) -> Path
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     _write(folder, f"{p.id}.txt", as_text(p).encode("utf-8", "replace"), sync)   # first, so that a report never names a text that is not there
     _write(folder, f"{p.id}.json", data, sync)
+    if sync:
+        sync_folder(folder)
     p.text_file = str(folder / f"{p.id}.txt")
     names = os.listdir(folder)
     for n in names:

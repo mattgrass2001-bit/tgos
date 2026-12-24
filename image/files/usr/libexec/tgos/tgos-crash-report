@@ -735,8 +735,10 @@ def save(report: dict, log: list[str], raw: bytes | None) -> None:
 
 def tidy(now: float, new: dict) -> None:
     """Keep the newest reports of each kind. The one written now always stays, whatever the clock says. Their age counts from this report or from now, whichever is earlier: one start
-    with a clock far ahead deletes nothing. A report from such a start counts by the time at which its file was written, or it would be the newest for years."""
-    now, new = min(now, time_of(new["time"])), new["id"]
+    with a clock far ahead deletes nothing. A report from such a start counts by the time at which its file was written, or it would be the newest for years; if the clock was ahead then too, it comes last.
+    Where the clock is behind now, as with an empty battery, the reports are the ones that are right."""
+    clock, when, new = now, time_of(new["time"]), new["id"]
+    behind, now = when > clock, min(clock, when)
     folder = at("/var/lib/tgos/problems")
     try:
         names = os.listdir(folder)
@@ -749,17 +751,19 @@ def tidy(now: float, new: dict) -> None:
 
     def order(name: str) -> str:
         kind, _, when = name.rpartition("-")
-        if when > ahead:
-            with contextlib.suppress(OSError, ValueError, OverflowError):
-                return f"{kind}-{stamp((folder / f'{name}.json').stat().st_mtime)}"
-        return name
+        if when <= ahead or behind:
+            return name
+        written = ""
+        with contextlib.suppress(OSError, ValueError, OverflowError):
+            written = stamp((folder / f"{name}.json").stat().st_mtime)
+        return f"{kind}-{written if written <= stamp(clock + 86400) else ''}"
     for kind in ("system-crash", "unclean-end"):
-        ids = sorted({m[1] for n in names if (m := re.fullmatch(rf"({kind}-[0-9]{{8}}T[0-9]{{6}}Z)\.(json|txt|raw)", n))}, key=order, reverse=True)
+        ids = sorted({m[1] for n in names if (m := re.fullmatch(rf"({kind}-[0-9]{{8}}T[0-9]{{6}}Z)\.(json|txt|raw)", n))}, key=lambda n: (order(n), n), reverse=True)
         oldest = f"{kind}-{stamp(max(now - KEEP_DAYS * 86400, 0))}"
         logs = {n[:-4] for n in names if n.endswith(".raw")}       # counted for themselves: a PC that freezes each day must not lose the logs of its crashes
         extra = {*[x for x in ids if x in logs][KEEP:], *[x for x in ids if x not in logs][KEEP:]}
         for name in ids:
-            if name != new and (name in extra or order(name) < oldest):
+            if name != new and (name in extra or f"{kind}-" < order(name) < oldest):
                 for end in (".json", ".txt", ".raw"):
                     (folder / f"{name}{end}").unlink(missing_ok=True)
 

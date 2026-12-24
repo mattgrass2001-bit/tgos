@@ -180,7 +180,7 @@ def kernel_rows(since: float, until: float, run=gamelogs.run_bounded, notable: b
         return None
     lines = r.stdout.splitlines()[:LINES]
     found = [x for x in map(row, lines if onwards else reversed(lines)) if x and since - 1 <= x.at <= until + 1]
-    if len(lines) == LINES and not onwards and found:            # a card that is gone can write thousands of lines after the one that says so
+    if (len(lines) == LINES or r.returncode is None) and not onwards and found:            # None: that was too much to read. A card that is gone can write thousands of lines after the one that says so
         with contextlib.suppress(OSError, ValueError, subprocess.SubprocessError):
             r = ask(f"--lines=+{LINES}", f"--grep={OPENS}")
             found = [x for x in map(row, r.stdout.splitlines()[:LINES]) if x and since - 1 <= x.at < found[0].at] + found

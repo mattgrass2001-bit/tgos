@@ -1233,6 +1233,33 @@ def test_a_report_from_a_clock_far_ahead_is_not_the_newest_for_years(pc):
     assert left == set(right[:pc.prog.KEEP]) and not left & {*old, ahead}
 
 
+def test_a_report_that_was_dated_and_written_in_a_wrong_year_comes_last_and_stays_while_there_is_room(pc):
+    folder, now, later = pc.root / "var/lib/tgos/problems", NOW + 600, NOW + 3 * 365 * 86400
+    names = []
+    for n in range(12):
+        when = later + n * 60 if n < 3 else now - n * 86400
+        path = folder / f"system-crash-{pc.prog.stamp(when)}.json"
+        path.write_text("x")
+        os.utime(path, (when, when))
+        names.append(path.name)
+    left = lambda: {x.name for x in folder.glob("system-crash-*.json")}  # noqa: E731
+    pc.prog.tidy(now, {"time": pc.prog.utc(now), "id": "unclean-end-x"})
+    assert left() == {*names[3:], names[2]}                                    # nine that are right, and the newest of the others in the tenth place
+
+
+def test_a_clock_that_is_behind_deletes_no_new_report(pc):
+    """An empty battery puts the clock years back at each start, and the reports from the days when it was right are "ahead" then."""
+    folder, now = pc.root / "var/lib/tgos/problems", NOW - 10 * 365 * 86400
+    right = []
+    for n in range(12):
+        path = folder / f"system-crash-{pc.prog.stamp(NOW - n * 86400)}.json"
+        path.write_text("x")
+        os.utime(path, (now + n, now + n))                                       # written while the clock was behind, from a start in which it had been set
+        right.append(path.name)
+    pc.prog.tidy(now, {"time": pc.prog.utc(NOW), "id": right[0][:-5]})
+    assert {x.name for x in folder.glob("system-crash-*.json")} == set(right[:pc.prog.KEEP])
+
+
 # --- text that a program wrote ---------------------------------------------------------------------------------------------------------------
 def test_lines_that_a_program_put_into_the_log_name_no_driver_and_no_reason(pc):
     """Shown in QEMU (VIRTUAL): a user's program with line ends in its file name wrote a whole false error with "[nvidia_drm]" and "[nvidia]" and codes for

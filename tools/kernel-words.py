@@ -17,22 +17,24 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from tgos.policy import bootfiles  # noqa: E402
 
 DRIVERS = "kernel/drivers/gpu/drm/"
-# For each file: the texts as the source has them, %s and all.
+# For each file: the texts as the source has them, %s and all. The ones by which TGOS knows a cause; it reads a few more that only add a detail.
 WORDS = {
     DRIVERS + "amd/amdgpu/amdgpu.ko": (
         "ring %s timeout, but soft recovered", "ring %s timeout, signaled seq=%u, emitted seq=%u", "GPU %s begin!. Source:  %d", "device lost from bus!", "Ring %s reset succeeded", "Ring %s reset failed",
         "Successful %s IP block soft reset", "Failed %s IP block soft reset: %d", "Guilty job already signaled, skipping HW reset", "VRAM is lost due to GPU reset!", "GPU reset(%d) succeeded!",
         "GPU reset(%d) failed with error %d", "GPU reset end with ret = %d", "GPU Recovery Failed: %d", " Process %s pid %d thread %s pid %d", "Not enough memory for command submission!",
-        "Failed to pin framebuffer with error %d", "page fault (src_id:%u ring:%u vmid:%u pasid:%u)"),
+        "Failed to pin framebuffer: %pe", "page fault (src_id:%u ring:%u vmid:%u pasid:%u)"),
     DRIVERS + "i915/i915.ko": (
-        "Failed to reset chip", "Failed to initialise HW following reset (%d)", "cancelling all in-flight rendering.", "Resetting chip for %s", "GPU HANG: ecode %d:%x:%08x", "context reset due to GPU hang", "Resetting %s for %s"),
+        "Failed to reset chip", "Failed to initialise HW following reset (%d)", "cancelling all in-flight rendering.", "Resetting chip for %s", "GPU HANG: ecode %d:%x:%08x", ", in %s [%d]", "context reset due to GPU hang", "Resetting %s for %s"),
     DRIVERS + "xe/xe.ko": (
         "Xe has declared device %s as wedged.", "Tile%u: GT%u: reset failed (%pe)", "Timedout job: seqno=%u", "Engine reset: engine_class=%s", "Engine memory CAT error", "Check job timeout: seqno=%u",
-        "GT%u: reset started", "GT%u: reset done"),
+        "GT%u: reset started", "GT%u: reset done", " in %s [%d]"),
     "vmlinuz": (
         "device wedged, %s", "needs recovery", "flip_done timed out", "%s: Killed process %d (%s) total-vm:%lukB, anon-rss:%lukB, file-rss:%lukB, shmem-rss:%lukB, UID:%u", "oom-kill:constraint=%s",
         "PM: suspend exit", "Previous system reset reason [0x%08x]: %s", "thermal pin BP_THERMTRIP_L was tripped", "internal CPU thermal limit was tripped",
-        "an uncorrected error caused a data fabric sync flood event", "a parity error occurred", "hardware watchdog timer expired", "power button was pressed for 4 seconds"),
+        "an uncorrected error caused a data fabric sync flood event", "a parity error occurred", "hardware watchdog timer expired", "power button was pressed for 4 seconds",
+        "Memory cgroup out of memory", ",oom_memcg=", ",task_memcg=", "Kernel panic - not syncing: ", "BUG: kernel NULL pointer dereference", "BUG: unable to handle page fault", "BUG: soft lockup", "Attempted to kill init",
+        "%s#%d Part%u", "Oops: ", "kernel BUG at "),
 }
 
 
@@ -80,7 +82,7 @@ def main(argv: list[str]) -> int:
         print(f"kernel-words: {exc}", file=sys.stderr)
         return 2
     many = sum(map(len, WORDS.values()))
-    print(f"kernel {folders[0].name}: {many - len(gone)} of the {many} texts that TGOS reads are there")
+    print(f"kernel {folders[0].name}: {many - len(gone)} of the {many} texts on the list are there")
     for file, text in gone:
         print(f"  missing in {file}: {re.sub(r'[^ -~]', '?', text)}")
     if gone:

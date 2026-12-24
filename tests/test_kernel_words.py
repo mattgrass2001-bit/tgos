@@ -39,7 +39,7 @@ def base(tmp_path, *changed) -> Path:
 def test_a_kernel_with_all_the_words(tmp_path, capsys):
     assert K.main([str(base(tmp_path))]) == 0
     many = sum(map(len, K.WORDS.values()))
-    assert capsys.readouterr().out == f"kernel 7.4.1-ogc1.fc45.x86_64: {many} of the {many} texts that TGOS reads are there\n"
+    assert capsys.readouterr().out == f"kernel 7.4.1-ogc1.fc45.x86_64: {many} of the {many} texts on the list are there\n"
 
 
 @pytest.mark.parametrize("name", list(K.WORDS))
@@ -73,16 +73,18 @@ def written(text: str) -> str:
     return re.sub(r"%-?0?\d*(?:ll|l)?([usdxe])", lambda m: ("reset" if "GPU %s" in text else "gfx_0.0.0") if m[1] == "s" else "7", text.replace("%pe", "-ETIME"))
 
 
-# What stands around some of these texts in a whole line, and which ones say more than that a card stopped.
+# What stands around some of these texts in a whole line, and which ones say something else than that a card stopped.
 WHOLE = {"cancelling all in-flight rendering.": "GT0: 7 timed out, cancelling all in-flight rendering."}
-READ_ELSEWHERE = {"Not enough memory for command submission!": graphics.FULL, "Failed to pin framebuffer with error %d": None, "page fault (src_id:%u ring:%u vmid:%u pasid:%u)": graphics.FAULT}
+READ_ELSEWHERE = {"Not enough memory for command submission!": (graphics.FULL,), "Failed to pin framebuffer: %pe": (graphics.FULL,), "page fault (src_id:%u ring:%u vmid:%u pasid:%u)": (graphics.FAULT,),
+                  ", in %s [%d]": graphics.NAMED, " in %s [%d]": graphics.NAMED}
 
 
 @pytest.mark.parametrize("name,text", [(n, x) for n, texts in K.WORDS.items() if n != "vmlinuz" for x in texts])
 def test_every_text_in_the_list_is_one_that_tgos_reads(name, text):
     driver = name.split("/")[-1][:-3]
     if text in READ_ELSEWHERE:
-        assert READ_ELSEWHERE[text] is None or READ_ELSEWHERE[text].search(text)
+        line = text.replace("%pe", "-ENOMEM").replace("[%d]", "[7]").replace("%s", "game.exe").replace("%u", "7")
+        assert any(p.search(line) for p in READ_ELSEWHERE[text])
         return
     line = WHOLE.get(text, written(text))
     found = graphics.meaning(f"{driver} 0000:03:00.0: {'[drm] ' if driver != 'amdgpu' else ''}{line}")

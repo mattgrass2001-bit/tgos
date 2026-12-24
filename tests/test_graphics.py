@@ -1082,7 +1082,7 @@ def test_the_report_is_on_the_disk_and_a_login_tells_one_stop_and_notes_only_wha
     monkeypatch.setattr(P.os, "fsync", lambda fd: synced.append(os.fstat(fd).st_size))
     run = kernel(rows(DEAD, boot=OLD), rows(WHOLE, T0 + 200, OLD), last={OLD: T0 + 290})
     W.set_notices(pc.home, False)
-    assert login(pc, run, now=T0 + 500) == [] and len(synced) == 2 and all(synced) and C.told(pc.home) == []                       # nothing was shown, so nothing was told
+    assert login(pc, run, now=T0 + 500) == [] and len(synced) == 3 and all(synced) and C.told(pc.home) == []                       # nothing was shown, so nothing was told
     W.set_notices(pc.home, True)
     assert login(pc, run, now=T0 + 500) == [BEFORE_RESTART] and [(x[0], x[2]) for x in C.told(pc.home)] == [(float(T0 + 200), "login")]              # the newest one, and no second
 
@@ -1152,11 +1152,11 @@ def test_a_report_about_the_card_belongs_into_the_players_folder(tmp_path, monke
     monkeypatch.setattr(P.os, "fsync", lambda fd: (synced.append(fd), real(fd)))
     p = C.in_the_game(hung(5000), "Game X")
     P.save(p, tmp_path / "mine", sync=True)
-    assert len(synced) == 2 and [x.kind for x in P.read_folder(tmp_path / "mine", os.geteuid())[0]] == ["graphics"]
+    assert len(synced) == 3 and [x.kind for x in P.read_folder(tmp_path / "mine", os.geteuid())[0]] == ["graphics"]
     found, bad = P.read_folder(tmp_path / "mine", os.geteuid(), by_root=True)
     assert found == [] and "does not belong" in bad[0]
     P.save(p, tmp_path / "again")
-    assert len(synced) == 2
+    assert len(synced) == 3
 
 
 class Bus:
@@ -1259,6 +1259,17 @@ def test_a_card_that_is_gone_and_a_flood_of_its_driver(readable, first, flood, m
     assert [(s.at, s.state) for s in found] == [(T0, "failed")] and len(run.asked) == 1 + (many > C.LINES)
     assert all(re.search(C.OPENS, x) for x in (*DEAD, *WHOLE, *PART, NV + "79, x", NV + "154, x") if C.meaning(x) and C.meaning(x)[2] & {"begin", "ok", "lost", "open"})
     assert not re.search(C.OPENS, flood)
+
+
+def test_a_card_that_is_gone_and_long_lines_of_its_driver(readable):
+    """What is read of the log is cut by its size too, long before there are so many lines."""
+    dead, flood = rows([AMD + "device lost from bus!"], T0), rows([AMD + "[drm] *ERROR* failed to write reg 2890 wait reg 28a2 " + "x" * 200] * 1500, T0 + 1, step=0.01)
+    whole = kernel(dead, flood)
+
+    def run(argv, **k):
+        r = whole(argv, **k)
+        return types.SimpleNamespace(returncode=None, stdout="".join(r.stdout.splitlines(True)[:900]) + '{"MESSAGE": "cut', stderr="") if "--reverse" in argv else r
+    assert [(s.at, s.state) for s in C.stops(T0 - 60, T0 + 200, run)] == [(T0, "failed")]
 
 
 def test_a_program_that_runs_on_beside_one_that_was_closed_again(pc, monkeypatch):
