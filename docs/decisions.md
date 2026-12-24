@@ -322,6 +322,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
 | [D-480](#d-480) | A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts; the first is the Xbox Elite Series 2 over Bluetooth | accepted, beside [D-077](#d-077); UNIT | 2026-12-24 |
 | [D-481](#d-481) | Pedals and handbrakes without buttons count as game controllers by what they have, not by a list of models | accepted; UNIT | 2026-12-24 |
+| [D-510](#d-510) | Our pages for signing in, for the lock and for restarting lie over KDE's own, which come when ours can't | accepted, with [D-415](#d-415) | 2026-12-24 |
+| [D-511](#d-511) | What these pages do, and what they leave out | accepted, with [D-510](#d-510) | 2026-12-24 |
+| [D-512](#d-512) | The sign-in screen has each person's keyboard layout, from the accounts service | accepted, with [D-510](#d-510) | 2026-12-24 |
 
 ## Records
 
@@ -9361,3 +9364,46 @@ does (2026-12-22)**
   at 800 characters, and the longest one already had 749.
 - **Consequences:** every advice about the firmware is one sentence longer in the dashboard. The TPM's and one board's warning were shortened to stay below 800 characters.
 - **Evidence:** E-881, `tests/test_passphrase_advice.py`.
+
+### D-510
+
+**Our pages for signing in, for the lock and for restarting lie over KDE's own (2026-12-24)**
+
+- **Status:** accepted, with [D-415](#d-415).
+- **Context:** the desktop has TGOS's look, and the screens before and around it had KDE's. They are the only way in: a mistake in one of them locks somebody out of the PC, so they need more than a look.
+- **Decision:**
+  1. The programs stay KDE's: `plasma-login-manager` signs in, KWin holds the lock, `kscreenlocker` asks for the password, `ksmserver` restarts. Our QML files only draw, and ask through the same objects as KDE's pages.
+  2. Each page comes by a Loader in a small frame that needs nothing but Qt. When our page can't be loaded, KDE's page comes in its place. At the sign-in KDE's page is always loaded below ours and is only hidden while ours works.
+  3. The lock falls back to KDE's ordinary page, which `install.sh` keeps as `KDE.qml`, and not to the one that is built into `kscreenlocker`: that one can't open a PC ([KI-630](known-issues.md#defects-in-tgos)).
+  4. After an error the sign-in program starts again without our page. After four errors in a minute, and when its KWin ends with an error, the whole sign-in screen starts anew (`tgos-sign-in-again.service`). Read in KDE's source: without this the screen stays black there.
+  5. The image build starts the three real programs without a screen (`check.py pages`), and stops when a page of ours does not stand or has something to complain of. The way back would hide such a mistake.
+- **Rejected:** (1) A theme for another login manager: it would bring a second way to sign in that KDE does not test with its desktop. (2) The field of the lock in kscreenlocker's own file, without a Loader, so that its built-in page takes over: it was built that way first, until the built-in page was tried with the right password.
+  (3) Copies of KDE's compiled pages with our changes: every new base would have to be merged by hand.
+- **Consequences:** a new base can stop the build because of these pages. A mistake that shows only while somebody types is found by the lab cases, not by the build.
+- **Evidence:** E-1020, [record](../evidence/the-look/ways-in.md).
+
+### D-511
+
+**What the pages do, and what they leave out (2026-12-24)**
+
+- **Status:** accepted, with [D-510](#d-510).
+- **Decision:**
+  1. One page for all: the picture, the time, the person, one field. The same in light and dark, because the picture is behind it.
+  2. A wrong password is answered at once and in words. Nothing shakes.
+  3. The lock offers sleep and another person, but no restart: whoever passes a locked PC would end what is open there. At the sign-in screen Restart and Shut Down ask first while somebody else is still signed in.
+  4. A password check that does not answer is told after 12 seconds, and after a minute a new screen comes. Plasma's daemon waits for such a check for good.
+  5. Up to 13 accounts are shown. KDE shows no list above seven.
+  6. After ten minutes the sign-in screen is black. It does not switch the monitor off ([KI-633](known-issues.md#defects-in-tgos)): a graphics card that does not come back from that would leave a PC without a picture before anybody is signed in (KI-80).
+- **Rejected:** a black cover after Restart was chosen: when a program holds the restart up, the person would see nothing at all.
+- **Evidence:** E-1020, [record](../evidence/the-look/ways-in.md).
+
+### D-512
+
+**The sign-in screen has each person's keyboard layout (2026-12-24)**
+
+- **Status:** accepted, with [D-510](#d-510).
+- **Context:** the sign-in screen had only the layout that was chosen while TGOS was installed. A password that was set later with another layout could not be typed there, and nothing on the screen said why (edge case RR-33).
+- **Decision:** each account tells its own layouts to the accounts service, after the start of its desktop and after a change in the settings (`tgos-letters`). The sign-in screen's KWin gets the system's layout and the first one of each account, four at most, which is all that XKB has room for. Choosing a person switches to theirs. The page names the
+  layout, and a press takes the next one. What an account says is used only when `xkeyboard-config` knows it: KWin has no letters at all with a name that does not exist.
+- **Rejected:** (1) Changing the system's layout to the last person's: it needs an administrator and changes it for everybody. (2) Reading the settings in each home folder: the sign-in screen's account may not, and must not.
+- **Evidence:** E-1020, [record](../evidence/the-look/ways-in.md).
