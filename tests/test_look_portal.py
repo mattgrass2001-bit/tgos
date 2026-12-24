@@ -124,6 +124,10 @@ def test_what_can_lose_something_asks_first():
     assert portal.question(lamp, lamp.on)[1] == "It needs a restart." and portal.question(lamp, lamp.off) is None, "what else there is to know is said before it is on"
     snapshots = entry(options=options("enable", "disable", "wipe"), status_script="s")
     assert portal.question(snapshots, snapshots.choices[2])[0] == "Wipe it?" and portal.question(snapshots, snapshots.choices[0]) is None
+    steam = entry("Reset Steam", script="ujust fix-reset-steam")
+    assert portal.question(steam, steam.choices[0])[:2] == ("Reset Steam?", "It shines. It needs a restart."), "what it takes away stands in the list"
+    droid = entry("Waydroid", options=options("init") + [{"id": "reset", "label": "Reset", "script": "ujust it"}])
+    assert portal.question(droid, droid.choices[1])[0] == "Reset Waydroid?"
     restart = entry(script="systemctl reboot --firmware-setup")
     assert portal.question(restart, restart.choices[0])[2] == "Restart"
     assert portal.question(tip := entry(script=TIP + "ujust it"), tip.choices[0])[2:] == ("Run", "Cancel")

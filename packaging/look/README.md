@@ -19,6 +19,7 @@ rejected: [D-415 to D-418](../../docs/decisions.md#d-415). What was seen where: 
 | The status panel: network, sound, Bluetooth, brightness, power, Do Not Disturb, dark mode | `files/usr/share/plasma/plasmoids/org.kde.plasma.volume` | by hand |
 | What both are made of: buttons, lines, switches, sliders, placeholders, motion | `files/usr/lib64/qt6/qml/org/tgos/look` (the QML module `org.tgos.look`) | by hand |
 | The message for volume, brightness and the like | `files/usr/lib64/qt6/qml/org/kde/plasma/workspace/osd/Osd.qml` | by hand |
+| Setup Portal, in the place of Bazzite's own Portal | `files/usr/libexec/tgos/setup-portal`, and `files/usr/bin/yafti_gtk.py` that leads to it | by hand |
 | Names after what a program does ("Files", "Terminal") | the programs' `.desktop` files | `names.py` |
 | Accounts from before the look | `files/usr/libexec/tgos/look-for-this-account`, `files/etc/xdg/plasma-workspace/env/tgos-look.sh` | by hand |
 | Terminal profile and colors | `files/usr/share/konsole` | by hand |
@@ -62,6 +63,20 @@ KDE's own modules for all of them. A bar that somebody arranged without the pane
 
 - A page that waits for an answer shows gray shapes in the size of what will come. The panel keeps its size while pages change.
 - A switch shows at once what was asked for, and goes back if the system refuses.
+
+## Setup Portal
+
+It shows the scripts of Bazzite's Portal (`/usr/share/yafti/yafti.yml`) in a window of our own, made with GTK 4 and libadwaita. The list and the scripts stay Bazzite's. The program
+replaces `yafti_gtk.py` under the same name, so the entry in the menu, KDE's search and a guide for Bazzite open it. No line of it comes from there.
+
+- Each thing has one control. A switch or "Remove" stands there only when the thing's own status script has said so; without an answer the line leads to a page with both choices.
+- Status scripts run for the page that is open, a few at a time, for ten seconds at most. Nothing else runs before somebody presses it.
+- A script runs in the terminal, because the base has no terminal for GTK 4 windows (VTE), and it can ask for a password there. The window learns through a pipe when it starts and how
+  it ends. It can be closed meanwhile: the script goes on, and a window that is opened again shows it.
+- An entry whose `ujust` recipe this edition doesn't have is left out. `check.py` counts them, and names everything in the list that the program doesn't know (`portal-check: NOTE:`).
+- What Bazzite's program has and this one doesn't: steering with a controller, the on-screen keyboard of Steam, and the switch that opens it at each login.
+
+`python3 -I files/usr/libexec/tgos/setup-portal FILE` shows another list.
 
 ## What Plasma does and does not do (6.8.4)
 

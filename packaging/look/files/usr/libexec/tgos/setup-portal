@@ -218,18 +218,22 @@ def verb(thing: Thing, choice: Choice) -> str:
     return {"link": "Open", "open": "Open", "restart": "Restart"}.get(how, "Run")
 
 
+def loses(choice: Choice) -> str:
+    """The word that says so, at the beginning of its id or of what a person reads."""
+    return next((w for w in words(choice.id)[:1] + words(choice.label)[:1] if w in LOSES), "")
+
+
 def question(thing: Thing, choice: Choice) -> tuple[str, str, str, str] | None:
     """What has to be said before a script runs: (heading, text, yes, no). What the list says itself, a loss, a restart, or the rest of what there is to know about a switch."""
     how, _, _, box = steps(choice.script)
-    first = words(choice.id)[:1]
     if box:
         return thing.name, box[0], box[1] or (verb(thing, choice) if thing.kind != "page" else "Open" if how == "open" else "Continue"), box[2]
     if how == "restart":
         return "Restart now?", "This PC restarts right away. Save your work first.", "Restart", "Cancel"
-    if first == ["uninstall"]:
+    if loses(choice) == "uninstall":
         return f"Remove {thing.name}?", "You can install it again here.", "Remove", "Cancel"
-    if first and first[0] in LOSES:
-        return f"{choice.label}?", thing.about if thing.kind == "run" else "This can't be undone.", "Continue", "Cancel"
+    if loses(choice):
+        return f"{choice.label}?" if " " in choice.label else f"{choice.label} {thing.name}?", thing.about if thing.kind == "run" else "This can't be undone.", "Continue", "Cancel"
     if thing.kind == "switch" and choice is thing.on and thing.rest:
         return thing.name, thing.rest, "Turn on", "Cancel"
     return None
@@ -696,8 +700,7 @@ class Portal:
         dialog = Adw.AlertDialog(heading=heading, body=text, default_response="yes", close_response="no")
         dialog.add_response("no", no)
         dialog.add_response("yes", yes)
-        loses = words(choice.id)[:1] and words(choice.id)[0] in LOSES
-        dialog.set_response_appearance("yes", Adw.ResponseAppearance.DESTRUCTIVE if loses else Adw.ResponseAppearance.SUGGESTED)
+        dialog.set_response_appearance("yes", Adw.ResponseAppearance.DESTRUCTIVE if loses(choice) else Adw.ResponseAppearance.SUGGESTED)
         dialog.connect("response", lambda _, answer: self.start(thing, choice) if answer == "yes" else self.update(thing))
         dialog.present(self.window)
 
