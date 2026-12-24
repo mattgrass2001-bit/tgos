@@ -7696,6 +7696,42 @@ def the_everyday_programs_of_a_new_pc(v: Edge):
     v.r.check(not fell, "no program has crashed" + (f":\n{fell}" if fell else ""))
 
 
+@case("D-530 KI-670", 40)
+def packages_of_ones_own_beside_the_everyday_programs(v: Edge):
+    """The everyday programs are packages of the image. rpm-ostree has to take them for a part of the system: a package that somebody adds comes on top of them, mpv with its library from the image among them, and one of the
+    five can be left out and brought back."""
+    ours = ("koko", "haruna", "elisa-player", "okular", "kalk", "mpv-libs")
+
+    def there(*names: str) -> list[str]:
+        return [x for x in v.answer("rpm -q --qf '%{NAME}\\n' " + " ".join(names) + " | grep -v ' '; echo end").split("\n") if x != "end"]
+
+    def change(words: str) -> str:
+        return v.out(f"sudo rpm-ostree {words} 2>&1 | tail -8", 1800)
+
+    v.r.check(there(*ours) == list(ours), "the five programs are packages of the running system")
+    changed = v.answer(f"rpm -V {' '.join(ours)}; echo end").split("\n")[:-1]
+    v.r.check(all(x.endswith((".desktop", ".metainfo.xml")) for x in changed), f"none of their files was changed but the names in the start menu: {changed}")
+    commit = v.answer("sudo ostree admin status | sed -n 's/^\\* [^ ]* \\([0-9a-f]*\\)\\..*/\\1/p'")
+    listed = v.answer(f"rpm-ostree db list {commit} | awk '{{print $1}}' | grep -cE '^({'|'.join(ours)})-[0-9]'")
+    v.r.check(listed == str(len(ours)), f"rpm-ostree lists them as the system's own: {listed} of {len(ours)}")
+    v.r.say(change("install cowsay"))
+    said = change("install mpv")
+    mpv = "error" not in said
+    v.r.say(said)
+    v.restart()
+    now = there("cowsay", *(("mpv",) if mpv else ()), *ours)
+    v.r.check(now == ["cowsay", *(["mpv"] if mpv else []), *ours], f"added packages stand beside them after the restart: {now}")
+    v.r.check(mpv or "mpv-libs" in said, f"mpv {'came along' if mpv else 'waits for the next base, and rpm-ostree says why'}")
+    v.r.say(change("override remove kalk"))
+    v.restart()
+    now = there("cowsay", *ours)
+    v.r.check(now == ["cowsay", *(x for x in ours if x != "kalk")] and not v.yes("test -e /usr/share/applications/org.kde.kalk.desktop"), f"one of the five can be left out: {now}")
+    v.r.say(change("override reset kalk"))
+    v.restart()
+    now = there("cowsay", *ours)
+    v.r.check(now == ["cowsay", *ours], f"and it comes back: {now}")
+
+
 # the language, the keys of a word on a keyboard for English and which characters a word in it is made of
 TYPED = (("ja_JP.UTF-8", ("n", "i", "h", "o", "n", "n"), "[\u3040-\u30ff\u4e00-\u9fff]"), ("ko_KR.UTF-8", ("g", "k", "s", "r", "m", "f"), "[\uac00-\ud7a3]"), ("zh_CN.UTF-8", ("n", "i", "h", "a", "o"), "[\u4e00-\u9fff]"))
 

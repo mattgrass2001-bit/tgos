@@ -274,6 +274,19 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 
 To close it again, delete the file (or the files) and restart.
 
+## "A file opens in no program, or in the wrong one"
+
+- **An `.exe` or `.msi`** is a program for Windows, and a **`.deb` or `.rpm`** is one for another Linux. Look for the program in the **Store**. From version 0.9 on, TGOS shows you where to look when you open such a file. More: [your programs](install-and-recovery.md#3-check-what-you-got).
+- **Word, Excel and PowerPoint files** open in LibreOffice, which is in the Store.
+- **A photo, a video, a song or a PDF file** opens in TGOS's own programs from version 0.9 on. Before that, take a program for it from the Store.
+- **The wrong program opens:** right-click the file, choose **Open With** and **Other Application…**, pick the right one, and check **Remember application association**.
+
+## "I can't type Japanese, Korean, or Chinese"
+
+From version 0.9 on, it works from the first sign-in when TGOS is in that language. Hold the Windows key and press the space bar to switch between it and English.
+
+In a TGOS in another language, open **System Settings**, **Virtual Keyboard**, choose **IBus Wayland** and press **Apply**. Then open a terminal, run `ibus-setup`, and add the language under **Input Method** **[UNTESTED]**.
+
 ## "My PC no longer finds another computer by its name"
 
 From version 0.9 on, your PC does not ask every device of the network who has a name such as `nas`, because any of them could answer. Write `.local` behind the name, for example `nas.local`, or use the address. Network drives in the file manager (`smb://nas`) look for the name in a second way, which has not changed.

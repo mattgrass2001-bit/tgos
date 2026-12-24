@@ -1,0 +1,65 @@
+# The everyday programs: what was seen where (E-1060 to E-1068, 2026-12-24)
+
+What it is and how it is built: [packaging/apps](../../packaging/apps/README.md). Why: [D-530 to D-534](../../docs/decisions.md#d-530).
+
+**In short:** a TGOS installed from its ISO had no program for photos, videos, music, PDF files, sums or the web. From version 0.9 on it has the first five in the system, brings Firefox by itself, answers
+when somebody opens an installer or an office file, and hides what a player has no use for. Accounts and PCs from before keep what they had.
+
+## How it was tried
+
+| Where | What runs | Level |
+|---|---|---|
+| Unit tests, `tests/test_look_apps.py` | the program that keeps an account's choices, on made-up homes; the names and the answers of both small windows; the download's steps with a stand-in for Flatpak; the list of packages; what is hidden, on made-up bases | UNIT |
+| A container | the pinned base's own files with the packages in place, Plasma 6.8.4 on another compositor (sway) without a graphics card: pictures, clicks, Dolphin, Settings, the real download of Firefox from Flathub | UNIT: nothing started |
+| The lab cases `the-everyday-programs-of-a-new-pc` and `typing-japanese-korean-and-chinese` (`lab/edge-cases.py`) | a VM on one of GitHub's machines: a first sign-in without a network, then with one, by keyboard, with pictures | VIRTUAL, in work |
+
+## What the base has (E-1060)
+
+Read from the `.desktop` files of Bazzite 45.20261221, the pinned base, and tried with KDE's own `kde-open`:
+
+- No program for `image/*`, `video/*`, `audio/*`, `application/pdf` or `x-scheme-handler/http`, and no calculator. Bazzite's installer adds such programs as Flatpaks from a list; TGOS's ISO has no such list.
+- `.docx` and `.xlsx` open in Ark, the archive program. `.deb` and `.rpm` too. `.exe` and `.msi` have no program.
+
+Thirteen programs were then started with TGOS's look, light and dark, with the same photo, video, song and PDF file:
+
+| For | Taken | Looked at and not taken |
+|---|---|---|
+| Photos | Koko | Gwenview (three bars of buttons), Loupe (GTK) |
+| Videos | Haruna | Dragon Player (no subtitles from a file, no list), Showtime (GTK, 208 MB, replaces packages of the base) |
+| Music | Elisa | Decibels (GTK, needs GNOME's JavaScript) |
+| PDF files | Okular | Papers (GTK), Okular's version for touch (too few functions) |
+| Sums | Kalk | KCalc (menu bar, a line of states), GNOME's calculator (GTK) |
+
+All five that were taken are KDE projects under the GPL or LGPL, which allow shipping them, and had a release in the last month.
+
+## The packages in the image (E-1061)
+
+- 22 packages: the five and 17 that they need and the base lacks. 26 MB to download, 84 MB installed.
+- Installed twice, in two copies of the base: the same files, byte for byte, with the list of packages (`rpmdb.sqlite`). A second run on a system that has them installs nothing.
+- `rpm -V` finds nothing changed in them. On the NVIDIA base `rpm --upgrade --test` is content, and it has none of the 22 either.
+- A package with one changed byte: `packages.sh` stops with "not the packages of rpms.txt", and `fetch.sh` brings it again. When Fedora's mirror no longer has a version, the copy of Fedora's build server is taken.
+
+## The way to a browser (E-1062)
+
+In the container, with the real Flathub: a link opens the window "Web Browser". The download through it took 25 seconds there and ended with Firefox. The globe in the bar turned into Firefox's button by itself, back into the globe when Firefox
+was removed, and into Brave's when only Brave was there. Without a connection the window says "You're offline", over a metered one it asks first, and it shows the page of a Wi-Fi that wants a sign-in.
+
+The first download is up to about 700 MB: Firefox itself has 133 MB, and the parts that all Flatpaks share (system files, graphics, codecs) the rest. It comes once.
+
+## Which program opens what (E-1063)
+
+KDE's own answer was asked for 36 kinds of files with the new list: each goes to the program that the list names. A made-up account from before, with VLC, Gwenview and Brave from Flathub and one choice of its own, kept 25 kinds of files with
+these programs, and its own choice stayed. The second sign-in changed nothing. The program takes 0.07 s.
+
+## Installers and office files (E-1064)
+
+`.deb` and `.exe` were double-clicked in Dolphin, and the window opened. An `.exe` first gets KDE's own question "Would you like to launch this file?". The answers were tried on 30 names of real installers. All pages of both windows were looked at in light and dark.
+
+## Typing in Japanese, Korean and Chinese (E-1065)
+
+Read in the base: IBus with Anthy, Hangul, Libpinyin and others is there, nothing starts it, and KWin starts the program that `InputMethod` in `kwinrc` names. The program that sets it at the first sign-in is tested on made-up accounts. Whether a word can be typed is for the lab case to show.
+
+## Out of sight (E-1066)
+
+In the container, before and after: KDE's lists have three looks of Breeze and TGOS's two, four Plasma styles, five color schemes, and no pointers or icons of Oxygen any more. Settings finds only "Disks & Cameras" for "camera". An account on the hidden style `oxygen` got the same desktop as before. An account
+could take the page of activities back, and not the two pages that the base locks. KDE's background service did not load the request for donations.
