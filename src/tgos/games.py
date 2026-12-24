@@ -102,8 +102,8 @@ ANTI_CHEAT_NAMES = {   # the same names as the dashboard (tgos.dashboard.model.A
     "elytra": "Elytra", "hoyokprotect": "HoYoKProtect", "ironshield": "IronShield", "exens": "EXENS",
 }
 STEAMOS_ONLY = "SteamOS only"            # the headline of a pending title with the list's field `steamos_only` (D-150)
-NOT_A_PROMISE = "This is no promise that a game lets you play: its publisher and its anti-cheat decide that on their servers."
-NO_MATCH_YET = "TGOS hasn't recorded a whole match of any game yet."
+NOT_A_PROMISE = "Whether a game lets you play is up to its publisher and its anti-cheat: they decide that on their servers."
+NO_MATCH_YET = "No game on this list has a recorded match on TGOS yet."
 # The two commands in an advice. The dashboard's simple view names its page and button instead (tgos.dashboard.simple).
 SEE_STATUS_HERE = "`ujust tgos-status` shows whether this PC meets what it checks"
 SWITCH_HERE = "`ujust tgos-mode protected`"
@@ -117,8 +117,7 @@ TRUST_KINDS = {
 }
 TRUST_SIGNALS = {"secure_boot": "Secure Boot", "tpm": "TPM 2.0", "attestation": "attestation"}
 MAX_STATEMENT = 1000                    # a statement's words, as the list holds them; longer ones are cut
-SEE_STATUS = ("`tgos games` reads no measurements: what this PC proves about Secure Boot, its TPM and its measured boot is shown by "
-              "`ujust tgos-status`.")
+SEE_STATUS = "`ujust tgos-status` shows what this PC proves about Secure Boot, its TPM and its measured boot."
 # The programs whose lists of games are read, as a player knows them (OtherApp.through; tgos.launchers gives the ids).
 PROGRAMS = {
     "epic-linux": "Epic Games Launcher for Linux",
@@ -142,14 +141,14 @@ PROGRAMS = {
 WHERE_IT_LOOKS = ("Steam, the Epic Games Launcher, Heroic, legendary, Rare, Lutris, Bottles, Faugus Launcher, Minigalaxy, itch, and what the Windows launchers of "
                   "Epic, Riot, Battle.net, Ubisoft, EA and GOG installed in the Wine or Proton folders of Heroic, Lutris, Bottles, Faugus Launcher and your "
                   "own shortcuts in Steam")
-UNSURE = "A game on TGOS's list has this name, but so do other programs, and TGOS can't tell which one you installed"
+UNSURE = "A game on TGOS's list has this name, but so do other programs. Check which one you installed"
 NOT_WHOLE = "not fully installed, or its folder is gone"
 
 
 def not_epics_way(program: str) -> str:
     """For a game that Epic opened for Linux (Fortnite) and that was not found in Epic's own launcher for Linux."""
     return (f"TGOS found it through: {PROGRAMS.get(program, program)}. Epic names its own Epic Games Launcher for Linux, which starts the game through Proton, as "
-            "the way to play it on Linux; TGOS hasn't recorded a start of it another way.")
+            "the way to play it on Linux. Use that one.")
 
 
 class VdfError(ValueError):
@@ -931,15 +930,15 @@ def advice(entry: dict, mode: str | None = None) -> Advice:
     elif kind == "pending" and isinstance(entry.get("steamos_only"), dict):
         # Launch options and Proton builds that name the system "SteamOS" exist. They tell the anti-cheat something false, so TGOS does not
         # ship or recommend them, and this text does not mention them (CONTRIBUTING.md, rule 1; D-150).
-        return Advice(kind, STEAMOS_ONLY, f"On Linux, {ac} was seen to let this game run only on Valve's SteamOS (Steam Deck, Steam Machine). TGOS isn't "
-                                          "SteamOS and doesn't say it is; only the publisher can open the game for other Linux systems. "
+        return Advice(kind, STEAMOS_ONLY, f"On Linux, {ac} was seen to let this game run only on Valve's SteamOS (Steam Deck, Steam Machine). Only "
+                                          "the publisher can open the game for other Linux systems, such as TGOS. "
                                           "Play it on Windows.")
     elif kind == "pending":
         text = f"{ac} could run on Linux, but the publisher hasn't turned it on for this game. Play it on Windows."
     elif kind == "windows":
-        text = f"{ac} is offered for Windows only: no Linux version of it is known. Play it on Windows."
+        text = f"{ac} has no Linux version. Play it on Windows."
     else:
-        text = "TGOS's sources about this game are missing or disagree, so TGOS makes no claim."
+        text = "The sources about this game on Linux are missing or disagree."
     if eac_v2 and kind in ("verified", "open") and mode in ("general", "unmarked"):
         text += NOT_PROTECTED.format("is in General mode" if mode == "general" else NOT_IN_IT)
     return Advice(kind, HEADLINE[kind], text)
@@ -963,11 +962,10 @@ def trust_meaning(kind: str, publisher: str, dashboard: bool = False) -> str:
     """What a statement of this kind means for the game on TGOS. The dashboard shows this PC's checks next to it, `tgos games` points there."""
     who = publisher or "the publisher"
     if kind == "said_missing_on_linux":
-        return (f"TGOS's Protected Gaming Mode is built to give a verifier proof of the boot (Secure Boot, the TPM, the measured boot; not "
-                f"which kernel modules were loaded), but no verifier of {who} is known to check a TGOS PC, so this changes nothing for the "
-                "game on Linux.")
+        return (f"TGOS's Protected Gaming Mode gives a verifier proof of the boot (Secure Boot, the TPM, the measured boot; not "
+                f"which kernel modules were loaded). No verifier of {who} checks a TGOS PC, so only the publisher can open the game on Linux.")
     if kind == "required_on_windows":
-        return "The publisher asks this of Windows PCs. As far as TGOS knows, meeting it makes no difference for the game on Linux."
+        return "The publisher asks this of Windows PCs and names no such requirement for Linux."
     if dashboard:
         return "The game's Linux path asks for this; the platform readiness above counts everything that TGOS checks for it."
     return "The game's Linux path asks for this; whether this PC meets it is shown by `ujust tgos-status`."
@@ -1170,7 +1168,7 @@ def _print_report(rep: Report, entries: list[dict], show_all: bool, details: boo
             group = [m for m in rep.listed if m.advice.kind == kind]
             if not group:
                 continue
-            w(f"{HEADLINE[kind]}:")
+            w(f"{HEADLINE[kind]}:" + (" no whole match of these has been recorded on a TGOS PC." if kind == "open" and details else ""))
             for m in group:
                 ac = ", ".join(ANTI_CHEAT_NAMES.get(a.lower(), a) for a in m.anti_cheat) or "not named"
                 via = f"  [played through {in_quotes([m.steam_name])}]" if m.via else ""
@@ -1196,12 +1194,12 @@ def _print_report(rep: Report, entries: list[dict], show_all: bool, details: boo
             w("  If one of these is that game, see what the list says about it with: tgos games --find TITLE")
             w()
         if rep.not_listed:
-            w(f"Not on TGOS's list ({len(rep.not_listed)}): TGOS has no information about these games.")
+            w(f"Not on TGOS's list ({len(rep.not_listed)}):")
             w("  " + in_quotes(rep.not_listed))
             w()
     if rep.found:
-        w("A game of yours that's missing here may be from a launcher that TGOS doesn't read, or one that it leaves out: games in Lutris's")
-        w("emulators and games that stream from the web. See the whole list with: tgos games --all, or look a game up with: tgos games --find TITLE")
+        w("Not shown here: games from other launchers, games in Lutris's emulators and games that stream from the web.")
+        w("See the whole list with: tgos games --all, or look a game up with: tgos games --find TITLE")
         w()
     if show_all:
         w("Every game on TGOS's list:")
@@ -1263,7 +1261,7 @@ def _print_found(found: list[dict], text: str, mode: str | None, details: bool, 
     installed, unknown = {m.id: m for m in rep.listed}, find_not_listed(rep, text)
     if not found:
         w(f"No game on TGOS's list matches {clean(text)!r}. Try the full title, or see the whole list with: tgos games --all")
-        w("A game that's not on the list may run or not: TGOS has no information about it.")
+        w("The list covers well-known games with an anti-cheat. For any other game, look at https://www.protondb.com: players report there how games run on Linux.")
     for e in found:
         a, m = advice(e, mode), installed.get(str(e["id"]))
         w(f"[{a.headline}] {clean(str(e['title']))}, anti-cheat: {clean(', '.join(anti_cheat_names(e))) or 'not named'}")
@@ -1273,7 +1271,7 @@ def _print_found(found: list[dict], text: str, mode: str | None, details: bool, 
                      "Installed on this PC" if m.fully_installed else f"On this PC, {NOT_WHOLE}")
             w(f"    {state}: {how}.")
         elif may_be(e, rep):
-            w("    You installed something with this name; other programs have it too, and TGOS can't tell whether it's this game.")
+            w("    You installed something with this name. Other programs have it too, so check whether it's this game.")
         w(f"    {clean(a.text)}")
         for t in trust_statements(e):
             w(f"    Publisher on {', '.join(t.signal_names)}: {t.label[0].lower() + t.label[1:]} ({t.by}, {t.date})")

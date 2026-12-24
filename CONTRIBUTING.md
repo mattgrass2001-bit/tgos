@@ -134,5 +134,12 @@ Write in the project's own voice, for a reader who knows nothing about how the w
   ([the rules](docs/upstream/README.md#what-each-project-says-about-ai)).
 - **Raw evidence is not rewritten.** Logs, signed files and files with a checksum stay as they are.
 - **The [README](README.md) is for people who have never used Linux.** Short sentences, everyday words, no record numbers. Rule 2
-  holds there too: it says in plain words what was seen on a real PC and what only in a virtual one. Detail goes into
+  holds there too: it says once, in plain words, what was seen on a real PC and what only in a virtual one. Detail goes into
   [docs/overview.md](docs/overview.md) and the documents behind it.
+- **What a player reads is confident** ([D-390](docs/decisions.md#d-390)). That is every text of the system itself (the dashboard, notices, commands, the installer), the
+  README, [the help page](docs/when-something-goes-wrong.md), [the guide](docs/install-and-recovery.md) and the notes of a release. It says what TGOS does and what to do
+  next, in the present tense. A limit stands there only when it is definite and the reader would otherwise decide wrongly or believe more than is true: a step that can lose
+  data, a game that needs Windows, hardware that does not work, a check that is not met or has no answer, the publisher's last word on who may play. It is said once on a
+  page, as a plain fact, without an apology. How a step was tested, how strong a record is and what is still open belong in the records, and the page links to them.
+  Rule 2 holds: no claim is stronger than its evidence, no result sounds milder than it is, and an instruction that was tried nowhere, not even in a VM, keeps its
+  mark, unless another maker's help page gives the step.

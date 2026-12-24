@@ -17,9 +17,9 @@ Built on Linux, for the online games that check your PC before they let you play
 </div>
 
 > [!NOTE]
-> **TGOS is an early prototype.** Version 0.1.10 has run on one real PC so far, which got it as an update. The installer that you
-> download here was tried in virtual PCs only, and so were many of the features. Try it on a spare PC, not on the one you
-> depend on.
+> **Install TGOS on a spare PC, not on the one you depend on.** The installation erases the disk you choose. Version 0.1.10 has run on
+> one real PC, with an Intel processor and an AMD graphics card, which got it as an update. This installer and many of the features
+> were tested in virtual PCs only.
 
 ## What is TGOS?
 
@@ -38,7 +38,7 @@ It is built on [Bazzite](https://bazzite.gg), a Linux system made for gaming.
 - **Steam, ready for you to sign in.** Its Proton feature runs many games that were made for Windows.
 - **Protected Gaming Mode.** It closes ways to tamper with the running system, and it is on from the first start.
 - **A clear answer about your PC.** The TGOS Security Dashboard checks the PC against Epic's published rules and says what to
-  change if something is missing. From the version after 0.1.10 on, it says so in everyday words, and a switch shows the technical details.
+  change if something is missing.
 - **Updates in the background.** TGOS looks for a new version once a day and starts it the next time you restart.
 - **A way back.** If an update causes trouble, you can return to the version before. Your files and games stay.
 
@@ -52,18 +52,17 @@ It depends on the game, because its maker decides. This is where 124 well-known 
 
 | | Games | For example |
 |---|---|---|
-| **Played on TGOS** | 1 | Fortnite ([8 online matches](evidence/physical/fortnite-2026-12-13-and-14.md) on one PC with version 0.1.7, no kick) |
-| **Likely to work.** It runs on other Linux PCs. We have not played a match of it on TGOS yet | 71 | Counter-Strike 2, Marvel Rivals, Overwatch, Rocket League, HELLDIVERS 2 |
-| **Does not work for now.** Only its maker can open it for Linux | 22 | Rust, Destiny 2, Rainbow Six Siege X, GTA Online |
+| **Played on TGOS** | 1 | Fortnite ([8 online matches](evidence/physical/fortnite-2026-12-13-and-14.md) with version 0.1.7, no kick) |
+| **Likely to work.** It runs on other Linux PCs | 71 | Counter-Strike 2, Marvel Rivals, Overwatch, Rocket League, HELLDIVERS 2 |
+| **Does not work.** Only its maker can open it for Linux | 22 | Rust, Destiny 2, Rainbow Six Siege X, GTA Online |
 | **Needs Windows** | 21 | VALORANT, League of Legends, Call of Duty, Battlefield 6, Apex Legends, Roblox |
-| **Not known yet** | 9 | DayZ, Genshin Impact |
+| **Not known** | 9 | DayZ, Genshin Impact |
 
 [**Look up your game**](docs/game-compatibility-matrix.md#matrix). The list uses longer names for the same five groups, in the
 same order: fully verified, platform requirements satisfied, pending publisher authorization, blocked, and not tested.
 
-If you mostly play a game that needs Windows, stay on Windows
-for now, or keep both on the PC. Games without an anti-cheat are not in this list; [ProtonDB](https://www.protondb.com) shows
-how they run on Linux.
+If you mostly play a game that needs Windows, stay on Windows or keep both on the PC. Games without an anti-cheat are not in this
+list; [ProtonDB](https://www.protondb.com) shows how they run on Linux.
 
 ## Is my PC ready?
 
@@ -71,15 +70,13 @@ You need:
 
 - a PC with an **Intel or AMD processor**, not a Steam Deck or another handheld
 - an **AMD or Intel graphics card**. NVIDIA cards are untested, so do not start with a PC that has one
-- **not one of these ASUS boards for now**: PRIME B350-PLUS, PRIME A320M-K, PRIME A320I-K, PRIME 450-PLUS. People report that Linux of this
-  age stops there right after the boot menu, with a dark screen. Other ASUS boards for older AMD Ryzen processors may do the same. The
+- **not one of these ASUS boards**: PRIME B350-PLUS, PRIME A320M-K, PRIME A320I-K, PRIME 450-PLUS. Version 0.1.10
+  can stop there right after the boot menu, with a dark screen. Other ASUS boards for older AMD Ryzen processors may do the same. The
   [release page](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.10) says what to do
 - **64 GB** of free disk space or more, best on a disk of its own
 - **Secure Boot**, a **TPM 2.0** security chip, and **VT-d** (Intel) or **IOMMU** (AMD). PCs made for Windows 11 usually have all
   of these, but they may be switched off. The guide says where to find them
 - a **USB stick** with 8 GB or more, for the installation
-
-The one PC that has run TGOS has an Intel processor and an AMD graphics card. Other combinations are untested.
 
 Not sure? The guide has [a check that you can run on Windows](docs/install-and-recovery.md#1-what-the-pc-needs). It needs the
 free program Python and changes nothing.
@@ -91,8 +88,8 @@ free program Python and changes nothing.
 2. **Download TGOS** from the [release page](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.10). It comes in four parts.
    The guide shows how to join them.
 3. **Put it on the USB stick.** This erases the stick. The guide names the free programs that do it.
-4. **Start the PC from the stick,** with Secure Boot switched on. Choose your language, the disk, your name and a password. It took
-   10 to 14 minutes in our virtual PCs.
+4. **Start the PC from the stick,** with Secure Boot switched on. Choose your language, the disk, your name and a password. Allow
+   15 minutes or more for it.
 5. **Say yes to the key.** After the restart, a blue screen asks whether the PC may trust TGOS. It is not a crash. Do not just
    press Enter: the guide shows which answers to choose.
 6. **Log in and play.**
@@ -110,14 +107,14 @@ then, because a wrong click can delete Windows.
 Nothing. TGOS is free and its source code is open.
 
 **Can I use it as my everyday PC?**
-Not yet. TGOS is a small project, so security fixes can arrive weeks later than in Bazzite.
+Put it on a second PC for now. Security fixes come from Bazzite and can reach TGOS weeks later.
 
 **Is TGOS approved by Epic Games or an anti-cheat company?**
-No. No anti-cheat company has reviewed it.
+No. TGOS follows the rules that Epic has published, and no anti-cheat company has reviewed it.
 
 **Can I get banned for using it?**
-We cannot promise that you will not. We saw no ban and no kick in the games that we ran, and TGOS never hides that it is Linux.
-But each game's maker decides, so do not try a game that needs Windows.
+Each game's maker decides that, so it is possible. We saw no ban and no kick in the games that we ran, and TGOS never hides that it is Linux.
+Do not try a game that needs Windows.
 
 **Something does not work. What now?**
 Start with [When something goes wrong](docs/when-something-goes-wrong.md). To tell us about a problem,
