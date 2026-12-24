@@ -76,8 +76,35 @@ CHANGES = {
         ("PlasmoidItem {\n    id: tasks\n", 'PlasmoidItem {\n    id: tasks\n    readonly property var words: Words.of(Qt.locale().name, (domain, context, text) => context ? i18ndc(domain, context, text) : i18nd(domain, text))\n'),
         ("import org.kde.plasma.workspace.dbus as DBus\n", 'import org.kde.plasma.workspace.dbus as DBus\nimport "words.js" as Words\n'),
     ],
+    # the sign for sound has a ground of its own: it stands over the corner of a picture of any color
+    "AudioStream.qml": [
+        ("""    PlasmaExtras.Highlight {
+        anchors.fill: audioStreamIcon
+        hovered: hoverHandler.hovered || parent.activeFocus
+        pressed: tapHandler.pressed
+    }
+""", """    Rectangle {
+        anchors { fill: audioStreamIcon; margins: -3 }
+        radius: height / 2
+        color: Kirigami.Theme.backgroundColor
+        Rectangle {
+            anchors.fill: parent
+            radius: height / 2
+            color: Kirigami.Theme.textColor
+            opacity: tapHandler.pressed ? 0.2 : hoverHandler.hovered || audioStreamIconBox.activeFocus ? 0.12 : 0
+            Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
+        }
+    }
+"""),
+        ("        height: Math.round(Math.min(parent.height * audioStreamIconBox.indicatorScale, Kirigami.Units.iconSizes.smallMedium))\n", "        height: 14\n"),
+        ("        selected: tapHandler.pressed\n", ""),
+    ],
+    # the dots of several windows make room for the line that shows how far a download is
+    "GroupExpanderOverlay.qml": [
+        ("    visible: parent.model.IsGroupParent\n", "    visible: parent.model.IsGroupParent && !(parent.smartLauncherItem?.progressVisible ?? false)\n"),
+    ],
 }
-OURS = "ToolTipInstance.qml", "PipeWireThumbnail.qml"       # files of our own in the place of KDE's
+OURS = "ToolTipInstance.qml", "PipeWireThumbnail.qml", "TaskBadgeOverlay.qml", "TaskProgressOverlay.qml"       # files of our own in the place of KDE's
 
 
 def changed(name: str, text: str) -> str:

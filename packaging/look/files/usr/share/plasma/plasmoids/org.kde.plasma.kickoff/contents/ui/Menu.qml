@@ -44,9 +44,9 @@ FocusScope {
     // a low screen, or one with a large scale: what is pinned and the way to all programs come first
     readonly property bool roomForGames: start.room >= field.height + 8 + gap + playing.height + gameHeight + 16 + every.height + tileHeight + 8 + foot.height
 
-    Layout.preferredWidth: 600
-    Layout.minimumWidth: 600                 // Plasma keeps a size that was once too small, and only ever lets it shrink
-    Layout.maximumWidth: 600
+    Layout.preferredWidth: Math.round(600 * Fonts.grow)
+    Layout.minimumWidth: Layout.preferredWidth                 // Plasma keeps a size that was once too small, and only ever lets it shrink
+    Layout.maximumWidth: Layout.preferredWidth
     Layout.preferredHeight: Math.min(home, start.room)
     Layout.minimumHeight: Layout.preferredHeight
     Layout.maximumHeight: Layout.preferredHeight

@@ -16,7 +16,7 @@ FocusScope {
     // a page is made when it is first opened, and stays
     property var made: ({ home: true })
 
-    Layout.preferredWidth: 340
+    Layout.preferredWidth: Math.round(340 * Fonts.grow)
     Layout.minimumWidth: Layout.preferredWidth
     Layout.maximumWidth: Layout.preferredWidth
     // One height for all pages: a window that changes its size under a resting pointer would take the next click for a click somewhere else. On a PC with

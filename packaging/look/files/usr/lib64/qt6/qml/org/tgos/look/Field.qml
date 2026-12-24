@@ -11,6 +11,7 @@ T.TextField {
     leftPadding: 10
     rightPadding: 10
     verticalAlignment: TextInput.AlignVCenter
+    horizontalAlignment: TextInput.AlignLeft                 // said, because an empty field puts its cursor where the keyboard's language begins, not where the screen's does
     color: Kirigami.Theme.textColor
     placeholderTextColor: Kirigami.Theme.disabledTextColor
     selectionColor: Kirigami.Theme.highlightColor
@@ -35,6 +36,7 @@ T.TextField {
         color: field.placeholderTextColor
         font: field.font
         elide: Text.ElideRight
+        horizontalAlignment: Text.AlignLeft
         verticalAlignment: Text.AlignVCenter
         renderType: Text.NativeRendering
     }
