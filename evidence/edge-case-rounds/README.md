@@ -34,3 +34,4 @@ The numbers count every case, also one that is left out of the files because [SE
 | [round-6-proof-of-a-start.md](round-6-proof-of-a-start.md) | The proof of a clean start: security chip, agent, local status, verifier, a player's session | `dev` ae80e48f, `v0.1.10` | 79 | 66 | 61 (61 by a run) | 5 |
 | [round-7-protected-mode-and-guards.md](round-7-protected-mode-and-guards.md) | Protected Gaming Mode, the guards of the kernel, the locked PC and its devices | `dev` ae80e48f, `v0.1.10` | 61 | 54 | 52 (46 by a run) | 2 |
 | [round-8-memory-graphics-sleep.md](round-8-memory-graphics-sleep.md) | Memory for games, the graphics card and its memory, sleep and waking, freezes and the restart keys | `dev` at ae80e48f | 66 | 61 | 58 (44 by a run) | 3 |
+| [round-11-games-and-devices.md](round-11-games-and-devices.md) | The game list, the launchers, game drives and cards, controllers, keyboards, Wi-Fi, Bluetooth and sound | `dev` at ae80e48f | 69 | 65 | 63 (57 by a run) | 2 |
