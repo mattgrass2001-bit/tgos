@@ -58,11 +58,10 @@ Details
   The game didn't say why it closed. The reason is from TGOS's list of games, last checked on December 22, 2026.
   It ran from 05:03:44 to 05:03:58.
   These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
-  TGOS sees signs of a virtual machine (the check VIRT-1 names them). In one, the results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
   ✘ Failed: Secure Boot is off or not set up (SB-1).
   ? Not proven, because with Secure Boot off nothing can prove it: "Only software signed with well-known keys started the PC" (SB-2)
   ? Not proven, because with Secure Boot off nothing can prove it: "The system's kernel is signed with a well-known key" (K-1)
-  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
+  ✔ Passed: The PC has a TPM 2.0 security chip (TPM-1)
   ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
   ✔ Passed: The record names every part that started the PC (MB-2)
   ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
@@ -118,12 +117,10 @@ Details
   The game didn't say why it closed. Epic's launcher had checked this PC just before, and wrote: SecureBoot.
   It ran from 05:03:44 to 05:03:58.
   These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
-  TGOS sees signs of a virtual machine (the check VIRT-1 names them). In one, the results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
   ✘ Failed: Secure Boot is off or not set up (SB-1).
   ? Not proven, because with Secure Boot off nothing can prove it: "Only software signed with well-known keys started the PC" (SB-2)
   ? Not proven, because with Secure Boot off nothing can prove it: "The system's kernel is signed with a well-known key" (K-1)
-  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
-  (11 lines: Passed)
+  (12 lines: Passed)
   Measured at 04:48 on 2026-12-16.
 ```
 
@@ -132,15 +129,11 @@ Details
 Reason from: found. Saved, with a notice.
 
 ```
-Fortnite closed after 14 seconds: this PC isn't fully set up for its anti-cheat
-===============================================================================
+Fortnite closed after 14 seconds: TGOS is in General mode
+=========================================================
 2026-12-16 05:03
 
-Epic's launcher found a problem with the system lock, the lock against swapping the system and more on this PC. That's most likely why the game closed. You can fix that yourself, step by step.
-
-What you can do
----------------
-  Restart the PC to get back to Protected Gaming Mode. Then start the game again.
+General mode switches off protections that Easy Anti-Cheat needs. That's most likely why the game closed. Restart the PC to get back to Protected Gaming Mode. Then start the game again.
 
 Details
 -------
@@ -148,13 +141,11 @@ Details
   TGOS's own check of the guard for system programs passed.
   It ran from 05:03:44 to 05:03:58.
   These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
-  TGOS sees signs of a virtual machine (the check VIRT-1 names them). In one, the results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
   ✘ Failed: The start options don't lock the kernel against changes (lockdown) (K-3).
   ✘ Failed: The start options don't forbid swapping the kernel while the PC runs (kexec) (K-4).
   ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1).
   ? Not clear: "The system's start files are those of a published TGOS version" (K-10)
-  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
-  (9 lines: Passed)
+  (10 lines: Passed)
   Measured at 04:48 on 2026-12-16.
 ```
 
@@ -213,22 +204,25 @@ Details
 Reason from: likely. Saved, with a notice.
 
 ```
-Game X closed after 100 seconds: its anti-cheat doesn't support virtual machines
-================================================================================
+Game X closed: its anti-cheat needs the memory protection (IOMMU)
+=================================================================
 2026-12-16 05:05
 
-This looks like a virtual machine. That's most likely why the game closed. To play it, use a real PC. If this is one, the dashboard's Advanced view lists the signs under VIRT-1. If you closed it yourself, ignore this.
+The memory protection (IOMMU) isn't on. That's most likely why the game closed. You can turn it on yourself, but read the steps first: the order matters. If you closed it yourself, ignore this.
+
+What you can do
+---------------
+  How to turn on the memory protection (IOMMU): If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
+  To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 Details
 -------
   The game didn't say why it closed. Epic publishes what Easy Anti-Cheat needs on Linux, and TGOS checks for the same things.
-  It ran from 05:03:44 to 05:05:24.
+  It ran from 05:03:44 to 05:05:24 (100 seconds).
   These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
-  TGOS sees signs of a virtual machine (the check VIRT-1 names them). In one, the results describe the virtual machine, not a real PC.
-  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
+  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1).
   ✘ Failed: The system's start files aren't those of a published TGOS version (K-10). What to do: Boot an unchanged TGOS release (shortened here).
-  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
-  (12 lines: Passed)
+  (13 lines: Passed)
   Only TGOS asks for this: K-10.
   Measured at 04:48 on 2026-12-16.
 ```
@@ -322,10 +316,8 @@ Details
   Epic doesn't publish what these numbers mean. The explanation above is from reports of other players.
   It ran from 05:03:44 to 05:03:58.
   These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
-  TGOS sees signs of a virtual machine (the check VIRT-1 names them). In one, the results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
   ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
-  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
-  (13 lines: Passed)
+  (14 lines: Passed)
   Measured at 04:48 on 2026-12-16.
 ```
 
@@ -334,24 +326,27 @@ Details
 Reason from: said. Saved, with a notice.
 
 ```
-Fortnite closed: its anti-cheat doesn't support virtual machines
-================================================================
+Fortnite closed after 14 seconds: Easy Anti-Cheat couldn't load
+===============================================================
 2026-12-16 05:03
 
-Easy Anti-Cheat's Linux part didn't load. It doesn't support virtual machines, and this looks like one. That's most likely why the game closed. To play it, use a real PC. If this is one, the dashboard's Advanced view lists the signs under VIRT-1.
+Easy Anti-Cheat's Linux part didn't load. Secure Boot isn't on. That's most likely why the game closed. You can fix that yourself, step by step.
+
+What you can do
+---------------
+  How to turn on Secure Boot: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+  To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 Details
 -------
   Easy Anti-Cheat wrote: "Failed to load the anti-cheat module." (number 206).
   Epic doesn't publish what these numbers mean. The explanation above is from reports of other players.
-  It ran from 05:03:44 to 05:03:58 (14 seconds).
+  It ran from 05:03:44 to 05:03:58.
   These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
-  TGOS sees signs of a virtual machine (the check VIRT-1 names them). In one, the results describe the virtual machine, not a real PC.
-  ✘ Failed: Secure Boot is off or not set up (SB-1). What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+  ✘ Failed: Secure Boot is off or not set up (SB-1).
   ? Not proven, because with Secure Boot off nothing can prove it: "Only software signed with well-known keys started the PC" (SB-2)
   ? Not proven, because with Secure Boot off nothing can prove it: "The system's kernel is signed with a well-known key" (K-1)
-  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
-  (11 lines: Passed)
+  (12 lines: Passed)
   Measured at 04:48 on 2026-12-16.
 ```
 
@@ -398,10 +393,8 @@ Details
   It ran from 05:03:44 to 05:04:54.
   Easy Anti-Cheat wrote: "Easy Anti-Cheat successfully loaded in-game" (number 301).
   These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
-  TGOS sees signs of a virtual machine (the check VIRT-1 names them). In one, the results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
   ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
-  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
-  (13 lines: Passed)
+  (14 lines: Passed)
   Measured at 04:48 on 2026-12-16.
 ```
 
@@ -429,10 +422,8 @@ Details
   It ran from 05:03:44 to 05:04:54.
   Easy Anti-Cheat left no message for this start.
   These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
-  TGOS sees signs of a virtual machine (the check VIRT-1 names them). In one, the results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
   ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1).
-  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
-  (13 lines: Passed)
+  (14 lines: Passed)
   Measured at 04:48 on 2026-12-16.
 ```
 
@@ -897,12 +888,10 @@ Details
   The game didn't say why it closed. The reason is from TGOS's list of games, last checked on December 22, 2026.
   It ran from 05:03:44 to 05:03:58.
   These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
-  TGOS sees signs of a virtual machine (the check VIRT-1 names them). In one, the results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
   ✘ Failed: Secure Boot is off or not set up (SB-1).
   ? Not proven, because with Secure Boot off nothing can prove it: "Only software signed with well-known keys started the PC" (SB-2)
   ? Not proven, because with Secure Boot off nothing can prove it: "The system's kernel is signed with a well-known key" (K-1)
-  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
-  (11 lines: Passed)
+  (12 lines: Passed)
   Measured at 04:48 on 2026-12-16.
 ```
 
@@ -971,28 +960,31 @@ Details
 Reason from: likely. Saved, with a notice.
 
 ```
-Game X closed after 14 seconds: its anti-cheat doesn't support virtual machines
-===============================================================================
+Game X closed after 14 seconds: TGOS is in General mode
+=======================================================
 2026-12-16 05:03
 
-This looks like a virtual machine. That's most likely why the game closed. To play it, use a real PC. If this is one, the dashboard's Advanced view lists the signs under VIRT-1.
+General mode switches off protections that Easy Anti-Cheat needs. That's most likely why the game closed. Restart the PC to get back to Protected Gaming Mode. Then start the game again. A restart doesn't fix Secure Boot: read the steps.
+
+What you can do
+---------------
+  How to turn on Secure Boot: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+  To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 Details
 -------
   The game didn't say why it closed. Epic publishes what Easy Anti-Cheat needs on Linux, and TGOS checks for the same things.
   It ran from 05:03:44 to 05:03:58.
   These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
-  TGOS sees signs of a virtual machine (the check VIRT-1 names them). In one, the results describe the virtual machine, not a real PC.
-  ✘ Failed: Secure Boot is off or not set up (SB-1). What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
-  ✘ Failed: Unsigned drivers can be loaded, or one is loaded (K-2). What to do: Restart into Protected Gaming Mode, the normal start of TGOS.
-  ✘ Failed: The start options don't lock the kernel against changes (lockdown) (K-3). What to do: same step as above.
-  ✘ Failed: The start options don't forbid swapping the kernel while the PC runs (kexec) (K-4). What to do: same step as above.
-  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: same step as above.
+  ✘ Failed: Secure Boot is off or not set up (SB-1).
+  ✘ Failed: Unsigned drivers can be loaded, or one is loaded (K-2).
+  ✘ Failed: The start options don't lock the kernel against changes (lockdown) (K-3).
+  ✘ Failed: The start options don't forbid swapping the kernel while the PC runs (kexec) (K-4).
+  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1).
   ? Not proven, because with Secure Boot off nothing can prove it: "Only software signed with well-known keys started the PC" (SB-2)
   ? Not proven, because with Secure Boot off nothing can prove it: "The system's kernel is signed with a well-known key" (K-1)
   ? Not proven, because with Secure Boot off nothing can prove it: "The system's start files are those of a published TGOS version" (K-10)
-  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
-  (5 lines: Passed)
+  (6 lines: Passed)
   Measured at 04:48 on 2026-12-16.
 ```
 
