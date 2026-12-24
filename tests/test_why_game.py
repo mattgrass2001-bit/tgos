@@ -1507,7 +1507,7 @@ def test_the_command_reads_the_older_half_of_steams_log_and_names_the_newest_ope
     pc.log.with_name("gameprocess_log.previous.txt").write_text("\n".join(steam_lines("1938090", T0, 14)) + "\n")
     pc.log.write_text("")
     assert "Call of Duty closed after 14 seconds" in why(monkeypatch, capsys, *base)[1].out
-    assert "There's no start of \"zed\" in the logs of Steam and the Epic Games Launcher." in why(monkeypatch, capsys, *base, "zed")[1].out
+    assert "There's no start of \"zed\" in the logs of Steam, the Epic Games Launcher and Heroic." in why(monkeypatch, capsys, *base, "zed")[1].out
     late = steam_lines("1938090", T0 + 20, 5, pid=5009, command=False)[0]                 # a rest of that start is no later start
     pc.log.write_text(late + "\n")
     assert why(monkeypatch, capsys, *base)[1].out.startswith("Call of Duty closed")

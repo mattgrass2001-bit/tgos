@@ -45,7 +45,7 @@ SETTLE = 10               # seconds after a stop before the notice in the game: 
 LAST_WORD = 70            # ... and so long while the driver has not written how it ended (D-385): restarts of 14 and 58 seconds were reported too, and "restart the PC" must be right when it comes
 KEEP = 100                # times in the file about stops that were told: more than a week of them
 UNIT = "graphics-now-{at}-{game}", "graphics-login-{at}"
-INSTANCE = re.compile(r"graphics-(?:(now)-([0-9]{1,12})-((?:steam|epic)-[A-Za-z0-9_.]{1,80}-[0-9]{1,12})|(login)-([0-9]{1,12}))")
+INSTANCE = re.compile(r"graphics-(?:(now)-([0-9]{1,12})-((?:steam|epic|heroic)-[A-Za-z0-9_.-]{1,95}-[0-9]{1,12})|(login)-([0-9]{1,12}))")
 KEYS = "hold the left Ctrl, left Alt and Delete keys down together for five seconds"
 # Browsers and such, by the first word of the name that the driver writes: when only their work was stopped, a game is not touched. Not the desktop's own programs: a game's picture goes
 # through those.
