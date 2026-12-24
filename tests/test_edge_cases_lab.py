@@ -2620,7 +2620,7 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     ("a-notice-waits-for-a-full-screen-program", "Inhibited"), ("a-notice-waits-for-a-full-screen-program", "--(update|crash)-notice"), ("a-notice-waits-for-a-full-screen-program", "is-active tgos-crash-notice.service"),
     ("what-a-player-is-told-when-a-game-closes", "lab-notices.service; journalctl"), ("what-a-player-is-told-when-a-game-closes", "tgos why --list"), ("weeks-without-an-update", "lab-notices.service; journalctl"),
     ("weeks-without-an-update", "/run/tgos/update-notice.json"), ("weeks-without-an-update", "update-tries.json"), ("weeks-without-an-update", "/dev/tcp/registry"), ("a-damaged-signature-rule", "sudo cat /etc/containers/policy.json"),
-    ("a-disk-that-had-errors-is-told-of", "/devinfo/1/error_stats"), ("a-disk-that-had-errors-is-told-of", "lab-notices.service; journalctl"), ("a-disk-that-had-errors-is-told-of", "os.statvfs"), ("a-disk-that-had-errors-is-told-of", "read-only-told"),
+    ("a-disk-that-had-errors-is-told-of", "/devinfo/1/error_stats"), ("a-disk-that-had-errors-is-told-of", "lab-notices.service; journalctl"), ("a-disk-that-had-errors-is-told-of", "findmnt -no SOURCE"), ("a-disk-that-had-errors-is-told-of", "sudo dmsetup load"),
     ("a-damaged-signature-rule", "sudo truncate"), ("a-damaged-signature-rule", "policy.json.damaged"), ("a-damaged-signature-rule", "bootc switch --enforce"), ("a-damaged-signature-rule", "-u tgos-update-rule.service"),
     ("the-three-keys-on-a-second-keyboard", "base64 -d | sudo python3 -I -"), ("the-three-keys-on-a-second-keyboard", "is-system-running"), ("the-three-keys-on-a-second-keyboard", "journalctl -b -1"), ("the-three-keys-on-a-second-keyboard", "lab.keys=1 /proc/cmdline")])
 def test_a_lost_connection_is_not_the_answer_nothing(name, part, tmp_path, monkeypatch):
@@ -5691,7 +5691,11 @@ class Told:
         monkeypatch.setattr(ec.time, "time", self.now)
         self.up_since = self.now() - 60
 
-    FAULTS = ()
+    FAULTS, ICON = (), "org.tgos.Dashboard"
+
+    def heard(self, command):
+        """What the journal has of the messages with the icon that is asked for."""
+        return "\n".join(["active" if self.listens else "inactive"] + [f'   string "{self.ICON}"\n   string "{title}"\n--' for title in self.sent() if f'string "{self.ICON}"' in command])
 
     def __getattr__(self, name):
         if name in type(self).FAULTS:
@@ -5733,7 +5737,7 @@ class Told:
         if "systemctl --user enable --quiet lab-notices.service" in command:
             self.enabled = True
         elif command.startswith("systemctl --user is-active lab-notices.service; journalctl"):
-            return 0, "\n".join(["active" if self.listens else "inactive"] + [f'   string "org.tgos.Dashboard"\n   string "{title}"\n--' for title in self.sent()])
+            return 0, self.heard(command)
         elif command == "tgos why --list --json":
             return 0, json.dumps({"problems": self.page()})
         elif "[t]gos-dashboard --page problems" in command:
@@ -5877,9 +5881,10 @@ class ClosedGames(Told):
 
 
 class SickDisk(Told):
-    """D-395: a second disk whose damaged file is counted at each reading, and a home folder that can go read-only."""
-    FAULTS = "no_timer", "says_it_of_a_healthy_disk", "silent", "names_no_disk", "each_time", "again_after_the_login", "not_damaged", "forgets", "stays_writable", "no_word_of_it"
-    count, damaged, read_only, marked, remembered = 0, False, False, False, 0
+    """D-395: a second disk whose damaged file is counted at each reading, and a home folder on a third one, which takes no more data from one moment on."""
+    ICON = "drive-harddisk"
+    FAULTS = "no_timer", "says_it_of_a_healthy_disk", "silent", "names_no_disk", "each_time", "again_after_the_login", "not_damaged", "forgets", "never_moves", "stays_writable", "no_word_of_it", "not_drawn", "blames_another", "twice"
+    count, damaged, home, read_only, remembered = 0, False, "/dev/vda3[/home]", False, 0
 
     def restarted(self):
         super().restarted()
@@ -5890,12 +5895,20 @@ class SickDisk(Told):
         if self.count > self.remembered and not self.silent and (not self.remembered or self.each_time or self.remembered < 0) or self.says_it_of_a_healthy_disk and not self.damaged:
             self.send(title, 0, 9999)
             self.remembered = self.count
+
+    def dies(self):
+        """All of it is one command, and so is the answer."""
+        self.mail, self.read_only = [], not self.stays_writable
         if self.read_only and not self.no_word_of_it:
-            self.marked = True
+            for _ in range(1 + self.twice):
+                self.send("TGOS can't save your files right now")
+                self.send(f"The disk {'vda' if self.blames_another else 'vdc'} couldn't save some data")
+        errors = "write_errs 0 read_errs 0" if self.stays_writable else "write_errs 7 read_errs 0"
+        return f"now: {'rw' if self.stays_writable else 'ro'} {errors} flush_errs 0 corruption_errs 0 generation_errs 0 vdc\ndisk-errors.json read-only-told\n"
 
     def qmp(self, command, filename="", **more):
         super().qmp(command, filename=filename, **more)
-        if command == "screendump" and self.marked:
+        if command == "screendump" and self.read_only and self.sent() and not self.not_drawn:
             head, _, pixels = Path(filename).read_bytes().partition(b"255\n")
             Path(filename).write_bytes(head + b"255\n" + b"\xf6\x74\x00" * (len(pixels) // 3))
 
@@ -5905,18 +5918,19 @@ class SickDisk(Told):
             self.count += 2 * self.damaged
         if "-P ExecMainExitTimestamp tgos-disk-errors.service" in command:
             return int(self.no_timer), ""
+        if "sudo dmsetup load lab-dies" in command:
+            return 0, self.dies() + self.heard(command)
         if command == "systemctl --user start tgos-disk-errors.service":
             self.looks()
+        elif command.endswith("sudo mount --bind /var/mnt/dies ~"):
+            self.home = self.home if self.never_moves else "/dev/mapper/lab-dies"
+            self.mail = []
+        elif command.startswith("findmnt -no SOURCE,OPTIONS --mountpoint ~"):
+            return 0, f"{self.home} rw,relatime"
         elif "/devinfo/1/error_stats" in command:
             return 0, f"write_errs 0\nread_errs 0\nflush_errs 0\ncorruption_errs {self.count}\ngeneration_errs 0"
         elif command.startswith("basename $(readlink -f /dev/disk/by-id/virtio-laberrors"):
             return 0, "vdb"
-        elif "/proc/sysrq-trigger" in command:
-            self.read_only = not self.stays_writable
-        elif command.startswith("findmnt -no OPTIONS -T ~"):
-            return 0, f"ro\n{self.read_only}"
-        elif command.startswith("test -e") and "read-only-told" in command:
-            return int(not self.marked), ""
         else:
             return super().ssh(command)
         return 0, ""
@@ -5925,7 +5939,8 @@ class SickDisk(Told):
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"no_timer": True}, "the timer starts the check"), ({"says_it_of_a_healthy_disk": True}, "healthy disks are not told of"), ({"silent": True}, "the damaged file is told of"),
     ({"names_no_disk": True}, "the damaged file is told of"), ({"not_damaged": True}, "the damaged file is told of"), ({"each_time": True}, "is not told again"), ({"again_after_the_login": True}, "and nothing is said"),
-    ({"forgets": True}, "after a restart the counts are still there"), ({"stays_writable": True}, "the home folder is read-only"), ({"no_word_of_it": True}, "the desktop has taken the urgent message")])
+    ({"forgets": True}, "after a restart the counts are still there"), ({"never_moves": True}, "the home folder lies on a third disk"), ({"stays_writable": True}, "makes the home folder read-only"),
+    ({"no_word_of_it": True}, "the desktop has taken the urgent message"), ({"not_drawn": True}, "the desktop has taken the urgent message"), ({"blames_another": True}, "one about this disk, both once"), ({"twice": True}, "one about this disk, both once")])
 def test_the_lab_sees_a_disk_that_is_told_of_wrongly(change, says, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)
