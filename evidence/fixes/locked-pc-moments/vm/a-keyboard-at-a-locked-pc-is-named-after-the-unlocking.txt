@@ -1,0 +1,25 @@
+a-keyboard-at-a-locked-pc-is-named-after-the-unlocking: cases KI-349. VIRTUAL. 2026-12-23 23:20:34Z, seed 1798067996, 63664a1582c52ed8af1921efecb3ff1ca7e7a9cb, as installed
+the PC runs sha256:87941f47abc90b94620b25a5b15a0adffe291c7a107a673f50cc61b9396a7bc3: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-gb578cfa on Bazzite Stable (F45.20261221)
++++ ok: somebody has logged in: Class=user LockedHint=no
++++ ok: nothing is said about the keyboard that is there from the start: [''] cat: /run/tgos-devices/keyboards: No such file or directory
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: nothing is said while the screen is locked: ['']
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
+picture: the-message-about-the-keyboard.png
++++ ok: after the unlocking a message names the new keyboard, once: ['It calls itself "QEMU USB Keyboard". If that was you']
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: the keyboard of the PC comes back at another port (1-2), and nothing new is said: ['It calls itself "QEMU USB Keyboard". If that was you']
+Starting tgos-devices-while-locked.service - Hold new devices back while the PC is locked...
+Started tgos-devices-while-locked.service - Hold new devices back while the PC is locked.
+New devices wait until the PC is unlocked
+Plugged in while the PC was locked, and can type: QEMU USB Keyboard
+The PC is unlocked: new devices work at once
+New devices wait until the PC is unlocked
+The PC is unlocked: new devices work at once
+Started tgos-keyboard-notice.path - TGOS: wait for news of a keyboard that was plugged in while the PC was locked (D-303).
+tgos-keyboard-notice.service - TGOS: tell the person at the screen that a keyboard was plugged in while the PC was locked (D-303) skipped, unmet condition check ConditionPathExists=/run/tgos-devices/keyboards
+Starting tgos-keyboard-notice.service - TGOS: tell the person at the screen that a keyboard was plugged in while the PC was locked (D-303)...
+Finished tgos-keyboard-notice.service - TGOS: tell the person at the screen that a keyboard was plugged in while the PC was locked (D-303).
++++ ok: tgos status: exit 3
+RESULT: PASS (10 checks passed, 0 failed)

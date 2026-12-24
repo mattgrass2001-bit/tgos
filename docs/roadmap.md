@@ -171,8 +171,7 @@ graphics memory, KI-222), both tested without hardware. Next for the Mesa one, t
 0.1.9 keeps the base of 0.1.8 ([D-225](decisions.md#d-225)). Bazzite's stable of 2026-12-21 has kernel 7.3.9 and GRUB 2.12-84 with 16 security fixes.
 **Urgent since 2026-12-22 (E-478):** 7.3.9 fixes CVE-2026-145930, with which any program becomes root ([KI-261](known-issues.md)). 0.1.9 closes the way to that module
 ([D-220](decisions.md#d-220)), but not on PCs whose network card needs it, and not the flaws in the kernel's built-in part.
-0.1.10 does not wait for a newer base ([D-233](decisions.md#d-233)). The base is on `dev` since 2026-12-22 (pull request 260);
-the steps from there are in [HANDOFF-release-0.1.10.md](../HANDOFF-release-0.1.10.md). Done when:
+0.1.10 did not wait for a newer base ([D-233](decisions.md#d-233)). **Done: 0.1.10 is the stable version since 2026-12-23** (E-509, E-496, E-497). It was done when:
 
 - both new bases are compared with the old ones as for 0.1.8, and pinned in `lab/bases.sh` with their
   entries in `data/reference/boot-files.json` and `kernel-modules.json` ([Changing the base](build-and-test.md#changing-the-base)): **done** (E-479, [record](../evidence/M4/0.1.10/base/README.md));
@@ -214,16 +213,12 @@ Done when each is either in a version, with a record, or rejected in one.
 
 ### 14. Refuse the old GRUB, 30 days after 0.1.10 is stable
 
-K-1 can refuse GRUB 2.12-81 and 2.12-83 from a day on ([D-332](decisions.md#d-332), [KI-372](known-issues.md)). The day waits for the first stable version with GRUB 2.12-84,
-which is to be 0.1.10. On the day on which `stable` moves to it:
-
-```
-python3 -I tools/refvalues.py grub-refuse --release 0.1.10 --stable-since YYYY-MM-DD
-python3 -I tools/refvalues.py verify-grub
-```
-
-The first command refuses a day that is too early. The change is data alone; it lands on `dev`, and the next version carries it. The notes of that version name the day.
-Done when the list carries the day, a test start with GRUB 2.12-83 fails K-1 with the judge's day set after it, and SB-5 on a PC names the day before.
+K-1 can refuse GRUB 2.12-81 and 2.12-83 from a day on ([D-332](decisions.md#d-332), [KI-372](known-issues.md)). 0.1.10 is the first stable version with GRUB 2.12-84, since
+2026-12-23, so the day is **2027-01-22**. It is in the list on `dev` since then (`tools/refvalues.py grub-refuse --release 0.1.10 --stable-since 2026-12-23`), and the next version
+carries it. **The notes of that version must name the day.**
+To be decided for the same version: whether the kernels 7.3.5 and 7.3.6, which have the flaw of [KI-261](known-issues.md), are withdrawn from the lists too
+([changing the base](build-and-test.md#changing-the-base), last paragraph). A withdrawn kernel gives `not_met` to every PC that has not updated.
+Done when they do, a test start with GRUB 2.12-83 fails K-1 with the judge's day set after it, and SB-5 on a PC names the day before.
 
 ### 15. The TPM's own word about its key: on a real chip, and against the second flaw
 

@@ -1,0 +1,1 @@
+verifier: 0.1.10 require_physical_tpm: True qualified_signer_check: enforce

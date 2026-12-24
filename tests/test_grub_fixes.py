@@ -43,8 +43,16 @@ def _refvalues():
     return mod
 
 
-def doc() -> dict:
+def published() -> dict:
     return json.loads(LIST.read_text(encoding="utf-8"))
+
+
+def doc() -> dict:
+    """The published list without the day on which K-1 begins to refuse the old builds (D-332, tests/test_refusal_dates.py)."""
+    d = published()
+    for e in d["entries"]:
+        e.pop("refusal", None)
+    return d
 
 
 def entry(digest: str, d: dict | None = None) -> dict:
@@ -252,11 +260,13 @@ def test_two_advisories_from_two_lists_are_both_kept(tmp_path):
 # --- SB-5 -------------------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("vector,version", [("fc45-generic", "2.12-81.fc45"), ("tgos-0.1.8-protected", "2.12-83.fc45"),
                                             ("tgos-dev-protected", "2.12-83.fc45")])
-def test_sb5_warns_on_a_grub_that_lacks_the_fixes(vector, version):
-    c = checks(vector)["SB-5"]
+@pytest.mark.parametrize("day_is_set", [True, False], ids=["published", "without the day"])
+def test_sb5_warns_on_a_grub_that_lacks_the_fixes(tmp_path, vector, version, day_is_set):
+    c = checks(vector, measured.GrubAllowlist.load(write_list(tmp_path / "g.json", published() if day_is_set else doc())))["SB-5"]
     assert c.status == WARN, c.detail
     assert f"grub2-efi-x64 {version}" in c.detail and ADVISORY in c.detail and "16 CVE(s)" in c.detail
-    assert "2026-12-08" in c.detail and "fixed in 2.12-84.fc45" in c.detail and "Shown, not counted (D-183)" in c.detail
+    assert "2026-12-08" in c.detail and "fixed in 2.12-84.fc45" in c.detail
+    assert ("From 2027-01-22 on K-1 will refuse this build (D-332)" if day_is_set else "Shown, not counted (D-183)") in c.detail
     assert "PCR 8 and PCR 9" in c.detail and "bootupctl" in c.remediation
     assert c.requirement == "TGOS-SB-5" and c.basis == "measured"
     [f] = c.evidence["lacks_fixes"]
@@ -310,11 +320,13 @@ def test_sb5_evidence_lists_at_most_eight_advisories(tmp_path):
     assert len(c.evidence["lacks_fixes"]) == 8 and c.evidence["advisory_count"] == FLAW_MAX
 
 
-def test_sb5_remediation_does_not_promise_an_update_that_does_not_exist_yet():
-    """Review RG81-4: on 2026-12-22 no TGOS version carries GRUB 2.12-84."""
-    c = checks("tgos-0.1.8-protected")["SB-5"]
+def test_sb5_remediation_does_not_promise_an_update_that_does_not_exist_yet(tmp_path):
+    """Review RG81-4: on 2026-12-22 no TGOS version carried GRUB 2.12-84. Since 0.1.10 does, the published list names a day to be ready by."""
+    c = checks("tgos-0.1.8-protected", measured.GrubAllowlist.load(write_list(tmp_path / "g.json", doc())))["SB-5"]
     assert c.remediation.startswith("Nothing is needed for the verdict") and "Once an update" in c.remediation
     assert "2.12-84.fc45" in c.remediation
+    c = checks("tgos-0.1.8-protected")["SB-5"]
+    assert c.remediation.startswith("Update before 2027-01-22") and "2.12-84.fc45" in c.remediation
 
 
 def test_sb5_is_unknown_when_the_log_is_not_bound():
