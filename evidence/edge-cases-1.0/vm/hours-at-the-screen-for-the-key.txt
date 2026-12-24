@@ -1,0 +1,16 @@
+hours-at-the-screen-for-the-key: cases 11.7. VIRTUAL. 2026-12-23 19:47:27Z, seed 1798053921, 974885648bcdb54a009d59dcc2187740b2b31338
+UUID=D847-8D7B /boot/efi vfat umask=0077,shortname=winnt 0 2
++++ ok: the key's file is on the EFI partition, as after an installation from the ISO
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.10)
++++ ok: nobody has pressed a key for 5 hours
+picture: the-screen-for-the-key-after-these-hours.png
++++ ok: the key was enrolled after these hours
++++ ok: the update, once its kernel's key is enrolled: no service is started again and again
+the update, once its kernel's key is enrolled: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the update, once its kernel's key is enrolled (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:c45d15aa81dd2dc1a425f140e21692e4435a498a0490c7340f2acf52c7fe1063 greenboot_next_deployment_id=sha256:c45d15aa81dd2dc1a425f140e21692e4435a498a0490c7340f2acf52c7fe1063 boot_counter=4)
++++ ok: tgos status: exit 3
++++ ok: and it stays: no service is started again and again
+and it stays: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: and it stays (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:c45d15aa81dd2dc1a425f140e21692e4435a498a0490c7340f2acf52c7fe1063 greenboot_next_deployment_id=sha256:c45d15aa81dd2dc1a425f140e21692e4435a498a0490c7340f2acf52c7fe1063 boot_counter=4)
+RESULT: PASS (9 checks passed, 0 failed)

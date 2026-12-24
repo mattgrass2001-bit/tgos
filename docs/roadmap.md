@@ -243,11 +243,11 @@ Each half has a page of its own with the state of each case: [release-criteria-0
 
 What 0.9 still needs is in one table there, [What is left](release-criteria-0.9.md#what-is-left). In order:
 
-1. the change to TGOS that a case asks for: a memory shortage in a game (12.3);
-2. the cases that are left, on GitHub's machines ([how](build-and-test.md#the-lab-on-githubs-machines)); nobody's PC is needed;
-3. the freeze, one pass of everything on the version itself, and the release. [When testing ends](release-criteria-0.9.md#when-testing-ends) says how much is tested then, and which
+1. the one case that is left, seven days without a restart, which runs on GitHub's machines until about 2026-12-30 ([how](build-and-test.md#the-lab-on-githubs-machines)); no case
+   asks for a change to TGOS any more (since 2026-12-24);
+2. the freeze, one pass of everything on the version itself, and the release. [When testing ends](release-criteria-0.9.md#when-testing-ends) says how much is tested then, and which
    faults hold the release;
-4. before `stable` moves to 0.9: two attestations on the development PC, which show the TPM's new proof on a real chip (task 15).
+3. before `stable` moves to 0.9: two attestations on the development PC, which show the TPM's new proof on a real chip (task 15).
 
 Done when: every case of 0.9's page says **shown**, its release criteria hold on the version that is released (the seven days without a restart are not repeated on it), and the notes name what only 1.0 can show.
 
