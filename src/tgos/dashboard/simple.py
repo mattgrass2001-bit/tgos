@@ -38,6 +38,7 @@ BLUE_CHECKS = ("The blue screen", "It shows up once, right after the restart, an
                                   "characters of your password by their numbers: type each one and press Enter. When it asks \"Enable Secure Boot\" press the down arrow once for Yes, then Enter, and "
                                   "Enter once more for Reboot. The keys are those of a US keyboard.")
 KONSOLE_HELP = ("The commands", "Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type.")
+REPORT_HELP = ("Reporting it", f"Go to {PROJECT}/issues and press \"New issue\". Write what happened and what it says here. You need a free GitHub account, and everyone can read what you write.")
 
 
 MODE_NAMES = {"protected": "Protected Gaming Mode", "general": "General mode"}
@@ -632,7 +633,7 @@ def old_words(m: DashboardModel) -> str:
 
 
 def checked_text(s: SourceView, now: float) -> str:
-    """The small line that says how old the result is at `now`."""
+    """The small line that says how old the result is at `now`. None where the clock was set back since: the page says that there's no telling (old_words)."""
     if s.kind == "none":
         return ""
     if s.kind in ("file", "testing"):
@@ -640,11 +641,17 @@ def checked_text(s: SourceView, now: float) -> str:
     if s.generated_at is None:
         return "There's no telling when this was measured."
     age = now - s.generated_at
-    return f"Last checked {fmt_age(age)} ago." if age >= 0 else f"Last checked at {s.generated_at_text}."
+    return f"Last checked {fmt_age(age)} ago." if age >= 0 else ""
 
 
 def counted(n: int, one: str, many: str) -> str:
     return f"{n} {one if n == 1 else many}"
+
+
+def help_for(said: str) -> list[tuple[str, str]]:
+    """How to do what a page asks for with these words, in the order of the steps."""
+    return [h for h, there in ((KONSOLE_HELP, "Konsole" in said), (BLUE_HELP, "enroll-secure-boot-key" in said), (BLUE_CHECKS, "--enable-validation" in said), (BIOS_HELP, "BIOS settings" in said),
+                               (REPORT_HELP, "eport it to TGOS" in said)) if there]
 
 
 def build(m: DashboardModel) -> SimpleView:
@@ -701,8 +708,7 @@ def build(m: DashboardModel) -> SimpleView:
     if other:
         out.button, out.look = "", "unknown" if out.look == "pass" else out.look
         out.text = f"You're looking at a file, not at this PC. {out.text}"
-    said = " ".join(x.said for x in out.attention + out.notes)
-    out.help = [h for h, there in ((KONSOLE_HELP, "Konsole" in said), (BLUE_HELP, "enroll-secure-boot-key" in said), (BLUE_CHECKS, "--enable-validation" in said), (BIOS_HELP, "BIOS settings" in said)) if there]
+    out.help = help_for(" ".join(x.said for x in out.attention + out.notes))
     return out
 
 
@@ -766,8 +772,15 @@ def all_games(items, v: SimpleView) -> list[tuple[Item, list[Item]]]:
 _KNOWN = re.compile("|".join([*(re.escape(x.strip()) for x in _BY_LENGTH), *(rx.pattern.replace("(?P<cmd>", "(?:") for rx, _to in PATTERNS)]), re.S)
 
 
+# A report is read in a terminal too. On this page its reader has the dashboard open already.
+HERE = tuple((re.compile(p), to) for p, to in ((r"Open the TGOS Security Dashboard(?:, or run: ujust tgos-status)?[.:] [Ii]t says", "The Overview page says"),
+                                               (r" page of the TGOS Security Dashboard", " page"), (r"TGOS Security Dashboard(?:, or run: ujust tgos-status)?", "Overview page")))
+
+
 def report_line(line: str) -> tuple[str, str]:
     """One line of a saved report (tgos.problems), which quotes the policy engine: (what stays as it is, its advice in this view's words)."""
+    for rx, to in HERE:
+        line = rx.sub(to, line)
     for good, bad in whygame.PLAIN.values():
         for name in (good, bad):
             line = line.replace(name, _bare(name))

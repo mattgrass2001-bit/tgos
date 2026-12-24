@@ -9,8 +9,10 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import sys
 import time
+import traceback
 from pathlib import Path
 
 import gi
@@ -29,7 +31,7 @@ from . import plain, simple  # noqa: E402
 from . import updates as upd  # noqa: E402
 from .model import (BASIS, GATING_TEXT, PROVENANCE, STATUS_LABEL, CheckRow, DashboardModel, build_model,  # noqa: E402
                     lifetime_now, look_again, not_green, outdated, source_text)
-from .sources import ATTEST_RUN, gather, measured_from_now, read_root_json, root_files, slept, tgos_command  # noqa: E402
+from .sources import ATTEST_RUN, gather, local_boot_id, measured_from_now, read_root_json, root_files, slept, tgos_command  # noqa: E402
 
 APP_ID = "org.tgos.Dashboard"
 # Own symbolic icons (src/tgos/dashboard/icons): identical on GNOME (Adwaita) and KDE (Breeze) icon themes.
@@ -45,6 +47,9 @@ PAGES = (("overview", "Overview", "security-high-symbolic"), ("checks", "All che
 NARROW = {True: "max-width: 1080sp", False: "max-width: 880sp"}          # Advanced view or not: below this width the header bar has no room for the names of the pages
 SMALLEST = {True: 650, False: 480}
 UPDATES_AGAIN = 15               # seconds between two looks at a running update, while the Updates page is on the screen
+FULL = 10_000_000                # bytes: with less room than this on the disk, a report may not be saved
+DETAILS = "Details"              # the heading of a report's technical part (tgos.whygame, tgos.graphics, tgos-crash-report)
+LIBRARY_NOTE = re.compile(r"Your game libraries |Only Steam's games are shown")           # how a note of sources.read_library_in_time begins
 
 CSS = """
 .tgos-badge { border-radius: 999px; padding: 1px 8px; font-size: 0.78em; font-weight: 800; letter-spacing: 0.04em; }
@@ -176,13 +181,36 @@ def info_card(title: str, status: str, text: str, lines: list[str], notes: list[
     return card(*parts, spacing=8, css="tgos-tile")
 
 
-# Only the two addresses that simple.py writes: a saved report, which any program of the player can write, stands on the same page.
-LINKS = re.compile(rf"(?:{re.escape('https://aka.ms/myrecoverykey')}|{re.escape(simple.GUIDE)}(?:#[a-z0-9-]*[a-z0-9])?)(?![A-Za-z0-9/_#?&%-])")
+# Only the three addresses that simple.py writes: a saved report, which any program of the player can write, stands on the same page.
+LINKS = re.compile(rf"(?:{re.escape('https://aka.ms/myrecoverykey')}|{re.escape(upd.PROJECT)}/issues|{re.escape(simple.GUIDE)}(?:#[a-z0-9-]*[a-z0-9])?)(?![A-Za-z0-9/_#?&%-])")
 
 
 def marked(text: str) -> str:
-    """Markup for one of simple.py's texts: `a command` in the letters of a terminal, its two kinds of addresses as links, everything else as plain text."""
+    """Markup for one of simple.py's texts: `a command` in the letters of a terminal, its addresses as links, everything else as plain text."""
     return LINKS.sub(lambda m: f'<a href="{m[0]}">{m[0]}</a>', re.sub(r"`([^`\n]+)`", r"<tt>\1</tt>", GLib.markup_escape_text(text)))
+
+
+def rich_label(markup: str) -> Gtk.Label:
+    lb = label("", selectable=True)
+    lb.set_markup(markup)
+    return lb
+
+
+def with_margins(widget: Gtk.Widget, size: int) -> Gtk.Widget:
+    for side in ("top", "bottom", "start", "end"):
+        getattr(widget, f"set_margin_{side}")(size)
+    return widget
+
+
+def words_row(name: str, words: Gtk.Widget) -> Adw.PreferencesRow:
+    """A row with whole paragraphs, as easy to read as the rest of the page."""
+    row = Adw.PreferencesRow()
+    row.set_use_markup(False)
+    row.set_title(name)
+    row.set_activatable(False)
+    row.set_child(with_margins(words, 12))
+    row.update_property([Gtk.AccessibleProperty.LABEL], [name])          # a row with a child of its own has no name for a screen reader
+    return row
 
 
 def action_row(title: str, subtitle: str = "", status: str | None = None) -> Adw.ActionRow:
@@ -206,6 +234,24 @@ def group(title: str, description: str = "") -> Adw.PreferencesGroup:
     if description:
         g.set_description(GLib.markup_escape_text(description))
     return g
+
+
+def help_group(entries: list[tuple[str, str]]) -> Adw.PreferencesGroup:
+    g = group("How to do it")
+    for what, how in entries:
+        row = action_row("")
+        row.set_use_markup(True)
+        row.set_title(GLib.markup_escape_text(what))
+        row.set_subtitle(marked(how))
+        row.add_css_class("tgos-read")
+        g.add(row)
+    return g
+
+
+def note_card(look: str, text: str, *more: Gtk.Widget) -> Gtk.Box:
+    words = rich_label(marked(text))
+    words.set_hexpand(True)
+    return card(hbox(10, status_icon(look, 22), words), *more, spacing=10, css="tgos-tile")
 
 
 def details_row(title: str, text: str, status: str | None = None) -> Adw.ExpanderRow:
@@ -252,11 +298,13 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.args = args
         self.model: DashboardModel | None = None
         self.status_override: dict | None = None
-        self.busy = False
+        self.busy = self.checking = False               # checking: ... with a check of this PC
         self.built_at: float | None = None
         self.files: tuple = ()                          # what root's files looked like when the pages were built
         self.slept = 0.0                                # ... and how long the PC had slept
         self.asked_for: tuple | None = None             # the snapshot that this window has already asked root to replace by itself
+        self.reports: list | None = None                # what the saved reports looked like when the page Problems was built
+        self.opened: set[str] = set()                   # ... and what its reader opened there
         self.updates = upd.UpdatesView()
         self.updates_reading = self.updates_again = False
         self.updates_timer = 0
@@ -415,8 +463,10 @@ class DashboardWindow(Adw.ApplicationWindow):
     def on_return(self):
         """Somebody came back to this window: show the current state, not the one of the time when it was opened. Not behind an open question
         ('Restart into ...?'): the measurement would end the busy state while the confirmed restart still waits for the password."""
-        if (self.args.screenshot or self.args.now is not None or self.dialog_open()
-                or not look_again(self.is_active(), self.busy, self.built_at, time.time())):
+        if self.args.screenshot or self.args.now is not None or self.dialog_open():
+            return
+        if not look_again(self.is_active(), self.busy, self.built_at, time.time()):
+            self.look_for_reports()
             return
         self.reload()
         self.read_updates()
@@ -441,7 +491,15 @@ class DashboardWindow(Adw.ApplicationWindow):
                 self.on_refresh(interactive=False)
         else:
             self.tell_ages(now)
+            self.look_for_reports()
         return True
+
+    def look_for_reports(self):
+        """A report that was saved while the page Problems is in view, for example about the game that somebody tries once more, comes onto it."""
+        if self.stack.get_visible_child_name() == "problems" and self.reports is not None and problems.files(Path.home()) != self.reports:
+            place = self.pages["problems"].get_vadjustment().get_value()
+            self.render_page("problems")
+            GLib.idle_add(self.go_back_to, {"problems": place})
 
     def tell_ages(self, now: float):
         m = self.model
@@ -603,26 +661,16 @@ class DashboardWindow(Adw.ApplicationWindow):
         words.set_hexpand(True)
         for text in (x.text, x.do):
             if text:
-                lb = label("", selectable=True)
-                lb.set_markup(marked(text))
-                words.append(lb)
+                words.append(rich_label(marked(text)))
         icon = status_icon(x.look, 20)
         icon.set_valign(Gtk.Align.START)
-        body = hbox(12, icon, words, self.code_label(x))
-        for side in ("top", "bottom", "start", "end"):
-            getattr(body, f"set_margin_{side}")(12)
-        row = Adw.PreferencesRow()
-        row.set_use_markup(False)
-        row.set_title(x.title)
-        row.set_activatable(False)
-        row.set_child(body)
-        row.update_property([Gtk.AccessibleProperty.LABEL], [x.title])          # a row with a child of its own has no name for a screen reader
-        return row
+        return words_row(x.title, hbox(12, icon, words, self.code_label(x)))
 
     def build_simple_overview(self, box: Gtk.Box):
         s = self.simple
         title = label(s.title, "tgos-hero-title", STATUS_CSS.get(s.look, "") if s.look in ("pass", "fail") else "")
-        parts = [hbox(14, status_icon(s.look, 40), title), label(s.text)]
+        text = s.text if not self.checking else re.sub(f'Press "{simple.AGAIN}"\\. It takes a few seconds\\.|Check now to see where it stands\\.', "Checking this PC now. It takes a few seconds.", s.text)
+        parts = [hbox(14, status_icon(s.look, 40), title), label(text)]
         b = None
         if s.button == "protected" and (st := self.action_state("mode_protected")) and st.enabled:
             b = Gtk.Button(label=simple.TO_PROTECTED)
@@ -639,18 +687,14 @@ class DashboardWindow(Adw.ApplicationWindow):
             self.source_label = label(when, "dim-label", "tgos-section-note")
             parts.append(self.source_label)
         box.append(card(*parts, spacing=12, css="tgos-verdict"))
-        if s.attention:
+        attention = [x for x in s.attention if not LIBRARY_NOTE.match(x.title)]             # it stands on the page Games
+        if attention:
             g = group("What needs your attention")
-            for x in s.attention:
+            for x in attention:
                 g.add(self.finding_row(x))
             box.append(g)
         if s.help:
-            g = group("How to do it")
-            for what, how in s.help:
-                row = action_row(what, how)
-                row.add_css_class("tgos-read")
-                g.add(row)
-            box.append(g)
+            box.append(help_group(s.help))
         if s.parts:
             g = group("What was checked")
             for x in s.parts:
@@ -684,6 +728,13 @@ class DashboardWindow(Adw.ApplicationWindow):
             for p in lib.problems:
                 yours.add(action_row("Couldn't read", p, "unknown"))
             box.append(yours)
+        for note in (n.text for n in self.model.notices if LIBRARY_NOTE.match(n.text)):
+            what = "Only Steam's games are shown. The games of the other launchers" if lib.read else "Your games"
+            why = " in time. Their disk was probably asleep, or it isn't connected." if "took longer" in note else f". In technical words: {note}"
+            b = Gtk.Button(label="Try again")
+            b.connect("clicked", lambda *_: self.reload())
+            b.set_halign(Gtk.Align.START)
+            box.append(note_card("unknown", f"{what} couldn't be read{why}", b))
         g = group("All games on this list" if gv.untrusted else "All games on TGOS's list", "Click a line to see the games.")
         for head, games in simple.all_games(gv.items, self.simple):
             row = details_row(head.title, head.text, head.look)
@@ -966,56 +1017,87 @@ class DashboardWindow(Adw.ApplicationWindow):
                             css="tgos-tile"))
             return
         home = Path.home()
+        self.reports = problems.files(home)
         found, bad = problems.read_all(home)
-
-        def shown(lines: list[str]) -> list[str]:                    # markup; in the simple view the advice of the policy engine, which a report quotes, is in its words
-            pairs = [(line, "") for line in lines] if self.advanced else simple.report_lines(lines)
-            return [GLib.markup_escape_text(as_it_is) + marked(said) for as_it_is, said in pairs]
-
-        def text_of(markup: str) -> Gtk.Label:
-            lb = label("", selectable=True)
-            lb.set_markup(markup)
-            return lb
-        for i, p in enumerate(problems.to_show(found)):
-            if i == 0:
-                parts = [label(p.title, "title-3"), label(problems.local_time(p.time), "dim-label"), label(p.summary, selectable=True)]
-                for s in p.sections:
-                    head = label(s.heading, "tgos-tile-title")
-                    head.set_margin_top(10)
-                    parts += [head, *(text_of(x) for x in shown(s.lines))]
-                parts.append(label(f"{problems.written_by(p)} {problems.where(p, home)}", "dim-label", "tgos-section-note", selectable=True))
-                box.append(card(*parts, spacing=8, css="tgos-verdict"))
-                continue
-            if i == 1:
-                earlier = group("Earlier")
-                box.append(earlier)
-            row = Adw.ExpanderRow()
-            row.set_use_markup(False)
-            row.set_title(p.title)
-            row.set_subtitle(problems.local_time(p.time))
-            row.add_row(action_row("In short", p.summary))
-            for s in p.sections:
-                part = action_row("")
-                part.set_use_markup(True)
-                part.set_title(GLib.markup_escape_text(s.heading))
-                part.set_subtitle("\n".join(shown(s.lines)))
-                row.add_row(part)
-            row.add_row(action_row(problems.written_by(p), problems.where(p, home)))
-            earlier.add(row)
-        if not found:
-            box.append(card(hbox(10, status_icon("pass", 22), label("Nothing here: TGOS hasn't saved any reports about a game or a crash on this PC.")), css="tgos-tile"))
-        if bad:
+        closed, damaged = [x for x in bad if x.startswith(problems.CLOSED)], [x for x in bad if not x.startswith(problems.CLOSED)]
+        todo = []                                  # what keeps new reports from being saved, or shown
+        if full := shutil.disk_usage(home).free < FULL:
+            todo.append("The disk is full, so TGOS can't save new reports. Make some room, for example by uninstalling a game you don't play.")
+        for x in closed:
+            folder = _games.shown_path(str(problems.user_dir(home).parent), home)
+            todo.append(f"TGOS can't open {x.partition(':')[0]}. " + (f"In Konsole, run `mv {folder} {folder}-old`. TGOS then starts a new folder." if "your" in x else "Report it to TGOS."))
+        for x in todo:
+            box.append(note_card("warn", x))
+        there = problems.to_show(found)
+        for p in there[:1]:
+            box.append(card(label(p.title, "title-3"), label(problems.local_time(p.time), "dim-label"), *self.report_body(p, home), spacing=8, css="tgos-verdict"))
+            todo += self.report_text([p.summary, *(x for s in p.sections if s.heading != DETAILS for x in s.lines)])
+        if not self.advanced and (entries := simple.help_for(" ".join(todo))):
+            box.append(help_group(entries))
+        if there[1:]:
+            g = group("Earlier")
+            for p in there[1:]:
+                row = details_row(p.title, problems.local_time(p.time))
+                row.add_row(words_row(p.title, vbox(8, *self.report_body(p, home))))
+                self.keep_open(row, p.id)
+                g.add(row)
+            box.append(g)
+        if len(there) < len(found):
+            box.append(label(f"Only the newest {len(there)} reports are shown.", "dim-label", "tgos-section-note"))
+        if not found and not bad and not full:
+            box.append(note_card("pass", "Nothing here: TGOS hasn't saved any reports about a game or a crash on this PC."))
+        if bad and self.advanced:
             g = group("Couldn't be read")
             for text in bad[:10]:
                 g.add(action_row(text))
             box.append(g)
+        elif damaged:
+            box.append(note_card("unknown", f"{simple.counted(len(damaged), 'saved report is', 'saved reports are')} damaged and can't be shown. That can happen when the PC goes off while one is being saved. "
+                                            "There's nothing for you to do."))
 
         on = whygame.notices_on(home)
         b = Gtk.Button(label="Turn these notices off" if on else "Turn these notices on")
         b.connect("clicked", lambda *_: self.on_game_notices(not on))
         b.set_halign(Gtk.Align.START)
         box.append(card(label("When a game closes without saying why", "title-4"), label(problems.ABOUT),
-                        label("TGOS shows a notice when that happens." if on else "The notices are off. The reports are still saved here."), b, spacing=8, css="tgos-tile"))
+                        label("TGOS shows a notice when that happens." if on else "The notices are off, also the ones about the graphics card. The reports are still saved here."), b, spacing=8, css="tgos-tile"))
+
+    def report_text(self, lines: list[str]) -> list[str]:
+        """Markup for lines of a report. In the simple view the advice of the policy engine, which a report quotes, is in its words."""
+        pairs = [(line, "") for line in lines] if self.advanced else simple.report_lines(lines)
+        return [GLib.markup_escape_text(as_it_is) + marked(said) for as_it_is, said in pairs]
+
+    def report_body(self, p: problems.Problem, home: Path) -> list[Gtk.Widget]:
+        """What a report says, below its title and its time. The technical part is closed until somebody opens it."""
+        parts = [rich_label(x) for x in self.report_text([p.summary])]
+        now = local_boot_id()
+        if p.kind == "graphics" and p.boot_id and now and p.boot_id != now:
+            parts.insert(0, label("This is over: the PC has been restarted since then, so the graphics card started fresh. The steps below are for the next time.", "tgos-tile-title"))
+        for s in p.sections:
+            lines = [rich_label(x) for x in self.report_text(s.lines)]
+            head = Gtk.Expander(label=DETAILS) if s.heading == DETAILS else label(s.heading, "tgos-tile-title")
+            head.set_margin_top(10)
+            if s.heading == DETAILS:
+                head.set_child(with_margins(vbox(8, *lines), 8))
+                self.keep_open(head, f"{p.id} {DETAILS}")
+                lines = []
+            parts += [head, *lines]
+        b = Gtk.Button(label="Copy this report")
+        b.connect("clicked", lambda *_: self.on_copy(p))
+        copy = hbox(10, b, label("Read it before you post it.", "dim-label", wrap=False))
+        copy.set_margin_top(8)
+        return [*parts, copy,
+                label(f"{problems.written_by(p)} {problems.where(p, home)}".strip(), "dim-label", "tgos-section-note", selectable=True)]
+
+    def keep_open(self, row: Gtk.Widget, key: str):
+        """The page is built again while somebody reads it, for a new report or a new check: what the reader opened stays open."""
+        row.set_expanded(key in self.opened)
+        row.connect("notify::expanded", lambda *_: (self.opened.add if row.get_expanded() else self.opened.discard)(key))
+
+    def on_copy(self, p: problems.Problem):
+        """For a forum or a friend. Nothing in a report is opened or run (D-255)."""
+        self.get_clipboard().set(problems.as_text(p))
+        self.toast("Copied. You can paste it into a message or a post now.")
 
     def on_game_notices(self, on: bool):
         try:
@@ -1131,6 +1213,8 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.toasts.add_toast(t)
 
     def alert(self, heading: str, body: str):
+        if simple.REPORT in body:
+            body += f"\n\n{simple.REPORT_HELP[1]}"
         if hasattr(Adw, "AlertDialog"):
             d = Adw.AlertDialog.new(heading, body)
             d.add_response("ok", "OK")
@@ -1178,10 +1262,12 @@ class DashboardWindow(Adw.ApplicationWindow):
         units = act.unit_startable(act.STATUS_UNIT)
         argv = act.refresh_command(tgos_command(), units)
         asked = measured_from_now()                # before the question for a password
+        self.checking = True
         self.set_busy(True)
 
         def done(res):
             out = act.interpret_refresh(res)
+            self.checking = False
             self.set_busy(False)
             print(f"[dashboard] refresh: {'ok' if out.ok else 'failed'}: {out.message}", file=sys.stderr, flush=True)
             if out.ok:
@@ -1366,6 +1452,7 @@ class DashboardApp(Adw.Application):
         super().__init__(application_id=APP_ID, flags=flags)
         self.args = args
         self.win: DashboardWindow | None = None
+        self.failed = False
         self.connect("activate", self.on_activate)
         # A second start hands over to the window that is open already (Gio.Application): this carries its --page there.
         page = Gio.SimpleAction.new("page", GLib.VariantType.new("s"))
@@ -1385,7 +1472,11 @@ class DashboardApp(Adw.Application):
             Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider,
                                                       Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
             Gtk.IconTheme.get_for_display(Gdk.Display.get_default()).add_search_path(str(ICON_DIR))
-            self.win = DashboardWindow(self, self.args)
+            try:
+                self.win = DashboardWindow(self, self.args)
+            except Exception as exc:  # noqa: BLE001 - whatever it is: a click on the icon must not end in nothing
+                self.did_not_open(exc)
+                return
         self.win.present()
         self.win.on_return()                   # started a second time: this window may be old
         then = self.take_screenshots if self.args.screenshot else None
@@ -1396,9 +1487,29 @@ class DashboardApp(Adw.Application):
         elif then:
             GLib.timeout_add(1500, then)
 
+    def did_not_open(self, exc: Exception):
+        """An error in TGOS itself, or a value that it didn't expect."""
+        traceback.print_exc()
+        self.failed = True
+        for w in self.get_windows():               # the one that isn't finished, and the message of an earlier try
+            w.destroy()
+        if self.args.screenshot:
+            self.quit()
+            return
+        words, how = Gtk.ScrolledWindow(), rich_label(marked(simple.REPORT_HELP[1]))
+        how.set_selectable(False)                  # it gets the keyboard first, and would be marked from end to end
+        words.set_child(with_margins(vbox(12, label("The dashboard couldn't open", "title-3"), label("Restart the PC. If this comes back, report it to TGOS."), how,
+                                          label(f"In technical words: {_games.shown_path(f'{type(exc).__name__}: {exc}', Path.home())}", "dim-label", selectable=True)), 24))
+        view = Adw.ToolbarView()
+        view.add_top_bar(Adw.HeaderBar())
+        view.set_content(words)
+        w = Adw.ApplicationWindow(application=self, title="TGOS Security Dashboard")
+        w.set_default_size(620, 320)
+        w.set_content(view)
+        w.present()
+
     def auto_refresh(self, then=None):
         self.win.on_refresh(interactive=False, then=then)
-        return False
         return False
 
     def take_screenshots(self):
@@ -1451,4 +1562,4 @@ def run(args) -> int:
                     app.activate_action(name, GLib.Variant("s", value))
         except GLib.Error as exc:                  # no session bus: this start opens a window of its own, on that page
             print(f"[dashboard] {exc.message}", file=sys.stderr, flush=True)
-    return app.run([sys.argv[0]])
+    return app.run([sys.argv[0]]) or int(app.failed)

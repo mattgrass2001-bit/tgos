@@ -45,6 +45,7 @@ MAX_TITLE, MAX_SUMMARY, MAX_LINE = 160, 800, 600
 MAX_SECTIONS, MAX_LINES = 12, 60
 SHOWN = 30                   # reports on the dashboard's page; the newest of root's are always among them
 SHOWN_OF_ROOT = 5
+CLOSED = "the folder with "      # how the line about a folder that can't be read begins; the other lines are about one report
 NEW = ".new-"                 # how the name of a file begins until it is written whole
 ABOUT = ("When a game closes, TGOS looks for the reason in what Steam or Epic's launcher, the anti-cheat and the graphics driver wrote down, in the system's list of crashes, and in its own security "
          "checks. It only reads files and never touches a game. It tells you how sure it is, and when it doesn't know.")
@@ -113,9 +114,9 @@ def user_dir(home: Path, env=os.environ) -> Path:
 
 
 def where(p: Problem, home: Path) -> str:
-    """Where the text of a report lies, for the page: a kernel log is for administrators."""
+    """Where the text of a report lies, for the page: a kernel log is for administrators. "" if it's gone: the page has the same words and copies them."""
     if not p.text_file:
-        return "The text file of this report is gone."
+        return ""
     path = shown_path(p.text_file, home)
     return f"As text: {path}" if p.text_readable else f"The technical log is in {path}. An administrator can read it."
 
@@ -171,22 +172,26 @@ def parse(data: object, file_id: str) -> Problem:
 
 
 def _open_folder(folder: Path, owner: int) -> int | None:
-    """The folder, if it is a real one that belongs to `owner` and that nobody else can write, else None (also when it is not there)."""
+    """The folder, None if it is not there. OSError or ValueError unless it is a real one that belongs to `owner` and that nobody else can write."""
     try:
         fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
-    except OSError:
+    except FileNotFoundError:
         return None
     st = os.fstat(fd)
     if st.st_uid == owner and not st.st_mode & 0o022:
         return fd
     os.close(fd)
-    return None
+    raise ValueError("it belongs to another user" if st.st_uid != owner else "others can change what's in it")
 
 
 def read_folder(folder: Path, owner: int, by_root: bool = False) -> tuple[list[Problem], list[str]]:
     """The reports in one folder, and what could not be read. Links are not followed; a file of another owner, or one that others can write,
-    is not a report."""
-    fd = _open_folder(folder, owner)
+    is not a report. A folder like that is not read either."""
+    try:
+        fd = _open_folder(folder, owner)
+    except (OSError, ValueError) as exc:
+        whose = "the system's" if by_root else "your"
+        return [], [f"{CLOSED}{whose} reports: {clean(getattr(exc, 'strerror', None) or str(exc), 120)}"]
     if fd is None:
         return [], []
     found, bad = [], []
@@ -231,6 +236,15 @@ def read_all(home: Path, env=os.environ, system: Path = SYSTEM_DIR, root: int = 
     mine, bad = read_folder(user_dir(home, env), os.geteuid())
     theirs, more = read_folder(system, root, by_root=True)
     return sorted(mine + theirs, key=lambda p: (p.time, p.id), reverse=True), bad + more
+
+
+def files(home: Path, env=os.environ) -> list[tuple[str, int]]:
+    """The reports in both folders by name and time of writing, unread. An open page compares two looks: a new report belongs on it."""
+    out = []
+    for folder in (user_dir(home, env), SYSTEM_DIR):
+        with contextlib.suppress(OSError):
+            out += sorted((x.path, x.stat(follow_symlinks=False).st_mtime_ns) for x in os.scandir(folder) if x.name.endswith(".json"))
+    return out
 
 
 # --- writing the player's own ------------------------------------------------------------------------------------------------------------

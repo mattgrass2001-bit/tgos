@@ -576,6 +576,7 @@ What needs your attention
 
 How to do it
   The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type.
+  Reporting it: Go to https://github.com/mattgrass2001-bit/tgos/issues and press "New issue". Write what happened and what it says here. You need a free GitHub account, and everyone can read what you write.
 
 What was checked
   ✘ Secure Boot
@@ -901,6 +902,7 @@ What needs your attention
 
 How to do it
   The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type.
+  Reporting it: Go to https://github.com/mattgrass2001-bit/tgos/issues and press "New issue". Write what happened and what it says here. You need a free GitHub account, and everyone can read what you write.
 
 What was checked
   ? Secure Boot
@@ -941,6 +943,7 @@ What needs your attention
 
 How to do it
   The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type.
+  Reporting it: Go to https://github.com/mattgrass2001-bit/tgos/issues and press "New issue". Write what happened and what it says here. You need a free GitHub account, and everyone can read what you write.
 
 What was checked
   ? Secure Boot
@@ -975,6 +978,7 @@ What needs your attention
 
 How to do it
   The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type.
+  Reporting it: Go to https://github.com/mattgrass2001-bit/tgos/issues and press "New issue". Write what happened and what it says here. You need a free GitHub account, and everyone can read what you write.
 
 What was checked
   ✔ Secure Boot

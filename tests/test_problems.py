@@ -59,11 +59,27 @@ def test_roots_folder_counts_only_if_nobody_else_can_write_it(tmp_path):
     write(tmp_path / "sys", one().to_json())
     assert len(P.read_folder(tmp_path / "sys", ME)[0]) == 1
     (tmp_path / "sys").chmod(0o777)
-    assert P.read_folder(tmp_path / "sys", ME) == ([], [])
+    assert P.read_folder(tmp_path / "sys", ME, by_root=True) == ([], ["the folder with the system's reports: others can change what's in it"])       # and it is said, not left out in silence
     (tmp_path / "sys").chmod(0o755)
-    assert P.read_folder(tmp_path / "sys", ME + 1) == ([], [])                      # somebody else's
+    assert P.read_folder(tmp_path / "sys", ME + 1) == ([], ["the folder with your reports: it belongs to another user"])
     (tmp_path / "link").symlink_to(tmp_path / "sys")
-    assert P.read_folder(tmp_path / "link", ME) == ([], [])
+    found, (bad,) = P.read_folder(tmp_path / "link", ME)
+    assert found == [] and bad.startswith(f"{P.CLOSED}your reports: ")
+    assert P.read_folder(tmp_path / "none", ME) == ([], [])                         # no report yet: nothing to say
+
+
+def test_two_looks_at_the_folders_differ_when_a_report_came(tmp_path, monkeypatch):
+    """An open page looks every ten seconds, and reads the reports only then."""
+    monkeypatch.setattr(P, "SYSTEM_DIR", tmp_path / "sys")
+    mine = P.user_dir(tmp_path, {})
+    looks = [P.files(tmp_path, {})]
+    P.save(one(1), mine)
+    looks.append(P.files(tmp_path, {}))
+    write(tmp_path / "sys", one(2, kind="system_crash").to_json())
+    looks.append(P.files(tmp_path, {}))
+    os.utime(mine / f"{one(1).id}.json", (1, 1))                                    # the same name, written again
+    looks.append(P.files(tmp_path, {}))
+    assert looks[0] == [] and [len(x) for x in looks] == [0, 1, 2, 2] and looks[2] != looks[3] == P.files(tmp_path, {})
 
 
 @pytest.mark.parametrize("change", [{"format": "tgos-problem/2"}, {"id": "other"}, {"kind": "x"}, {"kind": ["game_quit"]}, {"time": "yesterday"}, {"time": None},
@@ -106,7 +122,7 @@ def test_where_the_text_lies_is_said_without_the_name_of_the_home(tmp_path):
     p.text_readable = False
     assert P.where(p, tmp_path).endswith("An administrator can read it.")
     p.text_file = ""
-    assert P.where(p, tmp_path) == "The text file of this report is gone."
+    assert P.where(p, tmp_path) == ""                                               # it helps nobody to know, and the page copies the same words
 
 
 def test_nothing_is_written_that_could_not_be_read_again(tmp_path):
