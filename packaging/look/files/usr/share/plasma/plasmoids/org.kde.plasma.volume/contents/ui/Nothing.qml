@@ -49,7 +49,7 @@ Item {
             text: nothing.more
             textFormat: Text.PlainText
             color: Kirigami.Theme.disabledTextColor
-            font: Kirigami.Theme.smallFont
+            font: Fonts.small
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
         }

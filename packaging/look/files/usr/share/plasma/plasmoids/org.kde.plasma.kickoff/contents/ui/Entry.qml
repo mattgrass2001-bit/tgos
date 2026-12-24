@@ -65,7 +65,7 @@ Item {
         text: entry.name.replace(/\n/g, " ")
         textFormat: Text.PlainText
         color: Kirigami.Theme.textColor
-        font: entry.tile ? Kirigami.Theme.smallFont : Kirigami.Theme.defaultFont
+        font: entry.tile ? Fonts.small : Kirigami.Theme.defaultFont
         horizontalAlignment: entry.tile ? Text.AlignHCenter : Text.AlignLeft
         // a word that is too long for its line ends in dots, not in the middle of the next line; when it is the first one, there is no second line
         readonly property bool wide: letters.advanceWidth(text.split(" ")[0]) > width
@@ -90,7 +90,7 @@ Item {
         text: entry.about.replace(/\n/g, " ")
         textFormat: Text.PlainText
         color: Kirigami.Theme.disabledTextColor
-        font: Kirigami.Theme.smallFont
+        font: Fonts.small
         horizontalAlignment: Text.AlignLeft
         elide: Text.ElideRight
         renderType: Text.NativeRendering

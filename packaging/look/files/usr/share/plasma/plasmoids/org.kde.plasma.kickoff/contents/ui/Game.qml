@@ -34,7 +34,7 @@ Item {
             text: game.modelData.name
             textFormat: Text.PlainText
             color: Kirigami.Theme.textColor
-            font { family: Kirigami.Theme.defaultFont.family; pointSize: Kirigami.Theme.defaultFont.pointSize; weight: Font.DemiBold }
+            font: Fonts.title
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             wrapMode: Text.Wrap

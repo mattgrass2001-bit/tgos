@@ -28,7 +28,7 @@ Item {
     readonly property var winId: toolTipDelegate.isWin ? toolTipDelegate.windows[index] : undefined
     readonly property bool active: toolTipDelegate.isGroup && (toolTipDelegate.parentTask?.model.IsActive ?? false) && index === tasksModel.activeTask.row
     readonly property bool withPlayer: toolTipDelegate.playerData !== null && index !== -1 && (hasTrackInATitle ? display.includes(toolTipDelegate.playerData.track) : index === 0)
-    readonly property int gap: 8
+    readonly property int gap: toolTipDelegate.isWin ? 8 : 6             // the name alone is as small as every other tooltip
 
     // "usr — Dolphin" is "usr" here: the button already says which program it is. KWin numbers windows with the same name, and that number stays
     readonly property string title: {
@@ -45,10 +45,11 @@ Item {
     ListView.onReused: width = height = undefined
 
     implicitWidth: pictured ? toolTipDelegate.tooltipInstanceMaximumWidth : Math.max(content.implicitWidth, withPlayer || sound.active ? 240 : 0) + 2 * gap
-    implicitHeight: content.implicitHeight + 2 * gap - (toolTipDelegate.isWin ? 4 : 0)
+    implicitHeight: content.implicitHeight + (toolTipDelegate.isWin ? 12 : 6)
 
     Press {
         anchors.fill: parent
+        radius: 4                          // 8 of the window less the 4 around it
         visible: toolTipDelegate.isWin
         hovered: (area.item?.containsMouse ?? false) || cross.hovered
         pressed: area.item?.containsPress ?? false
@@ -63,7 +64,7 @@ Item {
 
     ColumnLayout {
         id: content
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: root.gap; topMargin: toolTipDelegate.isWin ? 4 : root.gap }
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: root.gap; topMargin: toolTipDelegate.isWin ? 4 : 3 }
         spacing: 4
 
         RowLayout {
@@ -74,7 +75,7 @@ Item {
                 text: root.title
                 textFormat: Text.PlainText
                 color: Kirigami.Theme.textColor
-                font { family: Kirigami.Theme.defaultFont.family; pointSize: Kirigami.Theme.defaultFont.pointSize; weight: root.active ? 600 : 400 }
+                font: root.active ? Fonts.title : Kirigami.Theme.defaultFont
                 elide: Text.ElideRight
                 horizontalAlignment: Text.AlignLeft
                 renderType: Text.NativeRendering
@@ -89,7 +90,7 @@ Item {
                 iconName: "window-close"
                 iconSize: 16
                 radius: 4
-                text: i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@info:tooltip Close this window", "Close window")
+                text: Say.it(i18ndc("plasma_applet_org.kde.plasma.taskmanager", "@info:tooltip Close this window", "Close window"))
                 onClicked: { tasks.cancelHighlightWindows(); tasksModel.requestClose(root.submodelIndex) }
             }
         }

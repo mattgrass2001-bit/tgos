@@ -66,7 +66,7 @@ QtObject {
                     text: osd.osdAdditionalText
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
-                    font: Kirigami.Theme.smallFont
+                    font: Fonts.small
                     color: Kirigami.Theme.disabledTextColor
                 }
                 Rectangle {

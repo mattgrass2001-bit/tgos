@@ -141,7 +141,7 @@ def popup(out: Path):
         frame(s, "", 8, cls("Background", min(1, alpha + .18) if alpha < .9 else alpha), cls("Text", .10))
         frame(s, "mask", 10, MASK)
         shadow(s, 8, 16, .15)
-        margins(s, "", 7)
+        margins(s, "", 4)
         margins(s, "", 0.00000001, "inset")
         s.write(out / folder / "widgets/tooltip.svgz", PAGE)
 

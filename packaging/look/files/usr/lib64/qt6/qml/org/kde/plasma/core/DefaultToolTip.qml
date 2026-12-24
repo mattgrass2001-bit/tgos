@@ -1,6 +1,7 @@
 // What stands in the small window beside the pointer: a name, and below it a line that says more. It stands in the place of KDE's file with this name.
 import QtQuick
 import org.kde.kirigami as Kirigami
+import org.tgos.look
 
 Item {
     id: root
@@ -8,8 +9,8 @@ Item {
     property int preferredTextWidth: 360
     readonly property bool named: name.text !== ""
 
-    implicitWidth: Math.ceil(Math.max(named ? Math.min(name.implicitWidth, preferredTextWidth) : 0, more.visible ? Math.min(more.implicitWidth, preferredTextWidth) : 0)) + 20
-    implicitHeight: words.implicitHeight + 12
+    implicitWidth: Math.ceil(Math.max(named ? Math.min(name.implicitWidth, preferredTextWidth) : 0, more.visible ? Math.min(more.implicitWidth, preferredTextWidth) : 0)) + 12
+    implicitHeight: words.implicitHeight + 6
 
     LayoutMirroring.enabled: Application.layoutDirection === Qt.RightToLeft
     LayoutMirroring.childrenInherit: true
@@ -27,7 +28,7 @@ Item {
 
     Column {
         id: words
-        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 10 }
+        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 6 }
         spacing: 2
         Text {
             id: name
@@ -48,7 +49,7 @@ Item {
             text: root.toolTip?.subText ?? ""
             textFormat: root.toolTip?.textFormat ?? Text.PlainText
             color: root.named ? Kirigami.Theme.disabledTextColor : Kirigami.Theme.textColor
-            font: root.named ? Kirigami.Theme.smallFont : Kirigami.Theme.defaultFont
+            font: root.named ? Fonts.small : Kirigami.Theme.defaultFont
             wrapMode: Text.Wrap
             maximumLineCount: 8
             elide: Text.ElideRight

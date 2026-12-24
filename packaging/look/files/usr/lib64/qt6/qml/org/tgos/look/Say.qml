@@ -4,7 +4,7 @@ import QtQuick
 
 QtObject {
     readonly property var gaps: ({
-        "da": {"Back": "Tilbage", "Configure &Bluetooth…": "Konfigurér &Bluetooth…", "Dark Mode": "Mørk tilstand", "Edit Applications…": "Redigér programmer…", "NetworkManager service is not running": "Netværkstjenesten kører ikke",
+        "da": {"Back": "Tilbage", "Close window": "Luk vinduet", "Configure &Bluetooth…": "Konfigurér &Bluetooth…", "Dark Mode": "Mørk tilstand", "Edit Applications…": "Redigér programmer…", "NetworkManager service is not running": "Netværkstjenesten kører ikke",
             "Pair Device…": "Par enhed…", "This will result in higher energy consumption.": "Det bruger mere strøm."},
         "nb": {"Configure &Bluetooth…": "Sett opp &Bluetooth…", "Dark Mode": "Mørk modus", "Input Devices": "Lydinnganger", "NetworkManager service is not running": "Nettverkstjenesten kjører ikke", "Output Devices": "Lydutganger",
             "Pair Device…": "Par enhet…", "This will result in higher energy consumption.": "Det bruker mer strøm."},

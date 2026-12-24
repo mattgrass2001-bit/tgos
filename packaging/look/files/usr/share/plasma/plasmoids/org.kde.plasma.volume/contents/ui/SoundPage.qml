@@ -48,7 +48,7 @@ Subpage {
         Layout.leftMargin: 10
         textFormat: Text.PlainText
         color: Kirigami.Theme.disabledTextColor
-        font: Kirigami.Theme.smallFont
+        font: Fonts.small
         horizontalAlignment: Text.AlignLeft
     }
     // One line for a device, or one for each of its sockets when something is plugged into more than one: headphones in front and speakers at the back

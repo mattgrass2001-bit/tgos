@@ -38,7 +38,7 @@ Subpage {
     Timer { running: page.asked !== ""; interval: 6000; onTriggered: page.asked = "" }
 
     component Fact: Line { Layout.fillWidth: true; hoverEnabled: false; focusPolicy: Qt.NoFocus; down: false; Accessible.role: Accessible.StaticText }
-    component Head: Text { Layout.fillWidth: true; Layout.margins: 10; Layout.bottomMargin: 4; textFormat: Text.PlainText; font: Kirigami.Theme.smallFont; color: Kirigami.Theme.disabledTextColor; horizontalAlignment: Text.AlignLeft }
+    component Head: Text { Layout.fillWidth: true; Layout.margins: 10; Layout.bottomMargin: 4; textFormat: Text.PlainText; font: Fonts.small; color: Kirigami.Theme.disabledTextColor; horizontalAlignment: Text.AlignLeft }
 
     Flickable {
         id: view

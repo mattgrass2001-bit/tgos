@@ -31,7 +31,7 @@ FocusScope {
     // over the bar the first time.
     FontMetrics { id: letters; font: playing.font }
     FontMetrics { id: normal; font: Kirigami.Theme.defaultFont }
-    FontMetrics { id: small; font: Kirigami.Theme.smallFont }
+    FontMetrics { id: small; font: Fonts.small }
     readonly property int tileHeight: 70 + 2 * Math.ceil(normal.height)
     readonly property int rowHeight: Math.max(44, Math.ceil(normal.height) + 24)
     readonly property int resultHeight: Math.max(52, Math.ceil(normal.height + small.height) + 18)
@@ -469,7 +469,7 @@ FocusScope {
                     verticalAlignment: Text.AlignVCenter
                     horizontalAlignment: Text.AlignLeft
                     color: Kirigami.Theme.disabledTextColor
-                    font: Kirigami.Theme.smallFont
+                    font: Fonts.small
                 }
                 delegate: Entry {
                     width: list.width

@@ -68,7 +68,7 @@ T.AbstractButton {
                 maximumLineCount: 2
                 textFormat: Text.PlainText
                 color: Kirigami.Theme.disabledTextColor
-                font: Kirigami.Theme.smallFont
+                font: Fonts.small
                 elide: Text.ElideRight
                 horizontalAlignment: Text.AlignLeft
                 renderType: Text.NativeRendering

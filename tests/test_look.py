@@ -1704,7 +1704,7 @@ MEASURES = {
     "duration": ({0}, {"Kirigami.Units.shortDuration", "Kirigami.Units.shortDuration / 2", "Kirigami.Units.longDuration", "Kirigami.Units.longDuration / 2", "Kirigami.Units.veryLongDuration"}),
     r"easing\.type": (set(), {"Easing.OutCubic"}),
     "pixelSize": (set(), set()),
-    "pointSize": (set(), {"Kirigami.Theme.defaultFont.pointSize", "Kirigami.Theme.smallFont.pointSize", "Kirigami.Theme.defaultFont.pointSize * 1.35"}),
+    "pointSize": (set(), {"Application.font.pointSize", "Application.font.pointSize * 0.9", "Application.font.pointSize * 1.35"}),        # in Fonts.qml, which everybody else asks
 }
 # what turns or breathes while something is awaited has times of its own, and the picture between start and sign-in keeps the pace of the start
 OTHER_TIMES = {"Busy.qml": {"duration": {"1000"}}, "Skeleton.qml": {"duration": {"700"}, r"easing\.type": {"Easing.InOutSine"}}, "Splash.qml": {"duration": {"700", "420", "250", "root.still", "root.stage >= 5"}}}
@@ -1714,9 +1714,10 @@ OTHER_TIMES = {"Busy.qml": {"duration": {"1000"}}, "Skeleton.qml": {"duration": 
 def test_a_file_keeps_to_the_measures_that_all_screens_share(file):
     """Seven pieces of work are one design only while nobody picks a corner, a time or a size of letters of their own."""
     text = re.sub(r"//[^\n]*", "", file.read_text())
+    assert "Kirigami.Theme.smallFont" not in text, "in the bar and its pop-ups KDE makes it smaller than anywhere else: Fonts.small"
     for name, (numbers, words) in MEASURES.items():
         words = words | OTHER_TIMES.get(file.name, {}).get(name, set())
-        for value in re.findall(rf"(?<![\w.]){name}: ([^;\n}}]+)", text):
+        for value in re.findall(rf"(?<![\w.]){name}: ([^;,\n}}]+)", text):
             for choice in re.split(r" \? | : ", value.strip()):
                 fits = float(choice) in numbers if re.fullmatch(r"[\d.]+", choice) else choice in words or re.fullmatch(r"!?[a-z]\w*(\.\w+)*", choice) and "Theme" not in choice
                 assert fits or choice in words, f"{name}: {value.strip()}"
