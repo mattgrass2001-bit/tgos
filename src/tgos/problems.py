@@ -24,6 +24,7 @@ import re
 import stat
 import tempfile
 import time
+import zlib
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -33,6 +34,8 @@ from .games import clean, shown_path
 FORMAT = "tgos-problem/1"
 KINDS_OF_USER, KINDS_OF_ROOT = ("game_quit", "graphics", "program"), ("system_crash",)
 KINDS = KINDS_OF_USER + KINDS_OF_ROOT
+LATER = re.compile(r"[a-z][a-z_]{0,40}")                # a kind that this version doesn't know: a later one wrote it, and somebody went back. It is shown by its title and its words
+LATER_FORMAT = re.compile(r"tgos-problem/[0-9]{1,4}")
 SYSTEM_DIR = Path("/var/lib/tgos/problems")
 USER_DIR = Path(".local/state/tgos/problems")      # below the home directory, or below $XDG_STATE_HOME
 ID = re.compile(r"[A-Za-z0-9-]{1,64}")
@@ -40,6 +43,7 @@ TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z", re.
 MAX_FILE = 64 * 1024
 MAX_FILES = 200              # per folder; a folder with more shows the newest by name, which holds the time
 KEEP = 50                    # the player's own reports that stay
+KEEP_PROGRAMS, KEEP_OF_ONE_PROGRAM = 15, 3      # ... and beside them those about other programs: some crash each day, and the reports about games stay
 KEEP_OF_ONE = 10             # ... and of them those about one game: one that restarts again and again does not push the others out
 OLDEST, AHEAD = 1577836800.0, 86400.0      # 2020, and a day from now: a report's time lies between them, or it is not read
 MAX_TITLE, MAX_SUMMARY, MAX_LINE = 160, 800, 600
@@ -85,6 +89,8 @@ def make_id(prefix: str, when: float) -> str:
     """An id that sorts by its time: "game-20261222T213000Z-warzone". `prefix` may hold a word for the end after a "/"."""
     head, _, tail = prefix.partition("/")
     stamp = dt.datetime.fromtimestamp(when, dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    if any(c.isalnum() and not c.isascii() for c in tail):         # nothing or little of such a name is left below, so a number stands for it
+        tail = f"{zlib.crc32(tail.encode('utf-8', 'replace')):08x} {tail}"
     tail = re.sub(r"[^a-z0-9]+", "-", tail.lower()).strip("-")
     return f"{head}-{stamp}{f'-{tail}' if tail else ''}"[:64].rstrip("-")
 
@@ -147,17 +153,17 @@ def as_text(p: Problem) -> str:
 
 def parse(data: object, file_id: str) -> Problem:
     """One report from its JSON object, every text cleaned and cut. ValueError if it is not a report of this format, or not of this file."""
-    if not isinstance(data, dict) or data.get("format") != FORMAT:
+    if not isinstance(data, dict) or not isinstance(data.get("format"), str) or not LATER_FORMAT.fullmatch(data["format"]):
         raise ValueError(f"not a report of the format {FORMAT}")
     if data.get("id") != file_id or not isinstance(file_id, str) or not ID.fullmatch(file_id):
         raise ValueError("its id is not the file's name")
     kind, when = data.get("kind"), data.get("time")
-    if not isinstance(kind, str) or kind not in KINDS:
+    if not isinstance(kind, str) or not LATER.fullmatch(kind):
         raise ValueError("of an unknown kind")
     if not isinstance(when, str) or not TIME.fullmatch(when):
         raise ValueError("it has no time")
     # Root wrote its report on this PC: a time ahead of now means only that the clock was wrong, then or now (E-760).
-    if seconds(when) < OLDEST or kind in KINDS_OF_USER and seconds(when) > time.time() + AHEAD:
+    if seconds(when) < OLDEST or kind not in KINDS_OF_ROOT and seconds(when) > time.time() + AHEAD:
         raise ValueError("its time is not a possible one")
     title, summary = data.get("title"), data.get("summary")
     if not isinstance(title, str) or not isinstance(summary, str) or not clean(title, MAX_TITLE):
@@ -211,7 +217,7 @@ def read_folder(folder: Path, owner: int, by_root: bool = False) -> tuple[list[P
                 if len(raw) > MAX_FILE:
                     raise ValueError("too large")
                 p = parse(strict_json_loads(raw.decode("utf-8")), name[:-5])
-                if p.kind not in (KINDS_OF_ROOT if by_root else KINDS_OF_USER):     # each folder has one writer, and that one writes only its own kinds
+                if p.kind in (KINDS_OF_USER if by_root else KINDS_OF_ROOT):         # each folder has one writer, and that one writes only its own kinds
                     raise ValueError("a report of this kind does not belong in this folder")
             except (OSError, ValueError) as exc:
                 bad.append(f"{clean(name)}: {clean(getattr(exc, 'strerror', None) or str(exc), 120)}")
@@ -267,10 +273,11 @@ def _write(folder: Path, name: str, data: bytes, sync: bool = False) -> None:
 
 
 def save(p: Problem, folder: Path, keep: int = KEEP, sync: bool = False) -> Path:
-    """Write a report and its text (`sync`: and wait for the disk, because the PC may be switched off next), and remove the player's oldest ones beyond `keep`, and beyond KEEP_OF_ONE of the same game. The new one always
+    """Write a report and its text (`sync`: and wait for the disk, because the PC may be switched off next), and remove the player's oldest ones beyond `keep`, and beyond KEEP_OF_ONE of the same game. Those about other programs are
+    counted by themselves. The new one always
     stays, and one with a time in the future goes first. Returns the JSON file."""
-    if not ID.fullmatch(p.id):
-        raise ValueError(f"not an id: {p.id!r}")
+    if not ID.fullmatch(p.id) or p.kind not in KINDS:
+        raise ValueError(f"not an id, or not a kind: {p.id!r}, {p.kind!r}")
     data = json.dumps(p.to_json(), indent=1, ensure_ascii=False).encode("utf-8", "replace")
     parse(strict_json_loads(data.decode("utf-8")), p.id)            # what the reader would refuse is not written
     if len(data) > MAX_FILE:
@@ -288,8 +295,12 @@ def save(p: Problem, folder: Path, keep: int = KEEP, sync: bool = False) -> Path
     limit = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(time.time() + AHEAD))
     newest = sorted(ids, key=lambda n: ("" if _age(n) > limit else _age(n), n), reverse=True)
     of = lambda n: n.partition(_age(n))[::2]  # noqa: E731 - what stands before the time and after it: the kind, and the game where its name has Latin letters
+    program = lambda n: n.startswith("program-")  # noqa: E731
+    if program(p.id):
+        keep = min(keep, KEEP_PROGRAMS)
+    newest = [n for n in newest if program(n) == program(p.id)]
     same = [n for n in newest if of(n) == of(p.id)]
-    for old in {*newest[max(0, keep - 1):], *same[KEEP_OF_ONE - 1:]}:
+    for old in {*newest[max(0, keep - 1):], *same[(KEEP_OF_ONE_PROGRAM if program(p.id) else KEEP_OF_ONE) - 1:]}:
         for end in (".json", ".txt"):
             (folder / f"{old}{end}").unlink(missing_ok=True)
     return folder / f"{p.id}.json"

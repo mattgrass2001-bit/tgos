@@ -35,7 +35,7 @@ from .games import clean
 from .problems import Problem, Section
 
 LINES = 2000              # kernel lines that are read at once, the newest first
-PICK = "amdgpu|i915|xe [0-9a-f]{4}:|NVRM|nvidia|Killed process|oom-kill:constraint=CONSTRAINT_MEMCG|PM: suspend exit"       # ... of these only: a card that hangs can come with thousands of lines about its slot
+PICK = "amdgpu|i915|xe [0-9a-f]{4}:|NVRM|nvidia|Killed process|oom-kill:constraint=|PM: suspend exit"       # ... of these only: a card that hangs can come with thousands of lines about its slot
 GAP = 60                  # seconds: lines about one card that come closer than this belong to the same stop
 AROUND = 180              # what is read around a stop to know how it went on
 DAY = 24 * 3600

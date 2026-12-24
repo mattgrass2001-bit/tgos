@@ -307,7 +307,7 @@ Easy Anti-Cheat's Linux part didn't load. Start the game again. If a small windo
 
 What you can do
 ---------------
-  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -380,11 +380,11 @@ Game X crashed after 70 seconds
 ===============================
 2026-12-16 05:04
 
-Easy Anti-Cheat had already let it start, so this looks like an ordinary crash. Start it again. If it keeps crashing, check the game's files in Steam.
+Easy Anti-Cheat had already let it start, so this looks like an ordinary crash. Start it again. If it keeps crashing, check the game's files in Steam. If you were just closing it, nothing's wrong: some games crash on the way out.
 
 What you can do
 ---------------
-  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -407,11 +407,11 @@ Game X crashed after 70 seconds
 ===============================
 2026-12-16 05:04
 
-Start it again. If it keeps crashing, check the game's files in Steam. Also: the memory protection (IOMMU) isn't on. Easy Anti-Cheat needs that.
+Start it again. If it keeps crashing, check the game's files in Steam. If you were just closing it, nothing's wrong: some games crash on the way out. Also: the memory protection (IOMMU) isn't on. Easy Anti-Cheat needs that.
 
 What you can do
 ---------------
-  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
   How to turn on the memory protection (IOMMU): If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
   To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
@@ -440,7 +440,7 @@ If you were just closing it, nothing's wrong: some games crash on the way out. I
 
 What you can do
 ---------------
-  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -466,7 +466,7 @@ That code usually means a crash. Start it again. If it keeps happening, check th
 
 What you can do
 ---------------
-  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
 
 Details
 -------
@@ -490,7 +490,7 @@ Easy Anti-Cheat had already let it start. Start it again. If it keeps happening,
 
 What you can do
 ---------------
-  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -636,11 +636,11 @@ Reason from: recorded. Saved, with a notice.
 =================================
 2026-12-16 05:04
 
-Start it again. If it keeps crashing, check the game's files in Steam.
+Start it again. If it keeps crashing, check the game's files in Steam. If you were just closing it, nothing's wrong: some games crash on the way out.
 
 What you can do
 ---------------
-  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -683,7 +683,7 @@ A file that it needs is most likely missing or damaged. Start it again. If that 
 What you can do
 ---------------
   This is the game's Linux version. To use its Windows version instead, open the game's Properties > Compatibility in Steam and choose a Proton version.
-  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
 
 Details
 -------
@@ -753,7 +753,7 @@ It left no error and no crash report. Start it again and watch for a message in 
 
 What you can do
 ---------------
-  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -779,13 +779,13 @@ It left no error. Start it again and watch for a message in the game's own windo
 
 What you can do
 ---------------
-  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
 -------
   It ran from 05:03:44 to 05:03:58.
-  This account couldn't read the system's list of crashes.
+  TGOS couldn't read the system's list of crashes.
   Easy Anti-Cheat wrote: "Easy Anti-Cheat successfully loaded in-game" (number 301).
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
@@ -805,13 +805,13 @@ It left no error. Start it again and watch for a message in the game's own windo
 
 What you can do
 ---------------
-  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
 -------
   It ran from 05:03:44 to 05:03:58.
-  This account couldn't read the system's list of crashes.
+  TGOS couldn't read the system's list of crashes.
   These are TGOS's own security checks of this PC, not the game's.
   ? Not clear: "Only signed drivers can be loaded" (K-2)
   (14 lines: Passed)
@@ -830,7 +830,7 @@ It left no error and no crash report. Start it again and watch for a message in 
 
 What you can do
 ---------------
-  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -855,7 +855,7 @@ Start it again. If it keeps happening, check the game's files in Steam. If you c
 
 What you can do
 ---------------
-  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -1061,7 +1061,7 @@ That's 3 times in a row. It left no error and no crash report. Start it again an
 
 What you can do
 ---------------
-  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -1086,7 +1086,7 @@ That can be why the game closed. Start it again. If it keeps happening, check th
 
 What you can do
 ---------------
-  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -1153,7 +1153,7 @@ It left no error and no crash report. Start it again and watch for a message in 
 
 What you can do
 ---------------
-  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -1199,7 +1199,7 @@ If you were just closing it, nothing's wrong: some games crash on the way out. I
 
 What you can do
 ---------------
-  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -1310,7 +1310,7 @@ Start it again. If it keeps happening, check the game's files in Steam. If you c
 
 What you can do
 ---------------
-  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -1369,6 +1369,107 @@ Details
   The system recorded that crash at 05:53:42.
   It ran from 05:03:44 to 05:53:44.
   Its launcher noted the code 1. A normal end is 0.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## The game crashed while it was cleaning up, after its work
+
+Reason from: recorded. Saved, no notice.
+
+```
+Game X crashed while it was closing
+===================================
+2026-12-16 05:05
+
+The game had already finished when it hit an error, so there's nothing you need to do. If it closed while you were playing, start it again. If it keeps happening, check the game's files in Steam.
+
+What you can do
+---------------
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
+  Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
+
+Details
+-------
+  The system recorded the crash (signal 11: the program used a wrong memory address).
+  It ran from 05:03:44 to 05:05:14 (90 seconds).
+  Easy Anti-Cheat left no message for this start.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## The program around the game crashed, which a player puts there
+
+Reason from: recorded. Saved, with a notice.
+
+```
+Game X closed after 90 seconds: "gamescope-wl" crashed
+======================================================
+2026-12-16 05:05
+
+"gamescope-wl", which runs around the game, crashed and took the game with it. Start it again. If it keeps happening, try it without that: in Steam, open the game's Properties > General and look at its launch options.
+
+Details
+-------
+  The system recorded the crash of "gamescope-wl" (signal 11: the program used a wrong memory address).
+  It ran from 05:03:44 to 05:05:14.
+  Easy Anti-Cheat left no message for this start.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## The rest of a game that had crashed was stopped with Steam's button
+
+Reason from: recorded. Saved, no notice.
+
+```
+Game X closed after 11 minutes: a part of it had crashed
+========================================================
+2026-12-16 05:14
+
+What was left of it was closed after that. Start it again. If it keeps happening, check the game's files in Steam.
+
+What you can do
+---------------
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
+  Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
+
+Details
+-------
+  It ran from 05:03:44 to 05:14:24.
+  One of its processes crashed at 05:10:24. That can also have been a helper that the game doesn't need.
+  Its launcher noted the code 143. A normal end is 0.
+  Easy Anti-Cheat left no message for this start.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## Steam's log has no exit code, and the PC records no crashes
+
+Reason from: unknown. Saved, with a notice.
+
+```
+Game X closed after 40 seconds without saying why
+=================================================
+2026-12-16 05:04
+
+Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.
+
+What you can do
+---------------
+  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
+  Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
+
+Details
+-------
+  It ran from 05:03:44 to 05:04:24.
+  Recording crashes is switched off on this PC.
+  Steam didn't write down how it ended.
+  Easy Anti-Cheat left no message for this start.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
   Measured at 04:48 on 2026-12-16.
@@ -1498,6 +1599,48 @@ Kate crashed
 2026-12-16 05:04
 
 It hit an error at 05:04 and had to stop. Start it again. If it keeps crashing, look for an update of it, or install it again. If you were just closing it, nothing's wrong.
+
+What you can do
+---------------
+  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  To report it to the people who make the program, send them what's under Details.
+
+Details
+-------
+  05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
+  The file that crashed: "/usr/bin/kate".
+  The technical record: run coredumpctl info 4000 in Konsole.
+```
+
+## The same program on a third day: the last notice about it
+
+```
+Kate crashed
+============
+2026-12-16 05:04
+
+It hit an error at 05:04 and had to stop. Start it again. If it keeps crashing, look for an update of it, or install it again. From now on, its crashes only show up under Problems.
+
+What you can do
+---------------
+  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  To report it to the people who make the program, send them what's under Details.
+
+Details
+-------
+  05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
+  The file that crashed: "/usr/bin/kate".
+  The technical record: run coredumpctl info 4000 in Konsole.
+```
+
+## A program that had finished, and crashed while it cleaned up (saved, no notice)
+
+```
+Kate crashed while closing
+==========================
+2026-12-16 05:04
+
+It had already finished when it hit an error at 05:04, so there's nothing you need to do. If it closed while you were using it, start it again. If it keeps happening, look for an update of it.
 
 What you can do
 ---------------

@@ -82,7 +82,7 @@ def test_two_looks_at_the_folders_differ_when_a_report_came(tmp_path, monkeypatc
     assert looks[0] == [] and [len(x) for x in looks] == [0, 1, 2, 2] and looks[2] != looks[3] == P.files(tmp_path, {})
 
 
-@pytest.mark.parametrize("change", [{"format": "tgos-problem/2"}, {"id": "other"}, {"kind": "x"}, {"kind": ["game_quit"]}, {"time": "yesterday"}, {"time": None},
+@pytest.mark.parametrize("change", [{"format": "tgos-report/1"}, {"id": "other"}, {"kind": "X y"}, {"kind": "system_crash"}, {"kind": ["game_quit"]}, {"time": "yesterday"}, {"time": None},
                                     {"title": ""}, {"title": 5}, {"summary": None}])
 def test_what_is_no_report_is_named_and_left_out(tmp_path, change):
     write(tmp_path, one().to_json() | change, name=one().id)

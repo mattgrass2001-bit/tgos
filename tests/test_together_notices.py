@@ -144,7 +144,7 @@ def every_notice(tmp_path, monkeypatch, shown) -> dict[str, tuple[str, str, int]
     assert "SecretGame.exe" in repr(stop)
     sent("the graphics card, in a game", W._tell_card(graphics.in_the_game(stop, "Reference Racer"), lambda: None))
     sent("the graphics card, at the login", W._tell_card(graphics.at_the_login(stop, True), lambda: None))
-    sent("a game that closed", W._tell(P.Problem("game_quit", "x", "", "Reference Racer closed after 9 seconds", "Why.")))
+    sent("a game that closed", W._tell_card(P.Problem("game_quit", "x", "", "Reference Racer closed after 9 seconds", "Why."), urgent=False))
 
     dh, calls = disks.load(), []
     monkeypatch.setattr(dh, "boot_id", lambda: disks.BOOT)
@@ -239,7 +239,7 @@ def longest_notices(tmp_path, monkeypatch, shown):
     for (name, (entries, k)), failing in itertools.product(ends.items(), (("SB-1", "K-3", "K-4", "K-5", "IO-1", "PM-2"), ("SB-1",), ("TPM-1", "IO-1"), ())):
         why, _ = games.of(entries, checks=games.failing(*failing, mode="general" if len(failing) > 2 else "protected"), **k)
         if why.notify:
-            yield sent(f"a game: {name}, {len(failing)} checks", W._tell(kept(P.Problem("game_quit", "x", P.utc(T0), why.title, why.summary))))
+            yield sent(f"a game: {name}, {len(failing)} checks", W._tell_card(kept(P.Problem("game_quit", "x", P.utc(T0), why.title, why.summary)), urgent=False))
 
     dh = disks.load()
     monkeypatch.setattr(dh, "boot_id", lambda: disks.BOOT)
