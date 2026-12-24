@@ -86,10 +86,12 @@ class Pc(kc.Pc):
             return 0, "".join(f"key {k}\n" for k in kc.VERSIONS[self.now][0]).strip()
         if command == "sudo cat /etc/containers/policy.json":
             return 0, json.dumps({"transports": {"docker": json.loads(kc.rules(kc.VERSIONS[self.now][0], {"transports": {"docker": {}}})[kc.RULE_FILES[1]])}})
-        if "ujust tgos-updates" in command:
+        if "ujust tgos-updates" in command and "updates back" not in command:
             self.staged = "dev-build" if "tgos-updates dev" in command else self.stable
         if m := re.search(r"bootc switch .*:(\S+) 2>&1", command):
             self.staged = "three" if m[1] == "0.1.4" else self.stable
+        if "bootc upgrade" in command and not set(kc.VERSIONS[self.now][0][:2]) & set(kc.VERSIONS[self.stable][1]):
+            return 0, FAILS % OTHER_KEY
         return (3 if "tgos status" in command else 0), ""
 
     def restart(self):
@@ -108,7 +110,7 @@ def play(tmp_path, fu, monkeypatch):  # noqa: F811
 
 
 REFUSED = {"the-registry-answers-with-old-or-wrong-data": ["two", "unsigned", "mixed-up"], "a-key-is-revoked-while-its-update-is-loaded": ["thief"], "off-during-two-changes-of-keys": ["four"],
-           "no-key-for-tested-versions-on-github": ["eight", "old-thief", "dev-thief"]}
+           "no-key-for-tested-versions-on-github": ["eight", "old-thief", "dev-thief"], "the-version-with-new-keys-is-withdrawn": ["old-thief"]}
 
 
 @pytest.mark.parametrize("case", REFUSED)

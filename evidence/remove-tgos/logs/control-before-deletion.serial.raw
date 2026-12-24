@@ -1,0 +1,4 @@
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0000 "Bazzite" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/\EFI\fedora\shimx64.efi
+BdsDxe: starting Boot0000 "Bazzite" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/\EFI\fedora\shimx64.efi
+TGOS-BOOT-PARTITION-FOUND: this is /boot/grub2/grub.cfg (stand-in for the TGOS boot menu)
+
