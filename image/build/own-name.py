@@ -246,7 +246,8 @@ def edit(root: Path) -> tuple[int, list[str]]:
     system["TGOS"] = system["TGOS_VERSION"] + (" pre-release" if re.search(r'^PRETTY_NAME="TGOS [0-9.]+ pre-release ', release, re.M) else "")
     for name, old, new, *times in EDITS:
         path, old, new = root / name, old.encode(), re.sub("@([A-Z_]+)@", lambda m: system[m[1]], new).encode()
-        if name == NVIDIA and not path.exists() or name == PORTAL_PROGRAM and path.resolve() == (root / LOOKS_PORTAL).resolve():
+        # the look puts a program of its own in the Portal's place and takes the Portal's autostart file away: its welcome opens instead (packaging/look/install.sh)
+        if name in (NVIDIA, AUTOSTART) and not path.exists() or name == PORTAL_PROGRAM and path.resolve() == (root / LOOKS_PORTAL).resolve():
             continue
         data = path.read_bytes() if path.is_file() and not path.is_symlink() else b""
         if data.count(old) != 1 and not (times == [EACH] and old in data):

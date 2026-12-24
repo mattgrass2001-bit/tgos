@@ -7757,7 +7757,8 @@ def the_system_says_its_own_name(v: Edge):
     """A person logs in for the first time. The window for the first steps, the greeting in a terminal, the page About this System and System Updater say TGOS, and that it is built on Bazzite; the updater's news
     are TGOS's, from GitHub (D-420). The pictures are for a person to look at."""
     v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; "
-          "mkdir -p ~/.config/autostart && cp /etc/skel/.config/autostart/bazzite-portal.desktop ~/.config/autostart/")     # what a new account has; the lab's own is made without /etc/skel
+          "mkdir -p ~/.config/autostart ~/.local/state/tgos; cp /etc/skel/.config/autostart/bazzite-portal.desktop ~/.config/autostart/ 2>/dev/null || echo waiting >~/.local/state/tgos/welcome")
+    # what a new account has; the lab's own is made without /etc/skel. With the look it is the welcome, without it Setup Portal
     v.off()
     v.start(MOUSE)
     type_the_password(v)
@@ -7765,9 +7766,9 @@ def the_system_says_its_own_name(v: Edge):
     wait(60)
     v.r.say(v.image())
     name = v.answer(THE_NAME)
-    v.r.check(v.yes("pgrep -u tgos -f '[y]afti_gtk.py' >/dev/null"), "the window for the first steps has opened by itself")
+    v.r.check(v.yes("pgrep -u tgos -f '[y]afti_gtk.py|[t]gos/welcome$' >/dev/null"), "the window for the first steps has opened by itself")
     v.picture("own-name-first-login")
-    v.out("pkill -u tgos -f '[y]afti_gtk.py'")
+    v.out("pkill -u tgos -f '[y]afti_gtk.py|[t]gos/welcome$'")
     greeting = v.answer(THE_GREETING)
     v.r.check("Welcome to TGOS" in greeting and "Handbook of Bazzite, which TGOS is built on" in greeting and "Welcome to Bazzite" not in greeting, f"the greeting in a terminal: {greeting}")
     shown = v.answer("/usr/libexec/bazzite-fetch-image")

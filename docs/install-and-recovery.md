@@ -336,9 +336,10 @@ Set up the firmware (§1) first.
      once by itself; that is expected. If this first start hangs, see the first row of [§7](#7-recovery).
    - Log in with your password ([picture](../evidence/M5/0.1.4/by-hand/11-login-screen.png)). Two small messages may come up at
      the lower right ([picture](../evidence/M5/0.1.5/by-hand/18-desktop-and-its-messages.png)): "Announcements" tells
-     about a change in the system. If "Some System Updates Failed" comes up, see §6. Close both. The window Setup Portal opens
-     (up to 0.1.10 "Bazzite Portal"), and Steam downloads its client (about 480 MB) and then asks you to sign in. For Wi-Fi, click the network icon at the
-     right end of the bar at the bottom.
+     about a change in the system. If "Some System Updates Failed" comes up, see §6. Close both. For Wi-Fi, click the network icon at the right end of the bar at the bottom.
+   - **From 0.9 on** a window greets each new account: pick light or dark, install Heroic if you want it, and see where the rest is. Close it whenever you like. Then
+     Steam downloads its client (about 480 MB) and asks you to sign in. Setup Portal is in the start menu. Up to 0.1.10 the Portal ("Bazzite Portal") and Steam open by
+     themselves.
    - **Since 0.1.9:** if this start does not meet the anti-cheat requirements,
      one more notice, "This PC doesn't meet the anti-cheat requirements" (up to 0.1.10 "TGOS: this PC does not ..."), says what is not met, for example "Secure
      Boot" (up to 0.1.10 with the name of the check, SB-1); a click on it opens the dashboard (§3), which says what to do. In General mode it says that a restart

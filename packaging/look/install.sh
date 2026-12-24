@@ -52,6 +52,38 @@ osd="$DESTDIR/usr/lib64/qt6/qml/org/kde/plasma/workspace/osd/qmldir"
 
 python3 -I -B "$HERE/names.py" "${DESTDIR:-/}"
 
+# the entry for choosing a graphics card is hidden now (names.py). The visible one, for a PC with more than one card (plasma-workspace/env/tgos-graphics-cards.sh)
+card=share/applications/cardwire-gui.desktop
+if [ -e "$DESTDIR/usr/$card" ]; then
+  mkdir -p "$DESTDIR/usr/share/tgos/graphics-cards/applications"
+  sed -e '/^NoDisplay=/d' -e 's/^Icon=.*/Icon=video-card-chooser/' -e 's/^Comment=.*/Comment=Choose which graphics card programs use/' "$DESTDIR/usr/$card" >"$DESTDIR/usr/share/tgos/graphics-cards/applications/cardwire-gui.desktop"
+fi
+
+# The first sign-in (usr/libexec/tgos/welcome): a new account gets Steam's autostart file at the end of the welcome, and Setup Portal opens from the menu only
+skel="$DESTDIR/etc/skel/.config/autostart"
+if [ -e "$skel/steam.desktop" ]; then
+  install -D -m 0644 "$skel/steam.desktop" "$DESTDIR/usr/share/tgos/steam-at-sign-in.desktop"
+  rm -f "$skel/steam.desktop"
+fi
+rm -f "$skel/bazzite-portal.desktop"
+
+# Boxes of the base that open on the desktop. Steam's first start waited for a press on OK before it downloaded anything: a notice says it now, and goes by itself. The other
+# two were GTK's boxes; KDialog's are those of every other program here. check.py knows each line, so a base that has it otherwise stops the build
+change() {  # change FILE [SED-EXPRESSION...]: each expression must find something, and the file says that it was changed
+  local file="$DESTDIR/$1" one; shift
+  [ -e "$file" ] && ! grep -q '^# Changed by The TGOS Authors' "$file" || return 0
+  for one in "$@"; do
+    sed -E "$one" "$file" | cmp -s - "$file" && { echo "packaging/look/install.sh: $file has no line for $one" >&2; exit 1; }
+    sed -E -i "$one" "$file"
+  done
+  sed -i '1a # Changed by The TGOS Authors on 2026-12-24: how it tells people something. The original: https://github.com/ublue-os/bazzite, Apache-2.0.' "$file"
+}
+change usr/bin/bazzite-steam-firstrun \
+  's/kdialog --title=Steam --icon=steam --msgbox="\$info_text"/notify-send --app-name=Steam --icon=steam --hint=string:desktop-entry:steam --expire-time=20000 Steam "$info_text" \&/' \
+  's/curl --http1\.1 -Ls /curl --http1.1 --max-time 10 -Ls /'
+change usr/bin/bazzite-steam-bpm 's/zenity --error --icon=bazzite-logo --text="\$\*"/kdialog --title Steam --icon steam --error "$*"/'
+change usr/libexec/bazzite-snapper-config 's/zenity --info --text=("[^"]*")/kdialog --title Snapshots --icon btrfs-assistant --msgbox \1/'
+
 # the base's own settings that name another look. /etc/xdg is what every account starts from
 python3 -I - "$DESTDIR" <<'PY'
 import re

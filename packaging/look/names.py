@@ -13,9 +13,12 @@ NAMES = {
     "org.kde.dolphin": "Files", "org.kde.konsole": "Terminal", "systemsettings": "Settings", "io.github.kolunmi.Bazaar": "Store", "org.kde.spectacle": "Screenshot", "org.kde.kwrite": "Text Editor",
     "org.kde.kate": "Code Editor", "org.kde.ark": "Archives", "org.kde.filelight": "Disk Usage", "org.kde.kfind": "Find Files", "org.kde.kinfocenter": "About This PC", "org.kde.khelpcenter": "Help",
     "org.kde.kwalletmanager": "Passwords", "org.kde.krdc": "Remote Desktop", "org.kde.krfb": "Desktop Sharing", "org.kde.plasma.emojier": "Emoji", "org.tgos.Dashboard": "Security",
+    "cardwire-gui": "Graphics Cards",
 }
 # tools for the people who write KDE, and a helper that has no window. They still start by their command
 HIDDEN = "org.kde.kdebugsettings", "org.kde.kjournaldbrowser", "org.kde.kmenuedit", "com.gerbilsoft.rom-properties.rp-config", "waydroid-container-restart"
+# and one that a PC with one graphics card has no use for. install.sh keeps a visible one, which plasma-workspace/env/tgos-graphics-cards.sh adds on a PC with more
+HIDDEN += "cardwire-gui",
 # where KDE's words are a whole sentence ("Dienstprogramm für Bildschirmfotos"), as short as the English name
 SHORT = {
     "Screenshot": {

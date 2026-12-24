@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome
+Exec=/usr/libexec/tgos/welcome
+Icon=org.tgos.Dashboard
+Terminal=false
+NoDisplay=true
