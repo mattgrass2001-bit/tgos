@@ -345,6 +345,7 @@ class ModeView:
     explanation: str
     basis_label: str = "MEASURED"
     source_check: str = "PM-1"
+    not_recorded: bool = False          # General mode, because a chip that is there did not record the last try of Protected Gaming Mode (D-460)
 
 
 @dataclass
@@ -1576,6 +1577,7 @@ def build_model(inp: Inputs) -> DashboardModel:
     platform = build_platform(by, meta)
     mode = build_mode(by) if status else ModeView("unknown", MODE_LABEL["unknown"], "unknown", "No status data.",
                                                   MODE_EXPLANATION["unknown"])
+    mode.not_recorded = mode.current == "general" and meta.get("last_protected_start_not_recorded") is True
     source = build_source(inp, meta, now)
     verdict = build_verdict(status, by, platform, gating, untrusted_source=inp.status_source == "testing", stale=source.stale)
     if source.stale:

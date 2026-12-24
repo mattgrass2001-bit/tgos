@@ -1102,11 +1102,12 @@ def without_a_vm(tmp_path, monkeypatch):
 
 class SilentChip:
     """KI-535: GRUB's choice for one start, and a chip that answers, is missing, or refuses once its program was ended. A Protected Gaming Mode start that cannot be measured says so, chooses General mode and restarts."""
-    FAULTS = "loops", "goes_back", "tells_nothing", "goes_on", "met", "keeps_general", "no_words", "no_restart", "starts_the_system", "names_boot", "keeps_the_update"
+    FAULTS = "loops", "goes_back", "tells_nothing", "goes_on", "met", "keeps_general", "no_words", "no_restart", "starts_the_system", "names_boot", "keeps_the_update", "counts", "forgets", "no_reason", "silent_tries", "waits", "has_a_chip", "slow"
 
     def __init__(self, v, monkeypatch, **change):
         assert set(change) <= set(self.FAULTS)
         self.v, self.faults, self.chosen, self.said, self.chip, self.on, self.ends, self.dead = v, change, "", "", True, True, False, False
+        self.mode = "protected"
         (v.dir / "run").mkdir()
         (v.dir / "run/swtpm.pid").write_text("4711")
         monkeypatch.setattr(ec.os, "kill", self.kill)
@@ -1123,7 +1124,11 @@ class SilentChip:
         return self.on
 
     def console(self, most=150, repeats=False):
-        return self.said
+        return self.said if self.shown_all() else self.said[:self.said.rindex("BdsDxe:")]
+
+    def shown_all(self):
+        """SLOW: the second start comes 140 s after the first."""
+        return not self.has("slow") or self.said.count("BdsDxe:") < 2 or ec.time.time() - self.since > 140
 
     def start(self, extra="", wait=True, sb="on", tpm="on", **env):
         self.on, self.chip, self.ends = True, tpm == "on", "reboot=shutdown" in extra
@@ -1135,27 +1140,31 @@ class SilentChip:
         self.begin()
 
     def begin(self):
+        self.since = ec.time.time()
         for _ in range(8):
             self.mode, self.chosen = ("general" if self.chosen else "protected"), ""
             self.said += "BdsDxe: starting Boot0001\nBooting `TGOS'\n]3008;type=boot\n"
             if self.mode == "general" or self.chip or self.has("goes_on"):
                 break
-            self.not_measured("isn't answering")
+            self.not_measured("The BIOS says this PC has a security chip (TPM), but it isn't answering")
+        if self.has("counts") and self.v.now == "older" and self.v.last == "before" and not self.chip:                # the count ended in the old version, which cannot help itself
+            self.mode = "protected"
         if self.dead:                                                             # each start of the update ends, and GRUB goes back; KEEPS_THE_UPDATE: its General mode is chosen at once
-            self.said, self.dead = "\n]3008;type=boot\nBooting `TGOS'\n" * (2 if self.has("keeps_the_update") else 5), False
+            self.said, self.dead = ("\n]3008;type=boot\nBooting `TGOS'\n" + ("" if self.has("silent_tries") else "TGOS tries the update again. If that doesn't help, the version before it comes back by itself.\n")) * (
+                2 if self.has("keeps_the_update") else 5), False
             self.mode = "general" if self.has("keeps_the_update") else "protected"
             self.v.now = "no-driver" if self.has("keeps_the_update") else self.v.now
-        if self.mode == "general" and (not self.chip and not self.has("goes_back") or self.has("keeps_general")):
+        if self.mode == "general" and self.v.now != "before" and (not self.chip and not self.has("goes_back") or self.has("keeps_general")):       # an older version does not stay there
             self.chosen = "tgos-general-0"
 
     def not_measured(self, why):
         if not self.has("no_words"):
-            self.said += f"This PC's security chip (TPM) {why}. Protected Gaming Mode needs it, so TGOS starts in General mode instead.\n"
+            self.said += f"{why}. Protected Gaming Mode needs it, so TGOS starts in General mode instead.\n"
         self.chosen = "" if self.has("loops") else "tgos-general-0"
 
     def kill(self, pid, signal):
         assert (pid, signal, self.ends) == (4711, 9, True)
-        self.not_measured("didn't record this start")
+        self.not_measured("This PC's security chip (TPM) didn't record this start")
         self.on = self.has("no_restart")
         self.said += "Reached target initrd-switch-root.target - Switch Root.\n" if self.has("starts_the_system") else ""
 
@@ -1167,11 +1176,22 @@ class SilentChip:
             self.restart()
             return 0, ""
         if command == "true":
-            return (0 if self.mode == "general" or self.chip or self.has("goes_on") else 255), ""
+            return (0 if (self.mode == "general" or self.chip or self.has("goes_on")) and self.shown_all() else 255), ""
         if command.startswith("cat /proc/cmdline"):
             return 0, f"quiet tgos.mode={self.mode}"
+        if command == "systemd-analyze":
+            return 0, f"Startup finished in 1.591s (kernel) + 11.631s (initrd) + 15.080s (userspace) = {'1min 48.303' if self.has('waits') else '28.303'}s"
+        if command.startswith("ls /sys/class/tpmrm"):
+            return 0, "tpmrm0" if self.chip or self.has("has_a_chip") else ""
+        if command == "grep ^OSTREE_VERSION= /usr/lib/os-release; sudo tgos mode general":
+            self.chosen = "tgos-general-0"
+            return 0, "OSTREE_VERSION='45.1-tgos.0.1.10'"
+        if command.endswith("| grep ^tgos_start_measured="):
+            return 0, "" if self.has("forgets") else f"tgos_start_measured={int(self.mode == 'protected')}"
         if command.startswith("sudo grub2-editenv - list"):
             return 0, f"next_entry={self.chosen}" if self.chosen else "" if "grep -v" in command else "boot_success=1"
+        if command == "sudo tgos mode status" and self.chip:
+            return 0, "Next boot: protected (default)" + ("" if self.has("no_reason") else " - The security chip (TPM) didn't record the last start in Protected Gaming Mode. If that happens again, the PC says so")
         if command == "sudo tgos mode status":
             return 0, "Next boot: general" + ("" if self.has("tells_nothing") else " - The BIOS says this PC has a security chip (TPM), but it isn't answering. Protected Gaming Mode needs it")
         if "/boot/loader/entries/*.conf /etc/fstab" in command:
@@ -2646,7 +2666,7 @@ def healthy(name, tmp_path, monkeypatch):
                "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops,
-               "a-security-chip-that-linux-cannot-use": lambda: SilentChip(v, monkeypatch), "a-security-chip-that-stops-answering": lambda: SilentChip(v, monkeypatch), "an-update-that-cannot-use-the-chip": lambda: SilentChip(v, monkeypatch),
+               "a-security-chip-that-linux-cannot-use": lambda: SilentChip(v, monkeypatch), "a-security-chip-that-stops-answering": lambda: SilentChip(v, monkeypatch), "an-update-that-cannot-use-the-chip": lambda: SilentChip(v, monkeypatch), "an-old-version-without-a-chip-gets-the-repair": lambda: SilentChip(v, monkeypatch),
                "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "an-open-network-with-the-name-of-the-one-at-home": lambda: SameName(v), "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
     return v
 
@@ -6134,8 +6154,12 @@ def finds(name, stand_in, change, says):
 
 @pytest.mark.parametrize("name, fault, says", [
     *(("a-security-chip-that-linux-cannot-use", *x) for x in ((None, None), ("loops", "(at most 2)"), ("goes_back", "the next start is General mode again"), ("tells_nothing", "`tgos mode status` says why"),
-                                                               ("goes_on", "it runs in General mode"), ("met", "tgos status says not met"), ("keeps_general", "nothing is chosen for the next start any more"), ("names_boot", "only /etc/fstab names /boot"))),
-    *(("an-update-that-cannot-use-the-chip", *x) for x in ((None, None), ("keeps_the_update", "the update's four starts end"), ("names_boot", "only /etc/fstab names /boot"))),
+                                                               ("goes_on", "it runs in General mode"), ("met", "tgos status says not met"), ("keeps_general", "nothing is chosen for the next start any more"), ("names_boot", "only /etc/fstab names /boot"), ("forgets", "it is noted that the chip recorded this start"),
+                                                               ("no_reason", "`tgos mode status` says why this is General mode"), ("no_words", "the start that ends says why"), ("waits", "waits for the chip for 10 s only"),
+                                                               ("slow", "it takes 141 s"), ("has_a_chip", "Linux has none"))),
+    *(("an-update-that-cannot-use-the-chip", *x) for x in ((None, None), ("keeps_the_update", "the update's four starts end"), ("names_boot", "only /etc/fstab names /boot"), ("silent_tries", "each of the four says so"),
+                                                            ("forgets", "before the update: it is noted"))),
+    *(("an-old-version-without-a-chip-gets-the-repair", *x) for x in ((None, None), ("loops", "the PC comes to rest"), ("counts", "the PC comes to rest"), ("goes_back", "the next start is General mode again"))),
     *(("a-security-chip-that-stops-answering", *x) for x in ((None, None), ("no_words", "it says so, and that General mode comes next"), ("no_restart", "ends with a restart"), ("loops", "the PC comes to rest"),
                                                               ("starts_the_system", "nothing of the system was started"), ("keeps_general", "nothing is chosen for the next start any more")))])
 def test_the_lab_sees_a_pc_that_does_not_cope_with_a_silent_chip(name, fault, says, tmp_path, monkeypatch):
@@ -6144,6 +6168,8 @@ def test_the_lab_sees_a_pc_that_does_not_cope_with_a_silent_chip(name, fault, sa
     now = [time.time()]
     monkeypatch.setattr(ec.time, "time", lambda: now[0])
     monkeypatch.setattr(ec.time, "sleep", lambda s: now.__setitem__(0, now[0] + s))
+    if ec.CASES[name][4]:
+        v.now = v.next = v.last = "before"
     v.disks = SilentChip(v, monkeypatch, **({fault: True} if fault else {}))
     finds(name, v.disks, fault, says)
 

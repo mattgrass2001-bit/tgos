@@ -372,4 +372,5 @@ def test_a_chip_that_gives_no_answer_stops_the_switch(tmp_path, root, capsys, ta
     assert sw.main(["--yes"], pc, input, tmp_path) == (1 if silent else 0)
     said = capsys.readouterr().out
     assert ("Stop: The BIOS says this PC has a security chip (TPM), but it isn't answering." in said) is silent and ("Nothing was changed." in said) is silent
+    assert not silent or 0 < said.index("get its BitLocker recovery key before you do that") - said.index("turn the TPM off")          # Windows may ask for it after that
     assert (pc.at_switch is None) is silent

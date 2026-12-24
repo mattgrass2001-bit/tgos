@@ -437,9 +437,13 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - Restart into Protected Gaming Mode: it uses the strictest setting.
 
+- Protected Gaming Mode uses the strictest setting.
+
 - Restart the PC normally. If this comes back, the normal start of TGOS has lost a protection setting: in Konsole, run `ujust tgos-restore-parameters`. Then restart.
 
 - If the security chip (TPM) still isn't answering, the PC says so and restarts in General mode again.
+
+- The security chip (TPM) didn't record the last start in Protected Gaming Mode. If that happens again, the PC says so and restarts in General mode
 
 - TGOS stays in it until the security chip (TPM) answers.
 

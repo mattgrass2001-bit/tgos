@@ -11,6 +11,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 from test_bootentries import system  # noqa: F401  (fixture)
 from tgos import bootentries as be
@@ -23,6 +24,7 @@ UUID = "3f0c9a52-6c1e-4a57-9d0e-5a3a2f0b7c11"
 OSTREE = "ostree=/ostree/boot.1/default/{}/0"
 A, B = "a" * 64, "b" * 64
 SYSTEM, LOCKED = "7be1d5de-0f7c-4a5e-8a35-1f2a77c0d9e4", "c2a4b8f0-3a57-4d5e-9a6c-0b6d0f3e1a27"
+OTHER_LOCKED = "5d0e6f3a-88c1-4b7e-b1a9-2f4c9e7d6b50"
 SILENT = "The BIOS says this PC has a security chip (TPM), but it isn't answering."
 REFUSED = "This PC's security chip (TPM) didn't record this start."
 
@@ -45,8 +47,8 @@ class PC:
         self.menu.write_text("# a line of somebody's own\n" + be.render_block([entry(0, A), entry(1, B)]))
         (self.boot / "loader.0/entries").mkdir(parents=True)
         (self.boot / "loader").symlink_to("loader.0")
-        for n in (1, 2):
-            (self.boot / f"loader.0/entries/ostree-{n}.conf").write_text(f"title TGOS {n}\n")
+        for n, of in ((2, A), (1, B)):
+            (self.boot / f"loader.0/entries/ostree-{n}.conf").write_text(f"title TGOS {n}\noptions root=UUID=x rw {OSTREE.format(of)} tgos.mode=protected\nlinux /vmlinuz\n")
         self.cmdline = f"BOOT_IMAGE=(hd0,gpt2)/vmlinuz root=UUID=x rw boot=UUID={UUID} {OSTREE.format(A)} tgos.mode=protected"
         self.fstab: str | None = None
         self.table, self.chip = True, False
@@ -59,8 +61,10 @@ class PC:
         self.nodes, self.block = tmp_path / "dev", tmp_path / "block"
         self.nodes.mkdir()
         self.block.mkdir()
-        self.stand_in("mount")
-        self.stand_in("umount")
+        self.at = tmp_path / "run/tgos-boot"                              # the folder that the script mounts it on. The initramfs does not bring it
+        self.stand_in("mount", f'[ -d "${{!#}}" ] && rmdir "${{!#}}" && ln -s {self.boot} "${{!#}}"')
+        self.stand_in("umount", '[ -L "$1" ] && rm "$1" && mkdir "$1"')
+        self.stand_in("blockdev")
         self.stand_in("sleep")
         self.stand_in("plymouth")
         self.stand_in("timeout", 'shift 3; exec "$@"')
@@ -95,7 +99,7 @@ class PC:
         if self.fstab is not None:
             (self.root / "fstab").write_text(self.fstab)
         for name, new in (("TPM2_TABLE", table), ("CHIPS", chips), ("CMDLINE", self.root / "cmdline"), ("FSTAB", self.root / "fstab"), ("DEVICES", self.disks),
-                          ("PARTITIONS", self.block), ("NODES", self.nodes), ("BOOT", self.boot), ("SCREEN", self.root / "screen")):
+                          ("PARTITIONS", self.block), ("NODES", self.nodes), ("BOOT", self.at), ("SCREEN", self.root / "screen")):
             text, n = re.subn(rf"^{name}=\S+", f"{name}={new}", text, flags=re.M)
             assert n == 1, name
         assert text.count('[ -b "$device" ]') == 1 and text.count("> /dev/kmsg") == 1
@@ -125,9 +129,9 @@ def test_without_an_answer_the_next_start_is_general_mode_of_the_same_version(pc
     pc.cmdline = pc.cmdline.replace(OSTREE.format(A), OSTREE.format(of))
     before = md.read_grubenv(pc.env)
     assert pc.run() == chosen
-    assert md.read_grubenv(pc.env) == {**before, "next_entry": chosen}
+    assert md.read_grubenv(pc.env) == {**before, "tgos_start_measured": "0", "next_entry": chosen}
     data = pc.env.read_bytes()
-    assert data == md.render_grubenv({**before, "next_entry": chosen}) and len(data) == 1024
+    assert data == md.render_grubenv({**before, "tgos_start_measured": "0", "next_entry": chosen}) and len(data) == 1024
 
 
 def test_it_is_written_in_place(pc):
@@ -140,7 +144,7 @@ def test_it_is_written_in_place(pc):
 def test_the_disk_with_boot_is_mounted_for_the_moment_only(pc):
     pc.run()
     calls = pc.read("calls").splitlines()
-    assert calls[0] == f"mount -o nosuid\\,nodev\\,noexec {pc.disks / UUID} {pc.boot}" and calls[1] == f"umount {pc.boot}", calls
+    assert calls[0] == f"mount -o nosuid\\,nodev\\,noexec {pc.disks / UUID} {pc.at}" and calls[1] == f"umount {pc.at}", calls
 
 
 @pytest.mark.parametrize("fstab, found", [
@@ -183,17 +187,62 @@ def test_the_barrier_fails_before_the_system_is_mounted_and_boot_is_found_beside
     pc.chip = True
     boot = installed_from_the_iso(pc, locked)
     assert pc.run() == "tgos-general-0" and "TGOS starts in General mode instead" in pc.read("screen")
-    mounts = [c for c in pc.read("calls").splitlines() if "mount" in c]
-    node = next(p for p in pc.block.iterdir() if p.name == boot.name).name
-    assert mounts == [f"mount -t ext4 -o ro\\,noload\\,nosuid\\,nodev\\,noexec {pc.nodes / node} {pc.boot}", f"umount {pc.boot}",
-                      f"mount -o nosuid\\,nodev\\,noexec {pc.nodes / node} {pc.boot}", f"umount {pc.boot}"]
+    done = [c for c in pc.read("calls").splitlines() if c.startswith(("mount", "umount", "blockdev"))]
+    assert done == [f"blockdev --setro {boot}", f"mount -t ext4 -o ro\\,noload\\,nosuid\\,nodev\\,noexec {boot} {pc.at}", f"umount {pc.at}", f"blockdev --setrw {boot}",
+                    f"mount -o nosuid\\,nodev\\,noexec {boot} {pc.at}", f"umount {pc.at}"]
 
 
-@pytest.mark.parametrize("what", ["another system's partition", "no such partition", "GRUB says nothing", "a disk without partitions", "the system never comes", "not an ext4 file system"])
+def test_every_encrypted_disk_is_looked_at_and_only_the_one_with_boot_is_written_to(pc):
+    """Second review of D-460: the data disk of a PC can be encrypted too, and its word can stand first. A partition with the same number is there as well, of another system."""
+    boot = installed_from_the_iso(pc, locked=True)
+    other = pc.partition("sdb", "sdb2", 2)
+    pc.partition("sdb", "sdb4", 4, OTHER_LOCKED)
+    pc.cmdline = pc.cmdline.replace("rd.luks.uuid=", f"rd.luks.uuid=luks-{OTHER_LOCKED} rd.luks.uuid=", 1)
+    menu = pc.boot / "loader.0/entries"
+    shown = pc.root / "entries"
+    pc.stand_in("mount", f'case "$*" in *{other}*) mv {menu} {shown} ;; *) [ ! -d {shown} ] || mv {shown} {menu} ;; esac; rmdir "${{!#}}" && ln -s {pc.boot} "${{!#}}"')           # what lies on each of the two
+    assert pc.run() == "tgos-general-0"
+    done = [c for c in pc.read("calls").splitlines() if c.startswith(("mount", "umount", "blockdev"))]
+    assert done[:4] == [f"blockdev --setro {other}", f"mount -t ext4 -o ro\\,noload\\,nosuid\\,nodev\\,noexec {other} {pc.at}", f"umount {pc.at}", f"blockdev --setrw {other}"]
+    assert not [c for c in done[4:] if str(other) in c] and done[-2] == f"mount -o nosuid\\,nodev\\,noexec {boot} {pc.at}"
+
+
+def test_all_disks_together_are_waited_for_no_longer_than_one(pc):
+    installed_from_the_iso(pc, locked=True)
+    for u in (LOCKED, OTHER_LOCKED):
+        (pc.disks / u).unlink(missing_ok=True)
+    pc.cmdline = pc.cmdline.replace("rd.luks.uuid=", f"rd.luks.uuid=luks-{OTHER_LOCKED} rd.luks.uuid=", 1)
+    assert pc.run() == "" and pc.read("calls").splitlines().count("sleep 1") == 30 + 30
+
+
+def test_its_own_boot_is_known_by_its_menu_also_where_general_mode_is_not_in_it(pc):
+    """Second review of D-460: at the very first start after an installation from the ISO, no General mode entry is written yet. The message sent the player to one."""
+    installed_from_the_iso(pc)
+    pc.menu.unlink()
+    before = pc.env.read_bytes()
+    assert pc.run() == "" and pc.env.read_bytes() == before and "Then choose another entry in the boot menu." in pc.read("screen")
+
+
+@pytest.mark.parametrize("program", ["blockdev", "umount"])
+def test_a_partition_that_cannot_be_made_read_only_first_is_left_alone(pc, program):
+    installed_from_the_iso(pc)
+    pc.stand_in(program, "exit 1")
+    before = pc.env.read_bytes()
+    assert pc.run() == "" and pc.env.read_bytes() == before
+    calls = [c for c in pc.read("calls").splitlines() if c.startswith("mount ")]
+    assert not [c for c in calls if "ro\\,noload" not in c] and len(calls) == (program == "umount")
+
+
+@pytest.mark.parametrize("what", ["another system's partition", "a longer word", "a title that says it", "no such partition", "GRUB says nothing", "a disk without partitions", "the system never comes", "not an ext4 file system"])
 def test_a_partition_that_is_not_tgos_own_boot_is_never_written_to(pc, what):
     installed_from_the_iso(pc)
-    if what == "another system's partition":                            # /boot is on the other disk
-        pc.menu.write_text(pc.menu.read_text().replace(A, "c" * 64))
+    if what == "another system's partition":                            # another TGOS or Bazzite, whose /boot has the same number
+        for f in (*(pc.boot / "loader.0/entries").iterdir(), pc.menu):
+            f.write_text(f.read_text().replace(A, "c" * 64))
+    elif what == "a longer word":
+        (f := pc.boot / "loader.0/entries/ostree-2.conf").write_text(f.read_text().replace(f"{A}/0 ", f"{A}/01 "))
+    elif what == "a title that says it":
+        (f := pc.boot / "loader.0/entries/ostree-2.conf").write_text(f"title options {OSTREE.format(A)}\n")
     elif what == "no such partition":
         pc.cmdline = pc.cmdline.replace("gpt2", "gpt7")
     elif what == "GRUB says nothing":
@@ -230,18 +279,31 @@ def test_a_system_whose_init_does_not_open_is_left_to_grubs_count(pc):
 @pytest.mark.parametrize("count", ["3", "1", "0"])
 def test_an_updates_first_starts_wait_for_the_end_of_grubs_count(pc, count, name, chip):
     """An update whose kernel has no driver for this chip looks like a chip that gives no answer. The version is the reason then, and at the end of the count GRUB starts
-    the previous one, where Protected Gaming Mode works (D-112; review of D-460)."""
+    the previous one, where Protected Gaming Mode works (D-112; review of D-460). Each of these starts says so, for ten seconds."""
     pc.chip = chip
-    pc.env.write_bytes(before := md.render_grubenv({"boot_counter": count, "boot_success": "0", "tgos_counted": name}))
+    pc.env.write_bytes(before := md.render_grubenv({"boot_counter": count, "tgos_start_measured": "1", "boot_success": "0", "tgos_counted": name}))
     assert pc.run() == "" and pc.env.read_bytes() == before
-    assert not pc.read("screen") and "GRUB counts the first starts of this update" in pc.read("kmsg") and "sleep" not in pc.read("calls")
+    assert pc.read("screen") == (f"\n{REFUSED if chip else SILENT}\nTGOS tries the update again. If that doesn't help, the version before it comes back by itself.\n"
+                                 "The PC restarts in 10 seconds.\n")
+    assert pc.read("calls").splitlines().count("sleep 1") == 10
+
+
+@pytest.mark.parametrize("chip", [False, True])
+@pytest.mark.parametrize("measured", [None, "0", ""])
+def test_an_update_is_not_left_to_the_count_where_no_start_was_recorded_before(pc, chip, measured):
+    """Second review of D-460. The count ends in the version before. If that is 0.1.10, it restarts without end on a PC with a silent chip: this update is the way out. And a chip
+    that refuses in every version would throw out every update."""
+    pc.chip = chip
+    env = {"boot_counter": "3", "boot_success": "0", "tgos_counted": f"sha256:{B}"} | ({"tgos_start_measured": measured} if measured is not None else {})
+    pc.env.write_bytes(md.render_grubenv(env))
+    assert pc.run() == "tgos-general-0" and md.read_grubenv(pc.env) == {**env, "tgos_start_measured": "0", "next_entry": "tgos-general-0"}
 
 
 def test_an_update_that_never_reached_the_menu_is_not_waited_for(pc):
     """The count starts just before ostree writes the update's entry. After a power cut in between, the one version there is would be counted, and the end of the count is GRUB's second
     entry, the firmware's settings, at every start from then on (D-176)."""
-    (pc.boot / "loader/entries/ostree-2.conf").unlink()
-    pc.env.write_bytes(md.render_grubenv({"boot_counter": "3", "boot_success": "0", "tgos_counted": f"sha256:{B}"}))
+    (pc.boot / "loader/entries/ostree-1.conf").unlink()
+    pc.env.write_bytes(md.render_grubenv({"tgos_start_measured": "1", "boot_counter": "3", "boot_success": "0", "tgos_counted": f"sha256:{B}"}))
     assert pc.run() == "tgos-general-0"
 
 
@@ -252,16 +314,18 @@ def test_no_other_count_is_waited_for(pc, chip, name, order):
     """TGOS counts each start of a version that works, too (D-135, D-176). The chip is the reason then, and the previous version may have no way out of its own: 0.1.10 restarts
     without end. A count without a name is greenboot's, after a check that failed; on a PC with one version its end is the firmware's settings (KI-227)."""
     pc.chip = chip
-    env = {"boot_counter": "3", "boot_success": "0"} | ({"tgos_counted": name} if name is not None else {})
+    env = {"boot_counter": "3", "boot_success": "0", "tgos_start_measured": "1"} | ({"tgos_counted": name} if name is not None else {})
     pc.env.write_bytes(md.render_grubenv(dict(list(env.items())[::order])))
-    assert pc.run() == "tgos-general-0" and md.read_grubenv(pc.env) == {**env, "next_entry": "tgos-general-0"}
+    assert pc.run() == "tgos-general-0" and md.read_grubenv(pc.env) == {**env, "tgos_start_measured": "0", "next_entry": "tgos-general-0"}
 
 
-@pytest.mark.parametrize("env", [{}, {"boot_counter": "-1"}, {"boot_counter": "-2"}])
+@pytest.mark.parametrize("env", [{}, {"boot_counter": "-1"}, {"boot_counter": "-2"}, {"boot_counter": "-1", "tgos_counted": f"sha256:{B}", "tgos_start_measured": "1"},
+                                 {"next_entry": "", "tgos_start_measured": "0"}])
 def test_a_chip_that_refuses_ends_in_general_mode_when_nothing_counts(pc, env):
     pc.chip = True
     pc.env.write_bytes(md.render_grubenv({**env, "boot_success": "0"}))
     assert pc.run() == "tgos-general-0" and pc.read("screen").strip().startswith(REFUSED)
+    assert pc.env.read_bytes().count(b"next_entry=") == pc.env.read_bytes().count(b"tgos_start_measured=") == 1          # GRUB leaves an empty one after each chosen start
 
 
 # --- when it cannot be written ----------------------------------------------------------------------------------------------------------
@@ -285,7 +349,7 @@ def spoil(pc: PC, how: str):
     elif how == "short":
         pc.env.write_bytes(pc.env.read_bytes()[:900])
     elif how == "full":
-        pc.env.write_bytes(md.render_grubenv({"x": "y" * 985}))
+        pc.env.write_bytes(md.render_grubenv({"x": "y" * 960}))
     elif how == "no mount":
         pc.stand_in("mount", "exit 32")
     elif how == "no umount":
@@ -301,6 +365,14 @@ def test_what_cannot_be_chosen_is_asked_for(pc, how):
         assert (pc.env.read_bytes() if pc.env.exists() else None) == before
     other = "another entry" if how in ("no entry", "another version's entry", "a longer word", "a strange id") else "General mode"       # the menu has none for this version
     assert pc.read("screen") == f"\n{SILENT}\nProtected Gaming Mode can't start without it.\nThe PC restarts in 30 seconds. Then choose {other} in the boot menu.\n"
+
+
+@pytest.mark.parametrize("room", [0, 1])
+def test_the_longest_text_that_fits_is_written_and_one_letter_more_is_not(pc, room):
+    line = len("tgos_start_measured=0\nnext_entry=tgos-general-0\n")
+    pc.env.write_bytes(md.render_grubenv({"x": "y" * (1024 - len(md.SIGNATURE) - len("x=\n") - line + room)}))
+    assert pc.run() == ("" if room else "tgos-general-0")
+    assert len(pc.env.read_bytes()) == 1024
 
 
 # --- what it says -----------------------------------------------------------------------------------------------------------------------
@@ -327,6 +399,23 @@ def test_a_start_picture_that_comes_late_shows_it_too_and_none_does_no_harm(pc):
     assert "display-message" not in pc.read("calls") and pc.read("calls").count("sleep 1") == 30
 
 
+def test_a_start_picture_that_hangs_does_not_hold_the_restart_up(pc):
+    """Second review of D-460: five seconds for each try, thirty times, went over systemd's 90, and General mode's text stood there for as long. The wait is taken off the thirty."""
+    pc.stand_in("timeout", "exit 137")                                   # what coreutils' timeout -s KILL says about a program that it had to end
+    assert pc.run() == "tgos-general-0"
+    calls = pc.read("calls").splitlines()
+    tries, waits = len([c for c in calls if c.startswith("timeout -s KILL 5 plymouth")]), calls.count("sleep 1")
+    assert tries == waits == 5 and 5 * tries + waits == 30
+
+
+def test_without_any_word_of_a_chip_none_is_spoken_of(pc):
+    """Second review of D-460: the program that records can end for another reason, also on a PC without a TPM. "Your BIOS says" was wrong there."""
+    pc.table = False
+    assert pc.run() == "tgos-general-0"
+    said = pc.read("screen")
+    assert said.startswith("\nTGOS couldn't record this start.\n") and "chip" not in said and "BIOS" not in said
+
+
 def test_it_claims_no_chip_and_no_measurement():
     """Rule 2: nothing of it may be read as a result. It extends no PCR, and the words that a verifier reads are not in it."""
     text = SCRIPT.read_text()
@@ -351,7 +440,7 @@ def test_only_what_the_initrd_brings_is_run():
     code = "\n".join(x for x in SCRIPT.read_text().splitlines() if not x.lstrip().startswith("#"))
     assert re.findall(r"/sysroot\S*", code) == ["/sysroot/etc/fstab"]
     setup = (PIN / "module-setup.sh").read_text()
-    for program in ("sleep", "timeout", "mount", "umount", "plymouth"):
+    for program in ("sleep", "timeout", "mount", "umount", "blockdev", "plymouth"):
         assert re.search(rf"^\s+inst_multiple .*\b{program}\b", setup, re.M) and re.search(rf"^\s+for b in .*\b{program}\b", setup, re.M), program
 
 
@@ -361,11 +450,13 @@ def cmdline(tmp_path: Path, mode: str) -> Path:
     return tmp_path / "running"
 
 
-def stay(system, tmp_path, mode="general", silent=True) -> list[str]:  # noqa: F811
+def stay(system, tmp_path, mode="general", silent=True, table=True) -> list[str]:  # noqa: F811
     boot, sysroot, _ = system
     if not (boot / be.CUSTOM_CFG_REL).exists():
         be.regenerate(boot, sysroot, remount=lambda p: p)                # as tgos-bootentries.service does earlier in every start
-    return md.after_check(boot, sysroot, cmdline(tmp_path, mode), remount=lambda p: p, silent=lambda: silent)
+    names = tmp_path / "TPM2-table"
+    names.touch() if table else names.unlink(missing_ok=True)
+    return md.after_check(boot, sysroot, cmdline(tmp_path, mode), remount=lambda p: p, silent=lambda: silent, table=names, chosen=tmp_path / "chosen")
 
 
 def test_general_mode_stays_while_the_chip_gives_no_answer(system, tmp_path):  # noqa: F811
@@ -379,7 +470,36 @@ def test_general_mode_stays_while_the_chip_gives_no_answer(system, tmp_path):  #
 def test_a_chip_that_answers_or_another_start_ends_it(system, tmp_path, mode, silent):  # noqa: F811
     boot, _, _ = system
     assert stay(system, tmp_path, mode, silent) == []
-    assert "next_entry" not in md.read_grubenv(md.grubenv_path(boot))
+    assert not {"next_entry", "tgos_start_measured"} & set(md.read_grubenv(md.grubenv_path(boot)))
+
+
+def test_a_recorded_start_is_noted_once_and_nothing_else_is_noted(system, tmp_path):  # noqa: F811
+    """The word on which an update's first starts are left to GRUB's count. A start that was not recorded never gets here in Protected Gaming Mode."""
+    boot, _, _ = system
+    path = md.grubenv_path(boot)
+    for mode, silent, table in (("general", False, True), ("unmarked", False, True), ("protected", False, False), ("protected", True, True)):
+        assert stay(system, tmp_path, mode, silent, table) == [] or mode == "general"
+        assert "tgos_start_measured" not in md.read_grubenv(path), (mode, silent, table)
+    path.write_bytes(md.render_grubenv({"boot_success": "1", "tgos_start_measured": "0", "x": "1"}))
+    assert "recorded this start" in stay(system, tmp_path, "protected", False)[-1]
+    assert md.read_grubenv(path) == {"boot_success": "1", "tgos_start_measured": "1", "x": "1"}
+    assert stay(system, tmp_path, "protected", False) == []
+    assert "tgos_start_measured=1) measured=1" in SCRIPT.read_text() and md.MEASURED == "tgos_start_measured"
+
+
+def test_protected_gaming_mode_chosen_by_a_person_in_this_start_stays_chosen(system, tmp_path):  # noqa: F811
+    """Second review of D-460: `tgos mode protected` before greenboot's check had passed was turned round by it. The command had promised the try."""
+    boot, sysroot, _ = system
+    chosen = tmp_path / "chosen"
+    stay(system, tmp_path, "protected", True)                           # the menu's entries are there
+    def choose(target, silent): return md.select(target, boot, sysroot, remount=lambda p: p, silent=lambda: silent, chosen=chosen)
+    choose("protected", True)
+    assert chosen.exists() and stay(system, tmp_path) == [] and "next_entry" not in md.read_grubenv(md.grubenv_path(boot))
+    choose("general", True)
+    assert not chosen.exists()
+    choose("protected", False)                                          # the chip answers: nothing would turn it round
+    assert not chosen.exists()
+    assert "chosen=CHOSEN" in Path(md.__file__).read_text() and str(md.CHOSEN).startswith("/run/")       # gone with this start
 
 
 def test_a_choice_of_a_person_stays(system, tmp_path):  # noqa: F811
@@ -420,9 +540,57 @@ def test_it_is_chosen_only_after_the_check_has_passed():
 def test_the_status_says_why_the_next_start_is_general_mode(system, tmp_path):  # noqa: F811
     boot, sysroot, _ = system
     stay(system, tmp_path)
-    for silent, note in ((True, "The BIOS says this PC has a security chip (TPM), but it isn't answering. Protected Gaming Mode needs it"), (False, "")):
+    for silent, note in ((True, "The BIOS says this PC has a security chip (TPM), but it isn't answering. Protected Gaming Mode needs it. `ujust tgos-status` says what to do"), (False, "")):
         nxt = md.status(boot, sysroot, cmdline(tmp_path, "general"), silent=lambda s=silent: s)["next_boot"]
         assert (nxt["mode"], nxt["note"]) == ("general", note)
+
+
+def test_the_status_says_why_this_start_was_general_mode_where_the_chip_refused(system, tmp_path):  # noqa: F811
+    """Second review of D-460: a chip that is there and refuses each measurement leads to General mode again and again, and nothing in the running system named it."""
+    boot, sysroot, _ = system
+    stay(system, tmp_path, "protected", False, table=False)
+    path = md.grubenv_path(boot)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    for noted, mode, silent, note in (("0", "general", False, md.NOT_RECORDED), ("1", "general", False, ""), (None, "general", False, ""), ("0", "protected", False, ""),
+                                      ("0", "general", True, md.COMES_BACK.rstrip("."))):
+        path.write_bytes(md.render_grubenv({"tgos_start_measured": noted} if noted else {}))
+        nxt = md.status(boot, sysroot, cmdline(tmp_path, mode), silent=lambda s=silent: s)["next_boot"]
+        assert (nxt["mode"], nxt["note"]) == ("protected", note), (noted, mode, silent)
+        assert md.not_recorded(boot, cmdline(tmp_path, mode), lambda s=silent: s) is (note == md.NOT_RECORDED)
+    path.write_bytes(b"x")
+    assert md.not_recorded(boot, cmdline(tmp_path, "general"), lambda: False) is False                     # and no error: the dashboard asks it
+
+
+@pytest.mark.parametrize("silent", [True, False])
+def test_the_command_itself_looks_at_the_chip(system, tmp_path, monkeypatch, capsys, silent):  # noqa: F811
+    """Second review of D-460: `--after-check` could do nothing, or do --boot-sync's work, and every test stayed green, because each of them gave the answer about the chip itself."""
+    from tgos import cli
+    boot, sysroot, _ = system
+    where = ["--boot", str(boot), "--sysroot", str(sysroot)]
+    (tmp_path / "TPM2").touch()
+    if not silent:
+        (tmp_path / "tpmrm/tpmrm0").mkdir(parents=True)
+    for name, there in (("TPM2_TABLE", "TPM2"), ("TPM_DEVICES", "tpmrm"), ("CHOSEN", "chosen")):
+        monkeypatch.setattr(md, name, tmp_path / there)
+    runs = ["general"]
+    monkeypatch.setattr(md, "_read_cmdline", lambda path: f"root=UUID=x tgos.mode={runs[-1]}")
+    monkeypatch.setattr(be, "is_readonly", lambda path: False)
+    monkeypatch.setattr(md.os, "geteuid", lambda: 1000)
+    assert cli.main(["mode", "--after-check", *where]) == 2 and "--after-check must run as root" in capsys.readouterr().err
+    monkeypatch.setattr(md.os, "geteuid", lambda: 0)
+    path = md.grubenv_path(boot)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(md.render_grubenv({"next_entry": "", "saved_entry": "0"}))                              # as GRUB leaves it after a chosen start
+    assert cli.main(["mode", "--after-check", *where]) == 0
+    assert md.read_grubenv(path).get("next_entry") == ("tgos-general-0" if silent else "")
+    said = capsys.readouterr().out
+    assert ("so the next start is General mode again" in said) is silent
+    assert cli.main(["mode", "status", *where]) == 0 and ("isn't answering" in capsys.readouterr().out) is silent
+    assert cli.main(["mode", "protected", *where]) == 0 and (md.COMES_BACK in capsys.readouterr().out) is silent
+    assert (tmp_path / "chosen").exists() is silent
+    assert cli.main(["mode", "--after-check", *where]) == 0 and not md.read_grubenv(path).get("next_entry")          # a person has chosen
+    runs.append("protected")
+    assert cli.main(["mode", "--after-check", *where]) == 0 and (md.read_grubenv(path).get("tgos_start_measured") == "1") is not silent
 
 
 # --- the wait for the chip ----------------------------------------------------------------------------------------------------------------
@@ -477,6 +645,34 @@ def test_the_login_notice_says_why_the_pc_restarted():
     assert notice.notice_for(silent_pc(tpm_silent=False)).title != said.title               # no chip at all: a protected start goes on there
 
 
+def test_what_a_start_that_the_chip_refused_leaves_is_told_everywhere(monkeypatch):
+    """Second review of D-460: after a chip that is there had refused, the notice said "restart the PC: that takes you back to Protected Gaming Mode", and it did not."""
+    from test_why_game import a_pc, entry as game, of, status_by_tgos
+    from tgos import whygame
+    from tgos.dashboard import notice
+    status = a_pc("tgos-0.1.8-general", read=status_by_tgos)
+    plain = notice.notice_for(status)
+    assert plain.title == "This PC is in General (developer) mode"
+    refused = {**status, "meta": {**status["meta"], "last_protected_start_not_recorded": True}}
+    said = notice.notice_for(refused)
+    assert said.title == "The security chip (TPM) didn't record the last start" and "shut the PC down completely, then switch it on" in said.body and "restart the PC" not in said.body
+    assert notice.notice_for({**refused, "checks": [c for c in refused["checks"] if c["id"] != "PM-1"]}).title != said.title       # which mode this is, only the record says
+    why, before = (of([game()], checks=whygame.read_checks(s, "b"))[0] for s in (refused, status))
+    assert before.todo == [whygame.MODE_FIX] and why.todo == [whygame.TRY_AGAIN] and why.summary.endswith(whygame.TRY_AGAIN) and whygame.MODE_FIX not in why.summary
+    protected = a_pc(read=status_by_tgos)
+    assert whygame.read_checks({**protected, "meta": {**protected["meta"], "last_protected_start_not_recorded": True}}, "b").refused is False
+
+
+def test_a_chip_that_failed_after_the_start_is_not_answered_with_a_restart():
+    """Then the record of the start is still there, and with it the mode: "Restart the PC to get back to Protected Gaming Mode" stood above what to do about the chip."""
+    from test_why_game import a_pc, entry as game, of
+    from tgos import whygame
+    why = of([game()], checks=a_pc("tgos-0.1.8-general", tpm_silent=True, tpm_present=False, tpm_version=None))[0]
+    assert why.summary.startswith("The security chip (TPM) isn't answering.") and "General mode switches off" not in why.summary
+    assert not [t for t in [why.summary, *why.todo] if whygame.MODE_FIX in t or whygame.TRY_AGAIN in t]
+    assert why.todo[0].startswith(f"About {whygame.SHORT['TPM-1']}: ")                              # not "How to turn on": it may well be on
+
+
 def test_the_dashboard_says_that_protected_gaming_mode_waits_for_the_chip():
     from test_dashboard_simple import everything, model
     from tgos.dashboard import simple
@@ -501,14 +697,26 @@ def test_a_game_that_closes_is_not_blamed_on_a_switch(monkeypatch):
 
 
 def test_the_list_of_games_sends_nobody_into_a_restart_that_comes_back(monkeypatch, tmp_path, capsys):
+    """Each way to ask for it: only the text of --find was looked at before the second review of D-460."""
+    from test_games_library import manifest, steam
     from tgos import cli, games
+    manifest(steam(tmp_path), 77, "Fortnite")
+    doc = yaml.safe_load((REPO / "data/games/games.yaml").read_text())
+    doc["games"] = [g | {"steam_appid": 77} for g in doc["games"] if g["id"] == "fortnite"]          # the one whose advice names the mode, as if Steam had it
+    (tmp_path / "games.yaml").write_text(yaml.safe_dump(doc))
     monkeypatch.setattr(games, "current_mode", lambda *a: "general")
     monkeypatch.setattr(os, "geteuid", lambda: 1000)
+    (tmp_path / "TPM2").touch()
+    for name, there in (("TPM2_TABLE", "TPM2"), ("TPM_DEVICES", "tpmrm")):
+        monkeypatch.setattr(md, name, tmp_path / there)
     for silent in (True, False):
-        monkeypatch.setattr(games, "no_chip", lambda s=silent: s)
-        assert cli.main(["games", "--games", str(REPO / "data/games/games.yaml"), "--home", str(tmp_path), "--find", "fortnite"]) == 0
-        said = capsys.readouterr().out
-        assert ("ujust tgos-mode protected" in said) is not silent and ("because the security chip (TPM) isn't answering" in said) is silent
+        if not silent:
+            (tmp_path / "tpmrm/tpmrm0").mkdir(parents=True)
+        for how in ([], ["--find", "fortnite"], ["--json", "--all"], ["--json"], ["--find", "fortnite", "--json"]):
+            assert cli.main(["games", "--games", str(tmp_path / "games.yaml"), "--home", str(tmp_path), *how]) == 0
+            said = capsys.readouterr().out
+            assert "Fortnite" in said and ("restart into Protected Gaming Mode" in said) is not silent, (how, silent)
+            assert (games.NO_CHIP in said) is (silent and "--json" not in how), (how, silent)
 
 
 def test_a_restart_into_protected_gaming_mode_says_that_it_may_come_back(system):  # noqa: F811

@@ -5165,8 +5165,15 @@ def in_general_mode(v: Edge, what: str, most: int, picture: str = "", restart: s
     if not v.r.check(stays and len(began) <= most, f"{what}: the PC comes to rest at start {len(began)} (at most {most}); its starts began after {began} s"):
         if not stays:
             return False
-    env, mode = v.out("sudo grub2-editenv - list"), v.out("sudo tgos mode status")
-    v.r.say(v.out("cat /proc/cmdline; systemd-analyze; systemctl is-active greenboot-success.target; ls -d /sys/firmware/acpi/tables/TPM2 /sys/class/tpmrm/*") + f"\n{env}\n{mode}")
+    if len(began) > 1:                                    # a start in Protected Gaming Mode was before it
+        said = v.console(100000)
+        v.r.check("The BIOS says this PC has a security chip (TPM), but it isn't answering" in said and "TGOS starts in General mode instead" in said, f"{what}: the start that ends says why, and what comes next")
+        v.r.check(began[1] <= 100 * SLOWER, f"{what}: it takes {began[1]} s, with 10 s for the chip and 30 s for the message (systemd's own wait is 90 s)")
+    env, mode, took = v.out("sudo grub2-editenv - list"), v.out("sudo tgos mode status"), v.out("systemd-analyze")
+    v.r.say(v.out("cat /proc/cmdline; systemctl is-active greenboot-success.target; ls -d /sys/firmware/acpi/tables/TPM2 /sys/class/tpmrm/*") + f"\n{took}\n{env}\n{mode}")
+    v.r.check(v.out("ls /sys/class/tpmrm 2>/dev/null; true") == "" and v.ssh("test -e /sys/firmware/acpi/tables/TPM2")[0] == 0, f"{what}: the firmware names a chip, and Linux has none")
+    whole = re.search(r"= (?:(\d+)min )?([\d.]+)s", took)
+    v.r.check(whole is not None and 60 * int(whole[1] or 0) + float(whole[2]) < 80 * SLOWER, f"{what}: the General start waits for the chip for 10 s only: {whole and whole[0]}")
     v.r.check("tgos.mode=general" in v.out("cat /proc/cmdline"), f"{what}: it runs in General mode")
     v.r.check("next_entry=tgos-general-0" in env, f"{what}: the next start is General mode again")
     v.r.check("The BIOS says this PC has a security chip (TPM), but it isn't answering" in mode, f"{what}: `tgos mode status` says why")
@@ -5183,9 +5190,17 @@ def protected_again(v: Edge, what: str) -> None:
         v.r.say(v.out("cat /proc/cmdline; sudo grub2-editenv - list; sudo tgos mode status"))
         v.r.check("next_entry=" not in v.out("sudo grub2-editenv - list | grep -v '^next_entry=$'"), f"{what}: nothing is chosen for the next start any more")
         if "tgos.mode=general" in v.out("cat /proc/cmdline"):
+            v.r.check("didn't record the last start in Protected Gaming Mode" in v.out("sudo tgos mode status"), f"{what}: `tgos mode status` says why this is General mode")
             v.restart()
         v.r.check("tgos.mode=protected" in v.out("cat /proc/cmdline"), f"{what}: the PC is back in Protected Gaming Mode")
+        recorded(v, what)
         v.verdict()
+
+
+def recorded(v: Edge, what: str) -> None:
+    """The initramfs leaves an update's first starts to GRUB's count only where the version before could be measured (D-460). `tgos mode --after-check` notes that."""
+    noted = v.out(f"for i in $(seq {round(60 * SLOWER)}); do [ $(systemctl show -P ActiveState tgos-count-after-check.service) = activating ] || break; sleep 1; done; sudo grub2-editenv - list | grep ^tgos_start_measured=")
+    v.r.check(noted == "tgos_start_measured=1", f"{what}: it is noted that the chip recorded this start ({noted})")
 
 
 def as_the_installer_leaves_it(v: Edge) -> None:
@@ -5223,6 +5238,7 @@ def a_security_chip_that_linux_cannot_use(v: Edge):
 def an_update_that_cannot_use_the_chip(v: Edge):
     """The kernel of an update has no driver for this PC's TPM. That looks like a chip that gives no answer, but the version is the reason: after four starts the version before runs again, in Protected Gaming Mode."""
     as_the_installer_leaves_it(v)
+    recorded(v, "before the update")
     v.update("no-driver")
     v.console_from = v.console_length()
     v.ssh("sudo systemctl reboot", 60)
@@ -5230,6 +5246,8 @@ def an_update_that_cannot_use_the_chip(v: Edge):
     began, stays = starts_until_it_stays(v, 8, 1200)
     the_starts(v)
     v.r.check(stays and len(began) == 5, f"the update's four starts end, and the fifth stays; starts began after {began} s")
+    said = v.console(100000).count("TGOS tries the update again. If that doesn't help, the version before it comes back by itself.")
+    v.r.check(said >= 4, f"each of the four says so ({said} times on the console)")
     if stays:
         v.runs("older", "the version before")
         v.r.check("tgos.mode=protected" in v.out("cat /proc/cmdline"), "it runs in Protected Gaming Mode")
@@ -5237,6 +5255,26 @@ def an_update_that_cannot_use_the_chip(v: Edge):
         v.verdict()
         v.restart()
         v.runs("older", "the next start")
+
+
+@case("KI-535", 25, before=True)
+def an_old_version_without_a_chip_gets_the_repair(v: Edge):
+    """A PC whose chip gives no answer, with a version that restarts without end there (0.1.9 and 0.1.10): somebody has to choose General mode at every start. Its daily update brings the version with the
+    repair. GRUB counts that one's first starts, and the count would end in the old version again."""
+    v.r.say(v.out("grep ^OSTREE_VERSION= /usr/lib/os-release; sudo tgos mode general"))
+    v.off()
+    v.start(**chip_that_does_not_answer(v))
+    v.r.check("tgos.mode=general" in v.out("cat /proc/cmdline"), "the old version runs in General mode, chosen by hand")
+    v.update("older")
+    if not in_general_mode(v, "the new version's first starts", 2, restart="sudo systemctl reboot"):
+        return
+    v.runs("older", "the new version")
+    in_general_mode(v, "the start after it", 1, restart="sudo systemctl reboot")
+    v.runs("older", "the new version stays")
+    v.off()
+    v.console_from = v.console_length()
+    v.start(wait=False)
+    protected_again(v, "with a chip that answers again")
 
 
 @case("KI-535", 30)

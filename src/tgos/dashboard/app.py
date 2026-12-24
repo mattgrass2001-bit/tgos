@@ -26,7 +26,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gtk, Pango  # noqa: E40
 from .. import __version__  # noqa: E402
 from .. import games as _games  # noqa: E402
 from .. import problems, whygame  # noqa: E402
-from ..mode import COMES_BACK  # noqa: E402
+from ..mode import COMES_BACK, NOT_RECORDED  # noqa: E402
 from . import actions as act  # noqa: E402
 from . import plain, simple  # noqa: E402
 from . import updates as upd  # noqa: E402
@@ -1316,7 +1316,8 @@ class DashboardWindow(Adw.ApplicationWindow):
             return
         name = "Protected Gaming Mode" if target == "protected" else "General (developer) mode"
         body = "The PC restarts right away. Save your work first.\n\n"
-        silent = self.model is not None and simple.checks_of(self.model).chip_silent
+        checks = simple.checks_of(self.model) if self.model is not None else whygame.Checks()
+        silent = checks.chip_silent
         if not self.advanced:
             name = simple.MODE_NAMES[target]
             body += simple.MODE_WORDS[target].replace(simple.UNTIL_NEXT, simple.STAYS_GENERAL) if silent else simple.MODE_WORDS[target]
@@ -1328,6 +1329,8 @@ class DashboardWindow(Adw.ApplicationWindow):
                      "After the restart the dashboard shows the mode that was actually measured.")
         if target == "protected" and silent:
             body += f" {COMES_BACK}"
+        elif target == "protected" and checks.refused:
+            body += f" {NOT_RECORDED}."
 
         def respond(_d, response):
             if response == "restart" and self.busy:

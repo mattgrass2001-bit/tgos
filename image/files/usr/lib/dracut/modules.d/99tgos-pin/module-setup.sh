@@ -38,7 +38,7 @@
 check() {
     # Say which program is missing: dracut logs require_binaries' reason only at debug level (first CI build of PR 130).
     local b missing=0
-    for b in sha256sum readlink lsattr sleep systemctl smartctl find timeout mount umount plymouth /usr/lib/systemd/systemd-pcrextend \
+    for b in sha256sum readlink lsattr sleep systemctl smartctl find timeout mount umount blockdev plymouth /usr/lib/systemd/systemd-pcrextend \
         /usr/libexec/tgos/tgos-memory-guard; do
         find_binary "$b" > /dev/null 2>&1 || { derror "tgos-pin: '$b' not found"; missing=1; }
     done
@@ -52,7 +52,7 @@ depends() {
 }
 
 install() {
-    inst_multiple sha256sum readlink lsattr sleep systemctl smartctl find timeout mount umount plymouth /usr/libexec/tgos/tgos-memory-guard
+    inst_multiple sha256sum readlink lsattr sleep systemctl smartctl find timeout mount umount blockdev plymouth /usr/libexec/tgos/tgos-memory-guard
     # smartctl's drive database, where the base has it (smartctl falls back to its built-in copy)
     [ -f /usr/share/smartmontools/drivedb.h ] && inst_simple /usr/share/smartmontools/drivedb.h
     inst_simple "$moddir/tgos-measure-deployment.sh" /usr/libexec/tgos-measure-deployment

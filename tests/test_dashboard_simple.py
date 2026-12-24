@@ -29,7 +29,7 @@ from tgos.dashboard import plain, simple as S
 from tgos.dashboard.model import AttestationConfig, Inputs, build_model
 from tgos.dashboard.sources import load_games
 from tgos.eventlog import tcg, uefi
-from tgos.mode import COMES_BACK
+from tgos.mode import COMES_BACK, NOT_RECORDED
 from tgos.policy import checks as C, measured
 
 REPO = Path(__file__).resolve().parents[1]
@@ -79,6 +79,8 @@ CASES = {
     "Secure Boot and the IOMMU are off": lambda: pc(secure_boot=False, **NO_IOMMU),
     "after a reset of the BIOS": lambda: WG.status_by_tgos(tpm_present=False, tpm_version=None, secure_boot_efivar=0, **NO_IOMMU),
     "General mode": lambda: pc("tgos-0.1.8-general"),
+    "General mode, because the chip didn't record the start": lambda: refused(pc("tgos-0.1.8-general")),
+    "General mode, and the chip gives no answer any more": lambda: pc("tgos-0.1.8-general", tpm_silent=True, tpm_present=False, tpm_version=None),
     "General mode, IOMMU off in the BIOS": lambda: pc("tgos-0.1.8-general", **NO_IOMMU),
     "start options were lost": lambda: line(lost("lockdown", "sysctl.kernel.kexec_load_disabled", "intel_iommu"), cpu_vendor="GenuineIntel"),
     "no marker of TGOS": lambda: line(STOCK_ARGV),
@@ -113,6 +115,11 @@ def changed(base: dict, cid: str, **new) -> dict:
     base = copy.deepcopy(base)
     next(r for r in base["checks"] if r["id"] == cid).update(new)
     return judged(base, {})
+
+
+def refused(status: dict) -> dict:
+    """The same, after a try of Protected Gaming Mode that a working chip did not record (helper.collect_meta; D-460)."""
+    return {**status, "meta": {**status["meta"], "last_protected_start_not_recorded": True}}
 
 
 def judged(status: dict, changes: dict) -> dict:
@@ -221,7 +228,7 @@ def hides_nothing(m) -> S.SimpleView:
     if pm is not None and pm.status == "unknown" and pm.evidence.get("mode") != "general":
         assert "didn't start in" not in everything(v) and (not v.parts or v.parts[-1].text in ("TGOS can't tell whether it's on.", "It couldn't be checked: see above.", "It needs your attention: see above."))
     if v.title.count("General mode") and v.parts:                   # and the page does not contradict itself
-        assert v.parts[-1].look != "pass" and v.parts[-1].text in ("It's off: this is General mode.", "It needs your attention: see above.", "It couldn't be checked: see above.")
+        assert v.parts[-1].look != "pass" and v.parts[-1].text in ("It's off: this is General mode.", "It's off: it can't start without the security chip (TPM).", "It needs your attention: see above.", "It couldn't be checked: see above.")
     # 2. no advice is cut
     for x in v.attention:
         fix = by[x.code].remediation if x.code in by else ""
@@ -394,6 +401,18 @@ def test_general_mode_does_not_hide_what_a_restart_would_not_help(cases):
     assert (x.code, x.title) == ("K-2", "A driver without a valid signature was loaded") and "`grep -l E /sys/module/*/taint`" in x.do
 
 
+@pytest.mark.parametrize("case, says", [("General mode, because the chip didn't record the start", "Shut the PC down completely, then switch it on to try again."),
+                                        ("General mode, and the chip gives no answer any more", "it can't start without the security chip (TPM)")])
+def test_no_restart_is_advised_that_comes_back_to_general_mode(cases, case, says):
+    """Second review of D-460: the page offered the restart into Protected Gaming Mode, and the PC was back in General mode after it."""
+    v = hides_nothing(model(cases[case]))
+    said = everything(v)
+    assert says in said and v.button == "refresh" and "estart into Protected Gaming Mode" not in said and "Protected Gaming Mode uses the strictest setting." in said
+    assert v.title == "This PC is in General mode" and v.text.startswith("It doesn't meet the security requirements: 3 protections are off in this mode")
+    old = S.build(model(cases[case], age=20 * 86400))
+    assert "didn't record the last start" not in old.text and old.button == "refresh"
+
+
 def test_general_mode_with_two_things_to_fix_first(cases):
     v = hides_nothing(model(judged(cases["General mode, with an unsigned driver"], {"TPM-1": "warn", "SB-1": "fail"})))
     assert " things need your attention: see below. Fix those, then restart into Protected Gaming Mode" in v.text
@@ -511,7 +530,7 @@ def sentences() -> str:
     out += ["## Checks that do not change the result"] + [f"**{i}, {st}: {t[0]}** {t[1]} {t[2]}".rstrip() for (i, st), t in S.CHECKS.items()]
     out += ["## Warnings about the hardware"] + [f"**{i}: {t[0]}** {t[1]} {t[2]}".rstrip() for i, t in S.NOTES.items()]
     out += ["## Titles, modes and games"] + [f"- {k}: {v}" for table in (S.MODE_NAMES, S.MODE_WORDS, S.MODE_OFF, S.HEADLINES, S.KINDS, S.KIND_LOOK) for k, v in table.items()]
-    out += [f"- {t[0]}: {', '.join(t[1])}: {t[2]}" for t in S.PARTS] + [f"- {t}" for t in (*S.BY_ADVICE.values(), S.ABOUT, S.GAMES_INTRO, S.STRICT_IN_GENERAL, S.RESTORE_IF, COMES_BACK, S.STAYS_GENERAL)]
+    out += [f"- {t[0]}: {', '.join(t[1])}: {t[2]}" for t in S.PARTS] + [f"- {t}" for t in (*S.BY_ADVICE.values(), S.ABOUT, S.GAMES_INTRO, S.STRICT_IN_GENERAL, S.STRICT_LATER, S.RESTORE_IF, COMES_BACK, NOT_RECORDED, S.STAYS_GENERAL)]
     out += ["## How to do it, and when it did not work"] + [f"- {a}: {b}" for a, b in (S.KONSOLE_HELP, S.BLUE_HELP, S.BLUE_CHECKS, S.BIOS_HELP)]
     out += [f"- {t}" for t in (S.NOT_ENFORCED, S.KEYS[0], S.TOO_MANY_KEYS[0], *S.DID_NOT_WORK.values(), *S.WHY_NOT.values(), S.RESTARTS)]
     return "\n\n".join(out) + "\n"

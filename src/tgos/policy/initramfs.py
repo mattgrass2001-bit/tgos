@@ -60,7 +60,7 @@ BASE_WANTS: tuple[tuple[str, str], ...] = (
 TARGETS = tuple(sorted({t for t, _ in WANTS + BASE_WANTS}))
 # The programs the module's scripts run (its check() and inst_multiple); their interpreters are read from the scripts.
 PROGRAMS = ("sha256sum", "readlink", "lsattr", "sleep", "systemctl", "smartctl", "find", "timeout", "mount", "umount",
-            "plymouth", "systemd-pcrextend", "tgos-memory-guard")
+            "blockdev", "plymouth", "systemd-pcrextend", "tgos-memory-guard")
 # Programs the scripts run that the module leaves to dracut's base modules (review RI8-6).
 BASE_PROGRAMS = ("mkdir", "cat", "mv", "rm")
 _PROGRAM_DIRS = ("usr/bin", "usr/sbin", "bin", "sbin", "usr/lib/systemd", "usr/libexec/tgos")

@@ -142,6 +142,7 @@ The other cases of this section need a graphics card ([1.0](release-criteria-1.0
 | 6.10 | P1 | Hundreds of enrolled certificates | bounded time and memory | U | **shown** (UNIT, E-350) |
 | 6.11 | P1 | The TPM's firmware is updated | read again | U | **shown** (UNIT): the version is read anew at each look, the notes of the old one go and nothing of it stays; versions with known faults are named (E-102). An update that also gives the TPM new keys is a new TPM (3.7) |
 | 6.12 | P1 | Certificates cannot be judged because the clock is wrong | the doubt is named | U | **shown** for the PC's clock (UNIT, E-350, KI-200). A verifier cannot tell that its own clock is wrong (D-175) |
+| 6.13 | P0 | The firmware names a TPM 2.0 that Linux cannot use, from the first start on, or after an update; or the TPM is there and refuses to record a start | the PC says why and comes to a system that runs, without a claim | U, V | **shown** (VIRTUAL and UNIT, E-900 to E-903, [record](../evidence/no-security-chip/README.md), KI-535, [D-460](decisions.md#d-460)): it starts in General mode by itself, an update gives way to the version before, and nothing reports a chip or a measurement. A PC with such a chip was not at hand |
 
 ## 7. Protected Gaming Mode while it runs
 

@@ -400,6 +400,7 @@ def put_first() -> None:
                 log(6, f"{name(me)} is not the boot menu's first entry, but {name(new)} is loaded for the next start already: left so")
                 return
             run(["ostree", "admin", "set-default", str(i)], 120)
+            general_entries()
             now = next_start(deployments()) or {}
         except (OSError, subprocess.SubprocessError, ValueError, KeyError) as exc:
             log(4, f"the running version could not be made the boot menu's first entry ({reason(exc)}); `ujust tgos-updates status` shows what "
@@ -410,6 +411,15 @@ def put_first() -> None:
             return
         log(4, f"another program changed the boot menu at the same time. {MEANWHILE}")
     log(4, f"{name(me)} is still not the boot menu's first entry: the next start runs {name(now)}")
+
+
+def general_entries() -> None:
+    """General mode's entries in the boot menu, written anew after the menu was turned round: ostree gives its folder of every version another name then, and the
+    entries name that folder. The next start and a clean shutdown do it too, but a session can end with the reset button (review of D-460)."""
+    try:
+        run(["/usr/bin/tgos", "bootentries", "regenerate", "--quiet"], 60)
+    except (OSError, subprocess.SubprocessError) as exc:
+        log(4, f"the General mode entries of the boot menu could not be written anew ({reason(exc)}); the shutdown tries it again")
 
 
 def record() -> int:
@@ -2417,6 +2427,7 @@ def back_now(bad_digest: str, good_entry: str, drop_entry: str = "") -> int:
                   "versions wasn't changed.")
             return 1
         count_again()
+        general_entries()
         try:
             after_deps = patiently(2)
         except UNREAD:                                      # ostree said that it is done, and the list below still has to be written: without it the

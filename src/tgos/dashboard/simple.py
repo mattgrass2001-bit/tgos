@@ -301,6 +301,7 @@ NOTES = {
 NOT_OUT_YET = "was not out yet"                                                       # boardinfo.flaw_note: no update for this board when the maker was last asked
 ADD_STRICT = "Add iommu.strict=1 (Protected Gaming Mode sets it)."                 # the policy engine's advice for IO-2; what it means depends on the mode
 STRICT_IN_GENERAL = "Restart into Protected Gaming Mode: it uses the strictest setting."
+STRICT_LATER = "Protected Gaming Mode uses the strictest setting."
 DETAILS = re.compile(r"\b([Tt])he details\b")                                          # plain.py stands above the Advanced view's own details; here they are one switch away
 SEE_DETAILS = re.compile(r" The details (?:say (?:why|what was missing)|name it)\.")
 CODES = re.compile(r" \((?:[A-Z]+-\d+(?:, | and |))+\)")                              # " (K-3, K-5 and IO-1)"
@@ -367,6 +368,7 @@ def checks_of(m: DashboardModel) -> whygame.Checks:
         if r is not None and i in c.open and (rests := whygame.RESTS_ON.match(r.detail)):
             c.rests[i] = rests[1]
     c.mode, c.virtual, c.by_signs = mode_of(m), bool(v.virtual or v.state == "met_on_virtual_tpm"), m.platform.by_signs
+    c.refused = m.mode.not_recorded
     return c
 
 
@@ -593,7 +595,9 @@ def notes(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
         elif (r.id, r.status) == ("IO-2", "warn"):
             title, text, _ = CHECKS["IO-2", "warn"]
             fix = r.remediation if r.remediation != ADD_STRICT else ""
-            out.append(Item(look, title, text, todo(fix) if fix else f"What to do: {STRICT_IN_GENERAL if c.mode == 'general' else RESTORE_IF}", r.id))
+            waits = c.mode == "general" and (c.chip_silent or c.refused)         # no advice to restart then: it would come back here (D-460)
+            out.append(Item(look, title, f"{text} {STRICT_LATER}" if waits and not fix else text,
+                            todo(fix) if fix else "" if waits else f"What to do: {STRICT_IN_GENERAL if c.mode == 'general' else RESTORE_IF}", r.id))
         elif (r.id, r.status) in CHECKS:
             out.append(_known(CHECKS[r.id, r.status], look, r.id))
         else:
@@ -700,8 +704,11 @@ def build(m: DashboardModel) -> SimpleView:
             out.text = f"It didn't meet the security requirements: {some} {verb} off in that mode. {needs}".strip() + now
         else:
             first = f"{needs} Fix {'that' if count == 1 else 'those'}, then restart" if count else "Restart"
-            out.text = f"It doesn't meet the security requirements: {some} {verb} off in this mode, so some games may refuse to start. {first} into Protected Gaming Mode to play them."
-        out.button = "refresh" if old else "protected"
+            out.text = f"It doesn't meet the security requirements: {some} {verb} off in this mode, so some games may refuse to start. " + (
+                needs if c.chip_silent else                                       # no restart ends General mode then (KI-535, D-460)
+                f"The security chip (TPM) didn't record the last start in Protected Gaming Mode. Shut the PC down completely, then switch it on to try again. {needs}".strip() if c.refused else
+                f"{first} into Protected Gaming Mode to play them.")
+        out.button = "refresh" if old or c.chip_silent or c.refused else "protected"
     elif c.failed:
         out.title = f"{this} {'did' if old else 'does'}n't meet the security requirements{last}"
         out.text, out.button = f"{needs} {refuse}".strip(), "refresh"
