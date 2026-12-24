@@ -53,10 +53,10 @@ Not shown: that these are all. The addresses are known from other projects' file
 
 [D-466](../../../docs/decisions.md#d-466), [KI-545](../../../docs/known-issues.md). An entry of `boot-files.json` that cannot be read and may withdraw a kernel refuses that kernel, and every kernel where none can be told. K-10 and `tgos verifier` say that the list needs repair. `tests/test_boot_files.py` has the forms, and the
 control: an entry that cannot be read and says nothing about a withdrawal costs no other entry its pass. A key that stands twice makes a list unreadable, in `deployments.json`, `kernel-modules.json` and `kernel-fixes.json` too, and K-11 is unknown while its list has an unreadable part. A withdrawal counts at any place in the
-list, in each list of several, and for a kernel that it names with a wrong second digest or with its two digests exchanged. A list in a verifier's own folder is not replaced by the package's, whether it is damaged, a link to nothing, or beside a shim allowlist that is missing or damaged; the lists of GRUB builds and of kernel repairs neither. When the list, its folder or the disk behind it goes away while the verifier runs, the list is missing, and nothing passes until it is back.
-A day of refusal under a misspelled key, twice in an entry or outside the entries is a mistake too. In the GRUB list of another installed version what can be read still counts: `tests/test_refusal_dates.py` has 28 mistakes beside a day of refusal, and with each of them K-1 refuses the build from that day on and not earlier. With a key twice in an entry such a list accepts no build, or a value that fails the checks would hide behind a second one. A list with the old time, size and number of its file is read again when it was written anew. The list of kernel repairs of a newer installed version that cannot be read no longer loses to an older one without a word: K-15 names it and does not pass (`tests/test_kernel_fixes.py`).
-When a verifier's list of GRUB builds is damaged while it runs, the PC reads which list that is and that it says nothing about the PC, and no path of the verifier (`tests/test_edge_units.py`). The lists of shim and GRUB builds have no key for a withdrawal, and one that was written there was read past: a verifier does not start with such a list now. The tools refuse to write a list again that has a key twice, and
-`tools/bootfiles.py verify` and `tools/deployments.py verify` stop on a key that the list does not have. The list of revoked TPM certificates follows the same rules (`tests/test_tpm_revocation.py`): it is not read with a key twice, and it counts whatever state the index beside it is in.
+list, in each list of several, and for a kernel that it names with a wrong second digest or with its two digests exchanged. A list in a verifier's own folder is not replaced by the package's, whether it is damaged, a link to nothing, or beside a shim allowlist that is missing or damaged; the lists of GRUB builds and of kernel repairs neither. When the list, its folder or the disk behind it goes away while the verifier runs, the list is missing, and nothing passes until it is back; then the verifier judges as before, also by the lists that the folder never had.
+A day of refusal under a misspelled key, twice in an entry or outside the entries is a mistake too. In the GRUB list of another installed version what can be read still counts: `tests/test_refusal_dates.py` has 32 mistakes beside a day of refusal, and with each of them K-1 refuses the build from that day on and not earlier. With a key twice in an entry such a list accepts no build, or a value that fails the checks would hide behind a second one. A list with the old time, size and number of its file is read again when it was written anew. The list of kernel repairs of a newer installed version that cannot be read no longer loses to an older one without a word: K-15 says of which version it is and does not pass (`tests/test_kernel_fixes.py`).
+When a verifier's list of GRUB builds is damaged while it runs, the PC reads which list that is and that it says nothing about the PC, and not where the verifier keeps it (`tests/test_edge_units.py`). When the list of shim or GRUB builds is missing or empty, K-1 and MB-2 say so: before, the PC read that it started a program that TGOS does not know. The lists of shim and GRUB builds have no key for a withdrawal, and one that was written there was read past: a verifier does not start with such a list now, nor with such a list of well-known keys. A key like `revoked` counts as `withdrawn` does. The tools refuse to write a list again that has a key twice, and
+the `verify` commands of `tools/bootfiles.py`, `tools/deployments.py` and `tools/refvalues.py` stop on a key that the list does not have. The list of revoked TPM certificates follows the same rules (`tests/test_tpm_revocation.py`): it is not read with a key twice, it counts whatever state the index beside it is in, and so does each one of several that cover the folder.
 
 The three published lists have no such entry, before and after.
 
@@ -77,7 +77,7 @@ Two more such starts: a release with a GRUB that the verifier does not know, whe
 - Where the tool knows no service of the TPM's maker, the error on the PC says that, and gives no advice to try again. Where the service answered, it does not send the player to the internet connection.
 - Another TPM, a damaged file, or another chip's certificate in its place: the service is asked at once, and nothing false is sent.
 - What Intel's service sends never arrived, because the tool writes an empty line in front of it. It does now.
-- Version 5.8 of the tool spoils the service's answer when the TPM stores a certificate for its ECC key only: it reads that one first and writes as many bytes of its memory in front of the answer. With `-x` it leaves the TPM alone, and the certificate arrives, Intel's and AMD's. What the tool then no longer does, the agent does: it reads the second place for an RSA certificate, and says so when an Intel TPM made its key itself
+- Version 5.8 of the tool spoils the service's answer when the TPM stores a certificate for its ECC key only: it reads that one first and writes as many bytes of its memory in front of the answer. With `-x` it leaves the TPM alone, and the certificate arrives, Intel's and AMD's. The tool then no longer says so when an Intel TPM made its key itself; the agent does
   ([program](certificate-tool.py), [output with 5.8 and 5.6](certificate-tool.txt)).
 
 ## 6. Processors without UMIP (E-914)
@@ -95,7 +95,7 @@ REPLACE_FAULTS
 
 ## The review
 
-Five independent reviews read the change and tried to break it with programs of their own: the real agent, `tgos session` and `tgos verifier` against TPMs in software, thousands of changed certificates and lists, and planted faults. A search for edge cases attacked it from the side of a wrong pass at the same time.
+Six independent reviews read the change and tried to break it with programs of their own: the real agent, `tgos session` and `tgos verifier` against TPMs in software, thousands of changed certificates and lists, and planted faults. A search for edge cases attacked it from the side of a wrong pass at the same time.
 Most of what they found is in the sections above, as it is now. These points changed the design:
 
 | Found | Answer |
@@ -105,7 +105,10 @@ Most of what they found is in the sections above, as it is now. These points cha
 | A withdrawal counted only where the first entry of its kernel stood | It counts at any place, in each list, and with either digest or the version of the kernel |
 | A certificate that a verifier refused was used for 30 days, and a game's session kept it for its whole length | The service is asked again, at most once an hour, and `tgos session` takes the new one at the game's next question |
 | A processor with none of the three features got no CPU-1 at all | CPU-1 fails it |
-| K-15 passed on an older list when the newer one could not be read | It names the list and does not pass |
-| The path of a verifier's list could reach a PC | Only its file name does |
+| K-15 passed on an older list when the newer one could not be read | It names the version whose list it is and does not pass |
+| The place where a verifier keeps its lists could reach a PC | Only the file's name does |
+| After an outage of its folder of lists a verifier refused every PC until it was started again | The lists that the folder never had come from the installed version again |
+| A missing list of boot programs was laid on the PC, which should install an update | K-1 and MB-2 name the list as the reason |
+| Of two lists of revoked certificates the nearest alone counted | Each counts |
 
 No review found a way to pass with a certificate that is not the chip's, or with a changed one.
