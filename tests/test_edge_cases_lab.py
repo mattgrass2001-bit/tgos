@@ -1553,10 +1553,17 @@ class Desk:
         if command == ec.ASKED_FOR_HEALTH:
             return 0, "DEVNAME=/dev/sda ID_ATA=1 ID_ATA_FEATURE_SET_SMART=1 " + ("ID_ATA_FEATURE_SET_SMART_ENABLED=1" if "a disk left alone" in self.lacks else "ID_ATA_SMART_ACCESS=none")
         if "base64 -d | python3 -I - 2>&1" in command:
-            return 0, "This virtual machine passed the checks\n[parts]\n  warn: Security chip (TPM) | x\n[notes]\n  " + ("warn" if "a calm page" in self.lacks else "n/a") + ": Security fixes | y"
+            return 0, PAGES[next((x for x in self.lacks if x in PAGES), "")]
+        if "cat /run/tgos-verity" in command:
+            return 0, f"{'left' if 'a seal' in self.lacks else 'sealed'} {'a' * 64}.0"
         return None
 
 
+A_PAGE = ["This virtual machine passed the checks", "It passed all 15 security checks that count.", "[attention]", "[parts]", "  pass: Secure Boot | It's on.", "  warn: Security chip (TPM) | x", "[notes]", "  n/a: Proof of which system files were started | It does that by itself, and your next restart uses the seal.",
+          "  n/a: Security fixes | y"]
+PAGES = {"": "\n".join(A_PAGE), "a page": "Traceback (most recent call last):\nImportError: x", "an answer": "\n".join(["This virtual machine couldn't be checked", "x", *A_PAGE[2:4], "[notes]"]),
+         "calm notes": "\n".join([*A_PAGE[:-1], "  warn: Security fixes | y"]), "calm parts": "\n".join([*A_PAGE[:4], "  fail: Secure Boot | It's off.", *A_PAGE[5:]]),
+         "nothing to do": "\n".join([*A_PAGE[:3], "  warn: Restart the PC | An update waits.", *A_PAGE[3:]]), "a word about the seal": "\n".join([*A_PAGE[:-2], A_PAGE[-1]])}
 DESKS = ("a-start-without-warnings", "a-start-without-a-monitor", "two-protons-at-once", "another-person-at-the-screen", "the-sound-devices-go", "hours-at-the-screen-for-the-key")
 
 
@@ -1567,7 +1574,13 @@ DESKS = ("a-start-without-warnings", "a-start-without-a-monitor", "two-protons-a
     ("a-start-without-warnings", "the names of groups", "none of the lines that TGOS has repaired came back (1 of 2)"),
     ("a-start-without-warnings", "a quiet service", "the kernel and the services say no error that nobody has read"),
     ("a-start-without-warnings", "a disk left alone", "udisks is told not to ask the SATA disk for its health"),
-    ("a-start-without-warnings", "a calm page", "the page's notes have nothing to warn of"),
+    ("a-start-without-warnings", "a page", "the page has nothing to warn of: it is not whole"),
+    ("a-start-without-warnings", "an answer", "its title is \"This virtual machine couldn't be checked\"; no part was checked"),
+    ("a-start-without-warnings", "a word about the seal", "the page has nothing to warn of: it does not say that the seal comes"),
+    ("a-start-without-warnings", "a seal", "the files got their seal in this start, and the program says so (D-383): left aaaa"),
+    ("a-start-without-warnings", "calm notes", "the page has nothing to warn of:   warn: Security fixes | y"),
+    ("a-start-without-warnings", "calm parts", "the page has nothing to warn of:   fail: Secure Boot | It's off."),
+    ("a-start-without-warnings", "nothing to do", "the page has nothing to warn of:   warn: Restart the PC | An update waits."),
     ("two-protons-at-once", "a Proton of its own", "each with a Wine of its own"),
     ("another-person-at-the-screen", "a program that goes on", "and the program goes on drawing"),
     ("another-person-at-the-screen", "a lock that opens", "the first person is at the screen again, in the same desktop: Class=user LockedHint=yes"),
@@ -1581,6 +1594,11 @@ def test_a_desk_that_lacks_something_does_not_pass(name, lacks, said, tmp_path, 
     v.disks = Desk(v, monkeypatch, lacks)
     ec.CASES[name][0](v)
     assert v.r.bad and any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
+def test_the_sata_disk_of_the_lab_is_one_that_qemu_takes():
+    """`size` of a -blockdev is a number of bytes: QEMU refuses "1G" there, and then no VM starts."""
+    assert re.search(r"^-blockdev driver=null-co,[^ ]*\bsize=\d+,[^ ]* -device ide-hd,drive=lab-sata,", ec.SATA)
 
 
 def test_a_key_that_is_not_taken_ends_the_case(tmp_path, monkeypatch):

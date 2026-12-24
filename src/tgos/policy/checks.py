@@ -1314,6 +1314,21 @@ def kernel_modules_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None
                  "recording itself (D-133)." + local + " Shown, not counted (D-133).", "", req, evidence)
 
 
+CALM = ("only_unproven", "only_unlisted", "seal_coming", "overdue")          # evidence that lets the dashboard say a row calmly (dashboard/plain.py, D-258, D-380, D-381, D-383)
+
+
+def take_back(checks, why: str) -> None:
+    """The record that these rows were read from proves nothing, because of `why`: what they passed, warned about or left out is unknown. No row keeps the words that say
+    it is open for a harmless reason only: here it is open for `why` too, and its text says so."""
+    for c in checks:
+        calm = [k for k in CALM if k in c.evidence]
+        if c.status in (PASS, WARN, NA) or (c.status == UNKNOWN and calm):
+            c.status = UNKNOWN
+            c.detail = f"UNVERIFIED: {why}. " + c.detail
+        for k in calm:
+            del c.evidence[k]
+
+
 def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys, ctx: EvalContext) -> list[Check]:
     rt = rt or RuntimeState()
     checks: list[Check] = []
@@ -2193,20 +2208,14 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     # data. MB-1 already fails; never let any other measured row claim pass/warn/n-a from that data (M6 finding N-09c).
     # D-107: unless every PCR the policy reads is bound and the seal holds against the TPM's own PCR 0-9 (gap_excused).
     if mb is not None and ctx.log_bound is False and not gap_excused(mb, ctx):
-        for c in checks:
-            if c.id != "MB-1" and c.basis.startswith("measured") and c.status in (PASS, WARN, NA):
-                c.status = UNKNOWN
-                c.detail = "UNVERIFIED: the event log is not bound to the TPM's PCRs (see MB-1). " + c.detail
+        take_back((c for c in checks if c.id != "MB-1" and c.basis.startswith("measured")), "the event log is not bound to the TPM's PCRs (see MB-1)")
     # D-107, independent review RG-1: MB-2 and K-1 fail on facts read from every PCR (an error separator, a second
     # separator, an event that contradicts its digest). The PCRs of an excused gap do not replay, so such an event there
     # cannot be excluded: those two checks may fail, but not pass.
     if gap_excused(mb, ctx):
         why = (f"the log does not replay PCR {sorted(ctx.log_gap)}, so a measurement-error separator, a second separator "
                "or an event that contradicts its digest there cannot be excluded (D-107)")
-        for c in checks:
-            if c.id in GAP_UNPROVABLE and c.status in (PASS, WARN, NA):
-                c.status = UNKNOWN
-                c.detail = f"UNVERIFIED: {why}. " + c.detail
+        take_back((c for c in checks if c.id in GAP_UNPROVABLE), why)
     # Remote attestation: attester-reported runtime facts may add failures but never yield a pass (agent-1/verifier-5).
     if ctx.mode == "remote":
         for c in checks:
@@ -2222,10 +2231,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     if mb is not None and (seal == "mismatch" or (ctx.mode == "remote" and seal != "ok")):
         why = ("cannot exclude post-boot extension without the IMA boot_aggregate seal" if seal == "no-ima-evidence"
                else f"IMA boot_aggregate seal {seal}: post-boot PCR extension or substituted log (see MB-2)")
-        for c in checks:
-            if c.id != "MB-1" and c.basis.startswith("measured") and c.status in (PASS, WARN, NA):
-                c.status = UNKNOWN
-                c.detail = f"UNVERIFIED: {why}. " + c.detail
+        take_back((c for c in checks if c.id != "MB-1" and c.basis.startswith("measured")), why)
     count_measured_state(checks, ctx)              # after the rules above: it rests on K-10, which they may take back
     for c in checks:
         c.remediation = with_bitlocker_note(c.remediation)

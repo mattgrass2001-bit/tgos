@@ -1,4 +1,6 @@
 """The log of a start holds no line that TGOS itself causes (D-384), and an installation that seals its files in a moment is told so (D-383)."""
+import errno
+import importlib.machinery
 import importlib.util
 import os
 import re
@@ -14,13 +16,14 @@ FILES, PIN = REPO / "image/files", REPO / "image/files/usr/lib/dracut/modules.d/
 
 
 def load(path):
-    spec = importlib.util.spec_from_file_location(path.stem.replace("-", "_"), path)
-    m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
+    loader = importlib.machinery.SourceFileLoader(path.stem.replace("-", "_"), str(path))
+    m = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    loader.exec_module(m)
     return m
 
 
 quiet, startlog, udev_check = load(REPO / "image/build/quiet-start.py"), load(REPO / "lab/startlog.py"), load(REPO / "image/build/udev-check.py")
+migrate = load(FILES / "usr/libexec/tgos/tgos-verity-migrate")
 
 # The lines around each edit, as Bazzite 45.20261221 has them
 BASE = {
@@ -77,11 +80,20 @@ def test_the_initramfs_finds_the_groups_and_leaves_bbr_to_the_system(tmp_path):
 
 
 def test_udisks_asks_no_sata_disk_for_its_health_in_protected_mode_only():
-    rule, = [x for x in (FILES / "usr/lib/udev/rules.d/61-tgos-disk-health.rules").read_text().splitlines() if x and not x.startswith("#")]
-    parts = rule.split(", ")
-    asks = [p for p in parts if "==" in p]
-    assert parts.index('IMPORT{cmdline}="tgos.mode"') < parts.index('ENV{tgos.mode}=="protected"') < parts.index('ENV{ID_ATA_SMART_ACCESS}="none"')
-    assert 'ENV{ID_ATA}=="1"' in asks and parts[-1] == 'ENV{ID_ATA_FEATURE_SET_SMART_ENABLED}=""'      # udisks 2.12.0 looks at this one before it asks, 2.12.1 at both
+    rules = [x.split(", ") for x in (FILES / "usr/lib/udev/rules.d/61-tgos-disk-health.rules").read_text().splitlines() if x and not x.startswith("#")]
+    for rule in rules:
+        assert 'ENV{ID_ATA}=="1"' in rule and 'ENV{DEVTYPE}=="disk"' in rule
+        # udev looks at a rule's ENV{} before it runs its IMPORT, so the word of the start's line has to come from an earlier rule. (The first form had both in one and never matched.)
+        assert not ('IMPORT{cmdline}="tgos.mode"' in rule and any("ENV{tgos.mode}" in p for p in rule))
+    first, last = rules
+    assert first[-1] == 'IMPORT{cmdline}="tgos.mode"' and last[-3:] == ['ENV{tgos.mode}=="protected"', 'ENV{ID_ATA_SMART_ACCESS}="none"', 'ENV{ID_ATA_FEATURE_SET_SMART_ENABLED}=""']
+    # udisks 2.12.0 looks at the last one before it asks, 2.12.1 at both
+
+
+def test_the_key_remapper_is_asked_only_while_it_is_there():
+    drop_in = (FILES / "usr/lib/systemd/system/input-remapper.service.d/20-tgos-says-it-is-there.conf").read_text()
+    tested, = re.findall(r'TEST=="([^"]+)"', next(new for name, _, new, _, _ in quiet.EDITS if name.endswith("99-input-remapper.rules")))
+    assert f"\nExecStartPost=/usr/bin/touch {tested}\n" in drop_in and f"\nExecStopPost=/usr/bin/rm -f {tested}\n" in drop_in
 
 
 @pytest.mark.parametrize("wrote, reads", [
@@ -95,40 +107,94 @@ def test_the_installer_writes_the_language_as_the_login_screen_reads_it(wrote, r
 
 
 # --- the seal that is on its way (D-383) ------------------------------------------------------------------------------------------------------
-SUM = "a" * 64
+SUM, NAME = "a" * 64, "b" * 64 + ".0"
 DAY = 86400
 
 
 @pytest.fixture
 def deployed(tmp_path):
-    """The running version, and its .ostree.cfs as `ostree=` leads to it."""
-    cfs = tmp_path / f"sysroot/ostree/boot.1/default/{SUM}/0/.ostree.cfs"
-    cfs.parent.mkdir(parents=True)
+    """The running version as `ostree=` leads to it, and its .ostree.cfs."""
+    cfs, link = tmp_path / f"sysroot/ostree/deploy/default/deploy/{NAME}/.ostree.cfs", tmp_path / f"sysroot/ostree/boot.1/default/{SUM}/0"
+    for folder in (cfs.parent, link.parent, tmp_path / "proc", tmp_path / "run"):
+        folder.mkdir(parents=True)
     cfs.write_text("")
-    (tmp_path / "proc").mkdir()
+    link.symlink_to(f"../../../deploy/default/deploy/{NAME}")
     (tmp_path / "proc/cmdline").write_text(f"root=UUID=x ostree=/ostree/boot.1/default/{SUM}/0 quiet\n")
     return tmp_path, cfs
 
 
-@pytest.mark.parametrize("marked, age, up, coming", [
-    (False, 60, 30, True),                     # a new installation: the walk begins two minutes into a start
-    (False, 2 * DAY, 30, True),                # ... whose first starts were short
-    (False, 4 * DAY, 30, False),               # after days something is in the way
-    (True, 60, 600, True),                     # sealed since this start: the next one uses it
-    (True, 600, 60, False),                    # sealed before this start, which did not use it
-    (False, -60, 30, False), (True, -60, 600, False),                                                 # the clock is wrong: nothing is promised
+@pytest.mark.parametrize("marked, told, age, possible, coming", [
+    (False, None, 60, True, True),                                 # a new installation: the walk begins two minutes into a start
+    (False, None, 2 * DAY, True, True),                            # ... whose first starts were short
+    (False, f"sealed {'c' * 64}.0\nleft {'c' * 64}.1\n", 60, True, True),                  # it speaks of other versions only
+    (False, None, 4 * DAY, True, False),                           # after days something is in the way
+    (False, None, 60, False, False),                               # a file system without fs-verity
+    (False, f"left {NAME}\n", 600, True, False),                   # the walk ended in this start and left the version without: it failed, or greenboot's check did
+    (False, None, -60, True, False),                               # the clock is wrong: nothing is promised
+    (True, f"sealed {NAME}\n", 600, True, True),                   # sealed in this start: the next one uses it
+    (True, f"left {NAME}\nsealed {NAME}\n", 600, True, True),      # ... by the second run
+    (True, None, 600, True, False), (True, f"sealed {'c' * 64}.0\n", 600, True, False),       # sealed before this start, which did not use it
 ])
-def test_a_seal_is_promised_only_when_it_comes(deployed, marked, age, up, coming):
+def test_a_seal_is_promised_only_when_it_comes(deployed, marked, told, age, possible, coming):
     root, cfs = deployed
     cfs.chmod(0o1644 if marked else 0o644)
-    assert collectors.seal_is_coming(str(root), now=cfs.stat().st_ctime + age, up=up) is coming
+    if told:
+        (root / "run/tgos-verity").write_text(told)
+    assert collectors.seal_is_coming(str(root), now=cfs.stat().st_ctime + age, possible=lambda path: possible and path == cfs) is coming
 
 
-@pytest.mark.parametrize("cmdline", ["quiet", "ostree=/ostree/boot.1/../../etc/0", f"xostree=/ostree/boot.1/default/{SUM}/0", f"ostree=/ostree/boot.1/default/{'b' * 64}/0"])
+@pytest.mark.parametrize("cmdline", ["quiet", "ostree=/ostree/boot.1/../../etc/0", f"xostree=/ostree/boot.1/default/{SUM}/0", f"ostree=/ostree/boot.1/default/{'d' * 64}/0"])
 def test_a_version_that_is_not_found_promises_nothing(deployed, cmdline):
     root, _ = deployed
     (root / "proc/cmdline").write_text(cmdline + "\n")
-    assert collectors.seal_is_coming(str(root)) is False
+    assert collectors.seal_is_coming(str(root), possible=lambda path: True) is False
+
+
+@pytest.mark.parametrize("answer, possible", [(None, True), (errno.ENODATA, True), (errno.EOPNOTSUPP, False), (errno.ENOTTY, False)])
+def test_the_kernel_says_whether_a_file_can_be_sealed(tmp_path, monkeypatch, answer, possible):
+    def ioctl(f, request, room, change):
+        assert request == migrate.FS_IOC_MEASURE_VERITY and len(room) == 68 and room[2] == 64
+        if answer:
+            raise OSError(answer, "")
+        return 0
+    monkeypatch.setattr(collectors.fcntl, "ioctl", ioctl)
+    (tmp_path / "x").write_text("")
+    assert collectors._can_be_sealed(tmp_path / "x") is possible and collectors._can_be_sealed(tmp_path / "gone") is False
+
+
+def test_the_program_that_seals_says_what_it_did_in_this_start(deployed, monkeypatch):
+    """The program itself writes what seal_is_coming() reads: for each deployment, whatever ended the run."""
+    root, cfs = deployed
+    (root / "sysroot/ostree/repo/objects").mkdir(parents=True)
+    (root / "run/ostree-booted").write_text("")
+    monkeypatch.setattr(migrate, "syncfs", lambda fd: 0)
+    now, state, told = cfs.stat().st_ctime + 1, ["missing"], root / "run/tgos-verity"
+
+    def answer(argv, value="no", greenboot="active"):
+        return subprocess.CompletedProcess(argv, 0, (greenboot if argv[0] == "systemctl" else value) + "\n", "")
+
+    def run(runner=answer, sysroot=lambda r: None, **k):
+        return migrate.main(root, runner, lambda path: state[0], sysroot, lambda fd, name: state.__setitem__(0, "enabled") or "enabled", **k)
+    coming = lambda: collectors.seal_is_coming(str(root), now=now, possible=lambda path: True)
+    assert run(only_setting=True) == 0 and not told.exists() and coming()             # at the beginning of the start
+    for other in (dict(sysroot=lambda r: "no room"), dict(runner=lambda argv: answer(argv, greenboot="failed"))):
+        run(**other)
+        assert told.read_text() == f"left {NAME}\n" and not coming()
+        told.unlink()
+    monkeypatch.setattr(migrate, "_asked", [15])                                      # the PC shuts down
+    assert run() == 0 and not told.exists()
+    monkeypatch.setattr(migrate, "_asked", [])
+    state[0] = "missing"
+    assert run() == 0 and told.read_text() == f"sealed {NAME}\n" and coming()
+    told.unlink()                                                                     # the next start
+    assert run() == 0 and not told.exists() and not coming()
+
+
+def test_the_answer_reaches_the_policy(monkeypatch):
+    log = REPO / "tests/vectors/fc45-generic/eventlog.bin"
+    for coming in (True, False):
+        monkeypatch.setattr(collectors, "seal_is_coming", lambda: coming)
+        assert collectors.collect_local_measured_boot(str(log)).context.seal_coming is coming
 
 
 # --- the lab's reading of a log ----------------------------------------------------------------------------------------------------------------

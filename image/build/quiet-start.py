@@ -20,8 +20,8 @@ EDITS = (
     ("usr/lib/sysusers.d/openrazer.conf", "\ng plugdev -\n", "\ng plugdev 46\n", 1, "00-plugdev.conf gives the group this number, and two lines that differ are an error"),
     ("etc/cups/cupsd.conf", "\n  <Limit CUPS-Add-Modify-Printer ", "\n  <Limit Set-Printer-Attributes CUPS-Add-Modify-Printer ", 2,
      "CUPS takes the same limits for this request when none are written down, as the third policy of this file has them"),
-    ("usr/lib/udev/rules.d/99-input-remapper.rules", '"input-remapper*", RUN+="/bin/', '"input-remapper*", TEST=="/run/dbus/system_bus_socket", RUN+="/bin/', 1,
-     "before the bus is there the program can't reach its service, and it does nothing before somebody has logged in; the login loads the key maps"),
+    ("usr/lib/udev/rules.d/99-input-remapper.rules", '"input-remapper*", RUN+="/bin/', '"input-remapper*", TEST=="/run/tgos-input-remapper", RUN+="/bin/', 1,
+     "the rule asks a service for the key map, and at a start it asks before the service is there; the login loads the key maps (input-remapper.service.d/20-tgos-says-it-is-there.conf makes the file)"),
 )
 
 

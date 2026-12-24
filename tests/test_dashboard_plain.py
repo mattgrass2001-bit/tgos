@@ -96,6 +96,13 @@ def test_the_real_checks_are_grey_only_while_the_lab_run_is_missing():
     assert looks(pins=False, words=UNSEALED) == ("warn", "n/a") and looks(pins=True, words=UNSEALED) == ("warn", "pass")
 
 
+@pytest.mark.parametrize("nothing_proven", [{"log_bound": False}, {"boot_seal": "mismatch"}])
+def test_a_record_that_proves_nothing_leaves_no_calm_line(nothing_proven):
+    """Whatever keeps K-11 and K-13 open there, it isn't only TGOS's missing lab run, the version's own list or a seal that comes with the next restart."""
+    for kw, calm, taken_back in (({"pins": False}, "n/a", "unknown"), ({"pins": True}, "n/a", "unknown"), ({"pins": False, "words": UNSEALED, "seal_coming": True}, "n/a", "warn")):
+        assert looks(**kw)[0] == calm and looks(**kw, **nothing_proven) == (taken_back, "unknown"), kw
+
+
 @pytest.mark.parametrize("kw", [
     {"argv": T.ARGV + ["SYSTEMD_FORCE_MEASURE=0"]},                                          # K-6 fails
     {"argv": T.cs.STOCK_ARGV + T.UNMARKED + ['x="y tgos.mode=protected"']},                  # systemd's own reading lacks the word

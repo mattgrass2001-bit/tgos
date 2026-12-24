@@ -66,6 +66,7 @@ from pathlib import Path
 
 REPO = "/sysroot/ostree/repo"
 TRIED = "var/lib/tgos/verity-migrate-tried"      # below the root: a note of 0.1.9 and 0.1.10, which nothing reads any more
+TOLD = "run/tgos-verity"                         # what became of each deployment in this start: `sealed NAME` or `left NAME` (see `tell`)
 SETTING = "ex-integrity.fsverity"
 # include/uapi/linux/fsverity.h: FS_IOC_MEASURE_VERITY = _IOWR('f', 134, struct fsverity_digest), the struct being
 # { __u16 digest_algorithm; __u16 digest_size; __u8 digest[]; } (4 bytes without the digest)
@@ -371,8 +372,22 @@ def leave_it_to_us(runner=run) -> bool:
     return True
 
 
+def tell(root: Path, what: str, deployments: list[Path]) -> None:
+    """Says for K-11's words on the dashboard what became of each deployment (D-383). /run is empty again at the next start, so whoever reads the file needs no clock
+    to know that it speaks of this one. It proves nothing, and no check reads it."""
+    if deployments:
+        with contextlib.suppress(OSError), open(root / TOLD, "a", encoding="ascii") as f:
+            f.writelines(f"{what} {cfs.parent.name}\n" for cfs in deployments)
+
+
 def main(root: Path = Path("/"), runner=run, state=verity_state, sysroot=None, enable=None, pacer=None, only_setting: bool = False) -> int:
-    sysroot, enable, pacer = sysroot or writable_sysroot, enable or enable_verity, pacer or Pacer
+    code = work(root, runner, state, sysroot or writable_sysroot, enable or enable_verity, pacer or Pacer, only_setting)
+    if not only_setting and not asked_to_stop():   # whatever the reason is: this start does not seal them, unless another run does
+        tell(root, "left", [cfs for cfs in images(root) if not marked(cfs)])
+    return code
+
+
+def work(root: Path, runner, state, sysroot, enable, pacer, only_setting: bool) -> int:
     if not (root / "run/ostree-booted").exists():
         print("tgos-verity-migrate: not an ostree system; nothing to do")
         return 0
@@ -504,6 +519,14 @@ def unmarked(root: Path, state) -> list[Path]:
     return left
 
 
+def marked(cfs: Path) -> bool:
+    """A deployment that is gone needs no mark."""
+    try:
+        return bool(os.lstat(cfs).st_mode & MARK)
+    except OSError:
+        return True
+
+
 def mark(root: Path, there: dict[Path, tuple[int, int]], state) -> None:
     """Marks the deployments THERE (see `images`) whose image has fs-verity now. The files' fs-verity is written to the disk first, so
     that no power cut leaves a mark without it."""
@@ -522,6 +545,7 @@ def mark(root: Path, there: dict[Path, tuple[int, int]], state) -> None:
                 if _this_file(st) == which and not st.st_mode & MARK and state(cfs) == "enabled":
                     os.fchmod(fd, stat.S_IMODE(st.st_mode) | MARK)
                     print(f"tgos-verity-migrate: every file of {cfs.parent.name[:12]} has fs-verity: marked")
+                    tell(root, "sealed", [cfs])
             except OSError as exc:
                 print(f"tgos-verity-migrate: {cfs.parent.name[:12]} could not be marked ({exc.strerror})")
             finally:

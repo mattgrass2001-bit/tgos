@@ -902,12 +902,12 @@ def test_a_real_reason_is_shown_beside_the_grey_ones(cases, cid, status, look):
 
 
 def test_a_record_that_proves_nothing_is_not_a_calm_line():
-    """The engine takes K-15's answer back when the record of the start does not match the security chip, and leaves its evidence there."""
+    """The engine takes K-15's answer back when the record of the start does not match the security chip, and the word that the repairs are not late with it."""
     for context in ({"log_bound": False}, {"boot_seal": "mismatch"}):
         st = pc(context=context)
         c = next(r for r in st["checks"] if r["id"] == "K-15")
         m = model(st)
-        assert c["status"] == "unknown" and c["evidence"]["overdue"] is False and next(r for g in m.groups for r in g.rows if r.id == "K-15").shown == "unknown"
+        assert c["status"] == "unknown" and c["evidence"]["fix_count"] and "overdue" not in c["evidence"] and next(r for g in m.groups for r in g.rows if r.id == "K-15").shown == "unknown"
         assert "K-15" not in [x.code for x in S.build(m).notes if x.look == "n/a"]
 
 

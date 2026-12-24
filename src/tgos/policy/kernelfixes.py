@@ -150,7 +150,7 @@ def kernel_fixes_check(mb, boot_path, wk, now: datetime.date):
     lacks, age = listed.kernels[name], (now - listed.read).days
     evidence |= {"lacks_fixes": [{"fixed_in": f.fixed_in, "published": f.published.isoformat(), "flaws": f.flaws} for f in lacks[:LISTED]],
                  "fix_count": len(lacks), "flaw_count": sum(f.flaws for f in lacks)}
-    late = {"overdue": overdue(lacks, listed.read, now)}                     # not on a pass: a record that proves nothing makes "unknown" of it later (checks.evaluate)
+    late = {"overdue": overdue(lacks, listed.read, now)}                     # goes again when the record of the start proves nothing (checks.take_back)
     if not lacks:
         if not -1 <= age <= MAX_AGE:
             return said(UNKNOWN, f"TGOS's list of kernel repairs was read on {listed.read}, {_days(age)} ago, and knew of none that the kernel {name} lacks. A list that "
@@ -192,7 +192,8 @@ def missing_fixes_problems(checks: list, days: int, tpm_bound: frozenset | set |
             problems.append(f"{cid} is in the result {len(found)} times, and --require-fixes needs it once" + (" (verifiers before 0.9 do not have it)" if cid == "K-15" and not found else ""))
             continue
         c = found[0]
-        old_and_none = cid == "K-15" and c.get("status") == "unknown" and isinstance(c.get("evidence"), dict) and c["evidence"].get("fix_count") == 0      # only the list's age: `days` decides that here
+        # K-15 is unknown for nothing but the list's age: `days` decides that here. (Without "overdue" the record of the start proved nothing, see checks.take_back.)
+        old_and_none = cid == "K-15" and c.get("status") == "unknown" and isinstance(c.get("evidence"), dict) and c["evidence"].get("fix_count") == 0 and "overdue" in c["evidence"]
         if c.get("status") not in ("pass", "warn") and not old_and_none:
             problems.append(f"{cid} is {str(c.get('status'))[:40]!r}: which repairs {what} lacks is not known")
             continue

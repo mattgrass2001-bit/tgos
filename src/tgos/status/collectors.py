@@ -6,6 +6,7 @@ event log via securityfs). Anything unreadable is recorded as unknown rather tha
 from __future__ import annotations
 
 import errno
+import fcntl
 import json
 import os
 import re
@@ -397,25 +398,40 @@ def tpm_answers(local: LocalMeasuredBoot) -> bool:
     return os.path.isdir(PCR_DIR)
 
 
-SEAL_DAYS = 3                  # so long a version may wait for tgos-verity-migrate on a PC that is switched on now and then
+SEAL_DAYS = 3                  # so long a version may wait for tgos-verity-migrate on a PC that is switched on now and then for a moment
+FS_IOC_MEASURE_VERITY = 0xC0046686                                           # linux/fsverity.h
 _OSTREE_ARG = re.compile(r"(?:^|\s)ostree=(/ostree/boot\.[01](?:\.[01])?/[^/\s]+/[0-9a-f]{64}/[0-9]+)(?=\s|$)")
 
 
-def seal_is_coming(root: str = "/", now: float | None = None, up: float | None = None) -> bool:
-    """This start mounted files without fs-verity (K-11). Is that TGOS's normal way with a new installation (D-383)? Yes, when the running version was marked as sealed after
-    this start (the sticky bit of its .ostree.cfs, tgos-verity-migrate step 3), or when it is younger than SEAL_DAYS and the walk that seals it can still come.
-    No, when it was marked before this start and the initramfs did not use it, or is still not marked after that time: then something is in the way."""
-    base = Path(root)
-    arg = _OSTREE_ARG.search(_read(str(base / "proc/cmdline")) or "")
-    now = time.time() if now is None else now
-    up = time.clock_gettime(time.CLOCK_BOOTTIME) if up is None else up
+def _can_be_sealed(path: Path) -> bool:
+    """Does the file system of this file have fs-verity? Then the kernel gives the file's digest, or says that this file has none (ENODATA)."""
     try:
-        st = os.stat(base / "sysroot" / arg[1].lstrip("/") / ".ostree.cfs")
-    except (OSError, TypeError):                                              # no such argument, or no such file
+        with open(path, "rb") as f:
+            fcntl.ioctl(f, FS_IOC_MEASURE_VERITY, bytearray(struct.pack("=HH", 0, 64) + bytes(64)), True)
+    except OSError as exc:
+        return exc.errno == errno.ENODATA
+    return True
+
+
+def seal_is_coming(root: str = "/", now: float | None = None, possible=_can_be_sealed) -> bool:
+    """This start mounted files without fs-verity (K-11). Is that TGOS's normal way with a new installation (D-383)? tgos-verity-migrate marks a version that it has sealed
+    (the sticky bit of its .ostree.cfs) and says in /run what it did in this start. Yes, when it has sealed the running version in this start, so that the next one uses the seal, or when
+    it has not come to it yet. No, when the version was sealed before this start, which did not use it, when a run ended and left it without, when the file system has no
+    fs-verity, and when the version has waited longer than SEAL_DAYS: then something is in the way."""
+    base = Path(root)
+    arg = _OSTREE_ARG.search(_read(base / "proc/cmdline") or "")
+    if arg is None:
+        return False
+    version = Path(os.path.realpath(base / "sysroot" / arg[1].lstrip("/")))
+    told = (_read(base / "run/tgos-verity") or "").splitlines()
+    try:
+        st = os.stat(version / ".ostree.cfs")
+    except OSError:
         return False
     if st.st_mode & stat.S_ISVTX:
-        return now - up < st.st_ctime <= now
-    return 0 <= now - st.st_ctime < SEAL_DAYS * 86400
+        return f"sealed {version.name}" in told
+    age = (time.time() if now is None else now) - st.st_ctime
+    return f"left {version.name}" not in told and 0 <= age < SEAL_DAYS * 86400 and possible(version / ".ostree.cfs")
 
 
 def collect_local_measured_boot(eventlog_path: str = EVENTLOG, ima_path: str | None = None) -> LocalMeasuredBoot:

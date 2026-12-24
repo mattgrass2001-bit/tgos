@@ -22,7 +22,7 @@ GONE = {
 VM, HARDWARE, TGOS, BASE = "the virtual PC", "the kernel or the hardware", "TGOS, on purpose", "a program of Fedora, KDE or Bazzite"
 KNOWN = (
     (HARDWARE, r"kernel \| (Speculative Return Stack Overflow|virt/tdx: TDX not supported)", "the kernel names what this processor can't do"),
-    (BASE, r"kernel \| \w+: loading out-of-tree module taints kernel", "a driver for racing wheels that Bazzite adds to the kernel"),
+    (BASE, r"kernel \| (hid_tmff_new|gcadapter_oc): loading out-of-tree module taints kernel", "a driver for racing wheels and one for an adapter, which Bazzite adds to the kernel"),
     (TGOS, r"kernel \| (Lockdown: .* restricted; see man|lockdown_is_locked_down: \d+ callbacks suppressed)", "the kernel refuses a program something: Protected Gaming Mode at work"),
     (BASE, r"\(udev-worker\) \| sr\d+: Process '/usr/sbin/pktsetup", "udftools does this for every CD drive without a disc"),
     (BASE, r"systemd \| Failed to subscribe to NameOwnerChanged signal for", "systemd had asked for the same news a moment before"),
@@ -34,7 +34,7 @@ KNOWN = (
     (VM, r"wireplumber \| spa\.bluez5: BlueZ system service is not available|kded6 \| PendingCall Error: .*org\.bluez", "a PC without Bluetooth"),
     (VM, r"backlighthelper \| no kernel backlight interface found", "a screen whose brightness can't be set"),
     (BASE, r"systemd-logind \| Existing logind session ID", "systemd's note when sudo runs inside a login"),
-    (BASE, r"pkexec \| pam_systemd\(polkit-1:session\)", "systemd's note when a program of the desktop asks for a right"),
+    (BASE, r"pkexec \| pam_systemd\(polkit-1:session\): Failed to check if /run/user/\d+/bus exists", "systemd's note when a program of the desktop asks for a right"),
     (BASE, r".* \| (Failed to register with host portal|No object for name \"@DEFAULT_SOURCE@\")", "KDE's programs, at each start"),
 )
 SESSION = ("user@", "session-")                            # the units of a logged-in person: the desktop's own messages

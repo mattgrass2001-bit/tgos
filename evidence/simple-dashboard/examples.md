@@ -949,9 +949,9 @@ What was checked
 Good to know
   ✘ Proof of which system files were started (K-11)
       TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
-  ? 3 more checks gave no answer
-      There's nothing for you to do. The Advanced view names them.
-  ? 5 other checks have no proof either
+  ? Kernel modules (drivers) come from this TGOS version (K-12)
+      TGOS couldn't compare the loaded kernel modules with its own list.
+  ? 7 other checks have no proof either
       That's because of the same record of the start. The Advanced view names them.
 ```
 
@@ -1025,9 +1025,9 @@ What was checked
 Good to know
   ✘ Proof of which system files were started (K-11)
       TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
-  ? 3 more checks gave no answer
-      There's nothing for you to do. The Advanced view names them.
-  ? 5 other checks have no proof either
+  ? Kernel modules (drivers) come from this TGOS version (K-12)
+      TGOS couldn't compare the loaded kernel modules with its own list.
+  ? 7 other checks have no proof either
       That's because of the same record of the start. The Advanced view names them.
 ```
 

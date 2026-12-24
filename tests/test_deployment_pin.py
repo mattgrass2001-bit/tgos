@@ -404,7 +404,7 @@ def appraise(argv=ARGV, mode="remote", words=BOOT, *, pcr11="replay", log="words
     mb = measured.interpret(parsed, bound_pcrs=set(REQUIRED_BOUND_PCRS))
     common = dict(log_bound=log_bound, mok_binding=measured.bind_mok_variables(mb, cs.MOK), mok_variables=cs.MOK,
                   boot_seal="ok", pcr11=pcr11_of(words) if pcr11 == "replay" else pcr11,
-                  pcr11_log=log_of(words) if log == "words" else log, **context)
+                  pcr11_log=log_of(words) if log == "words" else log) | context
     ctx = (EvalContext(mode="remote", tpm_trust="physical", ek_ok=True, ak_bound=True, quote_ok=True, **common)
            if mode == "remote" else EvalContext(mode="local", **common))
     facts = enforcement_ok(mb.kernel_cmdline.raw) if mode == "local" else {}

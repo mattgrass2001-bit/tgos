@@ -132,12 +132,14 @@ def test_it_says_whether_the_repairs_are_late(tmp_path, lacks, days, overdue):
     assert c.status == (WARN if lacks else UNKNOWN) and c.evidence["overdue"] is overdue
 
 
-def test_a_pass_says_nothing_about_late_repairs(tmp_path):
-    """The engine may take a pass back later, because the record of the start proves nothing. "Not late" in its evidence would then make a calm line of a real problem."""
-    listed = loaded(tmp_path, listing())
-    assert appraise(fixes=listed)["K-15"].status == PASS and "overdue" not in appraise(fixes=listed)["K-15"].evidence
-    taken_back = appraise(fixes=listed, bound=False)["K-15"]
-    assert taken_back.status == UNKNOWN and taken_back.detail.startswith("UNVERIFIED") and "overdue" not in taken_back.evidence
+@pytest.mark.parametrize("read, status", [(READ, PASS), (READ - datetime.timedelta(days=15), UNKNOWN)])
+def test_a_record_that_proves_nothing_leaves_no_word_about_late_repairs(tmp_path, read, status):
+    """The engine takes the answer back when the record of the start does not match the security chip. "Not late" in the evidence would then make a calm line of a real problem, also
+    where the answer was "unknown" before, because the list is some days old."""
+    listed = loaded(tmp_path, listing(read=read.isoformat()))
+    before, after = appraise(fixes=listed)["K-15"], appraise(fixes=listed, bound=False)["K-15"]
+    assert before.status == status and before.evidence.get("overdue") is (False if status == UNKNOWN else None)
+    assert after.status == UNKNOWN and "overdue" not in after.evidence and after.evidence["fix_count"] == 0
 
 
 def test_an_old_list_that_knows_of_a_missing_repair_still_warns(tmp_path):
@@ -296,14 +298,14 @@ def test_the_oldest_missing_repair_decides(tmp_path, capsys):
 @pytest.mark.parametrize("read, code", [(30, 0), (31, 1), (-1, 0), (-2, 1)])
 def test_a_list_older_than_the_limit_cannot_show_it(tmp_path, capsys, read, code):
     """K-15 itself says `unknown` after eight days when it knows of no missing repair; here the relying party's own limit counts, as it does with a missing one."""
-    for one in (k15(read=ago(read)), k15(read=ago(read), status="unknown"), k15(fix("7.3.10", ago(3)), read=ago(read))):
+    for one in (k15(read=ago(read)), k15(read=ago(read), status="unknown", overdue=False), k15(fix("7.3.10", ago(3)), read=ago(read))):
         got, out = ask(tmp_path, capsys, one, sb5())
         assert got == code and (code == 0 or "the verifier's list of kernel repairs is of" in out), out
 
 
 @pytest.mark.parametrize("checks, said", [
     ([sb5()], "K-15 is in the result 0 times"), ([k15()], "SB-5 is in the result 0 times"), ([k15(), k15(), sb5()], "K-15 is in the result 2 times"),
-    ([k15(status="unknown", fix_count=None), sb5()], "K-15 is 'unknown'"), ([{**k15(status="unknown"), "evidence": None}, sb5()], "K-15 is 'unknown'"), ([k15(fix(), status="unknown"), sb5()], "K-15 is 'unknown'"),
+    ([k15(status="unknown"), sb5()], "K-15 is 'unknown'"), ([k15(status="unknown", fix_count=None, overdue=False), sb5()], "K-15 is 'unknown'"), ([{**k15(status="unknown"), "evidence": None}, sb5()], "K-15 is 'unknown'"), ([k15(fix(), status="unknown"), sb5()], "K-15 is 'unknown'"),
     ([k15(), {**k15(status="unknown"), "id": "SB-5"}], "SB-5 is 'unknown'"), ([k15(status="n/a"), sb5()], "K-15 is 'n/a'"), ([k15(status="fail"), sb5()], "'fail'"), ([k15(), sb5(status="n/a")], "SB-5 is 'n/a'"),
     ([k15(status=["pass"]), sb5()], "which repairs the kernel lacks is not known"), ([k15(basis="attester-reported"), sb5()], "the TPM does not bind"), ([k15(), sb5(basis="runtime")], "the TPM does not bind"),
     ([k15(basis=["measured"]), sb5()], "the TPM does not bind"), ([k15(evidence=None, fix_count=None), sb5()], "does not say which"), ([k15(fix_count=1), sb5()], "does not say which"),

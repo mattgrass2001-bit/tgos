@@ -5986,7 +5986,25 @@ for name in ("attention", "parts", "notes"):
 """
 
 
-SATA = "-blockdev driver=null-co,node-name=lab-sata,size=1G,read-zeroes=on -device ide-hd,drive=lab-sata,bus=ide.3"
+def not_calm(page: str) -> str:
+    """What keeps WHAT_THE_PAGE_SAYS from being the page of a healthy virtual PC. The one warning there says that its security chip is a virtual one."""
+    form = re.fullmatch(r"(.*)\n.*\n\[attention\]\n((?s:.*))\[parts\]\n((?s:.*))\[notes\]\n?((?s:.*))", page.strip())
+    if not form:
+        return "it is not whole"
+    title, attention, parts, notes = form.groups()
+    said = [f"its title is {title!r}"] * (title != "This virtual machine passed the checks") + attention.splitlines()
+    said += [x for x in parts.splitlines() if not x.startswith(("  pass: ", "  warn: Security chip (TPM) | "))] + ["no part was checked"] * (not parts)
+    return "; ".join(said + [x for x in notes.splitlines() if not x.startswith(("  pass: ", "  n/a: "))])
+
+
+def a_calm_page(v: Edge, what: str) -> None:
+    page = v.answer(f"echo {base64.b64encode(WHAT_THE_PAGE_SAYS.encode()).decode()} | base64 -d | python3 -I - 2>&1")
+    v.r.say("==> the page Overview <==\n" + page)
+    wrong = not_calm(page) or ("" if "your next restart uses the seal" in page else "it does not say that the seal comes")
+    v.r.check(not wrong, what + (f": {wrong}" if wrong else ""))
+
+
+SATA = "-blockdev driver=null-co,node-name=lab-sata,size=1073741824,read-zeroes=on -device ide-hd,drive=lab-sata,bus=ide.3"
 ASKED_FOR_HEALTH = ("for d in /sys/class/block/sd*; do udevadm info -q property $d | grep -E '^(DEVNAME|ID_ATA|ID_ATA_FEATURE_SET_SMART|ID_ATA_FEATURE_SET_SMART_ENABLED|ID_ATA_SMART_ACCESS)=' "
                     "| sort | xargs; done")
 
@@ -6013,12 +6031,12 @@ def a_start_without_warnings(v: Edge):
     v.r.say("read these, nobody has yet: " + "; ".join(sorted(set(others))))
     disk = v.answer(ASKED_FOR_HEALTH)
     v.r.check("ID_ATA=1" in disk and "ID_ATA_SMART_ACCESS=none" in disk and "SMART_ENABLED" not in disk, f"udisks is told not to ask the SATA disk for its health: {disk}")
-    page = v.answer(f"echo {base64.b64encode(WHAT_THE_PAGE_SAYS.encode()).decode()} | base64 -d | python3 -I - 2>&1")
-    v.r.say("==> the page Overview <==\n" + page)
-    notes = page.partition("[notes]")[2]
-    v.r.check("[notes]" in page and not re.search(r"^  (?!pass:|n/a:)", notes, re.M), "the page's notes have nothing to warn of")
+    a_calm_page(v, "the page has nothing to warn of")
     v.out("systemd-run --user --unit=lab-dashboard tgos-dashboard; sleep 20")
     v.picture("start-without-warnings-the-dashboard")
+    told = v.answer("sudo systemctl start tgos-verity-migrate.service; while systemctl is-active -q tgos-verity-migrate.service; do sleep 1; done; cat /run/tgos-verity; sudo systemctl start tgos-status.service", 1800)
+    v.r.check(bool(re.fullmatch(r"sealed [0-9a-f]{64}\.\d+", told)), f"the files got their seal in this start, and the program says so (D-383): {told}")
+    a_calm_page(v, "and the page still has nothing to warn of")
     v.verdict()
 
 
