@@ -3245,7 +3245,11 @@ def memory_of_games(v: Edge):
             v.r.say(v.out("systemd-analyze; sudo tgos status --json | python3 -c 'import json, sys; [print(c[\"id\"], c[\"status\"], c[\"detail\"][:300]) for c in json.load(sys.stdin)[\"checks\"] if c[\"id\"] in (\"PM-2\", \"K-13\")]'"))
             v.out("sudo tgos mode general")
             v.restart()
+    v.out("printf '%s 0 0\\n' 'debugfs /sys/kernel/debug debugfs defaults' 'tracefs /sys/kernel/debug/tracing tracefs defaults' | sudo tee -a /etc/fstab")
     v.restart()                                                                # General Mode was for one start
+    said = v.out("tgos mode status; systemctl show -p ActiveState,Result,FragmentPath sys-kernel-debug.mount sys-kernel-debug-tracing.mount; findmnt -n /sys/kernel/debug")
+    v.r.check("Current boot: protected" in said and said.count("ActiveState=inactive") == said.count("Result=success") == said.count("FragmentPath=/run/systemd/generator/") == 2 and "debugfs" not in said,
+              f"Protected Gaming Mode: with lines for debugfs and tracefs below it in /etc/fstab the PC starts, without the two (KI-550): {' '.join(said.split())[-300:]}")
     v.verdict()
 
 
@@ -3617,8 +3621,9 @@ def a_usb_device_waits_until_the_pc_is_unlocked(v: Edge):
     own = lambda: v.out("for h in /sys/bus/hid/devices/0003:0627:0001.*/driver; do basename $(readlink $h); done | sort -u").strip()
     v.out("""sudo mkdir -p /run/udev/rules.d; sudo tee /run/udev/rules.d/99-lab.rules <<'E'
 ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{serial}=="LAB2", RUN+="/usr/bin/sh -c 'cat /sys$devpath/*:1.0/authorized >>/run/lab-added'"
+ACTION=="add", SUBSYSTEM=="hid", KERNEL=="0003:0627:0001.*", RUN+="razer_mount cherry $kernel", RUN+="/usr/bin/sh -c 'for n in 1 2 3 4 5 6 7 8 9; do echo $kernel >/sys/bus/hid/drivers/hid-generic/unbind && echo $kernel >>/run/lab-taken && exit; sleep 0.5; done'"
 E
-sudo udevadm control --reload""")
+sudo udevadm control --reload""")                                                # the second rule is openrazer's, for this keyboard (KI-551): the base's program, which TGOS changed, and then the same once more without the change
     screen(v, "lock-sessions", "Class=user LockedHint=yes")
     wait(3)
     for name in ("disk 2", "sound card", "keyboard"):
@@ -3628,6 +3633,7 @@ sudo udevadm control --reload""")
     seen = "ls /dev/disk/by-id | grep -c '^usb-.*LAB2'; true"
     v.r.check((n := v.out(seen).strip()) == "0", f"the kernel has read nothing from the second disk: {n}")
     v.r.check((n := own()) == "hid-generic", f"the keyboard has the plain driver, not the one for its model: {n}")
+    v.r.check((n := len(v.out("cat /run/lab-taken; true").split())) == 1, f"although a rule of udev's took it away from that driver: {n}")
     v.qmp("device_del", id="disk1")
     wait(4)
     v.r.check(works("disk 1", 1) == "", "the first disk is pulled out")
