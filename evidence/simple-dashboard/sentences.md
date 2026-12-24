@@ -449,7 +449,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 ## How to do it, and when it did not work
 
-- The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+- The commands: Konsole is the program for commands: open the start menu at the bottom left, type konsole and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 - The blue screen: It shows up once, right after the restart, and it's not a crash. Take a photo of these lines before you restart. On each of its first three screens, press the down arrow once, then Enter: that picks Enroll MOK, Continue and Yes. Then type universalblue and press Enter, and press Enter once more for Reboot. You won't see what you type, and the keys are those of a US keyboard: on a French one, press Q for the letter a. If no blue screen shows up, the key is usually there already. If you left the blue screen without choosing Enroll MOK, run the command again first.
 
