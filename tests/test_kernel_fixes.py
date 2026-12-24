@@ -101,6 +101,12 @@ def test_a_file_that_is_no_list_is_not_trusted(tmp_path, text):
     assert loaded(tmp_path, text).problem and kf.KernelFixes.load(tmp_path / "none").problem == "it is missing"
 
 
+def test_a_link_to_nothing_is_no_missing_file(tmp_path):
+    (tmp_path / "link.json").symlink_to("nothing.json")
+    link, missing = (kf.KernelFixes.load(tmp_path / name) for name in ("link.json", "nothing.json"))
+    assert (link.label, link.problem) == ("link.json (unreadable)", "it is a link to nothing") and (missing.label, missing.problem) == ("nothing.json (missing)", "it is missing")
+
+
 def test_a_key_that_stands_twice_makes_no_kernel_whole(tmp_path):
     """D-466: of two values the last one counted, and here it says that nothing is missing."""
     text = json.dumps(GOOD)

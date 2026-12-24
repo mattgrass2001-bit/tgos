@@ -95,4 +95,17 @@ REPLACE_FAULTS
 
 ## The review
 
-REPLACE_REVIEW
+Five independent reviews read the change and tried to break it with programs of their own: the real agent, `tgos session` and `tgos verifier` against TPMs in software, thousands of changed certificates and lists, and planted faults. A search for edge cases attacked it from the side of a wrong pass at the same time.
+Most of what they found is in the sections above, as it is now. These points changed the design:
+
+| Found | Answer |
+|---|---|
+| A list of another installed version with one mistake was put aside as a whole, and a build that it refuses from a day on passed K-1 again | What can be read counts: each missing repair and each day of refusal. A list with an entry that fails the checks accepts no build |
+| The package's list took the place of a verifier's own one when that went away | A list that was there at the start stays the one that counts |
+| A withdrawal counted only where the first entry of its kernel stood | It counts at any place, in each list, and with either digest or the version of the kernel |
+| A certificate that a verifier refused was used for 30 days, and a game's session kept it for its whole length | The service is asked again, at most once an hour, and `tgos session` takes the new one at the game's next question |
+| A processor with none of the three features got no CPU-1 at all | CPU-1 fails it |
+| K-15 passed on an older list when the newer one could not be read | It names the list and does not pass |
+| The path of a verifier's list could reach a PC | Only its file name does |
+
+No review found a way to pass with a certificate that is not the chip's, or with a changed one.
