@@ -7405,6 +7405,59 @@ def an_account_made_after_the_update_comes_along(v: Edge):
     v.verdict()
 
 
+def loses_its_record(v: Edge, place: int) -> None:
+    """ostree's record (commit) of the version in PLACE of the boot menu is gone from the store, as after a fault of the disk."""
+    commit = v.answer(f"rpm-ostree status --json | jq -r '.deployments[{place}].checksum'")
+    v.r.say(v.out(f"sudo unshare -m sh -c 'mount -o remount,rw /sysroot && rm -v /sysroot/ostree/repo/objects/{commit[:2]}/{commit[2:]}.commit'; sync"))
+
+
+def store_answers(v: Edge) -> bool:
+    said = v.answer("rpm-ostree status 2>&1 | tail -n 3; rpm-ostree status >/dev/null 2>&1; echo exit $?")
+    v.r.say(f"rpm-ostree status: {said}")
+    return said.endswith("exit 0")
+
+
+def way_out_of_a_damaged_store(v: Edge) -> bool:
+    """What the help page says: load a version by its number with bootc, and restart."""
+    for name in ("good", "kernel"):                         # the running one, as the page names it, and then another one
+        v.r.say(f"bootc switch to {name}: " + v.out(f"sudo bootc switch --enforce-container-sigpolicy {REGISTRY}/tgos:edge-{name} 2>&1 | tail -n 5; sudo bootc status 2>&1 | head -n 20; ls /ostree/deploy/default/deploy", 1800))
+        v.restart()
+        if store_answers(v):
+            return v.r.check(name == "good", f"the version that runs brings the updates back when it is loaded by its number (it was {name})")
+    return v.r.check(False, "a version that is loaded by its number brings the updates back")
+
+
+@case("KI-609", 60)
+def a_damaged_update_store(v: Edge):
+    """ostree's record of a version on this PC is gone: rpm-ostree gives no answer in any start, and no update comes. After two weeks the login has to say so, and the help page's way out has to bring the updates
+    back. First it is the record of the older version, then that of the running one."""
+    v.update("good")
+    v.restart()
+    v.runs("good", "the update")
+    v.out("printf '[Timer]\nPersistent=false\n' | sudo systemctl edit --stdin --drop-in=90-lab.conf uupd.timer; sudo systemctl enable uupd.timer")          # on, but no run of its own in the first 15 minutes
+    for whose, place in (("older version's", 1), ("running version's", 0)):
+        loses_its_record(v, place)
+        v.restart()
+        v.r.check(not store_answers(v), f"without the {whose} record rpm-ostree gives no answer, after a restart too")
+        v.r.say(v.out("ujust tgos-updates status 2>&1; printf 'y\ny\n' | sudo timeout 300 ujust tgos-updates back 2>&1"))
+        v.r.say(v.out("sudo systemctl reset-failed uupd.service; sudo timeout 1800 systemctl start uupd.service; echo exit $?; sudo systemctl stop uupd.service; "
+                      "sudo journalctl -b -u uupd.service -o cat --no-pager | tail -n 12 | cut -c1-600", 2000))
+        noted = v.answer("sudo jq -r '\"why=\" + .why' /var/lib/tgos/update-tries.json")
+        v.r.check(noted in ("why=damaged", "why=failed"), f"TGOS notes that the daily update did not work: {noted}")
+        v.out("sudo sh -c 'jq -c \".since -= 1296000\" /var/lib/tgos/update-tries.json >/run/lab-tries && cat /run/lab-tries >/var/lib/tgos/update-tries.json'; sync")          # it has been so for 15 days
+        v.restart()
+        note = v.answer(f"for i in $(seq 60); do [ -e /run/tgos/update-notice.json ] && break; sleep 5; done; {THE_LOGINS_NOTE}")
+        v.r.check(note.startswith("no_updates | 2 | ") and "update system is damaged" in note, f"the next login says so: {note}")
+        if not way_out_of_a_damaged_store(v):
+            break
+        v.runs("good", f"after the way out of a store without the {whose} record")
+    v.out(f"sudo bootc switch --enforce-container-sigpolicy {ADDRESS} 2>&1 | tail -n 2", 1800)
+    v.update("kernel")
+    v.restart()
+    v.runs("kernel", "and the next daily update arrives")
+    v.verdict()
+
+
 ALL_LABELED = "/etc/passwd passwd_file_t\n/etc/shadow shadow_t\n/etc/group passwd_file_t\n/etc/gshadow shadow_t"
 
 

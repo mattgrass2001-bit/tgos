@@ -488,6 +488,38 @@ def test_what_the_way_back_loses_is_told(name, state, change, bad, tmp_path, mon
     assert all(any(b in x for x in found) for b in bad) and bool(found) == bool(bad), found
 
 
+class DamagedStore:
+    """KI-609: a PC whose rpm-ostree gives no answer once a record is gone. HEALED_BY: the version that brings it back when it is loaded by its number. TELLS False: 0.1.10, which says nothing."""
+
+    def __init__(self, v, healed_by="good", tells=True):
+        self.v, self.healed_by, self.tells, self.broken = v, healed_by, tells, False
+
+    def ssh(self, command):
+        if ".checksum'" in command:
+            return 0, "ab" * 32
+        if "rm -v /sysroot/ostree/repo/objects/ab/" in command:
+            self.broken = True
+        if "bootc switch" in command and command.count(f"tgos:edge-{self.healed_by} "):
+            self.broken = False
+        if command.startswith("rpm-ostree status 2>&1"):
+            return 0, "error: No such metadata object\nexit 1" if self.broken else "State: idle\nexit 0"
+        if command == "sudo jq -r '\"why=\" + .why' /var/lib/tgos/update-tries.json":
+            return 0, "why=damaged"
+        if ec.THE_LOGINS_NOTE in command:
+            return 0, "no_updates | 2 | because this PC's update system is damaged." if self.tells else ""
+        return None
+
+
+@pytest.mark.parametrize("change, bad", [({}, ()), ({"tells": False}, ("the next login says so",)), ({"healed_by": "kernel"}, ("the version that runs brings the updates back",)),
+                                         ({"healed_by": "none"}, ("a version that is loaded by its number brings the updates back",))])
+def test_a_store_that_stays_damaged_is_told(change, bad, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = DamagedStore(v, **change)
+    found = failures(v, "a-damaged-update-store")
+    assert all(any(b in x for x in found) for b in bad) and bool(found) == bool(bad), found
+
+
 class StuckMenu:
     """MX-04: a PC whose old menu keeps its old GRUB until the command of the advice has run. ADVICE False: the texts of 0.1.10, which name no command. HELPS False: the command changes nothing."""
 
@@ -2811,6 +2843,7 @@ def healthy(name, tmp_path, monkeypatch):
     v.disks = {"settings-in-the-start-proof": Changes, "settings-in-the-start-proof-after-an-update": ChangesOfAnUpdate, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "selinux-off-a-new-password-and-on-again": lambda: SelinuxOff(v, monkeypatch), "a-grub-that-the-list-does-not-know": lambda: StuckMenu(v, monkeypatch),
+               "a-damaged-update-store": lambda: DamagedStore(v),
                "four-bad-starts-after-a-lost-boot-memory": lambda: LostMemory(v, monkeypatch), "an-account-made-after-the-update-comes-along": lambda: LostAccount(v, monkeypatch), "a-restart-past-a-lock": lambda: Lock(v), "a-restored-backup-is-older-than-the-withdrawal": lambda: Restored(v, monkeypatch),
                OWN: lambda: OwnPackages(v, monkeypatch),
                "a-pc-that-goes-off-without-a-word": lambda: WentOff(v, monkeypatch), "a-notice-waits-for-a-full-screen-program": lambda: FullScreen(v, monkeypatch),

@@ -198,12 +198,12 @@ MOUNTS = Path("/proc/mounts")
 EDITENV_WAIT = 10
 # How `status` fails: rpm-ostree is busy, does not start or answers something else. And what a person who wanted a change is told then.
 UNREAD = (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError)
-NO_ANSWER = "The update system doesn't answer right now. Nothing changed. Try again in a minute."
+HELP_PAGE = "https://github.com/mattgrass2001-bit/tgos/blob/main/docs/when-something-goes-wrong.md"
+NO_ANSWER = f"The update system doesn't answer right now. Nothing changed. Try again in a minute. If it's the same after a restart, this page says how to repair it: {HELP_PAGE}"
 SOURCE = Path("/usr/lib/tgos/data/update-source.json")      # TGOS's addresses (data/update-source.json): the tested and the developer ones
 DAILY = ("uupd.timer", "uupd.service")                     # Bazzite's daily update; `systemctl disable --now` of the timer ends it
 TESTED = "the tested versions of the "                       # ... and for one that gets each tested version
-SAME_TROUBLE = ("How to load a still older version: \"The version before has the same trouble\" on "
-                "https://github.com/mattgrass2001-bit/tgos/blob/main/docs/when-something-goes-wrong.md")
+SAME_TROUBLE = f"How to load a still older version: \"The version before has the same trouble\" on {HELP_PAGE}"
 HELD = "nothing newer: "                                    # how `follows` begins for a PC on hold; src/tgos/dashboard/updates.py knows it (ON_HOLD)
 SAME = "the same build as now, with other packages, another address or other kernel parameters"   # a loaded or next deployment of the running image
 # The note for the person's desktop (E-222, D-110): src/tgos/dashboard/notice.py reads this format, and only from a file that root alone
@@ -240,12 +240,14 @@ TROUBLE = {
     "package": ("The last update didn't work, because a package that you added doesn't fit it.", False,
                 "In Konsole, `rpm-ostree status` lists what you added (LayeredPackages). Remove it with `sudo rpm-ostree uninstall NAME`, then run `ujust update`."),
     "policy": ("The last update didn't work, because this PC's rules for signed updates are damaged.", False, "Restart the PC, then run `ujust update` in Konsole."),
+    "damaged": ("The last update didn't work, because this PC's update system is damaged.", False, "The help page on the Updates page of the TGOS Security Dashboard says how to repair it."),
     "behind": ("A newer version of TGOS is out, but the update server didn't offer it at the last update.", True, "The help page on the Updates page of the TGOS Security Dashboard says how to load it."),
     "failed": ("The last update didn't work.", True, "To see why, run `ujust update` in Konsole."),
 }
 # What bootc, rpm-ostree and ostree print when they give up, as uupd 1.5.10 passes it on.
 GAVE_UP = (("full", re.compile(r"no space left|min-free-space|not enough (free|disk) space|disk is full", re.I)),
            ("policy", re.compile(r"invalid policy in", re.I)),                              # tgos-update-rule repairs it at the next start (D-388), and only another run ends the message
+           ("damaged", re.compile(r"no such metadata object|corrupted (metadata|commit|dirtree|dirmeta|file) object|a fatal signal was delivered", re.I)),       # ostree's store, or rpm-ostree itself (KI-609)
            ("package", re.compile(r"depsolve|packages not found|forbidden base package|cannot be verified and repo", re.I)),      # the last: another maker's key, not TGOS's
            ("signature", re.compile(r"signature was required|signature verification failed|rejected by policy|image rejected|signature for identity .* is not accepted|"
                                     r"none of the signatures were accepted", re.I)),      # containers/image; `skopeo copy` alone puts "Source image rejected" before it
@@ -255,6 +257,7 @@ GAVE_UP = (("full", re.compile(r"no space left|min-free-space|not enough (free|d
 RELEASES, RELEASED = "https://api.github.com/repos/mattgrass2001-bit/tgos/releases?per_page=10", re.compile(r"v([0-9]{1,4})\.([0-9]{1,4})\.([0-9]{1,4})")
 BOOT_ID = Path("/proc/sys/kernel/random/boot_id")
 CMDLINE = Path("/proc/cmdline")
+SYSROOT, OS_RELEASE = "/sysroot", Path("/usr/lib/os-release")
 ETC, DEPLOY = Path("/etc"), Path("/ostree/deploy")          # DEPLOY: <osname>/deploy/<checksum>.<serial>, the files of every version on this PC
 PEOPLE = range(1000, 60000)                                 # the numbers of people's accounts: UID_MIN to UID_MAX of the base's login.defs
 ALONG = "tgos-accounts-along/1"                             # only here: a version whose program has this word takes accounts along (`lost_accounts`)
@@ -422,7 +425,11 @@ def put_first() -> None:
 
 def record() -> int:
     said, grub = greenboot_said()
-    deps = patiently(4)                                     # a way back is noted in this start or never: one slow answer must not cost it
+    try:
+        deps = patiently(4)                                 # a way back is noted in this start or never: one slow answer must not cost it
+    except UNREAD:
+        no_answer()
+        raise
     if grub:
         put_first()
         deps = patiently(4)
@@ -554,10 +561,7 @@ def record() -> int:
         except OSError as exc:
             log(4, f"{STATE} cannot be written ({exc}): the message about the older version comes again at the next start")
     if kind == "no_updates":
-        try:
-            write_json(tries_file(), tries() | {"told": int(time.time())})
-        except OSError as exc:
-            log(4, f"{tries_file()} cannot be written ({exc}): the message that no update came is repeated at the next start")
+        overdue_told()
     if unsaved is not None:
         raise unsaved
     forget_ended()
@@ -596,7 +600,7 @@ def people(etc: Path) -> dict[str, list[str]]:
 
 def etc_of(d: dict) -> Path:
     """The system settings of a version on this PC."""
-    return DEPLOY / str(d.get("osname") or "default") / "deploy" / entry_of(d) / "etc"
+    return DEPLOY / f"{d.get('osname') or 'default'}/deploy/{entry_of(d)}/etc"
 
 
 def take_along(left: dict | None, now: dict | None) -> None:
@@ -839,16 +843,42 @@ def tried(unit: str) -> None:
         log(4, f"how this update went could not be noted ({exc!r})")
 
 
-def overdue(running: dict | None) -> dict:
+def overdue(running: dict | None, blind: bool = False) -> dict:
     """For `record`'s note: that no update has worked for two weeks, and why; {} otherwise. Not while the daily update is off or this PC is held on one
-    version, which a person chose, and at most once a week. A run that found nothing newer has worked."""
+    version, which a person chose, and at most once a week. A run that found nothing newer has worked. BLIND: rpm-ostree gives no answer in this start."""
     doc, now = tries(), int(time.time())
     if not doc.get("why") or doc["last"] - doc["since"] < STALE * DAY or not 0 <= now - doc["last"] <= AWAY * DAY or 0 <= now - doc["told"] < TELL_AGAIN * DAY:
         return {}
     if not comes_by_itself() or follows(running or {}, json.loads(SOURCE.read_text())).startswith(HELD):
         return {}
-    what, _, do = TROUBLE[doc["why"]]
+    what, _, do = TROUBLE["damaged" if blind and doc["why"] == "failed" else doc["why"]]
     return {"weeks": (doc["last"] - doc["since"]) // (7 * DAY), "trouble": f"{what} {do}"}
+
+
+def overdue_told() -> None:
+    try:
+        write_json(tries_file(), tries() | {"told": int(time.time())})
+    except OSError as exc:
+        log(4, f"{tries_file()} cannot be written ({exc}): the message that no update came is repeated at the next start")
+
+
+def no_answer() -> None:
+    """`record` in a start in which rpm-ostree cannot be asked, because its store is damaged for example. Then no update comes either, and only this can say so (KI-609, RR-09)."""
+    try:
+        now = by_files()
+        if late := overdue(now, blind=True):
+            tell("no_updates", None, now, late=late)
+            overdue_told()
+    except Exception as exc:                                # noqa: BLE001  `record` ends with rpm-ostree's error, which matters more
+        log(4, f"whether updates come could not be told ({exc!r})")
+
+
+def by_files() -> dict:
+    """The running version without rpm-ostree: the address in the file that ostree keeps beside its folder, and the version number in its own files."""
+    here = re.search(r"(?:^|\s)ostree=(/\S+)", CMDLINE.read_text())
+    origin = Path(f"{os.path.realpath(SYSROOT + here[1])}.origin").read_text() if here else ""
+    at, number = re.search(r"^container-image-reference=(\S+)$", origin, re.M), re.search(r"^OSTREE_VERSION='?([^'\n]+)'?$", OS_RELEASE.read_text(), re.M)
+    return {"container-image-reference": at[1] if at else "", "version": number[1] if number else ""}
 
 
 def comes_by_itself() -> bool:
@@ -2360,7 +2390,7 @@ def facts() -> dict:
     except (OSError, subprocess.SubprocessError, ValueError) as exc:
         why = "took too long to answer" if isinstance(exc, subprocess.TimeoutExpired) else "gave an error"
         return out | {"error": f"The state of updates can't be read right now: the system's update service (rpm-ostree) {why}. Try again in a minute. "
-                               "If it's the same then, restart the PC."}
+                               "If it's the same then, restart the PC. If that doesn't help either, the help page says how to repair it."}
     deps = doc.get("deployments") or []
     running = next((d for d in deps if d.get("booted") is True), None)
     staged, nxt = loaded(deps), next_start(deps)
@@ -2423,7 +2453,7 @@ def show_status() -> int:
     if f["source_error"]:
         print(f["source_error"])
     if f["error"]:
-        print(f["error"])
+        print(f["error"], f"The help page: {HELP_PAGE}", sep="\n")
         return 1
     print(f"Running: {f['running']}")
     print(f"Updates follow: {f['follows']}.")
