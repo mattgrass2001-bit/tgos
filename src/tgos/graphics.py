@@ -316,10 +316,13 @@ class NewLines:
 
     def rows(self) -> list[Row]:
         if self.p is None:
+            if self.left <= 0 and time.monotonic() - self.began > self.LONG:       # after that it's tried once in a while: the disk may have been full, and nobody else listens
+                self.left = 1
             if self.left <= 0 or not (self.allowed or can_read)():
                 return []
+            self.began = time.monotonic()
             try:
-                self.p, self.began = self.popen(list(self.argv), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL), time.monotonic()
+                self.p = self.popen(list(self.argv), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
             except OSError:
                 self.left = 0
                 return []
@@ -330,7 +333,7 @@ class NewLines:
                 data = os.read(self.p.stdout.fileno(), 1 << 16)
             except BlockingIOError:
                 break
-            if not data:                                     # it ended by itself: it is started again a few times, not for ever
+            if not data:                                     # it ended by itself: it is started again a few times, and then only every LONG seconds
                 self.left = 2 if time.monotonic() - self.began > self.LONG else self.left - 1
                 self.close()
                 break

@@ -980,6 +980,8 @@ def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=game
     f.said = [x for x in (own_log.said, gamelogs.eac_said(prefix, s)) if x]
     f.eac_wrote, f.eac_unclear = gamelogs.eac_wrote(prefix, s), gamelogs.eac_unclear(prefix, s)
     crash = gamelogs.crash_of(s, run)
+    if crash.record and whyprogram._by_kde(crash.record, home):              # it had caught the signal of KDE's "Terminate" and sent it to itself again
+        crash = gamelogs.Crash(desktop=crash.desktop, desktop_at=crash.desktop_at, ended=True)
     if s.unseen_end and crash.record and crash.at > s.end:
         s.end, s.unseen_end = crash.at, False
     f.checks, f.signal, f.crashed_before, f.shut = checks, crash.signal, crash.earlier, own_log.closed
@@ -1374,15 +1376,27 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
     def started_again(*logs: list[Session]) -> bool:
         return any(same_game(x, s) and later(x, s) and x.launched for log in logs or of_this_game() for x in log)
 
+    late = []
+
+    def asked(argv: list[str], *a, **k):
+        try:
+            return run(argv, *a, **k)
+        except subprocess.TimeoutExpired:
+            late.append(argv)
+            raise
+
     mine, running = of_this_game()
     s = the_start(mine, int(m[3]))
     if s is None and m[1] == "epic":                             # its launcher wrote a lot since then
         mine = [x for x in read_logs(home, LONG_LOG)[0] if x.launcher == m[1] and x.app == m[2]]
         s = the_start(mine, int(m[3]))
-    if s is None and m[1] == "steam":
-        mine = [x for x in gamelogs.unwritten(home, int(m[3]) - graphics.DAY, time.time() + 1, run) if x.app == m[2]]
-        s = next((x for x in mine if int(m[3]) in (int(x.start), int(x.end))), None)
-        name = instance(s) if s else name
+    for n in range(2):
+        if s is None and m[1] == "steam" and len(late) == n:     # once more only if the journal gave no answer: a PC that has just run out of something is slow
+            if n:
+                sleep(JOURNAL_AGAIN)
+            mine = [x for x in gamelogs.unwritten(home, int(m[3]) - graphics.DAY, time.time() + 1, asked) if x.app == m[2]]
+            s = next((x for x in mine if int(m[3]) in (int(x.start), int(x.end))), None)
+            name = instance(s) if s else name
     if s is None:
         print("tgos why: neither the launcher's log nor the system's records have such a start of a game", file=sys.stderr)
         return 1
@@ -1395,8 +1409,9 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
         print("That was long ago: nothing to tell.")
         return 0
     entries = game_entries() if entries is None else entries
-    f, w, p = look_into(s, home, entries, run, mine)
-    if f.blind == gamelogs.NOT_READ:                             # a PC that has just run out of something is slow to answer
+    late.clear()
+    f, w, p = look_into(s, home, entries, asked, mine)
+    if f.blind == gamelogs.NOT_READ or late and not w.save:      # what came too late can hold the reason: the kernel's lines say that the memory was full
         sleep(JOURNAL_AGAIN)
         f, w, p = look_into(s, home, entries, run, mine)
     while w.cause == "graphics" and f.graphics.state == "open" and 0 <= time.time() - f.graphics.at < graphics.LAST_WORD:
@@ -1767,7 +1782,8 @@ def _what_ended_last(args, home: Path) -> int:
     if program is not None and (not isinstance(program, str) or s is None and still is None):
         return _program(program, args.json)
     if s is None and still is None:
-        print((f"There's no closed game and no crashed program called \"{clean(want, 80)}\" here." if want else "No game has closed and no program has crashed here yet.") +
+        blind = whyprogram.unseen()
+        print((f"There's no closed game and no crashed program called \"{clean(want, 80)}\" here." if want else "TGOS found no closed game, and no program that crashed in the last week.") + (f" {blind}" if blind else "") +
               " A game from another launcher than Steam and Epic's shows up here only if the system recorded a crash: else look for a log in the launcher itself." +
               (" For older reports, run: ujust tgos-why list" if problems.read_all(home)[0] else ""))
         return 1

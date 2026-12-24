@@ -72,7 +72,7 @@ UNREAL = re.compile(r"(?i)-win(?:64|32|gdk)\b")            # the main program of
 LAST_WORDS = re.compile(r"terminate called after throwing an instance of '[^']{1,120}'|\bwhat\(\):\s+(?=\S).{1,200}|.{0,120}\bAssertion [`'\"].{1,200}['\"] failed\.?|\bFatal Python error: .{1,160}|thread '.{1,40}' .{0,16}panicked at .{1,200}"
                         r"|\bpanic: .{1,200}|\*\*\* .{1,60} \*\*\*: terminated|\b(?:double free or corruption|free\(\): invalid|malloc\(\): |corrupted (?:size|double)|munmap_chunk\(\)).{0,60}"
                         r"|.{0,60}\bThe Wayland connection (?:broke|experienced).{0,80}|.{0,40}\bno Qt platform plugin could be initialized.{0,60}|\bCannot mix incompatible Qt library.{0,120}|\bout of memory\b.{0,80}", re.I)
-FRAME = re.compile(r"#\d+\s+0x[0-9a-f]+ \S+ \(([^()\s]{1,120}) \+ 0x[0-9a-f]+\)")
+FRAME = re.compile(r"#\d+\s+0x[0-9a-f]+ \S+ \(([^()\n]{1,400}) \+ 0x[0-9a-f]+\)")
 PLUMBING = re.compile(r"(?:libc|ld-linux[^.]*|ld|libpthread|libstdc\+\+|libgcc_s|libglib-2\.0|libgobject-2\.0|libQt\dCore|libKF\dCrash|linux-vdso)[.-]")         # where a crash is raised, not where it began
 OF_THE_CARD = re.compile(r"libgallium|.*_dri\.so|libvulkan_|libnvidia|libGLX_|libEGL_|libGLESv\d+_(?:nvidia|mesa)|libdrm|amdvlk|lib(?:nvoptix|cuda)", re.I)
 FOR_ANYBODY = re.compile(r"libLLVM")      # the driver uses it, and so do editors and compilers
@@ -231,19 +231,21 @@ FLATPAKS = Path("/var/lib/flatpak/app")
 
 def state(unit: str, run=subprocess.run, home: Path | None = None, at: float = 0.0) -> tuple[bool, int, str]:
     """(does it run, its first process, its entry in the app menu), as systemd knows the unit. With HOME: a program from Flathub that has a unit for each page runs as long as one of its units does. One that began
-    after AT, the time of the crash, doesn't count: somebody has started the program again."""
+    after AT, the time of the crash, doesn't count: somebody has started the program again. The unit of a program that the login starts has the same name at every login."""
     m = UNIT.fullmatch(unit)
     others = [f"app-flatpak-{m['flatpak']}-*.scope"] if m and m["flatpak"] and home and pages_apart(gamelogs.unescaped(m["flatpak"]), home) else []      # systemd takes a backslash in a pattern as it is
     try:
-        r = run(["systemctl", "--user", "show", "--property=ActiveState,ExecMainPID,SourcePath,ActiveEnterTimestampMonotonic", "--", unit, *others], capture_output=True, text=True, timeout=20, stdin=subprocess.DEVNULL,
-                check=False)
+        r = run(["systemctl", "--user", "show", "--property=ActiveState,ExecMainPID,SourcePath,ActiveEnterTimestampMonotonic,InactiveExitTimestamp", "--timestamp=unix", "--", unit, *others], capture_output=True,
+                text=True, timeout=20, stdin=subprocess.DEVNULL, check=False)
         each = [dict(x.split("=", 1) for x in one.splitlines() if "=" in x) for one in (r.stdout or "")[:32768].split("\n\n")]
     except (OSError, ValueError, subprocess.SubprocessError):
         return False, 0, ""
     pid = each[0].get("ExecMainPID", "")
     since = time.monotonic() - (time.time() - at) if at else float("inf")                      # the crash, by the clock that systemd counts these times with
-    began = lambda x: int(t) / 1e6 if (t := x.get("ActiveEnterTimestampMonotonic", "")).isdigit() else 0.0  # noqa: E731
-    return any(x.get("ActiveState") in ("active", "activating", "reloading", "refreshing") and (n == 0 or began(x) <= since) for n, x in enumerate(each)), int(pid) if pid.isdigit() else 0, each[0].get("SourcePath", "")
+    began = lambda x, key: int(t) if (t := x.get(key, "").removeprefix("@")).isdigit() else 0  # noqa: E731
+    # By both clocks: one stands still while the PC sleeps, and the other can be set.
+    later = lambda x: began(x, "ActiveEnterTimestampMonotonic") / 1e6 > since and began(x, "InactiveExitTimestamp") > at  # noqa: E731
+    return any(x.get("ActiveState") in ("active", "activating", "reloading", "refreshing") and not later(x) for x in each), int(pid) if pid.isdigit() else 0, each[0].get("SourcePath", "")
 
 
 GOES_ON, A_PART, ITS_OWN = "goes on", "it was only a part of the program, which had ended by then", "it has a window of its own about that"
@@ -289,7 +291,7 @@ def crashed(r: Record, home: Path, ask=subprocess.run) -> tuple[Crashed | None, 
 
 def where_in(calls: str) -> str:
     """The library that a crash was in, by systemd's record of the calls that led to it; "" if that is not known."""
-    found = [m[1] for m in FRAME.finditer(calls.partition("Stack trace of thread")[0]) if not PLUMBING.match(m[1])]
+    found = [x for m in FRAME.finditer(calls.partition("Stack trace of thread")[0]) if not PLUMBING.match(x := os.path.basename(m[1]))]      # of a program in a sandbox systemd writes the whole path
     if found and FOR_ANYBODY.match(found[0]):                             # whose work it did there, if that was the driver's
         return next((x for x in found if OF_THE_CARD.match(x)), found[0])
     return found[0] if found else ""
@@ -306,19 +308,21 @@ def without_secrets(text: str) -> str:
 def ended_from_outside(rows: list[Record], home: Path, run=gamelogs.run_bounded) -> dict[int, str]:
     """By id(): those of these crashes that are none, because the program was being closed, each with the reason."""
     out = {id(r): "it was ended from outside: it did not respond, or was slow to close" for r in rows if r.was_ended or _by_kde(r, home)}
+    units = sorted({KWIN, *(r.unit for r in rows if r.unit and r.unit.isprintable())})       # only the lines about these: a logout writes one about each unit
     try:
         got = run(["journalctl", "--quiet", "--no-pager", "--reverse", f"--lines={gamelogs.JOURNAL_RECORDS}", "--output=json", f"--output-fields={gamelogs.UNIT_FIELDS}",
-                   f"--since=@{int(min(r.at for r in rows)) - CLOSING_TIME}", f"--until=@{int(max(r.at for r in rows)) + 1}", f"_UID={os.getuid()}", gamelogs.UNIT_STOPPING, gamelogs.UNIT_STARTED]) if rows else None
+                   f"--since=@{int(min(r.at for r in rows)) - CLOSING_TIME}", f"--until=@{int(max(r.at for r in rows)) + 1}", f"_UID={os.getuid()}", *(f"USER_UNIT={x}" for x in units),
+                   gamelogs.UNIT_STOPPING, gamelogs.UNIT_STOPPED, gamelogs.UNIT_STARTED]) if rows else None
         asked = [x for x in map(json.loads, got.stdout.splitlines()) if isinstance(x, dict)] if got else []
     except (OSError, ValueError, RecursionError, subprocess.SubprocessError):
         asked = []
     asked = [x for x in asked if x.get("_UID") == str(os.getuid()) and isinstance(x.get("__REALTIME_TIMESTAMP"), str) and x["__REALTIME_TIMESTAMP"].isdigit()]
-    for r in rows:
-        before = [(x.get("USER_UNIT"), x.get("MESSAGE_ID") == gamelogs.UNIT_STOPPING.partition("=")[2]) for x in asked if 0 <= r.at - int(x["__REALTIME_TIMESTAMP"]) / 1e6 <= CLOSING_TIME]
-        if r.unit and (r.unit, True) in before:
+    for r in rows:                                           # the newest line about a unit decides. The kernel gives the time of a crash in whole seconds, so a stop in the same second can have come first
+        before = [(x.get("USER_UNIT"), f"MESSAGE_ID={x.get('MESSAGE_ID')}", int(x["__REALTIME_TIMESTAMP"]) / 1e6) for x in asked if 0 <= r.at - int(x["__REALTIME_TIMESTAMP"]) // 10**6 <= CLOSING_TIME]
+        if r.unit and next((what for unit, what, at in before if unit == r.unit and (what == gamelogs.UNIT_STOPPING or at < r.at)), "") == gamelogs.UNIT_STOPPING:       # else it had stopped, and runs anew
             out.setdefault(id(r), "the system was closing it")
-        elif next((stops for unit, stops in before if unit == KWIN), False):       # the newest line about it. A program that loses its screen at a logout often aborts, and its own unit is stopped only after that
-            out.setdefault(id(r), "the session was ending")
+        elif r.unit != KWIN and next((what for unit, what, _ in before if unit == KWIN and what != gamelogs.UNIT_STOPPED), "") == gamelogs.UNIT_STOPPING:
+            out.setdefault(id(r), "the session was ending")               # a program that loses its screen at a logout often aborts, and its own unit is stopped only after that
     return out
 
 
@@ -327,11 +331,12 @@ KWIN = "plasma-kwin_wayland.service"
 
 def _by_kde(r: Record, home: Path) -> bool:
     """Did somebody press "Terminate" when KDE asked about a program that doesn't respond? Its helper writes a file about each, named PROGRAM.BOOT.PID.TIME.json. A program that catches the signal
-    sends it to itself once more, and then its record doesn't show who sent it first."""
+    sends it to itself once more, and then its record doesn't show who sent it first. A crash is never older than the file about it, but for the second that the kernel cuts off: a window can also stand still because
+    its program has crashed, while the system saves its memory."""
     cache = os.environ.get("XDG_CACHE_HOME", "")
     folder = (Path(cache) if cache.startswith("/") else home / ".cache") / "drkonqi/application-not-responding"
     try:
-        return any(re.search(rf"\.{r.pid}\.[^.]*\.json$", x.name) and -30 <= r.at - x.stat(follow_symlinks=False).st_mtime <= 30 for x in list(os.scandir(folder))[:1000])
+        return any(re.search(rf"\.{r.pid}\.[^.]*\.json$", x.name) and -2 <= r.at - x.stat(follow_symlinks=False).st_mtime <= 30 for x in list(os.scandir(folder))[:1000])
     except OSError:
         return False
 
@@ -803,6 +808,8 @@ class Programs:
             if isinstance(r, gamelogs.UnitLine):
                 self._unit(r, now)
             elif r.signal != SIGQUIT:
+                if self.seen and not self.seen[2] - LONGEST - QUIET <= r.written <= self.seen[3] + LONGEST + QUIET:      # the clock was set in between: one check of all that time finds old crashes too
+                    self._hand_over(now)
                 begun, _, first, last = self.seen or (now, now, r.written, r.written)
                 self.seen = begun, now, min(first, r.written), max(last, r.written)
         for app, (over, seen, at) in list(self.over.items()):
@@ -819,20 +826,45 @@ class Programs:
                     self.ended(f"steam-{app}-{int(at)}")
         if self.seen is None:
             return lost
-        begun, latest, first, last = self.seen
+        begun, latest, *_ = self.seen
         self.handed = [x for x in self.handed if now - x < MANY_SECONDS]
         if (now - latest >= SETTLE or now - begun >= LONGEST) and (len(self.handed) < MANY or now - self.handed[-1] >= QUIET):
-            self.seen = None
-            self.handed.append(now)
-            self.ended(f"program-{int(first)}-{int(last)}")
+            self._hand_over(now)
         return lost
+
+    def _hand_over(self, now: float) -> None:
+        _, _, first, last = self.seen
+        self.seen = None
+        self.handed.append(now)
+        self.ended(f"program-{int(first)}-{int(last)}")
+
+
+def unseen(run=gamelogs.run_bounded) -> str:
+    """Why there can have been a crash in the last week that last() doesn't know, as a sentence."""
+    found = gamelogs.crashes(time.time() - WEEK, time.time() + 1, run)
+    return gamelogs.NOT_READ if found is None else gamelogs.TOO_MANY if not found[1] else "" if found[0] else gamelogs.blind_spot(time.time(), run)
+
+
+def went_on(x: Crashed, home: Path, run=gamelogs.run_bounded) -> bool:
+    """Did the rest of this program go on after the crash, until it was closed later? Asked when its unit has ended: systemd wrote down when that was. Not if a report says that the program crashed: what it leaves
+    behind can keep its unit for long."""
+    r = x.record
+    try:
+        got = run(["journalctl", "--quiet", "--no-pager", "--lines=+1", "--output=json", f"--output-fields={gamelogs.UNIT_FIELDS}", f"--since=@{int(r.at)}", f"--until=@{int(time.time()) + 1}", f"_UID={os.getuid()}",
+                   f"USER_UNIT={r.unit}", gamelogs.UNIT_STARTED, gamelogs.UNIT_USED])        # the first line decides: a program that the login starts has the same unit at the next one
+        line = json.loads(got.stdout.splitlines()[0])
+        if f"MESSAGE_ID={line['MESSAGE_ID']}" != gamelogs.UNIT_USED or int(line["__REALTIME_TIMESTAMP"]) / 1e6 <= r.written + SETTLE + GOING[0] * GOING[1]:
+            return False
+    except (OSError, ValueError, KeyError, IndexError, TypeError, RecursionError, subprocess.SubprocessError):
+        return False
+    return not any(p.kind == "program" and abs(problems.seconds(p.time) - r.at) <= LONGEST and x.name in p.title + p.summary for p in problems.read_all(home)[0])
 
 
 def last(home: Path, want: str = "", since: float = 0.0, run=gamelogs.run_bounded, ask=subprocess.run) -> tuple[list[Crashed], Around, bool] | str | None:
     """For `tgos why`: the programs that crashed last, after `since`, or the last crash of a program with the word `want` in its name. A sentence if only a part of that one crashed."""
     from . import whygame
     from .games import _matches, _words
-    found = gamelogs.crashes(max(since, time.time() - (WEEK if want else graphics.DAY)), time.time() + 1, run)
+    found = gamelogs.crashes(max(since, time.time() - WEEK), time.time() + 1, run)
     found = [r for r in (found or ([], True))[0] if r.at > since]
     starts, rows, known = sum(logs(home, found, run), []), [], {}
     for r in found:
@@ -849,9 +881,13 @@ def last(home: Path, want: str = "", since: float = 0.0, run=gamelogs.run_bounde
         words = [name_of(r), *([c.name, c.app.id if c.app else ""] if c else [x.name for x in [app_of(r.unit, home)] if x])]
         if want and not any(_matches("".join(_words(want)), k) for k in words if k):
             continue
+        if c and not (c.desktop or c.by or gamelogs.STEAM_UNIT.fullmatch(r.unit)) and went_on(c, home, run):
+            c, why = None, GOES_ON
         if c:
             near = [x for x in rows if abs(x.written - r.written) <= SETTLE]
             all_ = together(sorted(near, key=lambda x: x.at), home, ask, lambda _: None, lambda _: None, run, known)
+            if not all_:                                     # this look at one crash alone found that its program was being closed
+                continue
             all_ = sorted(all_, key=lambda x: x.name != c.name) if want and not all_[0].desktop else all_
             all_, leaving, calls = leaves(all_, run) if len(all_) == 1 else (all_, False, None)
             all_[0].times = count(all_[0], home)

@@ -764,7 +764,7 @@ def crashes(since: float, until: float, run=run_bounded) -> tuple[list[Record], 
     return [x for x in map(record, lines[:JOURNAL_RECORDS]) if x], r.returncode is not None and len(lines) < JOURNAL_RECORDS
 
 
-CORE_PATTERN = Path("/proc/sys/kernel/core_pattern")
+CORE_PATTERN, MACHINE_ID, IN_MEMORY = Path("/proc/sys/kernel/core_pattern"), Path("/etc/machine-id"), Path("/run/log/journal")
 NOT_READ, TOO_MANY = "TGOS couldn't read the system's list of crashes.", "So many programs crashed in that time that TGOS couldn't look through all of them."
 NOT_RECORDED, TOO_OLD = "Recording crashes is switched off on this PC.", "The system's log doesn't go back to that time."
 
@@ -772,9 +772,15 @@ NOT_RECORDED, TOO_OLD = "Recording crashes is switched off on this PC.", "The sy
 def blind_spot(until: float, run=run_bounded) -> str:
     """Why an empty list of crashes says nothing: the kernel hands them to another program than systemd, or the journal has nothing from before `until` that this account can read. "" if it does say something."""
     try:
-        if "systemd" not in CORE_PATTERN.read_text("utf-8", "replace"):
+        if not re.match(r"[|@].*systemd", CORE_PATTERN.read_text("utf-8", "replace")):      # a file's name can have that word too
             return NOT_RECORDED
     except OSError:
+        pass
+    try:                                                  # without room on the disk the journal of this start stays in memory, for administrators only: journalctl then shows the older one without a word about it
+        folder = IN_MEMORY / MACHINE_ID.read_text("ascii").strip()
+        if folder.is_dir() and not os.access(folder, os.R_OK | os.X_OK):
+            return NOT_READ
+    except (OSError, ValueError):
         pass
     try:
         r = run(["journalctl", "--quiet", "--no-pager", "--lines=1", "--output=json", "--output-fields=_BOOT_ID", f"--until=@{int(until)}"])        # as JSON: that prints something of every record
@@ -813,6 +819,7 @@ def unescaped(text: str) -> str:
 
 UNIT_STARTED, UNIT_USED = "MESSAGE_ID=39f53479d3a045ac8e11786248231fbf", "MESSAGE_ID=ae8f7b866b0347b9af31fe1c80b127c0"     # systemd: "Started ...", and at its end "Consumed ... CPU time"
 UNIT_STOPPING = "MESSAGE_ID=de5b426a63be47a7b6ac3eaac82e2f6f"                           # systemd: "Stopping ...": somebody asked it to stop a unit, or the session ends
+UNIT_STOPPED = "MESSAGE_ID=9d1aaa27d60140bd96365438aad20286"                            # systemd: "Stopped ...": it has done so
 UNIT_FIELDS = "MESSAGE_ID,USER_UNIT,_UID,_SYSTEMD_USER_UNIT"
 STEAM_UNIT = re.compile(r"app-steam-app(\d{1,20})-\d{1,10}\.scope")
 SAME_START = 15                     # seconds between two units of one game: Steam runs its install step before a first start in a unit of its own
@@ -952,7 +959,8 @@ def unread(logs: list[Path]) -> bool:
     return False
 
 
-LEAVING = re.compile(r"#\d+\s+0x[0-9a-f]+ (?:exit|__run_exit_handlers|__cxa_finalize|_dl_fini) \(")     # the C library's own work after a program has said that it's done
+# The C library's own work after a program has said that it's done. Not __cxa_finalize: that also runs when a program in use puts away a single library (dlclose).
+LEAVING = re.compile(r"#\d+\s+0x[0-9a-f]+ (?:exit|__run_exit_handlers|_dl_fini) \(")
 # Programs that run beside a game in its unit: a crash of theirs is not the game's, and without it the game goes on.
 BESIDE = re.compile(r"(?i)gameoverlayui|eosoverlay|steamwebhelper|crashpad_handle|crashhandler|crashreport|unitycrashhand|mangoapp|vkbasalt|wineserver|explorer\.exe|services\.exe|winedevice\.exe")
 AROUND_IT = re.compile(r"(?i)gamescope")   # ... and the one that a player can put around it: it takes the game with it
