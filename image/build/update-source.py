@@ -91,15 +91,16 @@ def tgos_tips(tips: Path) -> int:
 IMAGE_LINE = re.compile(r"`\$\{MOTD_IMAGE_NAME\}[^`]*`")
 
 
-def tgos_motd(motd: Path, version: str) -> int:
-    """The image line of the greeting's templates (template.md and its translations): TGOS's version and the helper instead of Bazzite's image address. Returns the
-    number of lines that changed."""
+def tgos_motd(motd: Path, version: str, build_id: str = "release") -> int:
+    """The image line of the greeting's templates (template.md and its translations): TGOS's version (a developer build: its pre-release, D-425) and the helper instead
+    of Bazzite's image address. Returns the number of lines that changed."""
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
         raise SystemExit(f"update-source: {version!r} is not a TGOS version")
+    pre = " pre-release" if build_id.startswith("dev") else ""
     n = 0
     for f in sorted(motd.glob("template*.md")):
         lines = f.read_text().splitlines()
-        out = [IMAGE_LINE.sub(f"`TGOS {version}` · updates: `ujust tgos-updates`", line) for line in lines]
+        out = [IMAGE_LINE.sub(f"`TGOS {version}{pre}` · updates: `ujust tgos-updates`", line) for line in lines]
         n += sum(a != b for a, b in zip(lines, out))
         if out != lines:
             f.write_text("\n".join(out) + "\n")
@@ -154,7 +155,7 @@ def main() -> int:
     info = at("/usr/share/tgos/image-info.json")
     doc = json.loads(info.read_text()) | {"variant": a.variant, "update_source": f"{src[a.variant]}:{src['tag']}"}
     motd = at("/usr/share/ublue-os/motd")
-    greeting = tgos_motd(motd, doc["tgos_version"]) if motd.is_dir() else 0
+    greeting = tgos_motd(motd, doc["tgos_version"], doc["build_id"]) if motd.is_dir() else 0
     info.write_text(json.dumps(doc, indent=2) + "\n")
     print("updates from", doc["update_source"], "and every image under", src["namespace"], "signed with one of", *src["keys"])
     print("developer builds:", "signed with " + " ".join(src["dev"]["keys"]) + ", which counts for nothing else" if src["dev"].get("keys") else "signed with the same keys")

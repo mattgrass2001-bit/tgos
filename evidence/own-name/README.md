@@ -21,7 +21,7 @@ before it was touched. `image/build/own-name.py` now does the changes in each bu
 
 | Where | Up to 0.1.10 | Now |
 |---|---|---|
-| KDE's page About this System | "Bazzite", bazzite.gg | "TGOS", "Version 0.1.10, built on Bazzite 45 Desktop Edition" (with the number of the version that runs), TGOS's page ([picture](screens/about-this-system.png)) |
+| KDE's page About this System | "Bazzite", bazzite.gg | "TGOS", "Version 0.1.10, built on Bazzite 45 Desktop Edition" (with the number of the version that runs, and "pre-release" for a developer build), TGOS's page ([picture](screens/about-this-system.png)) |
 | The app for the first steps | "Bazzite Portal", in the menu, the window and KDE's search | "Setup Portal", with a name in each language that had one. Who types "bazzite" or "portal" finds it too |
 | Its page Welcome | Bazzite's documentation, chat, forum and Reddit group | TGOS's help page, Bazzite's handbook (named as such), TGOS's page for questions, and what is new ([picture](screens/setup-portal.png)) |
 | Its other pages | "Manage Bazzite", "Bazzite CLI", "Bazzite Updater", "Rollback to the prior Bazzite deployment" | "Manage your system", "Command line extras", "System Updater" (the app's real name), "How to go back to the previous version" |

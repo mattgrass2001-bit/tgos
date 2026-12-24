@@ -310,6 +310,11 @@ def tgos_version(d: dict | None) -> tuple[int, int, int] | None:
     return tuple(int(x) for x in m.groups()) if m else None
 
 
+def pre_release(d: dict | None) -> bool:
+    """A developer build: it has the number of the version it leads up to (D-425)."""
+    return "-dev" in str((d or {}).get("container-image-reference") or "").rpartition("/")[2]
+
+
 def check_version(pc: PC) -> tuple[Check, dict]:
     rc, out, err = pc.sh("rpm-ostree", "status", "--json")
     try:
@@ -338,7 +343,7 @@ def check_version(pc: PC) -> tuple[Check, dict]:
         return Check("A new version started", FAIL, seen + ". The running version is not the default entry: GRUB's fallback, or a "
                      "choice in the boot menu", raw), info
     now, before = tgos_version(booted), tgos_version(other)
-    if now and before and now > before:
+    if now and before and (now > before or now == before and pre_release(other) and not pre_release(booted)):
         return Check("A new version started", PASS, seen, raw), info
     return Check("A new version started", NOT_SEEN, seen + ". No change to a newer TGOS version is seen in the boot entries", raw), info
 
@@ -739,6 +744,8 @@ def report(pc: PC, scrub, when: float | None = None, ek=None) -> tuple[list[Chec
     ver = (info.get("booted") or {}).get("version") or "unknown"
     m = TGOS_VERSION.search(ver)
     label = ".".join(m.groups()) if m else re.sub(r"[^A-Za-z0-9.]+", "-", scrub(ver))
+    if pre_release(info.get("booted")):
+        label += "-pre-release-" + str(info["booted"].get("container-image-reference-digest") or "unknown")[7:19]
     if ek is not None and not ek(label):
         checks.append(check_ek_template(pc))
     for c in checks:

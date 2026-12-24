@@ -41,8 +41,8 @@ EDITS = [
     # --- About this System: TGOS, and what it is built on
     ("etc/xdg/kcm-about-distrorc", "Name=Bazzite\n", "Name=TGOS\n"),
     ("etc/xdg/kcm-about-distrorc", "Website=https://bazzite.gg\n", f"Website={PROJECT}\n"),
-    # KDE writes "TGOS 45" there: Fedora's number, which os-release keeps for other programs. The line below says TGOS's own number, and what 45 is. The edition's name follows.
-    ("etc/xdg/kcm-about-distrorc", "\nVariant=", "\nVariant=Version @TGOS_VERSION@, built on Bazzite @VERSION_ID@ "),
+    # KDE writes "TGOS 45" there: Fedora's number, which os-release keeps for other programs. The line below says TGOS's own number (@TGOS@, with "pre-release" for a developer build, D-425), and what 45 is. The edition's name follows.
+    ("etc/xdg/kcm-about-distrorc", "\nVariant=", "\nVariant=Version @TGOS@, built on Bazzite @VERSION_ID@ "),
     # --- the Portal: its entry in the menu, its window, its pages
     (MENU, "Name=Bazzite Portal\n", f"Name={APP}\n"),
     (MENU, "Name[cs]=Portál Bazzite\n", "Name[cs]=Portál nastavení\n"),
@@ -126,7 +126,7 @@ EDITS = [
     (f"{MOTD}/tips/sv/20-bazzite.md", "Bazzite använder ZSTD-komprimering i BTRFS som standard och deduplicerar filer över hela enheten. ", "TGOS använder ZSTD-komprimering i BTRFS som standard. "),
     (f"{MOTD}/tips/30-kde.md", "by following our guide](", "by following the guide]("),
     # --- `fastfetch` and `sysin`
-    ("usr/libexec/bazzite-fetch-image", """$(jq -r '"\\(.["image-name"]):\\(.["image-branch"])"' < /usr/share/ublue-os/image-info.json)""", '$(. /usr/lib/os-release && echo "TGOS $TGOS_VERSION")'),
+    ("usr/libexec/bazzite-fetch-image", """$(jq -r '"\\(.["image-name"]):\\(.["image-branch"])"' < /usr/share/ublue-os/image-info.json)""", '"TGOS @TGOS@"'),
     ("usr/libexec/bazzite-sysin", 'printf "bazzite version : %s\\n"', 'printf "tgos version    : %s\\n"'),
     # --- notices and announcements
     ("usr/libexec/ntfs-exfat-monitor-script", '\nsender="Bazzite"\n', '\nsender="TGOS"\n'),
@@ -153,7 +153,7 @@ EDITS = [
     ("usr/libexec/bazzite-hardware-setup", "\n  hostnamectl set-hostname bazzite\n", "\n  hostnamectl set-hostname tgos\n"),
     # --- System Updater: its news, and its page about the system (the makers of Bazzite stay on it)
     (f"{UPDATER}/config.ini", "rssFeedType=rss2\nrssFeed=https://universal-blue.discourse.group/tag/bazzite-news/11.rss\n", f"rssFeedType=atom\nrssFeed={PROJECT}/releases.atom\n"),
-    (f"{UPDATER}/KAboutData_OS.json", '"version": "%OsRelease.VERSION"', '"version": "%OsRelease.TGOS_VERSION"'),
+    (f"{UPDATER}/KAboutData_OS.json", '"version": "%OsRelease.VERSION"', '"version": "@TGOS@"'),
     (f"{UPDATER}/KAboutData_OS.json", '"copyrightStatement": "© 2023-%CurrentYear"', '"copyrightStatement": "© 2026 The TGOS Authors. Bazzite: © 2023-%CurrentYear"'),
     (f"{UPDATER}/KAboutData_OS.json", '"task": "Maintainer"', '"task": "Maintainer of Bazzite"', 23),
     (f"{UPDATER}/KAboutData_OS.json", '"homepage": "%OsRelease.HOME_URL"', f'"homepage": "{PROJECT}"'),
@@ -237,7 +237,9 @@ KEEP = (
 def edit(root: Path) -> tuple[int, list[str]]:
     """Makes the edits below `root`. Returns how many, and a line for each text that the base has in another way."""
     made, gone, changed = 0, [], set()
-    system = dict(re.findall(r'^(TGOS_VERSION|VERSION_ID)="?([0-9.]+)"?$', (root / "usr/lib/os-release").read_text(), re.M))
+    release = (root / "usr/lib/os-release").read_text()
+    system = dict(re.findall(r'^(TGOS_VERSION|VERSION_ID)="?([0-9.]+)"?$', release, re.M))
+    system["TGOS"] = system["TGOS_VERSION"] + (" pre-release" if re.search(r'^PRETTY_NAME="TGOS [0-9.]+ pre-release ', release, re.M) else "")
     for name, old, new, *times in EDITS:
         path, old, new = root / name, old.encode(), re.sub("@([A-Z_]+)@", lambda m: system[m[1]], new).encode()
         if name == NVIDIA and not path.exists():

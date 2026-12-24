@@ -34,7 +34,7 @@ def base(root, without=()):
     texts[own.SHOP] += LANGUAGES
     texts[own.SHOP] += "x: Bazzite\n" * (own.SHOP_NAMES - len(own.NAME.findall(own.DX.sub("\n", texts[own.SHOP]).replace(dx, ""))))
     texts[own.GONE] = '{"body": "Sunshine will soon be removed from the base Bazzite image"}\n'
-    texts["usr/lib/os-release"] = 'NAME="TGOS"\nVERSION_ID="45"\nTGOS_VERSION="0.9.0"\n'
+    texts["usr/lib/os-release"] = 'NAME="TGOS"\nVERSION_ID="45"\nPRETTY_NAME="TGOS (Bazzite-based)"\nTGOS_VERSION="0.9.0"\n'
     for name, text in texts.items():
         if name not in without:
             path = root / name
@@ -57,9 +57,20 @@ def test_no_edit_depends_on_another():
             assert name != other or i == j or (looked_for not in new and looked_for not in old), (i, j, looked_for)
 
 
-def test_the_page_about_the_system_says_both_numbers(tmp_path):
-    own.edit(base(tmp_path))
-    assert "Variant=Version 0.9.0, built on Bazzite 45 " in (tmp_path / "etc/xdg/kcm-about-distrorc").read_text()
+@pytest.mark.parametrize("build,number", [("release", "0.9.0"), ("dev-g59f3635", "0.9.0 pre-release")])
+def test_the_pages_about_the_system_say_its_number_and_a_developer_build_that_it_is_none(tmp_path, build, number):
+    """The word comes from the name that branding.py really writes (D-425)."""
+    release = tmp_path / "b/os-release"
+    release.parent.mkdir()
+    release.write_text('NAME="Bazzite"\nID=bazzite\nVERSION_ID="45"\nOSTREE_VERSION="45.20261221"\n')
+    subprocess.run([sys.executable, "-I", REPO / "image/build/branding.py", "--os-release", release, "--tgos-version", "0.9.0", "--image-version", "45.20261221-tgos.0.9.0", "--base-image", "x",
+                    "--build-id", build, "--info-out", tmp_path / "b/info.json"], check=True, capture_output=True)
+    (base(tmp_path) / "usr/lib/os-release").write_text(release.read_text())
+    _made, gone = own.edit(tmp_path)
+    assert not gone
+    assert f"Variant=Version {number}, built on Bazzite 45 " in (tmp_path / "etc/xdg/kcm-about-distrorc").read_text()
+    assert f'"version": "{number}"' in (tmp_path / own.UPDATER / "KAboutData_OS.json").read_text()
+    assert f'"TGOS {number}"' in (tmp_path / "usr/libexec/bazzite-fetch-image").read_text()
 
 
 def test_a_compiled_file_keeps_its_length(tmp_path):
@@ -202,7 +213,6 @@ def test_the_notes_can_be_read_after_a_build(name):
 
 # --- TGOS's own programs: what they show names Bazzite only where it means Bazzite
 OWN = {
-    "src/tgos/dashboard/updates.py": r"TGOS \(Bazzite-based\) \(ostree:",                                          # the line in the boot menu, until it changes (KI-480)
     "src/tgos/policy/measured.py": "after a rebase from a newer Bazzite",                                           # a PC that was Bazzite before
     "image/files/usr/share/ublue-os/just/60-custom.just": "Bazzite's own readiness check|Epic's guide for Bazzite",
     "src/tgos/bootentries.py": "Before round 4|for the stock Bazzite deployment|TGOS and its Bazzite base share",    # remarks: `--help` shows the first line only
