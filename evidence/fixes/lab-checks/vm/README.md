@@ -1,7 +1,7 @@
 # The older cases with stricter checks, in whole VMs (E-736)
 
 Level: **VIRTUAL**. 2026-12-24, on GitHub's machines with KVM ([how](../../../../docs/build-and-test.md#the-lab-on-githubs-machines)): OVMF, Secure Boot and a TPM in software. The cases ran with the lab's programs of `dev` after
-[E-723](../README.md). The PCs ran published developer builds of `dev`: `dev-g8096f33`, `dev-g774cac9` and `dev-g9207ab8`. Four of them began with the released 0.1.9 and took `dev-gd4db2a8` as an update. The line "the PC runs" names the image; it is the second line,
+[E-723](../README.md). The PCs ran published developer builds of `dev`: `dev-g8096f33`, `dev-g774cac9` and `dev-g9207ab8`. Four of them began with the released 0.1.9 and took `dev-gd4db2a8` as an update (in their files it is `localhost/tgos:new`, id `7c545df66087…`; the run fetched it as the newest build, `sha256:6b17215b725c…`). The line "the PC runs" names the image; it is the second line,
 and a later one in the case of the first week. The first line names the image that the lab's own updates were made from.
 
 **54 of 55 cases passed, with 977 of 978 checks.** Together with the five below, all 46 cases whose own text E-723 changed have run. Fourteen others ran too, among them all that ask the stricter question what SELinux refused. The one that failed is [what-programs-get-of-virtual-machines](what-programs-get-of-virtual-machines.txt):

@@ -6,14 +6,16 @@ Each case names words of the reason with which the verifier or the TPM must refu
 from __future__ import annotations
 
 import dataclasses
+import importlib.util
 import json
 import time
+from types import SimpleNamespace
 
 import pytest
 
 import softpc
 import test_ima_seal as seal
-from softsuite import ROOT, on_soft_pc
+from softsuite import AGENT, ROOT, on_soft_pc
 from test_edge_attestation import Network
 
 from securitysuite import cases
@@ -116,3 +118,22 @@ def test_late_evidence_and_a_verifier_that_was_started_again_in_the_meantime(sui
     ("n09j", lambda text: text + " iommu.passthrough=1", {"dmar_or_ivrs_present": True, "iommu_groups": 6, "iommu_domain_types": ["identity"] * 6})], ids=["N-09i", "N-09j"])
 def test_the_forged_claims_about_the_iommu(suite, name, line, runtime):
     passes(suite("tgos-0.1.8-protected", {"cpu_vendor": "GenuineIntel", "chassis_type": 1, **runtime}, line), name)
+
+
+def test_the_suites_agent_works_with_a_tgos_that_has_no_record_of_pcr_11(tmp_path, monkeypatch):
+    """0.1.8 and older: its `Evidence` has no such field. The tests on a real PC import the installed TGOS (docs/physical-validation.md)."""
+    monkeypatch.setenv("TGOS_STATE", str(tmp_path))
+    spec = importlib.util.spec_from_file_location("suites_agent", AGENT)
+    agent = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(agent)
+    (tmp_path / "log").write_bytes(b"L")
+    older = SimpleNamespace(read_ima_log=lambda: b"I")
+    monkeypatch.setattr(agent, "quote_sel", lambda *_: (b"M", b"S", {}))
+    monkeypatch.setattr(agent, "collectors", SimpleNamespace(EVENTLOG=tmp_path / "log", MOK_DIR=tmp_path, collect_runtime=lambda: None))
+    monkeypatch.setattr(agent, "runtime_to_dict", lambda _: {})
+    monkeypatch.setattr(agent, "Evidence", dict)
+    now = SimpleNamespace(**vars(older), systemd_log=SimpleNamespace(read=lambda: "R"))
+    for a, record in ((older, {}), (now, {"pcr11_log": "R"})):
+        monkeypatch.setattr(agent, "A", a)
+        sent = agent.build_evidence(tmp_path, "s", b"E", None, b"K", b"N")
+        assert {k: v for k, v in sent.items() if k == "pcr11_log"} == record and sent["ima_log"] == b"I"
