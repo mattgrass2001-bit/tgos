@@ -455,7 +455,7 @@ def test_a_card_that_stopped_during_a_game_names_the_right_launcher(heroic, monk
     s = W.read_logs(heroic.home)[1][0]
     s.launcher = launcher
     monkeypatch.setattr(W, "read_logs", lambda home: ([], [s]))
-    stop = W.graphics.Stop(float(T0 + 50), float(T0 + 52), "amdgpu", "0000:03:00.0", state="recovered", all=True)
+    stop = W.graphics.Stop(float(T0 + 50), float(T0 + 52), "amdgpu", "0000:03:00.0", state="recovered", all=True, words=["ring gfx timeout", "GPU reset succeeded"])
     monkeypatch.setattr(W.graphics, "stops", lambda *a, **k: [stop])
     shown = []
     assert W.check(f"graphics-now-{T0 + 50}-{launcher}-Quail_legendary-{T0}", heroic.home, ENTRIES, lambda p, done: shown.append(P.as_text(p))) == 0
