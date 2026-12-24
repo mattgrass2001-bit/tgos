@@ -525,7 +525,7 @@ def explain(f: Facts) -> Why:
                    use or [*_runtime(f), *again(s), *(_fixes(f) if else_ else [])], True, soon)
     if no_start:
         else_ = apart()
-        why = "A file that it needs is most likely missing or damaged" + (", or Proton isn't installed." if s.proton else ".")
+        why = "A file that it needs is most likely missing or damaged" + (", or Proton isn't installed." if s.proton and s.launcher == "steam" else ".")
         return Why("error", "recorded", titled(f, " couldn't start"), told(why, else_, use[0]) if shut else told(why, f"Start it again. If that doesn't help, {files(s)}.", else_), [],
                    use or [*_not_there(s, bool(acs)), *again(s), *(_fixes(f) if else_ else [])], True, True)
     if early and not let_in and (found or asked or (v2 and c.virtual)):
@@ -657,8 +657,11 @@ def _fixes(f: Facts) -> list[str]:
         return ([f"{THE_DASHBOARD} says what to do{f' about {words(epic_words(ours))}' if ours else ''}."] if ours or not rest else []) + (
             [f"Ask the game's support about {words(epic_words(rest))}."] if rest else [])
     general = c.mode == "general"
-    todo = [f"{f'How to turn on {SHORT[i]}:' if i in SWITCHES else 'About the boot program:' if old_loader(i, c.fixes.get(i)) else f'About {SHORT[i]}:'} {plainly(c.fixes[i])}"
-            for i in failed if i in c.fixes and i not in unproven and (not general or i not in OF_THE_MODE or _more_than_a_restart(c, i))]
+    steps: dict[str, list[str]] = {}                             # one step often helps with several of them
+    for i in failed:
+        if i in c.fixes and i not in unproven and (not general or i not in OF_THE_MODE or _more_than_a_restart(c, i)):
+            steps.setdefault(plainly(c.fixes[i]), []).append(i)
+    todo = [f"{'How to turn on' if switches(ids) else 'About'} {words(['the boot program' if old_loader(i, c.fixes[i]) else SHORT[i] for i in ids])}: {fix}" for fix, ids in steps.items()]
     return [MODE_FIX, *todo] if general else todo or [f"{THE_DASHBOARD} says what to do about each failed check."]
 
 
@@ -690,7 +693,7 @@ def _refused(f: Facts, said: Said, kind: str, use: list[str], lacks: str, genera
     quote = said.words.rstrip(".") if len(said.words) <= 100 else said.words[:97].rstrip() + "..."       # then Details has them whole
     return Why("refused", "said", closed(f, title), " ".join(x for x in (what.format(words=quote), f"{why} {LIKELY}" if why else "", do) if x),
                [f"The number of that message is {said.code}." if "{words}" in what else wrote,
-                *(["Epic doesn't publish what these numbers mean. This is from reports of other players."] if said.code in EAC_MEANS and "{words}" not in what else [])],
+                *(["Epic doesn't publish what these numbers mean. The explanation above is from reports of other players."] if said.code in EAC_MEANS and "{words}" not in what else [])],
                [*_runtime(f), *todo], True, True)
 
 
@@ -779,16 +782,27 @@ def _full(m: Full) -> str:
     return f"At {clock(m.at)} the PC's memory was full, and the system closed {f'{chr(34)}{m.name}{chr(34)}' if m.name else 'another program'}."
 
 
+def _beside(c: Checks, said: str) -> dict[str, str]:
+    """What to do about each check, to stand beside it: only what is not `said` above, and each advice once."""
+    out: dict[str, str] = {}
+    for i in (*c.failed, *c.open, *c.warned):
+        fix = plainly(c.fixes.get(i, ""))
+        if fix and i not in c.unproven and fix not in said and not (MODE_FIX in said and i in OF_THE_MODE and not _more_than_a_restart(c, i)):
+            out[i] = "same step as above." if fix in out.values() else fix
+    return out
+
+
 def report(f: Facts, w: Why, boot_id: str = "") -> Problem:
     """The title, one paragraph (the two are the notice), what to do beyond it, and the details with TGOS's checks of this PC (D-385)."""
     s, c = f.session, f.checks
     todo = [x for x in w.todo if x not in w.summary]              # the summary has said it
     todo += [OPEN_BIOS] if any("BIOS settings" in x and "tapping" not in x for x in todo) else []
-    plain = {i: plainly(x) for i, x in c.fixes.items()}
-    beside = {i: "" if any(x in line for line in todo) else x for i, x in plain.items()}
-    checks = checks_section(c, todo=beside).lines
     whose = [OURS + (UNLESS if c.failed else "")] if c.known else []
-    sections = [Section("What you can do", todo), Section("Details", [*details(f, w), *whose, *checks])]
+    lines = [*details(f, w), *whose, *checks_section(c, todo=_beside(c, f"{w.summary} {' '.join(todo)}")).lines]
+    from .dashboard.simple import BITLOCKER, BITLOCKER_AGAIN         # here: it imports this module
+    first = next((x for x in (*todo, *lines) if BITLOCKER in x), "")
+    todo, lines = ([x if x is first else x.replace(BITLOCKER, BITLOCKER_AGAIN) for x in part] for part in (todo, lines))
+    sections = [Section("What you can do", todo), Section("Details", lines)]
     end = f.shut or (s.end if s.end is not None else s.start)
     return Problem("game_quit", problems.make_id(f"game/{f.name}", end), problems.utc(end), clean(w.title, problems.MAX_TITLE), clean(w.summary, problems.MAX_SUMMARY),
                    [Section(x.heading, [part for line in x.lines for part in in_lines(line)]) for x in sections if x.lines], boot_id)

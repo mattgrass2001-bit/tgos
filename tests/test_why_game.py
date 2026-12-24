@@ -1563,8 +1563,11 @@ def test_every_line_that_a_report_can_hold():
 
 def test_the_report_has_two_parts_and_says_nothing_twice():
     """One paragraph, "What you can do" where that did not say it all, and "Details" with the facts and TGOS's checks (D-385)."""
-    many = dict(checks=failing("SB-1", "K-3", "K-6", SB_1="Turn Secure Boot on.", K_3="Do this.", K_6="Do that."))
-    for entries, k in ((CLOSED, {}), (CLOSED, many), ([entry()], many), ([entry()], dict(many, crash=11)), ([entry()], dict(many, code=5)), ([entry()], dict(many, ready=L.Readiness(T0, ["SecureBoot", "Lockdown"]))),
+    from tgos.policy import checks as C
+    key = C.BITLOCKER_NOTE
+    many = dict(checks=failing("SB-1", "K-3", "K-4", "K-6", "IO-1", SB_1=f"Turn Secure Boot on. {key}", IO_1=f"Turn the IOMMU on. {key}", K_3="Do this.", K_4="Do this.", K_6="Do that."))
+    general = dict(checks=failing("SB-1", "K-3", "K-4", mode="general", SB_1="Turn Secure Boot on.", K_3="Restart into Protected Gaming Mode.", K_4="Restart into Protected Gaming Mode."))
+    for entries, k in ((CLOSED, {}), (CLOSED, many), (CLOSED, general), ([entry()], general), ([entry()], many), ([entry()], dict(many, crash=11)), ([entry()], dict(many, code=5)), ([entry()], dict(many, ready=L.Readiness(T0, ["SecureBoot", "Lockdown"]))),
                        ([entry()], dict(many, said=[L.Said("Easy Anti-Cheat", False, "Words of it", 206)])), (OPEN, dict(tries=3)), (OPEN, dict(missing_runtime="Proton EasyAntiCheat Runtime")),
                        (OPEN, dict(memory=W.Full(T0 + 9, "python3", 2 ** 22), code=1)), (OPEN, dict(graphics=hung(5000, at=T0 + 8, failed=True)))):
         for launcher in ("steam", "epic"):
@@ -1574,7 +1577,9 @@ def test_the_report_has_two_parts_and_says_nothing_twice():
             assert [x.heading for x in p.sections] in (["Details"], ["What you can do", "Details"]), k
             said = [x for t in [p.summary, *(line for x in p.sections for line in x.lines)] for x in re.split(r"(?<=[.?!]) (?=[A-Z])", re.sub(r"^(?:\S Failed: .*?What to do|About [^:]*|How to [^:]*): ", "", t))
                     if not x.startswith("In Steam")]
+            said = [x for x in said if x != "same step as above."]
             assert len(said) == len(set(said)), sorted(x for x in said if said.count(x) > 1)
+            assert (MODE := "Restart into Protected Gaming Mode.") not in " ".join(said) or W.MODE_FIX not in " ".join(said), MODE
 
 
 def test_checks_that_do_not_apply_are_left_out_and_fixes_belong_to_failures():
@@ -2621,7 +2626,7 @@ EPIC = [entry(id="f", title="Fortnite", status="fully_verified")]
 def example(title, name, entries, whole=False, **k) -> str:
     """One case as a player sees it. The passed checks are counted, not listed, except with `whole`."""
     launcher, code = k.pop("launcher", "steam"), k.pop("code", 0)
-    s = L.Session(launcher, "5", T0, T0 + k.pop("lasted", 14), code, proton=k.pop("proton", True), signal=k.pop("by_signal", None), flatpak=k.pop("flatpak", False),
+    s = L.Session(launcher, k.pop("app", "5"), T0, T0 + k.pop("lasted", 14), code, proton=k.pop("proton", True), signal=k.pop("by_signal", None), flatpak=k.pop("flatpak", False),
                   clock_moved=k.pop("clock_moved", False))
     k.setdefault("graphics_read", True)
     s.pids = k.pop("pids", set())
@@ -2687,7 +2692,15 @@ def examples() -> str:
         example("A crash at the end of an evening", "Game X", OPEN, crash=11, lasted=3 * 3600),
         example("An error code", "Game X", OPEN, code=139, proton=False),
         example("An error after Easy Anti-Cheat had started", "Game X", OPEN, code=1, said=eac(301, "Easy Anti-Cheat successfully loaded in-game")),
+        example("The PC's memory was full, and the system closed the game", '"Game X"', [], lasted=7200, code=137, memory=W.Full(T0 + 7199, "game.exe", 14680064, True)),
+        example("The memory was full, and the system had closed another program", "Game X", OPEN, lasted=486, code=1, memory=W.Full(T0 + 436, "python3", 27262976)),
+        example("The same, and the game ended without an error", '"Game X"', [], lasted=50, memory=W.Full(T0 + 40)),
+        example("The drive with the game is gone", '"Game X"', [], lasted=2400, crash=7, code=135, drive_gone=True),
+        example("The PC had just woken up", '"Game X"', [], lasted=8 * 3600 + 140, crash=11, code=139, woke=T0 + 8 * 3600 + 120.0),
+        example("A crash of a game without an anti-cheat", '"Game X"', [], crash=11, lasted=40),
         example("A program that couldn't be started", '"Game X"', [], code=127, lasted=1, launcher="epic", checks=W.Checks()),
+        example("The same for a game made for Linux", '"Game X"', [], code=127, lasted=1, proton=False),
+        example("The same for a program that was added to Steam by hand", "A game that you added to Steam", [], code=127, lasted=1, app="3000000001"),
         example("Call of Duty, and Proton is missing", "Call of Duty", RICOCHET, code=127, lasted=1),
         example("No reason found", "Game X", OPEN, crashed_before=0.0),
         example("No reason found, for a game whose launcher runs in a Flatpak", "Game X", OPEN, crash=None, flatpak=True, said=eac(301, "Easy Anti-Cheat successfully loaded in-game")),
