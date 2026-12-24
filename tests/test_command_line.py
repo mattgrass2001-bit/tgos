@@ -152,8 +152,9 @@ def test_notices_off_where_nothing_can_be_written(tmp_path, monkeypatch, capsys)
 @pytest.fixture
 def status(monkeypatch, capsys):
     """`status(id=status, ...)`: (exit code, output) of `tgos status` on a PC where every other check passes."""
-    from tgos.status import boardinfo, collectors, sbcerts, tpminfo, tpmrefcode
+    from tgos.status import accounts, boardinfo, collectors, sbcerts, tpminfo, tpmrefcode
     monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(accounts, "admin_without_password", lambda: False)
     monkeypatch.setattr(collectors, "collect_runtime", lambda *a, **k: C.RuntimeState())
     monkeypatch.setattr(collectors, "collect_local_measured_boot", lambda *a, **k: SimpleNamespace(measured=None, context=None))
     monkeypatch.setattr(collectors, "tpm_answers", lambda local: True)
@@ -204,7 +205,8 @@ def test_the_terminal_has_nothing_to_click(status, monkeypatch):
 
 def test_the_json_carries_the_result_alone(status):
     rc, out = status("--json", SB_1="fail")
-    assert rc == 1 and set(json.loads(out)) == {"checks", "verdict", "last_attestation", "last_attestation_check", "last_attestation_problem", "tpm", "board", "secure_boot_certs"}
+    assert rc == 1 and set(json.loads(out)) == {"checks", "verdict", "last_attestation", "last_attestation_check", "last_attestation_problem", "tpm", "board", "secure_boot_certs",
+                                                "admin_without_password"}
 
 
 @pytest.mark.parametrize("verifier", [None, "a name", ["a"], 7, {}, {"name": None}])

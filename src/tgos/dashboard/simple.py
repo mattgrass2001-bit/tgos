@@ -16,6 +16,7 @@ from .. import games as _games
 from .. import whygame
 from ..policy import measured
 from ..policy.checks import BITLOCKER_NOTE, IMA_NEEDED, REMEDIATION, SB5_NO_UEFI_CA_2023, STATE_NOT_IN_EFFECT
+from ..status import accounts
 from . import plain
 from .model import CheckRow, DashboardModel, SourceView, fmt_age, not_green
 from .updates import PROJECT
@@ -477,12 +478,15 @@ def _message(n, here: bool) -> Item:
         return Item(look, "The last check broke off", _technical(_here(n.text.removeprefix("The last check broke off: "))), again)
     if n.kind == "unreadable":
         return Item(look, "The saved result can't be read", _technical(_here(n.text)), again)
+    if n.kind == "account":
+        return Item(look, accounts.TITLE, accounts.MEANS, f"What to do: {accounts.DO}")
     return Item(look, _here(n.text))
 
 
 def attention(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> tuple[list[Item], int, int]:
     """(the lines, how many of them are findings about this PC's checks, how many protections General mode has switched off)."""
-    out = [_message(n, m.source.kind not in ("file", "testing")) for n in m.notices if n.kind not in ("stale", "no_status")]
+    out = [_message(n, m.source.kind not in ("file", "testing")) for n in m.notices if n.kind not in ("stale", "no_status", "account")]
+    last = [_message(n, False) for n in m.notices if n.kind == "account"]
     unproven = c.unproven
     roots = [i for i in _in_order(c.failed + c.open) if i not in unproven]
     off = [i for i in roots if _off(i, c)]
@@ -510,7 +514,7 @@ def attention(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> 
         ids = [i for i, w in unproven.items() if w == why]
         found.append(Item("unknown", f"{len(ids)} more {'check has' if len(ids) == 1 else 'checks have'} no proof yet",
                           f"That's because {why if len(ids) == 1 else why.replace('prove it', 'prove them')}. Fix that first, then check again. The Advanced view names {'it' if len(ids) == 1 else 'them'}."))
-    return out + found, count, sum(i in c.failed for i in off)            # K-10 is not compared there, and nothing of it is off
+    return out + found + last, count, sum(i in c.failed for i in off)            # K-10 is not compared there, and nothing of it is off
 
 
 PARTS = (
@@ -666,6 +670,7 @@ def build(m: DashboardModel) -> SimpleView:
     this = f"The {pc} in this file" if other else f"This {pc}"
     last = " when it was last checked" if old else ""
     met = v.state in ("met", "met_on_virtual_tpm") and not (c.failed or c.open)
+    count += met and any(n.kind == "account" for n in m.notices)         # no check asks about the account, so its line isn't counted among what a game may refuse
     needs = f"{counted(count, 'thing needs', 'things need')} your attention: see below." if count else ""
     refuse = "Until that's fixed, games that check this may refuse to start."
     now = " Check now to see where it stands."          # only with an old result, and a file is never called old

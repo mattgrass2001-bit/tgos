@@ -117,7 +117,7 @@ def describe_last_attestation(att: dict, pinned_key: str | None, boot_id: str | 
 def cmd_status(args) -> int:
     from .policy.checks import eac_v2_verdict, evaluate
     from .policy.wellknown import WellKnownKeys
-    from .status import boardinfo, collectors, sbcerts, tpminfo, tpmrefcode
+    from .status import accounts, boardinfo, collectors, sbcerts, tpminfo, tpmrefcode
 
     if hasattr(os, "geteuid") and os.geteuid() != 0:
         # Without root the event log and EFI variables are unreadable; reporting that as platform failures would be
@@ -132,6 +132,7 @@ def cmd_status(args) -> int:
     board = boardinfo.read_linux(rt.virtualization)   # the same (D-048)
     tpm = tpminfo.with_reference_code(tpm, board.bios_date, tpmrefcode.me_version(), tpminfo.read_cpu())       # the same (D-367)
     certs = sbcerts.read_linux(rt.virtualization)     # the same (D-080)
+    no_password = accounts.admin_without_password()   # the same (KI-07)
     attestation, att_problem = _load_last_attestation()
     att_check = None
     if attestation:
@@ -142,13 +143,16 @@ def cmd_status(args) -> int:
         print(json.dumps({"checks": [c.to_dict() for c in checks], "verdict": verdict,
                           "last_attestation": attestation, "last_attestation_check": att_check,
                           "last_attestation_problem": att_problem or None, "tpm": tpm.to_dict(),
-                          "board": board.to_dict(), "secure_boot_certs": certs.to_dict()}, indent=2))
+                          "board": board.to_dict(), "secure_boot_certs": certs.to_dict(),
+                          "admin_without_password": no_password}, indent=2))
     else:
         _print_checks([c.to_dict() for c in checks], verdict,
                       f"TGOS platform status (local measurements; kernel {rt.kernel_release}, virt={rt.virtualization})")
         print("\n" + "\n".join(tpminfo.text_lines(tpm)))
         print("\n" + "\n".join(boardinfo.text_lines(board)))
         print("\n" + "\n".join(sbcerts.text_lines(certs)))
+        if no_password:
+            print(f"\nAccounts: {accounts.TITLE}. {accounts.MEANS} {accounts.DO}")
         if attestation:
             r = _for_terminal(attestation["result"])
             by = r["verifier"] if isinstance(r.get("verifier"), dict) else {}
