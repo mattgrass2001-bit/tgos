@@ -1,4 +1,5 @@
-"""An SD card, and a disk named "steamgames", waits until the PC is unlocked (KI-318, D-271): the program that waits, and the build's step that puts it into the base's script."""
+"""An SD card, and a disk named "steamgames", waits until the PC is unlocked (KI-318, D-271), and a built-in disk is left alone, with no ntfsfix on any (KI-505, D-440): the program that waits, and
+the build's step that changes the base's scripts."""
 import hashlib
 import importlib.util
 import os
@@ -34,6 +35,17 @@ do_remove()
     /usr/libexec/hwsupport/steamos-automount.sh remove "${DEVBASE}"
 }
 '''
+# The part of its steamos-automount.sh that repairs a disk before the mount
+MOUNTS = '''#!/usr/bin/bash
+# steamos-automount.sh add NAME
+    ret=0
+    if [[ "${ID_FS_TYPE}" == "ntfs" ]]; then
+        ntfsfix "${DEVICE}" || ret=$?
+    else
+        fsck."${ID_FS_TYPE}" -y "${DEVICE}" || ret=$?
+    fi
+    echo "repaired: $ret"
+'''
 WAITING = "/dev/mmcblk0p1 is mounted when somebody has logged in or unlocked the screen\n"
 
 
@@ -43,6 +55,13 @@ def pc(tmp_path):
     (tmp_path / "bin").mkdir()
     (tmp_path / "dev").mkdir()
     (tmp_path / "dev/mmcblk0p1").touch()
+    for disk, kind in (("mmcblk0", "SD"), ("mmcblk1", "MMC"), ("mmcblk2", "SDcombo"), ("mmcblk3", "")):
+        (tmp_path / f"class/block/{disk}/device").mkdir(parents=True)
+        (tmp_path / f"class/block/{disk}/device/type").write_text(kind and kind + "\n")
+    for disk, at in (("sda1", "ata1/host0/target0:0:0/0:0:0:0"), ("sdb1", "usb2/2-1/2-1:1.0/host6/target6:0:0/6:0:0:0"),
+                     ("sdc1", "usb12/12-4/12-4.1/12-4.1:1.0/host7/target7:0:0/7:0:0:0"), ("sdd1", "usb4_port1/ata2/host1/target1:0:0/1:0:0:0")):
+        (tmp_path / "devices/pci0000:00/0000:00:1f.2" / at / f"block/{disk[:3]}" / disk).mkdir(parents=True)
+        (tmp_path / "class/block" / disk).symlink_to(tmp_path / "devices/pci0000:00/0000:00:1f.2" / at / f"block/{disk[:3]}" / disk)
     (tmp_path / "bin/loginctl").write_text(f'''#!/bin/bash
 [[ $(head -1 {tmp_path}/state) == hangs ]] && exec sleep 60
 [[ -s {tmp_path}/state ]] || exit 1
@@ -60,7 +79,7 @@ exit $(< {tmp_path}/locks)
     for name in ("loginctl", "pgrep"):
         (tmp_path / "bin" / name).chmod(0o755)
     for program, changes in ((OPEN, ((r"\btimeout 10 ", "timeout 0.3 ", 3),)),
-                             (WAITS, ((r"-b /dev/\$name", f"-e {tmp_path}/dev/$name", 1), (r"^  sleep 2$", "  sleep 0.05", 1), ("/usr/libexec/tgos/tgos-screen-open", f"bash {tmp_path}/tgos-screen-open", 1)))):
+                             (WAITS, (("/sys/class/block/", f"{tmp_path}/class/block/", 2), (r"-b /dev/\$name", f"-e {tmp_path}/dev/$name", 1), (r"^  sleep 2$", "  sleep 0.05", 1), ("/usr/libexec/tgos/tgos-screen-open", f"bash {tmp_path}/tgos-screen-open", 1)))):
         text = program.read_text()
         for old, new, times in changes:
             text, n = re.subn(old, new, text, flags=re.M)
@@ -72,9 +91,10 @@ exit $(< {tmp_path}/locks)
             (tmp_path / "new").write_text(what)
             (tmp_path / "new").rename(tmp_path / name)
 
-    def start(state: str, locks="1"):
+    def start(state: str, locks="1", name="mmcblk0p1"):
         says(state, locks)
-        return subprocess.Popen(["bash", tmp_path / WAITS.name, "mmcblk0p1"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env={**os.environ, "PATH": f"{tmp_path}/bin:{os.environ['PATH']}"})
+        (tmp_path / "dev" / name).touch()
+        return subprocess.Popen(["bash", tmp_path / WAITS.name, name], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env={**os.environ, "PATH": f"{tmp_path}/bin:{os.environ['PATH']}"})
     start.folder, start.says = tmp_path, says
     return start
 
@@ -113,6 +133,20 @@ def test_it_ends_when_the_disk_goes(pc):
     assert p.wait(10) == 1 and p.stdout.read() == WAITING + "/dev/mmcblk0p1 is gone\n"
 
 
+@pytest.mark.parametrize("name", ["mmcblk0", "mmcblk0p12", "mmcblk2p1", "sdb1", "sdc1"])
+def test_a_disk_that_a_person_can_take_out_goes_on(pc, name):
+    p = pc(session(), name=name)
+    assert p.wait(10) == 0 and p.stdout.read() == ""
+
+
+@pytest.mark.parametrize("name", ["mmcblk1p3", "mmcblk1", "mmcblk3p1", "mmcblk9p1", "sda1", "sdd1", "sdz1"], ids=["eMMC", "a whole eMMC disk", "no kind", "no such card", "SATA", "SATA behind USB4", "no such disk"])
+@pytest.mark.parametrize("locked", ["no", "yes"])
+def test_a_disk_that_is_built_in_is_left_alone(pc, name, locked):
+    """Windows on an eMMC disk was `repaired` at each start (KI-505): neither with the screen open nor after a wait does the base's script go on."""
+    p = pc(session(locked=locked), name=name)
+    assert p.wait(10) == 1 and p.stdout.read() == f"/dev/{name} is not an SD card or a USB disk, so it is neither repaired nor mounted by itself\n"
+
+
 def test_without_a_name_it_says_so():
     assert subprocess.run(["bash", WAITS], capture_output=True).returncode not in (0, None)
 
@@ -120,7 +154,7 @@ def test_without_a_name_it_says_so():
 @pytest.fixture
 def base(tmp_path, monkeypatch):
     put(tmp_path, cw.EVENT, EVENT)
-    put(tmp_path, cw.MOUNTS, "# steamos-automount.sh add NAME\n")
+    put(tmp_path, cw.MOUNTS, MOUNTS)
     put(tmp_path, "usr/libexec/hwsupport/common-functions", "create_lock_file() { :; }\n")
     for name in cw.AS_READ:
         if name.endswith(".rules"):
@@ -145,6 +179,25 @@ def test_the_build_puts_the_wait_between_the_check_and_the_mount(base):
     assert "has changed" in cw.main(base)                                          # not twice
 
 
+def test_no_ntfsfix_is_left_and_other_disks_are_still_checked(base, tmp_path):
+    assert cw.main(base) is None
+    script = base / cw.MOUNTS
+    assert [a for a, b in zip(script.read_text().splitlines(), MOUNTS.splitlines(), strict=True) if a != b] == [cw.NO_REPAIR.rstrip("\n")]
+    (tmp_path / "tools").mkdir()
+    for name in ("ntfsfix", "fsck.ext4"):
+        (tmp_path / "tools" / name).write_text(f'#!/bin/bash\necho "{name} $*"\nexit 3\n')
+        (tmp_path / "tools" / name).chmod(0o755)
+    said = [subprocess.run(["bash", "-euo", "pipefail", script], capture_output=True, text=True, env={"PATH": f"{tmp_path}/tools:{os.environ['PATH']}", "ID_FS_TYPE": kind, "DEVICE": "/dev/x"}) for kind in ("ntfs", "ext4")]
+    assert [(s.returncode, s.stdout, s.stderr) for s in said] == [(0, "repaired: 0\n", ""), (0, "fsck.ext4 -y /dev/x\nrepaired: 3\n", "")]
+
+
+@pytest.mark.parametrize("line", ["", "        ntfsfix \"${DEVICE}\" || ret=$?\n" * 2, "        ntfsfix -d \"${DEVICE}\" || ret=$?\n", cw.REPAIR + "        ntfsfix -d \"${DEVICE}\"\n"], ids=["none", "two", "another", "one more"])
+def test_the_build_stops_when_ntfsfix_is_started_in_another_way(base, monkeypatch, line):
+    put(base, cw.MOUNTS, MOUNTS.replace(cw.REPAIR, line))
+    monkeypatch.setitem(cw.AS_READ, cw.MOUNTS, hashlib.sha256((base / cw.MOUNTS).read_bytes()).hexdigest())
+    assert "does not start ntfsfix once" in cw.main(base) and (base / cw.EVENT).read_text() == EVENT
+
+
 @pytest.mark.parametrize("name", list(cw.AS_READ))
 def test_the_build_stops_when_a_file_of_the_base_changed_or_is_gone(base, name):
     text = (base / name).read_text()
@@ -153,6 +206,7 @@ def test_the_build_stops_when_a_file_of_the_base_changed_or_is_gone(base, name):
     (base / name).unlink()
     assert f"/{name} is not there" in cw.main(base)
     assert name == cw.EVENT or (base / cw.EVENT).read_text() == EVENT
+    assert name == cw.MOUNTS or (base / cw.MOUNTS).read_text() == MOUNTS
 
 
 @pytest.mark.parametrize("name", ["etc/systemd/system/x@.service", "usr/lib/systemd/system/x@.service", "usr/lib/udev/x.sh", "usr/libexec/x", "usr/bin/x", "usr/share/ublue-os/just/x.just",
@@ -169,6 +223,7 @@ def test_a_link_to_one_of_the_scripts_counts_and_other_links_do_not(base):
     (base / "usr/bin/gone").symlink_to("nowhere")
     assert cw.main(base) is None
     put(base, cw.EVENT, EVENT)
+    put(base, cw.MOUNTS, MOUNTS)
     (base / "usr/bin/mount-it").symlink_to("../libexec/hwsupport/steamos-automount.sh")
     assert "usr/bin/mount-it" in cw.main(base)
 
