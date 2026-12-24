@@ -57,14 +57,12 @@ def journalctl(*rows):
         asked.append(argv)
         assert argv[0] == "journalctl"
         opts = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "") for a in argv[1:] if a.startswith("--"))
-        want = [a.split("=", 1) for a in argv[1:] if not a.startswith("--")]
+        wants = [[a.split("=", 1) for a in some.split("\n") if a] for some in "\n".join(a for a in argv[1:] if not a.startswith("--")).split("+")]
         found = []
         for r in rows:
             at = int(r["__REALTIME_TIMESTAMP"]) / 1e6
-            by: dict[str, list[str]] = {}
-            for k, v in want:
-                by.setdefault(k, []).append(v)
-            if all(str(r.get(k)) in v for k, v in by.items()) and float(opts["since"].lstrip("@")) <= at <= float(opts["until"].lstrip("@")) and re.search(opts.get("grep", ""), r["MESSAGE"]):
+            fits = lambda want: all(str(r.get(k)) in [v for x, v in want if x == k] for k, _ in want)  # noqa: B023, E731
+            if any(map(fits, wants)) and float(opts["since"].lstrip("@")) <= at <= float(opts["until"].lstrip("@")) and re.search(opts.get("grep", ""), r["MESSAGE"]):
                 found.append(r)
         found.sort(key=lambda r: int(r["__REALTIME_TIMESTAMP"]), reverse="reverse" in opts)
         found = found[:int(opts.get("lines", "1000").lstrip("+"))]
@@ -395,6 +393,14 @@ def test_a_program_that_kde_ended_and_that_catches_the_signal(firefox, monkeypat
     assert X._by_kde(L.record(json.dumps(dump())), firefox.home) is False
     os.utime(f, (NOW - 1, NOW - 1))
     assert X._by_kde(L.record(json.dumps(dump())), firefox.home) is True and firefox.check(dump(sig=6, code=-6)) == []
+
+
+@pytest.mark.parametrize("pid,ago,sig,comm,told", [(100, 1, 6, "kwin_killer_hel", 0), (100, -0.6, 6, "kwin_killer_hel", 0), (1000, 1, 6, "kwin_killer_hel", 1), (10, 1, 6, "kwin_killer_hel", 1),
+                                                   (100, 90, 6, "kwin_killer_hel", 1), (100, -14, 6, "kwin_killer_hel", 1), (100, 1, 11, "kwin_killer_hel", 1), (100, 1, 6, "another", 1)])
+def test_a_program_from_flathub_that_kde_ended_and_that_catches_the_signal(firefox, pid, ago, sig, comm, told):
+    """KDE's helper can't see the file of such a program. Then it writes no note about it, only this line, just before it ends the program (seen with the image's KWin 6.8.4)."""
+    line = {"_UID": str(os.getuid()), "_COMM": comm, "__REALTIME_TIMESTAMP": str(int((NOW - ago) * 1e6)), "MESSAGE": f"Failed to resolve exe of pid {pid}"}
+    assert len(firefox.check(dump(sig=sig, code=-6), line)) == told
 
 
 STACK = """Process 100 (firefox) of user 1000 dumped core.

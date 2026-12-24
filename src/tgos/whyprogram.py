@@ -313,15 +313,19 @@ def without_secrets(text: str) -> str:
 
 def ended_from_outside(rows: list[Record], home: Path, run=gamelogs.run_bounded) -> dict[int, str]:
     """By id(): those of these crashes that are none, because the program was being closed, each with the reason."""
-    out = {id(r): "it was ended from outside: it did not respond, or was slow to close" for r in rows if r.was_ended or _by_kde(r, home)}
+    outside = "it was ended from outside: it did not respond, or was slow to close"
+    out = {id(r): outside for r in rows if r.was_ended or _by_kde(r, home)}
     try:
-        got = run(["journalctl", "--quiet", "--no-pager", "--reverse", f"--lines={gamelogs.JOURNAL_RECORDS}", "--output=json", f"--output-fields={gamelogs.UNIT_FIELDS}",
-                   f"--since=@{int(min(r.at for r in rows)) - CLOSING_TIME}", f"--until=@{int(max(r.at for r in rows)) + 1}", f"_UID={os.getuid()}", gamelogs.UNIT_STOPPING, gamelogs.UNIT_STARTED]) if rows else None
+        got = run(["journalctl", "--quiet", "--no-pager", "--reverse", f"--lines={gamelogs.JOURNAL_RECORDS}", "--output=json", f"--output-fields={gamelogs.UNIT_FIELDS},MESSAGE,_COMM",
+                   f"--since=@{int(min(r.at for r in rows)) - CLOSING_TIME}", f"--until=@{int(max(r.at for r in rows)) + 1}", f"_UID={os.getuid()}", gamelogs.UNIT_STOPPING, gamelogs.UNIT_STARTED,
+                   "+", f"_UID={os.getuid()}", "_COMM=kwin_killer_hel"]) if rows else None
         asked = [x for x in map(json.loads, got.stdout.splitlines()) if isinstance(x, dict)] if got else []
     except (OSError, ValueError, RecursionError, subprocess.SubprocessError):
         asked = []
     asked = [x for x in asked if x.get("_UID") == str(os.getuid()) and isinstance(x.get("__REALTIME_TIMESTAMP"), str) and x["__REALTIME_TIMESTAMP"].isdigit()]
     for r in rows:
+        if r.signal == 6 and any(x.get("_COMM") == "kwin_killer_hel" and x.get("MESSAGE") == f"Failed to resolve exe of pid {r.pid}" and -2 <= r.at - int(x["__REALTIME_TIMESTAMP"]) / 1e6 <= 30 for x in asked):
+            out.setdefault(id(r), outside)
         before = [(x.get("USER_UNIT"), x.get("MESSAGE_ID") == gamelogs.UNIT_STOPPING.partition("=")[2]) for x in asked if 0 <= r.at - int(x["__REALTIME_TIMESTAMP"]) / 1e6 <= CLOSING_TIME]
         if r.unit and (r.unit, True) in before:
             out.setdefault(id(r), "the system was closing it")
@@ -335,7 +339,7 @@ KWIN = "plasma-kwin_wayland.service"
 
 def _by_kde(r: Record, home: Path) -> bool:
     """Did somebody press "Terminate" when KDE asked about a program that doesn't respond? Its helper writes a file about each, named PROGRAM.BOOT.PID.TIME.json. A program that catches the signal
-    sends it to itself once more, and then its record doesn't show who sent it first."""
+    sends it to itself once more, and then its record doesn't show who sent it first. About a program from Flathub it writes no file, only a line into the journal that it couldn't find the program's file (KWin 6.8.4)."""
     cache = os.environ.get("XDG_CACHE_HOME", "")
     folder = (Path(cache) if cache.startswith("/") else home / ".cache") / "drkonqi/application-not-responding"
     try:
