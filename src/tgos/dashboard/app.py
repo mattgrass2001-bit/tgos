@@ -51,7 +51,7 @@ NARROW = {True: 1080, False: 880}                                       # Advanc
 SMALLEST = {True: 650, False: 480}
 UPDATES_AGAIN = 15               # seconds between two looks at a running update, while the Updates page is on the screen
 FULL = 10_000_000                # bytes: with less room than this on the disk, a report may not be saved
-AT_ONCE, STEP = 40, 10           # rows of a long list that are drawn at once, and at each step after that
+AT_ONCE, STEP = 30, 10           # rows of a long list that are drawn at once, and at each step after that
 STEPS = "What you can do"        # the heading of the steps in a report, and ...
 DETAILS = "Details"              # the heading of a report's technical part (tgos.whygame, tgos.graphics, tgos-crash-report)
 FADE = 180                       # milliseconds in which a page changes into its new state
@@ -415,7 +415,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.updates_timer = 0
         self.hands = Hands()
         self.waiting: dict[str, tuple] = {}             # what will change on the pages as soon as the reader's hand rests: when_quiet()
-        self.quiet_timer = 0
+        self.looking = False                            # ... and it will be looked at again soon
         self.page_content: dict[str, Gtk.Widget] = {}
         self.source_label: Gtk.Label | None = None      # the line with the age of the result, and the row with the countdown: both go on in watch()
         self.lifetime_row: Adw.ActionRow | None = None
@@ -667,14 +667,24 @@ class DashboardWindow(Adw.ApplicationWindow):
         return False
 
     def when_quiet(self, what: str, then, alone: bool = False):
-        """Do `then`, which changes what stands on the pages: at once, or as soon as nobody presses, types or scrolls. alone: not behind an open
-        question either. A second one for the same `what` takes the place of the first."""
+        """Do `then`, which changes what stands on the pages, as soon as nobody presses, types or scrolls. alone: not behind an open question either.
+        A second one for the same `what` takes the place of the first."""
         self.waiting[what] = (then, alone)
-        if not self.quiet_timer:
+        if not self.looking:
+            self.looking = True
+            self.with_the_next_picture()
+
+    def with_the_next_picture(self) -> bool:
+        """GTK lays a page out and draws it right after this moment, before it hears of another press. Built at any other time, a press in between would go to the
+        old state of the page, which is still on the screen and goes away under the finger."""
+        if self.get_mapped():
+            self.add_tick_callback(lambda *_a: self.go_on())
+        else:
             self.go_on()
+        return False
 
     def go_on(self) -> bool:
-        self.quiet_timer = 0
+        self.looking = False
         try:
             for what, job in list(self.waiting.items()):
                 then, alone = job
@@ -684,8 +694,9 @@ class DashboardWindow(Adw.ApplicationWindow):
                     del self.waiting[what]
                     then()
         finally:
-            if self.waiting and not self.quiet_timer:
-                self.quiet_timer = GLib.timeout_add(QUIET_AGAIN, self.go_on)
+            if self.waiting and not self.looking:
+                self.looking = True
+                GLib.timeout_add(QUIET_AGAIN, self.with_the_next_picture)
         return False
 
     # ---- a window that stays true --------------------------------------------------------------------------------
@@ -916,9 +927,6 @@ class DashboardWindow(Adw.ApplicationWindow):
     def tidy(self, holder: Gtk.Stack):
         """The old state of a page goes when the new one has taken its place."""
         if holder.get_transition_running():
-            return
-        if self.hands.down:                        # pressed on the old state, in the moment before the new one was drawn: its button still answers
-            self.when_quiet(f"tidy {id(holder)}", lambda: self.tidy(holder))
             return
         for old in children(holder):
             if old is not holder.get_visible_child():

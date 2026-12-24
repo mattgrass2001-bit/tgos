@@ -5,6 +5,7 @@ Nothing here measures the platform. The status always comes from the policy engi
 """
 from __future__ import annotations
 
+import functools
 import os
 import stat
 import time
@@ -135,6 +136,17 @@ def find_games_file(explicit: str | None = None) -> Path | None:
 
 
 def load_games(explicit: str | None = None) -> tuple[dict | None, str, str]:
+    """The game list, which is part of the image: an open window reads it again only when the file is another one."""
+    path = _games.find_game_list(explicit)
+    try:
+        st = os.stat(path) if path else None
+    except OSError:
+        st = None
+    return _load_games(explicit, str(path), st and (st.st_dev, st.st_ino, st.st_mtime_ns, st.st_size))
+
+
+@functools.lru_cache(maxsize=1)
+def _load_games(explicit: str | None, _path: str, _file: tuple | None) -> tuple[dict | None, str, str]:
     return _games.load_game_list(explicit)
 
 

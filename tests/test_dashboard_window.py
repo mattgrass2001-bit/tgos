@@ -110,6 +110,9 @@ class Window(Thing):
     def get_settings(self):
         return Thing()
 
+    def add_tick_callback(self, fn):                   # the next picture comes at once
+        fn(self, None)
+
 
 class Stack(Thing):
     name = "overview"
@@ -1671,8 +1674,8 @@ def clock(app, monkeypatch):
         c.now += seconds
         todo, c.later = c.later, []
         for ms, fn in todo:
-            if ms == app.QUIET_AGAIN and fn():
-                c.later.append((ms, fn))
+            if ms == app.QUIET_AGAIN:
+                fn()
     c.after = after
     return c
 
@@ -1736,7 +1739,7 @@ def test_what_waits_for_a_hand(app, screen, clock, kinds, waits):
     assert done == ([] if waits else [1])
     s.win.on_event(Event(app, "MOTION_NOTIFY"))                                                            # the window was moved with the mouse: the desktop got the release
     clock.after(0.5)
-    assert done == [1] and s.win.quiet_timer == 0
+    assert done == [1] and not s.win.looking
 
 
 def test_a_mouse_that_only_moves_keeps_nothing_waiting(app, screen, clock):
