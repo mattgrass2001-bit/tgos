@@ -508,7 +508,9 @@ def test_the_length_is_without_the_script_that_ran_after_the_game(heroic, monkey
     heroic.ran(prefix=False, lasted=90, after=["saving", "1", "2", "3", "4", "saved"])
     (folder / "game.x86_64").write_text("")
     f, w, text = why(heroic.home, crash(5, 11, T0 + 40, "game.x86_64", str(folder / "game.x86_64")))
-    assert w.cause == "crash" and w.title.endswith(" crashed after 40 seconds")
+    assert w.cause == "crash" and w.title.endswith(" crashed after 40 seconds") and f"It ran from {W.clock(T0)} to {W.clock(T0 + 40)}." in text
+    heroic.ran(prefix=False, lasted=90, output=[CRASH], after=["saved"])
+    assert f"It was started at {W.clock(T0)} and ended at {W.clock(T0 + 90)}. That includes your script that ran after it." in why(heroic.home)[2]
     line = "Out of memory: Killed process 991 (game.x86_64) total-vm:20971520kB, anon-rss:12582912kB, file-rss:0kB, shmem-rss:0kB, UID:%d pgtables:30000kB oom_score_adj:200" % os.getuid()
     f, w, text = why(heroic.home, journal(kernel=[(T0 + 40, line)]))
     assert w.cause == "memory" and w.source == "recorded" and f.lasted == 40
@@ -690,6 +692,22 @@ def test_words_behind_the_end_do_not_tell_it_twice(heroic, watcher, monkeypatch)
     w.look()
     w.look()
     assert [(s.app, s.signal) for s in told] == [("Quail_legendary", 11)]
+
+
+def test_the_game_is_over_when_the_players_script_begins(heroic, watcher):
+    """Heroic writes the end only after that script, and none at all if the script can't be started."""
+    w, told = watcher
+    w.look()
+    log = heroic.ran(prefix=False, lasted=None)
+    w.look()
+    assert w.runs() is not None
+    for at, lines in ((20, [CRASH, "Running script after Another game (/x)"]), (40, ["Running script after Game X (/x/after.sh)"]), (43, ["saving"]), (100, ["saved"]), (200, [END])):
+        with log.open("a") as f:
+            f.write("\n".join(lines) + "\n")
+        os.utime(log, (T0 + at, T0 + at))
+        w.look()
+        w.look()
+        assert [s.end for s in told] == [T0 + 40] * (at >= 40) and (w.runs() is None) == (at >= 40), at
 
 
 def test_a_game_that_was_started_twice_still_runs_after_the_first_end(heroic, watcher):

@@ -1391,7 +1391,7 @@ What you can do
 Details
 -------
   The system recorded the crash (signal 11: the program used a wrong memory address).
-  It ran from 05:03:44 to 05:04:24.
+  It was started at 05:03:44 and ended at 05:04:24. That includes the time that Heroic needed to get it ready.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
   Measured at 04:48 on 2026-12-16.
@@ -1435,6 +1435,48 @@ Details
   Measured at 04:48 on 2026-12-16.
 ```
 
+## The same, because the player is signed out of Epic in Heroic
+
+Reason from: said. Saved, no notice.
+
+```
+"Game X" couldn't start
+=======================
+2026-12-16 05:03
+
+Heroic didn't start the game. It wrote: "No saved credentials". That means that you're signed out of Epic there. Sign in to Epic again in Heroic, then start the game.
+
+Details
+-------
+  That was at 05:03:44.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## A signal ended a game of Heroic's, and TGOS doesn't know the word for it in the PC's language
+
+Reason from: recorded. Saved, no notice.
+
+```
+"Game X" closed after 40 seconds: it crashed, or something ended it
+===================================================================
+2026-12-16 05:04
+
+Heroic's log of the game doesn't say which. Start it again. If it keeps happening, check the game's files in Heroic. If you closed it yourself, nothing's wrong.
+
+What you can do
+---------------
+  How to check the game's files: in Heroic, open the game's page, then the menu with the three dots, and pick Verify and Repair.
+
+Details
+-------
+  It ran from 05:03:44 to 05:04:24.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
 ## A game of Heroic's that TGOS's list says needs Windows
 
 Reason from: known. Saved, with a notice.
@@ -1454,7 +1496,7 @@ What you can do
 Details
 -------
   The game didn't say why it closed. The reason is from TGOS's list of games, last checked on December 22, 2026.
-  It ran from 05:03:44 to 05:03:58.
+  It was started at 05:03:44 and ended at 05:03:58. That includes the time that Heroic needed to get it ready.
   These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
   ✘ Failed: Secure Boot is off or not set up (SB-1).
   ? Not proven, because with Secure Boot off nothing can prove it: "Only software signed with well-known keys started the PC" (SB-2)
@@ -1482,7 +1524,7 @@ What you can do
 Details
 -------
   Windows games can crash without leaving a record.
-  It ran from 05:03:44 to 05:03:58.
+  It was started at 05:03:44 and ended at 05:03:58. That includes the time that Heroic needed to get it ready.
   Easy Anti-Cheat left no message for this start.
   These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
   ✘ Failed: Secure Boot is off or not set up (SB-1). What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.

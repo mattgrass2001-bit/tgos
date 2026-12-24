@@ -2996,6 +2996,8 @@ def examples() -> str:
             "Mangohud is enabled, but `mangohud` executable could not be found on $PATH. Make sure to install Mangohud's flatpak package with runtime 26.08 and restart Heroic."))),
         example("Heroic's tool for Epic's games didn't start the game", '"Game X"', [], launcher="heroic", code=None, lasted=3, heroic=L.Heroic("Game X", "epic", "Quail", refused=(
             "Game is out of date, please update or launch with update check skipping!"))),
+        example("The same, because the player is signed out of Epic in Heroic", '"Game X"', [], launcher="heroic", code=None, lasted=3, heroic=L.Heroic("Game X", "epic", "Quail", told=True, refused="No saved credentials")),
+        example("A signal ended a game of Heroic's, and TGOS doesn't know the word for it in the PC's language", '"Game X"', [], launcher="heroic", code=None, proton=False, lasted=40, heroic=L.Heroic("Game X", "gog", "1", by_force=True)),
         example("A game of Heroic's that TGOS's list says needs Windows", "Call of Duty", RICOCHET, launcher="heroic", code=None, checks=no_sb, heroic=L.Heroic("Call of Duty", "epic", "x")),
         example("A game of Heroic's with an anti-cheat, and nothing is written down", "Game X", [entry()], launcher="heroic", code=None, checks=no_sb, heroic=L.Heroic("Game X", "epic", "x")),
         example_of_the_card("While a game runs: the graphics card was restarted (a notice over the game)", W.graphics.in_the_game(hung(5000), "Game X")),

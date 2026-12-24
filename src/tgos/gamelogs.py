@@ -91,7 +91,8 @@ class Heroic:
     began: float | None = None       # when the game itself was started, after Heroic had prepared its Windows folder; None where its log doesn't say
     stopped: float | None = None     # when Heroic ended it: with its Stop button, or because Heroic itself was closed
     perhaps: bool = False            # ... or it may have: Heroic's own log has words about that which TGOS doesn't know, or nothing of this start
-    script: bool = False             # a script of the player's ran when it was over, and the log's end came after that
+    script: bool = False             # a script of the player's ran when it was over, and the log's own time is later than the end, unless that is known (`exact`)
+    exact: bool = False
     more: bool = False               # something was written behind the end
     by_force: bool = False           # a signal ended it, by a word of the shell's that TGOS doesn't know: a crash, or somebody ended it
 
@@ -542,11 +543,12 @@ def _heroic_start(log: Path) -> Session | None:
         return None
     begins = HEROIC_AT.match(first[0])
     clock = of_day(begins or HEROIC_FIRST.fullmatch(first[at]))
-    behind = []
+    behind, after = [], None
     if quiet:
         h.quiet = True
     else:
         h.title = clean(HEROIC_FIRST.fullmatch(first[at])[4], 120)
+        after = next((n for n in range(len(last) - 1, -1, -1) if last[n].startswith(f"{HEROIC_AFTER}{HEROIC_FIRST.fullmatch(first[at])[4]} (")), None)
         head = first[at:]
         settings = next((n for n, x in enumerate(head) if x.startswith(HEROIC_SETTINGS)), len(head))
         head, behind = head[:settings], head[settings + 1:]
@@ -562,15 +564,14 @@ def _heroic_start(log: Path) -> Session | None:
         return None
     start = started_at(clock, made, state.st_mtime, begins is not None, made > state.st_mtime + BEFORE and others_beside(log, made))
     s = Session("heroic", log.parent.name, start, proton=h.prefix is not None, log=str(log), nth=int(start), flatpak=".var" in log.parts, heroic=h)
-    ends = next((n for n in range(len(last) - 1, -1, -1) if last[n].strip() == HEROIC_END), None)
+    ends = next((n for n in range(len(last) - 1, -1, -1) if last[n].strip() == HEROIC_END), after)      # the player's script runs only once the game is over, and if it can't be started, Heroic writes no end
     if ends is not None:                                         # mostly the last line; but what a program wrote as its very last act can come behind it, a whole piece at once
         s.end, s.clock_moved, s.wrote_end = max(state.st_mtime, start), state.st_mtime < start - BEFORE, state.st_mtime
-        before = last[:ends]
-        script = next((n for n in range(len(before) - 1, -1, -1) if before[n].startswith(HEROIC_AFTER)), len(before))
-        h.script = script < len(before)
-        said = [n for x in ([x for x in before[:script] if x.strip()][-3:], [x for x in last[ends + 1:] if x.strip()][-3:]) for n in map(shell_said, x) if n is not None]
+        h.script = after is not None
+        behind_it = [x for x in last[ends + 1:] if x.strip()] if ends != after else []
+        said = [n for x in ([x for x in last[:after if h.script else ends] if x.strip()][-3:], behind_it[-3:]) for n in map(shell_said, x) if n is not None]
         s.signal, h.by_force = (said[-1] or None, not said[-1]) if said else (None, False)
-        h.more = any(x.strip() for x in last[ends + 1:])
+        h.more = bool(behind_it)
         runs = next(filter(None, map(HEROIC_STARTS.fullmatch, behind)), None)
         day = time.localtime(start)
         since = clock if begins else day.tm_hour * 3600 + day.tm_min * 60 + day.tm_sec      # a script's words have no time
@@ -661,7 +662,7 @@ class HeroicLogs:
         self.unknown: set[Path] = set()
         self.known: dict[Path, tuple[int, int, int]] = {}
         self.over: dict[str, Session] = {}
-        self.closed: dict[str, tuple[float, float]] = {}         # of each game the start that has ended, and when that was written
+        self.closed: dict[str, tuple[float, float, float]] = {}  # of each game the start that has ended, when that was written, and the end
         self.of: dict[str, tuple[str, int]] = {}                 # which log Heroic itself was writing when a start was seen first
         self.looked = False
 
@@ -684,15 +685,17 @@ class HeroicLogs:
             if old is not None:                                  # the same start, with more in its log: it stays the same object
                 vars(old).update(vars(s))
                 s = old
-            start, end = self.closed.get(s.app, (0.0, 0.0))
+            start, written, end = self.closed.get(s.app, (0.0, 0.0, 0.0))
             again = s.end is not None and abs(start - s.start) < 1      # its end was told already: a program's last words can come a moment later
-            if again and s.wrote_end > end + LAST_WORDS:         # ... but this late it is a game that was started twice, and both write into one log
+            if again and s.heroic.script:                        # ... and what the player's script writes, as long as it runs
+                s.end, s.wrote_end = end, written
+            elif again and s.wrote_end > written + LAST_WORDS:   # ... but this late it is a game that was started twice, and both write into one log
                 s.end, again = None if s.heroic.more else s.end, False
             if s.end is not None:
                 self.running.pop(s.app, None)
                 self.over[s.app] = s
                 if not again:
-                    self.closed[s.app] = s.start, s.wrote_end
+                    self.closed[s.app] = s.start, s.wrote_end, s.end
                     ended.append(s)
             elif not s.heroic.quiet and (not self.looked or old is not None or time.time() - s.start < RECENT):
                 self.over.pop(s.app, None)

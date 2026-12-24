@@ -796,8 +796,9 @@ def details(f: Facts, w: Why) -> list[str]:
     """The facts behind the explanation, each once: what the summary and the title say already is not repeated."""
     s, said = f.session, f"{w.title} {w.summary}"
     no_reason = w.cause in ("unknown", "error", "crash")
+    more = [*(["the time that Heroic needed to get it ready"] if s.proton and s.heroic.began is None else []), *(["your script that ran after it"] if s.heroic.script and not s.heroic.exact else [])] if s.heroic else []
     out = [*w.reason, f"That was at {clock(s.start)}." if w.cause == "not_started" else
-           f"It was started at {clock(s.start)} and ended at {clock(s.end or s.start)}. That includes the time that Heroic needed to get it ready." if f.timed and s.heroic and s.proton and s.heroic.began is None else
+           f"It was started at {clock(s.start)} and ended at {clock(s.end or s.start)}. That includes {words(more)}." if f.timed and more else
            f"It ran from {clock(s.opened)} to {clock(f.shut or s.end or s.start)}{'' if for_how_long(f.lasted) in w.title else f' ({for_how_long(f.lasted)})'}." if f.timed else
            f"It started at {clock(s.start)}. The PC's clock changed while it ran, so there's no telling how long it ran{'' if f.signal or s.signal in gamelogs.SIGNALS else ' or whether it crashed'}." if s.clock_moved else
            f"Steam found it already running at {clock(s.start)}, and it ended at {clock(s.end or s.start)}."]
@@ -937,12 +938,12 @@ def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=game
     if s.heroic and s.heroic.stopped and crash.signal and 0 < crash.at < s.heroic.stopped - AFTER:
         s.heroic.stopped = None                              # it had crashed before somebody pressed Stop to get rid of what was left
     if s.heroic and s.heroic.script and crash.signal and 0 < crash.at < s.end:
-        s.end = crash.at                                     # the log's end came only when the player's own script was through
+        s.end, s.heroic.exact = crash.at, True               # the log's end came only when the player's own script was through
     f.checks, f.signal, f.crashed_before, f.shut = checks, crash.signal, crash.earlier, own_log.closed
     f.graphics, f.graphics_other, f.graphics_read = stopped_card(s, f.shut or s.end, bool(f.signal), run)
     f.memory, f.woke = just_before(s, f.shut or s.end, run)
     if s.heroic and s.heroic.script and f.memory and f.memory.game:
-        s.end = min(s.end, f.memory.at)
+        s.end, s.heroic.exact = min(s.end, f.memory.at), True
     if f.memory and f.shut:
         f.memory.game = False                                # whatever was closed: the game itself came to its orderly end
     f.drive_gone = there.gone and s.end is not None and 0 <= time.time() - s.end <= JUST_NOW
