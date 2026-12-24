@@ -1217,6 +1217,22 @@ def test_one_start_with_a_clock_far_ahead_deletes_no_report(pc):
     assert [f for f in pc.files() if f.endswith(".json") and "unclean" in f] == ["unclean-end-20261222T200000Z.json", "unclean-end-20261222T214854Z.json"]
 
 
+def test_a_report_from_a_clock_far_ahead_is_not_the_newest_for_years(pc):
+    """An empty clock battery can also put a PC into 2099. Its report counted as the newest of all, took a place for good and never got old."""
+    folder, now = pc.root / "var/lib/tgos/problems", NOW + 600
+    def report(when, written):
+        path = folder / f"system-crash-{pc.prog.stamp(when)}.json"
+        path.write_text("x")
+        os.utime(path, (written, written))
+        return path.name
+    old = [report(NOW + (73 + n) * 365 * 86400, now - 200 * 86400) for n in range(3)]
+    ahead = report(NOW + 80 * 365 * 86400, now - 86400 * 3)
+    right = [report(now - n * 3600, now - n * 3600) for n in range(1, pc.prog.KEEP + 3)]
+    pc.prog.tidy(now, {"time": pc.prog.utc(now), "id": right[0][:-5]})
+    left = {x.name for x in folder.glob("system-crash-*.json")}
+    assert left == set(right[:pc.prog.KEEP]) and not left & {*old, ahead}
+
+
 # --- text that a program wrote ---------------------------------------------------------------------------------------------------------------
 def test_lines_that_a_program_put_into_the_log_name_no_driver_and_no_reason(pc):
     """Shown in QEMU (VIRTUAL): a user's program with line ends in its file name wrote a whole false error with "[nvidia_drm]" and "[nvidia]" and codes for

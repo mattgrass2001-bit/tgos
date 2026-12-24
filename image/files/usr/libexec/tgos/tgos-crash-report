@@ -26,6 +26,7 @@ lines that no program is known to be able to write, and the public file (0644) n
 twice: whole for root (.raw, 0600), and for administrators (.txt, 0640) only the lines of the crash and of the hardware's drivers, by a list of
 what may stay. Program names, users and numbers of processes are taken out of those too.
 """
+import contextlib
 import datetime as dt
 import grp
 import json
@@ -734,7 +735,7 @@ def save(report: dict, log: list[str], raw: bytes | None) -> None:
 
 def tidy(now: float, new: dict) -> None:
     """Keep the newest reports of each kind. The one written now always stays, whatever the clock says. Their age counts from this report or from now, whichever is earlier: one start
-    with a clock far ahead deletes nothing."""
+    with a clock far ahead deletes nothing. A report from such a start counts by the time at which its file was written, or it would be the newest for years."""
     now, new = min(now, time_of(new["time"])), new["id"]
     folder = at("/var/lib/tgos/problems")
     try:
@@ -744,13 +745,21 @@ def tidy(now: float, new: dict) -> None:
     for name in names:
         if name.endswith(".new"):
             (folder / name).unlink(missing_ok=True)
+    ahead = stamp(now + 86400)
+
+    def order(name: str) -> str:
+        kind, _, when = name.rpartition("-")
+        if when > ahead:
+            with contextlib.suppress(OSError, ValueError, OverflowError):
+                return f"{kind}-{stamp((folder / f'{name}.json').stat().st_mtime)}"
+        return name
     for kind in ("system-crash", "unclean-end"):
-        ids = sorted({m[1] for n in names if (m := re.fullmatch(rf"({kind}-[0-9]{{8}}T[0-9]{{6}}Z)\.(json|txt|raw)", n))}, reverse=True)
+        ids = sorted({m[1] for n in names if (m := re.fullmatch(rf"({kind}-[0-9]{{8}}T[0-9]{{6}}Z)\.(json|txt|raw)", n))}, key=order, reverse=True)
         oldest = f"{kind}-{stamp(max(now - KEEP_DAYS * 86400, 0))}"
         logs = {n[:-4] for n in names if n.endswith(".raw")}       # counted for themselves: a PC that freezes each day must not lose the logs of its crashes
         extra = {*[x for x in ids if x in logs][KEEP:], *[x for x in ids if x not in logs][KEEP:]}
         for name in ids:
-            if name != new and (name in extra or name < oldest):
+            if name != new and (name in extra or order(name) < oldest):
                 for end in (".json", ".txt", ".raw"):
                     (folder / f"{name}{end}").unlink(missing_ok=True)
 
