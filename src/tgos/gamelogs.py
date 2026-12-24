@@ -108,6 +108,7 @@ class Session:
     root: int = 0                    # ... and the one that Steam launched, if its line says so: its code counts, whatever the others end with
     code_at: float = 0.0             # ... and when it ended: the others can live on for a while
     wrapped: bool = False            # a player's launch options put another program around it
+    by_steam: bool = False           # its command runs Steam's own program, which makes the unit. Not where launch options leave only a remark of it, as in "/home/a/zed.sh # %command%"
     opens: bool = False              # its command names another launcher, which can be open already
     by_system: bool = False          # Steam's log does not have it: the times are those of the unit that Steam made for the game, by systemd's records
     unseen_end: bool = False         # ... and these have no end, because the unit did next to nothing: it is taken as gone at once
@@ -207,6 +208,7 @@ class SteamLog:
                 s = self.running[app] = Session("steam", app, at, setup=SETUP in command.lower() if command else False, nth=self.count, launched=bool(command), guest=guest, root=pid if command else 0)
             if command:
                 s.proton, s.wrapped, s.opens = s.proton or "/proton" in command, s.wrapped or wrapped(command), s.opens or OPENS.search(command) is not None
+                s.by_steam = s.by_steam or bool(m := STEAMS_OWN.search(command)) and "#" not in command[:m.start()].split()
             if len(s.pids) < MAX_PIDS:
                 s.pids.add(pid)
             return None

@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import contextlib
 import datetime as dt
+import fcntl
 import functools
 import json
 import os
@@ -1287,9 +1288,9 @@ class Watcher:
 
     def steams(self) -> list[str]:
         """The numbers of the games that Steam started since this watcher began, and that run by its log. Not those of Steam in a Flatpak, which makes no units, and
-        none with another program in its launch options: that one can leave out Steam's own, which makes the unit."""
+        none whose launch options leave out Steam's own program, which makes the unit."""
         return [s.app for p, (_, log) in self.steam.items() if not in_flatpak(p, self.home) for s in log.running.values()
-                if s.launched and not s.setup and not s.wrapped and self.turns.get(id(s), (0, s))[0] >= 1]
+                if s.by_steam and not s.setup and self.turns.get(id(s), (0, s))[0] >= 1]
 
     def _hand_over(self) -> None:
         now = time.monotonic()
@@ -1394,7 +1395,7 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
     if m:
         return check_card(m, home, entries, tell, run)
     if WAITED.fullmatch(name):
-        return kept(home, int(name.partition("-")[2]) + 1)
+        return kept(home)
     m = whyprogram.INSTANCE.fullmatch(name)
     if m:
         return whyprogram.check(m, home, tell, run, sleep=sleep)
@@ -1494,11 +1495,12 @@ def tell_or_keep(home: Path, p: Problem, still=lambda: True, earlier: bool = Fal
     with contextlib.suppress(OSError):
         mark.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         mark.touch(mode=0o600)
-        with mark.open("w", encoding="utf-8") as f:
-            f.write(text)
-            f.flush()
-            os.fdatasync(f.fileno())                             # the folder's name for it is another thing: after a reset the file would be there, and empty
+        file = mark.open("w", encoding="utf-8")                  # open and locked for as long as this program runs: that's how a login knows a notice of its own session (kept)
+        file.write(text)
+        file.flush()
+        os.fdatasync(file.fileno())                              # the folder's sync saves the name alone: after a reset the file would be there, and empty
         problems.sync_folder(mark.parent)
+        fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
     def done() -> None:
         with contextlib.suppress(OSError):
@@ -1531,12 +1533,23 @@ def _left(file: Path) -> tuple[list[str], str, tuple[float, float, str] | None]:
     return [x for x in lines if not x.startswith(("look ", "card ", "check "))], name, (float(card[1]), float(card[2]), card[3]) if card else None
 
 
-def kept(home: Path, login: float = float("inf"), tell=tell_or_keep) -> int:
-    """`tgos why --check waiting-TIME`, once per login: the newest notice that nobody saw because the session ended first, if it is news. The page Problems has the others. LOGIN: a file from after that is about
-    a notice of this session, which waits now or is on the screen."""
+def _waits_now(file: Path) -> bool:
+    """Is that a notice of this session, whose program still runs?"""
+    try:
+        with file.open("rb") as f:
+            fcntl.flock(f, fcntl.LOCK_SH | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return True
+    except OSError:
+        pass
+    return False
+
+
+def kept(home: Path, tell=tell_or_keep) -> int:
+    """`tgos why --check waiting-TIME`, once per login: the newest notice that nobody saw because the session ended first, if it is news. The page Problems has the others."""
     from .dashboard import notice, sources
     try:
-        files = {x.name: x for x in list(_kept_in(home).iterdir())[:1000] if x.stat().st_mtime <= login}
+        files = {x.name: x for x in list(_kept_in(home).iterdir())[:1000] if not _waits_now(x)}
     except OSError:
         files = {}
     here = sources.local_boot_id() or ""

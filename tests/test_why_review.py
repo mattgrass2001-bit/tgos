@@ -327,7 +327,8 @@ def test_a_flatpak_launcher_whose_menu_entry_was_edited_is_still_a_launcher(pc, 
 
 # --- what the login finds, and what is said about Steam's names ----------------------------------------------------------------------------------------------
 
-def test_a_login_with_a_slow_disk_and_a_program_that_crashes_at_once(pc, monkeypatch):  # noqa: F811
+@pytest.mark.parametrize("ahead", [1, 3600, -18000], ids=["the clock is right", "the network puts it on by an hour", "... and back by five"])
+def test_a_login_with_a_slow_disk_and_a_program_that_crashes_at_once(pc, monkeypatch, ahead):  # noqa: F811
     """0 s: login. 5 s: a program that starts with the desktop crashes. 12 s: its notice is on the screen. The login's look at a week of the kernel's log ends only then, and what it finds in the folder isn't left over."""
     pc.menu("a", "Alpha")
     login = time.time()
@@ -345,9 +346,7 @@ def test_a_login_with_a_slow_disk_and_a_program_that_crashes_at_once(pc, monkeyp
         shown.append((p.title, earlier))
         on_sent()
         if len(shown) == 1:
-            for x in W._kept_in(pc.home).iterdir():
-                os.utime(x, (login + 12, login + 12))
-            handed, clock[0] = [], login + 1
+            handed, clock[0] = [], login + ahead
             monkeypatch.setattr(W, "start_check", handed.append)
             W.check(f"graphics-login-{int(login)}", pc.home, run=slow)
             assert W.check(handed[0], pc.home) == 0
@@ -435,7 +434,8 @@ def test_a_notice_that_waited_says_only_once_when_it_was(pc, monkeypatch, own, l
     assert got[0].startswith(says.replace("%s", clock)) and got[0].count("That was") == 1
 
 
-@pytest.mark.parametrize("command,unit,unknown", [('"/home/a/zed.sh # %s"', False, False), ('"%s"', True, False), ('"%s"', False, True)], ids=["launch options that start something else", "the journal is silent", "a new name"])
+@pytest.mark.parametrize("command,unit,unknown", [('"/home/a/zed.sh # %s"', False, False), ('"/home/a/zed.sh"', False, False), ('"%s"', True, False), ('"%s"', False, True), ('"mangohud %s"', False, True)],
+                         ids=["launch options that start something else", "nothing of Steam's", "the journal is silent", "a new name", "a new name, with launch options"])
 def test_steam_changed_its_names_only_if_nothing_else_explains_it(pc, monkeypatch, command, unit, unknown):  # noqa: F811
     pc.game("5", "Zed")
     clock = [1000.0]
@@ -449,7 +449,7 @@ def test_steam_changed_its_names_only_if_nothing_else_explains_it(pc, monkeypatc
         clock[0] += s
         if clock[0] < 1004:
             first = steam_lines("5", int(time.time()), 40)[0].partition(" as a tracked process")[0]
-            pc.log.write_text(f"{first} as a tracked process " + command % "/home/a/.local/share/Steam/ubuntu12_32/reaper SteamLaunch AppId=5 -- /home/a/zed" + "\n")
+            pc.log.write_text(f"{first} as a tracked process " + command.replace("%s", "/home/a/.local/share/Steam/ubuntu12_32/reaper SteamLaunch AppId=5 -- /home/a/zed") + "\n")
     W.watch(pc.home, lambda _: None, sleep, 12, silent(), silent())
     assert W.names_mark(pc.home).exists() == unknown
 
