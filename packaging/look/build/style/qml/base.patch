@@ -894,10 +894,10 @@ index 812c310..f7c2a33 100644
      }
  }
 diff --git a/org/kde/desktop/private/SwitchIndicator.qml b/org/kde/desktop/private/SwitchIndicator.qml
-index 5db68dd..1b42157 100644
+index 5db68dd..f98027e 100644
 --- a/org/kde/desktop/private/SwitchIndicator.qml
 +++ b/org/kde/desktop/private/SwitchIndicator.qml
-@@ -9,87 +9,62 @@ import QtQuick
+@@ -9,87 +9,68 @@ import QtQuick
  import QtQuick.Templates as T
  import org.kde.kirigami as Kirigami
  
@@ -917,7 +917,7 @@ index 5db68dd..1b42157 100644
 +    implicitHeight: 20
 +    radius: height / 2
 +    opacity: control.enabled ? 1 : 0.45
-+    color: control.checked ? Kirigami.Theme.highlightColor : Qt.alpha(Kirigami.Theme.textColor, 0.28)
++    color: control.checked ? usable.highlight : Qt.alpha(usable.windowText, 0.28)
  
 -    QtObject { // colors collected in one place so that main code remains clean and these properties are not exposed
 -        id: colorFactory
@@ -926,7 +926,12 @@ index 5db68dd..1b42157 100644
 -
 -        readonly property color handleColor: Kirigami.Theme.backgroundColor
 -        readonly property color handleBorderColor: (indicator.control.hovered || indicator.control.visualFocus) ? Kirigami.Theme.hoverColor : Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, Kirigami.Theme.frameContrast)
--
++    // the colors of a switch that can be used: one that cannot is the same at 45 %
++    SystemPalette {
++        id: usable
++        colorGroup: SystemPalette.Active
++    }
+ 
 -        function blendBackgroundWithTextColorWithRatio(factor: double): color {
 -            // blending of background color with text color for producing a border color. The usual ratios are 70:30, 80:20 and 75:25. The more the background color, the more the contrast.
 -            return Qt.tint(Kirigami.Theme.textColor, Qt.alpha(Kirigami.Theme.backgroundColor, factor))
@@ -1215,6 +1220,79 @@ index 7ec9bbb..ad6bf48 100644
 -
 -    opacity: type === Heading.Type.Secondary ? 0.75 : 1
 +    color: type === Heading.Type.Secondary ? Platform.Theme.disabledTextColor : Platform.Theme.textColor
+ }
+diff --git a/org/kde/kirigami/controls/InlineMessage.qml b/org/kde/kirigami/controls/InlineMessage.qml
+index 04b5b29..6b1b333 100644
+--- a/org/kde/kirigami/controls/InlineMessage.qml
++++ b/org/kde/kirigami/controls/InlineMessage.qml
+@@ -14,48 +14,31 @@ import org.kde.kirigami.templates as KT
+ KT.InlineMessage {
+     id: root
+ 
+-    // a rectangle padded with anchors.margins is used to simulate a border
+-    leftPadding: bgFillRect.anchors.leftMargin + Platform.Units.smallSpacing
+-    topPadding: bgFillRect.anchors.topMargin + Platform.Units.smallSpacing
+-    rightPadding: bgFillRect.anchors.rightMargin + Platform.Units.smallSpacing
+-    bottomPadding: bgFillRect.anchors.bottomMargin + Platform.Units.smallSpacing
+-
+-    background: Rectangle {
+-        id: bgBorderRect
+-
+-        color: switch (root.type) {
+-            case KC.MessageType.Positive: return Platform.Theme.positiveTextColor;
+-            case KC.MessageType.Warning: return Platform.Theme.neutralTextColor;
+-            case KC.MessageType.Error: return Platform.Theme.negativeTextColor;
+-            default: return Platform.Theme.activeTextColor;
++    readonly property bool __inside: position === KT.InlineMessage.Position.Inline
++    readonly property color __color: {
++        switch (type) {
++        case KC.MessageType.Positive: return Platform.Theme.positiveTextColor;
++        case KC.MessageType.Warning: return Platform.Theme.neutralTextColor;
++        case KC.MessageType.Error: return Platform.Theme.negativeTextColor;
++        default: return Platform.Theme.activeTextColor;
+         }
++    }
+ 
+-        radius: root.position === KT.InlineMessage.Position.Inline ? Platform.Units.cornerRadius : 0
+-
+-        Rectangle {
+-            id: bgFillRect
+-
+-            anchors.fill: parent
+-            anchors {
+-                leftMargin: root.position === KT.InlineMessage.Position.Inline ? 1 : 0
+-                topMargin: root.position === KT.InlineMessage.Position.Header ? 0 : 1
+-                rightMargin: root.position === KT.InlineMessage.Position.Inline ? 1 : 0
+-                bottomMargin: root.position === KT.InlineMessage.Position.Footer ? 0 : 1
+-            }
+-
+-            color: Platform.Theme.backgroundColor
++    padding: Platform.Units.smallSpacing + 1
+ 
+-            radius: bgBorderRect.radius * 0.60
+-        }
++    background: Rectangle {
++        color: Qt.tint(Platform.Theme.backgroundColor, Qt.alpha(root.__color, 0.10))
++        radius: root.__inside ? Platform.Units.cornerRadius : 0
++        border.width: root.__inside ? 1 : 0
++        border.color: line.color
+ 
+         Rectangle {
+-            anchors.fill: bgFillRect
+-
+-            color: bgBorderRect.color
+-
+-            opacity: 0.20
+-
+-            radius: bgFillRect.radius
++            id: line
++            visible: !root.__inside
++            width: parent.width
++            height: 1
++            y: root.position === KT.InlineMessage.Position.Header ? parent.height - 1 : 0
++            color: Qt.tint(Platform.Theme.backgroundColor, Qt.alpha(root.__color, 0.40))
+         }
+     }
  }
 diff --git a/org/kde/kirigami/controls/ListSectionHeader.qml b/org/kde/kirigami/controls/ListSectionHeader.qml
 index fc576df..1bde670 100644
