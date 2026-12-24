@@ -1,0 +1,13 @@
+general-mode-chosen-and-taken-back: cases 7.9. VIRTUAL. 2026-12-24 01:15:08Z, seed 1798071680, 313645bddc8c54572088bed024217e1be418e198, localhost/tgos:pc (id 47a346fba6ecd1ee3f8f21f9f08da34d4cfbfde16a2000e251e8c3333b71a111)
+the PC runs sha256:20aef3d0f545cd7d7e5ed2f78e76c0960584c93667cbba08fe15dbd54111150e: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g8096f33 on Bazzite Stable (F45.20261221)
+/boot is mounted read-only; remounted read-write in a private mount namespace
+next boot (once): tgos-general-0 = TGOS (Bazzite-based) (ostree:0) - General (developer) mode
++++ ok: General mode is chosen for the next start
++++ ok: tgos status: exit 3
+/boot is mounted read-only; remounted read-write in a private mount namespace
+pending one-shot selection cleared
+next boot: default entry = TGOS (Bazzite-based) (ostree:0) (Protected Gaming Mode)
++++ ok: taken back: GRUB's environment is as before
++++ ok: the next start is protected
++++ ok: tgos status: exit 3
+RESULT: PASS (5 checks passed, 0 failed)

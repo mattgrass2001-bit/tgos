@@ -1,0 +1,14 @@
+the-sound-devices-go: cases 5.10. VIRTUAL. 2026-12-24 01:19:25Z, seed 1798071838, 313645bddc8c54572088bed024217e1be418e198, as installed
+the PC runs sha256:00e0a9e814264f6e9231f0ddd33fa4e4f5bac9120df46b71a5f3dbf321bc61af: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g8096f33 on Bazzite Stable (F45.20261221)
++++ ok: three devices to hear, one to speak: alsa_output.usb-QEMU_QEMU_USB_Audio_1-0000_00_05.0-1-00.analog-stereo, alsa_output.usb-QEMU_QEMU_USB_Audio_1-0000_00_05.0-2-00.analog-stereo, alsa_output.pci-0000_00_06.0.analog-stereo, alsa_input.pci-0000_00_06.0.analog-stereo
++++ ok: one program plays, and one records (1441792 bytes)
++++ ok: every sound device is gone
++++ ok: both programs still run without one
+picture: sound-without-a-device.png
++++ ok: the devices are back: alsa_output.pci-0000_00_06.0.analog-stereo, alsa_output.usb-QEMU_QEMU_USB_Audio_1-0000_00_05.0-3-00.analog-stereo, alsa_output.usb-QEMU_QEMU_USB_Audio_1-0000_00_05.0-4-00.analog-stereo, alsa_input.pci-0000_00_06.0.analog-stereo
++++ ok: the same programs play and record with them again, on alsa_output.usb-QEMU_QEMU_USB_Audio_1-0000_00_05.0-3-00.analog-stereo
++++ ok: the desktop is the same one, and nothing of the person's has failed
++++ ok: after it: no service is started again and again
+after it: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: after it (boot menu: *older; check passed: True; grubenv: boot_success=1)
+RESULT: PASS (9 checks passed, 0 failed)

@@ -1,0 +1,249 @@
+an-update-is-stopped-while-it-is-loaded: cases 12.5, KI-285. VIRTUAL. 2026-12-24 00:57:49Z, seed 1798071928, 313645bddc8c54572088bed024217e1be418e198, localhost/tgos:pc (id 47a346fba6ecd1ee3f8f21f9f08da34d4cfbfde16a2000e251e8c3333b71a111)
+the PC runs sha256:20aef3d0f545cd7d7e5ed2f78e76c0960584c93667cbba08fe15dbd54111150e: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g8096f33 on Bazzite Stable (F45.20261221)
+[   28.198190] systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[   28.218946] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[   48.021631] tgos-verity-migrate[1804]: tgos-verity-migrate: fs-verity switched on for 7 objects without the sysroot lock (173585 had it, 18858 skipped, 0 left without)
+[   48.021631] tgos-verity-migrate[1804]: tgos-verity-migrate: the walk synced its filesystem 1 times in 0.2 s (0 for its own data, 0 for the system's Dirty, 1 at its end), the longest 0.2 s, and rested 0.0 s
+[   48.104976] tgos-verity-migrate[1804]: tgos-verity-migrate: every file of 320c34c8de29 has fs-verity: marked
+[   48.104976] tgos-verity-migrate[1804]: tgos-verity-migrate: every file of 7c47a6f20d36 has fs-verity: marked
+[   48.172313] tgos-verity-migrate[1804]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[   48.180060] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[   48.180497] systemd[1]: tgos-verity-migrate.service: Consumed 9.778s CPU time over 19.982s wall clock time, 293.5M memory peak.
+it counts
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.10)
++++ ok: only TGOS's own program, which ends between two files, switches fs-verity on (files by program: {'tgos-verity-mig': 173595})
+seconds from the loaded update to its mark: 8.776828743
+[  255.791378] tgos-verity-migrate[2076]: tgos-verity-migrate: the walk synced its filesystem 1 times in 1.5 s (0 for its own data, 0 for the system's Dirty, 1 at its end), the longest 1.5 s, and rested 0.0 s
+[  257.632289] tgos-verity-migrate[2076]: tgos-verity-migrate: every file of 3bdfce88ce8b has fs-verity: marked
+[  258.136192] tgos-verity-migrate[2076]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[  258.148938] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  258.149865] systemd[1]: tgos-verity-migrate.service: Consumed 4.873s CPU time over 9.285s wall clock time, 107M memory peak.
++++ ok: an update that nobody stopped: no service is started again and again
+an update that nobody stopped: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: an update that nobody stopped (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:1cda00003f2eb955bd21cfba3b456a856b8016ccf29a58d90f37b613c43073f5 greenboot_next_deployment_id=sha256:1cda00003f2eb955bd21cfba3b456a856b8016ccf29a58d90f37b613c43073f5 boot_counter=4)
++++ ok: this start is pinned: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+tgos-pin-config: composefs with fs-verity required on this start
+Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+tgos-measure-deployment: measuring 'tgos-posture:v3;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none;guard=on' into PCR 11
+Extended PCR index 11 with 'tgos-posture:v3;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none;guard=on' (banks sha1, sha256).
+tgos-measure-deployment: measuring 'tgos-settings:v1;services=0;dropins=0;switches=7;loader=0;kernel=0;devices=0;rights=7;scripts=0;programs=0;extensions=0;mounts=0;other=many' into PCR 11
+Extended PCR index 11 with 'tgos-settings:v1;services=0;dropins=0;switches=7;loader=0;kernel=0;devices=0;rights=7;scripts=0;programs=0;extensions=0;mounts=0;other=many' (banks sha1, sha256).
+tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:2f4a0591f588c71b6f30639b725340cf3dd8c33d617fe8502d1dbb3c2b073637' into PCR 11
+Extended PCR index 11 with 'tgos-deployment:composefs-verity:cfs-sha256:2f4a0591f588c71b6f30639b725340cf3dd8c33d617fe8502d1dbb3c2b073637' (banks sha1, sha256).
+Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+tgos-measure-deployment.service: Deactivated successfully.
+Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+tgos-measure-deployment.service: Consumed 1.597s CPU time over 3.271s wall clock time, 173.9M memory peak.
+856 files of 32 MB filled the disk, and a third of them stays; 318000 small files; room for metadata: 851 MB, then 60 MB: Device unallocated: 1093632 Free (estimated): 19126292480 (min: 19126292480) Free (statfs, df): 19126292480 Global reserve: 46956544 (used: 0) Data,single: Size:40690974720, Used:21564682240 (53.00%) Metadata,DUP: Size:1879048192, Used:1769029632 (94.14%)
+{"room": 60}
++++ ok: the disk's metadata has little room: 60 MB
+round 1, uupd: after 34.7 s: written; the stop took 1.0 s
+round 2, uupd: after 27.6 s: written; the stop took 0.8 s
+round 3, uupd: after 26.2 s: written; the stop took 1.0 s
+round 4, uupd: after 26.3 s: written; the stop took 1.1 s
+round 5, uupd: after 25.7 s: written; the stop took 0.5 s
+round 6, uupd: after 26.6 s: written; the stop took 0.5 s
+round 7, uupd: after 25.9 s: written; the stop took 1.0 s
+{"switch": 0, "switched": 0, "written": 7, "ended": 0, "too late": 0, "read-only": "", "room": 59}
++++ ok: uupd: no stop made the file system read-only, with 59 MB of room for its metadata
++++ ok: uupd did not ask for the switch, and most stops came when the big file had just been written: {'switch': 0, 'switched': 0, 'written': 7, 'ended': 0, 'too late': 0, 'read-only': '', 'room': 59}
+round 1, bootc: after 18.5 s: written; the stop took 0.0 s
+round 2, bootc: after 19.4 s: written; the stop took 0.0 s
+round 3, bootc: after 17.5 s: written; the stop took 0.0 s
+round 4, bootc: after 18.8 s: written; the stop took 0.0 s
+round 5, bootc: after 19.0 s: written; the stop took 0.0 s
+round 6, bootc: after 18.1 s: written; the stop took 0.0 s
+round 7, bootc: after 18.9 s: written; the stop took 0.0 s
+{"switch": 0, "switched": 0, "written": 7, "ended": 0, "too late": 0, "read-only": "", "room": 59}
++++ ok: bootc: no stop made the file system read-only, with 59 MB of room for its metadata
++++ ok: bootc did not ask for the switch, and most stops came when the big file had just been written: {'switch': 0, 'switched': 0, 'written': 7, 'ended': 0, 'too late': 0, 'read-only': '', 'room': 59}
+round 1, rpm-ostree: after 18.4 s: written; the stop took 0.5 s
+round 2, rpm-ostree: after 18.4 s: written; the stop took 0.3 s
+round 3, rpm-ostree: after 18.3 s: written; the stop took 0.8 s
+round 4, rpm-ostree: after 17.8 s: written; the stop took 0.4 s
+round 5, rpm-ostree: after 18.4 s: written; the stop took 0.2 s
+round 6, rpm-ostree: after 18.6 s: written; the stop took 0.3 s
+round 7, rpm-ostree: after 17.2 s: written; the stop took 0.4 s
+{"switch": 0, "switched": 0, "written": 7, "ended": 0, "too late": 0, "read-only": "", "room": 59}
++++ ok: rpm-ostree: no stop made the file system read-only, with 59 MB of room for its metadata
++++ ok: rpm-ostree did not ask for the switch, and most stops came when the big file had just been written: {'switch': 0, 'switched': 0, 'written': 7, 'ended': 0, 'too late': 0, 'read-only': '', 'room': 59}
+written
+Connection to 127.0.0.1 closed by remote host.
++++ ok: restart 1, while bootc loads the update, at the moment "written", took 4 s; the version that runs: *good | older; what was saved right before the restart: kept-1
+written
+Connection to 127.0.0.1 closed by remote host.
++++ ok: restart 2, while rpm-ostree loads the update, at the moment "written", took 19 s; the version that runs: *good | older; what was saved right before the restart: kept-2
+--- a slow shutdown, the end of its journal:
+[   90.952592] audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-disk-health comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=
+[   90.958592] audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-zram-setup@zram0 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? termina
+[   90.959591] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-reboot comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=s
+[   90.959591] audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-reboot comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=su
+[   90.969744] kernel: zram0: detected capacity change from 6029312 to 0
+[   90.899732] systemd[1]: Stopped systemd-tmpfiles-setup-dev-early.service - Create Static Device Nodes in /dev gracefully.
+[   90.919318] systemd[1]: dev-disk-by\x2dlabel-zram0.swap: Deactivated successfully.
+[   90.919379] systemd[1]: Deactivated swap dev-disk-by\x2dlabel-zram0.swap - /dev/disk/by-label/zram0.
+[   90.919500] systemd[1]: dev-disk-by\x2duuid-d4855607\x2d7434\x2d4bcb\x2da16a\x2d3b7ca45bc715.swap: Deactivated successfully.
+[   90.919530] systemd[1]: Deactivated swap dev-disk-by\x2duuid-d4855607\x2d7434\x2d4bcb\x2da16a\x2d3b7ca45bc715.swap - /dev/disk/by-uuid/d4855607-7434-4bcb-a16a-3b7ca45bc715.
+[   90.919600] systemd[1]: dev-disk-by\x2ddiskseq-4.swap: Deactivated successfully.
+[   90.919626] systemd[1]: Deactivated swap dev-disk-by\x2ddiskseq-4.swap - /dev/disk/by-diskseq/4.
+[   90.921281] systemd[1]: dev-zram0.swap: Deactivated successfully.
+[   90.923990] systemd[1]: Deactivated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+[   90.925185] systemd[1]: Reached target umount.target - Unmount All Filesystems.
+[   90.927714] systemd[1]: Stopping systemd-zram-setup@zram0.service - Create swap on /dev/zram0...
+[   90.947586] systemd[1]: lvm2-monitor.service: Deactivated successfully.
+[   90.948229] systemd[1]: Stopped lvm2-monitor.service - Monitoring of LVM2 mirrors, snapshots etc. using dmeventd or progress polling.
+[   90.948497] systemd[1]: tgos-protected-hardening.service: Deactivated successfully.
+[   90.948546] systemd[1]: Stopped tgos-protected-hardening.service - TGOS Protected Gaming Mode runtime hardening (IOMMU domain type lock: no CAP_SYS_RAWIO this boot).
+[   90.954188] systemd[1]: tgos-disk-health.service: Deactivated successfully.
+[   90.954293] systemd[1]: Stopped tgos-disk-health.service - TGOS Protected Gaming Mode: read the health of SATA disks once, before the capability lock.
+[   90.968592] audit: BPF prog-id=123 op=UNLOAD
+[   90.969592] audit: BPF prog-id=125 op=UNLOAD
+[   90.969591] audit: BPF prog-id=124 op=UNLOAD
+[   90.969592] audit: BPF prog-id=128 op=UNLOAD
+[   90.969591] audit: BPF prog-id=127 op=UNLOAD
+[   90.969591] audit: BPF prog-id=155 op=UNLOAD
+[   90.969591] audit: BPF prog-id=154 op=UNLOAD
+[   90.969592] audit: BPF prog-id=133 op=UNLOAD
+[   90.969591] audit: BPF prog-id=132 op=UNLOAD
+[   90.971592] audit: BPF prog-id=135 op=UNLOAD
+[   90.971591] audit: BPF prog-id=134 op=UNLOAD
+[   90.971592] audit: BPF prog-id=151 op=UNLOAD
+[   90.971591] audit: BPF prog-id=150 op=UNLOAD
+[   90.972591] audit: BPF prog-id=140 op=UNLOAD
+[   90.972591] audit: BPF prog-id=139 op=UNLOAD
+[   90.975592] audit: BPF prog-id=76 op=UNLOAD
+[   90.976591] audit: BPF prog-id=144 op=UNLOAD
+[   90.977591] audit: BPF prog-id=146 op=UNLOAD
+[   90.977591] audit: BPF prog-id=145 op=UNLOAD
+[   91.016591] audit: BPF prog-id=69 op=UNLOAD
+[   91.074940] kernel: watchdog: watchdog0: watchdog did not stop!
+[   90.957544] systemd[1]: systemd-zram-setup@zram0.service: Deactivated successfully.
+[   91.173525] systemd-shutdown[1]: Using hardware watchdog /dev/watchdog0: 'iTCO_wdt', version 2.
+[   90.957863] systemd[1]: Stopped systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[   91.174180] systemd-shutdown[1]: Watchdog running with a hardware timeout of 10min.
+[   90.960927] systemd[1]: Removed slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[   91.174267] systemd-shutdown[1]: Syncing filesystems and block devices.
+[   90.961104] systemd[1]: Reached target shutdown.target - System Shutdown.
+[   90.961171] systemd[1]: Reached target final.target - Late Shutdown Services.
+[   90.961244] systemd[1]: systemd-reboot.service: Deactivated successfully.
+[   90.961263] systemd[1]: Finished systemd-reboot.service - System Reboot.
+[   90.961369] systemd[1]: Reached target reboot.target - System Reboot.
+[   90.961416] systemd[1]: Shutting down.
+[   91.020944] systemd[1]: Using hardware watchdog /dev/watchdog0: 'iTCO_wdt', version 2.
+[   91.021036] systemd[1]: Watchdog running with a hardware timeout of 10min.
+[   91.217816] systemd-shutdown[1]: Sending SIGTERM to remaining processes...
+[   91.217890] systemd-journald[766]: Received SIGTERM from PID 1 (systemd-shutdow).
+[   91.218085] systemd-journald[766]: Journal stopped
+written
+Connection to 127.0.0.1 closed by remote host.
++++ ok: restart 3, while uupd loads the update, at the moment "written", took 6 s; the version that runs: *good | older; what was saved right before the restart: kept-3
+written
+Connection to 127.0.0.1 closed by remote host.
++++ ok: restart 4, while bootc loads the update, at the moment "written", took 5 s; the version that runs: *good | older; what was saved right before the restart: kept-4
+written
+Connection to 127.0.0.1 closed by remote host.
++++ ok: restart 5, while rpm-ostree loads the update, at the moment "written", took 20 s; the version that runs: *good | older; what was saved right before the restart: kept-5
+--- a slow shutdown, the end of its journal:
+[   89.775280] audit: BPF prog-id=159 op=UNLOAD
+[   89.775280] audit: BPF prog-id=158 op=UNLOAD
+[   89.776280] audit: BPF prog-id=132 op=UNLOAD
+[   89.776280] audit: BPF prog-id=131 op=UNLOAD
+[   89.778280] audit: BPF prog-id=134 op=UNLOAD
+[   89.778280] audit: BPF prog-id=133 op=UNLOAD
+[   89.780280] audit: BPF prog-id=145 op=UNLOAD
+[   89.780280] audit: BPF prog-id=144 op=UNLOAD
+[   89.780280] audit: BPF prog-id=151 op=UNLOAD
+[   89.780280] audit: BPF prog-id=150 op=UNLOAD
+[   89.781280] audit: BPF prog-id=137 op=UNLOAD
+[   89.782280] audit: BPF prog-id=139 op=UNLOAD
+[   89.784280] audit: BPF prog-id=138 op=UNLOAD
+[   89.785279] audit: BPF prog-id=142 op=UNLOAD
+[   89.785280] audit: BPF prog-id=141 op=UNLOAD
+[   89.795280] audit: BPF prog-id=76 op=UNLOAD
+[   89.820280] audit: BPF prog-id=69 op=UNLOAD
+[   89.876470] kernel: watchdog: watchdog0: watchdog did not stop!
+[   89.388662] systemd[1]: Deactivating swap dev-disk-by\x2ddiskseq-4.swap - /dev/disk/by-diskseq/4...
+[   90.082313] systemd-shutdown[1]: Using hardware watchdog /dev/watchdog0: 'iTCO_wdt', version 2.
+[   89.414182] systemd[1]: dev-disk-by\x2dlabel-zram0.swap: Deactivated successfully.
+[   90.082548] systemd-shutdown[1]: Watchdog running with a hardware timeout of 10min.
+[   89.414236] systemd[1]: Deactivated swap dev-disk-by\x2dlabel-zram0.swap - /dev/disk/by-label/zram0.
+[   90.082633] systemd-shutdown[1]: Syncing filesystems and block devices.
+[   89.414322] systemd[1]: dev-disk-by\x2duuid-9651a6f8\x2d0056\x2d4c2a\x2dae12\x2d9c509dd0fb7e.swap: Deactivated successfully.
+[   89.414345] systemd[1]: Deactivated swap dev-disk-by\x2duuid-9651a6f8\x2d0056\x2d4c2a\x2dae12\x2d9c509dd0fb7e.swap - /dev/disk/by-uuid/9651a6f8-0056-4c2a-ae12-9c509dd0fb7e.
+[   89.414393] systemd[1]: dev-disk-by\x2ddiskseq-4.swap: Deactivated successfully.
+[   89.414414] systemd[1]: Deactivated swap dev-disk-by\x2ddiskseq-4.swap - /dev/disk/by-diskseq/4.
+[   89.415802] systemd[1]: dev-zram0.swap: Deactivated successfully.
+[   89.416125] systemd[1]: Deactivated swap dev-zram0.swap - Compressed Swap on /dev/zram0.
+[   89.418157] systemd[1]: Stopping systemd-zram-setup@zram0.service - Create swap on /dev/zram0...
+[   89.439200] systemd[1]: systemd-zram-setup@zram0.service: Deactivated successfully.
+[   89.442283] systemd[1]: Stopped systemd-zram-setup@zram0.service - Create swap on /dev/zram0.
+[   89.442926] systemd[1]: Removed slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[   89.699240] systemd[1]: boot.mount: Deactivated successfully.
+[   90.173196] systemd-shutdown[1]: Sending SIGTERM to remaining processes...
+[   89.699576] systemd[1]: Unmounted boot.mount - /boot.
+[   90.173298] systemd-journald[762]: Received SIGTERM from PID 1 (systemd-shutdow).
+[   89.699932] systemd[1]: Stopped target local-fs-pre.target - Preparation for Local File Systems.
+[   89.699980] systemd[1]: Reached target umount.target - Unmount All Filesystems.
+[   89.701451] systemd[1]: Stopping lvm2-monitor.service - Monitoring of LVM2 mirrors, snapshots etc. using dmeventd or progress polling...
+[   89.701993] systemd[1]: systemd-tmpfiles-setup-dev.service: Deactivated successfully.
+[   89.702074] systemd[1]: Stopped systemd-tmpfiles-setup-dev.service - Create Static Device Nodes in /dev.
+[   89.702656] systemd[1]: systemd-tmpfiles-setup-dev-early.service: Deactivated successfully.
+[   89.702699] systemd[1]: Stopped systemd-tmpfiles-setup-dev-early.service - Create Static Device Nodes in /dev gracefully.
+[   89.768617] systemd[1]: lvm2-monitor.service: Deactivated successfully.
+[   89.768973] systemd[1]: Stopped lvm2-monitor.service - Monitoring of LVM2 mirrors, snapshots etc. using dmeventd or progress polling.
+[   89.769354] systemd[1]: tgos-protected-hardening.service: Deactivated successfully.
+[   89.769401] systemd[1]: Stopped tgos-protected-hardening.service - TGOS Protected Gaming Mode runtime hardening (IOMMU domain type lock: no CAP_SYS_RAWIO this boot).
+[   89.770133] systemd[1]: tgos-disk-health.service: Deactivated successfully.
+[   89.770186] systemd[1]: Stopped tgos-disk-health.service - TGOS Protected Gaming Mode: read the health of SATA disks once, before the capability lock.
+[   89.770630] systemd[1]: Reached target shutdown.target - System Shutdown.
+[   89.770788] systemd[1]: Reached target final.target - Late Shutdown Services.
+[   89.771109] systemd[1]: systemd-reboot.service: Deactivated successfully.
+[   89.771132] systemd[1]: Finished systemd-reboot.service - System Reboot.
+[   89.771395] systemd[1]: Reached target reboot.target - System Reboot.
+[   89.772385] systemd[1]: Shutting down.
+[   89.824236] systemd[1]: Using hardware watchdog /dev/watchdog0: 'iTCO_wdt', version 2.
+[   89.824287] systemd[1]: Watchdog running with a hardware timeout of 10min.
+[   90.294746] systemd-journald[762]: Journal stopped
+uupd.service: exit 0
++++ ok: the update "big" is loaded (+big | *good | older)
++++ ok: TGOS's own program was stopped in the middle of the big file, and finished it first: {'when': 'switch', 'took': 0.8, 'finished': True, 'read-only': ''}
+[  343.423940] tgos-verity-migrate[2030]: tgos-verity-migrate: fs-verity switched on for 1 objects without the sysroot lock (173592 had it, 18860 skipped, 0 left without); stopped early: the PC shuts down, or the service was stopped, the next start does the rest
+[  343.423940] tgos-verity-migrate[2030]: tgos-verity-migrate: the walk synced its filesystem 0 times in 0.0 s (0 for its own data, 0 for the system's Dirty, 0 at its end), the longest 0.0 s, and rested 0.0 s
+[  343.431530] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  343.431964] systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  343.432548] systemd[1]: tgos-verity-migrate.service: Consumed 5.363s CPU time over 6.783s wall clock time, 401.2M memory peak.
++++ ok: the update after all these stops: no service is started again and again
+the update after all these stops: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the update after all these stops (boot menu: *big | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:2750f78d955c1bfd64906b360b24b2b83e68e2d48ff6a3dc51be037acb5793c5 greenboot_next_deployment_id=sha256:2750f78d955c1bfd64906b360b24b2b83e68e2d48ff6a3dc51be037acb5793c5 boot_counter=4)
+[   29.716658] systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[   29.741216] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[   47.742669] tgos-verity-migrate[2887]: tgos-verity-migrate: fs-verity switched on for 1 objects without the sysroot lock (173593 had it, 18858 skipped, 0 left without)
+[   47.742669] tgos-verity-migrate[2887]: tgos-verity-migrate: the walk synced its filesystem 1 times in 0.1 s (0 for its own data, 0 for the system's Dirty, 1 at its end), the longest 0.1 s, and rested 0.0 s
+[   47.812663] tgos-verity-migrate[2887]: tgos-verity-migrate: every file of 3f19711026f4 has fs-verity: marked
+[   47.830089] tgos-verity-migrate[2887]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[   47.838409] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[   47.838997] systemd[1]: tgos-verity-migrate.service: Consumed 10.509s CPU time over 18.121s wall clock time, 277.9M memory peak.
+--- 0 of 173594 files of the repository have no fs-verity; ostree's setting: no
+3bdfce88ce8b.0: the image has fs-verity: True, the mark: True, files of it without fs-verity: 0 []
+3f19711026f4.0: the image has fs-verity: True, the mark: True, files of it without fs-verity: 0 []
++++ ok: every version has its mark
++++ ok: the start after that: no service is started again and again
+the start after that: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the start after that (boot menu: *big | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:2750f78d955c1bfd64906b360b24b2b83e68e2d48ff6a3dc51be037acb5793c5 greenboot_next_deployment_id=sha256:2750f78d955c1bfd64906b360b24b2b83e68e2d48ff6a3dc51be037acb5793c5 boot_counter=4)
++++ ok: this start is pinned: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+tgos-pin-config: composefs with fs-verity required on this start
+Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+tgos-measure-deployment: measuring 'tgos-posture:v3;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none;guard=on' into PCR 11
+Extended PCR index 11 with 'tgos-posture:v3;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none;guard=on' (banks sha1, sha256).
+tgos-measure-deployment: measuring 'tgos-settings:v1;services=0;dropins=0;switches=7;loader=0;kernel=0;devices=0;rights=7;scripts=0;programs=0;extensions=0;mounts=0;other=many' into PCR 11
+Extended PCR index 11 with 'tgos-settings:v1;services=0;dropins=0;switches=7;loader=0;kernel=0;devices=0;rights=7;scripts=0;programs=0;extensions=0;mounts=0;other=many' (banks sha1, sha256).
+tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:2bb6ac4173f71407a43673affb83baa5549b735e6c963983d1e67a6bd7602d80' into PCR 11
+Extended PCR index 11 with 'tgos-deployment:composefs-verity:cfs-sha256:2bb6ac4173f71407a43673affb83baa5549b735e6c963983d1e67a6bd7602d80' (banks sha1, sha256).
+Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+tgos-measure-deployment.service: Deactivated successfully.
+Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+tgos-measure-deployment.service: Consumed 1.631s CPU time over 2.428s wall clock time, 174.2M memory peak.
+RESULT: PASS (25 checks passed, 0 failed)

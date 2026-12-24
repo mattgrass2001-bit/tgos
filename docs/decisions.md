@@ -285,7 +285,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-356](#d-356) | No virtual machine is disguised in the lab; to test a machine that systemd does not report, the test changes systemd's answer |
 | [D-360](#d-360) | No key for tested versions stays on GitHub or on a PC: they are signed by hand from a USB stick, and the developer builds have a key of their own | accepted for the version after 0.1.10, changes [D-012](#d-012); UNIT, VIRTUAL with test keys; the real keys are unchanged so far | 2026-12-23 |
 | [D-361](#d-361) | With one USB stick, the safe copy of the keys for updates is a closed file in a cloud drive. Two sticks stay the better way | accepted, for the version after 0.1.10; UNIT with test keys | 2026-12-23 |
-| [D-370](#d-370) | An attack of the security suite counts only when it was refused for its own reason; anything else is "not tested" and holds a release. The judge names the build by its image and digest | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
+| [D-370](#d-370) | An attack of the security suite counts only when it was refused for its own reason; anything else is "not tested" and holds a release. The judge names the build by its image and digest | accepted, for the version after 0.1.10; UNIT, the suite also VIRTUAL | 2026-12-23 |
 | [D-376](#d-376) | Going back, and making the running version the next start, do what the person approved: the very entry, the loaded copy that goes, and no place in the boot menu from before the password | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-377](#d-377) | A version that was only offered stands apart in the list of skipped versions, because released programs skip everything under `entries` | accepted, for the version after 0.1.10; UNIT, with the released programs | 2026-12-23 |
 | [D-373](#d-373) | One check at a time writes the status, a check from before a sleep is old, and a unit of its own starts the check after a sleep | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
@@ -2352,7 +2352,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 **The dashboard starts its units through a pkexec trigger with one word, not through a polkit rule for `manage-units`**
 
-- **Status:** accepted. Since E-727 seen with a real polkitd (124) and systemd (255), UNIT; **[UNTESTED]** with the real pkexec.
+- **Status:** accepted. Since E-727 seen with a real polkitd (124) and systemd (255), UNIT; with the base's own pkexec and polkit 127 in a VM: VIRTUAL, E-736.
 - **Decided:** 2026-12-15 (E-153), after the second audit's H-1 (KI-95).
 - **Context:** the dashboard's Refresh and Run attestation start `tgos-status.service` and `tgos-attest.service`, and the
   user of the active local session must be able to do that without a password (INV-18). Until now a polkit rule said yes to
@@ -8263,7 +8263,7 @@ does (2026-12-22)**
 
 **An attack counts only when it was refused for its own reason, on the build under test (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-721, E-722). UNIT; no lab run with it yet **[UNTESTED]**.
+- **Status:** accepted, for the version after 0.1.10 (E-721, E-722). UNIT; the suite also VIRTUAL, on a build of `dev` ([record](../evidence/fixes/security-suite/README.md)).
 - **Context:** the suite counted any refusal: HTTP 400 for whatever reason, `not_met` with the right check, a command that failed. A verifier that was restarted, a lost connection or a claim that never arrived looked like a protection that held. The release judge
   counted 35 results without their names, and knew a build by its version number, of which 0.1.9 and 0.1.10 had four builds each ([KI-410](known-issues.md)).
 - **Decision:**
@@ -8288,7 +8288,7 @@ does (2026-12-22)**
 
 **Going back, and making the running version the next start, do what the person approved (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-729, E-737, [KI-416](known-issues.md)). UNIT: with a stand-in for ostree and rpm-ostree; **[UNTESTED]** with the real ones and on a PC. It adds to [D-085](#d-085), [D-155](#d-155) and [D-158](#d-158).
+- **Status:** accepted, for the version after 0.1.10 (E-729, E-737, [KI-416](known-issues.md)). UNIT, with a stand-in for ostree and rpm-ostree; with the real ones in a VM: VIRTUAL, E-736. **[UNTESTED]** on a PC. It adds to [D-085](#d-085), [D-155](#d-155) and [D-158](#d-158).
 - **Context:** between the question and `ostree admin set-default` lies the password, and more. The boot menu can change in that time, and the program looked at too little of it. Of two entries of one commit (one with a kernel parameter more, and one that was pinned)
   it took the first, not the one that runs, and said "Done". A package that was loaded after the question was dropped without a word. The count of the next starts ([D-176](#d-176)) stood between the last look and the call. `ujust tgos-updates` and `hold` used a place in the list from before the password.
 - **Decision:**
@@ -8323,7 +8323,7 @@ does (2026-12-22)**
 
 **One check at a time writes the status, a check from before a sleep is old, and a unit of its own starts the check after a sleep (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-726). UNIT; **[UNTESTED]** with a real sleep.
+- **Status:** accepted, for the version after 0.1.10 (E-726). UNIT; in a VM with a sleep in the middle of a check: VIRTUAL, E-736. **[UNTESTED]** with S3 on a PC.
 - **Context:** `tgos-status.service`, `tgos-attest.service` and a run by hand write `/run/tgos/status.json`, and the last to end stood there, not the last to begin. systemd keeps a program over a sleep. A start of
   `tgos-status.service` at `suspend.target` ([KI-206](known-issues.md)) is refused after ten in a minute, on a clock that stands still during the sleep, and joins a check that is running when the sleep is asked for, although that check
   saw the PC before the sleep ([KI-414](known-issues.md)).
@@ -8362,7 +8362,7 @@ does (2026-12-22)**
 
 **A password for each change of the mode, for the mode that the question names; an attestation is tried at once or not at all (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-727). UNIT; **[UNTESTED]** in Plasma's password window.
+- **Status:** accepted, for the version after 0.1.10 (E-727). UNIT; in a VM with the base's polkit 127 and its question in a terminal: VIRTUAL, E-736. **[UNTESTED]** in Plasma's password window.
 - **Context:** `org.tgos.mode.switch` was `auth_admin_keep` for the person at the screen. polkit keeps such a yes for the program that asked, for five minutes, whatever it asks for then, and does not look again at the person's session or
   groups. And `tgos-attest.service` waited for `network-online.target`, so systemd held an attestation that nobody was waiting for any more ([KI-415](known-issues.md)).
 - **Decision:**
@@ -8452,7 +8452,7 @@ does (2026-12-22)**
 
 **A name that TGOS did not write is marked as a name, and a message that nobody asked for names nobody's program (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-731). UNIT.
+- **Status:** accepted, for the version after 0.1.10 (E-731). UNIT; two accounts at the same time, each with a stand-in for a game, of which one crashed, in a VM: VIRTUAL, E-736.
 - **Context:** the name of a game comes from a file that every program of the player can write: Steam's `appmanifest_*.acf`, the log of Epic's launcher, the lists of the other launchers. It stood in TGOS's own sentences, in a notice with TGOS's name and icon, and was quoted only if it held a full stop, "!" or "?" before
   an ordinary space. "System Update Required" needs none of these. And an administrator's `journalctl` shows the records of every account, so TGOS told one person about the crash, and about the programs, of another ([D-257](#d-257), [D-291](#d-291)).
 - **Decision:**

@@ -1,0 +1,136 @@
+the-desktop-on-a-full-disk: cases 5.8. VIRTUAL. 2026-12-24 01:00:08Z, seed 1798071680, 313645bddc8c54572088bed024217e1be418e198, localhost/tgos:pc (id 47a346fba6ecd1ee3f8f21f9f08da34d4cfbfde16a2000e251e8c3333b71a111)
+the PC runs sha256:20aef3d0f545cd7d7e5ed2f78e76c0960584c93667cbba08fe15dbd54111150e: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g8096f33 on Bazzite Stable (F45.20261221)
++++ ok: with room the login screen opens
++++ ok: /var is full but for 720896 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 36 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: with no free block the login screen opens
+Enforcing
+---------------C------ /var/lib/plasmalogin/.cache
++++ ok: SELinux is on, and what it refuses is written down: Enforcing
+Journal file /var/log/journal/8ae6d748dfe44af1aa2f2a8fc04bb3f7/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+audit records of this start: 1 in auditd's log, 623 in the journal
++++ ok: SELinux refused none of the login screen's steps; what it refused in this start:
+Journal file /var/log/journal/8ae6d748dfe44af1aa2f2a8fc04bb3f7/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+AVC avc:  denied  { mac_admin } for  pid=1443 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1444 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1491 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1504 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1525 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1534 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1563 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1580 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1747 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1748 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
++++ ok: with room the desktop opens
++++ ok: /var is full but for 286720 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 88 s, the end of the first login screen 1 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
+Startup finished in 1.036s (kernel) + 5.541s (initrd) + 11.218s (userspace) = 17.795s 
+graphical.target reached after 10.895s in userspace.
+6.695s dev-tpm0.device
+6.694s sys-devices-platform-MSFT0101:00-tpm-tpm0.device
+6.450s dev-disk-by\x2ddiskseq-1\x2dpart3.device
+6.450s dev-disk-by\x2dpartlabel-root.device
+6.450s dev-disk-by\x2duuid-11e943c0\x2df482\x2d4f70\x2db8a5\x2ddbaad65b6b4e.device
+6.449s dev-disk-by\x2dpath-pci\x2d0000:00:01.0\x2dpart-by\x2dlabel-tgos.device
+6.449s dev-disk-by\x2dpath-pci\x2d0000:00:01.0\x2dpart-by\x2dpartlabel-root.device
+6.449s sys-devices-pci0000:00-0000:00:01.0-virtio0-block-vda-vda3.device
+6.449s dev-vda3.device
+6.449s dev-disk-by\x2dpath-pci\x2d0000:00:01.0\x2dpart-by\x2dpartnum-3.device
+6.449s dev-disk-by\x2dpath-pci\x2d0000:00:01.0\x2dpart3.device
+6.449s dev-disk-by\x2dpartuuid-23805963\x2d2b80\x2d4fe2\x2dbd56\x2de4664c4aa103.device
+systemd-random-seed.service loaded failed failed Load/Save OS Random Seed
+systemd-update-utmp.service loaded failed failed Record System Boot/Shutdown in UTMP
+tgos-crash-report.service   loaded failed failed TGOS: keep a report of a crash of the system, and count the starts that ended without a shutdown
+No jobs running.
+--- what waited or gave up
+[    2.266826] kernel: NMI watchdog: Perf NMI watchdog permanently disabled
+[    9.619812] (udev-worker)[886]: sr0: Process '/usr/sbin/pktsetup -i -d 11:0' failed with exit code 1.
+[    9.830664] systemd-random-seed[931]: Failed to write new random seed file: No space left on device
+[    9.838377] systemd[1]: systemd-random-seed.service: Failed with result 'exit-code'.
+[    9.840026] systemd[1]: Failed to start systemd-random-seed.service - Load/Save OS Random Seed.
+[    9.842268] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-random-seed comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=failed'
+[    9.897660] tgos-crash-report[919]: tgos-crash-report: this start cannot be noted: [Errno 28] No space left on device
+[    9.930269] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-crash-report comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=failed'
+[    9.931152] systemd[1]: tgos-crash-report.service: Failed with result 'exit-code'.
+[    9.931365] systemd[1]: Failed to start tgos-crash-report.service - TGOS: keep a report of a crash of the system, and count the starts that ended without a shutdown.
+[   10.042072] systemd-tmpfiles[954]: fchmod() of / failed: Read-only file system
+[   10.133042] auditd[991]: Audit daemon has no space left on logging partition
+[   10.134327] auditd[991]: Audit daemon is suspending logging due to no space left on logging partition.
+[   10.180581] systemd-update-utmp[996]: Failed to write utmp record: No space left on device
+[   10.184876] systemd[1]: systemd-update-utmp.service: Failed with result 'exit-code'.
+[   10.185216] systemd[1]: Failed to start systemd-update-utmp.service - Record System Boot/Shutdown in UTMP.
+[   10.184268] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-update-utmp comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=failed'
+[   11.628756] (udev-worker)[888]: event3: Process '/bin/input-remapper-control --command autoload --device /dev/input/event3' failed with exit code 1.
+[   11.633277] (udev-worker)[885]: event2: Process '/bin/input-remapper-control --command autoload --device /dev/input/event2' failed with exit code 1.
+[   11.679392] (udev-worker)[896]: event0: Process '/bin/input-remapper-control --command autoload --device /dev/input/event0' failed with exit code 1.
+[   11.680045] (udev-worker)[893]: event1: Process '/bin/input-remapper-control --command autoload --device /dev/input/event1' failed with exit code 1.
+[   11.683244] (udev-worker)[873]: event4: Process '/bin/input-remapper-control --command autoload --device /dev/input/event4' failed with exit code 1.
+[   12.860121] systemd[1]: Failed to subscribe to NameOwnerChanged signal for 'fi.w1.wpa_supplicant1': Device or resource busy
+[   13.823864] accounts-daemon[1238]: couldn't list homed users: GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Could not activate remote peer 'org.freedesktop.home1': unit failed
+[   14.121970] NetworkManager[1233]: <info>  [1798074313.1756] dhcp4 (enp0s2): activation: beginning transaction (timeout in 45 seconds)
+[   14.349206] NetworkManager[1233]: <warn>  [1798074313.4029] dhcp4 (enp0s2): error saving lease to /var/lib/NetworkManager/internal-c29d32cd-5af0-369f-a171-fc3b3607f021-enp0s2.lease: Failed to write file “/var/lib/NetworkManager/internal-c29d32cd-5af0-369f-a171-fc3b3607f021-enp0s2.lease.97SP03”: write() failed: No space left on device
+[   14.821745] tuned[1287]: OSError: [Errno 28] No space left on device
+[   14.830572] tuned[1287]: OSError: [Errno 28] No space left on device
+[   14.843305] tuned[1287]: OSError: [Errno 28] No space left on device
+[   14.861967] tuned[1287]: OSError: [Errno 28] No space left on device
+[   14.881302] tuned[1287]: OSError: [Errno 28] No space left on device
+[   14.890049] tuned[1287]: OSError: [Errno 28] No space left on device
+[   14.950541] cardwired[1065]: MESA: error: vdrm_device_connect failed
+[   14.950541] cardwired[1065]: radv/amdgpu: failed to initialize device.
+[   14.951330] tuned[1287]: OSError: [Errno 28] No space left on device
+[   14.966490] tuned[1287]: OSError: [Errno 28] No space left on device
+[   14.975513] tuned[1287]: OSError: [Errno 28] No space left on device
+[   14.983914] tuned[1287]: OSError: [Errno 28] No space left on device
+[   15.090459] cardwired[1065]: [WARN ] Virtio 1.0 GPU: EGL discrete check failed: EGL driver found the device but doesn't support querying GPU type
+[   15.244336] cardwired[1065]: [WARN ] Failed to load sys_exit_getdents64. Lockdown status: true
+[   15.271780] cardwired[1065]:     Verification failed: Policy: Operation is not allowed
+[   15.271780] cardwired[1065]:               |     ^-- error: policy check failed for helper bpf_probe_write_user#36
+[   15.271780] cardwired[1065]: [ERROR] (ignoring) failed to get inode for hwmon 0000:00:04.0: IO Error: No such file or directory (os error 2)
+[   15.509121] tuned[1287]: OSError: [Errno 28] No space left on device
+[   15.514881] tuned[1287]: OSError: [Errno 28] No space left on device
+[   15.525134] tuned[1287]: OSError: [Errno 28] No space left on device
+[   15.544485] tuned[1287]: OSError: [Errno 28] No space left on device
+[   15.544670] tuned[1287]: OSError: [Errno 28] No space left on device
+[   15.544900] tuned[1287]:     raise TunedException("Failed to save active profile: %s" % e.strerror)
+[   15.544900] tuned[1287]: tuned.exceptions.TunedException: Failed to save active profile: No space left on device
+[   15.545170] tuned[1287]: OSError: [Errno 28] No space left on device
+[   15.545297] tuned[1287]: Message: 'Failed to save active profile: No space left on device'
+[   15.560405] tuned[1287]: OSError: [Errno 28] No space left on device
+[   15.569605] tuned[1287]: OSError: [Errno 28] No space left on device
+[   15.575666] tuned[1287]: OSError: [Errno 28] No space left on device
+[   15.580948] tuned[1287]: OSError: [Errno 28] No space left on device
+[   15.589865] tuned[1287]: OSError: [Errno 28] No space left on device
+[   15.598116] tuned[1287]: OSError: [Errno 28] No space left on device
+[   15.604133] tuned[1287]: OSError: [Errno 28] No space left on device
+[   15.608577] tuned[1287]: OSError: [Errno 28] No space left on device
+--- the journal service, every three seconds
+cat: /run/lab-journald.txt: No such file or directory
++++ ok: with no free block the desktop opens
+---------------C------ /var/home/tgos/.cache
+Thu 2026-12-24 01:05:22 UTC 2502 1000 1000 SIGABRT none /usr/libexec/xdg-desktop-portal-kde          -
+Thu 2026-12-24 01:05:22 UTC 2514 1000 1000 SIGABRT none /usr/libexec/xdg-desktop-portal-kde          -
+Thu 2026-12-24 01:05:22 UTC 2538 1000 1000 SIGABRT none /usr/bin/ksecretd                            -
+Thu 2026-12-24 01:05:27 UTC 2813 1000 1000 SIGABRT none /usr/libexec/plasma-fallback-session-restore -
+Thu 2026-12-24 01:05:27 UTC 2802 1000 1000 SIGABRT none /usr/bin/ksplashqml                          -
++++ ok: SELinux is on, and what it refuses is written down: Enforcing
+audit records of this start: 0 in auditd's log, 712 in the journal
++++ ok: SELinux refused none of the desktop's steps; what it refused in this start:
+AVC avc:  denied  { mac_admin } for  pid=1444 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1445 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1487 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1490 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1518 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1520 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1529 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1530 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1731 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1735 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
++++ ok: with room again: no service is started again and again
+with room again: each start's kernel, its lines FILE CORRUPTED, its read errors: 0 0; 0 0; 0 0; 0 0; 0 0; 0 0; 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: with room again (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:20aef3d0f545cd7d7e5ed2f78e76c0960584c93667cbba08fe15dbd54111150e greenboot_next_deployment_id=sha256:20aef3d0f545cd7d7e5ed2f78e76c0960584c93667cbba08fe15dbd54111150e boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (17 checks passed, 0 failed)

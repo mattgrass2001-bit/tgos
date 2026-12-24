@@ -1,0 +1,66 @@
+no-key-for-tested-versions-on-github: cases 9.4, 9.6. VIRTUAL. 2026-12-24 02:58:15Z, ecd26b624d29434a7f37cf60fd007324aa9d78a9
+the PC runs sha256:4c51c330488c7ffd72f9236dc044773e02765f9de764eedf09e644ab2cc70529: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g774cac9 on Bazzite Stable (F45.20261221)
+--- stable leads to "eight" (ships EFG, signed with E): this PC knows A and B only, so A has to sign along
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "eight" is not loaded (*one)
++++ ok: and the journal says that this is why: {"level":"ERROR","msg":"module_fail","module":"system","context":"System Update","status":"failed","exit_code":1,"output":"error: Upgrading: Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature\n","cli":""}
+--- stable leads to "seven" (ships EFG, signed with EA): the new main key E signs, and A too
+uupd.service: exit 0
++++ ok: the update "seven" is loaded (+seven | *one)
++++ ok: "seven" runs: no service is started again and again
+"seven" runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: "seven" runs (boot menu: *seven | one; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:d64954e1f35f81e2ba14a45872455f57a4427be64184acb37cedd3962ed35825 greenboot_next_deployment_id=sha256:d64954e1f35f81e2ba14a45872455f57a4427be64184acb37cedd3962ed35825 boot_counter=4)
++++ ok: the PC trusts EFG now
++++ ok: and its rule is that version's, for ghcr.io/mattgrass2001-bit, ghcr.io/mattgrass2001-bit/tgos-dev, ghcr.io/mattgrass2001-bit/tgos-nvidia-dev
+--- stable leads to "old-thief" (ships AB, signed with A): a newer number, signed with A, the key that was on GitHub
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "old-thief" is not loaded (*seven | one)
++++ ok: and the journal says that this is why: {"level":"ERROR","msg":"module_fail","module":"system","context":"System Update","status":"failed","exit_code":1,"output":"error: Upgrading: Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature\n","cli":""}
+--- stable leads to "dev-thief" (ships EFG, signed with G): a newer number, signed with G, the key of the developer builds, at the address of the tested versions
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "dev-thief" is not loaded (*seven | one)
++++ ok: and the journal says that this is why: {"level":"ERROR","msg":"module_fail","module":"system","context":"System Update","status":"failed","exit_code":1,"output":"error: Upgrading: Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature\n","cli":""}
+--- stable leads to "eight" (ships EFG, signed with E): signed with E alone
+uupd.service: exit 0
++++ ok: the update "eight" is loaded (+eight | *seven | one)
++++ ok: "eight" runs: no service is started again and again
+"eight" runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: "eight" runs (boot menu: *eight | seven; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:1cdaa8d79197ffcfe61d0cd68a50138abd05390244a33a320ab031f62498e034 greenboot_next_deployment_id=sha256:1cdaa8d79197ffcfe61d0cd68a50138abd05390244a33a320ab031f62498e034 boot_counter=4)
++++ ok: the PC trusts EFG now
++++ ok: and its rule is that version's, for ghcr.io/mattgrass2001-bit, ghcr.io/mattgrass2001-bit/tgos-dev, ghcr.io/mattgrass2001-bit/tgos-nvidia-dev
+--- the developer builds, signed with G alone
+Updates come from ghcr.io/mattgrass2001-bit/tgos-dev:latest and must be signed with TGOS's key.
+layers already present: 258; layers needed: 1 (1.6 kB)
+Deploying...done (33 seconds)
+Pruned images: 0 (layers: 1, objsize: 168.4 kB)
+Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest
+  Version: 45.20261221-tgos.0.1.25
+  Digest: sha256:bc2a22639c8207f34c376a744f707c688f89549202246326116611016bebbcae
+Restart the computer now.
++++ ok: the developer build: no service is started again and again
+the developer build: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the developer build (boot menu: *dev-build | eight; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:bc2a22639c8207f34c376a744f707c688f89549202246326116611016bebbcae greenboot_next_deployment_id=sha256:bc2a22639c8207f34c376a744f707c688f89549202246326116611016bebbcae boot_counter=4)
++++ ok: the PC trusts EFG now
++++ ok: and its rule is that version's, for ghcr.io/mattgrass2001-bit, ghcr.io/mattgrass2001-bit/tgos-dev, ghcr.io/mattgrass2001-bit/tgos-nvidia-dev
+--- back to the tested versions. The newest one is signed with the spare F
+Updates come from ghcr.io/mattgrass2001-bit/tgos:stable and must be signed with TGOS's key.
+layers already present: 258; layers needed: 1 (1.5 kB)
+Deploying...done (27 seconds)
+Pruned images: 0 (layers: 1, objsize: 145.8 kB)
+Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+  Version: 45.20261221-tgos.0.1.26
+  Digest: sha256:911a213544cc539ca5022ab57819d29d31aacaac21761126cea2b5c2a69e00ca
+Restart the computer now.
++++ ok: the newest tested version: no service is started again and again
+the newest tested version: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the newest tested version (boot menu: *nine | dev-build; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:911a213544cc539ca5022ab57819d29d31aacaac21761126cea2b5c2a69e00ca greenboot_next_deployment_id=sha256:911a213544cc539ca5022ab57819d29d31aacaac21761126cea2b5c2a69e00ca boot_counter=4)
++++ ok: the PC trusts EFG now
++++ ok: and its rule is that version's, for ghcr.io/mattgrass2001-bit, ghcr.io/mattgrass2001-bit/tgos-dev, ghcr.io/mattgrass2001-bit/tgos-nvidia-dev
++++ ok: tgos status: exit 3
+RESULT: PASS (25 checks passed, 0 failed)

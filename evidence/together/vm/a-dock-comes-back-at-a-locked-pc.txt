@@ -1,0 +1,33 @@
+a-dock-comes-back-at-a-locked-pc: cases KI-320, D-273, D-371. VIRTUAL. 2026-12-23 23:21:58Z, seed 1798067482, 68961217e793829bc4e0fbe88f3acfc5eb9679d5, as installed
+the PC runs sha256:817f5c4cb4f9e0aa50e8a50ba5d924874ac474cf48089ab78532e2441416b1cb: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g3b12e72 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: with the screen open a new dock works, and each of its parts has its driver: {'1': 'hub', '1.1': 'usbhid', '1.2': 'cdc_ether', '1.3': 'usb-storage'}
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: the dock is pulled out
++++ ok: with the screen locked it comes back whole: {'1': 'hub', '1.1': 'usbhid', '1.2': 'cdc_ether', '1.3': 'usb-storage'}
++++ ok: the password, typed on its keyboard, unlocks the PC: Class=user LockedHint=no, 18 reports from that keyboard and then 50
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: the dock is pulled out
++++ ok: locked again it comes back with another disk and the adapter at another port: hub and keyboard work, those two wait: {'1': 'hub', '1.1': 'usbhid', '1.3': 'waits', '1.4': 'waits'}
++++ ok: the program that holds them back was killed: it was process 1505, and is 3695
++++ ok: one more disk, which came right after that, waits too: {'1': 'hub', '1.1': 'usbhid', '1.3': 'waits', '1.4': 'waits', '1.5': 'waits'}
++++ ok: and the PC has read nothing from the two disks: 0
+1-1.3:1.0 (kind 08, 46f4:0001) waits until the PC is unlocked
+1-1.4:1.0 (kind 02, 0525:a4a2) waits until the PC is unlocked
+1-1.4:1.1 (kind 0a, 0525:a4a2) waits until the PC is unlocked
+tgos-devices-while-locked.service: Sent signal SIGKILL to main process 1505 (tgos-devices-wh) on client request.
+tgos-devices-while-locked.service: Main process exited, code=killed, status=9/KILL
+tgos-devices-while-locked.service: Killing process 1509 (gdbus) with signal SIGKILL.
+tgos-devices-while-locked.service: Failed with result 'signal'.
+tgos-devices-while-locked.service: Consumed 2.332s CPU time over 1min 25.448s wall clock time, 14.3M memory peak.
+tgos-devices-while-locked.service: Scheduled restart job, restart counter is at 1.
+Starting tgos-devices-while-locked.service - Hold new devices back while the PC is locked...
+Started tgos-devices-while-locked.service - Hold new devices back while the PC is locked.
+1-1.5:1.0 (kind 08, 46f4:0001) waits until the PC is unlocked
++++ ok: and its keyboard unlocks the PC again: Class=user LockedHint=no, 18 reports from that keyboard and then 50
++++ ok: once the PC is unlocked all of it works: {'1': 'hub', '1.1': 'usbhid', '1.3': 'usb-storage', '1.4': 'cdc_ether', '1.5': 'usb-storage'}
++++ ok: both disks can be read, and the adapter is a network card: 1048576
+1048576
+1
++++ ok: tgos status: exit 3
+RESULT: PASS (16 checks passed, 0 failed)

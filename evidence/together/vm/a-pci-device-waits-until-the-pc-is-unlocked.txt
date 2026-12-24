@@ -1,0 +1,28 @@
+a-pci-device-waits-until-the-pc-is-unlocked: cases 12.4, KI-321. VIRTUAL. 2026-12-23 23:28:03Z, seed 1798067482, 68961217e793829bc4e0fbe88f3acfc5eb9679d5, as installed
+the PC runs sha256:817f5c4cb4f9e0aa50e8a50ba5d924874ac474cf48089ab78532e2441416b1cb: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g3b12e72 on Bazzite Stable (F45.20261221)
++++ ok: somebody has logged in: Class=user LockedHint=no
++++ ok: with the screen open an SSD works as before: SSD nvme
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: with the screen locked a network card waits, a USB controller works, and what was there goes on: SSD nvme, network card -, USB controller xhci_hcd
++++ ok: and a keyboard at that controller works: ['usbhid']
++++ ok: the SSD is pulled out
++++ ok: it comes back to its slot while the screen is locked, and works: SSD nvme
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: once the screen is unlocked everything works: SSD nvme, network card e1000e, USB controller xhci_hcd
++++ ok: and the PC has one more network card: before 2, after 3
++++ ok: the PC slept
++++ ok: and its screen is locked: Class=user LockedHint=yes
++++ ok: what was there goes on, and a card that was plugged in during the sleep waits: SSD nvme, network card e1000e, USB controller xhci_hcd, second card -
++++ ok: every device of the PC itself still has its driver: all
+Starting tgos-devices-while-locked.service - Hold new devices back while the PC is locked...
+Started tgos-devices-while-locked.service - Hold new devices back while the PC is locked.
+New devices wait until the PC is unlocked
+Plugged in while the PC was locked, and can type: QEMU USB Keyboard
+get their drivers now: 0000:02:00.0
+The PC is unlocked: new devices work at once
+New devices wait until the PC is unlocked
++++ ok: the service did not have to be started again
++++ ok: the help's way to switch it off lets it in at once: second card igb
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: tgos status: exit 3
+RESULT: PASS (18 checks passed, 0 failed)
