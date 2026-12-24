@@ -188,6 +188,19 @@ def test_only_a_stop_shortly_before_the_end_counts(heroic):
         assert why(heroic.home)[1].cause == cause, at - T0
 
 
+@pytest.mark.parametrize("line, notice", (("[INFO]:    [Backend]:         Killing Quail", False), ("[INFO]:    [Zoom]:            Stop not fully implemented for Zoom: Quail", False), (None, False),
+                                          ("[INFO]:    [Backend]:         Killing Other", True), ("[INFO]:    [Backend]:         Stopping Display Power Saver Blocker", True)))
+def test_a_crash_at_a_stop_in_words_that_tgos_does_not_know_brings_no_notice(heroic, line, notice):
+    """A new version of Heroic can word its Stop button anew, and some programs crash because they are ended."""
+    heroic.ran(prefix=False, lasted=40, output=[CRASH])
+    if line is None:
+        (heroic.logs / "heroic.log").unlink()
+    else:
+        heroic.says(line, at=T0 + 39)
+    f, w, text = why(heroic.home)
+    assert w.cause == "crash" and w.save and w.notify == notice and ("If you were just closing it, nothing's wrong" in text) != notice
+
+
 def test_a_crash_before_the_stop_wins(heroic):
     """The game's program had crashed, something of it stayed open, and the player pressed Stop."""
     heroic.ran(lasted=900)
@@ -372,6 +385,70 @@ def test_the_last_words_of_a_game_can_stand_behind_the_end(heroic):
     os.utime(log, (T0 + 14, T0 + 14))
     f, w, _ = why(heroic.home)
     assert f.session.end == T0 + 14 and w.cause == "crash"
+
+
+# What Heroic's Flatpak (freedesktop 26.08) wrote with other languages, for a program that was ended by signal 11 and by signal 9 (E-801).
+ABROAD = (("./gamemoderun: Zeile 46:     4 Speicherzugriffsfehler     \"$@\"", "./gamemoderun: Zeile 46:     6 Getötet                   \"$@\""),
+          ("./gamemoderun : ligne 46 :     4 Erreur de segmentation     \"$@\"", "./gamemoderun : ligne 46 :     6 Processus arrêté         \"$@\""),
+          ("./gamemoderun: строка 46:     4 Ошибка сегментирования                \"$@\"", "./gamemoderun: строка 46:     6 Убито                 \"$@\""),
+          ("./gamemoderun: línea 46:     4 Violación de segmento     \"$@\"", "./gamemoderun: línea 46:     6 Terminado (killed)         \"$@\""),
+          ("./gamemoderun, linha 46:     4 Falha de segmentação     \"$@\"", "./gamemoderun, linha 46:     6 Morto                      \"$@\""),
+          ("./gamemoderun: 第 46 行：    4 段错误                  \"$@\"", "./gamemoderun: 第 46 行：    6 已杀死                  \"$@\""))
+WORDS = {"Speicherzugriffsfehler": 11, "Getötet": 9, "Erreur de segmentation": 11, "Processus arrêté": 9, "Ошибка сегментирования": 11, "Убито": 9, "Violación de segmento": 11, "Terminado (killed)": 9, "Terminado": 15,
+         "Falha de segmentação": 11, "Morto": 9, "段错误": 11, "已杀死": 9}
+
+
+@pytest.mark.parametrize("crashed, killed", ABROAD)
+def test_the_shells_line_is_read_in_the_pcs_language(heroic, monkeypatch, crashed, killed):
+    heroic.ran(prefix=False, output=[crashed])
+    f, w, text = why(heroic.home)                                 # the words are not known: this PC has another language than the line
+    assert w.cause == "unknown" and w.save and not w.notify and w.title.endswith(": it crashed, or something ended it") and "no crash report" not in text
+    monkeypatch.setattr(L, "shell_words", lambda: sorted(WORDS.items(), key=lambda x: -len(x[0])))
+    assert why(heroic.home)[1].cause == "crash"
+    heroic.ran(prefix=False, output=[killed])
+    assert why(heroic.home)[1].cause == "stopped"
+    heroic.ran(prefix=False, lasted=4000, output=[killed.replace("./gamemoderun", "./start.sh")])
+    assert why(heroic.home)[1].cause == "normal"
+
+
+def test_the_names_of_the_signals_come_from_the_c_library(monkeypatch, tmp_path):
+    class German:
+        gettext = staticmethod(lambda x: {"Segmentation fault": "Speicherzugriffsfehler", "Terminated": "Beendet"}.get(x, x))
+    L.shell_words.cache_clear()
+    monkeypatch.setattr(L.gettext, "translation", lambda name, where, fallback: German if (name, where, fallback) == ("libc", "/usr/share/locale", True) else None)
+    try:
+        words = dict(L.shell_words())
+        assert words["Speicherzugriffsfehler"] == words["Segmentation fault"] == 11 and words["Beendet"] == 15
+        L.shell_words.cache_clear()
+        monkeypatch.setattr(L.gettext, "translation", lambda *a, **k: (_ for _ in ()).throw(ValueError("damaged")))
+        assert dict(L.shell_words()) == L.SHELLS
+    finally:
+        L.shell_words.cache_clear()
+
+
+@pytest.mark.parametrize("line", ("main.cpp: line 12: warning: Aborted", "12:30:15 Killed 4 enemies", "level: 3, score: 77 points", "[12:30] player 5: 100 Terminated Company", "x: line 5: 100 Killedeer", ""))
+def test_a_games_own_words_are_no_signal(line):
+    assert L.shell_said(line) is None
+
+
+def test_the_length_is_without_the_script_that_ran_after_the_game(heroic, monkeypatch):
+    monkeypatch.setattr(W.graphics, "can_read", lambda: True)
+    folder = heroic.home / "Games/Heroic/Quail"
+    heroic.ran(prefix=False, lasted=90, after=["saving", "1", "2", "3", "4", "saved"])
+    (folder / "game.x86_64").write_text("")
+    f, w, text = why(heroic.home, crash(5, 11, T0 + 40, "game.x86_64", str(folder / "game.x86_64")))
+    assert w.cause == "crash" and w.title.endswith(" crashed after 40 seconds")
+    line = "Out of memory: Killed process 991 (game.x86_64) total-vm:20971520kB, anon-rss:12582912kB, file-rss:0kB, shmem-rss:0kB, UID:%d pgtables:30000kB oom_score_adj:200" % os.getuid()
+    f, w, text = why(heroic.home, journal(kernel=[(T0 + 40, line)]))
+    assert w.cause == "memory" and w.source == "recorded" and f.lasted == 40
+
+
+@pytest.mark.parametrize("runner, store", (("humble-bundle", "humble"), ("itchio", "itch"), ("steam", "steam"), ("newstore", "newstore")))
+def test_a_store_that_heroic_gets_later_counts_too(heroic, runner, store):
+    heroic.ran("g1", runner, prefix=False, output=[CRASH])
+    f, w, text = why(heroic.home)
+    assert f.session.heroic.store == store and f.name == '"Game X"' and w.cause == "crash" and "Verify and Repair" not in text
+    assert W.INSTANCE.fullmatch(W.instance(f.session))
 
 
 def test_only_the_games_own_part_of_the_last_lines_counts(heroic):

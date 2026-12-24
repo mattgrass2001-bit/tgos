@@ -8304,11 +8304,17 @@ does (2026-12-22)**
 - **Status:** accepted, for the version after 0.9 (E-800, E-801). UNIT, VIRTUAL. It adds to [D-256](#d-256).
 - **Context:** `tgos why` knew only the games that Steam and Epic's launcher started. Of the other launchers Heroic alone keeps a log for each game (E-792). It gets the game's exit code and drops it, so the question was whether what is left is good enough to go by. @@CONTEXT@@
 - **Decision:** these signals count, each only for what it says:
-  1. **The game and its start:** `games/<app>_<runner>/launch.log` in Heroic's folder for logs, the Flatpak's and the package's. Its first line has the game's name. Heroic makes the file anew at each start, so the start is the time at which the folder was changed. The time in the line has no date and no zone. It has to agree with the folder's to the quarter of an hour, or the last such time of day before the end counts.
-  2. **The end:** the line `============= End of log =============`, at the file's own time. Without that line nothing is said about an end.
-  3. **A crash:** systemd's list of crashes. A record belongs to the game if its program lies in the game's own folder. The list has the program's real path also for a Flatpak; only the process numbers there are the sandbox's own. Besides, the shell that starts the game (`gamemoderun`) writes one line when the game was ended by a signal.
-  4. **The Stop button:** the lines that Heroic's own log gets when somebody presses it, after the last start of the same game.
-  5. **A refused start:** `Launch aborted: ...` from Heroic, or `[cli] ERROR: ...` from its tool for Epic's games, if the start was over within a minute. The words are quoted.
+  1. **The game and its start:** `games/<app>_<runner>/launch.log` in Heroic's folder for logs, the Flatpak's and the package's. The line `Launching "<name>" (<runner>)` has the game's name. Words of a script of
+     the player's, or Heroic's own about a Wine version that is gone, can stand before it. Heroic makes the file anew at each start, so the start is the time at which the folder was changed. The time of day in the log has no date.
+     It has to agree with the folder's to the quarter of an hour, or the last such time of day before the end counts. The folder, the store and Wine's folder are read from Heroic's own lines only, which end before the start command: a game can print anything.
+     How long the game ran counts from the line `Game Output:`, where there is one. Before it Heroic prepares Wine's folder, which can take minutes at a game's first start.
+  2. **The end:** the last line `============= End of log =============`, at the file's own time. Without that line nothing is said about an end.
+  3. **A crash:** systemd's list of crashes. A record belongs to the game if its program lies in the game's own folder, by its real path, or by its name where the program is Wine. The list has that path also for a Flatpak; only the process
+     numbers there are the sandbox's own. If the player added a program by hand that lies in a folder with much else (a home, the Downloads, a drive), only what lies directly in it counts. A program that Steam started, and one that crashed after the end, never count.
+     Besides, the shell that starts the game (`gamemoderun`) writes one line when the game was ended by a signal.
+  4. **The Stop button:** the lines that Heroic's own log gets when somebody presses it, after the last start of the same game and not more than a minute before its end. A crash that systemd recorded before that wins.
+  5. **A refused start:** `Launch aborted: ...` from Heroic as its last word, `[cli] ERROR: ...` or a Python error from legendary, its tool for Epic's games, before legendary writes that it starts the game, or `An exception occurred when launching the game`
+     before a game was started. The order of the lines decides, not the time. The words are quoted, but not those of an error that can hold an address or a command.
   6. **Easy Anti-Cheat's log, a full memory, the graphics card and the list of games**, as for the other launchers. Heroic names no processes, so memory and card go by the game's folder and by the time.
   7. **Never read out:** the line with the start command. It holds the player's environment variables, which can hold a password. No pattern matches it, and nothing of it is kept or shown.
 - **Rejected alternatives and why:**
@@ -8317,7 +8323,7 @@ does (2026-12-22)**
   3. A script of TGOS's in Heroic's settings that notes the exit code. It would stand between the launcher and the anti-cheat, which [D-256](#d-256) rules out.
   4. To tell three short starts in a row, as for Steam. Heroic keeps only the log of the last start of each game.
 - **Consequences:** a game that ends with an error code looks like one that was closed, and `tgos why` says that Heroic keeps no note of it. If a player has switched the logs off for a game, the report says how to switch them on.
-  If Heroic is closed while a game runs, the log gets no end. A new version of Heroic can change these lines; then TGOS says less, not something else ([KI-445](known-issues.md)).
+  If Heroic is closed while a game runs, the log gets no end. A new version of Heroic can change these lines. TGOS then says less, not something else, and it knows a log whose form it doesn't know ([KI-445](known-issues.md)).
 - **Evidence:** E-800, E-801, [record](../evidence/why-game-quit/heroic.md), `tests/test_why_heroic.py`.
 
 ### D-401
@@ -8330,7 +8336,8 @@ does (2026-12-22)**
   1. A notice comes for a crash, a full memory, a graphics card that stopped, Easy Anti-Cheat's own refusal, a game that the list says has no way on Linux, and a start that Heroic's tool refused without a window of its own.
   2. What Heroic shows in its own window gets a report and no second notice.
   3. An end without a reason gets a report if it came within a minute, and no notice, also for a game with an anti-cheat.
-  4. This PC's checks are never named as the reason, not even for Fortnite. They stand under "Details", as TGOS's own.
+  4. This PC's checks are never named as the reason, not even for Fortnite. They stand under "Details", as TGOS's own. If Easy Anti-Cheat itself turns Fortnite away there, the report names Epic's own launcher as the way to play it on Linux, and says nothing about the publisher.
+  5. An old log that turns up later, for example when somebody puts a copy of Heroic's folder back, brings no notice.
 - **Rejected alternatives and why:**
   1. The same rules as for Steam. See the context.
   2. No notices at all, and the reason only on request. A crash that systemd recorded is as sure here as for Steam.

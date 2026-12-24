@@ -233,8 +233,8 @@ The old version asked for one message id and three fields too, so it could not h
 
 ## Other launchers
 
-[What Heroic, Lutris, Bottles and Faugus Launcher write down about a game](other-launchers.md) (E-792), and the way to add Heroic after 0.9.
+[What Heroic, Lutris, Bottles and Faugus Launcher write down about a game](other-launchers.md) (E-792). Heroic's games are explained from the version after 0.9 on: [what its logs hold, what a player is told, and what stays unknown](heroic.md) (E-800, E-801).
 
 ## Run it
 
-`PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_why_game.py tests/test_problems.py tests/test_dashboard_window.py`
+`PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_why_game.py tests/test_why_heroic.py tests/test_problems.py tests/test_dashboard_window.py`

@@ -24,11 +24,14 @@ Everything read here can be written by a game. So every text that is kept is cut
 followed, and no text decides more than which sentence a player reads."""
 from __future__ import annotations
 
+import functools
+import gettext
 import json
 import os
 import re
 import select
 import stat
+import struct
 import subprocess
 import time
 from dataclasses import dataclass, field
@@ -87,6 +90,9 @@ class Heroic:
     told: bool = False               # ... and Heroic showed them in a window
     began: float | None = None       # when the game itself was started, after Heroic had prepared its Windows folder; None where its log doesn't say
     stopped: float | None = None     # when Heroic ended it: with its Stop button, or because Heroic itself was closed
+    perhaps: bool = False            # ... or it may have: Heroic's own log has words about that which TGOS doesn't know, or nothing of this start
+    script: bool = False             # a script of the player's ran when it was over, and the log's end came after that
+    by_force: bool = False           # a signal ended it, by a word of the shell's that TGOS doesn't know: a crash, or somebody ended it
 
     @property
     def much_else(self) -> bool:
@@ -362,15 +368,15 @@ class Follow:
 # --- Heroic ----------------------------------------------------------------------------------------------------------------------------------
 
 HEROIC_HOMES = (Path(".var/app/com.heroicgameslauncher.hgl/.local/state/Heroic/logs"), Path(".local/state/Heroic/logs"))
-HEROIC_STORES = {"legendary": "epic", "gog": "gog", "nile": "amazon", "zoom": "zoom", "sideload": "heroic"}          # by the name that Heroic gives each store's tool
-HEROIC_GAME = re.compile(rf"([A-Za-z0-9_.-]{{1,80}})_({'|'.join(HEROIC_STORES)})")                                    # the folder of a game's logs
+HEROIC_STORES = {"legendary": "epic", "gog": "gog", "nile": "amazon", "zoom": "zoom", "sideload": "heroic", "humble-bundle": "humble", "itchio": "itch"}      # by the name that Heroic gives each: the last two after 2.22.4
+HEROIC_GAME = re.compile(r"([A-Za-z0-9_.-]{1,80})_([a-z][a-z-]{0,19})")          # the folder of a game's logs. A store that TGOS doesn't know yet is one all the same
 HEROIC_END = "============= End of log ============="
 HEROIC_HEAD = 64 * 1024             # what is read of such a log: its beginning, which Heroic writes, and its end. Between the two stands what the game printed
 HEROIC_GAMES = 2000
 MAX_PROGRAMS = 20000                 # names of a game's folder that are looked at for one program
 AT = r"\((\d\d):(\d\d):(\d\d)\) \[[A-Z]{4,8}\]: +"
 HEROIC_AT = re.compile(AT)
-HEROIC_FIRST = re.compile(AT + r'Launching "(.{1,300}?)" \([a-z]{1,20}\)\s*')          # before it: the words of a script of the player's, or of Heroic about a Wine version that is gone
+HEROIC_FIRST = re.compile(AT + r'Launching "(.{1,300}?)" \([a-z-]{1,20}\)\s*')          # before it: the words of a script of the player's, or of Heroic about a Wine version that is gone
 HEROIC_FIRST_STEPS = re.compile(rf"Running script before |{AT}Wine version ")          # ... which may be all that comes, if the player says no there
 HEROIC_QUIET = re.compile(AT + r"IMPORTANT: Logs are disabled")
 HEROIC_NATIVE = re.compile(AT + r"Native\? true\s*")
@@ -387,6 +393,7 @@ LEGENDARY_REFUSED = re.compile(r"\[cli\] (?:ERROR|CRITICAL): (.{1,400})")
 PYTHON_BROKE = re.compile(r"([A-Za-z_][A-Za-z0-9_.]{0,80}): (.{1,400})")
 HEROIC_LOG_OF = re.compile(AT + r"(?:\[Backend\]: +)?Logging to file\(s\) .{0,1000}/games/([^/]{1,100})/launch\.log\s*")
 HEROIC_STOP = re.compile(AT + r"(?:\[[A-Za-z]{1,20}\]: +)?(?:Aborting not possible\. Could not find a matching abort controller for|Trying to kill|(Abort command) \".* launch) (.*)")
+HEROIC_ENDS = re.compile(AT + r"(?:\[[A-Za-z]{1,20}\]: +)?(?:[A-Za-z]+ ){0,2}?(?i:abort|cancel|clos|end|kill|quit|stop|terminat)[a-z]* (.{1,200})")      # ... in other words, as a new version may write it
 HEROIC_TOOLS = ("legendary", "gogdl", "nile")          # what Heroic ends when it is closed while a game runs
 HEROIC_ALSO = {"1423049311": "1597316373"}             # Cyberpunk 2077 with mods is started under the second number
 STOPPING = 60                       # seconds: a Stop button that was pressed longer than that before a game's end did not end it
@@ -394,10 +401,29 @@ PREPARING = 60                      # ... and an error of Heroic's own that came
 RECENT = 10 * 60                    # ... and a log that turns up with an older end, or an older start without one, is no news: somebody has put a copy back
 
 
-# What the shell says when the program that a script started was ended by a signal. Heroic starts most games through such a script, `gamemoderun`, and some games have one of their own: such a one may end its
-# helpers itself, so there only a crash counts.
-SHELL_SAYS = re.compile(r"([^:]{1,300}): line \d{1,5}: +\d{1,10} (Illegal instruction|Trace/breakpoint trap|Aborted|Bus error|Floating point exception|Killed|Segmentation fault|Terminated)\b.*")
+# What the shell says when the program that a script started was ended by a signal: `./gamemoderun: line 46:   179 Segmentation fault         (core dumped) ...`. The words are in the PC's language, the shape is the
+# same in all. Heroic starts most games through that script, and some games have one of their own: such a one may end its helpers itself, so there only a crash counts.
+SHELL_SAYS = re.compile(r"(\S[^:,\uff1a]{0,300}?) ?[:,] ?[^\d:\uff1a]{0,20}\d{1,5}[^\d:\uff1a]{0,6}[:\uff1a] *\d{1,10} (\S.*)")
 SHELLS = {"Illegal instruction": 4, "Trace/breakpoint trap": 5, "Aborted": 6, "Bus error": 7, "Floating point exception": 8, "Killed": 9, "Segmentation fault": 11, "Terminated": 15}
+
+
+@functools.cache
+def shell_words() -> list[tuple[str, int]]:
+    """The names of the signals in English and in this PC's language, the longest first. The shell takes them from the C library."""
+    try:
+        here = gettext.translation("libc", "/usr/share/locale", fallback=True).gettext
+        words = {here(x): n for x, n in SHELLS.items()}
+    except (OSError, ValueError, struct.error):                 # a file that is damaged
+        words = {}
+    return sorted((words | SHELLS).items(), key=lambda x: -len(x[0]))
+
+
+def shell_said(line: str) -> int | None:
+    """The signal that ended the program, by this line of the shell's, 0 if its words are in a language that TGOS doesn't know. None: no such line, or one about a helper."""
+    if not (m := SHELL_SAYS.fullmatch(line)):
+        return None
+    n = next((n for word, n in shell_words() if re.match(re.escape(word) + r"(?!\w)", m[2])), 0)
+    return n if n in SIGNALS or m[1].endswith("gamemoderun") else None
 
 
 def both_ends(path: Path, most: int = HEROIC_HEAD) -> tuple[list[str], list[str], os.stat_result] | None:
@@ -491,7 +517,7 @@ def _heroic_start(log: Path) -> Session | None:
     if m is None or read is None:
         return None
     first, last, state = read
-    h, quiet = Heroic(store=HEROIC_STORES[m[2]], id=m[1]), HEROIC_QUIET.match(first[0])
+    h, quiet = Heroic(store=HEROIC_STORES.get(m[2], m[2]), id=m[1]), HEROIC_QUIET.match(first[0])
     at = next((n for n, x in enumerate(first) if HEROIC_FIRST.fullmatch(x)), None)
     if at is None and not quiet:
         return None
@@ -522,8 +548,9 @@ def _heroic_start(log: Path) -> Session | None:
         s.end, s.clock_moved, s.wrote_end = max(state.st_mtime, start), state.st_mtime < start - BEFORE, state.st_mtime
         before = last[:ends]
         script = next((n for n in range(len(before) - 1, -1, -1) if before[n].startswith(HEROIC_AFTER)), len(before))
-        said = [m for x in ([x for x in before[:script] if x.strip()][-3:], [x for x in last[ends + 1:] if x.strip()][-3:]) for m in map(SHELL_SAYS.fullmatch, x) if m]
-        s.signal = next((SHELLS[m[2]] for m in reversed(said) if SHELLS[m[2]] in SIGNALS or m[1].endswith("gamemoderun")), None)
+        h.script = script < len(before)
+        said = [n for x in ([x for x in before[:script] if x.strip()][-3:], [x for x in last[ends + 1:] if x.strip()][-3:]) for n in map(shell_said, x) if n is not None]
+        s.signal, h.by_force = (said[-1] or None, not said[-1]) if said else (None, False)
         h.refused, h.told = why_not_started(behind, m[2], h.managed, s.end - s.start)
         runs = next(filter(None, map(HEROIC_STARTS.fullmatch, behind)), None)
         if runs and not s.clock_moved and 0 <= (wait := on_the_way(clock, of_day(runs))) <= s.end - s.start:
@@ -579,24 +606,26 @@ def heroic_logs(home: Path) -> list[Path]:
     return out
 
 
-def heroic_stopped(s: Session) -> float | None:
-    """When Heroic ended this game itself, if it did. Its own log has each launch, by the file that the game's output goes to, and each time that somebody pressed Stop, with the game's id: alone, or in the command
-    that Heroic gave up then. The same words come when Heroic is closed. The log has no dates, and it begins anew with Heroic, so the order of the lines counts, and how long after the start they were written: a stop
-    long before the end did not end the game, and one after it was about something else."""
-    base, begun, stopped = Path(s.log).parents[2], None, None
+def heroic_stopped(s: Session) -> tuple[float | None, bool]:
+    """(when Heroic ended this game itself, if it did; may it have done that all the same?). Its own log has each launch, by the file that the game's output goes to, and each time that somebody pressed Stop, with the
+    game's id: alone, or in the command that Heroic gave up then. The same words come when Heroic is closed. The log has no dates, and it begins anew with Heroic, so the order of the lines counts, and how long after
+    the start they were written: a stop long before the end did not end the game, and one after it was about something else. The second: the log has other words about an end of this game, or nothing of its start."""
+    base, begun, stopped, perhaps = Path(s.log).parents[2], None, None, False
     ids = {s.heroic.id, HEROIC_ALSO.get(s.heroic.id, s.heroic.id)}
     for line in (*tail(base / "heroic.log.old"), *tail(base / "heroic.log")):
         line = line[:MAX_LINE]
         if m := HEROIC_LOG_OF.fullmatch(line):
             if m[4] == s.app:
-                begun, stopped = of_day(m), None
-        elif begun is not None and s.end is not None and (m := HEROIC_STOP.fullmatch(line)):
-            if not (ids & set(m[5].replace('"', " ").split()) if m[4] else m[5].strip() in (*ids, *HEROIC_TOOLS)):
+                begun, stopped, perhaps = of_day(m), None, False
+        elif begun is not None and s.end is not None and (m := HEROIC_STOP.fullmatch(line) or HEROIC_ENDS.fullmatch(line)):
+            known = m.re is HEROIC_STOP
+            named = set(m[m.lastindex].replace('"', " ").split())
+            if not (ids & named if known and m[4] or not known else m[5].strip() in (*ids, *HEROIC_TOOLS)):
                 continue
             early = ((s.end - s.start) - (of_day(m) - begun) + 43200) % 86400 - 43200      # seconds before the end
             if s.clock_moved or -5 <= early <= STOPPING:
-                stopped = s.end if s.clock_moved else min(s.end, s.end - early)
-    return stopped
+                stopped, perhaps = (s.end if s.clock_moved else min(s.end, s.end - early)) if known else stopped, perhaps or not known
+    return stopped, stopped is None and (perhaps or begun is None)
 
 
 class HeroicLogs:
@@ -962,7 +991,7 @@ def crash_of(s: Session, run=run_bounded) -> Crash:
         named = heroics_crash(s, unit, comm, exe, at / 1e6 if at is not None else None) if s.heroic else named_like(s, comm) and not unit.startswith("app-steam-app")
         if not sig or not (pid in s.pids or named or (not s.heroic and units.fullmatch(unit) and not EPIC_ITSELF.match(comm))):
             continue
-        if at is None or s.end is None or at / 1e6 >= s.end - min(AT_THE_END, max(30.0, s.lasted / 2)):      # of a short start, only its second half
+        if at is None or s.end is None or at / 1e6 >= s.end - (AT_THE_END if s.heroic and s.heroic.script else min(AT_THE_END, max(30.0, s.lasted / 2))):      # of a short start, only its second half
             return Crash(sig, 0.0, at / 1e6 if at else 0.0)
         earlier = earlier or at / 1e6
     if r.returncode is None or len(lines) >= JOURNAL_RECORDS:

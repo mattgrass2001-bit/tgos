@@ -1,5 +1,8 @@
 # What other launchers write down about a game (E-792)
 
+> **Later on the same day** Heroic ran in a VM, and `tgos why` reads its logs from the version after 0.9 on: [record](heroic.md) (E-800, E-801). Two things that this page expected were wrong. A crash of a game from the Flatpak
+> can be matched, because systemd records the program's real path. And most refusals can be told from a game that closed, by Heroic's own words. For Lutris, Bottles and Faugus Launcher the page still holds.
+
 TGOS says why a game closed only for games that Steam or the Epic Games Launcher for Linux started ([KI-305](../../docs/known-issues.md#platform-limitations), [KI-431](../../docs/known-issues.md#platform-limitations) (k)).
 We looked at what it would take for Heroic, Lutris, Bottles and Faugus Launcher.
 
