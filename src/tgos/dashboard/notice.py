@@ -24,7 +24,8 @@ menu at the last shutdown (KI-250). A click opens the dashboard's Updates page.
 right after a crash may see no login at all. It stays on the screen until it is closed. A click opens the page Problems.
 
 While a program fills the screen, or "Do Not Disturb" is on, the desktop hides an ordinary notice and never shows it later. So `show` waits until that
-is over, and only what was really on the screen counts as told (E-760, D-386)."""
+is over, and only what was really on the screen counts as told (E-760, D-386). It also waits while a program fills the screen with the notices and the
+person works on another one (tgos.dashboard.covered)."""
 from __future__ import annotations
 
 import contextlib
@@ -42,7 +43,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from .. import problems
-from . import sources
+from . import covered, sources
 from .model import _by_id, _id_list, build_mode, check_rows
 from .updates import UNTIL_THEN
 
@@ -322,7 +323,13 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
             if ask(lambda: Gio.bus_get_sync(Gio.BusType.SYSTEM, None), "org.freedesktop.login1", f"/org/freedesktop/login1/user/_{os.getuid()}", *get,
                    GLib.Variant("(ss)", ("org.freedesktop.login1.User", "State")), GLib.VariantType("(v)")) == "online":
                 return AWAY                                 # another person's session is in front
-            return ask(lambda: bus, name, path, *get, GLib.Variant("(ss)", (name, "Inhibited")), GLib.VariantType("(v)"))
+            hides = ask(lambda: bus, name, path, *get, GLib.Variant("(ss)", (name, "Inhibited")), GLib.VariantType("(v)"))
+            if hides is False:                              # that looks only at the window in front, on whichever screen it is
+                if clock() >= covered_until[0] and covered.covered(covered.asker(bus, Gio, GLib)):
+                    covered_until[0] = clock() + covered.AGAIN
+                return clock() < covered_until[0]
+            return hides
+        covered_until = [0.0]
         began = clock() if since is None else since
         seen = notice.urgent or wait_for_the_desktop(held, sleep, still, clock)
         if notice.late and clock() - began > LATE:
