@@ -5,6 +5,8 @@ Each case names words of the reason with which the verifier or the TPM must refu
 """
 from __future__ import annotations
 
+import dataclasses
+import json
 import time
 
 import pytest
@@ -16,6 +18,7 @@ from test_edge_attestation import Network
 
 from securitysuite import cases
 from tgos.eventlog import tcg
+from tgos.evidence import Evidence
 
 pytestmark = pytest.mark.skipif(bool(softpc.missing_programs()), reason=f"not installed: {', '.join(softpc.missing_programs())}")
 PROTECTED = (ROOT / "tests/vectors/tgos-0.1.8-protected/runtime.txt").read_text().splitlines()[1].split(" ", 1)[1]
@@ -68,6 +71,10 @@ def test_the_attacks_from_a_protected_start(suite):
     ctx = suite("tgos-0.1.8-protected")
     honest = ctx.tamper("honest")                                                                 # as capture_for_later does it in the protected phase
     assert honest["steps"][-1]["verdict"]["state"] == "met_on_virtual_tpm"
+    sent = json.loads((ctx.guest / "evidence-honest.json").read_text())
+    sent |= {f"quote_{k}" if k != "pcrs" else "quoted_pcrs": v for k, v in sent["quote"].items()}
+    missing = [f.name for f in dataclasses.fields(Evidence) if sent.get(f.name) is None]
+    assert not missing, f"the real agent sends {missing} too, and a TGOS that measures its state is not_met without the record of PCR 11 (S-01)"
     for name, data in (("N-09a/captured-protected-evidence.json", (ctx.guest / "evidence-honest.json").read_bytes()),
                        ("N-10/clean-MokListRT.bin", b"the list of another start")):
         (ctx.out / name).parent.mkdir()

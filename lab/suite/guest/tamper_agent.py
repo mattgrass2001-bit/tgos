@@ -153,12 +153,14 @@ def key_proof(w: Path, sess: dict) -> list | None:
 def build_evidence(w: Path, sid: str, ek_pub: bytes, ek_cert: bytes | None, ak_pub: bytes, nonce: bytes,
                    pcrs: tuple[int, ...] = QUOTE_PCRS) -> Evidence:
     msg, sig, vals = quote_sel(w, nonce, pcrs)
+    ima_log = A.read_ima_log()                                                      # after the quote, like the real agent (IMA boot_aggregate seal)
+    pcr11_log = A.systemd_log.read() if hasattr(A, "systemd_log") else None         # and the record of PCR 11, without which K-5 and IO-1 do not pass (D-331)
     return Evidence(session_id=sid, ek_public=ek_pub, ek_certificate=ek_cert, ak_public=ak_pub,
                     quote_message=msg, quote_signature=sig, quoted_pcrs=vals,
                     event_log=Path(collectors.EVENTLOG).read_bytes(), uefi_variables=mok_variables(),
                     runtime=runtime_to_dict(collectors.collect_runtime()),
                     agent={"name": "tgos-suite-tamper-agent", "version": __version__, "time": int(time.time())},
-                    ima_log=A.read_ima_log())  # after the quote, like the real agent (IMA boot_aggregate seal)
+                    ima_log=ima_log, pcr11_log=pcr11_log)
 
 
 def honest_round(verifier: str, w: Path, label: str, mutate=None, pcrs: tuple[int, ...] = QUOTE_PCRS,
