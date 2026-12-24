@@ -11,7 +11,12 @@ Row {
     property string numbersOffText
     property string layout               // what the keyboard gives when there is only one: KWin tells the name only where it can change
     property string about
+    property int wanted: 0               // the layout of the person who is about to type, if there are several
     signal changed()
+
+    function take(): void { if (wanted < switcher.keyboardLayout.layoutsList.length) { switcher.keyboardLayout.layout = wanted } }
+    onWantedChanged: take()
+    Connections { target: switcher.keyboardLayout; function onLayoutsListChanged() { if (letters.wanted > 0) { letters.take() } } }
     spacing: 16
 
     component Said: Row {

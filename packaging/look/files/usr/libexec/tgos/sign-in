@@ -4,9 +4,9 @@
 program=${TGOS_GREETER:-/usr/libexec/plasma-login-greeter}
 [ ! -e "${XDG_RUNTIME_DIR:-/nowhere}/tgos-sign-in-failed" ] || exec "$program" "$@"
 
-# the page shows TGOS's own picture as it is, and darkens any other one, so that the words can be read
-picture=$(cat /usr/lib/plasmalogin/defaults.conf /usr/lib/plasmalogin/plasmalogin.conf.d/*.conf /etc/plasmalogin.conf.d/*.conf /etc/plasmalogin.conf 2>/dev/null | sed -n 's/^Image *= *//p' | tail -n 1)
-case $picture in */wallpapers/TGOS/*) set -- "$@" own-picture ;; esac
+# the page shows TGOS's own picture as it is, and darkens any other one, so that the words can be read. The last file wins, in the order of KDE's program
+picture=$(cat /etc/plasmalogin.conf.d/*.conf /usr/lib/plasmalogin/defaults.conf /usr/lib/plasmalogin/plasmalogin.conf.d/*.conf /etc/plasmalogin.conf 2>/dev/null | sed -n 's/^Image *= *//p' | tail -n 1)
+case $picture in */wallpapers/TGOS/*) set -- "$@" picture=own ;; esac
 # and it says which letters the keyboard gives. Plasma's start of this screen has asked the system for that (XKB_DEFAULT_...)
 layout=${XKB_DEFAULT_LAYOUT%%,*} variant=${XKB_DEFAULT_VARIANT%%,*}
 if [ -n "$layout" ] && [ "$layout" = "${XKB_DEFAULT_LAYOUT:-}" ]; then
@@ -16,4 +16,5 @@ if [ -n "$layout" ] && [ "$layout" = "${XKB_DEFAULT_LAYOUT:-}" ]; then
   ' /usr/share/X11/xkb/rules/evdev.lst 2>/dev/null)
   [ -z "$name" ] || set -- "$@" "layout=$name"
 fi
+[ ! -s "${XDG_RUNTIME_DIR:-/nowhere}/tgos-letters.who" ] || set -- "$@" "layouts=$(cat "$XDG_RUNTIME_DIR/tgos-letters.who")"
 QML_IMPORT_PATH=/usr/share/tgos/sign-in${QML_IMPORT_PATH:+:$QML_IMPORT_PATH} exec "$program" "$@"

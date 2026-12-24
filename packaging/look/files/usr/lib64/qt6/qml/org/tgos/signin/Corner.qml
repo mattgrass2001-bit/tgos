@@ -14,6 +14,7 @@ Row {
     spacing: 6
 
     function close(): void { drop.close() }
+    function ask(about: string, list: var): void { drop.show(power, list, true, about) }
 
     Push {
         id: desktops
@@ -24,16 +25,22 @@ Row {
         Accessible.role: Accessible.ButtonMenu
     }
     Push {
+        id: letters
+        property int tries: 0            // KWin forgets the wish while the keyboard's program is still starting
         iconName: Keyboards.KWinVirtualKeyboard.visible ? "input-keyboard-virtual-hide-symbolic" : "input-keyboard-virtual-show-symbolic"
         text: corner.keyboardText
+        open: tries > 0
         onClicked: {
             if (Keyboards.KWinVirtualKeyboard.visible) {
                 Keyboards.KWinVirtualKeyboard.active = false;
             } else {
                 corner.typing();
+                tries = 10;
                 Keyboards.KWinVirtualKeyboard.forceActivate();
             }
         }
+        Timer { interval: 700; repeat: true; running: letters.tries > 0; onTriggered: { letters.tries--; Keyboards.KWinVirtualKeyboard.forceActivate() } }
+        Connections { target: Keyboards.KWinVirtualKeyboard; function onVisibleChanged() { letters.tries = 0 } }
     }
     // it is only told: without this part the page still works
     Loader { source: "Charge.qml"; visible: item?.there ?? false; anchors.verticalCenter: parent.verticalCenter }

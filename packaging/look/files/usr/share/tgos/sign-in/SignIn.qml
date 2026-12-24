@@ -14,10 +14,14 @@ Front {
     readonly property bool typed: state.loginState === 1            // a name is typed instead of chosen
     readonly property var person: people.count > state.userListIndex ? people.objectAt(state.userListIndex) : null
     property bool gone: false
+    property var said: []                // by the password check, since the last try
 
-    // these two are found out by usr/libexec/tgos/sign-in
-    ownPicture: Qt.application.arguments.includes("own-picture")
-    layout: { const name = Qt.application.arguments.find(one => one.startsWith("layout=")); return name ? i18nd("xkeyboard-config", name.slice(7)) : "" }
+    // these three are found out by usr/libexec/tgos/sign-in
+    function told(what: string): string { return Qt.application.arguments.find(one => one.startsWith(what + "="))?.slice(what.length + 1) ?? "" }
+    ownPicture: told("picture") === "own"
+    layout: told("layout") ? i18nd("xkeyboard-config", told("layout")) : ""
+    readonly property var layouts: told("layouts").split(" ").map(one => one.split(":"))
+    wantedLayout: Number(layouts.find(one => one[0] === (typed ? typedName : person?.name))?.[1] ?? 0)
     asksName: typed
     name: typed ? "" : person?.shownName ?? ""
     picture: typed ? "" : pictureOf(person)
@@ -44,10 +48,16 @@ Front {
         const who = typed ? typedName : person?.name ?? "";
         if (who) {
             message = "";
+            said = [];
             busy = true;
             state.handleLoginRequest(who, asksSecret ? secret : "");
         }
     }
+
+    // there is always an answer, also when the system gives none
+    Timer { interval: 12000; running: page.busy && !page.gone; onTriggered: if (!page.message) { page.message = page.words.slow; page.bad = false } }
+    Timer { interval: 60000; running: page.busy && !page.gone; onTriggered: { page.busy = false; page.clear(); page.typing(); bus.item?.again() } }
+    Loader { id: bus; source: "file:///usr/share/tgos/sign-in/Bus.qml" }
 
     // both screens of a PC show the same letters
     onSecretChanged: { if (typed) { state.userPromptPassword = secret } else { state.userListPassword = secret } if (secret !== "" && bad) { message = ""; bad = false } }
@@ -61,10 +71,14 @@ Front {
     }
     Connections {
         target: Login.Authenticator
-        function onInformationMessage(text) { page.message = text; page.bad = false }
+        // an account that is locked or has expired: the system says so, and right after it that signing in failed. For a wrong password it says only that, in its own words
+        function onInformationMessage(text) {
+            if (text && text !== "Authentication failure" && text !== i18nd("Linux-PAM", "Authentication failure")) { page.said = [...page.said, text]; page.message = page.said.join("\n"); page.bad = false }
+        }
         function onLoginFailed() {
             page.busy = false;
-            page.message = page.words.wrong;
+            page.message = page.said.length ? page.said.join("\n") : page.words.wrong;
+            page.said = [];
             page.bad = true;
             page.clear();
             Qt.callLater(page.typing);           // KDE's page below takes the keyboard for itself at the same moment
@@ -86,29 +100,52 @@ Front {
     corner.choices: [
         { text: i18ndc("plasma_login", "Suspend to RAM", "Sleep"), icon: "system-suspend-symbolic", here: Login.SessionManagement.canSuspend, go: () => { state.clearPasswords(); Login.SessionManagement.suspend() } },
         { text: i18ndc("plasma_login", "Suspend to disk", "Hibernate"), icon: "system-hibernate-symbolic", here: Login.SessionManagement.canHibernate, go: () => { state.clearPasswords(); Login.SessionManagement.hibernate() } },
-        { text: i18nd("plasma_login", "Restart"), icon: "system-reboot-symbolic", here: Login.SessionManagement.canReboot, go: () => Login.SessionManagement.requestReboot(Login.SessionManagement.ConfirmationMode.Skip) },
-        { text: i18nd("plasma_login", "Shut Down"), icon: "system-shutdown-symbolic", here: Login.SessionManagement.canShutdown, go: () => Login.SessionManagement.requestShutdown(Login.SessionManagement.ConfirmationMode.Skip) },
+        { text: i18nd("plasma_login", "Restart"), icon: "system-reboot-symbolic", here: Login.SessionManagement.canReboot, go: () => page.end(0, () => Login.SessionManagement.requestReboot(Login.SessionManagement.ConfirmationMode.Skip)) },
+        { text: i18nd("plasma_login", "Shut Down"), icon: "system-shutdown-symbolic", here: Login.SessionManagement.canShutdown, go: () => page.end(1, () => Login.SessionManagement.requestShutdown(Login.SessionManagement.ConfirmationMode.Skip)) },
     ].filter(one => one.here)
 
-    // the others who have an account here, and a name that is not in the list
+    // somebody else's desktop may still be open, with work that is not saved
+    function end(which: int, go: var): void {
+        const domain = "plasma_shell_org.kde.plasma.desktop", others = bus.item?.others ?? 0;
+        if (others === 0) {
+            go();
+        } else {
+            corner.ask(i18ndp(domain, "One other user is currently logged in. If the computer is shut down or restarted, that user may lose work.",
+                                      "%1 other users are currently logged in. If the computer is shut down or restarted, those users may lose work.", others),
+                [{ text: i18nd(domain, "&Cancel").replace("&", ""), icon: "dialog-cancel-symbolic", go: () => {} },
+                 { text: (which ? i18nd(domain, "&Shut Down Now") : i18nd(domain, "&Restart Now")).replace("&", ""), icon: which ? "system-shutdown-symbolic" : "system-reboot-symbolic", go }]);
+        }
+    }
+
+    // nobody was here for ten minutes: black, so that nothing burns into the screen. KDE's program tells when somebody comes
+    Timer { interval: 600000; running: page.state.activeWindow === null && !page.busy; onTriggered: night.opacity = 1 }
+    Connections { target: page.state; function onActiveWindowChanged() { night.opacity = 0 } }
+    Rectangle { id: night; parent: page; width: page.width; height: page.height; z: 4; color: "#000000"; opacity: 0; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: Kirigami.Units.veryLongDuration } } }
+
+    // the others who have an account here, and a name that is not in the list. A few stand in one row, many in columns
     Grid {
+        id: list
+        readonly property int fit: Math.max(1, Math.min(4, Math.floor((page.width - 2 * page.edge + spacing) / 206)))
+        readonly property bool many: people.count > fit
         anchors.horizontalCenter: parent.horizontalCenter
-        columns: Math.max(1, Math.floor((parent.width + spacing) / 226))
+        columns: many ? Math.min(fit, Math.max(3, Math.ceil(people.count / 2))) : Math.max(1, people.count)
         spacing: 6
-        horizontalItemAlignment: Grid.AlignHCenter
         Repeater {
-            model: people.count > 1 && !page.state.beyondUserLimit ? people.count : 0
+            model: people.count > 1 && people.count < 14 ? people.count : 0         // more than that are found faster by typing the name
             Person {
                 required property int index
                 readonly property var one: people.objectAt(index)
+                width: list.many ? 200 : implicitWidth
                 visible: page.typed || index !== page.state.userListIndex
                 text: one?.shownName ?? ""
                 picture: page.pictureOf(one)
                 onClicked: page.choose(index)
             }
         }
-        Push {
+        Person {
+            width: list.many ? 200 : implicitWidth
             visible: !page.typed
+            sign: "system-users-symbolic"
             text: i18ndc("plasma_login", "For switching to a username and password prompt", "Other…")
             onClicked: page.state.loginState = 1
         }

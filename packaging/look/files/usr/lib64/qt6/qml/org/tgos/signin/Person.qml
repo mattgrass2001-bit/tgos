@@ -7,6 +7,7 @@ import org.tgos.look
 T.AbstractButton {
     id: person
     property alias picture: face.picture
+    property alias sign: face.sign
     implicitWidth: Math.min(220, 40 + name.implicitWidth + 10)
     implicitHeight: 36
     focusPolicy: Qt.TabFocus

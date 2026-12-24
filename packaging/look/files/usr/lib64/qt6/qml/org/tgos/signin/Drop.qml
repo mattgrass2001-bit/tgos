@@ -7,11 +7,13 @@ FocusScope {
     id: drop
     property Item from
     property var choices: []             // {text, icon, on, go}
+    property string about                // what somebody should know before choosing
     property bool open: false
     signal closed()
 
-    function show(button: Item, list: var, byKeys: bool): void {
+    function show(button: Item, list: var, byKeys: bool, words = ""): void {
         from = button;
+        about = words;
         choices = list;
         const at = button.mapToItem(parent, 0, 0), mirrored = Application.layoutDirection === Qt.RightToLeft;
         x = Qt.binding(() => Math.max(8, Math.min(parent.width - width - 8, mirrored ? at.x : at.x + button.width - width)));
@@ -30,7 +32,7 @@ FocusScope {
     }
 
     z: 2
-    width: 200
+    width: about === "" ? 200 : 320
     height: column.implicitHeight + 16
     visible: opacity > 0
     enabled: open
@@ -58,6 +60,20 @@ FocusScope {
         id: column
         anchors { fill: parent; margins: 8 }
         spacing: 2
+        Text {
+            visible: drop.about !== ""
+            width: parent.width
+            padding: 10
+            text: drop.about
+            textFormat: Text.PlainText
+            color: Kirigami.Theme.textColor
+            font: Kirigami.Theme.defaultFont
+            wrapMode: Text.Wrap
+            horizontalAlignment: Text.AlignLeft
+            renderType: Text.NativeRendering
+            Accessible.role: Accessible.AlertMessage
+            Accessible.name: text
+        }
         Repeater {
             id: lines
             model: drop.choices
@@ -68,7 +84,7 @@ FocusScope {
                 chooses: modelData.on !== undefined
                 on: modelData.on ?? false
                 text: modelData.text
-                onClicked: { drop.close(); modelData.go() }
+                onClicked: { const go = modelData.go; drop.close(); go() }
             }
         }
     }

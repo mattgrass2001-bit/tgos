@@ -2,6 +2,7 @@
 import QtQuick
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.private.keyboardindicator as KeyboardIndicator
+import org.kde.plasma.workspace.keyboardlayout as Keyboards
 import org.tgos.look
 import "words.js" as Words
 
@@ -21,6 +22,7 @@ FocusScope {
     property bool bad: false             // the message is about something that went wrong
     property string hint                 // another way to come in, for example a finger
     property string layout               // the name of the keyboard's language, if there is only one
+    property alias wantedLayout: letters.wanted
     readonly property var words: Words.of(Qt.locale().name)
 
     property alias secret: secret.text
@@ -71,7 +73,11 @@ FocusScope {
         readonly property real lowest: front.height - front.edge - corner.height - 16 - height
         anchors.horizontalCenter: parent.horizontalCenter
         width: Math.min(front.width - 2 * front.edge, 480)
-        y: Math.max(front.edge, Math.round(Math.min(lowest, front.height * 0.8 - secret.y)))
+        readonly property real usual: Math.round(Math.min(lowest, front.height * 0.8 - secret.y))
+        // the keyboard on the screen covers the lower third or a bit more, and KWin moves only ordinary windows out of its way
+        property real lift: Keyboards.KWinVirtualKeyboard.visible ? Math.max(0, Math.round(usual + below.y + below.height - front.height * 0.6)) : 0
+        Behavior on lift { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
+        y: Math.max(front.edge, usual - lift)
         spacing: 16
         opacity: front.awake ? 1 : 0           // stays able to take keys: the first one that wakes the page is already the first letter
         Behavior on opacity { NumberAnimation { duration: front.awake ? Kirigami.Units.longDuration : Kirigami.Units.veryLongDuration; easing.type: Easing.OutCubic } }
@@ -125,9 +131,11 @@ FocusScope {
             onClicked: front.sent()
         }
 
-        // both keep their place, so that nothing moves when one of them comes
+        // room for both, so that nothing else moves when one of them comes. What there is stands directly below the field
         Column {
+            id: below
             width: parent.width
+            height: Math.max(implicitHeight, 64)
             topPadding: -8
             Letters {
                 id: letters
