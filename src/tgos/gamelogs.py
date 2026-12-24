@@ -505,7 +505,8 @@ def wine_said(lines: list[str], h: Heroic) -> WineCrash | None:
         c.known = c.own is False and (not name(c.program) or bool(NOT_THE_GAME.fullmatch(name(c.program))))
     c = max(crashes, key=lambda c: (c.own is True, c.own is None, c.line))
     # If another program of the game's ran on, it was a helper's crash, or the game's launcher ran on. Of an Unreal game the names tell: its starter Quail.exe runs beside Quail-Win64-Shipping.exe
-    alive = not name(c.program).endswith("-shipping.exe") and any(name(x) in games for x in c.others)
+    main = "-shipping.exe" if name(c.program).endswith("-shipping.exe") else ""
+    alive = any(name(x) in games and name(x).endswith(main) for x in c.others)
     others = [0] * (len(lines) + 1)                              # the lines about other crashes don't mean that the game went on
     for x in crashes:
         others[x.line] += 1

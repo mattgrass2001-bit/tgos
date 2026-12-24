@@ -1029,7 +1029,8 @@ def test_the_stop_button_wins_over_a_crash_that_wine_wrote_of(quail, lasted, aft
     assert w.cause == "stopped" and not w.notify and QUOTED in text
 
 
-@pytest.mark.parametrize("output", ((*wine("S:\\Quail\\helper.exe"), *["0150:fixme:win:something stub"] * 40), wine("S:\\Quail\\helper.exe", others=["Quail.exe"]), (*wine(), END, *["another start of it"] * 5)))
+@pytest.mark.parametrize("output", ((*wine("S:\\Quail\\helper.exe"), *["0150:fixme:win:something stub"] * 40), wine("S:\\Quail\\helper.exe", others=["Quail.exe"]),
+                                    wine("S:\\Quail\\Quail-Win64-Shipping.exe", others=["Quail.exe", "Quail-Win64-Shipping.exe"]), (*wine(), END, *["another start of it"] * 5)))
 def test_a_helper_that_crashed_is_not_the_games_end(quail, output):
     """The game went on, or it ran beside it, or that was another start in the same log."""
     quail.ran(title="Rocket League", lasted=100, output=output)
@@ -1060,13 +1061,18 @@ def test_a_crash_of_another_program_is_not_the_games(quail, program):
     assert w.cause == "unknown" and not w.notify and "crash" not in w.title and "ordinary crash" not in text
     assert f'wrote about {name}: "{FAULT}". ' + ("TGOS didn't find that program in the game's folder." if name == "xalia.exe" else "That isn't the game itself.") in text
     assert name not in text.partition("Details")[0] and "no crash report" not in text
+    for lasted in (100, 7200):
+        quail.ran(title="Fortnite", lasted=lasted, output=wine(program))
+        f, w, text = why(quail.home)
+        assert w.cause == "normal" and not w.save and f'wrote about {name}: "' in text and "no crash report" not in text and "looks like" not in text
 
 
 def test_a_game_that_was_removed_since(quail):
-    quail.ran(lasted=40, output=wine())
-    shutil.rmtree(quail.home / "Games/Heroic/Quail")
-    f, w, text = why(quail.home)
-    assert w.cause == "unknown" and not w.notify and "isn't the game" not in text and "TGOS didn't find that program in the game's folder." in text
+    for lasted in (40, 100):
+        quail.ran(lasted=lasted, output=wine())
+        shutil.rmtree(quail.home / "Games/Heroic/Quail")
+        f, w, text = why(quail.home)
+        assert not w.notify and "isn't the game" not in text and "no crash report" not in text and "TGOS didn't find that program in the game's folder." in text
 
 
 def test_the_memory_was_full_and_wine_wrote_of_a_crash(quail, kernel_log):  # noqa: F811

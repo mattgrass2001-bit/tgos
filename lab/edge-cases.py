@@ -7147,12 +7147,16 @@ def heroics_games_close(v: Edge):
         v.r.check(found["name"] == name_there and found["cause"] == cause and 0 <= began <= 10 and -2 <= ended <= 20,
                   f"`tgos why` names it, with the cause \"{found['cause']}\", the start {began:.0f} s after the button and the end {ended:.0f} s after the game's process was last seen: {found['name']}")
         v.r.check(not re.search(BLAMES, said.partition("\nDetails\n")[0]), "and it blames no anti-cheat and no check of this PC")      # below that stand the PC's checks, as TGOS's own
+        for _ in range(5 if title else 0):
+            if len(told(v)) > len(before):
+                break
+            wait(15)                                       # after six short starts within ten minutes a notice waits until the game has stayed closed for a minute
         titles = told(v)
         new = titles[len(before):]
         v.r.check(len(new) == 1 and re.fullmatch(title, new[0]) is not None if title else new == [], f"{'one notice says so' if title else 'no notice comes'}: {new}")
         before = titles
         v.picture(name)
-    wait(20)
+    wait(75)
     v.r.check((titles := told(v)) == before, f"and none came a second time: {titles}")
     names = v.answer("LC_ALL=de_DE.UTF-8 LANGUAGE=de PYTHONPATH=/usr/lib/tgos/src python3 -B -c 'from tgos import gamelogs; print(*sorted(x for x, n in gamelogs.shell_words() if n == 11), sep=\", \")'")
     v.r.check("Speicherzugriffsfehler" in names, f"on a PC in German the shell's word for a crash is known too: {names}")

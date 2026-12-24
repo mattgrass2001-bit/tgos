@@ -1489,6 +1489,8 @@ def in_a_line(f: Facts, w: Why) -> str:
     if f.signal is None:
         return ("Heroic doesn't note whether a game ended with an error, and this account couldn't read the system's list of crashes." if s.heroic else
                 "It left no error. TGOS can't see crashes of games whose launcher runs as a Flatpak." if s.flatpak else "It left no error, but this account couldn't read the system's list of crashes.") + said
+    if s.heroic and s.heroic.wine:                               # another program crashed, or one that TGOS didn't find in the game's folder
+        return f"Heroic doesn't note whether a game ended with an error. {wine_wrote(s)} If you didn't close the game, {LOOK[0].lower()}{LOOK[1:]}{said}"
     why = "it may have crashed without leaving a record: " if s.proton else ""               # Wine can catch the fault and end in order
     return ("Heroic doesn't note whether a game ended with an error. There's no crash report, so it looks like a normal end." if s.heroic else "It left no error and no crash report, so it looks like a normal end.") + (f" If you didn't close it, {why}{LOOK[0].lower()}{LOOK[1:]}" if why or f.timed and f.lasted <= EARLY else "") + said
 
