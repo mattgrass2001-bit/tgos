@@ -75,5 +75,5 @@ An independent review read the change, ran both programs on copies of the base's
 - Two planted faults passed the tests: a USB port with a number above 9, and a second `ntfsfix`. Each fails a test now.
 - This page and [D-440](../../../docs/decisions.md#d-440) said that nothing repairs NTFS by itself. The driver still closes the open journal of an older Windows when it mounts a disk.
 
-After the change was on the developer branch, four readers attacked it once more ([their record](../../edge-case-rounds/attack-1-built-in-disks.md)). They found no way in which root still changes a built-in disk with Windows. Two gaps and ten smaller points came out of it. The sentences above about the card that
+After the change was on the developer branch, four readers attacked it once more (E-935). They found no way in which root still changes a built-in disk with Windows. Two gaps and ten smaller points came out of it. The sentences above about the card that
 does not open, the library, the EFI partition and the three starts are from there. The build now also stops when another file of the base starts `ntfsfix` or names `remove_hiberfile`, and `vm/run.py` ends with an error when its VM did not run.
