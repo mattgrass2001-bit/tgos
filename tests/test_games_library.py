@@ -788,7 +788,7 @@ def test_no_text_says_that_no_match_was_recorded_once_one_was():
 
 def test_the_played_through_tooltip_is_a_whole_sentence():
     text = (REPO / "src/tgos/dashboard/app.py").read_text(encoding="utf-8")
-    assert "this way of playing is not\"" not in text and "\"entry of its own there.\"" in text
+    assert "this way of playing is not\"" not in text and "It has no entry of its own there.\"" in text
 
 
 # --- what publishers said about Secure Boot, a TPM or attestation (the list's trust_signals; E-107, D-095, D-096) ----------------------------

@@ -31,7 +31,8 @@ from . import plain, simple  # noqa: E402
 from . import updates as upd  # noqa: E402
 from .model import (BASIS, GATING_TEXT, PROVENANCE, STATUS_LABEL, CheckRow, DashboardModel, build_model,  # noqa: E402
                     lifetime_now, look_again, not_green, outdated, source_text)
-from .sources import ATTEST_RUN, gather, local_boot_id, measured_from_now, read_root_json, root_files, slept, tgos_command  # noqa: E402
+from .sources import (ATTEST_RUN, LIBRARY_SECONDS, LibraryRead, gather, local_boot_id, measured_from_now, read_root_json, root_files,  # noqa: E402
+                      slept, tgos_command)
 
 APP_ID = "org.tgos.Dashboard"
 # Own symbolic icons (src/tgos/dashboard/icons): identical on GNOME (Adwaita) and KDE (Breeze) icon themes.
@@ -41,15 +42,18 @@ STATUS_ICON = {"pass": "tgos-status-pass-symbolic", "fail": "tgos-status-fail-sy
 STATUS_CSS = {"pass": "success", "fail": "error", "warn": "warning", "unknown": "dim-label", "n/a": "dim-label"}
 WATCH_SECONDS = 10               # between two looks at whether an open window still tells the truth (KI-205)
 PAGES = (("overview", "Overview", "security-high-symbolic"), ("checks", "All checks", "view-list-symbolic"),
-         ("games", "Games", "input-gaming-symbolic"), ("updates", "Updates", "tgos-updates-symbolic"),
+         ("games", "Games", "tgos-games-symbolic"), ("updates", "Updates", "tgos-updates-symbolic"),
          ("problems", "Problems", "tgos-problems-symbolic"), ("attestation", "Attestation", "network-server-symbolic"))
 
-NARROW = {True: "max-width: 1080sp", False: "max-width: 880sp"}          # Advanced view or not: below this width the header bar has no room for the names of the pages
+PUBLISHER_LOOK = {"verified": "pass", "platform": "warn", "pending": "warn", "blocked": "fail", "untested": "unknown", "unknown": "unknown"}
+NARROW = {True: 1080, False: 880}                                       # Advanced view or not: below this width the header bar has no room for the names of the pages
 SMALLEST = {True: 650, False: 480}
 UPDATES_AGAIN = 15               # seconds between two looks at a running update, while the Updates page is on the screen
 FULL = 10_000_000                # bytes: with less room than this on the disk, a report may not be saved
 STEPS = "What you can do"        # the heading of the steps in a report, and ...
 DETAILS = "Details"              # the heading of a report's technical part (tgos.whygame, tgos.graphics, tgos-crash-report)
+FADE = 180                       # milliseconds in which a page changes into its new state
+READING = "Looking for your games. A disk that was asleep takes a few seconds."
 LIBRARY_NOTE = re.compile(r"Your game libraries |Only Steam's games are shown")           # how a note of sources.read_library_in_time begins
 
 CSS = """
@@ -76,6 +80,9 @@ CSS = """
 .tgos-section-note { font-size: 0.92em; }
 .tgos-hero-title { font-size: 1.45em; font-weight: 800; }
 .tgos-read .subtitle { font-size: 1em; opacity: 1; }
+button.tgos-working:disabled { filter: none; opacity: 1; }
+@keyframes tgos-bone { from { opacity: 1; } to { opacity: 0.4; } }
+.tgos-bone { background-color: alpha(currentColor, 0.14); border-radius: 6px; animation: tgos-bone 0.8s ease-in-out infinite alternate; }
 .tgos-dark .tgos-basis-measured { color: #99c1f1; }
 .tgos-dark .tgos-basis-runtime { color: #f8e45c; }
 .tgos-dark .tgos-basis-tpm { color: #dc8add; }
@@ -167,12 +174,19 @@ def card(*children, spacing: int = 6, css: str = "") -> Gtk.Box:
     return b
 
 
+def headline(icon: Gtk.Widget, *words: Gtk.Widget, badges=()) -> Gtk.Box:
+    """The top of a card. The badges stand below the words: beside them they would make the window wider than a small screen where the letters are large."""
+    below = hbox(6, *badges)
+    below.set_margin_top(4)
+    icon.set_valign(Gtk.Align.START)
+    said = vbox(2, *words, below if badges else None)
+    said.set_hexpand(True)
+    return hbox(12, icon, said)
+
+
 def info_card(title: str, status: str, text: str, lines: list[str], notes: list[dict], note: str) -> Gtk.Box:
     """A card for what `tgos status` only shows (the TPM, the board): a head line, extra lines, each note with its sources, the note."""
-    head = hbox(10, status_icon({"warn": "warn", "info": "n/a"}.get(status, "unknown"), 24),
-                vbox(2, label(title, "tgos-tile-title"), label(text)))
-    head.append(Gtk.Box(hexpand=True))
-    head.append(provenance_badge("local"))
+    head = headline(status_icon({"warn": "warn", "info": "n/a"}.get(status, "unknown"), 24), label(title, "tgos-tile-title"), label(text), badges=[provenance_badge("local")])
     parts = [head] + [label(line, "tgos-mono") for line in lines]
     for n in notes:
         parts.append(hbox(8, status_icon("warn" if n["level"] == "warn" else "n/a", 16), label(n["text"])))
@@ -199,7 +213,32 @@ def marked(text: str) -> str:
 def rich_label(markup: str) -> Gtk.Label:
     lb = label("", selectable=True)
     lb.set_markup(markup)
+    lb.connect("activate-link", lambda w, address: open_link(w, address))
     return lb
+
+
+def link_button(address: str, text: str) -> Gtk.LinkButton:
+    b = Gtk.LinkButton.new_with_label(address, text)
+    b.set_halign(Gtk.Align.START)
+    b.connect("activate-link", lambda w: open_link(w, address))
+    return b
+
+
+def open_link(w: Gtk.Widget, address: str) -> bool:
+    """In the browser, and with a word on the screen at once: a browser takes seconds, and a new TGOS has none (KDE and GTK then do nothing at all)."""
+    window = w.get_root()
+    if not Gio.AppInfo.get_default_for_uri_scheme("https"):
+        window.alert("There's no web browser yet", f"Get one from the app store, then try again. The page is:\n\n{address}")
+        return True
+
+    def opened(launcher, res):
+        try:
+            launcher.launch_finish(res)
+        except GLib.Error as exc:
+            window.alert("The page couldn't be opened", f"In technical words: {exc.message}\n\nThe page is:\n\n{address}")
+    window.toast("Opening the page in your browser.")
+    Gtk.UriLauncher.new(address).launch(window, None, opened)
+    return True
 
 
 def with_margins(widget: Gtk.Widget, size: int) -> Gtk.Widget:
@@ -254,6 +293,41 @@ def help_group(entries: list[tuple[str, str]]) -> Adw.PreferencesGroup:
     return g
 
 
+def spinner(size: int = 16) -> Gtk.Widget:
+    turning = Adw.Spinner() if hasattr(Adw, "Spinner") else Gtk.Spinner(spinning=True)
+    turning.set_size_request(size, size)
+    turning.set_valign(Gtk.Align.CENTER)
+    return turning
+
+
+def bone(width: int, height: int) -> Gtk.Box:
+    b = Gtk.Box(valign=Gtk.Align.CENTER, halign=Gtk.Align.START)
+    b.set_size_request(width, height)
+    b.add_css_class("tgos-bone")
+    return b
+
+
+def waiting_group(title: str, text: str, rows: int) -> Adw.PreferencesGroup:
+    """The shape of a list whose content is on its way."""
+    g = group(title, text)
+    for i in range(rows):
+        row = Adw.PreferencesRow()
+        row.set_activatable(False)
+        row.set_focusable(False)
+        row.set_child(with_margins(hbox(12, bone(20, 20), vbox(8, bone(150 + 40 * (i % 3), 12), bone(330 - 50 * (i % 2), 10))), 12))
+        row.update_property([Gtk.AccessibleProperty.LABEL], [text])
+        g.add(row)
+    return g
+
+
+def children(w: Gtk.Widget) -> list[Gtk.Widget]:
+    found, c = [], w.get_first_child()
+    while c:
+        found.append(c)
+        c = c.get_next_sibling()
+    return found
+
+
 def note_card(look: str, text: str, *more: Gtk.Widget) -> Gtk.Box:
     words = rich_label(marked(text))
     words.set_hexpand(True)
@@ -305,6 +379,16 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.model: DashboardModel | None = None
         self.status_override: dict | None = None
         self.busy = self.checking = False               # checking: ... with a check of this PC
+        self.doing = ""                                 # which button's work keeps the window busy: that button says so
+        self.works: dict[str, list] = {}                # the buttons on each page that start something: (button, words, what it does, allowed)
+        self.came_from: tuple = ("", None)              # where the keyboard was when the window became busy
+        self.building = ""                              # the page that is being built
+        self.hero: Gtk.Label | None = None              # the text at the top of the simple Overview: another one while a check runs
+        self.inputs = None
+        self.library, self.library_note = None, ""      # the player's games, as they were read last
+        self.library_read: LibraryRead | None = None
+        self.library_waits = False                      # nobody has said yet what is in it: the page shows the shape of the list
+        self.library_timer = 0
         self.built_at: float | None = None
         self.files: tuple = ()                          # what root's files looked like when the pages were built
         self.slept = 0.0                                # ... and how long the PC had slept
@@ -334,15 +418,24 @@ class DashboardWindow(Adw.ApplicationWindow):
         # others together, then froze the window at each refresh, button and return to it (E-312).
         self.stack.set_hhomogeneous(False)
         self.stack.set_vhomogeneous(False)
-        switcher = Adw.ViewSwitcher()
-        switcher.set_stack(self.stack)
-        switcher.set_policy(Adw.ViewSwitcherPolicy.WIDE)
-        header.set_title_widget(switcher)
-        self.refresh_btn = Gtk.Button.new_from_icon_name("view-refresh-symbolic")
+        if hasattr(self.stack, "set_enable_transitions"):
+            self.stack.set_enable_transitions(True)
+        if hasattr(Adw, "InlineViewSwitcher"):
+            self.switcher = Adw.InlineViewSwitcher(display_mode=Adw.InlineViewSwitcherDisplayMode.LABELS)
+            self.switcher.add_css_class("flat")
+        else:
+            self.switcher = Adw.ViewSwitcher()
+            self.switcher.set_policy(Adw.ViewSwitcherPolicy.WIDE)
+        self.switcher.set_stack(self.stack)
+        header.set_title_widget(self.switcher)
+        self.refresh_btn = Gtk.Button()
+        self.refresh_look = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=FADE)
+        self.refresh_look.add_named(Gtk.Image.new_from_icon_name("view-refresh-symbolic"), "ready")
+        self.refresh_look.add_named(spinner(), "working")
+        self.refresh_btn.set_child(self.refresh_look)
+        self.refresh_btn.add_css_class("image-button")
         self.refresh_btn.connect("clicked", lambda *_: self.on_refresh())
         header.pack_start(self.refresh_btn)
-        self.spinner = Gtk.Spinner()
-        header.pack_start(self.spinner)
         self.menu_btn = Gtk.MenuButton(icon_name="open-menu-symbolic")
         self.menu_btn.set_tooltip_text("Actions")
         header.pack_end(self.menu_btn)
@@ -352,7 +445,8 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.view_switch.set_tooltip_text("Show every check with its technical details")
         word = Gtk.Label.new_with_mnemonic("_Advanced")
         word.set_mnemonic_widget(self.view_switch)                   # its name for a screen reader, and Alt+A
-        header.pack_end(hbox(8, word, self.view_switch))
+        self.view_box = hbox(8, word, self.view_switch)
+        header.pack_end(self.view_box)
         self.view_switch.connect("notify::active", lambda *_: self.on_view(self.view_switch.get_active()))
         self.toolbar.add_top_bar(header)
 
@@ -363,18 +457,22 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.toolbar.add_top_bar(self.stale_banner)
 
         self.pages: dict[str, Gtk.ScrolledWindow] = {}
+        self.holders: dict[str, Gtk.Stack] = {}                     # in each page: the old state fades into the new one
         self.stack_pages: dict[str, Adw.ViewStackPage] = {}
         for name, title, icon in PAGES:
             sw = Gtk.ScrolledWindow()
-            sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-            self.pages[name] = sw
+            sw.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)        # sideways only where very large letters leave no other way
+            holder = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=FADE, hhomogeneous=False, vhomogeneous=False)
+            holder.connect("notify::transition-running", lambda h, _p: self.tidy(h))
+            sw.set_child(holder)
+            self.pages[name], self.holders[name] = sw, holder
             self.stack_pages[name] = self.stack.add_titled_with_icon(sw, name, title, icon)
         self.toolbar.set_content(self.stack)
         bottom = Adw.ViewSwitcherBar()
         bottom.set_stack(self.stack)
         self.toolbar.add_bottom_bar(bottom)
         # A window too narrow for the pages' names beside the switch shows them at its lower edge.
-        self.narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse(NARROW[self.advanced]))
+        self.narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse(f"max-width: {NARROW[self.advanced]}px"))
         self.narrow.add_setter(header, "show-title", False)
         self.narrow.add_setter(bottom, "reveal", True)
         self.add_breakpoint(self.narrow)
@@ -393,6 +491,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.apply_view()
         self.reload()
         self.connect("notify::is-active", lambda *_: self.on_return())
+        self.get_settings().connect("notify::gtk-font-name", lambda *_: GLib.timeout_add(150, lambda: self.fit()))          # when the letters have changed
         GLib.timeout_add_seconds(WATCH_SECONDS, self.watch)
         self.stack.connect("notify::visible-child-name", lambda *_: self.page_changed())
         self.show_page(getattr(args, "page", None))
@@ -417,8 +516,17 @@ class DashboardWindow(Adw.ApplicationWindow):
         menu.append("Restart into General (developer) mode" if self.advanced else "Restart into General mode", "win.mode-general")
         menu.append("About", "win.about")
         self.menu_btn.set_menu_model(menu)
-        self.narrow.set_condition(Adw.BreakpointCondition.parse(NARROW[self.advanced]))
-        self.set_size_request(SMALLEST[self.advanced], 360)          # with a breakpoint the window no longer asks its content for the smallest width
+        self.fit()
+
+    def fit(self):
+        """How wide the window must be for the names of the pages in the header bar, and for the window at all, with the letters as large as they are:
+        KDE's font size changes neither `px` nor `sp`."""
+        def wide(w: Gtk.Widget) -> int:
+            return w.measure(Gtk.Orientation.HORIZONTAL, -1)[1]
+        beside = sum(wide(w) for w in (self.refresh_btn, self.view_box, self.menu_btn)) + 180                 # with the window's own buttons and icon
+        self.narrow.set_condition(Adw.BreakpointCondition.parse(f"max-width: {max(NARROW[self.advanced], wide(self.switcher) + 2 * beside - 200)}px"))
+        # With a breakpoint the window no longer asks its content for the smallest width.
+        self.set_size_request(max(SMALLEST[self.advanced], beside), 360)
 
     def on_view(self, advanced: bool, keep: bool = True):
         """The switch in the header bar. The choice is kept for this person's next starts, except where a page was asked for that only the Advanced view has."""
@@ -438,6 +546,61 @@ class DashboardWindow(Adw.ApplicationWindow):
             GLib.idle_add(self.go_back_to, {"overview": 0.0, "games": 0.0})             # they are other pages now: from their top
         self.view_switch.grab_focus()
 
+    # ---- the player's games: read beside the window, which never waits for a disk ---------------------------------
+    def read_library(self):
+        a = self.args
+        if getattr(a, "no_library", False) or not (getattr(a, "library_home", None) or os.geteuid() != 0):
+            return
+        if self.library_read is None or not self.library_read.running():       # one that still waits for its disk is not joined by a second
+            self.library_read = LibraryRead(getattr(a, "library_home", None), lambda: GLib.idle_add(self.library_ended))
+        self.library_waits = True
+        if self.library_timer:
+            GLib.source_remove(self.library_timer)
+        self.library_timer = GLib.timeout_add(int(LIBRARY_SECONDS * 1000), self.library_late)
+
+    def library_late(self) -> bool:
+        """It takes long: say so. What it finds comes onto the page all the same when it is there."""
+        self.library_timer = 0
+        self.library_known()
+        return False
+
+    def library_ended(self) -> bool:
+        if self.library_read is not None and not self.library_read.running():
+            if self.library_timer:
+                GLib.source_remove(self.library_timer)
+                self.library_timer = 0
+            self.library_known()
+        return False
+
+    def library_known(self):
+        before = (self.library, self.library_note)
+        lib, note = self.library_read.answer(LIBRARY_SECONDS)
+        if lib is not None or not self.library_read.running():       # while a slow disk is read again, the games it had stay on the page
+            self.library = lib
+        self.library_note, self.library_waits = note, False
+        if self.library is None or before != (self.library, self.library_note):
+            self.show_library()
+
+    def show_library(self):
+        if self.inputs is None:
+            return
+        self.inputs.now = self.args.now if self.args.now is not None else self.built_at           # the same moment: only the games are new
+        self.model = build_model(self.with_library(self.inputs))
+        self.simple = simple.build(self.model)
+        for name in ("overview", "games"):                           # the Advanced overview has the note
+            if name in self.shown():
+                self.render_page(name)
+
+    def with_library(self, inp):
+        inp.library = self.library
+        inp.source_notes = [n for n in inp.source_notes if not LIBRARY_NOTE.match(n)] + ([self.library_note] if self.library_note else [])
+        return inp
+
+    def on_library_again(self):
+        self.read_library()
+        self.library_note = ""
+        self.show_library()
+
     # ---- data ---------------------------------------------------------------------------------------------------
     def _apply_dark(self):
         if Adw.StyleManager.get_default().get_dark():
@@ -453,10 +616,12 @@ class DashboardWindow(Adw.ApplicationWindow):
         inp = gather(a.status_file, a.games, a.attestation_file, a.attestation_conf,
                      status_override=self.status_override if not a.status_file else None,
                      env_run_dir=getattr(a, "testing_env_run_dir", False), library_home=getattr(a, "library_home", None),
-                     read_library=not getattr(a, "no_library", False))
+                     read_library=False)
         if a.now is not None:
             inp.now = a.now
-        self.model = build_model(inp)
+        self.inputs = inp
+        self.read_library()
+        self.model = build_model(self.with_library(inp))
         self.built_at = time.time()
         self.render()
 
@@ -506,6 +671,10 @@ class DashboardWindow(Adw.ApplicationWindow):
             place = self.pages["problems"].get_vadjustment().get_value()
             self.render_page("problems")
             GLib.idle_add(self.go_back_to, {"problems": place})
+
+    def ages_now(self):
+        if self.args.now is None and not self.args.status_file:
+            self.tell_ages(time.time())
 
     def tell_ages(self, now: float):
         m = self.model
@@ -596,20 +765,18 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.virtual_banner.set_revealed(bool(m.platform.is_virtual) or (not self.advanced and bool(virtual)))
         self.stale_banner.set_title(old)
         self.show_old_banner()
-        for aid, name in (("attest", "attest"), ("mode_protected", "mode-protected"), ("mode_general", "mode-general")):
-            st = self.action_state(aid)
-            self.lookup_action(name).set_enabled(bool(st and st.enabled) and not self.busy)
-        self.refresh_btn.set_sensitive(not self.busy)
-        self.source_label = self.lifetime_row = None
+        self.show_work()
+        self.source_label = self.lifetime_row = self.hero = None
         for name in self.pages:
             if name in self.shown():
                 self.render_page(name)
             else:                                  # nobody can open it: do not build it, and keep nothing on it that is getting old
-                self.pages[name].set_child(None)
+                for old in children(self.holders[name]):
+                    self.holders[name].remove(old)
                 self.page_content.pop(name, None)
-        if self.args.now is None and not self.args.status_file:
-            self.tell_ages(time.time())            # the pages are built again without reading again too: after a check that failed, for the other view
-        self.refresh_btn.grab_focus()
+                self.works.pop(name, None)
+        self.ages_now()                            # the pages are built again without reading again too: for the other view
+        self.focus_back()
 
     def show_old_banner(self):
         """The line above the pages that says that the result is old or missing. The simple Overview says it itself, with the same button."""
@@ -627,6 +794,9 @@ class DashboardWindow(Adw.ApplicationWindow):
                  "updates": self.build_updates, "problems": self.build_problems, "attestation": self.build_attestation}[name]
         if not self.advanced:
             build = {"overview": self.build_simple_overview, "games": self.build_simple_games}.get(name, build)
+        holder, before = self.holders[name], self.page_content.get(name)
+        way, place = self.way_to_focus(before), self.pages[name].get_vadjustment().get_value()
+        self.building, self.works[name] = name, []
         try:
             build(content)
         except Exception as exc:  # noqa: BLE001 - any program of the player can write into the folder this page reads: the security pages open all the same
@@ -638,8 +808,102 @@ class DashboardWindow(Adw.ApplicationWindow):
         clamp.set_maximum_size(1160 if self.advanced else 860)
         clamp.set_tightening_threshold(900 if self.advanced else 700)
         clamp.set_child(content)
-        self.pages[name].set_child(clamp)
         self.page_content[name] = clamp
+        holder.add_child(clamp)
+        holder.set_visible_child(clamp)
+        if not holder.get_transition_running():
+            self.tidy(holder)
+        if before is not None:
+            self.focus_again(clamp, way)
+            if place:
+                GLib.idle_add(self.go_back_to, {name: place})
+
+    def tidy(self, holder: Gtk.Stack):
+        """The old state of a page goes when the new one has taken its place."""
+        if holder.get_transition_running():
+            return
+        for old in children(holder):
+            if old is not holder.get_visible_child():
+                holder.remove(old)
+
+    def way_to_focus(self, page: Gtk.Widget | None) -> list[tuple[int, str]] | None:
+        """Where on the page the keyboard is: at each step down the number of the part and what it is. None if it is somewhere else."""
+        at, way = self.get_focus() if page is not None else None, []
+        while at and at is not page:
+            up = at.get_parent()
+            if not up:
+                return None
+            way.insert(0, (children(up).index(at), self.said_on(at)))
+            at = up
+        return way if at else None
+
+    def focus_again(self, page: Gtk.Widget, way: list[tuple[int, str]] | None):
+        """The page was built again: the keyboard stays on the same row or button. If that is gone, it is on none, and never on another button."""
+        at = page
+        for i, says in way or []:
+            below = children(at)
+            if i >= len(below) or self.said_on(below[i]) != says:
+                return
+            at = below[i]
+        if way:
+            at.grab_focus()
+
+    def focus_back(self):
+        """A button that cannot be pressed for a while loses the keyboard. Afterwards it is back where it was, or at the button that every view has."""
+        name, way = self.came_from
+        if self.get_focus() is None and way and name in self.page_content:
+            self.focus_again(self.page_content[name], way)
+        if self.get_focus() is None:
+            self.refresh_btn.grab_focus()
+
+    def said_on(self, w: Gtk.Widget) -> str:
+        return f"{type(w).__name__} {w.get_label() if isinstance(w, Gtk.Button) else w.get_title() if isinstance(w, Adw.PreferencesRow) else ''}"
+
+    # what a press starts, and how the button says that it was taken
+    def work_button(self, text: str, does: str, then, allowed: bool = True) -> Gtk.Button:
+        """A button for something that takes a moment. While its work runs it turns, and no button starts anything else."""
+        b = Gtk.Button(label=text)
+        b.set_halign(Gtk.Align.START)
+        b.connect("clicked", lambda *_: then())
+        one = (b, text, does, allowed)
+        self.works[self.building].append(one)
+        self.show_button(one)
+        return b
+
+    def show_button(self, one: tuple):
+        b, text, does, allowed = one
+        b.set_sensitive(allowed and not self.busy)
+        if self.busy and self.doing == does:
+            come = Gtk.Revealer(transition_type=Gtk.RevealerTransitionType.SLIDE_RIGHT, transition_duration=FADE)
+            turning = spinner()
+            turning.set_margin_end(8)
+            come.set_child(turning)
+            b.set_child(hbox(0, come, Gtk.Label(label=text)))
+            b.add_css_class("tgos-working")
+            b.update_property([Gtk.AccessibleProperty.LABEL], [f"{text}: working"])
+            come.set_reveal_child(True)
+        elif b.has_css_class("tgos-working"):
+            b.remove_css_class("tgos-working")
+            b.set_label(text)
+            b.update_property([Gtk.AccessibleProperty.LABEL], [text])
+
+    def show_work(self):
+        for aid, name in (("attest", "attest"), ("mode_protected", "mode-protected"), ("mode_general", "mode-general")):
+            st = self.action_state(aid)
+            self.lookup_action(name).set_enabled(bool(st and st.enabled) and not self.busy)
+        self.refresh_btn.set_sensitive(not self.busy)
+        self.refresh_look.set_visible_child_name("working" if self.busy else "ready")
+        (self.refresh_btn.add_css_class if self.busy else self.refresh_btn.remove_css_class)("tgos-working")
+        for page in self.works.values():
+            for one in page:
+                self.show_button(one)
+        if self.hero is not None:
+            self.hero.set_text(self.hero_text())
+
+    def hero_text(self) -> str:
+        """"Press "Check now"" beside a button that is grey is a step that nobody can take."""
+        s = self.simple
+        return s.text if not self.checking else re.sub(f'Press "{simple.AGAIN}"\\. It takes a few seconds\\.|Check now to see where it stands\\.', "Checking this PC now. It takes a few seconds.", s.text)
 
     # the simple view: what simple.py says, drawn
     def code_label(self, x: simple.Item) -> Gtk.Label | None:
@@ -674,25 +938,28 @@ class DashboardWindow(Adw.ApplicationWindow):
 
     def build_simple_overview(self, box: Gtk.Box):
         s = self.simple
-        title = label(s.title, "tgos-hero-title", STATUS_CSS.get(s.look, "") if s.look in ("pass", "fail") else "")
-        text = s.text if not self.checking else re.sub(f'Press "{simple.AGAIN}"\\. It takes a few seconds\\.|Check now to see where it stands\\.', "Checking this PC now. It takes a few seconds.", s.text)
-        parts = [hbox(14, status_icon(s.look, 40), title), label(text)]
+        self.hero = label(self.hero_text())
+        look = status_icon(s.look, 48)
+        if s.look == "pass":                       # everything is fine: TGOS's own shield, in its colors
+            look = Gtk.Image.new_from_icon_name(APP_ID)
+            look.set_pixel_size(64)
+            look.set_tooltip_text(STATUS_LABEL["pass"])
+        look.set_valign(Gtk.Align.START)
+        parts = [label(s.title, "tgos-hero-title"), self.hero]
         b = None
         if s.button == "protected" and (st := self.action_state("mode_protected")) and st.enabled:
-            b = Gtk.Button(label=simple.TO_PROTECTED)
-            b.connect("clicked", lambda *_: self.on_mode("protected"))
+            b = self.work_button(simple.TO_PROTECTED, "mode-protected", lambda: self.on_mode("protected"))
         elif s.button:
-            b = Gtk.Button(label=simple.AGAIN)
-            b.connect("clicked", lambda *_: self.on_refresh())
+            b = self.work_button(simple.AGAIN, "check", self.on_refresh)
         if b is not None:
             b.add_css_class("suggested-action")
-            b.set_halign(Gtk.Align.START)
-            b.set_sensitive(not self.busy)
             parts.append(b)
         if when := simple.checked_text(self.model.source, self.built_at):
             self.source_label = label(when, "dim-label", "tgos-section-note")
             parts.append(self.source_label)
-        box.append(card(*parts, spacing=12, css="tgos-verdict"))
+        words = vbox(8, *parts)
+        words.set_hexpand(True)
+        box.append(with_margins(hbox(20, look, words), 6))
         attention = [x for x in s.attention if not LIBRARY_NOTE.match(x.title)]             # it stands on the page Games
         if attention:
             g = group("What needs your attention")
@@ -706,6 +973,8 @@ class DashboardWindow(Adw.ApplicationWindow):
             for x in s.parts:
                 g.add(self.item_row(x))
             box.append(g)
+        elif self.checking:
+            box.append(waiting_group("What was checked", "Checking this PC.", 5))
         if s.notes:
             g = group(plain.NOTES_TITLE, simple.about_notes(s.notes))
             for x in s.notes:
@@ -722,6 +991,8 @@ class DashboardWindow(Adw.ApplicationWindow):
         if gv.untrusted:                           # KI-106: any program of this user can choose the list
             box.append(card(hbox(10, status_icon("fail", 20), label(f"This isn't TGOS's own list of games: it was chosen with {gv.untrusted}. Don't rely on this page.")), css="tgos-tile"))
         lib = gv.library
+        if not lib.read and self.library_waits:
+            box.append(waiting_group("Your games on this PC", READING, 3))
         if lib.read:
             yours = group("Your games on this PC", lib.message)
             for gm in (x for x in gv.items if x.on_this_pc):
@@ -738,7 +1009,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             what = "Only Steam's games are shown. The games of the other launchers" if lib.read else "Your games"
             why = " in time. Their disk was probably asleep, or it isn't connected." if "took longer" in note else f". In technical words: {note}"
             b = Gtk.Button(label="Try again")
-            b.connect("clicked", lambda *_: self.reload())
+            b.connect("clicked", lambda *_: self.on_library_again())
             b.set_halign(Gtk.Align.START)
             box.append(note_card("unknown", f"{what} couldn't be read{why}", b))
         g = group("All games on this list" if gv.untrusted else "All games on TGOS's list", "Click a line to see the games.")
@@ -746,6 +1017,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             row = details_row(head.title, head.text, head.look)
             for x in games:
                 row.add_row(action_row(x.title, x.text))
+            self.keep_open(row, f"games {head.title}")
             g.add(row)
         box.append(g)
         for p in gv.problems:
@@ -759,14 +1031,9 @@ class DashboardWindow(Adw.ApplicationWindow):
             st = {"error": "fail", "warning": "warn"}.get(n.level, "unknown")
             box.append(card(hbox(10, status_icon(st, 20), label(n.text)), css="tgos-tile"))
         v = m.verdict
-        head = hbox(10, status_icon(v.status, 32),
-                    vbox(2, label("Easy Anti-Cheat Linux v2 platform requirements", "tgos-tile-title"),
-                         label(v.label, "tgos-verdict-label", STATUS_CSS.get(v.status, ""))))
-        head.append(Gtk.Box(hexpand=True))
-        head.append(provenance_badge("local"))
-        if v.virtual:
-            head.append(flag_badge("VIRTUAL MACHINE", "tgos-virtual", m.platform.banner))
-        parts = [head]
+        parts = [headline(status_icon(v.status, 32), label("Easy Anti-Cheat Linux v2 platform requirements", "tgos-tile-title"),
+                          label(v.label, "tgos-verdict-label", STATUS_CSS.get(v.status, "")),
+                          badges=[provenance_badge("local")] + ([flag_badge("VIRTUAL MACHINE", "tgos-virtual", m.platform.banner)] if v.virtual else []))]
         if v.failing:
             parts.append(label("Failing: " + "; ".join(f"{f['id']} {f['title']}" for f in v.failing), "error"))
         if v.unknown or v.not_evaluated:
@@ -780,21 +1047,16 @@ class DashboardWindow(Adw.ApplicationWindow):
 
         # boot mode
         md = m.mode
-        mode_head = hbox(10, status_icon(md.status, 24),
-                         vbox(2, label("Current boot mode", "tgos-tile-title"), label(md.label, "title-3")))
-        mode_head.append(Gtk.Box(hexpand=True))
-        mode_head.append(basis_badge("measured", "MEASURED", BASIS["measured"][2]))
-        mode_head.append(provenance_badge("local"))
-        btns = hbox(8)
+        mode_head = headline(status_icon(md.status, 24), label("Current boot mode", "tgos-tile-title"), label(md.label, "title-3"),
+                             badges=[basis_badge("measured", "MEASURED", BASIS["measured"][2]), provenance_badge("local")])
+        btns = vbox(8)
         reasons = []
         for target in ("protected", "general"):
             st = self.action_state(f"mode_{target}")
-            b = Gtk.Button(label=st.label if st else target)
-            b.set_sensitive(bool(st and st.enabled) and not self.busy)
+            b = self.work_button(st.label if st else target, f"mode-{target}", lambda t=target: self.on_mode(t), bool(st and st.enabled))
             b.set_tooltip_text(st.reason if st else "")
             if target == "protected" and st and st.enabled:
                 b.add_css_class("suggested-action")
-            b.connect("clicked", lambda _b, t=target: self.on_mode(t))
             btns.append(b)
             if st and not st.enabled and st.reason not in reasons:
                 reasons.append(st.reason)
@@ -903,6 +1165,8 @@ class DashboardWindow(Adw.ApplicationWindow):
             box.append(label(f"Game list problem: {p}", "warning"))
         # Your games first: the listed games of this user's libraries (Steam and the other launchers), with the same advice as `tgos games` (tgos.games.advice).
         lib = gv.library
+        if not lib.read and self.library_waits:
+            box.append(waiting_group("Your games on this PC", READING, 3))
         if lib.read:
             # the same colours as the review status below: only a recorded whole match is green
             advice_status = {"verified": "pass", "open": "warn", "pending": "warn", "windows": "fail", "unknown": "unknown"}
@@ -919,65 +1183,80 @@ class DashboardWindow(Adw.ApplicationWindow):
             for p in lib.problems:
                 yours.add(action_row("Couldn't read", p, "unknown"))
             box.append(yours)
-        pub_status = {"verified": "pass", "platform": "warn", "pending": "warn", "blocked": "fail", "untested": "unknown",
-                      "unknown": "unknown"}
+        g = group("Every game on this list" if gv.untrusted else "Every game on TGOS's list", "Click a game to see what its publisher said and what was measured on this PC.")
         for gm in gv.items:
-            ac = ", ".join(gm.anti_cheat_names) or "no anti-cheat listed"
-            g = group(gm.title, f"{gm.publisher} - anti-cheat: {ac}")
+            row = details_row(gm.title, f"{gm.publisher} - anti-cheat: {', '.join(gm.anti_cheat_names) or 'no anti-cheat listed'}. {gm.publisher_status_label}",
+                              PUBLISHER_LOOK.get(gm.publisher_status_kind, "unknown"))
             if gm.on_this_pc and gm.played_through:
-                g.set_header_suffix(flag_badge("PLAYED THROUGH A GAME ON THIS PC", "tgos-installed",
-                                               f"Played through {gm.played_through}, which is in your Steam library. It has no "
-                                               "entry of its own there."))
+                row.add_suffix(flag_badge("PLAYED THROUGH A GAME ON THIS PC", "tgos-installed",
+                                          f"Played through {gm.played_through}, which is in your Steam library. It has no entry of its own there."))
             elif gm.on_this_pc:
-                g.set_header_suffix(flag_badge("ON THIS PC", "tgos-installed", "Found in your game library"))
-            pr = action_row("Platform readiness on this machine", gm.platform.label, gm.platform.status)
-            pr.add_suffix(provenance_badge("local"))
-            if gm.virtual_platform and gm.platform.state in ("satisfied", "not_satisfied", "not_evaluated"):
-                pr.add_suffix(flag_badge("VIRTUAL MACHINE", "tgos-virtual", self.model.platform.banner))
-            g.add(pr)
-            if gm.attested is not None:
-                ar = action_row("Platform readiness (remote attestation)", gm.attested.label, gm.attested.status)
-                ar.add_suffix(provenance_badge("verifier"))
-                g.add(ar)
-            pub = action_row("Publisher authorization / review status", gm.publisher_status_label,
-                             pub_status.get(gm.publisher_status_kind, "unknown"))
-            pub.add_suffix(label(gm.publisher_status, "dim-label", "tgos-mono", wrap=False))
-            g.add(pub)
-            if gm.blocker:
-                g.add(action_row("Why", gm.blocker))
-            for t in gm.trust:          # D-096: the publisher's words from the game list, then what tgos status measured here
-                g.add(action_row(f"Publisher on {', '.join(t.signal_names)}: {t.label}",
-                                 f"{t.by}, {t.date}: {t.said} Source: {t.source}"))
-                tr = action_row(f"This PC, for {', '.join(t.signal_names)}", f"{t.this_pc} {t.meaning}", t.this_pc_status)
-                tr.add_suffix(provenance_badge("local"))
-                g.add(tr)
-            if not gm.profile:
-                prof = "none"
-            elif gm.profile_title and gm.profile_title != gm.profile:
-                prof = f"{gm.profile_title} ({gm.profile})"
+                row.add_suffix(flag_badge("ON THIS PC", "tgos-installed", "Found in your game library"))
+            self.fill_when_opened(row, lambda row, gm=gm: self.add_game(row, gm))
+            if self.args.screenshot:                          # a picture shows all there is
+                row.set_expanded(True)
             else:
-                prof = gm.profile
-            req = ", ".join(gm.platform.required)
-            g.add(action_row("Requirement profile", prof + (f": {req}" if req else "")))
-            meta = f"Last reviewed {gm.last_reviewed}" + (("; sources: " + " ".join(gm.sources)) if gm.sources else "")
-            g.add(action_row("Review", meta))
-            box.append(g)
+                self.keep_open(row, f"game {gm.id}")
+            g.add(row)
+        box.append(g)
+
+    def fill_when_opened(self, row: Adw.ExpanderRow, fill):
+        """What stands in the row is made when somebody opens it: 124 games with all their lines took seconds to lay out."""
+        filled = []
+
+        def opened(*_):
+            if row.get_expanded() and not filled:
+                filled.append(True)
+                fill(row)
+        row.connect("notify::expanded", opened)
+
+    def add_game(self, g: Adw.ExpanderRow, gm):
+        pr = action_row("Platform readiness on this machine", gm.platform.label, gm.platform.status)
+        pr.add_suffix(provenance_badge("local"))
+        if gm.virtual_platform and gm.platform.state in ("satisfied", "not_satisfied", "not_evaluated"):
+            pr.add_suffix(flag_badge("VIRTUAL MACHINE", "tgos-virtual", self.model.platform.banner))
+        g.add_row(pr)
+        if gm.attested is not None:
+            ar = action_row("Platform readiness (remote attestation)", gm.attested.label, gm.attested.status)
+            ar.add_suffix(provenance_badge("verifier"))
+            g.add_row(ar)
+        pub = action_row("Publisher authorization / review status", gm.publisher_status_label,
+                         PUBLISHER_LOOK.get(gm.publisher_status_kind, "unknown"))
+        pub.add_suffix(label(gm.publisher_status, "dim-label", "tgos-mono", wrap=False))
+        g.add_row(pub)
+        if gm.blocker:
+            g.add_row(action_row("Why", gm.blocker))
+        for t in gm.trust:          # D-096: the publisher's words from the game list, then what tgos status measured here
+            g.add_row(action_row(f"Publisher on {', '.join(t.signal_names)}: {t.label}",
+                                 f"{t.by}, {t.date}: {t.said} Source: {t.source}"))
+            tr = action_row(f"This PC, for {', '.join(t.signal_names)}", f"{t.this_pc} {t.meaning}", t.this_pc_status)
+            tr.add_suffix(provenance_badge("local"))
+            g.add_row(tr)
+        if not gm.profile:
+            prof = "none"
+        elif gm.profile_title and gm.profile_title != gm.profile:
+            prof = f"{gm.profile_title} ({gm.profile})"
+        else:
+            prof = gm.profile
+        req = ", ".join(gm.platform.required)
+        g.add_row(action_row("Requirement profile", prof + (f": {req}" if req else "")))
+        meta = f"Last reviewed {gm.last_reviewed}" + (("; sources: " + " ".join(gm.sources)) if gm.sources else "")
+        g.add_row(action_row("Review", meta))
 
     def build_updates(self, box: Gtk.Box):
         u = self.updates
-        help_link = Gtk.LinkButton.new_with_label(upd.HELP_URL, "Help page: when something goes wrong")
-        help_link.set_halign(Gtk.Align.START)
+        help_link = link_button(upd.HELP_URL, "Help page: when something goes wrong")
+        if u.state == "loading":
+            box.append(waiting_group("This PC runs", u.message, 3))
+            box.append(help_link)
+            return
         if u.state != "ok":
             box.append(card(hbox(10, status_icon("unknown", 22), label(u.message)), css="tgos-tile"))
             box.append(help_link)
             return
 
         def restart_button() -> Gtk.Button:
-            b = Gtk.Button(label="Restart now...")
-            b.set_sensitive(not self.busy)
-            b.connect("clicked", lambda *_: self.on_restart())
-            b.set_halign(Gtk.Align.START)
-            return b
+            return self.work_button("Restart now...", "restart", self.on_restart)
 
         parts = [vbox(2, label("This PC runs", "tgos-tile-title"), label(u.running, "tgos-verdict-label"))]
         for text in (u.follows, u.updating_text):
@@ -990,17 +1269,12 @@ class DashboardWindow(Adw.ApplicationWindow):
         if u.daily:
             parts.append(label(u.daily, "dim-label", "tgos-section-note"))
         if u.release_url:
-            news = Gtk.LinkButton.new_with_label(u.release_url, "What's new in this version")
-            news.set_halign(Gtk.Align.START)
-            parts.append(news)
+            parts.append(link_button(u.release_url, "What's new in this version"))
         box.append(card(*parts, spacing=8, css="tgos-verdict"))
 
         parts = [label("Did something stop working after an update?", "title-4"), label(u.back_text)]
         if u.back == "possible":
-            b = Gtk.Button(label=f"Go back to TGOS {u.keep}..." if u.back_restart else f"Keep TGOS {u.keep}...")
-            b.set_sensitive(not self.busy)
-            b.connect("clicked", lambda *_: self.on_back())
-            b.set_halign(Gtk.Align.START)
+            b = self.work_button(f"Go back to TGOS {u.keep}..." if u.back_restart else f"Keep TGOS {u.keep}...", "back", self.on_back)
             parts += [label(upd.KEPT.format(keep=u.keep), "dim-label"), b]
         box.append(card(*parts, spacing=8, css="tgos-tile"))
 
@@ -1070,6 +1344,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         on = whygame.notices_on(home)
         b = Gtk.Button(label="Turn these notices off" if on else "Turn these notices on")
         b.connect("clicked", lambda *_: self.on_game_notices(not on))
+        self.notices_btn = b
         b.set_halign(Gtk.Align.START)
         box.append(card(label("When a game or program closes by itself", "title-4"), label(problems.ABOUT),
                         label("TGOS shows a notice when a program or a game crashes, when a game can't start, and when the PC's memory or the graphics card is why it closed. If the same one keeps crashing, the later reports are only saved here." if on else "The notices are off, also the ones about the graphics card. The reports are still saved here."), b, spacing=8, css="tgos-tile"))
@@ -1095,7 +1370,7 @@ class DashboardWindow(Adw.ApplicationWindow):
                 lines = []
             parts += [head, *lines]
         b = Gtk.Button(label="Copy this report")
-        b.connect("clicked", lambda *_: self.on_copy(p))
+        b.connect("clicked", lambda b, *_: self.on_copy(p, b))
         copy = hbox(10, b, label("Read it before you post it.", "dim-label", wrap=False))
         copy.set_margin_top(8)
         return [*parts, copy,
@@ -1106,9 +1381,13 @@ class DashboardWindow(Adw.ApplicationWindow):
         row.set_expanded(key in self.opened)
         row.connect("notify::expanded", lambda *_: (self.opened.add if row.get_expanded() else self.opened.discard)(key))
 
-    def on_copy(self, p: problems.Problem):
+    def on_copy(self, p: problems.Problem, b: Gtk.Button):
         """For a forum or a friend. Nothing in a report is opened or run (D-255)."""
         self.get_clipboard().set(problems.as_text(p))
+        words = "Copy this report"
+        b.set_size_request(b.get_width(), -1)                       # it doesn't move under the pointer
+        b.set_label("Copied")
+        GLib.timeout_add(2000, lambda: b.set_label(words) and False)
         self.toast("Copied. You can paste it into a message or a post now.")
 
     def on_game_notices(self, on: bool):
@@ -1118,29 +1397,25 @@ class DashboardWindow(Adw.ApplicationWindow):
             self.toast(f"Couldn't save the setting: {exc.strerror or exc}")
             return
         self.render_page("problems")
+        self.notices_btn.grab_focus()
 
     def build_attestation(self, box: Gtk.Box):
         m = self.model
         a = m.attestation
-        head = hbox(10, status_icon(a.status, 32),
-                    vbox(2, label("Remote attestation" if a.not_set_up else "Last remote attestation", "tgos-tile-title"), label(a.headline, "title-3", STATUS_CSS.get(a.status, ""))))
-        head.append(Gtk.Box(hexpand=True))
-        if not a.not_set_up:
-            head.append(provenance_badge("verifier"))
+        badges = [] if a.not_set_up else [provenance_badge("verifier")]
         if a.verifier_mode:
-            head.append(flag_badge(a.verifier_mode.upper(), "tgos-dev", "Verifier mode reported in the signed result"))
+            badges.append(flag_badge(a.verifier_mode.upper(), "tgos-dev", "Verifier mode reported in the signed result"))
         if a.tpm_virtual:
-            head.append(flag_badge("VIRTUAL TPM", "tgos-virtual", a.tpm_label))
+            badges.append(flag_badge("VIRTUAL TPM", "tgos-virtual", a.tpm_label))
         elif a.platform_virtual:
-            head.append(flag_badge("VIRTUAL MACHINE", "tgos-virtual", a.virtualization_text))
-        parts = [head]
+            badges.append(flag_badge("VIRTUAL MACHINE", "tgos-virtual", a.virtualization_text))
+        parts = [headline(status_icon(a.status, 32), label("Remote attestation" if a.not_set_up else "Last remote attestation", "tgos-tile-title"),
+                          label(a.headline, "title-3", STATUS_CSS.get(a.status, "")), badges=badges)]
         if a.explanation:
             parts.append(label(a.explanation))
         st = self.action_state("attest")
-        btn = Gtk.Button(label="Run attestation")
-        btn.set_sensitive(bool(st and st.enabled) and not self.busy)
+        btn = self.work_button("Run attestation", "attest", self.on_attest, bool(st and st.enabled))
         btn.set_tooltip_text(st.reason if st else "")
-        btn.connect("clicked", lambda *_: self.on_attest())
         if not a.not_set_up:             # without a verifier the button could never work
             parts.append(hbox(10, btn, label(st.reason if st else "", "dim-label")))
         box.append(card(*parts, spacing=8, css="tgos-verdict"))
@@ -1210,14 +1485,19 @@ class DashboardWindow(Adw.ApplicationWindow):
         return g
 
     # ---- actions ----------------------------------------------------------------------------------------------
-    def set_busy(self, busy: bool):
-        self.busy = busy
+    def set_busy(self, busy: bool, doing: str = ""):
+        """Only what a press changes: the buttons, and the line that says what runs. The pages stay as they are, with what their reader opened."""
         if busy:
-            self.spinner.start()
-        else:
-            self.spinner.stop()
+            name = self.stack.get_visible_child_name()
+            self.came_from = (name, self.way_to_focus(self.page_content.get(name)))
+        self.busy, self.doing = busy, doing if busy else ""
         if self.model:
-            self.render()
+            self.show_work()
+            self.ages_now()
+            if not self.advanced and not self.simple.parts:          # never checked: the shape of the result until it is there
+                self.render_page("overview")
+            if not busy:
+                self.focus_back()
 
     def toast(self, text: str):
         t = Adw.Toast.new(GLib.markup_escape_text(text))
@@ -1275,17 +1555,18 @@ class DashboardWindow(Adw.ApplicationWindow):
         argv = act.refresh_command(tgos_command(), units)
         asked = measured_from_now()                # before the question for a password
         self.checking = True
-        self.set_busy(True)
+        self.set_busy(True, "check")
 
         def done(res):
             out = act.interpret_refresh(res)
-            self.checking = False
-            self.set_busy(False)
+            self.checking = self.busy = False
             print(f"[dashboard] refresh: {'ok' if out.ok else 'failed'}: {out.message}", file=sys.stderr, flush=True)
             if out.ok:
                 self.reload(out.status and {**out.status, "meta": asked})
                 self.toast(out.message if self.advanced else "This PC was checked again.")
-            elif interactive:
+            else:
+                self.set_busy(False)
+            if interactive and not out.ok:
                 self.alert(*(("Refresh failed", out.message) if self.advanced else ("This PC couldn't be checked", simple.did_not_work("check", out.why, out.message))))
             if then:
                 GLib.timeout_add(800, then)
@@ -1299,13 +1580,13 @@ class DashboardWindow(Adw.ApplicationWindow):
         if not argv:
             self.alert("Attestation not configured", st.reason)
             return
-        self.set_busy(True)
+        self.set_busy(True, "attest")
         before, _, _ = read_root_json(ATTEST_RUN)
 
         def done(res):
             record, _, _ = read_root_json(ATTEST_RUN)    # only a root-written run record (PROTO-3)
             out = act.interpret_attest(res, record if record != before else None)      # systemd refuses a start after many: then the record is of an earlier try
-            self.set_busy(False)
+            self.busy = False
             self.reload()
             if out.ok:
                 self.toast(out.message)
@@ -1380,7 +1661,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             if self.busy:
                 self.alert("Not now", upd.BUSY)
                 return
-            self.set_busy(True)
+            self.set_busy(True, "back")
 
             def done(res):
                 out = upd.interpret_back(u, res)
@@ -1405,7 +1686,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         if self.busy:
             self.alert("Not now", upd.BUSY)
             return
-        self.set_busy(True)
+        self.set_busy(True, "restart")
 
         def done(res):
             out = upd.interpret_restart(res)
@@ -1418,7 +1699,7 @@ class DashboardWindow(Adw.ApplicationWindow):
 
     def _run_mode(self, target: str):
         argv = act.mode_command(tgos_command(), target, act.mode_helper())
-        self.set_busy(True)
+        self.set_busy(True, f"mode-{target}")
 
         def done(res):
             out = act.interpret_mode(target, res)
@@ -1547,7 +1828,8 @@ class DashboardApp(Adw.Application):
                 nonlocal waited
                 # Not laid out yet (the Games page takes seconds without a graphics card), or rpm-ostree's answer is not there: called
                 # again after the same time.
-                unready = self.win.page_content[name].get_width() <= 0 or (name == "updates" and self.win.updates_reading)
+                unready = (self.win.page_content[name].get_width() <= 0 or (name == "updates" and self.win.updates_reading) or self.win.library_waits
+                           or self.win.holders[name].get_transition_running())
                 if unready and waited < 60:
                     waited += 1
                     return True

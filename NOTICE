@@ -33,6 +33,9 @@ source, and the README or record next to it names that source.
   generated from that list and carries the same notice.
 - tests/fixtures/shim/: Fedora 45's signed shim binaries (shim's own licence).
 - evidence/fetched/: files fetched from third parties as evidence.
+- src/tgos/dashboard/icons/: outlines of line icons from Lucide 1.96.0
+  (https://lucide.dev), ISC license, some of them from Feather, MIT license
+  (src/tgos/dashboard/icons/LICENSE.lucide).
 - docs/upstream/patches/: drafts of patches for other projects. A patch for
   the Linux kernel is under the kernel's licence, GPL-2.0-only, and so is the
   kernel test change evidence/upstream-iommu-2026-12-15/test-only-sleep.diff.

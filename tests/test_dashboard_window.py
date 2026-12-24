@@ -68,10 +68,14 @@ class Thing(metaclass=Meta):
                 self.handlers[args[0]] = args[1]
             elif name == "set_sensitive":
                 self.sensitive = args[0]
+            elif name in ("set_label", "set_text"):
+                self.props["label"] = args[0]
             elif name.startswith("get_"):
                 return False
             elif name.startswith("lookup_"):
                 return Thing()
+            elif name == "measure":
+                return (0, 0, -1, -1)
             return None
         return call
 
@@ -100,6 +104,12 @@ class Window(Thing):
     def get_visible_dialog(self):
         return self.open
 
+    def get_focus(self):
+        return None
+
+    def get_settings(self):
+        return Thing()
+
 
 class Stack(Thing):
     name = "overview"
@@ -121,6 +131,61 @@ class Stack(Thing):
     def visible(self):
         """The pages that the switcher offers."""
         return [n for n, p in self.pages.items() if [a for call, a in p.calls if call == "set_visible"][-1:] != [(False,)]]
+
+
+class Expander(Thing):
+    """Adw.ExpanderRow: closed until somebody opens it."""
+    expanded = False
+
+    def get_expanded(self):
+        return self.expanded
+
+    def set_expanded(self, on):
+        self.calls.append(("set_expanded", (on,)))
+        changed, self.expanded = self.expanded != on, on
+        if changed and "notify::expanded" in self.handlers:
+            self.handlers["notify::expanded"](self, None)
+
+    def connect(self, signal, then):
+        before = self.handlers.get(signal)
+        self.handlers[signal] = (lambda *a: (before(*a), then(*a))) if before else then
+
+
+class Scrolled(Thing):
+    """Gtk.ScrolledWindow, with the place where its reader is."""
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        self.place = Place()
+
+    def get_vadjustment(self):
+        return self.place
+
+
+class Place(Thing):
+    value = 0.0
+
+    def get_value(self):
+        return self.value
+
+    def set_value(self, v):
+        self.value = v
+
+
+class Holder(Thing):
+    """Gtk.Stack: shows one of its children."""
+    shown = None
+
+    def add_child(self, c):
+        self.children.append(c)
+
+    def remove(self, c):
+        self.children.remove(c)
+
+    def set_visible_child(self, c):
+        self.shown = c
+
+    def get_visible_child(self):
+        return self.shown
 
 
 class Switch(Thing):
@@ -158,7 +223,8 @@ class Dialog(Thing):
 @pytest.fixture(scope="module")
 def app():
     made = {"ApplicationWindow": Meta("ApplicationWindow", (Window,), {}), "ViewStack": Meta("ViewStack", (Stack,), {}),
-            "AlertDialog": Meta("AlertDialog", (Dialog,), {}), "Switch": Meta("Switch", (Switch,), {})}
+            "AlertDialog": Meta("AlertDialog", (Dialog,), {}), "Switch": Meta("Switch", (Switch,), {}), "ScrolledWindow": Meta("ScrolledWindow", (Scrolled,), {}),
+            "Stack": Meta("Stack", (Holder,), {}), "ExpanderRow": Meta("ExpanderRow", (Expander,), {})}
     names = ("Adw", "Gdk", "Gio", "GLib", "Graphene", "Gtk", "Pango")
 
     def namespace(name):
@@ -181,6 +247,7 @@ def app():
             sys.modules.pop(k, None)
             if old is not None:
                 sys.modules[k] = old
+    module.children = lambda w: list(w.children)                                      # the stand-ins have a list, not first and next
     package = sys.modules["tgos.dashboard"]
     if saved["tgos.dashboard.app"] is None and hasattr(package, "app"):
         del package.app
@@ -419,16 +486,16 @@ def test_the_release_run_gets_the_number_of_pictures_it_counts():
     assert counted == [str(sum(2 * len(a.pages.split(",")) for a in runs))]
 
 
-@pytest.mark.parametrize("missing", ["the answer", "the layout"])
+@pytest.mark.parametrize("missing", ["the answer", "the layout", "the games"])
 def test_a_picture_waits_until_its_page_is_ready(app, tmp_path, monkeypatch, missing):
     later, taken, size = [], [], {"w": 1}
 
     def ready(yes):
-        win.updates_reading = missing == "the answer" and not yes
+        win.updates_reading, win.library_waits = missing == "the answer" and not yes, missing == "the games" and not yes
         size["w"] = 0 if missing == "the layout" and not yes else 1
     monkeypatch.setattr(app.GLib, "timeout_add", lambda ms, f, *a: later.append(f), raising=False)
     monkeypatch.setattr(app.GLib, "idle_add", lambda f, *a: f(*a), raising=False)
-    win = types.SimpleNamespace(updates_reading=True, get_width=lambda: 1, get_height=lambda: 1, get_renderer=lambda: None, stack=Stack(),
+    win = types.SimpleNamespace(updates_reading=True, library_waits=False, holders={"updates": types.SimpleNamespace(get_transition_running=lambda: False)}, get_width=lambda: 1, get_height=lambda: 1, get_renderer=lambda: None, stack=Stack(),
                                 page_content={"updates": types.SimpleNamespace(get_width=lambda: size["w"], get_height=lambda: 1)},
                                 capture=lambda w, path: taken.append(path.name) or True)
     dash = types.SimpleNamespace(args=types.SimpleNamespace(screenshot=str(tmp_path), pages="updates"), win=win, quit=lambda: taken.append("quit"))
@@ -1067,9 +1134,9 @@ def test_the_simple_page_shows_all_that_simple_py_says(app, screen, measured, mo
         s.win.reload()
         v, box = app.simple.build(s.win.model), s.win.page_content["overview"]
         said, there = box.text(), rows(box)
-        assert v.title in said and v.text in said and sign(app, box) == ("unknown" if v.look not in app.STATUS_ICON else v.look), name
-        (top,) = [x for x in labels(box) if x.props.get("label") == v.title]                                       # green and red are for the two clear results only
-        assert {c for n, a in top.calls if n == "add_css_class" for c in a if c in app.STATUS_CSS.values()} == ({app.STATUS_CSS[v.look]} if v.look in ("pass", "fail") else set()), (name, v.look)
+        assert v.title in said and v.text in said, name
+        shield = [x for x in labels(box) if x.args == (app.APP_ID,)]                                              # TGOS's shield stands only where all is fine, and there instead of a sign
+        assert len(shield) == (v.look == "pass") and (shield or sign(app, box) == ("unknown" if v.look not in app.STATUS_ICON else v.look)), name
         assert not v.notes or f"None of this changes the result above. If there's something for you to do, the note says so. {[x.title for x in v.notes]}" in said
         assert "Turn on Advanced at the top right" in said[-1]
         lines = [*v.attention, *v.parts, *v.notes]
@@ -1170,10 +1237,12 @@ def test_games_on_a_disk_that_sleeps_are_told_on_the_page_games(app, screen, mon
         assert ("Only Steam's games are shown. The games of the other launchers" if steam else "Your games") + says in text and ("Your games on this PC" in text) is steam
         assert not re.search("game libraries|Steam's games|launchers", page(s)), page(s)
         again, = [b for b in s.win.page_content["games"].buttons() if b.props["label"] == "Try again"]
-        read = []
-        monkeypatch.setattr(s.win, "reload", lambda: read.append(1))
-        again.handlers["clicked"](again)
-        assert read == [1]
+        s.win.args.no_library = False
+        monkeypatch.setattr(app, "LibraryRead", lambda _home, _ended: types.SimpleNamespace(running=lambda: True, answer=lambda _s: (None, "")))
+        with monkeypatch.context() as now:
+            now.setattr(app.os, "geteuid", lambda: 1000)
+            again.handlers["clicked"](again)
+        assert s.win.library_waits
         assert ("took longer than 0.05 s" if case == "late" else "PermissionError") in page(screen("--view", "advanced"))                       # there the whole note stays
     wake.set()
 
@@ -1275,17 +1344,18 @@ def test_a_change_of_the_mode_that_did_not_work(app, screen, measured):
 
 
 def test_after_the_switch_the_pages_start_at_their_top_and_the_age_is_todays(app, screen, measured, monkeypatch):
-    moved, at = [], {}
+    moved = []
     monkeypatch.setattr(app.GLib, "idle_add", lambda fn, *args: moved.append((fn, args)), raising=False)
     s = screen("--page", "overview")
     s.win.built_at = 0.0                                                                                          # an old window
-    monkeypatch.setattr(s.win, "pages", {n: types.SimpleNamespace(get_vadjustment=lambda n=n: types.SimpleNamespace(set_value=lambda v: at.update({n: v})), set_child=lambda _c: None) for n in s.win.pages})
+    for n in ("overview", "games", "updates"):
+        s.win.pages[n].place.value = 300.0
     monkeypatch.setattr(app.time, "time", lambda: s.win.model.source.generated_at + 3000)
     s.win.view_switch.set_active(True)
     assert "50 min ago" in [a[0] for n, a in s.win.source_label.calls if n == "set_text"][-1]
     for fn, args in moved:
         fn(*args)
-    assert at["overview"] == at["games"] == 0.0 and "updates" not in at
+    assert [s.win.pages[n].place.value for n in ("overview", "games", "updates")] == [0.0, 0.0, 300.0]
 
 
 @pytest.mark.parametrize("view, words", [("simple", "Last checked 10 min ago."), ("advanced", "(10 min ago)")])
@@ -1323,13 +1393,18 @@ def test_the_page_attestation_names_what_keeps_the_verdict_from_being_met(app, s
 def test_a_narrow_window_shows_the_pages_at_its_lower_edge(app, screen, measured, monkeypatch):
     monkeypatch.setattr(app.Adw, "BreakpointCondition", types.SimpleNamespace(parse=lambda text: text), raising=False)
     s = screen("--page", "overview")
-    assert [a for n, a in s.win.narrow.calls if n == "set_condition"][-1] == ("max-width: 880sp",)
+    assert [a for n, a in s.win.narrow.calls if n == "set_condition"][-1] == ("max-width: 880px",)
     setters = [a for n, a in s.win.narrow.calls if n == "add_setter"]
     assert [(what, on) for _w, what, on in setters] == [("show-title", False), ("reveal", True)] and any(a == (s.win.narrow,) for n, a in s.win.calls if n == "add_breakpoint")
     for advanced in (True, False):
         s.win.view_switch.set_active(advanced)
         assert [a for n, a in s.win.calls if n == "set_size_request"][-1] == (app.SMALLEST[advanced], 360)
-        assert [a for n, a in s.win.narrow.calls if n == "set_condition"][-1] == (app.NARROW[advanced],) == (f"max-width: {1080 if advanced else 880}sp",)
+        assert [a for n, a in s.win.narrow.calls if n == "set_condition"][-1] == (f"max-width: {1080 if advanced else 880}px",)
+    # Large letters need more room, for the names and for the window: KDE's font size changes no `sp`.
+    for w, wide in ((s.win.switcher, 700), (s.win.view_box, 300)):
+        w.measure = lambda *_a, wide=wide: (wide, wide, -1, -1)
+    s.win.fit()
+    assert [a for n, a in s.win.narrow.calls if n == "set_condition"][-1] == ("max-width: 1460px",) and [a for n, a in s.win.calls if n == "set_size_request"][-1] == (480, 360)
 
 
 def test_a_saved_report_on_the_page_problems_is_in_plain_words_in_the_simple_view(screen, home):
@@ -1377,3 +1452,157 @@ def test_signs_in_a_title_are_text(app, screen, measured):
     s = screen("--page", "overview")
     for made in (s.win.item_row, s.win.finding_row):
         assert made(app.simple.Item("warn", "A < B & C", "`x` & <y>")).text()[:2] == ["A < B & C", "A < B & C" if made == s.win.finding_row else "x & <y>"]
+
+
+# ---- an answer to every press, and a window that never stands still ----------------------------------------------------------------------------
+def working(s, page_name="overview"):
+    """The buttons of a page that say that their work runs."""
+    return [b.props["label"] for b in s.win.page_content[page_name].buttons() if [c for n, a in b.calls if n in ("add_css_class", "remove_css_class") and a == ("tgos-working",) for c in [n]][-1:] == ["add_css_class"]]
+
+
+def test_the_pressed_button_says_that_its_work_runs_and_the_page_stays_as_it_is(app, screen, measured):
+    measured.now = "Secure Boot is off"
+    s = screen("--page", "overview")
+    before = {n: s.win.page_content[n] for n in SIMPLE}
+    check, = [b for b in s.win.page_content["overview"].buttons() if b.props["label"] == "Check now"]
+    check.has_css_class = lambda _c: "tgos-working" in [a[0] for n, a in check.calls if n == "add_css_class"]
+    check.handlers["clicked"](check)
+    assert s.win.busy and working(s) == ["Check now"] and not check.sensitive and not s.win.refresh_btn.sensitive
+    assert {n: s.win.page_content[n] for n in SIMPLE} == before                                  # nothing is built anew under the hand of its reader (UI-18)
+    s.finish(1)
+    assert not s.win.busy and working(s) == [] and check.sensitive and s.win.refresh_btn.sensitive and {n: s.win.page_content[n] for n in SIMPLE} == before
+
+
+def test_only_the_button_that_was_pressed_says_so(screen, measured):
+    s = screen("--page", "overview", "--view", "advanced")
+    general, = [b for b in s.win.page_content["overview"].buttons() if "General" in b.props["label"]]
+    general.handlers["clicked"](general)
+    assert working(s) == []                                                                       # the question comes first
+    s.dialog.answer("restart")
+    assert working(s) == [general.props["label"]] and s.win.doing == "mode-general"
+
+
+def test_a_game_opened_on_the_page_stays_open_after_a_check(app, screen, measured):
+    for view, start in (("simple", "Open to Linux"), ("advanced", "Fortnite")):
+        s = screen("--page", "games", "--view", view)
+
+        def row():
+            return next(w for w in labels(s.win.page_content["games"]) if type(w).__name__ == "ExpanderRow" and any(t.startswith(start) for t in w.text()))
+        assert not row().get_expanded()
+        row().set_expanded(True)
+        s.win.reload()
+        assert row().get_expanded() and len(row().text()) > 6
+        row().set_expanded(False)
+        s.win.reload()
+        assert not row().get_expanded()
+
+
+def test_a_game_in_the_advanced_list_is_filled_when_it_is_opened(app, screen, measured, monkeypatch):
+    s = screen("--page", "games", "--view", "advanced")
+    games = [w for w in labels(s.win.page_content["games"]) if type(w).__name__ == "ExpanderRow"]
+    assert len(games) == len(s.win.model.games.items) > 100 and "Platform readiness on this machine" not in page(s, "games")
+    for g in games:
+        g.set_expanded(True)
+        g.set_expanded(False)
+        g.set_expanded(True)
+        assert g.text().count("Platform readiness on this machine") == 1 and any(t.startswith("Last reviewed") for t in g.text())
+
+
+def test_never_checked_shows_the_shape_of_the_result_while_the_check_runs(app, screen, measured, monkeypatch):
+    monkeypatch.setattr(app.act, "unit_startable", lambda _unit: True)
+    measured.now = None
+    s = screen("--page", "overview")
+    assert "Checking this PC." not in page(s)
+    s.win.on_refresh(interactive=False)
+    assert "What was checked | Checking this PC." in page(s)
+    measured.now = "met"
+    s.finish(0)
+    assert "Checking this PC." not in page(s) and "This PC meets the security requirements" in page(s)
+
+
+@pytest.fixture
+def slow_disk(app, monkeypatch, tmp_path):
+    """The player's games lie on a disk that answers when `wake` is set. What the window does later stands in `later`."""
+    import threading
+
+    import test_dashboard_simple as T
+    from tgos import games as G
+    from tgos.dashboard import sources
+    state = types.SimpleNamespace(wake=threading.Event(), later=[], after=[], reads=0, steam=False)
+    games = T.load_games(str(REPO / "data/games/games.yaml"))[0]
+
+    def read(home, steam_read):
+        state.reads += 1
+        if state.steam:
+            steam_read(G.Library(folders=["~/.steam"]))
+        state.wake.wait(20)
+        return G.Library(folders=["~/.steam"])
+    monkeypatch.setattr(sources._games, "read_library", read)
+    monkeypatch.setattr(app.os, "geteuid", lambda: 1000)
+    monkeypatch.setattr(app, "build_model", lambda inp: T.model(T.MADE["met"], games=games, games_path="games.yaml", library=inp.library, source_notes=list(inp.source_notes)))
+    monkeypatch.setattr(app.GLib, "idle_add", lambda f, *a: state.later.append((f, a)), raising=False)
+    monkeypatch.setattr(app.GLib, "timeout_add", lambda ms, f, *a: state.after.append((ms, f)) or len(state.after), raising=False)
+    monkeypatch.setattr(app.GLib, "source_remove", lambda n: state.after.__setitem__(n - 1, None), raising=False)
+    state.threads = lambda: [t for t in threading.enumerate() if t.name == "tgos-games-library"]
+    yield state
+    state.wake.set()
+    for t in state.threads():
+        t.join(5)
+
+
+def test_the_window_does_not_wait_for_a_disk(app, screen, slow_disk):
+    """UI-06: opening it, a check, coming back and "Try again" each stood still for three seconds, and left one more thread behind."""
+    t0 = time.monotonic()
+    s = screen("--page", "games")
+    s.win.args.no_library = False
+    s.win.reload()
+    s.win.reload()
+    s.win.reload()
+    assert time.monotonic() - t0 < 2.5 and slow_disk.reads == 1 and len(slow_disk.threads()) == 1
+    assert "Your games on this PC | Looking for your games." in page(s, "games") and "couldn't be read" not in page(s, "games")
+    late, = [f for ms, f in filter(None, slow_disk.after) if ms == 3000]
+    assert late() is False
+    assert "Your games couldn't be read in time." in page(s, "games") and "Looking for your games." not in page(s, "games")
+    again, = [b for b in s.win.page_content["games"].buttons() if b.props["label"] == "Try again"]
+    again.handlers["clicked"](again)
+    assert "Looking for your games." in page(s, "games") and "Try again" not in page(s, "games") and slow_disk.reads == 1 and len(slow_disk.threads()) == 1
+    slow_disk.wake.set()
+    for t in slow_disk.threads():
+        t.join(5)
+    for f, args in list(slow_disk.later):
+        f(*args)
+    assert "No games are installed yet." in page(s, "games") and "Looking for" not in page(s, "games") and not s.win.library_waits
+    assert not [ms for ms, _f in filter(None, slow_disk.after) if ms == 3000][1:]                     # nothing says "too late" afterwards
+
+
+def test_games_that_come_late_come_onto_the_page_by_themselves(screen, slow_disk):
+    slow_disk.steam = True
+    s = screen("--page", "games")
+    s.win.args.no_library = False
+    s.win.reload()
+    next(f for ms, f in filter(None, slow_disk.after) if ms == 3000)()
+    assert "Only Steam's games are shown." in page(s, "games")
+    slow_disk.wake.set()
+    for t in slow_disk.threads():
+        t.join(5)
+    for f, args in list(slow_disk.later):
+        f(*args)
+    assert "Only Steam's games" not in page(s, "games")
+
+
+def test_a_link_says_that_the_browser_opens_and_a_pc_without_one_gets_the_address(app, monkeypatch):
+    said, opened = [], []
+    window = types.SimpleNamespace(alert=lambda *a: said.append(a), toast=said.append)
+    w = types.SimpleNamespace(get_root=lambda: window)
+    monkeypatch.setattr(app.Gio, "AppInfo", types.SimpleNamespace(get_default_for_uri_scheme=lambda _s: None), raising=False)
+    assert app.open_link(w, "https://example.org/x") is True and said[0][0] == "There's no web browser yet" and "https://example.org/x" in said[0][1]
+    app.Gio.AppInfo.get_default_for_uri_scheme = lambda _s: "a browser"
+    monkeypatch.setattr(app.Gtk, "UriLauncher", types.SimpleNamespace(new=lambda a: types.SimpleNamespace(launch=lambda win, _c, _done: opened.append((a, win)))), raising=False)
+    assert app.open_link(w, "https://example.org/x") is True and said[1:] == ["Opening the page in your browser."] and opened == [("https://example.org/x", window)]
+
+
+def test_every_icon_of_the_window_is_there_without_a_theme(app):
+    """KDE's Breeze has no `input-gaming-symbolic`: the page Games had the sign for a missing picture (UI-71)."""
+    ours = [i for _n, _t, i in app.PAGES if i.startswith("tgos-")] + list(app.STATUS_ICON.values())
+    assert {f"{i}.svg" for i in ours} == {p.name for p in app.ICON_DIR.glob("*.svg")} and {i for _n, _t, i in app.PAGES} - set(ours) == {"security-high-symbolic", "view-list-symbolic", "network-server-symbolic"}
+    assert (app.ICON_DIR / "LICENSE.lucide").is_file()
