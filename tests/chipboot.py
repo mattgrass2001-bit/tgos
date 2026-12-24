@@ -84,9 +84,8 @@ class Initramfs:
 
 
 def program_of_0_1_10(folder: Path):
-    """The published version's own `tgos-failed-updates`."""
-    (old := folder / "failed-updates-0.1.10").write_bytes(subprocess.run(["git", "-C", REPO, "show", "v0.1.10:image/files/usr/libexec/tgos/tgos-failed-updates"], capture_output=True, check=True).stdout)
-    now, sb.SCRIPT = sb.SCRIPT, old
+    """The published version's own `tgos-failed-updates`, as it is at the tag v0.1.10 (a checkout on GitHub brings no tags)."""
+    now, sb.SCRIPT = sb.SCRIPT, REPO / "tests/fixtures/tgos-failed-updates-0.1.10"
     try:
         return sb.program()
     finally:
