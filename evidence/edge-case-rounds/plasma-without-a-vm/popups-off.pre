@@ -1,0 +1,1 @@
+[ -n "$LOUD" ] || printf '[Applications][org.tgos.Dashboard]\nSeen=true\nShowPopups=false\n' > $R/var/home/player/.config/plasmanotifyrc
