@@ -213,7 +213,7 @@ def hides_nothing(m) -> S.SimpleView:
                 assert (S.NOTES[n["id"]][0] if n["id"] in S.NOTES else n["text"]) in told, n["id"]
     said = "\n".join(x.title + "\n" + x.said for x in v.attention)
     for n in m.notices:
-        assert n.kind in ("stale", "no_status") or n.text.replace("Refresh", f'"{S.AGAIN}"').removeprefix("The last check broke off: ") in said, n.text
+        assert n.kind in ("stale", "no_status") or n.kind == "account" and S.accounts.TITLE in said or n.text.replace("Refresh", f'"{S.AGAIN}"').removeprefix("The last check broke off: ") in said, n.text
     # nobody is told which mode this was while the record that names it is not proven
     pm = by.get("PM-1")
     if pm is not None and pm.status == "unknown" and pm.evidence.get("mode") != "general":
@@ -954,6 +954,7 @@ def examples() -> str:
     states = {name: model(MADE[name]) for name in CASES} | {"an old result": model(pc(), age=4000), "not checked yet": model(None, "none")}
     notes = pc() | {"secure_boot_certs": {"read": True, "notes": [{"id": i, "level": "warn", "text": "x"} for i in ("DBX-OLD", "KEK-2023")]}}
     states["the lists of Secure Boot are old"] = model(notes)
+    states["an administrator's account has no password"] = model(pc() | {"admin_without_password": True})
     return "\n".join(["# What the simple view says: examples\n\nMade by TGOS's real policy from states that were set up for the tests, not seen on a PC (UNIT). `tests/test_dashboard_simple.py` compares this "
                       "file with what the code writes, and says how to write it again.\n"] + [example({"met": "met, with the record of an old TGOS (0.1.8)"}.get(name, name), m) for name, m in states.items()])
 

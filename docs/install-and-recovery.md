@@ -172,7 +172,7 @@ Set up the firmware (§1) first.
      itself will show Bazzite's. That is normal.
 4. **Install.** The names below are the English ones. To leave without installing, press **Quit** on the overview page and
    then **Yes**. The PC restarts, and nothing on its disks has been changed.
-   - **Language:** choose it and press **Continue** ([picture](../evidence/M5/0.1.5/by-hand/03-language.png)). TGOS will use the same language. With a
+   - **Language:** choose it and press **Continue** ([picture](../evidence/M5/0.1.5/by-hand/03-language.png)). The desktop uses the same language; TGOS's own windows and messages are in English. With a
      network cable the page may already be in the language of your country, because the installer asks a server of the Fedora
      project where the PC is.
    - On the **overview page** ([picture](../evidence/M5/0.1.5/by-hand/07-overview-no-disks-selected.png)), open four items one after the other, also
@@ -215,7 +215,8 @@ Set up the firmware (§1) first.
        free space the installer begins all the same and then stops with an error.
      - If you only wanted to look and the page does not let you go, click the marked disk, so that its mark disappears, and press
        **Done**.
-   - **User Creation:** enter your name and a password. Leave "Add administrative privileges" on, because every `sudo`
+   - **User Creation:** enter your name and a password. Choose a long password, a few words in a row for example: it also opens
+     the way to change the whole system. Leave "Add administrative privileges" on, because every `sudo`
      command below needs it. Leave "Require a password to use this account" on as well: without a password everybody at the PC
      could log in and change everything. Since 0.1.8 this switch cannot be turned off
      ([picture](../evidence/fixes/real-pc/installer/02-password-required.png)).

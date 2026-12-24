@@ -72,6 +72,8 @@ tgos-mode MODE="":
         protected|general) ;;
         *) echo "There's no mode called '$mode'. Use: ujust tgos-mode protected, or: ujust tgos-mode general" >&2; exit 2 ;;
     esac
+    # The restart ends everybody's programs. If somebody else is still logged in, this says so and asks; it changes nothing itself.
+    /usr/bin/tgos mode --ask-first || exit
     SHELL=/usr/bin/bash pkexec /usr/bin/tgos mode "${mode,,}" --reboot
     rc=$?
     case $rc in

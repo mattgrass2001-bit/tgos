@@ -114,6 +114,24 @@ def test_what_a_command_answers_stays_its_answer(code):
         assert p.returncode == code
 
 
+@pytest.mark.parametrize("word", ["<b>", "a<", ">", "a&b", "&lt;", "a\nb", "a\tb", "\x1b[2J", "\x7f", "\u200b", "\u202eab", "\u2066", "\xa0", b"\xff"], ids=ascii)
+def test_through_pkexec_it_takes_only_words_that_the_password_window_shows(word):
+    """The question for the password names the command (D-074). Anything but plain text ends before argparse and before the command."""
+    code = "cli._run = lambda argv: print('RAN') or 0"
+    for words in ([word], ["games", "--find", word], ["status", word, "--json"]):
+        p = program(code, *words, env={**os.environ, "PKEXEC_UID": "1000"})
+        out, err = p.communicate(timeout=30)
+        assert (p.returncode, out) == (2, "") and err.count("\n") == 1 and err.startswith("tgos: one of the words has a character in it that can't be used here") and p.returncode not in VERDICTS, (out, err)
+        p = program(code, *words, env={k: x for k, x in os.environ.items() if k != "PKEXEC_UID"})                            # a terminal, sudo, a service
+        assert (p.communicate(timeout=30)[0], p.returncode) == ("RAN\n", 0)
+
+
+@pytest.mark.parametrize("words", [["status"], ["mode", "general", "--reboot"], ["attest", "--verifier", "https://a.example:8443/x", "--verifier-key", "AbC+/9="], ["verify-result", "Größe 1.json"], []])
+def test_through_pkexec_plain_words_are_taken_as_before(words):
+    p = program("cli._run = lambda argv: print(argv) or 0", *words, env={**os.environ, "PKEXEC_UID": "1000"})
+    assert p.communicate(timeout=30) == (f"{words}\n", "") and p.returncode == 0
+
+
 def test_called_with_its_words_the_error_is_raised(monkeypatch):
     """The dashboard's helper calls main() so and saves the reason, and the fuzzers want to see it."""
     monkeypatch.setattr(cli, "cmd_games", lambda args: (_ for _ in ()).throw(OSError(5, "Input/output error")))
@@ -134,8 +152,9 @@ def test_notices_off_where_nothing_can_be_written(tmp_path, monkeypatch, capsys)
 @pytest.fixture
 def status(monkeypatch, capsys):
     """`status(id=status, ...)`: (exit code, output) of `tgos status` on a PC where every other check passes."""
-    from tgos.status import boardinfo, collectors, sbcerts, tpminfo, tpmrefcode
+    from tgos.status import accounts, boardinfo, collectors, sbcerts, tpminfo, tpmrefcode
     monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(accounts, "admin_without_password", lambda: False)
     monkeypatch.setattr(collectors, "collect_runtime", lambda *a, **k: C.RuntimeState())
     monkeypatch.setattr(collectors, "collect_local_measured_boot", lambda *a, **k: SimpleNamespace(measured=None, context=None))
     monkeypatch.setattr(collectors, "tpm_answers", lambda local: True)
@@ -186,7 +205,8 @@ def test_the_terminal_has_nothing_to_click(status, monkeypatch):
 
 def test_the_json_carries_the_result_alone(status):
     rc, out = status("--json", SB_1="fail")
-    assert rc == 1 and set(json.loads(out)) == {"checks", "verdict", "last_attestation", "last_attestation_check", "last_attestation_problem", "tpm", "board", "secure_boot_certs"}
+    assert rc == 1 and set(json.loads(out)) == {"checks", "verdict", "last_attestation", "last_attestation_check", "last_attestation_problem", "tpm", "board", "secure_boot_certs",
+                                                "admin_without_password"}
 
 
 @pytest.mark.parametrize("verifier", [None, "a name", ["a"], 7, {}, {"name": None}])

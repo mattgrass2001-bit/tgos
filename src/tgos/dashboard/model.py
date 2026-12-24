@@ -39,6 +39,7 @@ from dataclasses import asdict, dataclass, field
 from .. import games as _games
 from ..evidence import strict_b64decode
 from ..policy import checks as policy_checks
+from ..status import accounts
 from ..status.dbxlist import LIST_DATE as DBX_LIST_DATE, X64 as DBX_X64
 from ..status.sbcerts import BY_ID as SB_CERT_IDS, DBX_KNOWN as SB_DBX_KNOWN, DBX_OPTIONAL_KNOWN as SB_DBX_OPTIONAL_KNOWN
 from ..status.sbcerts import dbx_line as sb_dbx_line, store_line as sb_store_line
@@ -525,7 +526,7 @@ class ActionState:
 class Notice:
     level: str                    # info | warning | error
     text: str
-    kind: str = ""                # no_status | stale | refused | unreadable | broken: the simple view says these in its own words (tgos.dashboard.simple)
+    kind: str = ""                # no_status | stale | refused | unreadable | broken | account: the simple view says these in its own words (tgos.dashboard.simple)
 
 
 @dataclass
@@ -1573,6 +1574,8 @@ def build_model(inp: Inputs) -> DashboardModel:
                                        "machine's attestation."))
     if meta.get("error"):
         notices.append(Notice("error", f"The last check broke off: {meta['error']}", "broken"))
+    if status and status.get("admin_without_password") is True:
+        notices.append(Notice("warning", f"{accounts.TITLE}. {accounts.MEANS} {accounts.DO}".replace("`", ""), "account"))
     platform = build_platform(by, meta)
     mode = build_mode(by) if status else ModeView("unknown", MODE_LABEL["unknown"], "unknown", "No status data.",
                                                   MODE_EXPLANATION["unknown"])
