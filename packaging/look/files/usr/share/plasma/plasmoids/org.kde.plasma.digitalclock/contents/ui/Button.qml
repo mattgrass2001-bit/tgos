@@ -1,0 +1,134 @@
+// The time in the bar, with the date beside it, below it, or without it, as a person set it. A bell stands before it while there is something that nobody has seen.
+import QtQuick
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.plasmoid
+import org.kde.plasma.private.digitalclock as Zones
+import org.tgos.look
+import org.tgos.notices
+
+MouseArea {
+    id: button
+    required property var clock
+    readonly property var chosen: clock.chosen
+    readonly property bool upright: Plasmoid.formFactor === PlasmaCore.Types.Vertical
+    readonly property bool free: Plasmoid.formFactor !== PlasmaCore.Types.Vertical && Plasmoid.formFactor !== PlasmaCore.Types.Horizontal
+    readonly property int thick: upright ? width : height
+    readonly property int length: (upright ? parts.implicitHeight : parts.implicitWidth) + 20
+    readonly property bool beside: !upright && !free && (chosen.dateDisplayFormat === 1 || chosen.dateDisplayFormat === 0 && height < 2.6 * letters.height)
+
+    // What the look itself wrote is no choice of a person's: such a clock follows the system's letters
+    readonly property bool own: !chosen.autoFontAndSize && !(chosen.fontFamily === "Adwaita Sans" && chosen.fontSize === 10 && chosen.fontWeight === 400)
+    // "tnum" is digits of one width: the clock does not twitch
+    readonly property font face: Qt.font(Object.assign({ features: { "tnum": 1 } }, own ? { family: chosen.fontFamily || Kirigami.Theme.defaultFont.family, pointSize: Math.max(6, chosen.fontSize),
+                                                       weight: chosen.boldText ? 700 : chosen.fontWeight >= 100 ? chosen.fontWeight : 400, italic: chosen.italicText }
+                                                     : { family: Kirigami.Theme.defaultFont.family, pointSize: Kirigami.Theme.defaultFont.pointSize }))
+    readonly property font small: Qt.font({ features: { "tnum": 1 }, family: face.family, pointSize: Math.max(6, face.pointSize - 1), weight: face.weight })
+    FontMetrics { id: letters; font: button.face }
+
+    Layout.minimumWidth: upright ? 0 : free ? 60 : length
+    Layout.preferredWidth: upright ? -1 : length
+    Layout.maximumWidth: upright || free ? Infinity : length
+    Layout.minimumHeight: upright ? length : free ? 40 : 0
+    Layout.preferredHeight: upright || free ? length : -1
+    Layout.maximumHeight: upright ? length : Infinity
+
+    property bool wasExpanded: false
+    property int turned: 0
+    hoverEnabled: true
+    activeFocusOnTab: true
+    acceptedButtons: Qt.LeftButton | (Zones.ApplicationIntegration.calendarInstalled ? Qt.MiddleButton : 0)
+    Accessible.role: Accessible.Button
+    Accessible.name: clock.toolTipSubText + ", " + clock.toolTipMainText
+    Accessible.description: Store.unread > 0 ? i18ndp("plasma_applet_org.kde.plasma.notifications", "%1 unread notification", "%1 unread notifications", Store.unread) : ""
+    Accessible.onPressAction: clock.expanded = !clock.expanded
+    Keys.onReturnPressed: clock.expanded = !clock.expanded
+    Keys.onEnterPressed: clock.expanded = !clock.expanded
+    Keys.onSpacePressed: clock.expanded = !clock.expanded
+
+    onPressed: wasExpanded = clock.expanded
+    onClicked: mouse => { if (mouse.button === Qt.MiddleButton) { Zones.ApplicationIntegration.launchCalendar() } else { clock.expanded = !wasExpanded } }
+    onWheel: wheel => {
+        const zones = chosen.selectedTimeZones;
+        if (!chosen.wheelChangesTimezone || zones.length < 2) {
+            return;
+        }
+        turned += (wheel.inverted ? -1 : 1) * (wheel.angleDelta.y || -wheel.angleDelta.x);
+        const steps = Math.trunc(turned / 120);
+        if (steps !== 0) {
+            turned -= steps * 120;
+            chosen.lastSelectedTimezone = zones[((zones.indexOf(chosen.lastSelectedTimezone) - steps) % zones.length + zones.length) % zones.length];
+        }
+    }
+
+    readonly property string zone: {
+        const format = chosen.displayTimezoneFormat, shown = chosen.showLocalTimezone || chosen.lastSelectedTimezone !== "Local";
+        return !shown ? "" : format === 1 ? Zones.TimeZonesI18n.i18nCity(String(clock.clock.timeZone)) : format === 2 ? clock.clock.timeZoneOffset : clock.clock.timeZoneCode;
+    }
+    readonly property string time: clock.time(clock.clock.dateTime, chosen.showSeconds === 2) + (zone ? " " + zone : "")
+    readonly property string date: chosen.showDate ? clock.day(clock.clock.dateTime) : ""
+
+    component Words: Text {
+        color: Kirigami.Theme.textColor
+        font: button.face
+        textFormat: Text.PlainText
+        horizontalAlignment: Text.AlignHCenter
+        renderType: Text.NativeRendering
+    }
+
+    Press {
+        anchors.centerIn: parent
+        width: button.upright ? button.thick - 8 : parent.width - 2
+        height: button.upright ? parent.height - 2 : button.thick - 8
+        radius: 12
+        hovered: button.containsMouse
+        pressed: button.pressed
+        chosen: button.activeFocus
+        visible: !button.free
+    }
+
+    GridLayout {
+        id: parts
+        anchors.centerIn: parent
+        flow: button.upright ? GridLayout.TopToBottom : GridLayout.LeftToRight
+        rows: button.upright ? -1 : 1
+        columns: button.upright ? 1 : -1
+        rowSpacing: 4
+        columnSpacing: 10
+        scale: button.pressed ? 0.96 : 1
+        Behavior on scale { NumberAnimation { duration: button.pressed ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: button.pressed ? Easing.OutQuad : Easing.OutBack } }
+
+        Kirigami.Icon {
+            readonly property int size: button.thick >= 40 ? 22 : 16
+            Layout.alignment: Qt.AlignCenter
+            visible: !button.free && (Store.quiet || Store.unread > 0)
+            source: Store.quiet ? "notifications-disabled-symbolic" : "notification-active-symbolic"
+            implicitWidth: size
+            implicitHeight: size
+        }
+        Words {
+            visible: button.beside && button.date !== ""
+            text: button.date
+        }
+        ColumnLayout {
+            spacing: 0
+            Words {
+                Layout.alignment: Qt.AlignHCenter
+                // in an upright bar "10:12 PM" may need two lines
+                Layout.maximumWidth: button.upright ? button.thick - 8 : -1
+                wrapMode: button.upright ? Text.WordWrap : Text.NoWrap
+                text: button.time
+            }
+            Words {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.maximumWidth: button.upright ? button.thick - 6 : -1
+                visible: !button.beside && button.date !== ""
+                wrapMode: button.upright ? Text.WordWrap : Text.NoWrap
+                font: button.small
+                color: Kirigami.Theme.disabledTextColor
+                text: button.date
+            }
+        }
+    }
+}

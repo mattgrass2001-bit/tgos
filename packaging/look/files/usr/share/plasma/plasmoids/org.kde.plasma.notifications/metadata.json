@@ -1,0 +1,20 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [ { "Name": "TGOS" } ],
+        "Category": "Tasks",
+        "Description": "Messages from programs, and how far a copy has come",
+        "EnabledByDefault": true,
+        "FormFactors": [ "desktop" ],
+        "Icon": "preferences-desktop-notification-bell",
+        "Id": "org.kde.plasma.notifications",
+        "License": "Apache-2.0",
+        "Name": "Notifications",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-NotificationArea": "true",
+    "X-Plasma-NotificationAreaCategory": "SystemServices",
+    "X-Plasma-Provides": [ "org.kde.plasma.notifications" ],
+    "X-Plasma-RootPath": "org.tgos.notifications"
+}

@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [ { "Name": "TGOS" } ],
+        "Category": "Date and Time",
+        "Description": "The time and the date, with the calendar and the notifications behind them",
+        "EnabledByDefault": true,
+        "FormFactors": [ "tablet", "handset", "desktop" ],
+        "Icon": "preferences-system-time",
+        "Id": "org.kde.plasma.digitalclock",
+        "License": "Apache-2.0",
+        "Name": "Clock and Calendar",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": [ "org.kde.plasma.time", "org.kde.plasma.date" ],
+    "X-Plasma-RootPath": "org.tgos.digitalclock"
+}
