@@ -113,7 +113,7 @@ ban: action-unavailable emblem-unavailable
 circle-help: dialog-question question help-contextual help-whatsthis help-browser-symbolic gtk-help
 circle-check: dialog-positive data-success emblem-success task-complete vcs-normal answer approved
 check: dialog-ok dialog-ok-apply checkmark gtk-apply gtk-ok gtk-yes checkbox itemize-check emblem-default emblem-checked
-x: dialog-cancel dialog-close window-close gtk-cancel gtk-close gtk-no tab-close view-close view-left-close view-right-close document-close edit-none delete-item edit-clear edit-clear-locationbar edit-clear-locationbar-ltr gtk-clear mobile-close-app emblem-remove-tag
+x: dialog-cancel dialog-close window-close gtk-cancel gtk-close gtk-no tab-close view-close view-left-close view-right-close document-close edit-none delete-item edit-clear-locationbar edit-clear-locationbar-ltr gtk-clear mobile-close-app emblem-remove-tag
 octagon-x: process-stop gtk-stop project-stop
 shield-check: security-high preferences-security
 shield-alert: security-low
@@ -200,6 +200,7 @@ pipette: color-picker color-picker-white color-picker-black
 paint-bucket: color-fill fill-color format-fill-color
 eraser: draw-eraser
 ratio: zoom-original
+delete: edit-clear
 brush-cleaning: edit-clear-history
 highlighter: draw-highlight
 square: draw-rectangle shapes media-playback-stop media-playback-stopped

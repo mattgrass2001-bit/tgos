@@ -23,11 +23,16 @@ TRIES = 8                                                            # by itself
 # what a page says, and what its buttons do: (icon, title, text, main button, other button)
 PAGES = {
     "none": ("internet-web-browser", "No web browser yet", "Get Firefox, or pick another browser in the Store.", ("Get Firefox", "get"), ("Open the Store", "store")),
-    "offline": ("network-offline-symbolic", "You're offline", "Connect to the internet, and Firefox downloads.", ("Open Network Settings", "network"), None),
-    "metered": ("internet-web-browser", "Download Firefox?", "It's up to 700 MB, and this connection may cost extra.", ("Download", "get"), ("Not Now", "close")),
-    "getting": ("internet-web-browser", "Getting Firefox", "You can close this window. The download goes on.", None, ("Cancel", "cancel")),
+    "offline": ("network-offline-symbolic", "You're offline", "Once you're online, Firefox downloads by itself.", ("Open Network Settings", "network"), None),
+    "metered": ("internet-web-browser", "Download Firefox?", "It's up to {size}, and this connection may cost extra.", ("Download", "get"), ("Not Now", "close")),
+    "getting": ("internet-web-browser", "Getting Firefox", "You can close this window. The download keeps going.", None, ("Cancel", "cancel")),
     "failed": ("dialog-warning-symbolic", "Firefox didn't download", "", ("Try Again", "get"), ("Open the Store", "store")),
 }
+
+
+def most() -> str:
+    """The most that the first download can be: Firefox with the system files that all Flatpaks share. NVIDIA's driver for Flatpaks is 390 MB of it."""
+    return "1.1 GB" if Path("/sys/module/nvidia/version").exists() else "700 MB"
 
 
 def data_folders() -> list[Path]:
@@ -86,7 +91,7 @@ def reason(domain: str, code: int, message: str) -> str:
     if domain == "g-io-error-quark" and code == 12 or "space" in message.lower():
         return "The disk is full. Free some space, then try again."
     if "NotAuthorized" in message or "not allowed" in message.lower() or "authentic" in message.lower():
-        return "Only an administrator of this PC can add programs."
+        return "Only an administrator of this PC can add apps."
     return "The connection dropped, or Flathub didn't answer."
 
 
@@ -162,7 +167,7 @@ def main(argv: list[str]) -> int:
             super().__init__(app, "Web Browser", "internet-web-browser")
             self.bar, self.words, self.web = Gtk.ProgressBar(show_text=True), None, None
             for name, (icon, title, text, main, other) in PAGES.items():
-                page, line = small.page(icon, title, text, main, other, self.bar if name == "getting" else None)
+                page, line = small.page(icon, title, text.format(size=most()), main, other, self.bar if name == "getting" else None)
                 self.pages.add_named(page, name)
                 if name == "failed":
                     self.words = line
@@ -295,7 +300,10 @@ def main(argv: list[str]) -> int:
                 self.getter.stop.cancel()                            # "canceled" comes when Flatpak has put its things away
 
         def do_it_store(self):
-            Gio.DesktopAppInfo.new("io.github.kolunmi.Bazaar.desktop").launch_uris(["appstream://org.mozilla.firefox"], None)
+            if self.window.pages.get_visible_child_name() == "failed":
+                Gio.DesktopAppInfo.new("io.github.kolunmi.Bazaar.desktop").launch_uris(["appstream://org.mozilla.firefox"], None)
+            else:
+                Gio.Subprocess.new(["bazaar", "--search-for=browser"], Gio.SubprocessFlags.NONE)
 
         def do_it_network(self):
             Gio.Subprocess.new(["systemsettings", "kcm_networkmanagement"], Gio.SubprocessFlags.NONE)

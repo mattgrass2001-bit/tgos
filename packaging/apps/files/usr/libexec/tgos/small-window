@@ -12,9 +12,10 @@ def page(icon: str, title: str, text: str, main=None, other=None, extra: Gtk.Wid
     """MAIN and OTHER are (word, name of an action of the program). Gives the page and its line of text."""
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, valign=Gtk.Align.CENTER, margin_start=24, margin_end=24, margin_bottom=24)
     box.append(Gtk.Image(icon_name=icon, pixel_size=64, margin_bottom=10))
-    for words, style in (title, "title-3"), (text, "dim-label"):
+    for words in title, text:                                        # not GTK's "dim-label" for the text: in the light look it has 3.9 to 1, and the rule is 4.5
         line = Gtk.Label(label=words, wrap=True, justify=Gtk.Justification.CENTER, wrap_mode=Pango.WrapMode.WORD_CHAR, max_width_chars=48)
-        line.add_css_class(style)
+        if words is title:
+            line.add_css_class("title-3")
         box.append(line)
     if extra:
         extra.set_margin_top(10)
@@ -22,7 +23,7 @@ def page(icon: str, title: str, text: str, main=None, other=None, extra: Gtk.Wid
     row = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER, margin_top=16)
     for button in other, main:
         if button:
-            b = Gtk.Button(label=button[0], action_name=f"app.{button[1]}")
+            b = Gtk.Button(label=button[0], action_name=f"app.{button[1]}", can_shrink=True)       # a long word ends in "…" and doesn't widen the window
             if button is main:
                 b.add_css_class("suggested-action")
             row.append(b)
