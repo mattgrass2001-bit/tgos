@@ -6505,7 +6505,7 @@ def a_pc_that_goes_off_without_a_word(v: Edge):
     took = (int(unit["ExecMainExitTimestampMonotonic"]) - int(unit["ExecMainStartTimestampMonotonic"])) / 1e6
     v.r.check(unit["Result"] == "success" and 0 < took < 10 * SLOWER, f"the program that wrote it took {took:.1f} s of its 20 ({unit['Result']})")
     said = v.answer("sudo journalctl -b -o cat --no-pager -u tgos-crash-report.service")
-    v.r.check(f"saved {report['id']}" in said and "could not be read" not in said, f"it could read the journal: {said[-600:]}")
+    v.r.check(f"saved {report['id']}" in said and "the journal could not be read" not in said, f"it could read the journal: {said[-600:]}")
     selinux_let_it(v)
     v.runs("older", "the start after the reset")
     v.verdict()

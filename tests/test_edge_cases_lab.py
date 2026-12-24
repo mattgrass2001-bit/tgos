@@ -5790,7 +5790,9 @@ class WentOff(Told):
         if command.startswith("systemctl show tgos-crash-report.service -p Result"):
             return 0, f"Result={'timeout' if self.slow else 'success'}\nExecMainStartTimestampMonotonic=5000000\nExecMainExitTimestampMonotonic={25000000 if self.slow else 6200000}"
         if command.endswith("-u tgos-crash-report.service"):
-            return 0, "tgos-crash-report: " + ("the journal could not be read: exit 1" if self.blind else f"saved {self.v.crashes.reports[-1]['id']}")
+            allowed = "tgos-crash-report: automatic restart after a crash of this start: "         # the program says "no" first, at every start, in case it's killed
+            return 0, "\n".join((f"{allowed}no: the crash of an earlier start could not be read", f"{allowed}yes",
+                                 "tgos-crash-report: " + ("the journal could not be read: exit 1" if self.blind else f"saved {self.v.crashes.reports[-1]['id']}")))
         return super().ssh(command)
 
 
