@@ -3,7 +3,8 @@
 One report is one JSON file and, beside it, the same or more as plain text (`<id>.txt`). Two programs write them:
 
 * `tgos why --check` (tgos.whygame), as the player: a game that quit at its start or was refused by its anti-cheat. Folder
-  ~/.local/state/tgos/problems, kind "game_quit". And a graphics card that stopped answering (tgos.graphics), in the same folder, kind "graphics".
+  ~/.local/state/tgos/problems, kind "game_quit". And, in the same folder, a graphics card that stopped answering (tgos.graphics), kind "graphics", and any other
+  program that crashed (tgos.whyprogram), kind "program".
 * the PC's crash report, as root: a crash of the whole system. Folder /var/lib/tgos/problems, kind "system_crash". Its text file is the
   cleaned kernel log and only an administrator can read it.
 
@@ -30,7 +31,7 @@ from .evidence import strict_json_loads
 from .games import clean, shown_path
 
 FORMAT = "tgos-problem/1"
-KINDS_OF_USER, KINDS_OF_ROOT = ("game_quit", "graphics"), ("system_crash",)
+KINDS_OF_USER, KINDS_OF_ROOT = ("game_quit", "graphics", "program"), ("system_crash",)
 KINDS = KINDS_OF_USER + KINDS_OF_ROOT
 SYSTEM_DIR = Path("/var/lib/tgos/problems")
 USER_DIR = Path(".local/state/tgos/problems")      # below the home directory, or below $XDG_STATE_HOME
@@ -47,8 +48,9 @@ SHOWN = 30                   # reports on the dashboard's page; the newest of ro
 SHOWN_OF_ROOT = 5
 CLOSED = "the folder with "      # how the line about a folder that can't be read begins; the other lines are about one report
 NEW = ".new-"                 # how the name of a file begins until it is written whole
-ABOUT = ("When a game closes, TGOS looks for the reason in what Steam or Epic's launcher, the anti-cheat and the graphics driver wrote down, in the system's list of crashes, and in its own security "
-         "checks. It only reads files and never touches a game. Games from other launchers, like Heroic or Lutris, aren't covered: look for a log in the launcher itself. It says so when it's a guess, and when it doesn't know.")
+ABOUT = ("When a program crashes, TGOS reads what the system recorded about it. When a game from Steam or Epic's launcher closes, it also looks at what the launcher, the anti-cheat and the graphics driver "
+         "wrote down, and at its own security checks. It only reads records and never touches a program or a game. A game from another launcher, like Heroic or Lutris, shows up here when the system recorded a crash: "
+         "else look for a log in the launcher itself. TGOS says so when it's a guess, and when it doesn't know.")
 
 
 @dataclass

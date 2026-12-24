@@ -429,7 +429,7 @@ Details
 
 ## A crash at the end of an evening
 
-Reason from: recorded. Saved, no notice.
+Reason from: recorded. Saved, with a notice.
 
 ```
 Game X crashed after 3 hours
@@ -766,7 +766,7 @@ Details
   Measured at 04:48 on 2026-12-16.
 ```
 
-## No reason found, for a game whose launcher runs in a Flatpak
+## No reason found, and the system's list of crashes can't be read
 
 Reason from: unknown. Saved, with a notice.
 
@@ -785,7 +785,7 @@ What you can do
 Details
 -------
   It ran from 05:03:44 to 05:03:58.
-  Its launcher runs as a Flatpak. TGOS can't see crashes of games in there.
+  This account couldn't read the system's list of crashes.
   Easy Anti-Cheat wrote: "Easy Anti-Cheat successfully loaded in-game" (number 301).
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
@@ -1188,7 +1188,7 @@ Details
 
 ## A crash an hour after Easy Anti-Cheat had not reached its server
 
-Reason from: recorded. Saved, no notice.
+Reason from: recorded. Saved, with a notice.
 
 ```
 Game X crashed after 67 minutes
@@ -1349,6 +1349,31 @@ Details
   Measured at 04:48 on 2026-12-16.
 ```
 
+## The part of the desktop that shows the game crashed
+
+Reason from: recorded. Saved, with a notice.
+
+```
+Game X closed after 50 minutes: a part of the desktop crashed
+=============================================================
+2026-12-16 05:53
+
+2 seconds before that, the part of the desktop that shows Steam and most games (Xwayland) crashed, and the game lost its window. The desktop starts it again by itself, so just start the game again. If it keeps happening, restart the PC.
+
+What you can do
+---------------
+  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+
+Details
+-------
+  The system recorded that crash at 05:53:42.
+  It ran from 05:03:44 to 05:53:44.
+  Its launcher noted the code 1. A normal end is 0.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
 ## While a game runs: the graphics card was restarted (a notice over the game)
 
 Reason from: recorded. Saved, with a notice.
@@ -1463,4 +1488,235 @@ Details
   At 05:08:24 the graphics driver (amdgpu) wrote: "ring gfx_0.0.0 timeout, signaled seq=100, emitted seq=102".
   Its last line about it: "GPU Recovery Failed: -110".
   The driver named the program whose work it stopped. Its name isn't shown here, because the program can have been another person's.
+```
+
+## Any program that crashes (from here on: programs, not games)
+
+```
+Kate crashed
+============
+2026-12-16 05:04
+
+It hit an error at 05:04 and had to stop. Start it again. If it keeps crashing, look for an update of it, or install it again. If you were just closing it, nothing's wrong.
+
+What you can do
+---------------
+  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  To report it to the people who make the program, send them what's under Details.
+
+Details
+-------
+  05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
+  The file that crashed: "/usr/bin/kate".
+  The technical record: run coredumpctl info 4000 in Konsole.
+```
+
+## The same program again, inside the graphics driver, with its last words
+
+```
+Kate crashed again
+==================
+2026-12-16 05:04
+
+It hit an error inside the graphics driver at 05:04 and had to stop. That's the second time in a day. Start it again. If it keeps crashing, look for an update of it, or install it again. If you were just closing it, nothing's wrong.
+
+What you can do
+---------------
+  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  To report it to the people who make the program, send them what's under Details.
+
+Details
+-------
+  05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
+  The file that crashed: "/usr/bin/kate".
+  The crash was in "libgallium-26.1.4.so", a part of the graphics driver.
+  Before it crashed, it wrote: "terminate called after throwing an instance of 'std::bad_alloc'".
+  The technical record: run coredumpctl info 4000 in Konsole.
+```
+
+## A game that a launcher started which TGOS doesn't know
+
+```
+"Celeste.bin.x86_64" crashed
+============================
+2026-12-16 05:04
+
+Lutris had started it. It hit an error at 05:04 and had to stop. Start it again. If it keeps crashing, look for an update of it, or install it again. If you were just closing it, nothing's wrong.
+
+What you can do
+---------------
+  To report it to the people who make the program, send them what's under Details.
+
+Details
+-------
+  05:04:34: the system recorded its crash (signal 11: the program used a wrong memory address).
+  The file that crashed: "~/Games/Celeste/Celeste.bin.x86_64".
+  The technical record: run coredumpctl info 4000 in Konsole.
+```
+
+## A program, and the graphics card had stopped responding
+
+```
+Kate crashed: the graphics card stopped responding
+==================================================
+2026-12-16 05:04
+
+Just before that, the card stopped responding, and the driver restarted it. That's most likely why it crashed. Start it again: this can happen once in a while, and you don't need to fix anything.
+
+What you can do
+---------------
+  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+
+Details
+-------
+  05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
+  The file that crashed: "/usr/bin/kate".
+  At 05:08:24 the graphics driver (amdgpu) wrote: "ring gfx_0.0.0 timeout, signaled seq=100, emitted seq=102".
+  Its last line about it: "GPU reset(1) succeeded!".
+  It named the program whose work it stopped: "kwin_wayland". That's no proof of a fault in it: the game, the driver or the card itself can be the cause.
+  The technical record: run coredumpctl info 4000 in Konsole.
+```
+
+## A program, and the PC's memory was full
+
+```
+Kate crashed: the PC's memory was full
+======================================
+2026-12-16 05:04
+
+Just before that, the system had to close "chrome" because the PC's memory (RAM) was full. That's most likely why it crashed. Before you start it again, close programs you don't need, web browsers first.
+
+What you can do
+---------------
+  To see which programs use the most memory, open System Monitor from the app menu.
+
+Details
+-------
+  05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
+  The file that crashed: "/usr/bin/kate".
+  The technical record: run coredumpctl info 4000 in Konsole.
+```
+
+## A program, and the PC had just woken up
+
+```
+Kate crashed right after the PC woke up
+=======================================
+2026-12-16 05:04
+
+Some programs can't go on after the PC has slept. That's most likely why it crashed. Just start it again.
+
+What you can do
+---------------
+  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  To report it to the people who make the program, send them what's under Details.
+
+Details
+-------
+  05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
+  The file that crashed: "/usr/bin/kate".
+  The technical record: run coredumpctl info 4000 in Konsole.
+```
+
+## A program, and the disk is full
+
+```
+Kate crashed: the disk is full
+==============================
+2026-12-16 05:04
+
+There's no room left on the disk. That's most likely why it crashed. Make some room, for example by uninstalling a game you don't play. Then start it again.
+
+Details
+-------
+  05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
+  The file that crashed: "/usr/bin/kate".
+  The technical record: run coredumpctl info 4000 in Konsole.
+```
+
+## Two programs within seconds
+
+```
+Kate and "My tool" crashed
+==========================
+2026-12-16 05:04
+
+Kate and "My tool" crashed within seconds of each other, at 05:04. That can have one common cause, such as the desktop or the graphics driver. Start them again. If it keeps happening, restart the PC.
+
+What you can do
+---------------
+  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+
+Details
+-------
+  05:04:34: the system recorded the crash of Kate (signal 6: the program gave up by itself).
+  The file that crashed: "/usr/bin/kate".
+  05:04:35: the system recorded the crash of "My tool" (signal 11: the program used a wrong memory address).
+  The technical record: run coredumpctl info 4000 in Konsole.
+```
+
+## The desktop, and what went with it
+
+```
+The desktop crashed and came back
+=================================
+2026-12-16 05:04
+
+The program that draws all windows (KWin) crashed at 05:04, and the system started it again. Kate and "My tool" went with it. Start them again, and check that your last changes were saved.
+
+What you can do
+---------------
+  If it keeps happening, restart the PC.
+  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+
+Details
+-------
+  05:04:36: the system recorded the crash of kwin_wayland (signal 6: the program gave up by itself).
+  The file that crashed: "/usr/bin/kwin_wayland".
+  05:04:34: the system recorded the crash of Kate (signal 6: the program gave up by itself).
+  05:04:35: the system recorded the crash of "My tool" (signal 11: the program used a wrong memory address).
+  The technical record: run coredumpctl info 4002 in Konsole.
+```
+
+## The part of the desktop that shows Steam and games
+
+```
+A part of the desktop crashed: Steam and games may have closed
+==============================================================
+2026-12-16 05:04
+
+The part that shows Steam, most games and some other programs (Xwayland) crashed at 05:04. Programs that use it close with it. Just start them again.
+
+What you can do
+---------------
+  If it keeps happening, restart the PC.
+  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+
+Details
+-------
+  05:04:36: the system recorded its crash (signal 6: the program gave up by itself).
+  The file that crashed: "/usr/bin/Xwayland".
+  The technical record: run coredumpctl info 4002 in Konsole.
+```
+
+## The taskbar
+
+```
+The taskbar crashed and came back
+=================================
+2026-12-16 05:04
+
+The program behind the taskbar and the wallpaper crashed at 05:04, and the system started it again. Your open programs keep running, so there's nothing you need to do.
+
+What you can do
+---------------
+  If it keeps happening, restart the PC.
+  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+
+Details
+-------
+  05:04:36: the system recorded its crash (signal 6: the program gave up by itself).
+  The file that crashed: "/usr/bin/plasmashell".
+  The technical record: run coredumpctl info 4002 in Konsole.
 ```

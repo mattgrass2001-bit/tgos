@@ -17,7 +17,8 @@ game's. The facts come from tgos.gamelogs (log files only); this module turns th
 
 How it runs on a PC: tgos-game-watch.service (`tgos why --watch`, the player's own systemd) reads what Steam and Epic's launcher add to their logs. When
 a game has ended it starts tgos-game-check@LAUNCHER-APP-START.service, which works the explanation out, saves it (tgos.problems) and shows a notice where
-one helps. While a game runs it also listens to the kernel's log, for a graphics card that stops responding (tgos.graphics)."""
+one helps. While a game runs it also listens to the kernel's log, for a graphics card that stops responding (tgos.graphics), and always to systemd's records of
+crashes: a program that no launcher knows is explained by tgos.whyprogram (`--check program-...`)."""
 from __future__ import annotations
 
 import contextlib
@@ -35,7 +36,7 @@ from dataclasses import dataclass, field
 from itertools import accumulate
 from pathlib import Path
 
-from . import gamelogs, games, graphics, problems
+from . import gamelogs, games, graphics, problems, whyprogram
 from .gamelogs import Readiness, Said, Session
 from .games import clean
 from .problems import Problem, Section
@@ -207,6 +208,8 @@ class Facts:
     graphics_before: float = 0.0                            # when it had stopped longer before the end, by a notice while the game ran
     crashed_before: float = 0.0                             # when one of its processes crashed before the end
     crashed_after: float = 0.0                              # when a process that was left over crashed, after the game had shut down
+    desktop: str = ""                                       # the desktop's own program for the game's window (KWin, Xwayland), if that crashed right before the end
+    desktop_at: float = 0.0
     memory: Full | None = None                              # the kernel closed a program shortly before the end, because the PC's memory was full
     woke: float = 0.0                                       # when the PC woke up, if that was shortly before the end
     drive_gone: bool = False                                # Steam's list has this game on a drive that is not there any more
@@ -226,7 +229,7 @@ class Facts:
 
 @dataclass
 class Why:
-    cause: str                       # memory | drive | refused | runtime | not_ready | windows | steamos | pending | graphics | wake | crash | error | stopped | unknown | normal
+    cause: str                       # memory | desktop | drive | refused | runtime | not_ready | windows | steamos | pending | graphics | wake | crash | error | stopped | unknown | normal
     source: str                      # said | found | known | likely | recorded | unknown
     title: str = ""
     summary: str = ""
@@ -504,6 +507,8 @@ def explain(f: Facts) -> Why:
 
     if f.memory and f.memory.game:
         return _memory(f, True, True)
+    if f.desktop and not f.shut:
+        return _desktop(f)
     if f.drive_gone and (failed or f.signal):
         return Why("drive", "likely", closed(f, "its drive is gone"),
                    f"The drive with this game isn't there any more. {LIKELY} Plug it in again, or restart the PC if it's a built-in drive. Then restart Steam and start the game.",
@@ -536,7 +541,7 @@ def explain(f: Facts) -> Why:
         do = (f"Start it again. If it keeps crashing, {files(s)}." if early or not f.timed else
               f"If you were just closing it, nothing's wrong: some games crash on the way out. If not, start it again, and if it keeps crashing, {files(s)}.")
         return Why("crash", "recorded", titled(f, f" crashed{when}"), told(else_, use[0]) if shut else told(fine, do, else_), _recorded(f),
-                   use or [*_runtime(f), *again(s), *(_fixes(f) if else_ else [])], True, soon)
+                   use or [*_runtime(f), *again(s), *(_fixes(f) if else_ else [])], True, soon or bool(f.signal))
     if no_start:
         else_ = apart()
         why = "A file that it needs is most likely missing or damaged" + (", or Proton isn't installed." if s.proton and s.launcher == "steam" else ".")
@@ -591,6 +596,15 @@ def _memory(f: Facts, sure: bool, notify: bool, else_: str = "", fixes: list[str
     return Why("memory", "likely", titled(f, *(f" {'crashed' if crashed else 'closed'}{x}: the PC's memory was full" for x in (length(f), ""))),
                " ".join(x for x in (f"{before_that(f, m.at)}, the system had to close {who} because the PC's memory (RAM) was full.", LIKELY if sure else "That can be why the game closed.", CLOSE_SOME,
                                     "" if sure else IF_YOU, else_) if x), [f"The system closed {who} at {clock(m.at)}.{used}", *_recorded(f)], todo, True, notify)
+
+
+def _desktop(f: Facts) -> Why:
+    """The desktop's own program that draws the game's window had crashed: whatever the game wrote or crashed with after that, it had lost its window."""
+    x11 = f.desktop == "Xwayland"
+    what = "the part of the desktop that shows Steam and most games (Xwayland)" if x11 else "the program that draws all windows (KWin)"
+    return Why("desktop", "recorded", closed(f, "a part of the desktop crashed" if x11 else "the desktop crashed"),
+               f"{before_that(f, f.desktop_at)}, {what} crashed, and the game lost its window. The desktop starts it again by itself, so just start the game again. If it keeps happening, restart the PC.",
+               [f"The system recorded that crash at {clock(f.desktop_at)}.", *_recorded(f)], [graphics.AFTER_AN_UPDATE], True, True)
 
 
 def _next(f: Facts, ids: list[str]) -> str:
@@ -781,7 +795,7 @@ def details(f: Facts, w: Why) -> list[str]:
     if f.shut:
         out.append(("" if "by its own log" in said else "Its own log says that it shut down normally.") + (f" A process that was left over crashed at {clock(f.crashed_after)}." if f.crashed_after else ""))
     if no_reason and f.signal is None and not s.clock_moved:
-        out.append("Its launcher runs as a Flatpak. TGOS can't see crashes of games in there." if s.flatpak else "This account couldn't read the system's list of crashes.")
+        out.append("This account couldn't read the system's list of crashes.")
     elif no_reason and not f.graphics_read and f.timed and not s.flatpak:
         out.append("This account can't read the system's log, so a problem with the graphics card or the memory wouldn't show up here.")
     if f.crashed_before:
@@ -904,6 +918,7 @@ def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=game
     f.said = [x for x in (own_log.said, gamelogs.eac_said(prefix, s)) if x]
     crash = gamelogs.crash_of(s, run)
     f.checks, f.signal, f.crashed_before, f.shut = checks, crash.signal, crash.earlier, own_log.closed
+    f.desktop, f.desktop_at = crash.desktop, crash.desktop_at
     f.graphics, f.graphics_other, f.graphics_read = stopped_card(s, f.shut or s.end, bool(f.signal), run)
     f.memory, f.woke = just_before(s, f.shut or s.end, run)
     if f.memory and f.shut:
@@ -1201,8 +1216,8 @@ def start_check(s: Session | str, run=subprocess.run) -> None:
         print(f"tgos why: couldn't start the check: {exc}", file=sys.stderr)
 
 
-def watch(home: Path, ended=start_check, sleep=time.sleep, turns: int | None = None, log: graphics.NewLines | None = None) -> int:
-    w, card = Watcher(home, ended), Card(ended, log)
+def watch(home: Path, ended=start_check, sleep=time.sleep, turns: int | None = None, log: graphics.NewLines | None = None, crashes: graphics.NewLines | None = None) -> int:
+    w, card, programs = Watcher(home, ended), Card(ended, log), whyprogram.Programs(ended, crashes)
     from .dashboard import notice, sources
     # Once per login, not when this program is started again. The folder of the mark outlives a login by some seconds, and who sees the desktop end logs in again at once: so the login's number is in its name.
     login = "".join(c for c in os.environ.get("XDG_SESSION_ID", "")[:20] if c.isalnum())
@@ -1214,17 +1229,21 @@ def watch(home: Path, ended=start_check, sleep=time.sleep, turns: int | None = N
     while turns is None or turns > 0:
         w.look()
         card.look(w.runs())
+        programs.look()
         turns = None if turns is None else turns - 1
         sleep(STEP)
     return 0
 
 
-def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, run=gamelogs.run_bounded, sleep=time.sleep) -> int:
+def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, run=gamelogs.run_bounded, sleep=time.sleep, late: bool = False) -> int:
     """`tgos why --check steam-1938090-1797397424`: explain this start, save the explanation, and show it if that helps. `tell(problem)` shows a notice; for a stop of
-    the graphics card it gets a second argument, which it calls when the desktop has taken the notice."""
+    the graphics card and for a program that is no game it gets a second argument, which it calls when the desktop has taken the notice. `late`: this start was looked at before, and there is a record of a crash now."""
     m = graphics.INSTANCE.fullmatch(name)
     if m:
         return check_card(m, home, entries, tell, run)
+    m = whyprogram.INSTANCE.fullmatch(name)
+    if m:
+        return whyprogram.check(m, home, tell, run, sleep=sleep)
     m = INSTANCE.fullmatch(name)
     if not m:
         print(f"tgos why: not a start of a game: {clean(name, 80)}", file=sys.stderr)
@@ -1263,12 +1282,13 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
         print(f"tgos why: the report couldn't be saved: {exc}", file=sys.stderr)
     lately = problems.user_dir(home).parent / "game-told"
     # once a day: a small tool that always ends with an error, a game that crashes on the way out. Another error is news. One that keeps the game from starting is told each time, and the third short start in a row once.
-    often = f"{s.launcher}-{s.app}-{w.cause}-{s.exit_code}-{f.signal or s.signal}" if w.cause in ("error", "crash") and s.lasted > AT_START and f.tries != TRIES and not anti_cheats(f) else ""
-    if w.notify and notices_on(home) and not (often and often in _lately(lately)):
+    often = f"{s.launcher}-{s.app}-{w.cause}-{s.exit_code}-{f.signal or s.signal}" if w.cause in ("error", "crash") and s.lasted > AT_START and f.tries != TRIES and not (anti_cheats(f) and s.lasted <= SOON) else ""
+    before = _lately(lately)
+    if w.notify and notices_on(home) and not (often and often in before) and not (late and f"start-{name}" in before):
         if w.cause == "graphics":
             (tell or functools.partial(_tell_card, urgent=False, still=lambda: not started_again()))(p, lambda: graphics.note(home, f.graphics, "game"))     # so that the next login does not tell it again
         else:
-            told = lambda: often and _note(lately, often)  # noqa: E731
+            told = lambda: [_note(lately, x) for x in (f"start-{name}", often) if x]  # noqa: E731
             if tell:
                 tell(p)
                 told()
@@ -1277,19 +1297,26 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
     return 0
 
 
-def _lately(path: Path) -> list[str]:
-    """What was told in the last day about games that may end so whenever they are closed: a small tool that always ends with an error, a game that crashes on the way out (E-760)."""
+def told_lately(path: Path) -> list[tuple[float, str]]:
+    """(when, what) was told in the last day: about games that may end so whenever they are closed, a small tool that always ends with an error, a game that crashes on the way out (E-760), and about programs
+    (tgos.whyprogram)."""
     try:
         rows = [x.split(" ", 1) for x in path.read_text("utf-8").splitlines()]
-        return [x[1] for x in rows if 0 <= time.time() - float(x[0]) < graphics.DAY]
+        return [(float(x[0]), x[1]) for x in rows if 0 <= time.time() - float(x[0]) < graphics.DAY]
     except (OSError, ValueError, IndexError):
         return []
+
+
+def _lately(path: Path) -> list[str]:
+    return [what for _, what in told_lately(path)]
 
 
 def _note(path: Path, what: str) -> None:
     try:
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        path.write_text("".join(f"{int(time.time())} {x}\n" for x in [*_lately(path), what][-50:]), "utf-8")
+        new = path.with_name(f".{path.name}.{os.getpid()}")           # two checks can write at the same time
+        new.write_text("".join(f"{int(at)} {x}\n" for at, x in [*told_lately(path), (time.time(), what)][-100:]), "utf-8")
+        os.replace(new, path)
     except OSError as exc:
         print(f"tgos why: not noted, so the next time it is told again: {exc}", file=sys.stderr)
 
@@ -1357,14 +1384,14 @@ def open_page(run=subprocess.run) -> None:
 # --- tgos why ---------------------------------------------------------------------------------------------------------------------------------
 
 def add_arguments(p) -> None:
-    p.add_argument("game", nargs="*", help="a word of the game's name (default: the game that ended last)")
-    p.add_argument("--list", action="store_true", help="list the saved reports about games that quit and crashes of the PC, newest first")
-    p.add_argument("--notices", choices=("on", "off"), help="show a notice when a game crashes soon after its start, can't start or is closed by a problem of the PC (default: on). The reports are saved either way")
+    p.add_argument("game", nargs="*", help="a word of the name of a game, or of a program that crashed (default: what ended last)")
+    p.add_argument("--list", action="store_true", help="list the saved reports about games that quit, programs that crashed and crashes of the PC, newest first")
+    p.add_argument("--notices", choices=("on", "off"), help="show a notice when a program or a game crashes, and when a game can't start or is closed by a problem of the PC (default: on). The reports are saved either way")
     p.add_argument("--json", action="store_true", help=f"print as JSON (reports in the format {problems.FORMAT})")
     p.add_argument("--games", help="game list (default: the installed data/games/games.yaml)")
     p.add_argument("--home", help="read the logs below this home directory (default: $HOME)")
-    p.add_argument("--watch", action="store_true", help="follow the launchers' logs and look into every game that ends (tgos-game-watch.service)")
-    p.add_argument("--check", metavar="START", help="look into one start of a game, or into the graphics card (graphics-...), save the report and show a notice (tgos-game-check@.service)")
+    p.add_argument("--watch", action="store_true", help="follow the launchers' logs and the system's list of crashes, and look into every game that ends and every program that crashes (tgos-game-watch.service)")
+    p.add_argument("--check", metavar="START", help="look into one start of a game, a crash of a program (program-...) or the graphics card (graphics-...), save the report and show a notice (tgos-game-check@.service)")
 
 
 def _list(home: Path, as_json: bool) -> int:
@@ -1378,6 +1405,19 @@ def _list(home: Path, as_json: bool) -> int:
         print(f"Couldn't read: {b}")
     if not found and not bad:
         print("No saved report.")
+    return 0
+
+
+def _program(found, as_json: bool) -> int:
+    """`tgos why` about a program that is no game of a launcher that is read."""
+    if isinstance(found, str):
+        print(json.dumps({"name": None, "started": None, "ended": None, "cause": "part", "source": "recorded", "report": None}, indent=2) if as_json else found)
+        return 0
+    p, cause = whyprogram.report(*found)
+    if as_json:
+        print(json.dumps({"name": found[0][0].name.strip('"'), "started": None, "ended": p.time, "cause": cause, "source": "recorded", "report": p.to_json()}, indent=2, ensure_ascii=False))
+    else:
+        print(problems.as_text(p), end="")
     return 0
 
 
@@ -1400,7 +1440,7 @@ def in_a_line(f: Facts, w: Why) -> str:
     if s.clock_moved:
         return "The PC's clock changed while it ran, so there's no telling whether it crashed." + said
     if f.signal is None:
-        return ("It left no error. TGOS can't see crashes of games whose launcher runs as a Flatpak." if s.flatpak else "It left no error, but this account couldn't read the system's list of crashes.") + said
+        return "It left no error, but this account couldn't read the system's list of crashes." + said
     why = "it may have crashed without leaving a record: " if s.proton else ""               # Wine can catch the fault and end in order
     return "It left no error and no crash report, so it looks like a normal end." + (f" If you didn't close it, {why}{LOOK[0].lower()}{LOOK[1:]}" if why or f.timed and f.lasted <= EARLY else "") + said
 
@@ -1442,8 +1482,8 @@ def _cli_main(args) -> int:
     home = Path(args.home) if args.home else Path.home()
     if args.notices:
         set_notices(home, args.notices == "on")
-        print("TGOS now shows a notice when a game crashes soon after its start, when it can't start, and when the PC's memory or the graphics card is why it closed." if args.notices == "on" else
-              "No more notices about games. The reports are still saved: ujust tgos-why list")
+        print("TGOS now shows a notice when a program or a game crashes, when a game can't start, and when the PC's memory or the graphics card is why it closed." if args.notices == "on" else
+              "No more notices about games and other programs. The reports are still saved: ujust tgos-why list")
         return 0
     if args.watch:
         return watch(home)
@@ -1455,9 +1495,12 @@ def _cli_main(args) -> int:
     ended, running = ([s for s in x if not want or called(s, want, home, entries)] for x in read_logs(home))
     s = ended[-1] if ended else None
     still = max((x for x in running if x.launched and (s is None or later(x, s))), key=lambda x: x.start, default=None)
+    program = whyprogram.last(home, want, max(s.end or 0.0, s.start) if s else still.start if still else 0.0)      # a crash after that is what is meant
+    if program is not None and (not isinstance(program, str) or s is None and still is None):
+        return _program(program, args.json)
     if s is None and still is None:
-        print((f"There's no start of \"{clean(want, 80)}\" in the logs of Steam and the Epic Games Launcher." if want else "There's no closed game in the logs of Steam and the Epic Games Launcher yet.") +
-              " Games from other launchers aren't seen here: look for a log in the launcher itself." +
+        print((f"There's no closed game and no crashed program called \"{clean(want, 80)}\" here." if want else "No game has closed and no program has crashed here yet.") +
+              " A game from another launcher than Steam and Epic's shows up here only if the system recorded a crash: else look for a log in the launcher itself." +
               (" For older reports, run: ujust tgos-why list" if problems.read_all(home)[0] else ""))
         return 1
     began = problems.utc(still.start) if still else None

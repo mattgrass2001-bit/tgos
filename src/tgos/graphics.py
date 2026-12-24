@@ -286,13 +286,15 @@ def touches(s: Stop, pids: set[int]) -> bool | None:
 
 
 class NewLines:
-    """The kernel's records as they come, while a game runs. journalctl waits for them, so nothing is read again and again."""
+    """The kernel's records as they come, while a game runs. journalctl waits for them, so nothing is read again and again. ARGV and PARSE: for other records (whyprogram.Programs)."""
 
     ARGV = ("journalctl", "--quiet", "--no-pager", "--follow", "--lines=0", "--output=json", "--output-fields=MESSAGE", "_TRANSPORT=kernel")
     MOST = 256 * 1024                                        # bytes at one look; more are read at the next
+    LONG = 600                                               # seconds: a journalctl that ran for so long is started again as often as the first one
 
-    def __init__(self, popen=subprocess.Popen, allowed=None):
+    def __init__(self, popen=subprocess.Popen, allowed=None, argv: tuple[str, ...] = (), parse=row):
         self.popen, self.allowed, self.p, self.rest, self.left = popen, allowed, None, b"", 3
+        self.argv, self.parse, self.began = argv or self.ARGV, parse, 0.0
 
     def close(self) -> None:
         if self.p is not None:
@@ -306,7 +308,7 @@ class NewLines:
             if self.left <= 0 or not (self.allowed or can_read)():
                 return []
             try:
-                self.p = self.popen(list(self.ARGV), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
+                self.p, self.began = self.popen(list(self.argv), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL), time.monotonic()
             except OSError:
                 self.left = 0
                 return []
@@ -318,13 +320,13 @@ class NewLines:
             except BlockingIOError:
                 break
             if not data:                                     # it ended by itself: it is started again a few times, not for ever
-                self.left -= 1
+                self.left = 2 if time.monotonic() - self.began > self.LONG else self.left - 1
                 self.close()
                 break
             got += data
         *whole, self.rest = (self.rest + got).split(b"\n")
         self.rest = self.rest[-4 * gamelogs.MAX_LINE:]
-        return [x for x in map(row, whole) if x]
+        return [x for x in map(self.parse, whole) if x]
 
 
 # --- what a player is told -----------------------------------------------------------------------------------------------------------------------

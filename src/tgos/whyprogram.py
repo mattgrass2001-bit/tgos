@@ -1,0 +1,553 @@
+"""Any program that crashes, not only a game: one notice in plain words, with the cause where there is evidence of one (E-810, D-405).
+
+tgos.whygame explains the games whose launcher writes down when they start and end. This module needs no launcher and no list of programs: systemd records every crash on the PC
+(systemd-coredump), with the name of the program, its signal and the unit that it ran in. The desktop gives each program that a person starts such a unit, named after its entry in the app menu.
+
+Who is told, and of what:
+
+* a program that a person started and that is gone: Firefox, a tool in the home folder, a game from any launcher.
+* not a part of a program that goes on, such as the graphics process of a browser; not what runs in the background; not what was started in a terminal, which says it itself, or in a container.
+* not a crash of a game that tgos.whygame tells: there is one message for each crash.
+* the desktop's own programs that a person sees go: the windows (KWin), the part for Steam and most games (Xwayland), the taskbar (Plasma). KWin's own message about Xwayland is switched off in the image,
+  because it says no more than that name. A program that the system closed because the memory was full has KDE's message "Memory Shortage Avoided", so TGOS shows none (D-282).
+
+A program that ends with an error code without crashing is not told: a dialog that is cancelled does the same. A Windows program can crash without a record, because Wine catches the fault.
+
+Of the PC it reads systemd's journal, the entries of the app menu, and what systemd knows about a unit. As in tgos.whygame, no program is opened, traced or signalled (D-256), every text of a program is
+cleaned and stands in quotation marks, and a cause that is only likely is called that."""
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from collections import Counter
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from . import gamelogs, graphics, problems
+from .gamelogs import Record
+from .games import clean
+from .problems import Problem, Section
+
+SETTLE = 6                # seconds after the last crash before the check begins: programs that crash together are one message
+LONGEST = 30              # ... but no longer than this after the first one
+MANY, MANY_SECONDS, QUIET = 6, 600, 60        # after so many checks in ten minutes the next one waits a minute: a service can crash and start again for ever
+GOING = 5, 4              # seconds between two looks at a program that seems to go on, and how many: its other processes can take a while to end
+AGAIN = 3600              # seconds in which a second crash of the same program is only saved: some crash whenever they are closed
+A_DAY = 3                 # ... and so many of its crashes are told in a day
+AT_ONCE = 4               # messages about programs in ten minutes
+WOKE = 60                 # seconds after the PC woke up
+MEMORY = 60               # ... after another program was closed because the memory was full
+CARD = 60                 # ... after the graphics card stopped responding
+WEEK = 7 * 24 * 3600      # how far back `tgos why firefox` looks
+SIGQUIT = 3               # Ctrl+\\ in a terminal: that is somebody's wish, not a crash
+INSTANCE = re.compile(r"program-([0-9]{1,12})-([0-9]{1,12})")
+UNIT = re.compile(r"app-flatpak-(?P<flatpak>.+)-\d+\.scope|(?:app-(?:gnome-|glib-)?|dbus-:[0-9.]+-)(?P<id>.+?)(?:@(?P<how>[0-9a-z]+)\.service|-(?:\d+|[0-9a-f]{32})\.scope|\.service)")
+MAX_ENTRY = 64 * 1024
+# The desktop's own programs, by the kernel's name for them: in what order they count if several crash together, and which unit starts them again.
+DESKTOP = {"kwin_wayland": "plasma-kwin_wayland.service", "Xwayland": "plasma-kwin_wayland.service", "plasmashell": "plasma-plasmashell.service"}
+HOLDS_OTHERS = re.compile(r"(?:python|java|node|electron|mono|dotnet|ruby|perl|bash|dash|zsh|fish|sh|wine|bwrap|AppRun|ld-linux)[0-9.]*(?:[-.].*)?")      # what runs another program: then the kernel's name says more
+OF_PLAYER = re.compile(r"/(?:var/)?home/|/run/media/|/media/|/(?:var/)?mnt/")                          # where a player's own programs lie, and what a launcher installs
+OF_STEAM = re.compile(r"/(?:ubuntu12_\d\d|steamrt[^/]*|linux(?:32|64)|legacycompat|package)/", re.I)     # ... and there, what is Steam's own
+OF_WINE = ("explorer.exe", "services.exe", "winedevice.exe", "plugplay.exe", "svchost.exe", "rpcss.exe", "wineboot.exe", "winemenubuilder", "conhost.exe", "start.exe", "tabtip.exe", "wineserver",
+           "winedbg.exe", "cmd.exe", "steam.exe", "iscriptevaluato", "unitycrashhandl", "crashreportclie", "crashpad_handle")      # helpers beside a Windows game (15 characters)
+
+# What a program says about its own crash, in forms that everybody uses. Nothing else of its output is read into a report.
+LAST_WORDS = re.compile(r"terminate called after throwing an instance of '[^']{1,120}'|\bwhat\(\):\s+(?=\S).{1,200}|.{0,120}\bAssertion [`'\"].{1,200}['\"] failed\.?|\bFatal Python error: .{1,160}|thread '.{1,40}' .{0,16}panicked at .{1,200}"
+                        r"|\bpanic: .{1,200}|\*\*\* .{1,60} \*\*\*: terminated|\b(?:double free or corruption|free\(\): invalid|malloc\(\): |corrupted (?:size|double)|munmap_chunk\(\)).{0,60}"
+                        r"|.{0,60}\bThe Wayland connection (?:broke|experienced).{0,80}|.{0,40}\bno Qt platform plugin could be initialized.{0,60}|\bCannot mix incompatible Qt library.{0,120}|\bout of memory\b.{0,80}", re.I)
+FRAME = re.compile(r"#\d+\s+0x[0-9a-f]+ \S+ \(([^()\s]{1,120}) \+ 0x[0-9a-f]+\)")
+PLUMBING = re.compile(r"(?:libc|ld-linux[^.]*|ld|libpthread|libstdc\+\+|libgcc_s|libglib-2\.0|libgobject-2\.0|libQt\dCore|libKF\dCrash|linux-vdso)[.-]")         # where a crash is raised, not where it began
+OF_THE_CARD = re.compile(r"libgallium|.*_dri\.so|libvulkan_|libnvidia|libGLX_|libEGL_|libGLES|libdrm|amdvlk|lib(?:LLVM|nvoptix|cuda)", re.I)
+
+
+# --- which program it was -------------------------------------------------------------------------------------------------------------------------
+
+@dataclass
+class App:
+    """A program as the app menu knows it."""
+    id: str
+    name: str = ""
+    file: str = ""
+    command: str = ""
+    kinds: tuple[str, ...] = ()      # its categories
+    hidden: bool = False             # it is not in the menu
+
+    @property
+    def installed(self) -> bool:
+        """Its entry came with the program. Else a person or a launcher made it, for one game for example."""
+        return self.file.startswith(("/usr/", "/var/lib/flatpak/")) or "/flatpak/exports/" in self.file
+
+    @property
+    def called(self) -> str:
+        """Its name for a sentence. In quotation marks if any program of the player can have written it."""
+        return clean(self.name, 60) if self.file.startswith(("/usr/", "/var/lib/flatpak/")) else f'"{gamelogs.quoted(self.name, 60)}"'
+
+
+def entry(file: Path, app: str) -> App | None:
+    """An entry of the app menu (.desktop)."""
+    fd = gamelogs.open_log(file) if not file.is_symlink() else gamelogs.open_log(Path(os.path.realpath(file)))       # Flatpak's are links into the app
+    if fd is None:
+        return None
+    try:
+        with os.fdopen(fd, "rb") as f:
+            text = f.read(MAX_ENTRY).decode("utf-8", "replace")
+    except OSError:
+        return None
+    has: dict[str, str] = {}
+    mine = False
+    for line in text.splitlines():
+        if line.startswith("["):
+            if mine:
+                break
+            mine = line.strip() == "[Desktop Entry]"
+        elif mine and "=" in line:
+            key, _, value = line.partition("=")
+            has.setdefault(key.strip(), value.strip())
+    if not has.get("Name"):
+        return None
+    return App(app, has["Name"], str(file), has.get("Exec", ""), tuple(x for x in has.get("Categories", "").split(";") if x), "true" in (has.get("NoDisplay", "").lower(), has.get("Hidden", "").lower()))
+
+
+def menus(home: Path, env=os.environ) -> list[Path]:
+    data = env.get("XDG_DATA_HOME")
+    own = Path(data) if data and Path(data).is_absolute() else home / ".local/share"
+    rest = [Path(x) for x in (env.get("XDG_DATA_DIRS") or "").split(":")[:20] if x.startswith("/")]
+    usual = [home / ".local/share/flatpak/exports/share", Path("/var/lib/flatpak/exports/share"), Path("/usr/local/share"), Path("/usr/share")]
+    return [x / "applications" for x in dict.fromkeys([own, *rest, *usual])]
+
+
+def app_of(unit: str, home: Path, source: str = "", env=os.environ) -> App | None:
+    """The program that a unit was made for; None for a unit that is none of a program's, a service for example. SOURCE: its entry in the app menu, if systemd still knows it."""
+    m = UNIT.fullmatch(unit)
+    if m is None:
+        return None
+    app = gamelogs.unescaped(m["flatpak"] or m["id"])
+    if source.endswith(".desktop") and source.startswith("/") and "/autostart/" not in source and (found := entry(Path(source), app)):
+        return found
+    if "/" not in app and len(app) <= 200:
+        for folder in (*menus(home, env), home / "Desktop"):
+            if found := entry(folder / f"{app}.desktop", app):
+                return found
+    by_hand = bool(re.fullmatch(r"[0-9a-f]{32}", m["how"] or ""))         # started from the desktop without an entry: an AppImage in the file manager
+    return App(app, os.path.basename(app), hidden=not (by_hand or m["flatpak"]))
+
+
+def name_of(r: Record) -> str:
+    """The program's own name: its file's, or the kernel's where the file only runs it."""
+    base = os.path.basename(r.exe.removesuffix(" (deleted)"))
+    return r.comm if not base or (HOLDS_OTHERS.fullmatch(base) and r.comm) else base
+
+
+def is_itself(r: Record, app: App) -> bool:
+    """Is that the program of the menu's entry, and not one that it started?"""
+    name = name_of(r).lower()
+    return len(name) > 1 and (name in app.command.lower() or name in app.id.lower())
+
+
+def was_started_by(r: Record, app: App) -> bool:
+    """A program that a launcher had started, as one of the launcher's own unit: a game. Any launcher that the menu lists under Games counts, and none is named here."""
+    if "Game" not in app.kinds or is_itself(r, app) or r.comm.lower().startswith(OF_WINE) or gamelogs.EPIC_ITSELF.match(r.comm):
+        return False
+    return os.path.basename(r.exe).startswith("wine") or bool(OF_PLAYER.match(r.exe)) and not OF_STEAM.search(r.exe)
+
+
+@dataclass
+class Crashed:
+    """A program that is gone, or a part of the desktop that a person saw go."""
+    record: Record
+    name: str                        # for a sentence
+    app: App | None = None
+    by: str = ""                     # the launcher that had started it
+    desktop: str = ""                # the kernel's name of the desktop's own program
+    back: bool = False               # ... and systemd has it running again
+    times: int = 1                   # its crashes in the last day, this one included
+
+    @property
+    def key(self) -> str:
+        return f"program-{re.sub(r'[^A-Za-z0-9._-]+', '-', self.name.strip(chr(34)))[:60]}-{self.record.signal}"
+
+
+def state(unit: str, run=subprocess.run) -> tuple[bool, int, str]:
+    """(does it run, its first process, its entry in the app menu), as systemd knows the unit."""
+    try:
+        r = run(["systemctl", "--user", "show", "--property=ActiveState,ExecMainPID,SourcePath", "--", unit], capture_output=True, text=True, timeout=20, stdin=subprocess.DEVNULL, check=False)
+        has = dict(x.split("=", 1) for x in (r.stdout or "")[:8192].splitlines() if "=" in x)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False, 0, ""
+    pid = has.get("ExecMainPID", "")
+    return has.get("ActiveState") in ("active", "activating", "reloading", "refreshing"), int(pid) if pid.isdigit() else 0, has.get("SourcePath", "")
+
+
+def crashed(r: Record, home: Path, ask=subprocess.run) -> tuple[Crashed | None, str]:
+    """(what a person is told about, why nothing). The second is "goes on" where a part of a program crashed and the rest runs: that can change in the next seconds."""
+    if r.signal == SIGQUIT:
+        return None, "it was ended with Ctrl+\\"
+    if r.comm in DESKTOP and r.unit == DESKTOP[r.comm]:
+        return Crashed(r, r.comm, desktop=r.comm, back=state(r.unit, ask)[0]), ""
+    if not UNIT.fullmatch(r.unit):
+        return None, "it ran in the background, in a terminal or in a container"
+    runs, first, source = state(r.unit, ask)
+    app = app_of(r.unit, home, source)
+    own = f'"{gamelogs.quoted(name_of(r), 60)}"'
+    if app is None or app.hidden:
+        return None, "it ran in the background"
+    if "TerminalEmulator" in app.kinds and not is_itself(r, app):
+        return None, "it was started in a terminal"
+    if "steam://" in app.command and OF_STEAM.search(r.exe):             # Steam, started with a game's icon: the unit has the game's name
+        app = App("steam", "Steam", "/usr/share/applications/steam.desktop", "steam", app.kinds)
+    if was_started_by(r, app):
+        return Crashed(r, own if app.installed else app.called, app, app.called if app.installed else ""), ""
+    if runs and r.pid != first:
+        return None, "goes on"
+    return Crashed(r, app.called, app), ""
+
+
+# --- what the system and the program wrote ----------------------------------------------------------------------------------------------------------
+
+def where_in(r: Record, run=gamelogs.run_bounded) -> str:
+    """The library that the crash was in, by systemd's record of the calls that led to it; "" if that is not known."""
+    try:
+        got = run(["journalctl", "--quiet", "--no-pager", "--all", "--reverse", "--lines=1", "--output=json", "--output-fields=MESSAGE", f"--since=@{int(r.written) - 1}", f"--until=@{int(r.written) + 2}",
+                   *gamelogs.of_mine(), f"COREDUMP_PID={r.pid}"])
+        text = json.loads(got.stdout.splitlines()[0])["MESSAGE"]
+    except (OSError, ValueError, KeyError, IndexError, TypeError, RecursionError, subprocess.SubprocessError):
+        return ""
+    if not isinstance(text, str):
+        return ""
+    first = text.partition("Stack trace of thread")[2].partition("Stack trace of thread")[0]             # the thread that crashed comes first
+    return next((m[1] for m in FRAME.finditer(first[:200_000]) if not PLUMBING.match(m[1])), "")
+
+
+def last_words(r: Record, run=gamelogs.run_bounded) -> list[str]:
+    """What the program wrote about its own crash, in the forms of LAST_WORDS: what it prints goes into the journal, under the unit's name."""
+    if not r.unit:
+        return []
+    try:
+        got = run(["journalctl", "--quiet", "--no-pager", "--reverse", "--lines=60", "--output=json", "--output-fields=MESSAGE", f"--since=@{int(r.at) - 5}", f"--until=@{int(r.written) + 2}",
+                   f"_UID={os.getuid()}", f"_SYSTEMD_USER_UNIT={r.unit}"])
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return []
+    out = []
+    for line in got.stdout.splitlines()[:60]:
+        x = graphics.row(line)
+        if x and (m := LAST_WORDS.search(x.text)):
+            out.append(gamelogs.quoted(m[0].strip()))
+    return list(dict.fromkeys(reversed(out)))[-3:]
+
+
+@dataclass
+class Around:
+    """What else happened on the PC just before."""
+    card: graphics.Stop | None = None
+    card_told: bool = False          # ... and a notice has said it already
+    memory: float = 0.0              # when the system closed another program because the memory was full
+    memory_of: str = ""
+    woke: float = 0.0
+    disk_full: bool = False
+    library: str = ""                # where the crash was
+    words: list[str] = field(default_factory=list)
+
+
+def around(all_: list[Crashed], home: Path, run=gamelogs.run_bounded) -> Around:
+    """`all_`: the programs that crashed together, the first one leads."""
+    from . import whygame                                    # here: it imports this module
+    r, out = all_[0].record, Around()
+    first = min(x.record.at for x in all_)
+    rows = graphics.kernel_rows(first - max(CARD, MEMORY, WOKE) - graphics.GAP, max(x.record.at for x in all_) + graphics.AROUND, run) or []
+    limited: set[str] = set()
+    for x in rows:
+        if x.at > r.at + 1:
+            break
+        if x.text.startswith(whygame.WOKE) and r.at - WOKE <= x.at:
+            out.woke = x.at
+        if m := whygame.FULL_APP.match(x.text):
+            limited.add(m[1])
+        if (m := whygame.FULL.match(x.text)) and (m["limit"] == "O" or m["pid"] in limited) and r.at - MEMORY <= x.at and int(m["pid"]) != r.pid:
+            out.memory, out.memory_of = x.at, gamelogs.quoted(m["name"], 40) if m["uid"] == str(os.getuid()) else ""
+    for g in graphics.stops_in(rows):
+        if g.at <= first + 1 and g.last >= first - CARD and (g.card or g.all or not g.fine or any(pid == x.record.pid or name == x.record.comm for name, pid in g.named for x in all_)):
+            out.card = g
+    out.card_told = out.card is not None and graphics.was_told(home, out.card)
+    try:
+        out.disk_full = time.time() - r.at < 3600 and shutil.disk_usage(home).free < whygame.DISK_FULL
+    except OSError:
+        pass
+    out.library, out.words = where_in(r, run), last_words(r, run)
+    return out
+
+
+# --- the words --------------------------------------------------------------------------------------------------------------------------------------
+
+LIKELY = "That's most likely why it crashed."
+CLOSING = "If you were just closing it, nothing's wrong."
+TIMES = {2: "second", 3: "third", 4: "fourth", 5: "fifth"}
+
+
+def names(all_: list[Crashed], most: int = 2) -> str:
+    """"Firefox", "Firefox and Discord", "Firefox and 2 other programs"."""
+    each = list(dict.fromkeys(x.name for x in all_))
+    return each[0] if len(each) == 1 else " and ".join(each) if len(each) <= most else f"{each[0]} and {len(each) - 1} other programs"
+
+
+def cut(name: str, end: str) -> str:
+    """A title no longer than a notice shows."""
+    from .whygame import LONGEST_TITLE
+    room = LONGEST_TITLE - len(end)
+    return (name if len(name) <= room else name[:room - 4].rstrip() + "..." + '"' * name.endswith('"')) + end
+
+
+def explain(all_: list[Crashed], a: Around) -> tuple[str, str, str, list[str]]:
+    """(the cause, the title, one paragraph, what to do beyond that) about programs that crashed together: the title and the paragraph are the notice."""
+    from .whygame import CLOSE_SOME
+    lead, others = all_[0], [x for x in all_[1:] if not x.desktop]
+    at, who, one = graphics.clock(lead.record.at), names(all_), len({x.name for x in all_}) == 1
+    it, them = ("it", "it") if one else ("they", "them")
+    likely = LIKELY if one else "That's most likely why they crashed."
+    if lead.desktop:
+        return _desktop(lead, others, a, at)
+    started = f"{lead.by} had started it. " if lead.by and one else ""
+    again = f"That's the {TIMES[lead.times]} time in a day. " if one and lead.times in TIMES else f"That's {lead.times} times in a day. " if one and lead.times > max(TIMES) else ""
+    update = "look for an update of it, or install it again" if one else "restart the PC"
+    todo = _report_it(lead)
+    if a.card:
+        g = a.card
+        do = f"Start {them} again: this can happen once in a while, and you don't need to fix anything." if g.fine else "Restart the PC before you go on."
+        return ("graphics", cut(who, f" crashed: the graphics card {graphics.did(g)}"), f"{started}Just before that, the card {graphics.did(g)}, and {graphics.how(g)}. {likely} {do}",
+                [*([] if g.fine else [graphics.RESTART.split(". ", 1)[1]]), graphics.AGAIN, graphics.AFTER_AN_UPDATE])
+    if a.disk_full:
+        return ("disk", cut(who, " crashed: the disk is full"), f"{started}There's no room left on the disk. {likely} Make some room, for example by uninstalling a game you don't play. Then start {them} again.", [])
+    if a.memory:
+        whom = f'"{a.memory_of}"' if a.memory_of else "another program"
+        return ("memory", cut(who, " crashed: the PC's memory was full"), f"{started}Just before that, the system had to close {whom} because the PC's memory (RAM) was full. {likely} {CLOSE_SOME.replace('play', f'start {them}')}",
+                ["To see which programs use the most memory, open System Monitor from the app menu."])
+    if a.woke:
+        return ("wake", cut(who, " crashed right after the PC woke up"), f"{started}Some programs can't go on after the PC has slept. {likely} Just start {them} again.", todo)
+    if not one:
+        return ("together", cut(who, " crashed"), f"{upper_words([x.name for x in all_])} crashed within seconds of each other, at {at}. That can have one common cause, such as the desktop or the graphics driver. "
+                "Start them again. If it keeps happening, restart the PC.", [graphics.AFTER_AN_UPDATE])
+    inside = " inside the graphics driver" if OF_THE_CARD.match(a.library) else ""
+    return ("crash", cut(who, " crashed again" if lead.times > 1 else " crashed"), f"{started}It hit an error{inside} at {at} and had to stop. {again}Start it again. If it keeps crashing, {update}. {CLOSING}", todo)
+
+
+def upper_words(items: list[str], most: int = 4) -> str:
+    from .whygame import words
+    items = list(dict.fromkeys(items))
+    return words(items if len(items) <= most + 1 else [*items[:most], f"{len(items) - most} more"])
+
+
+KEEP_RUNNING = "Your open programs keep running, so there's nothing you need to do."
+
+
+def _desktop(lead: Crashed, others: list[Crashed], a: Around, at: str) -> tuple[str, str, str, list[str]]:
+    """The desktop's own programs. What crashed with them is named: that went because of it."""
+    with_it = f"{upper_words([x.name for x in others], 3)} went with it. " if others else ""
+    g = a.card
+    why = f"Just before that, the graphics card {graphics.did(g)}, and {graphics.how(g)}. " if g else ""
+    todo = ["If it keeps happening, restart the PC.", *([graphics.AGAIN] if g else []), graphics.AFTER_AN_UPDATE]
+    back = " and came back" if lead.back else ""
+    again = ", and the system started it again" if lead.back and not g else ""
+    restart = "Restart the PC before you go on." if g and not g.fine else ""
+    if lead.desktop == "plasmashell":
+        return ("desktop", f"The taskbar crashed{back}", f"The program behind the taskbar and the wallpaper crashed at {at}{again}. {why}{with_it}"
+                f"{restart or KEEP_RUNNING}", todo)
+    if lead.desktop == "Xwayland":
+        return ("desktop", "A part of the desktop crashed: Steam and games may have closed", f"The part that shows Steam, most games and some other programs (Xwayland) crashed at {at}. {why}"
+                f"{with_it or 'Programs that use it close with it. '}{restart or 'Just start them again.'}", todo)
+    return ("desktop", f"The desktop crashed{back}", f"The program that draws all windows (KWin) crashed at {at}{again}. {why}{with_it or 'Programs that were open may have closed with it. '}"
+            f"{restart or 'Start them again, and check that your last changes were saved.'}", todo)
+
+
+def _report_it(x: Crashed) -> list[str]:
+    of_the_image = x.record.exe.startswith(("/usr/", "/opt/")) and x.app is not None and not x.app.id.count("/") and x.app.file.startswith("/usr/")
+    return [*([graphics.AFTER_AN_UPDATE] if of_the_image else []), "To report it to the people who make the program, send them what's under Details."]
+
+
+def details(all_: list[Crashed], a: Around, cause: str) -> list[str]:
+    out = []
+    for n, x in enumerate(all_[:8]):
+        r = x.record
+        said = gamelogs.SIGNALS.get(r.signal)
+        whose = "its crash" if len(all_) == 1 else f"the crash of {x.desktop or x.name}"
+        out.append(f"{time.strftime('%H:%M:%S', time.localtime(r.at))}: the system recorded {whose} (signal {r.signal}{': ' + said if said else ''}).")
+        if r.exe and n == 0:
+            out.append(f"The file that crashed: \"{gamelogs.quoted(r.exe.removesuffix(' (deleted)'), 200)}\".")
+    r = all_[0].record
+    if a.library:
+        out.append(f"The crash was in \"{gamelogs.quoted(a.library, 80)}\"{', a part of the graphics driver' if OF_THE_CARD.match(a.library) else ''}.")
+    if a.words:
+        out.append("Before it crashed, it wrote: " + ", ".join(f'"{x}"' for x in a.words) + ".")
+    if a.card:
+        out += graphics.seen(a.card)
+    if a.memory and cause != "memory":
+        out.append(f"At {graphics.clock(a.memory)} the PC's memory was full, and the system closed another program.")
+    if a.woke and cause != "wake":
+        out.append(f"The PC had woken up at {graphics.clock(a.woke)}.")
+    out.append(f"The technical record: run coredumpctl info {r.pid} in Konsole.")
+    return out
+
+
+def report(all_: list[Crashed], a: Around, boot_id: str = "") -> tuple[Problem, str]:
+    cause, title, summary, todo = explain(all_, a)
+    sections = [Section("What you can do", [clean(x, problems.MAX_LINE) for x in todo]), Section("Details", [clean(x, problems.MAX_LINE) for x in details(all_, a, cause)])]
+    lead = all_[0]
+    return Problem("program", problems.make_id(f"program/{'desktop' if lead.desktop else lead.name}", lead.record.at), problems.utc(lead.record.at), clean(title, problems.MAX_TITLE),
+                   clean(summary, problems.MAX_SUMMARY), [x for x in sections if x.lines], boot_id), cause
+
+
+# --- on a PC --------------------------------------------------------------------------------------------------------------------------------------------
+
+def of_a_game(r: Record, sessions: list[gamelogs.Session]) -> gamelogs.Session | None:
+    """The start of a game that this crash belongs to: the game's own report tells it. A process that a game left behind can crash hours after its end."""
+    def its(s: gamelogs.Session) -> bool:
+        if not gamelogs.belongs(s, r) or r.at < s.start - gamelogs.BEFORE:
+            return False
+        named = gamelogs.named_like(s, r.comm) or r.unit.startswith("app-steam-app")
+        return s.end is None or r.at <= s.end + (LEFT_BEHIND if named else 60)
+    return max((s for s in sessions if its(s)), key=lambda s: s.start, default=None)
+
+
+LEFT_BEHIND = 6 * 3600
+
+
+def together(rows: list[Record], home: Path, ask=subprocess.run, sleep=time.sleep, say=print) -> list[Crashed]:
+    """The programs that are gone, each once, the one that leads first: the desktop's own, because it takes others with it, else the first that crashed. A program that seems to go on is looked at for some seconds."""
+    out: list[Crashed] = []
+    for turn in range(GOING[1]):
+        going = []
+        for r in rows:
+            c, why = crashed(r, home, ask)
+            if c:
+                out.append(c)
+            elif why == "goes on" and turn + 1 < GOING[1]:
+                going.append(r)
+            else:
+                say(f'"{gamelogs.quoted(name_of(r), 60)}" crashed (signal {r.signal}), and nobody is told: {"the rest of its program goes on" if why == "goes on" else why}.')
+        rows = going
+        if not rows:
+            break
+        sleep(GOING[0])
+    order = list(DESKTOP)
+    out.sort(key=lambda x: (order.index(x.desktop) if x.desktop else len(order), x.record.at))
+    if out and out[0].desktop == "plasmashell" and any(not x.desktop for x in out):      # it takes no other program with it
+        out[0].desktop, out[0].name = "", "the taskbar"
+        out.append(out.pop(0))
+    return list({x.name: x for x in reversed(out)}.values())[::-1]
+
+
+def count(x: Crashed, run=gamelogs.run_bounded) -> int:
+    """How often this program crashed in the day up to now. Several of its processes within ten seconds are one crash."""
+    r, found = x.record, gamelogs.crashes(x.record.at - graphics.DAY, x.record.written + 1, run)
+    of = lambda u: (m := UNIT.fullmatch(u)) and (m["flatpak"] or m["id"])  # noqa: E731
+    times = sorted(y.at for y in (found or ([], True))[0] if name_of(y) == name_of(r) and of(y.unit) == of(r.unit) and y.signal != SIGQUIT)
+    return max(1, sum(b - a > 10 for a, b in zip([0.0, *times], times)))
+
+
+def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subprocess.run, sleep=time.sleep) -> int:
+    """`tgos why --check program-FIRST-LAST`: the crashes that were recorded between these two seconds, which the watcher saw. Explain them, save the report, and show one notice."""
+    from . import whygame
+    from .dashboard import sources
+    first, last = int(m[1]), int(m[2])
+    found = gamelogs.crashes(first - 1, last + 2, run)
+    rows = sorted((r for r in (found or ([], True))[0] if first <= int(r.written) <= last), key=lambda r: r.at)
+    ended, running = whygame.read_logs(home)
+    mine = []
+    for r in rows:
+        s = of_a_game(r, ended + running)
+        if s is None:
+            mine.append(r)
+        elif s.end is not None and r.written > s.end + whygame.SETTLE - whygame.STEP and r.at <= s.end + 1 and (name := whygame.instance(s)):
+            print("The crash of a game was written down only after the game had been looked at, so that's done again.")
+            whygame.check(name, home, tell=tell and (lambda p, *_: tell(p, lambda: None)), run=run, sleep=sleep, late=True)       # saving a large game's memory took that long
+        else:
+            print(f'"{gamelogs.quoted(name_of(r), 60)}" crashed as a part of a game: the game\'s own report says it.')
+    all_ = together(mine, home, ask, sleep)
+    if not all_:
+        print("Nothing to tell.")
+        return 0
+    lead = all_[0]
+    if lead.desktop in gamelogs.DRAWS:                       # a game that went with it is told as that, if its launcher lived on to write the end down
+        for turn in range(GOING[1]):
+            if any(s.end is not None and lead.record.at - gamelogs.BEFORE <= s.end <= lead.record.at + gamelogs.WITH_THE_DESKTOP for s in ended):
+                print("A part of the desktop crashed, and a game ended with it: the game's own report says it.")
+                return 0
+            if not running or turn + 1 == GOING[1]:
+                break
+            sleep(GOING[0])
+            ended, running = whygame.read_logs(home)
+    lead.times = count(lead, run)
+    a = around(all_, home, run)
+    p, cause = report(all_, a, sources.local_boot_id() or "")
+    print(problems.as_text(p), flush=True)
+    try:
+        problems.save(p, problems.user_dir(home))
+    except (OSError, ValueError) as exc:
+        print(f"tgos why: the report couldn't be saved: {exc}", file=sys.stderr)
+    if not whygame.notices_on(home) or cause == "graphics" and (a.card_told or running):         # while a game runs, the watcher tells a stop of the card itself (whygame.Card)
+        return 0
+    path, now = problems.user_dir(home).parent / "game-told", time.time()
+    was = whygame.told_lately(path)
+    per = Counter(what for _, what in was)
+    fresh = [x.key for x in all_ if per[x.key] < A_DAY and not any(what == x.key and now - at < AGAIN for at, what in was)]
+    if not fresh or sum(what == "program" and now - at < MANY_SECONDS for at, what in was) >= AT_ONCE:
+        print("Such a crash was told not long ago, so there's no notice this time.")
+        return 0
+    for what in ("program", *(x.key for x in all_)):           # noted first: the next crash can come while this notice waits for a game to end
+        whygame._note(path, what)
+    (tell or (lambda p, sent: whygame._tell_card(p, sent, urgent=False)))(p, lambda: a.card and graphics.note(home, a.card, "game"))
+    return 0
+
+
+class Programs:
+    """Listens to systemd's records of this account's crashes, and hands over those that come together: SETTLE seconds after the last one, LONGEST after the first. It works nothing out."""
+
+    def __init__(self, ended, log: graphics.NewLines | None = None):
+        argv = ("journalctl", "--quiet", "--no-pager", "--follow", "--lines=0", "--output=json", f"--output-fields={gamelogs.CRASH_FIELDS}", *gamelogs.of_mine())
+        self.ended, self.log = ended, log or graphics.NewLines(allowed=lambda: True, argv=argv, parse=gamelogs.record)
+        self.seen: tuple[float, float, float, float] | None = None              # (when the first was seen, when the last, and what their records say)
+        self.handed: list[float] = []
+
+    def look(self) -> None:
+        now = time.monotonic()
+        for r in self.log.rows():
+            if r.signal != SIGQUIT:
+                begun, _, first, last = self.seen or (now, now, r.written, r.written)
+                self.seen = begun, now, min(first, r.written), max(last, r.written)
+        if self.seen is None:
+            return
+        begun, latest, first, last = self.seen
+        self.handed = [x for x in self.handed if now - x < MANY_SECONDS]
+        if (now - latest >= SETTLE or now - begun >= LONGEST) and (len(self.handed) < MANY or now - self.handed[-1] >= QUIET):
+            self.seen = None
+            self.handed.append(now)
+            self.ended(f"program-{int(first)}-{int(last)}")
+
+
+def last(home: Path, want: str = "", since: float = 0.0, run=gamelogs.run_bounded, ask=subprocess.run) -> tuple[list[Crashed], Around] | str | None:
+    """For `tgos why`: the programs that crashed last, after `since`, or the last crash of a program with the word `want` in its name. A sentence if only a part of that one crashed."""
+    from . import whygame
+    from .games import _matches, _words
+    found = gamelogs.crashes(max(since, time.time() - (WEEK if want else graphics.DAY)), time.time() + 1, run)
+    logs = whygame.read_logs(home)
+    rows = [r for r in (found or ([], True))[0] if r.at > since and not of_a_game(r, logs[0] + logs[1])]
+    part = None
+    for r in rows:
+        c, why = crashed(r, home, ask)
+        known = [name_of(r), *([c.name, c.app.id if c.app else ""] if c else [x.name for x in [app_of(r.unit, home)] if x])]
+        if want and not any(_matches("".join(_words(want)), k) for k in known if k):
+            continue
+        if c:
+            near = [x for x in rows if abs(x.written - r.written) <= SETTLE]
+            all_ = together(sorted(near, key=lambda x: x.at), home, ask, lambda _: None, lambda _: None)
+            all_ = sorted(all_, key=lambda x: x.name != c.name) if want and not all_[0].desktop else all_
+            all_[0].times = count(all_[0], run)
+            return all_, around(all_, home, run)
+        part = part or (want and why == "goes on" and r)
+    if part:
+        app = app_of(part.unit, home)
+        return f"A part of {app.called} (\"{gamelogs.quoted(name_of(part), 60)}\") crashed at {problems.local_time(problems.utc(part.at))}. The rest of the program went on."
+    return None

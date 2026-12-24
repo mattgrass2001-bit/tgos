@@ -1,8 +1,9 @@
 [Unit]
-Description=TGOS: notice when a game closes at its start, and say why in plain words
+Description=TGOS: notice when a game or a program closes by itself, and say why in plain words
 Documentation=file:///usr/share/doc/tgos/image-README.md
 # E-530, D-255 to D-257. Reads the lines that Steam and the Epic Games Launcher add to their own log files, every 3 s, and starts tgos-game-check@.service
 # when a game has ended. While a game runs it also listens to the kernel's log (one waiting journalctl), for a graphics card that stops answering (E-580, D-291).
+# A second journalctl waits for systemd's records of crashes of this account's programs, whatever started them (E-810, D-405).
 # It opens no game, no process and no device: only those logs. It keeps nothing and sends nothing.
 # Static user unit: pulled in by /usr/lib/systemd/user/graphical-session.target.wants/ (part of the immutable image).
 # No notices, but saved reports: tgos why --notices off. To switch it off for one user: systemctl --user mask --now tgos-game-watch.service

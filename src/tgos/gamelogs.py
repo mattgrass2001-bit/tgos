@@ -535,12 +535,16 @@ def fortnite_says(home: Path, s: Session) -> OwnLog:
 
 # --- crashes that systemd recorded ------------------------------------------------------------------------------------------------------------
 
+WITH_THE_DESKTOP = 30               # seconds: a game that ends so soon after the desktop's own program for its window has lost that
 # In the words of somebody who does not write programs: each goes on after "signal 11: ".
 SIGNALS = {4: "the program used an instruction that this processor doesn't know", 5: "the program stopped itself at an error", 6: "the program gave up by itself",
            7: "the program couldn't read its own data", 8: "the program tried an impossible calculation", 11: "the program used a wrong memory address"}
 COREDUMP = "MESSAGE_ID=fc2e22bc6ee647b6b90729ab34a250b1"          # systemd: SD_MESSAGE_COREDUMP
-CRASH_FIELDS = "COREDUMP_PID,COREDUMP_SIGNAL,COREDUMP_USER_UNIT,COREDUMP_COMM,COREDUMP_TIMESTAMP"
+CRASH_FIELDS = "COREDUMP_PID,COREDUMP_SIGNAL,COREDUMP_USER_UNIT,COREDUMP_COMM,COREDUMP_EXE,COREDUMP_TIMESTAMP,_UID"
 EPIC_ITSELF = re.compile(r"(?i)epic.?games.?laun|webkit")     # the launcher's own processes: the AppImage, its program, and the parts that draw its window
+STEAM_ITSELF = re.compile(r"(?i)steam|bwrap|xdg-dbus-proxy|pressure-vessel|pv-|srt-")            # the same for Steam in a Flatpak, with the sandbox's programs
+FLATPAK = re.compile(r"/\.var/app/([A-Za-z0-9_.-]{1,200})/")                                # the app whose data folder a log lies in
+DRAWS = {"kwin_wayland": "KWin", "Xwayland": "Xwayland"}                                   # the desktop's own programs that every window, or that of Steam and most games, goes through
 AT_THE_END = 2 * 60                 # seconds: a crash that was recorded within this time before a game's end may be its end
 
 
@@ -555,6 +559,20 @@ class Crash:
     signal: int | None = 0           # of a crash at the session's end; 0: none is recorded, None: TGOS could not look
     earlier: float = 0.0             # when one of its processes crashed before that, else 0
     at: float = 0.0                  # when the crash at the end was recorded, 0 if that is not known
+    desktop: str = ""                # the program that draws the windows (DRAWS), if that crashed right before the session's end
+    desktop_at: float = 0.0
+
+
+@dataclass
+class Record:
+    """One crash that systemd recorded, of any program."""
+    pid: int
+    signal: int
+    unit: str = ""                   # the unit of the person's own systemd that it ran in
+    comm: str = ""                   # its name, by the kernel: 15 characters at most
+    exe: str = ""                    # its file
+    at: float = 0.0                  # when it crashed, 0 if that is not known. The record comes later: the memory of a large game is saved first
+    written: float = 0.0             # when the record was written
 
 
 @dataclass
@@ -584,44 +602,84 @@ def run_bounded(argv: list[str], seconds: float = JOURNAL_SECONDS, most: int = J
                 p.kill()
 
 
-def crash_of(s: Session, run=run_bounded) -> Crash:
-    """The crash that ended this session, from the journal's records of systemd-coredump. A record of a Steam game belongs to the session if its process is one
-    that Steam listed, or if it ran in the unit that Steam makes for the game. Epic's launcher makes none: the game runs in the launcher's own unit, which has
-    the launcher's name, or the game's if the player opened the launcher with the game's desktop icon (seen on a real PC). So there both units count unless it was the launcher
-    itself that crashed, and anywhere the name of the process, which for Fortnite begins with the game's. In a Flatpak the numbers are the sandbox's own.
-    journalctl itself picks the records: this message only, of this account only (an administrator's journalctl shows everybody's, and another person can play the same game),
-    of the session's time only, the newest first and not more than JOURNAL_RECORDS."""
-    if s.flatpak or s.clock_moved:
-        return Crash(None)
-    units = re.compile(rf"app-steam-app{re.escape(s.app)}-\d+\.scope" if s.launcher == "steam" else rf"app-(?:{re.escape(s.app)}|(?i:[^@]*epic[^@]*))@[0-9a-f]+\.service")
-    end = s.end if s.end is not None else time.time()
+def record(line: str | bytes) -> Record | None:
+    """A crash from a line of `journalctl --output=json`. Not one that another account wrote: systemd writes each with the rights of the person whose program crashed."""
+    try:
+        row = json.loads(line)
+    except (ValueError, RecursionError):
+        return None
+    if not isinstance(row, dict) or row.get("_UID") not in (None, str(os.getuid()), "0"):
+        return None
+    pid, sig, unit, comm, exe, at, written = (row.get(k) for k in (*CRASH_FIELDS.split(",")[:6], "__REALTIME_TIMESTAMP"))
+    pid, sig, at, written = (int(x) if isinstance(x, str) and re.fullmatch(r"[0-9]{1,17}", x) else 0 for x in (pid, sig, at, written))
+    unit, comm, exe = (x if isinstance(x, str) else "" for x in (unit, comm, exe))
+    return Record(pid, sig, unit, comm, exe, (at or written) / 1e6, written / 1e6) if sig else None
+
+
+def of_mine() -> tuple[str, str]:
+    """What picks this account's crashes from the journal: an administrator's journalctl shows everybody's."""
+    return COREDUMP, f"COREDUMP_UID={os.getuid()}"
+
+
+def crashes(since: float, until: float, run=run_bounded) -> tuple[list[Record], bool] | None:
+    """(this account's crashes that were recorded in that time, the newest first and not more than JOURNAL_RECORDS; whether these are all). None if TGOS could not look."""
     try:
         r = run(["journalctl", "--quiet", "--no-pager", "--reverse", f"--lines={JOURNAL_RECORDS}", "--output=json", f"--output-fields={CRASH_FIELDS}",
-                 f"--since=@{int(max(s.start, end - JOURNAL_BACK))}", f"--until=@{int(end) + 60}", COREDUMP, f"COREDUMP_UID={os.getuid()}"])
+                 f"--since=@{int(since)}", f"--until=@{int(until)}", *of_mine()])
     except (OSError, ValueError, subprocess.SubprocessError):
-        return Crash(None)
+        return None
     if r.returncode not in (0, None):                     # also 1: journalctl ends with 0 when nothing matches
+        return None
+    lines = r.stdout.splitlines()
+    return [x for x in map(record, lines[:JOURNAL_RECORDS]) if x], r.returncode is not None and len(lines) < JOURNAL_RECORDS
+
+
+def belongs(s: Session, r: Record) -> bool:
+    """Is this the crash of a process of that game? For a game of Steam's if the process is one that Steam listed, or if it ran in the unit that Steam makes for the game. Epic's launcher makes none: the game
+    runs in the launcher's own unit, which has the launcher's name, or the game's if the player opened the launcher with the game's desktop icon (seen on a real PC). So there both units count unless it was the
+    launcher itself that crashed, and anywhere the name of the process, which for Fortnite begins with the game's. For a launcher in a Flatpak the numbers are the sandbox's own, and everything runs in the
+    Flatpak's units: there each program counts that is none of the launcher's. When it was is not asked here."""
+    if s.flatpak:
+        app = FLATPAK.search(s.log)
+        own = EPIC_ITSELF if s.launcher == "epic" else STEAM_ITSELF
+        return named_like(s, r.comm) or bool(app) and app[1] == flatpak_of(r.unit) and not own.match(r.comm) and not own.match(os.path.basename(r.exe))
+    if s.launcher == "steam":
+        return r.pid in s.pids or bool(re.fullmatch(rf"app-steam-app{re.escape(s.app)}-\d+\.scope", r.unit))
+    unit = re.fullmatch(rf"app-(?:{re.escape(s.app)}|(?i:[^@]*epic[^@]*))@[0-9a-f]+\.service", r.unit)
+    return r.pid in s.pids or named_like(s, r.comm) and not r.unit.startswith("app-steam-app") or bool(unit) and not EPIC_ITSELF.match(r.comm)
+
+
+def flatpak_of(unit: str) -> str:
+    """The Flatpak app that a unit is of: Flatpak's own one for each start, or the desktop's."""
+    m = re.fullmatch(r"app-(?:flatpak-(.+)-\d+\.scope|(.+)@[0-9a-z]+\.service)", unit)
+    return unescaped(m[1] or m[2]) if m else ""
+
+
+def unescaped(text: str) -> str:
+    """A name out of a unit's name, where systemd writes "-" as "\\x2d"."""
+    return re.sub(r"\\x([0-9a-f]{2})", lambda m: chr(int(m[1], 16)), text).encode("latin-1", "replace").decode("utf-8", "replace")
+
+
+def crash_of(s: Session, run=run_bounded) -> Crash:
+    """The crash that ended this session, from systemd's records."""
+    if s.clock_moved:
         return Crash(None)
-    lines, earlier = r.stdout.splitlines(), 0.0
-    for line in lines[:JOURNAL_RECORDS]:
-        try:
-            row = json.loads(line)
-        except (ValueError, RecursionError):
-            continue
-        if not isinstance(row, dict):
-            continue
-        pid, sig, unit, comm, at, written = (row.get(k) for k in (*CRASH_FIELDS.split(","), "__REALTIME_TIMESTAMP"))
-        pid, sig, at, written = (int(x) if isinstance(x, str) and re.fullmatch(r"[0-9]{1,17}", x) else None for x in (pid, sig, at, written))
-        at = at or written                                # when it crashed. The record comes later: the memory of a large game is saved first
-        if at is not None and at / 1e6 < s.start - BEFORE:
+    end = s.end if s.end is not None else time.time()
+    found = crashes(max(s.start, end - JOURNAL_BACK), int(end) + 60, run)
+    if found is None:
+        return Crash(None)
+    out = Crash(0)
+    for r in found[0]:
+        if r.at and r.at < s.start - BEFORE:
             continue                                      # of the start before this one
-        unit, comm = (x if isinstance(x, str) else "" for x in (unit, comm))
-        named = named_like(s, comm) and not unit.startswith("app-steam-app")
-        if not sig or not (pid in s.pids or named or (units.fullmatch(unit) and not EPIC_ITSELF.match(comm))):
+        if not out.desktop and r.comm in DRAWS and s.end is not None and s.end - WITH_THE_DESKTOP <= r.at <= s.end + BEFORE:
+            out.desktop, out.desktop_at = DRAWS[r.comm], r.at
+        if out.signal or not belongs(s, r):
             continue
-        if at is None or s.end is None or at / 1e6 >= s.end - min(AT_THE_END, max(30.0, s.lasted / 2)):      # of a short start, only its second half
-            return Crash(sig, 0.0, at / 1e6 if at else 0.0)
-        earlier = earlier or at / 1e6
-    if r.returncode is None or len(lines) >= JOURNAL_RECORDS:
-        return Crash(None)                                # there were more than were read: TGOS cannot say that there was none
-    return Crash(0, earlier)
+        if not r.at or s.end is None or r.at >= s.end - min(AT_THE_END, max(30.0, s.lasted / 2)):      # of a short start, only its second half
+            out.signal, out.at, out.earlier = r.signal, r.at, 0.0
+        else:
+            out.earlier = out.earlier or r.at
+    if not found[1] and not out.signal:
+        out.signal, out.earlier = None, 0.0               # there were more than were read: TGOS cannot say that there was none
+    return out

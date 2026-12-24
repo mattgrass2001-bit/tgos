@@ -386,7 +386,9 @@ def test_no_private_field_of_a_launchers_record_comes_out_anywhere(pc, kind, mon
     out = {"the user's journal": said.out + said.err, "the notice": "\n".join(f"{t}\n{b}" for t, b in shown)}
     made = {p: b for p, b in tree(pc.home, pc.temp).items() if p not in before}
     assert {p: b for p, b in tree(pc.home, pc.temp).items() if p in before} == before                        # the launcher's own files are as they were
-    files = [p for p in made if p.is_file()]
+    noted = [p for p in made if p.name == "game-told"]                                                        # which start was told, by its number in the launcher
+    assert len(noted) == 1 and re.fullmatch(rb"\d+ start-(?:steam|epic)-[\w-]+\n(?:\d+ [\w.-]+\n)?", made[noted[0]])
+    files = [p for p in made if p.is_file() and p not in noted]
     assert sorted(p.suffix for p in files) == [".json", ".txt"] and {p.parent for p in files} == {P.user_dir(pc.home, {})}      # and nothing in the folder for temporary files
     assert {stat.S_IMODE(p.stat().st_mode) for p in files} == {0o600} and stat.S_IMODE(files[0].parent.stat().st_mode) == 0o700
     out |= {f"the file {p.suffix}": made[p].decode() for p in files} | {"the files' names": "\n".join(str(p.relative_to(pc.home)) for p in made)}
