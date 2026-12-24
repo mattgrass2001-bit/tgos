@@ -7204,6 +7204,141 @@ def the_status_panel(v: Edge) -> None:
     v.r.check("Dark Mode" not in heard(v), "Escape closes the panel")
 
 
+class Starting:
+    """What stands on the screen from one moment to another, looked at four times a second, as the pictures of packaging/look/draw/boot.py say it has to look."""
+
+    def __init__(self, v: Edge):
+        sys.path.insert(0, str(REPO / "packaging/look/draw"))
+        spec = importlib.util.spec_from_file_location("boot", REPO / "packaging/look/draw/boot.py")
+        self.boot = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.boot)
+        self.v, self.seen, self.since = v, [], time.time()
+        size, pixel = self.boot.SHIELD, self.boot.shield()
+        self.shield = [[tuple(round(c * p[3]) for c in p[:3]) for p in (pixel(x, y) for x in range(size))] for y in range(size)]
+        self.ring = self.boot.color("focus")[:3]
+
+    def what(self) -> tuple[str, bytes]:
+        """black, start (the shield and nothing written), words (the shield with something below it), question (the field), or other; and the picture."""
+        wide, high, data = self.v.screen()
+        point = lambda x, y: data[3 * (wide * y + x):3 * (wide * y + x) + 3]
+        if not any(data):
+            return "black", data
+        size, b = self.boot.SHIELD, self.boot
+        left, top = (wide - size) // 2, (high - size) // 2
+        off = sum(max(abs(a - c) for a, c in zip(point(left + x, top + y), self.shield[y][x])) for y in range(0, size, 3) for x in range(0, size, 3)) / (size / 3) ** 2
+        if off > 6 or any(data[:3 * wide * (top - 1)]):
+            return "other", data
+        middle = high // 2 + b.FIELD_BELOW + b.HIGH // 2
+        if all(max(abs(a - c) for a, c in zip(point(x, middle), self.ring)) < 12 for x in (wide // 2 - b.FIELD // 2, wide // 2 + b.FIELD // 2 - 1)):
+            return "question", data
+        return ("words" if any(data[3 * wide * (high // 2 + b.BELOW + b.THICK + 1):]) else "start"), data
+
+    def until(self, end, seconds: float, name: str) -> str:
+        """Looks until END says so of a kind of picture, and keeps one picture of each new kind."""
+        last, limit = "", time.time() + seconds * SLOWER
+        while time.time() < limit:
+            try:
+                kind, _ = self.what()
+            except (OSError, Failed, ValueError):           # the VM's screen changes its size, or QEMU starts again
+                kind = "no picture"
+            if kind != last:
+                self.seen.append((round(time.time() - self.since, 1), kind))
+                if kind not in ("black", "no picture"):
+                    self.v.picture(f"{name}-{len(self.seen):02}-{kind}")
+            last = kind
+            if end(kind):
+                break
+            time.sleep(0.25)
+        self.v.r.say(f"{name}: " + ", ".join(f"{kind} at {at} s" for at, kind in self.seen))
+        return last
+
+    def again(self) -> None:
+        self.seen, self.since = [], time.time()
+
+    def kinds(self) -> list[str]:
+        return [kind for _, kind in self.seen]
+
+
+@case("D-525", 30)
+def the_picture_of_the_start(v: Edge):
+    """From the firmware to the sign-in page there is one picture: black, the shield in the middle, a line that moves. A second disk, encrypted, asks for its password in the same picture; a wrong password asks
+    again, and Caps Lock is said. Switching off shows the shield too. The start proof is accepted with all of it, and the program that draws it takes little of the processor."""
+    passphrase, name = "1357924680", v.dir / "edge-secret.qcow2"
+    disk, device = "/dev/disk/by-id/virtio-labsecret", f"-drive file={name},if=none,id=secret,format=qcow2 -device virtio-blk-pci,drive=secret,serial=labsecret"
+    run("qemu-img", "create", "-q", "-f", "qcow2", name, "1G", check=True)
+    screen = Starting(v)
+
+    def types(text: str) -> None:
+        for key in (*text, "ret"):
+            v.qmp("send-key", keys=[{"type": "qcode", "data": key}])
+            time.sleep(0.2)
+
+    v.r.check(v.answer("grep ^Theme= /usr/share/plymouth/plymouthd.defaults") == "Theme=tgos", "the picture of the start is TGOS's own")
+    letters = v.answer("sudo lsinitrd /usr/lib/modules/$(uname -r)/initramfs.img 2>/dev/null | grep -E 'share/(fonts|plymouth/themes)/' | awk '{print $NF, $(NF-2)}'", 600)
+    v.r.check("adwaita-sans-fonts/AdwaitaSans-Regular.ttf" in letters and "themes/tgos/tgos.plymouth" in letters and "themes/spinner" not in letters, "the initramfs has TGOS's picture and letters, and no others")
+    v.out("sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8")
+
+    old = v.out(BOOT_ID)
+    v.console_from = v.console_length()
+    screen.again()
+    v.ssh("sudo systemctl reboot", 60)
+    screen.until(lambda kind: re.search("BdsDxe: starting|Booting `", v.console(400)), 120, "stopping")
+    v.r.check("start" in screen.kinds(), "a PC that restarts shows the shield")
+    screen.again()
+    screen.until(lambda kind: kind == "other" and "start" in screen.kinds(), 240, "start")
+    after = screen.kinds()[screen.kinds().index("start"):] if "start" in screen.kinds() else []
+    v.r.check(after and set(after[:-1]) <= {"start", "black"} and after[-1] == "other", f"from the first shield to the sign-in page nothing else is on the screen: {after}")
+    v.another_start(old)
+    wait(10)
+    v.picture("start-sign-in")
+    v.verdict()
+    used = v.answer("journalctl -b -u plymouth-start.service -o cat | grep -i consumed; systemctl show -P CPUUsageNSec plymouth-start.service")
+    v.r.say(f"what the program that draws it took: {used}")
+    took = re.search(r"(?:(\d+)min )?([\d.]+)(ms|s) CPU time", used)
+    seconds = int(took[1] or 0) * 60 + float(took[2]) / (1000 if took[3] == "ms" else 1) if took else 0
+    v.r.check(0 < seconds < 3 * SLOWER or not took and used.splitlines()[-1].isdigit() and int(used.splitlines()[-1]) < 3e9 * SLOWER, f"it took less than 3 seconds of the processor: {seconds or used}")
+
+    v.off()
+    v.start(device)
+    said = v.out(f"printf %s {passphrase} | sudo cryptsetup luksFormat -q --type luks2 --pbkdf pbkdf2 --pbkdf-force-iterations 1000 {disk} - && sudo cryptsetup luksUUID {disk}").split()
+    if not said or not re.fullmatch("[0-9a-f-]{36}", said[-1]):
+        raise Failed(f"no encrypted disk: {said}")
+    said = v.out(f"for i in $(seq 60); do said=$(sudo rpm-ostree kargs --append=rd.luks.uuid=luks-{said[-1]} 2>&1); case $said in *'ransaction in progress'*) sleep 5;; *) break;; esac; done; echo \"$said\" | tail -2")
+    v.r.say(f"kernel's line: {said}")
+    old = v.out(BOOT_ID)
+    v.console_from = v.console_length()
+    screen.again()
+    v.ssh("sudo systemctl reboot", 60)
+    v.r.check(screen.until(lambda kind: kind == "question", 300, "question") == "question", "the disk's question stands in the same picture: the shield, and the field in the place of the line")
+    wait(3)
+    before = screen.what()[1]
+    v.picture("question-empty")
+    for key in "2468":
+        v.qmp("send-key", keys=[{"type": "qcode", "data": key}])
+        time.sleep(0.3)
+    v.r.check(screen.what()[1] != before, "each letter typed is a dot in the field")
+    keys(v, 0.1, "caps_lock")
+    wait(1)
+    v.picture("question-caps-lock")
+    keys(v, 0.1, "caps_lock")
+    types("")
+    wait(8)
+    v.r.check(screen.what()[0] == "question", "a wrong password asks again")
+    v.picture("question-after-a-wrong-one")
+    types(passphrase)
+    screen.again()
+    screen.until(lambda kind: kind == "other", 240, "after-the-question")
+    v.r.check(set(screen.kinds()[:-1]) <= {"question", "start", "words", "black"}, f"after the right one the start goes on in the same picture: {screen.kinds()}")
+    v.another_start(old)
+    v.r.check("crypt" in v.out(f"lsblk -nro TYPE {disk}").split(), "the password opened the disk")
+    v.verdict()
+
+    screen.again()
+    v.ssh("sudo systemctl poweroff", 60)
+    screen.until(lambda kind: not v.running(), 120, "off")
+    v.r.check("start" in screen.kinds(), f"a PC that switches off shows the shield: {screen.kinds()}")
+
+
 @case("D-415", 40)
 def the_look_on_the_desktop(v: Edge):
     """TGOS's own look as a person meets it: the login screen, the picture while the desktop loads, the floating bar, the start menu with its games, its search and its keyboard, the status panel and what

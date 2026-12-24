@@ -181,7 +181,7 @@ def test_every_way_of_starting_and_stopping_has_words_where_it_takes_long():
 def base(tmp_path):
     """What check.py reads, as in the base of 2026-12-24."""
     for name, text in {
-        "usr/share/plymouth/plymouthd.defaults": "[Daemon]\nTheme=tgos\nShowDelay=0\n", "etc/plymouth/plymouthd.conf": "#[Daemon]\n#Theme=fade-in\n",
+        "usr/bin/plymouthd": "", "usr/share/fonts/adwaita-sans-fonts/AdwaitaSans-Regular.ttf": "", "usr/share/plymouth/plymouthd.defaults": "[Daemon]\nTheme=tgos\nShowDelay=0\n", "etc/plymouth/plymouthd.conf": "#[Daemon]\n#Theme=fade-in\n",
         "usr/lib64/plymouth/two-step.so": "\0".join(k for g in settings().values() for k in g), "usr/libexec/plymouth/plymouth-populate-initrd": "ln -s x $INITRDDIR/usr/share/fonts/Plymouth.ttf",
         "usr/share/plymouth/themes/tgos/tgos.plymouth": (THEME / "tgos.plymouth").read_text(), "usr/share/plymouth/themes/spinner/keymap-render.png": "names",
     }.items():
@@ -201,6 +201,8 @@ def test_a_base_with_another_plymouth_stops_the_build(base, monkeypatch):
         file.write_text(before.replace(old, new))
         assert len(gone := check.start(base)) == 1 and said in gone[0], (name, gone)
         file.write_text(before)
+    (base / "usr/bin/plymouthd").unlink()
+    assert "Plymouth" in check.start(base)[0]
 
 
 def test_install_makes_it_the_picture_of_the_start(tmp_path):

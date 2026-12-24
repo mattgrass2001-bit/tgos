@@ -71,8 +71,10 @@ def before(root: Path) -> list[str]:
 
 def start(root: Path) -> list[str]:
     """The picture of the start: what Plymouth does not know it leaves out without a word."""
-    plymouth, theme = root / "usr/share/plymouth", (root / "usr/share/plymouth/themes/tgos/tgos.plymouth").read_text()
-    gone = []
+    plymouth = root / "usr/share/plymouth"
+    if not (root / "usr/bin/plymouthd").is_file():
+        return ["Plymouth, the program that draws the picture of the start"]
+    theme, gone = (plymouth / "themes/tgos/tgos.plymouth").read_text(), []
     if not re.search(r"(?m)^Theme=tgos$", (plymouth / "plymouthd.defaults").read_text()):
         gone.append("the line Theme= in plymouthd.defaults, which names the picture of the start")
     if re.search(r"(?m)^\s*Theme\s*=", (own.read_text() if (own := root / "etc/plymouth/plymouthd.conf").is_file() else "")):
@@ -83,13 +85,15 @@ def start(root: Path) -> list[str]:
     names = plymouth / "themes/spinner/keymap-render.png"
     if not names.is_file() or hashlib.sha256(names.read_bytes()).hexdigest() != LAYOUTS:
         gone.append("the names of the keyboard's layouts as they were: draw ours again (draw/boot.py --letters), and put the new checksum into check.py")
+    if not (root / "usr/share/fonts/adwaita-sans-fonts/AdwaitaSans-Regular.ttf").is_file():
+        gone.append("AdwaitaSans-Regular.ttf, the letters of the start's picture")
     if "/usr/share/fonts/Plymouth.ttf" not in (root / "usr/libexec/plymouth/plymouth-populate-initrd").read_text():
         gone.append("Plymouth's font in the initramfs at /usr/share/fonts/Plymouth.ttf, which dracut's module tgos-look exchanges")
     return gone
 
 
 def after(root: Path) -> list[str]:
-    gone = start(root)
+    gone = []
 
     def need(what: str, *places: str) -> None:
         if not any(next(root.glob(place), None) for place in places):
@@ -126,7 +130,6 @@ def after(root: Path) -> list[str]:
     settings = "".join((root / "etc/xdg" / name).read_text() for name in ("kdeglobals", "kcminputrc"))
     for font in sorted({value.partition(",")[0] for value in re.findall(r"(?m)^(?:\w*[fF]ont|fixed)=(.*)$", settings)}):
         need(f"the font {font}", f"usr/share/fonts/**/{font.replace(' ', '')}*.[ot]tf")
-    need("the font of the start's picture", "usr/share/fonts/adwaita-sans-fonts/AdwaitaSans-Regular.ttf")
     for pointer in re.findall(r"(?m)^cursorTheme=(.*)$", settings):
         need(f"the pointer {pointer}", f"usr/share/icons/{pointer}/cursors/*")
 
@@ -144,5 +147,5 @@ def after(root: Path) -> list[str]:
 
 if __name__ == "__main__":
     when, root = sys.argv[1], Path(sys.argv[2])
-    if (root / "usr/bin/startplasma-wayland").is_file() and (gone := {"before": before, "after": after}[when](root)):
+    if (root / "usr/bin/startplasma-wayland").is_file() and (gone := {"before": before, "after": lambda x: start(x) + after(x)}[when](root)):
         sys.exit("The look needs what this base does not have:\n  " + "\n  ".join(gone))
