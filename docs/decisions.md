@@ -2352,7 +2352,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 **The dashboard starts its units through a pkexec trigger with one word, not through a polkit rule for `manage-units`**
 
-- **Status:** accepted. Since E-727 seen with a real polkitd (124) and systemd (255), UNIT; **[UNTESTED]** with the real pkexec.
+- **Status:** accepted. Since E-727 seen with a real polkitd (124) and systemd (255), UNIT; with the base's own pkexec and polkit 127 in a VM: VIRTUAL, E-736.
 - **Decided:** 2026-12-15 (E-153), after the second audit's H-1 (KI-95).
 - **Context:** the dashboard's Refresh and Run attestation start `tgos-status.service` and `tgos-attest.service`, and the
   user of the active local session must be able to do that without a password (INV-18). Until now a polkit rule said yes to
@@ -8452,7 +8452,7 @@ does (2026-12-22)**
 
 **A name that TGOS did not write is marked as a name, and a message that nobody asked for names nobody's program (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10 (E-731). UNIT; two accounts after each other in a VM: VIRTUAL, E-736.
+- **Status:** accepted, for the version after 0.1.10 (E-731). UNIT; two accounts at the same time, each with a stand-in for a game, of which one crashed, in a VM: VIRTUAL, E-736.
 - **Context:** the name of a game comes from a file that every program of the player can write: Steam's `appmanifest_*.acf`, the log of Epic's launcher, the lists of the other launchers. It stood in TGOS's own sentences, in a notice with TGOS's name and icon, and was quoted only if it held a full stop, "!" or "?" before
   an ordinary space. "System Update Required" needs none of these. And an administrator's `journalctl` shows the records of every account, so TGOS told one person about the crash, and about the programs, of another ([D-257](#d-257), [D-291](#d-291)).
 - **Decision:**

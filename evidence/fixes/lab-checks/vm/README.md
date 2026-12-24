@@ -74,4 +74,4 @@ Three faults made on purpose in the lab's own copy of a case, to see that the st
 |---|---|---|---|
 | the firewall (KI-266) | the service `firewalld` is masked before the program without root asks | "a program does not open a port in the firewall, and root does" and "nor does firewalld run iptables for it, but for root": the refusal was there, but root got none of it either. "root changes the firewall as before" failed too | [21 of 24](counter/what-root-does-without-a-password.txt) |
 | an open Wi-Fi network (KI-310) | `setenforce 0` before the question what SELinux refused | "SELinux is on, and what it refuses is written down: Permissive" | [14 of 15](counter/a-wifi-network-without-a-password.txt) |
-{THIRD}
+| an older version with a revoked key (9.8) | the PC's way to the registry is cut (`nft`, port 443) before the update to "two" | "and the journal says that this is why": the update was not loaded, as before, but the reason was `connection refused`, not the signature | [18 of 19](counter/the-registry-answers-with-old-or-wrong-data.txt) |

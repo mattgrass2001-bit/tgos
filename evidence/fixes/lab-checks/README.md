@@ -37,4 +37,4 @@ We ran each case of `lab/edge-cases.py` with the stand-ins and took away one ans
 lines that are only printed, questions by which a case chooses its way (for example whether the version is from before a fix), and orders whose effect a stand-in does not need.
 The case that starts the PC until one start waits still takes a lost journal for "this start did not wait": an error there would end hours of starts for one lost connection.
 
-The three counter-checks that this record asked for (the registry stopped before "two", `firewalld` masked before KI-266's case, `setenforce 0` in a case that asks what SELinux refused) failed in a VM, as they have to: [counter-checks](vm/README.md#counter-checks).
+The three counter-checks that this record asked for (no way to the registry before "two", `firewalld` masked before KI-266's case, `setenforce 0` in a case that asks what SELinux refused) ran in VMs, and each failed at the check in question: [counter-checks](vm/README.md#counter-checks).

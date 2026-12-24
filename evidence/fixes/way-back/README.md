@@ -1,6 +1,7 @@
 # The way back does what was approved, and names what goes with it (E-729, E-730, E-737)
 
-For the version after 0.1.10, 2026-12-23. Level: UNIT. Nothing here ran with the real ostree, rpm-ostree, greenboot or a password window. The decisions are [D-376](../../../docs/decisions.md#d-376) and
+For the version after 0.1.10, 2026-12-23. Level: UNIT. Nothing here ran with the real ostree, rpm-ostree, greenboot or a password window. Going back ran later with the real ostree and rpm-ostree in a VM (VIRTUAL, E-736,
+[outputs](../../together/vm/README.md)). The decisions are [D-376](../../../docs/decisions.md#d-376) and
 [D-377](../../../docs/decisions.md#d-377); the known issues are KI-416 and KI-417 in [known-issues.md](../../../docs/known-issues.md).
 
 ## What was wrong
@@ -48,7 +49,7 @@ The programs are those of the tags, unchanged (0.1.9 and 0.1.10 have the same on
 
 ## What was not shown
 
-- The real `ostree admin set-default` with two entries of one commit, and with a loaded update. That one commit can have two entries was seen with the real ostree ([keep-version](../keep-version/README.md)).
+- The real `ostree admin set-default` with two entries of one commit, and with a loaded update (*later:* shown in a VM, E-736). That one commit can have two entries was seen with the real ostree ([keep-version](../keep-version/README.md)).
 - A package that goes with an update that greenboot takes back, on a whole system.
 - A kernel parameter that goes with a failed update. It is not named: `rpm-ostree status` does not show kernel parameters.
 - The password window for `put-first`. It needs no action of its own: polkit's own question for `pkexec` shows the command, as it did for `ostree`.

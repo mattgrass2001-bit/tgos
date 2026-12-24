@@ -3430,7 +3430,7 @@ def input_remappers_window_and_its_helper_of_root(v: Edge):
 
 
 
-@case("13.1 KI-350 KI-351", 30)
+@case("13.5 KI-350 KI-351", 30)
 def an_older_version_does_not_come_by_itself(v: Edge):
     """The PC runs the newer of two versions, and its address goes back to the older one, whose signature is as good. TGOS asks before the daily update what it would load, leaves
     this one out and says so at the next start. When the update loads it all the same, TGOS removes it. When a person loads it by hand, the update leaves it, and it starts."""

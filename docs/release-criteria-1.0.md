@@ -42,10 +42,10 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 | 10.1 to 10.14 | Matches, reconnects, updates during matches, two anti-cheats, overlays, recording, input tools, new Proton versions, the vendor's own checker | Whole matches in Fortnite and one round in Goose Goose Duck (PHYSICAL, E-122, E-065) |
 | 11.2, 11.4 | The graphics card's part of these two | - |
 | 12.1 | A crash of the whole system on real firmware, which has to keep the report | KI-301: seen with a VM's firmware only |
-| 12.2 | A graphics card that really hangs, and the three restart keys on a real keyboard | E-580: read in the drivers' sources |
+| 12.2 | A graphics card that really hangs, and the three restart keys on a real keyboard | The card: E-580, read in the drivers' sources. The keys: in VMs (E-582, E-736, E-738) |
 | 12.3 | A real game while another program takes all the memory | With stand-ins for the game it is shown in VMs (E-561, E-562) |
 | 12.7 | A game that an anti-cheat refuses to start, and what TGOS says about it | KI-307 |
-| 13.2, 13.4 | A real PC sleeps in the middle of a check or for more than ten minutes, and wakes without a network | With the light sleep of a VM (E-736); the rest UNIT (E-726) |
+| 13.2, 13.4 | A real PC sleeps in the middle of a check or for more than ten minutes, and wakes without a network | With the light sleep of a VM (E-736); the rest UNIT (E-720, E-726) |
 | 13.4 | Two games ask a real security chip in the same moment | With a TPM in software it is shown in a VM (E-736) |
 | 13.6 | A real USB dock and a real Thunderbolt dock, taken off at a locked PC and through a sleep | A dock that QEMU plays (E-736) |
 | 13.7 | A real controller by cable and by Bluetooth: what holds the lock of the screen off, and what does not | UNIT (E-725) |
