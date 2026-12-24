@@ -41,7 +41,7 @@ OTHER = "which isn't TGOS"                            # another system starts ne
 TPM2_TABLE = Path("/sys/firmware/acpi/tables/TPM2")   # the firmware names a TPM 2.0
 TPM_DEVICES = Path("/sys/class/tpmrm")                # ... and here Linux lists the one that it can use (systemd looks here too)
 NO_ANSWER = "The BIOS says this PC has a security chip (TPM), but it isn't answering"      # the BIOS's word: whether there is a chip, nobody here knows
-COMES_BACK = "If the security chip (TPM) still isn't answering, the PC says so and restarts in General mode again."
+COMES_BACK = "If the security chip (TPM) still isn't answering, the PC says so and goes back by itself: to General mode, or to the version before an update."
 MEASURED = "tgos_start_measured"                      # in GRUB's environment: the version (version_of) whose Protected Gaming Mode start the chip recorded last; after one that it did not, a word of tgos-cannot-measure
 CHIP_REFUSED = "refused"                              # ... this one, when the chip was there
 NOT_RECORDED = "The security chip (TPM) didn't record the last start in Protected Gaming Mode. If that happens again, the PC says so and restarts in General mode"
@@ -276,6 +276,7 @@ def select(target: str, boot: Path = be.BOOT, sysroot: Path = be.SYSROOT, remoun
     env = read_grubenv(env_path)
     if target == "general":
         res = be.regenerate(boot, sysroot, remount=remount)
+        env = read_grubenv(env_path)                    # that may have taken a while, and tgos-failed-updates writes here too
         notes += res.notes
         if res.changed:
             notes.append("General mode entries were missing or stale and have been regenerated")

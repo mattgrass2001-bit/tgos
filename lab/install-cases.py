@@ -424,20 +424,20 @@ def a_new_encrypted_installation_without_an_answer_from_the_chip(v: Pc):
     v.install("with an encrypted disk and a chip that gives no answer", WHOLE_DISK.format("vda") + ' --encrypted --passphrase="laboratory"', **edge.chip_that_does_not_answer(v))
     v.console_from = v.console_length()
     v.start(wait=False, **edge.chip_that_does_not_answer(v))
-    opened(v, 1)
-    opened(v, 2)
-    if edge.in_general_mode(v, "the first start", 2):
+    if edge.in_general_mode(v, "the first start", 2, seen=(opened(v, 1), opened(v, 2))):
         v.r.check("crypto_LUKS" in v.out("lsblk -no FSTYPE"), "its disk is encrypted")
         the_chip_answers(v, opened)
 
 
-def opened(v: Pc, n: int) -> None:
-    """The disk's password is typed at start number N since the last look."""
+def opened(v: Pc, n: int) -> float:
+    """The disk's password is typed at start number N since the last look. Returns when that start began."""
     end = time.time() + 300 * edge.SLOWER
     while len(v.starts(100000, repeats=True)) < n and time.time() < end:
         time.sleep(1)
+    began = time.time()
     time.sleep(60)
     v.hand(*[word for k in "laboratory" for word in ("key", k)], "key", "ret")
+    return began
 
 
 def the_chip_answers(v: Pc, opens=lambda v, n: None) -> None:

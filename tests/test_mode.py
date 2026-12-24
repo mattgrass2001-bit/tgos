@@ -61,6 +61,21 @@ def test_select_general_sets_one_shot_and_creates_entries(system):  # noqa: F811
     assert "tgos-general-0" in (boot / "grub2" / "custom.cfg").read_text()
 
 
+def test_choosing_general_mode_keeps_what_was_written_while_the_entries_were_made(system, monkeypatch):  # noqa: F811
+    """Fourth review of D-460: writing the entries can take many seconds on a slow disk. A count that `tgos-failed-updates` began in that time was overwritten with the words from before."""
+    boot, sysroot, _ = system
+    _env_file(boot, {"boot_success": "1"})
+    real = be.regenerate
+
+    def slowly(*args, **kw):
+        done = real(*args, **kw)
+        _env_file(boot, {"boot_success": "0", "boot_counter": "3"})
+        return done
+    monkeypatch.setattr(be, "regenerate", slowly)
+    md.select("general", boot, sysroot)
+    assert md.read_grubenv(boot / "grub2" / "grubenv") == {"boot_success": "0", "boot_counter": "3", "next_entry": "tgos-general-0"}
+
+
 def test_select_protected_clears_pending_selection(system):  # noqa: F811
     boot, sysroot, _ = system
     _env_file(boot, {"next_entry": "tgos-general-0", "boot_success": "1"})

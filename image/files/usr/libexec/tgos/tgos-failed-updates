@@ -182,6 +182,7 @@ TRIGGER = ("greenboot_next_deployment_id", "fallback")
 # greenboot's count of starts (src/lib/grub.rs set_boot_counter, set_boot_status; 08_greenboot.cfg: GRUB counts down while boot_counter is
 # set and boot_success=0, and at 0 starts entry 1 and sets boot_counter=-1) and its setting for the count (src/main.rs, GreenbootConfig).
 COUNT = ("boot_counter", "boot_success")
+SEEN = "tgos_count_seen"                                    # tgos-cannot-measure's note of how far the count was at a start that it left to the count (D-460)
 COUNTED = "tgos_counted"                                    # TGOS's own variable: the trigger's id for which `arm` started the count
 RUNNING = "running:"                                        # ... and before the id when `arm-next` started it for the running version
 UNNAMED = "unnamed"                                         # ... or instead of the id when nothing could name the loaded update (`arm`, D-176)
@@ -1316,7 +1317,10 @@ def edit_env(*args: str) -> None:
     """grub2-editenv, as greenboot itself writes these variables, with /boot made writable for the time as greenboot does it
     (with_boot_rw: `mount -o remount,rw`, then `remount,bind,ro`), in greenboot's unit (PrivateMounts=yes: a mount namespace of the
     command's own). The first makes the file system writable everywhere, the second makes only this namespace's mount read-only again:
-    greenboot leaves /boot so at every start, and this adds nothing to it."""
+    greenboot leaves /boot so at every start, and this adds nothing to it. With a new number for the count, what SEEN says of the old one goes."""
+    if args[0] == "set" and any(a.startswith(f"{COUNT[0]}=") for a in args):
+        with contextlib.suppress(OSError):
+            args = *args, *([f"{SEEN}="] if f"\n{SEEN}=".encode() in GRUBENV.read_bytes() else [])
     was = boot_writable()
     if was is False:
         run(["mount", "-o", "remount,rw", "/boot"], EDITENV_WAIT)

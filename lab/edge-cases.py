@@ -430,6 +430,10 @@ class Vm:
                 last = alike
         return "\n".join(lines[-most:])
 
+    def verdict(self, want: int = MET_IN_A_VM) -> None:
+        rc, text = self.ssh("sudo tgos status")
+        self.r.check(rc == want, f"tgos status: exit {rc}" + ("" if rc == want else "\n" + text[-1500:]))
+
     def failed_units(self, what: str) -> None:
         """No check, for a VM lacks things that some units want: which ones failed, and what the journal says of them and of devices that did not come."""
         if failed := self.out("systemctl --failed --plain --no-legend | cut -d' ' -f1 | xargs"):
@@ -508,10 +512,6 @@ class Edge(Vm):
             self.r.check(said.strip() == "exit 0", f"the daily update ran to its end: {said.strip()}")
         loaded = any(e["staged"] and e["digest"] == self.images[name] for e in self.menu())
         self.r.check(loaded == arrives, f"the update \"{name}\" is {'loaded' if arrives else 'not loaded'} ({self.names()})")
-
-    def verdict(self, want: int = MET_IN_A_VM) -> None:
-        rc, text = self.ssh("sudo tgos status")
-        self.r.check(rc == want, f"tgos status: exit {rc}" + ("" if rc == want else "\n" + text[-1500:]))
 
     def fill(self, folder: str, leave: int) -> None:
         """All of FOLDER's file system but LEAVE bytes is taken. `/boot` is mounted read-only (E-207)."""
@@ -5140,10 +5140,10 @@ def chip_that_does_not_answer(v: Edge) -> dict:
     return {"tpm": "off", "extra": f"-acpitable sig=TPM2,rev=4,oem_id=TGOS,oem_table_id=NOCHIP,data={v.dir}/tpm2.body -acpitable file={v.dir}/tpm.aml"}
 
 
-def starts_until_it_stays(v: Edge, most: int, limit: float, picture: str = "") -> tuple[list[float], bool]:
+def starts_until_it_stays(v: Edge, most: int, limit: float, picture: str = "", seen: tuple[float, ...] = ()) -> tuple[list[float], bool]:
     """From now on: how many seconds after the first one each start began, and whether the PC reached its login within LIMIT seconds and before start number MOST. PICTURE: a name for pictures of the
-    first two starts, one for each time the screen looks different."""
-    since, began, shots, last = time.time(), [], 0, b""
+    first two starts, one for each time the screen looks different. SEEN: when the first starts began, where somebody has watched them already."""
+    since, began, shots, last = time.time(), [*seen], 0, b""
     while time.time() - since < limit * SLOWER:
         starts = v.starts(100000, repeats=True)
         began += [time.time()] * (len(starts) - len(began))
@@ -5169,13 +5169,14 @@ def the_starts(v: Edge) -> None:
                       for n, s in enumerate(v.starts(100000)[:4])))
 
 
-def in_general_mode(v: Edge, what: str, at: int, picture: str = "", restart: str = "", most: int = 0) -> bool:
-    """After RESTART, or a start that has just begun: the PC comes to rest in General mode with its start number AT (or a later one up to MOST), stays there for the next start too, says why, and names no chip."""
+def in_general_mode(v: Edge, what: str, at: int, picture: str = "", restart: str = "", most: int = 0, seen: tuple[float, ...] = (), again: bool | None = None) -> bool:
+    """After RESTART, or a start that has just begun: the PC comes to rest in General mode with its start number AT (or a later one up to MOST), stays there for the next start too, says why, and names no chip.
+    SEEN: as in starts_until_it_stays. AGAIN: whether a version whose last start was recorded is among them."""
     if restart:
         v.console_from = v.console_length()
         v.ssh(restart, 60)
         wait(5)
-    began, stays = starts_until_it_stays(v, max(at, most) + 4, 900, picture)
+    began, stays = starts_until_it_stays(v, max(at, most) + 4, 900, picture, seen)
     the_starts(v)
     if not v.r.check(stays and at <= len(began) <= max(at, most), f"{what}: the PC comes to rest at start {len(began)} ({f'{at} to {most}' if most else at}); its starts began after {began} s"):
         if not stays:
@@ -5183,7 +5184,7 @@ def in_general_mode(v: Edge, what: str, at: int, picture: str = "", restart: str
     if len(began) > 1:                                    # a start in Protected Gaming Mode was before it
         said = v.console(100000)
         v.r.check("The BIOS says this PC has a security chip (TPM), but it isn't answering" in said and "TGOS starts in General mode instead" in said, f"{what}: the start that ends says why, and what comes next")
-        v.r.check(("TGOS tries one more time" in said) == (at == 3), f"{what}: the first start that isn't recorded after one that was is tried again, once")
+        v.r.check(("TGOS tries one more time" in said) == (at == 3 if again is None else again), f"{what}: the first start that isn't recorded after one that was is tried again, once")
         v.r.check(began[1] <= 100 * SLOWER, f"{what}: it takes {began[1]} s, with 10 s for the chip and 30 s for the message (systemd's own wait is 90 s)")
     env, mode, took = v.out("sudo grub2-editenv - list"), v.out("sudo tgos mode status"), v.out("systemd-analyze")
     v.r.say(v.out("cat /proc/cmdline; systemctl is-active greenboot-success.target; ls -d /sys/firmware/acpi/tables/TPM2 /sys/class/tpmrm/*") + f"\n{took}\n{env}\n{mode}")
@@ -5295,7 +5296,7 @@ def ends_in_the_version_before(v: Edge) -> None:
     began, stays = starts_until_it_stays(v, 8, 1200)
     the_starts(v)
     v.r.check(stays and len(began) == 5, f"the update's four starts end, and the fifth stays; starts began after {began} s")
-    said, last = (v.console(100000).count(x) for x in ("TGOS tries the update again. If that doesn't help, the version before it comes back by itself.", "TGOS goes back to the version that worked before."))
+    said, last = (v.console(100000).count(x) for x in ("TGOS tries this version again. If that doesn't help, the one that worked before comes back by itself.", "TGOS goes back to the version that worked before."))
     v.r.check(said >= 3 and last >= 1, f"each of the four says so ({said} times on the console, and the last one's words {last} times)")
     if stays:
         v.runs("older", "the version before")
@@ -5304,6 +5305,34 @@ def ends_in_the_version_before(v: Edge) -> None:
         v.verdict()
         v.restart()
         v.runs("older", "the next start")
+
+
+def the_chip_stops_with_an_update(v: Edge, how: str, menu: str, at: int, again: bool, version: str) -> None:
+    """The chip answers until an update is written, and never again. HOW makes the boot menu, whose words are MENU then. The PC has to come to rest at start AT, in VERSION."""
+    as_the_installer_leaves_it(v)
+    recorded(v, "before the update")
+    v.r.say(v.out(f"{WRITABLE.format('/boot')}; {how}; sync; {AS_BEFORE.format('/boot')}"))
+    v.r.check((words := v.out("sudo grep -oE '/etc/grub.d/00_header|boot_counter|custom.cfg' /boot/grub2/grub.cfg | sort -u | xargs")) == menu, f"the boot menu is the one that this case needs ({words})")
+    v.update("good")
+    v.off()
+    v.console_from = v.console_length()
+    v.start(wait=False, **chip_that_does_not_answer(v))
+    if in_general_mode(v, "the update, and no answer from the chip any more", at, again=again):
+        v.runs(version, "the PC at rest")
+        in_general_mode(v, "the next start", 1, restart="sudo systemctl reboot")
+
+
+@case("KI-535", 35)
+def a_chip_that_stops_with_an_update_under_a_menu_of_grub2_mkconfig(v: Edge):
+    """`ujust regenerate-grub` writes the boot menu with grub2-mkconfig. The end of a count goes over the chosen entry there, while bootupd's menu reads the choice last (D-460). The update's four starts end, the
+    version before tries once more and chooses General mode, which has to start then."""
+    the_chip_stops_with_an_update(v, "sudo grub2-mkconfig -o /etc/grub2-efi.cfg 2>&1 | tail -3", "/etc/grub.d/00_header boot_counter custom.cfg", 7, True, "older")
+
+
+@case("KI-535", 25)
+def a_chip_that_stops_with_an_update_under_a_menu_that_does_not_count(v: Edge):
+    """bootupd's menu from before greenboot's lines were in it (UP-11 in docs/edge-cases.md). Nothing takes the count down there, so waiting for its end would never end."""
+    the_chip_stops_with_an_update(v, "sudo sed -i '/^# Check if boot_counter/,/^fi$/d' /boot/grub2/grub.cfg", "custom.cfg", 3, False, "good")
 
 
 @case("KI-535", 25, before=True)

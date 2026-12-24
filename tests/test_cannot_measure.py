@@ -195,7 +195,7 @@ def test_the_word_of_the_version_stands_anywhere_in_the_menu(pc, place, known):
         (pc.boot / f"loader.0/entries/{f}").write_text(f"title TGOS\nversion {f[7]}\noptions {' '.join(words)}\n")
     pc.env.write_bytes(md.render_grubenv({"tgos_start_measured": B if known else "", "boot_counter": "3", "boot_success": "0", "tgos_counted": f"sha256:{A}"}))
     assert pc.run() == ("" if known else "tgos-general-0")
-    assert ("TGOS tries the update again" in pc.read("screen")) is known
+    assert ("TGOS tries this version again" in pc.read("screen")) is known
 
 
 @pytest.mark.parametrize("locked", [False, True])
@@ -208,6 +208,14 @@ def test_the_barrier_fails_before_the_system_is_mounted_and_boot_is_found_beside
     done = [c for c in pc.read("calls").splitlines() if c.startswith(("mount", "umount", "blockdev"))]
     assert done == [f"blockdev --setro {boot}", f"mount -t ext4 -o ro\\,noload\\,nosuid\\,nodev\\,noexec {boot} {pc.at}", f"umount {pc.at}", f"blockdev --setrw {boot}",
                     f"mount -o nosuid\\,nodev\\,noexec {boot} {pc.at}", f"umount {pc.at}"]
+
+
+@pytest.mark.parametrize("line", ["LABEL=boot /boot ext4 defaults 1 2\n", "UUID=0000-0000 /boot ext4 defaults 1 2\n"])
+def test_a_boot_that_the_system_names_in_a_way_that_leads_nowhere_is_found_beside_it(pc, line):
+    """The attack on D-460: GRUB's own word was not looked at any more when /etc/fstab had a line for /boot."""
+    installed_from_the_iso(pc)
+    pc.fstab = line
+    assert pc.run() == "tgos-general-0"
 
 
 def test_every_encrypted_disk_is_looked_at_and_only_the_one_with_boot_is_written_to(pc):
@@ -311,9 +319,10 @@ def test_a_version_that_never_recorded_a_start_waits_for_the_end_of_grubs_count(
     the previous one, where Protected Gaming Mode works (D-112; review of D-460). Each of these starts says so, for ten seconds. Third review: its first start can have been a General one,
     which passes greenboot's check, so the count of a version that runs ("running:") is no proof that this one can record a start."""
     pc.chip = chip
-    pc.env.write_bytes(before := md.render_grubenv({"boot_counter": count, "tgos_start_measured": B, "boot_success": "0", "tgos_counted": name}))
-    assert pc.run() == "" and pc.env.read_bytes() == before
-    then = "TGOS goes back to the version that worked before." if count == "0" else "TGOS tries the update again. If that doesn't help, the version before it comes back by itself."
+    before = {"boot_counter": count, "tgos_start_measured": B, "boot_success": "0", "tgos_counted": name}
+    pc.env.write_bytes(md.render_grubenv(before))
+    assert pc.run() == "" and md.read_grubenv(pc.env) == {**before, "tgos_count_seen": f"{A}:{count}"}
+    then = "TGOS goes back to the version that worked before." if count == "0" else "TGOS tries this version again. If that doesn't help, the one that worked before comes back by itself."
     assert pc.read("screen") == f"\n{REFUSED if chip else SILENT}\n{then}\nThe PC restarts in 10 seconds.\n"
     assert pc.read("calls").splitlines().count("sleep 1") == 10
 
@@ -367,8 +376,9 @@ def test_the_version_before_does_not_wait_for_a_count_that_ends_in_itself(pc):
 def test_a_version_chosen_by_hand_gives_way_to_the_first_one_of_the_menu_that_works(pc, env):
     """GRUB starts the first entry next, by itself. General mode of the version that could not be measured would have made it the first one."""
     pc.cmdline = pc.cmdline.replace(OSTREE.format(A), OSTREE.format(B))
-    pc.env.write_bytes(before := md.render_grubenv({"tgos_start_measured": A, "boot_success": "0", **env}))
-    assert pc.run() == "" and pc.env.read_bytes() == before and "TGOS goes back to the version that worked before." in pc.read("screen")
+    pc.env.write_bytes(md.render_grubenv(before := {"tgos_start_measured": A, "boot_success": "0", **env}))
+    seen = {"tgos_count_seen": f"{B}:2"} if "tgos_counted" in env else {}
+    assert pc.run() == "" and md.read_grubenv(pc.env) == before | seen and "TGOS goes back to the version that worked before." in pc.read("screen")
 
 
 @pytest.mark.parametrize("chip", [False, True])
@@ -464,10 +474,6 @@ def spoil(pc: PC, how: str):
     elif how == "a link":
         pc.env.rename(pc.boot / "elsewhere")
         pc.env.symlink_to(pc.boot / "elsewhere")
-    elif how == "damaged":
-        pc.env.write_bytes(bytes(1024))
-    elif how == "short":
-        pc.env.write_bytes(pc.env.read_bytes()[:900])
     elif how == "full":
         pc.env.write_bytes(md.render_grubenv({"x": "y" * 960}))
     elif how == "no mount":
@@ -476,7 +482,7 @@ def spoil(pc: PC, how: str):
         pc.stand_in("umount", "exit 32")
 
 
-@pytest.mark.parametrize("how", ["no entry", "another version's entry", "a longer word", "a strange id", "no environment", "a link", "damaged", "short", "full", "no mount", "no umount"])
+@pytest.mark.parametrize("how", ["no entry", "another version's entry", "a longer word", "a strange id", "no environment", "a link", "full", "no mount", "no umount"])
 def test_what_cannot_be_chosen_is_asked_for(pc, how):
     spoil(pc, how)
     before = pc.env.read_bytes() if pc.env.exists() else None
@@ -485,6 +491,61 @@ def test_what_cannot_be_chosen_is_asked_for(pc, how):
         assert (pc.env.read_bytes() if pc.env.exists() else None) == before
     other = "another entry" if how in ("no entry", "another version's entry", "a longer word", "a strange id") else "General mode"       # the menu has none for this version
     assert pc.read("screen") == f"\n{SILENT}\nProtected Gaming Mode can't start without it.\nThe PC restarts in 30 seconds. Then choose {other} in the boot menu.\n"
+
+
+@pytest.mark.parametrize("damage, stays", [(lambda b: b"", False), (lambda b: bytes(1024), False), (lambda b: b[:900], True), (lambda b: b[:30], False), (lambda b: b"x" + b[1:], False), (lambda b: b"\xff" * 5000, False),
+                                           (lambda b: b + b"#" * 1024, True)], ids=["empty", "zeroes", "cut in the filler", "cut in a line", "another first line", "too long and no text", "two blocks"])
+def test_a_damaged_environment_is_made_whole(pc, damage, stays):
+    """The attack on D-460: a power cut can damage it, GRUB then reads nothing from it, and nothing was chosen, at every start again. `tgos mode` makes it whole too, but no system runs here (E-760)."""
+    pc.env.write_bytes(damage(md.render_grubenv({"boot_success": "0", "saved_entry": "0"})))
+    inode, kept = pc.env.stat().st_ino, {"boot_success": "0", "saved_entry": "0"} if stays else {}
+    assert pc.run() == "tgos-general-0"
+    env = md.read_grubenv(pc.env)
+    assert {k: v for k, v in env.items() if k in ("boot_success", "saved_entry")} == kept and env["tgos_start_measured"] == "silent"
+    data = pc.env.read_bytes()
+    assert len(data) in (1024, 2048) and data.startswith(md.SIGNATURE) and pc.env.stat().st_ino == inode
+
+
+@pytest.mark.parametrize("chip", [False, True])
+@pytest.mark.parametrize("seen, count, waits", [(f"{A}:3", "3", False), (f"{A}:3", "2", True), (f"{B}:3", "3", True), ("3", "3", True), (f"{A}:0", "0", False), (f"{A}:1", "0", True)])
+def test_a_grub_that_does_not_count_is_not_waited_for(pc, chip, seen, count, waits):
+    """The attack on D-460: an old boot menu without greenboot's lines, or a GRUB that cannot write, leaves the number as it is. "TGOS tries this version again" came at every start, and neither the version before nor
+    General mode ever did."""
+    pc.chip = chip
+    pc.env.write_bytes(md.render_grubenv({"tgos_start_measured": B, "boot_counter": count, "boot_success": "0", "tgos_counted": f"sha256:{A}", "tgos_count_seen": seen}))
+    assert pc.run() == ("" if waits else "tgos-general-0")
+    env = md.read_grubenv(pc.env)
+    assert env.get("tgos_count_seen") == (f"{A}:{count}" if waits else None) and env["tgos_start_measured"] == (B if waits else "refused" if chip else "silent")
+
+
+@pytest.mark.parametrize("count", ["1", "9", "10", "12", "99", "100"])
+@pytest.mark.parametrize("recorded", [B, None])
+def test_a_long_count_is_a_count_too(pc, count, recorded):
+    """Fourth review of D-460: greenboot's setting can be 99 (GREENBOOT_MAX_BOOT_ATTEMPTS), and the count begins with one more. From ten on it was none for the program, so an update that cannot use the chip
+    stayed in General mode for good."""
+    pc.env.write_bytes(md.render_grubenv({"tgos_start_measured": recorded or "silent", "boot_counter": count, "boot_success": "0", "tgos_counted": f"sha256:{A}"}))
+    assert pc.run() == ("" if recorded else "tgos-general-0")
+    env = md.read_grubenv(pc.env)
+    assert env["boot_counter"] == (count if recorded else str(int(count) + 1)) and env["tgos_start_measured"] == (recorded or "silent")
+    assert ("TGOS tries this version again" in pc.read("screen")) == bool(recorded)
+
+
+@pytest.mark.parametrize("made_by", ["grub2-mkconfig", "bootupd", None])
+@pytest.mark.parametrize("counted", [f"sha256:{A}", f"running:sha256:{A}", None])
+def test_a_count_that_has_ended_does_not_go_before_the_choice(pc, made_by, counted):
+    """The attack on D-460: `ujust regenerate-grub`, and an old Bazzite's updates, make the boot menu with grub2-mkconfig. It reads the chosen entry first and lets the end of the count go over it (00_header, 08_fallback_counting).
+    So the count gets one more start there, and what it ended for is noted as tgos-failed-updates notes it. In bootupd's menu the choice is read last, and the count stays as it is."""
+    pc.cmdline = pc.cmdline.replace(OSTREE.format(A), OSTREE.format(B))
+    if made_by:
+        (pc.boot / "grub2/grub.cfg").write_text("### BEGIN /etc/grub.d/00_header ###\nset pager=1\n" if made_by == "grub2-mkconfig" else "# bootupd's\nsource $prefix/custom.cfg\n")
+    env = {"boot_counter": "-1", "boot_success": "0"} | ({"tgos_counted": counted} if counted else {})
+    pc.env.write_bytes(md.render_grubenv({**env, "tgos_start_measured": f"again:{B}", "tgos_left": "older"}))
+    assert pc.run() == "tgos-general-1"
+    after = md.read_grubenv(pc.env)
+    if made_by == "grub2-mkconfig":
+        assert after["boot_counter"] == "1" and after["tgos_left"] == (f"ended:{counted}" if counted else "older")
+    else:
+        assert after["boot_counter"] == "-1" and after["tgos_left"] == "older"
 
 
 @pytest.mark.parametrize("room", [0, 1])
@@ -608,6 +669,22 @@ def test_a_recorded_start_is_noted_once_and_nothing_else_is_noted(system, tmp_pa
     assert "tgos_start_measured=*) measured=" in SCRIPT.read_text() and md.MEASURED == "tgos_start_measured"
 
 
+def test_a_new_count_does_not_begin_with_what_the_last_one_saw(tmp_path):
+    """It begins with the same numbers, and the first start of it would be taken for one of a GRUB that doesn't count."""
+    from softboot import program
+    fu, asked = program(), []
+    fu.run, fu.boot_writable, fu.GRUBENV = lambda cmd, timeout=30: asked.append(cmd) or "", lambda: True, tmp_path / "grubenv"
+    fu.edit_env("set", "boot_counter=3")                                      # no file, and no note
+    fu.GRUBENV.write_bytes(md.render_grubenv({"x": "tgos_count_seen=1"}))
+    fu.edit_env("set", "boot_counter=2")
+    fu.GRUBENV.write_bytes(md.render_grubenv({"tgos_count_seen": f"{A}:3"}))
+    fu.edit_env("set", "boot_counter=4", "boot_success=0")
+    fu.edit_env("set", "tgos_left=x")
+    fu.edit_env("unset", "boot_counter")
+    assert [c[2:] for c in asked if c[0] == "grub2-editenv"] == [["set", "boot_counter=3"], ["set", "boot_counter=2"], ["set", "boot_counter=4", "boot_success=0", "tgos_count_seen="], ["set", "tgos_left=x"], ["unset", "boot_counter"]]
+    assert "tgos_count_seen=*) seen=" in SCRIPT.read_text() and fu.SEEN == "tgos_count_seen"
+
+
 @pytest.mark.parametrize("noted, of, stays", [(CSUM1, CSUM0, False), (f"again:{CSUM1}", CSUM0, False), (CSUM0, CSUM0, True), ("silent", CSUM0, True), (None, CSUM0, True), ("", CSUM0, True), ("c" * 64, CSUM0, True), (CSUM1, CSUM1, True)])
 def test_general_mode_does_not_stay_in_a_version_that_the_version_before_it_can_replace(system, tmp_path, noted, of, stays):  # noqa: F811
     """Third review of D-460: an update whose kernel cannot use the chip, and whose first start was a General one, chosen by the player. General mode stayed there for good: the version was never tried, never left,
@@ -629,7 +706,7 @@ def test_the_start_and_the_system_agree_on_which_version_is_waited_for(pc, of, n
     env = {"boot_counter": "2", "tgos_counted": "x", "tgos_start_measured": noted}
     pc.env.write_bytes(md.render_grubenv(env))
     pc.run()
-    waited = "TGOS tries the update again" in pc.read("screen")
+    waited = "TGOS tries this version again" in pc.read("screen")
     assert waited is md.measured_before(entries, env, md.version_of(pc.cmdline)) and waited is (of == A and noted.endswith(B))
     assert md.measured_before(entries[:1], env, md.version_of(pc.cmdline)) is False
 

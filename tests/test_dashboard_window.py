@@ -931,7 +931,7 @@ def test_without_an_answer_from_the_chip_the_question_says_that_the_pc_comes_bac
     measured.now = "the security chip gives no answer"
     s = screen("--page", "overview")
     s.win.on_mode("protected")
-    assert s.dialog.said()[1].endswith("If the security chip (TPM) still isn't answering, the PC says so and restarts in General mode again.")
+    assert s.dialog.said()[1].endswith("If the security chip (TPM) still isn't answering, the PC says so and goes back by itself: to General mode, or to the version before an update.")
     s.dialog.answer("cancel")
     for advanced in (False, True):                                        # and it stays in General mode then (review of D-460)
         s.win.advanced = advanced

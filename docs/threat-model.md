@@ -617,7 +617,7 @@ New in 0.1.9:
   initramfs restarts the PC, or stops in its emergency shell if the system cannot be mounted
   ([D-115](decisions.md#d-115)). Without a TPM 2.0 in the firmware nothing is measured and the start goes on. After four starts that stop before greenboot's check, GRUB starts the previous version
   ([D-135](decisions.md#d-135), UNIT). A TPM 2.0 that the firmware names and that gives no answer, or refuses, ended every such start in 0.1.9 and 0.1.10
-  ([KI-535](known-issues.md)); from 0.9 on the PC then starts in General mode by itself, which claims nothing, or goes back to the version before when it was an update's first starts and the TPM had recorded a start of that version ([D-460](decisions.md#d-460), VIRTUAL).
+  ([KI-535](known-issues.md)); from 0.9 on the PC then starts in General mode by itself, which claims nothing, after one more try if the TPM had recorded this version's last start, or goes back to the version before when it was an update's first starts and the TPM had recorded that version's last start ([D-460](decisions.md#d-460), VIRTUAL).
   What can still loop: [KI-151](known-issues.md).
 
 These are availability risks, not bypasses. How often real firmware triggers them is unknown: only one physical PC has run TGOS, and in the starts

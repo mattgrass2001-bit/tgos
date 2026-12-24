@@ -23,7 +23,8 @@
 #   menu holds one version only, because a power cut came before the update was written there (GRUB's second entry is the firmware's settings then).
 #
 # It runs only the initrd's own programs. From /boot it reads a few text files. It writes GRUB's environment and, after a power cut at the wrong
-# moment, one digit in TGOS's part of the menu (general_entry), both in place: as many bytes as before, so no file ever has another size or place on the disk.
+# moment, one digit in TGOS's part of the menu (general_entry), both in place: as many bytes as before, so no file gets another size or place on the disk.
+# Only an environment that is damaged is written as a new one.
 set -u
 set -f                       # no pathname expansion of words from files
 export LC_ALL=C              # lengths in bytes
@@ -111,10 +112,7 @@ boot_device() {
             case "$from" in "#"*) ;; *) [ "$to" = /boot ] && what=$from ;; esac
         done < "$FSTAB"
     fi
-    if [ -n "$what" ]; then
-        found "$what"
-        return
-    fi
+    [ -n "$what" ] && found "$what" && return 0          # not found: LABEL=, for one, or a disk that is gone
     [ -n "$part" ] || return 1
     for w in $unlocked $system; do
         found "$w" && beside "$part" && own_boot && return 0
@@ -244,48 +242,83 @@ goes_back_to() {
     esac
 }
 
-# Choose the next start, in $next, and write it to GRUB's environment, a text of a fixed size (1024 bytes): a first line, name=value lines, then "#" to the end.
-#   count, other  nothing is written: goes_back_to
+# Choose the next start, in $next, and write it to GRUB's environment.
+#   count, other  goes_back_to. Only the count that was seen is noted (tgos_count_seen: this version, and how far the count was). When the next such start
+#                 finds the same number, GRUB doesn't count on this PC, and nothing would ever end this: then it is one of the others
 #   again         this version's last Protected Gaming Mode start was recorded, so the next one tries once more
 #   general       $entry
 #   none          this version has no entry in the menu
 # Empty: it could not be written. tgos_start_measured tells the next start and the system (`tgos mode status`, the notice at the login) what happened here: "again:" and the version, or $state.
+# This start's one goes back into GRUB's count: it did not end because of the version.
 choose() {
-    local env="$BOOT/grub2/grubenv" old new="" line size pad counter="" named="" measured="" tried="" what
+    local env="$BOOT/grub2/grubenv" old line size anew="" rest="" counter=none counted="" going="" measured="" recorded="" seen="" left="" chosen="" what menu
     [ -f "$env" ] && ! [ -L "$env" ] || return
     { old=$(< "$env"); } 2> /dev/null || return
     size=${#old}
-    [ "$size" -ge 1024 ] && [ "${old%%$'\n'*}" = "$SIGNATURE" ] || return
+    if [ "${old%%$'\n'*}" != "$SIGNATURE" ]; then      # damaged: GRUB reads nothing from it either
+        old="" size=1024 anew=1
+    elif [ "$size" -lt 1024 ]; then
+        size=1024 anew=1
+    fi
     while IFS= read -r line; do
         case "$line" in
-            ""|"#"*|next_entry=*) continue ;;
-            tgos_start_measured=*) measured=${line#*=}; continue ;;
-            tgos_counted=?*) named=1 ;;          # without a name it is greenboot's own, after a check that failed
-            boot_counter=[0-9]) counter=${line#*=} line=boot_counter=$((${line#*=} + 1)) ;;      # GRUB took one off for this start, which did not end because of the version
-            boot_counter=-1) counter=-1 ;;
+            ""|"#"*|next_entry=*) ;;
+            tgos_start_measured=*) measured=${line#*=} ;;
+            tgos_count_seen=*) seen=${line#*=} ;;
+            tgos_left=*) left=$line$'\n' ;;
+            boot_counter=*) counter=${line#*=} ;;
+            *)
+                case "$line" in tgos_counted=*) counted=${line#*=} ;; esac       # without a name the count is greenboot's own, after a check that failed
+                rest=$rest$line$'\n' ;;
         esac
-        new=$new$line$'\n'
     done <<< "$old"
-    case "$measured" in again:*) measured=${measured#again:} tried=1 ;; esac
-    case "$counter" in [1-9]) [ -n "$named" ] || counter="" ;; esac
-    goes_back_to "$measured" "$counter"
-    [ -z "$next" ] || return
-    if [ -n "$version" ] && [ "$measured" = "$version" ] && [ -z "$tried" ] && [ "$counter" != 0 ]; then
-        what=again
-        new="${new}tgos_start_measured=again:$version"$'\n'
+    case "$counter" in
+        0|-1) going=$counter ;;
+        [1-9]|[1-9][0-9]|100) [ -z "$counted" ] || going=$counter ;;        # greenboot's setting plus one (tgos-failed-updates takes 1 to 99)
+    esac
+    recorded=${measured#again:}
+    goes_back_to "$recorded" "$going"
+    if [ -n "$next" ]; then
+        case "$going" in ""|-1) return ;; esac
+        if [ "$seen" != "$version:$going" ]; then
+            put "$rest${left}boot_counter=$counter"$'\n'"tgos_start_measured=$measured"$'\n'"tgos_count_seen=$version:$going"$'\n'
+            return
+        fi
+        next=""
+    fi
+    case "$counter" in [0-9]|[1-9][0-9]|100) counter=$((counter + 1)) ;; esac
+    if [ -n "$version" ] && [ "$measured" = "$version" ] && [ "$going" != 0 ]; then
+        what=again measured=again:$version
     elif general_entry; then
-        what=general
-        new="${new}tgos_start_measured=$state"$'\n'"next_entry=$entry"$'\n'
+        what=general measured=$state
+        chosen=next_entry=$entry$'\n'
+        if [ "$counter" = -1 ]; then                 # the count has ended: in a menu made by grub2-mkconfig that goes before a chosen entry
+            { menu=$(< "$BOOT/grub2/grub.cfg"); } 2> /dev/null || menu=""
+            case "$menu" in *" /etc/grub.d/00_header "*)
+                counter=1
+                [ -z "$counted" ] || left=tgos_left=ended:$counted$'\n' ;;        # tgos-failed-updates reads that from the -1 otherwise
+            esac
+        fi
     else
         next=none
         return
     fi
-    new="$SIGNATURE"$'\n'"$new"
-    [ "${#new}" -le "$size" ] || return
+    [ "$counter" = none ] || rest="${rest}boot_counter=$counter"$'\n'
+    put "$rest${left}tgos_start_measured=$measured"$'\n'"$chosen" && next=$what
+}
+
+# Write GRUB's environment for `choose`, a text of a fixed size ($size): a first line, the lines $1, then "#" to the end. $anew: the file is not one of that size.
+put() {
+    local new="$SIGNATURE"$'\n'"$1" pad
+    [ "${#new}" -le "$size" ] || return 1
     printf -v pad '%*s' $((size - ${#new})) ""
     new=$new${pad// /#}
-    { printf '%s' "$new" 1<> "$env"; } 2> /dev/null || return
-    [ "$(< "$env")" != "$new" ] || next=$what
+    if [ -n "$anew" ]; then
+        printf '%s' "$new" > "$env"
+    else
+        printf '%s' "$new" 1<> "$env"
+    fi 2> /dev/null || return 1
+    [ "$(< "$env")" = "$new" ]
 }
 
 device="" entry="" next=""
@@ -297,7 +330,7 @@ fi
 case "$next" in count|other|again) SHOWN=$SHOWN_AGAIN ;; esac
 end="The PC restarts in $SHOWN seconds."
 case "$next" in
-    count) comes="TGOS tries the update again. If that doesn't help, the version before it comes back by itself." ;;
+    count) comes="TGOS tries this version again. If that doesn't help, the one that worked before comes back by itself." ;;
     other) comes="TGOS goes back to the version that worked before." ;;
     again) comes="TGOS tries one more time." ;;
     general) comes="Protected Gaming Mode needs it, so TGOS starts in General mode instead." ;;
