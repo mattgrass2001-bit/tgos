@@ -1,6 +1,6 @@
 # TGOS's own look: what was seen where (E-830, E-831, 2026-12-24)
 
-What it is and how it is built: [packaging/look](../../packaging/look/README.md). Why: [D-415 to D-418](../../docs/decisions.md#d-415).
+What it is and how it is built: [packaging/look](../../packaging/look/README.md). Why: [D-415 to D-419](../../docs/decisions.md#d-415).
 
 **In short:** the desktop with the look runs on a real start in a VM (VIRTUAL): login, loading picture, floating bar, start menu, status panel, windows, light and dark, lock screen, four sizes of screen, and an account that had KDE's own bar. No real PC has shown it yet.
 KWin drew with the processor there, so nothing is known about how smooth it is on a graphics card.
