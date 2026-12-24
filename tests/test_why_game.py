@@ -106,6 +106,7 @@ def pc(tmp_path, monkeypatch):
     monkeypatch.setattr(W, "this_pcs_checks", lambda: (W.Checks(list(ALL), [], [], {}, "protected", T0 - 900.0), ""))
     monkeypatch.setattr(W, "_started_before", lambda s: False)
     monkeypatch.setattr(W.whyprogram, "last", lambda *a, **k: None)                                  # nor its list of crashes (tests/test_why_program.py)
+    monkeypatch.setattr(L, "seen_by_systemd", lambda *a, **k: [])                                    # nor its records of Steam's units
     monkeypatch.setattr(W.graphics, "can_read", lambda: False)                                      # nor its journal (tests/test_graphics.py has the graphics card)
     monkeypatch.setattr(P.read_all, "__defaults__", ({}, tmp_path / "root", os.geteuid()))          # never the reports of the PC that runs the tests
     return Pc(tmp_path)

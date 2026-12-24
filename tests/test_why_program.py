@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 import test_why_game as games
-from test_why_game import ENTRIES, epic_lines, stamp, steam_lines
+from test_why_game import ENTRIES, epic_lines, steam_lines, zulu
 from test_why_game import pc as quiet  # noqa: F401  (a fixture)
 
 from tgos import cli, graphics
@@ -26,7 +26,7 @@ from tgos import whyprogram as X
 NOW = float(int(time.time())) - 60
 HEX = "0123456789abcdef0123456789abcdef"
 FIREFOX = "app-flatpak-org.mozilla.firefox-4711.scope"
-LAST = X.last                                                # the fixture of test_why_game puts a stand-in there
+LAST, UNITS = X.last, L.seen_by_systemd                      # the fixture of test_why_game puts stand-ins there
 
 
 def dump(pid=100, sig=11, unit=FIREFOX, comm="firefox", exe="/app/lib/firefox/firefox", at=NOW, took=1.0, uid=None, said="", trace=()):
@@ -104,6 +104,7 @@ class Pc(games.Pc):
 @pytest.fixture
 def pc(quiet, monkeypatch):  # noqa: F811
     monkeypatch.setattr(X, "last", LAST)
+    monkeypatch.setattr(L, "seen_by_systemd", UNITS)
     monkeypatch.setattr(graphics, "can_read", lambda: True)
     # The app menus of the PC that runs the tests are not read: those of the image and of the system's Flatpaks lie below the test's own folder.
     monkeypatch.setattr(X, "menus", lambda home, env=None: [home / ".local/share/applications", home / "flatpak/exports/share/applications", home / "usr/applications"])
@@ -297,7 +298,7 @@ def test_a_game_that_steam_knows_is_left_to_its_own_report(pc):
     assert pc.check(dump(pid=5001, unit="app-steam-app5-77.scope", comm="zed", exe="/home/a/zed")) == [] and pc.saved() == []
     with pc.log.open("w") as f:                                                      # and one that still runs, a helper of which crashed
         f.write("\n".join(steam_lines("5", int(NOW) - 100, 5)[:2]) + "\n")
-    assert pc.check(dump(pid=5001, unit="app-steam-app5-77.scope", comm="zed", exe="/home/a/zed")) == []
+    assert pc.check(dump(pid=5001, unit="app-steam-app5-77.scope", comm="zed", exe="/home/a/zed"), units={"app-steam-app5-77.scope": ("active", 0, "")}) == [] and pc.saved() == []
 
 
 def test_a_crash_that_was_written_down_late_gives_the_game_its_report(pc):
@@ -602,6 +603,171 @@ def test_no_text_says_a_thing_twice_or_calls_a_guess_certain():
         if p.title.endswith(("full", "woke up")) and not g[0].desktop:
             assert "most likely" in p.summary
         assert not re.search(r"\bundefined\b|None|\{|\}|  \w", text.replace("\n  ", "\n")), text
+
+
+# --- when a launcher changes how it writes its log ---------------------------------------------------------------------------------------------------------------------------------
+
+ZED = "app-steam-app5-77.scope"
+
+
+def unit_ran(start, end, unit=ZED):
+    """What systemd writes about a unit: its start, and at its end what it used."""
+    own = {"_UID": str(os.getuid()), "USER_UNIT": unit}
+    rows = [{**own, "MESSAGE_ID": L.UNIT_STARTED.partition("=")[2], "__REALTIME_TIMESTAMP": str(int(start * 1e6)), "MESSAGE": f"Started {unit}."}]
+    return rows + ([{**own, "MESSAGE_ID": L.UNIT_USED.partition("=")[2], "__REALTIME_TIMESTAMP": str(int(end * 1e6)), "MESSAGE": f"{unit}: Consumed 5min 3.123s CPU time over 6min wall clock time, 2G memory peak."}] if end else [])
+
+
+def changed(pc):
+    """Steam's log in a form that nobody knows yet."""
+    text = pc.log.read_text() if pc.log.exists() else ""
+    pc.log.write_text(re.sub(r"AppID (\d+)", r"App=\1", text).replace("from running list", "(app no longer running)") + "[2026-12-24 10:00:00] Client version: 1\n" * 30)
+
+
+def look(pc, name, *rows):
+    told = []
+    return W.check(name, pc.home, ENTRIES, lambda p: told.append(p), journalctl(*rows), lambda _: None), told
+
+
+def test_a_game_that_steams_changed_log_does_not_have_is_told_by_the_systems_records(pc):
+    pc.game("1938090", "Call of Duty")
+    pc.ran("1938090", start=int(NOW) - 20, lasted=20)
+    changed(pc)
+    assert W.sessions(pc.home) == []
+    unit = "app-steam-app1938090-77.scope"
+    rc, told = look(pc, f"steam-1938090-{int(NOW)}", *unit_ran(NOW - 20, NOW, unit))
+    assert rc == 0 and [p.title for p in told] == ["Call of Duty closed after 20 seconds: it doesn't support Linux"]
+    assert "Steam's own log doesn't have this start, so the times are from the system's records." in P.as_text(told[0])
+    # A crash is told too, and nothing is said about an exit code, because nobody knows it.
+    pc.game("5", "Zed")
+    rc, told = look(pc, f"steam-5-{int(NOW)}", *unit_ran(NOW - 1000, NOW), dump(pid=1, unit=ZED, comm="zed", exe="/home/a/zed"))
+    assert rc == 0 and [p.title for p in told] == ['"Zed" crashed after 17 minutes'] and "code" not in P.as_text(told[0])
+
+
+@pytest.mark.parametrize("off", [0, 3600, -5 * 3600, 2 * 3600 + 1800, 45 * 60])
+def test_what_steams_log_has_is_never_told_by_the_systems_records(pc, off):
+    """Also after a change of the time zone, which the log does not name."""
+    pc.game("5", "Zed")
+    pc.ran("5", start=int(NOW) - 20 + off, lasted=20)
+    run = journalctl(*unit_ran(NOW - 20, NOW + 0.4))
+    assert L.unwritten(pc.home, NOW - 100, NOW + 100, run) == [] and look(pc, f"steam-5-{int(NOW)}", *unit_ran(NOW - 20, NOW)) == (1, [])
+    # Seen on a real PC: what a game left behind kept its unit for half an hour after the end in the log.
+    assert L.unwritten(pc.home, NOW - 100, NOW + 5000, journalctl(*unit_ran(NOW - 20, NOW + 1900))) == []
+
+
+def test_steams_install_step_and_the_game_are_one_start(pc):
+    rows = [*unit_ran(NOW - 200, NOW - 190, "app-steam-app5-70.scope"), *unit_ran(NOW - 188, NOW), *unit_ran(NOW - 5000, NOW - 4000, "app-steam-app5-60.scope"), *unit_ran(NOW - 30, None, "app-steam-app6-1.scope")]
+    assert [(s.app, round(NOW - s.start), round(NOW - s.end), s.nth) for s in L.seen_by_systemd(NOW - 9000, NOW + 1, journalctl(*rows))] == [("5", 5000, 4000, 1), ("5", 200, 0, 2)]
+    assert L.seen_by_systemd(NOW - 9000, NOW + 1, journalctl(*unit_ran(NOW - 200, NOW - 190, "app-steam-app5-70.scope"), *unit_ran(NOW - 188, None))) == []       # the game itself still runs
+    other = [{**r, "_UID": "4242"} for r in rows]
+    assert L.seen_by_systemd(NOW - 9000, NOW + 1, journalctl(*other)) == []
+
+
+def test_the_watcher_notices_a_game_whose_end_steams_log_does_not_have(monkeypatch):
+    clock, got = [100.0], []
+    monkeypatch.setattr(X.time, "monotonic", lambda: clock[0])
+
+    class Units:
+        next: list = []
+
+        def rows(self):
+            out, self.next = [L.unit_line(json.dumps(x)) for x in self.next], []
+            return out
+    log = Units()
+    p = X.Programs(got.append, log)
+
+    def after(seconds, *rows, wrote=None):
+        clock[0] += seconds
+        log.next = list(rows)
+        p.look(wrote or {})
+        return got[:]
+    start, end = unit_ran(NOW - 300, NOW)
+    after(0, start)
+    assert after(300, end) == [] and after(X.LOG_LATE - 1) == [] and after(1) == [f"steam-5-{int(NOW)}"] and after(100) == [f"steam-5-{int(NOW)}"]
+    got.clear()
+    after(0, start)
+    assert after(300, end, wrote={"5": clock[0] + 299}) == [] and after(30, wrote={"5": clock[0] - 1}) == []        # Steam's log has it
+    before = {"5": clock[0] - 50}
+    after(0, start)
+    assert after(300, end, wrote=before) == [] and after(30, wrote=before) == [f"steam-5-{int(NOW)}"]      # it has only the end of the start before
+    got.clear()
+    after(0, start)
+    after(10, end)
+    after(5, unit_ran(NOW, None, "app-steam-app5-78.scope")[0])                        # that was the install step
+    assert after(100) == []
+
+
+def test_a_crash_in_a_unit_of_steams_is_never_lost(pc):
+    """With a changed log the game itself is looked into, by its unit's end. Without that record too, the crash is told like that of any program, with the game's name."""
+    pc.game("5", "Zed")
+    changed(pc)
+    row = dump(pid=1, unit=ZED, comm="zed.x86_64", exe="/home/a/zed.x86_64")
+    assert pc.check(row, *unit_ran(NOW - 100, NOW + 1)) == [] and pc.saved() == []
+    assert [p.title for p in pc.check(row)] == ['"Zed" crashed']
+    # An old start in the log that never got an end, because Steam died with it: this crash is not its.
+    pc.log.write_text("\n".join(steam_lines("5", int(NOW) - 50000, 5)[:2]) + "\n")
+    assert [p.title for p in pc.check(dump(pid=1, sig=6, unit=ZED, comm="zed.x86_64", exe="/home/a/zed.x86_64"))] == ['"Zed" crashed']
+
+
+START = "Spawning game process category=Launch.GameSpawning app_id=fn:4fe75bbc5a674f4f9b356b5c90567da5:Fortnite "
+
+
+@pytest.mark.parametrize("start,end,app", [
+    (START, "Game session ended category=Launch.SessionEnded app_id=fn:4fe7:Fortnite result=unobservable duration_ms=9", "Fortnite"),
+    ("Spawning game process app_id=Fortnite x=1", "Game session ended app_id=Fortnite", "Fortnite"),
+    ("Launching category=Launch.GameSpawning x=1 app_id=fn:4fe7:Fortnite", "It is over category=Launch.SessionEnded", "Fortnite"),
+    ("Spawning game process game=Fortnite x=1", "Game session ended game=Fortnite exit_code=3", L.NAMELESS), (START, "Game session ended game=Fortnite", "Fortnite"),
+])
+def test_epics_lines_are_read_by_one_of_their_two_marks(start, end, app):
+    log = L.EpicLog()
+    assert log.feed(f"{zulu(NOW - 60)}  INFO {start}") is None
+    s = log.feed(f"{zulu(NOW)}  INFO {end}")
+    assert s and (s.app, s.lasted, s.launcher) == (app, 60.0, "epic") and W.INSTANCE.fullmatch(W.instance(s))
+    assert log.odd == (app == L.NAMELESS)
+
+
+def test_a_game_of_epics_without_a_readable_name_is_still_explained(pc):
+    s = L.Session("epic", L.NAMELESS, NOW - 9, NOW, None, proton=True)
+    assert W.identify(s, pc.home, ENTRIES)[0] == "A game from Epic's launcher"
+
+
+def test_a_new_form_of_epics_log_is_named(pc, monkeypatch, capsys):
+    logs = pc.home / L.EPIC_HOMES[0] / "logs"
+    logs.mkdir(parents=True)
+    f = logs / "EpicGamesLauncher_2026-12-24_10-00-00.log"
+
+    def unread(*lines):
+        f.write_text("\n".join(lines) + "\n")
+        return L.unread(W.epic_logs(pc.home))
+    at, plain = zulu(NOW), [f"{zulu(NOW)}  INFO something else"] * 50
+    assert not unread(*epic_lines(NOW - 60, 60)) and not unread(*plain) and not unread("==== a header", "x") and not unread(*plain, f"{at} INFO Game session ended app_id=fn:1:Fortnite")
+    assert not unread(*plain, "... (last message repeated 3 times)", f"{at}  INFO {START}")                             # it runs
+    assert unread(*(x.replace("T", " ").replace("Z", "") for x in plain))                                              # another form of the time
+    assert unread(*plain, f"{at} INFO Spawning game process game=Fortnite")                                             # another field for the name
+    assert unread(*plain, *[f"{at} INFO Game session ended app_id=fn:1:Fortnite"] * 2)                                  # another word for the start
+    rc, out = why(monkeypatch, capsys, pc, [])
+    assert rc == 1 and W.UNREAD in out and "app shows" not in out
+    assert W.UNREAD not in why(monkeypatch, capsys, pc, [], "--json")[1]
+    f.unlink()
+    assert not L.unread(W.epic_logs(pc.home)) and W.UNREAD not in why(monkeypatch, capsys, pc, [])[1]
+
+
+def test_the_command_finds_a_game_that_steams_log_does_not_have(pc, monkeypatch, capsys):
+    pc.game("5", "Zed")
+    rows = unit_ran(NOW - 1000, NOW)
+    monkeypatch.setattr(L.unwritten, "__defaults__", (journalctl(*rows),))
+    rc, out = why(monkeypatch, capsys, pc, [])
+    assert rc == 0 and out.startswith('"Zed" closed after 17 minutes, at ') and "It left no crash report, so it looks like a normal end." in out and W.BY_SYSTEM in out
+    pc.ran("5", start=int(NOW) - 30, lasted=60)                                      # a later one, in the log
+    assert W.BY_SYSTEM not in why(monkeypatch, capsys, pc, [])[1]
+
+
+def test_easy_anti_cheats_log_in_a_new_form_is_not_called_missing(pc):
+    f = W.Facts(L.Session("steam", "5", NOW - 9, NOW, 0), "Zed", [games.entry()], signal=0)
+    none, some = ("Easy Anti-Cheat left no message for this start.", "Easy Anti-Cheat's own log for this start has no result that TGOS knows.")
+    w = W.Why("unknown", "unknown")
+    assert none in W.details(f, w)
+    f.eac_wrote = True
+    assert some in W.details(f, w) and none not in W.details(f, w)
 
 
 # --- the image ---------------------------------------------------------------------------------------------------------------------------------------------------------------

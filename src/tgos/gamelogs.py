@@ -17,6 +17,9 @@ The formats are those of a real PC (evidence/why-game-quit/README.md):
 * Easy Anti-Cheat, `anticheatlauncher.log` in the game's Proton folder: how its launcher ended, with a number and words.
 * Fortnite's own log: "Sanction state updated", Epic's servers' answer about the PC.
 
+A launcher can change its log with any update, and nobody announces that. So a line is taken with as little as the reader needs of it; what Steam's log does not say about a game, systemd's own records of
+the game's unit do (`unwritten`); and a log in which nothing is known any more is named (`unread`).
+
 Everything read here can be written by a game. So every text that is kept is cut and cleaned, every file is read up to a limit, links are not
 followed, and no text decides more than which sentence a player reads."""
 from __future__ import annotations
@@ -45,10 +48,13 @@ STEAM_OUTSIDE = re.compile(STAMP + r"AppID (\d{1,20}) PID (\d{1,10}) was launche
 STEAM_END = re.compile(STAMP + r"Remove (\d{1,20}) from running list")
 ISO = r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?Z "
 EPIC_READY = re.compile(ISO + r".{0,200}? EAC readiness checked: (\d{1,3}) failing \(\[([A-Za-z0-9_, ]{0,600})\]\)")
-EPIC_START = re.compile(ISO + r".{0,200}? Spawning game process .{0,200}?\bapp_id=(?:([A-Za-z0-9_-]{1,64}):)?[^ ]{0,200}?:([A-Za-z0-9_.-]{1,80}) ")
-EPIC_END = re.compile(ISO + r".{0,200}? Game session ended (.*)")
-EPIC_APP = re.compile(r"\bapp_id=[^ ]{0,200}?:([A-Za-z0-9_.-]{1,80})(?: |$)")          # the fields after "Game session ended", in any order: they changed
-EPIC_CODE = re.compile(r"\bexit_code=(-?\d{1,12})\b")                                    # between the launcher's versions of December 2026
+# Two marks for each event, the words and the category: one of them is enough. The fields behind them stand in any order: that changed between the launcher's versions of December 2026.
+EPIC_START = re.compile(ISO + r"(?=.{0,400}?(?: Spawning game process\b|\bcategory=Launch\.GameSpawning\b))(.{0,2000})")
+EPIC_END = re.compile(ISO + r"(?=.{0,400}?(?: Game session ended\b|\bcategory=Launch\.SessionEnded\b))(.*)")
+EPIC_APP = re.compile(r"\bapp_id=(?:([A-Za-z0-9_-]{1,64}):)?(?:[^ ]{0,200}?:)?([A-Za-z0-9_.-]{1,80})(?: |$)")
+EPIC_CODE = re.compile(r"\bexit_code=(-?\d{1,12})\b")
+EPIC_MARKS = re.compile(r"Spawning game process|Game session ended|EAC readiness checked|Launch\.(?:GameSpawning|SessionEnded)")
+NAMELESS = "unnamed"                # a game of Epic's launcher whose name TGOS can't read in the log
 EPIC_SIGNAL = re.compile(r"\b(?:exit_)?signal=(\d{1,3})\b")
 EPIC_HOMES = tuple(Path(p) for p in EPIC_LINUX)
 EPIC_LOG = re.compile(r"EpicGamesLauncher_[0-9_-]{8,40}\.log")
@@ -93,6 +99,7 @@ class Session:
     flatpak: bool = False            # its launcher runs in a Flatpak: the process numbers in its log are the sandbox's own
     first: int = 0                   # Steam's log: the process whose exit code is the game's
     code_at: float = 0.0             # ... and when it ended: the others can live on for a while
+    by_system: bool = False          # Steam's log does not have it: the times are those of the unit that Steam made for the game, by systemd's records
 
     @property
     def lasted(self) -> float:
@@ -194,6 +201,7 @@ class EpicLog:
     def __init__(self, count: int = 0) -> None:
         self.running: dict[str, Session] = {}
         self.count = count
+        self.odd = self.lost = 0             # lines about a game that the reader could not use, and ends of a game without a start
         self.ready: Readiness | None = None
 
     def feed(self, line: str) -> Session | None:
@@ -207,22 +215,28 @@ class EpicLog:
             return None
         m = EPIC_START.match(line)
         if m:
-            at = utc_seconds(m[1])
+            at, app = utc_seconds(m[1]), EPIC_APP.search(m[2])
             if at is not None:
                 self.count += 1
-                self.running[m[3]] = Session("epic", m[3], at, proton=True, ready=self.ready, space=m[2] or "", nth=self.count)
+                self.odd += app is None
+                name = app[2] if app else NAMELESS
+                self.running[name] = Session("epic", name, at, proton=True, ready=self.ready, space=app[1] or "" if app else "", nth=self.count)
             return None
         m = EPIC_END.match(line)
         if m:
             app, code, signal = (p.search(m[2]) for p in (EPIC_APP, EPIC_CODE, EPIC_SIGNAL))
-            name = app[1] if app else next(iter(self.running)) if len(self.running) == 1 else ""
+            name = app[2] if app else ""
+            if name not in self.running and len(self.running) == 1 and (app is None or NAMELESS in self.running):
+                name = next(iter(self.running))
             s, at = self.running.pop(name, None), utc_seconds(m[1])
             if s is None or at is None:
+                self.lost += 1
                 return None
             s.end, s.clock_moved, s.wrote_end = max(at, s.start), at < s.start, at
             s.exit_code = int(code[1]) if code else None
             s.signal = int(signal[1]) if signal else None
             return s
+        self.odd += EPIC_MARKS.search(line) is not None
         return None
 
 
@@ -464,6 +478,14 @@ def in_session(at: float, s: Session) -> bool:
     return s.start - BEFORE <= at <= (s.end if s.end is not None else time.time()) + AFTER
 
 
+def eac_wrote(prefix: Path | None, s: Session) -> bool:
+    """Is there a log of Easy Anti-Cheat's launcher that was written in this session?"""
+    try:
+        return any(in_session(os.lstat(p).st_mtime, s) for p in eac_logs(prefix)[:1])
+    except OSError:
+        return False
+
+
 def eac_said(prefix: Path | None, s: Session) -> Said | None:
     """How Easy Anti-Cheat's launcher ended in this session, from its newest log. The log has to be of this session: opened in it, by the date in its first
     line (the other lines have only a time). Some games' logs lack that line (seen on a real PC); then the file must have been written last in this session."""
@@ -658,6 +680,103 @@ def flatpak_of(unit: str) -> str:
 def unescaped(text: str) -> str:
     """A name out of a unit's name, where systemd writes "-" as "\\x2d"."""
     return re.sub(r"\\x([0-9a-f]{2})", lambda m: chr(int(m[1], 16)), text).encode("latin-1", "replace").decode("utf-8", "replace")
+
+
+# --- the units that Steam makes for its games ----------------------------------------------------------------------------------------------------
+
+UNIT_STARTED, UNIT_USED = "MESSAGE_ID=39f53479d3a045ac8e11786248231fbf", "MESSAGE_ID=ae8f7b866b0347b9af31fe1c80b127c0"     # systemd: "Started ...", and at its end "Consumed ... CPU time"
+UNIT_FIELDS = "MESSAGE_ID,USER_UNIT,_UID"
+STEAM_UNIT = re.compile(r"app-steam-app(\d{1,20})-\d{1,10}\.scope")
+SAME_START = 15                     # seconds between two units of one game: Steam runs its install step before a first start in a unit of its own
+WRITTEN = 90                        # seconds between a unit's end and the line about it in Steam's log
+
+
+@dataclass
+class UnitLine:
+    """The start or the end of the unit of a game of Steam's."""
+    unit: str
+    app: str
+    at: float
+    ended: bool
+
+
+def unit_line(line: str | bytes) -> UnitLine | None:
+    try:
+        row = json.loads(line)
+    except (ValueError, RecursionError):
+        return None
+    if not isinstance(row, dict) or row.get("_UID") != str(os.getuid()) or not all(isinstance(row.get(k), str) for k in ("USER_UNIT", "MESSAGE_ID", "__REALTIME_TIMESTAMP")):
+        return None
+    m, at = STEAM_UNIT.fullmatch(row["USER_UNIT"]), row["__REALTIME_TIMESTAMP"]
+    kind = "MESSAGE_ID=" + row["MESSAGE_ID"]
+    return UnitLine(m[0], m[1], int(at) / 1e6, kind == UNIT_USED) if m and kind in (UNIT_STARTED, UNIT_USED) and re.fullmatch(r"[0-9]{1,17}", at) else None
+
+
+def seen_by_systemd(since: float, until: float, run=run_bounded) -> list[Session]:
+    """The starts of Steam's games whose unit ended in that time, in their order. The unit is there from the first process of the game to the last one, whatever Steam's log says or is called."""
+    try:
+        r = run(["journalctl", "--quiet", "--no-pager", "--reverse", f"--lines={4 * JOURNAL_RECORDS}", "--output=json", f"--output-fields={UNIT_FIELDS}", "--grep=app-steam-app",
+                 f"--since=@{int(since)}", f"--until=@{int(until)}", f"_UID={os.getuid()}", UNIT_STARTED, UNIT_USED])
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return []
+    began: dict[str, float] = {}
+    out: list[Session] = []
+    for x in reversed([x for x in map(unit_line, r.stdout.splitlines()[:4 * JOURNAL_RECORDS]) if x]):
+        if not x.ended:
+            began[x.unit] = x.at
+        elif x.unit in began:
+            s = Session("steam", x.app, began.pop(x.unit), x.at, by_system=True)
+            before = next((y for y in reversed(out) if y.app == s.app), None)
+            if before is not None and s.start - before.end <= SAME_START:
+                before.end = max(before.end, s.end)
+            else:
+                out.append(s)
+    for unit, at in began.items():                        # an install step that has ended, and the game itself still runs
+        out = [s for s in out if not (s.app == STEAM_UNIT.fullmatch(unit)[1] and 0 <= at - s.end <= SAME_START)]
+    for n, s in enumerate(out, 1):
+        s.nth = n
+    return out
+
+
+def starts_in_steams_log(home: Path) -> list[tuple[str, float, float]]:
+    """(app, start, end) of everything that has ended by Steam's log, its own install steps included."""
+    out = []
+    for p in steam_logs(home):
+        began: dict[str, float] = {}
+        for line in (*tail(p.with_name("gameprocess_log.previous.txt")), *tail(p)):
+            line = line[:MAX_LINE]
+            m = STEAM_ADD.match(line) or STEAM_END.match(line)
+            at = local_seconds(m[1]) if m else None
+            if at is None:
+                continue
+            if m.re is STEAM_ADD:
+                began[m[2]] = at if m[4] else began.get(m[2], at)
+            else:
+                out.append((m[2], began.pop(m[2], at), at))
+    return out
+
+
+def same_moment(a: float, b: float) -> bool:
+    """Steam's log writes the PC's own clock without its zone, so a difference of whole quarters of an hour is one of the zone (travel, the end of daylight-saving time)."""
+    return abs(a - b) < 15 * 3600 and (a - b + WRITTEN) % 900 <= 2 * WRITTEN
+
+
+def unwritten(home: Path, since: float, until: float, run=run_bounded) -> list[Session]:
+    """The starts of Steam's games that have ended, and that Steam's log does not have: its lines or its name have changed, or Steam itself was gone before the game. One of the two moments is enough to know a start
+    again: a process that a game leaves behind keeps its unit for half an hour (seen on a real PC)."""
+    seen = seen_by_systemd(since, until, run)
+    logged = starts_in_steams_log(home) if seen else []
+    return [s for s in seen if not any(app == s.app and (same_moment(start, s.start) or same_moment(end, s.end)) for app, start, end in logged)]
+
+
+def unread(logs: list[Path]) -> bool:
+    """Is the newest of these logs of Epic's launcher in a form that TGOS doesn't know? No line has a time, or those about a game can't be used."""
+    for p in logs[:1]:
+        log, lines = EpicLog(), [x for x in tail(p) if x.strip()]
+        for line in lines:
+            log.feed(line)
+        return bool(log.odd) or log.lost > 1 or len(lines) >= 20 and not any(re.match(ISO, x[:100]) for x in lines)
+    return False
 
 
 def crash_of(s: Session, run=run_bounded) -> Crash:

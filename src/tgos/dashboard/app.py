@@ -1063,6 +1063,8 @@ class DashboardWindow(Adw.ApplicationWindow):
             box.append(note_card("unknown", f"{simple.counted(len(damaged), 'saved report is', 'saved reports are')} damaged and can't be shown. That can happen when the PC goes off while one is being saved. "
                                             "There's nothing for you to do."))
 
+        if whygame.gamelogs.unread(whygame.epic_logs(home)):
+            box.append(note_card("unknown", whygame.UNREAD))
         on = whygame.notices_on(home)
         b = Gtk.Button(label="Turn these notices off" if on else "Turn these notices on")
         b.connect("clicked", lambda *_: self.on_game_notices(not on))

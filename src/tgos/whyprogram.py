@@ -35,6 +35,7 @@ from .problems import Problem, Section
 
 SETTLE = 6                # seconds after the last crash before the check begins: programs that crash together are one message
 LONGEST = 30              # ... but no longer than this after the first one
+LOG_LATE = 20             # seconds after the end of a game's unit in which Steam's log must have it too
 MANY, MANY_SECONDS, QUIET = 6, 600, 60        # after so many checks in ten minutes the next one waits a minute: a service can crash and start again for ever
 GOING = 5, 4              # seconds between two looks at a program that seems to go on, and how many: its other processes can take a while to end
 AGAIN = 3600              # seconds in which a second crash of the same program is only saved: some crash whenever they are closed
@@ -194,6 +195,9 @@ def crashed(r: Record, home: Path, ask=subprocess.run) -> tuple[Crashed | None, 
     runs, first, source = state(r.unit, ask)
     app = app_of(r.unit, home, source)
     own = f'"{gamelogs.quoted(name_of(r), 60)}"'
+    if steam := gamelogs.STEAM_UNIT.fullmatch(r.unit):                   # neither Steam's log nor systemd's records say more about it (steams)
+        called = gamelogs.installed(home, steam[1]).name
+        return Crashed(r, f'"{gamelogs.quoted(called, 60)}"' if called else own, app), ""
     if app is None or app.hidden:
         return None, "it ran in the background"
     if "TerminalEmulator" in app.kinds and not is_itself(r, app):
@@ -414,6 +418,20 @@ def of_a_game(r: Record, sessions: list[gamelogs.Session]) -> gamelogs.Session |
 LEFT_BEHIND = 6 * 3600
 
 
+def steams(r: Record, home: Path, run=gamelogs.run_bounded, ask=subprocess.run, sleep=time.sleep) -> tuple[gamelogs.Session | None, bool]:
+    """(the start of the game that this crash in a unit of Steam's belongs to, once it has ended; is the unit gone?), where Steam's log has no end of it. The end can still be on its way into the log. If it never
+    comes, because the log has changed, the watcher finds that out from the unit's end and has the game looked into (Programs)."""
+    from . import whygame
+    for turn in range(GOING[1]):
+        if not state(r.unit, ask)[0]:
+            break
+        if turn + 1 == GOING[1]:
+            return None, False
+        sleep(GOING[0])
+    ended = whygame.read_logs(home)[0] + gamelogs.unwritten(home, r.at - graphics.DAY, time.time() + 1, run)
+    return of_a_game(r, [s for s in ended if s.end is not None and s.end >= r.at - gamelogs.AT_THE_END]), True
+
+
 def together(rows: list[Record], home: Path, ask=subprocess.run, sleep=time.sleep, say=print) -> list[Crashed]:
     """The programs that are gone, each once, the one that leads first: the desktop's own, because it takes others with it, else the first that crashed. A program that seems to go on is looked at for some seconds."""
     out: list[Crashed] = []
@@ -458,8 +476,15 @@ def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subp
     mine = []
     for r in rows:
         s = of_a_game(r, ended + running)
-        if s is None:
+        if (s is None or s.end is None) and gamelogs.STEAM_UNIT.fullmatch(r.unit):
+            s, gone = steams(r, home, run, ask, sleep)
+            if s is None and gone:
+                mine.append(r)
+                continue
+        if s is None and not gamelogs.STEAM_UNIT.fullmatch(r.unit):
             mine.append(r)
+        elif s is None or s.by_system:
+            print(f'"{gamelogs.quoted(name_of(r), 60)}" crashed as a part of a game of Steam\'s: {"the game goes on" if s is None else "the game has a report of its own"}.')
         elif s.end is not None and r.written > s.end + whygame.SETTLE - whygame.STEP and r.at <= s.end + 1 and (name := whygame.instance(s)):
             print("The crash of a game was written down only after the game had been looked at, so that's done again.")
             whygame.check(name, home, tell=tell and (lambda p, *_: tell(p, lambda: None)), run=run, sleep=sleep, late=True)       # saving a large game's memory took that long
@@ -503,20 +528,43 @@ def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subp
 
 
 class Programs:
-    """Listens to systemd's records of this account's crashes, and hands over those that come together: SETTLE seconds after the last one, LONGEST after the first. It works nothing out."""
+    """Listens to systemd's records of this account's crashes, and hands over those that come together: SETTLE seconds after the last one, LONGEST after the first. It works nothing out.
+    It also hears of the start and the end of each unit that Steam makes for a game. A game whose unit has ended and whose end Steam's log does not have LOG_LATE seconds later is handed over too:
+    the log is then in a new form or in another place, and nobody else would notice that the game closed (D-406)."""
 
     def __init__(self, ended, log: graphics.NewLines | None = None):
-        argv = ("journalctl", "--quiet", "--no-pager", "--follow", "--lines=0", "--output=json", f"--output-fields={gamelogs.CRASH_FIELDS}", *gamelogs.of_mine())
-        self.ended, self.log = ended, log or graphics.NewLines(allowed=lambda: True, argv=argv, parse=gamelogs.record)
+        argv = ("journalctl", "--quiet", "--no-pager", "--follow", "--lines=0", "--output=json", f"--output-fields={gamelogs.CRASH_FIELDS},{gamelogs.UNIT_FIELDS}", *gamelogs.of_mine(),
+                "+", f"_UID={os.getuid()}", gamelogs.UNIT_STARTED, gamelogs.UNIT_USED)
+        self.ended, self.log = ended, log or graphics.NewLines(allowed=lambda: True, argv=argv, parse=lambda line: gamelogs.unit_line(line) or gamelogs.record(line))
         self.seen: tuple[float, float, float, float] | None = None              # (when the first was seen, when the last, and what their records say)
         self.handed: list[float] = []
+        self.began: dict[str, float] = {}                        # by unit: when its start was seen
+        self.over: dict[str, tuple[float, float, float]] = {}    # by Steam's number of a game: when the end of its unit was seen, when its start (0: before this watcher), and when it ended
 
-    def look(self) -> None:
+    def _unit(self, x: gamelogs.UnitLine, now: float) -> None:
+        if not x.ended:
+            self.over.pop(x.app, None)                           # that was its install step, or it was started again at once
+            if len(self.began) < gamelogs.MAX_PIDS:
+                self.began[x.unit] = now
+            return
+        seen = self.began.pop(x.unit, 0.0)
+        if not any(u.startswith(f"app-steam-app{x.app}-") for u in self.began):
+            self.over[x.app] = now, seen, x.at
+
+    def look(self, wrote: dict[str, float] = {}) -> None:  # noqa: B006
+        """WROTE: when Steam's log said last that a game has ended (whygame.Watcher)."""
         now = time.monotonic()
         for r in self.log.rows():
-            if r.signal != SIGQUIT:
+            if isinstance(r, gamelogs.UnitLine):
+                self._unit(r, now)
+            elif r.signal != SIGQUIT:
                 begun, _, first, last = self.seen or (now, now, r.written, r.written)
                 self.seen = begun, now, min(first, r.written), max(last, r.written)
+        for app, (over, seen, at) in list(self.over.items()):
+            if now - over >= LOG_LATE:
+                del self.over[app]
+                if app not in wrote or wrote[app] < seen - gamelogs.BEFORE:
+                    self.ended(f"steam-{app}-{int(at)}")
         if self.seen is None:
             return
         begun, latest, first, last = self.seen
