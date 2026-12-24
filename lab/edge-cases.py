@@ -29,6 +29,7 @@ import calendar
 import collections
 import functools
 import gzip
+import hashlib
 import http.server
 import importlib.util
 import io
@@ -3344,19 +3345,29 @@ def screen(v: Edge, command: str, wanted: str) -> None:
     v.r.check(now == wanted, f"`loginctl {command}`: {now} {said}")
 
 
-@case("12.4 KI-318", 25)
+_spec = importlib.util.spec_from_file_location("sleeping_windows", REPO / "lab/sleeping_windows.py")
+sleeping_windows = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(sleeping_windows)
+
+
+@case("12.4 KI-318 KI-505", 25)
 def a_card_waits_until_the_pc_is_unlocked(v: Edge):
     """An SD card that is in at the start, and a disk with the name "steamgames" that is plugged in while the PC runs: the base has root check and mount both at once, also at the login screen and while the screen is locked.
-    Now they wait until somebody has logged in or unlocked the screen (D-271), and are mounted then without a question. With the screen open nothing changes."""
+    Now they wait until somebody has logged in or unlocked the screen (D-271), and are mounted then without a question. With the screen open nothing changes.
+    A second card has NTFS and belongs to a Windows that is asleep: the base emptied its journal, now nothing is written on it (D-440). (An eMMC disk, which the lab's QEMU may not have: evidence/fixes/windows-on-a-built-in-disk.)"""
     v.off()
     disks = {}
+    asleep = v.dir / "edge-labasleep.raw"
+    sleeping_windows.volume(asleep, "labasleep", "data", 64)
+    as_left = hashlib.sha256(asleep.read_bytes()).hexdigest()
     for name in ("labcard", "steamgames"):
         disks[name] = v.dir / f"edge-{name}.raw"
         with disks[name].open("wb") as f:
             f.truncate(64 << 20)
         run("mkfs.ext4", "-q", "-F", "-L", name, disks[name], check=True)
     v.start(f"-device qemu-xhci,id=xhci -blockdev driver=raw,node-name=stick,file.driver=file,file.filename={disks['steamgames']} "
-            f"-device sdhci-pci -blockdev driver=raw,node-name=card,file.driver=file,file.filename={disks['labcard']} -device sd-card,drive=card")
+            f"-device sdhci-pci -blockdev driver=raw,node-name=card,file.driver=file,file.filename={disks['labcard']} -device sd-card,drive=card "
+            f"-device sdhci-pci -blockdev driver=raw,node-name=asleep,file.driver=file,file.filename={asleep} -device sd-card,drive=asleep")
     waits = lambda name: v.out(f"pgrep -af '[t]gos-wait-for-unlock {name}' | grep -v bash.-c; journalctl -b --no-pager -o cat | grep -F 'is mounted when somebody'").strip()
 
     def mounted(name: str, seconds: int) -> str:
@@ -3372,7 +3383,7 @@ def a_card_waits_until_the_pc_is_unlocked(v: Edge):
     v.out("sudo systemctl unmask plasmalogin.service")
     v.restart()
     v.r.check(v.ssh(OPENS.format("plasmalogin", "plasma-login-greeter"))[0] == 0 and shown(v) == "Class=greeter LockedHint=no", f"the login screen is open: {shown(v)}")
-    v.r.check(v.ssh("test -b /dev/disk/by-label/labcard")[0] == 0, "the PC sees the SD card")
+    v.r.check(v.ssh("test -b /dev/disk/by-label/labcard && test -b /dev/disk/by-label/labasleep")[0] == 0, "the PC sees both SD cards")
     at = mounted("labcard", 40)
     v.r.check(not at, f"nobody has logged in, and the SD card is not mounted{': ' + at if at else ''}")
     v.r.say(waits("mmcblk"))
@@ -3382,6 +3393,9 @@ def a_card_waits_until_the_pc_is_unlocked(v: Edge):
     v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")
     at = mounted("labcard", 60)
     v.r.check(at.endswith("ext4"), f"and the SD card is mounted: {at or 'no'}")
+    at = v.answer("for i in $(seq 60); do at=$(findmnt -nro TARGET,FSTYPE,OPTIONS -S LABEL=labasleep) && break; sleep 1; done; echo \"$at\"").strip()
+    v.r.check(" fuseblk ro," in at, f"the card of the Windows that is asleep is mounted read-only: {at or 'no'}")
+    v.r.say(v.out("journalctl -b --no-pager -o cat | grep -E 'Mounted /dev|Skipping mounting|is not an SD card' | tail -20"))       # the base's script mounts one card at a time and gives up after 20 seconds without a word
 
     v.out("sudo systemctl stop tgos-devices-while-locked.service 2>/dev/null; true")      # it would keep the disk from the kernel altogether: this is about what comes after it
     plug()
@@ -3419,7 +3433,8 @@ def a_card_waits_until_the_pc_is_unlocked(v: Edge):
     v.r.check(after.endswith("ext4"), f"and it is mounted once the screen is unlocked: {after or 'no'}")
     v.verdict()
     v.off()
-    for disk in disks.values():
+    v.r.check(hashlib.sha256(asleep.read_bytes()).hexdigest() == as_left, "after three starts, one of them with a login, nothing on that Windows' card has changed")
+    for disk in (asleep, *disks.values()):
         disk.unlink()
     v.start()
 
@@ -7121,6 +7136,51 @@ def a_start_without_warnings(v: Edge):
         v.out("sudo systemctl start tgos-verity-migrate.service; while systemctl is-active -q tgos-verity-migrate.service; do sleep 1; done; sudo systemctl start tgos-status.service", 1800)
         v.r.check((seal := v.answer(THE_SEAL)) == "sealed in this start", f"the running version's files got their seal in this start, and the program says so (D-383): {seal}")
         a_calm_page(v, "and the page still has nothing to warn of", new)
+    v.verdict()
+
+
+THE_NAME = """. /usr/lib/os-release; case "$PRETTY_NAME" in *" pre-release "*) echo "TGOS $TGOS_VERSION pre-release";; *) echo "TGOS $TGOS_VERSION";; esac"""
+THE_GREETING = r"/usr/libexec/ublue-motd 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | tr -s ' \n' ' '"
+THE_ABOUT_PAGE = "grep -hE '^(Name|Variant)=' /etc/xdg/kcm-about-distrorc | paste -sd '|'"
+THE_NEWS = """curl -sfL -m 60 "$(sed -n 's/^rssFeed=//p' /usr/share/bazzite-updater/config.ini)" | grep -o '<title>TGOS [0-9.]*</title>' | head -3 | paste -sd ' '"""
+ANNOUNCEMENTS_IN_THE_UPDATER = (90, 170)                                                        # in its list at the left, with the window over the whole screen
+
+
+@case("KI-16 D-420", 15)
+def the_system_says_its_own_name(v: Edge):
+    """A person logs in for the first time. The window for the first steps, the greeting in a terminal, the page About this System and System Updater say TGOS, and that it is built on Bazzite; the updater's news
+    are TGOS's, from GitHub (D-420). The pictures are for a person to look at."""
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; "
+          "mkdir -p ~/.config/autostart && cp /etc/skel/.config/autostart/bazzite-portal.desktop ~/.config/autostart/")     # what a new account has; the lab's own is made without /etc/skel
+    v.off()
+    v.start(MOUSE)
+    type_the_password(v)
+    v.r.check(len(desktops_of(v, "tgos")) == 1, "the desktop is open")
+    wait(60)
+    v.r.say(v.image())
+    name = v.answer(THE_NAME)
+    v.r.check(v.yes("pgrep -u tgos -f '[y]afti_gtk.py' >/dev/null"), "the window for the first steps has opened by itself")
+    v.picture("own-name-first-login")
+    v.out("pkill -u tgos -f '[y]afti_gtk.py'")
+    greeting = v.answer(THE_GREETING)
+    v.r.check("Welcome to TGOS" in greeting and "Handbook of Bazzite, which TGOS is built on" in greeting and "Welcome to Bazzite" not in greeting, f"the greeting in a terminal: {greeting}")
+    shown = v.answer("/usr/libexec/bazzite-fetch-image")
+    v.r.check(shown.startswith(f"{name} ") or shown == name, f"`fastfetch` calls the image {shown!r}, and it is {name}")
+    about = v.answer(THE_ABOUT_PAGE)
+    v.r.check(about.startswith(f"Name=TGOS|Variant=Version {name.removeprefix('TGOS ')}, built on Bazzite "), f"the page About this System: {about}")
+    news = v.answer(THE_NEWS)
+    v.r.check(re.fullmatch(r"(<title>TGOS \d+\.\d+\.\d+</title> ?)+", news) is not None, f"GitHub answers with the versions of TGOS at the address of the updater's news: {news or 'nothing'}")
+    v.out("systemd-run --user --quiet --collect --unit=lab-about kcmshell6 kcm_about-distro")
+    wait(25)
+    v.picture("own-name-about-this-system")
+    v.out("systemctl --user stop lab-about; systemd-run --user --quiet --collect --unit=lab-updater bazzite-updater")
+    wait(25)
+    v.qmp("send-key", keys=[{"type": "qcode", "data": key} for key in ("meta_l", "pgup")])      # over the whole screen
+    wait(5)
+    v.click(*ANNOUNCEMENTS_IN_THE_UPDATER)
+    wait(15)
+    v.picture("own-name-the-updaters-news")
+    v.r.check(v.yes("systemctl --user is-active --quiet lab-updater"), "System Updater is open")
     v.verdict()
 
 
