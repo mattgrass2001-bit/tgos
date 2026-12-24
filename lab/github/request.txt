@@ -11,6 +11,4 @@
 # "release-stages 0.1.10 update fallback runtime leave nvidia nvidia-update broken-service" for those stages of the release test, from that published version to this branch's images, and
 # "release-tests" for the unit tests as step 1 runs them, with the publishing scripts: both for a change to the release run itself (lab/github/release-run.sh).
 # A push that changes this file starts them; an empty list starts nothing.
-nvidia release-stages 0.1.10 update suite nvidia nvidia-update
-desktop release-stages 0.1.10 update fallback runtime leave broken-service
 tests release-tests
