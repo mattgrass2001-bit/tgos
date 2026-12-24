@@ -916,7 +916,7 @@ def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
     evidence = {"applies": True, "counted": False, "reference": reference.label, "problems": problems,
                 "words": finding.words if finding else [], "mode": finding.mode if finding else None,
                 "cfs_sha256": finding.cfs_sha256 if finding else None, "matched": None}
-    # For the reader only, they change no status (D-258): the check stands open for nothing but the missing lab run (a release cannot list
+    # For the reader only, they change no status (D-258): the check stands open for nothing but the missing mark (KI-314; a release cannot list
     # its own deployment either), or for nothing but that and files without fs-verity, which every first start of a new version has.
     others = [p for p in problems if p != UNPROVEN_INITRD]
     unlisted = len(others) == 1 and finding is not None and finding.unlisted
@@ -933,7 +933,7 @@ def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
                      f"deployment {finding.cfs_sha256[:16]}... (SHA-256 of its .ostree.cfs) with fs-verity required; "
                      f"{reference.label} names it as {e.label}. Nothing after the boot checks that the running root is "
                      f"still that deployment.{local} Shown, not counted (D-121).", "", req, evidence)
-    # What is open because of TGOS and not because of this PC is unknown and no failure (D-380): the missing lab run, and on the PC itself that a
+    # What is open because of TGOS and not because of this PC is unknown and no failure (D-380): the missing mark, and on the PC itself that a
     # release cannot name its own deployment (the list is one of the files the digest covers), which only a verifier with a later list can judge.
     own = ctx.mode == "local" and unlisted
     evidence["only_unlisted"] = own and len(problems) == 1
