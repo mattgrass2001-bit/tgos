@@ -2,13 +2,15 @@
 evidence/together/README.md).
 
 - Every notice of TGOS is made here by the program that sends it, from records full of private names, and is read as the desktop's notification service gets it. There is no rule for a shared screen yet. What is tested
-  is what is decided: a crash is told in fixed words (D-251), a report names no home directory, no notice holds a disk's number (D-056), and which messages may cover a game (D-251, D-291, D-303, D-195). The lock screen
+  is what is decided: each notice fits on the screen (D-386), a crash is told in fixed words (D-251), a report names no home directory, no notice holds a disk's number (D-056), and which messages may cover a game (D-251, D-291, D-303, D-195). The lock screen
   and "do not disturb" are the desktop's own and are not here.
 - Each private field of a made-up launcher record holds a mark. Every way out is read: the notice, the user's journal, the saved report and its name, `tgos why` as text and as JSON, the list, the page Problems and the
   folder for temporary files. The same record goes through a check that is killed at each of its steps, and through one that cannot write its files whole.
 """
 from __future__ import annotations
 
+import ast
+import itertools
 import json
 import os
 import re
@@ -25,11 +27,13 @@ from pathlib import Path
 import pytest
 
 import test_disk_health as disks
+import test_why_game as games
 from test_crash_notice import HARDWARE, crash, read
 from test_crash_notice import pc as crashed_pc  # noqa: F401  (a fixture)
 from test_crash_report import FATAL, NOW, NULL, PRIVATE, REPO
 from test_dashboard_window import app, screen  # noqa: F401  (fixtures)
 from test_graphics import AMD, PART, rows
+from test_graphics import CASES as STOPS
 from test_login_notice import fakes, status
 from test_twin_disk import BOOT as SYSTEM
 from test_twin_disk import HELPER as TWIN
@@ -69,7 +73,7 @@ def shown(monkeypatch):
 
 
 def by_notify_send(tmp_path, program, others: dict[str, str], *argv) -> tuple[str, str, int]:
-    """The same for a program of the image that calls notify-send."""
+    """The same for a program of the image that shows its notice with tgos-show-notice, which calls notify-send."""
     places = tmp_path / "bin"
     places.mkdir(exist_ok=True)
     for name, does in {**others, "notify-send": f'printf "%s\\n" "$@" >{tmp_path}/sent'}.items():
@@ -111,6 +115,15 @@ def test_the_notice_about_a_crash_names_nobody_and_the_report_still_explains_it(
 
 # --- all the others ----------------------------------------------------------------------------------------------------------------------------------------
 
+def kinds_of_updates() -> list[str]:
+    """Every kind that update_notice_for() compares with."""
+    (f,) = [n for n in ast.walk(ast.parse((REPO / "src/tgos/dashboard/notice.py").read_text())) if isinstance(n, ast.FunctionDef) and n.name == "update_notice_for"]
+    of_kind = [n for n in ast.walk(f) if isinstance(n, ast.Compare) and ast.unparse(n.left) == "kind"]
+    kinds = [c.value for n in of_kind for c in ast.walk(n) if isinstance(c, ast.Constant) and isinstance(c.value, str)]
+    assert len(set(kinds)) == len(kinds) == 9
+    return kinds
+
+
 def every_notice(tmp_path, monkeypatch, shown) -> dict[str, tuple[str, str, int]]:
     out = {}
 
@@ -121,9 +134,8 @@ def every_notice(tmp_path, monkeypatch, shown) -> dict[str, tuple[str, str, int]
     for c in result["checks"]:
         c |= {"detail": RECORD, "remediation": RECORD, "evidence": {**c.get("evidence", {}), "log": RECORD}}
     sent("this PC doesn't meet the requirements", notice.show(notice.notice_for(result | {"error": RECORD})))
-    kinds = re.findall(r'kind == "(\w+)"', (REPO / "src/tgos/dashboard/notice.py").read_text())
-    assert len(kinds) == 9
-    for kind in kinds:
+    sent("the security check didn't finish", notice.show(notice.notice_for({"verdict": {"state": "error"}, "error": RECORD})))
+    for kind in kinds_of_updates():
         note = {"format": notice.UPDATE_FORMAT, "kind": kind, "left": "0.1.11", "now": "0.1.10", "log": RECORD, "image": RECORD}
         sent(f"update: {kind}", notice.show(notice.update_notice_for(note | ({"why": "the disk was full"} if kind == "not_written" else {}))))
     lines = [x.replace("BLUE PRINCE.exe", "SecretGame.exe").replace("dxvk-submit", "annas-thread") for x in PART]
@@ -138,7 +150,7 @@ def every_notice(tmp_path, monkeypatch, shown) -> dict[str, tuple[str, str, int]
     root = disks.sysfs(tmp_path / "sys", {"sda": disks.SATA, "sdc": disks.SATA2})
     answers = {"sda": (disks.report(passed=False, serial="SERIAL0042", model="EXAMPLE HDD"), 8), "sdc": (disks.report(serial="SERIAL0042", model="EXAMPLE SSD", attrs=((5, "Reallocated_Sector_Ct", 7, None),)), 0)}
     assert dh.check(root, tmp_path / "disk-health.json", disks.Smartctl(answers), rawio=lambda: True) == 0
-    assert dh.notify(tmp_path / "disk-health.json", lambda argv, **k: calls.append(argv)) == 0 and len(calls) == 2
+    assert dh.notify(tmp_path / "disk-health.json", lambda argv, **k: calls.append(argv) or types.SimpleNamespace(returncode=0)) == 0 and len(calls) == 2
     for name, argv in zip(("a disk that fails", "a disk with warning signs"), calls):
         out[name] = (*argv[-2:], URGENT if "--urgency=critical" in argv else ORDINARY)
 
@@ -150,7 +162,7 @@ def every_notice(tmp_path, monkeypatch, shown) -> dict[str, tuple[str, str, int]
     return out
 
 
-REFERENCE = {"this PC doesn't meet the requirements": "Secure Boot", "the graphics card, in a game": "Reference Racer", "the graphics card, at the login": "stopped responding", "a game that closed": "Reference Racer",
+REFERENCE = {"this PC doesn't meet the requirements": "Secure Boot", "the security check didn't finish": "Check now", "the graphics card, in a game": "Reference Racer", "the graphics card, at the login": "stopped responding", "a game that closed": "Reference Racer",
              "a disk that fails": "EXAMPLE HDD", "a disk with warning signs": "EXAMPLE SSD", "two copies of the system's disk": "/dev/sda", "a keyboard, after the unlocking": "Reference Keyboard 42"}
 
 
@@ -166,9 +178,88 @@ def test_no_notice_holds_a_name_a_home_directory_or_a_number_of_this_pc(tmp_path
 
 
 def test_every_program_that_shows_a_notice_is_looked_at_here():
-    told = re.compile(r"notify-send|LoginNotice\(|org\.freedesktop\.Notifications|notice\.show\(")
+    told = re.compile(r"notify-send|tgos-show-notice|LoginNotice\(|org\.freedesktop\.Notifications|notice\.show\(")
     found = {str(p.relative_to(REPO)) for top in ("src", "image/files") for p in (REPO / top).rglob("*") if p.is_file() and not p.is_symlink() and p.suffix != ".pyc" and told.search(p.read_text("utf-8", "replace"))}
-    assert found == {"src/tgos/dashboard/notice.py", "src/tgos/whygame.py", *(f"image/files/usr/libexec/tgos/tgos-{x}" for x in ("disk-health", "keyboard-notice", "twin-disk"))}
+    assert found == {"src/tgos/dashboard/notice.py", "src/tgos/whygame.py", *(f"image/files/usr/libexec/tgos/tgos-{x}" for x in ("disk-health", "keyboard-notice", "show-notice", "twin-disk"))}
+
+
+TITLE, BODY, BESIDE_AN_ICON = 95, 345, 280                       # characters that Plasma 6.8.4 shows: three lines of a title, eight of a body; measured on the image's own desktop (E-760)
+LONG_NAME = "Reference Racer: The Long Road Home - Anniversary Edition"
+LONG_VERSION = "0.1.10 (build a1b2c3d4e5f6)"
+
+
+def longest_notices(tmp_path, monkeypatch, shown):
+    """(what it is, title, body, the most characters of the body) of each notice that TGOS can send, with the longest things that it can have to name."""
+    def sent(what: str, *_ran):
+        title, body, _ = shown.pop()
+        return what, title, body, BODY
+
+    ids = [i for i in games.W.PLAIN if i != "PM-1"]
+    for mode, state in itertools.product(("protected", "general"), ("not_met", "error")):
+        result = status(state, ids, mode=mode)
+        result["checks"] = [c for c in result["checks"] if c["id"] == "PM-1"] + [{"id": i, "title": i, "status": "fail", "basis": "measured", "detail": "", "remediation": ""} for i in ids]
+        yield sent(f"login: {state} in {mode} mode", notice.show(notice.notice_for(result)))
+
+    several = ", ".join(f"package reference-{i}" for i in range(12))
+    whys = ("", "the disk was full", "the boot partition (/boot) was full", "error: Installing kernel: " + "reference/file " * 20)
+    for kind, lost, version, why in itertools.product(kinds_of_updates(), ("", several, "a" * 300), ("0.1.11", LONG_VERSION, ""), whys):
+        if why and kind != "not_written":
+            continue
+        n = notice.update_notice_for({"format": notice.UPDATE_FORMAT, "kind": kind, "left": version, "now": version, "lost": lost, "why": why})
+        yield f"update: {kind}", n.title, n.body, BODY
+
+    for reason, panic, times, stopped in itertools.product(("machine_check", "too_hot", "out_of_memory", "x"), (True, False), (1, 2, 12), (True, False)):
+        found = [{"id": f"system-crash-{i}", "when": NOW - i * 86400 / 4, "version": "0.1.10", "reason": reason, "notice": True, "panic": panic, "last_restart": True} for i in range(times)]
+        for runs in ("0.1.10", "0.1.11"):
+            n, _ = notice.crash_notice_for(found, runs, NOW, stopped=stopped)
+            yield f"crash: {reason}, panic {panic}, {times} times, stopped {stopped}", n.title, n.body, BODY
+
+    stops = [(name, stop) for name, lines, *_ in STOPS for stop in graphics.stops_in(rows(lines))]
+    assert len(stops) > 10
+    for name, stop in stops:
+        yield sent(f"the card, in a game: {name}", W._tell_card(kept(graphics.in_the_game(stop, LONG_NAME)), lambda: None))
+        for same_start in (True, False):
+            yield sent(f"the card, at the login: {name}", W._tell_card(kept(graphics.at_the_login(stop, same_start)), lambda: None))
+
+    facts, long_ago = W.Facts, dict(lasted=5000.0)
+    monkeypatch.setattr(W, "Facts", lambda session, _name, *a, **k: facts(session, LONG_NAME, *a, **k))
+    refused = {f"refused {n}": (games.OPEN, dict(said=[games.L.Said("Easy Anti-Cheat", False, "Could not reach the Easy Anti-Cheat CDN, launching with null client", n)])) for n in (204, 206, 210, 505, 999)}
+    ends = {"blocked": (games.CLOSED, {}), "not ready": ([games.entry()], dict(ready=games.L.Readiness(T0, ["SecureBoot", "Lockdown"]))), "asked": ([games.entry()], {}), "crash": (games.CLOSED, dict(crash=11)),
+            "crash of an open game": ([games.entry()], dict(crash=11)), "late crash": ([games.entry()], dict(crash=11, **long_ago)), "error": (games.OPEN, dict(code=5)), "unknown": (games.OPEN, {}),
+            "tool": (games.OPEN, dict(missing_runtime="Proton EasyAntiCheat Runtime")), **refused, **{f"the card: {name}": ([games.entry()], dict(graphics=stop)) for name, stop in stops}}
+    for (name, (entries, k)), failing in itertools.product(ends.items(), (("SB-1", "K-3", "K-4", "K-5", "IO-1", "PM-2"), ("SB-1",), ("TPM-1", "IO-1"), ())):
+        why, _ = games.of(entries, checks=games.failing(*failing, mode="general" if len(failing) > 2 else "protected"), **k)
+        if why.notify:
+            yield sent(f"a game: {name}, {len(failing)} checks", W._tell(kept(P.Problem("game_quit", "x", P.utc(T0), why.title, why.summary))))
+
+    dh = disks.load()
+    monkeypatch.setattr(dh, "boot_id", lambda: disks.BOOT)
+    attrs = tuple((i, name, 123456, None) for i, name in enumerate(dh.COUNTERS, 5))
+    for passed, status_bits in ((False, 8 + 16 + 32 + 4), (True, 32 + 4)):
+        verdict, reasons = dh.judge(disks.report(passed=passed, attrs=attrs), status_bits)
+        doc = {"schema": dh.SCHEMA, "boot_id": disks.BOOT, "disks": [{"disk": "sdaa", "model": "EXAMPLE " * 9, "verdict": verdict, "reasons": reasons}]}
+        ((_, title, body),) = dh.messages(doc, disks.BOOT)
+        yield f"a disk: {verdict}", title, body, BESIDE_AN_ICON
+    listed, about = ONE + "".join(f"{SYSTEM} nvme1{i}n1 part\n" for i in range(12)), "2000398934016 " + "EXAMPLE " * 9
+    title, body, _ = by_notify_send(tmp_path, TWIN, {"findmnt": f"echo {SYSTEM}", "lsblk": f"[[ $1 == -bdno ]] && echo '{about}' || cat <<'EOF'\n{listed}EOF"})
+    yield "copies of the system's disk", title, body, BESIDE_AN_ICON
+    (tmp_path / "keyboards").write_text("".join(f"{x * 40}\n" for x in "WMNO"))                                                      # tgos-devices-while-locked cuts a name to 40 characters
+    title, body, _ = by_notify_send(tmp_path, REPO / "image/files/usr/libexec/tgos/tgos-keyboard-notice", {"loginctl": f"[[ $1 == show-seat ]] && echo c2 || echo {os.getuid()}"}, str(tmp_path / "keyboards"))
+    yield "a keyboard, after the unlocking", title, body, BESIDE_AN_ICON
+
+
+def kept(p: P.Problem) -> P.Problem:
+    """As if its report was saved: then the notice ends with "Click to see more."."""
+    p.text_file = "/reference/report.txt"
+    return p
+
+
+def test_every_notice_fits_on_the_screen(tmp_path, monkeypatch, shown):
+    """What is longer is cut by the desktop, and the last sentence says what to do. A program that sends a new notice has to add its longest one to longest_notices() (D-386)."""
+    all_of_them = list(longest_notices(tmp_path, monkeypatch, shown))
+    assert len({what.split(":")[0] for what, *_ in all_of_them}) == 9
+    too_long = {f"{what}: a title of {len(title)}, a body of {len(body)}: {title!r}: {body!r}" for what, title, body, most in all_of_them if len(title) > TITLE or len(body) > most}
+    assert not too_long, f"{len(too_long)} are too long, for example:\n" + "\n".join(sorted(too_long)[:30])
 
 
 # --- case 20: a launcher's record on its way out ------------------------------------------------------------------------------------------------------------------------------------

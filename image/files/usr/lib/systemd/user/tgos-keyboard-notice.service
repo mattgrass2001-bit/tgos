@@ -9,5 +9,5 @@ After=graphical-session.target tgos-keyboard-notice.path
 [Service]
 Type=oneshot
 ExecStart=/usr/libexec/tgos/tgos-keyboard-notice
-# tgos-show-notice tries for almost five minutes: the desktop may not be ready right after the login
+# The helper that shows it tries for almost five minutes: the desktop may not be ready right after the login
 TimeoutStartSec=6min

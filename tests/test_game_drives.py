@@ -231,6 +231,15 @@ def test_little_free_space_is_a_note_and_not_a_problem(box, monkeypatch):
     assert m.check(str(box.lib), str(box.home), m.read_mounts(ROOT_LINE))[1] == []
 
 
+def test_a_full_drive_is_a_problem_with_one_thing_to_do(box, monkeypatch):
+    """Steam can't update a game there any more, and "0 problems" said that all was well (E-760)."""
+    m = load()
+    for free, level in ((0, "problem"), (m.GIB - 1, "problem"), (m.GIB, "note")):
+        monkeypatch.setattr(m.shutil, "disk_usage", lambda p, free=free: SimpleNamespace(total=500 * m.GIB, used=500 * m.GIB - free, free=free))
+        (finding,) = m.check(str(box.lib), str(box.home), m.read_mounts(ROOT_LINE))[1]
+        assert finding.level == level and ("This drive is full. Steam can't update games here. Delete a game" in finding.text) is (level == "problem"), finding
+
+
 def test_a_library_under_var_outside_the_home_folder_is_a_note_with_the_way_out(box, monkeypatch):
     m = load()
     mounts = m.read_mounts(ROOT_LINE)
