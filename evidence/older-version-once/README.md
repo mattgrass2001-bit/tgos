@@ -37,22 +37,29 @@ With an added package the daily update goes through `rpm-ostree` instead of `boo
 for the security check in the lab's version `kernel`, whose start files are no release's (K-10). The case asks in `good` now.
 
 **Three lines.** A pinned older version stays in the boot menu as the third line. The first form of the repair still lost the settings there, in one order: something new was written at a restart, an update or an added package, and at that same restart
-the older version was picked. The first line had never run then, so the program did not see that it had the settings; and greenboot, which takes every version that it did not expect for GRUB's fallback, made the older one the first line for good. Both are repaired.
-The run adds a package in the newer version and picks the older one at the restart that this needs, then does the same with an update. Each time the update waits, and the next start is the first line, with the settings and the package. In the end the daily timer is on,
-and the update that had to wait is started by itself when the version with the settings runs again: the timer has one run a day for all versions, and that one was spent.
+the older version was picked. The first line had never run then, so the program did not see that it had the settings; and greenboot, which takes every version that it did not expect for GRUB's fallback, made the older one the first line for good. A second form repaired both, but it took
+its own steps in the boot menu, and random walks through a second model of the PC found starts in which a version that works got on the list of failed ones, or an update got more than its four starts. In the form that stays, a start of the third line changes nothing: what GRUB and
+greenboot count is set aside before the check and put back afterwards.
+The run adds a package in the newer version and picks the older one at the restart that this needs, then does the same with an update. Each time GRUB's count is as it was before that start, the update waits, and the next start is the first line, with the settings and the package. In the end
+the daily timer is on, and a quarter of an hour after the start of the version with the settings the update that had to wait is started by itself: the timer has one run a day for all versions, and that one was spent.
 
 Four cases beside it passed with the repair too ([output](neighbors-with-the-repair.txt)): an older version that the update server offers, an older version that is picked while the way back is pending, an update that is taken back and comes again, and one version that is
 installed twice.
 
 The rules around it are shown one by one with stand-ins (UNIT, `tests/test_ask_first.py`): the seven days after which updates go on, a version or a kernel parameter that never ran, notes that are damaged or cannot be written, a clock that went
-back, and the second look after the update, for when the question had no answer. 77 of the 203 tests there fail with the program of before.
+back, and the second look after the update, for when the question had no answer. 107 of the 234 tests there fail with the program of before.
 `tests/test_settings_model.py` walks through every order of starts, picks, updates and added packages with two to four lines, with updates that work and updates that don't, and looks after each step whether a version with the settings in use is left. With the first
 form of the repair 4 of its 8 tests find a loss, all with a pinned version; with this one none does.
 
 A second review tried to break the first draft and found, among smaller things, three faults that are repaired: the second look removed what a person loaded while the update still ran (`ujust tgos-updates hold`, a package), updates waited for a
 kernel parameter with which the PC does not start, and the week was counted from an earlier visit. Each has tests of its own now. A third look at only these repairs found that a PC that is used once a week and always starts the older version
 would never have been updated, and that the daily update and the updater app, when both run at once, shared one note of the answer. Both are repaired too. A further review found the loss with three lines, and two more: a person whose newer version finds no network,
-and who picks the older one each day, got no update at all, because the days were counted anew after every run of the update in the newer version, also one that failed; and seven short visits to the older version lost the settings although the newer one ran every day.
+and who picks the older one each day, got no update at all, because the days were counted anew after every run of the update in the newer version, also one that failed; and seven short visits to the older version lost the settings although the newer one ran every day. The days end now once the newer version has run for a quarter of an hour, with or without an update.
+
+**Every start, every pick and every power cut (UNIT).** `tests/softboot.py` goes through all states that a PC with a pinned version can be left in: a new version that works, that GRUB cannot load, that ends before the check, that fails it, or whose check never runs; each of the three lines picked at any
+start; the power gone before any single write; a person who goes back; `bootc` or greenboot without an answer. After each start of the third line it compares the boot menu, the count and the list with those of before, and from each state it looks whether the PC gets to a version that works by
+itself. No state is left without that, with one or two cuts in a row, apart from the first of the limits in [D-430](../../docs/decisions.md#d-430). With the second form all 30 of these walks fail. The random walks were done once more with the last form, 26,000 of them: what they
+still find is a loss after an update by 0.1.10's own program or after a rollback by hand, and the limits in D-430.
 
 ## What helps with 0.1.10 as the older version
 
@@ -66,7 +73,7 @@ restart that brought a new one, stayed the version that starts next in 12 of 16.
 ## What was not shown
 
 - **A real PC.** The boot menu, the versions and the settings are the real ones of the image; the disk, the firmware and the TPM are QEMU's.
-- **An older version picked on many days in a VM.** That the days are counted anew only after an update that worked is UNIT.
+- **An older version picked on many days in a VM.** That the days are counted anew after a quarter of an hour, and not after a shorter start, is UNIT.
 - **A real week.** That updates go on after seven days is shown with a clock that was put forward (UNIT).
 - **An update of TGOS's own.** The versions are copies of the tested image with another number, signed with a key of the lab.
 - **`ujust tgos-updates back` in the older version on a PC with added packages,** as the end of that case.
