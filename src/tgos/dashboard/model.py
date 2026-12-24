@@ -525,7 +525,7 @@ class ActionState:
 class Notice:
     level: str                    # info | warning | error
     text: str
-    kind: str = ""                # no_status | stale | refused | unreadable: the simple view says these in its own words (tgos.dashboard.simple)
+    kind: str = ""                # no_status | stale | refused | unreadable | broken: the simple view says these in its own words (tgos.dashboard.simple)
 
 
 @dataclass
@@ -1570,7 +1570,7 @@ def build_model(inp: Inputs) -> DashboardModel:
                                        f"{untrusted_attestation(inp)}. Files that the user chose are never used as this "
                                        "machine's attestation."))
     if meta.get("error"):
-        notices.append(Notice("error", f"The last check broke off: {meta['error']}", "unreadable"))
+        notices.append(Notice("error", f"The last check broke off: {meta['error']}", "broken"))
     platform = build_platform(by, meta)
     mode = build_mode(by) if status else ModeView("unknown", MODE_LABEL["unknown"], "unknown", "No status data.",
                                                   MODE_EXPLANATION["unknown"])

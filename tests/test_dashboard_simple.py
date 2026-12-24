@@ -192,7 +192,7 @@ def hides_nothing(m) -> S.SimpleView:
                 assert (S.NOTES[n["id"]][0] if n["id"] in S.NOTES else n["text"]) in told, n["id"]
     said = "\n".join(x.title + "\n" + x.said for x in v.attention)
     for n in m.notices:
-        assert n.kind in ("stale", "no_status") or n.text.replace("Refresh", f'"{S.AGAIN}"') in said, n.text
+        assert n.kind in ("stale", "no_status") or n.text.replace("Refresh", f'"{S.AGAIN}"').removeprefix("The last check broke off: ") in said, n.text
     # nobody is told which mode this was while the record that names it is not proven
     pm = by.get("PM-1")
     if pm is not None and pm.status == "unknown" and pm.evidence.get("mode") != "general":
@@ -336,7 +336,7 @@ def test_without_a_result(cases):
     v = hides_nothing(m)
     x, = v.attention
     assert (v.title, v.text, v.button) == ("The result of the last check can't be used", 'Press "Check now". It takes a few seconds.', "refresh")
-    assert "Error" not in x.title and x.text == "In technical words: The last check broke off: FileNotFoundError: [Errno 2] x" and x.do.startswith('What to do: Press "Check now".')
+    assert x.title == "The last check broke off" and x.text == "In technical words: FileNotFoundError: [Errno 2] x" and x.do.startswith('What to do: Press "Check now".')
     assert m.verdict.note == "The last check broke off." and model(None, "none").verdict.note == "No platform status available yet."
     broken = copy.deepcopy(cases["met"]) | {"verdict": {"state": "met", "failing": "SB-1"}}
     v = hides_nothing(model(broken))

@@ -559,7 +559,7 @@ HELP = {"machine_check": ["That's usually an overclock or undervolt, a memory pr
         "out_of_memory": ["Close big programs before you play, web browsers with many tabs first. System Monitor shows what uses the most."],
         "drive": ["If it happens again, the drive may be failing: copy what matters to you to another drive."],
         "asked_for": ["There's nothing to fix."]}
-THREE_KEYS = ("Next time it freezes, hold the left Ctrl key, the left Alt key and the Delete key down together for five seconds, once, and wait two minutes: the PC should close everything and "
+THREE_KEYS = ("Next time it freezes, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once, and wait two minutes: the PC should close everything and "
               "restart. If that does nothing, hold the power button.")       # D-290
 FREEZE_HELP = [f"If the PC froze or went off by itself and that happens again, check that it doesn't get too hot. {OVERCLOCK}", THREE_KEYS]
 

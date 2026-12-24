@@ -464,6 +464,8 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - The PC didn't restart: another program won't allow it right now, for example because it's installing new firmware. Don't switch the PC off. Wait until that's done, then try again. Nothing was changed.
 
+- The normal start of TGOS has lost a protection setting, and a restart alone doesn't bring it back. In Konsole, run `ujust tgos-restore-parameters`. Then restart.
+
 - The PC didn't restart: another program won't allow it right now, for example because it's installing new firmware. Don't switch the PC off. Wait until that's done, then try again. General mode stays chosen for the next start. If you don't want that, run `sudo tgos mode protected` in Konsole.
 
 - Restarting now...

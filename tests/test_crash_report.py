@@ -1030,7 +1030,7 @@ def test_an_error_and_then_a_sudden_end(here, bits, title, fact):
     here.collect()
     r = here.report()
     assert r["title"] == title and r["summary"] == "The system hit an internal error on December 22 at 15:37, and after that the PC stopped without shutting down. That error can be why."
-    assert fact in said(r) and "can't tell" not in said(r) and "Next time it freezes, hold the left Ctrl key" in said(r) and len(here.files()) == 3
+    assert fact in said(r) and "can't tell" not in said(r) and "Next time it freezes, hold the left Ctrl, left Alt and Delete keys down" in said(r) and len(here.files()) == 3
     assert r["crash"] == {"notice": True, "panic": False, "reason": "machine_check" if FLOOD in bits else "null_pointer", "version": "0.1.10", "last_restart": False}
 
 

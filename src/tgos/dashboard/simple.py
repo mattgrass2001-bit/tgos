@@ -472,6 +472,8 @@ def _message(n, here: bool) -> Item:
     look, again = {"error": "fail", "warning": "warn"}.get(n.level, "unknown"), f"What to do: Press \"{AGAIN}\". If this comes back, restart the PC." if here else ""
     if n.kind == "refused":
         return Item(look, "TGOS found a result that it doesn't trust", f"The system didn't write it, so it's not shown. {_technical(_here(n.text))}", again)
+    if n.kind == "broken":
+        return Item(look, "The last check broke off", _technical(_here(n.text.removeprefix("The last check broke off: "))), again)
     if n.kind == "unreadable":
         return Item(look, "The saved result can't be read", _technical(_here(n.text)), again)
     return Item(look, _here(n.text))
@@ -615,7 +617,7 @@ MEANS = "Whether a game lets you play is still up to its publisher."
 
 def never(m: DashboardModel) -> bool:
     """No result at all yet, and not one that was refused or could not be read."""
-    return m.source.kind == "none" and not any(n.kind in ("refused", "unreadable") for n in m.notices)
+    return m.source.kind == "none" and not any(n.kind in ("refused", "unreadable", "broken") for n in m.notices)
 
 
 def old_words(m: DashboardModel) -> str:
@@ -670,7 +672,7 @@ def build(m: DashboardModel) -> SimpleView:
     if c.failed and not c.open and not {*c.failed} - {*c.own}:
         refuse = f"Only TGOS asks for {'this, so it' if len(c.failed) == 1 else 'these, so they'} may not matter to your games."
     if not v.available:
-        none, told = not by and never(m), any(n.kind in ("refused", "unreadable") for n in m.notices)
+        none, told = not by and never(m), any(n.kind in ("refused", "unreadable", "broken") for n in m.notices)
         out.title = "This PC hasn't been checked yet" if none else NOT_USABLE.rstrip(".")
         out.text = ("" if other else f"Press \"{AGAIN}\". It takes a few seconds.") + ("" if none or told else f" In technical words: {_here(v.note)}") + (f" {needs}" if needs and not none else "")
         out.button = "refresh"
@@ -815,6 +817,7 @@ WHY_NOT = {                                                          # actions.O
     "not here": "The system didn't allow it. Only someone signed in at this PC itself can do this.",
     "password": "The system didn't allow it. It needs the password of an administrator on this PC. Try again, and type it carefully.",
     "blocked": f"{BLOCKED} Nothing was changed.",
+    "lost": RESTORE,
     "armed": f"{BLOCKED} General mode stays chosen for the next start. If you don't want that, run `sudo tgos mode protected` in Konsole.",
 }
 RESTARTS = "Restarting now..."
