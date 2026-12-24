@@ -844,11 +844,11 @@ def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subp
     for what in ("program", *(f"start-{x}" for x in starts if x)):           # noted first: the next crash can come while this notice waits for a game to end
         whygame._note(path, what)
     seen = [*(x.key for x in all_), *([f"last-{lead.mark}"] if LAST_TIME in p.summary else [])]         # ... and these when it is on the screen: a notice that nobody saw makes no program fall silent
-    mine_ = [at for at, what in whygame.told_lately(path) if what == "program"][-1:]
+    mine_ = [at for at, what in whygame.told_lately(path, DAYS) if what == "program"][-1:]
 
     def still() -> bool:
         """Of several notices that wait behind a full screen the last one is shown, and none after an hour, but for the time in which nobody sat there: the page Problems has them all."""
-        return time.time() - now - notice.away[0] < STALE and [at for at, what in whygame.told_lately(path) if what == "program"][-1:] == mine_
+        return time.time() - now - notice.away[0] < STALE and [at for at, what in whygame.told_lately(path, DAYS) if what == "program"][-1:] == mine_
     card = lambda: a.card and graphics.note(home, a.card, "program")  # noqa: E731
     if tell:
         tell(p, card)

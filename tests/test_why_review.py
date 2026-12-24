@@ -8,8 +8,8 @@ import types
 
 import pytest
 import test_why_game as games
-from test_why_game import ENTRIES, T0, explained, journal, kernel_log, kill, shortcuts_of, steam_lines, zulu  # noqa: F401  (kernel_log is a fixture)
-from test_why_program import (FULL, HANG, HEX, LUTRIS, NOW, X, as_installed, by_the_clock, dump, firefox, journalctl, kernel, on_chromes_base, pc, quiet, systemd, three, unit_ran,  # noqa: F401  (four are fixtures)
+from test_why_game import ENTRIES, T0, explained, journal, kernel_log, kill, left_over, next_login, shortcuts_of, steam_lines, zulu  # noqa: F401  (kernel_log is a fixture)
+from test_why_program import (Desktop, FULL, HANG, HEX, LUTRIS, NOW, X, as_installed, by_the_clock, dump, firefox, journalctl, kernel, on_chromes_base, pc, quiet, systemd, three, unit_ran,  # noqa: F401  (four are fixtures)
                               why)
 
 from tgos import gamelogs as L
@@ -364,7 +364,75 @@ def test_what_a_kept_notice_is_about_is_on_the_disk(pc, monkeypatch):  # noqa: F
     monkeypatch.setattr(os, "fdatasync", lambda fd: (synced.append(open(f"/proc/self/fd/{fd}").read()), real(fd))[1])
     monkeypatch.setattr(W, "_tell_card", lambda *_a, **_k: None)
     W.tell_or_keep(pc.home, W.Problem("game_quit", "game-1", "2026-12-24T18:00:00Z", "t", "s"), note=["start-steam-5"], card=(1.0, 2.0, "game"), name="steam-5-100")
-    assert synced == ["check steam-5-100\ncard 1.0 2.0 game\nstart-steam-5\n"]
+    assert len(synced) == 1 and synced[0].startswith("check steam-5-100\ncard 1.0 2.0 game\nstart-steam-5\nlook ")
+
+
+def test_a_game_that_went_with_the_desktop_and_the_card_is_one_message_at_the_login(pc, monkeypatch, tmp_path):  # noqa: F811
+    """No notice could be shown then. The one about the card says to restart the PC, and the game's said to "just start the game again"."""
+    stop, seen = time.time() - 600, []
+    left_over(pc, monkeypatch, tmp_path, age=597)
+    left_over(pc, monkeypatch, tmp_path, age=300)
+    left_over(pc, monkeypatch, tmp_path, kind="program", age=590)
+    monkeypatch.setattr(W, "start_check", seen.append)
+    monkeypatch.setattr(graphics, "after_a_login", lambda home, boot, tell, now, run: tell(P.Problem("graphics", "x", P.utc(stop), "t", "s"), lambda: None) or 0)
+    W.check(f"graphics-login-{int(time.time())}", pc.home, tell=lambda *_: seen.append("card"))
+    assert seen[1:] == ["card"] and seen[0].startswith("waiting-") and sorted(x.name.rpartition("-")[2] for x in W._kept_in(pc.home).iterdir()) == ["zed300", "zed590"]
+
+
+@pytest.mark.parametrize("says", [X.STAYS_AWAY, X.KEEP_RUNNING])
+def test_a_login_makes_the_advice_about_the_taskbar_old(pc, monkeypatch, says):  # noqa: F811
+    """"Log out and in again" is what the person has just done, and "your open programs keep running" isn't so any more."""
+    p = P.Problem("program", P.make_id("program/desktop", time.time() - 600), P.utc(time.time() - 600), "The taskbar crashed", f"The program behind the taskbar crashed. {says}")
+    P.save(p, P.user_dir(pc.home))
+    with monkeypatch.context() as m:
+        m.setattr(W, "_tell_card", lambda *_a, **_k: None)
+        W.tell_or_keep(pc.home, p)
+    assert len(list(W._kept_in(pc.home).iterdir())) == 1 and next_login(pc, monkeypatch) == [] and not list(W._kept_in(pc.home).iterdir())
+
+
+def test_of_two_looks_at_the_end_of_one_game_the_later_one_is_told(pc, monkeypatch):  # noqa: F811
+    """The crash was written down late, and both notices wait behind the next game: chance decided which of the two reasons the player read."""
+    asks = []
+    monkeypatch.setattr(W, "_tell_card", lambda p, sent, urgent, still, on_seen: asks.append((still, on_seen)))
+    p = W.Problem("game_quit", "game-1", "2026-12-24T18:00:00Z", "t", "s")
+    for note in (["start-steam-5"], ["start-steam-5"]):
+        W.tell_or_keep(pc.home, p, note=note, name="steam-5-100")
+    assert [still() for still, _ in asks] == [False, True] and len(list(W._kept_in(pc.home).iterdir())) == 1
+    asks[1][1]()
+    assert not list(W._kept_in(pc.home).iterdir())
+
+
+def test_notices_that_were_switched_off_while_one_waits(pc, monkeypatch, capsys):  # noqa: F811
+    asks = []
+    monkeypatch.setattr(W, "_tell_card", lambda p, sent, urgent, still, on_seen: asks.append(still))
+    W.tell_or_keep(pc.home, W.Problem("game_quit", "game-1", "2026-12-24T18:00:00Z", "t", "s"))
+    assert asks[0]() and why(monkeypatch, capsys, pc, [], "--notices", "off")[0] == 0 and not asks[0]()
+
+
+@pytest.mark.parametrize("hours", [20, 40, 200])
+def test_a_crash_behind_the_lock_screen_of_a_pc_that_then_sleeps_for_days(firefox, monkeypatch, hours):  # noqa: F811
+    desk = Desktop(firefox, monkeypatch, (0, 0), locked=[(0, hours * 3600)])
+    looks, sleep = [], desk.sleep
+
+    def asleep(seconds):
+        looks.append(seconds)
+        sleep(hours * 3600 - 600 if len(looks) == 60 else seconds)
+    desk.sleep = asleep
+    desk.now -= 9
+    desk.crash()
+    assert [title for _, title in desk.shown] == ["Firefox crashed"]
+
+
+@pytest.mark.parametrize("own,later,says", [("That was at %s, and the driver restarted it.", 1200, "That was at %s, and the"), ("That was at %s, and the driver restarted it.", 2 * DAY, "That was on December "),
+                                            ("That was on December 2 at 10:00. Play on.", 1200, "That was on December 2 at 10:00. Play"), ("It hit an error.", 1200, "That was at %s. It hit")])
+def test_a_notice_that_waited_says_only_once_when_it_was(pc, monkeypatch, own, later, says):  # noqa: F811
+    from tgos.dashboard import notice
+    got, at = [], T0
+    clock = graphics.clock(at)
+    monkeypatch.setattr(notice, "show", lambda n, **_k: got.append(n.late()) or True)
+    monkeypatch.setattr(W.time, "time", lambda: at + later)
+    W._tell_card(P.Problem("graphics", "x", P.utc(at), "t", own.replace("%s", clock)))
+    assert got[0].startswith(says.replace("%s", clock)) and got[0].count("That was") == 1
 
 
 @pytest.mark.parametrize("command,unit,unknown", [('"/home/a/zed.sh # %s"', False, False), ('"%s"', True, False), ('"%s"', False, True)], ids=["launch options that start something else", "the journal is silent", "a new name"])

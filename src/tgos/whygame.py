@@ -1488,13 +1488,14 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
 
 def tell_or_keep(home: Path, p: Problem, still=lambda: True, earlier: bool = False, note: list[str] = (), card: tuple[float, float, str] | None = None, name: str = "") -> None:
     """The notice about a report. It can wait for hours behind a program that fills the screen. If the session ends meanwhile, the file about it is left, and the next login tells it (kept). NOTE: what counts as told
-    once it is on the screen (told_lately). CARD: ... and which stop of the graphics card (graphics.note). NAME: the check of the game's start. The file holds all of that."""
+    once it is on the screen (told_lately). CARD: ... and which stop of the graphics card (graphics.note). NAME: the check of the game's start. The file holds all of that, and which look wrote it."""
     mark = _kept_in(home) / p.id
+    text = "".join(f"{x}\n" for x in [*([f"check {name}"] if name else []), *([f"card {card[0]} {card[1]} {card[2]}"] if card else []), *note, f"look {time.time_ns()}"])
     with contextlib.suppress(OSError):
         mark.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         mark.touch(mode=0o600)
         with mark.open("w", encoding="utf-8") as f:
-            f.write("".join(f"{x}\n" for x in ([f"check {name}"] if name else []) + ([f"card {card[0]} {card[1]} {card[2]}"] if card else []) + list(note)))
+            f.write(text)
             f.flush()
             os.fdatasync(f.fileno())                             # the folder's name for it is another thing: after a reset the file would be there, and empty
         problems.sync_folder(mark.parent)
@@ -1505,7 +1506,10 @@ def tell_or_keep(home: Path, p: Problem, still=lambda: True, earlier: bool = Fal
             problems.sync_folder(mark.parent)
 
     def news() -> bool:
-        return still() or done() or False
+        with contextlib.suppress(OSError):
+            if mark.read_text("utf-8") not in ("", text):
+                return False                                     # this end of the game was looked at once more, because its crash was written down late: that has a notice of its own
+        return notices_on(home) and still() or done() or False
 
     def sent() -> None:
         for x in note:
@@ -1524,7 +1528,7 @@ def _left(file: Path) -> tuple[list[str], str, tuple[float, float, str] | None]:
     lines = [x for x in gamelogs.tail(file) if x]
     card = next((m for m in map(re.compile(r"card ([0-9.]{1,20}) ([0-9.]{1,20}) (game|program)").fullmatch, lines) if m), None)
     name = next((m[1] for m in map(re.compile(rf"check ({INSTANCE.pattern})").fullmatch, lines) if m), "")
-    return [x for x in lines if not x.startswith(("card ", "check "))], name, (float(card[1]), float(card[2]), card[3]) if card else None
+    return [x for x in lines if not x.startswith(("look ", "card ", "check "))], name, (float(card[1]), float(card[2]), card[3]) if card else None
 
 
 def kept(home: Path, login: float = float("inf"), tell=tell_or_keep) -> int:
@@ -1542,6 +1546,8 @@ def kept(home: Path, login: float = float("inf"), tell=tell_or_keep) -> int:
             return False
         if p.boot_id and here and p.boot_id != here and RESTARTS.search(p.summary):
             return False                                         # it says to restart the PC, or to set something up that needs a restart: that has been done
+        if any(x in p.summary for x in (whyprogram.STAYS_AWAY, whyprogram.KEEP_RUNNING)):
+            return False                                         # about the taskbar: this session has a new one, and the programs of the last one are closed
         m = INSTANCE.fullmatch(name)
         return not m or not any((x.launcher, x.app) == (m[1], m[2]) and x.launched and x.start >= int(m[3]) + 1 for log in read_logs(home) for x in log)          # the game was started again since
     found = sorted((p for p in problems.read_folder(problems.user_dir(home), os.getuid())[0] if p.id in files), key=lambda p: p.time, reverse=True) if files and notices_on(home) else []
@@ -1659,9 +1665,11 @@ def check_card(m: re.Match, home: Path, entries: list[dict] | None, tell=None, r
             waits = None
 
         def first(p: Problem, on_sent=None) -> None:
-            """This notice stands for each that was left over about the same stop."""
+            """This notice stands for each that was left over about the same stop, also for one about a game that lost its window, because the desktop went with the card."""
+            at = problems.seconds(p.time)
+            games_ = {x.id: problems.seconds(x.time) for x in problems.read_folder(problems.user_dir(home), os.getuid())[0] if x.kind == "game_quit"}
             for file in list(waits.iterdir())[:1000] if waits.is_dir() else []:
-                if (card := _left(file)[2]) and card[0] - 1 <= problems.seconds(p.time) <= card[1] + 1:
+                if card[0] - 1 <= at <= card[1] + 1 if (card := _left(file)[2]) else 0 <= games_.get(file.name, 0) - at <= GRAPHICS:
                     file.unlink(missing_ok=True)
             then()
             show(p, on_sent)
@@ -1710,7 +1718,10 @@ def _tell_card(p: Problem, on_sent=None, urgent: bool = True, still=lambda: True
     def late() -> str:
         now = time.time()                                        # when it is shown: the PC can have slept since
         day = "" if time.localtime(at)[:3] == time.localtime(now)[:3] else "yesterday " if 0 <= now - at < OLD_NEWS else f"on {notice.on_the_clock(at, day_only=True)} "
-        return _body(p, f"That was {day}at {graphics.clock(at)}. ")
+        own, when = f"That was at {graphics.clock(at)}", f"That was {day}at {graphics.clock(at)}"
+        if p.summary.startswith(("That was on ", own)):          # it says so itself
+            return _body(replace(p, summary=p.summary.replace(own, when, 1)))
+        return _body(p, f"{when}. ")
     what = notice.LoginNotice(p.title, late() if earlier and at else _body(p), page="problems", on_screen=ON_SCREEN, urgent=urgent, late=late if at else None)
     for attempt in range(notice.TRIES):
         if (attempt and not still()) or notice.show(what, on_open=open_page, on_sent=on_sent, still=still, since=since, on_seen=on_seen):

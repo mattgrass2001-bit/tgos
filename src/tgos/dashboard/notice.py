@@ -293,7 +293,7 @@ def wait_for_the_desktop(held, sleep=time.sleep, still=None, clock=boot_clock) -
 def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=None, on_sent=None, still=None, sleep=time.sleep, clock=boot_clock, since: float | None = None, on_seen=None) -> bool:
     """Send the notice over the desktop's notification service (org.freedesktop.Notifications) and open the dashboard if it is
     clicked, or its button pressed, within `seconds`, on the notice's page. False if it could not be sent (no PyGObject, no service yet).
-    One that isn't urgent first waits until the desktop shows it. Then `still()`, if given, says whether it is still news. `on_sent()` is called as soon as it
+    It first waits until the desktop shows it and somebody sees this desktop; an urgent one waits only for the second. Then `still()`, if given, says whether it is still news. `on_sent()` is called as soon as it
     is on the screen; not after a wait of HELD seconds in vain, for then it goes only into the desktop's list ("Do Not Disturb" may be on for good). If the service ends while
     it should still be on the screen, the one that takes its place gets it once more: the desktop's taskbar, which shows it, had crashed. SINCE: when the wait began, by CLOCK, if this isn't the first try.
     `on_seen()` is called once somebody can have read it: after SEEN seconds, or when it's clicked or closed."""
@@ -319,9 +319,9 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
             if ask(lambda: Gio.bus_get_sync(Gio.BusType.SYSTEM, None), "org.freedesktop.login1", f"/org/freedesktop/login1/user/_{os.getuid()}", *get,
                    GLib.Variant("(ss)", ("org.freedesktop.login1.User", "State")), GLib.VariantType("(v)")) == "online":
                 return AWAY                                 # another person's session is in front
-            return ask(lambda: bus, name, path, *get, GLib.Variant("(ss)", (name, "Inhibited")), GLib.VariantType("(v)"))
+            return False if notice.urgent else ask(lambda: bus, name, path, *get, GLib.Variant("(ss)", (name, "Inhibited")), GLib.VariantType("(v)"))
         began = clock() if since is None else since
-        seen = notice.urgent or wait_for_the_desktop(held, sleep, still, clock)
+        seen = wait_for_the_desktop(held, sleep, still, clock)
         if notice.late and clock() - began > LATE:
             notice = replace(notice, body=notice.late())
         if seen is None or still and not still():

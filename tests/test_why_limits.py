@@ -266,7 +266,7 @@ def test_a_kept_notice_that_is_kept_once_more_still_knows_its_game(pc, monkeypat
     pc.log.write_text("\n".join(steam_lines("5", start, 20, 139)) + "\n")
     left_over(pc, monkeypatch, tmp_path, name=f"steam-5-{start}", card=(start + 1.0, start + 2.0, "game"), note=["start-steam-5"])
     assert len(next_login(pc, monkeypatch, seen=False)) == 1
-    assert [x.read_text().splitlines() for x in W._kept_in(pc.home).iterdir()] == [[f"check steam-5-{start}", f"card {start + 1.0} {start + 2.0} game", "start-steam-5"]]
+    assert [x.read_text().splitlines()[:-1] for x in W._kept_in(pc.home).iterdir()] == [[f"check steam-5-{start}", f"card {start + 1.0} {start + 2.0} game", "start-steam-5"]]
     pc.log.write_text("\n".join([*steam_lines("5", start, 20, 139), *steam_lines("5", start + 300, 200, 0)]) + "\n")
     assert next_login(pc, monkeypatch) == []
 
