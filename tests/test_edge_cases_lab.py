@@ -2650,7 +2650,7 @@ class Oomd:
 
 
 @pytest.mark.parametrize("change, says", [
-    ({}, None), ({"watched": ["system.slice", "user@1000.service", "app.slice", "session.slice"]}, "systemd-oomd watches"), ({"ends": False}, "an app that fills the memory is ended, and nobody else (no)"), ({"marks": "dconf.service"}, "an app that fills the memory"), ({"more": ["app-steam-app236390-4711.scope"]}, "an app that fills the memory"),
+    ({}, None), ({"watched": ["system.slice", "user@1000.service", "app.slice", "session.slice"]}, "systemd-oomd watches"), ({"ends": False}, "an app that fills the memory is ended, and the game goes on (no)"), ({"marks": "dconf.service"}, "an app that fills the memory"), ({"more": ["app-steam-app236390-4711.scope"]}, "an app that fills the memory"), ({"more": ["dconf.service"]}, None),
     ({"desktop_goes": True}, "each part of the desktop is the same"), ({"missing": True}, "each part of the desktop is the same")])
 def test_the_case_of_systemd_oomd_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)

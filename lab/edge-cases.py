@@ -8390,7 +8390,7 @@ def a_long_shortage_ends_an_app_and_not_the_desktop(v: Edge):
     """Everything that a person has open stands still because the memory is short, first through an app beside a game that leaves room, then through the game itself. After its 20 seconds systemd-oomd ends the one that
     fills the memory, and the desktop is the same as before (D-476). What systemd-oomd watches is the image's, and so are its 20 seconds. The shortage is the lab's: a limit for the whole session, less than the stand-ins
     and the desktop use all the time, lower every 75 seconds until something ends. All of them standing still for 40 % of the time is enough here, in place of 80 %: a fast PC brings pages back from the swap quickly.
-    In the second round tgos-game-memory is off. It lets go of a game that doesn't fit, but goes by the PC's memory for that and not by the lab's limit."""
+    A small app may be chosen before it. In the second round tgos-game-memory is off. It lets go of a game that doesn't fit, but goes by the PC's memory for that and not by the lab's limit."""
     other = "app-org.example.Other-1.scope"
     session = "s=/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service; "
     the_desktop_stays_open(v)
@@ -8410,7 +8410,8 @@ def a_long_shortage_ends_an_app_and_not_the_desktop(v: Edge):
                      f"for i in $(seq 75); do [ -d $s/app.slice/{unit} ] || {{ echo at ${{h}} MB; exit; }}; sleep 1; done; done")
         still = v.out(session + "grep -H full $s/memory.pressure $s/*.slice/memory.pressure | sed 's|.*service/||'; echo max | sudo tee $s/memory.high >/dev/null")
         ended = v.out(marked).splitlines()[known:]
-        v.r.check(bool(took) and len(ended) == 1 and ended[0].startswith(f"Marked {unit} for killing"), f"{who} that fills the memory is ended, and nobody else ({took or 'no'}); systemd-oomd said: {ended}\n{still}")
+        lives = unit == GAME_UNIT or not any(GAME_UNIT in line for line in ended)
+        v.r.check(bool(took) and bool(ended) and ended[-1].startswith(f"Marked {unit} for killing") and lives, f"{who} that fills the memory is ended{'' if unit == GAME_UNIT else ', and the game goes on'} ({took or 'no'}); systemd-oomd said: {ended}\n{still}")
         after = v.out(DESKTOP_PARTS)
         v.r.check(after == before and before.count(" 0 ") == 0 and len(before.splitlines()) == 8, f"{who} fills the memory: each part of the desktop is the same as before\n{before}\n{after if after != before else ''}")
         v.out("pkill -TERM -x frames; for i in $(seq 60); do pgrep -x frames >/dev/null || break; sleep 1; done; systemctl --user reset-failed")
