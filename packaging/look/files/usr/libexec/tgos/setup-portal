@@ -311,6 +311,7 @@ CSS = """
 .skeleton { background-color: var(--border-color); border-radius: 8px; }
 .skeleton.switch { border-radius: 10px; }
 .running { opacity: var(--disabled-opacity); }
+.redrawn { background-color: alpha(var(--window-bg-color), 0.01); }
 .comes { animation: comes 200ms cubic-bezier(0.33, 1, 0.68, 1); }
 .from-the-side { animation: from-the-side 200ms cubic-bezier(0.33, 1, 0.68, 1); }
 @keyframes comes { from { opacity: 0; transform: translateY(10px); } }
@@ -364,7 +365,7 @@ class Row:
 
     def __init__(self, portal, thing):
         self.portal, self.thing = portal, thing
-        self.row = Adw.ActionRow(use_markup=False, subtitle_lines=2, focusable=False)
+        self.row = Adw.ActionRow(use_markup=False, subtitle_lines=3, focusable=False)
         self.row.set_title(thing.name)
         self.row.set_tooltip_text(thing.about if thing.rest else None)
         self.row.connect("activated", lambda _: portal.open_page(thing))
@@ -482,7 +483,7 @@ class Choices:
 class Portal:
     def __init__(self, app, file):
         self.app, self.rows, self.choices, self.queue, self.asking = app, [], None, [], {}
-        self.shown, self.text = 0, ""
+        self.shown, self.text, self.redrawn = 0, "", False
         provider = Gtk.CssProvider()
         provider.load_from_string(CSS)
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
@@ -551,6 +552,9 @@ class Portal:
             self.split.bind_property("collapsed", back, "visible", GObject.BindingFlags.SYNC_CREATE)
         title = box(margin_start=16 if motion == "from-the-side" else 24, margin_end=24, height_request=48, children=[back, label(name, "title-2", hexpand=True, ellipsize=Pango.EllipsizeMode.END, margin_end=88)])
         back.set_valign(Gtk.Align.CENTER)
+        self.redrawn = not self.redrawn
+        if self.redrawn:                                  # nobody sees it. With letters of 14 points, GTK left the topmost pixels of the last page's name standing there
+            title.add_css_class("redrawn")
         bar = Gtk.Overlay(child=Adw.Clamp(maximum_size=928, tightening_threshold=928, child=title))
         bar.add_overlay(window_buttons(Gtk.PackType.END, halign=Gtk.Align.END, valign=Gtk.Align.CENTER, margin_end=8))
         column = box(vertical=True, spacing=16, margin_top=8, margin_bottom=24, margin_start=24, margin_end=24, children=parts, css_classes=[motion] if motion else [])
