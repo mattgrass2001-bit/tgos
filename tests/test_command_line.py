@@ -144,7 +144,7 @@ def last(out: str) -> list[str]:
 
 def test_a_pc_that_meets_them(status):
     rc, out = status()
-    assert rc == 0 and last(out) == ["TGOS: this PC meets the security requirements", simple.MEANS]
+    assert rc == 0 and last(out) == ["This PC meets the security requirements", simple.MEANS]
 
 
 def test_a_pc_that_does_not_and_general_mode(status):

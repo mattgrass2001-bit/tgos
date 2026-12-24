@@ -172,7 +172,7 @@ def _in_short(checks, verdict: dict) -> str:
     said = notice_for({"checks": [c.to_dict() for c in checks], "verdict": verdict})
     if said:                                            # there is nothing to click in a terminal
         return said.title + "\n" + re.sub(r"\bClick\b[^.]*\.", "The TGOS Security Dashboard says what to do.", said.body)
-    return f"TGOS: this PC meets the security requirements\n{MEANS}" if verdict["state"] == "met" else ""         # nothing for met_on_virtual_tpm: the note above says what it means
+    return f"This PC meets the security requirements\n{MEANS}" if verdict["state"] == "met" else ""         # nothing for met_on_virtual_tpm: the note above says what it means
 
 
 def _check_id(value) -> str:
