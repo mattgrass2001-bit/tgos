@@ -43,9 +43,8 @@ Plugged in while the PC was locked, and can type: QEMU USB Keyboard, QEMU USB Ke
 The PC is unlocked: new devices work at once
 PASS unlocked: everything works, and the keyboards have their own driver | port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: usb-storage
 PASS the reader too | it is theirs
-New devices wait until the PC is unlocked
 HOST: device_add {"driver": "usb-ccid", "id": "phone", "bus": "x.0", "port": "12"}
-the phone's program: No such device
+New devices wait until the PC is unlocked
 1-12:1.0 (kind 0b, 08e6:4433) waits until the PC is unlocked
 PASS locked: a phone waits, and its program could not take it | port 12: -, port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: usb-storage
 The PC is unlocked: new devices work at once
@@ -97,4 +96,4 @@ The PC is unlocked: new devices work at once
 PASS it is stopped, and lets everything in, and the keyboards have their own driver | port 10: usbhid cherry, port 11: -, port 1: usbhid cherry, port 4: cdc_ether cdc_ether, port 6: usbhid cherry, port 7: usbhid cherry, port 8.1: usbhid cherry, port 8: hub, port 9: -, port 2: usb-storage, port 3: usb-storage
 the switches: 0 1 1 1
 checks failed: 0
-[  131.088949] reboot: Power down
+[  134.327561] reboot: Power down

@@ -155,9 +155,12 @@ try:
     for version, port in (("base", 3), ("image", 6)):
         rules = udev(version, g923=True)
         screen(False)
-        now = keyboard(port)
-        time.sleep(5)
-        ran = len(runs())
+        now, ran = keyboard(port), 0
+        for _ in range(20):
+            time.sleep(1)
+            ran += len(runs())
+            if ran > 10:
+                break
         check(f"the rule for the wheel G923, {'as the base has it' if version == 'base' else 'as the image has it'}: locked: it", "goes on without end" if ran > 10 else "ends", "goes on without end" if version == "base" else "ends")
         print("it ran", ran, "times;", now, flush=True)
         os.killpg(rules, 9)
