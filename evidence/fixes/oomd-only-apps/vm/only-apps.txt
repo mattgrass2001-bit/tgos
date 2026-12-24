@@ -1,0 +1,39 @@
+=== 21.30 7.3.9-ogc1.1.fc45.x86_64 systemd 262 (262.2-1.fc45)
+               total        used        free      shared  buff/cache   available
+Mem:            3896         242        3733           0          84        3654
+Swap:           1948           0        1948
+user@1000: active
+watched: Path: /system.slice Path: U/app.slice
+=== 63.19 ROUND game-fills
+    what fills the memory has ended after 48 s
+    full: U=74.23 app=77.24 session=79.27 background=0.00
+    Marked U/app.slice/app-steam-app236390-4711.scope for U/app.slice being 89.04% > 80.00% for > 20s
+    the desktop is as before
+=== 168.48 ROUND other-fills
+    what fills the memory has ended after 45 s
+    full: U=68.15 app=70.19 session=62.28 background=52.47
+    Marked U/app.slice/app-org.example.Other-1.scope for U/app.slice being 92.92% > 80.00% for > 20s
+    the desktop is as before
+=== 279.79 ROUND game-fills
+    what fills the memory has ended after 43 s
+    full: U=85.00 app=72.91 session=74.28 background=66.27
+    Marked U/app.slice/app-steam-app236390-4711.scope for U/app.slice being 92.15% > 80.00% for > 20s
+    the desktop is as before
+=== 375.42 ROUND other-fills
+    what fills the memory has ended after 46 s
+    full: U=74.89 app=76.68 session=84.89 background=72.91
+    Marked U/app.slice/app-org.example.Other-1.scope for U/app.slice being 95.39% > 80.00% for > 20s
+    the desktop is as before
+=== 476.73 ROUND game-fills
+    what fills the memory has ended after 46 s
+    full: U=79.13 app=70.10 session=71.82 background=68.28
+    Marked U/app.slice/app-steam-app236390-4711.scope for U/app.slice being 92.95% > 80.00% for > 20s
+    the desktop is as before
+=== 576.98 ROUND other-fills
+    what fills the memory has ended after 49 s
+    full: U=85.02 app=67.77 session=77.85 background=68.69
+    Marked U/app.slice/app-org.example.Other-1.scope for U/app.slice being 90.51% > 80.00% for > 20s
+    the desktop is as before
+--- kernel:
+user@1000: active
+=== 681.66 end

@@ -41,26 +41,32 @@ The program needed 31 MiB of memory.
 
 **Answers that come late.** [`late.sh`](container/late.sh) lets Plasma's program or the bus stand still for 14 seconds, as in a shortage of memory, while the program asks for the entry or gives it back. The first version waited five seconds for an answer. After the three rounds
 Plasma's list had two entries of a program that knew of none, and the PC didn't sleep any more. This version waits as long as it takes: the list is empty after each round, and the PC sleeps 20 seconds later ([`late-output.txt`](container/late-output.txt)).
+In the first round both show a `Suspend` at the end of the standstill: Plasma's idle time was over before its program could read the call.
 
 ## Tests
 
-`tests/test_stay_awake.py` (53): each kind of work alone and each just below its bound; a download that pauses; one minute of work now and then, which is no work; numbers that go up and down around a bound; the swap; a device that comes in between; the battery; the restart of
-Plasma's program at each moment; an answer that is late; no answer; the unit and its link. 24 of them fail with the first version. The lab's case `a-pc-at-work-stays-awake` does the same with a whole PC: without the program it sleeps with a game open, with it the PC stays awake, and after the game it
+`tests/test_stay_awake.py` (116): each kind of work alone and each just below its bound; a download that pauses; short jobs now and then, which are no work; numbers that go up and down around a bound; the swap; a device that comes in between; the battery; the restart of
+Plasma's program at each moment; an answer that is late; no answer; the unit and its link. 68 of them fail with the first version. The lab's case `a-pc-at-work-stays-awake` does the same with a whole PC: without the program it sleeps with a game open, with it the PC stays awake, and after the game it
 sleeps.
 
-## What a second review found in the first version
+## What two reviews found
 
-Eight faults, all repaired: a late answer that left an entry for good (above); a large mail every quarter of an hour kept the PC awake for good, and a load near a bound changed the list again and again; what a game had done kept the PC awake for ten more minutes; the swap counted as work of the
+The first one found eight faults, all repaired: a late answer that left an entry for good (above); a large mail every quarter of an hour kept the PC awake for good, and a load near a bound changed the list again and again; what a game had done kept the PC awake for ten more minutes; the swap counted as work of the
 disks; a look that came a little late cut the ten minutes to nine; a UPS counted as mains power; the help page named the wrong symbol for a PC without a battery and said 15 minutes for a download too. What the review read in Plasma and systemd agreed with the table above, and the unit with its
 restrictions ran under the base's own systemd.
+
+The second one found five more in the repaired version, all repaired: a job of one to four minutes every 10 to 20 minutes, a backup or an indexer for example, still kept the PC awake for good (now five of the ten minutes need their part of the work, and two to stay awake); the journal's last line named the
+first kind of work and not the present one, and the help page points there; three tests about late answers passed with the fault that they were written for, because their stand-in for the bus gave a wrong name; two texts were not exact. 31 of the 116 tests fail with that version.
 
 ## Limits
 
 - On battery nothing is held: a laptop that is left alone saves its battery, and a download stops there after 10 minutes.
-- After a download or a copy the PC sleeps later than after a game: 7 to 10 minutes in which the work still counts, and then Plasma's 15.
+- After a download or a copy the PC sleeps later than after a game: 4 to 10 minutes in which the work still counts, and then Plasma's 15.
 - If the program is ended while Plasma's program hasn't read its call yet, the entry stays until Plasma's program starts anew. Both must stand still at that moment.
 - The bounds (30 MB in the network, 600 MB on the disks, 300 seconds of one processor core, each in ten minutes) are reasoned, not measured on PCs. A PC with a busy program in the background stays awake for as long as that works.
 - A game that is left open keeps the PC awake for good. A paused game can't be told from a login queue from outside.
 - Games of Heroic, Lutris and others count by their work (network and processors), not by their name. Heroic and Lutris ask Plasma themselves.
 - The screen still locks and goes dark after its own times.
-- No real PC has slept or stayed awake with it **[UNTESTED]**.
+- A job of five minutes and more out of every 20 keeps the PC awake for good.
+- A copy slower than about 1 MB/s doesn't count as work of the disks.
+- No real PC has slept or stayed awake with it.

@@ -58,7 +58,7 @@ Impact is how many users meet it and how much it spoils a session. Effort is the
 | 18 | A pop or click from the speakers or headphones when sound starts after a pause: the kernel powers the PC's analog sound chip down after 1 to 10 seconds | Medium: some mainboards and laptops, all day | A small script in Bazzite's TuneD profiles | In 0.1.9, UNIT; the base's own TuneD tried with made-up chips: [18](#18-a-pop-when-sound-starts-after-a-pause) |
 | 19 | The picture stutters or stands still when a game fills the graphics card's memory: since Linux 7.3 the game pushes the desktop's pictures off the card | Medium to high: large textures, or many programs open next to the game | A small user service | In 0.1.9. Its setting was measured on a Radeon with a test program (PHYSICAL): 5 of 5 turns bad without it, 0 of 5 with it; the service itself is UNIT: [D-206](decisions.md#d-206), [record](../evidence/fixes/vram-full/README.md) |
 | 20 | The picture stands still for seconds, and a program closes, when something takes all the memory while a game runs | High when it happens; how often it does is not known | A small user service | For the version after 0.1.10, VIRTUAL, with stand-ins for the game: [D-280](decisions.md#d-280), [record](../evidence/fixes/memory-shortage/README.md) |
-| 21 | The PC goes to sleep in the middle of a download, a login queue or a long cutscene: Plasma counts 15 minutes without input and doesn't look at what the PC does | High: every long Steam download on a PC with Plasma's defaults | A small user service | For version 0.9, UNIT, and tried with the base's own Plasma programs in a container: [D-475](decisions.md#d-475), [record](../evidence/fixes/stay-awake/README.md) |
+| 21 | The PC goes to sleep in the middle of a download, a login queue or a long cutscene: Plasma counts 15 minutes without input and doesn't look at what the PC does | High: every long Steam download on a PC with Plasma's defaults | A small user service | For version 0.9, VIRTUAL: [D-475](decisions.md#d-475), [record](../evidence/fixes/stay-awake/README.md) |
 
 ## Already handled by the base or by Fedora
 
@@ -173,6 +173,8 @@ has each of them.
   and can lower performance, so little is lost. No library is loaded and no setting is changed. If a later base ships a
   `gamemoderun` of its own, the build leaves TGOS's file out and prints a note, so the stand-in never replaces the real
   program.
+- **Settings behind it** (0.9, KI-573). `gamemoderun MANGOHUD=1 %command%` works: words of the form `NAME=value` with an ordinary variable name in front of the program are set for it, and so is what the variable
+  `GAMEMODERUNEXEC` holds, such as `env DRI_PRIME=1`. In 0.1.8 to 0.1.10 such a line kept the game from starting.
 - **Risk.** If a person layers the real `gamemode` package with `rpm-ostree`, this file may collide with the package's own
   `/usr/bin/gamemoderun`; Bazzite does not support layering it. [UNTESTED]
 - **Seen in the base (E-291).** The base has no `gamemoderun`. With TGOS's file a program runs under the base's own bash and its exit status is kept.
@@ -405,14 +407,15 @@ each program does was read in its sources, not run. [UNTESTED]
     stays by an exception for Valve's vendor number ([D-077](decisions.md#d-077)). Other programs can then read those lizard keys too (KI-109).
   - The keyboard and mouse event nodes that lizard mode makes lose the tag. The desktop still gets them through logind; Steam reads the hidraw node.
   - Not checked: the receivers of the 2026 controller (`28de:1304`, `28de:1305`).
-- **Other game controllers stay.** Their event nodes (`ID_INPUT_JOYSTICK`) and their hidraw nodes, which declare no keys, keep the tag; so do the
+- **Other game controllers stay.** Their event nodes (`ID_INPUT_JOYSTICK`) and their hidraw nodes, which declare no keys, keep the tag; so do the nodes of the one known
+  controller that declares keys too, the Xbox Elite Series 2 over Bluetooth ([D-480](decisions.md#d-480); 0.1.9 and 0.1.10 took them, KI-570), and so do the
   DualSense's motion sensors. The DualSense's touchpad is a node of its own and loses the tag where a base rule gave it (OpenRGB's rule names the
   DualSense). Steam reads the touchpad through the controller's hidraw node; a game or emulator that opens the touchpad's event node itself loses it.
   `/dev/uinput`, where Steam Input makes its virtual controllers, is not touched.
 - **Tablets, touchpads and touchscreens** lose the tag where a base rule gave it. KWin and gamescope open them through logind, as before. A program
   that opens them itself (OpenTabletDriver, not in the image) needs the way back below; which programs in the base do so was not checked.
-- **Check.** `/usr/libexec/tgos/tgos-hid-keyboard /sys/class/hidraw/hidrawN` prints `keyboard` for a node that is taken away, and `none` or
-  `valve-controller` for one that stays; `getfacl /dev/hidrawN` shows whether the person has it.
+- **Check.** `/usr/libexec/tgos/tgos-hid-keyboard /sys/class/hidraw/hidrawN` prints `keyboard` for a node that is taken away, and `none`,
+  `valve-controller` or `known-controller` for one that stays; `getfacl /dev/hidrawN` shows whether the person has it.
 - **The way back for one device**, at the cost that every program of the person can read that device's keys again:
   1. Find the HID device: `udevadm info -q path /dev/hidrawN` ends in `.../BBBB:VVVV:PPPP.NNNN/hidraw/hidrawN` (bus, vendor, product).
   2. Write a rule file in `/etc/udev/rules.d` whose name sorts after `72-tgos-input-access.rules` and before `73-seat-late.rules`, for example
@@ -470,10 +473,13 @@ each program does was read in its sources, not run. [UNTESTED]
 - **The change** (since 0.1.9). A small user service, `tgos-controller-activity.service`, runs `/usr/libexec/tgos/tgos-controller-activity` in the desktop session.
   It reads a device only if udev marks it as a game controller and as nothing that types or points, and the kernel's list of what it has shows a
   controller button or a main stick, wheel or pedal axis, no letter keys and no pointer motion; it checks that list again on the opened file. It opens
-  them read-only and without grabbing them, so games see every event as before. The controllers of two kernel drivers are left alone, because the
+  them read-only and without grabbing them, so games see every event as before. (From 0.9 on it also reads the Xbox Elite Series 2 over Bluetooth, which has letter
+  keys beside its sticks and buttons; the kernel keeps those keys from it, KI-570.) The controllers of some kernel drivers are left alone, because the
   driver changes the device when the node is opened (read in Linux's source): hid-steam takes the 2015 Steam Controller out of its mouse and keyboard
   mode, and hid-wiimote turns on a Wii Remote's camera, motion sensor and extensions. That leaves out everything those drivers drive, the Steam Deck's
-  controls, the Wii U Pro Controller and the Balance Board included. A button or d-pad press, or a stick, trigger or pedal moved by a twentieth of
+  controls, the Wii U Pro Controller and the Balance Board included. From 0.9 on it leaves Thrustmaster's force feedback wheels and HORI's truck wheel alone too: an opened
+  Thrustmaster wheel draws more power and can run its fan, and HORI's sets the order of its axes by the program that opens it (KI-572). While one of these is in use, only
+  Steam, the launcher or the game keeps the screen on. A button or d-pad press, or a stick, trigger or pedal moved by a twentieth of
   its range (a tenth of a centred stick's way to one side), counts; the jitter of an axis that rests off centre does not, which KWin's plugin counts, nor does
   the first report of a stick after the controller came ([KI-413](known-issues.md), for the version after 0.1.10). At
   most every 5 seconds, and once more at the end of those 5 seconds if there was more activity, it calls
@@ -492,7 +498,7 @@ each program does was read in its sources, not run. [UNTESTED]
 - **Check on a running TGOS.** `systemctl --user status tgos-controller-activity`; with a controller connected, `journalctl --user -u
   tgos-controller-activity` names it ("watching game controller ..."). Set the screen lock to one minute, play with the controller only for two minutes,
   with Steam closed: the screen stays unlocked. [UNTESTED]
-- **Test.** `tests/test_controller_activity.py`; 50 of 50 planted faults caught
+- **Test.** `tests/test_controller_activity.py`; 62 of 62 planted faults caught
   ([planted-faults.py](../evidence/fixes/controller-activity/planted-faults.py)).
 
 ## Sound
@@ -642,7 +648,7 @@ A `prime-run` would not have helped the people in those threads, and it could br
   ([bug 2248071](https://bugzilla.redhat.com/show_bug.cgi?id=2248071)) was rejected as a Fedora 40 blocker and closed when Fedora 41 ended, and its upstream issue was open when that bug page was last updated (2024-05-10); a Fedora 44 user with 16 GB reports the same freeze with default zram
   ([thread](https://discussion.fedoraproject.org/t/serious-oom-problems-with-zram-installing-fedora-44-with-zswap/189385)). Adding `earlyoom` would put another program in the image, and no source shows that it works better; a threshold chosen without a PC that runs out of memory could kill games sooner. So **nothing was changed**.
   *Later:* on 2026-12-22 it happened there by itself (E-560, [record](../evidence/physical/memory-shortage-2026-12-22.md)): 87 % of the running game's memory went into the swap, and `systemd-oomd` ended nothing (KI-325).
-  Since then it was provoked in virtual PCs. TGOS keeps a running game out of the swap in the version after 0.1.10 ([D-280](decisions.md#d-280)); oomd's limit and the zram size stay.
+  Since then it was provoked in virtual PCs. TGOS keeps a running game out of the swap in the version after 0.1.10 ([D-280](decisions.md#d-280)); oomd's limit and the zram size stay, and since version 0.9 oomd may end apps only ([D-476](decisions.md#d-476)).
   What a run needs: a PC with 16 or 32 GB, a game and a memory hog, with `cat /proc/pressure/memory`, `oomctl`, `zramctl`, `swapon --show` and `journalctl -u systemd-oomd` saved before, during and after the freeze.
   Then a change to oomd's limit or to the zram size can be chosen from numbers (KI-77).
 - The Denuvo lock after more than five Proton changes in a day: the game's choice.
