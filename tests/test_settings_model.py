@@ -81,6 +81,7 @@ def lives(pc, updates, by_hand=(1, 2)):
             if not pc.used(choice):
                 continue
             alone = pc.booted != picked
+            assert alone or choice == 1 or pc.kinds[s[0][0][0]] != "ok" or pc.menu == list(s[0][0]), ("a third line goes first", way(s), pc.menu)      # GRUB starts a second line by itself too
             if alone:
                 assert not pc.waits(), ("an update waits in a version that started by itself", way(s), pc.menu, pc.booted)
                 pc.fresh = frozenset({pc.booted})

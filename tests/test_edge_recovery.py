@@ -47,6 +47,35 @@ def test_a_broken_update_followed_by_a_good_one(kind):
     assert len(states) > 300 and worst <= 6
 
 
+@pytest.mark.parametrize("saves_success", [True, False])
+@pytest.mark.parametrize("kind", ["ok", *BROKEN])
+def test_a_pinned_third_line_never_keeps_the_pc_from_a_working_version(kind, saves_success):
+    """KI-490: a person may pick each of the three lines."""
+    states, bad, worst = walk({"A": "ok", "O": "ok", "N": kind}, ["A", "O"], ["N"], saves_success=saves_success, pins=("O",), cuts=2, failing_writes=False)
+    assert not bad, told(bad)
+    assert len(states) > 300 and worst <= 6
+
+
+@pytest.mark.parametrize("asks_rpm_ostree", [True, False])
+@pytest.mark.parametrize("stopped", range(6))
+def test_a_third_line_that_is_picked_runs_once(stopped, asks_rpm_ostree):
+    """N never gets to its check. After STOPPED starts of it the pinned O is picked below it, for one start. It does not go first. While N has starts left, it is N's turn again; after them the second line A
+    starts from then on, as it would have without that pick, and N is on the list."""
+    pc = PC({"A": "ok", "O": "ok", "N": "dies"}, ["A", "O"], pins=("O",))
+    pc.names_updates = asks_rpm_ostree
+    assert pc.start() == "healthy"
+    pc.shut_down("N")
+    for _ in range(min(stopped, 4)):
+        assert pc.start() == "dies"
+    if stopped == 5:                                        # GRUB has turned to the second line, and that start was cut off
+        pc.grub()
+    assert pc.start(2) == "healthy" and pc.booted == "O"
+    over = stopped >= 4
+    assert pc.menu == (["A", "N", "O"] if over else ["N", "A", "O"]) and [e["digest"] for e in pc.listed] == ([digest("N")] if over else [])
+    pc.shut_down()
+    assert [pc.start() for _ in range(9)][-1] == "healthy" and pc.booted == "A"
+
+
 @pytest.mark.parametrize("kind", BROKEN)
 def test_a_boot_menu_that_cannot_be_written_does_not_end_the_way_back(kind):
     """/boot is full: bootc's way back fails every time, so the broken version stays the first entry. Each count ends in the working one."""
