@@ -3887,12 +3887,13 @@ def what_programs_get_of_virtual_machines(v: Edge):
     v.restart()
     said = v.out(sctp).splitlines()
     v.r.check(said == ["a socket", "1"], f"and with its name in /etc/modules-load.d as well, as that list says, it gets one: {said}")
-    like_a_pc("the owner in the group kvm, with the two files for the sockets")
+    there = like_a_pc("the owner in the group kvm, with the two files for the sockets")
+    v.r.check("vsock_diag" in there, f"the start loaded their list as well, which only the second file asks for: {'vsock_diag' in there}")
     said = v.out(socket).strip()
     v.r.check("not supported" in said and not here(), f"with the owner's files too a program does not make the kernel load them: {said}, {here()}")
-    v.out("sudo systemctl restart systemd-modules-load.service")                               # as at the start of a PC that is no virtual machine: there only this loads them
+    v.out("sudo systemctl restart systemd-modules-load.service")                               # a PC that is no virtual machine has only this at its start
     said = v.out(socket).strip()
-    v.r.check(said == "a socket" and {"vsock_loopback", "vsock_diag"} <= set(here()), f"the start loads them, and a program gets a socket: {said}, {here()}")
+    v.r.check(said == "a socket" and {"vsock_loopback", "vsock_diag"} <= set(here()), f"what loads them at the start does it once more, and a program gets a socket: {said}, {here()}")
     said = [v.out(opens.format(d)).strip() for d in devices]
     v.r.check(said == ["open", "open"] and {"vhost_net", "vhost_vsock"} <= set(here()), f"the owner opens both devices, and the kernel loads the drivers: {said}, {here()}")
     said = [v.out(f"sudo setpriv --reuid=$(id -u) --regid=$(id -g) --clear-groups {opens.format(d)}").strip() for d in devices]

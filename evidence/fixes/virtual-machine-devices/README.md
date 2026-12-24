@@ -72,7 +72,7 @@ On 2026-12-23 the guards in the kernel became stricter ([D-341](../../../docs/de
 The case ran again on the published developer build `dev-g8096f33` on 2026-12-24 and failed at this one check ([output](vm/the-way-back-before-e-739.txt)): `with the owner's empty file a program gets a socket: OSError: [Errno 97] Address family not supported by protocol`. On a PC it would have been the same, because a PC has nothing that loads the sockets at the start. No protection
 was missing. No released version has the guard.
 
-Now the help page has a second command: the names of the modules go into `/etc/modules-load.d/vsock.conf`, and the start loads them. The list of closed protocols had the same gap for SCTP and others, and its text says the same now. The case runs both. {AFTER}
+Now the help page has a second command: the names of the modules go into `/etc/modules-load.d/vsock.conf`, and the start loads them. By reading, the list of closed protocols had the same gap for SCTP and other kinds of sockets and of network devices (not for the protocols of cars, which the guard lets through), and its text says the same now. The case runs the commands for the sockets of virtual machines and for SCTP. {AFTER}
 
 ## The independent review
 
