@@ -546,9 +546,9 @@ def explain(f: Facts) -> Why:
     if crashed:
         else_ = apart()
         fine = "" if not acs or shut else "Easy Anti-Cheat had already let it start, so this looks like an ordinary crash." if loaded else (
-            "This looks like an ordinary crash, not like a failed security check." if early and not else_ and not not_epics_way else "")
+            "This looks like an ordinary crash, not like a failed security check." if early and not else_ and not not_epics_way and not by_wine else "")
         perhaps = bool(s.heroic and s.heroic.perhaps)              # somebody may have pressed Stop, and some games crash on that
-        do = (f"Start it again. If it keeps crashing, {files(s)}." if (early or not f.timed) and not perhaps else
+        do = (f"Start it again. If it keeps crashing, {files(s)}." if (early or not f.timed) and not perhaps and not by_wine else
               f"If you were just closing it, nothing's wrong: some games crash on the way out. If not, start it again, and if it keeps crashing, {files(s)}.")
         return Why("crash", "recorded", titled(f, f" closed{when}: {s.heroic.wine.program} had crashed", f" closed{when}: it had crashed") if by_wine else titled(f, f" crashed{when}"), told(else_, use[0]) if shut else told(fine, do, else_), _recorded(f),
                    use or [*_runtime(f), *again(s), *(_fixes(f) if else_ else [])], True, soon and not perhaps)
@@ -581,7 +581,7 @@ def explain(f: Facts) -> Why:
         return _memory(f, False, at_once, only)
     if at_once:
         return Why("unknown", "unknown", titled(f, f" closed{when}" + ("" if f.shut else " without saying why")),
-                   told(f"That's {f.tries} times in a row." if f.tries >= TRIES else "", "It shut down normally, by its own log." if f.shut else ("It left no crash report." if s.heroic else "It left no error and no crash report.") if f.signal == 0 else
+                   told(f"That's {f.tries} times in a row." if f.tries >= TRIES else "", "It shut down normally, by its own log." if f.shut else (("" if s.heroic.wine else "It left no crash report.") if s.heroic else "It left no error and no crash report.") if f.signal == 0 else
                         "" if s.heroic else "It left no error.", LOOK, IF_YOU, only), no_record, [*_runtime(f), *again(s, "If there's no message, ")], True, bool(acs) and not s.heroic)     # D-401: of Heroic's games only what is written down
     return Why("normal", "unknown")
 
@@ -593,13 +593,13 @@ def _wrote(x: Said) -> str:
 def wine_wrote(s: Session) -> str:
     w = s.heroic.wine
     wrote = f"{f' about {w.program}' if w.program else ''}: \"{w.words}\"." if w.words else f" that {w.program or 'a Windows program'} crashed."
-    return f"Wine, which runs Windows games here, wrote{wrote}" + (" That isn't the game itself." if w.own is False else "")
+    return f"Wine, which runs Windows games here, wrote{wrote}" + ("" if w.own is not False else " That isn't the game itself." if w.known else " TGOS didn't find that program in the game's folder.")
 
 
 def undated(f: Facts) -> bool:
     """Is the game's crash known only from Wine's words, in a game that ran for longer? Those have no time, so the game can have gone on for a while."""
     s = f.session
-    return bool(s.heroic and s.heroic.by_wine and not f.signal) and not (f.timed and f.lasted <= EARLY)
+    return bool(s.heroic and s.heroic.by_wine and not f.signal) and not (f.timed and f.lasted <= SOON)
 
 
 def _recorded(f: Facts) -> list[str]:
@@ -826,7 +826,7 @@ def details(f: Facts, w: Why) -> list[str]:
     elif no_reason and not f.graphics_read and f.timed and not s.flatpak:
         out.append("This account can't read the system's log, so a problem with the graphics card or the memory wouldn't show up here.")
     if s.heroic and s.heroic.wine and wine_wrote(s) not in out:
-        out.append(wine_wrote(s) + (" That can also have been a helper that the game doesn't need." if s.heroic.wine.own else ""))
+        out.append(wine_wrote(s) + (" That can also have been a helper that the game doesn't need." if s.heroic.wine.own and not s.heroic.wine.last else ""))
     if f.crashed_before:
         out.append(f"One of its processes crashed at {clock(f.crashed_before)}. That can also have been a helper that the game doesn't need.")
     if g := f.graphics_other or (f.graphics if w.cause != "graphics" else None):       # the second: another reason came first

@@ -54,7 +54,7 @@ The sentences themselves: [examples](examples.md), from "A game of Heroic's cras
 
 ## What the reviews found
 
-Four independent reviews tried to break it, each with its own copy and Heroic's source beside it, and the search for edge cases of the whole system went over it too.
+Six independent reviews tried to break it, each with its own copy and four of them with Heroic's source beside it, and the search for edge cases of the whole system went over it too.
 
 - **The first** reported 43 points; a second reader confirmed 42. Most came from lines that Heroic writes only sometimes: a script before the game, a Wine version that is gone, a sign-in that has expired. The worst: a start that failed because the
   player was signed out of Epic was told as "it doesn't support Linux", with a notice, if the game is on the list; and a game whose log began with a script's words was not seen at all.
@@ -62,6 +62,9 @@ Four independent reviews tried to break it, each with its own copy and Heroic's 
 - **The second**, of the repairs, reported 14, and all held. The worst: `Launch aborted` often stands behind the last line, because Heroic writes both at the same time, and the time that Heroic needed to prepare a game counted as playing time.
 - **The third** read the last repairs only and reported 17 points, 12 different ones. The worst: with a script after the game, a helper that had crashed early was told as the game's crash, and a script that writes a lot made the ended game count as running again.
 - **The fourth** read those repairs and reported 5 points, all about rare cases with such a script. The worst: a Python error that the script itself printed was told as the reason why the game "couldn't start", after two hours of play.
+- **The fifth** read only the part about Wine's words and reported 13 points. The worst: the Stop button no longer counted if a script ran after the game, a helper that had crashed early was told as the game's crash hours later, and a crash of
+  Easy Anti-Cheat's own starter was told as an ordinary crash of the game, "not like a failed security check".
+- **The sixth** read those repairs and reported 8 points. The worst: the starter `RocketLeague_EAC.exe` counted as the game itself, and a program that TGOS didn't find in the game's folder was said not to be the game's.
 
 All are repaired, each with a test that fails on the code before, or named in [KI-445](../../docs/known-issues.md).
 

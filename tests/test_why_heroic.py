@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import time
 import types
 from pathlib import Path
@@ -967,7 +968,7 @@ def quail(heroic):
     """A folder with a game's programs."""
     folder = heroic.home / "Games/Heroic/Quail"
     (folder / "bin").mkdir(parents=True)
-    for x in ("bin/Quail.exe", "helper.exe", "Launcher.exe", "start_protected_game.exe", "EasyAntiCheat_EOS_Setup.exe", "CrashReportClient.exe", "rundll32.exe"):
+    for x in ("bin/Quail.exe", "bin/Quail-Win64-Shipping.exe", "Quail_EAC.exe", "EADesktop.exe", "helper.exe", "Launcher.exe", "start_protected_game.exe", "EasyAntiCheat_EOS_Setup.exe", "CrashReportClient.exe", "rundll32.exe"):
         (folder / x).write_text("")
     return heroic
 
@@ -1004,13 +1005,17 @@ def test_the_real_logs_of_the_lab(heroic, monkeypatch, name, cause):
 def test_a_crash_that_wine_wrote_of(quail):
     home = quail.home
     for output in (wine(), wine("S:\\Games\\Quail\\QUAIL.EXE"), (*wine(), *["gamemodeauto: dlopen failed"] * 9), (*wine("C:\\windows\\system32\\explorer.exe"), "x", *wine()),
-                   (*wine(), *wine("C:\\windows\\system32\\winedbg.exe", thread="0190", words="Unhandled division by zero at address 0000000140001534"), "x")):       # one of Wine's own crashed too, before it or after it
+                   (*wine(), *wine("C:\\windows\\system32\\winedbg.exe", thread="0190", words="Unhandled division by zero at address 0000000140001534", modules=100), "x"),
+                   wine(others=["Quail_EAC.exe", "EADesktop.exe", "CrashReportClient.exe"]), wine("S:\\Quail\\Quail-Win64-Shipping.exe", others=["Quail.exe"]),
+                   (*wine(None, words="Unhandled page fault on read access to 00000000DEADBEEF at address 00006FFFFD172A54"), *wine())):       # one of Wine's own crashed too, before it or after it
         quail.ran(lasted=40, output=output)
         f, w, text = why(home)
-        assert w.cause == "crash" and w.notify and w.title.endswith(" crashed after 40 seconds") and FAULT in text and "launcher recorded" not in text and "debugger" not in text, output
-    quail.ran(lasted=7200, output=wine())                         # Wine's words have no time, so it isn't said that the crash was the end
-    f, w, text = why(home)
-    assert w.cause == "crash" and w.save and not w.notify and w.title.endswith(" closed after 2 hours: Quail.exe had crashed") and "If you were just closing it" in text and QUOTED in text
+        assert w.cause == "crash" and w.notify and w.title.endswith(" crashed after 40 seconds") and FAULT in text and "DEADBEEF" not in text and "doesn't need" not in text and "launcher recorded" not in text and "debugger" not in text, output
+    for lasted, long in ((200, "3 minutes"), (7200, "2 hours")):  # Wine's words have no time, so it isn't said that the crash was the end
+        quail.ran(title="Rocket League", lasted=lasted, output=wine())
+        f, w, text = why(home)
+        assert w.cause == "crash" and w.save and not w.notify and w.title.endswith(f" closed after {long}: Quail.exe had crashed") and "If you were just closing it" in text and QUOTED in text
+        assert "ordinary crash" not in text
     quail.ran(lasted=40, output=wine(), prefix=False)             # a game's Linux version has no Wine
     assert "Wine" not in why(home)[2]
 
@@ -1045,7 +1050,7 @@ def test_a_helper_that_crashed_and_the_pc_that_woke_up(quail, kernel_log):  # no
     assert w.cause == "wake" and w.title.endswith(" closed 30 seconds after the PC woke up")
 
 
-@pytest.mark.parametrize("program", ("S:\\Quail\\start_protected_game.exe", "C:\\Program Files (x86)\\EasyAntiCheat_EOS\\EasyAntiCheat_EOS.exe", "S:\\Quail\\EasyAntiCheat_EOS_Setup.exe",
+@pytest.mark.parametrize("program", ("S:\\Quail\\start_protected_game.exe", "S:\\Quail\\Quail_EAC.exe", "S:\\Quail\\EADesktop.exe", "C:\\Program Files (x86)\\EasyAntiCheat_EOS\\EasyAntiCheat_EOS.exe", "S:\\Quail\\EasyAntiCheat_EOS_Setup.exe",
                                      "S:\\Quail\\CrashReportClient.exe", "C:\\windows\\system32\\rundll32.exe", "Z:\\proton\\xalia.exe"))
 def test_a_crash_of_another_program_is_not_the_games(quail, program):
     """Of an anti-cheat's own program least of all: nobody says that this looks like an ordinary crash then."""
@@ -1053,7 +1058,22 @@ def test_a_crash_of_another_program_is_not_the_games(quail, program):
     f, w, text = why(quail.home)
     name = program.rpartition("\\")[2]
     assert w.cause == "unknown" and not w.notify and "crash" not in w.title and "ordinary crash" not in text
-    assert f'wrote about {name}: "{FAULT}". That isn\'t the game itself.' in text and name not in text.partition("Details")[0]
+    assert f'wrote about {name}: "{FAULT}". ' + ("TGOS didn't find that program in the game's folder." if name == "xalia.exe" else "That isn't the game itself.") in text
+    assert name not in text.partition("Details")[0] and "no crash report" not in text
+
+
+def test_a_game_that_was_removed_since(quail):
+    quail.ran(lasted=40, output=wine())
+    shutil.rmtree(quail.home / "Games/Heroic/Quail")
+    f, w, text = why(quail.home)
+    assert w.cause == "unknown" and not w.notify and "isn't the game" not in text and "TGOS didn't find that program in the game's folder." in text
+
+
+def test_the_memory_was_full_and_wine_wrote_of_a_crash(quail, kernel_log):  # noqa: F811
+    full = [(T0 + 7100.0, "oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null)"), (T0 + 7100.0, f"Out of memory: Killed process 77 (firefox) total-vm:9000000kB, anon-rss:4000000kB, file-rss:0kB, shmem-rss:0kB, UID:{os.getuid()} pgtables:1kB oom_score_adj:0")]
+    quail.ran(lasted=7200, output=wine())
+    f, w, text = why(quail.home, run=journal(kernel=full))
+    assert w.cause == "memory" and " closed after 2 hours: the PC's memory was full" in w.title and QUOTED in text
 
 
 def test_words_of_wines_from_before_the_game(quail):
@@ -1061,6 +1081,15 @@ def test_words_of_wines_from_before_the_game(quail):
     quail.ran("a1b2", "sideload", before=["Running script before Game X (/x/b.sh)", *wine()], lasted=100, folder=quail.home / "Games/Heroic/Quail")
     f, w, text = why(quail.home)
     assert w.cause == "normal" and "Wine, which" not in text
+
+
+def test_a_crash_that_two_wrote_down(quail):
+    """No doubt is raised about Wine's words then."""
+    quail.ran(lasted=40, output=(*wine(), CRASH))
+    texts = [why(quail.home)[2]]
+    quail.ran(lasted=40, output=wine())
+    texts.append(why(quail.home, run=crash(5, 11, T0 + 39, "Quail.exe", "/x/wine64-preloader"))[2])
+    assert all("recorded the crash (signal 11" in x and QUOTED in x and "doesn't need" not in x for x in texts)
 
 
 def test_the_shells_words_are_the_reason_if_wines_are_about_something_else(quail):
@@ -1090,9 +1119,12 @@ def test_wines_words_behind_the_end_and_cut_off(quail):
     assert w.cause == "crash" and "Wine, which runs Windows games here, wrote that Quail.exe crashed." in text
 
 
-def test_two_programs_crash_at_the_same_moment(quail):
+@pytest.mark.parametrize("game_first", (True, False))
+def test_two_programs_crash_at_the_same_moment(quail, game_first):
+    """Both first lines stand before both lists: the thread's number tells which belong together."""
     other = "Unhandled page fault on read access to 00000000DEADBEEF at address 00006FFFFD172A54"
-    quail.ran(lasted=40, output=(*wine(None), *wine(words=other, thread="0150")[:2], *wine()[1:], *wine("Z:\\proton\\xalia.exe", thread="0150")[2:]))
+    lists = [wine()[1:], wine("Z:\\proton\\xalia.exe", thread="0150")[1:]]
+    quail.ran(lasted=40, output=(*wine(None), *wine(None, words=other, thread="0150"), *lists[not game_first], *lists[game_first]))
     f, w, text = why(quail.home)
     assert w.cause == "crash" and QUOTED in text and "DEADBEEF" not in text
 
@@ -1113,3 +1145,7 @@ def test_a_hostile_log_costs_no_time(quail):
         begun = time.perf_counter()
         assert L.wine_crashes(["Threads:", *[line[:L.MAX_LINE]] * 40]) is not None
         assert time.perf_counter() - begun < 2
+    many = ["wine: Unhandled page fault (thread 0160), starting debugger...", "Threads:", "0000015c (D) Quail.exe"] * 3000
+    begun = time.perf_counter()
+    assert L.wine_said(many, L.Heroic(folder=quail.home / "Games/Heroic/Quail")).program == "Quail.exe"
+    assert time.perf_counter() - begun < 2

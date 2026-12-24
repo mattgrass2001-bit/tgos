@@ -35,7 +35,7 @@ import struct
 import subprocess
 import time
 from dataclasses import dataclass, field
-from itertools import islice
+from itertools import accumulate, islice
 from pathlib import Path
 from typing import Iterator
 
@@ -87,6 +87,8 @@ class WineCrash:
     program: str = ""                # the program that crashed, "" if Wine didn't write which
     others: list[str] = field(default_factory=list)       # the ones that ran on beside it
     own: bool | None = None          # is it the game's? None: Wine didn't write which it was
+    known: bool = False              # it isn't, and TGOS knows whose it is: Windows' own, an anti-cheat's, another launcher's, or a reporter of crashes
+    last: bool = False               # was that the game's end?
 
 
 @dataclass
@@ -466,8 +468,9 @@ WINE_RUNS = re.compile(r"[0-9a-f]{8} (\(D\) )?(\S.*)")
 WINE_THREAD = re.compile(r"\t([0-9a-f]{8})\s+-?\d+ <==")
 WINE_ENDS = "    Host version: "       # the last line of what the debugger writes
 STILL_RUNS = 30                     # lines behind it: when a game ends with this crash about ten come from other tools, and one that goes on, or only begins, gets more
-NOT_THE_GAME = re.compile(r"easyanticheat.*|start_protected_game.*|be(service|client|launcher).*|.*battleye.*|.*_be\.exe|eaanticheat.*|anticheatexpert.*|ace-.*|gameguard.*|gamemon.*|xigncode.*|"
-                          r".*crash.?(report|handler|pad|send|dump).*")
+NOT_THE_GAME = re.compile(r"easyanticheat.*|start_protected_game.*|.*_eac(_eos)?\.exe|.*eac_?launcher\.exe|be(service|client|launcher).*|.*battleye.*|.*_be\.exe|eaanticheat.*|anticheatexpert.*|ace-.*|"
+                          r"gameguard.*|gamemon.*|xigncode.*|.*crash.?(report|handler|pad|send|dump).*|"
+                          r"ea(desktop|launcher|cefsubprocess|backgroundservice|localhostsvc).*|link2ea.*|upc\.exe|uplay.*|ubisoft.*|socialclub.*|rockstar.*|epic(webhelper|gameslauncher).*|eos(overlay|bootstrap).*")
 
 
 def wine_crashes(lines: list[str]) -> list[WineCrash]:
@@ -481,29 +484,36 @@ def wine_crashes(lines: list[str]) -> list[WineCrash]:
         if crashed is None:
             continue
         thread = next((int(m[1], 16) for x in lines[crashed[0]:until] if (m := WINE_THREAD.match(x))), None)      # two can crash at the same moment
-        c = next((c for c in out if c.line < at and c.thread == thread and not c.program), None)
+        c = next((c for c in reversed(out) if c.line < at and c.thread == thread and not c.program), None)
         if c is None:                                            # its first line is cut off, or has another form
             out.append(c := WineCrash(at, at))
         c.program, c.others, c.ends = crashed[1], [m[2] for _, m in runs if not m[1]], crashed[0] if ends is None else ends
     return sorted(out, key=lambda c: c.line)
 
 
-def wine_said(lines: list[str], h: Heroic) -> tuple[WineCrash | None, bool]:
-    """(the crash that matters most to the game, was that the game's end?): the last one of a program of the game's, else one of a program that Wine didn't name, else another program's."""
+def wine_said(lines: list[str], h: Heroic) -> WineCrash | None:
+    """The crash that matters most to the game: the last one of a program of the game's, else one of a program that Wine didn't name, else another program's."""
     crashes = wine_crashes(lines)
     if not crashes:
-        return None, False
+        return None
 
     def name(path: str) -> str:
         return "" if re.match(r"(?i)[a-z]:\\windows\\", path) else re.split(r"[\\/]", path)[-1].lower()
     games = h.among({name(x) for c in crashes for x in (c.program, *c.others)} - {""})
     for c in crashes:
         c.own = name(c.program) in games if c.program else None
+        c.known = c.own is False and (not name(c.program) or bool(NOT_THE_GAME.fullmatch(name(c.program))))
     c = max(crashes, key=lambda c: (c.own is True, c.own is None, c.line))
-    behind = sum(1 for n in range(c.ends + 1, len(lines)) if lines[n].strip() and not any(x.line <= n <= x.ends for x in crashes))
-    alive = any(name(x) in games for x in c.others)              # then it was a helper's crash, or the game's launcher ran on
+    # If another program of the game's ran on, it was a helper's crash, or the game's launcher ran on. Of an Unreal game the names tell: its starter Quail.exe runs beside Quail-Win64-Shipping.exe
+    alive = not name(c.program).endswith("-shipping.exe") and any(name(x) in games for x in c.others)
+    others = [0] * (len(lines) + 1)                              # the lines about other crashes don't mean that the game went on
+    for x in crashes:
+        others[x.line] += 1
+        others[x.ends + 1] -= 1
+    behind = sum(1 for n, much in enumerate(accumulate(others[:-1])) if n > c.ends and not much and lines[n].strip())
+    c.last = c.own is True and not alive and behind <= STILL_RUNS
     c.program = quoted(re.split(r"[\\/]", c.program)[-1], 80)
-    return c, c.own is True and not alive and behind <= STILL_RUNS
+    return c
 
 
 def both_ends(path: Path, most: int = HEROIC_HEAD) -> tuple[list[str], list[str], os.stat_result] | None:
@@ -654,8 +664,8 @@ def _heroic_start(log: Path) -> Session | None:
         if h.prefix:
             until = after if h.script else ends
             begun = max((n + 1 for n in range(until) if last[n].startswith(HEROIC_SETTINGS) or last[n].strip() == HEROIC_END), default=0)      # before it: a script of the player's, or another start
-            h.wine, crashed = wine_said(last[begun:until] + ([] if h.script else behind_it), h)
-            if crashed and s.signal is None:
+            h.wine = wine_said(last[begun:until] + ([] if h.script else behind_it), h)
+            if h.wine and h.wine.last and s.signal is None:
                 s.signal, h.by_wine = 11, True                   # any of SIGNALS: what it was is told in Wine's words
         runs = next(filter(None, map(HEROIC_STARTS.fullmatch, behind)), None) or (None if begins or quiet else HEROIC_FIRST.fullmatch(first[at]))      # a script of the player's ran before Heroic's first line
         day = time.localtime(start)
