@@ -294,8 +294,9 @@ def walk(folder: Path, first="A", updates=("N",), no_driver=(), grub="static", c
         if disk[-1] == "ok" and set(disk[0]) - set(no_driver):
             for _ in range(5):
                 pc.shut_down()
-                while pc.start() != "healthy":
-                    pass
+                if not any(pc.start() == "healthy" for _ in range(40)):
+                    endless.append((way(s), [(pc.booted, pc.mode, "in a later session")]))
+                    break
             if not pc.measured:
                 general.append((way(s), (pc.booted, pc.mode)))
 

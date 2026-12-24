@@ -1,4 +1,4 @@
-# A security chip that the firmware names and Linux cannot use (E-900 to E-902)
+# A security chip that the firmware names and Linux cannot use (E-900 to E-904)
 
 For version 0.9. Decision: [D-460](../../docs/decisions.md#d-460). Known issue: [KI-535](../../docs/known-issues.md#platform-limitations). Everything here is VIRTUAL or UNIT. No PC with such a chip was at hand.
 
@@ -19,3 +19,35 @@ The case `a-security-chip-that-linux-cannot-use`, on machines of GitHub with KVM
 Each start waits 90 seconds for `/dev/tpm0` and `/dev/tpmrm0`. systemd's own barrier then passes, because it measures nothing where Linux lists no TPM. `tgos-measure-deployment.service` fails, and its `FailureAction=reboot-force` restarts the PC five seconds later.
 GRUB starts the same entry again. No start reached the login. The screen showed systemd's lines only (a time-out for `/dev/tpm0`, a failed unit), and nothing about what to do.
 
+## 2. First forms of the repair, in whole VMs (E-901)
+
+The repair was built in steps, and each step ran on GitHub's machines on a PC that `bootc install` made. In its first forms the start said why it ended and chose General mode, the PC came to rest at its second start, which began after 60 s, stayed in General mode, took an update there, and went back to Protected Gaming Mode when the chip answered again ([output](first-form-silent-chip.txt)).
+An update whose kernel cannot use the chip gave way to the version before after four starts of about half a minute each ([output](first-form-update.txt)). A chip whose program was ended during the start was handled the same way ([output](first-form-refusing-chip.txt)).
+
+A start without KVM, with a boot entry like the installer's ([output](barrier-without-boot-word.txt)) showed what these PCs hide: `bootc install` names `/boot` on the kernel's line (`boot=UUID=`), the installer does not, and systemd's own barrier fails before the system's disk is mounted. So the program also finds `/boot` by GRUB's word for the partition.
+
+Four independent reviews, and a search for edge cases that attacked the change, then found what no such run shows: a power cut between two writes, the way back to 0.1.10, a menu of `grub2-mkconfig`, a GRUB that does not count, a chip that refuses once. Each find became a unit test in `tests/test_cannot_measure.py`, and the starts were walked through as a whole (section 5).
+
+## 3. The repair as it is now, in whole VMs (E-902)
+
+@@LEVEL@@
+
+## 4. New installations with TGOS's installer (E-903)
+
+@@LEVEL@@
+
+## 5. Every order of starts, updates and choices (E-904, UNIT)
+
+[`tests/chipboot.py`](../../tests/chipboot.py) puts a PC together from the real programs (`tgos-cannot-measure.sh`, `tgos mode`, `tgos-failed-updates`) and models of GRUB, greenboot and ostree's menu. From a healthy start on it goes through everything that can happen next: the chip refuses, is silent or works again; the PC is restarted, with an update, with General mode chosen, with the
+other version chosen in the menu; the power goes before any single write. Each state that is reached is started by itself until the PC runs. The outputs: [simulation.txt](simulation.txt).
+
+| Boot menu | An update that can use the chip, with power cuts | One that cannot, with power cuts | The same and the way back, without power cuts |
+|---|---|---|---|
+| bootupd's (every new installation) | 20,122 states, **none restarts without end** | 17,111, **none** | 10,205, **none** |
+| `grub2-mkconfig`'s (`ujust regenerate-grub`, an old Bazzite) | 19,048, **none** | 16,142, **none** | 9,957, **none** |
+| one that does not count starts | 8,074, 31 do | 6,736, 14 do | 4,444, **none** |
+
+- The PC is at rest after seven starts at most.
+- The 45 states that restart without end need three things at once: a menu that does not count, no answer from the chip, and a power cut in the seconds between ostree's writing of the menu and TGOS's. The screen then says to choose another entry of the boot menu.
+- With the program as it was before the last repairs, 126 of 878 states with `grub2-mkconfig`'s menu and 54 of 598 where nothing counts restarted without end, already without power cuts. The simulation sees such a program (`tests/test_chip_starts.py` runs it with three broken ones).
+- A PC with a working chip came back to Protected Gaming Mode by itself in all states with an update that can use the chip. With one that cannot, it stays in General mode where nothing counts the starts, and where the person chose that version or no Protected Gaming Mode start of the other one was ever recorded ([D-460](../../docs/decisions.md#d-460), "What is left").
