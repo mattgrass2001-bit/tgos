@@ -64,13 +64,13 @@ Rectangle {
             Layout.preferredHeight: 4
             Layout.topMargin: 18
             Layout.bottomMargin: 18
-            radius: 2
+            radius: height / 2
             color: Qt.alpha(Kirigami.Theme.textColor, 0.2)
             Rectangle {
                 anchors.left: parent.left
                 width: Math.round(groove.width * Math.min(1, told.value / Math.max(1, told.osdMaxValue)))
                 height: parent.height
-                radius: 2
+                radius: height / 2
                 color: told.value > 100 ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.highlightColor
             }
         }
@@ -82,7 +82,7 @@ Rectangle {
             text: i18nd("plasma_lookandfeel_org.kde.lookandfeel", "%1%", Math.round(told.value))
             textFormat: Text.PlainText
             color: Kirigami.Theme.textColor
-            font { family: Kirigami.Theme.defaultFont.family; pointSize: Kirigami.Theme.defaultFont.pointSize; features: { "tnum": 1 } }
+            font { family: Application.font.family; pointSize: Application.font.pointSize; features: { "tnum": 1 } }
             renderType: Text.NativeRendering
             TextMetrics { id: widest; font: Kirigami.Theme.defaultFont; text: "888 %" }
         }

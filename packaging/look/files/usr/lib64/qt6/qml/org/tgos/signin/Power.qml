@@ -70,7 +70,7 @@ FocusScope {
                 : page.halts ? softwareUpdatePending ? i18ndp(page.domain, "Installing software updates and shutting down in 1 second", "Installing software updates and shutting down in %1 seconds", page.seconds)
                                                      : i18ndp(page.domain, "Shutting down in 1 second", "Shutting down in %1 seconds", page.seconds)
                 : i18ndp(page.domain, "Logging out in 1 second", "Logging out in %1 seconds", page.seconds)
-            font { family: Kirigami.Theme.defaultFont.family; pointSize: Kirigami.Theme.defaultFont.pointSize * 1.35; weight: Font.DemiBold; features: { "tnum": 1 } }
+            font { family: Application.font.family; pointSize: Application.font.pointSize * 1.35; weight: Font.DemiBold; features: { "tnum": 1 } }
             Accessible.role: Accessible.AlertMessage
             Accessible.name: text
         }

@@ -1,6 +1,7 @@
 // The day, and below it the time: the only big letters of the system
 import QtQuick
 import org.kde.kirigami as Kirigami
+import org.tgos.look
 import "day.js" as Day
 
 Column {
@@ -25,7 +26,7 @@ Column {
         text: clock.now.toLocaleDateString(Qt.locale(), Day.withoutYear(Qt.locale().dateFormat(Locale.LongFormat)))
         textFormat: Text.PlainText
         color: Kirigami.Theme.textColor
-        font { family: Kirigami.Theme.defaultFont.family; pointSize: Kirigami.Theme.defaultFont.pointSize * 1.35; weight: Font.DemiBold }
+        font: Fonts.page
         renderType: Text.NativeRendering
     }
     Text {
@@ -34,7 +35,7 @@ Column {
         text: Day.time(clock.now.toLocaleTimeString(Qt.locale(), Locale.ShortFormat), [Qt.locale().amText, Qt.locale().pmText])
         textFormat: Text.PlainText
         color: Kirigami.Theme.textColor
-        font { family: Kirigami.Theme.defaultFont.family; pointSize: Kirigami.Theme.defaultFont.pointSize * 6.4; weight: Font.DemiBold; features: { "tnum": 1 } }
+        font { family: Application.font.family; pointSize: Application.font.pointSize * 6.4; weight: Font.DemiBold; features: { "tnum": 1 } }
         renderType: Text.NativeRendering
     }
 }

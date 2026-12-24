@@ -88,7 +88,7 @@ FocusScope {
             text: front.name
             textFormat: Text.PlainText
             color: Kirigami.Theme.textColor
-            font { family: Kirigami.Theme.defaultFont.family; pointSize: Kirigami.Theme.defaultFont.pointSize * 1.35; weight: Font.DemiBold }
+            font: Fonts.page
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             maximumLineCount: 2

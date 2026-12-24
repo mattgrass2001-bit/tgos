@@ -23,10 +23,10 @@ Rectangle {
         y: Math.round(parent.height / 2) + 99
         width: 162
         height: 3
-        radius: 1.5
+        radius: height / 2
         color: Qt.alpha("#f0f2f5", 0.2)
         opacity: root.stage >= 1 ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: root.still ? 0 : 400; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: root.still ? 0 : 420; easing.type: Easing.OutCubic } }
 
         Rectangle {
             height: parent.height
