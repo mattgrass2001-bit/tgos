@@ -12,12 +12,13 @@ from pathlib import Path
 
 import pytest
 
-from test_crash_report import FATAL, NOW, NULL, PC, REPO, lines_of, panic
+from test_crash_report import BUTTON, FATAL, FLOOD, HOT, NOTED, NOW, NULL, OLD, PC, REPO, lines_of, panic
 from tgos import problems
 from tgos.dashboard import notice
 from tgos.dashboard.__main__ import main, parse_args
 
 DAY = 86400
+STAYS_OFF = " If it crashes again, it won't restart by itself: hold the power button to turn it off. One normal restart sets that back. Click to see the report."
 HARDWARE = ("0 Kernel panic - not syncing: Fatal machine check", FATAL[1])
 
 
@@ -58,7 +59,7 @@ def say(pc, version="0.1.10", now=NOW, stopped=False):
 def test_a_panic(pc):
     crash(pc)
     assert say(pc) == ("This PC crashed and had to restart",
-                       "The core of the system (the kernel) stopped with an error on December 22 at 15:37. Anything that wasn't saved is lost. Click to see the report.")
+                       "The system hit an error on December 22 at 15:37 and stopped. Anything you hadn't saved is gone. If it was just this once, you don't need to do anything. Click to see the report.")
     n, report = notice.crash_notice_for(found(pc), "0.1.10", NOW)
     assert n.page == "problems" and n.on_screen == notice.STAYS and report == "system-crash-20261222T213754Z"
 
@@ -66,7 +67,7 @@ def test_a_panic(pc):
 def test_an_error_and_then_no_shutdown(pc):
     crash(pc, *NULL, kind="Oops")
     assert say(pc) == ("This PC stopped without being shut down",
-                       "Before that, on December 22 at 15:37, the system reported an internal error. TGOS can't tell whether the two are related. Click to see the report.")
+                       "The system hit an internal error on December 22 at 15:37, and after that the PC stopped. That error can be why. Click to see the report.")
 
 
 def test_crashes_of_one_version_are_counted_and_name_the_way_back(pc):
@@ -76,7 +77,8 @@ def test_crashes_of_one_version_are_counted_and_name_the_way_back(pc):
     crash(pc, at=3 * DAY)
     title, body = say(pc, now=NOW + 3 * DAY)
     assert title == "This PC has crashed 3 times since December 22"
-    assert body.startswith("Each time TGOS 0.1.10 was running. If this began with that version, the Updates page says whether this PC can go back.")
+    assert body == ("The last time was on December 25 at 15:37. If it began with the update to TGOS 0.1.10, the Updates page says whether this PC can go back. "
+                    "If not, check for heat and overclocking. Click to see what to do.")
     assert say(pc, version="0.1.11", now=NOW + 3 * DAY)[0] == "This PC crashed and had to restart"        # another version runs now: no word about going back
 
 
@@ -94,7 +96,97 @@ def test_a_hardware_error_wins_over_the_count(pc):
     crash(pc)
     crash(pc, *HARDWARE, at=DAY)
     title, body = say(pc, now=NOW + DAY)
-    assert title == "The processor reported a hardware error" and "Turn off any overclock first." in body and "December 23 at 15:37" in body and "Updates" not in body
+    assert title == "This PC stopped because of a hardware error"
+    assert body == ("It has crashed 2 times since December 22, and the hardware reported an error. That's usually an overclock, a memory profile (XMP or EXPO), heat, the power supply or a failing part. "
+                    "Click to see what to do.")
+    assert say(pc, version="0.1.11", now=NOW + DAY)[1].startswith("It was on December 23 at 15:37. That's usually an overclock,")
+
+
+@pytest.mark.parametrize("version", ["0.1.10", "0.1.9"])
+def test_a_hardware_error_is_told_also_if_another_crash_came_after_it(pc, version):
+    """Faulty hardware shows as different crashes, and only one of them says what it is. Told once, it does not hide a later crash."""
+    crash(pc, *HARDWARE)
+    crash(pc, at=600, version=version)
+    n, report = notice.crash_notice_for(found(pc), version, NOW + 700)
+    assert n.title == "This PC stopped because of a hardware error" and report == "system-crash-20261222T213754Z"
+    assert n.body.startswith("It crashed 2 times on December 22, and the hardware reported an error." if version == "0.1.10" else "It was on December 22 at 15:37.")
+    assert notice.crash_notice_for(found(pc), version, NOW + 700, frozenset([report]))[0].title == ("This PC crashed 2 times on December 22" if version == "0.1.10" else "This PC crashed and had to restart")
+
+
+def sudden_end(pc, *bits, at=0, last=None):
+    """A start that ended without a shutdown and without a dump, `at` seconds after the first. `bits`: what the PC noted about it."""
+    pc.clock = NOW + at
+    pc.session.unlink(missing_ok=True)
+    pc.before("open")
+    pc.kernel_said, pc.last_line = [NOTED.format(1, x) for x in bits], {OLD: last or pc.clock - 60}
+    pc.collect()
+
+
+@pytest.mark.parametrize("bits, title, body", [
+    ((HOT, BUTTON), "This PC switched itself off because it got too hot", "Anything you hadn't saved is gone. Check that all fans turn, that no dust blocks the air and that the PC has room around it. Click to see what to do."),
+    ((FLOOD,), "This PC stopped because of a hardware error", "That's usually an overclock, a memory profile (XMP or EXPO), heat, the power supply or a failing part. Click to see what to do."), ((BUTTON,), None, None)])
+def test_a_pc_that_went_off_because_of_its_hardware_is_told(pc, tmp_path, bits, title, body):
+    """E-760, D-389: nobody saw a crash screen, and the page Problems is not where a player looks first. A freeze, a power cut and the power button need no notice (D-251)."""
+    sudden_end(pc, *bits)
+    assert say(pc, stopped=True) == (title and (title, body))
+    assert run(pc, tmp_path / "anna") == ([title] if title else []) and run(pc, tmp_path / "anna") == []
+
+
+def test_crashes_of_one_day_are_not_since_a_day(pc):
+    crash(pc)
+    crash(pc, at=600)
+    title, body = say(pc, now=NOW + 700)
+    assert title == "This PC crashed 2 times on December 22" and body.startswith("The last time was at 15:47. ")
+
+
+def test_ten_kept_reports_are_at_least_ten_crashes(pc):
+    for n in range(12):
+        crash(pc, at=600 * n)
+    assert len(found(pc)) == notice.REPORTS_KEPT == pc.prog.KEEP and say(pc, now=NOW + 7300)[0] == "This PC crashed at least 10 times on December 22"
+
+
+def test_another_version_than_the_one_that_crashed_is_named(pc):
+    """An update crashes at each start, and GRUB takes the older version: that is when the player has to know which one it was."""
+    crash(pc, version="0.1.11")
+    assert " TGOS 0.1.11 was running then, and this PC runs 0.1.10 now. " in say(pc)[1] and "was running then" not in say(pc, version="0.1.11")[1] and "was running then" not in say(pc, version="")[1]
+
+
+def test_where_the_memory_ran_out_each_time_the_advice_is_about_that(pc):
+    full = ("0 Kernel panic - not syncing: System is deadlocked on memory", FATAL[1])
+    crash(pc, *full)
+    crash(pc, *full, at=DAY)
+    assert "Close big programs before you play" in say(pc, now=NOW + DAY)[1] and "overclocking" not in say(pc, now=NOW + DAY)[1]
+    crash(pc, at=2 * DAY)
+    assert "overclocking" in say(pc, now=NOW + 2 * DAY)[1]
+
+
+def test_every_notice_fits_on_the_screen(pc):
+    """Plasma shows three lines of a title and eight of a body, and nothing says that more follows (E-760)."""
+    reasons, seen = [*pc.prog.REASONS, "too_hot"], set()
+    for reason in reasons:
+        for panics in (True, False):
+            for n in (1, 2, 10):
+                for theirs in ("0.1.10-dev.20261222", "0.1.9-dev.20261222", ""):
+                    rows = [{"id": f"system-crash-202609{29 - x:02d}T213754Z", "when": NOW - 84 * DAY - x * 60 * (1 if n == 2 else 1440), "notice": True, "panic": panics, "reason": reason, "version": theirs,
+                             "last_restart": True} for x in range(n)]
+                    for stopped in (True, False):
+                        got, _ = notice.crash_notice_for(rows, "0.1.10-dev.20261222", NOW - 84 * DAY, stopped=stopped)
+                        seen.add(got.title)
+                        assert len(got.title) <= 80 and len(got.body) <= 345 and re.search(r"Click to see (the report|what to do)\.$", got.body) and "TGOS can't" not in got.body, got
+    assert len(seen) == 6
+
+
+@pytest.mark.parametrize("began, crashed_at, login", [(-40 * DAY, 0, -40 * DAY), (73 * 365 * DAY, 73 * 365 * DAY, 0)], ids=["the clock's battery is empty", "the clock stood in 2099"])
+def test_a_crash_is_told_and_shown_whatever_the_clock_says(pc, began, crashed_at, login):
+    """At the login the network may not have set the time yet. And root's own report is not refused because its time lies ahead."""
+    pc.clock = NOW + login
+    pc.before("open")
+    pc.crashed(panic(*NULL, *FATAL, at=int(NOW) + crashed_at))
+    pc.collect()
+    folder = pc.root / "var/lib/tgos/problems"
+    folder.chmod(0o755)
+    shown, bad = problems.read_folder(folder, os.geteuid(), by_root=True)
+    assert say(pc, now=NOW + login)[0] == shown[0].title == "This PC crashed and had to restart" and bad == []
 
 
 def test_an_error_that_stopped_nothing_is_not_counted_as_a_crash(pc):
@@ -108,10 +200,9 @@ def test_an_error_that_stopped_nothing_is_not_counted_as_a_crash(pc):
 def test_that_the_next_crash_stops_the_pc_is_said_only_while_it_is_so(pc):
     """The person may log in days and shutdowns after the third crash."""
     crash(pc, ends=2)
-    line = " If it crashes again before a normal shutdown, it won't restart by itself."
-    assert say(pc, stopped=True)[1].endswith(line) and line not in say(pc)[1]
+    assert say(pc, stopped=True)[1].endswith(STAYS_OFF) and STAYS_OFF not in say(pc)[1] and "just this once" not in say(pc, stopped=True)[1]
     crash(pc, *HARDWARE, at=DAY, ends=2)
-    assert line not in say(pc, now=NOW + DAY, stopped=True)[1]                    # the kernel restarts the PC after a hardware error in any case
+    assert STAYS_OFF not in say(pc, now=NOW + DAY, stopped=True)[1]                    # the kernel restarts the PC after a hardware error in any case
 
 
 @pytest.mark.parametrize("answer, stopped", [("no: 3 starts in a row ended without a shutdown\n", True), ("no: 12 starts in a row ended without a shutdown\n", True), ("yes\n", False), ("no: disk\n", False),
@@ -172,11 +263,11 @@ def test_the_whole_way_from_the_reports_to_the_words(pc, tmp_path, monkeypatch, 
     monkeypatch.setattr(notice.running_version, "__defaults__", (pc.root / "etc/os-release",))
     assert notice.crash_main(tmp_path, {}, now=lambda: pc.clock, show=lambda n, **k: sent.append(n) or True) == 0
     assert [(n.title, n.page) for n in sent] == [("This PC crashed and had to restart", "problems")]
-    assert sent[0].body.endswith(" If it crashes again before a normal shutdown, it won't restart by itself.") is (ends == 2)
+    assert sent[0].body.endswith(STAYS_OFF) is (ends == 2)
     crash(pc, at=DAY, version="0.1.11")
     crash(pc, at=2 * DAY, version="0.1.11")
     notice.crash_main(tmp_path, {}, now=lambda: pc.clock, show=lambda n, **k: sent.append(n) or True)
-    assert sent[1].title == "This PC has crashed 2 times since December 23" and "TGOS 0.1.11 was running" in sent[1].body
+    assert sent[1].title == "This PC has crashed 2 times since December 23" and "update to TGOS 0.1.11" in sent[1].body
     # and the program with which lab/edge-cases.py asks for the words on a whole PC
     of_the_lab = re.search(r'^WHAT_THE_NOTICE_SAYS = """(.+?)^"""', (REPO / "lab/edge-cases.py").read_text(encoding="utf-8"), re.M | re.S)[1]
     monkeypatch.setattr(notice, "crash_main", lambda home, env, show, real=notice.crash_main: real(home, env, now=lambda: pc.clock, show=show))
@@ -197,13 +288,14 @@ def test_a_start_that_ended_without_a_report_gives_no_notice(pc):
     assert pc.report("unclean-end") and found(pc) == [] and say(pc) is None
 
 
-@pytest.mark.parametrize("later, tells", [(-3600, True), (6.9 * DAY, True), (7.1 * DAY, False), (-2 * DAY, False)])
+@pytest.mark.parametrize("later, tells", [(-3600, True), (6.9 * DAY, True), (7.1 * DAY, False), (-40 * DAY, True)])
 def test_only_a_crash_of_the_last_week_is_news(pc, later, tells):
+    """-40 days: the battery of the clock is empty, so the login comes before the network has set the time."""
     crash(pc)
     assert (say(pc, now=NOW - 60 + later) is not None) is tells
 
 
-@pytest.mark.parametrize("change", [{"format": "x"}, {"id": "system-crash-20260101T000000Z"}, {"crash": None}, {"crash": []}, {"crash": {"notice": 1}}, {"title": ""}, {"time": "2099-01-01T00:00:00Z"}], ids=str)
+@pytest.mark.parametrize("change", [{"format": "x"}, {"id": "system-crash-20260101T000000Z"}, {"crash": None}, {"crash": []}, {"crash": {"notice": 1}}, {"title": ""}, {"time": "2019-01-01T00:00:00Z"}], ids=str)
 def test_a_report_of_another_shape_says_nothing(pc, change):
     crash(pc)
     f = next((pc.root / "var/lib/tgos/problems").glob("system-crash-*.json"))

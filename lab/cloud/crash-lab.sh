@@ -12,6 +12,8 @@
 #        hang      no panic: the collector notes the start and then never ends (a line put into it for this case); the PC is switched off as usual; then an ordinary start
 #        soft      a panic; in the next start an error that the kernel survives (its own test module), then `systemctl soft-reboot`, which starts the system
 #                  again without the kernel; then an ordinary start
+#        off       no panic: the PC resets by itself, and the next start reads in the journal when it ran last and why it went off (D-389). In a virtual machine this kernel does not say why
+#                  (print_s5_reset_status_mmio in arch/x86/kernel/cpu/amd.c ends there), so the words stand on its command line, and the program looks for them in the kernel's line about that
 #        keys      no panic: the left Ctrl, the left Alt and Delete (D-290), pressed on the machine's keyboard for two seconds, for seven, with a fourth key, a second time
 #                  while the shutdown hangs, after the unit has run twice, after a second write of the same keys, which the unit never makes, after Ctrl+Alt+PrtSc, and where the console reads the keyboard
 # Each start prints lines that begin with LAB to WORK/CASE.log. The last lines say what the case had to show; the exit code is 1 if it did not. The small
@@ -64,7 +66,14 @@ unit greenboot-success.target '[Unit]\nRequires=greenboot-healthcheck.service\nA
 unit lab.service '[Unit]\nAfter=tgos-panic-restart-end.service greenboot-success.target\n[Service]\nExecStart=/usr/bin/lab\nStandardOutput=tty\nStandardError=tty\nTTYPath=/dev/ttyS0\n'
 # An ordinary service, which stops while a shutdown goes on, after the restart was switched off
 unit lab-late.service '[Unit]\nBefore=tgos-panic-restart-end.service\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/bin/true\nExecStop=/usr/bin/lab late\nStandardOutput=tty\nTTYPath=/dev/ttyS0\n'
-if [[ $case == hang ]]; then      # just before its answer, the last thing it does
+flood='an uncorrected error caused a data fabric sync flood event'
+if [[ $case == off ]]; then       # with a journal that outlives the start, as in the image
+  cp "$base/usr/lib/systemd/system/systemd-journal-flush.service" "$sys/"
+  sed -i 's|^ExecStart=.*|&\nExecStartPost=/usr/bin/mkdir -p /var/log/journal|' "$sys/lab-var.service"
+  sed -i "s|^NOTED = .*|NOTED = \"Command line: \"|; s|\"$flood\"|\"$flood initrd=initrd\"|" "$r/usr/libexec/tgos/tgos-crash-report"
+  [[ $(grep -cE '^NOTED = "Command line: "$|initrd=initrd": "machine_check"' "$r/usr/libexec/tgos/tgos-crash-report") == 2 ]] || { echo "the program has no such lines any more" >&2; exit 2; }
+fi
+if [[ $case == hang ]]; then      # just before its answer
   sed -i 's|^    answer(why or "yes")$|    __import__("subprocess").run(["/usr/bin/lab", "hang"])\n&|' "$r/usr/libexec/tgos/tgos-crash-report"
   [[ $(grep -c '"/usr/bin/lab", "hang"' "$r/usr/libexec/tgos/tgos-crash-report") == 1 ]] || { echo "the program has no such line any more" >&2; exit 2; }
 fi
@@ -72,6 +81,10 @@ for u in tgos-crash-report tgos-crash-shutdown tgos-panic-restart-end; do mkdir 
 for t in sysinit.target:systemd-journald.service sysinit.target:systemd-pstore.service sysinit.target:tgos-crash-report.service sysinit.target:tgos-crash-shutdown.service sysinit.target:tgos-panic-restart.service multi-user.target:lab-late.service \
          local-fs.target:lab-var.service greenboot-success.target:tgos-panic-restart-end.service multi-user.target:greenboot-success.target multi-user.target:lab.service; do
   mkdir -p "$sys/${t%%:*}.wants"; ln -sf "../${t#*:}" "$sys/${t%%:*}.wants/"; done
+if [[ $case == off ]]; then
+  ln -s ../systemd-journal-flush.service "$sys/sysinit.target.wants/"
+  printf 'ExecStartPre=/usr/bin/grep -E "^(CapBnd|NoNewPrivs|Seccomp):" /proc/self/status\n' >>"$sys/tgos-crash-report.service.d/lab.conf"
+fi
 cat >"$r/usr/bin/lab" <<'LAB'
 #!/usr/bin/bash
 # What this start does. /dev/vdb's first byte counts the starts.
@@ -111,6 +124,9 @@ case $name:$n in
   soft:3) say "start 3: a normal restart"; systemctl reboot ;;
   full:1) dd if=/dev/urandom of=/var/8k bs=4k count=2 status=none; sync; dd if=/dev/urandom of=/var/fill bs=1M status=none; dd if=/dev/urandom of=/var/fill2 bs=4k status=none; rm /var/8k; sync; df /var | while read -r x; do say "start 1: $x"; done; crash ;;
   full:2) rm -f /var/fill /var/fill2; sync; systemctl reboot ;;
+  off:1) journalctl --sync; say "start 1: goes off"; echo 1 >/proc/sys/kernel/sysrq; echo b >/proc/sysrq-trigger ;;
+  off:2) systemctl show -P ExecMainStartTimestampMonotonic -P ExecMainExitTimestampMonotonic tgos-crash-report.service | { read -r a; read -r b; say "start 2: the program took $(((b - a) / 1000)) ms"; }
+         say "start 2: power off"; systemctl poweroff ;;
   busy:1) dd if=/dev/zero of=/var/download bs=1M count=300 status=none; say "start 1: $(grep Dirty /proc/meminfo)"; systemctl poweroff ;;
   keys:1) console_off; say "start 1: $(cd /sys/module/sysrq/parameters; echo "$(cat reset_seq)" "$(cat sysrq_downtime_ms)" "$(cat /proc/sys/kernel/sysrq)")"
           say "keys 2000 ctrl-alt-delete"; sleep 9; say "start 1: still running after two seconds"
@@ -157,11 +173,12 @@ while True:
 PRESS
 }
 run() {  # SECONDS: until the machine switches itself off, or is taken for stopped
-  local rc monitor=()
+  local rc monitor=() words=
+  [[ $case != off ]] || words=" x86/amd: Previous system reset reason [0x08000800]: $flood"
   if [[ $case == keys ]]; then monitor=(-qmp "unix:$PWD/$case.qmp,server=on,wait=off"); press & fi
   timeout "$1" qemu-system-x86_64 -machine q35 -accel tcg -cpu max -m 1900 -nographic -nodefaults -serial "file:$case.part" -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
     -drive if=pflash,format=raw,file="$case.vars" -drive if=virtio,format=raw,file="$case.disk"$speed -drive if=virtio,format=raw,file="$case.count" -kernel "$base/usr/lib/modules/$kernel/vmlinuz" \
-    "${monitor[@]}" -initrd ird.gz -append "console=ttyS0 loglevel=4 selinux=0 systemd.show_status=0 lab=$case" && rc=0 || rc=$?
+    "${monitor[@]}" -initrd ird.gz -append "console=ttyS0 loglevel=4 selinux=0 systemd.show_status=0 lab=$case$words" && rc=0 || rc=$?
   case $rc in 0) echo "LAB the machine is off" ;; 124) echo "LAB still not off after $1 s" ;; *) echo "LAB QEMU did not run ($rc)" ;; esac >>"$case.part"
   [[ $case != keys ]] || kill %%
   tr -d '\r' <"$case.part" >>"$case.log"; rm "$case.part"; }
@@ -198,6 +215,10 @@ armed="allow='yes' kernel.panic=10 store=efi_pstore" off="kernel.panic=0 store=\
     must "start 3, under the same kernel: nothing is armed, and it says so" "start 3: allow='no: the system was started again without the kernel' $off"
     must "the error before the restart is in a report" '"title": "The system reported an internal error"'; never "nothing lost its version" '^ +"version": ""'
     must "start 4 is armed" "start 4: $armed"; never "and nothing ended suddenly" '"id": "unclean-end' ;;
+  off)
+    must "the PC went off" 'start 1: goes off'; must "the program ran with no capability" 'CapBnd:.0000000000000000'; must "and with its filter for system calls" 'Seccomp:.2'
+    never "the journal could be read" 'the journal could not be read'; must "it says when the PC ran last" '"summary": "It was running until [A-Z][a-z]+ [0-9]+ at about [0-9:]+, then it stopped without shutting down."'
+    must "and why it went off" '"title": "This PC stopped because of a hardware error"'; must "with a notice" '"notice": true'; must "and is armed" "start 2: $armed" ;;
   keys)
     must "the keys are set, and SysRq is as the base has it" 'start 1: 29,56,111 5000 16$'; must "two seconds do nothing" 'start 1: still running after two seconds'
     must "nor do seven with a fourth key" 'start 1: still running after a fourth key'; must "nor with the right Ctrl key" 'start 1: still running after the right Ctrl key'
