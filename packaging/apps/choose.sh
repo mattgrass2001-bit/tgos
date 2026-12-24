@@ -20,8 +20,9 @@ mapfile -t files < <(find "$work" -name '*.rpm' | LC_ALL=C sort -t/ -k99)
   for f in "${files[@]}"; do
     at=$(dnf -q repoquery --location "$(rpm -qp --qf '%{NAME}-%{EPOCHNUM}:%{VERSION}-%{RELEASE}.%{ARCH}' "$f" 2>/dev/null)" | tail -1)
     [[ ${at##*/} == "${f##*/}" ]] || { echo "Fedora names no place for ${f##*/}: '$at'" >&2; exit 1; }
-    echo "$(sha256sum <"$f" | cut -d' ' -f1)  ${at#"$mirror/"}"
-  done | awk -F/ '{print $NF "\t" $0}' | LC_ALL=C sort | cut -f2
+    from=$(rpm -qp --qf '%{SOURCERPM}' "$f" 2>/dev/null); from=${from%.src.rpm}; release=${from##*-}; from=${from%-*}
+    echo "${f##*/}	$(sha256sum <"$f" | cut -d' ' -f1)  ${at#"$mirror/"}  ${from%-*}/${from##*-}/$release"
+  done | LC_ALL=C sort | cut -f2
 } >"$work/rpms.txt"
 cat "$work/rpms.txt" >"$here/rpms.txt"
 echo "$(grep -cE '^[0-9a-f]{64}  ' "$here/rpms.txt") packages"

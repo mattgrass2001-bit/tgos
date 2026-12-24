@@ -1,8 +1,8 @@
 #!/usr/bin/python3
 """Takes out of sight what a player has no use for: python3 tidy.py DESTDIR   (install.sh runs it)
 
-Nothing goes away (D-534). A hidden program still starts by its command, from another program or from a file, an account that uses one of the hidden looks keeps it, and a page of
-Settings comes back with one line in the account's own kdeglobals.
+Nothing goes away (D-534). A hidden program still starts by its command, from another program or from a file, an account that uses one of the hidden looks
+gets a copy of its own (apps-for-this-account), and a page of Settings comes back with one line in the account's own kdeglobals.
 """
 import json
 import re
@@ -75,7 +75,7 @@ def pages(root: Path) -> list[str]:
 def looks(root: Path) -> list[str]:
     missing = []
     share = root / "usr/share"
-    for name in LOOKS:                                               # KDE lists the looks that have this file, and loads one by its name also without it
+    for name in LOOKS:                                               # KDE lists and applies the looks that have this file
         folder = share / "plasma/look-and-feel" / name
         if (folder / "metadata.json").is_file():
             (folder / "metadata.json").rename(folder / "metadata.hidden.json")
@@ -89,7 +89,7 @@ def looks(root: Path) -> list[str]:
             (folder / "metadata.json").rename(folder / "metadata.hidden.json")
         elif not (folder / "metadata.hidden.json").is_file():
             missing.append(f"style {name}")
-    for name in COLORS:                                              # an account that uses these colors has them all in its own settings
+    for name in COLORS:                                              # KDE lists the files with this ending. The colors in use stand in the account's own settings
         file = share / "color-schemes" / f"{name}.colors"
         if file.is_file():
             file.rename(file.with_suffix(".hidden"))

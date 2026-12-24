@@ -21,3 +21,7 @@ while IFS= read -r -d '' link; do
 done < <(find . -type l -print0)
 
 python3 -I -B "$HERE/tidy.py" "${DESTDIR:-/}"
+
+# programs made with GTK know only what this list has, and rpm wrote it before our two stand-ins were there
+update-desktop-database -q "$DESTDIR/usr/share/applications"
+grep -q '^x-scheme-handler/https=.*zz\.tgos\.Browser\.desktop' "$DESTDIR/usr/share/applications/mimeinfo.cache"

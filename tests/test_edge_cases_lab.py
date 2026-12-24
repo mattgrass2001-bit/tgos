@@ -6244,8 +6244,10 @@ class Crashing(Told):
             return 0, str(self.pids["plasmashell"])
         elif command.startswith(ec.OF_KWINS_UNIT):
             return 0, "1.0 x\n2.0 x\n3"
-        elif "pkill -SEGV -u tgos -x kate" in command:
-            self.crash("kate", 11, -6, title="Kate crashed")
+        elif "pkill -SEGV -u tgos -x kwrite" in command:
+            self.crash("kwrite", 11, -6, title="Text Editor crashed")
+        elif "org.kde.kwrite.desktop | head -1" in command:
+            return 0, "Text Editor"
         elif who == "lab-second":
             assert "lab-tool crashes" in text
             self.crash("lab-tool", uid=1001, tells=self.tells_the_other_account)

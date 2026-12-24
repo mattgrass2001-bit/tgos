@@ -1,9 +1,11 @@
 """The everyday programs (packaging/apps): what is loaded, what opens which file, what an account from before keeps, how a browser comes, and what is out of sight (D-530 to D-534)."""
+import hashlib
 import importlib.util
 import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 from importlib.machinery import SourceFileLoader
@@ -46,9 +48,10 @@ def packages():
 
 def test_the_list_of_packages_is_whole():
     listed = packages()
-    names = [place.rsplit("/", 1)[1] for _, place in listed]
+    names = [place.rsplit("/", 1)[1] for _, place, _ in listed]
     assert len(listed) >= 5 and len(set(names)) == len(names) and names == sorted(names)
-    assert all(re.fullmatch(r"(releases|updates)/\d+/Everything/x86_64/(os/)?Packages/\w/[\w.+~^-]+\.(x86_64|noarch)\.rpm", place) for _, place in listed)
+    assert all(re.fullmatch(r"(releases|updates)/\d+/Everything/x86_64/(os/)?Packages/\w/[\w.+~^-]+\.(x86_64|noarch)\.rpm", place) for _, place, _ in listed)
+    assert all(re.fullmatch(r"[\w.+-]+/[\w.+~^]+/[\w.+~^]+\.fc\d+", build) for _, _, build in listed), "the build server's place, for the day when the mirror has a newer package"
     chosen = re.search(r"PROGRAMS=\(([^)]*)\)", (APPS / "choose.sh").read_text())[1].split()
     assert [x for x in chosen if not any(re.match(re.escape(x) + r"-\d", n) for n in names)] == []
 
@@ -63,10 +66,42 @@ def test_a_changed_package_is_not_installed(tmp_path):
         shutil.copy(APPS / name, tmp_path)
     run = subprocess.run(["bash", tmp_path / "packages.sh"], capture_output=True, text=True)
     assert run.returncode == 1 and "fetch.sh brings them" in run.stderr
-    for _, place in packages():
+    for _, place, _ in packages():
         put(tmp_path, "rpms/" + place.rsplit("/", 1)[1], "not Fedora's")
     run = subprocess.run(["bash", tmp_path / "packages.sh"], capture_output=True, text=True)
     assert run.returncode == 1 and "not the packages of rpms.txt" in run.stderr
+
+
+def an_rpm(signature: bytes) -> bytes:
+    """As rpm writes one: 96 bytes in front, the signature's part up to the next 8 bytes, and the package itself."""
+    part = b"\x8e\xad\xe8\x01\0\0\0\0" + struct.pack(">II", 1, len(signature)) + b"i" * 16 + signature
+    return b"L" * 96 + part + b"\0" * (-len(part) % 8) + b"the package"
+
+
+@pytest.mark.parametrize("mirror, server, says", [
+    ("has it", "", ""), ("", "has it", ""), ("another", "has it", ""), ("", "", "Fedora no longer has koko-1-2.fc45.x86_64.rpm. Write the list anew"), ("", "another", "has another koko-1-2.fc45.x86_64.rpm than rpms.txt says"),
+    ("no answer", "", "linux/updates/45/Everything/x86_64/Packages/k/koko-1-2.fc45.x86_64.rpm can't be reached"), ("no answer", "no answer", "can't be reached (HTTP 000)")])
+def test_a_package_comes_from_the_mirror_or_from_the_build_that_made_it(mirror, server, says, tmp_path):
+    """The mirror drops a package on the day of its next update. The build server has it without a signature, and the signature beside it."""
+    whole = an_rpm(b"Fedora's signature")
+    place, build, name = "updates/45/Everything/x86_64/Packages/k/koko-1-2.fc45.x86_64.rpm", "photos/1/2.fc45", "koko-1-2.fc45.x86_64.rpm"
+    shutil.copy(APPS / "fetch.sh", tmp_path)
+    put(tmp_path, "rpms.txt", f"# a list\nbase 45.1 key 0123abcd\n{hashlib.sha256(whole).hexdigest()}  {place}  {build}\n")
+    put(tmp_path, "rpms/of-an-older-list.rpm", "x")
+    server_has = {"has it": an_rpm(b""), "another": an_rpm(b"") + b"!"}
+    for address, state, data in ((place, mirror, {"has it": whole, "another": b"x"}), (f"{build}/x86_64/{name}", server, server_has), (f"{build}/data/sigcache/0123abcd/x86_64/{name}.sig", server, dict.fromkeys(server_has, whole[96:-11]))):
+        if state:
+            put(tmp_path, f"net/{address}").write_bytes(data.get(state, b"000"))
+    put(tmp_path, "bin/curl", f"""#!/bin/sh
+while [ $# -gt 1 ]; do [ "$1" = --output ] && out=$2; shift; done
+f={tmp_path}/net/${{1#https://*/linux/}}; f=${{f#*https://kojipkgs.fedoraproject.org/packages/}}; case $f in /*) ;; *) f={tmp_path}/net/$f;; esac
+[ -e "$f" ] || {{ printf 404; exit 22; }}
+[ "$(head -c 4 "$f")" != 000 ] || {{ printf 000; exit 7; }}
+cp "$f" "$out"; printf 200
+""").chmod(0o755)
+    run = subprocess.run(["bash", tmp_path / "fetch.sh"], capture_output=True, text=True, env={**os.environ, "PATH": f"{tmp_path}/bin:{os.environ['PATH']}"})
+    assert (run.returncode, run.stderr.count("\n")) == ((1, 1) if says else (0, 0)) and says in run.stderr, run.stderr
+    assert [(x.name, x.read_bytes()) for x in (tmp_path / "rpms").iterdir() if says == "" or x.name == name] == ([] if says else [(name, whole)]), "nothing half, and nothing of an older list"
 
 
 # --- which program opens what
@@ -163,6 +198,23 @@ def test_an_account_with_two_activities_keeps_their_settings_page(pc):
     put(pc.config, "kactivitymanagerdrc", "[activities]\n0a=Default\n0b=Work\n")
     pc.signs_in(old=True)
     assert [x[-2:] for x in pc.calls] == [["kcm_activities", "true"]]
+
+
+def test_an_account_that_uses_a_hidden_look_or_its_colors_gets_them_as_its_own(pc, tmp_path):
+    """KDE applies only what it lists. With Vapor for the night and its colors out of sight, the panel turned dark and the windows stayed light (the review of 2026-12-24)."""
+    share, own = tmp_path / "usr/share", pc.config.parent / ".local/share"
+    for look, colors in ("com.valve.vapor.desktop", "Vapor"), ("org.kde.oxygen", "Oxygen"), ("org.kde.air", "Air"):
+        put(share, f"plasma/look-and-feel/{look}/metadata.json", "{}")
+        put(share, f"plasma/look-and-feel/{look}/contents/defaults", f"[kdeglobals][General]\nColorScheme={colors}\n")
+        put(share, f"color-schemes/{colors}.colors", colors)
+    put(share, "color-schemes/VGUI.colors", "VGUI")
+    tidy.looks(tmp_path)
+    assert not (share / "color-schemes/Vapor.colors").exists()
+    put(pc.config, "kdeglobals", "[General]\nColorScheme=VGUI\n\n[KDE]\nAutomaticLookAndFeel=true\nDefaultDarkLookAndFeel=com.valve.vapor.desktop\nDefaultLightLookAndFeel=org.kde.breeze.desktop\nLookAndFeelPackage=../../x\n")
+    assert "it keeps com.valve.vapor.desktop, VGUI, Vapor" in pc.signs_in(old=True)
+    assert {str(x.relative_to(own)) for x in own.rglob("*") if x.is_file()} == {
+        "plasma/look-and-feel/com.valve.vapor.desktop/metadata.json", "plasma/look-and-feel/com.valve.vapor.desktop/contents/defaults", "color-schemes/Vapor.colors", "color-schemes/VGUI.colors"}
+    assert "nothing to keep" in pc.signs_in(old=True)
 
 
 @pytest.mark.parametrize("first, there, wants", [(True, "", True), (False, "", False), (True, "org.mozilla.firefox", False)])

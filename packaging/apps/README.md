@@ -46,7 +46,8 @@ The build stops when the base has another version of one of the packages than th
   each kind of file until now written into its own list. So nothing changes for it.
 - Firefox comes by itself only to a PC that has never had an account before. Not to a PC that was updated, not to one with any browser, and never again after somebody canceled
   or removed it. Over a connection that is marked as metered it waits for a press on **Download**.
-- Nothing is removed. A hidden program still starts by its command. An account that uses one of the hidden looks keeps it. A page of Settings comes back for an account with
+- Nothing is removed. A hidden program still starts by its command. An account whose settings name one of the hidden looks or
+  its colors gets a copy in its own `~/.local/share` at the first sign-in, because KDE applies only what it lists (by day and by night, for example). A page of Settings comes back for an account with
   `kwriteconfig6 --file kdeglobals --group "KDE Control Module Restrictions" --key kcm_activities true`.
 
 ## What KDE does and does not do (Plasma 6.8.4, Frameworks 6.33)
@@ -56,7 +57,7 @@ The build stops when the base has another version of one of the packages than th
 - Dolphin takes the kind of an `.exe` from its name (`application/x-msdownload`), and other programs take it from the content (`application/vnd.microsoft.portable-executable`). KDE asks "Would you like to launch this file?"
   before it opens one. That question has one switch for all kinds of programs, so it stays.
 - A look (`/usr/share/plasma/look-and-feel`) without `metadata.json` is not listed and still loads by its name. A Plasma style is listed unless it has a `metadata.desktop` with `NoDisplay=true`. Icon
-  themes, pointers and sounds have `Hidden=true`. A color scheme has nothing of that kind, but an account keeps the colors it uses in its own files.
+  themes, pointers and sounds have `Hidden=true`. A color scheme has nothing of that kind, so its file has another ending, `.hidden`.
 - Settings leaves out the pages that `[KDE Control Module Restrictions]` in `kdeglobals` names. The base locks that whole group (`[$i]`); here only its own two lines are locked.
 - The file with the switches of KDE's background service is still called `kded5rc`.
 - Okular reads `okularpartrc` only from the account's own folder, so a default for all accounts has no effect. A new account gets the file with its home: gray around the page. Without it the gray is mixed from the window's color, and in the

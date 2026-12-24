@@ -8114,7 +8114,7 @@ def nothing_more(v: Edge, before: list[str], why: str, seconds: int = 45) -> Non
 
 @case("D-405", 25)
 def a_program_that_crashes(v: Edge):
-    """Programs crash that TGOS has never heard of: one of the player's own out of the app menu, and KDE's editor Kate. Each brings one message with its name, a report on the page Problems, and no second message from KDE.
+    """Programs crash that TGOS has never heard of: one of the player's own out of the app menu, and KDE's editor KWrite (Text Editor). Each brings one message with its name, a report on the page Problems, and no second message from KDE.
     So does one with the units of a Flatpak that is started again at once. What only looks like a crash brings none: a second crash within the hour, a part of a program that goes on, a program that was ended from outside, one that the system closes because it does not close by itself,
     one that had finished its work, one without an entry in the menu, and one of another account. After a restart none of it is told again."""
     opens_by_itself(v, "tgos")
@@ -8138,12 +8138,14 @@ def a_program_that_crashes(v: Edge):
     nothing_more(v, titles, "the same program crashes a second time")
     record_of(v, "lab-tool", 2)
 
-    from_the_menu(v, "/usr/share/applications/org.kde.kate.desktop")
-    v.out("for i in $(seq 60); do pgrep -u tgos -x kate >/dev/null && break; sleep 1; done; sleep 15; pkill -SEGV -u tgos -x kate")
+    kwrite = "/usr/share/applications/org.kde.kwrite.desktop"
+    editor = v.answer(f"sed -n 's/^Name=//p' {kwrite} | head -1")       # the look calls it Text Editor
+    from_the_menu(v, kwrite)
+    v.out("for i in $(seq 60); do pgrep -u tgos -x kwrite >/dev/null && break; sleep 1; done; sleep 15; pkill -SEGV -u tgos -x kwrite")
     wait(40)
-    v.r.say(record_of(v, "kate", 1))
+    v.r.say(record_of(v, "kwrite", 1))
     now = everybody_told(v)
-    v.r.check(now == [*titles, "TGOS: Kate crashed"], f"KDE's editor crashes, and one message tells of it: {now[len(titles):]}")
+    v.r.check(now == [*titles, f"TGOS: {editor} crashed"], f"KDE's editor crashes, and one message tells of it: {now[len(titles):]}")
     titles = now
     v.out(AGAIN_AT_ONCE)
     wait(45)
@@ -8180,8 +8182,8 @@ def a_program_that_crashes(v: Edge):
 
     v.r.say("==> what the checks wrote <==\n" + v.answer(CHECKED))
     page = [p["title"] for p in page_problems(v, "crashed-programs-on-the-page-problems")]
-    v.r.check(page == ['"Lab Tool leaves" crashed while closing', '"Lab Flatpak" crashed', "Kate crashed", '"Lab Tool crashes" crashed again', '"Lab Tool crashes" crashed'], f"the page Problems has the crashes of this person's programs, the newest first: {page}")
-    v.r.say("==> tgos why kate <==\n" + v.answer("tgos why kate"))
+    v.r.check(page == ['"Lab Tool leaves" crashed while closing', '"Lab Flatpak" crashed', f"{editor} crashed", '"Lab Tool crashes" crashed again', '"Lab Tool crashes" crashed'], f"the page Problems has the crashes of this person's programs, the newest first: {page}")
+    v.r.say(f"==> tgos why {editor} <==\n" + v.answer(f"tgos why {shlex.quote(editor)}"))
     kept = v.answer("grep -rlE 'COREDUMP|/home/tgos/Games/lab-tool crashes' ~/.local/state/tgos; true")
     v.r.check(not kept, f"no report holds a program's command line: {kept or 'none'}")
     v.restart()
