@@ -3391,7 +3391,7 @@ def a_card_waits_until_the_pc_is_unlocked(v: Edge):
     v.r.check(at.endswith("ext4"), f"and the SD card is mounted: {at or 'no'}")
     at = v.answer("for i in $(seq 60); do at=$(findmnt -nro TARGET,FSTYPE,OPTIONS -S LABEL=labasleep) && break; sleep 1; done; echo \"$at\"").strip()
     v.r.check(" fuseblk ro," in at, f"the card of the Windows that is asleep is mounted read-only: {at or 'no'}")
-    v.r.say(v.out("journalctl -b --no-pager -o cat | grep -E 'steamos-automount|Mounted /dev|Skipping mounting|Error|is not an SD card' | tail -20"))       # the base's script mounts one card at a time and gives up after 20 seconds without a word
+    v.r.say(v.out("journalctl -b --no-pager -o cat | grep -E 'Mounted /dev|Skipping mounting|is not an SD card' | tail -20"))       # the base's script mounts one card at a time and gives up after 20 seconds without a word
 
     v.out("sudo systemctl stop tgos-devices-while-locked.service 2>/dev/null; true")      # it would keep the disk from the kernel altogether: this is about what comes after it
     plug()

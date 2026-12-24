@@ -6,6 +6,7 @@ udevadm settle -t 900
 for i in $(seq 120); do [[ $(lsblk -nro NAME | grep -cE '^(mmcblk[0-9]p|sd[a-z][0-9])') -ge 9 ]] && break; sleep 1; done
 sleep 5
 for i in $(seq 450); do pgrep -f 'block-device-event[.]sh' >/dev/null || break; sleep 2; done
+pgrep -f 'block-device-event[.]sh' >/dev/null && echo "=== THE BASE'S SCRIPTS HAVE NOT ENDED"
 echo "=== the disks, what the kernel calls them, and where they are mounted"
 lsblk -o NAME,HOTPLUG,FSTYPE,LABEL,FSVER,MOUNTPOINTS
 grep . /sys/block/mmcblk*/device/type

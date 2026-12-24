@@ -4783,7 +4783,7 @@ class Cards:
         if "findmnt" in command:
             name = re.search("LABEL=([a-z]+)", command)[1]
             return 0, f"/run/media/tgos/{name} {'ext4' if name != 'labasleep' else 'fuseblk rw,nosuid' if self.writable else 'fuseblk ro,nosuid'}" if name in self.on else ""
-        if command == "test -b /dev/disk/by-label/labcard":
+        if command.startswith("test -b /dev/disk/by-label/labcard"):
             return int(self.no_card), ""
         if "systemctl list-units --failed" in command and "gos-wait-for-unlock" in command:
             return 0, "77 /usr/bin/bash /usr/libexec/tgos/tgos-wait-for-unlock sda" if "steamgames" in self.waits else ""
@@ -4792,13 +4792,13 @@ class Cards:
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"card_at_once": True}, "nobody has logged in, and the SD card is not mounted: /run/media"), ({"stick_at_once": True}, "with the screen locked the PC sees the disk and does not mount it: /run/media"),
-    ({"never": True}, "is mounted once the screen is unlocked: before no, after no"), ({"left": True}, "nothing waits for it any more: 77"), ({"no_card": True}, "the PC sees the SD card"),
+    ({"never": True}, "is mounted once the screen is unlocked: before no, after no"), ({"left": True}, "nothing waits for it any more: 77"), ({"no_card": True}, "the PC sees both SD cards"),
     ({"no_lock": True}, "`loginctl lock-sessions`: Class=user LockedHint=no"),
     ({"only_logind": True}, "a disk still waits, because Plasma's lock screen is there: /run/media"),
     ({"remembers": True}, "logind has started again and does not know that the screen is locked: Class=user LockedHint=yes"),
     ({"deaf_after": True}, "and it is mounted once the screen is unlocked: no"),
     ({"writable": True}, "the card of the Windows that is asleep is mounted read-only: /run/media/tgos/labasleep fuseblk rw"),
-    ({"repaired": True}, "after two starts with a login nothing on that Windows' card has changed"),
+    ({"repaired": True}, "after three starts, one of them with a login, nothing on that Windows' card has changed"),
 ], ids=["healthy", "a card at the login screen", "a disk while locked", "never mounted again", "the waiting goes on", "no card", "the screen does not lock",
         "logind's word alone counts", "logind keeps the hint", "never mounted again after logind's new start", "the sleeping Windows' card is writable", "the sleeping Windows' card is repaired"])
 def test_the_case_of_the_card_sees_what_is_wrong(change, says, tmp_path, monkeypatch):

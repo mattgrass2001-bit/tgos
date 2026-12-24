@@ -310,7 +310,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-395](#d-395) | A disk that could not read, save or keep some data is told of, from btrfs's own counts; and a home folder that has gone read-only, at once | accepted, for version 0.9, adds to [D-056](#d-056); UNIT, VIRTUAL | 2026-12-24 |
 | [D-396](#d-396) | A newer version that is out and that the update server does not offer counts as an update that did not work; the month warning waits for 90 days on a PC with added packages too | accepted, for version 0.9, adds to [D-387](#d-387); UNIT | 2026-12-24 |
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
-| [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing repairs NTFS by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
+| [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
 
 ## Records
 
@@ -9122,7 +9122,7 @@ does (2026-12-22)**
 
 ### D-440
 
-**The base's scripts for SD cards leave built-in disks alone, and nothing repairs NTFS by itself (2026-12-24)**
+**The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself (2026-12-24)**
 
 - **Status:** accepted, for version 0.9 (E-870). VIRTUAL with an emulated eMMC disk, and 19 of 19 checks with SD cards and a USB disk in a VM with the whole image; **[UNTESTED]** on a PC with an eMMC disk.
 - **Context:** the base's scripts for SD cards ([D-271](#d-271)) start for each disk with the name `mmcblk*`. A built-in eMMC disk has such a name too. So root ran `ntfsfix` on a Windows there at each start, also when it was asleep, `fsck -y` on the partitions of other systems,
@@ -9136,6 +9136,6 @@ does (2026-12-22)**
   2. The property `HOTPLUG` of `lsblk`, or `removable` in `/sys`. In a VM both say 0 for a USB disk when the mainboard does not say what its port is for. Games on a USB disk would then stay away on some PCs.
   3. `ntfsfix` only when Windows is not asleep. It would still mark each sound disk as damaged, and what the driver itself does not write to (a journal that Windows left open) may belong to a Windows that is asleep.
   4. Not mounting NTFS cards at all. People keep games on them.
-- **Consequences:** a built-in eMMC disk opens with a click, as Windows' partition on an SSD does. A card with NTFS that a sleeping Windows still uses is read-only until Windows was shut down completely, and so is one that was pulled out of a running
+- **Consequences:** a built-in eMMC disk opens with a click **[UNTESTED]**, as Windows' partition on an SSD does. A card with NTFS that a sleeping Windows still uses is read-only until Windows was shut down completely, and so is one that was pulled out of a running
   Windows without "Eject", until it was in Windows once more. The base's service for built-in drives still mounts the named ext4 and btrfs partitions of SSDs and hard disks at each start.
 - **Evidence:** E-870, [record](../evidence/fixes/windows-on-a-built-in-disk/README.md), `tests/test_card_wait.py`, `tests/test_sleeping_windows.py`, the VM case `a-card-waits-until-the-pc-is-unlocked`.

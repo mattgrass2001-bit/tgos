@@ -4,7 +4,7 @@
     sudo python3 -I run.py UNPACKED-BASE published | TREE        TREE: a checkout of TGOS; "published": the base alone, as in every version up to 0.1.10
 
 UNPACKED-BASE is made by tools/unpack-base.py and only read. QEMU needs its device `emmc` (since 9.1): set QEMU="podman run --rm -v /:/host ..." or so if the PC's own is older.
-The disks are files that this makes. Before and after, the SHA-256 of each is compared. A stand-in says that somebody is logged in, and the base's scripts wait longer than on a PC; everything else is the base's own.
+The disks are files that this makes. Before and after, the SHA-256 of each is compared. A stand-in says that somebody is logged in, and the base's scripts wait longer than on a PC; units that this does not need are switched off. Everything else is the base's own.
 """
 import hashlib
 import os
@@ -14,7 +14,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
+import threading
 from pathlib import Path
 
 HERE, BASE, TREE = Path(__file__).resolve().parent, Path(sys.argv[1]).resolve(), None if sys.argv[2] == "published" else Path(sys.argv[2]).resolve()
@@ -138,12 +138,12 @@ def main() -> int:
                                "-kernel", str(kernel), "-initrd", str(initrd(work)), "-append", "console=ttyS0 quiet loglevel=3 selinux=0 panic=-1 systemd.unit=lab.target systemd.show_status=0",
                                "-fsdev", f"local,id=host,path={root},security_model=passthrough,readonly=on", "-device", "virtio-9p-pci,fsdev=host,mount_tag=host", "-serial", "stdio", *devices],
                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        end = time.monotonic() + 1800
+        limit = threading.Timer(1800, vm.kill)
+        limit.start()
         for line in vm.stdout:
             print(re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", line.decode(errors="replace").rstrip("\r\n")), flush=True)
-            if time.monotonic() > end:
-                vm.kill()
         vm.wait()
+        limit.cancel()
         print("\nThe disks after it, against before:")
         for name, (_, f) in plugged.items():
             print(f"  {name:10} {'the same' if hashlib.sha256(f.read_bytes()).hexdigest() == before[name] else 'CHANGED'}")

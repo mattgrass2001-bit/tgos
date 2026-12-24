@@ -77,4 +77,4 @@ if __name__ == "__main__":
     why = main(Path(sys.argv[1] if len(sys.argv) > 1 else "/"))
     if why:
         sys.exit(why)
-    print("SD cards and disks named steamgames wait until the PC is unlocked, and nothing repairs NTFS by itself")
+    print("SD cards and disks named steamgames wait until the PC is unlocked, and nothing runs ntfsfix by itself")
