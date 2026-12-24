@@ -22,6 +22,7 @@ from tgos import graphics as C
 from tgos import problems as P
 from tgos import whygame as W
 from tgos.dashboard import notice
+from tgos.policy.checks import BITLOCKER_NOTE
 
 AMD, I915, XE, NV = "amdgpu 0000:03:00.0: ", "i915 0000:00:02.0: [drm] ", "xe 0000:03:00.0: [drm] ", "NVRM: Xid (PCI:0000:01:00): "
 BOOT, OLD = "1" * 32, "2" * 32
@@ -173,12 +174,37 @@ def test_the_name_of_a_program_cannot_speak_for_tgos():
 def test_which_stop_touches_a_game():
     def one(lines):
         return C.stops_in(rows(lines))[0]
-    assert C.touches(one(PART), {5000}) is True and C.touches(one(PART), {1}) is None
+    assert C.touches(one(PART), {5000}) is True and C.touches(one(PART), set()) is None and C.touches(one(PART), {1}) is False
     assert C.touches(one(WHOLE), {1}) is True and C.touches(one(DEAD), set()) is True
     for name, hit in (("firefox-bin", False), ("RDD Process", False), ("chrome", False), ("Code Vein", False), ("Codevein.exe", None), ("kwin_wayland", None), ("Xwayland", None), ("ZenlessZoneZero", None)):
-        assert C.touches(one([x.replace("BLUE PRINCE.exe", name) for x in PART]), {1}) is hit, name
+        assert C.touches(one([x.replace("BLUE PRINCE.exe", name) for x in PART]), set()) is hit, name
     video = next(c[1] for c in CASES if "#6158" in c[0])
     assert C.touches(one(video), {1}) is False and C.touches(one([video[0], video[2]]), {1}) is False      # a part for video, named or not
+
+
+def test_a_program_that_is_none_of_the_games(pc, readable):
+    """Steam lists every process of a game. So another 3D program's error is not blamed for a game that the player closed, and not told in the middle of one."""
+    line = [NV + "31, pid=777, name={}, channel 0x1, intr 1. MMU Fault"]
+    one = lambda name, lines=line: C.stops_in(rows([x.format(name) for x in lines]))[0]  # noqa: E731
+    for name, hit in (("blender", False), ("ollama", False), ("kwin_wayland", None), ("Xwayland", None), ("gamescope-wl", None), ("plasmashell", None)):
+        assert C.touches(one(name), {5000, 5001}) is hit, name
+    assert C.touches(one("blender"), set()) is None                                               # Epic's launcher and a Flatpak name no numbers that can be compared
+    assert C.touches(one("blender"), set(range(9000, 9000 + L.MAX_PIDS))) is None                              # the list was full
+    assert C.touches(one("dxvk-submit", [I915 + "{}[777] context reset due to GPU hang"]), {5000}) is None      # i915 names a thread
+    assert C.touches(one("blender", line + [NV + "31, pid=9, name=kwin_wayland, channel 0x1"]), {5000}) is None
+    f, w, _ = why(pc, [line[0].format("blender")], T0 + 2950, code=0)
+    assert (w.cause, w.notify, f.graphics, f.graphics_other.named) == ("normal", False, None, [("blender", 777)])
+
+
+def test_a_restart_of_the_whole_chip_is_the_games_too(pc, monkeypatch, readable):
+    """A chip inside a processor keeps its memory, so no line says that it's lost: also where a browser hung, the game may have lost its picture."""
+    chip = [x.replace("WoWClassic.exe pid 5000", "firefox pid 9") for x in WHOLE if "VRAM" not in x]
+    (s,) = C.stops_in(rows(chip))
+    assert s.card and not s.all and C.touches(s, {5000}) is None
+    (p,), _ = now_check(pc, monkeypatch, chip)
+    assert "If the game is frozen" in p.summary
+    pc.log.write_text("")
+    assert why(pc, chip, T0 + 2990, code=1)[1].cause == "graphics"
 
 
 @pytest.mark.parametrize("line,state,card", [
@@ -215,7 +241,7 @@ def test_nvidias_driver_says_only_that_it_ended_a_programs_work(pc, monkeypatch,
     ended = "and the driver ended the work of the program that had failed"
     for n, did in ((109, "stopped responding"), (8, "stopped responding"), (13, "reported an error"), (31, "reported an error"), (32, "reported an error"), (69, "reported an error")):
         (p,), _ = now_check(pc, monkeypatch, [NV + f"{n}, pid=5000, name=game.exe, channel 0x1"])
-        assert p.title == f"The graphics card {did}" and f'The graphics card {did} while "Game X" was running, {ended}' in P.as_text(p) and ended in p.summary and "restarted" not in P.as_text(p)
+        assert p.title == f"The graphics card {did}" and f', while "Game X" was running, {ended}' in p.summary and f"The graphics card {did} at " in P.as_text(p) and "restarted" not in P.as_text(p)
     pc.log.write_text("")
     f, w, text = why(pc, [NV + "31, pid=5000, name=game.exe, channel 0x1"], T0 + 2990, code=1)
     assert w.title.endswith(": the graphics card had reported an error") and "stopped responding" not in w.summary
@@ -278,7 +304,7 @@ def test_an_error_is_not_called_a_stop(pc, monkeypatch, readable):
     lines = [NV + "31, pid=5000, name=game.exe, channel 0x1, intr 1. MMU Fault"]
     (p,), _ = now_check(pc, monkeypatch, lines)
     text = P.as_text(p) + why(Pc(pc.home / "b"), lines, T0 + 2990, code=1)[2]
-    assert text.count("the error of the graphics card is recorded") == 2 and "stop of the graphics card" not in text and "stopped responding" not in text
+    assert text.count("the graphics card had reported an error") >= 1 and "The graphics card reported an error" in text and "stop of the graphics card" not in text and "stopped responding" not in text
 
 
 def test_what_cannot_be_read_is_not_called_nothing(readable, monkeypatch):
@@ -643,14 +669,41 @@ def test_a_browsers_stop_does_not_use_up_the_notice(clock):
         assert len(told) == want
 
 
-def test_one_line_after_another_does_not_put_the_message_off(clock):
-    told, log = [], Lines()
-    c = W.Card(told.append, log)
-    for _ in range(5):                                         # a card that stops again every few seconds
-        log.next = rows(PART[3:4], T0 + clock.t)
+def looked(monkeypatch, *stops, turns=30):
+    """What Card hands over when these lines come, each group at its own second, while one game runs and the watcher looks every STEP seconds."""
+    told, log, now = [], Lines(), types.SimpleNamespace(t=0.0)
+    monkeypatch.setattr(W.time, "monotonic", lambda: now.t)
+    c, lines = W.Card(lambda name: told.append((now.t, name)), log), sorted((r for at, x in stops for r in rows(x, T0 + at)), key=lambda r: r.at)
+    while now.t < (lines[-1].at - T0) + turns * W.STEP:
+        log.next = [r for r in lines if now.t - W.STEP < r.at - T0 <= now.t]
         c.look(game())
-        clock.t += W.STEP
-    assert len(told) == 1
+        now.t += W.STEP
+    return told
+
+
+def test_one_line_after_another_does_not_put_the_message_off(monkeypatch):
+    ((when, _),) = looked(monkeypatch, *((3 * i, PART[3:4]) for i in range(60)))                 # a card that stops again every few seconds, and no word that it came back
+    assert C.LAST_WORD <= when <= C.LAST_WORD + W.STEP
+
+
+@pytest.mark.parametrize("back", [2, 14.3, 57.8])
+def test_the_message_waits_for_the_drivers_last_word(monkeypatch, back):
+    """14.3 and 57.8 seconds are two of the restarts of a whole card that people reported (evidence/fixes/graphics-hangs/README.md). A flood of other lines does not hide the last word."""
+    ((when, _),) = looked(monkeypatch, (0, WHOLE[:6]), (0.7, ["pcieport 0000:00:01.1: AER: Correctable error message received"] * C.LINES), (back, WHOLE[10:11]))
+    assert max(back, C.SETTLE) <= when <= max(back, C.SETTLE) + 2 * W.STEP
+
+
+@pytest.mark.parametrize("first,then,many", [(PART, DEAD, 2), ([NV + "31, pid=5000, name=game.exe, channel 0x1"], [NV + "79, GPU has fallen off the bus."], 2), (PART, WHOLE, 1), (DEAD, DEAD, 1), (DEAD, PART, 1)])
+def test_a_card_that_is_lost_is_told_also_after_a_small_stop(monkeypatch, first, then, many):
+    """The one that matters: only then does the PC need a restart."""
+    told = looked(monkeypatch, (0, first), (3600, then), (7200, DEAD))
+    assert len(told) == (2 if first is not DEAD else 1) and [C.INSTANCE.fullmatch(name)[2] for _, name in told] == [str(T0), str(T0 + (3600 if many == 2 else 7200))][:len(told)]
+
+
+@pytest.mark.parametrize("second", [20, 200])
+def test_a_card_that_stays_dead_is_told_once(monkeypatch, second):
+    """NVIDIA's driver writes the same line again and again then."""
+    assert len(looked(monkeypatch, *((second * i, WAITS) for i in range(20)))) == 1
 
 
 @pytest.mark.parametrize("launcher", ["steam", "epic"])
@@ -712,7 +765,9 @@ def test_which_game_runs(pc, monkeypatch):
 
 
 def now_check(pc, monkeypatch, lines, at=T0 + 100, ended=False, notices=True):
-    monkeypatch.setattr(W.time, "time", lambda: at + 15)
+    now = [at + 15.0]
+    monkeypatch.setattr(W.time, "time", lambda: now[0])
+    monkeypatch.setattr(W.time, "sleep", lambda s: now.__setitem__(0, now[0] + s))
     if not (pc.root / "steamapps/common/Game X").exists():
         pc.game("5", "Game X")
     for old in P.user_dir(pc.home).glob("*"):
@@ -751,14 +806,16 @@ BLACK = WHOLE + [AMD + "[drm] *ERROR* [CRTC:77:crtc-0] flip_done timed out"]
 WAITS = [NV + "119, pid=5000, name=game.exe, Timeout after 6s of waiting for RPC response from GPU0 GSP!"]
 
 
-@pytest.mark.parametrize("lines,says", [(BLACK, "waited in vain for the screen"), (WAITS, "found no line that says that it came back"), (DEAD, "couldn't restart it")])
+@pytest.mark.parametrize("lines,says", [(BLACK, "the driver restarted it, but the screen didn't respond after that"), (WAITS, "there's no sign that it came back"), (DEAD, "the driver couldn't restart it"),
+                                        ([NV + "79, GPU has fallen off the bus."], "only a restart of the PC brings it back"), ([XE + "*ERROR* CRITICAL: Xe has declared device 0000:03:00.0 as wedged."], "only a restart of the PC brings it back")])
 def test_a_card_that_is_not_fine_asks_for_a_restart_and_is_told_again(pc, monkeypatch, readable, lines, says):
     """The most common black screen: the driver says that the restart succeeded, and the picture never comes (#6160)."""
     (p,), _ = now_check(pc, monkeypatch, lines)
     text = P.as_text(p)
-    assert says in text and C.RESTART in text and "restart the PC" in p.summary and C.AFTER_THAT not in text and "Alt+F4" not in text
+    assert says in p.summary and C.RESTART in text and p.summary.endswith("Save what you can, and restart the PC.") and C.AFTER_THAT not in text and "Alt+F4" not in text
     assert login(pc, kernel(rows(lines, T0 + 100, OLD), last={OLD: T0 + 200})) == [BEFORE_RESTART]
-    assert C.AFTER_THAT not in P.as_text(C.at_the_login(C.stops_in(rows(lines))[0], True))
+    here = C.at_the_login(C.stops_in(rows(lines))[0], True)
+    assert says in here.summary and here.summary.endswith("Restart the PC before you play.") and C.AFTER_THAT not in P.as_text(here)
     f, w, text = why(Pc(pc.home / "b"), lines, T0 + 2990, code=1)
     assert w.cause == "graphics" and C.RESTART in text and C.AFTER_THAT not in text
 
@@ -766,7 +823,55 @@ def test_a_card_that_is_not_fine_asks_for_a_restart_and_is_told_again(pc, monkey
 def test_a_restart_that_takes_ten_seconds_is_read_to_its_end(pc, monkeypatch, readable):
     monkeypatch.setattr(sys.modules[__name__], "rows", lambda lines, at=T0, boot=BOOT, step=0.9, real=rows: real(lines, at, boot, step))
     (p,), _ = now_check(pc, monkeypatch, WHOLE)
-    assert C.RESTART not in P.as_text(p) and "found no line" not in P.as_text(p)
+    assert C.RESTART not in P.as_text(p) and "no sign that it came back" not in P.as_text(p)
+
+
+@pytest.mark.parametrize("back", [14.3, 57.8, None])
+def test_a_check_in_the_game_waits_for_the_last_word_too(pc, monkeypatch, readable, back):
+    """The watcher has waited already. But a card can stop once more just then."""
+    monkeypatch.setattr(sys.modules[__name__], "rows", lambda lines, at=T0, boot=BOOT, step=0.1, real=rows: real(lines, at, boot, step) + ([C.Row(at + back, WHOLE[10], boot)] if back else []))
+    (p,), _ = now_check(pc, monkeypatch, WHOLE[:6])
+    assert ("restart the PC" in p.summary) == (back is None) and 100 + (back or C.LAST_WORD) <= time.time() - T0 <= 100 + max(15, back or C.LAST_WORD) + 2 * C.SETTLE
+
+
+def test_a_game_that_ends_while_the_check_waits_is_told_as_that(pc, monkeypatch, readable):
+    monkeypatch.setattr(W, "read_logs", lambda home, real=W.read_logs, n=[]: (n.append(1), pc.log.write_text("") or pc.ran("5", T0, 104) if len(n) == 3 else None, real(home))[2])
+    assert now_check(pc, monkeypatch, WHOLE[:6]) == ([], [])
+
+
+def test_after_the_cards_memory_was_lost_the_message_speaks_of_what_is_gone(pc, monkeypatch, readable):
+    """Steam and the game have mostly ended then, not frozen, and Steam's log cannot say so (KI-335)."""
+    (p,), _ = now_check(pc, monkeypatch, WHOLE)
+    assert "The driver restarted the card, but open programs lost their picture. If the game or Steam is gone, just start it again." in p.summary and C.RESTART not in P.as_text(p)
+    assert 'If "Game X" or Steam is gone, start it again.' in P.as_text(p)
+
+
+def test_the_message_names_the_game_only_if_it_was_its_picture(pc, monkeypatch, readable):
+    """Epic's launcher can be closed before its game, and then its log has no end for it: hours later another program's stop is no news about that game."""
+    (p,), _ = now_check(pc, monkeypatch, [x.replace("BLUE PRINCE.exe pid 5000", "kwin_wayland pid 9") for x in PART])
+    assert "Game X" not in P.as_text(p) and p.summary.startswith(f"That was at {C.clock(T0 + 100)}, and the driver restarted") and "If the game is frozen" in p.summary
+
+
+def test_a_report_knows_its_start_of_the_pc():
+    """So that the page Problems can say that it's over: "restart the PC" is still there days later. The one about a PC that was restarted says so itself."""
+    (s,) = C.stops_in(rows(DEAD))
+    dashed = "11111111-1111-1111-1111-111111111111"
+    assert [C.in_the_game(s, "X").boot_id, C.at_the_login(s, True).boot_id, C.at_the_login(s, False).boot_id] == [dashed, dashed, ""]
+    assert P.parse(C.in_the_game(s, "X").to_json(), P.make_id("graphics", T0)).boot_id == dashed
+
+
+@pytest.mark.parametrize("name,lines,want,names", CASES, ids=[c[0] for c in CASES])
+def test_every_message_fits_on_the_screen_and_says_what_to_do(name, lines, want, names):
+    """The desktop shows eight lines of a message: 345 characters with the sentence at its end. A title has 95."""
+    (s,) = C.stops_in(rows(lines))
+    long = '"' + "A game with the longest name " * 3 + '"'
+    for p in (C.in_the_game(s, long), C.in_the_game(s, ""), C.at_the_login(s, True), C.at_the_login(s, False)):
+        text = P.as_text(p)
+        assert len(W._body(p)) <= 345 and len(p.title) <= 95 and "TGOS" not in p.title + p.summary, (len(W._body(p)), p.summary)
+        assert "How sure" not in text and all(len(x) < P.MAX_LINE for q in p.sections for x in q.lines)
+        assert [q.heading for q in p.sections] == ["What happened", "What you can do", "Details"]
+        assert re.search("start it again|restart the PC|Restart the PC|open your programs again|you can play as usual", p.summary)
+    assert "BIOS settings" in C.AGAIN and "Del or F2" in C.AGAIN and C.AGAIN.endswith(BITLOCKER_NOTE)
 
 
 def test_many_other_lines_of_the_kernel_do_not_hide_the_stop(pc, monkeypatch, readable):
@@ -781,7 +886,7 @@ def test_of_two_cards_the_one_that_did_not_come_back_is_told(pc, monkeypatch, re
     (p,), _ = now_check(pc, monkeypatch, [x for pair in zip(other, PART[:len(other)]) for x in pair] + PART[len(other):] + PART)
     assert "couldn't restart it" in p.summary
     b = Pc(pc.home / "b")
-    assert login(b, kernel(rows(PART, T0, OLD, 0.02), rows(other, T0 + 1, OLD), last={OLD: T0 + 90})) == [BEFORE_RESTART] and "couldn't restart it" in P.read_all(b.home)[0][0].summary
+    assert login(b, kernel(rows(PART, T0, OLD, 0.02), rows(other, T0 + 1, OLD), last={OLD: T0 + 90})) == [BEFORE_RESTART] and "couldn't restart it" in P.as_text(P.read_all(b.home)[0][0])
 
 
 def test_another_programs_stop_is_told_and_the_notice_notes_it(pc, monkeypatch, readable):
@@ -828,14 +933,14 @@ def test_the_login_after_a_black_screen_says_why(pc, readable):
     run = kernel(rows(DEAD, boot=OLD), last={OLD: T0 + 90})
     assert login(pc, run) == [BEFORE_RESTART] and login(pc, run) == []                                 # once
     (p,) = P.read_all(pc.home)[0]
-    assert p.kind == "graphics" and C.KEYS in p.summary and "couldn't restart it" in p.summary
+    assert p.kind == "graphics" and C.KEYS in p.summary and "couldn't restart it" in P.as_text(p) and len(p.summary) < 260
     assert any("--boot=" + OLD in a for a in run.asked)
 
 
 def test_a_start_that_went_on_after_the_stop_is_not_told(pc, readable):
     assert login(pc, kernel(rows(PART, boot=OLD), last={OLD: T0 + 3 * 3600}), now=T0 + 4 * 3600) == []
     assert login(pc, kernel(rows(PART, boot=OLD), last={})) == []                                      # nobody knows when that start ended
-    assert login(pc, kernel(rows(DEAD, boot=OLD), last={OLD: T0 + 90}), now=T0 + 3 * C.DAY) == []
+    assert login(pc, kernel(rows(DEAD, boot=OLD), last={OLD: T0 + 90}), now=T0 + 8 * C.DAY) == []
 
 
 def test_the_login_after_the_desktop_had_ended(pc, readable):
@@ -880,13 +985,50 @@ def test_the_whole_log_is_read_for_what_the_first_look_leaves_out(pc, readable):
     slow = rows(WHOLE, step=2)
     full, brief = kernel(slow), kernel([r for r in slow if "succeeded!" not in r.text])
     assert login(pc, lambda argv, **k: (brief if any(a.startswith("PRIORITY") for a in argv) else full)(argv, **k), now=T0 + 60) == [BEFORE_LOGIN]
-    assert "found no line" not in P.as_text(P.read_all(pc.home)[0][0])
+    assert "no sign that it came back" not in P.as_text(P.read_all(pc.home)[0][0])
 
 
 def test_how_far_a_login_looks(pc, readable):
     assert login(pc, kernel(rows(DEAD, boot=OLD), last={OLD: T0 + 500}), now=T0 + 20 * 3600) == [BEFORE_RESTART]            # the PC was switched off for the night
     assert login(Pc(pc.home / "b"), kernel(rows(DEAD, boot=OLD), last={OLD: T0 + 1200}), now=T0 + 1500) == []               # it was used for 20 more minutes
-    assert login(Pc(pc.home / "c"), kernel(rows(DEAD, boot=OLD), last={OLD: T0 + 500}), now=T0 + 25 * 3600) == []             # the day before
+    assert login(Pc(pc.home / "c"), kernel(rows(DEAD, boot=OLD), last={OLD: T0 + 500}), now=T0 + 6 * C.DAY) == [BEFORE_RESTART]             # for somebody who plays at weekends
+    assert login(Pc(pc.home / "d"), kernel(rows(DEAD, boot=OLD), last={OLD: T0 + 500}), now=T0 + 8 * C.DAY) == [] and C.WEEK == notice.CRASH_DAYS * C.DAY
+
+
+def test_a_week_is_read_within_limits(pc, readable):
+    """A week can hold many stops. Those of a start that went on are not looked at one by one, and where the week takes too long to read, the last day is."""
+    many = [r for i in range(60) for r in rows(PART, T0 - i * 7200, OLD)]
+    run = kernel(many, rows(DEAD, T0 - 6 * C.DAY, "3" * 32), last={OLD: T0 + 3600, "3" * 32: T0 - 6 * C.DAY + 60})
+    assert login(pc, run, now=T0 + 7200) == [BEFORE_RESTART] and len(run.asked) <= 5
+    slow = kernel(rows(DEAD, boot=OLD), last={OLD: T0 + 90})
+
+    def week_is_slow(argv, **k):
+        since = next((int(a.split("@")[1]) for a in argv if a.startswith("--since")), T0)
+        if since < T0 - C.DAY:
+            raise subprocess.TimeoutExpired(argv, 20)
+        return slow(argv, **k)
+    assert login(Pc(pc.home / "b"), week_is_slow) == [BEFORE_RESTART]
+
+
+def test_a_stop_that_was_told_is_not_news_after_a_week_of_others(pc, readable):
+    C.note(pc.home, C.stops_in(rows(DEAD, T0 - 3 * C.DAY, OLD))[0], "login")
+    for i in range(60):
+        C.note(pc.home, C.Stop(T0 - 2 * C.DAY + 1800 * i, T0 - 2 * C.DAY + 1800 * i, "amdgpu", "x"), "game")
+    assert login(pc, kernel(rows(DEAD, T0 - 3 * C.DAY, OLD), last={OLD: T0 - 3 * C.DAY + 60})) == []
+
+
+CRASHED = dict(id="system-crash-20261216T050400Z", when=T0 + 60, version="0.1.10", reason="other", notice=True, panic=True, last_restart=False)
+
+
+@pytest.mark.parametrize("change,told", [({}, []), ({"when": T0 + 3 * 3600}, [BEFORE_RESTART]), ({"when": T0 - 3600}, [BEFORE_RESTART]),
+                                         ({"notice": False}, [BEFORE_RESTART]), ({"panic": False}, [BEFORE_RESTART])])           # nobody is told of the first, and after the second the PC went on, so the keys do help
+def test_a_crash_of_the_whole_pc_is_told_once(pc, monkeypatch, readable, change, told):
+    """The card stops, and a minute later the kernel crashes: one event, and the notice about the crash is the one. The report about the card is kept."""
+    monkeypatch.setattr(notice, "crashes", lambda: [CRASHED | change])
+    run = kernel(rows(DEAD, boot=OLD), last={OLD: T0 + 90})
+    assert login(pc, run) == told and [p.title for p in P.read_all(pc.home)[0]] == [BEFORE_RESTART]
+    monkeypatch.setattr(notice, "crashes", lambda: [])
+    assert login(pc, run) == []                                # and later it is no news either
 
 
 def test_the_next_login_does_not_go_back_to_an_older_stop(pc, readable):
@@ -922,7 +1064,7 @@ def test_a_stop_that_goes_on_after_its_notice_is_told_once(pc, readable, lines, 
 def test_of_two_cards_a_login_tells_the_one_that_did_not_come_back(pc, readable):
     other = [x.replace("0000:03:00.0", "0000:0a:00.0") for x in WHOLE]
     run = kernel(rows(DEAD, T0, OLD), rows(other, T0 + 10, OLD), last={OLD: T0 + 60})
-    assert [login(pc, run, now=T0 + 300 * i) for i in (1, 2)] == [[BEFORE_RESTART], []] and "couldn't restart it" in P.read_all(pc.home)[0][0].summary
+    assert [login(pc, run, now=T0 + 300 * i) for i in (1, 2)] == [[BEFORE_RESTART], []] and "couldn't restart it" in P.as_text(P.read_all(pc.home)[0][0])
 
 
 def test_a_stop_that_was_told_does_not_hide_the_next_one(pc, readable):
@@ -944,7 +1086,7 @@ def test_the_file_of_told_stops_stays_small_and_survives_rubbish(pc):
     C.told_path(pc.home).parent.mkdir(parents=True)
     C.told_path(pc.home).write_bytes(b"\xff\xff x\n1 2 game\nxx 1 login\n5 6 elsewhere\n7 login\n")
     assert [(x[0], x[2]) for x in C.told(pc.home)] == [(1.0, "game")]
-    for i in range(60):
+    for i in range(C.KEEP + 20):
         C.note(pc.home, C.Stop(T0 + 1000 * i, T0 + 1000 * i, "xe", "x"), "login")
     assert len(C.told(pc.home)) == C.KEEP
 

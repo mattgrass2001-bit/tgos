@@ -1570,7 +1570,7 @@ Why it closed
 What you can do
 ---------------
   Start the game again. This can happen once in a while on any system, and you don't need to fix anything.
-  If it happens again and again: undo any overclock or undervolt of the graphics card and any memory profile (XMP or EXPO), and look at the card's temperature. In the game, try it without ray tracing and without frame generation.
+  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. To turn it off in the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. If Windows with BitLocker is on this PC, have its recovery key ready first.
   Another Proton version can help: the game's Properties, Compatibility.
   If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
 
@@ -1610,7 +1610,7 @@ Why it closed
 What you can do
 ---------------
   Start the game again. This can happen once in a while on any system, and you don't need to fix anything.
-  If it happens again and again: undo any overclock or undervolt of the graphics card and any memory profile (XMP or EXPO), and look at the card's temperature. In the game, try it without ray tracing and without frame generation.
+  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. To turn it off in the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. If Windows with BitLocker is on this PC, have its recovery key ready first.
   Another Proton version can help: the game's Properties, Compatibility.
   If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
 
@@ -1650,9 +1650,9 @@ Why it closed
 
 What you can do
 ---------------
-  Restart the PC before you play again. If the screen stays black, hold the left Ctrl key, the left Alt key and the Delete key down together for five seconds, once, and wait two minutes: the PC should close everything and restart. Pressed again, the keys restart it at once, and what's not saved is lost. If they do nothing, hold the power button.
+  Restart the PC before you play again. If the screen stays black, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once, and wait two minutes: the PC should close everything and restart. Pressed again, the keys restart it at once, and what's not saved is lost. If they do nothing, hold the power button.
   Start the game again after that.
-  If it happens again and again: undo any overclock or undervolt of the graphics card and any memory profile (XMP or EXPO), and look at the card's temperature. In the game, try it without ray tracing and without frame generation.
+  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. To turn it off in the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. If Windows with BitLocker is on this PC, have its recovery key ready first.
   Another Proton version can help: the game's Properties, Compatibility.
   If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
 
@@ -1750,22 +1750,22 @@ The graphics card stopped responding
 ====================================
 2026-12-16 05:08
 
-That was at 05:08, while Game X was running, and the driver restarted the part of it that had stopped. If the game is frozen, close it with Alt+F4 and start it again.
+That was at 05:08, while Game X was running, and the driver restarted the part of it that had stopped. If the game is frozen, close it with Alt+F4 and start it again. Otherwise just keep playing.
 
 What happened
 -------------
-  The graphics card stopped responding while Game X was running, and the driver restarted the part of it that had stopped. The program whose work was stopped loses its picture then, and most games close or freeze.
-  How sure this is: the stop of the graphics card is recorded. What caused it isn't known.
+  The graphics card stopped responding at 05:08, while Game X was running, and the driver restarted the part of it that had stopped. The program whose work was stopped loses its picture then, and most games close or freeze.
+  The log doesn't show what caused it.
 
 What you can do
 ---------------
-  If Game X is frozen, close it with Alt+F4 and start it again. If it doesn't close, press Stop in Steam, or say yes if the system asks whether to end it. The same goes for Steam and any other program that froze or closed.
+  If Game X is frozen, close it with Alt+F4 and start it again. If it doesn't close, press Stop in Steam, or say yes if the system asks whether to end it. The same goes for any other program that froze or closed.
   This can happen once in a while on any system, and you don't need to fix anything.
-  If it happens again and again: undo any overclock or undervolt of the graphics card and any memory profile (XMP or EXPO), and look at the card's temperature. In the game, try it without ray tracing and without frame generation.
+  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. To turn it off in the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. If Windows with BitLocker is on this PC, have its recovery key ready first.
   If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
 
-What TGOS saw
--------------
+Details
+-------
   At 05:08:24 the graphics driver (amdgpu) wrote: "ring gfx_0.0.0 timeout, signaled seq=100, emitted seq=102".
   Its last line about it: "Ring gfx_0.0.0 reset succeeded".
   It named the program whose work it stopped: "game.exe". That's no proof of a fault in it: the game, the driver or the card itself can be the cause.
@@ -1784,18 +1784,18 @@ That was at 05:08, while Game X was running, and the driver couldn't restart it.
 
 What happened
 -------------
-  The graphics card stopped responding while Game X was running, and the driver couldn't restart it. Every open program can lose its picture then, and most games close or freeze.
-  How sure this is: the stop of the graphics card is recorded. What caused it isn't known.
+  The graphics card stopped responding at 05:08, while Game X was running, and the driver couldn't restart it. Every open program can lose its picture then, and most games close or freeze.
+  The log doesn't show what caused it.
 
 What you can do
 ---------------
   Save what you can in other programs.
-  Restart the PC before you play again. If the screen stays black, hold the left Ctrl key, the left Alt key and the Delete key down together for five seconds, once, and wait two minutes: the PC should close everything and restart. Pressed again, the keys restart it at once, and what's not saved is lost. If they do nothing, hold the power button.
-  If it happens again and again: undo any overclock or undervolt of the graphics card and any memory profile (XMP or EXPO), and look at the card's temperature. In the game, try it without ray tracing and without frame generation.
+  Restart the PC before you play again. If the screen stays black, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once, and wait two minutes: the PC should close everything and restart. Pressed again, the keys restart it at once, and what's not saved is lost. If they do nothing, hold the power button.
+  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. To turn it off in the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. If Windows with BitLocker is on this PC, have its recovery key ready first.
   If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
 
-What TGOS saw
--------------
+Details
+-------
   At 05:08:24 the graphics driver (amdgpu) wrote: "ring gfx_0.0.0 timeout, signaled seq=100, emitted seq=102".
   Its last line about it: "GPU Recovery Failed: -110".
   It named the program whose work it stopped: "game.exe". That's no proof of a fault in it: the game, the driver or the card itself can be the cause.
@@ -1810,25 +1810,25 @@ The graphics card stopped responding before this login
 ======================================================
 2026-12-16 05:08
 
-At 05:08 it stopped responding, and the driver restarted it. The desktop and every open program can end because of that.
+That was at 05:08, and the driver restarted it. That can be why the desktop closed. It's working again, so just open your programs again.
 
 What happened
 -------------
   At 05:08 the graphics card stopped responding, and the driver restarted it. Every open program loses its picture then, and most games close or freeze.
   The desktop needs the card too. If it can't go on after that, it ends, and the login screen comes back.
-  The driver named the program whose work it stopped. Its name isn't in this report, because the program can have been another person's. The kernel's log has it.
-  How sure this is: the stop of the graphics card is recorded. What caused it isn't known.
+  The log doesn't show what caused it.
 
 What you can do
 ---------------
   This can happen once in a while on any system, and you don't need to fix anything.
-  If it happens again and again: undo any overclock or undervolt of the graphics card and any memory profile (XMP or EXPO), and look at the card's temperature. In the game, try it without ray tracing and without frame generation.
+  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. To turn it off in the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. If Windows with BitLocker is on this PC, have its recovery key ready first.
   If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
 
-What TGOS saw
--------------
+Details
+-------
   At 05:08:24 the graphics driver (amdgpu) wrote: "ring gfx_0.0.0 timeout, signaled seq=100, emitted seq=102".
   Its last line about it: "GPU reset(1) succeeded!".
+  The driver named the program whose work it stopped. Its name isn't shown here, because the program can have been another person's.
 ```
 
 ## At the next login: the PC was restarted after that
@@ -1840,23 +1840,23 @@ The graphics card stopped responding before the PC was restarted
 ================================================================
 2026-12-16 05:08
 
-On December 16 at 05:08 it stopped responding, and the driver couldn't restart it. Soon after that the PC was restarted or switched off. If the screen was black then, next time hold the left Ctrl key, the left Alt key and the Delete key down together for five seconds, once, and wait two minutes: the PC should close everything and restart.
+That was on December 16 at 05:08. The restart gave the card a fresh start, so you can play as usual. If the screen ever stays black, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once. The PC should restart within two minutes.
 
 What happened
 -------------
   On December 16 at 05:08 the graphics card stopped responding, and the driver couldn't restart it. Soon after that the PC was restarted or switched off.
   After a stop like that, the screen can stay black even though the rest of the PC still works. The next start begins from scratch, so the problem doesn't carry over.
-  The driver named the program whose work it stopped. Its name isn't in this report, because the program can have been another person's. The kernel's log has it.
-  How sure this is: the stop of the graphics card is recorded. What caused it isn't known.
+  The log doesn't show what caused it.
 
 What you can do
 ---------------
-  If the screen was black then, next time hold the left Ctrl key, the left Alt key and the Delete key down together for five seconds, once, and wait two minutes: the PC should close everything and restart. Pressed again, the keys restart it at once, and what's not saved is lost. If they do nothing, hold the power button.
-  If it happens again and again: undo any overclock or undervolt of the graphics card and any memory profile (XMP or EXPO), and look at the card's temperature. In the game, try it without ray tracing and without frame generation.
+  If the screen ever stays black, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once, and wait two minutes: the PC should close everything and restart. Pressed again, the keys restart it at once, and what's not saved is lost. If they do nothing, hold the power button.
+  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. To turn it off in the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. If Windows with BitLocker is on this PC, have its recovery key ready first.
   If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
 
-What TGOS saw
--------------
+Details
+-------
   At 05:08:24 the graphics driver (amdgpu) wrote: "ring gfx_0.0.0 timeout, signaled seq=100, emitted seq=102".
   Its last line about it: "GPU Recovery Failed: -110".
+  The driver named the program whose work it stopped. Its name isn't shown here, because the program can have been another person's.
 ```

@@ -8,9 +8,10 @@ Three places use it:
 * `tgos why` and the check after a game's end (tgos.whygame): had the card stopped shortly before the end?
 * tgos-game-watch.service, while a game runs: the notice of the desktop about a restarted card is hidden while a program fills the screen, so TGOS shows one of its
   own (`tgos why --check graphics-now-...`).
-* the login (`tgos why --check graphics-login-...`): the card had stopped, and the PC was restarted or the desktop ended soon after. Whoever sat in front of a black screen reads here why.
+* the login (`tgos why --check graphics-login-...`): the card had stopped, and the PC was restarted or the desktop ended soon after. Whoever sat in front of a black screen reads here why. Not if the
+  whole PC had crashed right after that: the notice about the crash says it (D-251).
 
-It reads the journal and nothing else, through `journalctl` with limits on time, bytes and lines (gamelogs.run_bounded). Only the kernel's own records count (_TRANSPORT=kernel): a
+Of the PC it reads the journal and nothing else, through `journalctl` with limits on time, bytes and lines (gamelogs.run_bounded). Only the kernel's own records count (_TRANSPORT=kernel): a
 program cannot write those. What a record quotes can still come from a program, its name for example, so it is cleaned and stands in quotation marks. TGOS restarts and ends nothing:
 a card that was restarted may be fine, and the program that the driver names need not be the one at fault.
 
@@ -25,6 +26,7 @@ import select
 import subprocess
 import sys
 import time
+import uuid
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
@@ -36,16 +38,19 @@ LINES = 2000              # kernel lines that are read at once, the newest first
 PICK = "amdgpu|i915|xe [0-9a-f]{4}:|NVRM|nvidia|Killed process"       # ... of these only: a card that hangs can come with thousands of lines about its slot
 GAP = 60                  # seconds: lines about one card that come closer than this belong to the same stop
 AROUND = 180              # what is read around a stop to know how it went on
-DAY = 24 * 3600           # how far a login looks back
+DAY = 24 * 3600
+WEEK = 7 * DAY            # how far a login looks back, as the notice about a crash of the PC does (notice.CRASH_DAYS)
 SOON = 10 * 60            # seconds between a stop and the end of the PC's start (or the next login) in which the two belong together
-SETTLE = 10               # seconds after a stop before the notice in the game: in public reports a restart of the whole card mostly took up to 7 (once 58), and a game that ends by itself is told as that
-KEEP = 20                 # times in the file about stops that were told
+SETTLE = 10               # seconds after a stop before the notice in the game: in public reports a restart of the whole card mostly took up to 7, and a game that ends by itself is told as that
+LAST_WORD = 70            # ... and so long while the driver has not written how it ended (D-385): restarts of 14 and 58 seconds were reported too, and "restart the PC" must be right when it comes
+KEEP = 100                # times in the file about stops that were told: more than a week of them
 UNIT = "graphics-now-{at}-{game}", "graphics-login-{at}"
 INSTANCE = re.compile(r"graphics-(?:(now)-([0-9]{1,12})-((?:steam|epic)-[A-Za-z0-9_.]{1,80}-[0-9]{1,12})|(login)-([0-9]{1,12}))")
-KEYS = "hold the left Ctrl key, the left Alt key and the Delete key down together for five seconds"
+KEYS = "hold the left Ctrl, left Alt and Delete keys down together for five seconds"
 # Browsers and such, by the first word of the name that the driver writes: when only their work was stopped, a game is not touched. Not the desktop's own programs: a game's picture goes
 # through those.
 NOT_GAMES = ("firefox", "waterfox", "librewolf", "zen", "chrome", "chromium", "brave", "vivaldi", "opera", "msedge", "rdd", "steamwebhelper", "discord", "obs", "ffmpeg", "vlc", "mpv", "spectacle", "code")
+DESKTOP = ("kwin", "xwayland", "plasmashell", "gamescope")         # ... and these are the desktop's
 VIDEO = re.compile(r"\bring (?:vcn|vce|uvd|jpeg|vpe)", re.I)       # the parts of the card that only play and record video
 
 # What a line means. The first match counts. `begin` opens a stop, `ok` and `lost` say how it ended, `more` belongs to one that is open; `card`: the whole card; `all`: every program's picture is lost;
@@ -263,10 +268,16 @@ def stops(since: float, until: float, run=gamelogs.run_bounded, allowed=None, on
 
 
 def touches(s: Stop, pids: set[int]) -> bool | None:
-    """Did this stop take the picture of the game with these processes? None: it may have."""
+    """Did this stop take the picture of the game with these processes? None: it may have. Steam lists every process of a game: where that list is known, a program that is neither in it nor
+    the desktop's is another one, a 3D program for example. (i915 names a thread, and its number is in no list.)"""
     if s.all or not s.fine or any(pid in pids for _, pid in s.named):
         return True
-    return False if s.video or (s.named and all(re.split(r"[-_. ]", name.lower())[0] in NOT_GAMES for name, _ in s.named)) else None
+    if s.video:
+        return False
+    listed = 0 < len(pids) < gamelogs.MAX_PIDS and s.driver != "i915"
+    first = [re.split(r"[-_. ]", name.lower())[0] for name, _ in s.named]
+    others = first and all(x in NOT_GAMES or (listed and x not in DESKTOP) for x in first)
+    return False if others and not s.card else None          # with the whole card, every program can lose its picture, whoever is named
 
 
 class NewLines:
@@ -320,15 +331,17 @@ def did(s: Stop, had: bool = False) -> str:
 
 def how(s: Stop) -> str:
     """What the driver did about it: goes on after "stopped responding, and "."""
+    if s.gone:
+        return "only a restart of the PC brings it back"
     if s.state == "failed":
         return "the driver couldn't restart it"
     if s.itself and s.fine:
         return "it went on by itself before the driver had restarted it"
     if s.state == "open":
-        return "TGOS found no line that says that it came back"
+        return "there's no sign that it came back"
     done = ("the driver ended the work of the program that had failed" if s.driver == "nvidia" else      # its lines about one program say no more than that
             f"the driver restarted {'it' if s.card else 'the part of it that had stopped'}")
-    return f"{done}, but then waited in vain for the screen" if s.screen else done
+    return f"{done}, but the screen didn't respond after that" if s.screen else done
 
 
 def effect(s: Stop) -> str:
@@ -355,12 +368,13 @@ def seen(s: Stop, of_game: bool = False) -> list[str]:
 
 
 AFTER_THAT = "This can happen once in a while on any system, and you don't need to fix anything."
-AGAIN = ("If it happens again and again: undo any overclock or undervolt of the graphics card and any memory profile (XMP or EXPO), and look at the card's temperature. In the game, try it without ray tracing "
-         "and without frame generation.")
+AGAIN = ("If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the "
+         "cause too. To turn it off in the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. If Windows with BitLocker is on this PC, have its recovery key ready first.")
 AFTER_AN_UPDATE = "If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back."
 ONCE = f"{KEYS}, once, and wait two minutes: the PC should close everything and restart."      # not twice: the second press restarts at once (D-290)
 OR_ELSE = "Pressed again, the keys restart it at once, and what's not saved is lost. If they do nothing, hold the power button."
 RESTART = f"Restart the PC before you play again. If the screen stays black, {ONCE} {OR_ELSE}"
+STUCK = "If it doesn't close, press Stop in Steam, or say yes if the system asks whether to end it. The same goes for any other program that froze or closed."
 
 
 def advice(s: Stop) -> list[str]:
@@ -371,46 +385,46 @@ def clock(at: float) -> str:
     return time.strftime("%H:%M", time.localtime(at))
 
 
-def _report(s: Stop, title: str, summary: str, what: list[str], todo: list[str], boot: str = "") -> Problem:
-    sections = [Section("What happened", what), Section("What you can do", todo), Section("What TGOS saw", seen(s))]
+def _report(s: Stop, title: str, summary: str, what: list[str], todo: list[str], boot: str = "", more: list[str] = ()) -> Problem:
+    """`boot`: the start of the PC in which the advice still helps. In a later one the page Problems says that it's over (D-385)."""
+    sections = [Section("What happened", [*what, "The log doesn't show what caused it."]), Section("What you can do", todo), Section("Details", [*seen(s), *more])]
     return Problem("graphics", problems.make_id("graphics", s.at), problems.utc(s.at), clean(title, problems.MAX_TITLE), clean(summary, problems.MAX_SUMMARY),
-                   [Section(x.heading, [clean(line, problems.MAX_LINE) for line in x.lines]) for x in sections], boot)
+                   [Section(x.heading, [clean(line, problems.MAX_LINE) for line in x.lines]) for x in sections], str(uuid.UUID(boot)) if boot else "")
 
 
 def recorded(s: Stop) -> str:
     return f"{'error' if s.only_error else 'stop'} of the graphics card"
 
 
-def certain(s: Stop) -> str:
-    return f"How sure this is: the {recorded(s)} is recorded. What caused it isn't known."
-
-
 def in_the_game(s: Stop, name: str) -> Problem:
-    """The card stopped while a game ran, and the game has not ended."""
-    todo = ([f"If {name} is frozen, close it with Alt+F4 and start it again. If it doesn't close, press Stop in Steam, or say yes if the system asks whether to end it. "
-             "The same goes for Steam and any other program that froze or closed.", AFTER_THAT] if s.fine else ["Save what you can in other programs."])
-    return _report(s, f"The graphics card {did(s)}", f"That was at {clock(s.at)}, while {name} was running, and {how(s)}. " + (
-        "If the game is frozen, close it with Alt+F4 and start it again." if s.fine else "Save what you can, and restart the PC."),
-        [f"The graphics card {did(s)} while {name} was running, and {how(s)}. {effect(s)}", certain(s)], [*todo, *advice(s)])
+    """The card stopped while a game ran, and the game has not ended. `name`: empty where nothing says that it was this game's picture."""
+    when, game = f"at {clock(s.at)}" + (f", while {name} was running" if name else ""), name or "the game"
+    if not s.fine:
+        say, todo = f"That was {when}, and {how(s)}. Save what you can, and restart the PC.", ["Save what you can in other programs."]
+    elif s.all:                                              # what was in the card's memory is lost: Steam and the game have usually ended then (KI-335)
+        say, todo = (f"That was {when}. The driver restarted the card, but open programs lost their picture. If the game or Steam is gone, just start it again. If it's frozen, close it with Alt+F4 first.",
+                     [f"If {game} or Steam is gone, start it again. If it's frozen, close it with Alt+F4 first. {STUCK}", AFTER_THAT])
+    else:
+        say, todo = (f"That was {when}, and {how(s)}. If the game is frozen, close it with Alt+F4 and start it again. Otherwise just keep playing.",
+                     [f"If {game} is frozen, close it with Alt+F4 and start it again. {STUCK}", AFTER_THAT])
+    return _report(s, f"The graphics card {did(s)}", say, [f"The graphics card {did(s)} {when}, and {how(s)}. {effect(s)}"], [*todo, *advice(s)], s.boot)
 
 
 def at_the_login(s: Stop, same_start: bool) -> Problem:
-    """The card stopped, and soon after that the desktop (`same_start`) or the PC's whole start had ended."""
-    t = time.localtime(s.at)
-    from .dashboard.notice import MONTHS
-    at = f"At {clock(s.at)}" if same_start else f"On {MONTHS[t.tm_mon - 1]} {t.tm_mday} at {clock(s.at)}"
-    whose = ["The driver named the program whose work it stopped. Its name isn't in this report, because the program can have been another person's. The kernel's log has it."] if s.named else []
+    """The card stopped, and soon after that the desktop (`same_start`) or the PC's whole start had ended. The program that the driver named is left out (D-378)."""
+    from .dashboard.notice import on_the_clock
+    more = ["The driver named the program whose work it stopped. Its name isn't shown here, because the program can have been another person's."] if s.named else []
     s = replace(s, named=[])
     if same_start:
-        return _report(s, "The graphics card stopped responding before this login", f"{at} it stopped responding, and {how(s)}. The desktop and every open program can end because of that.",
-                       [f"{at} the graphics card stopped responding, and {how(s)}. {effect(s)}",
-                        "The desktop needs the card too. If it can't go on after that, it ends, and the login screen comes back.", *whose, certain(s)],
-                       [*([AFTER_THAT] if s.fine else []), *advice(s)])
+        return _report(s, "The graphics card stopped responding before this login", f"That was at {clock(s.at)}, and {how(s)}. " + (
+            "That can be why the desktop closed. It's working again, so just open your programs again." if s.fine else "Restart the PC before you play."),
+                       [f"At {clock(s.at)} the graphics card stopped responding, and {how(s)}. {effect(s)}",
+                        "The desktop needs the card too. If it can't go on after that, it ends, and the login screen comes back."], [*([AFTER_THAT] if s.fine else []), *advice(s)], s.boot, more)
     return _report(s, "The graphics card stopped responding before the PC was restarted",
-                   f"{at} it stopped responding, and {how(s)}. Soon after that the PC was restarted or switched off. If the screen was black then, next time {ONCE}",
-                   [f"{at} the graphics card stopped responding, and {how(s)}. Soon after that the PC was restarted or switched off.",
-                    "After a stop like that, the screen can stay black even though the rest of the PC still works. The next start begins from scratch, so the problem doesn't carry over.", *whose, certain(s)],
-                   [f"If the screen was black then, next time {ONCE} {OR_ELSE}", AGAIN, AFTER_AN_UPDATE])
+                   f"That was on {on_the_clock(s.at)}. The restart gave the card a fresh start, so you can play as usual. If the screen ever stays black, {KEYS}, once. The PC should restart within two minutes.",
+                   [f"On {on_the_clock(s.at)} the graphics card stopped responding, and {how(s)}. Soon after that the PC was restarted or switched off.",
+                    "After a stop like that, the screen can stay black even though the rest of the PC still works. The next start begins from scratch, so the problem doesn't carry over."],
+                   [f"If the screen ever stays black, {ONCE} {OR_ELSE}", AGAIN, AFTER_AN_UPDATE], more=more)
 
 
 # --- which stops were told ----------------------------------------------------------------------------------------------------------------------------
@@ -453,10 +467,12 @@ def save(p: Problem, home: Path) -> None:
 
 
 def after_a_login(home: Path, boot: str, tell, now: float | None = None, run=gamelogs.run_bounded, allowed=None) -> int:
-    """`tgos why --check graphics-login-...`, once per login: had the card stopped, and had the desktop or the PC's start ended soon after? The newest one is told."""
-    now = time.time() if now is None else now
-    rows = kernel_rows(now - DAY, now, run, notable=True, allowed=allowed)
-    found = stops_in(rows or [])
+    """`tgos why --check graphics-login-...`, once per login: had the card stopped, and had the desktop or the PC's start ended soon after? The newest one of the last week is told."""
+    now, here = time.time() if now is None else now, boot.replace("-", "")
+    ask = lambda back: kernel_rows(now - back, now, run, notable=True, allowed=allowed)  # noqa: E731
+    rows = ask(WEEK)
+    found = stops_in((ask(DAY) if rows is None else rows) or [])          # where a week takes longer to read than run_bounded() waits, the last day
+    ends = {here: now}                                       # when each start of the PC ended
 
     def whole(rough: Stop) -> Stop:
         """With the lines that only inform."""
@@ -464,22 +480,28 @@ def after_a_login(home: Path, boot: str, tell, now: float | None = None, run=gam
                      if (x.boot, x.driver, x.device) == (rough.boot, rough.driver, rough.device) and abs(x.at - rough.at) <= GAP), rough)
 
     for rough in reversed(found):
+        if rough.boot not in ends:
+            ends[rough.boot] = _end_of(rough.boot, run)
+        end = ends[rough.boot]
+        if end is None or end - rough.seen > SOON + AROUND:      # the PC was used for longer after that: no need to read on, a week can hold many
+            continue
         s = whole(rough)
         if s.fine:                                           # with two cards: the one that did not come back
             s = next((x for o in found if o is not rough and o.boot == rough.boot and abs(o.at - rough.at) <= GAP and not (x := whole(o)).fine), s)
         if s.fine and (s.error or touches(s, set()) is False):   # a video or one program's work: no screen went black because of that. Not every stop that was repaired: the log can say so, and the screen stays black
             continue
-        same = s.boot == boot.replace("-", "")
         if was_told(home, s, ("login",)):
             break                                            # what is older belongs to a login that had its message
-        if was_told(home, s) and (s.fine or same):
-            continue
-        end = now if same else _end_of(s.boot, run)
-        if end is None or end - s.seen > SOON:
+        same = s.boot == here
+        if (was_told(home, s) and (s.fine or same)) or end - s.seen > SOON:
             continue
         p = at_the_login(s, same)
         save(p, home)
-        tell(p, lambda: note(home, s, "login"))
+        from .dashboard import notice
+        if any(c["notice"] and c["panic"] and s.at - 1 <= c["when"] <= s.seen + SOON for c in notice.crashes()):
+            note(home, s, "login")                           # then the whole PC crashed: that has its own notice, and the three keys did nothing there
+        else:
+            tell(p, lambda: note(home, s, "login"))
         return 0
     print("No stop of the graphics card that wasn't told.")
     return 0
