@@ -274,6 +274,11 @@ From version 0.9 on, TGOS treats a Wi-Fi network without a password as a public 
 Is it your own network? Give it a password; that is the better way. Or say that you trust it: System Settings, Wi-Fi & Networking, your network, "Firewall zone": `FedoraWorkstation`. Or in a terminal, with the network's name:
 `nmcli connection modify "NAME" connection.zone FedoraWorkstation`. Then connect again. TGOS leaves a zone alone that you chose yourself.
 
+## "I shared a folder with a right-click, and it doesn't work"
+
+TGOS opens the folders of other PCs, but it doesn't share its own that way: the button **Make Me a Group Member** has no effect, also after a restart. Do it the other way around. Share a folder on the other PC, then open it here: press Ctrl+L in the
+file manager and type `smb://` with that PC's address, for example `smb://192.168.1.20`. You can copy files both ways there.
+
 ## "The start asks for a PIN, and I forgot it", or it wants the disk's passphrase again
 
 This is about a PC with an encrypted disk on which you ran `ujust setup-luks-tpm-unlock` (from version 0.9 on it gives you a PIN).

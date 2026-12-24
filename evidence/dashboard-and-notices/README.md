@@ -1,6 +1,6 @@
 # The dashboard's window, the notices, and accounts (E-980 to E-985)
 
-For version 0.9. Decisions: [D-490](../../docs/decisions.md#d-490) to [D-494](../../docs/decisions.md#d-494), and item 9 of [D-395](../../docs/decisions.md#d-395). What is left: KI-590 to KI-594 in the [known issues](../../docs/known-issues.md).
+For version 0.9. Decisions: [D-490](../../docs/decisions.md#d-490) to [D-494](../../docs/decisions.md#d-494), and item 9 of [D-395](../../docs/decisions.md#d-395). What is left: KI-590 to KI-595 in the [known issues](../../docs/known-issues.md).
 
 A search for edge cases in the dashboard, the notices and the accounts had found the faults that are repaired here. Each was looked for again before the repair. **Everything on this page is UNIT:** the programs of the pinned base (GTK 4.24.2, Plasma and KWin 6.8.4, systemd 262, polkit) ran in containers on a virtual screen, with real clicks and keys, but no
 PC and no whole virtual PC was started with these changes.
@@ -93,6 +93,8 @@ KWin's order doesn't say so; a picture of the screen showed the notice. One look
 - **The password window shows the whole command.** The polkit rule takes only plain text in the command of `pkexec tgos` and `pkexec tgos-mode`, and `tgos` refuses other words itself.
 - **Two more things ask for an administrator's password,** with the base's own polkitd: an update of the PC's firmware by an account that is no administrator's, and starting or stopping Waydroid by an account that isn't at the screen.
 - **The guide** says that TGOS's own windows are in English, and asks for a long password.
+- **A folder of another PC** opens in the file manager, and files can be copied both ways ([output](shared-folder.txt), [script](by-hand/smb/inner.sh)). Sharing a folder of this PC with a right-click doesn't work: the command behind the button "Make Me a Group Member" ended without an error, and the account was in no new group
+  ([KI-595](../../docs/known-issues.md)). The help page says both.
 
 **Not shown:** two real desktops at once, KDE's whole password window, fwupd and Waydroid themselves, and the status helper reading the accounts under SELinux.
 
