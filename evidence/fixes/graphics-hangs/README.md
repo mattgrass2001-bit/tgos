@@ -82,7 +82,7 @@ that a second stop soon after a first one was not told, and that a later login w
 | after a key was pressed and the same keys were written to the kernel's setting once more | they do nothing any more: a fault of the kernel ([draft](../../../docs/upstream/graphics-hangs.md)). TGOS's unit writes only once |
 | after Ctrl+Alt+PrtSc, with Ctrl let go first: Ctrl and Alt for 7 seconds | a restart without Delete: a fault of the kernel (the same draft) |
 | the same, then A, then the three keys for 7 seconds | nothing: the keys are dead until the next start (the same fault) |
-| the three keys where the console reads the keyboard, as at a text login | a restart in less than 4 seconds. The kernel hands Ctrl+Alt+Del to systemd there, the held keys repeat, and systemd forces a restart after more than seven in two seconds. The base has always done that |
+| the three keys where the console reads the keyboard, as at a text login | an ordinary restart in less than 4 seconds: the kernel hands Ctrl+Alt+Del to systemd there. *(Corrected with E-738: this said that systemd forced the restart because the held keys repeat. The log shows an ordinary one, and this keyboard repeats nothing.)* |
 
 The first two runs were wrong, and we keep what they taught: the console read the keyboard in all or in some of their starts, so that a restart there was systemd's and not that of the three keys. Now every start says after four seconds that the PC still runs.
 
@@ -108,6 +108,30 @@ into the kernel's log, and the game was a stand-in in Steam's log. What the PC s
 
 SELinux refused none of it. The first of four runs failed in four checks. What the program had printed reached the journal only at its end, so the reports were missing there: now it writes at once. And we had expected a restart at once in the step before the last. The second passed. The third,
 after the repairs of the reviews, failed in one new check: it waited for a signal that Plasma sends only for a message without buttons. The fourth is the one in the file, with the program as it is now.
+
+## Keys that are held on (E-738, VIRTUAL)
+
+With a dead screen nobody sees when the five seconds are over, so people will hold the keys for longer. A new case with a USB keyboard, `the-three-keys-on-a-second-keyboard`, held them for seven seconds: the PC restarted, but the log of the start before had no clean end ([held-the-first-time.txt](held-the-first-time.txt)). The earlier runs had not shown it, because QEMU's built-in keyboard (PS/2) does not repeat a key that is held,
+and a USB keyboard does. Real keyboards repeat.
+
+The cause, seen in the log of the PC: the kernel starts the restart after five seconds, the desktop ends, and the text console behind it reads the keyboard again. It hands the held keys to systemd as Ctrl+Alt+Del about 30 times a second, and systemd's own setting `CtrlAltDelBurstAction=reboot-force` ends everything at once, before most services were stopped, among them the one that finishes an update:
+`Forcibly rebooting: Ctrl-Alt-Del was pressed more than 7 times within 2s`. A changed kernel parameter waited for the restart, as an update does. Whether it was there afterwards says whether an update would have been.
+
+| The keys on a USB keyboard | systemd's setting | The restart | The change that waited |
+|---|---|---|---|
+| let go after 5.6 seconds | as in the base | in order | there |
+| 7 seconds | as in the base | **forced** | **lost** |
+| 15 seconds | as in the base | **forced** | **lost** |
+| 15 seconds | `none` | in order | there |
+| 7 seconds | `none` | in order | there |
+
+Each row once, all on one PC ([held-usb-keyboard.txt](held-usb-keyboard.txt); published developer build `dev-g6be84dc`). The case for it was made for this question only and is not in the lab's list. On the built-in keyboard, which repeats nothing, all five restarts were in order; no change waited there ([held-built-in-keyboard.txt](held-built-in-keyboard.txt), `dev-gd4db2a8`). The PC started again each time, and TGOS called none of it a crash. The lost change was not reported by anything.
+
+The case that stays in the lab's list now holds the keys for twelve seconds, with a change that waits. On the build without the repair it failed at these two checks ([held-before-the-repair.txt](held-before-the-repair.txt)). A third check failed there for a reason of its own: the case asked the kernel for the pressed keys before the USB keyboard had
+said all three. It waits a second now.
+
+Now `/usr/lib/systemd/system.conf.d/90-tgos-restart-keys.conf` sets `none` ([D-290](../../../docs/decisions.md#d-290), item 5). In a whole PC with this change over the developer build of the day, the keys held for twelve seconds on a USB keyboard
+restarted the PC in order, and the change that waited was there: 15 of 15 checks ([held-with-the-repair.txt](held-with-the-repair.txt)). The case of E-582, with a dead screen and with a program that forbids a shutdown, passed as before (25 of 25).
 
 ## What nobody has seen yet
 

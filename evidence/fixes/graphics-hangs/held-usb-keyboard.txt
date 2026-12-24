@@ -1,0 +1,173 @@
+keys-held-for-longer: cases 12.2, D-290. VIRTUAL. 2026-12-24 01:15:25Z, seed 1798074349, 06b5682759653609018c48a9b601f2fa30e77ac4, as installed
+the PC runs sha256:ce1c4c093d266ade24b98204ca480c236b05cd238715c79e0be8acad0e51a37c: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g6be84dc on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
+reboot-force
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ ok: let go after 5.6 s: in order, 53 s until the PC was up again:
+[  200.399878] tgos-lab systemd[1]: ostree-finalize-staged.service: Consumed 2.262s CPU time over 2min 31.673s wall clock time, 352.5M memory peak.
+[  200.400220] tgos-lab systemd[1]: Stopping ostree-finalize-staged-hold.service - Hold /boot Open for OSTree Finalize Staged Deployment...
+[  200.403498] tgos-lab systemd[1]: Stopping tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization...
+[  200.405776] tgos-lab systemd[1]: ostree-finalize-staged-hold.service: Deactivated successfully.
+[  200.409210] tgos-lab systemd[1]: Stopped ostree-finalize-staged-hold.service - Hold /boot Open for OSTree Finalize Staged Deployment.
+[  200.407856] tgos-lab audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged-hold comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? ad
+[  200.410059] tgos-lab kernel: audit: type=1131 audit(1798075212.378:537): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged-hold comm="systemd" exe="/usr/lib/s
+[  200.520970] tgos-lab systemd[1]: tgos-bootentries-finalize.service: Deactivated successfully.
+[  200.521218] tgos-lab systemd[1]: Stopped tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization.
+[  200.522856] tgos-lab audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-bootentries-finalize comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr
+[  200.524103] tgos-lab kernel: audit: type=1131 audit(1798075212.493:538): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-bootentries-finalize comm="systemd" exe="/usr/lib/sys
+[  200.609324] tgos-lab systemd[1]: Reached target shutdown.target - System Shutdown.
+[  200.609512] tgos-lab systemd[1]: Reached target final.target - Late Shutdown Services.
+[  200.610141] tgos-lab systemd[1]: Reached target reboot.target - System Reboot.
+end
++++ ok: let go after 5.6 s: the change that waited for the restart is there: ['lab.keys=0', 'end']
+[  200.625857] tgos-lab audit: BPF prog-id=145 op=UNLOAD
+[  200.630856] tgos-lab audit: BPF prog-id=76 op=UNLOAD
+[  200.667857] tgos-lab audit: BPF prog-id=69 op=UNLOAD
+[  200.671057] tgos-lab systemd[1]: Using hardware watchdog /dev/watchdog0: 'iTCO_wdt', version 2.
+[  200.671150] tgos-lab systemd[1]: Watchdog running with a hardware timeout of 10min.
+[  200.672062] tgos-lab kernel: watchdog: watchdog0: watchdog did not stop!
+[  200.677582] tgos-lab systemd-shutdown[1]: Using hardware watchdog /dev/watchdog0: 'iTCO_wdt', version 2.
+[  200.774611] tgos-lab systemd-shutdown[1]: Watchdog running with a hardware timeout of 10min.
+[  200.774662] tgos-lab systemd-shutdown[1]: Syncing filesystems and block devices.
+[  200.918560] tgos-lab systemd-shutdown[1]: Sending SIGTERM to remaining processes...
+[  200.918664] tgos-lab systemd-journald[768]: Received SIGTERM from PID 1 (systemd-shutdow).
+[  200.918769] tgos-lab systemd-journald[768]: Journal stopped
++++ ok: let go after 5.6 s: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 196208 bytes free in the firmware)
++++ ok: let go after 5.6 s: TGOS does not call it a crash
++++ ok: the desktop is open
+reboot-force
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ FAILED: held for 7 s: in order, 45 s until the PC was up again:
+[   10.779264] tgos-lab systemd[1]: Finished tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut.
+[   11.464750] tgos-lab systemd[1]: Starting tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization...
+[   11.504766] tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-bootentries-finalize comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? add
+[   11.505454] tgos-lab systemd[1]: Finished tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization.
+[   52.965753] tgos-lab systemd[1]: Starting ostree-finalize-staged-hold.service - Hold /boot Open for OSTree Finalize Staged Deployment...
+[   52.977848] tgos-lab systemd[1]: Started ostree-finalize-staged-hold.service - Hold /boot Open for OSTree Finalize Staged Deployment.
+[   52.976766] tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged-hold comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? a
+[   52.978581] tgos-lab systemd[1]: Finished ostree-finalize-staged.service - OSTree Finalize Staged Deployment.
+[   52.976766] tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=?
+[  155.817055] tgos-lab systemd[1]: Stopping tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut...
+[  156.252679] tgos-lab systemd[1]: tgos-crash-shutdown.service: Deactivated successfully.
+[  156.252829] tgos-lab systemd[1]: Stopped tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut.
+[  156.250766] tgos-lab audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-crash-shutdown comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? ter
+[  156.586194] tgos-lab systemd[1]: Forcibly rebooting: Ctrl-Alt-Del was pressed more than 7 times within 2s
+end
++++ FAILED: held for 7 s: the change that waited for the restart is there: ['lab.keys=0', 'end']
+[  156.490232] tgos-lab systemd[1]: Activating special unit reboot.target...
+[  156.498209] tgos-lab systemd[1]: grub2-systemd-integration.service - Grub2 systemctl reboot --boot-loader-menu=... support skipped, unmet condition check ConditionPathExists=/run/systemd/reboot-to-boot-loader-menu
+[  156.515299] tgos-lab systemd[1]: Received SIGINT.
+[  156.519027] tgos-lab systemd[1]: Activating special unit reboot.target...
+[  156.522203] tgos-lab systemd[1]: grub2-systemd-integration.service - Grub2 systemctl reboot --boot-loader-menu=... support skipped, unmet condition check ConditionPathExists=/run/systemd/reboot-to-boot-loader-menu
+[  156.548306] tgos-lab systemd[1]: Received SIGINT.
+[  156.551766] tgos-lab audit[4026]: AVC avc:  denied  { mac_admin } for  pid=4026 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=
+[  156.551766] tgos-lab audit: SELINUX_ERR op=setxattr invalid_context="system_u:object_r:invalid_bootcinstall_testlabel_t:s0"
+[  156.585458] tgos-lab systemd[1]: Activating special unit reboot.target...
+[  156.586188] tgos-lab systemd[1]: Received SIGINT.
+[  156.586194] tgos-lab systemd[1]: Forcibly rebooting: Ctrl-Alt-Del was pressed more than 7 times within 2s
+[  156.586201] tgos-lab systemd[1]: Shutting down.
++++ ok: held for 7 s: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 191952 bytes free in the firmware)
++++ ok: held for 7 s: TGOS does not call it a crash
++++ ok: the desktop is open
+reboot-force
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ FAILED: held for 15 s: in order, 39 s until the PC was up again:
+[   10.453366] tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-crash-shutdown comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? te
+[   10.518249] tgos-lab systemd[1]: Starting tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization...
+[   10.547182] tgos-lab systemd[1]: Finished tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization.
+[   10.547367] tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-bootentries-finalize comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? add
+[   50.183469] tgos-lab systemd[1]: Starting ostree-finalize-staged-hold.service - Hold /boot Open for OSTree Finalize Staged Deployment...
+[   50.195983] tgos-lab systemd[1]: Started ostree-finalize-staged-hold.service - Hold /boot Open for OSTree Finalize Staged Deployment.
+[   50.195367] tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged-hold comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? a
+[   50.196747] tgos-lab systemd[1]: Finished ostree-finalize-staged.service - OSTree Finalize Staged Deployment.
+[   50.195367] tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=?
+[  158.339287] tgos-lab systemd[1]: Stopping tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut...
+[  158.728633] tgos-lab systemd[1]: tgos-crash-shutdown.service: Deactivated successfully.
+[  158.728822] tgos-lab systemd[1]: Stopped tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut.
+[  158.727366] tgos-lab audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-crash-shutdown comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? ter
+[  159.094455] tgos-lab systemd[1]: Forcibly rebooting: Ctrl-Alt-Del was pressed more than 7 times within 2s
+end
++++ FAILED: held for 15 s: the change that waited for the restart is there: ['lab.keys=0', 'end']
+[  159.156233] tgos-lab plasmashell[1829]: context kaput
+[  159.156253] tgos-lab plasmashell[1829]: No object for name "auto_null"
+[  159.156259] tgos-lab plasmashell[1829]: No object for name "@DEFAULT_SOURCE@"
+[  159.201854] tgos-lab systemd[1575]: Stopped plasma-kded6.service - KDE Daemon 6.
+[  159.233367] tgos-lab audit: BPF prog-id=69 op=UNLOAD
+[  159.235367] tgos-lab audit: BPF prog-id=76 op=UNLOAD
+[  159.238666] tgos-lab systemd[1]: Using hardware watchdog /dev/watchdog0: 'iTCO_wdt', version 2.
+[  159.238762] tgos-lab systemd[1]: Watchdog running with a hardware timeout of 10min.
+[  159.239451] tgos-lab kernel: watchdog: watchdog0: watchdog did not stop!
+[  159.262114] tgos-lab systemd-shutdown[1]: Using hardware watchdog /dev/watchdog0: 'iTCO_wdt', version 2.
+[  159.277951] tgos-lab systemd-shutdown[1]: Watchdog running with a hardware timeout of 10min.
+[  159.277985] tgos-lab systemd-shutdown[1]: Syncing filesystems and block devices.
++++ ok: held for 15 s: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 187696 bytes free in the firmware)
++++ ok: held for 15 s: TGOS does not call it a crash
++++ ok: the desktop is open
+none
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ ok: held for 15 s, CtrlAltDelBurstAction=none: in order, 71 s until the PC was up again:
+[  168.912663] tgos-lab systemd[1]: Stopping ostree-finalize-staged-hold.service - Hold /boot Open for OSTree Finalize Staged Deployment...
+[  168.913069] tgos-lab kernel: audit: type=1131 audit(1798075739.881:783): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged comm="systemd" exe="/usr/lib/system
+[  168.916205] tgos-lab systemd[1]: Stopping tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization...
+[  168.918509] tgos-lab systemd[1]: ostree-finalize-staged-hold.service: Deactivated successfully.
+[  168.923280] tgos-lab audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged-hold comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? ad
+[  168.925239] tgos-lab systemd[1]: Stopped ostree-finalize-staged-hold.service - Hold /boot Open for OSTree Finalize Staged Deployment.
+[  168.926046] tgos-lab kernel: audit: type=1131 audit(1798075739.894:784): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged-hold comm="systemd" exe="/usr/lib/s
+[  169.050265] tgos-lab systemd[1]: tgos-bootentries-finalize.service: Deactivated successfully.
+[  169.050477] tgos-lab systemd[1]: Stopped tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization.
+[  169.048280] tgos-lab audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-bootentries-finalize comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr
+[  169.057805] tgos-lab kernel: audit: type=1131 audit(1798075740.019:785): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-bootentries-finalize comm="systemd" exe="/usr/lib/sys
+[  169.173255] tgos-lab systemd[1]: Reached target shutdown.target - System Shutdown.
+[  169.173457] tgos-lab systemd[1]: Reached target final.target - Late Shutdown Services.
+[  169.174265] tgos-lab systemd[1]: Reached target reboot.target - System Reboot.
+end
++++ ok: held for 15 s, CtrlAltDelBurstAction=none: the change that waited for the restart is there: ['lab.keys=3', 'end']
+[  169.174265] tgos-lab systemd[1]: Reached target reboot.target - System Reboot.
+[  169.174533] tgos-lab systemd[1]: Shutting down.
+[  169.203280] tgos-lab audit: BPF prog-id=76 op=UNLOAD
+[  169.227280] tgos-lab audit: BPF prog-id=189 op=UNLOAD
+[  169.231246] tgos-lab systemd[1]: Using hardware watchdog /dev/watchdog0: 'iTCO_wdt', version 2.
+[  169.231374] tgos-lab systemd[1]: Watchdog running with a hardware timeout of 10min.
+[  169.233939] tgos-lab kernel: watchdog: watchdog0: watchdog did not stop!
+[  169.241715] tgos-lab systemd-shutdown[1]: Using hardware watchdog /dev/watchdog0: 'iTCO_wdt', version 2.
+[  169.291812] tgos-lab systemd-shutdown[1]: Watchdog running with a hardware timeout of 10min.
+[  169.291864] tgos-lab systemd-shutdown[1]: Syncing filesystems and block devices.
+[  169.316087] tgos-lab systemd-shutdown[1]: Sending SIGTERM to remaining processes...
+[  169.319135] tgos-lab systemd-journald[768]: Journal stopped
++++ ok: held for 15 s, CtrlAltDelBurstAction=none: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 183440 bytes free in the firmware)
++++ ok: held for 15 s, CtrlAltDelBurstAction=none: TGOS does not call it a crash
++++ ok: the desktop is open
+none
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ ok: held for 7 s, CtrlAltDelBurstAction=none: in order, 65 s until the PC was up again:
+[  141.582939] tgos-lab systemd[1]: Stopping ostree-finalize-staged-hold.service - Hold /boot Open for OSTree Finalize Staged Deployment...
+[  141.583028] tgos-lab kernel: audit: type=1131 audit(1798075895.592:791): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged comm="systemd" exe="/usr/lib/system
+[  141.584528] tgos-lab systemd[1]: Stopping tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization...
+[  141.584927] tgos-lab systemd[1]: ostree-finalize-staged-hold.service: Deactivated successfully.
+[  141.585205] tgos-lab systemd[1]: Stopped ostree-finalize-staged-hold.service - Hold /boot Open for OSTree Finalize Staged Deployment.
+[  141.584508] tgos-lab audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged-hold comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? ad
+[  141.586350] tgos-lab kernel: audit: type=1131 audit(1798075895.595:792): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=ostree-finalize-staged-hold comm="systemd" exe="/usr/lib/s
+[  141.687399] tgos-lab systemd[1]: tgos-bootentries-finalize.service: Deactivated successfully.
+[  141.687609] tgos-lab systemd[1]: Stopped tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization.
+[  141.686509] tgos-lab audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-bootentries-finalize comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr
+[  141.688028] tgos-lab kernel: audit: type=1131 audit(1798075895.697:793): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-bootentries-finalize comm="systemd" exe="/usr/lib/sys
+[  141.779804] tgos-lab systemd[1]: Reached target shutdown.target - System Shutdown.
+[  141.780223] tgos-lab systemd[1]: Reached target final.target - Late Shutdown Services.
+[  141.780870] tgos-lab systemd[1]: Reached target reboot.target - System Reboot.
+end
++++ ok: held for 7 s, CtrlAltDelBurstAction=none: the change that waited for the restart is there: ['lab.keys=4', 'end']
+[  141.780870] tgos-lab systemd[1]: Reached target reboot.target - System Reboot.
+[  141.781144] tgos-lab systemd[1]: Shutting down.
+[  141.795508] tgos-lab audit: BPF prog-id=76 op=UNLOAD
+[  141.823508] tgos-lab audit: BPF prog-id=188 op=UNLOAD
+[  141.826153] tgos-lab systemd[1]: Using hardware watchdog /dev/watchdog0: 'iTCO_wdt', version 2.
+[  141.826241] tgos-lab systemd[1]: Watchdog running with a hardware timeout of 10min.
+[  141.827229] tgos-lab kernel: watchdog: watchdog0: watchdog did not stop!
+[  141.837046] tgos-lab systemd-shutdown[1]: Using hardware watchdog /dev/watchdog0: 'iTCO_wdt', version 2.
+[  141.886286] tgos-lab systemd-shutdown[1]: Watchdog running with a hardware timeout of 10min.
+[  141.886345] tgos-lab systemd-shutdown[1]: Syncing filesystems and block devices.
+[  141.901817] tgos-lab systemd-shutdown[1]: Sending SIGTERM to remaining processes...
+[  141.902578] tgos-lab systemd-journald[775]: Journal stopped
++++ ok: held for 7 s, CtrlAltDelBurstAction=none: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 179184 bytes free in the firmware)
++++ ok: held for 7 s, CtrlAltDelBurstAction=none: TGOS does not call it a crash
+RESULT: FAIL (21 checks passed, 4 failed)

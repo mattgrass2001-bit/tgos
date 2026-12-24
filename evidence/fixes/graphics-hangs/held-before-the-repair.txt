@@ -1,0 +1,23 @@
+the-three-keys-on-a-second-keyboard: cases 12.2, D-290. VIRTUAL. 2026-12-24 01:06:27Z, seed 1798074349, 06b5682759653609018c48a9b601f2fa30e77ac4, as installed
+the PC runs sha256:ce1c4c093d266ade24b98204ca480c236b05cd238715c79e0be8acad0e51a37c: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g6be84dc on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: no key is pressed: ['end']
++++ ok: two of the keys are held on one keyboard and the third on another: ['built in 29 56', 'USB 111', 'end']
++++ ok: that restarts nothing: ['running']
++++ ok: no key is pressed any more: ['end']
++++ FAILED: all three are held on the second keyboard: ['USB 29 56', 'end']
++++ ok: it was pulled out with the keys down, and none counts as pressed: ['end']
++++ ok: that restarts nothing either: ['running']
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ FAILED: held for twelve seconds on the second keyboard they restart the PC in order:
+Journal stopped
+Forcibly rebooting: Ctrl-Alt-Del was pressed more than 7 times within 2s
+end
++++ FAILED: the change that waited for the restart is there: ['end']
++++ ok: after the keys: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 196208 bytes free in the firmware)
++++ ok: TGOS does not call it a crash
++++ ok: after the keys: no service is started again and again
+after the keys: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: after the keys (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: FAIL (12 checks passed, 3 failed)

@@ -1,0 +1,27 @@
+the-three-keys-on-a-second-keyboard: cases 12.2, D-290. VIRTUAL. 2026-12-24 02:20:04Z, seed 1798077442, d72bdc874ee9fcaa40e2966a00575f76354a32a2, as installed
+the PC runs sha256:27ddb9befb7d1afba0ea9349fe3c51b87e77a00ee2903c1bf5321654ddd14efa: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g6be84dc on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: no key is pressed: ['end']
++++ ok: two of the keys are held on one keyboard and the third on another: ['built in 29 56', 'USB 111', 'end']
++++ ok: that restarts nothing: ['running']
++++ ok: no key is pressed any more: ['end']
++++ ok: all three are held on the second keyboard: ['USB 29 56 111', 'end']
++++ ok: it was pulled out with the keys down, and none counts as pressed: ['end']
++++ ok: that restarts nothing either: ['running']
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ ok: held for twelve seconds on the second keyboard they restart the PC in order:
+Journal stopped
+Reached target shutdown.target - Shutdown.
+Reached target shutdown.target - System Shutdown.
+Reached target final.target - Late Shutdown Services.
+Reached target reboot.target - System Reboot.
+Journal stopped
+end
++++ ok: the change that waited for the restart is there: ['lab.keys=1', 'end']
++++ ok: after the keys: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 196208 bytes free in the firmware)
++++ ok: TGOS does not call it a crash
++++ ok: after the keys: no service is started again and again
+after the keys: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: after the keys (boot menu: *older | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:27ddb9befb7d1afba0ea9349fe3c51b87e77a00ee2903c1bf5321654ddd14efa greenboot_next_deployment_id=sha256:27ddb9befb7d1afba0ea9349fe3c51b87e77a00ee2903c1bf5321654ddd14efa boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (15 checks passed, 0 failed)
