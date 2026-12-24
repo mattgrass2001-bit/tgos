@@ -7133,6 +7133,51 @@ def a_start_without_warnings(v: Edge):
     v.verdict()
 
 
+THE_NAME = """. /usr/lib/os-release; case "$PRETTY_NAME" in *" pre-release "*) echo "TGOS $TGOS_VERSION pre-release";; *) echo "TGOS $TGOS_VERSION";; esac"""
+THE_GREETING = r"/usr/libexec/ublue-motd 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | tr -s ' \n' ' '"
+THE_ABOUT_PAGE = "grep -hE '^(Name|Variant)=' /etc/xdg/kcm-about-distrorc | paste -sd '|'"
+THE_NEWS = """curl -sfL -m 60 "$(sed -n 's/^rssFeed=//p' /usr/share/bazzite-updater/config.ini)" | grep -o '<title>TGOS [0-9.]*</title>' | head -3 | paste -sd ' '"""
+ANNOUNCEMENTS_IN_THE_UPDATER = (90, 170)                                                        # in its list at the left, with the window over the whole screen
+
+
+@case("KI-16 D-420", 15)
+def the_system_says_its_own_name(v: Edge):
+    """A person logs in for the first time. The window for the first steps, the greeting in a terminal, the page About this System and System Updater say TGOS, and that it is built on Bazzite; the updater's news
+    are TGOS's, from GitHub (D-420). The pictures are for a person to look at."""
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; "
+          "mkdir -p ~/.config/autostart && cp /etc/skel/.config/autostart/bazzite-portal.desktop ~/.config/autostart/")     # what a new account has; the lab's own is made without /etc/skel
+    v.off()
+    v.start(MOUSE)
+    type_the_password(v)
+    v.r.check(len(desktops_of(v, "tgos")) == 1, "the desktop is open")
+    wait(60)
+    v.r.say(v.image())
+    name = v.answer(THE_NAME)
+    v.r.check(v.yes("pgrep -u tgos -f '[y]afti_gtk.py' >/dev/null"), "the window for the first steps has opened by itself")
+    v.picture("own-name-first-login")
+    v.out("pkill -u tgos -f '[y]afti_gtk.py'")
+    greeting = v.answer(THE_GREETING)
+    v.r.check("Welcome to TGOS" in greeting and "Handbook of Bazzite, which TGOS is built on" in greeting and "Welcome to Bazzite" not in greeting, f"the greeting in a terminal: {greeting}")
+    shown = v.answer("/usr/libexec/bazzite-fetch-image")
+    v.r.check(shown.startswith(f"{name} ") or shown == name, f"`fastfetch` calls the image {shown!r}, and it is {name}")
+    about = v.answer(THE_ABOUT_PAGE)
+    v.r.check(about.startswith(f"Name=TGOS|Variant=Version {name.removeprefix('TGOS ')}, built on Bazzite "), f"the page About this System: {about}")
+    news = v.answer(THE_NEWS)
+    v.r.check(re.fullmatch(r"(<title>TGOS \d+\.\d+\.\d+</title> ?)+", news) is not None, f"GitHub answers with the versions of TGOS at the address of the updater's news: {news or 'nothing'}")
+    v.out("systemd-run --user --quiet --collect --unit=lab-about kcmshell6 kcm_about-distro")
+    wait(25)
+    v.picture("own-name-about-this-system")
+    v.out("systemctl --user stop lab-about; systemd-run --user --quiet --collect --unit=lab-updater bazzite-updater")
+    wait(25)
+    v.qmp("send-key", keys=[{"type": "qcode", "data": key} for key in ("meta_l", "pgup")])      # over the whole screen
+    wait(5)
+    v.click(*ANNOUNCEMENTS_IN_THE_UPDATER)
+    wait(15)
+    v.picture("own-name-the-updaters-news")
+    v.r.check(v.yes("systemctl --user is-active --quiet lab-updater"), "System Updater is open")
+    v.verdict()
+
+
 @case("1.9", 20)
 def a_start_without_a_monitor(v: Edge):
     """The PC is switched on without a monitor. Five minutes later one is connected: the login screen is on it, and the desktop opens. Then its cable is pulled for a minute."""
