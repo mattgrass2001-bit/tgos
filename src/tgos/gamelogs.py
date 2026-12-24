@@ -392,27 +392,38 @@ def installed(home: Path, app: str) -> Installed:
     out, problems = Installed(), []
     if not re.fullmatch(r"\d{1,20}", app):
         return out
-    for root in steam_roots(home):
-        for lib in library_folders(root, problems, home):
-            apps = steamapps_dir(lib)
-            if apps is None:
-                continue
-            if out.prefix is None and (apps / "compatdata" / app / "pfx").is_dir():
-                out.prefix = apps / "compatdata" / app / "pfx"
-            if out.folder is not None:
-                continue
-            try:
-                state = get_ci(read_vdf(apps / f"appmanifest_{app}.acf"), "AppState")
-            except VdfError:
-                continue
-            if not isinstance(state, dict):
-                continue
-            name, folder = get_ci(state, "name"), get_ci(state, "installdir")
-            out.name = clean(name, 120) if isinstance(name, str) else ""
-            if isinstance(folder, str) and folder and "/" not in folder and folder not in (".", "..") and (apps / "common" / folder).is_dir():
-                out.folder = apps / "common" / folder
+    def look(lib: Path) -> None:
+        apps = steamapps_dir(lib)
+        if apps is None:
+            return
+        if out.prefix is None and (apps / "compatdata" / app / "pfx").is_dir():
+            out.prefix = apps / "compatdata" / app / "pfx"
+        if out.folder is not None:
+            return
+        try:
+            state = get_ci(read_vdf(apps / f"appmanifest_{app}.acf"), "AppState")
+        except VdfError:
+            return
+        if not isinstance(state, dict):
+            return
+        name, folder = get_ci(state, "name"), get_ci(state, "installdir")
+        out.name = clean(name, 120) if isinstance(name, str) else ""
+        if isinstance(folder, str) and folder and "/" not in folder and folder not in (".", "..") and (apps / "common" / folder).is_dir():
+            out.folder = apps / "common" / folder
+
+    # First where Steam's own list has the game, and Steam's own folder. A library on a network drive that doesn't answer holds up whoever looks at it, so nobody does without a need.
+    roots = steam_roots(home)
+    for lib in dict.fromkeys(x for root in roots for x in (*(lib for lib, apps in _listed(root) if app in apps), root)):
+        look(lib)
     if not out.name and len(app) > 9:
         out.name = shortcut(home, app)
+        if out.name:
+            return out
+    if out.name and out.folder:
+        return out
+    for root in roots:
+        for lib in library_folders(root, problems, home):
+            look(lib)
     out.gone = not out.name and any(_on_a_lost_drive(root, app) for root in steam_roots(home))
     return out
 
@@ -434,7 +445,9 @@ def shortcut(home: Path, app: str) -> str:
     return ""
 
 
-def _on_a_lost_drive(root: Path, app: str) -> bool:
+def _listed(root: Path) -> list[tuple[Path, dict]]:
+    """Steam's list of its folders, each with the numbers of its games."""
+    out = []
     for f in (root / "steamapps/libraryfolders.vdf", root / "config/libraryfolders.vdf"):
         try:
             top = get_ci(read_vdf(f), "libraryfolders")
@@ -442,9 +455,13 @@ def _on_a_lost_drive(root: Path, app: str) -> bool:
             continue
         for lib in top.values() if isinstance(top, dict) else ():
             path, apps = (get_ci(lib, "path"), get_ci(lib, "apps")) if isinstance(lib, dict) else (None, None)
-            if isinstance(path, str) and path.startswith("/") and "\0" not in path and isinstance(apps, dict) and app in apps and steamapps_dir(Path(path)) is None:
-                return True
-    return False
+            if isinstance(path, str) and path.startswith("/") and "\0" not in path and isinstance(apps, dict):
+                out.append((Path(path), apps))
+    return out
+
+
+def _on_a_lost_drive(root: Path, app: str) -> bool:
+    return any(app in apps and steamapps_dir(lib) is None for lib, apps in _listed(root))
 
 
 # --- which anti-cheat a game brings ---------------------------------------------------------------------------------------------------------
@@ -812,6 +829,15 @@ def unit_gone(unit: str, ask=subprocess.run) -> bool:
     return r.returncode == 0 and not re.search(r"^ActiveState=(?!inactive|failed)", (r.stdout or "")[:8192], re.M)
 
 
+def unit_runs(unit: str, ask=subprocess.run) -> bool:
+    """Does it run, or one of a pattern? Not if systemd gives no answer."""
+    try:
+        r = ask(["systemctl", "--user", "show", "--property=ActiveState", "--", unit], capture_output=True, text=True, timeout=20, stdin=subprocess.DEVNULL, check=False)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+    return r.returncode == 0 and bool(re.search(r"^ActiveState=active$", (r.stdout or "")[:8192], re.M))
+
+
 @dataclass
 class UnitLine:
     """The start or the end of the unit of a game of Steam's, as the person's own systemd wrote it: that runs in init.scope."""
@@ -833,11 +859,16 @@ def unit_line(line: str | bytes) -> UnitLine | None:
     return UnitLine(m[0], m[1], int(at) / 1e6, kind == UNIT_USED) if m and kind in (UNIT_STARTED, UNIT_USED) and re.fullmatch(r"[0-9]{1,17}", at) else None
 
 
-def since_the_pc_started(at: float, uptime: Path = Path("/proc/uptime")) -> bool:
+def pc_started(uptime: Path = Path("/proc/uptime")) -> float | None:
     try:
-        return at > time.time() - float(uptime.read_text().split()[0])
+        return time.time() - float(uptime.read_text().split()[0])
     except (OSError, ValueError, IndexError):
-        return False
+        return None
+
+
+def since_the_pc_started(at: float, uptime: Path = Path("/proc/uptime")) -> bool:
+    began = pc_started(uptime)
+    return began is not None and at > began
 
 
 def seen_by_systemd(since: float, until: float, run=run_bounded, gone=unit_gone) -> list[Session]:

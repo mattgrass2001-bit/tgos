@@ -82,6 +82,7 @@ DISK_FULL = 10_000_000     # bytes that are free: then this is why a report coul
 MEMORY = 512 * 1024 * 1024
 CHECK_UNIT = "tgos-game-check@{}.service"
 INSTANCE = re.compile(r"(steam|epic)-([A-Za-z0-9_.]{1,80})-([0-9]{1,12})")
+WAITED = re.compile(r"waiting-[0-9]{1,12}")
 OLD_NEWS = 24 * 3600      # seconds: an end so long ago is no news, a log that came back with an old PC's folder for example
 OFF = 600                 # ... and one that seems so long ago when it has just been written comes from a log with another clock
 JOURNAL_AGAIN = 30        # seconds until the journal is asked once more, if it gave no answer
@@ -692,6 +693,10 @@ def _graphics(f: Facts, else_: str, more: list[str]) -> Why:
     s, g = f.session, f.graphics
     its = any(pid in s.pids for _, pid in g.named) and not s.flatpak
     restart, black = graphics.RESTART.split(". ", 1)
+    if g.last < s.start - 1:
+        return Why("graphics", "likely", closed(f, "the graphics card hasn't come back"),
+                   " ".join(x for x in (f"The graphics card stopped responding at {graphics.clock(g.at)}, before you started the game, and the driver couldn't restart it. {LIKELY}", f"{restart}.", else_) if x),
+                   graphics.seen(g, False), [black, *more, graphics.AGAIN, graphics.AFTER_AN_UPDATE], True, True)
     do = (f"{restart}." if not g.fine else "" if else_.endswith(USE_WINDOWS) else
           "Start it again: this can happen once in a while" + ("." if else_ else ", and you don't need to fix anything."))
     return Why("graphics", "recorded", closed(f, f"the graphics card {graphics.did(g)}"),
@@ -1044,7 +1049,18 @@ def stopped_card(s: Session, end: float | None, crashed: bool, run=gamelogs.run_
         hit = graphics.touches(g, set() if s.flatpak else s.pids)
         if hit or (hit is None and (not clean_end or end - g.last <= GRAPHICS_CLEAN)):
             return g, None, True
+    if (crashed or s.signal or s.exit_code) and s.lasted <= EARLY and (g := not_back(s, run)):
+        return g, None, True
     return None, mine[-1] if mine else None, rows is not None
+
+
+def not_back(s: Session, run=gamelogs.run_bounded) -> graphics.Stop | None:
+    """The graphics card had stopped before this start, and the driver couldn't bring it back: then nothing that draws can start until the PC is restarted."""
+    if not gamelogs.since_the_pc_started(s.start):
+        return None
+    stops = graphics.stops(gamelogs.pc_started() or s.start, s.start, run) or []
+    last = {g.device: g for g in stops}                          # of each card
+    return next((g for g in reversed(stops) if g is last[g.device] and g.state == "failed"), None)
 
 
 def epic_logs(home: Path) -> list[Path]:
@@ -1176,6 +1192,7 @@ class Watcher:
         self.missed = float("inf")                               # this program was started again: the games that ended from then on count as well. One that was told already isn't told twice (check)
         self.wrote: dict[str, float] = {}                        # by Steam's number of a game: when its log said last that the game has ended
         self.turns: dict[int, tuple[float, Session]] = {}          # by id(): the starts that run, each with its number among those that this watcher saw; 0 for one from before the login
+        self.there: dict[str, tuple[float, bool]] = {}             # by Steam's number of a game: when systemd was asked whether its unit runs, and the answer
         self.count = self.over = 0                               # the last number that was given, and the highest one of a start that has ended
 
     def look(self) -> None:
@@ -1225,8 +1242,16 @@ class Watcher:
         """The game that runs now, as far as the logs say: the last one that was started, since this login. Where a launcher died, its log has no end for its game; so a game that was
         started before one that has ended does not count. By the order in which the starts came, because the PC's clock can be corrected after the login."""
         logs = [log for _, log in self.steam.values()] + [log for _, log, _ in self.epic.values()]
-        s = max((s for log in logs for s in log.running.values() if s.launched and not s.setup), key=lambda s: self.turns[id(s)][0], default=None)
-        return s if s and self.turns[id(s)][0] > self.over else None
+        known = sorted((s for log in logs for s in log.running.values() if s.launched and not s.setup), key=lambda s: self.turns[id(s)][0], reverse=True)
+        return next((s for s in known if self.turns[id(s)][0] > self.over or self.turns[id(s)][0] and s.launcher == "steam" and not s.flatpak and self._there(s.app)), None)
+
+    def _there(self, app: str) -> bool:
+        """A second program of Steam's was started and closed while this one ran on: systemd knows."""
+        at, runs = self.there.get(app, (float("-inf"), False))
+        if time.monotonic() - at >= whyprogram.LOG_LATE:
+            runs = gamelogs.unit_runs(f"app-steam-app{app}-*.scope")
+            self.there[app] = time.monotonic(), runs
+        return runs
 
     def steams(self) -> list[str]:
         """The numbers of the games that Steam started since this watcher began, and that run by its log. Not those of Steam in a Flatpak, which makes no units."""
@@ -1308,6 +1333,9 @@ def watch(home: Path, ended=start_check, sleep=time.sleep, turns: int | None = N
     programs = whyprogram.Programs(ended, crashes, whyprogram.AT_LOGIN if first else whyprogram.ANEW)
     if first:
         ended(graphics.UNIT[1].format(at=int(time.time())))
+        with contextlib.suppress(OSError):
+            if any(_kept_in(home).iterdir()):
+                ended(f"waiting-{int(time.time())}")
     elif mark is not None:
         w.missed = w.born - whyprogram.ANEW
         w.born = min(w.born, _written(mark) or w.born)          # this program was started again: a game that began since the login still runs
@@ -1331,6 +1359,8 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
     m = graphics.INSTANCE.fullmatch(name)
     if m:
         return check_card(m, home, entries, tell, run)
+    if WAITED.fullmatch(name):
+        return kept(home)
     m = whyprogram.INSTANCE.fullmatch(name)
     if m:
         return whyprogram.check(m, home, tell, run, sleep=sleep)
@@ -1380,8 +1410,8 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
         return 0
     print(problems.as_text(p), flush=True)                       # the user's journal keeps it too; at once, because the notice waits for a click
     try:
-        problems.save(p, problems.user_dir(home))
-        if w.cause == "graphics":                                # what was saved about the same stop while the game ran: this report says it too, and how it ended
+        problems.save(p, problems.user_dir(home), sync=True)     # whatever ended the game can take the whole PC with it a moment later
+        if w.cause == "graphics" and f.graphics.last >= s.start - 1:                                # what was saved about the same stop while the game ran: this report says it too, and how it ended
             problems.remove(problems.user_dir(home), lambda x: x.kind == "graphics" and f.graphics.at - 1 <= problems.seconds(x.time) <= f.graphics.last + 1)
     except (OSError, ValueError) as exc:
         print(f"tgos why: the report couldn't be saved: {exc}", file=sys.stderr)
@@ -1400,7 +1430,47 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
                 tell(p)
                 told()
             else:
-                _tell_card(p, told, urgent=False, still=lambda: not started_again())
+                tell_or_keep(home, p, told, lambda: not started_again())
+    return 0
+
+
+def tell_or_keep(home: Path, p: Problem, on_sent=None, still=lambda: True, earlier: bool = False) -> None:
+    """The notice about a report. It can wait for hours behind a program that fills the screen. If the session ends meanwhile, the file about it is left, and the next login tells it (kept)."""
+    mark = _kept_in(home) / p.id
+    with contextlib.suppress(OSError):
+        mark.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        mark.touch(mode=0o600)
+
+    def done() -> None:
+        with contextlib.suppress(OSError):
+            mark.unlink(missing_ok=True)
+
+    def news() -> bool:
+        return still() or done() or False
+    _tell_card(p, lambda: (done(), on_sent and on_sent()), urgent=False, still=news, **({"earlier": True} if earlier else {}))
+
+
+def _kept_in(home: Path) -> Path:
+    return problems.user_dir(home).parent / "waiting"
+
+
+def kept(home: Path, tell=tell_or_keep) -> int:
+    """`tgos why --check waiting-TIME`, once per login: the newest notice that nobody saw because the session ended first, if it is news. The page Problems has the others."""
+    try:
+        files = {x.name: x for x in list(_kept_in(home).iterdir())[:1000]}
+    except OSError:
+        files = {}
+    news = [p for p in problems.read_folder(problems.user_dir(home), os.getuid())[0]
+            if p.id in files and -60 <= time.time() - (problems.seconds(p.time) or 0) < (whyprogram.STALE if p.kind == "program" else OLD_NEWS)] if files and notices_on(home) else []
+    newest = max(news, key=lambda p: p.time, default=None)
+    for name, file in files.items():
+        if newest is None or name != newest.id:
+            with contextlib.suppress(OSError):
+                file.unlink()
+    if newest is None:
+        print("No notice was left over from the last session.")
+    else:
+        tell(home, newest, earlier=True)
     return 0
 
 
@@ -1518,11 +1588,13 @@ def _body(p: Problem, before: str = "") -> str:
     return text + end
 
 
-def _tell_card(p: Problem, on_sent=None, urgent: bool = True, still=lambda: True) -> None:
-    """The notice about the card. The desktop may just be drawing itself anew, or not be ready after a login, so it is tried for a while, as long as it is `still` news."""
+def _tell_card(p: Problem, on_sent=None, urgent: bool = True, still=lambda: True, earlier: bool = False) -> None:
+    """The notice about the card. The desktop may just be drawing itself anew, or not be ready after a login, so it is tried for a while, as long as it is `still` news. EARLIER: it was in the session before, so it says when."""
     from .dashboard import notice
     at = problems.seconds(p.time)
-    what = notice.LoginNotice(p.title, _body(p), page="problems", on_screen=ON_SCREEN, urgent=urgent, late=_body(p, f"That was at {graphics.clock(at)}. ") if at else "")
+    yesterday = time.localtime(at)[:3] != time.localtime()[:3] and 0 <= time.time() - at < OLD_NEWS
+    late = _body(p, f"That was {'yesterday ' * yesterday}at {graphics.clock(at)}. ") if at else ""
+    what = notice.LoginNotice(p.title, earlier and late or _body(p), page="problems", on_screen=ON_SCREEN, urgent=urgent, late=late)
     for attempt in range(notice.TRIES):
         if (attempt and not still()) or notice.show(what, on_open=open_page, on_sent=on_sent, still=still):
             return

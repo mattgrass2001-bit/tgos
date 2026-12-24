@@ -3489,3 +3489,98 @@ def test_steam_names_its_games_in_a_new_way(pc, monkeypatch, capsys, units, runs
     if says:                                                     # an update of TGOS, or of Steam: the note goes
         W.names_are_known(pc.home, True)
         assert not W.names_mark(pc.home).exists() and W.NEW_NAMES not in why(monkeypatch, capsys, "--home", str(pc.home))[1].out
+
+
+# --- the second round of edge cases (E-815) -------------------------------------------------------------------------------------------------------------------------
+
+def test_a_library_on_a_network_drive_that_does_not_answer_holds_nothing_up(pc, monkeypatch):
+    """Whoever looks at such a folder waits until the server is back."""
+    share = pc.home / "share"
+    listed = lambda **apps: "".join(f'"{n}"\n{{\n"path" "{lib}"\n"apps"\n{{\n' + "".join(f'"{a}" "1"\n' for a in has) + "}\n}\n" for n, (lib, has) in enumerate(((share, apps["there"]), (pc.root, apps["here"]))))  # noqa: E731
+    (pc.root / "steamapps/libraryfolders.vdf").write_text('"libraryfolders"\n{\n' + listed(there=["9"], here=["5"]) + "}\n")
+    pc.game("5", "Zed")
+    (pc.root / "steamapps/compatdata/5/pfx").mkdir(parents=True)
+    looked, real = [], L.steamapps_dir
+
+    def look(folder):
+        looked.append(folder)
+        return None if folder == share else real(folder)
+    monkeypatch.setattr(L, "steamapps_dir", look)
+    assert L.installed(pc.home, "5") == L.Installed("Zed", pc.root / "steamapps/common/Zed", pc.root / "steamapps/compatdata/5/pfx", False) and share not in looked
+    assert L.installed(pc.home, "9").gone and share in looked                         # Steam's list has it there
+
+
+def left_over(pc, monkeypatch, tmp_path, kind="game_quit", age=600, still=lambda: True):
+    """A notice still waits behind a full screen when the session ends."""
+    at = time.time() - age
+    p = P.Problem(kind, P.make_id(("program/" if kind == "program" else "game/") + f"Zed{age}", int(at)), P.utc(at), f'"Zed" crashed {age}', "Start it again.")
+    P.save(p, P.user_dir(pc.home))
+
+    def end(*_a, still, **_k):
+        assert still()
+        raise SystemExit
+    with monkeypatch.context() as m, pytest.raises(SystemExit):
+        m.setattr(W, "_tell_card", end)
+        W.tell_or_keep(pc.home, p, still=still)
+    return p
+
+
+def next_login(pc, monkeypatch, seen=True):
+    """What the login hands over, and which notices come: (title, whether it says when that was)."""
+    handed, shown = [], []
+
+    def tell(p, on_sent, urgent, still, earlier=False):
+        assert still() and not urgent
+        shown.append((p.title, earlier))
+        if seen:
+            on_sent()
+    nothing = lambda: types.SimpleNamespace(rows=lambda: [], close=lambda: None, p=None)  # noqa: E731
+    with monkeypatch.context() as m:
+        m.setattr(W, "_tell_card", tell)
+        m.setenv("XDG_RUNTIME_DIR", str(pc.home / f"run{time.monotonic()}"))
+        W.watch(pc.home, handed.append, lambda _: None, 1, nothing(), nothing())
+        for name in handed:
+            if name.startswith("waiting-"):
+                assert W.check(name, pc.home) == 0
+    return shown
+
+
+def test_a_notice_that_waited_when_the_session_ended_comes_at_the_next_login(pc, monkeypatch, tmp_path):
+    left_over(pc, monkeypatch, tmp_path, age=900)
+    left_over(pc, monkeypatch, tmp_path, age=600)
+    assert next_login(pc, monkeypatch) == [('"Zed" crashed 600', True)]               # the newest one: the page Problems has both
+    assert next_login(pc, monkeypatch) == [] and len(P.read_all(pc.home)[0]) == 2
+
+
+@pytest.mark.parametrize("kind,age,told", [("game_quit", 23 * 3600, 1), ("game_quit", 25 * 3600, 0), ("program", 3000, 1), ("program", 4000, 0)])
+def test_how_old_such_a_notice_can_be(pc, monkeypatch, tmp_path, kind, age, told):
+    left_over(pc, monkeypatch, tmp_path, kind, age)
+    assert len(next_login(pc, monkeypatch)) == told and list((P.user_dir(pc.home).parent / "waiting").iterdir()) == []
+
+
+def test_such_a_notice_is_told_until_somebody_sees_it_and_not_if_notices_are_off(pc, monkeypatch, tmp_path):
+    left_over(pc, monkeypatch, tmp_path)
+    assert len(next_login(pc, monkeypatch, seen=False)) == 1 and len(next_login(pc, monkeypatch)) == 1 and next_login(pc, monkeypatch) == []
+    left_over(pc, monkeypatch, tmp_path)
+    W.set_notices(pc.home, False)
+    assert next_login(pc, monkeypatch) == []
+    W.set_notices(pc.home, True)
+    assert next_login(pc, monkeypatch) == []
+
+
+def test_a_notice_that_is_no_news_any_more_is_not_kept(pc, monkeypatch):
+    p = P.Problem("game_quit", P.make_id("game/Zed", int(time.time())), P.utc(time.time()), "t", "s")
+    monkeypatch.setattr(W, "_tell_card", lambda p, sent, urgent, still: still())
+    W.tell_or_keep(pc.home, p, still=lambda: False)
+    assert list((P.user_dir(pc.home).parent / "waiting").iterdir()) == []
+
+
+def test_such_a_notice_says_when_it_was(pc, monkeypatch):
+    from tgos.dashboard import notice
+    said = []
+    monkeypatch.setattr(notice, "show", lambda n, **_: said.append(n.body) or True)
+    noon = time.mktime((*time.localtime()[:3], 12, 0, 0, 0, 0, -1))
+    monkeypatch.setattr(W.time, "time", lambda: noon)
+    for at in (noon - 600, noon - 13 * 3600):
+        W._tell_card(P.Problem("game_quit", "x", P.utc(at), "t", "Start it again."), urgent=False, earlier=True)
+    assert said[0].startswith("That was at 11:50. Start it again.") and said[1].startswith("That was yesterday at 23:00. Start it again.")

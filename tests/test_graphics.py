@@ -1231,3 +1231,57 @@ def test_a_notice_that_waits_for_the_desktop_is_dropped_when_it_is_no_news(pc, m
 def test_the_units_say_what_they_do():
     watch = (REPO / "image/files/usr/lib/systemd/user/tgos-game-watch.service").read_text()
     assert "kernel's log" in watch and int(re.search(r"TasksMax=(\d+)", watch)[1]) >= 4
+
+
+# --- the second round of edge cases (E-815) -------------------------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("lines,back,code,lasted,told", [
+    (DEAD, [], 1, 9, True), (DEAD, [], 0, 9, False), (DEAD, [], 1, 4000, False), (WHOLE, [], 1, 9, False), (DEAD, WHOLE, 1, 9, False), ([NV + "79, GPU has fallen off the bus."], [], 1, 9, True)],
+    ids=["the card is gone", "the game ended well", "the game ran for an hour", "the card came back", "the card came back later", "NVIDIA"])
+def test_a_card_that_did_not_come_back_before_the_game_was_started(pc, monkeypatch, readable, lines, back, code, lasted, told):
+    """The player starts the game again, or another one, without a restart of the PC."""
+    monkeypatch.setattr(W.time, "time", lambda: T0 + lasted + 10.0)
+    monkeypatch.setattr(L, "pc_started", lambda *_: T0 - 5000.0)
+    pc.game("5", "Game X")
+    pc.ran("5", T0, lasted, code=code)
+    shown = []
+    assert W.check(f"steam-5-{T0}", pc.home, ENTRIES, lambda p, *_: shown.append(p), kernel(rows(lines, T0 - 400), rows(back, T0 - 200)), lambda _: None) == 0
+    assert any("the graphics card hasn't come back" in p.title for p in shown) == told
+    if told:
+        assert "Restart the PC before you play again." in shown[0].summary and f"stopped responding at {C.clock(T0 - 400)}, before you started the game" in shown[0].summary
+
+
+@pytest.mark.parametrize("first,flood", [(NV + "79, GPU has fallen off the bus.", "NVRM: nvAssertOkFailedNoLog: Assertion failed"), (AMD + "device lost from bus!", AMD + "[drm] *ERROR* failed to write reg 2890 wait reg 28a2")])
+@pytest.mark.parametrize("many", [1500, 2500, 9000])
+def test_a_card_that_is_gone_and_a_flood_of_its_driver(readable, first, flood, many):
+    run = kernel(rows([first], T0), rows([flood] * many, T0 + 1, step=0.01))
+    found = C.stops(T0 - 60, T0 + 200, run)
+    assert [(s.at, s.state) for s in found] == [(T0, "failed")] and len(run.asked) == 1 + (many > C.LINES)
+    assert all(re.search(C.OPENS, x) for x in (*DEAD, *WHOLE, *PART, NV + "79, x", NV + "154, x") if C.meaning(x) and C.meaning(x)[2] & {"begin", "ok", "lost", "open"})
+    assert not re.search(C.OPENS, flood)
+
+
+def test_a_program_that_runs_on_beside_one_that_was_closed_again(pc, monkeypatch):
+    """A second one of Steam's was started and closed. systemd knows that the first one still runs, so the watcher goes on listening for its graphics card."""
+    clock, asked, there = [1000.0], [], ["5"]
+    monkeypatch.setattr(W.time, "time", lambda: T0)
+    monkeypatch.setattr(W.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(L, "unit_runs", lambda unit: asked.append(unit) or any(unit == f"app-steam-app{x}-*.scope" for x in there))
+    w = W.Watcher(pc.home, lambda s: None)
+    begin = lambda app, at, pid: f'[{stamp(at)}] AppID {app} adding PID {pid} as a tracked process "x waitforexitandrun /x/{app}.exe"\n'  # noqa: E731
+    pc.log.write_text(begin(5, T0 + 10, 20) + begin(6, T0 + 20, 30))
+    w.look()
+    assert w.runs().app == "6" and asked == []
+    with pc.log.open("a") as f:
+        f.write(f"[{stamp(T0 + 30)}] AppID 6 no longer tracking PID 30, exit code 0\n[{stamp(T0 + 30)}] Remove 6 from running list\n")
+    w.look()
+    assert w.runs().app == "5" and w.runs().app == "5" and len(asked) == 1           # not at each look
+    there.clear()
+    clock[0] += 60
+    assert w.runs() is None
+
+
+@pytest.mark.parametrize("answer,runs", [("ActiveState=active\n", True), ("ActiveState=inactive\n\nActiveState=active\n", True), ("ActiveState=inactive\n", False), ("", False)])
+def test_whether_a_unit_runs(answer, runs):
+    say = lambda rc: lambda *a, **k: types.SimpleNamespace(returncode=rc, stdout=answer, stderr="")  # noqa: E731
+    assert L.unit_runs("x", say(0)) == runs and not L.unit_runs("x", say(1))

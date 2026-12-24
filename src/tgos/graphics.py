@@ -19,6 +19,7 @@ The lines are those of the drivers in the image's kernel (7.3.9: amdgpu, i915, x
 public reports, and so is NVIDIA's number 8; the number 109 stands in the strings of NVIDIA's firmware (evidence/fixes/graphics-hangs/README.md). None was seen on a PC with TGOS."""
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -178,7 +179,12 @@ def kernel_rows(since: float, until: float, run=gamelogs.run_bounded, notable: b
     if r.returncode not in (0, None):
         return None
     lines = r.stdout.splitlines()[:LINES]
-    return [x for x in map(row, lines if onwards else reversed(lines)) if x and since - 1 <= x.at <= until + 1]
+    found = [x for x in map(row, lines if onwards else reversed(lines)) if x and since - 1 <= x.at <= until + 1]
+    if len(lines) == LINES and not onwards and found:            # a card that is gone can write thousands of lines after the one that says so
+        with contextlib.suppress(OSError, ValueError, subprocess.SubprocessError):
+            r = ask(f"--lines=+{LINES}", f"--grep={OPENS}")
+            found = [x for x in map(row, r.stdout.splitlines()[:LINES]) if x and since - 1 <= x.at < found[0].at] + found
+    return found
 
 
 def meaning(text: str) -> tuple[str, str, set[str]] | None:
@@ -196,6 +202,10 @@ def meaning(text: str) -> tuple[str, str, set[str]] | None:
                 ("begin lost card all gone" if re.search(r"\bto 0x0*[1-9a-fA-F]", m[5]) else "") if n == XID_NEEDS else "")
         return ("nvidia", m[1].lower(), set(what.split())) if what else None
     return ("nvidia", "", {"screen"}) if NVIDIA_FLIP.search(text) else None
+
+
+# The words of all lines that say that a card stopped, was lost, or came back, for journalctl.
+OPENS = "|".join([*(p.pattern.lstrip("^") for rules in RULES.values() for p, _ in rules), rf"NVRM: Xid \([^)]*\): (?:{'|'.join(map(str, (*XID_ONE, *XID_ERROR, *XID_LOST, *XID_WAITS, XID_NEEDS)))}),"])
 
 
 def begins(text: str) -> bool:

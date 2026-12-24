@@ -1414,7 +1414,7 @@ def test_a_game_that_crashed_while_the_watcher_was_away(pc, monkeypatch, tmp_pat
     monkeypatch.setattr(W.time, "time", lambda: NOW + clock[0] - 100)
     pc.game("5", "Zed")
     pc.ran("5", start=int(NOW) - 920, lasted=900, code=139)
-    nothing = lambda: types.SimpleNamespace(rows=lambda: [], close=lambda: None)  # noqa: E731
+    nothing = Lines
     if again:
         W.watch(pc.home, lambda s: None, lambda _: None, 1, nothing(), nothing())
     if noted:

@@ -722,7 +722,7 @@ def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subp
     p, cause = report(all_, a, sources.local_boot_id() or "", leaving, len(all_) == 1 and len(days[lead.key]) >= ON_DAYS)
     print(problems.as_text(p), flush=True)
     try:
-        problems.save(p, problems.user_dir(home))
+        problems.save(p, problems.user_dir(home), sync=True)
         for name in filter(None, starts):                    # if the game's end is written down after all, its report takes the place of this one
             whygame._note(path, f"report-{name} {p.id}")
     except (OSError, ValueError) as exc:
@@ -743,7 +743,7 @@ def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subp
     def still() -> bool:
         """Of several notices that wait behind a full screen the last one is shown, and none after an hour: the page Problems has them all."""
         return time.time() - now < STALE and [at for at, what in whygame.told_lately(path) if what == "program"][-1:] == mine_
-    (tell or (lambda p, sent: whygame._tell_card(p, sent, urgent=False, still=still)))(p, lambda: a.card and graphics.note(home, a.card, "program"))
+    (tell or (lambda p, sent: whygame.tell_or_keep(home, p, sent, still)))(p, lambda: a.card and graphics.note(home, a.card, "program"))
     return 0
 
 

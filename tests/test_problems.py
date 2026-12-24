@@ -194,3 +194,17 @@ def test_what_cannot_be_read_is_named_from_both_folders(tmp_path):
     write(tmp_path / "sys", "{", name="roots")
     _found, bad = P.read_all(tmp_path, {}, tmp_path / "sys", ME)
     assert len(bad) == 2 and any("mine" in b for b in bad) and any("roots" in b for b in bad)
+
+
+def test_a_report_from_a_day_when_the_clock_was_ahead_is_not_the_newest_for_years(tmp_path):
+    folder = tmp_path / ".local/state/tgos/problems"
+    now, later = time.time(), time.time() + 3 * 365 * 86400
+    ahead = one(0, kind=next(iter(P.KINDS_OF_ROOT)), id=P.make_id("ahead", int(later)), time=P.utc(later))
+    for n, age in ((1, 3000), (2, 1000)):
+        P.save(one(n, id=P.make_id(f"n{n}", int(now - age)), time=P.utc(now - age)), folder)
+    file = write(tmp_path / "sys", ahead.to_json())
+    os.utime(file, (now - 2000, now - 2000))
+    order = lambda: [p.title for p in P.read_all(tmp_path, {}, tmp_path / "sys", ME)[0]]  # noqa: E731
+    assert order() == ["Report 2", "Report 0", "Report 1"]           # by the time at which its file was written
+    os.utime(file, (now + 9e6, now + 9e6))
+    assert order()[-1] == "Report 0"
