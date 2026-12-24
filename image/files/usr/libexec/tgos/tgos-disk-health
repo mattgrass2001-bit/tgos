@@ -479,7 +479,7 @@ def errors(sys_root: Path = Path("/sys"), env=os.environ, home: Path | None = No
     state, session = env.get("XDG_STATE_HOME", ""), Path(env.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}") / "tgos"
     places = [(Path(state) if state.startswith("/") else home / ".local/state") / "tgos/disk-errors.json", session / "disk-errors.json"]
     read_only(home, session)
-    known, found, shown, lost = _note(places[0]) | _note(places[1]), error_counts(sys_root), set(), 0
+    known, found, shown, lost = _note(places[0]) | _note(places[1]), error_counts(sys_root), {}, 0
     known = {k: n for k, n in known.items() if k not in found} | {k: n for k, n in known.items() if k in found}         # when the note gets too long, the disks that are not here go first
     if places[1].exists():
         _remember(places, known)                            # there may be room in the home folder again
@@ -492,12 +492,13 @@ def errors(sys_root: Path = Path("/sys"), env=os.environ, home: Path | None = No
         due = [k for k in grown if at - note.get(f"{k}_told", 0) >= TELL_AGAIN]
         taken = True
         if due:
-            title, body = about_errors(due[0], disks, seen is None, sys_root)
+            title, body = words = about_errors(due[0], disks, seen is None, sys_root)
             print(f"{NAME}: {title}: {counts}", file=sys.stderr)
             # It stays until it is closed, because the next login does not repeat it. A second file system or a second disk with the same words adds nothing.
-            taken = title in shown or not show([str(SHOW), "--urgency=normal", "--expire-time=0", "--icon=drive-harddisk", title, body], lambda: read_only(home, session))
+            if words not in shown:
+                shown[words] = not show([str(SHOW), "--urgency=normal", "--expire-time=0", "--icon=drive-harddisk", title, body], lambda: read_only(home, session))
+            taken = shown[words]
             note |= {f"{k}_told": int(now()) for k in grown if taken}
-            shown.add(title)
             lost |= not taken
         note |= {k: counts[k] for k in grown if taken}
         if note != seen and taken:                          # a first notice that nobody saw is still the first one the next time

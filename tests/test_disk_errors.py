@@ -196,7 +196,13 @@ def test_the_same_words_come_once_in_a_look(pc):
     btrfs(pc.root, on=("nvme0n1p1",), fs=FS.replace("1", "9"), read_errs=2)
     pc.counts(read_errs=2)
     btrfs(pc.root, on=(), devid=2, read_errs=3)
+    pc.works = False
+    assert len(pc.look()) == 1 and not pc.state.exists()                                       # nobody saw it: none of the three is noted as told
+    pc.works = True
     assert len(pc.look()) == 1 and pc.look() == [] and len(json.loads(pc.state.read_text())) == 3
+    pc.counts(read_errs=4)
+    btrfs(pc.root, on=("nvme0n1p1",), fs=FS.replace("1", "8"), read_errs=9)                    # new errors, and a file system that nobody has looked at: not the same words
+    assert sorted("a while ago" in body for _, body in pc.look(8 * DAY)) == [False, True]
 
 
 # --- which disk --------------------------------------------------------------------------------------------------------------------------------------------
