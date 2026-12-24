@@ -69,6 +69,7 @@ def set_advanced(home: Path, on: bool, env=os.environ) -> None:
 
 RESTART = "Restart into Protected Gaming Mode, the normal start of TGOS."
 GUIDE = f"{PROJECT}/blob/main/docs/install-and-recovery.md"
+MBR2GPT = "https://learn.microsoft.com/windows/deployment/mbr-to-gpt"
 RESTORE = ("The normal start of TGOS has lost a protection setting, and a restart alone doesn't bring it back. In Konsole, run `ujust tgos-restore-parameters`. "
            "Then restart.")
 RESTORE_IF = ("Restart the PC normally. If this comes back, the normal start of TGOS has lost a protection setting: in Konsole, run `ujust tgos-restore-parameters`. Then "
@@ -81,6 +82,11 @@ PRINTED = "Include what `sudo tgos status --json` prints in Konsole."
 AFTER = f"{START_AGAIN} If this comes back, a program may have changed the record after the start. Report it to TGOS. {PRINTED}"
 NO_RECORD = "TGOS can only check this once the problem with the record of the PC's start is fixed."
 NO_CHIP = "TGOS can only check this once the security chip (TPM) works."                  # ... when that is the reason why there is no record
+OLD_START = ("This PC started the old way, which the BIOS settings call CSM or Legacy. Secure Boot needs the new way, UEFI, and a TGOS that was installed the old way can't start with it. So TGOS has to be "
+             "installed again. First save your files on another disk, those of Windows too. If a Windows on this PC was installed the old way as well, leave CSM on for now: that Windows doesn't start without "
+             f"it. If it has a disk of its own, convert it with Microsoft's tool mbr2gpt. Microsoft shows how: {MBR2GPT}. If it's on the same disk as TGOS, the tool refuses: change nothing, and ask for help "
+             f"first at {PROJECT}/issues. If there's no such Windows, or once it's converted, turn off CSM in the BIOS settings, start the PC from your TGOS stick and choose its entry with UEFI in its name. "
+             f"The guide shows how to install: {GUIDE}#2-install-from-the-iso")
 BOOT_ORDER = "Restart. If this comes back, run `sudo bootupctl update` in Konsole, and make sure in the BIOS settings that TGOS comes first in the boot order."
 
 ENFORCE = "The PC's firmware has to enforce it."
@@ -112,6 +118,8 @@ SENTENCES = {
                                     "`grep -l E /sys/module/*/taint` names such a driver while it's loaded. Remove it, or the program that loads it. Then restart.",
     REMEDIATION["secureboot"]: "In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with "
                                "Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.",
+    REMEDIATION["bios_start"]: OLD_START,
+    REMEDIATION["bios_start_too"]: OLD_START,                        # the same words, so that the page says "same step as above"
     REMEDIATION["pk_test_key"]: "The main key of this PC's Secure Boot is a test key that's publicly known. With it, someone who has administrator rights on this PC could add Secure Boot "
                                 "keys of their own. Install the newest BIOS from the board's maker, or ask the maker for one that replaces this key. Until then the result stays the same: TGOS would notice a start with a key like that.",
     REMEDIATION["tpm"]: "Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.",

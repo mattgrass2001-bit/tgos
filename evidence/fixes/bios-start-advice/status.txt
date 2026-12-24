@@ -1,0 +1,25 @@
+# 2026-12-24, in the unpacked base 45.20261221, on a machine without /sys/firmware/efi, without a TPM and without a record of its start.
+# From the output of tgos status --json: the two checks that sent a person to the UEFI settings, and what differs in the rest.
+
+== before (dev, ae80e48f)
+MB-1 fail
+  what to do: The system has no measurement log of this start (without root it cannot be read: run tgos status with sudo). If this kernel was started by kexec, a fast restart that leaves the firmware out, restart the PC fully. Otherwise the firmware hands over no log: check that the TPM is enabled in firmware setup and that the PC starts in UEFI mode, not CSM or legacy, then update the firmware. If Windows with BitLocker is on this PC, have its recovery key ready first.
+SB-1 fail
+  what to do: Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS and Bazzite start with Secure Boot on only if their kernel key is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen. If Windows with BitLocker is on this PC, have its recovery key ready first.
+
+== now
+MB-1 fail
+  what to do: This PC started the old BIOS way (CSM, also called Legacy): see SB-1.
+SB-1 fail
+  what to do: This PC started the old BIOS way (CSM, also called Legacy). Secure Boot needs a start by UEFI, and a TGOS that was installed the old way cannot start by UEFI: it has to be installed again. First save your files on another disk, those of Windows too. If a Windows on this PC was installed the old way as well, leave CSM on for now: that Windows does not start without it. On a disk of its own, convert it with Microsoft's mbr2gpt: https://learn.microsoft.com/windows/deployment/mbr-to-gpt. On the same disk as TGOS, mbr2gpt refuses: change nothing, and ask the TGOS project for help first. If there is no such Windows, or once it is converted, turn CSM off in firmware setup, start the PC from the TGOS stick through the entry with UEFI in its name, and install TGOS again. If Windows with BitLocker is on this PC, have its recovery key ready first.
+
+== what differs between the two outputs
+keys of the output with another value: checks
+MB-1: remediation
+SB-1: remediation
+the verdict is the same: True
+
+== switch-from-bazzite.py --dry-run now, on the same machine with an empty /run/ostree-booted, so that it looks like a system of Bazzite's kind
+Stop: This PC started the old BIOS way (CSM, also called Legacy), without UEFI. TGOS would keep that start, and Secure Boot, which anti-cheats ask for, only works with UEFI. No setting changes that later: TGOS has to be installed from its USB stick instead, in place of this Bazzite (guide, section 2). First save your files on another disk, those of Windows too. If a Windows on this PC was installed the old way as well, leave CSM on for now: that Windows does not start without it. On a disk of its own, convert it with Microsoft's mbr2gpt: https://learn.microsoft.com/windows/deployment/mbr-to-gpt. On the same disk as this Bazzite, mbr2gpt refuses: change nothing, and ask for help first at https://github.com/mattgrass2001-bit/tgos/issues. If there is no such Windows, or once it is converted, turn CSM off in the BIOS settings, and start the PC from the stick through the entry with UEFI in its name.
+Nothing was changed.
+exit status 1

@@ -292,6 +292,7 @@ def _run(state: Path, argv: list[str]) -> int:
         collectors.EVENTLOG, collectors.MOK_DIR = doc["log"], doc["mok"]
         collectors.collect_local_measured_boot.__defaults__ = (doc["log"], doc["ima"])
         collectors.collect_runtime, collectors.read_pcrs_sysfs = runtime, pcrs
+        collectors.started_by_uefi = lambda root="/": True                           # the simulated PC, not the one that runs the tests
         agent.read_ima_log.__defaults__ = (doc["ima"],)
         agent.current_boot_id = lambda: doc["boot_id"]
         ima.MEASUREMENTS = doc["ima"]

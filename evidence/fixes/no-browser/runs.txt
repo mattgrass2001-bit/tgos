@@ -1,0 +1,81 @@
+# tools/run.sh on the unpacked base 45.20261221 (Xvfb, 2x where nothing else stands), with a system bus and the desktop's two portals. Lines of the programs' own logs are left out.
+# "other windows" and "windows at the end": windows on the screen that are not the dashboard's, after the press and after the dashboard was closed.
+
+== the code before this change, page Updates (SEEN=7000 SCALE=1; picture before-kde.png)
+GTK 4.24, libadwaita 1.10; https opens with None, appstream with io.github.kolunmi.Bazaar.desktop
+pressed with the mouse: LinkButton https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.10
+the window says: None
+other windows: ['Choose Application']
+a browser was started with: None
+windows at the end:
+
+== the code before this change, a link in a text (SEEN=7000 SCALE=1)
+GTK 4.24, libadwaita 1.10; https opens with None, appstream with io.github.kolunmi.Bazaar.desktop
+pressed with the mouse: Label https://aka.ms/myrecoverykey
+the window says: None
+other windows: ['Choose Application']
+a browser was started with: None
+windows at the end:
+
+== another program's link: xdg-open https://docs.bazzite.gg (NET=1). Kate shows the page's source: "<!DOCTYPE html><html lang=..."
+windows at the end: Untitled  — Kate
+
+== now, page Updates (picture updates.png)
+GTK 4.24, libadwaita 1.10; https opens with None, appstream with io.github.kolunmi.Bazaar.desktop
+pressed with the mouse: LinkButton https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.10
+the window says: ['This PC has no web browser yet', 'You need one to open this page. To get Firefox, press "Get Firefox", then Install in the app store.\n\nYou can also open the page on your phone. This is its address:', 'https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.10']
+other windows: []
+after 'Get Firefox': None | the program was started: 31420 /usr/bin/bazaar-daemon appstream://org.mozilla.firefox
+31421 /usr/bin/bazaar appstream://org.mozilla.firefox
+a browser was started with: None
+windows at the end: Bazaar
+
+== now, a link in a text
+GTK 4.24, libadwaita 1.10; https opens with None, appstream with io.github.kolunmi.Bazaar.desktop
+pressed with the mouse: Label https://aka.ms/myrecoverykey
+the window says: ['This PC has no web browser yet', 'You need one to open this page. To get Firefox, press "Get Firefox", then Install in the app store.\n\nYou can also open the page on your phone. This is its address:', 'https://aka.ms/myrecoverykey']
+other windows: []
+after 'Get Firefox': None | the program was started: 1778 /usr/bin/bazaar-daemon appstream://org.mozilla.firefox
+1782 /usr/bin/bazaar appstream://org.mozilla.firefox
+a browser was started with: None
+windows at the end: Bazaar
+
+== now, a link in the subtitle of a row (ROW=1, a saved result with an advice that says "report it to TGOS")
+GTK 4.24, libadwaita 1.10; https opens with None, appstream with io.github.kolunmi.Bazaar.desktop
+pressed with the mouse: Label in the row 'Reporting it' https://github.com/mattgrass2001-bit/tgos/issues
+the window says: ['This PC has no web browser yet', 'You need one to open this page. To get Firefox, press "Get Firefox", then Install in the app store.\n\nYou can also open the page on your phone. This is its address:', 'https://github.com/mattgrass2001-bit/tgos/issues']
+other windows: []
+after 'Get Firefox': None | the program was started: 16739 /usr/bin/bazaar-daemon appstream://org.mozilla.firefox
+16747 /usr/bin/bazaar appstream://org.mozilla.firefox
+a browser was started with: None
+windows at the end: Bazaar
+
+== now, with a network, two minutes later (NET=1 STAY=100000 LATER=30 SCALE=1; picture store.png, its upper part)
+GTK 4.24, libadwaita 1.10; https opens with None, appstream with io.github.kolunmi.Bazaar.desktop
+pressed with the mouse: LinkButton https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.10
+the window says: ['This PC has no web browser yet', 'You need one to open this page. To get Firefox, press "Get Firefox", then Install in the app store.\n\nYou can also open the page on your phone. This is its address:', 'https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.10']
+other windows: []
+after 'Get Firefox': None | the program was started: 25390 /usr/bin/bazaar-daemon appstream://org.mozilla.firefox
+25391 /usr/bin/bazaar appstream://org.mozilla.firefox
+a browser was started with: None
+windows at the end: Bazaar — Firefox
+
+== now, with a program for https, page Updates (BROWSER=1)
+GTK 4.24, libadwaita 1.10; https opens with org.mozilla.firefox.desktop, appstream with io.github.kolunmi.Bazaar.desktop
+pressed with the mouse: LinkButton https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.10
+the window says: None
+other windows: []
+a browser was started with: https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.10
+windows at the end:
+
+== now, with a program for https, a link in a text (BROWSER=1)
+GTK 4.24, libadwaita 1.10; https opens with org.mozilla.firefox.desktop, appstream with io.github.kolunmi.Bazaar.desktop
+pressed with the mouse: Label https://aka.ms/myrecoverykey
+the window says: None
+other windows: []
+a browser was started with: https://aka.ms/myrecoverykey
+windows at the end:
+
+== a browser that is installed while the program runs (Gio alone)
+before the installation: https opens with None
+the same program, 2 seconds after it: https opens with org.mozilla.firefox.desktop

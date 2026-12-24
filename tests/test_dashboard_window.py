@@ -75,6 +75,11 @@ class Thing(metaclass=Meta):
             return None
         return call
 
+    def get_first_child(self):
+        return None                                    # the real widgets have inner ones; a test that needs one puts it there
+
+    get_next_sibling = get_first_child
+
     def reads_markup(self, call):
         """Does GTK read the text of this call as markup? Then a person sees neither its tags nor its &amp; signs; without markup both stand on the page."""
         return call == "set_markup" or type(self).__name__ == "PreferencesGroup" or [a for n, a in self.calls if n == "set_use_markup"][-1:] == [(True,)]
@@ -1356,11 +1361,11 @@ def test_a_command_in_the_steps_of_a_report_is_marked(screen, home):
 
 def test_a_command_in_a_text_is_marked_and_the_rest_is_plain_text(app):
     assert app.marked("run `a --b=<c>` & `x`, not `\n`") == "run <tt>a --b=&lt;c&gt;</tt> &amp; <tt>x</tt>, not `\n`"
-    for there in ("https://aka.ms/myrecoverykey", f"{app.simple.GUIDE}#73-removing", f"{app.upd.PROJECT}/issues"):                              # a link ends before the sentence does
+    for there in ("https://aka.ms/myrecoverykey", app.simple.MBR2GPT, f"{app.simple.GUIDE}#73-removing", f"{app.upd.PROJECT}/issues"):                              # a link ends before the sentence does
         assert app.marked(f"(at {there}).") == f'(at <a href="{there}">{there}</a>).'
     # a saved report can hold any address, also behind a sentence that TGOS knows
     for other in ("https://example.com/x", "https://aka.ms.example.com/x", "https://aka.ms/other", "https://aka.ms/myrecoverykey/../other", "https://aka.ms/myrecoverykey?x", f"{app.simple.GUIDE}/../../x",
-                  f"{app.simple.GUIDE}#a/../x", f"{app.upd.PROJECT}/../../evil/x", app.upd.PROJECT, f"{app.upd.PROJECT}/issues/new?body=x", f"{app.upd.PROJECT}/issues/../../../evil"):
+                  f"{app.simple.MBR2GPT}/../x", f"{app.simple.GUIDE}#a/../x", f"{app.upd.PROJECT}/../../evil/x", app.upd.PROJECT, f"{app.upd.PROJECT}/issues/new?body=x", f"{app.upd.PROJECT}/issues/../../../evil"):
         assert "<a" not in app.marked(f"see {other} now"), other
 
 
@@ -1368,3 +1373,91 @@ def test_signs_in_a_title_are_text(app, screen, measured):
     s = screen("--page", "overview")
     for made in (s.win.item_row, s.win.finding_row):
         assert made(app.simple.Item("warn", "A < B & C", "`x` & <y>")).text()[:2] == ["A < B & C", "A < B & C" if made == s.win.finding_row else "x & <y>"]
+
+
+# --- links on a PC without a web browser (IN-06) ------------------------------------------------------------------------------------------------
+
+@pytest.fixture
+def links(app, monkeypatch):
+    """What a press on a link does. `press(widget, address)` answers what GTK is told: True ends it there, False lets GTK open the page as always."""
+    def make(win, browser=None, store=True):
+        opened = []
+
+        def launch(uri, _context):
+            if not store:
+                raise app.GLib.Error()
+            opened.append(uri)
+        monkeypatch.setattr(app.Gio.AppInfo, "get_default_for_uri_scheme", lambda scheme: browser if scheme == "https" else "the store", raising=False)
+        monkeypatch.setattr(app.Gio.AppInfo, "launch_default_for_uri", launch, raising=False)
+        for kind in (app.Gtk.LinkButton, app.Gtk.Label):
+            monkeypatch.setattr(kind, "get_root", lambda _w: win, raising=False)
+        monkeypatch.setattr(app.Gtk.LinkButton, "get_uri", lambda b: b.args[0], raising=False)
+        return opened
+    return make
+
+
+def press(widget, *address):
+    return widget.handlers["activate-link"](widget, *address)             # a button's signal has no address, the one of a text has
+
+
+def those(widget, kind):
+    return [w for c in widget.children if isinstance(c, Thing) for w in ([c] if type(c).__name__ == kind else []) + those(c, kind)]
+
+
+@pytest.mark.parametrize("doc", [{}, {"format": "another"}], ids=["read", "not read"])
+def test_without_a_browser_a_link_of_the_updates_page_says_so_and_offers_firefox(app, screen, links, doc):
+    s = screen(**doc)
+    opened, buttons = links(s.win), those(s.win.page_content["updates"], "LinkButton")
+    assert [b.args[0] for b in buttons] == [*([s.win.updates.release_url] if not doc else []), upd.HELP_URL]
+    for b in buttons:
+        assert press(b) is True and s.dialog.said() == app.NO_BROWSER and s.dialog.answers() == {"close": "Not now", "get": "Get Firefox"}
+        assert [w.text() for n, (w, *_) in s.dialog.calls if n == "set_extra_child"] == [[b.args[0]]]                    # the whole address, for a phone
+        s.dialog.answer("close")
+        assert s.dialog is None and opened == []
+        press(b)
+        s.dialog.answer("get")
+        assert opened == ["appstream://org.mozilla.firefox"] and s.dialog is None
+        opened.clear()
+    assert s.ran == [upd.STATUS_COMMAND]                               # nothing is installed by the dashboard: that is a press in the store
+
+
+def test_with_a_browser_every_link_opens_as_always(screen, links):
+    s = screen()
+    opened = links(s.win, browser="a browser")
+    assert [press(b) for b in those(s.win.page_content["updates"], "LinkButton")] == [False, False] and s.dialog is None and opened == []
+
+
+def test_a_link_in_a_text_does_the_same(app, screen, links, monkeypatch):
+    s, address = screen(), "https://aka.ms/myrecoverykey"
+    opened, inner, title, box = links(s.win), app.Gtk.Label(), app.Gtk.Label(), app.Gtk.Box()
+    monkeypatch.setattr(app.Adw.ActionRow, "get_first_child", lambda _row: app.Gtk.Image(), raising=False)          # libadwaita keeps the label of a row's subtitle to itself: behind the
+    monkeypatch.setattr(app.Gtk.Image, "get_next_sibling", lambda _image: box, raising=False)                       # icon there is a box with the title, and then the subtitle
+    box.get_first_child, title.get_next_sibling = lambda: title, lambda: inner
+    app.help_group([("The key", app.simple.BITLOCKER)])
+    of_help = inner.handlers.pop("activate-link")
+    s.win.item_row(app.simple.Item("warn", "A title", app.simple.BITLOCKER))
+    of_note = inner.handlers.pop("activate-link")
+    whole = app.note_card("warn", app.simple.BITLOCKER)
+    in_text = [w for w in those(whole, "Label") if "activate-link" in w.handlers]
+    assert len(in_text) == 1 and f'<a href="{address}">' in dict(in_text[0].calls)["set_markup"][0]
+    for pressed in (of_help, of_note, in_text[0].handlers["activate-link"]):
+        assert pressed(inner, address) is True and s.dialog.said() == app.NO_BROWSER
+        s.dialog.answer("close")
+    links(s.win, browser="a browser")
+    assert in_text[0].handlers["activate-link"](inner, address) is False and s.dialog is None and opened == []
+
+
+def test_a_store_that_does_not_open_is_said_too(app, screen, links):
+    s = screen()
+    links(s.win, store=False)
+    press(those(s.win.page_content["updates"], "LinkButton")[0])
+    s.dialog.answer("get")
+    assert s.dialog.said() == app.NO_STORE and s.dialog.answers() == {"ok": "OK"}
+
+
+def test_no_link_of_the_dashboard_leaves_the_way_that_looks_for_a_browser():
+    """A new place with a link has to go through with_links() too. Otherwise KDE asks which program should open the address, and offers none that can."""
+    source = (REPO / "src/tgos/dashboard/app.py").read_text()
+    assert source.count("Gtk.LinkButton.new") == source.count("with_links(Gtk.LinkButton.new") == 2
+    assert source.count("set_subtitle(marked(") == source.count("(with_links(row))") + source.count("return with_links(row)") == 2
+    assert not re.findall(r"set_markup\(marked|show_uri|UriLauncher", source)

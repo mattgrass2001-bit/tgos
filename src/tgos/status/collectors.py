@@ -70,6 +70,11 @@ def _efivar_u8(name: str, guid: str = EFI_GLOBAL) -> int | None:
     return raw[4] if raw and len(raw) >= 5 else None
 
 
+def started_by_uefi(root: str = "/") -> bool:
+    """The kernel makes this folder at every start by UEFI, whatever the firmware's variables say. Only for the advice of `tgos status` (checks.without_uefi)."""
+    return os.path.isdir(os.path.join(root, "sys/firmware/efi"))
+
+
 def detect_virtualization() -> str:
     """systemd-detect-virt's answer: on bare metal it prints 'none' and exits 1, in a VM or container it prints what it
     found and exits 0. When its detection fails it prints nothing and exits 1 (audit L-4): that, any other output, and a

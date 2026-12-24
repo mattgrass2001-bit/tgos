@@ -12,7 +12,7 @@ What it does, in this order, and nothing else:
      (`mokutil`), and whether the account that called sudo has a password.
   2. It stops, with the reason, if TGOS cannot follow from here: another variant than Bazzite's KDE desktop (`bazzite`) or its
      image for NVIDIA's open driver (`bazzite-nvidia-open`); a Bazzite on a newer Fedora than TGOS, or versions it cannot read;
-     a PC that already follows TGOS; a /etc/containers/policy.json that is missing, not valid, or accepts every image by default
+     a PC that started the old BIOS way, without UEFI; a PC that already follows TGOS; a /etc/containers/policy.json that is missing, not valid, or accepts every image by default
      (`bootc switch --enforce-container-sigpolicy` refuses that). It names local rpm-ostree changes (packages from
      `rpm-ostree install`, overrides, initramfs settings such as `ujust setup-luks-tpm-unlock`), also one loaded for the next
      start: `bootc switch` writes a new origin with nothing but the image, so they are not taken along.
@@ -77,6 +77,13 @@ OTHER_VARIANTS = (("-deck", "the handheld variant: handhelds are not a target of
                   ("-gnome", "the GNOME variant: TGOS is built on Bazzite's KDE desktop only"),
                   ("-nvidia", "the image for NVIDIA's closed driver: TGOS has an image only for NVIDIA's open driver; switch to "
                               "ghcr.io/ublue-os/bazzite-nvidia-open:stable first"))
+
+NO_UEFI = ("This PC started the old BIOS way (CSM, also called Legacy), without UEFI. TGOS would keep that start, and Secure Boot, which anti-cheats ask for, only works with UEFI. No setting changes "
+           "that later: TGOS has to be installed from its USB stick instead, in place of this Bazzite (guide, section 2). First save your files on another disk, those of Windows too. If a Windows on this PC "
+           "was installed the old way as well, leave CSM on for now: that Windows does not start without it. On a disk of its own, convert it with Microsoft's mbr2gpt: "
+           "https://learn.microsoft.com/windows/deployment/mbr-to-gpt. On the same disk as this Bazzite, mbr2gpt refuses: change nothing, and ask for help first at "
+           "https://github.com/mattgrass2001-bit/tgos/issues. If there is no such Windows, or once it is converted, turn CSM off in the BIOS settings, and start the PC from the stick through the entry "
+           "with UEFI in its name.")
 
 
 def log(msg: str = "") -> None:
@@ -286,6 +293,10 @@ def main(argv: list[str] | None = None, runner=run, ask=input, root: Path = Path
     if not (root / "run/ostree-booted").exists():
         log("This is not a Bazzite, or another system of its kind (no /run/ostree-booted). Nothing was changed.")
         return 2
+    if not (root / "sys/firmware/efi").is_dir():
+        log(f"Stop: {NO_UEFI}")
+        log("Nothing was changed.")
+        return 1
     try:
         bootc, rpm, published, sb_state, enrolled, pw = look(runner)
     except (OSError, subprocess.SubprocessError, json.JSONDecodeError) as exc:

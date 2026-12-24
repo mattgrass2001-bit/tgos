@@ -200,6 +200,7 @@ class PC:
         self.root, self.calls, self.at_switch, self.switch_raises = tmp, [], None, switch_raises
         (tmp / "run").mkdir()
         (tmp / "run/ostree-booted").write_text("")
+        (tmp / "sys/firmware/efi").mkdir(parents=True)
         (tmp / "etc/containers").mkdir(parents=True)
         (tmp / "etc/containers/policy.json").write_text(json.dumps(BAZZITE, indent=4) if policy is None else policy)
         (tmp / "etc/containers/policy.json").chmod(0o644)
@@ -293,6 +294,20 @@ def test_nothing_is_changed_without_a_yes_in_a_dry_run_or_when_tgos_cannot_follo
         assert sw.main(argv, pc, answer, d) == code, (argv, kwargs)
         assert pc.switched() == [] and {f: (d / f).read_bytes() for f in pc.files()} == before, (argv, kwargs)
     assert "Nothing was changed" in capsys.readouterr().out
+
+
+def test_a_pc_that_started_without_uefi_is_stopped_before_anything_else(tmp_path, root, capsys):
+    """IN-12: TGOS would go on starting the BIOS way there, and could never have Secure Boot. "Turn Secure Boot on" would be wrong advice."""
+    pc = PC(tmp_path, sb="EFI variables are not supported on this system")
+    (tmp_path / "sys/firmware/efi").rmdir()
+    before = {f: (tmp_path / f).read_bytes() for f in pc.files()}
+    for argv in ([], ["--dry-run"], ["--yes"]):
+        assert sw.main(argv, pc, lambda q: pytest.fail("asked"), tmp_path) == 1
+        assert capsys.readouterr().out.splitlines() == [f"Stop: {sw.NO_UEFI}", "Nothing was changed."]
+    assert pc.calls == [] and {f: (tmp_path / f).read_bytes() for f in pc.files()} == before
+    says = [sw.NO_UEFI.index(x) for x in ("save your files on another disk", "leave CSM on for now", "On a disk of its own", "/mbr-to-gpt", "On the same disk as this Bazzite, mbr2gpt refuses: change nothing",
+                                          "turn CSM off", "the entry with UEFI in its name")]
+    assert says == sorted(says)                                      # in the order of the steps: a conversion can't be undone, and Windows doesn't start without CSM
 
 
 def test_no_switch_when_the_rule_could_not_be_written(tmp_path, root, capsys):

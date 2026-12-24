@@ -115,7 +115,7 @@ def describe_last_attestation(att: dict, pinned_key: str | None, boot_id: str | 
 
 
 def cmd_status(args) -> int:
-    from .policy.checks import eac_v2_verdict, evaluate
+    from .policy.checks import eac_v2_verdict, evaluate, without_uefi
     from .policy.wellknown import WellKnownKeys
     from .status import boardinfo, collectors, sbcerts, tpminfo, tpmrefcode
 
@@ -127,6 +127,8 @@ def cmd_status(args) -> int:
     rt = collectors.collect_runtime()
     local = collectors.collect_local_measured_boot()
     checks = evaluate(local.measured, rt, WellKnownKeys.load(), local.context)
+    if not collectors.started_by_uefi():
+        without_uefi(checks)
     verdict = eac_v2_verdict(checks)
     tpm = tpminfo.read_linux(rt.virtualization)   # shown only: never part of a check, the verdict or the exit code (D-047)
     board = boardinfo.read_linux(rt.virtualization)   # the same (D-048)
