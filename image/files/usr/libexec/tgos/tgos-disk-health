@@ -441,7 +441,7 @@ def _remember(places: list[Path], doc: dict) -> None:
         new = place.with_name(f"{place.name}.new")
         try:
             place.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-            new.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
+            new.write_text(json.dumps(doc, indent=1) + "\n")
             os.replace(new, place)
         except OSError as e:
             print(f"{NAME}: {place.name} not written: {e.strerror or e}", file=sys.stderr)
@@ -479,12 +479,14 @@ def errors(sys_root: Path = Path("/sys"), env=os.environ, home: Path | None = No
     state, session = env.get("XDG_STATE_HOME", ""), Path(env.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}") / "tgos"
     places = [(Path(state) if state.startswith("/") else home / ".local/state") / "tgos/disk-errors.json", session / "disk-errors.json"]
     read_only(home, session)
-    known = _note(places[0]) | _note(places[1])
-    lost = 0
-    for key, (disks, counts) in error_counts(sys_root).items():
+    known, found, shown, lost = _note(places[0]) | _note(places[1]), error_counts(sys_root), set(), 0
+    known = {k: n for k, n in known.items() if k not in found} | {k: n for k, n in known.items() if k in found}         # when the note gets too long, the disks that are not here go first
+    if places[1].exists():
+        _remember(places, known)                            # there may be room in the home folder again
+    for key, (disks, counts) in found.items():
         seen, at = known.get(key), int(now())
         before = seen or {}
-        note = {k: min(before.get(k, 0), n) for k, n in counts.items()}                 # fewer than before: somebody set the counts back
+        note = {k: min(before.get(k, 0), n) for k, n in counts.items()}                 # fewer than before: a start without the last ones, which btrfs had not saved, or somebody set them back
         note |= {t: before[t] for k in counts if counts[k] >= before.get(k, 0) and 0 < before.get(t := f"{k}_told", 0) <= at}      # the week is over then too
         grown = [k for k in counts if counts[k] > note[k]]
         due = [k for k in grown if at - note.get(f"{k}_told", 0) >= TELL_AGAIN]
@@ -492,14 +494,14 @@ def errors(sys_root: Path = Path("/sys"), env=os.environ, home: Path | None = No
         if due:
             title, body = about_errors(due[0], disks, seen is None, sys_root)
             print(f"{NAME}: {title}: {counts}", file=sys.stderr)
-            # It stays until it is closed, because the next login does not repeat it.
-            taken = not show([str(SHOW), "--urgency=normal", "--expire-time=0", "--icon=drive-harddisk", title, body], lambda: read_only(home, session))
+            # It stays until it is closed, because the next login does not repeat it. A second file system or a second disk with the same words adds nothing.
+            taken = title in shown or not show([str(SHOW), "--urgency=normal", "--expire-time=0", "--icon=drive-harddisk", title, body], lambda: read_only(home, session))
             note |= {f"{k}_told": int(now()) for k in grown if taken}
+            shown.add(title)
             lost |= not taken
         note |= {k: counts[k] for k in grown if taken}
-        if note != seen:
-            known.pop(key, None)
-            known[key] = note                               # the newest last: the oldest go first
+        if note != seen and taken:                          # a first notice that nobody saw is still the first one the next time
+            known[key] = note
             _remember(places, dict(list(known.items())[-KEPT:]))
     return lost
 

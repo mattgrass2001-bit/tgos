@@ -183,6 +183,22 @@ def test_a_notice_that_the_desktop_did_not_take_comes_again(pc):
     assert len(pc.look()) == 1 and pc.ended == 0 and pc.look() == []
 
 
+def test_a_first_notice_that_the_desktop_did_not_take_still_says_that_the_errors_can_be_old(pc):
+    pc.counts(write_errs=2)
+    pc.works = False
+    first = pc.look()
+    pc.works = True
+    assert "This may have happened a while ago." in first[0][1] and pc.look() == first and pc.look() == []
+
+
+def test_the_same_words_come_once_in_a_look(pc):
+    """Two file systems on one disk, or one on two disks. A second notice would look like the disk failing again."""
+    btrfs(pc.root, on=("nvme0n1p1",), fs=FS.replace("1", "9"), read_errs=2)
+    pc.counts(read_errs=2)
+    btrfs(pc.root, on=(), devid=2, read_errs=3)
+    assert len(pc.look()) == 1 and pc.look() == [] and len(json.loads(pc.state.read_text())) == 3
+
+
 # --- which disk --------------------------------------------------------------------------------------------------------------------------------------------
 
 def test_an_encrypted_disk_has_the_name_of_the_real_one(pc):
@@ -291,9 +307,10 @@ def test_a_home_that_cannot_be_written_does_not_bring_the_notice_every_ten_minut
     in_memory = pc.run / "tgos/disk-errors.json"
     assert in_memory.exists()
     (pc.home / ".local").unlink()
+    assert pc.look() == [] and pc.state.exists() and not in_memory.exists()                    # before the restart empties the memory
+    assert pc.look() == []
     pc.counts(write_errs=2)
-    assert len(pc.look(8 * DAY)) == 1
-    assert pc.state.exists() and not in_memory.exists() and pc.look() == []
+    assert len(pc.look(8 * DAY)) == 1 and pc.look() == []
 
 
 def test_the_newer_note_counts_when_the_home_folder_went_read_only(pc, monkeypatch):
@@ -307,12 +324,21 @@ def test_the_newer_note_counts_when_the_home_folder_went_read_only(pc, monkeypat
 
 
 def test_the_note_does_not_grow_without_end(pc):
-    for i in range(60):
+    for i in range(60, 0, -1):
         btrfs(pc.root, fs=f"{i:08}")
         pc.look()
         subprocess.run(["rm", "-r", str(pc.root / "fs/btrfs" / f"{i:08}")], check=True)
     note = json.loads(pc.state.read_text())
-    assert len(note) == dh.KEPT and "00000059/1" in note and "00000009/1" not in note
+    assert len(note) == dh.KEPT and "00000001/1" in note and "00000051/1" not in note and "00000050/1" in note
+
+
+def test_the_pcs_own_disk_is_not_forgotten_for_sixty_others(pc):
+    pc.counts(fs="0" * 8, corruption_errs=7)
+    assert len(pc.look()) == 1
+    for i in range(1, 61):
+        btrfs(pc.root, fs=f"{i:08}")
+        assert pc.look() == []
+        subprocess.run(["rm", "-r", str(pc.root / "fs/btrfs" / f"{i:08}")], check=True)
 
 
 def test_where_the_note_lies_and_when_it_is_written(pc, tmp_path, monkeypatch):
