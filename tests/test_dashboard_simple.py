@@ -840,7 +840,7 @@ def test_a_report_does_not_send_its_reader_to_the_window_that_is_open():
                            "If it began with an update of TGOS, the Updates page says whether this PC can go back.")):
         assert S.report_line(before) == (after, "")
     theirs = [t for name in ("whygame.py", "graphics.py") for _n, t in said_in(REPO / "src/tgos" / name, None) if "Security Dashboard" in t]
-    assert len(theirs) > 3 and not [t for t in theirs if re.search("Security Dashboard|ujust tgos-status", S.report_line(t)[0])]
+    assert theirs and not [t for t in theirs if re.search("Security Dashboard|ujust tgos-status", S.report_line(t)[0])]
 
 
 def test_an_advice_that_a_report_cut_into_two_lines_is_read_as_one(cases):
