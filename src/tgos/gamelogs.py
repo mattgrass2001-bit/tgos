@@ -37,6 +37,7 @@ import time
 from dataclasses import dataclass, field
 from itertools import islice
 from pathlib import Path
+from typing import Iterator
 
 from .games import QUOTES, VdfError, clean, get_ci, library_folders, read_vdf, steam_roots, steamapps_dir
 from .launchers import EPIC_LINUX
@@ -77,6 +78,18 @@ class Readiness:
 
 
 @dataclass
+class WineCrash:
+    """A crash of a Windows program that Wine wrote into a game's log."""
+    line: int                        # where that begins, and where the list of programs behind it ends
+    ends: int
+    thread: int | None = None
+    words: str = ""                  # Wine's own; "" if they are cut off or have a form that TGOS doesn't know
+    program: str = ""                # the program that crashed, "" if Wine didn't write which
+    others: list[str] = field(default_factory=list)       # the ones that ran on beside it
+    own: bool | None = None          # is it the game's? None: Wine didn't write which it was
+
+
+@dataclass
 class Heroic:
     """What Heroic's logs say about one start of a game, beside its times."""
     title: str = ""                  # the game's name there
@@ -97,7 +110,8 @@ class Heroic:
     busy: bool = False               # ... and it still runs
     more: bool = False               # something was written behind the end
     by_force: bool = False           # a signal ended it, by a word of the shell's that TGOS doesn't know: a crash, or somebody ended it
-    wine: str = ""                   # what Wine wrote when a program of a Windows game crashed. If that was the game's end, the session has a signal too
+    wine: WineCrash | None = None    # a crash of a Windows program that Wine wrote into the log
+    by_wine: bool = False            # ... and that was the game's end: the session's signal stands for it, and not for a word of the shell's
 
     @property
     def much_else(self) -> bool:
@@ -107,6 +121,11 @@ class Heroic:
     def has(self, name: str, exe: str = "") -> bool:
         """Is this program one of the game's?"""
         return lies_in(self.folder, name, exe, self.much_else)
+
+    def among(self, names: set[str]) -> set[str]:
+        """Which of these programs of Windows' (whole names in small letters, as Windows doesn't tell them apart by that) are the game's: not its anti-cheat's, and no reporter of crashes."""
+        names = {x for x in names if not NOT_THE_GAME.fullmatch(x)}
+        return names & {x.lower() for x in programs_in(self.folder, self.much_else)} if names else set()
 
 
 @dataclass
@@ -438,24 +457,53 @@ def shell_said(line: str) -> int | None:
     return n if n in SIGNALS or m[1].endswith("gamemoderun") else None
 
 
-# What Wine itself writes when a Windows program crashes and has no crash reporter of its own: `wine: Unhandled page fault on write access to 0000000000000000 at address 0000000140001534 (thread 0160), starting
-# debugger...`. Its debugger then lists all programs of the game's Windows folder, and marks the one that crashed: `0000015c (D) S:\Games\Quail\Quail.exe`. systemd has no record of such a crash.
-WINE_SAYS = re.compile(r"wine: (\S.{3,400}?) \(thread [0-9a-f]{1,8}\), starting debugger\.\.\.\s*")
-WINE_CRASHED = re.compile(r"[0-9a-f]{1,8} \(D\) (\S.{0,1000}?)\s*")
-WINE_ENDS = "    Host version: "       # the last line of that list
-STILL_RUNS = 60                     # lines behind it: a game that ends with this crash gets a few of Proton's, one that goes on gets more
+# What Wine itself writes when a Windows program crashes and doesn't handle that itself: `wine: Unhandled page fault on write access to 0000000000000000 at address 0000000140001534 (thread 0160), starting
+# debugger...`. Its debugger then lists all programs in the game's Windows folder, and marks the one that crashed: `0000015c (D) S:\Games\Quail\Quail.exe`. systemd has no record of such a crash.
+WINE_SAYS = re.compile(r"wine: (\S.{3,400}?) \(thread ([0-9a-f]{1,8})\), starting debugger\.\.\.")
+WINE_WORDS = re.compile(r"Un[a-z]+ [\w .,:-]+")          # anything else in that place can be somebody else's, and isn't quoted
+WINE_LISTS = "Threads:"
+WINE_RUNS = re.compile(r"[0-9a-f]{8} (\(D\) )?(\S.*)")
+WINE_THREAD = re.compile(r"\t([0-9a-f]{8})\s+-?\d+ <==")
+WINE_ENDS = "    Host version: "       # the last line of what the debugger writes
+STILL_RUNS = 30                     # lines behind it: when a game ends with this crash about ten come from other tools, and one that goes on, or only begins, gets more
+NOT_THE_GAME = re.compile(r"easyanticheat.*|start_protected_game.*|be(service|client|launcher).*|.*battleye.*|.*_be\.exe|eaanticheat.*|anticheatexpert.*|ace-.*|gameguard.*|gamemon.*|xigncode.*|"
+                          r".*crash.?(report|handler|pad|send|dump).*")
 
 
-def wine_said(lines: list[str]) -> tuple[str, str, bool]:
-    """(Wine's words about the last crash of a Windows program in this log, that program's name or "", did the log end soon after that?), or ("", "", False)."""
-    at = next((n for n in range(len(lines) - 1, -1, -1) if lines[n].startswith("wine: ") and WINE_SAYS.fullmatch(lines[n])), None)
-    if at is None:
-        return "", "", False
-    behind = lines[at + 1:]
-    crashed = next(((n, m[1]) for n, m in enumerate(map(WINE_CRASHED.fullmatch, behind)) if m), None)
-    through = next((n for n, x in enumerate(behind) if x.startswith(WINE_ENDS)), crashed[0] if crashed else -1)
-    name = re.split(r"[\\/]", crashed[1])[-1] if crashed else ""
-    return quoted(WINE_SAYS.fullmatch(lines[at])[1], 240), name, sum(1 for x in behind[through + 1:] if x.strip()) <= STILL_RUNS
+def wine_crashes(lines: list[str]) -> list[WineCrash]:
+    """The crashes of Windows programs that Wine wrote into this log, in their order."""
+    out = [WineCrash(n, n, int(m[2], 16), quoted(m[1], 240) if WINE_WORDS.fullmatch(m[1]) else "") for n, x in enumerate(lines) if x.startswith("wine: ") and (m := WINE_SAYS.fullmatch(x.rstrip()))]
+    lists = [n for n, x in enumerate(lines) if x.rstrip() == WINE_LISTS]
+    for at, until in zip(lists, [*lists[1:], len(lines)]):
+        ends = next((n for n in range(at, until) if lines[n].startswith(WINE_ENDS)), None)
+        runs = [(n, m) for n in range(at, until if ends is None else ends) if (m := WINE_RUNS.fullmatch(lines[n].rstrip()))]
+        crashed = next(((n, m[2]) for n, m in runs if m[1]), None)
+        if crashed is None:
+            continue
+        thread = next((int(m[1], 16) for x in lines[crashed[0]:until] if (m := WINE_THREAD.match(x))), None)      # two can crash at the same moment
+        c = next((c for c in out if c.line < at and c.thread == thread and not c.program), None)
+        if c is None:                                            # its first line is cut off, or has another form
+            out.append(c := WineCrash(at, at))
+        c.program, c.others, c.ends = crashed[1], [m[2] for _, m in runs if not m[1]], crashed[0] if ends is None else ends
+    return sorted(out, key=lambda c: c.line)
+
+
+def wine_said(lines: list[str], h: Heroic) -> tuple[WineCrash | None, bool]:
+    """(the crash that matters most to the game, was that the game's end?): the last one of a program of the game's, else one of a program that Wine didn't name, else another program's."""
+    crashes = wine_crashes(lines)
+    if not crashes:
+        return None, False
+
+    def name(path: str) -> str:
+        return "" if re.match(r"(?i)[a-z]:\\windows\\", path) else re.split(r"[\\/]", path)[-1].lower()
+    games = h.among({name(x) for c in crashes for x in (c.program, *c.others)} - {""})
+    for c in crashes:
+        c.own = name(c.program) in games if c.program else None
+    c = max(crashes, key=lambda c: (c.own is True, c.own is None, c.line))
+    behind = sum(1 for n in range(c.ends + 1, len(lines)) if lines[n].strip() and not any(x.line <= n <= x.ends for x in crashes))
+    alive = any(name(x) in games for x in c.others)              # then it was a helper's crash, or the game's launcher ran on
+    c.program = quoted(re.split(r"[\\/]", c.program)[-1], 80)
+    return c, c.own is True and not alive and behind <= STILL_RUNS
 
 
 def both_ends(path: Path, most: int = HEROIC_HEAD) -> tuple[list[str], list[str], os.stat_result] | None:
@@ -603,10 +651,12 @@ def _heroic_start(log: Path) -> Session | None:
         said = [n for x in ([x for x in last[:after if h.script else ends] if x.strip()][-3:], behind_it[-3:]) for n in map(shell_said, x) if n is not None]
         s.signal, h.by_force = (said[-1] or None, not said[-1]) if said else (None, False)
         h.more = bool(behind_it)
-        words, program, last_act = wine_said(last[:after if h.script else ends]) if h.prefix else ("", "", False)
-        if words and (not program or h.has(program)):            # one of Wine's or Proton's own programs says nothing about the game
-            h.wine = words
-            s.signal = s.signal or (11 if program and last_act else None)      # any of SIGNALS: what it was is told in Wine's words
+        if h.prefix:
+            until = after if h.script else ends
+            begun = max((n + 1 for n in range(until) if last[n].startswith(HEROIC_SETTINGS) or last[n].strip() == HEROIC_END), default=0)      # before it: a script of the player's, or another start
+            h.wine, crashed = wine_said(last[begun:until] + ([] if h.script else behind_it), h)
+            if crashed and s.signal is None:
+                s.signal, h.by_wine = 11, True                   # any of SIGNALS: what it was is told in Wine's words
         runs = next(filter(None, map(HEROIC_STARTS.fullmatch, behind)), None) or (None if begins or quiet else HEROIC_FIRST.fullmatch(first[at]))      # a script of the player's ran before Heroic's first line
         day = time.localtime(start)
         since = clock if begins else day.tm_hour * 3600 + day.tm_min * 60 + day.tm_sec      # a script's words have no time
@@ -616,32 +666,42 @@ def _heroic_start(log: Path) -> Session | None:
     return s
 
 
+def of_its_own(folder: Path | None) -> bool:
+    return folder is not None and len(folder.parts) >= 2 and folder.parts[1] not in ("usr", "bin", "sbin", "lib", "lib64", "etc")
+
+
 def lies_in(folder: Path | None, name: str, exe: str = "", much_else: bool = False, depth: int = 6) -> bool:
     """Is this program one of a game's folder? NAME is the kernel's, which holds no more than 15 bytes of it. EXE: the program's file, where it is known; a Windows game's is Wine. Only names are read, and links are
     not followed. MUCH_ELSE: the folder is not the game's own, so only what lies directly in it counts."""
-    if folder is None or len(folder.parts) < 2 or folder.parts[1] in ("usr", "bin", "sbin", "lib", "lib64", "etc"):
+    if not of_its_own(folder):
         return False
     if exe.startswith("/"):
         if any(Path(exe).parent == x if much_else else Path(exe).is_relative_to(x) for x in (folder, Path(os.path.realpath(folder)))):
             return True
         if Path(exe).name not in WINES:
             return False
+    return bool(name) and any(os.fsencode(x)[:15] == os.fsencode(name)[:15] for x in programs_in(folder, much_else, depth))
+
+
+def programs_in(folder: Path | None, much_else: bool = False, depth: int = 6) -> Iterator[str]:
+    """The names of the files in a game's folder, without those of Wine's own programs."""
+    if not of_its_own(folder):
+        return
     todo, seen = [(folder, 0)], 0
-    while todo and name:
+    while todo:
         here, level = todo.pop(0)
         try:
             with os.scandir(here) as names:
                 for e in names:
                     seen += 1
                     if seen >= MAX_PROGRAMS:
-                        return False
-                    if os.fsencode(e.name)[:15] == os.fsencode(name)[:15] and e.is_file(follow_symlinks=False):
-                        return True
-                    if level + 1 < depth and not much_else and not (e.name == "windows" and here.name == "drive_c") and e.is_dir(follow_symlinks=False):      # there: Wine's own programs
+                        return
+                    if e.is_file(follow_symlinks=False):
+                        yield e.name
+                    elif level + 1 < depth and not much_else and not (e.name == "windows" and here.name == "drive_c") and e.is_dir(follow_symlinks=False):
                         todo.append((Path(e.path), level + 1))
         except OSError:
             continue
-    return False
 
 
 WINES = ("wine", "wine64", "wine-preloader", "wine64-preloader")
@@ -682,7 +742,7 @@ def heroic_stopped(s: Session) -> tuple[float | None, bool]:
             if not (ids & named if known and m[4] or not known else m[5].strip() in (*ids, *HEROIC_TOOLS)):
                 continue
             early = ((s.end - s.start) - (of_day(m) - begun) + 43200) % 86400 - 43200      # seconds before the end
-            if s.clock_moved or -5 <= early and (early <= STOPPING or s.heroic.script and s.signal not in SIGNALS):      # nobody knows how long the player's script ran
+            if s.clock_moved or -5 <= early and (early <= STOPPING or s.heroic.script and (s.signal not in SIGNALS or s.heroic.by_wine)):      # nobody knows how long the player's script ran
                 if known:
                     s.heroic.stops.append(s.end if s.clock_moved else min(s.end, s.end - early))
                     stopped = s.heroic.stops[0]                  # the first of them: whoever presses once more wants to get rid of what is left
@@ -1062,7 +1122,7 @@ def crash_of(s: Session, run=run_bounded) -> Crash:
         named = heroics_crash(s, unit, comm, exe, at / 1e6 if at is not None else None) if s.heroic else named_like(s, comm) and not unit.startswith("app-steam-app")
         if not sig or not (pid in s.pids or named or (not s.heroic and units.fullmatch(unit) and not EPIC_ITSELF.match(comm))):
             continue
-        if at is None or s.end is None or at / 1e6 >= s.end - (JOURNAL_BACK if s.heroic and s.heroic.script and s.signal == sig else min(AT_THE_END, max(30.0, s.lasted / 2))):
+        if at is None or s.end is None or at / 1e6 >= s.end - (JOURNAL_BACK if s.heroic and s.heroic.script and s.signal == sig and not s.heroic.by_wine else min(AT_THE_END, max(30.0, s.lasted / 2))):
             # of a short start, only its second half. If the shell wrote that the game crashed with this signal and a script of the player's ran after it, this is that crash, however long the script took
             return Crash(sig, 0.0, at / 1e6 if at else 0.0)
         earlier = earlier or at / 1e6

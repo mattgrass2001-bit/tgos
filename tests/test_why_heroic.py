@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from test_why_game import ENTRIES, T0, journal, pc, steam_lines  # noqa: F401
+from test_why_game import ENTRIES, T0, journal, kernel_log, pc, steam_lines  # noqa: F401
 from tgos import gamelogs as L
 from tgos import problems as P
 from tgos import whygame as W
@@ -948,13 +948,28 @@ def test_a_log_in_another_form_is_known_as_one(heroic):
 # --- a Windows game that crashes: only Wine writes of it --------------------------------------------------------------------------------------
 
 LAB = Path(__file__).resolve().parents[1] / "evidence/why-game-quit/heroic"
-WINE = "wine: Unhandled page fault on write access to 0000000000000000 at address 0000000140001534 (thread 0160), starting debugger..."
-DUMP = ("Unhandled exception: page fault on write access to 0x0000000000000000 in 64-bit code (0x00000140001534).", "Threads:", "process  tid      prio    name (all IDs are in hex)", "00000030 services.exe",
-        "0000015c (D) S:\\Games\\Quail\\{}", "\t00000160    0 <== ", "System information:", "    Wine build: wine-11.0", "    Host version: 7.3.9")
+GAMES = "S:\\Games\\Quail\\Quail.exe"
+FAULT = "Unhandled page fault on write access to 0000000000000000 at address 0000000140001534"
+QUOTED = f'Wine, which runs Windows games here, wrote about Quail.exe: "{FAULT}".'
 
 
-def wines(program="Quail.exe"):
-    return WINE, *(x.format(program) for x in DUMP)
+def wine(program=GAMES, words=FAULT, thread="0160", others=(), modules=0):
+    """What Wine writes when PROGRAM crashes while OTHERS run beside it; no list of programs if that is None."""
+    says = f"wine: {words} (thread {thread}), starting debugger..."
+    return (says,) if program is None else (
+        says, "gamemodeauto: dlopen failed", "Unhandled exception: page fault on write access to 0x0000000000000000 in 64-bit code (0x00000140001534).", "Register dump:", " rip:0000000140001534", "Modules:",
+        *["PE\t0000000140000000\tDeferred        x"] * modules, "Threads:", "process  tid      prio    name (all IDs are in hex)", "00000030 services.exe", "\t00000034    0     ", *(f"000000f0 {x}" for x in others),
+        f"0000015c (D) {program}", f"\t0000{thread}    0 <== ", "\t000001c0    0     ", "0000016c conhost.exe", "System information:", "    Wine build: wine-11.0", "    Host version: 7.3.9")
+
+
+@pytest.fixture
+def quail(heroic):
+    """A folder with a game's programs."""
+    folder = heroic.home / "Games/Heroic/Quail"
+    (folder / "bin").mkdir(parents=True)
+    for x in ("bin/Quail.exe", "helper.exe", "Launcher.exe", "start_protected_game.exe", "EasyAntiCheat_EOS_Setup.exe", "CrashReportClient.exe", "rundll32.exe"):
+        (folder / x).write_text("")
+    return heroic
 
 
 @pytest.mark.parametrize("name, cause", (("win-crash", "crash"), ("win-plain", "crash"), ("win-normal", "unknown"), ("win-abort", "unknown"), ("win-error", "unknown"), ("win-killed", "unknown"), ("win-stop", "stopped"),
@@ -980,37 +995,121 @@ def test_the_real_logs_of_the_lab(heroic, monkeypatch, name, cause):
             return
         f, w, text = why(heroic.home)
         assert w.cause == cause and w.notify == (cause == "crash") and f.session.start == made and "SECRET" not in text and "standin-game.exe crash" not in text
-        assert ("Wine, which runs Windows games here, wrote: \"Unhandled page fault on write access to 0000000000000000" in text) == (name in ("win-crash", "win-plain"))
+        assert ("Wine, which runs Windows games here, wrote about standin-game.exe: \"Unhandled page fault on write access to 0000000000000000" in text) == (name in ("win-crash", "win-plain"))
     finally:
         monkeypatch.undo()
         time.tzset()
 
 
-def test_a_crash_that_wine_wrote_of_is_the_games_if_its_program_is(heroic):
-    folder = heroic.home / "Games/Heroic/Quail"
-    heroic.ran(lasted=40, output=wines())
-    assert why(heroic.home)[1].cause == "unknown"                 # no such program lies there: it can be one of Wine's own
-    (folder / "bin").mkdir()
-    (folder / "bin/Quail.exe").write_text("")
-    f, w, text = why(heroic.home)
-    assert w.cause == "crash" and w.notify and w.title.endswith(" crashed after 40 seconds") and "starting debugger" not in text and "The system recorded" not in text and "launcher recorded" not in text
-    heroic.ran(lasted=4000, output=wines())
-    f, w, text = why(heroic.home)
-    assert w.cause == "crash" and w.save and not w.notify
-    heroic.stop(at=T0 + 3999)
-    assert why(heroic.home)[1].cause == "stopped"
+def test_a_crash_that_wine_wrote_of(quail):
+    home = quail.home
+    for output in (wine(), wine("S:\\Games\\Quail\\QUAIL.EXE"), (*wine(), *["gamemodeauto: dlopen failed"] * 9), (*wine("C:\\windows\\system32\\explorer.exe"), "x", *wine()),
+                   (*wine(), *wine("C:\\windows\\system32\\winedbg.exe", thread="0190", words="Unhandled division by zero at address 0000000140001534"), "x")):       # one of Wine's own crashed too, before it or after it
+        quail.ran(lasted=40, output=output)
+        f, w, text = why(home)
+        assert w.cause == "crash" and w.notify and w.title.endswith(" crashed after 40 seconds") and FAULT in text and "launcher recorded" not in text and "debugger" not in text, output
+    quail.ran(lasted=7200, output=wine())                         # Wine's words have no time, so it isn't said that the crash was the end
+    f, w, text = why(home)
+    assert w.cause == "crash" and w.save and not w.notify and w.title.endswith(" closed after 2 hours: Quail.exe had crashed") and "If you were just closing it" in text and QUOTED in text
+    quail.ran(lasted=40, output=wine(), prefix=False)             # a game's Linux version has no Wine
+    assert "Wine" not in why(home)[2]
 
 
-def test_a_crash_that_wine_wrote_of_while_the_game_went_on_is_a_helpers(heroic):
-    folder = heroic.home / "Games/Heroic/Quail"
-    folder.mkdir(parents=True)
-    (folder / "Quail.exe").write_text("")
-    for output, lasted in (((*wines(), *["0150:fixme:win:something stub"] * 100), 40), ((WINE, "bye"), 40)):                # ... or nobody knows whose it is
-        heroic.ran(title="Rocket League", lasted=lasted, output=output)
-        f, w, text = why(heroic.home)
-        assert w.cause == "unknown" and not w.notify and w.title.endswith(": a part of it had crashed") and "Wine, which runs" in text
-        heroic.ran(title="Rocket League", lasted=4000, output=output)
-        f, w, text = why(heroic.home)
-        assert w.cause == "normal" and not w.save and "A program of it had crashed." in text and "looks like a normal end" not in text
-    heroic.ran(prefix=False, lasted=40, output=wines())           # a game's Linux version has no Wine
-    assert "Wine" not in why(heroic.home)[2]
+@pytest.mark.parametrize("lasted, after", ((40, ()), (110, ("Uploaded 12 files",)), (400, ("Uploaded 12 files",))))
+def test_the_stop_button_wins_over_a_crash_that_wine_wrote_of(quail, lasted, after):
+    """Wine's words have no time, so nobody knows whether that was before it or because of it."""
+    quail.ran(lasted=lasted, output=wine(), after=after)
+    quail.stop(at=T0 + 39)
+    f, w, text = why(quail.home)
+    assert w.cause == "stopped" and not w.notify and QUOTED in text
+
+
+@pytest.mark.parametrize("output", ((*wine("S:\\Quail\\helper.exe"), *["0150:fixme:win:something stub"] * 40), wine("S:\\Quail\\helper.exe", others=["Quail.exe"]), (*wine(), END, *["another start of it"] * 5)))
+def test_a_helper_that_crashed_is_not_the_games_end(quail, output):
+    """The game went on, or it ran beside it, or that was another start in the same log."""
+    quail.ran(title="Rocket League", lasted=100, output=output)
+    f, w, text = why(quail.home)
+    assert w.cause != "crash" and not w.notify and "crashed after" not in text
+    other = END in output
+    assert ("a part of it had crashed" in w.title) != other
+    quail.ran(title="Rocket League", lasted=7200, output=output)
+    f, w, text = why(quail.home)
+    assert w.cause == "normal" and not w.save and ("One of its programs had crashed. Wine, which" in text) != other and ("looks like a normal end" in text) == other
+
+
+def test_a_helper_that_crashed_and_the_pc_that_woke_up(quail, kernel_log):  # noqa: F811
+    """Nobody knows when it crashed, so nothing says that the game did."""
+    woke = journal(kernel=[(T0 + 7170.0, "PM: suspend exit")])
+    quail.ran(lasted=7200, output=wine("S:\\Quail\\helper.exe"))
+    f, w, text = why(quail.home, run=woke)
+    assert w.cause == "wake" and w.title.endswith(" closed 30 seconds after the PC woke up")
+
+
+@pytest.mark.parametrize("program", ("S:\\Quail\\start_protected_game.exe", "C:\\Program Files (x86)\\EasyAntiCheat_EOS\\EasyAntiCheat_EOS.exe", "S:\\Quail\\EasyAntiCheat_EOS_Setup.exe",
+                                     "S:\\Quail\\CrashReportClient.exe", "C:\\windows\\system32\\rundll32.exe", "Z:\\proton\\xalia.exe"))
+def test_a_crash_of_another_program_is_not_the_games(quail, program):
+    """Of an anti-cheat's own program least of all: nobody says that this looks like an ordinary crash then."""
+    quail.ran(title="Fortnite", lasted=30, output=wine(program))
+    f, w, text = why(quail.home)
+    name = program.rpartition("\\")[2]
+    assert w.cause == "unknown" and not w.notify and "crash" not in w.title and "ordinary crash" not in text
+    assert f'wrote about {name}: "{FAULT}". That isn\'t the game itself.' in text and name not in text.partition("Details")[0]
+
+
+def test_words_of_wines_from_before_the_game(quail):
+    """A script of the player's that ran a Windows program before it."""
+    quail.ran("a1b2", "sideload", before=["Running script before Game X (/x/b.sh)", *wine()], lasted=100, folder=quail.home / "Games/Heroic/Quail")
+    f, w, text = why(quail.home)
+    assert w.cause == "normal" and "Wine, which" not in text
+
+
+def test_the_shells_words_are_the_reason_if_wines_are_about_something_else(quail):
+    for output in (wine("S:\\Quail\\helper.exe"), wine(None)):
+        quail.ran(lasted=40, output=(*output, *["x"] * 100, CRASH))
+        f, w, text = why(quail.home)
+        assert w.cause == "crash" and w.notify and f.session.signal == 11
+        assert text.index("The game's launcher recorded the crash (signal 11") < text.index("Wine, which runs")
+
+
+def test_a_script_after_the_game_and_two_records(quail):
+    """systemd's list has a helper's crash at the start, with the same number that stands for Wine's words. It isn't the game's end."""
+    quail.ran(lasted=7200, output=wine(), after=["x"])
+    f, w, text = why(quail.home, run=crash(5, 11, T0 + 30, "helper.exe", "/x/wine64-preloader"))
+    assert "after 30 seconds" not in w.title and not w.notify and "The system recorded" not in text
+
+
+def test_wines_words_behind_the_end_and_cut_off(quail):
+    log = quail.ran(lasted=40, output=["hello"])
+    with log.open("a") as f:
+        f.write("\n".join(wine()) + "\n")
+    os.utime(log, (T0 + 41, T0 + 41))
+    os.utime(log.parent, (T0, T0))
+    assert why(quail.home)[1].cause == "crash"
+    quail.ran(lasted=40, output=wine(modules=3000))               # so much between its two parts that only the second one is read
+    f, w, text = why(quail.home)
+    assert w.cause == "crash" and "Wine, which runs Windows games here, wrote that Quail.exe crashed." in text
+
+
+def test_two_programs_crash_at_the_same_moment(quail):
+    other = "Unhandled page fault on read access to 00000000DEADBEEF at address 00006FFFFD172A54"
+    quail.ran(lasted=40, output=(*wine(None), *wine(words=other, thread="0150")[:2], *wine()[1:], *wine("Z:\\proton\\xalia.exe", thread="0150")[2:]))
+    f, w, text = why(quail.home)
+    assert w.cause == "crash" and QUOTED in text and "DEADBEEF" not in text
+
+
+@pytest.mark.parametrize("words, shown", ((FAULT, FAULT), ("Unhandled exception 0xc0000005 at TOKEN=SECRET https://u:p@x.y/?t=1", None), ("\x1b[31mhello", None)))
+def test_only_words_of_wines_own_form_are_quoted(quail, words, shown):
+    """The same line can come from a game or a mod."""
+    quail.ran(lasted=40, output=wine(None, words=words))
+    f, w, text = why(quail.home)
+    assert w.title.endswith(" closed after 40 seconds: a Windows program had crashed") and not w.notify and "SECRET" not in text and "hello" not in text
+    assert (f'wrote: "{shown}".' if shown else "wrote that a Windows program crashed.") in text
+    quail.ran(lasted=4000, output=wine(None, words=words))
+    assert "A Windows program had crashed. Wine, which" in why(quail.home)[2]
+
+
+def test_a_hostile_log_costs_no_time(quail):
+    for line in ("wine: " + "a (thread " * 6000, "0000015c (D) x" + " " * 60000 + "x", "wine: U" + "n" * 60000):
+        begun = time.perf_counter()
+        assert L.wine_crashes(["Threads:", *[line[:L.MAX_LINE]] * 40]) is not None
+        assert time.perf_counter() - begun < 2

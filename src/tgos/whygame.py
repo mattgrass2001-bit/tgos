@@ -487,6 +487,7 @@ def explain(f: Facts) -> Why:
     failed = not f.shut and (s.exit_code not in (None, 0) or bool(s.signal))          # after its orderly end the launcher only waits for what is left over
     stopped = (not f.signal and failed and (s.exit_code in STOPPED or s.signal in FROM_OUTSIDE)) or bool(s.heroic and s.heroic.stopped)
     crashed = bool(f.signal) or s.signal in gamelogs.SIGNALS
+    by_wine = undated(f)
     no_start = early and failed and s.exit_code in NO_START and s.lasted <= AT_START  # its program never ran: nothing of the game can have refused anything
 
     # What this PC misses of the things that Epic publishes for Easy Anti-Cheat on Linux. What Epic's launcher looks at itself and finds in order is no reason.
@@ -535,7 +536,7 @@ def explain(f: Facts) -> Why:
         return Why("stopped", "recorded")
     if f.woke and (f.signal or failed) and not no_start and not shut:                 # whoever has just woken the PC sits in front of it: a notice also after hours
         slept = (f.shut or s.end or f.woke) - f.woke
-        return Why("wake", "likely", titled(f, f" {'crashed' if crashed else 'closed'} {'right' if round(slept) < 2 else for_how_long(slept)} after the PC woke up"),
+        return Why("wake", "likely", titled(f, f" {'crashed' if crashed and not by_wine else 'closed'} {'right' if round(slept) < 2 else for_how_long(slept)} after the PC woke up"),
                    f"Some games can't go on after the PC has slept. {LIKELY} Start it again. Next time, save and close the game before the PC sleeps. If you were just closing it, nothing's wrong.",
                    [f"The PC woke up at {clock(f.woke)}.", *_recorded(f)], [], True, True)
     if f.memory and (f.signal or failed) and not no_start and not shut:
@@ -549,7 +550,7 @@ def explain(f: Facts) -> Why:
         perhaps = bool(s.heroic and s.heroic.perhaps)              # somebody may have pressed Stop, and some games crash on that
         do = (f"Start it again. If it keeps crashing, {files(s)}." if (early or not f.timed) and not perhaps else
               f"If you were just closing it, nothing's wrong: some games crash on the way out. If not, start it again, and if it keeps crashing, {files(s)}.")
-        return Why("crash", "recorded", titled(f, f" crashed{when}"), told(else_, use[0]) if shut else told(fine, do, else_), _recorded(f),
+        return Why("crash", "recorded", titled(f, f" closed{when}: {s.heroic.wine.program} had crashed", f" closed{when}: it had crashed") if by_wine else titled(f, f" crashed{when}"), told(else_, use[0]) if shut else told(fine, do, else_), _recorded(f),
                    use or [*_runtime(f), *again(s), *(_fixes(f) if else_ else [])], True, soon and not perhaps)
     if no_start:
         else_ = apart()
@@ -572,9 +573,9 @@ def explain(f: Facts) -> Why:
         return Why("error", "recorded", titled(f, f" closed{when} with an error ({f'code {s.exit_code}' if s.exit_code else f'signal {s.signal}'})"),
                    told("That code usually means a crash." if usual else "", "Easy Anti-Cheat had already let it start." if loaded else "", f"Start it again. If it keeps happening, {files(s)}.",
                         "" if usual else "If you closed it yourself, nothing's wrong.", only), no_record, [*_runtime(f), *again(s)], True, at_once or (bool(acs) and soon))
-    part = early and s.heroic and s.heroic.wine                   # Wine wrote that a program crashed, and not which, or the log went on
-    if (f.crashed_before and (early or f.timed and s.end - f.crashed_before <= LINGERS) or part) and not f.shut:
-        return Why("unknown", "unknown", titled(f, f" closed{when}: a part of it had crashed"),
+    of_wine = s.heroic.wine if s.heroic and s.heroic.wine and s.heroic.wine.own is not False else None        # one of the game's programs crashed and the game went on, or Wine didn't write whose it was
+    if (f.crashed_before and (early or f.timed and s.end - f.crashed_before <= LINGERS) or early and of_wine) and not f.shut:
+        return Why("unknown", "unknown", titled(f, f" closed{when}: {'a part of it' if f.crashed_before or of_wine.own else 'a Windows program'} had crashed"),
                    told(f"That can be why the game closed. Start it again. If it keeps happening, {files(s)}.", "" if at_once else IF_YOU, only), [], [*_runtime(f), *again(s)], True, bool(acs) and soon and not s.heroic)
     if f.memory and not f.shut:
         return _memory(f, False, at_once, only)
@@ -590,14 +591,22 @@ def _wrote(x: Said) -> str:
 
 
 def wine_wrote(s: Session) -> str:
-    return f"Wine, which runs Windows games here, wrote: \"{s.heroic.wine}\"."
+    w = s.heroic.wine
+    wrote = f"{f' about {w.program}' if w.program else ''}: \"{w.words}\"." if w.words else f" that {w.program or 'a Windows program'} crashed."
+    return f"Wine, which runs Windows games here, wrote{wrote}" + (" That isn't the game itself." if w.own is False else "")
+
+
+def undated(f: Facts) -> bool:
+    """Is the game's crash known only from Wine's words, in a game that ran for longer? Those have no time, so the game can have gone on for a while."""
+    s = f.session
+    return bool(s.heroic and s.heroic.by_wine and not f.signal) and not (f.timed and f.lasted <= EARLY)
 
 
 def _recorded(f: Facts) -> list[str]:
     """Who says that the game crashed."""
     if f.signal:
         return [f"The system recorded the crash (signal {f.signal}{': ' + gamelogs.SIGNALS[f.signal] if f.signal in gamelogs.SIGNALS else ''})."]
-    if f.session.heroic and f.session.heroic.wine:
+    if f.session.heroic and f.session.heroic.by_wine:
         return [wine_wrote(f.session)]
     n = f.session.signal
     return [f"The game's launcher recorded the crash (signal {n}: {gamelogs.SIGNALS[n]})."] if n in gamelogs.SIGNALS else []
@@ -606,7 +615,7 @@ def _recorded(f: Facts) -> list[str]:
 def _memory(f: Facts, sure: bool, notify: bool, else_: str = "", fixes: list[str] = ()) -> Why:
     """The kernel had closed a program because the PC's memory was full: the game itself, or another one just before (E-560: a game ended by itself 50 seconds after that).
     `sure`: the game ended with a crash or an error, else it can also have been closed."""
-    m, crashed = f.memory, bool(f.signal) or f.session.signal in gamelogs.SIGNALS
+    m, crashed = f.memory, (bool(f.signal) or f.session.signal in gamelogs.SIGNALS) and not undated(f)
     todo = ["To see which programs use the most memory, open System Monitor from the app menu.", "If it still happens, turn down the texture quality in the game's settings. That needs less memory.", *fixes]
     used = f" It was using {m.used / 2 ** 20:.1f} GB of memory." if m.used >= 2 ** 20 / 10 else ""
     if m.game:
@@ -817,7 +826,7 @@ def details(f: Facts, w: Why) -> list[str]:
     elif no_reason and not f.graphics_read and f.timed and not s.flatpak:
         out.append("This account can't read the system's log, so a problem with the graphics card or the memory wouldn't show up here.")
     if s.heroic and s.heroic.wine and wine_wrote(s) not in out:
-        out.append(wine_wrote(s))
+        out.append(wine_wrote(s) + (" That can also have been a helper that the game doesn't need." if s.heroic.wine.own else ""))
     if f.crashed_before:
         out.append(f"One of its processes crashed at {clock(f.crashed_before)}. That can also have been a helper that the game doesn't need.")
     if g := f.graphics_other or (f.graphics if w.cause != "graphics" else None):       # the second: another reason came first
@@ -1463,7 +1472,7 @@ def in_a_line(f: Facts, w: Why) -> str:
     if f.memory:
         said += f" {_full(f.memory)}"
     if s.heroic and s.heroic.stopped:
-        crashed = f" One of its processes had crashed at {clock(f.crashed_before)}." if f.crashed_before else ""
+        crashed = f" One of its processes had crashed at {clock(f.crashed_before)}." if f.crashed_before else f" {wine_wrote(s)}" if s.heroic.wine and s.heroic.wine.own is not False else ""
         return f"It was stopped in Heroic: with the Stop button, or because Heroic was closed.{crashed}{said}"
     if w.cause == "stopped":
         memory = (s.exit_code == 137 or s.signal == 9) and not f.memory             # systemd-oomd ends programs too, and the kernel's log doesn't say so (KI-426)
@@ -1473,8 +1482,8 @@ def in_a_line(f: Facts, w: Why) -> str:
         return f"Its own log says that it shut down normally.{left}{said}"
     if f.crashed_before:
         return f"One of its processes had crashed at {problems.local_time(problems.utc(f.crashed_before))}. That can have been a helper that the game doesn't need.{said}"
-    if s.heroic and s.heroic.wine:
-        return f"A program of it had crashed. {wine_wrote(s)} That can have been a helper that the game doesn't need.{said}"
+    if s.heroic and s.heroic.wine and s.heroic.wine.own is not False:
+        return f"{'One of its programs' if s.heroic.wine.own else 'A Windows program'} had crashed. {wine_wrote(s)} That can have been a helper that the game doesn't need.{said}"
     if s.clock_moved:
         return "The PC's clock changed while it ran, so there's no telling whether it crashed." + said
     if f.signal is None:
