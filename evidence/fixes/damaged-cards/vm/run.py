@@ -1,9 +1,9 @@
 #!/usr/bin/python3
 """Damaged cards, a card with a system on it and a built-in disk with games, in the small VM of ../../windows-on-a-built-in-disk/vm/run.py (E-875).
 
-    sudo python3 -I run.py UNPACKED-BASE published | TREE
+    sudo python3 -I run.py UNPACKED-BASE published | TREE exfat | vfat
 
-The arguments, the VM and what stands in for a login are those of that program. Only what is plugged in, and the program inside the VM (guest.sh beside this file), are others.
+With all cards at once two of them got no answer from udisks in time without KVM, so there are two runs: the cards with exFAT, ext4 and the disk, and those with FAT. The other arguments, the VM and what stands in for a login are those of that program. Only what is plugged in, and the program inside the VM (guest.sh beside this file), are others.
 """
 import importlib.util
 import sys
@@ -20,13 +20,13 @@ def disks(work: Path) -> dict[str, tuple[str, Path]]:
     p = work / "parts"
     p.mkdir()
     cards = [("exfat", "PULLED", "orphan"), ("exfat", "SHORT", "short"), ("exfat", "ENTRY", "entry"), ("exfat", "GROWING", "growing"), ("exfat", "START", "start"),
-             ("vfat", "PULLED", "orphan"), ("vfat", "SHORT", "short"), ("vfat", "REPAIR", "entry"), ("vfat", "GROWING", "growing"), ("vfat", "START", "start")]
+             ("vfat", "PULLED", "orphan"), ("vfat", "SHORT", "short"), ("vfat", "REPAIR", "entry"), ("vfat", "GROWING", "growing"), ("vfat", "START", "start"), ("vfat", "TABLE", "table")]
     out = {}
-    for kind, name, fault in cards:
+    for kind, name, fault in (c for c in cards if c[0] == sys.argv[3]):
         file = f"{kind}-{name.lower()}"
         card(p / file, kind, ("X-" if kind == "exfat" else "F-") + name, fault)
         out[file] = ("mmc", p / file)
-    for name, label, folders in (("another-system", "rootfs", ("etc", "usr", "bin", "home")), ("empty", "EMPTY", ()), ("sata", "steamgames", ("steamapps",))):
+    for name, label, folders in (("another-system", "rootfs", ("etc", "usr", "bin", "home")), ("empty", "EMPTY", ()), ("sata", "steamgames", ("steamapps",))) if sys.argv[3] == "exfat" else ():
         (top := p / f"{name}.d").mkdir()
         for folder in folders:
             (top / folder).mkdir()
