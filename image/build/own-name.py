@@ -26,8 +26,12 @@ SEARCH, UPDATER = "usr/lib64/qt6/plugins/kf6/krunner/krunner-yafti.so", "usr/sha
 CHAT = "- **\U000f066f** [Discord](https://discord.bazzite.gg/)\n- **\ue28e** [Bluesky](https://bluesky.bazzite.gg/)\n"          # the end of the greeting: where people talk about Bazzite
 NVIDIA = "usr/libexec/ublue-nvidia-flatpak-runtime-notify"       # only the NVIDIA image has it
 FCITX = f"{NEWS}/fcitx5-flatpak.msg.json"
+NOTES = "https://api.github.com/repos/mattgrass2001-bit/tgos/releases"
+NEWEST = (r'(input | map(select(.name // "" | test("withdrawn"; "i") | not)) | .[0] // empty | "# \(.name // .tag_name)\n\n\(.body // "")")? '
+          f'// "GitHub did not send the notes. Try again later, or read them in a browser: {PROJECT}/releases"')
 GONE = f"{NEWS}/sunshine-brew.msg.json"                          # a notice that Sunshine will soon leave the image: no version of TGOS ever had it
 CHANGED = "usr/share/doc/tgos/changed-files.txt"
+EACH = 0                                                         # in EDITS: as often as the text is there, at least once
 NOTICE = ("The TGOS Authors changed texts in these files of Bazzite, Universal Blue and others, from 2026-12-24 on (image/build/own-name.py in\n"
           f"{PROJECT}). Each file keeps its own license.\n\n")
 
@@ -36,7 +40,7 @@ def action(name: str, title: str, about: str, script: str) -> str:
     return f'      - id: "{name}"\n        title: "{title}"\n        description: "{about}"\n        default: false\n        script: "{script}"\n'
 
 
-# (file, the text as the base has it, what stands there instead). The text must be there exactly once, or as often as a fourth entry says.
+# (file, the text as the base has it, what stands there instead). The text must be there exactly once, or at least once with EACH as a fourth entry.
 EDITS = [
     # --- About this System: TGOS, and what it is built on
     ("etc/xdg/kcm-about-distrorc", "Name=Bazzite\n", "Name=TGOS\n"),
@@ -155,16 +159,15 @@ EDITS = [
     (f"{UPDATER}/config.ini", "rssFeedType=rss2\nrssFeed=https://universal-blue.discourse.group/tag/bazzite-news/11.rss\n", f"rssFeedType=atom\nrssFeed={PROJECT}/releases.atom\n"),
     (f"{UPDATER}/KAboutData_OS.json", '"version": "%OsRelease.VERSION"', '"version": "@TGOS@"'),
     (f"{UPDATER}/KAboutData_OS.json", '"copyrightStatement": "© 2023-%CurrentYear"', '"copyrightStatement": "© 2026 The TGOS Authors. Bazzite: © 2023-%CurrentYear"'),
-    (f"{UPDATER}/KAboutData_OS.json", '"task": "Maintainer"', '"task": "Maintainer of Bazzite"', 23),
+    (f"{UPDATER}/KAboutData_OS.json", '"task": "Maintainer"', '"task": "Maintainer of Bazzite"', EACH),
     (f"{UPDATER}/KAboutData_OS.json", '"homepage": "%OsRelease.HOME_URL"', f'"homepage": "{PROJECT}"'),
     (f"{UPDATER}/KAboutData_OS.json", '"bugAddress": "%OsRelease.BUG_REPORT_URL"', f'"bugAddress": "{ISSUES}"'),
     (f"{UPDATER}/KAboutData_OS.json", '"shortDescription": "The operating system for the next generation of gamers"', '"shortDescription": "A gaming system built on Bazzite"'),
     (f"{UPDATER}/KAboutData_OS.json", '"otherText": "Bazzite makes gaming', '"otherText": "TGOS is built on Bazzite, and the people named here make Bazzite. Bazzite makes gaming'),
     # --- commands
     (f"{JUST}/10-update.just", "# Show the stable changelog\n", "# Show what the newest version of TGOS brings\n"),
-    # Not `releases/latest`: GitHub leaves out versions that are marked as a pre-release there, and TGOS's are.
-    (f"{JUST}/10-update.just", "https://api.github.com/repos/ublue-os/bazzite/releases/latest | jq -r '.body'",
-     "'https://api.github.com/repos/mattgrass2001-bit/tgos/releases?per_page=1' | jq -r '.[0].body'"),
+    # Not `releases/latest`: GitHub leaves out versions that are marked as a pre-release there, and TGOS's are. A version that was taken back has "withdrawn" in the name of its release (D-396).
+    (f"{JUST}/10-update.just", "https://api.github.com/repos/ublue-os/bazzite/releases/latest | jq -r '.body'", f"""'{NOTES}?per_page=20' | jq -rn '{NEWEST}'"""),
     (f"{JUST}/10-update.just", "# Show the testing (pre-release) changelog\n", "# Show what Bazzite, which TGOS is built on, is testing for its next version\n"),
     (f"{JUST}/93-bazzite-update.just", "# Add Bazzite Updater to Steam Big Picture", "# Add System Updater to Steam Big Picture"),
     (f"{JUST}/80-bazzite.just", "Use 'enable' to enable Bazzite CLI shell enhancements", "Use 'enable' to enable the shell enhancements"),
@@ -245,8 +248,8 @@ def edit(root: Path) -> tuple[int, list[str]]:
         if name == NVIDIA and not path.exists():
             continue
         data = path.read_bytes() if path.is_file() and not path.is_symlink() else b""
-        if data.count(old) != (times or [1])[0]:
-            gone.append(f"/{name} has {old.decode().strip()[:80]!r} {data.count(old)} times, not {(times or ['once'])[0]}")
+        if data.count(old) != 1 and not (times == [EACH] and old in data):
+            gone.append(f"/{name} has {old.decode().strip()[:80]!r} {data.count(old)} times, not {'at least ' if times else ''}once")
             continue
         if data.startswith(b"\x7fELF"):
             assert len(old) == len(new), (name, old, new)

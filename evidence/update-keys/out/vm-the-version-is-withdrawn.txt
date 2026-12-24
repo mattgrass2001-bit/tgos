@@ -1,0 +1,35 @@
+# Run 51666284504 of the workflow "Lab cases", job "keys", on GitHub's test machine, 2026-12-24. The test PC, the images and the keys were made for the test.
+the-version-with-new-keys-is-withdrawn: cases 9.15. VIRTUAL. 2026-12-24 21:22:02Z, 40d776ddaf18c323d90d014f67bba006b788ec50
+the PC runs sha256:c12df1b1d5257a388a870d112d042700e77cb5d1fa9f56fb37322cb028728452: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-gae80e48 on Bazzite Stable (F45.20261221)
+--- stable leads to "seven" (ships EFG, signed with EA): the version with the new keys
+uupd.service: exit 0
++++ ok: the update "seven" is loaded (+seven | *one)
++++ ok: "seven" runs: no service is started again and again
+"seven" runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: "seven" runs (boot menu: *seven | one; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:1ef276929d546708377c3f1b7a927939593739cacee3fc4302f8eed44fdb3891 greenboot_next_deployment_id=sha256:1ef276929d546708377c3f1b7a927939593739cacee3fc4302f8eed44fdb3891 boot_counter=4)
++++ ok: the PC trusts EFG now
++++ ok: and its rule is that version's, for ghcr.io/mattgrass2001-bit, ghcr.io/mattgrass2001-bit/tgos-dev, ghcr.io/mattgrass2001-bit/tgos-nvidia-dev
++++ ok: no other version is on the disk (*seven)
+--- stable leads to "one-more" (ships AB, signed with A): it is withdrawn, and the address gives the older version again
+uupd.service: exit 0
++++ ok: the update "one-more" is not loaded (*seven)
++++ ok: and the journal says that this is why: rass2001-bit/tgos:stable names version 45.20261221-tgos.0.9.2 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:4f200fffb357) now, which is older than the running version, 45.20261221-tgos.0.9.11. It was not loaded: an older version does not come by itself, also with a good signature, and the next newer version is loaded as usual. If the version that runs was taken back, TGOS's page for releases says so. To load it all the same: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade --allow-downgrade), then restart. An error about the signature then means that the older version was signed with earlier keys than this one accepts: stay on this version until the next one comes.
+--- the commands of the guide
+You run version 45.20261221-tgos.0.9.11 (ghcr.io/mattgrass2001-bit/tgos:stable, sha256:1ef276929d54), and there is no other version in the boot menu to go back to. Nothing changed.
++++ ok: by hand it is refused for its signature, and nothing changes (*seven): error: Upgrading: Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature
+--- stable leads to "take-back" (ships EFG, signed with EA): the older content with a higher number and the new keys
+uupd.service: exit 0
++++ ok: the update "take-back" is loaded (+take-back | *seven)
++++ ok: "take-back" runs: no service is started again and again
+"take-back" runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: "take-back" runs (boot menu: *take-back | seven; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:c10924feef6b23104df7d299421afc93df9ab6afd3b18929462e38810caaaf2a greenboot_next_deployment_id=sha256:c10924feef6b23104df7d299421afc93df9ab6afd3b18929462e38810caaaf2a boot_counter=4)
++++ ok: the PC trusts EFG now
++++ ok: and its rule is that version's, for ghcr.io/mattgrass2001-bit, ghcr.io/mattgrass2001-bit/tgos-dev, ghcr.io/mattgrass2001-bit/tgos-nvidia-dev
+--- stable leads to "old-thief" (ships AB, signed with A): a newer number, signed with A: the PC did not go back to the first keys
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "old-thief" is not loaded (*take-back | seven)
++++ ok: and the journal says that this is why: {"level":"ERROR","msg":"module_fail","module":"system","context":"System Update","status":"failed","exit_code":1,"output":"error: Upgrading: Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature\n","cli":""}
++++ ok: tgos status: exit 3
+RESULT: PASS (17 checks passed, 0 failed)
