@@ -258,7 +258,7 @@ class Welcome:
     STEPS = "look", "play", "set"
 
     def __init__(self, app):
-        self.app, self.step, self.telling, self.over = app, 0, False, False
+        self.app, self.step, self.telling, self.over, self.names = app, 0, False, False, []
         self.heroic, self.looks = Heroic(self.show_heroic), Look(self.show_look)
         self.window = Adw.ApplicationWindow(application=app, title="Welcome", icon_name="org.tgos.Dashboard", default_width=800, default_height=560)
         self.window.set_size_request(360, 300)
@@ -296,6 +296,7 @@ class Welcome:
     # -- the parts of a page
 
     def page(self, name: str, line: str, *parts):
+        self.names.append(name)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24)
         head = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         head.append(Gtk.Label(label=name, xalign=0, wrap=True, css_classes=["title-1"], accessible_role=Gtk.AccessibleRole.HEADING))
@@ -434,6 +435,8 @@ class Welcome:
     # -- from one to the next, and the end
 
     def go(self, step: int):
+        if step != self.step:                                        # the focus stays on the blue button, so a screen reader has to be told
+            self.window.announce(f"{self.names[step]}, step {step + 1} of 3", Gtk.AccessibleAnnouncementPriority.MEDIUM)
         moves = step != self.step and self.window.get_settings().get_property("gtk-enable-animations")
         for page in self.pages:
             page.set_css_classes([])
