@@ -4,6 +4,7 @@
 The look names parts of KDE that are nobody's promise: modules of its panels, fonts, a window switcher, and the file that Plasma reads before a login. A new base that has renamed one
 would give a desktop with a hole in it, and nothing would say so before somebody logs in. So install.sh asks here before it changes something and at its end, and the build stops.
 A folder without Plasma, as in the unit tests, has nothing to be asked for."""
+import hashlib
 import re
 import sys
 from pathlib import Path
@@ -15,6 +16,9 @@ LOOKS = "usr/share/plasma/look-and-feel"
 WORDS = {"startplasma-wayland": ("plasma-workspace/env", "/kdedefaults", "/package", "LookAndFeelPackage"),
          "plasmashell": ("org.kde.plasma.workspace.osd", "osdValue", "osdMaxValue", "osdAdditionalText", "showingProgress")}   # and plasmashell for our Osd.qml
 OSD = f"{MODULES}/org/kde/plasma/workspace/osd"
+GTK = "etc/skel/.config/gtk-4.0"
+# the file of Bazzite that plasma-workspace/env/tgos-look.sh exchanges in accounts that have it as it came
+GEOMETRY = "37c0fd3a677ab26a28f68c9657120ea4f0ade6607e4fa51df1a84d0d489afe3b"
 
 
 def before(root: Path) -> list[str]:
@@ -22,7 +26,11 @@ def before(root: Path) -> list[str]:
     ours = root / PACKAGES / "org.kde.plasma.volume/metadata.json"
     if ours.is_file() and "TGOS" in ours.read_text():
         return []                                    # the look is there already
-    return [f"{APPLETS}/org.kde.plasma.{name}.so, which the look replaces" for name in REPLACED if not (root / f"{APPLETS}/org.kde.plasma.{name}.so").is_file()]
+    gone = [f"{APPLETS}/org.kde.plasma.{name}.so, which the look replaces" for name in REPLACED if not (root / f"{APPLETS}/org.kde.plasma.{name}.so").is_file()]
+    css = root / GTK / "kde_window_geometry.css"
+    if not css.is_file() or hashlib.sha256(css.read_bytes()).hexdigest() != GEOMETRY:
+        gone.append(f"{GTK}/{css.name} as it was: with another one, add its checksum in tgos-look.sh, or accounts with it keep it")
+    return gone
 
 
 def after(root: Path) -> list[str]:
@@ -47,6 +55,9 @@ def after(root: Path) -> list[str]:
     for name in sorted({n for f in ours for n in re.findall(r'"([a-z0-9]+(?:-[a-z0-9]+)+)"', f.read_text())}):
         if any((root / f"usr/share/icons/TGOS/{part}/{name}.svg").exists() for part in ("lines/22", "places/22", "places/scalable", "apps/scalable", "types/22")):
             need(f"the icon {name} outside TGOS's own icons", *(f"usr/share/icons/{theme}/**/{name}.*" for theme in ("breeze", "hicolor")))
+
+    if "@import 'kde_window_geometry.css';" not in (root / GTK / "gtk.css").read_text():
+        gone.append(f"the line in {GTK}/gtk.css that reads the colors for programs made with GTK 4")
 
     layout = (root / "usr/share/plasma/layout-templates/org.tgos.bar/contents/layout.js").read_text()
     for part in sorted(set(re.findall(r'addWidget\("([\w.]+)"\)', layout))):

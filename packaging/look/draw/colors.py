@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Writes the color schemes TGOSLight and TGOSDark: python3 colors.py OUT_DIR   (OUT_DIR is .../usr/share/color-schemes)
+"""Writes the color schemes TGOSLight and TGOSDark, and the same colors for programs made with GTK 4: python3 colors.py ROOT   (ROOT is packaging/look/files)
 
 One quiet gray scale, one blue, and green, amber and red only where they mean something. A window's title bar has the color of its content, so that both
 read as one surface; lists at the side and pop-ups stand on the second gray. tests/test_look.py checks every text on every ground it stands on.
@@ -48,10 +48,53 @@ def scheme(id_, c):
             f"inactiveBackground={rgb(c['view'])}\ninactiveBlend={rgb(c['mute'])}\ninactiveForeground={rgb(c['mute'])}\n")
 
 
-def main(out: Path):
+def gtk(c, side, card, popup):
+    """libadwaita's names for the same grounds and texts."""
+    grounds = {"window": "window", "view": "view", "headerbar": "window", "sidebar": side, "secondary_sidebar": "window", "card": card, "dialog": popup, "popover": popup, "thumbnail": card}
+    colors = [f"@define-color {name}_{part}_color #{c[key]};" for name, ground in grounds.items() for part, key in (("bg", ground), ("fg", "text"))]
+    colors += [f"@define-color {name}_backdrop_color #{c[grounds[name]]};" for name in ("headerbar", "sidebar", "secondary_sidebar")]
+    words = {"success": "good", "warning": "warn", "error": "bad", "destructive": "bad", "accent": "link"}
+    return "\n".join("  " + x for x in colors + [":root { " + " ".join(f"--{name}-color: #{c[key]};" for name, key in words.items()) + " }"])
+
+
+GTK = """/* TGOS's look for programs made with GTK 4 (the store, the security dashboard). TGOS writes this file again when its look changes: put rules of your own into gtk.css,
+   below the lines that are there. Written by packaging/look/draw/colors.py */
+@define-color theme_selected_bg_color_breeze #%(select)s;
+/* the accent color that is chosen in the settings, which KDE writes there */
+@import 'colors.css';
+@define-color accent_bg_color @theme_selected_bg_color_breeze;
+
+/* Both sets stand in a query: a program with an older GTK, which knows no such query, keeps its own colors for light and for dark */
+@media (prefers-color-scheme: light) {
+%(light)s
+}
+@media (prefers-color-scheme: dark) {
+%(dark)s
+}
+
+:root { --window-radius: %(corner)dpx; }
+window.csd { border-radius: %(corner)dpx; }
+window.csd.maximized, window.csd.fullscreen, window.csd.tiled, window.csd.tiled-top, window.csd.tiled-left, window.csd.tiled-right, window.csd.tiled-bottom { border-radius: 0; }
+
+/* the three buttons of a window are plain signs until the pointer is on them, like those of every other window */
+windowcontrols > button > image { background: none; box-shadow: none; }
+windowcontrols > button:hover > image { background: alpha(currentColor, 0.12); }
+windowcontrols > button:active > image { background: alpha(currentColor, 0.24); }
+windowcontrols > button.close:hover > image { background: var(--error-color); color: var(--window-bg-color); }
+windowcontrols > button.close:active > image { background: alpha(var(--error-color), 0.75); color: var(--window-bg-color); }
+"""
+CORNER = 5                      # of a window's frame: KDE's Breeze draws the frames and has this one size
+
+
+def main(root: Path):
+    out = root / "usr/share/color-schemes"
     out.mkdir(parents=True, exist_ok=True)
     for id_, c in (("TGOSLight", LIGHT), ("TGOSDark", DARK)):
         (out / f"{id_}.colors").write_text(scheme(id_, c))
+    # the name is that of Bazzite's file, which the gtk.css of every account reads already
+    css = root / "etc/skel/.config/gtk-4.0/kde_window_geometry.css"
+    css.parent.mkdir(parents=True, exist_ok=True)
+    css.write_text(GTK % {"light": gtk(LIGHT, "window2", "view", "tooltip"), "dark": gtk(DARK, "view", "window2", "tooltip"), "corner": CORNER, "select": LIGHT["select"]})
 
 
 if __name__ == "__main__":

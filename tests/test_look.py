@@ -50,10 +50,11 @@ def tree(folder):
     return out
 
 
-@pytest.mark.parametrize("draw, where", [("colors.py", "color-schemes"), ("style.py", "plasma/desktoptheme/tgos")])
-def test_the_drawn_files_are_what_the_programs_draw(draw, where, tmp_path):
+@pytest.mark.parametrize("draw, out, where", [("colors.py", "usr/share/color-schemes", SHARE / "color-schemes"), ("colors.py", "etc", LOOK / "files/etc/skel/.."), ("style.py", "", SHARE / "plasma/desktoptheme/tgos")])
+def test_the_drawn_files_are_what_the_programs_draw(draw, out, where, tmp_path):
     subprocess.run([sys.executable, "-I", LOOK / "draw" / draw, tmp_path], check=True)
-    drawn, kept = tree(tmp_path), tree(SHARE / where)
+    drawn, kept = tree(tmp_path / out), tree(where)
+    kept = {n: x for n, x in kept.items() if not n.startswith("xdg/")}
     by_hand = {n for n in kept if n in ("metadata.json", "plasmarc")}
     assert drawn and set(drawn) == set(kept) - (by_hand - set(drawn)), "a file was added, renamed or taken out by hand"
     assert [n for n in drawn if drawn[n] != kept[n]] == [], "changed by hand, or the program was changed and not run again"
@@ -65,6 +66,26 @@ def schemes():
         text.optionxform = str
         text.read_string(path.read_text().replace("[Colors:Header][Inactive]", "[Colors:Header/Inactive]"))
         yield path.stem, text
+
+
+GTK_COLORS = LOOK / "files/etc/skel/.config/gtk-4.0/kde_window_geometry.css"
+
+
+@pytest.mark.parametrize("kind", ["light", "dark"])
+def test_programs_made_with_gtk_have_the_same_colors_and_every_text_can_be_read(kind):
+    css = GTK_COLORS.read_text()
+    part = re.search(r"(?ms)^@media \(prefers-color-scheme: %s\) \{\n(.*?)^\}" % kind, css)[1]
+    named = {k: ",".join(str(int(v[i:i + 2], 16)) for i in (0, 2, 4)) for k, v in re.findall(r"@define-color (\w+) #(\w{6});", part)}
+    said = {k: ",".join(str(int(v[i:i + 2], 16)) for i in (0, 2, 4)) for k, v in re.findall(r"--(\w+)-color: #(\w{6});", part)}
+    scheme = dict(schemes())[f"TGOS{kind.capitalize()}"]
+    assert named["window_bg_color"] == scheme["Colors:Window"]["BackgroundNormal"] and named["view_bg_color"] == scheme["Colors:View"]["BackgroundNormal"]
+    grounds = {k: v for k, v in named.items() if k.endswith(("_bg_color", "_backdrop_color"))}
+    assert len(grounds) == 12 and set(said) == {"success", "warning", "error", "destructive", "accent"}
+    for name, ground in grounds.items():
+        for text in (named["window_fg_color"], *said.values()):
+            assert contrast(text, ground) >= 4.5, (name, ground, text)
+    # a program with an older GTK, as some from Flathub, does not know the query: then its own white letters must not stand on the light ground
+    assert not re.search(r"(?m)^@define-color (?!theme_selected_bg_color_breeze|accent_bg_color)", css)
 
 
 def light_of(color):
@@ -319,6 +340,7 @@ def base(installed, tmp_path):
     (root / "usr/bin").mkdir(parents=True, exist_ok=True)
     for program, words in check.WORDS.items():
         (root / "usr/bin" / program).write_bytes("\0".join(words[:2]).encode("utf-16le") + "\0".join(words[2:]).encode())
+    (root / check.GTK / "gtk.css").write_text("@import 'colors.css';\n@import 'kde_window_geometry.css';\n")
     (root / check.OSD / "plasmashell_osd.qmltypes").write_text('exports: ["org.kde.plasma.workspace.osd/OsdWindow 254.0"]')
     return root
 
@@ -340,6 +362,8 @@ def test_the_build_stops_when_a_base_lacks_what_the_look_relies_on(base):
     assert len(check.after(base)) == 1
     (base / check.OSD / "qmldir").write_text("prefer :/qt/qml/org/kde/plasma/workspace/osd/\n")
     assert len(check.after(base)) == 2, "KDE's own message would come"
+    (base / check.GTK / "gtk.css").write_text("@import 'colors.css';\n")
+    assert len(check.after(base)) == 3, "programs made with GTK 4 would keep their own gray"
     done = subprocess.run([sys.executable, "-I", "-B", LOOK / "check.py", "after", base], capture_output=True, text=True)
     assert done.returncode == 1 and '"/package" in startplasma-wayland' in done.stderr
 
@@ -355,9 +379,12 @@ def test_whoever_chooses_other_icons_keeps_the_start_button(installed, base):
     assert len(check.after(base)) == 1, "a picture that only TGOS's own icons have leaves a hole in other ones"
 
 
-def test_the_build_stops_when_a_part_that_the_look_replaces_has_another_name(base):
+def test_the_build_stops_when_a_part_that_the_look_replaces_has_another_name(base, monkeypatch):
     assert check.before(base) == [], "the look is there already, as in a second run"
     shutil.rmtree(base / check.PACKAGES / "org.kde.plasma.volume")
+    (base / GTK_FILE).write_bytes(BAZZITES)
+    assert len(check.before(base)) == 1, "a file of Bazzite's that accounts would keep"
+    monkeypatch.setattr(check, "GEOMETRY", hashlib.sha256(BAZZITES).hexdigest())
     assert check.before(base) == []
     (base / check.APPLETS / "org.kde.plasma.networkmanagement.so").rename(base / check.APPLETS / "org.kde.plasma.networks.so")
     assert len(check.before(base)) == 1
@@ -701,6 +728,10 @@ def test_a_disk_that_is_full_leaves_both_files_as_they_were(full_at, tmp_path, m
 
 # -- the file that Plasma reads before it starts ----------------------------------------------------------------------------------------------------------
 
+GTK_FILE = "etc/skel/.config/gtk-4.0/kde_window_geometry.css"
+BAZZITES = b"window { border-radius: 7px; }\n"
+
+
 @pytest.fixture
 def login(tmp_path):
     """plasma-workspace/env/tgos-look.sh as startplasma reads it, with the system's folders moved to a test folder. Then what Plasma does itself: it copies the look that the account names."""
@@ -717,10 +748,12 @@ def login(tmp_path):
     helper.write_text((LOOK / "files/usr/libexec/tgos/look-for-this-account").read_text().replace('"/etc/xdg"', f'"{system}/etc/xdg"'))
     helper.chmod(0o755)
     (system / "usr/share/tgos").mkdir()
+    (system / GTK_FILE).parent.mkdir(parents=True)
+    shutil.copy(GTK_COLORS, system / GTK_FILE)
     for name in ("etc/xdg/plasma-workspace/env/tgos-look.sh", "usr/share/tgos/look-is-gone.sh"):
         (system / name).parent.mkdir(parents=True, exist_ok=True)
-        (system / name).write_text((LOOK / "files" / name).read_text().replace("/usr/", f"{system}/usr/").replace("/etc/xdg/", f"{system}/etc/xdg/")
-                                   .replace("/var/lib/", f"{system}/var/lib/"))
+        (system / name).write_text((LOOK / "files" / name).read_text().replace("/usr/", f"{system}/usr/").replace("/etc/xdg/", f"{system}/etc/xdg/").replace("/etc/skel/", f"{system}/etc/skel/")
+                                   .replace("/var/lib/", f"{system}/var/lib/").replace(check.GEOMETRY, hashlib.sha256(BAZZITES).hexdigest()))
     (system / "etc/xdg/kdeglobals").write_text(f"[KDE]\nLookAndFeelPackage={NAMES[0]}\n")
     (system / "bin").mkdir()
     for name, text in {"logger": f'printf "%s\\n" "$*" >> "{system}/log"', "kwriteconfig6": 'printf "\\n[%s]\\n%s=%s\\n" "$4" "$6" "$7" >> "$2"'}.items():
@@ -843,6 +876,43 @@ def test_a_version_without_the_look_gets_an_account_that_names_none(login):
     (login.system / "etc/xdg/kdeglobals").write_text("[KDE]\nLookAndFeelPackage=com.valve.vapor.desktop\n")
     login()
     assert login.copied and (config / "kdedefaults/package").read_text() == "com.valve.vapor.desktop" and (config / "kdeglobals").read_text() == "[KDE]\nSingleClick=false\n"
+
+
+@pytest.mark.parametrize("before, exchanged", [(BAZZITES, True), (GTK_COLORS.read_bytes().splitlines()[0] + b"\nold colors", True), (b"window { border-radius: 9px; }\n", False), (b"", False), (None, False)])
+def test_programs_made_with_gtk_get_the_colors_and_a_file_that_somebody_changed_stays(before, exchanged, login):
+    config = login()
+    css = config / "gtk-4.0/kde_window_geometry.css"
+    css.parent.mkdir()
+    if before is not None:
+        css.write_bytes(before)
+    login()
+    after = css.read_bytes() if css.exists() else None
+    assert after == (GTK_COLORS.read_bytes() if exchanged else before) and [x.name for x in css.parent.iterdir()] == [css.name] * (before is not None)
+    # a version without the look has Bazzite's file again, or none
+    login.there = False
+    (login.system / GTK_FILE).write_bytes(BAZZITES)
+    login()
+    assert (css.read_bytes() if css.exists() else None) == (BAZZITES if exchanged else before)
+    if exchanged:
+        css.write_bytes(GTK_COLORS.read_bytes())
+        (login.system / GTK_FILE).unlink()
+        login()
+        assert not css.exists()
+
+
+def test_the_colors_of_an_account_with_another_look_or_in_a_file_kept_elsewhere_stay(login):
+    config = login()
+    css = config / "gtk-4.0/kde_window_geometry.css"
+    css.parent.mkdir()
+    css.write_bytes(BAZZITES)
+    choose(config, "org.kde.breeze.desktop")
+    login()
+    assert css.read_bytes() == BAZZITES
+    choose(config, NAMES[0])
+    css.rename(config / "mine.css")
+    css.symlink_to(config / "mine.css")
+    login()
+    assert css.is_symlink() and css.read_bytes() == BAZZITES
 
 
 @pytest.mark.parametrize("look", ["org.kde.breeze.desktop", NAMES[1]])

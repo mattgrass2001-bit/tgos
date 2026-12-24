@@ -66,6 +66,12 @@ org.tgos.*.desktop)
     leave="$config/plasma-workspace/env/tgos-look-is-gone.sh"
     if ! cmp -s "$leave" /usr/share/tgos/look-is-gone.sh; then
         mkdir -p "$config/plasma-workspace/env" && cp -f /usr/share/tgos/look-is-gone.sh "$leave"
+    fi
+    # programs made with GTK 4 read their colors in the account and nowhere else. Bazzite's file and an older one of TGOS are exchanged, one that somebody has changed stays
+    colors="$config/gtk-4.0/kde_window_geometry.css"
+    if [ -w "$colors" ] && [ ! -L "$colors" ] && ! cmp -s "$colors" /etc/skel/.config/gtk-4.0/kde_window_geometry.css &&
+            { head -n 1 "$colors" | grep -q "^/\* TGOS's look" || [ "$(sha256sum < "$colors")" = "37c0fd3a677ab26a28f68c9657120ea4f0ade6607e4fa51df1a84d0d489afe3b  -" ]; }; then
+        cp /etc/skel/.config/gtk-4.0/kde_window_geometry.css "$colors.new" && mv -f "$colors.new" "$colors" || rm -f "$colors.new"
     fi ;;
 esac
 ) >/dev/null 2>&1 || :

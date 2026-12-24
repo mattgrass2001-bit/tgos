@@ -14,4 +14,10 @@ picture=$(sed -nE 's#^Image=((file://)?/usr/share/wallpapers/TGOS[A-Za-z0-9/._-]
 if [ -n "$picture" ] && [ ! -d /usr/share/wallpapers/TGOS ] && [ -e /usr/share/wallpapers/convergence.jxl ] && echo "$picture" > "$config/tgos/picture"; then
     sed -i -E --follow-symlinks 's#^Image=(file://)?/usr/share/wallpapers/TGOS[A-Za-z0-9/._-]*$#Image=/usr/share/wallpapers/convergence.jxl#' "$bar"
 fi
+# the colors of programs made with GTK 4: this version's own file, or none
+colors="$config/gtk-4.0/kde_window_geometry.css"
+mark="^/\* TGOS's look"
+if [ ! -L "$colors" ] && head -n 1 "$colors" | grep -q "$mark" && ! head -n 1 /etc/skel/.config/gtk-4.0/kde_window_geometry.css | grep -q "$mark"; then
+    cp /etc/skel/.config/gtk-4.0/kde_window_geometry.css "$colors.new" && mv -f "$colors.new" "$colors" || rm -f "$colors.new" "$colors"
+fi
 ) >/dev/null 2>&1 || :
