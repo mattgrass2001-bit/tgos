@@ -123,6 +123,23 @@ def test_a_list_that_knows_of_nothing_is_believed_for_a_while(tmp_path, days, st
     assert ("clock" in c.detail) == (days == -2)
 
 
+@pytest.mark.parametrize("lacks, days, overdue", [
+    ((fix(published="2026-12-19"),), 26, False), ((fix(published="2026-12-19"),), 27, True), ((fix(published="2026-12-19"), fix("7.4", "2026-12-21", 1)), 27, True),
+    ((fix("7.4", "2026-12-21", 1),), 28, False), ((fix("7.4", "2026-12-21", 1),), 29, True), ((), 9, False), ((), 30, False), ((), 31, True), ((fix(),), -1, False), ((fix(),), -2, None), ((), -2, None)])
+def test_it_says_whether_the_repairs_are_late(tmp_path, lacks, days, overdue):
+    """D-381: 30 days from the first missing repair, or from the list's day when it knows of none. The status is the same on both sides of that day."""
+    c = appraise(fixes=loaded(tmp_path, listing(*lacks)), now=READ + datetime.timedelta(days=days))["K-15"]
+    assert c.status == (WARN if lacks else UNKNOWN) and c.evidence["overdue"] is overdue
+
+
+def test_a_pass_says_nothing_about_late_repairs(tmp_path):
+    """The engine may take a pass back later, because the record of the start proves nothing. "Not late" in its evidence would then make a calm line of a real problem."""
+    listed = loaded(tmp_path, listing())
+    assert appraise(fixes=listed)["K-15"].status == PASS and "overdue" not in appraise(fixes=listed)["K-15"].evidence
+    taken_back = appraise(fixes=listed, bound=False)["K-15"]
+    assert taken_back.status == UNKNOWN and taken_back.detail.startswith("UNVERIFIED") and "overdue" not in taken_back.evidence
+
+
 def test_an_old_list_that_knows_of_a_missing_repair_still_warns(tmp_path):
     assert appraise(fixes=loaded(tmp_path, GOOD), now=READ + datetime.timedelta(days=900))["K-15"].status == WARN
 

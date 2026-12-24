@@ -88,7 +88,8 @@ def test_the_real_checks_are_grey_only_while_the_lab_run_is_missing():
     assert looks(pins=False, reference=T.LISTED) == ("n/a", "n/a") == looks(pins=False, mode="remote")
     withdrawn = T.listing(T.dp.Deployment("tgos", T.CFS, ("0.2.0",), "a flaw"))
     assert looks(pins=False, reference=withdrawn) == ("fail", "n/a")
-    assert looks(pins=True) == ("unknown", "pass")                                         # with the mark the grey text goes away
+    assert looks(pins=True) == ("n/a", "pass") and looks(pins=True, reference=T.LISTED) == ("pass", "pass")        # with the mark: a version cannot list itself (D-380)
+    assert looks(pins=True, mode="remote")[0] == "fail"
     assert looks(pins=False, words=UNSEALED) == ("warn", "n/a") and looks(pins=True, words=UNSEALED) == ("warn", "pass")
 
 
@@ -106,6 +107,37 @@ def test_another_problem_beside_the_missing_mark_keeps_the_failure(kw, words):
         return
     k11, k13 = looks(pins=False, **({"words": words} if words else {}), **kw)
     assert k11 == "fail" and (k13 == "unknown" or "unpinned" in str(kw)), (k11, k13)
+
+
+def test_a_version_that_cannot_list_itself_is_no_question_mark():
+    r = row(model(check("K-11", "unknown", {"only_unproven": False, "only_unlisted": True})), "K-11")
+    assert (r.shown, r.shown_label) == ("n/a", plain.NOT_JUDGED) and "can't be the judge of its own files" in r.plain and plain.NOTHING_TO_DO in r.plain
+    for odd in ({}, {"only_unlisted": 1}, {"only_unlisted": "true"}, {"only_unlisted": False}):
+        assert row(model(check("K-11", "unknown", odd)), "K-11").shown == "unknown", odd
+    assert row(model(check("K-11", "fail", {"only_unlisted": True})), "K-11").shown == "fail"
+
+
+LACKS = [{"fixed_in": "7.3.10", "published": "2026-12-19", "flaws": 548}]
+
+
+@pytest.mark.parametrize("status, evidence, shown, words", [
+    ("warn", {"overdue": False, "fix_count": 1, "lacks_fixes": LACKS}, "n/a", "came out on December 19, 2026. You'll get them with a TGOS update."),
+    ("warn", {"overdue": True, "fix_count": 1, "lacks_fixes": LACKS}, "warn", "that matters: a harmful program could use one"),
+    ("warn", {"overdue": None, "fix_count": 1, "lacks_fixes": LACKS}, "warn", "The first of these fixes came out on December 19, 2026."),
+    ("warn", {"fix_count": 1, "lacks_fixes": LACKS}, "warn", "that matters"),                             # a result by an older verifier
+    ("warn", {"overdue": 0, "fix_count": 1, "lacks_fixes": LACKS}, "warn", "that matters"),
+    ("warn", {"overdue": False, "fix_count": 1, "lacks_fixes": "x"}, "n/a", "came out. You'll get"), ("warn", {"overdue": False, "lacks_fixes": [None]}, "n/a", "came out. You'll get"),
+    ("unknown", {"overdue": False, "fix_count": 0, "list_read": "2026-12-23"}, "n/a", "when TGOS last looked on December 23, 2026."),
+    ("unknown", {"overdue": True, "fix_count": 0, "list_read": "2026-12-23"}, "unknown", "can't say whether"),
+    ("unknown", {"overdue": False, "fix_count": 1, "lacks_fixes": LACKS}, "unknown", "can't say whether"),     # a warning that the engine took back
+    ("unknown", {"overdue": None, "fix_count": 0}, "unknown", "can't say whether"), ("unknown", {}, "unknown", "can't say whether")])
+def test_a_repair_of_the_kernel_is_a_calm_line_until_it_is_late(status, evidence, shown, words):
+    """D-381. Only the look and the words change with the day: the status and the engine's text stay in the row, and the row stays in the list."""
+    m = model(check("K-15", status, evidence))
+    r = row(m, "K-15")
+    assert r.shown == shown and words in r.plain and plain.NO_EFFECT in r.plain and "{" not in r.plain, r.plain
+    assert (r.status, r.detail) == (status, "technical text of K-15") and "K-15" in {p.id for p in m.problems}
+    assert (r.shown_label == plain.COMING) == (shown == "n/a")
 
 
 def test_the_boot_loaders_gap_stays_visible_as_a_note():

@@ -491,10 +491,22 @@ def test_without_k10_pcr_11_proves_nothing(monkeypatch):
 @pytest.mark.parametrize("mode", ["remote", "local"])
 def test_a_published_initrd_not_shown_to_measure_proves_nothing(mode):
     """Review RV40-1: K-10 checks digests, not that the initrd measures. Boot an older published release whose initrd
-    measures nothing, and root can extend the whole sequence after the boot."""
+    measures nothing, and root can extend the whole sequence after the boot. That is no fault of the PC, so it is unknown and not a failure (D-380)."""
     c, _ = appraise(mode=mode, pins=False)
-    assert c["K-10"].status == PASS and c["K-11"].status == FAIL, c["K-11"].detail
+    assert c["K-10"].status == PASS and c["K-11"].status == UNKNOWN, c["K-11"].detail
     assert "pins_deployment" in c["K-11"].detail and c["K-10"].evidence["matched"]["pins_deployment"] is False
+
+
+@pytest.mark.parametrize("mode, pins, listed, status, only", [
+    ("local", True, False, UNKNOWN, True), ("local", False, False, UNKNOWN, False), ("local", False, True, UNKNOWN, False),
+    ("remote", True, False, FAIL, False), ("remote", False, False, FAIL, False), ("remote", False, True, UNKNOWN, False)])
+def test_what_is_open_because_of_tgos_is_unknown_and_what_is_wrong_fails(mode, pins, listed, status, only):
+    """D-380. A remote verifier that does not know the deployment goes on failing it: for that one, "not on my list" is an answer about this PC."""
+    c, v = appraise(mode=mode, pins=pins, reference=LISTED if listed else listing())
+    assert (c["K-11"].status, c["K-11"].evidence["only_unlisted"]) == (status, only) and "K-11" not in v["failing"] + v["unverified"], c["K-11"].detail
+    assert ("a verifier with a later list can judge it" in c["K-11"].detail) == (mode == "local" and not listed)
+    bad, _ = appraise(mode=mode, pins=pins, reference=LISTED if listed else listing(), words=BOOT[:1] + BOOT[2:])          # the deployment was not measured
+    assert bad["K-11"].status == FAIL and bad["K-11"].evidence["only_unlisted"] is False
 
 
 @pytest.mark.parametrize("word", ["SYSTEMD_FORCE_MEASURE=0", "systemd.mask=systemd-pcrphase-initrd.service",

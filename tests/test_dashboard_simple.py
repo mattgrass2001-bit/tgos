@@ -16,6 +16,9 @@ from pathlib import Path
 
 import pytest
 
+import test_deployment_pin as T
+import test_kernel_fixes as K
+import test_settings as SET
 import test_why_game as WG
 from test_cmdline_semantics import PROTECTED, STOCK_ARGV, appraise
 from test_audit_policy import minimal_entries
@@ -48,10 +51,23 @@ def warnings(*ids) -> list[dict]:
     return [{"id": i, "level": "warn", "text": f"technical text of {i}", "sources": []} for i in ids]
 
 
+def newest(day: datetime.date = K.READ, **k) -> dict:
+    """A PC whose TGOS is as new as this code. 0.1.8's record of the start does not hold what K-11 to K-14 read, and its kernel and boot loader are old, so the other states
+    here show notes that no PC with the newest version has. K-11, K-13 and K-14 are judged by the real policy for a start whose initrd measures like today's and carries no mark
+    of a lab run (KI-314), K-15 for a kernel that lacks one repair of 2026-12-19, on `day`. K-12 and SB-5 pass, as on the real PC (evidence/M5/0.1.10)."""
+    fixes = K.kf.KernelFixes({K.KERNEL: (K.kf.Fixes("7.3.7", datetime.date(2026, 12, 19), 549),)}, K.READ, "made up")
+    start, _ = T.appraise(words=SET.words(), mode="local", reference=T.listing(), pins=False, entry={"records_state": True})
+    now = {i: start[i].to_dict() for i in ("K-11", "K-13", "K-14")} | {"K-15": K.appraise(fixes=fixes, now=day)["K-15"].to_dict()}
+    status = pc(**k)
+    return {**status, "checks": [now.get(r["id"]) or ({**r, "status": "pass", "remediation": "", "evidence": {}} if r["id"] in ("K-12", "SB-5") else r) for r in status["checks"]]}
+
+
 HARDWARE = {"tpm": {"read": True, "kind": "firmware", "text": "x", "notes": warnings("ROCA", "ST-TPM-FAIL")}, "board": {"read": True, "text": "x", "notes": warnings("PREBOOT-DMA")},
             "secure_boot_certs": {"read": True, "text": "x", "kek": [], "db": [], "notes": warnings("DBX-OLD", "KEK-2023")}}
 NO_IOMMU = {"iommu_groups": 0, "dmar_or_ivrs_present": False}
 CASES = {
+    "met, with the newest TGOS": lambda: newest(),
+    "met, and no newer TGOS came for a month": lambda: newest(datetime.date(2027, 1, 20)),
     "met": lambda: pc(),
     "Secure Boot is off": lambda: pc(secure_boot=False),
     "Secure Boot and the IOMMU are off": lambda: pc(secure_boot=False, **NO_IOMMU),
@@ -728,7 +744,7 @@ def test_checks_that_gave_no_answer_are_one_line(cases):
     """Under a green result three lines in a row said that TGOS could not read something that does not count, and there is nothing to do about it. One alone keeps its words."""
     m = model(cases["met"])
     unread = [r.id for r in S.rows_of(m).values() if r.shown == "unknown"]
-    last = S.build(m).notes[-1]
+    last = next(x for x in S.build(m).notes if x.look == "unknown")
     assert unread == ["K-12", "K-13", "K-14"] and (last.look, last.title, last.code) == ("unknown", "3 more checks gave no answer", "") and last.said == "There's nothing for you to do. The Advanced view names them."
     v = S.build(model(judged(cases["met"], {"K-12": "pass", "K-13": "pass"})))
     assert [n.title for n in v.notes if n.look == "unknown"] == ["Changes to the system's own settings"] and "gave no answer" not in everything(v)
@@ -857,6 +873,26 @@ def test_the_choice_is_kept_in_a_file_of_the_person(tmp_path):
     assert S.advanced_on(home, elsewhere) and not S.advanced_on(home, env)
 
 
+def test_a_pc_with_the_newest_tgos_shows_no_warning(cases):
+    """A start with nothing wrong shows nothing that looks wrong (D-380, D-381): green, and at most the calm line about a repair of the kernel that is still on its way."""
+    v = S.build(model(cases["met, with the newest TGOS"]))
+    assert v.look == "pass" and not v.attention and not v.old and {x.look for x in v.parts} == {"pass"}
+    line, = v.notes
+    assert (line.code, line.look, line.do) == ("K-15", "n/a", "") and "came out on December 19, 2026" in line.text and "What to do" not in line.text
+    late, = S.build(model(cases["met, and no newer TGOS came for a month"])).notes
+    assert (late.code, late.look) == ("K-15", "warn") and "that matters" in late.text
+
+
+def test_a_record_that_proves_nothing_is_not_a_calm_line():
+    """The engine takes K-15's answer back when the record of the start does not match the security chip, and leaves its evidence there."""
+    for context in ({"log_bound": False}, {"boot_seal": "mismatch"}):
+        st = pc(context=context)
+        c = next(r for r in st["checks"] if r["id"] == "K-15")
+        m = model(st)
+        assert c["status"] == "unknown" and c["evidence"]["overdue"] is False and next(r for g in m.groups for r in g.rows if r.id == "K-15").shown == "unknown"
+        assert "K-15" not in [x.code for x in S.build(m).notes if x.look == "n/a"]
+
+
 # --- what a person reads, in full (evidence/simple-dashboard/examples.md) ----------------------------------------------------------------------
 
 ICON = {"pass": "✔", "fail": "✘", "warn": "!", "unknown": "?", "n/a": "-"}
@@ -879,7 +915,7 @@ def examples() -> str:
     notes = pc() | {"secure_boot_certs": {"read": True, "notes": [{"id": i, "level": "warn", "text": "x"} for i in ("DBX-OLD", "KEK-2023")]}}
     states["the lists of Secure Boot are old"] = model(notes)
     return "\n".join(["# What the simple view says: examples\n\nMade by TGOS's real policy from states that were set up for the tests, not seen on a PC (UNIT). `tests/test_dashboard_simple.py` compares this "
-                      "file with what the code writes, and says how to write it again.\n"] + [example(name, m) for name, m in states.items()])
+                      "file with what the code writes, and says how to write it again.\n"] + [example({"met": "met, with the record of an old TGOS (0.1.8)"}.get(name, name), m) for name, m in states.items()])
 
 
 def test_the_examples_are_what_the_code_writes():

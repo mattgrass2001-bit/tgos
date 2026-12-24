@@ -917,7 +917,8 @@ def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
     # For the reader only, they change no status (D-258): the check stands open for nothing but the missing lab run (a release cannot list
     # its own deployment either), or for nothing but that and files without fs-verity, which every first start of a new version has.
     others = [p for p in problems if p != UNPROVEN_INITRD]
-    evidence["only_unproven"] = len(others) < len(problems) and (not others or (len(others) == 1 and finding is not None and finding.unlisted))
+    unlisted = len(others) == 1 and finding is not None and finding.unlisted
+    evidence["only_unproven"] = len(others) < len(problems) and (not others or unlisted)
     evidence["only_unsealed"] = len(others) == 1 and finding is not None and finding.mode == "composefs"
     if finding is not None and finding.ok and not problems:
         e = finding.entry
@@ -929,11 +930,13 @@ def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
                      f"deployment {finding.cfs_sha256[:16]}... (SHA-256 of its .ostree.cfs) with fs-verity required; "
                      f"{reference.label} names it as {e.label}. Nothing after the boot checks that the running root is "
                      f"still that deployment.{local} Shown, not counted (D-121).", "", req, evidence)
-    # A release cannot name its own deployment (the list is one of the files the digest covers): locally that alone is
-    # not a failure, only a verifier with a later list can judge it.
-    status = UNKNOWN if (ctx.mode == "local" and finding is not None and finding.unlisted and len(problems) == 1) else FAIL
+    # What is open because of TGOS and not because of this PC is unknown and no failure (D-380): the missing lab run, and on the PC itself that a
+    # release cannot name its own deployment (the list is one of the files the digest covers), which only a verifier with a later list can judge.
+    own = ctx.mode == "local" and unlisted
+    evidence["only_unlisted"] = own and len(problems) == 1
+    status = UNKNOWN if own or (problems and not others) else FAIL
     detail = "; ".join(problems) + "."
-    if status == UNKNOWN:
+    if own:
         detail += (" A release cannot list its own deployment, because the list is one of the files the digest covers: "
                    "a verifier with a later list can judge it.")
     return Check("K-11", title, status, "measured", detail + " Shown, not counted (D-121).",
