@@ -295,6 +295,10 @@ def windows_update_status(update) -> str:
     return "".join(ch for ch in update["status"] if ch.isprintable())[:40]
 
 
+OTHER_DRIVES = ("Before Windows is erased: if Windows has encrypted another drive of this PC, such as D:, write down that drive's 48-digit recovery key, or switch its "
+                "encryption off and wait until Windows has finished. Without Windows, the drive asks for the key.")
+
+
 def closing(facts: dict) -> list[str]:
     """Sentences after the summary when a TPM, board or Secure Boot certificate note asks for an update (call it after assess()). Never changes the
     exit status."""
@@ -706,6 +710,7 @@ def main(argv: list[str] | None = None) -> int:
         print("No setting has to be changed for TGOS. docs/install-and-recovery.md, section 1, names the boards and graphics cards to avoid; the first start of TGOS shows the rest.")
     for sentence in closing(facts):
         print(sentence)
+    print(OTHER_DRIVES)
     counts = None if a.no_games else print_games()
     if a.json:
         out = [{"result": k, "item": w, "text": t} for k, w, t in result]

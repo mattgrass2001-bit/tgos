@@ -139,7 +139,8 @@ you cannot find, put the setting that you changed back as it was.
 do not think that it is encrypted: type the same two lines with its letter in place of `C:`, and write down its key too. You
 need that key even when Windows goes: Windows may unlock such a drive by itself with a key that it keeps on `C:`, and once `C:`
 is erased, the drive asks for its own password or recovery key. If such a drive is encrypted and shows no 48-digit number,
-copy its files to a drive that is not encrypted before you erase `C:`.
+switch its encryption off (`manage-bde -off D:`, with its letter) and wait until `manage-bde -status D:` says that the
+percentage encrypted is 0, or copy its files to a drive that is not encrypted, before you erase `C:`.
 
 ## 2. Install from the ISO
 
@@ -147,8 +148,8 @@ copy its files to a drive that is not encrypted before you erase `C:`.
 > same disk"). An erased Windows comes back only by installing it again
 > ([§7.7](#77-getting-windows-back-after-tgos-got-its-disk)). Use a spare PC. Back up what you need, to another disk than the
 > installer's stick, and unplug disks that must not be touched. **If Windows has a second drive, such as `D:`, write down its
-> recovery key too, also when Windows goes** ([§1.1](#11-windows-recovery-key)): without `C:` it may not open any more. Step 5
-> enrolls a Secure Boot key in the PC's firmware storage.
+> recovery key too, or switch its encryption off, also when Windows goes** ([§1.1](#11-windows-recovery-key)): without `C:` it
+> may not open any more. Step 5 enrolls a Secure Boot key in the PC's firmware storage.
 
 Set up the firmware (§1) first.
 

@@ -151,6 +151,11 @@ changed. If it does not: Windows starts from a small partition that can be on an
 Windows and your files are still there, and its start files can be written again: [the
 steps](install-and-recovery.md#76-windows-no-longer-starts-after-a-disk-was-erased).
 
+## A drive from Windows asks for a password
+
+If you set no password for that drive, Windows encrypted it. Type the drive's 48-digit BitLocker recovery key, with the dashes
+([where the key is](install-and-recovery.md#11-windows-recovery-key)). **[UNTESTED]**
+
 ## "Windows starts instead of TGOS"
 
 1. Get the BitLocker recovery key first ([where it is](install-and-recovery.md#11-windows-recovery-key)).

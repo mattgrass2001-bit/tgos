@@ -162,6 +162,16 @@ def test_elsewhere_it_says_where_to_go(capsys):
         assert pc.main([]) == 2 and "sudo tgos status" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("change,notes,code", [({}, [], 0), ({"tables": {}}, [], 1), ({}, [{"id": "DBX-UEFI-CA", "level": "warn"}], 0)])
+def test_every_ending_names_the_key_of_another_encrypted_drive(monkeypatch, capsys, change, notes, code):
+    monkeypatch.setattr(pc.sys, "platform", "win32")
+    monkeypatch.setattr(pc, "collect", lambda: facts(**change))
+    assess = pc.assess
+    monkeypatch.setattr(pc, "assess", lambda f: (result := assess(f), f.update(sb_certs={"notes": notes}))[0])
+    assert pc.main(["--no-games"]) == code
+    assert "if Windows has encrypted another drive of this PC, such as D:, write down that drive's 48-digit recovery key" in capsys.readouterr().out
+
+
 # --- which disk Windows starts from (IN-07) ---------------------------------------------------------------------------------------------------------------
 
 SSD, OLD = (0, "Fast SSD 1TB", 1000204886016), (1, "OLD DISK 500", 500107862016)
