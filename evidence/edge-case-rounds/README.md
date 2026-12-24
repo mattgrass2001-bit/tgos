@@ -15,7 +15,8 @@ AI tools did all three steps ([the method](../../docs/overview.md#method)). It i
 
 - **Shown by a run:** a program of TGOS or of its base was run on made-up input and did what the case says. The programs ran in a cloud container, some in a namespace of the unpacked base: level UNIT. No virtual PC and
   no real PC took part unless the case says so. The scripts that start the base's real desktop this way are in
-  [plasma-without-a-vm](plasma-without-a-vm/README.md).
+  [plasma-without-a-vm](plasma-without-a-vm/README.md). The model that walks at random through the boot menu with the
+  real update program is in [boot-walks](boot-walks/README.md).
 - **Read in the code:** it follows from the text of the program, and nobody ran it: THEORETICAL.
 - **The claim** in a record is the case as it was first written down, before the second check. Where the check found it overdrawn, the record says so, and the title and "What happens" are the corrected ones.
 - **Smallest repair** is a proposal. It is not built and, unless the case says so, not tried.
@@ -39,3 +40,17 @@ The numbers count every case, also one that is left out of the files because [SE
 | [round-10-dashboard-notices-accounts.md](round-10-dashboard-notices-accounts.md) | The dashboard, all notices of TGOS, accounts, passwords and rights | `dev` at ae80e48f | 70 | 69 | 66 (61 by a run) | 3 |
 | [round-11-games-and-devices.md](round-11-games-and-devices.md) | The game list, the launchers, game drives and cards, controllers, keyboards, Wi-Fi, Bluetooth and sound | `dev` at ae80e48f | 69 | 65 | 63 (57 by a run) | 2 |
 | [round-12-releases-and-help.md](round-12-releases-and-help.md) | How TGOS is built, tested, signed and published, the update keys, the guide and the help page, the change of names | `dev` at ae80e48f and the open branches of 2026-12-24 | 69 | 70 | 66 (51 by a run) | 4 |
+| [round-13-several-things-together.md](round-13-several-things-together.md) | Several parts at the same time: faults that meet, rescues that are needed twice, a PC over a year, changes made by others | `dev` at ae80e48f, `v0.1.10` | 52 | 48 | 46 (41 by a run) | 2 |
+| [round-14-public-reports.md](round-14-public-reports.md) | Problems that players and Linux users report in public, each one tried on TGOS | `dev` at ae80e48f, `v0.1.10` | 60 | 62 | 57 (35 by a run) | 5 |
+
+## Repairs, attacked
+
+A repair that holds a version back is attacked before it is merged, or right after. Several readers try to break it, each from its own side: they bring the old fault about again in every neighboring way, look for what the change broke,
+follow it through the other parts and older versions, and plant faults in its lines to see whether its tests notice. A second reader then tries to refute each find.
+
+| File | Repair | Read at | Different finds | Hold |
+|---|---|---|---|---|
+| [attack-1-built-in-disks.md](attack-1-built-in-disks.md) | A Windows on a built-in eMMC disk is left alone ([D-440](../../docs/decisions.md#d-440)) | pull request 364 at 0caef578 | 12 | 12 (12 by a run) |
+| [attack-2-settings-and-updates.md](attack-2-settings-and-updates.md) | The daily update waits while an older version runs for one start, so that settings are kept | pull request 366 at e7ea917a | 27 | 26 (24 by a run) |
+| [attack-3-protected-mode.md](attack-3-protected-mode.md) | A debugfs line in `/etc/fstab` no longer stops a protected start, and a Razer keyboard types at a locked PC | pull request 368 at f4602657 | 17 | 17 (14 by a run) |
+| [attack-4-guide-and-advice.md](attack-4-guide-and-advice.md) | Steps that can cost data name them: removing TGOS, Windows' keys and disks, a forgotten passphrase | pull request 365 at 2c6550c1 | 33 | 33 (20 by a run) |
