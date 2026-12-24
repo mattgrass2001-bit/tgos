@@ -41,9 +41,9 @@ Tests compare both files with what the code writes.
 ### The shorter and more casual words (E-631)
 
 - **The words stay short.** One test reads the texts in the code and names each long form ("it is", "does not") that a player would see. Another keeps the top of the page at four sentences and 260 characters for every state of a PC.
-- **Reviews.** Three fresh reviewers read every changed sentence beside the old one: 57 points. Two more read the repaired words: 24 points. All are repaired. The worst of the first round: a shorter sentence said that games refuse a PC for
+- **Reviews.** Three fresh reviewers read every changed sentence beside the old one: 57 points. Two more read the repaired words: 24 points. All are repaired. A third review read only the words about the day from which an old boot loader is refused ([D-332](../../docs/decisions.md#d-332)): 7 points, six repaired. The seventh stays: the day begins in UTC, so in America it begins some hours before the calendar on the wall says so. The worst of the first round: a shorter sentence said that games refuse a PC for
   something that only TGOS asks for. The worst of the second: a result from before the last restart, in General mode, was told as if it held now.
-- **Planted mistakes.** Of 92 in the new words, the tests noticed 70 at once. For 21 we added or sharpened a test, and one changed nothing, because it was in a line without use. That line is gone.
+- **Planted mistakes.** Of 111 in the new words, the tests noticed 87 at once. For 23 we added or sharpened a test, and one changed nothing, because it was in a line without use. That line is gone.
 - **The unit tests of the whole project** after the second round's repairs: 16,904 passed, 345 were skipped, and one failed because it looked for the old words. We corrected it and ran it again with the tests of the dashboard, and all passed.
 - **Not shown:** the new words on a real TGOS desktop, or read by a player who doesn't know the project **[UNTESTED]**.
 
