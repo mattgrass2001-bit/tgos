@@ -2,7 +2,8 @@
 
 The aim is an explanation in plain English when a game closes because of a failed security check, also for a game that closes without a word, as Call of Duty does on Linux.
 This record says where TGOS's explanation (`tgos why`, `src/tgos/whygame.py`, `src/tgos/gamelogs.py`) gets its facts, how sure each one is,
-and what was not seen. Decisions: [D-255](../../docs/decisions.md#d-255), [D-256](../../docs/decisions.md#d-256), [D-257](../../docs/decisions.md#d-257).
+and what was not seen. Decisions: [D-255](../../docs/decisions.md#d-255), [D-256](../../docs/decisions.md#d-256), [D-257](../../docs/decisions.md#d-257). How a report is built and what it knows was changed on 2026-12-24 (E-760, D-385): see
+[What a report looks like now](#what-a-report-looks-like-now).
 
 **Level.** The formats of the logs were read on the development PC (PHYSICAL, 2026-12-22, read-only, without root; TGOS 0.1.8). The program itself ran
 in the unit tests, with such lines and with made-up ones (UNIT). Its second version also ran once, read-only, over all 83 starts in that PC's logs (PHYSICAL, TGOS 0.1.9, 2026-12-22; [below](#what-a-fifth-reviewer-and-a-real-pcs-logs-found-in-the-second-version)); what was
@@ -64,7 +65,7 @@ Denuvo Anti-Cheat's log is encoded.
 
 ## What the numbers of Easy Anti-Cheat's launcher mean
 
-Epic publishes no list of them. TGOS explains four, from reports of players and developers; any other number is shown with "TGOS doesn't know what this number means" (up to 0.1.10 "does not").
+Epic publishes no list of them. TGOS explains three (204, 206 and 505), from reports of players and developers. For 210 and any number that is not in the table it only quotes the words. The number itself stands under "Details".
 
 | Number | Its words | Meaning in TGOS | Source |
 |---|---|---|---|
@@ -92,15 +93,42 @@ Read on 2026-12-22, and each point checked by a second reader.
 
 ## What is not known, and what TGOS therefore says
 
-- No game tells another program which of its checks failed. TGOS's own checks are listed beside the reason, with the sentence that they are TGOS's and not the
+- No game tells another program which of its checks failed. TGOS's own checks stand at the end of a report, with the sentence that they are TGOS's and not the
   game's.
 - A Windows game can crash without a record: Wine catches the fault and ends normally
-  ([its source](https://github.com/ValveSoftware/wine/blob/experimental_11.0/dlls/ntdll/unix/thread.c)). The report says so where it names "no crash".
+  ([its source](https://github.com/ValveSoftware/wine/blob/experimental_11.0/dlls/ntdll/unix/thread.c)). The report says so under "Details" where TGOS found neither a crash nor another reason.
 - Since 2026-12-23 the explanation also knows a graphics card that stopped answering shortly before the game's end, by the kernel's log: [E-580](../fixes/graphics-hangs/README.md), [D-291](../../docs/decisions.md#d-291).
 - No vendor says in writing that reading log files is harmless. It is an inference: what they object to is reading or changing a game's memory, loading code into it and
   made-up input. TGOS does none of it, and reads after the game has ended ([D-256](../../docs/decisions.md#d-256)).
 
 What a player reads in each case: [examples](examples.md) (made up; the tests compare it with what the code writes).
+
+## What a report looks like now
+
+Changed on 2026-12-24 (E-760, D-385), after a review of every sentence and of the ways in which a game can end (UNIT). The new sentences and the new cases have not run on a PC **[UNTESTED]**.
+
+- **The title says what happened and, where TGOS knows it, why:** "Game X closed after 50 minutes: the PC ran out of memory". At most 95 characters. A long name of a game is shortened, never the reason.
+- **One paragraph** gives the reason in a sentence and one thing to do. It is also the text of the notice, which has at most 345 characters together with "Click to see more.", because Plasma cuts longer ones. If it is longer, the notice ends after a
+  whole sentence and the report has the rest.
+- **"What you can do"** has only what goes beyond the paragraph. **"Details"** has the facts: the quoted words, the times, the crash, the codes, and TGOS's checks of the PC with the advice for a failed one. Nothing is said twice.
+- **A guess is called one once,** with "most likely" or "can be why" in the paragraph. The section "How sure this is" and the number of passed checks are gone. So is the section on what a game's publisher asks for on Windows, except where this PC lacks it.
+
+The reasons that are new, and how they are recognised:
+
+| Reason | Sign | How sure |
+|---|---|---|
+| The PC's memory was full, and the system closed the game | The kernel's line "Out of memory: Killed process ...", in the last minute before the end, with a process number that Steam had listed for this start | recorded |
+| The same, and the system closed another program | Such a line in the last three minutes, for any other process, or for one of the game's own more than a minute before the end | "most likely" if the game crashed or ended with an error, else "can be why" |
+| The game's drive is gone | Steam's list names a library that is not there, no more than two minutes after the end, and the game crashed or ended with an error | "most likely" |
+| The PC had just woken up | The kernel's line `PM: suspend exit` in the last two minutes, and the game crashed or ended with an error | "most likely" |
+
+A line that begins with "Memory cgroup out of memory" is about one group of programs with a limit of its own, not about the PC's memory, and does not count. The name of the closed program is told only if it belongs to the game or to the same account
+([D-378](../../docs/decisions.md#d-378)).
+
+What gets a notice: what the anti-cheat wrote down, if the game ended in the first five minutes; always a block by Epic's servers, a full memory that closed the game itself, a drive that is gone, a PC that had just woken up, a stop of the graphics card
+that no notice has told yet, and a program that could not be started; a crash in the first two
+minutes, now also of a game without an anti-cheat; an error in the first minute, or in the first two for a game with an anti-cheat. A crash after a longer time is saved for the page Problems without a notice: some games crash whenever they are closed, and nobody can tell
+the two apart. Everything else is as in D-257: a likely or known reason in the first two minutes, and no reason at all in the first minute, for a game with an anti-cheat. A normal end stays silent.
 
 ## What independent reviewers found in the first version
 
@@ -193,7 +221,11 @@ The old version asked for one message id and three fields too, so it could not h
 - If the clock is set forward while a game runs, the game counts as longer than it was, and a silent close can stay without a notice. If it is set forward after the game, `tgos why` can say that the PC was restarted since then, and names no checks.
 - With two accounts logged in at once, a message about the graphics card can name a program of the other account (KI-419, [record](../fixes/diagnosis/README.md)).
 - After a clock that was ahead was corrected, `tgos why` can show an older start for as long as the clock had been ahead, if the two games were started by different launchers. The notice is not affected.
-- When the PC's memory is full, the system ends a program from outside, like Steam's Stop button. `tgos why` names both and cannot tell which.
+- A full memory is recognised only by the kernel's own line. `systemd-oomd`, which can close programs before that, writes another one that was never seen on a PC of ours, so its closing looks like Steam's Stop button. In a Flatpak the process numbers do not fit, so a game that
+  the system closed there looks like one that was stopped, too.
+  `tgos why` of an account that may not read the system's log says that a problem with the memory would not show up.
+- Whether a drive is gone can be said only in the first two minutes after the end. Later it can have been unplugged since.
+- If a start is over within ten seconds without an error, the watcher waits 15 seconds instead of six: Steam starts some games a second time by itself. If that takes longer, the first start is told as closed.
 - Steam's step that installs things before a first start is recognised by its program's name (`iscriptevaluator.exe`), from reports of others.
 - `XDG_CONFIG_HOME` and `XDG_STATE_HOME` count only if the player's `systemd --user` knows them too, not if a shell alone sets them.
 - A game that restarts again and again is told three times in ten minutes, all games together six times, and after that only when it has stayed closed for a minute.

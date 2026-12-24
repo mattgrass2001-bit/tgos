@@ -494,7 +494,7 @@ class DeadScreen:
         elif "-u lab-notices" in command:
             return 0, "2 member=Notify" if self.kept else "1 member=CloseNotification 1 member=Notify 1 member=NotificationClosed"
         elif command == "tgos why":
-            return 0, "Game X closed after 45 seconds: the graphics card had stopped responding" if self.told else "Game X closed\nTGOS found no line of the graphics driver that says that the card stopped responding before the end."
+            return 0, "Game X closed after 45 seconds: the graphics card stopped responding" if self.told else "Game X closed after 45 seconds with an error (code 1)"
         elif "kwin_wayland" in command:
             return 0, "Tsl" if self.frozen else "Ssl"
         elif ec.LEAVE in command:
@@ -1460,7 +1460,7 @@ class TwoPlayers:
             if self.knows_no_game and how == "ended":
                 return 0, "TGOS found no game that ended."
             told = how == "crashed" and not self.tells_nobody or self.tells_all and any(f"-{n}." in r for r in self.records)
-            return 0, "The system recorded a crash of the game (signal 11)." if told else "The system recorded no crash of the game. A Windows game can crash without such a record."
+            return 0, "The system recorded the crash (signal 11: the program used a wrong memory address)." if told else "It left no error and no crash report. Start it again and watch for a message in the game's own window."
         return None
 
 
