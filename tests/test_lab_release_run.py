@@ -58,6 +58,28 @@ def test_the_run_ends_as_the_release_script_did_and_its_whole_output_is_kept(cop
     assert re.search(r"in the lab: run env LAB_CONTAINER_MARK=/none BIB_CPUS=0-\d+ lab/release-all.sh --from m6-protected-9\.8\.6\nan error\n##### [\d:]+ chain exit " + str(rc) + r"\n\Z", log), log
 
 
+REFUSED = "FAIL  after five minutes: no service failed: degraded, failed: lab-fails.service"
+
+
+@pytest.mark.parametrize("stages, broken, said, rc", [(0, 1, REFUSED, 0), (1, 1, REFUSED, 1), (0, 0, "PASS  after five minutes: no service failed: running", 1),
+                                                      (0, 1, "FAIL  after five minutes: no service failed: degraded, failed: other.service", 1)])
+def test_a_rehearsal_passes_only_when_its_stages_do_and_a_broken_service_is_refused(copy, stages, broken, said, rc):
+    """The words release-stages of lab/github/request.txt. The stand-in for the lab answers for the two runs of lab/release-test.sh: the stages, and then the PC with a service that fails."""
+    (copy / "lab/host-container.sh").write_text(f"""#!/bin/bash
+echo "in the lab: $*"
+case "$*" in
+  *"rehearsal-data"*) mkdir -p "{copy}/evidence/M4/9.8.7"; echo "the record" >"{copy}/evidence/M4/9.8.7/release.txt" ;;
+  *"--stages runtime") echo "{said}" >"{copy}/evidence/M5/9.8.7/judged-restarts.txt"; exit {broken} ;;
+  *"lab/release-test.sh"*) mkdir -p "{copy}/evidence/M5/9.8.7"; echo "RESULT: of the stages" >"{copy}/evidence/M5/9.8.7/judged-restarts.txt"; exit {stages} ;;
+esac
+""")
+    (copy / "lab/host-container.sh").chmod(0o755)
+    r = script(copy, "rehearse", "9.8.6", "update", "runtime", "nvidia-update", "broken-service")
+    assert r.returncode == rc, r.stdout + r.stderr
+    assert "lab/release-test.sh 9.8.7 --from m6-protected-9.8.6 --stages update,runtime,nvidia-update\n" in r.stdout and " x 9.8.7 tgos tgos-nvidia\n" in r.stdout
+    assert "RESULT: of the stages" in r.stdout and said in r.stdout and "==> end of rehearsal.tar.xz <==" in r.stdout, "both runs' records are in the log"
+
+
 @needs_tools
 def test_the_records_hold_every_new_and_changed_file_and_the_installer_comes_in_parts(copy, tmp_path):
     (copy / "evidence/changed.txt").write_text("other\n")
