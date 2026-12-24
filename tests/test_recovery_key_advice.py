@@ -40,3 +40,12 @@ def test_the_guide_says_how_windows_comes_back_and_readme_says_to_make_the_stick
     for needle in ("This erases TGOS and every file on its disk", "Media Creation Tool", "I don't have a product key", "Delete nothing on another disk", "if TGOS's disk is not in the list, delete nothing"):
         assert needle in said, needle
     assert "first make a Windows installation stick" in " ".join(README.split())
+
+
+def test_every_encrypted_drive_has_its_key_and_the_right_windows_and_disk_are_picked():
+    assert "Every encrypted drive has a key of its own" in section(GUIDE, "### 1.1 Windows' recovery key")
+    assert "Another encrypted drive, such as `D:`, has a key of its own" in " ".join(README.split())
+    back = section(GUIDE, "### 7.6 Windows no longer starts after a disk was erased")
+    for needle in ("If more than one does, take the one that holds your own files", "If `assign letter=S` gives an error"):
+        assert needle in back, needle
+    assert "check first that the top line is the disk of your photo" in " ".join(GUIDE.split())

@@ -3,11 +3,11 @@
 Level: **VIRTUAL**. A PC in QEMU/KVM with OVMF, Secure Boot and a TPM in software, on GitHub's machines
 ([how](../../docs/build-and-test.md#the-lab-on-githubs-machines)), 2026-12-24, with the developer build `dev-gae80e48` (TGOS 0.9.0 pre-release). No real PC
 was used. Each file in `vm/` is what its case said: the image, one line for each check, and `RESULT` at the end. The pictures that the cases name stayed on
-GitHub's machine and are not kept. The cases are in `lab/edge-cases.py`.
+GitHub's machine and are not kept. The cases are in `lab/edge-cases.py` on the branch `dev`.
 
 | What the [help page](../../docs/when-something-goes-wrong.md) says to do | File | Result |
 |---|---|---|
-| "You have the PIN, but you no longer know the passphrase": make a new passphrase while the PIN still opens the disk | [`vm/a-new-passphrase-with-the-pin.txt`](vm/a-new-passphrase-with-the-pin.txt), GitHub's run 51659073047 | passed, 13 of 13 checks |
+| "You no longer know the disk's passphrase": make a new passphrase while the chip still opens the disk | [`vm/a-new-passphrase-with-the-pin.txt`](vm/a-new-passphrase-with-the-pin.txt), GitHub's run 51659073047 | passed, 13 of 13 checks |
 | "My password is not accepted": set a new login password from rescue mode | [`vm/a-forgotten-login-password.txt`](vm/a-forgotten-login-password.txt), GitHub's run 51661048935 | passed, 12 of 12 checks |
 
 What was typed by software and differs from the page:

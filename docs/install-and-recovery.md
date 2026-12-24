@@ -135,6 +135,10 @@ somewhere else than on this PC. If it shows no such number, type `manage-bde -st
 encrypted is 0, the drive is not encrypted, there is no key, and Windows will not ask for one. If Windows asks for a key that
 you cannot find, put the setting that you changed back as it was.
 
+**Every encrypted drive has a key of its own.** If the PC has another encrypted drive, such as `D:`, type the same two lines
+with its letter in place of `C:`, and write down its key too. You need that key even when Windows goes: Windows may unlock such
+a drive by itself with a key that it keeps on `C:`, and once `C:` is erased, the drive asks for its own password or recovery key.
+
 ## 2. Install from the ISO
 
 > **The installation erases the disk you choose,** unless TGOS goes into empty space on it (step 4, "Next to Windows on the same
@@ -241,9 +245,11 @@ Set up the firmware (§1) first.
        asking. So type `cat /mnt/sysroot/etc/os-release` too: **if it has no line `NAME="TGOS"`, these are not TGOS's partitions.**
        **Without a photo of TGOS's partitions, delete nothing.**
        In the installer, mark that disk, tick **Free up space by removing or shrinking existing partitions** and press **Done**.
-       Press **Reclaim space** if a window "Installation Options" comes. In the window "Reclaim Disk Space", click the line of one
-       of TGOS's two partitions (compare **Name** and **File System** with your photo) and press **Delete** below the list, then the
-       same for the other one. **Never press Delete on the top line, which is the whole disk, and never Delete all: both delete
+       Press **Reclaim space** if a window "Installation Options" comes. In the window "Reclaim Disk Space", check first that the
+       top line is the disk of your photo, by its size and model. Then click the line of one of TGOS's two partitions and press
+       **Delete** below the list, then the same for the other one. Before each **Delete**, compare the number at the end of **Name**,
+       the **File System** and, where **Reclaimable Space** shows one, the size with your photo; if one does not match, press
+       **Cancel**. **Never press Delete on the top line, which is the whole disk, and never Delete all: both delete
        Windows.** Only those two lines may say "Delete" under **Action**. Press **Reclaim space**. Nothing is deleted before
        **Begin Installation**. **[UNTESTED]**
      - Leave "Automatic" selected. "Custom" is for experts (end of this section).
@@ -982,9 +988,11 @@ drive C: was on another disk, Windows and your files are still there: only the s
    ([where it is](#11-windows-recovery-key)).
 3. Start the PC from the stick and choose the language. Then choose **Repair my PC** (older sticks: **Repair your computer**),
    **Troubleshoot**, **Advanced options** and **Command Prompt**. Install nothing.
-4. Find the drive with Windows; its letter can differ here. Type `dir C:\Windows`, then `dir D:\Windows` and so on, until one
-   shows a list of files. **Leave out `X:`: that is the repair system on the stick, not your Windows.** If a drive answers that it
-   is locked, unlock it before you try the next letter, with your 48-digit key and that drive's letter:
+4. Find the drive with Windows; its letter can differ here. Type `diskpart`, then `list volume` to see the drive letters, then
+   `exit`. For each letter except `X:`, type `dir C:\Windows` with that letter in place of `C`. **Leave out `X:`: that is the
+   repair system on the stick, not your Windows.** A drive with Windows shows a list of files. **If more than one does, take the
+   one that holds your own files:** `dir C:\Users` with its letter shows your user name. If a drive answers that it is locked,
+   unlock it with your 48-digit key and that drive's letter, and try it again:
    `manage-bde -unlock C: -RecoveryPassword YOUR-KEY`. If no drive shows the list and none is locked, type `diskpart`, then
    `list disk`, then `exit`, and compare the list with the disks in your PC. **If a disk is missing from the list, the stick may
    lack its driver (often Intel VMD or RST), and Windows can still be on that disk: install and erase nothing, and ask for help.**
@@ -992,7 +1000,8 @@ drive C: was on another disk, Windows and your files are still there: only the s
 5. Find an EFI partition: type `diskpart`, then `list disk`, and for each disk except the stick `select disk N` and
    `list partition`. The EFI partition has the type **System** and is usually 100 to 600 MB. **If no disk in the PC has one, type
    `exit`, stop and ask for help.** Do not format, create or delete anything: your files are still there.
-6. Type `select disk N` again for the disk with the EFI partition, then `select partition N`, `assign letter=S` and `exit`.
+6. Type `select disk N` again for the disk with the EFI partition, then `select partition N`, `assign letter=S` and `exit`. If
+   `assign letter=S` gives an error, take another free letter here and in step 7.
 7. Write the start files, with the letter of your Windows drive in place of `C:`:
 
    ```bat

@@ -1,7 +1,7 @@
 # When something goes wrong
 
 This page is for a PC with TGOS that does not work as it should. Find your problem below and follow the steps in order.
-Most steps were tested in virtual PCs; the [records](status.md) say how.
+**[UNTESTED]** marks a step that nobody has tried yet. How the others were tested, most of them in virtual PCs, is in the [records](status.md).
 The page is for version 0.1.10. If your PC has 0.1.8, read [Still on 0.1.8?](#still-on-018) first.
 
 ## Three things to know first
@@ -94,8 +94,9 @@ Other failed checks: [the table of checks](install-and-recovery.md#7-recovery).
 ## You no longer know the disk's passphrase
 
 This is about a PC with an encrypted disk whose security chip opens it at the start, after `ujust setup-luks-tpm-unlock`. While
-the chip still opens the disk, make a new passphrase now: after a change of Secure Boot or with another mainboard, only a
-passphrase opens the disk.
+the chip still opens the disk, make a new passphrase now. After a Windows update that changes Secure Boot's lists, a firmware
+(BIOS) update, a cleared security chip, a change of Secure Boot or of its keys, or with another mainboard, only a passphrase
+may open the disk.
 
 **At the start, TGOS knows only one keyboard layout: the one that you chose at the installation.** `cat /proc/cmdline` shows it
 after `vconsole.keymap=`; `us`, or nothing, means the American one. If you use another layout now, switch to that one before
