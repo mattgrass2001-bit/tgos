@@ -267,6 +267,8 @@ class Screen:
         monkeypatch.setattr(app.DashboardWindow, "toast", lambda _win, text: screen.toasts.append(text))
         monkeypatch.setattr(app.GLib, "timeout_add_seconds",
                             lambda s, fn: (screen.watches if s == app.WATCH_SECONDS else screen.timers).append((s, fn)) or 1, raising=False)
+        monkeypatch.setattr(app.DashboardWindow, "build_later", lambda win: [win.build_page(n) for n in list(win.unbuilt)])          # and not one by one
+        monkeypatch.setattr(app, "AT_ONCE", 1000)
         self.win = app.DashboardWindow(Thing(), dash_main.parse_args(["--no-auto-refresh", "--no-library", *(argv or ("--page", "updates"))]))
 
     def finish(self, rc=0, out=None, err="", doc=None):
@@ -275,6 +277,17 @@ class Screen:
             out = json.dumps(doc or self.doc)
         done(CommandResult(cmd, rc, out or "", err))
         return cmd
+
+    def rest(self):
+        """The reader's hand rests: what waited for that happens now."""
+        self.win.hands.last, self.win.hands.down = None, False
+        self.win.go_on()
+
+    def come_back(self, after=61):
+        """Somebody comes back to the window, which nobody looked at for so many seconds."""
+        self.win.looked_at, self.win.is_active, self.win.open = time.time() - after, lambda: True, None
+        self.win.on_return()
+        self.rest()
 
     def text(self):
         return " | ".join(self.win.page_content["updates"].text())
@@ -430,10 +443,7 @@ def test_the_page_is_read_when_it_comes_into_view_and_on_a_refresh(screen):
     assert s.ran[2] == upd.STATUS_COMMAND and s.ran[3] != upd.STATUS_COMMAND and len(s.ran) == 4
     s.finish()
     s.finish(1)
-    s.win.built_at = 0                                           # an old window that somebody comes back to
-    s.win.is_active = lambda: True
-    s.win.open = None
-    s.win.on_return()
+    s.come_back()                                                # an old window that somebody comes back to
     assert s.ran[4:] == [upd.STATUS_COMMAND]
 
 
@@ -495,7 +505,7 @@ def test_a_picture_waits_until_its_page_is_ready(app, tmp_path, monkeypatch, mis
         size["w"] = 0 if missing == "the layout" and not yes else 1
     monkeypatch.setattr(app.GLib, "timeout_add", lambda ms, f, *a: later.append(f), raising=False)
     monkeypatch.setattr(app.GLib, "idle_add", lambda f, *a: f(*a), raising=False)
-    win = types.SimpleNamespace(updates_reading=True, library_waits=False, holders={"updates": types.SimpleNamespace(get_transition_running=lambda: False)}, get_width=lambda: 1, get_height=lambda: 1, get_renderer=lambda: None, stack=Stack(),
+    win = types.SimpleNamespace(updates_reading=True, library_waits=False, waiting={}, holders={"updates": types.SimpleNamespace(get_transition_running=lambda: False)}, get_width=lambda: 1, get_height=lambda: 1, get_renderer=lambda: None, stack=Stack(),
                                 page_content={"updates": types.SimpleNamespace(get_width=lambda: size["w"], get_height=lambda: 1)},
                                 capture=lambda w, path: taken.append(path.name) or True)
     dash = types.SimpleNamespace(args=types.SimpleNamespace(screenshot=str(tmp_path), pages="updates"), win=win, quit=lambda: taken.append("quit"))
@@ -523,7 +533,7 @@ def test_no_measurement_starts_behind_an_open_question(app, screen, monkeypatch)
     s = screen()
     a = app.DashboardApp(s.win.args)
     a.win, timers = s.win, []
-    monkeypatch.setattr(app.GLib, "timeout_add", lambda ms, fn, *args: timers.append(fn), raising=False)
+    monkeypatch.setattr(app.GLib, "timeout_add", lambda ms, fn, *args: timers.append(fn) if ms == 300 else 1, raising=False)
     monkeypatch.setattr(app.DashboardWindow, "auto_refresh_wanted", lambda self: True)
     s.win.is_active = lambda: False
     s.click("Go back to")
@@ -539,14 +549,10 @@ def test_an_open_window_does_not_go_on_showing_what_is_no_longer_true(app, scree
     s = screen()
     (seconds, watch), = s.watches
     assert seconds == 10
-    built, later, at = [], [], {"updates": 120.0}
-
-    class Place:
-        get_value = lambda self: at["updates"]
-        set_value = lambda self, v: at.update(updates=v)
-    page = types.SimpleNamespace(get_vadjustment=Place)
-    monkeypatch.setattr(s.win, "pages", {"updates": page})
-    monkeypatch.setattr(s.win, "reload", lambda: built.append(1) or at.update(updates=0.0), raising=False)
+    built, later, reload = [], [], s.win.reload
+    place = s.win.pages["updates"].place
+    place.value = 120.0
+    monkeypatch.setattr(s.win, "reload", lambda: built.append(1) or reload(), raising=False)
     monkeypatch.setattr(s.win, "get_mapped", lambda: True, raising=False)
     monkeypatch.setattr(app.GLib, "idle_add", lambda fn, *args: later.append((fn, args)), raising=False)
     assert watch() is True and not built                                          # nothing changed: only the ages in the text move on
@@ -557,9 +563,12 @@ def test_an_open_window_does_not_go_on_showing_what_is_no_longer_true(app, scree
     s.click("Go back to")
     assert watch() is True and not built                                          # not behind an open question
     s.dialog.answer("cancel")
-    assert watch() is True and built == [1]
-    (fn, args), = later
-    assert fn(*args) is False and at["updates"] == 120.0                          # at the place where the reader was
+    s.rest()
+    assert built == [1]                                                           # but as soon as it is answered
+    place.value = 0.0                                                             # GTK goes to the top when the page is short for a moment
+    for fn, args in later:
+        fn(*args)
+    assert place.value == 120.0                                                   # at the place where the reader was
 
 
 def test_an_open_window_notices_that_the_pc_slept(app, screen, monkeypatch):
@@ -817,8 +826,7 @@ def test_a_new_report_comes_onto_the_open_page(app, screen, home, monkeypatch):
     watch()
     assert drawn == []                                              # nothing new: the keyboard keeps its place
     save(home, 2, "Game 2 closed")
-    s.win.is_active = lambda: True
-    s.win.on_return()                                               # back after a few seconds
+    s.come_back(after=5)
     assert drawn == ["problems"] and "Game 2 closed" in problems_text(s)
     s.win.show_page("overview")
     save(home, 3, "Game 3 closed")
@@ -981,6 +989,14 @@ def test_what_is_wrong_and_what_to_do_stand_on_the_simple_page(screen, measured)
 
 def labels(w):
     return [w] + [x for c in w.children if isinstance(c, Thing) for x in labels(c)]
+
+
+def with_open_rows(s, name):
+    """What a page says when every line on it is open."""
+    for w in labels(s.win.page_content[name]):
+        if type(w).__name__ == "ExpanderRow":
+            w.set_expanded(True)
+    return page(s, name)
 
 
 def test_general_mode_offers_the_way_back(app, screen, measured):
@@ -1158,7 +1174,8 @@ def test_the_simple_page_shows_all_that_simple_py_says(app, screen, measured, mo
 def test_the_simple_page_games_lists_every_game_once(app, screen, measured):
     for measured.now, measured.age in (("met", 20), ("General mode", 20), ("Secure Boot is off", 4000)):
         s = screen("--page", "games")
-        text = page(s, "games")
+        assert "Fortnite" not in page(s, "games")                                     # 124 lines are made when somebody opens them (E-981)
+        text = with_open_rows(s, "games")
         assert "All games on TGOS's list" in text and "Fortnite" in text and "ujust" not in text and "Requirement profile" not in text
         there = rows(s.win.page_content["games"])
         for head, those in app.simple.all_games(s.win.model.games.items, app.simple.build(s.win.model)):
@@ -1201,7 +1218,7 @@ def test_what_is_wrong_with_the_list_of_games_is_said(app, screen, measured, mon
 
     def shown(**inputs):
         monkeypatch.setattr(app, "build_model", lambda _inp: T.model(T.MADE["met"], **inputs))
-        return page(screen("--page", "games"), "games")
+        return with_open_rows(screen("--page", "games"), "games")
     whole = shown(games=games, games_path="games.yaml")
     assert "isn't TGOS's own" not in whole and "Game list problem" not in whole and "Fortnite" in whole
     assert "This isn't TGOS's own list of games: it was chosen with --games. Don't rely on this page." in shown(games=games, games_path="x.yaml", games_untrusted="--games")
@@ -1606,3 +1623,356 @@ def test_every_icon_of_the_window_is_there_without_a_theme(app):
     ours = [i for _n, _t, i in app.PAGES if i.startswith("tgos-")] + list(app.STATUS_ICON.values())
     assert {f"{i}.svg" for i in ours} == {p.name for p in app.ICON_DIR.glob("*.svg")} and {i for _n, _t, i in app.PAGES} - set(ours) == {"security-high-symbolic", "view-list-symbolic", "network-server-symbolic"}
     assert (app.ICON_DIR / "LICENSE.lucide").is_file()
+
+
+# ---- nothing changes under the reader's hand (D-490) --------------------------------------------------------------------------------------------
+def test_when_a_hand_is_at_work():
+    from tgos.dashboard.hands import LONGEST, REST, Hands
+    h = Hands()
+    assert not h.at_work(100.0)                                      # nobody has touched anything yet
+    h.seen(100.0, True)                                              # pressed, and held
+    assert h.at_work(100.0) and h.at_work(100.0 + LONGEST - 1) and not h.at_work(100.0 + LONGEST)
+    h.seen(103.0, False)
+    assert h.at_work(103.0 + REST - 0.01) and not h.at_work(103.0 + REST)
+    h.seen(110.0, True)
+    h.seen(111.0)                                                    # a key while the mouse button is down says nothing about the button
+    assert h.at_work(120.0)
+    assert not h.at_work(1.0)                                        # a clock that began again
+    assert REST > 0.25                                               # GTK's button answers the keyboard after a quarter of a second
+
+
+class Event:
+    def __init__(self, app, kind, held=False):
+        self.kind, self.held = getattr(app.Gdk.EventType, kind), held
+
+    def get_event_type(self):
+        return self.kind
+
+    def get_modifier_state(self):
+        return Mask(self.held)
+
+
+class Mask:
+    def __init__(self, held):
+        self.held = held
+
+    def __and__(self, _buttons):
+        return self.held
+
+
+@pytest.fixture
+def clock(app, monkeypatch):
+    """The window's clock, which stands still until a test moves it on; and what GLib would call later."""
+    c = types.SimpleNamespace(now=1000.0, later=[])
+    monkeypatch.setattr(app.time, "monotonic", lambda: c.now)
+    monkeypatch.setattr(app.GLib, "timeout_add", lambda ms, fn, *a: c.later.append((ms, fn)) or 7, raising=False)
+
+    def after(seconds):
+        c.now += seconds
+        todo, c.later = c.later, []
+        for ms, fn in todo:
+            if ms == app.QUIET_AGAIN and fn():
+                c.later.append((ms, fn))
+    c.after = after
+    return c
+
+
+def test_the_first_click_into_a_window_that_waited_counts(app, screen, clock):
+    """DB-07: it brought the window forward, all pages were built again between the press and the release, and the button that was pressed no longer existed."""
+    s = screen()
+    s.win.is_active = lambda: True
+    b, page_before = s.button("Go back to"), s.win.page_content["updates"]
+    for old in (61, 100000):                                         # also when the PC's result is old, and a check starts by itself
+        s.win.built_at = s.win.looked_at = time.time() - old
+        s.win.on_return()
+        s.win.on_event(Event(app, "BUTTON_PRESS"))
+        clock.after(5)                                               # a slow hand
+        assert s.win.page_content["updates"] is page_before and b.sensitive
+        s.win.on_event(Event(app, "BUTTON_RELEASE"))
+        b.handlers["clicked"](b)
+        clock.after(0.05)
+        assert s.dialog is not None and s.win.page_content["updates"] is page_before
+        s.dialog.answer("cancel")
+    clock.after(1)
+    assert s.ran.count(upd.STATUS_COMMAND) == 2 and not s.win.waiting and s.win.looked_at > time.time() - 5      # and then the page is made true
+
+
+def test_a_window_that_comes_back_waits_for_the_press_that_brought_it(app, screen, clock):
+    """The press can arrive a moment after the window came forward."""
+    s = screen()
+    s.win.is_active, s.win.looked_at = lambda: True, 0.0
+    s.win.on_return()
+    clock.after(0.1)
+    assert s.win.waiting and s.ran == [upd.STATUS_COMMAND]
+    s.win.on_event(Event(app, "BUTTON_PRESS"))
+    clock.after(1)
+    assert s.win.waiting
+    s.win.on_event(Event(app, "BUTTON_RELEASE"))
+    clock.after(1)
+    assert not s.win.waiting and s.ran == [upd.STATUS_COMMAND] * 2
+
+
+def test_coming_back_builds_the_pages_again_only_when_something_changed(app, screen, monkeypatch):
+    s = screen()
+    before = dict(s.win.page_content)
+    s.come_back()
+    assert s.win.page_content == before and s.ran == [upd.STATUS_COMMAND] * 2                            # but it asks whether an update came
+    s.finish()
+    assert s.win.page_content == before
+    monkeypatch.setattr(app, "root_files", lambda: ("another snapshot",))
+    s.come_back()
+    assert not any(s.win.page_content[n] is before[n] for n in before)
+
+
+@pytest.mark.parametrize("kinds, waits", [(["BUTTON_PRESS"], True), (["BUTTON_PRESS", "BUTTON_RELEASE"], False), (["TOUCH_BEGIN", "TOUCH_UPDATE"], True), (["TOUCH_BEGIN", "TOUCH_END"], False),
+                                          (["TOUCH_BEGIN", "TOUCH_CANCEL"], False), (["KEY_PRESS"], False), (["SCROLL"], False), (["BUTTON_PRESS", "MOTION_NOTIFY"], True)])
+def test_what_waits_for_a_hand(app, screen, clock, kinds, waits):
+    s, done = screen(), []
+    for k in kinds:
+        assert s.win.on_event(Event(app, k, held=True)) is False                                          # every event goes on to its button
+    s.win.when_quiet("x", lambda: done.append(1))
+    assert done == []
+    clock.after(0.5)
+    assert done == ([] if waits else [1])
+    s.win.on_event(Event(app, "MOTION_NOTIFY"))                                                            # the window was moved with the mouse: the desktop got the release
+    clock.after(0.5)
+    assert done == [1] and s.win.quiet_timer == 0
+
+
+def test_a_mouse_that_only_moves_keeps_nothing_waiting(app, screen, clock):
+    s, done = screen(), []
+    s.win.on_event(Event(app, "MOTION_NOTIFY"))
+    s.win.on_event(Event(app, "ENTER_NOTIFY"))
+    s.win.when_quiet("x", lambda: done.append(1))
+    assert done == [1] and not clock.later
+
+
+def test_what_waits_is_done_once_in_its_order_and_an_error_stops_nothing(app, screen, clock):
+    s, done = screen(), []
+
+    def broken():
+        s.win.when_quiet("d", lambda: done.append("d"))
+        raise RuntimeError("surprise")
+    s.win.on_event(Event(app, "KEY_PRESS"))
+    s.win.when_quiet("a", lambda: done.append("old a"))
+    s.win.when_quiet("b", broken)
+    s.win.when_quiet("c", lambda: done.append("c"))
+    s.win.when_quiet("a", lambda: done.append("a"))
+    assert len(clock.later) == 1                                                                           # one look for all of them
+    with pytest.raises(RuntimeError):
+        clock.after(1)
+    clock.later = clock.later or [(app.QUIET_AGAIN, s.win.go_on)]
+    clock.after(1)
+    assert done == ["a", "d", "c"] or done == ["a", "c", "d"]
+    assert not s.win.waiting
+
+
+def test_an_open_question_holds_back_only_what_could_ask_too(app, screen, clock):
+    s, done = screen(), []
+    s.click("Go back to")
+    s.win.when_quiet("x", lambda: done.append("alone"), alone=True)
+    s.win.when_quiet("y", lambda: done.append("page"))
+    clock.after(60)
+    assert done == ["page"]
+    s.dialog.answer("cancel")
+    clock.after(0.05)
+    assert done == ["page", "alone"]
+
+
+def test_a_check_that_asks_for_no_password_leaves_the_other_buttons_alone(app, screen, measured, monkeypatch):
+    """It starts by itself when somebody comes back: every other button turned gray under the press."""
+    monkeypatch.setattr(app.act, "unit_startable", lambda _unit: True)
+    measured.now = "General mode"
+    s = screen("--page", "overview")
+    protected, = [b for b in s.win.page_content["overview"].buttons() if "Protected" in b.props["label"]]
+    s.win.on_refresh(interactive=False)
+    assert s.win.checking and not s.win.busy and protected.sensitive and not s.win.refresh_btn.sensitive
+    s.win.on_refresh()
+    s.win.on_attest()
+    assert len(s.running) == 1                                                                             # one check at a time, and no attestation beside it
+    protected.handlers["clicked"](protected)
+    s.dialog.answer("restart")
+    assert s.win.busy and s.win.doing == "mode-protected" and len(s.running) == 2
+    s.finish(0)                                                                                            # the check ends first
+    assert not s.win.checking and s.win.busy and s.win.doing == "mode-protected"                           # ... and the other work goes on
+    s.finish(1)
+    assert not s.win.busy
+
+
+def test_a_check_with_a_question_for_the_password_is_alone(app, screen, measured, monkeypatch):
+    monkeypatch.setattr(app.act, "unit_startable", lambda _unit: False)
+    measured.now = "General mode"
+    s = screen("--page", "overview")
+    protected, = [b for b in s.win.page_content["overview"].buttons() if "Protected" in b.props["label"]]
+    s.win.on_refresh()
+    assert s.win.checking and s.win.busy and not protected.sensitive
+    s.finish(1)
+    assert not s.win.checking and not s.win.busy and protected.sensitive
+
+
+def test_the_result_of_a_check_waits_for_a_press(app, screen, measured, clock, monkeypatch):
+    monkeypatch.setattr(app.act, "unit_startable", lambda _unit: True)
+    measured.now = "Secure Boot is off"
+    s = screen("--page", "overview")
+    before = s.win.page_content["overview"]
+    s.win.on_refresh()
+    s.win.on_event(Event(app, "BUTTON_PRESS"))
+    measured.now = "met"
+    s.finish(0)
+    clock.after(2)
+    assert s.win.checking and s.win.page_content["overview"] is before and not s.toasts
+    s.win.on_event(Event(app, "BUTTON_RELEASE"))
+    clock.after(0.5)
+    assert not s.win.checking and "This PC meets the security requirements" in page(s) and s.toasts == ["This PC was checked again."]
+
+
+def test_the_line_about_an_old_result_has_no_button_that_does_nothing(app, screen, measured, monkeypatch):
+    """DB-36: "Check now" stood there while another action ran, and a press had no effect and no answer."""
+    monkeypatch.setattr(app.act, "unit_startable", lambda _unit: True)
+    measured.now, measured.age = "met", 4000
+
+    def line(s):
+        return [next(a[0] for n, a in reversed(s.win.stale_banner.calls) if n == call) for call in ("set_title", "set_button_label")]
+    s = screen("--page", "updates")
+    old = line(s)
+    assert old[1] == "Check now" and "old" in old[0]
+    s.win.set_busy(True, "back")
+    assert line(s) == [old[0], ""]
+    s.win.set_busy(False)
+    assert line(s) == old
+    s.win.on_refresh()
+    assert line(s) == ["Checking this PC now. It takes a few seconds.", ""]
+
+
+def test_the_age_goes_on_behind_an_open_question(app, screen, measured, monkeypatch):
+    """DB-12: "Last checked 0 s ago" for as long as the question stood there."""
+    measured.now = "General mode"
+    s = screen("--page", "overview")
+    monkeypatch.setattr(s.win, "get_mapped", lambda: True)
+    b, = s.win.page_content["overview"].buttons()
+    b.handlers["clicked"](b)
+    monkeypatch.setattr(app.time, "time", lambda: s.win.model.source.generated_at + 600)
+    s.win.watch()
+    assert s.dialog is not None and [a[0] for n, a in s.win.source_label.calls if n == "set_text"][-1] == "Last checked 10 min ago."
+
+
+def test_games_that_come_later_leave_the_age_as_it_is(app, screen, measured, monkeypatch):
+    s = screen("--page", "overview")
+    monkeypatch.setattr(app.time, "time", lambda: s.win.model.source.generated_at + 600)
+    s.win.show_library()
+    assert [a[0] for n, a in s.win.source_label.calls if n == "set_text"][-1] == "Last checked 10 min ago."
+
+
+def test_switching_the_notices_says_so(screen, home):
+    """DB-32"""
+    s = screen("--page", "problems")
+    for _ in range(2):
+        b, = s.win.page_content["problems"].buttons()
+        b.handlers["clicked"](b)
+    assert s.toasts == ["Notices are off.", "Notices are on."]
+
+
+# ---- commands on the page Updates and in messages (DB-05) -----------------------------------------------------------------------------------------
+TOLD = {"trouble": "The last update didn't work, because a package that you added doesn't fit it. In Konsole, remove it with `sudo rpm-ostree uninstall NAME`, then run `ujust update`."}
+
+
+def test_a_command_on_the_page_updates_can_be_copied_and_is_explained(app, screen):
+    held = "the tested versions of the desktop image, on hold"
+    for doc in (TOLD, {"skipped": ["0.9.1 (failed to start)"], "skipped_list": "damaged", "take": "sudo bootc upgrade"}, {"skipped_list": "unreadable"}, {"follows": held}):
+        for view in ("simple", "advanced"):
+            s = screen("--page", "updates", "--view", view, **doc)
+            text = with_open_rows(s, "updates")
+            assert "`" not in text, text
+            shown = [a[0] for w in labels(s.win.page_content["updates"]) for n, a in w.calls if n == "set_markup"]
+            assert not re.search(r"(?:ujust|sudo) ", text) or any("<tt>" in t for t in shown), text
+            assert ("How to do it" in text) is (view == "simple" and "Konsole" in " ".join(shown)), text
+
+
+def test_a_command_in_a_message_stands_there_without_its_marks(app, screen):
+    s = screen()
+    s.win.alert("Not restarted", "It didn't restart (`systemd-inhibit --list` shows <why> & more).")
+    calls = [(n, a[0]) for n, a in s.dialog.calls if n.startswith("set_body")]
+    assert calls == [("set_body", "It didn&#x27;t restart (<tt>systemd-inhibit --list</tt> shows &lt;why&gt; &amp; more)."), ("set_body_use_markup", True)]
+    s.dialog.answer("ok")
+    s.win.alert("Not restarted", "a < b")
+    assert not [n for n, _a in s.dialog.calls if n.startswith("set_body")]                                  # plain text as it is
+
+
+# ---- pages that are drawn without a stop (E-981) ----------------------------------------------------------------------------------------------------
+@pytest.fixture
+def one_by_one(app, monkeypatch, measured):
+    """A window as it is, without Screen's shortcuts; `idle` holds what GLib would do next."""
+    idle = []
+    monkeypatch.setattr(app.DashboardWindow, "run_command", lambda *a: None)
+    monkeypatch.setattr(app.GLib, "idle_add", lambda fn, *a: idle.append(lambda: fn(*a)), raising=False)
+    monkeypatch.setattr(app.GLib, "timeout_add_seconds", lambda *a: 1, raising=False)
+
+    def make(*argv):
+        win = app.DashboardWindow(Thing(), dash_main.parse_args(["--no-auto-refresh", "--no-library", *argv]))
+        return win, idle
+    return make
+
+
+def test_the_page_in_view_comes_first_and_the_others_one_by_one(app, one_by_one):
+    win, idle = one_by_one("--view", "advanced")
+    assert list(win.page_content) == ["overview"] and win.unbuilt == ["checks", "games", "updates", "problems", "attestation"]
+    steps = 0
+    while idle:
+        idle.pop(0)()
+        steps += 1
+        assert len(win.page_content) <= 1 + steps
+    assert not win.unbuilt and len(win.page_content) == 6
+    win.reload()
+    assert win.unbuilt[0] == "checks"
+    before = win.page_content["attestation"]
+    win.stack.set_visible_child_name("attestation")                                                        # opened before its turn: never an old state
+    assert win.page_content["attestation"] is not before and "attestation" not in win.unbuilt
+
+
+def test_the_long_list_of_games_comes_in_steps(app, one_by_one, monkeypatch):
+    later = []
+    monkeypatch.setattr(app.GLib, "timeout_add", lambda ms, fn, *a: later.append(fn) or 1, raising=False)
+    win, _idle = one_by_one("--view", "advanced", "--page", "games")
+
+    def count():
+        return sum(type(w).__name__ == "ExpanderRow" for w in labels(win.page_content["games"]))
+    all_games = len(win.model.games.items)
+    assert count() == app.AT_ONCE < all_games
+    g, = [w for w in labels(win.page_content["games"]) if "map" in w.handlers]
+    g.get_root = lambda: win
+    later.clear()
+    g.handlers["map"](g)
+    assert later.pop()() is False
+    step = later.pop()
+    while step():
+        pass
+    assert count() == all_games
+    win.pages["games"].place.value = 900.0                                                                 # somebody reads further down: no list that grows under them
+    win.games_drawn = None
+    win.render_page("games")
+    assert count() == all_games
+
+
+def test_a_list_that_was_replaced_grows_no_more(app, one_by_one, monkeypatch):
+    later = []
+    monkeypatch.setattr(app.GLib, "timeout_add", lambda ms, fn, *a: later.append(fn) or 1, raising=False)
+    win, _idle = one_by_one("--view", "advanced", "--page", "games")
+    g, = [w for w in labels(win.page_content["games"]) if "map" in w.handlers]
+    later.clear()
+    g.handlers["map"](g)
+    later.pop()()
+    n = len(g.children)
+    assert later.pop()() is False and len(g.children) == n                                                 # the stand-in's get_root says: nowhere
+
+
+def test_the_page_games_stays_as_it_is_while_it_says_the_same(app, screen, measured):
+    s = screen("--page", "games", "--view", "advanced")
+    before = s.win.page_content["games"]
+    s.win.reload()
+    assert s.win.page_content["games"] is before
+    measured.now = "Secure Boot is off"
+    s.win.reload()
+    assert s.win.page_content["games"] is not before and page(s, "games") == page(screen("--page", "games", "--view", "advanced"), "games")
+    for on in (False, True):
+        s.win.view_switch.set_active(on)
+        assert page(s, "games") == page(screen("--page", "games", "--view", "advanced" if on else "simple"), "games")

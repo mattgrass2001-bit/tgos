@@ -29,6 +29,7 @@ from .. import problems, whygame  # noqa: E402
 from . import actions as act  # noqa: E402
 from . import plain, simple  # noqa: E402
 from . import updates as upd  # noqa: E402
+from .hands import Hands  # noqa: E402
 from .model import (BASIS, GATING_TEXT, PROVENANCE, STATUS_LABEL, CheckRow, DashboardModel, build_model,  # noqa: E402
                     lifetime_now, look_again, not_green, outdated, source_text)
 from .sources import (ATTEST_RUN, LIBRARY_SECONDS, LibraryRead, gather, local_boot_id, measured_from_now, read_root_json, root_files,  # noqa: E402
@@ -50,9 +51,13 @@ NARROW = {True: 1080, False: 880}                                       # Advanc
 SMALLEST = {True: 650, False: 480}
 UPDATES_AGAIN = 15               # seconds between two looks at a running update, while the Updates page is on the screen
 FULL = 10_000_000                # bytes: with less room than this on the disk, a report may not be saved
+AT_ONCE, STEP = 40, 10           # rows of a long list that are drawn at once, and at each step after that
 STEPS = "What you can do"        # the heading of the steps in a report, and ...
 DETAILS = "Details"              # the heading of a report's technical part (tgos.whygame, tgos.graphics, tgos-crash-report)
 FADE = 180                       # milliseconds in which a page changes into its new state
+QUIET_AGAIN = 50                 # milliseconds between two looks at whether the reader's hand rests
+BUTTONS = Gdk.ModifierType.BUTTON1_MASK | Gdk.ModifierType.BUTTON2_MASK | Gdk.ModifierType.BUTTON3_MASK
+CHECKING = "Checking this PC now. It takes a few seconds."
 READING = "Looking for your games. A disk that was asleep takes a few seconds."
 LIBRARY_NOTE = re.compile(r"Your game libraries |Only Steam's games are shown")           # how a note of sources.read_library_in_time begins
 
@@ -210,11 +215,16 @@ def marked(text: str) -> str:
     return LINKS.sub(lambda m: f'<a href="{m[0]}">{m[0]}</a>', with_commands(text))
 
 
-def rich_label(markup: str) -> Gtk.Label:
-    lb = label("", selectable=True)
+def rich_label(markup: str, *classes: str) -> Gtk.Label:
+    lb = label("", *classes, selectable=True)
     lb.set_markup(markup)
     lb.connect("activate-link", lambda w, address: open_link(w, address))
     return lb
+
+
+def said(text: str, *classes: str) -> Gtk.Label:
+    """A sentence. One with `a command` in it can be selected, to copy the command."""
+    return rich_label(marked(text), *classes) if "`" in text else label(text, *classes)
 
 
 def link_button(address: str, text: str) -> Gtk.LinkButton:
@@ -383,6 +393,10 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.works: dict[str, list] = {}                # the buttons on each page that start something: (button, words, what it does, allowed)
         self.came_from: tuple = ("", None)              # where the keyboard was when the window became busy
         self.building = ""                              # the page that is being built
+        self.whole = False                              # ... at once, however long it is
+        self.games_drawn = None                         # what the page Games was built from
+        self.unbuilt: list[str] = []                    # the pages that don't show the newest state yet: nobody sees them
+        self.old = ""                                   # what the line above the pages says about an old result
         self.hero: Gtk.Label | None = None              # the text at the top of the simple Overview: another one while a check runs
         self.inputs = None
         self.library, self.library_note = None, ""      # the player's games, as they were read last
@@ -390,6 +404,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.library_waits = False                      # nobody has said yet what is in it: the page shows the shape of the list
         self.library_timer = 0
         self.built_at: float | None = None
+        self.looked_at: float | None = None             # when it was last made sure that the pages are true
         self.files: tuple = ()                          # what root's files looked like when the pages were built
         self.slept = 0.0                                # ... and how long the PC had slept
         self.asked_for: tuple | None = None             # the snapshot that this window has already asked root to replace by itself
@@ -398,6 +413,9 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.updates = upd.UpdatesView()
         self.updates_reading = self.updates_again = False
         self.updates_timer = 0
+        self.hands = Hands()
+        self.waiting: dict[str, tuple] = {}             # what will change on the pages as soon as the reader's hand rests: when_quiet()
+        self.quiet_timer = 0
         self.page_content: dict[str, Gtk.Widget] = {}
         self.source_label: Gtk.Label | None = None      # the line with the age of the result, and the row with the countdown: both go on in watch()
         self.lifetime_row: Adw.ActionRow | None = None
@@ -490,6 +508,9 @@ class DashboardWindow(Adw.ApplicationWindow):
         self._apply_dark()
         self.apply_view()
         self.reload()
+        every = Gtk.EventControllerLegacy(propagation_phase=Gtk.PropagationPhase.CAPTURE)                     # before any button on the pages
+        every.connect("event", lambda c, _event: self.on_event(c.get_current_event()))              # PyGObject gives None for the event itself
+        self.add_controller(every)
         self.connect("notify::is-active", lambda *_: self.on_return())
         self.get_settings().connect("notify::gtk-font-name", lambda *_: GLib.timeout_add(150, lambda: self.fit()))          # when the letters have changed
         GLib.timeout_add_seconds(WATCH_SECONDS, self.watch)
@@ -508,7 +529,6 @@ class DashboardWindow(Adw.ApplicationWindow):
         if self.stack.get_visible_child_name() not in self.shown():
             self.stack.set_visible_child_name("overview")
         self.refresh_btn.set_tooltip_text("Re-measure this machine (runs the policy engine as root)" if self.advanced else "Check this PC again")
-        self.stale_banner.set_button_label("Refresh" if self.advanced else simple.AGAIN)
         menu = Gio.Menu()
         if self.advanced:
             menu.append("Run attestation", "win.attest")
@@ -579,7 +599,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             self.library = lib
         self.library_note, self.library_waits = note, False
         if self.library is None or before != (self.library, self.library_note):
-            self.show_library()
+            self.when_quiet("library", self.show_library)
 
     def show_library(self):
         if self.inputs is None:
@@ -590,6 +610,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         for name in ("overview", "games"):                           # the Advanced overview has the note
             if name in self.shown():
                 self.render_page(name)
+        self.ages_now()
 
     def with_library(self, inp):
         inp.library = self.library
@@ -622,7 +643,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.inputs = inp
         self.read_library()
         self.model = build_model(self.with_library(inp))
-        self.built_at = time.time()
+        self.built_at = self.looked_at = time.time()
         self.render()
 
     def auto_refresh_wanted(self) -> bool:
@@ -631,46 +652,93 @@ class DashboardWindow(Adw.ApplicationWindow):
         return (not a.status_file and not getattr(a, "testing_env_run_dir", False) and not a.no_auto_refresh and m is not None
                 and (m.source.kind == "none" or m.source.stale) and act.unit_startable(act.STATUS_UNIT))
 
+    # ---- nothing changes under the reader's hand (hands.py, D-490) ------------------------------------------------
+    def on_event(self, event) -> bool:
+        """Every event of the mouse, the keyboard and a touch screen, on its way to whatever it is meant for."""
+        kind, now = event.get_event_type(), time.monotonic()
+        if kind in (Gdk.EventType.BUTTON_PRESS, Gdk.EventType.TOUCH_BEGIN, Gdk.EventType.TOUCH_UPDATE):
+            self.hands.seen(now, True)
+        elif kind in (Gdk.EventType.BUTTON_RELEASE, Gdk.EventType.TOUCH_END, Gdk.EventType.TOUCH_CANCEL):
+            self.hands.seen(now, False)
+        elif kind in (Gdk.EventType.KEY_PRESS, Gdk.EventType.SCROLL):
+            self.hands.seen(now)
+        elif kind == Gdk.EventType.MOTION_NOTIFY and self.hands.down and not event.get_modifier_state() & BUTTONS:
+            self.hands.seen(now, False)            # the release went to the desktop, which moved the window
+        return False
+
+    def when_quiet(self, what: str, then, alone: bool = False):
+        """Do `then`, which changes what stands on the pages: at once, or as soon as nobody presses, types or scrolls. alone: not behind an open
+        question either. A second one for the same `what` takes the place of the first."""
+        self.waiting[what] = (then, alone)
+        if not self.quiet_timer:
+            self.go_on()
+
+    def go_on(self) -> bool:
+        self.quiet_timer = 0
+        try:
+            for what, job in list(self.waiting.items()):
+                then, alone = job
+                if self.hands.at_work(time.monotonic()):
+                    break
+                if self.waiting.get(what) is job and not (alone and self.dialog_open()):       # `then` can call when_quiet itself
+                    del self.waiting[what]
+                    then()
+        finally:
+            if self.waiting and not self.quiet_timer:
+                self.quiet_timer = GLib.timeout_add(QUIET_AGAIN, self.go_on)
+        return False
+
+    # ---- a window that stays true --------------------------------------------------------------------------------
     def on_return(self):
-        """Somebody came back to this window: show the current state, not the one of the time when it was opened. Not behind an open question
-        ('Restart into ...?'): the measurement would end the busy state while the confirmed restart still waits for the password."""
-        if self.args.screenshot or self.args.now is not None or self.dialog_open():
+        """Somebody came back to this window: show the current state, not the one of the time when it was opened."""
+        if self.args.screenshot or self.args.now is not None:
             return
-        if not look_again(self.is_active(), self.busy, self.built_at, time.time()):
+        self.hands.seen(time.monotonic())          # a click that brings the window forward is a press on one of its buttons, too
+        self.when_quiet("return", self.back_again, alone=True)
+
+    def back_again(self):
+        if look_again(self.is_active(), self.busy or self.checking, self.looked_at, time.time()):
+            self.make_true(returned=True)
+        else:
             self.look_for_reports()
-            return
-        self.reload()
-        self.read_updates()
-        if self.auto_refresh_wanted():
-            self.on_refresh(interactive=False)
 
     def watch(self) -> bool:
-        """Every WATCH_SECONDS, for a window that stays open and in view (KI-205): nothing on it may go on reading as current when it is not.
-        A result that expires, an old snapshot, a new one from root after the PC slept: the pages are built again, each at the place where the
-        reader was. Otherwise only the ages in the text move on. Nothing happens behind an open question, as in on_return."""
-        a, m = self.args, self.model
-        if a.screenshot or a.now is not None or a.status_file or m is None or self.busy or self.dialog_open() or not self.get_mapped():
+        """Every WATCH_SECONDS, for a window that stays open and in view (KI-205): nothing on it may go on reading as current when it is not."""
+        a = self.args
+        if a.screenshot or a.now is not None or a.status_file or self.model is None or not self.get_mapped():
             return True
+        self.ages_now()                            # also behind an open question
+        if not (self.busy or self.checking):
+            self.when_quiet("watch", self.make_true, alone=True)
+        return True
+
+    def make_true(self, returned: bool = False):
+        """A result that expired, an old snapshot, a new one from root after the PC slept: the pages are built again, each at the place where its
+        reader was. Otherwise only the ages in the text move on, and what somebody is reading stays as it is. Not behind an open question ('Restart
+        into ...?'): a check may ask for a password, or end with a message, and two of them at once confuse."""
+        if self.busy or self.checking:             # something began while this waited: it shows its own result
+            return
         now = time.time()
-        if outdated(m, self.built_at, now, root_files() != self.files or slept() - self.slept > 1):
-            places = {name: sw.get_vadjustment().get_value() for name, sw in self.pages.items()}
+        old = outdated(self.model, self.built_at, now, root_files() != self.files or slept() - self.slept > 1)
+        if old or (returned and self.args.status_file):
             self.reload()
-            GLib.idle_add(self.go_back_to, places)
-            # Once for each snapshot: where polkit says no (another user's session is in front), asking again changes nothing.
-            if self.auto_refresh_wanted() and self.asked_for != self.files:
-                self.asked_for = self.files
-                self.on_refresh(interactive=False)
         else:
+            self.looked_at = now
             self.tell_ages(now)
             self.look_for_reports()
-        return True
+            if returned:
+                self.read_library()
+        if returned:
+            self.read_updates()
+        # By itself only once for each snapshot: where polkit says no (another user's session is in front), asking again changes nothing.
+        if (returned or (old and self.asked_for != self.files)) and self.auto_refresh_wanted():
+            self.asked_for = self.files
+            self.on_refresh(interactive=False)
 
     def look_for_reports(self):
         """A report that was saved while the page Problems is in view, for example about the game that somebody tries once more, comes onto it."""
         if self.stack.get_visible_child_name() == "problems" and self.reports is not None and problems.files(Path.home()) != self.reports:
-            place = self.pages["problems"].get_vadjustment().get_value()
             self.render_page("problems")
-            GLib.idle_add(self.go_back_to, {"problems": place})
 
     def ages_now(self):
         if self.args.now is None and not self.args.status_file:
@@ -702,6 +770,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.stack.set_visible_child_name(name)
 
     def page_changed(self):
+        self.build_page(self.stack.get_visible_child_name())
         self.show_old_banner()
         self.read_updates()
         GLib.idle_add(self.read_problems)          # not inside the stack's own signal: the bar above would go on marking the page before
@@ -737,7 +806,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             new = upd.view(res)
             if new != self.updates:                # the same answer again: keep the keyboard's place on the page
                 self.updates = new
-                self.render_page("updates")
+                self.when_quiet("updates", lambda: self.render_page("updates"))
             if new.updating and not self.updates_timer:
                 self.updates_timer = GLib.timeout_add_seconds(UPDATES_AGAIN, look_again_soon)
 
@@ -763,20 +832,40 @@ class DashboardWindow(Adw.ApplicationWindow):
             virtual, old = self.simple.virtual, self.simple.old
         self.virtual_banner.set_title(virtual)
         self.virtual_banner.set_revealed(bool(m.platform.is_virtual) or (not self.advanced and bool(virtual)))
-        self.stale_banner.set_title(old)
+        self.old = old
         self.show_old_banner()
         self.show_work()
         self.source_label = self.lifetime_row = self.hero = None
+        self.unbuilt = [name for name in self.pages if name in self.shown()]
+        self.build_page(self.stack.get_visible_child_name())
+        self.build_later()
         for name in self.pages:
-            if name in self.shown():
-                self.render_page(name)
-            else:                                  # nobody can open it: do not build it, and keep nothing on it that is getting old
+            if name not in self.shown():           # nobody can open it: do not build it, and keep nothing on it that is getting old
                 for old in children(self.holders[name]):
                     self.holders[name].remove(old)
                 self.page_content.pop(name, None)
                 self.works.pop(name, None)
         self.ages_now()                            # the pages are built again without reading again too: for the other view
         self.focus_back()
+
+    def build_page(self, name: str):
+        """The page as it should be now, if that is still to do."""
+        if name in self.unbuilt:
+            self.unbuilt.remove(name)
+            self.render_page(name)
+            self.ages_now()
+
+    def build_later(self):
+        """The pages that nobody sees follow one by one, between two pictures of the one that somebody sees: all of them at once stopped the
+        window for a third of a second (E-981). One that is opened before its turn is built then (page_changed)."""
+        GLib.idle_add(lambda: self.when_quiet("the other pages", self.build_next) and False)
+
+    def build_next(self):
+        if self.unbuilt:
+            name = self.unbuilt[0]
+            self.build_page(name)
+            self.pages[name].measure(Gtk.Orientation.VERTICAL, self.stack.get_width())         # the work of its first picture, so that it opens at once
+            self.build_later()
 
     def show_old_banner(self):
         """The line above the pages that says that the result is old or missing. The simple Overview says it itself, with the same button."""
@@ -785,17 +874,23 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.stale_banner.set_revealed(s is not None and (s.stale or s.kind == "none") and s.kind != "file" and not said)
 
     def render_page(self, name: str):
-        content = vbox(18)
-        content.set_margin_top(18)
-        content.set_margin_bottom(24)
-        content.set_margin_start(12)
-        content.set_margin_end(12)
         build = {"overview": self.build_overview, "checks": self.build_checks, "games": self.build_games,
                  "updates": self.build_updates, "problems": self.build_problems, "attestation": self.build_attestation}[name]
         if not self.advanced:
             build = {"overview": self.build_simple_overview, "games": self.build_simple_games}.get(name, build)
         holder, before = self.holders[name], self.page_content.get(name)
+        if name == "games":                        # the longest page: it stays as it is while it says the same
+            now = self.advanced and (self.model.games, self.library_waits)
+            if now and now == self.games_drawn and before is not None:
+                return
+            self.games_drawn = now
         way, place = self.way_to_focus(before), self.pages[name].get_vadjustment().get_value()
+        self.whole = bool(way or place)
+        content = vbox(18)
+        content.set_margin_top(18)
+        content.set_margin_bottom(24)
+        content.set_margin_start(12)
+        content.set_margin_end(12)
         self.building, self.works[name] = name, []
         try:
             build(content)
@@ -821,6 +916,9 @@ class DashboardWindow(Adw.ApplicationWindow):
     def tidy(self, holder: Gtk.Stack):
         """The old state of a page goes when the new one has taken its place."""
         if holder.get_transition_running():
+            return
+        if self.hands.down:                        # pressed on the old state, in the moment before the new one was drawn: its button still answers
+            self.when_quiet(f"tidy {id(holder)}", lambda: self.tidy(holder))
             return
         for old in children(holder):
             if old is not holder.get_visible_child():
@@ -861,7 +959,8 @@ class DashboardWindow(Adw.ApplicationWindow):
 
     # what a press starts, and how the button says that it was taken
     def work_button(self, text: str, does: str, then, allowed: bool = True) -> Gtk.Button:
-        """A button for something that takes a moment. While its work runs it turns, and no button starts anything else."""
+        """A button for something that takes a moment. While its work runs it turns, and no button starts anything else. A check that asks for no
+        password leaves the others alone: it often starts by itself, and a button that turns gray under a press is one that did nothing."""
         b = Gtk.Button(label=text)
         b.set_halign(Gtk.Align.START)
         b.connect("clicked", lambda *_: then())
@@ -872,8 +971,8 @@ class DashboardWindow(Adw.ApplicationWindow):
 
     def show_button(self, one: tuple):
         b, text, does, allowed = one
-        b.set_sensitive(allowed and not self.busy)
-        if self.busy and self.doing == does:
+        b.set_sensitive(allowed and not self.busy and not (self.checking and does in ("check", "attest")))
+        if (self.busy and self.doing == does) or (self.checking and does == "check"):
             come = Gtk.Revealer(transition_type=Gtk.RevealerTransitionType.SLIDE_RIGHT, transition_duration=FADE)
             turning = spinner()
             turning.set_margin_end(8)
@@ -890,10 +989,13 @@ class DashboardWindow(Adw.ApplicationWindow):
     def show_work(self):
         for aid, name in (("attest", "attest"), ("mode_protected", "mode-protected"), ("mode_general", "mode-general")):
             st = self.action_state(aid)
-            self.lookup_action(name).set_enabled(bool(st and st.enabled) and not self.busy)
-        self.refresh_btn.set_sensitive(not self.busy)
-        self.refresh_look.set_visible_child_name("working" if self.busy else "ready")
-        (self.refresh_btn.add_css_class if self.busy else self.refresh_btn.remove_css_class)("tgos-working")
+            self.lookup_action(name).set_enabled(bool(st and st.enabled) and not self.busy and not (aid == "attest" and self.checking))
+        works = self.busy or self.checking
+        self.refresh_btn.set_sensitive(not works)
+        self.refresh_look.set_visible_child_name("working" if works else "ready")
+        (self.refresh_btn.add_css_class if works else self.refresh_btn.remove_css_class)("tgos-working")
+        self.stale_banner.set_title(CHECKING if self.checking else self.old)
+        self.stale_banner.set_button_label("" if works else "Refresh" if self.advanced else simple.AGAIN)          # no button that does nothing
         for page in self.works.values():
             for one in page:
                 self.show_button(one)
@@ -903,7 +1005,7 @@ class DashboardWindow(Adw.ApplicationWindow):
     def hero_text(self) -> str:
         """"Press "Check now"" beside a button that is grey is a step that nobody can take."""
         s = self.simple
-        return s.text if not self.checking else re.sub(f'Press "{simple.AGAIN}"\\. It takes a few seconds\\.|Check now to see where it stands\\.', "Checking this PC now. It takes a few seconds.", s.text)
+        return s.text if not self.checking else re.sub(f'Press "{simple.AGAIN}"\\. It takes a few seconds\\.|Check now to see where it stands\\.', CHECKING, s.text)
 
     # the simple view: what simple.py says, drawn
     def code_label(self, x: simple.Item) -> Gtk.Label | None:
@@ -1015,8 +1117,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         g = group("All games on this list" if gv.untrusted else "All games on TGOS's list", "Click a line to see the games.")
         for head, games in simple.all_games(gv.items, self.simple):
             row = details_row(head.title, head.text, head.look)
-            for x in games:
-                row.add_row(action_row(x.title, x.text))
+            self.fill_when_opened(row, lambda row, games=games: [row.add_row(action_row(x.title, x.text)) for x in games])
             self.keep_open(row, f"games {head.title}")
             g.add(row)
         box.append(g)
@@ -1184,7 +1285,8 @@ class DashboardWindow(Adw.ApplicationWindow):
                 yours.add(action_row("Couldn't read", p, "unknown"))
             box.append(yours)
         g = group("Every game on this list" if gv.untrusted else "Every game on TGOS's list", "Click a game to see what its publisher said and what was measured on this PC.")
-        for gm in gv.items:
+
+        def one(gm) -> Adw.ExpanderRow:
             row = details_row(gm.title, f"{gm.publisher} - anti-cheat: {', '.join(gm.anti_cheat_names) or 'no anti-cheat listed'}. {gm.publisher_status_label}",
                               PUBLISHER_LOOK.get(gm.publisher_status_kind, "unknown"))
             if gm.on_this_pc and gm.played_through:
@@ -1197,8 +1299,31 @@ class DashboardWindow(Adw.ApplicationWindow):
                 row.set_expanded(True)
             else:
                 self.keep_open(row, f"game {gm.id}")
-            g.add(row)
+            return row
+        self.add_in_steps(g, [lambda gm=gm: one(gm) for gm in gv.items])
         box.append(g)
+
+    def add_in_steps(self, g: Adw.PreferencesGroup, rows: list):
+        """A long list: as many rows as a tall screen holds, and the ones below a few at a time as soon as the page stands there. Drawing 124 rows for
+        the first time stopped the window for a fifth of a second (E-981). All at once where the reader was further down, and for a picture."""
+        rest = rows[len(rows) if self.whole or self.args.screenshot else AT_ONCE:]
+        for row in rows[:len(rows) - len(rest)]:
+            g.add(row())
+        if not rest:
+            return
+
+        def more() -> bool:
+            if not g.get_root():                   # another state of the page has taken its place
+                return False
+            for row in rest[:STEP]:
+                g.add(row())
+            del rest[:STEP]
+            return bool(rest)
+
+        def there(*_):
+            g.disconnect(waits)
+            GLib.timeout_add(2 * FADE, lambda: GLib.timeout_add(30, more) and False)          # not while the page fades in
+        waits = g.connect("map", there)
 
     def fill_when_opened(self, row: Adw.ExpanderRow, fill):
         """What stands in the row is made when somebody opens it: 124 games with all their lines took seconds to lay out."""
@@ -1251,7 +1376,8 @@ class DashboardWindow(Adw.ApplicationWindow):
             box.append(help_link)
             return
         if u.state != "ok":
-            box.append(card(hbox(10, status_icon("unknown", 22), label(u.message)), css="tgos-tile"))
+            box.append(card(hbox(10, status_icon("unknown", 22), said(u.message)), css="tgos-tile"))
+            self.add_help(box, u.message)
             box.append(help_link)
             return
 
@@ -1261,18 +1387,20 @@ class DashboardWindow(Adw.ApplicationWindow):
         parts = [vbox(2, label("This PC runs", "tgos-tile-title"), label(u.running, "tgos-verdict-label"))]
         for text in (u.follows, u.updating_text):
             if text:
-                parts.append(label(text, "dim-label" if text == u.follows else "heading"))
+                parts.append(said(text, "dim-label" if text == u.follows else "heading"))
         for text in u.news():
-            parts.append(label(text, "heading") if text in (u.check, u.not_written, u.trouble, u.ready, u.next_start) else label(text))
+            parts.append(said(text, "heading" if text in (u.check, u.not_written, u.trouble, u.ready, u.next_start) else ""))
         if u.restart:
             parts.append(restart_button())
         if u.daily:
-            parts.append(label(u.daily, "dim-label", "tgos-section-note"))
+            parts.append(said(u.daily, "dim-label", "tgos-section-note"))
         if u.release_url:
             parts.append(link_button(u.release_url, "What's new in this version"))
         box.append(card(*parts, spacing=8, css="tgos-verdict"))
 
-        parts = [label("Did something stop working after an update?", "title-4"), label(u.back_text)]
+        self.add_help(box, " ".join((u.follows, u.updating_text, *u.news(), u.daily, u.back_text, u.skipped_note, u.skipped_do)))
+
+        parts = [label("Did something stop working after an update?", "title-4"), said(u.back_text)]
         if u.back == "possible":
             b = self.work_button(f"Go back to TGOS {u.keep}..." if u.back_restart else f"Keep TGOS {u.keep}...", "back", self.on_back)
             parts += [label(upd.KEPT.format(keep=u.keep), "dim-label"), b]
@@ -1283,11 +1411,17 @@ class DashboardWindow(Adw.ApplicationWindow):
         g = group("Versions that updates skip on this PC", "Versions that failed to start here, that you left, or that are older than the one that ran. Newer versions aren't skipped.")
         for text in u.skipped:
             g.add(action_row(text))
-        if u.skipped_note or not u.skipped:
-            g.add(action_row(u.skipped_note or "None"))
-        if u.skipped_do:
-            g.add(action_row(u.skipped_do))
+        if not u.skipped and not u.skipped_note:
+            g.add(action_row("None"))
+        for text in (u.skipped_note, u.skipped_do):
+            if text:
+                g.add(words_row(text.replace("`", ""), said(text)))
         box.append(g)
+
+    def add_help(self, box: Gtk.Box, words: str):
+        """How to do what the page asks for with these words. The Advanced view's readers know."""
+        if not self.advanced and (entries := simple.help_for(words)):
+            box.append(help_group(entries))
 
     def build_problems(self, box: Gtk.Box):
         """Saved reports about games that quit and crashes of the PC (tgos.problems; E-530, D-255): this person's own and root's, newest first.
@@ -1314,8 +1448,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             self.opened.add(p.id)                  # a newer one can push it down while somebody reads it: its row is then open
             box.append(card(label(p.title, "title-3"), label(problems.local_time(p.time), "dim-label"), *self.report_body(p, home), spacing=8, css="tgos-verdict"))
             todo += self.report_text([p.summary, *(x for s in p.sections if s.heading != DETAILS for x in s.lines)])
-        if not self.advanced and (entries := simple.help_for(" ".join(todo))):
-            box.append(help_group(entries))
+        self.add_help(box, " ".join(todo))
         if there[1:]:
             g = group("Earlier")
             for p in there[1:]:
@@ -1398,6 +1531,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             return
         self.render_page("problems")
         self.notices_btn.grab_focus()
+        self.toast("Notices are on." if on else "Notices are off.")
 
     def build_attestation(self, box: Gtk.Box):
         m = self.model
@@ -1486,18 +1620,25 @@ class DashboardWindow(Adw.ApplicationWindow):
 
     # ---- actions ----------------------------------------------------------------------------------------------
     def set_busy(self, busy: bool, doing: str = ""):
-        """Only what a press changes: the buttons, and the line that says what runs. The pages stay as they are, with what their reader opened."""
+        """Something that a button started has begun or ended, and no other may start meanwhile."""
         if busy:
-            name = self.stack.get_visible_child_name()
-            self.came_from = (name, self.way_to_focus(self.page_content.get(name)))
+            self.keep_place()
         self.busy, self.doing = busy, doing if busy else ""
+        self.show_state()
+        if not busy:
+            self.focus_back()
+
+    def keep_place(self):
+        name = self.stack.get_visible_child_name()
+        self.came_from = (name, self.way_to_focus(self.page_content.get(name)))
+
+    def show_state(self):
+        """Only what a press changes: the buttons, and the line that says what runs. The pages stay as they are, with what their reader opened."""
         if self.model:
             self.show_work()
             self.ages_now()
             if not self.advanced and not self.simple.parts:          # never checked: the shape of the result until it is there
                 self.render_page("overview")
-            if not busy:
-                self.focus_back()
 
     def toast(self, text: str):
         t = Adw.Toast.new(GLib.markup_escape_text(text))
@@ -1507,14 +1648,13 @@ class DashboardWindow(Adw.ApplicationWindow):
     def alert(self, heading: str, body: str):
         if simple.REPORT in body:
             body += f"\n\n{simple.REPORT_HELP[1]}"
-        if hasattr(Adw, "AlertDialog"):
-            d = Adw.AlertDialog.new(heading, body)
-            d.add_response("ok", "OK")
-            d.present(self)
-        else:
-            d = Adw.MessageDialog.new(self, heading, body)
-            d.add_response("ok", "OK")
-            d.present()
+        modern = hasattr(Adw, "AlertDialog")
+        d = Adw.AlertDialog.new(heading, body) if modern else Adw.MessageDialog.new(self, heading, body)
+        if "`" in body:
+            d.set_body(with_commands(body))        # before the next line: from there on it is read as markup
+            d.set_body_use_markup(True)
+        d.add_response("ok", "OK")
+        d.present(self) if modern else d.present()
 
     def run_command(self, argv: list[str], done):
         print(f"[dashboard] running: {' '.join(argv)}", file=sys.stderr, flush=True)
@@ -1542,7 +1682,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         proc.communicate_utf8_async(None, None, finished)
 
     def on_refresh(self, interactive: bool = True, then=None):
-        if self.busy:
+        if self.busy or self.checking:
             return
         self.read_updates()
         if self.args.status_file:
@@ -1554,18 +1694,27 @@ class DashboardWindow(Adw.ApplicationWindow):
         units = act.unit_startable(act.STATUS_UNIT)
         argv = act.refresh_command(tgos_command(), units)
         asked = measured_from_now()                # before the question for a password
+        self.keep_place()
         self.checking = True
-        self.set_busy(True, "check")
+        if not units:                              # it asks for a password: one such question at a time
+            self.busy, self.doing = True, "check"
+        self.show_state()
 
         def done(res):
             out = act.interpret_refresh(res)
-            self.checking = self.busy = False
             print(f"[dashboard] refresh: {'ok' if out.ok else 'failed'}: {out.message}", file=sys.stderr, flush=True)
+            self.when_quiet("check", lambda: ended(out), alone=interactive and not out.ok)
+
+        def ended(out):
+            self.checking = False
+            if not units:                          # else another button may be at work by now
+                self.busy, self.doing = False, ""
             if out.ok:
                 self.reload(out.status and {**out.status, "meta": asked})
                 self.toast(out.message if self.advanced else "This PC was checked again.")
             else:
-                self.set_busy(False)
+                self.show_state()
+                self.focus_back()
             if interactive and not out.ok:
                 self.alert(*(("Refresh failed", out.message) if self.advanced else ("This PC couldn't be checked", simple.did_not_work("check", out.why, out.message))))
             if then:
@@ -1574,7 +1723,7 @@ class DashboardWindow(Adw.ApplicationWindow):
 
     def on_attest(self):
         st = self.action_state("attest")
-        if self.busy or not st or not st.enabled:
+        if self.busy or self.checking or not st or not st.enabled:
             return
         argv = list(st.command)          # model: pkexec of the trigger (tgos-attest.service), or the pkexec fallback
         if not argv:
@@ -1586,7 +1735,10 @@ class DashboardWindow(Adw.ApplicationWindow):
         def done(res):
             record, _, _ = read_root_json(ATTEST_RUN)    # only a root-written run record (PROTO-3)
             out = act.interpret_attest(res, record if record != before else None)      # systemd refuses a start after many: then the record is of an earlier try
-            self.busy = False
+            self.when_quiet("attest", lambda: ended(out))
+
+        def ended(out):
+            self.busy, self.doing = False, ""
             self.reload()
             if out.ok:
                 self.toast(out.message)
@@ -1802,7 +1954,7 @@ class DashboardApp(Adw.Application):
         w.present()
 
     def auto_refresh(self, then=None):
-        self.win.on_refresh(interactive=False, then=then)
+        self.win.when_quiet("start", lambda: self.win.on_refresh(interactive=False, then=then), alone=True)
         return False
 
     def take_screenshots(self):
@@ -1828,7 +1980,7 @@ class DashboardApp(Adw.Application):
                 nonlocal waited
                 # Not laid out yet (the Games page takes seconds without a graphics card), or rpm-ostree's answer is not there: called
                 # again after the same time.
-                unready = (self.win.page_content[name].get_width() <= 0 or (name == "updates" and self.win.updates_reading) or self.win.library_waits
+                unready = (self.win.page_content[name].get_width() <= 0 or (name == "updates" and self.win.updates_reading) or self.win.library_waits or self.win.waiting
                            or self.win.holders[name].get_transition_running())
                 if unready and waited < 60:
                     waited += 1
