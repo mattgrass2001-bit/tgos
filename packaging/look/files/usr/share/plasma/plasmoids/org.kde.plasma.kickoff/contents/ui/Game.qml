@@ -25,7 +25,7 @@ Item {
         id: card
         anchors { left: parent.left; right: parent.right; top: parent.top }
         height: Math.round(width * 215 / 460)
-        radius: 10
+        radius: 8
         color: Qt.alpha(Kirigami.Theme.textColor, 0.08)
 
         Text {
@@ -34,7 +34,7 @@ Item {
             text: game.modelData.name
             textFormat: Text.PlainText
             color: Kirigami.Theme.textColor
-            font { family: Kirigami.Theme.defaultFont.family; pointSize: Kirigami.Theme.defaultFont.pointSize + 1; weight: Font.DemiBold }
+            font { family: Kirigami.Theme.defaultFont.family; pointSize: Kirigami.Theme.defaultFont.pointSize; weight: Font.DemiBold }
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             wrapMode: Text.Wrap

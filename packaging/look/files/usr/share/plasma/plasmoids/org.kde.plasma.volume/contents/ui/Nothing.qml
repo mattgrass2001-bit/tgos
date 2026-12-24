@@ -22,8 +22,8 @@ Item {
                 required property int index
                 width: parent.width
                 height: 40
-                Skeleton { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 22; height: 22; radius: 6 }
-                Skeleton { x: 44; anchors.verticalCenter: parent.verticalCenter; width: [150, 110, 170, 90][parent.index]; height: 12; radius: 6 }
+                Skeleton { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 22; height: 22; radius: 4 }
+                Skeleton { x: 44; anchors.verticalCenter: parent.verticalCenter; width: [150, 110, 170, 90][parent.index]; height: 12; radius: 4 }
             }
         }
     }

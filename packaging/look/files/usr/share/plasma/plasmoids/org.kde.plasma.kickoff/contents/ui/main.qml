@@ -209,9 +209,9 @@ PlasmoidItem {
 
         Press {
             anchors.centerIn: parent
-            width: Math.min(parent.width, parent.height) - 6
+            width: Math.min(parent.width, parent.height)
             height: width
-            radius: 9
+            radius: 12
             hovered: button.containsMouse
             pressed: button.pressed          // while the menu is open, the bar draws the mark
         }

@@ -74,13 +74,13 @@ QtObject {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 4
                     Layout.bottomMargin: osd.osdAdditionalText !== "" ? 10 : 0
-                    radius: 2
+                    radius: height / 2
                     color: Qt.alpha(Kirigami.Theme.textColor, 0.2)
                     Rectangle {
                         anchors.left: parent.left
                         width: Math.round(groove.width * Math.min(1, osd.value / Math.max(1, osd.osdMaxValue)))
                         height: parent.height
-                        radius: 2
+                        radius: height / 2
                         color: osd.value > 100 ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.highlightColor
                         Behavior on width { enabled: window.visible; NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
                     }

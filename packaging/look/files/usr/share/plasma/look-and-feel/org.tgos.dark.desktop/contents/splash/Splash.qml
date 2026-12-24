@@ -37,7 +37,7 @@ Rectangle {
             anchors.topMargin: Kirigami.Units.gridUnit * 3
             width: Kirigami.Units.gridUnit * 9
             height: 3
-            radius: 1.5
+            radius: height / 2
             color: "#303031"
 
             Rectangle {

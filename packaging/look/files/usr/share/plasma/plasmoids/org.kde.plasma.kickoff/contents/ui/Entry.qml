@@ -33,7 +33,6 @@ Item {
 
     Press {
         anchors { fill: parent; margins: entry.tile ? 2 : 0 }
-        radius: entry.tile ? 12 : 8
         hovered: area.containsMouse
         pressed: area.pressed
         chosen: entry.chosen

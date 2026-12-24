@@ -258,8 +258,8 @@ PlasmoidItem {
         Press {
             anchors.centerIn: parent
             visible: !root.inTray
-            width: button.upright ? button.thick - 8 : parent.width - 2
-            height: button.upright ? parent.height - 2 : button.thick - 8
+            width: button.upright ? button.thick : parent.width - 2
+            height: button.upright ? parent.height - 2 : button.thick
             radius: 12
             hovered: button.containsMouse
             pressed: button.pressed

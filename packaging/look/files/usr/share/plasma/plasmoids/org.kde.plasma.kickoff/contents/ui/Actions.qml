@@ -14,7 +14,7 @@ Item {
 
     function show(model: var, entry: Item, x: real, y: real): void {
         const favorites = menu.pinned, id = entry.model.favoriteId ?? "";
-        const own = Array.from(entry.model.actionList ?? []);
+        const own = Array.from(entry.model.actionList ?? []).map(x => x.actionId === "addToTaskManager" ? Object.assign({}, x, { text: menu.words.pinBar }) : x);
         const pin = [];
         if (id && favorites.enabled) {
             const there = favorites.isFavorite(id);

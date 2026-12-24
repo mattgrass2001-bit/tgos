@@ -225,7 +225,7 @@ FocusScope {
         id: field
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
         height: 40
-        radius: 10
+        radius: 8
         color: Qt.alpha(Kirigami.Theme.textColor, 0.07)
         border { width: 1; color: Qt.alpha(Kirigami.Theme.textColor, 0.1) }
 
@@ -354,8 +354,8 @@ FocusScope {
                     delegate: Item {
                         width: games.card
                         height: games.height
-                        Skeleton { anchors { left: parent.left; right: parent.right; top: parent.top } height: Math.round(parent.width * 215 / 460); radius: 10 }
-                        Skeleton { anchors { left: parent.left; leftMargin: 2; bottom: parent.bottom; bottomMargin: 4 } width: parent.width * 0.55; height: 12; radius: 6 }
+                        Skeleton { anchors { left: parent.left; right: parent.right; top: parent.top } height: Math.round(parent.width * 215 / 460) }
+                        Skeleton { anchors { left: parent.left; leftMargin: 2; bottom: parent.bottom; bottomMargin: 4 } width: parent.width * 0.55; height: 12; radius: 4 }
                     }
                 }
             }
@@ -534,8 +534,8 @@ FocusScope {
                         required property int index
                         width: found.width; height: menu.resultHeight
                         Skeleton { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 32; height: 32 }
-                        Skeleton { x: 54; y: 11; width: 190 - 25 * (parent.index % 3); height: 12; radius: 6 }
-                        Skeleton { x: 54; y: 30; width: 120 + 20 * (parent.index % 2); height: 9; radius: 5 }
+                        Skeleton { x: 54; y: 11; width: 190 - 25 * (parent.index % 3); height: 12; radius: 4 }
+                        Skeleton { x: 54; y: 30; width: 120 + 20 * (parent.index % 2); height: 9; radius: 4 }
                     }
                 }
             }
@@ -579,7 +579,7 @@ FocusScope {
             function go(): void { Qt.openUrlExternally("systemsettings://kcm_users"); menu.close() }
             Keys.onReturnPressed: go()
             Keys.onSpacePressed: go()
-            Press { anchors.fill: parent; radius: 10; hovered: hand.containsMouse; pressed: hand.pressed; chosen: account.activeFocus }
+            Press { anchors.fill: parent; hovered: hand.containsMouse; pressed: hand.pressed; chosen: account.activeFocus }
             Addons.Avatar { id: face; anchors { left: parent.left; leftMargin: 7; verticalCenter: parent.verticalCenter } width: 28; height: 28; color: Kirigami.Theme.textColor; name: who.text; source: person.faceIconUrl }
             Text {
                 id: who

@@ -1,0 +1,153 @@
+// One window in the preview above a button of the bar: its name, how it looks now, and a cross to close it. A press anywhere else brings the window forward.
+// The names of the properties and of `toolTipDelegate`, `tasks`, `tasksModel` and `pulseAudio` are those of KDE's program that this file belongs to.
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.plasmoid
+import org.tgos.look
+
+Item {
+    id: root
+
+    required property var model
+    required property int index
+    required property var submodelIndex
+    required property int appPid
+    required property string display
+    required property bool isMinimized
+    required property bool isOnAllVirtualDesktops
+    required property var virtualDesktops
+    required property list<string> activities
+    required property bool isReadyForPainting
+    property bool hasTrackInATitle: false
+    property int orientation: ListView.Vertical
+
+    readonly property bool pictured: toolTipDelegate.isWin && Plasmoid.configuration.showToolTips
+    readonly property var winId: toolTipDelegate.isWin ? toolTipDelegate.windows[index] : undefined
+    readonly property bool active: toolTipDelegate.isGroup && (toolTipDelegate.parentTask?.model.IsActive ?? false) && index === tasksModel.activeTask.row
+    readonly property bool withPlayer: toolTipDelegate.playerData !== null && index !== -1 && (hasTrackInATitle ? display.includes(toolTipDelegate.playerData.track) : index === 0)
+    readonly property int gap: 8
+
+    // "usr — Dolphin" is "usr" here: the button already says which program it is. KWin numbers windows with the same name, and that number stays
+    readonly property string title: {
+        if (!toolTipDelegate.isWin) {
+            return toolTipDelegate.appName || toolTipDelegate.genericName;
+        }
+        const name = display.match(/^(.*\S)\s+[—–-]\s/)?.[1] ?? (/^[—–-]\s/.test(display) ? "" : display);
+        const number = name === display ? "" : display.match(/<\d+>/g)?.pop() ?? "";
+        return `${name} ${number}`.trim() || toolTipDelegate.appName;
+    }
+
+    // a closed window leaves no empty place behind
+    ListView.onPooled: width = height = 0
+    ListView.onReused: width = height = undefined
+
+    implicitWidth: pictured ? toolTipDelegate.tooltipInstanceMaximumWidth : Math.max(content.implicitWidth, withPlayer || sound.active ? 240 : 0) + 2 * gap
+    implicitHeight: content.implicitHeight + 2 * gap - (toolTipDelegate.isWin ? 4 : 0)
+
+    Press {
+        anchors.fill: parent
+        visible: toolTipDelegate.isWin
+        hovered: (area.item?.containsMouse ?? false) || cross.hovered
+        pressed: area.item?.containsPress ?? false
+    }
+    // unloaded with a closed window, or the next one in its place would start as if the pointer were on it
+    Loader {
+        id: area
+        anchors.fill: parent
+        active: root.index !== -1
+        sourceComponent: ToolTipWindowMouseArea { rootTask: toolTipDelegate.parentTask; modelIndex: root.submodelIndex; winId: root.winId }
+    }
+
+    ColumnLayout {
+        id: content
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: root.gap; topMargin: toolTipDelegate.isWin ? 4 : root.gap }
+        spacing: 4
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+            Text {
+                Layout.fillWidth: true
+                text: root.title
+                textFormat: Text.PlainText
+                color: Kirigami.Theme.textColor
+                font { family: Kirigami.Theme.defaultFont.family; pointSize: Kirigami.Theme.defaultFont.pointSize; weight: root.active ? 600 : 400 }
+                elide: Text.ElideRight
+                horizontalAlignment: Text.AlignLeft
+                renderType: Text.NativeRendering
+            }
+            Kirigami.Badge { visible: root.index === 0 && toolTipDelegate.smartLauncherCountVisible; text: toolTipDelegate.smartLauncherCount }
+            Push {
+                id: cross
+                Layout.rightMargin: -4
+                visible: toolTipDelegate.isWin
+                implicitWidth: 32
+                implicitHeight: 32
+                iconName: "window-close"
+                iconSize: 16
+                radius: 4
+                text: i18nd("plasma_applet_org.kde.plasma.taskmanager", "Close window")
+                onClicked: { tasks.cancelHighlightWindows(); tasksModel.requestClose(root.submodelIndex) }
+            }
+        }
+
+        Item {
+            Layout.fillWidth: true
+            Layout.bottomMargin: 4
+            implicitHeight: Math.round(width * 9 / 16)
+            visible: root.pictured
+
+            Loader {
+                id: picture
+                anchors.fill: parent
+                active: root.pictured && root.isReadyForPainting && root.index !== -1
+                asynchronous: true
+                source: "PipeWireThumbnail.qml"          // in a file of its own: PipeWire may not be there yet
+                opacity: item?.hasThumbnail ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
+            }
+            Rectangle {
+                anchors.fill: parent
+                radius: 4
+                visible: opacity > 0
+                opacity: 1 - picture.opacity
+                color: Qt.alpha(Kirigami.Theme.textColor, 0.07)
+                Kirigami.Icon { anchors.centerIn: parent; width: 48; height: 48; source: toolTipDelegate.icon; opacity: 0.45 }
+            }
+        }
+
+        Loader {
+            Layout.fillWidth: true
+            active: root.withPlayer && (toolTipDelegate.parentTask?.tooltipControlsEnabled ?? false)
+            visible: active
+            source: "PlayerController.qml"
+        }
+        Loader {
+            id: sound
+            Layout.fillWidth: true
+            active: pulseAudio.item !== null && (toolTipDelegate.parentTask?.tooltipControlsEnabled ?? false) && toolTipDelegate.parentTask.hasAudioStream && root.index !== -1
+                && (root.hasTrackInATitle ? root.withPlayer : root.index === 0)
+            visible: active
+            sourceComponent: Slide {
+                readonly property Task task: toolTipDelegate.parentTask
+                readonly property int loudest: task.audioStreams.reduce((most, stream) => Math.max(most, stream.volume), 0)
+                readonly property real normal: pulseAudio.item.normalVolume
+                iconName: "audio-volume-" + (task.muted ? "muted" : standing <= 25 ? "low" : standing <= 75 ? "medium" : "high")
+                iconPressable: true
+                iconText: task.muted ? i18ndc("plasma_applet_org.kde.plasma.taskmanager", "button to unmute app", "Unmute %1", task.appName) : i18ndc("plasma_applet_org.kde.plasma.taskmanager", "button to mute app", "Mute %1", task.appName)
+                name: i18ndc("plasma_applet_org.kde.plasma.taskmanager", "Accessibility data on volume slider", "Adjust volume for %1", task.appName)
+                faded: task.muted
+                source: loudest / normal * 100
+                onIconPressed: task.toggleMuted()
+                // several sounds of one program keep their distance to each other
+                onMoved: value => task.audioStreams.forEach(stream => {
+                    stream.model.Volume = loudest > 0 ? Math.min(normal, Math.round(stream.volume / loudest * value / 100 * normal)) : Math.round(value / 100 * normal);
+                    stream.model.Muted = value === 0;
+                })
+            }
+        }
+    }
+}

@@ -109,13 +109,13 @@ GridLayout {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width
                 height: 4
-                radius: 2
+                radius: height / 2
                 color: Qt.alpha(Kirigami.Theme.textColor, 0.2)
                 Rectangle {
                     x: knob.mirrored ? parent.width - width : 0
                     width: knob.handle.width / 2 + knob.position * (parent.width - knob.handle.width)
                     height: parent.height
-                    radius: 2
+                    radius: height / 2
                     color: Kirigami.Theme.highlightColor
                 }
             }
@@ -125,7 +125,7 @@ GridLayout {
             y: Math.round((knob.height - height) / 2)
             width: 16
             height: 16
-            radius: 8
+            radius: height / 2
             color: "white"
             border { width: knob.visualFocus ? 2 : 1; color: knob.visualFocus ? Kirigami.Theme.highlightColor : Qt.rgba(0, 0, 0, 0.18) }
             scale: knob.pressed ? 1.25 : knob.hovered || knob.visualFocus ? 1.12 : 1
