@@ -8,7 +8,21 @@ that ends in the way it is told to, added in Heroic as a player adds a game of t
 
 ## What Heroic writes for each way to end
 
-@@TABLE@@
+| The game | What its log has | Elsewhere |
+|---|---|---|
+| Linux, ends by itself | nothing but the end | nothing |
+| Linux, ends with code 3 | the same as above | nothing |
+| Linux, crashes | `./gamemoderun: line 46:   179 Segmentation fault         (core dumped) ...` | systemd's list has it, with the program's real path |
+| Linux, crashes, started without `gamemoderun` | nothing but the end | systemd's list has it |
+| Linux, killed by another program | `./gamemoderun: line 46:   196 Killed ...` | nothing |
+| Linux or Windows, Stop button | nothing but the end | two lines in Heroic's own log |
+| Linux, Heroic refuses the start | `Launch aborted: Mangohud is enabled, but ...`, sometimes behind the last line | a window of Heroic's |
+| Linux, logs switched off | two lines that say so, no end | nothing |
+| Windows, ends by itself | nothing but the end | nothing |
+| Windows, crashes | `wine: Unhandled page fault on write access to 0000000000000000 at address 0000000140001534 (thread 0160), starting debugger...` and the list of its programs | nothing: systemd's list doesn't have it |
+| Windows, ends itself (`abort`), ends with an error code, or is killed | the same as one that ends by itself | nothing |
+| Windows, Heroic is closed while it runs | no end | nothing |
+
 
 - **The start** is not in the log as a date: `(10:55:01) [INFO]: Launching "..." (sideload)` has the time of day only. The file is made anew in its folder at each start, so the folder's own time is the start. It was the same second in every run.
 - **The end** is the line `============= End of log =============`. It is the last thing that Heroic writes, so the file's own time is the end. If the player has set a script that runs after the game, that line comes only after the script;
@@ -20,6 +34,7 @@ that ends in the way it is told to, added in Heroic as a player adds a game of t
 - **A refused start** has Heroic's words, `Launch aborted: ...`, and ends in the same second. Heroic shows them in a window as well.
 - **With the logs switched off** the file has two lines that say so, and no end.
 - **The line with the start command** begins with the player's environment variables. TGOS never reads it out, because a password can be among them.
+- **A Windows game's crash** is Wine's to write down. Its line comes first, then about 150 lines: registers, modules and all programs in the game's Windows folder, where `(D)` marks the one that crashed: `0000015c (D) S:\Games\Heroic\Stand\standin-game.exe`. Behind it came nine lines of other tools, then the end.
 
 ## What a player is told
 
@@ -30,6 +45,7 @@ The sentences themselves: [examples](examples.md), from "A game of Heroic's cras
 ## What stays unknown
 
 - **An error code.** A stand-in that ended with code 3 left the same log as one that ended well. `tgos why` says that Heroic doesn't note whether a game ended with an error.
+- **A Windows game that doesn't crash in Wine's eyes.** One that ended itself with `abort` left the same log as one that ended well. The same is expected of a game that catches the crash with a crash reporter of its own **[UNTESTED]**. `tgos why` says that Windows games can crash without leaving a record.
 - **Three short starts in a row.** Heroic keeps the log of the last start only.
 - **A game that runs on when Heroic is closed**: the log then has no end.
 - **How long a script of the player's ran after a game.** The line that announces it has no time.

@@ -8302,7 +8302,8 @@ does (2026-12-22)**
 **Why a game of Heroic's closed is read from the log that Heroic keeps for each game (2026-12-24)**
 
 - **Status:** accepted, for the version after 0.9 (E-800, E-801). UNIT, VIRTUAL. It adds to [D-256](#d-256).
-- **Context:** `tgos why` knew only the games that Steam and Epic's launcher started. Of the other launchers Heroic alone keeps a log for each game (E-792). It gets the game's exit code and drops it, so the question was whether what is left is good enough to go by. @@CONTEXT@@
+- **Context:** `tgos why` knew only the games that Steam and Epic's launcher started. Of the other launchers Heroic alone keeps a log for each game (E-792). It gets the game's exit code and drops it, so the question was whether what is left is good enough to go by.
+  In a VM it was for the usual ends: the time of the start and the end, the Stop button, a start that Heroic refuses, a crash of a Linux game, and a crash of a Windows game that Wine wrote down. An error code, and a Windows game that ends itself, left the same log as a normal end.
 - **Decision:** these signals count, each only for what it says:
   1. **The game and its start:** `games/<app>_<runner>/launch.log` in Heroic's folder for logs, the Flatpak's and the package's. The line `Launching "<name>" (<runner>)` has the game's name. Words of a script of
      the player's, or Heroic's own about a Wine version that is gone, can stand before it. Heroic makes the file anew at each start, so the start is the time at which the folder was changed. The time of day in the log has no date.
@@ -8315,6 +8316,8 @@ does (2026-12-22)**
      Besides, the shell that starts the game (`gamemoderun`) writes one line when the game was ended by a signal. Its words are in the PC's language, so TGOS asks the C library's translations for the names of the signals. If the words are still unknown,
      TGOS says that the game crashed or that something ended it. If a script of the player's ran after the game and the shell wrote that the game crashed, the crash's own time is the end. Without the shell's line nobody can tell a crash of the game
      before a long script from one of a helper during the game, so it is told as a part of the game that had crashed.
+     For a Windows game systemd's list has nothing, because Wine handles the crash. Wine writes its own words into the log, `wine: Unhandled page fault ... starting debugger...`, and then a list of all programs with the crashed one marked. It counts as the game's
+     crash if that program lies in the game's folder and hardly anything stands between the list and the end. If the game went on, or no program is marked, it is told as a part of the game that had crashed. A program that isn't the game's is left out. The report quotes Wine's words; of the program's path only the name is read.
   4. **The Stop button:** the lines that Heroic's own log gets when somebody presses it, after the last start of the same game and not more than a minute before its end, or earlier if a script of the player's ran after the game. A crash that systemd recorded
      before that wins, and so does one that came more than a minute later: then the button had not ended the game.
      If Heroic's log has other words about an end of this game, or nothing of its start, a crash gets a report and no notice: some games crash because they are ended.
