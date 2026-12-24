@@ -30,6 +30,7 @@
 # - tgos-panic-restart.service (D-130): on every start, kernel.panic becomes 30 s where it was 0, so a kernel panic
 #   (for example a system init that cannot be loaded) restarts the PC and the count goes on; the real root's
 #   tgos-panic-restart-end puts the system's own setting back once greenboot's check has passed.
+# - tgos-nsswitch.conf (D-384): the initrd finds the groups of /usr/lib/group, which udev and systemd-tmpfiles ask for.
 
 check() {
     # Say which program is missing: dracut logs require_binaries' reason only at debug level (first CI build of PR 130).
@@ -69,6 +70,7 @@ install() {
     inst_simple "$moddir/tgos-panic-restart.service" "$systemdsystemunitdir/tgos-panic-restart.service"
     inst_simple "$moddir/tgos-pcrphase-initrd.conf" "$systemdsystemunitdir/systemd-pcrphase-initrd.service.d/tgos-protected.conf"
     inst_simple "$moddir/tgos-crash-reboot.conf" /usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf
+    inst_simple "$moddir/tgos-nsswitch.conf" /etc/nsswitch.conf
     local u
     for u in emergency rescue dracut-emergency; do
         inst_simple "$moddir/tgos-pcr-cap.conf" "$systemdsystemunitdir/$u.service.d/tgos-pcr-cap.conf"
@@ -78,6 +80,10 @@ install() {
     # recursion, dracut's bash died with a segmentation fault).
     command install -D -m 0644 "$moddir/prepare-root-initrd.conf" "$initdir/usr/lib/ostree/prepare-root.conf"
     rm -f "$initdir/etc/ostree/prepare-root.conf"
+    # Bazzite's network settings choose `bbr`, whose module is not in the initrd, so this one line can only fail there; the system reads the same file again and has the module (D-384).
+    if [ -f "$initdir/usr/lib/sysctl.d/75-networking.conf" ]; then
+        sed -i '/^net\.ipv4\.tcp_congestion_control=bbr$/d' "$initdir/usr/lib/sysctl.d/75-networking.conf"
+    fi
     $SYSTEMCTL -q --root "$initdir" add-wants initrd-root-fs.target tgos-pin-config.service
     $SYSTEMCTL -q --root "$initdir" add-wants initrd.target tgos-measure-deployment.service
     $SYSTEMCTL -q --root "$initdir" add-wants sysinit.target tgos-rawio-lock.service

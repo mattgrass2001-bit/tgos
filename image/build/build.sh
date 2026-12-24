@@ -251,6 +251,8 @@ bash -n /usr/libexec/sunshine-start-vmon; bash -n /usr/libexec/sunshine-stop-vmo
 # After the mount the same script of the base makes Steam's folders on the card. TGOS's program does that in its place (KI-345, D-300).
 python3 "$CTX/image/build/card-folders.py"
 bash -n /usr/libexec/hwsupport/steamos-automount.sh; python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' /usr/libexec/tgos/tgos-card-folders
+# Lines of the base that can only fail here, and say so in the log of every start (D-384).
+python3 "$CTX/image/build/quiet-start.py"
 # No udev rule may give input devices to everybody, or run a program as root for a device that any program can make up (Bazzite 45.20261207 opened /dev/uhid).
 python3 "$CTX/image/build/udev-check.py"
 # 72-tgos-input-access.rules takes the tag "uaccess" from keyboards and mice. udev 260 and older still find a tag that a rule took away when the device has no database entry

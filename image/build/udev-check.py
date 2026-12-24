@@ -656,7 +656,8 @@ KNOWN = {
         'RUN{program}+="/usr/lib/udev/libinput-fuzz-to-zero %S%p", GOTO="libinput_fuzz_override_end"'):
        "libinput's own: sets the noise filter of this one device" for e in ("ID_INPUT_TOUCHPAD", "ID_INPUT_TOUCHSCREEN")},
     ("99-input-remapper.rules", 'ACTION=="add", SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_PATH}!="platform-sound", ATTRS{phys}!="input-remapper*", '
-     'RUN+="/bin/input-remapper-control --command autoload --device $env{DEVNAME}"'): "asks the input remapper for the key map that the user has saved for a device of this name",
+     'TEST=="/run/dbus/system_bus_socket", RUN+="/bin/input-remapper-control --command autoload --device $env{DEVNAME}"'):          # (quiet-start.py added TEST)
+        "asks the input remapper for the key map that the user has saved for a device of this name",
     ("70-logitech-trueforce.rules", rf'''RUN+="/bin/sh -c 'for f in {SETTINGS}; do [ -e \"$$f\" ] || continue; chmod 0666 \"$$f\"; done'"'''):
         "only a real Logitech wheel: everybody may change its settings (range, force, pedals, lights). The one file among them that takes raw commands for the wheel, "
         "wheel_hidpp_debug, is not in the driver of the image",

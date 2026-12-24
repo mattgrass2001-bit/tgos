@@ -51,12 +51,15 @@ def warnings(*ids) -> list[dict]:
     return [{"id": i, "level": "warn", "text": f"technical text of {i}", "sources": []} for i in ids]
 
 
-def newest(day: datetime.date = K.READ, **k) -> dict:
+UNSEALED = [w.replace("composefs-verity", "composefs") for w in SET.words()]
+
+
+def newest(day: datetime.date = K.READ, words=None, seal_coming=False, **k) -> dict:
     """A PC whose TGOS is as new as this code. 0.1.8's record of the start does not hold what K-11 to K-14 read, and its kernel and boot loader are old, so the other states
     here show notes that no PC with the newest version has. K-11, K-13 and K-14 are judged by the real policy for a start whose initrd measures like today's and carries no mark
     of a lab run (KI-314), K-15 for a kernel that lacks one repair of 2026-12-19, on `day`. K-12 and SB-5 pass, as on the real PC (evidence/M5/0.1.10)."""
     fixes = K.kf.KernelFixes({K.KERNEL: (K.kf.Fixes("7.3.7", datetime.date(2026, 12, 19), 549),)}, K.READ, "made up")
-    start, _ = T.appraise(words=SET.words(), mode="local", reference=T.listing(), pins=False, entry={"records_state": True})
+    start, _ = T.appraise(words=words or SET.words(), seal_coming=seal_coming, mode="local", reference=T.listing(), pins=False, entry={"records_state": True})
     now = {i: start[i].to_dict() for i in ("K-11", "K-13", "K-14")} | {"K-15": K.appraise(fixes=fixes, now=day)["K-15"].to_dict()}
     status = pc(**k)
     return {**status, "checks": [now.get(r["id"]) or ({**r, "status": "pass", "remediation": "", "evidence": {}} if r["id"] in ("K-12", "SB-5") else r) for r in status["checks"]]}
@@ -67,6 +70,8 @@ HARDWARE = {"tpm": {"read": True, "kind": "firmware", "text": "x", "notes": warn
 NO_IOMMU = {"iommu_groups": 0, "dmar_or_ivrs_present": False}
 CASES = {
     "met, with the newest TGOS": lambda: newest(),
+    "met, on the first start after an installation": lambda: newest(words=UNSEALED, seal_coming=True),
+    "met, and the files are not sealed after days": lambda: newest(words=UNSEALED),
     "met, and no newer TGOS came for a month": lambda: newest(datetime.date(2027, 1, 20)),
     "met": lambda: pc(),
     "Secure Boot is off": lambda: pc(secure_boot=False),
@@ -881,6 +886,10 @@ def test_a_pc_with_the_newest_tgos_shows_no_warning(cases):
     assert (line.code, line.look, line.do) == ("K-15", "n/a", "") and "came out on December 19, 2026" in line.text and "What to do" not in line.text
     late, = S.build(model(cases["met, and no newer TGOS came for a month"])).notes
     assert (late.code, late.look) == ("K-15", "warn") and "that matters" in late.text
+    first = S.build(model(cases["met, on the first start after an installation"])).notes
+    assert {(x.code, x.look, x.do) for x in first} == {("K-11", "n/a", ""), ("K-15", "n/a", "")}
+    stuck = S.build(model(cases["met, and the files are not sealed after days"])).notes
+    assert (stuck[0].code, stuck[0].look) == ("K-11", "warn") and "journalctl -u tgos-verity-migrate" in stuck[0].text
 
 
 @pytest.mark.parametrize("cid, status, look", [("K-11", "fail", "fail"), ("K-11", "unknown", "unknown"), ("K-14", "warn", "warn"), ("K-14", "unknown", "unknown"), ("K-13", "fail", "fail"), ("K-15", "unknown", "unknown")])

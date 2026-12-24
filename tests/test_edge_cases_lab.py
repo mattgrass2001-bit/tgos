@@ -2,6 +2,7 @@
 import base64
 import calendar
 import contextlib
+import gzip
 import hashlib
 import importlib.util
 import inspect
@@ -1545,16 +1546,28 @@ class Desk:
             return 0, "\n".join(f"/x/{p}/files/bin/wineserver" for p in ("GE", "UMU")[:1 if "a Proton of its own" in self.lacks else 2])
         if "said.txt" in command:
             return 0, "120"
+        if command == ec.START_LINES:
+            said = [("6", "systemd-tmpfiles", "/usr/lib/tmpfiles.d/x.conf:9: Failed to resolve group 'kvm': Unknown group")] * ("the names of groups" in self.lacks)
+            said += [("3", "chronyd", "a new error")] * ("a quiet service" in self.lacks) + [("4", "kernel", "Lockdown: x: y is restricted; see man kernel_lockdown.7")]
+            return 0, base64.b64encode(gzip.compress("\n".join(json.dumps(dict(PRIORITY=p, SYSLOG_IDENTIFIER=who, MESSAGE=m)) for p, who, m in said).encode())).decode()
+        if command == ec.ASKED_FOR_HEALTH:
+            return 0, "DEVNAME=/dev/sda ID_ATA=1 ID_ATA_FEATURE_SET_SMART=1 " + ("ID_ATA_FEATURE_SET_SMART_ENABLED=1" if "a disk left alone" in self.lacks else "ID_ATA_SMART_ACCESS=none")
+        if "base64 -d | python3 -I - 2>&1" in command:
+            return 0, "This virtual machine passed the checks\n[parts]\n  warn: Security chip (TPM) | x\n[notes]\n  " + ("warn" if "a calm page" in self.lacks else "n/a") + ": Security fixes | y"
         return None
 
 
-DESKS = ("a-start-without-a-monitor", "two-protons-at-once", "another-person-at-the-screen", "the-sound-devices-go", "hours-at-the-screen-for-the-key")
+DESKS = ("a-start-without-warnings", "a-start-without-a-monitor", "two-protons-at-once", "another-person-at-the-screen", "the-sound-devices-go", "hours-at-the-screen-for-the-key")
 
 
 @pytest.mark.parametrize("name, lacks, said", [
     ("a-start-without-a-monitor", "a monitor that comes late", "the monitor is connected: disconnected"),
     ("a-start-without-a-monitor", "a desktop that stays", "and the desktop is the same one"),
     ("a-start-without-a-monitor", "a login screen that waits", "the login screen's programs waited quietly (started again 7 times"),
+    ("a-start-without-warnings", "the names of groups", "none of the lines that TGOS has repaired came back (1 of 2)"),
+    ("a-start-without-warnings", "a quiet service", "the kernel and the services say no error that nobody has read"),
+    ("a-start-without-warnings", "a disk left alone", "udisks is told not to ask the SATA disk for its health"),
+    ("a-start-without-warnings", "a calm page", "the page's notes have nothing to warn of"),
     ("two-protons-at-once", "a Proton of its own", "each with a Wine of its own"),
     ("another-person-at-the-screen", "a program that goes on", "and the program goes on drawing"),
     ("another-person-at-the-screen", "a lock that opens", "the first person is at the screen again, in the same desktop: Class=user LockedHint=yes"),

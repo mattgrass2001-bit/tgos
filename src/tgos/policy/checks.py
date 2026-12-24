@@ -208,6 +208,8 @@ class EvalContext:
     # K-14 (D-335), local only: the names of the changed settings that the initrd left on this PC (settings.names()); a
     # verifier never gets them.
     changed_settings: list | None = None
+    # Local only, for the dashboard's words about K-11: files without fs-verity are sealed since this start, or will be soon (collectors.seal_is_coming, D-383)
+    seal_coming: bool = False
     # The judge's day, which a refusal with a first day is compared with (refusal.py, D-331, D-332). None: today, UTC.
     today: _dt.date | None = None
 
@@ -920,6 +922,7 @@ def deployment_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
     unlisted = len(others) == 1 and finding is not None and finding.unlisted
     evidence["only_unproven"] = len(others) < len(problems) and (not others or unlisted)
     evidence["only_unsealed"] = len(others) == 1 and finding is not None and finding.mode == "composefs"
+    evidence["seal_coming"] = evidence["only_unsealed"] and ctx.mode == "local" and ctx.seal_coming is True
     if finding is not None and finding.ok and not problems:
         e = finding.entry
         evidence["matched"] = {"image": e.image, "releases": list(e.releases)}

@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import collections
 import functools
 import gzip
 import http.server
@@ -5965,6 +5966,9 @@ class Monitor:
         self.size(0, 0)
 
 
+_spec = importlib.util.spec_from_file_location("startlog", REPO / "lab/startlog.py")
+startlog = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(startlog)
 START_LINES = ("sudo journalctl -b -p warning -o json --no-pager --output-fields=PRIORITY,_TRANSPORT,SYSLOG_IDENTIFIER,_SYSTEMD_UNIT,_SYSTEMD_USER_UNIT,_COMM,MESSAGE,__MONOTONIC_TIMESTAMP"
                " | gzip | base64 -w0")
 WHAT_THE_PAGE_SAYS = """
@@ -5982,19 +5986,37 @@ for name in ("attention", "parts", "notes"):
 """
 
 
+SATA = "-blockdev driver=null-co,node-name=lab-sata,size=1G,read-zeroes=on -device ide-hd,drive=lab-sata,bus=ide.3"
+ASKED_FOR_HEALTH = ("for d in /sys/class/block/sd*; do udevadm info -q property $d | grep -E '^(DEVNAME|ID_ATA|ID_ATA_FEATURE_SET_SMART|ID_ATA_FEATURE_SET_SMART_ENABLED|ID_ATA_SMART_ACCESS)=' "
+                    "| sort | xargs; done")
+
+
 @case("KI-420", 15)
 def a_start_without_warnings(v: Edge):
-    """An untouched PC starts and a person logs in: what its journal holds of errors and warnings, and what the dashboard says."""
+    """An untouched PC with a SATA disk starts, and a person logs in: none of the lines that TGOS has repaired is in the log, no service says an error that nobody has read, and the dashboard
+    has nothing to warn of (D-380, D-383, D-384)."""
     v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service")
-    v.restart()
+    v.off()
+    v.start(SATA)
     type_the_password(v)
     v.r.check(len(desktops_of(v, "tgos")) == 1, "the desktop is open")
     wait(60)
     v.r.say(v.image())
-    v.r.say(v.out("systemctl --failed --no-pager; systemctl --user --failed --no-pager; systemd-analyze; cat /proc/cmdline; cat /proc/sys/kernel/printk"))
-    v.r.say("==> the journal of this start, warnings and worse, gzip and base64 <==\n" + v.answer(START_LINES))
-    v.r.say("==> tgos status --json, gzip and base64 <==\n" + v.answer("gzip -c /run/tgos/status.json | base64 -w0"))
-    v.r.say("==> the page Overview <==\n" + v.out(f"echo {base64.b64encode(WHAT_THE_PAGE_SAYS.encode()).decode()} | base64 -d | python3 -I - 2>&1"))
+    v.r.say(v.out("systemd-analyze; cat /proc/cmdline"))
+    failed = v.answer("systemctl --failed --plain --no-legend --no-pager; systemctl --user --failed --plain --no-legend --no-pager")
+    v.r.check(not failed, "no service has failed" + (f": {failed}" if failed else ""))
+    back, errors, owners, others = startlog.judge(journal := startlog.lines(v.answer(START_LINES)))
+    v.r.say(f"{len(journal)} lines with errors and warnings: " + ", ".join(f"{n} of {who}" for who, n in sorted(owners.items(), key=lambda x: -x[1])))
+    v.r.say("\n".join(f"  {n:3} times: {line}" for line, n in collections.Counter(map(startlog.text, journal)).most_common()))
+    v.r.check(bool(journal) and not back, f"none of the lines that TGOS has repaired came back ({len(back)} of {len(journal)})" + "".join(f"\n    {x}" for x in sorted(set(back))[:20]))
+    v.r.check(not errors, "the kernel and the services say no error that nobody has read" + "".join(f"\n    {x}" for x in sorted(set(errors))))
+    v.r.say("read these, nobody has yet: " + "; ".join(sorted(set(others))))
+    disk = v.answer(ASKED_FOR_HEALTH)
+    v.r.check("ID_ATA=1" in disk and "ID_ATA_SMART_ACCESS=none" in disk and "SMART_ENABLED" not in disk, f"udisks is told not to ask the SATA disk for its health: {disk}")
+    page = v.answer(f"echo {base64.b64encode(WHAT_THE_PAGE_SAYS.encode()).decode()} | base64 -d | python3 -I - 2>&1")
+    v.r.say("==> the page Overview <==\n" + page)
+    notes = page.partition("[notes]")[2]
+    v.r.check("[notes]" in page and not re.search(r"^  (?!pass:|n/a:)", notes, re.M), "the page's notes have nothing to warn of")
     v.out("systemd-run --user --unit=lab-dashboard tgos-dashboard; sleep 20")
     v.picture("start-without-warnings-the-dashboard")
     v.verdict()

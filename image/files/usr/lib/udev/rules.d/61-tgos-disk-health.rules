@@ -1,0 +1,6 @@
+# TGOS: in Protected Gaming Mode no program reads the health (SMART) of SATA disks while the PC runs (KI-34, D-384).
+#
+# The kernel refuses that to every program there, because the same right would let a program write into the memory of others (D-129). TGOS reads the health
+# before it gives that right up, at every start, and its own notice warns of a failing disk (tgos-disk-health, D-056). KDE's disk service doesn't know that
+# and tried again every ten minutes, with an error in the log each time. These two are its own switches for "don't ask this disk". In the General mode it asks as before.
+SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", ENV{ID_ATA}=="1", IMPORT{cmdline}="tgos.mode", ENV{tgos.mode}=="protected", ENV{ID_ATA_SMART_ACCESS}="none", ENV{ID_ATA_FEATURE_SET_SMART_ENABLED}=""

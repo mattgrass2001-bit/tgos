@@ -9,6 +9,7 @@ import errno
 import json
 import os
 import re
+import stat
 import struct
 import subprocess
 import time
@@ -396,6 +397,27 @@ def tpm_answers(local: LocalMeasuredBoot) -> bool:
     return os.path.isdir(PCR_DIR)
 
 
+SEAL_DAYS = 3                  # so long a version may wait for tgos-verity-migrate on a PC that is switched on now and then
+_OSTREE_ARG = re.compile(r"(?:^|\s)ostree=(/ostree/boot\.[01](?:\.[01])?/[^/\s]+/[0-9a-f]{64}/[0-9]+)(?=\s|$)")
+
+
+def seal_is_coming(root: str = "/", now: float | None = None, up: float | None = None) -> bool:
+    """This start mounted files without fs-verity (K-11). Is that TGOS's normal way with a new installation (D-383)? Yes, when the running version was marked as sealed after
+    this start (the sticky bit of its .ostree.cfs, tgos-verity-migrate step 3), or when it is younger than SEAL_DAYS and the walk that seals it can still come.
+    No, when it was marked before this start and the initramfs did not use it, or is still not marked after that time: then something is in the way."""
+    base = Path(root)
+    arg = _OSTREE_ARG.search(_read(str(base / "proc/cmdline")) or "")
+    now = time.time() if now is None else now
+    up = time.clock_gettime(time.CLOCK_BOOTTIME) if up is None else up
+    try:
+        st = os.stat(base / "sysroot" / arg[1].lstrip("/") / ".ostree.cfs")
+    except (OSError, TypeError):                                              # no such argument, or no such file
+        return False
+    if st.st_mode & stat.S_ISVTX:
+        return now - up < st.st_ctime <= now
+    return 0 <= now - st.st_ctime < SEAL_DAYS * 86400
+
+
 def collect_local_measured_boot(eventlog_path: str = EVENTLOG, ima_path: str | None = None) -> LocalMeasuredBoot:
     """Parse the firmware event log and bind it to the local TPM's PCRs (local integrity, not remote attestation).
     `ima_path`: IMA binary measurement list for the boot_aggregate seal (default: securityfs)."""
@@ -420,6 +442,7 @@ def collect_local_measured_boot(eventlog_path: str = EVENTLOG, ima_path: str | N
     out.context.pcr11 = out.pcrs.get(11)
     out.context.pcr11_detail = "" if out.context.pcr11 is not None else "PCR 11 could not be read from the TPM"
     out.context.pcr11_log = systemd_log.read()
+    out.context.seal_coming = seal_is_coming()                            # K-11's words on the dashboard (D-383)
     from ..policy import settings
     out.context.changed_settings = settings.names()                       # K-14 (D-335): only here, never sent
     bound = {p for p in FIRMWARE_PCRS if p in out.pcrs and replayed.get(p) == out.pcrs[p]}

@@ -28,6 +28,62 @@ Good to know
       Newer security fixes for the kernel (the core of the system) came out on December 19, 2026. You'll get them with a TGOS update.
 ```
 
+## Met, on the first start after an installation
+
+The Advanced view says: MET.
+
+```
+✔ This PC meets the security requirements
+It passed all 15 security checks that count. Whether a game lets you play is still up to its publisher.
+Last checked 20 s ago.
+
+What was checked
+  ✔ Secure Boot
+      It's on, and this PC booted using only properly signed software.
+  ✔ Security chip (TPM)
+      It's working, and it recorded how this PC started.
+  ✔ The system's core (kernel)
+      It's signed and locked against changes.
+  ✔ Memory protection
+      It's on, so devices can't freely read the PC's memory.
+  ✔ Protected Gaming Mode
+      It's on.
+
+Good to know
+  - Proof of which system files were started (K-11)
+      TGOS seals its files against changes after an installation. It does that by itself in the first minutes, and your next restart uses the seal.
+  - Security fixes of the kernel (K-15)
+      Newer security fixes for the kernel (the core of the system) came out on December 19, 2026. You'll get them with a TGOS update.
+```
+
+## Met, and the files are not sealed after days
+
+The Advanced view says: MET.
+
+```
+✔ This PC meets the security requirements
+It passed all 15 security checks that count. Whether a game lets you play is still up to its publisher.
+Last checked 20 s ago.
+
+What was checked
+  ✔ Secure Boot
+      It's on, and this PC booted using only properly signed software.
+  ✔ Security chip (TPM)
+      It's working, and it recorded how this PC started.
+  ✔ The system's core (kernel)
+      It's signed and locked against changes.
+  ✔ Memory protection
+      It's on, so devices can't freely read the PC's memory.
+  ✔ Protected Gaming Mode
+      It's on.
+
+Good to know
+  ! Proof of which system files were started (K-11)
+      On this start the system's files weren't sealed yet, so a changed file wouldn't be noticed when it's read. TGOS normally seals them by itself, beginning a few minutes after a start, and a later restart uses the seal. If this note is still here after two more restarts, the Advanced view's details and this command say why: journalctl -u tgos-verity-migrate
+  - Security fixes of the kernel (K-15)
+      Newer security fixes for the kernel (the core of the system) came out on December 19, 2026. You'll get them with a TGOS update.
+```
+
 ## Met, and no newer TGOS came for a month
 
 The Advanced view says: MET.

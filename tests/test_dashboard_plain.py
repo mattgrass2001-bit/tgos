@@ -90,6 +90,9 @@ def test_the_real_checks_are_grey_only_while_the_lab_run_is_missing():
     assert looks(pins=False, reference=withdrawn) == ("fail", "n/a")
     assert looks(pins=True) == ("n/a", "pass") and looks(pins=True, reference=T.LISTED) == ("pass", "pass")        # with the mark: a version cannot list itself (D-380)
     assert looks(pins=True, mode="remote")[0] == "fail"
+    for coming, shown in ((True, "n/a"), (False, "warn"), (1, "warn")):
+        assert looks(pins=False, words=UNSEALED, seal_coming=coming)[0] == shown
+    assert looks(pins=False, words=UNSEALED, seal_coming=True, mode="remote")[0] == "warn" and looks(pins=False, words=["enter-initrd"], seal_coming=True)[0] == "fail"
     assert looks(pins=False, words=UNSEALED) == ("warn", "n/a") and looks(pins=True, words=UNSEALED) == ("warn", "pass")
 
 
@@ -107,6 +110,15 @@ def test_another_problem_beside_the_missing_mark_keeps_the_failure(kw, words):
         return
     k11, k13 = looks(pins=False, **({"words": words} if words else {}), **kw)
     assert k11 == "fail" and (k13 == "unknown" or "unpinned" in str(kw)), (k11, k13)
+
+
+def test_files_that_get_their_seal_by_themselves_are_a_calm_line():
+    """The first start after an installation (D-383). Only the engine's word True makes it calm, and only when nothing else is open."""
+    r = row(model(check("K-11", "fail", {"only_unsealed": True, "seal_coming": True})), "K-11")
+    assert (r.shown, r.shown_label, r.status) == ("n/a", plain.WITH_RESTART, "fail") and "your next restart uses the seal" in r.plain
+    for odd in (False, None, 1, "true"):
+        assert row(model(check("K-11", "fail", {"only_unsealed": True, "seal_coming": odd})), "K-11").shown == "warn", odd
+    assert row(model(check("K-11", "fail", {"only_unsealed": False, "seal_coming": True})), "K-11").shown == "fail"
 
 
 def test_a_version_that_cannot_list_itself_is_no_question_mark():
@@ -137,7 +149,7 @@ def test_a_repair_of_the_kernel_is_a_calm_line_until_it_is_late(status, evidence
     r = row(m, "K-15")
     assert r.shown == shown and words in r.plain and plain.NO_EFFECT in r.plain and "{" not in r.plain, r.plain
     assert (r.status, r.detail) == (status, "technical text of K-15") and "K-15" in {p.id for p in m.problems}
-    assert (r.shown_label == plain.COMING) == (shown == "n/a")
+    assert r.shown_label == ({"warn": plain.WITH_UPDATE, "unknown": plain.NONE_KNOWN}[status] if shown == "n/a" else {"warn": "NOTE", "unknown": "UNKNOWN"}[status])
 
 
 def test_the_boot_loaders_gap_stays_visible_as_a_note():
