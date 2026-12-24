@@ -28,7 +28,7 @@ from .. import __version__  # noqa: E402
 from .. import games as _games  # noqa: E402
 from .. import others, problems, whygame  # noqa: E402
 from . import actions as act  # noqa: E402
-from . import plain, simple  # noqa: E402
+from . import notice, plain, simple  # noqa: E402
 from . import updates as upd  # noqa: E402
 from .hands import Hands  # noqa: E402
 from .model import (BASIS, GATING_TEXT, PROVENANCE, STATUS_LABEL, CheckRow, DashboardModel, build_model,  # noqa: E402
@@ -1081,6 +1081,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             box.append(g)
         if s.help:
             box.append(help_group(s.help))
+        self.add_login_switch(box)
         if s.parts:
             g = group("What was checked")
             for x in s.parts:
@@ -1226,7 +1227,38 @@ class DashboardWindow(Adw.ApplicationWindow):
             for r in notes:
                 g.add(check_row(r))
             box.append(g)
+        self.add_login_switch(box)
         self.add_legend(box)
+
+    def add_login_switch(self, box: Gtk.Box):
+        """For whoever gets the notice at each login, or has switched it off (tgos.dashboard.notice). Nobody else needs it."""
+        inp = self.inputs
+        if inp.status is None or inp.status_source not in ("helper", "pkexec"):          # a file, or made-up data: not about this person's logins
+            return
+        try:
+            on = notice.login_notice_on(Path.home())
+        except OSError:
+            return
+        if on and notice.notice_for(inp.status) is None:
+            return
+        row = Adw.SwitchRow(title="Tell me at login", subtitle="While something here isn't met, a notice says so when you log in.")
+        row.set_active(on)
+        row.connect("notify::active", lambda *_: self.on_login_notice(row))
+        g = group("")
+        g.add(row)
+        box.append(g)
+
+    def on_login_notice(self, row: Gtk.Widget):
+        on = row.get_active()
+        try:
+            if on == notice.login_notice_on(Path.home()):              # the switch goes back after a failure
+                return
+            notice.set_login_notice(Path.home(), on)
+        except OSError as exc:
+            self.toast(f"Couldn't save the setting: {exc.strerror or exc}")
+            row.set_active(not on)
+            return
+        self.toast("You'll get the notice at login." if on else "No more notice at login.")
 
     def add_legend(self, box: Gtk.Box):
         lg = self.model.legend

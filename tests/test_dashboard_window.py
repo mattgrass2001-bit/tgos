@@ -2023,3 +2023,59 @@ def test_the_page_games_stays_as_it_is_while_it_says_the_same(app, screen, measu
     for on in (False, True):
         s.win.view_switch.set_active(on)
         assert page(s, "games") == page(screen("--page", "games", "--view", "advanced" if on else "simple"), "games")
+
+
+# --- the switch for the notice at the login (DB-02) ---------------------------------------------------------------------------------------
+@pytest.fixture
+def logins(app, screen, home, monkeypatch):
+    """The window with root's result `found` about this PC (or a file's), and its switch for the notice at the login."""
+    real = app.gather
+
+    def make(found="fail", source="helper", view="simple"):
+        def gather(*a, **k):
+            inp = real(*a, **k)
+            inp.status, inp.status_source = {"verdict": {"state": "met" if found == "met" else "not_met", "failing": ["SB-1"]}, "checks": []}, source
+            return inp
+        monkeypatch.setattr(app, "gather", gather)
+        s = screen("--page", "overview", "--view", view)
+        rows = [w for w in labels(s.win.page_content["overview"]) if type(w).__name__ == "SwitchRow"]
+        return s, rows[0] if rows else None
+    return make
+
+
+def pressed(row, on):
+    row.get_active = lambda: on
+    row.handlers["notify::active"]()
+
+
+def is_on(row):
+    return [a[0] for n, a in row.calls if n == "set_active"][-1]
+
+
+@pytest.mark.parametrize("view", ["simple", "advanced"])
+def test_the_notice_at_the_login_has_a_switch_where_its_reason_stands(app, logins, home, view):
+    s, row = logins(view=view)
+    entry = home / ".config/autostart/org.tgos.LoginNotice.desktop"
+    assert is_on(row) and row.props["title"] == "Tell me at login" and not entry.exists()
+    pressed(row, False)
+    assert "Hidden=true" in entry.read_text() and s.toasts == ["No more notice at login."]
+    s, row = logins("met", view=view)                                     # it stays for whoever has switched it off
+    assert not is_on(row)
+    pressed(row, True)
+    assert not entry.exists() and s.toasts == ["You'll get the notice at login."]
+
+
+def test_who_gets_no_notice_at_the_login_sees_no_switch(logins):
+    assert logins("met")[1] is None and logins(source="file")[1] is None and logins(source="testing")[1] is None and logins()[1] is not None
+
+
+def test_a_switch_that_could_not_be_saved_goes_back_and_says_so(app, logins, home, monkeypatch):
+    s, row = logins()
+
+    def full(*_a):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(app.notice, "set_login_notice", full)
+    pressed(row, False)
+    assert s.toasts == ["Couldn't save the setting: No space left on device"] and is_on(row) is True
+    pressed(row, True)                                                    # GTK tells of this change too
+    assert len(s.toasts) == 1
