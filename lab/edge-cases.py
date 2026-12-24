@@ -5888,6 +5888,26 @@ def the_three_keys_on_a_second_keyboard(v: Edge):
     v.start()
 
 
+@case("12.2 D-290", 15)
+def keys_held_for_longer(v: Edge):
+    """An experiment: how the restart ends when the three keys are let go at once, or held on, with a desktop that works."""
+    opens_by_itself(v, "tgos")
+    v.restart()
+    log = "sudo journalctl -b -1 --no-pager -o short-monotonic | cut -c1-220 | "
+    for what, seconds, none in (("let go after 5.6 s", 5.6, False), ("held for 7 s", 7, False), ("held for 15 s", 15, False), ("held for 15 s, CtrlAltDelBurstAction=none", 15, True), ("held for 7 s, CtrlAltDelBurstAction=none", 7, True)):
+        if none:
+            v.out("sudo mkdir -p /etc/systemd/system.conf.d; printf '[Manager]\\nCtrlAltDelBurstAction=none\\n' | sudo tee /etc/systemd/system.conf.d/90-lab.conf; sudo systemctl daemon-reexec")
+        desktop_is_open(v)
+        v.r.say(v.out("systemctl show -P CtrlAltDelBurstAction; sync"))
+        boot, since = v.answer(BOOT_ID), time.time()
+        keys(v, seconds, *LEFT_KEYS)
+        v.another_start(boot)
+        said = v.answer(log + "grep -E 'Ctrl-Alt-Del|Reached target .*(Reboot|Shutdown)|Journal stopped|tgos-crash-shutdown|Rebooting|session-.*scope|greenboot|sysrq'; echo end")
+        v.r.check("target reboot.target" in said and "Ctrl-Alt-Del was pressed" not in said, f"{what}: in order, {time.time() - since:.0f} s until the PC was up again:\n{said}")
+        v.r.say(v.out(log + "tail -25"))
+        v.r.check(not crash_state(v, True, what)["reports"], f"{what}: TGOS does not call it a crash")
+
+
 # --- a monitor, sound devices, a second person, two Protons ------------------------------------------------------------------------------
 PASSWORD = "1357924680"                                    # digits have the same keys on every keyboard
 
