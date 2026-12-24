@@ -599,7 +599,7 @@ class Portal:
             return
         self.side.set_selected(Gtk.INVALID_LIST_POSITION)
         found = [(s.name, [t for t in s.things() if matches(t, s, text)]) for s in self.sections]
-        self.fill("Search", [group for group in found if group[1]], "" if before else "comes")
+        self.fill(f"Search: {text}", [group for group in found if group[1]], "" if before else "comes")
         self.split.set_show_content(True)
 
     def open_page(self, thing):

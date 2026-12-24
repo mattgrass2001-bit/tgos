@@ -5,6 +5,8 @@ The look names parts of KDE that are nobody's promise: modules of its panels, fo
 would give a desktop with a hole in it, and nothing would say so before somebody logs in. So install.sh asks here before it changes something and at its end, and the build stops.
 A folder without Plasma, as in the unit tests, has nothing to be asked for."""
 import hashlib
+import importlib.machinery
+import importlib.util
 import re
 import sys
 from pathlib import Path
@@ -17,6 +19,7 @@ WORDS = {"startplasma-wayland": ("plasma-workspace/env", "/kdedefaults", "/packa
          "plasmashell": ("org.kde.plasma.workspace.osd", "osdValue", "osdMaxValue", "osdAdditionalText", "showingProgress")}   # and plasmashell for our Osd.qml
 OSD = f"{MODULES}/org/kde/plasma/workspace/osd"
 GTK = "etc/skel/.config/gtk-4.0"
+PORTAL, PORTAL_ENTRY = "usr/libexec/tgos/setup-portal", "io.github.ublue_os.yafti_gtk.desktop"
 # the file of Bazzite that plasma-workspace/env/tgos-look.sh exchanges in accounts that have it as it came
 GEOMETRY = "37c0fd3a677ab26a28f68c9657120ea4f0ade6607e4fa51df1a84d0d489afe3b"
 
@@ -120,7 +123,44 @@ def after(root: Path) -> list[str]:
     return list(dict.fromkeys(gone))
 
 
+def portal_before(root: Path) -> list[str]:
+    """Setup Portal stands in the place of a program of Bazzite's and opens from that program's entry in the menu."""
+    entry = root / f"usr/share/applications/{PORTAL_ENTRY}"
+    return [] if (root / "usr/bin/yafti_gtk.py").is_file() and entry.is_file() and "\nExec=yafti_gtk.py /usr/share/yafti/yafti.yml\n" in entry.read_text() else [
+        f"usr/bin/yafti_gtk.py, which the look replaces, and {entry.name} that starts it with /usr/share/yafti/yafti.yml"]
+
+
+def portal_after(root: Path) -> list[str]:
+    """What Setup Portal is made with, and the list that it shows. What it does not know in the list is no reason to stop: it is left out or gets "Run", and a line says so."""
+    text = (root / PORTAL).read_text()
+    libraries = {name: root / f"usr/lib64/girepository-1.0/{file}.typelib" for name, file in (("Gtk", "Gtk-4.0"), ("Adw", "Adw-1"), ("GLibUnix", "GLibUnix-2.0"))}
+    code = {name: file.read_bytes() if file.is_file() else b"" for name, file in libraries.items()}
+    gone = [f"{module}.{name}, which Setup Portal uses" for module, name in sorted(set(re.findall(r"\b(Gtk|Adw|GLibUnix)\.(\w+)", text))) if not re.search(rf"(?<!\w){name}\0".encode(), code[module])]
+    gone += [f"{place}, which Setup Portal uses" for place in ("usr/bin/xdg-terminal-exec", "usr/lib*/python3*/site-packages/gi/__init__.py", "usr/lib*/python3*/site-packages/yaml/__init__.py")
+             if not next(root.glob(place), None)]
+    # whoever chooses other icons gets these from Breeze, and what Breeze does not have from GTK's own
+    gone += [f"the icon {name} outside TGOS's own icons" for name in sorted(set(re.findall(r'"([a-z]+(?:-[a-z]+)*-symbolic)"', text)))
+             if not any(next(root.glob(f"usr/share/icons/{theme}/**/{name}.*"), None) for theme in ("breeze", "hicolor", "Adwaita"))]
+
+    loader = importlib.machinery.SourceFileLoader("setup_portal", str(root / PORTAL))
+    portal = importlib.util.module_from_spec(importlib.util.spec_from_loader("setup_portal", loader))
+    loader.exec_module(portal)
+    try:
+        data = portal.read(str(root / portal.LIST.lstrip("/")))
+    except ImportError:
+        print("portal-check: NOTE: this Python has no module `yaml`, so nobody has read the list of Setup Portal", file=sys.stderr)
+        return gone
+    except Exception as error:                       # it is missing, or YAML's own errors
+        return gone + [f"{portal.LIST} in a form that can be read: {' '.join(str(error).split())}"]
+    for line in portal.unknown(data):
+        print("portal-check: NOTE: Setup Portal does not know", line, file=sys.stderr)
+    every, here = ({t.id for page in portal.sections(data, known) for t in page.things()} for known in (set(), portal.recipes(root / portal.RECIPES.lstrip("/"))))
+    print(f"portal-check: {len(here)} entries. Left out, because this edition has no recipe for them: {', '.join(sorted(every - here)) or 'none'}")
+    return gone if here else gone + [f"entries in {portal.LIST}"]
+
+
 if __name__ == "__main__":
     when, root = sys.argv[1], Path(sys.argv[2])
-    if (root / "usr/bin/startplasma-wayland").is_file() and (gone := {"before": before, "after": after}[when](root)):
+    asked = {"before": (before, portal_before), "after": (after, portal_after)}[when]
+    if (root / "usr/bin/startplasma-wayland").is_file() and (gone := [line for ask in asked for line in ask(root)]):
         sys.exit("The look needs what this base does not have:\n  " + "\n  ".join(gone))
