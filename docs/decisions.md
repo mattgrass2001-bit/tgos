@@ -309,7 +309,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-389](#d-389) | When the PC went off by itself, TGOS says why where the processor has noted it; heat and a hardware error get a notice | accepted, for version 0.9, adds to [D-251](#d-251); UNIT | 2026-12-24 |
 | [D-395](#d-395) | A disk that could not read, save or keep some data is told of, from btrfs's own counts; and a home folder that has gone read-only, at once | accepted, for version 0.9, adds to [D-056](#d-056); UNIT, VIRTUAL | 2026-12-24 |
 | [D-396](#d-396) | A newer version that is out and that the update server does not offer counts as an update that did not work; the month warning waits for 90 days on a PC with added packages too | accepted, for version 0.9, adds to [D-387](#d-387); UNIT | 2026-12-24 |
+| [D-420](#d-420) | What the system says about itself says TGOS; Bazzite is named where it is the credit and where a program goes by the name; the names in the start wait until after 0.9 | accepted, for version 0.9; VIRTUAL (the first login), the rest UNIT | 2026-12-24 |
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
+| [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
 | [D-465](#d-465) | An EK certificate with one of three known encoding defects is read from a corrected copy; its signature counts over the original bytes only | accepted, for version 0.9, adds to [D-042](#d-042); UNIT, with one genuine certificate each of Intel and AMD | 2026-12-24 |
 | [D-466](#d-466) | A withdrawal that cannot be read refuses: the kernel that its entry names, or every kernel where none can be told | accepted, for version 0.9, adds to [D-106](#d-106) and [D-121](#d-121); UNIT | 2026-12-24 |
 | [D-467](#d-467) | A file that a verifier's list does not name is not called exchanged; the result says how old the list is | accepted, for version 0.9; UNIT | 2026-12-24 |
@@ -8300,6 +8302,30 @@ does (2026-12-22)**
   When a version is taken back, the name of its release has to say "withdrawn" ([publishing](build-and-test.md#publishing-a-version)). A person who loads the version by its number is on hold after that, and TGOS does not ask on such a PC; the guide says so. It has not run in a VM or on a PC **[UNTESTED]**.
 - **Evidence:** E-791, [record](../evidence/stuck-updates/README.md), `tests/test_failed_updates.py`, `tests/test_ask_first.py`.
 
+### D-420
+
+**What the system says about itself says TGOS; Bazzite is named where it is the credit (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-835, E-836). VIRTUAL: the first login on a virtual PC with the desktop image; the rest UNIT. Not seen on a real PC yet. It settles the words of [KI-16](known-issues.md#open-decisions); the logos stay open there.
+- **Context:** up to 0.1.10 the welcome window, the greeting in a terminal, the page About this System, the shop and the updater called the system Bazzite, and sent a player with a problem to Bazzite's chat. Its people do not know TGOS and cannot help with it. But most of what a player uses is Bazzite's work,
+  and a system that hides that would claim it.
+- **Decision:**
+  1. **A sentence about the system says TGOS, or needs no name.** Links for help, questions and news lead to TGOS's pages.
+  2. **Bazzite is named wherever leaving it out would make its work look like ours:** "built on Bazzite" on both pages about the system and in the greeting, its makers and their copyright, its handbook, its tools and themes, licenses and package descriptions.
+  3. **Names that programs and guides use stay:** files, packages, services, `ujust` recipes, `image-info.json`, `ID_LIKE` and the other fields of os-release that programs read. A player who follows a guide for Bazzite still finds each command, and finds Setup Portal in the menu by typing "bazzite".
+  4. **"Bazzite Portal" is "Setup Portal".** Half the old name stays, so that a guide's "open the Portal" still works, and the name says what the app is for.
+  5. **Offers that would replace TGOS by Bazzite are taken out of the pages:** its two update tracks, its "verified image", and Bazzite DX in the shop. The commands stay, and stop with an explanation as before ([D-029](#d-029)). The Portal's button for the previous version says before the click that it only shows the way.
+  6. **A notice that is true only of Bazzite is not renamed.** It gets words that are true of TGOS, or goes.
+  7. **The names in the start wait until after 0.9** ([KI-480](known-issues.md)): the boot menu's "TGOS (Bazzite-based)", the BIOS's "Bazzite", and what os-release has for the initramfs. The security chip records them, or files that hold them, and the verifier's lists go by those.
+  8. **`image/build/own-name.py` makes the changes at the end of the build,** each by its exact text. A text that a new base words otherwise is left as it is, and the build's log names it. The program then searches the image again, and names each place with the name that is not on its list of reasons. Neither stops the build: a wrong name harms nobody, and an update with repairs must not wait for it. The image lists the files that were changed, as their licenses ask.
+- **Rejected alternatives and why:**
+  1. *Replace the word everywhere.* It would claim Bazzite's handbook, tools and theme, break programs that go by the name, and turn "Bazzite DX" into a system that does not exist.
+  2. *Own copies of the files.* The Portal's file alone changes with nearly every base, and a copy would keep old recipes. An exact text either still fits or is named.
+  3. *Stop the build at a new mention.* See item 8.
+  4. *Leave the support links, since Bazzite's people know most of the system.* They cannot tell which part a report is about, and it costs them time.
+- **Consequences:** each new base may bring new texts, and somebody has to read the notes in the build's log. Bazzite's news is no longer shown in System Updater; what of it matters for TGOS has to stand in TGOS's release notes. An account that exists already keeps the old name in its list of autostart programs.
+- **Evidence:** E-835, E-836, [record](../evidence/own-name/README.md), `tests/test_own_name.py`.
+
 ### D-335
 
 **TGOS's initrd counts the changed local settings and measures the numbers; K-14 shows them (2026-12-23)**
@@ -9108,8 +9134,7 @@ does (2026-12-22)**
 - **Decision:**
   1. After a release the number on `dev` is raised to the next version's at once, not when its release is prepared.
   2. A developer build says "pre-release" beside that number: in the name of the system, which the boot menu shows, in the terminal's greeting, in the notice after the change, and on the page Updates and in `ujust tgos-updates status`, with the start of its digest, because all builds of one number are pre-releases of it.
-     The tested version has the same number without the word; its line in the boot menu stays `TGOS (Bazzite-based)`, without a number. Two places do not say it: the dashboard's box "About" has the number alone, and the desktop's "About this System" still has Bazzite's name and Fedora's number (read in
-     KDE's and Bazzite's sources, not on a screen).
+     The tested version has the same number without the word; its line in the boot menu stays `TGOS (Bazzite-based)`, without a number. One place does not say it: the dashboard's box "About" has the number alone. The desktop's "About this System", `fastfetch` and System Updater say it since [D-420](#d-420).
   3. A pre-release gets no page among the project's releases on GitHub. From 0.9 on installed PCs read that page and would tell their owners of an update that does not come ([D-396](#d-396)).
   4. The development PC follows the developer builds, so that they are used while the tests still run. `tools/load-dev-build.py` loads its first one: that PC has added packages, which `bootc switch` would drop, and `rpm-ostree rebase` does not bring a version's kernel parameters (KI-08), so the program adds them. It pins the last tested version first, which therefore
      stays in the boot menu however many builds follow. For the first build of a new version a VM goes the
@@ -9124,6 +9149,26 @@ does (2026-12-22)**
 - **Consequences:** `ujust tgos-updates back` and the button on the page Updates choose between two version numbers, so they do not go from a pre-release to the tested version, which follows another address, nor from one build to the other. There the boot menu and `ujust tgos-updates` are the way back
   ([guide](install-and-recovery.md#6-updates)).
 - **Evidence:** E-845, `tests/test_pre_release.py`, `tests/test_load_dev_build.py`, a second review of the way back.
+
+### D-440
+
+**The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-870). VIRTUAL with an emulated eMMC disk, and 19 of 19 checks with SD cards and a USB disk in a VM with the whole image; **[UNTESTED]** on a PC with an eMMC disk.
+- **Context:** the base's scripts for SD cards ([D-271](#d-271)) start for each disk with the name `mmcblk*`. A built-in eMMC disk has such a name too. So root ran `ntfsfix` on a Windows there at each start, also when it was asleep, `fsck -y` on the partitions of other systems,
+  and mounted an EFI partition that was not in use so that every program could write to it ([KI-505](known-issues.md)). For a disk with NTFS `ntfsfix` is wrong in any case: it empties the journal of a sleeping Windows, and marks a sound disk as damaged.
+- **Decision:**
+  1. `tgos-wait-for-unlock` goes on only for an SD card (the kernel's type `SD`) and for a disk whose path in `/sys` goes through a USB port. No answer counts as "built in".
+  2. `card-wait.py` takes `ntfsfix` out of the base's script. The driver `lowntfs-3g` looks for a sleeping Windows by itself and mounts read-only then.
+  3. The build stops when the base's script does not have exactly that one `ntfsfix`.
+- **Rejected alternatives and why:**
+  1. A rule of udev's in the place of the base's. A change of the base's rule would then go past the build's check of the five files, and a rule cannot be tried as easily as a program.
+  2. The property `HOTPLUG` of `lsblk`, or `removable` in `/sys`. In a VM both say 0 for a USB disk when the mainboard does not say what its port is for. Games on a USB disk would then stay away on some PCs.
+  3. `ntfsfix` only when Windows is not asleep. It would still mark each sound disk as damaged, and what the driver itself does not write to (a journal that Windows left open) may belong to a Windows that is asleep.
+  4. Not mounting NTFS cards at all. People keep games on them.
+- **Consequences:** a built-in eMMC disk opens with a click **[UNTESTED]**, as Windows' partition on an SSD does. A card with NTFS that a sleeping Windows still uses is read-only until Windows was shut down completely, and so is one that was pulled out of a running
+  Windows without "Eject", until it was in Windows once more. The base's service for built-in drives still mounts the named ext4 and btrfs partitions of SSDs and hard disks at each start.
+- **Evidence:** E-870, [record](../evidence/fixes/windows-on-a-built-in-disk/README.md), `tests/test_card_wait.py`, `tests/test_sleeping_windows.py`, the VM case `a-card-waits-until-the-pc-is-unlocked`.
 
 ### D-465
 

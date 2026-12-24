@@ -439,8 +439,10 @@ def tool(*args) -> subprocess.CompletedProcess:
 
 @pytest.mark.parametrize("change, said", [
     (lambda e: e[0].update(status="withdrawn"), "the unknown key 'status'"), (lambda e: e[0]["initrd"][0].update(note=""), "the unknown key 'note'"),
-    (lambda e: e.append({**e[0], "vmlinuz_sha256": "1" * 64, "vmlinuz_authenticode_sha256": "2" * 64, "withdrawn": "a flaw"}), "listed with 2 different Authenticode digests")],
-    ids=["in an entry", "in an initrd", "a kernel that nobody has"])
+    (lambda e: e.append({**e[0], "vmlinuz_sha256": "1" * 64, "vmlinuz_authenticode_sha256": "2" * 64, "withdrawn": "a flaw"}), "listed with 2 different Authenticode digests"),
+    (lambda e: e.append({**e[0], "kernel_version": "7.3.99-test.fc45.x86_64", "vmlinuz_authenticode_sha256": "2" * 64, "withdrawn": "a flaw"}),
+     f"the kernel file {K735_FILE[:16]}... is listed with 2 different Authenticode digests")],
+    ids=["in an entry", "in an initrd", "a kernel that nobody has", "a file with two digests"])
 def test_verify_names_what_the_programs_read_past(tmp_path, change, said):
     """A program ignores a key that it does not know, because the list of a later version may have it. Before a list is published it is a mistake."""
     list_with(tmp_path, change)
