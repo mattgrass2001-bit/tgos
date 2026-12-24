@@ -47,7 +47,7 @@ Four cases beside it passed with the repair too ([output](neighbors-with-the-rep
 installed twice.
 
 The rules around it are shown one by one with stand-ins (UNIT, `tests/test_ask_first.py`): the seven days after which updates go on, a version or a kernel parameter that never ran, notes that are damaged or cannot be written, a clock that went
-back, and the second look after the update, for when the question had no answer. 107 of the 234 tests there fail with the program of before.
+back, and the second look after the update, for when the question had no answer. 111 of the 238 tests there fail with the program of before.
 `tests/test_settings_model.py` walks through every order of starts, picks, updates and added packages with two to four lines, with updates that work and updates that don't, and looks after each step whether a version with the settings in use is left. With the first
 form of the repair 4 of its 8 tests find a loss, all with a pinned version; with this one none does.
 
@@ -55,6 +55,8 @@ A second review tried to break the first draft and found, among smaller things, 
 kernel parameter with which the PC does not start, and the week was counted from an earlier visit. Each has tests of its own now. A third look at only these repairs found that a PC that is used once a week and always starts the older version
 would never have been updated, and that the daily update and the updater app, when both run at once, shared one note of the answer. Both are repaired too. A further review found the loss with three lines, and two more: a person whose newer version finds no network,
 and who picks the older one each day, got no update at all, because the days were counted anew after every run of the update in the newer version, also one that failed; and seven short visits to the older version lost the settings although the newer one ran every day. The days end now once the newer version has run for a quarter of an hour, with or without an update.
+The last look at these repairs ran the program through about 500 lives of 40 days. It found that the page's word about the lost settings was gone after the next run of an updater, that a PC on which updates wait in one version and fail in the other was never told so at the login, and that
+the look after a quarter of an hour did not come where greenboot's check is switched off. All three are repaired.
 
 **Every start, every pick and every power cut (UNIT).** `tests/softboot.py` goes through all states that a PC with a pinned version can be left in: a new version that works, that GRUB cannot load, that ends before the check, that fails it, or whose check never runs; each of the three lines picked at any
 start; the power gone before any single write; a person who goes back; `bootc` or greenboot without an answer. After each start of the third line it compares the boot menu, the count and the list with those of before, and from each state it looks whether the PC gets to a version that works by

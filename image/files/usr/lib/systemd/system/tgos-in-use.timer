@@ -1,10 +1,9 @@
 [Unit]
-Description=TGOS: a quarter of an hour in the version that starts by itself
+Description=TGOS: a quarter of an hour into the start
 Documentation=file:///usr/share/doc/tgos/image-README.md
-# KI-490, D-430. Started by `tgos-failed-updates record` (and by `before`, where greenboot's check is switched off) in the version that starts by
-# itself, and only where updates have waited for it in another version. Never by itself: no [Install] section. The time that the PC sleeps does
-# not count.
+# KI-490, D-430. Part of every start (a link in timers.target.wants, made by the image's build), also where greenboot's check is switched off. Its
+# service runs only where updates have waited. The time that the PC sleeps does not count.
 
 [Timer]
-OnActiveSec=15min
+OnBootSec=15min
 AccuracySec=1min

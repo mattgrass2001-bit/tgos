@@ -34,8 +34,8 @@ a list of the versions that failed here, by the digest of their image:
                 changed there, an account or a Wi-Fi network made there would be gone. So the version that starts next is never loaded once more, and any other
                 update waits until it runs again, on seven days at most: who stays in the picked version for so long uses that one's settings. `after` removes such
                 an update again when the question had no answer (not at a shutdown without rpm-ostree's service: nobody can say then what starts next).
-  in-use        runs a quarter of an hour after a healthy start of the version that starts by itself, when updates have waited for it (tgos-in-use.timer, which `record`
-                starts; D-430): that one is in use again, so the seven days begin anew with the next wait. If the daily update has not run since the start, it runs now.
+  in-use        runs a quarter of an hour after each start while a note says that updates have waited (tgos-in-use.timer; D-430). In the version that starts by itself: that one
+                is in use again, so the seven days begin anew with the next wait. If the daily update has not run since the start, it runs now.
                 A shorter start does not count: who picks the older version every day and misses that once would otherwise get no update any more.
 
   unfinalized   runs right before greenboot's health check (a drop-in of greenboot-healthcheck.service; KI-116, D-089). At every
@@ -274,7 +274,6 @@ GAVE_UP = (("full", re.compile(r"no space left|min-free-space|not enough (free|d
 # The project's page of releases, for `held_back` (KI-427, D-396). A version that was taken back has "withdrawn" in the name of its release there.
 RELEASES, RELEASED = "https://api.github.com/repos/mattgrass2001-bit/tgos/releases?per_page=10", re.compile(r"v([0-9]{1,4})\.([0-9]{1,4})\.([0-9]{1,4})")
 BOOT_ID = Path("/proc/sys/kernel/random/boot_id")
-IN_USE = "tgos-in-use.timer"                                # a quarter of an hour after `record` starts it, it runs `in-use`
 WAITS_FORMAT, WAIT = "tgos-update-waits/1", 7                # on so many days an update waits for the version that starts next (KI-490, D-430)
 FIRST = "first"                                            # an entry's "by", in `after` only: this update would take the place of the version that starts next
 
@@ -569,10 +568,12 @@ def record() -> int:
         kind, left = "older_offered", offered
     late = {}
     try:
-        # Another version than at the last start: whatever kept updates away is over. But they wait for as long as another version starts next, also when this one is picked again.
-        if starts_instead(deps, running) is None if tries().get("why") == "waits" else before and digest(running) != before:
+        # Another version than at the last start: whatever kept updates away is over. Not in one that was picked for one start: where updates cannot come in the version in use and wait in the
+        # other one, the weeks go on, and both are told of them.
+        picked = starts_instead(deps, running) is not None
+        if not picked and before and digest(running) != before:
             tries_file().unlink(missing_ok=True)
-        elif kind == "none" and (late := overdue(running)):
+        elif kind == "none" and (late := overdue(running, picked)):
             kind = "no_updates"
     except Exception as exc:                                # noqa: BLE001  as above
         log(4, f"whether updates come could not be told ({exc!r})")
@@ -596,8 +597,6 @@ def record() -> int:
         raise unsaved
     if said or not third:
         forget_ended()
-    if running is not None and running is next_start(deps):
-        see_use()
     return 0
 
 
@@ -811,8 +810,8 @@ def tried(unit: str) -> None:
         if why is None:
             return
         now, was = int(time.time()), tries()
-        if not why:                                         # no answer in this run: it is as it was, and a restart or `back` ends it (`stays`)
-            why = "waits" if (answered() or was.get("why")) == "waits" else "behind" if held_back(was.get("why") == "behind") else ""
+        if not why:                                         # no answer in this run: it is as it was, until this version starts next as well
+            why = "waits" if (answered() or was.get("why") == "waits" and picked_here() and "waits") == "waits" else "behind" if held_back(was.get("why") == "behind") else ""
         if not (why and was.get("why") and 0 <= now - was["last"] <= AWAY * DAY):
             was = {"since": now, "told": 0}
         write_json(tries_file(), {"format": TRIES_FORMAT, "why": why, "since": was["since"], "last": now, "told": was["told"], "unit": unit})
@@ -820,13 +819,13 @@ def tried(unit: str) -> None:
         log(4, f"how this update went could not be noted ({exc!r})")
 
 
-def overdue(running: dict | None) -> dict:
+def overdue(running: dict | None, picked: bool = True) -> dict:
     """For `record`'s note: that no update has worked for two weeks, and why; {} otherwise. Not while the daily update is off or this PC is held on one
-    version, which a person chose, and at most once a week. A run that found nothing newer has worked."""
+    version, which a person chose, and at most once a week. A run that found nothing newer has worked. That updates wait for a restart is told where they do, in the version that was PICKED."""
     doc, now = tries(), int(time.time())
     if not doc.get("why") or doc["last"] - doc["since"] < STALE * DAY or not 0 <= now - doc["last"] <= AWAY * DAY or 0 <= now - doc["told"] < TELL_AGAIN * DAY:
         return {}
-    if not comes_by_itself() or follows(running or {}, json.loads(SOURCE.read_text())).startswith(HELD):
+    if doc["why"] == "waits" and not picked or not comes_by_itself() or follows(running or {}, json.loads(SOURCE.read_text())).startswith(HELD):
         return {}
     what, _, do = TROUBLE[doc["why"]]
     return {"weeks": (doc["last"] - doc["since"]) // (7 * DAY), "trouble": f"{what} {do}"}
@@ -1220,25 +1219,17 @@ def no_wait() -> None:
         log(4, f"{waits_file()} cannot be removed ({exc})")
 
 
-def see_use() -> None:
-    """The version that starts by itself runs. Where updates have waited for one, `in_use_now` looks in a quarter of an hour whether it still does."""
-    if waits_note():
-        try:
-            run(["systemctl", "--no-block", "start", IN_USE], 30)
-        except (OSError, subprocess.SubprocessError) as exc:
-            log(4, f"{IN_USE} could not be started ({reason(exc)}): the days on which updates waited go on being counted")
-
-
 def in_use_now() -> int:
     """A quarter of an hour after the start of the version that starts by itself, for which updates have waited: it is in use, so the days are counted anew from the next wait on, whether or not an update works
     here. Not before: who picks the older version at every start and misses that once restarts soon, and would never get an update again. uupd.timer starts one update a day for all
-    versions together. Where the older version is looked at each day, that one waited there, so the update is started here now, once, if none ran since the start."""
+    versions together. Where the older version is looked at each day, that one waited there, so the update is started here now, once, if none ran since the start. Not while the timer is off, also when
+    somebody stopped it for now."""
     deps = patiently(2)
     now = next((d for d in deps if d.get("booted") is True), None)
     if now is None or now is not next_start(deps) or not waits_note():
         return 0
     no_wait()
-    if comes_by_itself() and unit_says(DAILY[1], "ExecMainStartTimestampMonotonic").get("ExecMainStartTimestampMonotonic") in ("", "0"):
+    if comes_by_itself() and unit_says(DAILY[0], "ActiveState").get("ActiveState") == "active" and unit_says(DAILY[1], "ExecMainStartTimestampMonotonic").get("ExecMainStartTimestampMonotonic") in ("", "0"):
         run(["systemctl", "--no-block", "start", DAILY[1]], 30)
     return 0
 
@@ -1271,6 +1262,12 @@ def starts_instead(deps: list[dict], now: dict | None) -> dict | None:
     """The version that starts next, if that is not NOW, the running one: somebody picked NOW in the boot menu, or `back` waits for the restart. A loaded update does not count."""
     first = next_start([d for d in deps if d.get("osname") == (now or {}).get("osname")])
     return first if now is not None and first is not None and first.get("booted") is not True else None
+
+
+def picked_here() -> bool:
+    """`starts_instead` in a running system."""
+    deps = deployments()
+    return starts_instead(deps, next((d for d in deps if d.get("booted") is True), None)) is not None
 
 
 def in_use(deps: list[dict], now: dict | None) -> dict | None:
@@ -1327,14 +1324,11 @@ def stays(deps: list[dict]) -> None:
         if not checked_now():
             if not note_file().exists():                    # greenboot's check is switched off, or `record` had no answer: a note of its own, for `in_use` alone
                 write_json(unchecked_use_file(), {"entry": entry_of(now)})
-                see_use()
             return
         unchecked_use_file().unlink(missing_ok=True)
         if not ran_last(now, no_entry=False):
             no_wait()
             note_last(now)
-        if tries().get("why") == "waits":
-            tries_file().unlink(missing_ok=True)
     except OSError as exc:
         log(4, f"that {name(now)} is the version in use now could not be noted ({exc})")
 
@@ -1370,7 +1364,8 @@ def asked(tool: str) -> str:
     deps = patiently(2)                                     # a daily update that runs right after the start meets others at work
     now = next((d for d in deps if d.get("booted") is True), None)
     if (there := loaded(deps)) is not None and still(there, still_note(), now) is None:     # one that `after` has not removed yet, or could not, is no person's
-        no_wait()                                           # the place of the version that would start next is taken already,
+        if (first := starts_instead(deps, now)) is None or not waited_enough(first):        # after the last day the note stays: the page says by it what the restart removes
+            no_wait()                                       # the place of the version that would start next is taken already,
         answered("goes on")                                 # by a person since `before`, perhaps: `after` must leave it
     elif there is None and tool == "bootc" and (first := in_use(deps, now)) is not None and not waited_enough(first) and names_itself(now):
         log(6, f"{address(now)} names {name(now)}, which runs. There is no update that could wait for the version that starts next.")
