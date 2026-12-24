@@ -13,7 +13,7 @@
 # first of the two tables is damaged: the kernel reads only that one, and would write new files over the old ones. Without its last line it has given up, for example because the card can't be read.
 set -uo pipefail
 export LC_ALL=C
-HARM='[Tt]runcat|share clusters|Deleting (dir|entry)|Setting to EOF|Assuming EOF|large number of bad entries|Duplicate directory entry|unreadable|bytes instead of|Internal error|Bad FAT32 root|No root directory|Root directory has|using second FAT'
+HARM='[Tt]runcat|share clusters|Deleting (dir|entry)|Setting to EOF|Assuming EOF|large number of bad entries|Duplicate directory entry|unreadable|bytes instead of|Internal error|Bad FAT32 root|No root directory|Root directory has|using second FAT|Expected a valid|Invalid '"'"
 END=': [0-9]+ files, [0-9]+/[0-9]+ clusters$'
 
 look() {
@@ -21,10 +21,13 @@ look() {
   # A card with a made-up folder keeps fsck busy for hours. Meanwhile no other card is opened: the base has one lock for all.
   said=$(timeout 300 "fsck.$kind" -n "$device" 2>&1); ended=$?
   head -c 4000 <<<"$said"
-  ((ended != 0)) || return 0
+  # exfatprogs 1.4.5 names an entry that it doesn't know as an error, leaves it out, and ends with 0 all the same: the file or folder is not on the opened card.
+  if ((ended == 0)); then [[ $kind == exfat ]] && grep -q '^ERROR' <<<"$said" && return 4; return 0; fi
   ((ended != 124)) || { echo "The look at $device was ended after five minutes."; return 5; }
   # What it quotes is chosen by the card, and the names of files stand in lines of their own.
   # No `grep -q` behind the pipe: it stops at the first word that it knows, `sed` ends with an error then, and with `pipefail` a card with many errors would count as a sound one.
+  # Two tables that differ and room that belongs to no file: the first table has lost the end of a file or of a folder that the second one still has.
+  [[ $kind != vfat ]] || ! { grep -q 'FATs differ' <<<"$said" && grep -q '^Reclaimed' <<<"$said"; } || HARM='^'
   [[ $kind != vfat || $ended != 1 ]] || ! grep -qE "$END" <<<"$said" || sed -E 's/"[^"]*"//g; /^\//d' <<<"$said" | grep -E "$HARM" >/dev/null || return 0
   # FAT has the table that says where the files are twice. When only the beginning of the first one is damaged, a repair takes the second. With another fault in the first one it takes that for the good
   # one, and empties the files whose places it has lost. The second one, or a program that looks for lost files, would have them.

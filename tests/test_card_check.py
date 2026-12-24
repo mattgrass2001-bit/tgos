@@ -154,6 +154,24 @@ def test_a_look_that_gave_up_is_no_yes(pc, tmp_path, words):
     assert pc.look("vfat", tmp_path / "card").returncode == 4
 
 
+def test_an_error_that_fsck_exfat_names_and_ends_with_0_counts(pc, tmp_path):
+    """exfatprogs 1.4.5 leaves out an entry that it doesn't know, and calls the card clean."""
+    stand_in(tmp_path, "exfat", f"ERROR: /DCIM: unknown entry type 0x87 at 0x3040.\n{END}", 0)
+    assert pc.look("exfat", tmp_path / "card").returncode == 4
+    stand_in(tmp_path, "exfat", f"/ERROR.JPG: a name, no error\n{END}", 0)
+    assert pc.look("exfat", tmp_path / "card").returncode == 0
+
+
+@pytest.mark.parametrize("words, want", [
+    ("/DCIM\n  Expected a valid '.' entry in the first slot, found free entry.\n  Creating.", 4), ("/DCIM\n  Invalid '..' entry in the second slot. Fixing.", 4),
+    ("FATs differ but appear to be intact.\n  Using first FAT.\nReclaimed 385 unused clusters (197120 bytes).", 6),
+    ("Reclaimed 385 unused clusters (197120 bytes).", 0)])
+def test_a_folder_or_a_table_that_lost_its_end_counts(pc, tmp_path, words, want):
+    """The words of dosfstools 4.2 for a folder whose blocks are zeros, and for a first table that ends too early where the second one is right."""
+    stand_in(tmp_path, "vfat", f"{words}\n\nLeaving filesystem unchanged.\n{END}", 1)
+    assert pc.look("vfat", tmp_path / "card").returncode == want
+
+
 def test_every_error_of_fsck_exfat_counts(pc, tmp_path):
     stand_in(tmp_path, "exfat", f"something new\n{END}", 1)
     assert pc.look("exfat", tmp_path / "card").returncode == 4

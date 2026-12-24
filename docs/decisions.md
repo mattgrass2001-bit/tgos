@@ -9347,7 +9347,7 @@ does (2026-12-22)**
   when the disk was full. It accepted a login name that the system uses itself, and the new system had no account ([KI-510](known-issues.md)). And it installed on a PC that started the stick the old BIOS way, where TGOS never meets the requirements ([KI-509](known-issues.md)).
 - **Decision:**
   1. The installer's defaults have `clearpart --none`. Text mode then marks "Use Free Space". Whoever wants to erase the disk still can, by choosing it.
-  2. Less than 28 GiB for `/` is an error, and the installation cannot begin. Less than 40 GiB is a warning. Both are Anaconda's own rules in a settings file, and they hold for each way to partition.
+  2. Less than 28 GiB for `/` is an error, and the installation cannot begin. Less than 40 GiB is a warning. Both are Anaconda's own rules in a settings file, and they hold for each way to partition. They count the size of the volume, not its free room: a btrfs that is kept and nearly full passes ([KI-510](known-issues.md)).
   3. A stick that is started the old BIOS way shows what to do in the place of the entries that install. The installer looks once more by itself before its first page, for a stick with a boot menu of its own. The way for a rescue stays open.
   4. Each of the 89 names of accounts and groups in the image is a folder in `/` of the installer, because Anaconda refuses such names by itself ("User name is reserved for system: power"). The build stops when the image has a name that the list lacks.
 - **Rejected alternatives and why:**
