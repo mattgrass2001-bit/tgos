@@ -2,7 +2,7 @@
 # How long a network without a password is open to others: the real NetworkManager and firewalld in namespaces of their own, with a veth pair in place of the radio (E-742, ../README.md). As root:
 #   unshare -mnp --fork bash start.sh ROOT [memory] [word]
 # ROOT is a folder with Fedora 45, NetworkManager, firewalld, nftables, iproute and dbus-daemon. "memory": the zone goes into the saved network, in memory (tried, not taken).
-# "word": the misspelled name in firewalld's core/fw_nm.py is corrected.
+# "word": the misspelled name in firewalld's core/fw_nm.py is corrected. It writes a few files into ROOT (the script, the zone, the two programs' settings).
 set -eu
 R=$(realpath "$1"); shift
 HERE=$(dirname "$(realpath "$0")")
