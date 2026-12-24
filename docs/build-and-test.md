@@ -856,9 +856,9 @@ it out here, in the test's `KINDS` and in the next notes.
    bash lab/github-nvidia-test.sh
    ```
 
-   Or on one of GitHub's machines, which needs nobody's PC and no ISO: "Lab cases" (`lab.yml`), "Run workflow" on a branch that has
-   the released version, with `cases` set to `published-0.1.8` (the previous version; [The lab on GitHub's
-   machines](#the-lab-on-githubs-machines)). For 0.1.9 both passed there, 33 and 17 checks in 48 minutes (E-495). Copy the output
+   Or on one of GitHub's machines, which needs nobody's PC and no ISO: "Lab cases" (`lab.yml`), "Run workflow" on `main` once it has
+   the released version (step 8), never on `dev`, whose verifier can ask for more than the released version gives (E-499), with `cases` set to `published-0.1.9` (the previous version; [The lab on GitHub's
+   machines](#the-lab-on-githubs-machines)). For 0.1.9 and 0.1.10 both passed there, 33 and 17 checks in about 50 minutes (E-495, E-499). Copy the output
    from the job's log into `evidence/M5/VERSION/`.
 
    OLD-UNATTENDED-ISO is the previous version's `…-LAB-unattended.iso`; `--by-itself` is for a previous version that already
