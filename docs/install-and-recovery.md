@@ -46,8 +46,8 @@ PC, and the names in it vary.
 **If Windows stays on the PC, have its recovery key ready before you change anything in the firmware setup.** Other settings
 for Secure Boot or the TPM change what Windows' TPM measures, so Windows may ask for the BitLocker recovery key on its next
 start. Many PCs have this encryption on without their owner knowing; Windows Home calls it "Device encryption". The key is
-usually in your Microsoft account: <https://aka.ms/myrecoverykey>. Once TGOS is installed with an encrypted disk, have the
-disk's passphrase ready before such a change too: the start may ask for it.
+usually in your Microsoft account: <https://aka.ms/myrecoverykey> ([where else it can be](#11-windows-recovery-key)). Once TGOS
+is installed with an encrypted disk, have the disk's passphrase ready before such a change too: the start may ask for it.
 
 **If Windows is on the PC, check the PC first.** A program in the folder of this project reads the firmware and the TPM and
 says what has to be changed, for example Secure Boot, the TPM or the IOMMU. It needs no administrator rights, and it changes
@@ -124,11 +124,26 @@ is on and starts from, which you must not give to TGOS as a whole disk. The note
   on this PC starts from there, the installer stops and leaves that Linux as it is ([§7](#7-recovery)). Files that an old Linux has left
   there do not stop it. Windows has a folder of its own.
 
+### 1.1 Windows' recovery key
+
+It is a 48-digit number. **If the drive is encrypted and you cannot find it, change nothing in the firmware setup.** Look in
+these places:
+
+- your Microsoft account, <https://aka.ms/myrecoverykey>, or the account of the person who set the PC up;
+- a work or school account, <https://aka.ms/aadrecoverykey>, or the IT department that looks after the PC;
+- a printout, a text file or a USB stick.
+
+While Windows still starts, it can show the key: right-click **Command Prompt** in the Start menu, choose **Run as
+administrator**, type `manage-bde -protectors -get C:` and write down the 48-digit **numerical password**. Keep the key
+somewhere else than on this PC. If it shows no such number, type `manage-bde -status C:` in the same window: if the percentage
+encrypted is 0, the drive is not encrypted, there is no key, and Windows will not ask for one. If Windows asks for a key that
+you cannot find, put the setting that you changed back as it was.
+
 ## 2. Install from the ISO
 
 > **The installation erases the disk you choose,** unless TGOS goes into empty space on it (step 4, "Next to Windows on the same
-> disk"). An erased Windows comes back only by installing it again. Use
-> a spare PC. Back up what you need, and unplug disks that must not be touched. Step 5 enrolls a Secure Boot key in the PC's
+> disk"). An erased Windows comes back only by installing it again ([§7.7](#77-getting-windows-back-after-tgos-got-its-disk)). Use
+> a spare PC. Back up what you need, to another disk than the installer's stick, and unplug disks that must not be touched. Step 5 enrolls a Secure Boot key in the PC's
 > firmware storage.
 
 Set up the firmware (§1) first.
@@ -208,7 +223,9 @@ Set up the firmware (§1) first.
        start the installer again:** nothing is written before **Begin Installation**. The installer does not show Windows' disk
        numbers. **A disk that Windows is on or starts from must not be erased** (§1, "If another system stays on the PC").
      - **Next to Windows on the same disk:** only if the disk has 64 GB or more of unallocated space (in Windows: Disk Management,
-       "Shrink Volume"; back up first). Mark that disk, leave "Automatic" and press **Done**: TGOS takes the empty space. **No window about
+       "Shrink Volume"; back up first and have the [recovery key](#11-windows-recovery-key) ready). If Windows offers less than
+       64 GB to shrink, files that it cannot move are in the way: take a second disk for TGOS, or see [Microsoft's page on
+       shrinking](https://learn.microsoft.com/en-us/windows-server/storage/disk-management/shrink-a-basic-volume). Mark that disk, leave "Automatic" and press **Done**: TGOS takes the empty space. **No window about
        missing space may come up. If one does, press "Cancel & add more disks": "Delete all" would delete Windows** (only when you
        install again, below, is it expected). Done by hand on a real PC:
        the installer used only the empty space, and Windows still started afterwards
@@ -537,7 +554,7 @@ A switch always takes a restart: the TPM measures the new kernel parameters at b
 **Since 0.1.6 TGOS updates itself.** Once a day, at 4 in the morning or within about 15 minutes after the next start if the
 PC was off then, Bazzite's updater (`uupd`) looks at `ghcr.io/mattgrass2001-bit/tgos:stable` (the NVIDIA image: `tgos-nvidia`)
 and loads a new version in the background. It is used from the next restart on. Since 0.1.9 a notice at the login then says
-"TGOS was updated to ...". From 0.9 on a notice also says once that a loaded version waits for a restart ("System Update Ready"). Nothing is loaded over a metered connection. A new TGOS on the same Bazzite is 1 to 2 MB, one with a newer Bazzite a few GB.
+"TGOS was updated to ...". From 0.9 on a notice also says once that a loaded version waits for a restart ("System Update Ready"). Nothing is loaded over a metered connection. A new TGOS on the same Bazzite is about 0.3 GB, one with a newer Bazzite a few GB.
 
 - **Only signed versions.** TGOS accepts an image from that address, and from any other name under
   `ghcr.io/mattgrass2001-bit`, only with a signature of the project's key or of its spare. Anything else is refused, and the
@@ -966,7 +983,7 @@ TGOS's own partitions. If those are deleted while TGOS is still first in the boo
 `grub>` ([record](../evidence/remove-tgos/README.md), E-880). Windows is not harmed by that; the end of this section says what
 to do then. These steps are **[UNTESTED]** as a whole.
 
-1. Get the BitLocker recovery key first ([aka.ms/myrecoverykey](https://aka.ms/myrecoverykey)): Windows may ask for it.
+1. Get the BitLocker recovery key first ([where it is](#11-windows-recovery-key)): Windows may ask for it.
 2. In TGOS, copy the files that you want to keep to another disk or a stick: step 4 erases them. Then open a terminal, type
    `lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINTS,MODEL` and take a photo. TGOS's two partitions are the one with `/boot` (about 2 GB)
    and the large one with `/sysroot` (with an encrypted disk, the `crypto_LUKS` line above it).
@@ -1015,7 +1032,7 @@ drive C: was on another disk, Windows and your files are still there: only the s
    only the boot order changed, and you are done.
 2. Make a Windows installation stick on another PC with Microsoft's
    [Media Creation Tool](https://www.microsoft.com/software-download/windows11). Have the BitLocker recovery key ready
-   ([aka.ms/myrecoverykey](https://aka.ms/myrecoverykey)).
+   ([where it is](#11-windows-recovery-key)).
 3. Start the PC from the stick and choose the language. Then choose **Repair my PC** (older sticks: **Repair your computer**),
    **Troubleshoot**, **Advanced options** and **Command Prompt**. Install nothing.
 4. Find the drive with Windows; its letter can differ here. Type `dir C:\Windows`, then `dir D:\Windows` and so on, until one
@@ -1056,6 +1073,27 @@ drive C: was on another disk, Windows and your files are still there: only the s
     there is no "Bazzite", choose TGOS's disk in the one-time boot menu once: TGOS starts and adds an entry "Fedora".
 
 From now on Windows starts from that partition: erasing its disk stops Windows again.
+
+### 7.7 Getting Windows back after TGOS got its disk
+
+Windows comes back by installing it again, as [Microsoft's page](https://support.microsoft.com/en-us/windows/deployment/install-upgrade/reinstall-windows-with-the-installation-media)
+describes. **This erases TGOS and every file on its disk.**
+
+1. Copy the files that you want to keep to another disk.
+2. On a PC with Windows, make a Windows installation stick with Microsoft's
+   [Media Creation Tool](https://www.microsoft.com/software-download/windows11). It takes a stick of 8 GB or more and erases
+   it.
+3. Start the PC from the stick with the one-time boot menu (§1), choose language and keyboard, then **Install Windows 11**
+   (older sticks: **Custom**). If it asks for a product key, choose **I don't have a product key** and the edition that the PC
+   had before, such as Home or Pro.
+4. In the list of partitions, delete the partitions of TGOS's disk until only unallocated space is left, select it and go on.
+   **Delete nothing on another disk:** if you cannot tell which is which, unplug the others first. Compare the sizes with the
+   disks in your PC: **if TGOS's disk is not in the list, delete nothing.** The stick may lack its driver (often Intel VMD or
+   RST): ask for help.
+5. Sign in with the Microsoft account that the PC's Windows license is linked to, if it has one. Windows activates by itself
+   on a PC that had it activated before.
+
+The entry "Bazzite" can stay in the firmware's list.
 
 ## 8. How updates were tested, and issues of old versions
 

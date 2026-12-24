@@ -492,7 +492,7 @@ def collect() -> dict:
     return facts
 
 
-ESP_TYPE = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
+ESP_TYPE = bytes.fromhex("28732ac11ff8d211ba4b00a0c93ec93b")     # an EFI system partition's type, as a partition table holds it
 
 
 def extent_disks(data: bytes) -> list[int]:
@@ -519,7 +519,6 @@ def collect_disks() -> dict | str:
     that says why that could not be read. No administrator rights, never raises."""
     try:
         import ctypes
-        import uuid
         from ctypes import wintypes
 
         k32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -564,7 +563,7 @@ def collect_disks() -> dict | str:
             part = query(volumes["system"], 0x00070048)                    # IOCTL_DISK_GET_PARTITION_INFO_EX
         except OSError:
             part = b""                                                     # only a cross-check
-        if len(part) >= 48 and struct.unpack_from("<I", part)[0] == 1 and str(uuid.UUID(bytes_le=part[32:48])) != ESP_TYPE:
+        if len(part) >= 48 and struct.unpack_from("<I", part)[0] == 1 and part[32:48] != ESP_TYPE:
             return "the partition that Windows names is not an EFI system partition"
         found: dict = {}
         for role, path in volumes.items():
@@ -703,7 +702,7 @@ def main(argv: list[str] | None = None) -> int:
     if todo:
         print(f"{len(todo)} point(s) to change first; see {GUIDE}.")
         print('Before you change anything in firmware setup: if BitLocker or "Device encryption" is on in Windows, have its recovery key ready '
-              "(https://aka.ms/myrecoverykey). Windows may ask for it at the next start.")
+              "(https://aka.ms/myrecoverykey; section 1.1 of the install guide says where else it can be). Windows may ask for it at the next start.")
     elif any("likely refuses TGOS" in sentence for sentence in closing(facts)):
         print("One thing to settle before you install TGOS: the firmware's list of revoked boot programs, see below.")
     else:

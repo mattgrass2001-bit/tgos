@@ -20,7 +20,7 @@ Type a command and press Enter. To paste, use the window's **Paste** button (Ctr
 password, nothing shows while you type.
 
 **The BIOS settings** are the PC's own settings, also called firmware setup. **If Windows is on this PC, get its BitLocker recovery key first,** usually at
-<https://aka.ms/myrecoverykey>: Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use another key: look in the manual.
+<https://aka.ms/myrecoverykey> ([where else it can be](install-and-recovery.md#11-windows-recovery-key)): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use another key: look in the manual.
 
 **Going back a version keeps your home folder:** your files, and the games and saves in it. System settings changed since the
 update (a new password, a Wi-Fi network saved for all users) go back to how they were.
@@ -275,8 +275,9 @@ after some hours; until then a new one cannot be set.
 1. Restart. In the boot menu, stay on the entry that you want and press `e`.
 2. Go to the line that begins with `linux` and press the End key. Type a space and then
    `systemd.setenv=SYSTEMD_CRYPTSETUP_USE_TOKEN_MODULE=0`. The keyboard is an American one here: on a German keyboard `_` is Shift and `ß`, and `=` is the
-   key to the right of `ß`.
-3. Press Ctrl and X together. The start asks for the passphrase.
+   key to the right of `ß`. Y and Z are swapped on a German keyboard, and other keyboards differ in more keys: compare the line
+   on the screen letter by letter.
+3. Press Ctrl and X together. The start asks for the passphrase. If it still asks for the PIN, a letter is wrong: try again.
 4. Run `ujust setup-luks-tpm-unlock` and choose a new PIN. Then restart: until then TGOS says NOT MET (check K-6), because of the word that you typed.
 
 **You have the PIN, but you no longer know the passphrase.** Make a new passphrase now, while the PIN still works: after a change
@@ -304,7 +305,7 @@ Your old passphrase still works too. A second encrypted disk needs the command o
 First, look at the login screen: is Caps Lock on, and is the keyboard layout the one that you used for your password? With two
 layouts, a button at the bottom switches them, and the eye in the password field shows what you type.
 
-If you no longer know it, set a new one. Your files stay as they are. **[UNTESTED]**
+If you no longer know it, set a new one. Your files stay as they are.
 
 1. Restart. At the boot menu, tap an arrow key, choose the line `TGOS (Bazzite-based) (ostree:0)` that ends in
    `General (developer) mode`, and press `e`.
@@ -417,7 +418,7 @@ its one-time boot menu key (often F8, F11 or F12), with Secure Boot on.
 
 **If you want your files first:** choose "Troubleshooting", "Rescue a TGOS system", type `1`, press Enter. An encrypted disk
 asks for its passphrase (US keyboard layout). Press Enter again for a command line. Your files are in `/mnt/sysimage/home`.
-Copying them off needs some Linux knowledge, so ask for help. `exit` restarts.
+Copy them to another disk, not to the stick that you started from. That needs some Linux knowledge, so ask for help. `exit` restarts.
 
 **Reinstalling erases the disk you choose, with all files on it,** also your files in TGOS: they lie on the same partition as the
 system. With Windows on the same disk, delete only TGOS's two partitions; a wrong click can delete Windows. Read [Install from the

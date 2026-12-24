@@ -50,7 +50,7 @@ Its anti-cheat, RICOCHET, only runs on Windows. That's most likely why the game 
 
 What you can do
 ---------------
-  On Windows, this game (or a part of it) also needs Secure Boot. That's off or missing on this PC. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+  On Windows, this game (or a part of it) also needs Secure Boot. That's off or missing on this PC. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
   To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 Details
@@ -109,7 +109,7 @@ Secure Boot isn't on. That's most likely why the game closed. You can turn it on
 
 What you can do
 ---------------
-  How to turn on Secure Boot: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+  How to turn on Secure Boot: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
   To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 Details
@@ -212,7 +212,7 @@ The memory protection (IOMMU) isn't on. That's most likely why the game closed. 
 
 What you can do
 ---------------
-  How to turn on the memory protection (IOMMU): If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
+  How to turn on the memory protection (IOMMU): If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
   To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 Details
@@ -316,7 +316,7 @@ Details
   Epic doesn't publish what these numbers mean. The explanation above is from reports of other players.
   It ran from 05:03:44 to 05:03:58.
   These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
-  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
+  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
   (14 lines: Passed)
   Measured at 04:48 on 2026-12-16.
 ```
@@ -334,7 +334,7 @@ Easy Anti-Cheat's Linux part didn't load. Secure Boot isn't on. That's most like
 
 What you can do
 ---------------
-  How to turn on Secure Boot: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+  How to turn on Secure Boot: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
   To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 Details
@@ -393,7 +393,7 @@ Details
   It ran from 05:03:44 to 05:04:54.
   Easy Anti-Cheat wrote: "Easy Anti-Cheat successfully loaded in-game" (number 301).
   These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
-  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
+  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
   (14 lines: Passed)
   Measured at 04:48 on 2026-12-16.
 ```
@@ -413,7 +413,7 @@ What you can do
 ---------------
   How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
-  How to turn on the memory protection (IOMMU): If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
+  How to turn on the memory protection (IOMMU): If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
   To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 Details
@@ -880,7 +880,7 @@ The publisher hasn't turned on Linux support for its anti-cheat, Easy Anti-Cheat
 
 What you can do
 ---------------
-  On Windows, this game (or a part of it) also needs Secure Boot. That's off or missing on this PC. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+  On Windows, this game (or a part of it) also needs Secure Boot. That's off or missing on this PC. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
   To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 Details
@@ -929,8 +929,8 @@ Its anti-cheat, RICOCHET, only runs on Windows. That's most likely why the game 
 
 What you can do
 ---------------
-  On Windows, this game (or a part of it) also needs Secure Boot. That's off or missing on this PC. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
-  On Windows, this game (or a part of it) also needs a security chip (TPM 2.0). That's off or missing on this PC. If this PC also has Windows, get its BitLocker recovery key first here too. Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.
+  On Windows, this game (or a part of it) also needs Secure Boot. That's off or missing on this PC. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+  On Windows, this game (or a part of it) also needs a security chip (TPM 2.0). That's off or missing on this PC. If this PC also has Windows, get its BitLocker recovery key first here too, and keep an encrypted disk's passphrase ready. Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.
   To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 Details
@@ -940,7 +940,7 @@ Details
   These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
   ✘ Failed: No working TPM 2.0 security chip was found (TPM-1).
   ✘ Failed: Secure Boot is off or not set up (SB-1).
-  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: If this PC also has Windows, get its BitLocker recovery key first here too. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart. TGOS can only check this once the security chip (TPM) works.
+  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: If this PC also has Windows, get its BitLocker recovery key first here too, and keep an encrypted disk's passphrase ready. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart. TGOS can only check this once the security chip (TPM) works.
   ? Not proven, because without the security chip (TPM) nothing can prove it: "The start of the PC was recorded in the security chip" (MB-1)
   ? Not proven, because without the security chip (TPM) nothing can prove it: "Only signed drivers can be loaded" (K-2)
   ? Not proven, because without the security chip (TPM) nothing can prove it: "The kernel is locked against changes from the start (lockdown)" (K-3)
@@ -968,7 +968,7 @@ General mode switches off protections that Easy Anti-Cheat needs. That's most li
 
 What you can do
 ---------------
-  How to turn on Secure Boot: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+  How to turn on Secure Boot: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
   To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 Details
@@ -1225,7 +1225,7 @@ Game X closed after 50 minutes: the graphics card stopped responding
 
 What you can do
 ---------------
-  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
   If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
 
 Details
@@ -1253,7 +1253,7 @@ Game X closed after 5 minutes: the graphics card stopped responding
 
 What you can do
 ---------------
-  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
   If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
 
 Details
@@ -1282,7 +1282,7 @@ Reason from: recorded. Saved, with a notice.
 What you can do
 ---------------
   If the screen stays black, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once, and wait two minutes: the PC should close everything and restart. Pressed again, the keys restart it at once, and what's not saved is lost. If they do nothing, hold the power button.
-  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
   If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
 
 Details
@@ -1368,7 +1368,7 @@ What you can do
 ---------------
   If Game X is frozen, close it with Alt+F4 and start it again. If it doesn't close, press Stop in Steam, or say yes if the system asks whether to end it. The same goes for any other program that froze or closed.
   This can happen once in a while on any system, and you don't need to fix anything.
-  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
   If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
 
 Details
@@ -1397,7 +1397,7 @@ What you can do
 ---------------
   Save what you can in other programs.
   Restart the PC before you play again. If the screen stays black, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once, and wait two minutes: the PC should close everything and restart. Pressed again, the keys restart it at once, and what's not saved is lost. If they do nothing, hold the power button.
-  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
   If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
 
 Details
@@ -1426,7 +1426,7 @@ What happened
 What you can do
 ---------------
   This can happen once in a while on any system, and you don't need to fix anything.
-  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
   If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
 
 Details
@@ -1455,7 +1455,7 @@ What happened
 What you can do
 ---------------
   If the screen ever stays black, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once, and wait two minutes: the PC should close everything and restart. Pressed again, the keys restart it at once, and what's not saved is lost. If they do nothing, hold the power button.
-  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
   If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
 
 Details

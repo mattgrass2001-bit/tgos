@@ -254,7 +254,7 @@ def _extents(*disks) -> bytes:
 
 
 START, C = "\\\\?\\GLOBALROOT\\Device\\HarddiskVolume1", "\\\\.\\C:"
-ESP_PARTITION = struct.pack("<I4xqqIBB2x", 1, 0, 0, 1, 0, 0) + uuid.UUID(pc.ESP_TYPE).bytes_le + bytes(96)
+ESP_PARTITION = struct.pack("<I4xqqIBB2x", 1, 0, 0, 1, 0, 0) + pc.ESP_TYPE + bytes(96)
 
 
 def _two_disks() -> dict:
