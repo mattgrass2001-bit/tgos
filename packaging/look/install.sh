@@ -48,6 +48,10 @@ osd="$DESTDIR/usr/lib64/qt6/qml/org/kde/plasma/workspace/osd/qmldir"
 
 python3 -I -B "$HERE/names.py" "${DESTDIR:-/}"
 
+# the Store opens on its front page. Its own switches for updates go, because uupd updates the programs every day. The rest of the file stays Bazzite's
+store="$DESTDIR/usr/share/ublue-os/bazaar/main.yaml"
+if [ -e "$store" ] && ! grep -q '^start-on-curated:' "$store"; then printf '\nstart-on-curated: true\nhide-auto-update-options: true\n' >>"$store"; fi
+
 # the base's own settings that name another look. /etc/xdg is what every account starts from
 python3 -I - "$DESTDIR" <<'PY'
 import re

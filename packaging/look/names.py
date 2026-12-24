@@ -14,6 +14,8 @@ NAMES = {
     "org.kde.kate": "Code Editor", "org.kde.ark": "Archives", "org.kde.filelight": "Disk Usage", "org.kde.kfind": "Find Files", "org.kde.kinfocenter": "About This PC", "org.kde.khelpcenter": "Help",
     "org.kde.kwalletmanager": "Passwords", "org.kde.krdc": "Remote Desktop", "org.kde.krfb": "Desktop Sharing", "org.kde.plasma.emojier": "Emoji", "org.tgos.Dashboard": "Security",
 }
+# the line below the name in English, where the program's own says "flatpak". Its translators' words stay
+COMMENTS = {"io.github.kolunmi.Bazaar": "Get, update and remove programs"}
 # tools for the people who write KDE, and a helper that has no window. They still start by their command
 HIDDEN = "org.kde.kdebugsettings", "org.kde.kjournaldbrowser", "org.kde.kmenuedit", "com.gerbilsoft.rom-properties.rp-config", "waydroid-container-restart"
 # where KDE's words are a whole sentence ("Dienstprogramm für Bildschirmfotos"), as short as the English name
@@ -48,8 +50,12 @@ def hidden(text: str) -> str:
     return re.sub(r"(?m)^NoDisplay\s*=.*\n", "", text).replace("[Desktop Entry]\n", "[Desktop Entry]\nNoDisplay=true\n", 1)
 
 
+def commented(text: str, comment: str) -> str:
+    return re.sub(r"(?m)^Comment\s*=.*$", lambda _: f"Comment={comment}", text, count=1)
+
+
 def main(root: Path) -> None:
-    for name, change in [(n, lambda t, n=n: named(t, NAMES[n])) for n in NAMES] + [(n, hidden) for n in HIDDEN]:
+    for name, change in [(n, lambda t, n=n: named(t, NAMES[n])) for n in NAMES] + [(n, hidden) for n in HIDDEN] + [(n, lambda t, n=n: commented(t, COMMENTS[n])) for n in COMMENTS]:
         path = root / f"usr/share/applications/{name}.desktop"
         if path.is_file():
             path.write_text(change(path.read_text()))
