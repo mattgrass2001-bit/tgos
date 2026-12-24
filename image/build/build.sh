@@ -123,6 +123,7 @@ ln -sfn ../tgos-disk-health-notify.service /usr/lib/systemd/user/graphical-sessi
 ln -sfn ../tgos-disk-errors.timer /usr/lib/systemd/user/graphical-session.target.wants/tgos-disk-errors.timer
 ln -sfn ../tgos-twin-disk.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-twin-disk.service
 ln -sfn ../tgos-controller-activity.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-controller-activity.service
+ln -sfn ../tgos-stay-awake.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-stay-awake.service
 ln -sfn ../tgos-desktop-vram.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-desktop-vram.service
 ln -sfn ../tgos-game-watch.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-game-watch.service
 ln -sfn ../tgos-crash-notice.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-crash-notice.service
@@ -386,8 +387,8 @@ grep -rqsE '^d!?[[:space:]]+/run/motd\.d([[:space:]]|$)' /usr/lib/tmpfiles.d || 
 for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/libexec/tgos/tgos-update-rule /usr/libexec/tgos/tgos-verity-migrate /usr/libexec/tgos/tgos-kernel-guards \
          /usr/libexec/tgos/tgos-update-kargs /usr/libexec/tgos/tgos-failed-updates /usr/bin/tgos; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
-# The helpers of the everyday fixes (`ujust tgos-tweaks`, `ujust check-game-drives`, the user units controller-activity and desktop-vram)
-for f in /usr/libexec/tgos/tgos-tweak /usr/libexec/tgos/tgos-game-drives /usr/libexec/tgos/tgos-controller-activity /usr/libexec/tgos/tgos-desktop-vram /usr/libexec/tgos/tgos-game-memory; do
+# The helpers of the everyday fixes (`ujust tgos-tweaks`, `ujust check-game-drives`, the user units controller-activity, stay-awake and desktop-vram)
+for f in /usr/libexec/tgos/tgos-tweak /usr/libexec/tgos/tgos-game-drives /usr/libexec/tgos/tgos-controller-activity /usr/libexec/tgos/tgos-stay-awake /usr/libexec/tgos/tgos-desktop-vram /usr/libexec/tgos/tgos-game-memory; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
 # The settings for Steam's own unit (KI-327) go by the names that KDE makes from its desktop files. Under another name they would do nothing, in silence.
 [[ -f /usr/share/applications/steam.desktop ]] || { echo "steam.desktop is gone: Steam's unit has another name now, adapt app-steam@.service.d (KI-327)" >&2; exit 1; }

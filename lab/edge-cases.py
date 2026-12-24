@@ -540,8 +540,7 @@ class Edge(Vm):
     def sleep(self, seconds: int, whatever_objects: bool = False, meanwhile=lambda: None) -> bool:
         """To sleep as the menu's "Sleep" does it (logind and systemd; suspend-to-idle, for the VM's firmware has no other), and back by a key. Whether the
         kernel says that it slept. WHATEVER_OBJECTS: also against a program's lock, as an administrator can. MEANWHILE is done while it sleeps. The clock chip does not wake this VM (seen once), so somebody has to press a key whatever happens."""
-        count = "cat /sys/power/suspend_stats/success"
-        before, after = self.out(count), ""
+        before = self.out("cat /sys/power/suspend_stats/success")
         # A unit of its own, and two seconds for the answer to get here: `systemctl suspend` may answer only after the sleep.
         self.out((ROOT_MAY if whatever_objects else "") + "sudo systemctl stop lab-sleep.service 2>/dev/null; sudo systemctl reset-failed lab-sleep.service 2>/dev/null; "
                  "sudo systemd-run --quiet --unit=lab-sleep --property=RemainAfterExit=yes bash -c 'sleep 2; exec systemctl suspend"
@@ -556,15 +555,32 @@ class Edge(Vm):
             time.sleep(1)
         time.sleep(seconds)
         meanwhile()
+        return self.wakes(before, end)
+
+    def wakes(self, before: str, end: float) -> bool:
+        """A key wakes the PC. Whether its kernel has slept once more than BEFORE."""
+        after = ""
         while time.time() < end:
             self.qmp("send-key", keys=[{"type": "qcode", "data": "shift"}])
-            after = self.ssh(count, 10)[1]
+            after = self.ssh("cat /sys/power/suspend_stats/success", 10)[1]
             if before.isdigit() and after.isdigit() and int(after) > int(before):
                 return True
             time.sleep(2)
         self.r.say(f"it did not sleep (successes before: {before}, after: {after}):\n" + self.out(
             "grep -H . /sys/power/suspend_stats/{success,fail,last_failed_*}; journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'PM: |suspend|freez|sleep' | tail -25"))
         return False
+
+    def falls_asleep(self, minutes: float) -> float | None:
+        """After how many minutes the PC goes to sleep by itself, within MINUTES; None: it stays awake. Nobody touches it until then, and a key wakes it."""
+        count = "cat /sys/power/suspend_stats/success"
+        before, start = self.answer(count), time.time()
+        while (now := time.time()) < start + minutes * 60 * SLOWER:
+            if self.ssh("true", 5)[0] != 0:
+                time.sleep(10)
+                if self.wakes(before, time.time() + 120 * SLOWER):
+                    return round((now - start) / 60, 1)
+            time.sleep(5)
+        return None if self.answer(count) == before else minutes
 
     def tuned_first(self, what: str) -> None:
         """TuneD was up before greenboot's check began: both need ostree's lock, and greenboot's way back holds it for long (KI-281, D-234)."""
@@ -7561,6 +7577,54 @@ def a_program_takes_all_the_memory(v: Edge):
     finally:
         conf.write_text(was)
     v.start()
+
+
+@case("KI-560", 45)
+def a_pc_at_work_stays_awake(v: Edge):
+    """Plasma's own sleep (D-475), after 3 minutes without input in place of 15, with a game's stand-in open that does nothing. Without TGOS's program the PC goes to sleep all the same, with it the PC stays
+    awake, and when the game has ended it goes to sleep. The ten minutes that the program looks back belong to that end, with what the start of the PC had to do."""
+    v.out("mkdir -p ~/.config; printf '[AC][SuspendAndShutdown]\nAutoSuspendAction=1\nAutoSuspendIdleTimeoutSec=180\n' >~/.config/powerdevilrc")
+    the_desktop_stays_open(v)
+    v.out(f"mkdir -p {SHORT}; systemctl --user stop tgos-stay-awake.service; " + IN_A_SCOPE.format(GAME_UNIT, "sleep 7200", "awake"))
+    slept = v.falls_asleep(8)
+    v.r.check(slept is not None, f"without the program the PC goes to sleep with a game open ({slept} minutes)")
+    v.out("systemctl --user start tgos-stay-awake.service")
+    slept = v.falls_asleep(8)
+    now = v.out(f"systemctl --user is-active tgos-stay-awake.service {GAME_UNIT} | xargs; busctl --user get-property org.kde.Solid.PowerManagement.PolicyAgent /org/kde/Solid/PowerManagement/PolicyAgent "
+                "org.kde.Solid.PowerManagement.PolicyAgent ActiveInhibitions")
+    v.r.check(slept is None and now.startswith("active active\n") and '"TGOS"' in now, f"with it the PC stays awake for 8 minutes ({slept}), and Plasma's list says who asked for that:\n{now}")
+    v.out(f"systemctl --user stop {GAME_UNIT}")
+    slept = v.falls_asleep(25)
+    v.r.check(slept is not None, f"when the game has ended the PC goes to sleep ({slept} minutes)")
+    said = v.out("journalctl --user -b -o cat --no-pager -u tgos-stay-awake.service")
+    v.r.check("doesn't go to sleep by itself for now: a game is open" in said and "may go to sleep by itself" in said and "Traceback" not in said, f"and the journal says so:\n{said}")
+    v.out("rm ~/.config/powerdevilrc")
+
+
+@case("KI-561", 25)
+def the_game_is_taken_last(v: Edge):
+    """All apps of a person stand still because the memory is short, and systemd-oomd ends one (D-476). It takes the one that the kernel takes most memory from, here a game's stand-in. Then the same
+    with this version's setting: it takes the other app. The limits are the lab's: a small share for all apps together, and 2 seconds at 5 % in place of 20 at 80 %."""
+    limits = "systemctl --user set-property --runtime app.slice MemoryHigh={0} ManagedOOMMemoryPressure=kill ManagedOOMMemoryPressureLimit={1} ManagedOOMMemoryPressureDurationSec={2}"
+    other, without = "app-org.example.Other-1.scope", "~/.config/systemd/user/app-steam-.scope.d/99-lab.conf"
+    the_desktop_stays_open(v)
+    put(v, "frames", compiled("frames"))
+    v.out("systemctl --user mask --now tgos-game-memory.service")                                 # it keeps a game out of the swap, and then the kernel takes nothing from it here
+    for setting in ("none", "avoid"):
+        v.out(f"mkdir -p {Path(without).parent}; " + (f"printf '[Scope]\nManagedOOMPreference=none\n' >{without}" if setting == "none" else f"rm {without}") + f"; systemctl --user daemon-reload; rm -f {SHORT}/*.txt; "
+              + IN_A_SCOPE.format(GAME_UNIT, f"{SCORE}{SHORT}/frames game 60 900 1200 100 100 -", "game") + "; "
+              + IN_A_SCOPE.format(other, f"{SCORE}{SHORT}/frames other 10 900 300 100 100 -", "other") + f"; for i in $(seq 90); do [ \"$(cat {SHORT}/*.txt | grep -c ready)\" = 2 ] && break; sleep 1; done")
+        marks = v.out(f"getfattr --absolute-names -n user.oomd_avoid {APPS}/{GAME_UNIT} 2>&1 | grep -c '=\"1\"'; getfattr --absolute-names -n user.oomd_avoid {APPS}/../session.slice/plasma-kwin_wayland.service 2>&1 | grep -c '=\"1\"'").split()
+        v.out(limits.format(f"$(($(cat {APPS}/memory.current) - 700 * 1048576))", "5%", "2s"))
+        ended = v.out(f"for i in $(seq 60); do for u in {other} {GAME_UNIT}; do systemctl --user is-active -q $u || {{ echo $u; break 2; }}; done; sleep 1; done")
+        v.out(limits.format("infinity", "80%", "20s"))
+        said = v.out("sudo journalctl -b --no-pager -o cat -u systemd-oomd | grep -i killed | tail -n 1 | cut -c1-400")
+        want = GAME_UNIT if setting == "none" else other
+        v.r.check(marks == ["0" if setting == "none" else "1", "1"], f"setting {setting}: the mark that systemd-oomd reads is at KDE's window manager, and at the game with this version's setting only ({marks})")
+        v.r.check(ended == want and want in said, f"setting {setting}: systemd-oomd ended {ended or 'nobody'}, expected {want} ({said})")
+        v.out(f"pkill -TERM -x frames; for i in $(seq 60); do pgrep -x frames >/dev/null || break; sleep 1; done; systemctl --user reset-failed")
+    v.r.check(v.ssh("pgrep -u tgos -x plasmashell; pgrep -u tgos -x kwin_wayland")[0] == 0, "the desktop is still open")
+    v.out(f"systemctl --user unmask tgos-game-memory.service; rm -r {SHORT}")
 
 
 def hour_without_a_restart(v: Edge, since: dict) -> None:

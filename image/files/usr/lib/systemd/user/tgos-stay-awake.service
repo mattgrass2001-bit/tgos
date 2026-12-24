@@ -1,0 +1,28 @@
+[Unit]
+Description=TGOS: a PC on mains power doesn't go to sleep in the middle of a download or a game
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# D-475. Plasma puts a PC on mains power to sleep after 15 minutes without input and doesn't look at what it does. While a game of Steam's is open, or the network, the disks or the processors
+# have been at work over the last ten minutes, the program asks Plasma to hold that off (org.freedesktop.PowerManagement.Inhibit), as a video player does. Nothing else of Plasma's changes.
+# Static user unit: pulled in by /usr/lib/systemd/user/graphical-session.target.wants/ (part of the immutable image).
+# To switch it off for one user: systemctl --user mask --now tgos-stay-awake.service
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/libexec/tgos/tgos-stay-awake
+Restart=on-failure
+RestartSec=60
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+LockPersonality=yes
+RestrictRealtime=yes
+SystemCallArchitectures=native
+RestrictNamespaces=yes
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+RestrictSUIDSGID=yes
+UMask=0077
+CPUQuota=20%
+TasksMax=16
+MemoryMax=128M

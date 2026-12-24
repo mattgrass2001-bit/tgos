@@ -1,0 +1,41 @@
+22,23c22,23
+< PROC = Path("/proc")
+< SYS = Path("/sys")
+---
+> PROC = Path('/tmp/fake/proc')
+> SYS = Path('/tmp/fake/sys')
+25,26c25,26
+< EVERY = 60               # seconds between two looks
+< OVER = 600               # seconds that are looked back: a download that stops for some minutes is still one
+---
+> EVERY = 3               # seconds between two looks
+> OVER = 15               # seconds that are looked back: a download that stops for some minutes is still one
+30c30
+< PROCESSORS = 300         # seconds of one processor core: half of one all the time
+---
+> PROCESSORS = 7         # seconds of one processor core: half of one all the time
+789.62 A: PowerDevil starts, nothing is at work, the program runs
+fuse: failed to open /dev/fuse: Permission denied
+error: fuse init failed: Can't mount path /run/user/1000/doc
+824.62 B: a game is open for 60 s
+825.73    the program: This PC doesn't go to sleep by itself for now: a game is open
+839.63    Plasma's list: a(ssssu) 1 "sleep" "TGOS" "A game is open or this PC is still working" "block" 3
+839.63 PowerDevil is started again
+853.64    Plasma's list: a(ssssu) 1 "sleep" "TGOS" "A game is open or this PC is still working" "block" 3
+868.65 sleep from the menu, while it holds
+884.67 C: the game ends
+885.77    the program: This PC may go to sleep by itself
+896.67    Plasma's list: a(ssssu) 0
+921.68 D: the processors are at work for 45 s, then the program is ended
+930.79    the program: This PC doesn't go to sleep by itself for now: the processors are at work
+966.79    Plasma's list: a(ssssu) 1 "sleep" "TGOS" "A game is open or this PC is still working" "block" 3
+          KiB: 31848 python3 /lab/login1.py
+          KiB: 31892 python3 -I /tmp/sa.py
+967.82    Plasma's list: a(ssssu) 0
+997.83 the end
+--- logind:
+ready
+810.0 Suspend (True,)
+868.7 Suspend (True,)
+906.0 Suspend (True,)
+987.0 Suspend (True,)

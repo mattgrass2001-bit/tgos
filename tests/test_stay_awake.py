@@ -1,0 +1,220 @@
+"""D-475: a PC on mains power doesn't go to sleep by itself while a game is open or while it downloads, copies or computes.
+
+image/files/usr/libexec/tgos/tgos-stay-awake runs as the user unit tgos-stay-awake.service. These tests run it with made-up /proc and /sys folders, a made-up clock and a stand-in for Plasma's list.
+What Plasma's own power service does with the entry was tried with the programs of the base (evidence/fixes/stay-awake/README.md).
+"""
+from __future__ import annotations
+
+import configparser
+import importlib.machinery
+import importlib.util
+import re
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[1]
+PROGRAM = REPO / "image/files/usr/libexec/tgos/tgos-stay-awake"
+UNIT = REPO / "image/files/usr/lib/systemd/user/tgos-stay-awake.service"
+SLICE = "user.slice/user-1000.slice/user@1000.service/app.slice"
+GAME = "app-steam-app236390-4711.scope"
+HELD, FREE = "This PC doesn't go to sleep by itself for now", "This PC may go to sleep by itself"
+MB = 1_000_000
+
+
+class Plasma:
+    """Plasma's list: `owner` is its program on the bus, empty when none is there. Each change makes Plasma count its times for the screen anew, so they are counted here."""
+
+    def __init__(self):
+        self.owner, self.entries, self.changes, self.held = ":1.7", 0, 0, None
+
+    def hold(self):
+        if self.owner and self.held != self.owner:
+            self.held = self.owner; self.entries += 1; self.changes += 1
+        return bool(self.owner)
+
+    def release(self):
+        if self.held and self.held == self.owner:
+            self.entries -= 1; self.changes += 1
+        self.held = None
+
+
+class Pc:
+    """A PC of 16 processor cores that is only switched on: a chat, a few pages and the desktop's own programs."""
+
+    def __init__(self, tmp, m, monkeypatch):
+        self.m, self.proc, self.sys, self.clock, self.work, self.plasma, self.said = m, tmp / "proc", tmp / "sys", 1000.0, m.Work(), Plasma(), FREE
+        self.does = {"net": 5_000.0, "disk": 100_000.0, "cpu": 0.2}                                                 # each second
+        self.has = {"rx": 7e9, "disk": 5e9, "cpu": 900.0}
+        (self.proc / "self").mkdir(parents=True); (self.sys / "class/net").mkdir(parents=True); (self.sys / "class/power_supply").mkdir()
+        (self.proc / "self/cgroup").write_text(f"0::/{SLICE}/tgos-stay-awake.service\n")
+        self.apps = self.sys / "fs/cgroup" / SLICE; self.apps.mkdir(parents=True)
+        self.device("eth0"); self.device("lo", real=False)
+        monkeypatch.setattr(m, "PROC", self.proc); monkeypatch.setattr(m, "SYS", self.sys); monkeypatch.setattr(m.time, "monotonic", lambda: self.clock)
+        self.write(); self.look()
+
+    def device(self, name, real=True):
+        d = self.sys / "class/net" / name; (d / "statistics").mkdir(parents=True)
+        if real:
+            (d / "device").mkdir()
+        for way in ("rx", "tx"):
+            (d / f"statistics/{way}_bytes").write_text("0\n")
+
+    def supply(self, name, **files):
+        d = self.sys / "class/power_supply" / name; d.mkdir(exist_ok=True)
+        for file, value in files.items():
+            (d / file).write_text(f"{value}\n")
+
+    def write(self):
+        (self.sys / "class/net/eth0/statistics/rx_bytes").write_text(f"{int(self.has['rx'])}\n")
+        (self.proc / "vmstat").write_text(f"nr_free_pages 5\npgpgin {int(self.has['disk']) // 2048}\npgpgout {int(self.has['disk']) // 2048}\npswpin 3\n")
+        ticks = int(self.has["cpu"] * 100)
+        (self.proc / "stat").write_text(f"cpu  {ticks - 3} 1 1 {int(self.clock * 1600)} 44444 1 0 0 55 0\ncpu0 1 2 3 4 5 6 7 0 0 0\nintr 5\n")
+
+    def look(self):
+        self.said = self.m.one_look(self.work, self.plasma, self.said)
+
+    def passes(self, minutes, **does):
+        """So many minutes, each with one look; whether the sleep was held off after each."""
+        self.does |= does; held = []
+        for _ in range(minutes):
+            self.clock += 60
+            for name, kind in (("rx", "net"), ("disk", "disk"), ("cpu", "cpu")):
+                self.has[name] += self.does[kind] * 60
+            self.write(); self.look(); held.append(self.plasma.entries == 1)
+        return held
+
+    def game(self, populated=1, name=GAME):
+        (self.apps / name).mkdir(exist_ok=True); (self.apps / name / "cgroup.events").write_text(f"populated {populated}\nfrozen 0\n")
+
+
+@pytest.fixture
+def pc(tmp_path, monkeypatch):
+    monkeypatch.setattr("sys.dont_write_bytecode", True)
+    loader = importlib.machinery.SourceFileLoader("tgos_stay_awake", str(PROGRAM))
+    m = importlib.util.module_from_spec(importlib.util.spec_from_loader("tgos_stay_awake", loader))
+    loader.exec_module(m)
+    assert (m.PROC, m.SYS) == (Path("/proc"), Path("/sys"))                                                         # the real places, before they are replaced
+    return Pc(tmp_path, m, monkeypatch)
+
+
+def test_a_pc_that_is_only_switched_on_may_sleep(pc, capsys):
+    assert pc.passes(120) == [False] * 120 and pc.plasma.changes == 0 and capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize("work, what", [({"net": 60_000}, "the network"), ({"net": 50 * MB}, "the network"), ({"disk": 2 * MB}, "the disks"), ({"cpu": 1.0}, "the processors")],
+                         ids=("a download on a slow line", "a fast download", "files are unpacked", "shaders are prepared"))
+def test_a_pc_at_work_stays_awake_and_may_sleep_again_soon_after_it(pc, capsys, work, what):
+    held = pc.passes(300, **work)
+    assert held[10:] == [True] * 290
+    assert f"{HELD}: {what} " in capsys.readouterr().out
+    after = pc.passes(60, net=5_000, disk=100_000, cpu=0.2)
+    assert after[0] and after[11:] == [False] * 49 and pc.plasma.changes == 2 and capsys.readouterr().out.splitlines() == [FREE]
+
+
+def test_a_download_that_stops_for_some_minutes_is_still_one(pc):
+    """A server that is busy, or Steam that unpacks what it has. Fifteen minutes without input may have passed long ago."""
+    pc.passes(30, net=20 * MB)
+    for _ in range(10):
+        assert pc.passes(5, net=0) == [True] * 5 and pc.passes(5, net=20 * MB) == [True] * 5
+    assert pc.plasma.changes == 1
+
+
+def test_a_short_burst_does_not_make_it_go_back_and_forth(pc):
+    """Each change of the list makes Plasma count its minutes for the dark screen anew. A page that loads or a mail with a picture must not do that."""
+    for _ in range(20):
+        pc.passes(1, net=300_000); pc.passes(14, net=5_000)
+    assert pc.plasma.changes == 0
+
+
+def test_a_game_that_is_open_keeps_it_awake_whatever_it_does(pc, capsys):
+    """Behind the locked screen a game can do next to nothing, and its login queue goes on."""
+    pc.game()
+    assert pc.passes(200) == [True] * 200 and f"{HELD}: a game is open" in capsys.readouterr().out
+    pc.game(populated=0)
+    assert pc.passes(3) == [False] * 3 and pc.plasma.changes == 2
+
+
+@pytest.mark.parametrize("name", ("app-steam@autostart.service", "app-org.mozilla.firefox@1f.service", "app-steam-app570-3.scope.d", "x-app-steam-app570-3.scope"))
+def test_steam_itself_and_other_programs_are_no_game(pc, name):
+    pc.game(name=name)
+    assert pc.passes(20) == [False] * 20
+
+
+def test_plasma_started_again_gets_the_entry_again(pc):
+    pc.game(); pc.passes(3)
+    pc.plasma.owner, pc.plasma.entries = "", 0
+    assert pc.passes(2) == [False, False]
+    pc.plasma.owner = ":1.99"
+    assert pc.passes(3) == [True] * 3
+
+
+@pytest.mark.parametrize("supplies, held", [
+    ({}, True),
+    ({"BAT0": dict(type="Battery", status="Discharging"), "AC": dict(type="Mains", online=0)}, False),
+    ({"BAT0": dict(type="Battery", status="Discharging"), "AC": dict(type="Mains", online=1)}, True),                # a charger too weak for the game
+    ({"BAT0": dict(type="Battery", status="Discharging"), "ucsi": dict(type="USB", online=1)}, True),
+    ({"BAT0": dict(type="Battery", status="Not charging")}, True),
+    ({"hidpp_battery_0": dict(type="Battery", scope="Device", status="Discharging")}, True),                         # a mouse
+    ({"BAT1": dict(type="Battery", scope="System", status="Discharging")}, False),
+], ids=("no battery", "a laptop on battery", "a weak charger", "a charger at USB", "full", "a mouse's battery", "a battery that says whose it is"))
+def test_on_battery_it_saves_the_battery(pc, supplies, held):
+    for name, files in supplies.items():
+        pc.supply(name, **files)
+    pc.game()
+    assert pc.passes(3) == [held] * 3
+
+
+def test_the_charger_is_pulled_out_and_put_in_again(pc, capsys):
+    pc.supply("BAT0", type="Battery", status="Charging"); pc.supply("AC", type="Mains", online=1); pc.game()
+    assert pc.passes(2) == [True] * 2
+    pc.supply("BAT0", status="Discharging"); pc.supply("AC", online=0)
+    assert pc.passes(2) == [False] * 2
+    pc.supply("AC", online=1)
+    assert pc.passes(2) == [True] * 2 and [line.partition(":")[0] for line in capsys.readouterr().out.splitlines()] == [HELD, FREE, HELD]
+
+
+def test_what_a_vpn_or_a_container_moves_counts_once(pc):
+    """It goes through the real device too. A device without hardware behind it is left out."""
+    pc.device("wg0", real=False)
+    (pc.sys / "class/net/wg0/statistics/rx_bytes").write_text("999999999999\n"); (pc.sys / "class/net/lo/statistics/tx_bytes").write_text("999999999999\n")
+    assert pc.passes(5) == [False] * 5
+
+
+def test_a_device_that_comes_or_goes_is_no_work(pc):
+    """A phone's network at USB comes with a number that is large already, or starts at 0 again."""
+    pc.passes(20); pc.device("usb0"); (pc.sys / "class/net/usb0/statistics/rx_bytes").write_text("5000000000\n")
+    assert pc.passes(30) == [False] * 30
+    (pc.sys / "class/net/usb0/statistics/rx_bytes").write_text("0\n")
+    assert pc.passes(30) == [False] * 30
+
+
+def test_a_kernel_that_says_nothing_is_no_error(pc):
+    for name in ("stat", "vmstat", "self/cgroup"):
+        (pc.proc / name).unlink()
+    pc.clock += 60; pc.look()
+    assert pc.said == FREE
+
+
+def test_the_time_asleep_does_not_count(pc):
+    """The clock stands still in the sleep, so the averages are those of the time awake. The kernel's processor times stand still too."""
+    assert "time.monotonic()" in PROGRAM.read_text() and "BOOTTIME" not in PROGRAM.read_text()
+
+
+def test_the_entry_can_be_refused_for_good_in_plasma(pc):
+    """Plasma keeps the ones that a person has refused as a list of "who:why" with commas between."""
+    assert not re.search(r"[,:]", pc.m.WHO + pc.m.WHY)
+
+
+def test_it_takes_no_lock_that_would_stop_sleep_from_the_menu():
+    """A lock of logind's for the sleep would refuse the menu's "Sleep" and the lid too."""
+    code = PROGRAM.read_text().split('"""', 2)[2]
+    assert "systemd-inhibit" not in code and "login1" not in code and "ScreenSaver" not in code
+
+
+def test_the_unit_and_the_build():
+    u = configparser.ConfigParser(interpolation=None, strict=False); u.optionxform = str; u.read_string(UNIT.read_text())
+    assert u["Service"]["ExecStart"] == "/usr/libexec/tgos/tgos-stay-awake" and u["Unit"]["PartOf"] == u["Unit"]["After"] == "graphical-session.target" and "Install" not in u
+    text = (REPO / "image/build/build.sh").read_text()
+    assert "ln -sfn ../tgos-stay-awake.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-stay-awake.service" in text
+    assert re.search(r"for f in ([^;]*tgos-stay-awake[^;]*); do\n\s+python3 -I -c 'import ast", text)
