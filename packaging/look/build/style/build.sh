@@ -9,13 +9,14 @@ for patch in "$HERE"/patches/*.patch; do
   patch -p1 --fuzz=0 --no-backup-if-mismatch <"$patch"
 done
 
-# KDE's newer programs draw with QML files. qml/base.patch changes the base's own, and qml/kcm/ has three pages of Settings that the base has only in compiled form.
+# KDE's newer programs draw with QML files. qml/base.patch changes the base's own. qml/whole/ has the ones that the base holds only in compiled form, inside a program: pages
+# of Settings, the question for the administrator's password, the questions of other programs. Their paths are the ones inside of the program.
 # They are compiled into the plugin, which offers them to Qt in place of KDE's (kstyle/tgosqml.cpp). No file of the base changes
-for pages in plasma-desktop plasma-workspace; do
+for pages in plasma-desktop plasma-workspace polkit-kde xdg-desktop-portal-kde; do
   have=$(rpm -q --qf '%{VERSION}' "$pages")
-  [[ $have == 6.8.4 ]] || { echo "qml/kcm/ comes from Plasma 6.8.4, the base has $pages $have: compare the pages with the new ones and change this line" >&2; exit 1; }
+  [[ $have == 6.8.4 ]] || { echo "qml/whole/ comes from Plasma 6.8.4, the base has $pages $have: compare the files with the new ones and change this line" >&2; exit 1; }
 done
-mkdir qml; cp -r "$HERE"/qml/kcm qml/
+cp -r "$HERE"/qml/whole qml
 while read -r file; do install -Dpm 0644 "/usr/lib64/qt6/qml/$file" "qml/$file"; done < <(sed -n 's,^--- a/,,p' "$HERE"/qml/base.patch)
 patch -d qml -p1 --fuzz=0 --no-backup-if-mismatch <"$HERE"/qml/base.patch
 number=0; units="" rows=""

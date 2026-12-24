@@ -1,3 +1,33 @@
+diff --git a/org/kde/desktop/Button.qml b/org/kde/desktop/Button.qml
+index eef8bf8..3d54862 100644
+--- a/org/kde/desktop/Button.qml
++++ b/org/kde/desktop/Button.qml
+@@ -21,7 +21,13 @@ T.Button {
+         implicitBackgroundWidth : implicitHeight) + leftInset + rightInset,
+         implicitContentWidth + leftPadding + rightPadding)
+     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
+-                             implicitContentHeight + topPadding + bottomPadding)
++                             implicitContentHeight + topPadding + bottomPadding,
++                             __inQuestion ? 36 : 0)
++
++    readonly property bool __inQuestion: T.DialogButtonBox.buttonBox !== null
++    // the one that matters in its window: the style draws it in the accent color, and in red when its sign is the one for deleting
++    property bool __matters: Accessible.defaultButton || highlighted
++        || (__inQuestion && (T.DialogButtonBox.buttonRole === T.DialogButtonBox.AcceptRole || T.DialogButtonBox.buttonRole === T.DialogButtonBox.YesRole))
+ 
+     baselineOffset: background ? background.y + background.baselineOffset : 0
+ 
+@@ -52,8 +58,8 @@ T.Button {
+         flat: controlRoot.flat
+         hover: controlRoot.hovered
+         text: controlRoot.Kirigami.MnemonicData.mnemonicLabel
+-        hasFocus: controlRoot.activeFocus || controlRoot.highlighted
+-        activeControl: controlRoot.Accessible.defaultButton ? "default" : ""
++        hasFocus: controlRoot.activeFocus
++        activeControl: controlRoot.__matters ? "default" : ""
+         properties: {
+             "icon": controlRoot.display !== T.AbstractButton.TextOnly
+                 ? (controlRoot.icon.name !== "" ? controlRoot.icon.name : controlRoot.icon.source) : null,
 diff --git a/org/kde/desktop/CheckBox.qml b/org/kde/desktop/CheckBox.qml
 index 4183ce1..e3ab52c 100644
 --- a/org/kde/desktop/CheckBox.qml
@@ -62,6 +92,21 @@ index ffb2d1b..b9bcc9f 100644
  
      contentItem: GridLayout {
          LayoutMirroring.enabled: controlRoot.mirrored
+diff --git a/org/kde/desktop/ComboBox.qml b/org/kde/desktop/ComboBox.qml
+index 040f553..4fcf6a3 100644
+--- a/org/kde/desktop/ComboBox.qml
++++ b/org/kde/desktop/ComboBox.qml
+@@ -31,8 +31,8 @@ T.ComboBox {
+     wheelEnabled: true
+ 
+     padding: 5
+-    leftPadding: editable && mirrored ? 24 : padding
+-    rightPadding: editable && !mirrored ? 24 : padding
++    leftPadding: editable ? (mirrored ? 24 : 8) : padding
++    rightPadding: editable ? (mirrored ? 8 : 24) : padding
+ 
+     delegate: MenuItem {
+         required property var model
 diff --git a/org/kde/desktop/Dialog.qml b/org/kde/desktop/Dialog.qml
 index 5d48cac..88d1a47 100644
 --- a/org/kde/desktop/Dialog.qml
@@ -652,6 +697,32 @@ index c33aa74..53a4b42 100644
  
      contentItem: GridLayout {
          LayoutMirroring.enabled: controlRoot.mirrored
+diff --git a/org/kde/desktop/TextArea.qml b/org/kde/desktop/TextArea.qml
+index 874c60d..706a903 100644
+--- a/org/kde/desktop/TextArea.qml
++++ b/org/kde/desktop/TextArea.qml
+@@ -31,6 +31,8 @@ T.TextArea {
+                              placeholder.implicitHeight + topPadding + bottomPadding)
+ 
+     padding: 6
++    leftPadding: 8
++    rightPadding: 8
+ 
+     color: Kirigami.Theme.textColor
+     selectionColor: Kirigami.Theme.highlightColor
+diff --git a/org/kde/desktop/TextField.qml b/org/kde/desktop/TextField.qml
+index 4baa7c3..af2eade 100644
+--- a/org/kde/desktop/TextField.qml
++++ b/org/kde/desktop/TextField.qml
+@@ -37,6 +37,8 @@ T.TextField {
+                              placeholder.implicitHeight + topPadding + bottomPadding)
+ 
+     padding: 6
++    leftPadding: 8
++    rightPadding: 8
+ 
+     placeholderTextColor: Kirigami.Theme.disabledTextColor
+     color: enabled ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
 diff --git a/org/kde/desktop/ToolTip.qml b/org/kde/desktop/ToolTip.qml
 index fe4c53c..2456876 100644
 --- a/org/kde/desktop/ToolTip.qml
@@ -1093,6 +1164,21 @@ index 4eaaeaa..e95b677 100644
  
      QtObject {
          id: internal
+diff --git a/org/kde/kirigami/controls/ActionTextField.qml b/org/kde/kirigami/controls/ActionTextField.qml
+index 7b1b2b5..643e38a 100644
+--- a/org/kde/kirigami/controls/ActionTextField.qml
++++ b/org/kde/kirigami/controls/ActionTextField.qml
+@@ -101,8 +101,8 @@ QQC2.TextField {
+     LayoutMirroring.enabled: Application.layoutDirection === Qt.RightToLeft
+     LayoutMirroring.childrenInherit: true
+ 
+-    leftPadding: Platform.Units.smallSpacing + (LayoutMirroring.enabled ? rightActionsRow : leftActionsRow).width
+-    rightPadding: Platform.Units.smallSpacing + (LayoutMirroring.enabled ? leftActionsRow : rightActionsRow).width
++    leftPadding: LayoutMirroring.enabled ? Platform.Units.smallSpacing + rightActionsRow.width : leftActionsRow.width > 0 ? Platform.Units.smallSpacing + leftActionsRow.width : 8
++    rightPadding: LayoutMirroring.enabled ? (leftActionsRow.width > 0 ? Platform.Units.smallSpacing + leftActionsRow.width : 8) : Platform.Units.smallSpacing + rightActionsRow.width
+ 
+     Behavior on leftPadding {
+         enabled: Platform.Units.longDuration > 0
 diff --git a/org/kde/kirigami/controls/Heading.qml b/org/kde/kirigami/controls/Heading.qml
 index 7ec9bbb..ad6bf48 100644
 --- a/org/kde/kirigami/controls/Heading.qml
