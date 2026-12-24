@@ -744,9 +744,9 @@ def game_text(gm, v: SimpleView) -> str:
     text = game_advice(text, v.button)
     if gm.advice_kind in ("verified", "open") and gm.platform.required:
         if gm.platform.state == "not_satisfied":
-            text += (" At the last check, this PC didn't meet it" if v.old else " Right now this PC doesn't meet it") + ": see the Overview page."
+            text += (" At the last check, this PC didn't meet" if v.old else " Right now this PC doesn't meet") + " what its anti-cheat asks for" + ": see the Overview page."
         elif gm.platform.state == "not_evaluated":
-            text += " Whether this PC meets it isn't known right now: see the Overview page."
+            text += " Whether this PC meets what its anti-cheat asks for isn't known right now: see the Overview page."
         elif gm.virtual_platform:
             text += " TGOS sees signs of a virtual machine here, which its anti-cheat may refuse." if gm.by_signs else " This is a virtual machine, which its anti-cheat may refuse."
     return text

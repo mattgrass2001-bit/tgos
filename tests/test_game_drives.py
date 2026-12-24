@@ -277,6 +277,37 @@ def test_a_library_that_can_be_written_everywhere_is_clean_with_or_without_steam
     assert m.check(str(box.lib), str(box.home), m.read_mounts(ROOT_LINE))[1] == []
 
 
+@pytest.mark.parametrize("owners, fstype, level, says, never", [
+    ({"10": SOMEONE}, "ext4", "note", ["The Windows folder of one game (its number in Steam's store is 10) belongs to alex, another account", "a library of your own"], ["chown", "problem"]),
+    ({"10": 0}, "ext4", "problem", ["belongs to root", '`sudo chown -R "$USER" LIB/steamapps/compatdata`'], ["alex"]),
+    ({"10": NOBODY_HERE, "20": NOBODY_HERE}, "btrfs", "problem", ["2 games (their numbers in Steam's store: 10, 20)", "account number 4242, which this PC does not have"], []),
+    ({"10": ME, "20": ME}, "ext4", None, [], []), ({"10": 0}, "ntfs3", None, [], []), ({"nothing": 0}, "ext4", None, [], [])])
+def test_a_windows_folder_of_another_account_is_found(box, monkeypatch, owners, fstype, level, says, never):
+    """KI-578: Wine starts nothing from a folder that belongs to someone else, also where this person can write. "Nothing wrong found" stood there."""
+    m = load()
+    for n in owners:
+        (box.lib / "steamapps/compatdata" / n / "pfx").mkdir(parents=True)
+    (box.lib / "steamapps/compatdata/30").mkdir()                                       # not started yet: no pfx in it
+    (box.lib / "steamapps/compatdata/0").write_text("")
+    owned_by(m, monkeypatch, {box.lib / "steamapps/compatdata" / n / "pfx": v for n, v in owners.items()}, {})
+    found = [f for f in m.check(str(box.lib), str(box.home), m.read_mounts("\n".join([ROOT_LINE, mount_line(str(box.real), fstype)])))[1] if "Windows folder" in f.text]
+    assert [f.level for f in found] == ([level] if level else [])
+    for part in says:
+        assert part.replace("LIB", str(box.lib)) in found[0].text, found[0].text
+    assert not any(part in found[0].text for part in never)
+
+
+def test_with_folders_of_two_owners_only_those_of_nobody_are_made_ones_own(box, monkeypatch):
+    m = load()
+    base = box.lib / "steamapps/compatdata"
+    for n in ("10", "20", "30"):
+        (base / n / "pfx").mkdir(parents=True)
+    owned_by(m, monkeypatch, {base / "10/pfx": SOMEONE, base / "20/pfx": 0, base / "30/pfx": ME}, {})
+    note, problem = [f for f in m.check(str(box.lib), str(box.home), m.read_mounts(ROOT_LINE))[1] if "Windows folder" in f.text]
+    assert (note.level, problem.level) == ("note", "problem")
+    assert f'`sudo chown -R "$USER" {base}/20`' in problem.text and "alex" in note.text
+
+
 def test_a_drive_that_does_not_answer_is_named_and_the_next_one_is_checked(box, monkeypatch, capsys):
     """KI-576: the check stood still at such a drive, without its name, and did not react to Ctrl+C. Here looking at it takes a minute."""
     import time

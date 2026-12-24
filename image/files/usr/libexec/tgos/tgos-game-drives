@@ -3,7 +3,7 @@
 
 It reads Steam's list of library folders (`libraryfolders.vdf`) and the kernel's table of mounts (`/proc/self/mountinfo`), and says for every library whether
 the folder is there, which file system it is on, whether the drive was mounted read-only or with `noexec`, whether the person can write there (in the folder and in the ones
-that Steam keeps in it), and how much space is free. A drive that does not answer is named after 10 seconds, and the other libraries are still checked. It changes nothing, starts nothing and asks for nothing. It says what is wrong and what to do; it does not do it.
+that Steam keeps in it), whether the Windows folders of the games are the person's own, and how much space is free. A drive that does not answer is named after 10 seconds, and the other libraries are still checked. It changes nothing, starts nothing and asks for nothing. It says what is wrong and what to do; it does not do it.
 
     tgos-game-drives [--vdf FILE]... [--mountinfo FILE] [--home DIR]
 
@@ -172,6 +172,41 @@ def not_writable(raw: str, m: Mount | None, me: int) -> Finding | None:
     return Finding("problem", f"{cannot} {whose} This makes it yours: `{' && '.join(commands)}`")
 
 
+def windows_folders(raw: str, me: int) -> list[Finding]:
+    """The Windows folders of games (Proton's, `compatdata/<number>/pfx`) that are not this person's: Wine starts nothing from them, also where this person can write (KI-578)."""
+    base = os.path.join(raw, "steamapps/compatdata")
+    theirs, nobodys = [], []
+    try:
+        numbers = sorted(n for n in os.listdir(base) if n.isdigit())
+    except OSError:
+        return []
+    for n in numbers:
+        try:
+            uid = os.stat(os.path.join(base, n, "pfx")).st_uid
+        except OSError:                                           # none there, or not ours to look at
+            continue
+        if uid != me:
+            (theirs if uid and account(uid) else nobodys).append((n, uid))
+    out = []
+    if theirs:
+        who = " and ".join(dict.fromkeys(show(account(uid)) for _, uid in theirs))
+        out.append(Finding("note", f"The Windows folder of {_games(theirs)} belongs to {who}, another account on this PC. Windows games only start from a folder of your own. "
+                                   "To play the same game with your account, add a library of your own in Steam's Storage settings and install it there."))
+    if nobodys:
+        # the whole folder only where nothing in it belongs to somebody else
+        where = [os.path.join(base, n) for n, _ in nobodys] if theirs else [base]
+        out.append(Finding("problem", f"The Windows folder of {_games(nobodys)} belongs to {'root' if not nobodys[0][1] else f'account number {nobodys[0][1]}, which this PC does not have'}. "
+                                      f"Windows games only start from a folder of your own. This makes it yours: `sudo chown -R \"$USER\" {' '.join(map(shlex_quote, where))}`"))
+    return out
+
+
+def _games(found: list[tuple[str, int]]) -> str:
+    names = [n for n, _ in found]
+    if len(names) == 1:
+        return f"one game (its number in Steam's store is {names[0]})"
+    return f"{len(names)} games (their numbers in Steam's store: {', '.join(names[:5])}{' and more' if len(names) > 5 else ''})"
+
+
 def check(raw: str, home: str, mounts: list[Mount]) -> tuple[str, list[Finding]]:
     """What there is to say about one library folder: a line describing its drive, and the findings."""
     out: list[Finding] = []
@@ -210,8 +245,11 @@ def check(raw: str, home: str, mounts: list[Mount]) -> tuple[str, list[Finding]]
                 level = "note" if os.path.isdir(os.path.join(raw, "steamapps")) else "problem"
                 out.append(Finding(level, f"This folder is on the system's own drive ({m.point}), not on a drive of its own, although it is in a place for mounted drives. If it should be another drive, "
                                           "that drive is not mounted, and games installed now would fill the system drive. If it is just a folder on this drive, this does not apply."))
-        if not (m is not None and ro) and (cannot := not_writable(raw, m, os.getuid())):          # a read-only drive says enough
-            out.append(cannot)
+        if not (m is not None and ro):                                                            # a read-only drive says enough
+            if cannot := not_writable(raw, m, os.getuid()):
+                out.append(cannot)
+            elif not (m is not None and m.fstype in NO_OWNERS):
+                out += windows_folders(raw, os.getuid())
         try:
             use = shutil.disk_usage(raw)
             look += f"; {gib(use.free)} free of {gib(use.total)}"

@@ -10,7 +10,8 @@ import urllib.request
 
 STEAM = "https://steamcommunity.com/app/"
 QUOTES = [
-    # GTA V: the story mode without BattlEye (Rockstar's own page closes the connection to this program; the README says how it was read)
+    # GTA V: the story mode without BattlEye (Rockstar's own page does not answer programs)
+    ("https://www.gamingonlinux.com/2024/09/grand-theft-auto-v-gets-battleye-anti-cheat-breaks-online-play-on-steam-deck-linux", "You will be able to play GTAV Story Mode but unable to play GTA Online. Note: GTAV and GTA Online are not officially supported on Steam Deck"),
     ("https://www.gamingonlinux.com/anticheat/", "Single Player Only"),
     # Fortnite: tournaments
     ("https://onlineservices.epicgames.com/news/eac-linux-v2-brings-fortnite-to-linux-in-beta", "Tournaments have special integrity requirements that are not yet supported"),
@@ -27,13 +28,19 @@ QUOTES = [
     ("https://www.gamingonlinux.com/2026/09/warhammer-40-000-space-marine-2-update-is-causing-issues-for-steamos-linux-players/", "Valve have the game set for Proton Experimental by default"),
     (STEAM + "2183900/discussions/0/589562254618265197/", "thanks to the updates in Proton Experimental that released on 09/21/2026"),
     ("https://raw.githubusercontent.com/wiki/ValveSoftware/Proton/Changelog.md", "Fixed Arc Raiders not being playable for some users after a recent game update."),
-    # THE FINALS: which anti-cheats
+    (STEAM + "2183900/discussions/0/589562254618265197/", "There is also crashing on linux clients, no matter the settings used."),
+    # Rocket League: the copy from Epic's store
+    ("https://www.gamingonlinux.com/2026/04/rocket-league-adds-easy-anti-cheat-with-steam-deck-linux-still-supported/", "Testing it using the Heroic Games Launcher, getting into matches after this update has been no problem at all on the latest Fedora KDE 44"),
+    # ARC Raiders and THE FINALS: which anti-cheats
+    ("https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1845383656378189", "In addition to kernel-level protection from Denuvo and detections from Anybrain"),
     ("https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1816307528908827", "Anybrain rollout is also complete"),
     ("https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1845383656378189", "which is currently being tested on a small scale in THE FINALS"),
     # Roblox and Sober
     ("https://sober.vinegarhq.org/", "It's not supported by Roblox and may be discontinued at any time."),
     ("https://devforum.roblox.com/t/improve-your-game-security-with-the-device-trust-api/4961129/60", "Sober pretends to be an Android device"),
     ("https://devforum.roblox.com/t/an-update-on-automated-action-against-modified-clients/3640609", "While we don't officially support Linux, we want to be clear that we never intentionally seek to break it"),
+    # Counter-Strike 2 through Proton (Epic's help page about Fortnite's Performance Mode refuses this program; the README says how it was read)
+    ("https://docs.bazzite.gg/Gaming/Common_gaming_issues/", "You may get VAC-banned for running CS2 through Proton"),
     # EA Javelin
     ("https://help.ea.com/en-ca/help/pc/ea-anticheat", "any game that uses EA Javelin anticheat protection won't be playable until you reinstall it"),
     (STEAM + "2807960/discussions/0/743820756921689532/", "I think it is unlikely we will see any support there any time soon, if ever."),

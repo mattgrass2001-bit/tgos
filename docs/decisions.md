@@ -9221,7 +9221,8 @@ does (2026-12-22)**
   the anti-cheat, Epic keeps Linux out of Fortnite's tournaments, one store's copy is broken, Valve chose a Proton version.
 - **Decision:**
   1. A closed game with `offline_play` gets the headline "Online play needs Windows" and a group of its own, between the open and the closed games. The field needs the publisher's word or a dated report of a run.
-  2. `notes` holds sentences that are shown word for word, each with who says so, the date and the source, and with a store if it is about that store's copy only.
+  2. `notes` holds sentences that are shown word for word, each with who says so, the date and the source, and with a store if it is about that store's copy only. One with `on_crash` also stands in the
+     report of `tgos why` after that game crashed or closed without a reason (E-964).
   3. `proton` names the version that Valve itself chose for the game. The sentence says when it helps: "If the game doesn't start, pick that version".
   4. A copy from another store than Steam gets the sentence "That's known about the Steam version of the game" if what is known is Valve's rating.
   5. `bench/gen_game_matrix.py` checks the fields and prints them in the matrix.

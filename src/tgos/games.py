@@ -1048,6 +1048,12 @@ def list_notes(entry: dict) -> list[tuple[str, str]]:
     return [(clean(n["say"]), clean(str(n.get("store") or ""))) for n in raw if isinstance(n, dict) and isinstance(n.get("say"), str)] if isinstance(raw, list) else []
 
 
+def when_it_closes(entry: dict, store: str) -> list[str]:
+    """Those `notes` of the entry that help after its copy from this store closed or crashed (`on_crash`)."""
+    raw = entry.get("notes")
+    return [clean(n["say"]) for n in raw if isinstance(n, dict) and n.get("on_crash") is True and isinstance(n.get("say"), str) and n.get("store") in (None, store)] if isinstance(raw, list) else []
+
+
 def proton_choice(entry: dict) -> str:
     """The one of Valve's Proton versions that Valve itself chose for the title (`proton`), or ""."""
     raw = entry.get("proton")

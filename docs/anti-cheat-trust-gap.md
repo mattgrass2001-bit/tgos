@@ -83,7 +83,7 @@ own EXENS), so the counts add up to more than 138.
 |---|---|---|---|---|---|
 | [EAC Linux v2](#easy-anti-cheat-linux-v2) (Epic) | 1 fully verified (Fortnite, E-122) | Windows build under Proton, Epic's system service and eBPF programs; beta since 2026-12-02 (Vendor) | TPM 2.0, measured boot, Secure Boot with listed keys only, lockdown `integrity`, kexec off, IOMMU without passthrough, BPF LSM, signed modules; a verdict on Epic's server (Vendor: `EAC-1` to `EAC-8`, `EAC-KEYS`, `EAC-ATT`) | All 14 counted checks `met` on one PC with Intel PTT (PHYSICAL, E-064). Epic's launcher: "0 failing" (PHYSICAL, E-065). Fortnite: 8 online matches in Protected Gaming Mode, two of them whole, no violation and no kick (PHYSICAL, E-122, [record](../evidence/physical/fortnite-2026-12-13-and-14.md)) | TGOS's own verdict at match time not recorded, Epic's verdict never seen in a record (by hand: a match with `tgos status` before and after; Epic). One PC and one TPM type only (by hand: hardware) |
 | [EAC under Proton](#easy-anti-cheat-under-proton-the-older-linux-module) (older Linux module) | 48: 38 satisfied, 7 pending (among them Rust and FOR HONOR), 3 unresolved | Per title, when the developer turns on EAC's Linux module (Vendor: `EAC-OPTIN`) | None published | EAC loaded and joined an online room for at most 33 s in Goose Goose Duck (PHYSICAL, E-065) | No whole match (by hand). The 7 pending titles: their publishers |
-| [BattlEye](#battleye) | 28: 18 satisfied, 9 pending, 1 unresolved (DayZ) | Proton BattlEye Runtime per title, or a native client; user space only (Vendor: `BE-1`, `BE-4`) | None for Linux. On Windows: no test-signing, no kernel debugger, no modified kernel, no known-vulnerable driver (Vendor: `BE-2`, `BE-3`) | Native BattlEye connected for 14 min 45 s to our own Unturned server (PHYSICAL, E-065). The Proton runtime was never run | 8 titles wait for their publishers. No deny-list of vulnerable signed kernels or modules (TGOS: `TGOS-REV-1`) |
+| [BattlEye](#battleye) | 28: 18 satisfied, 9 pending, 1 unresolved (DayZ) | Proton BattlEye Runtime per title, or a native client; user space only (Vendor: `BE-1`, `BE-4`) | None for Linux. On Windows: no test-signing, no kernel debugger, no modified kernel, no known-vulnerable driver (Vendor: `BE-2`, `BE-3`) | Native BattlEye connected for 14 min 45 s to our own Unturned server (PHYSICAL, E-065). The Proton runtime was never run | 9 titles wait for their publishers. No deny-list of vulnerable signed kernels or modules (TGOS: `TGOS-REV-1`) |
 | [Riot Vanguard](#riot-vanguard) | 3 blocked | None. Riot refused Linux in 2024 (Vendor) | Boot-start driver; TPM 2.0 and Secure Boot; HVCI, VBS and IOMMU on demand; a record of drivers loaded after boot for its on-demand mode (Vendor: `VAN-1` to `VAN-4`) | Boot state attested on one PC (PHYSICAL). IMA records module loads; since 0.1.9 K-12 shows them against the release's list, not counted (`WIN-17`). No HVCI | A Linux client (Riot). Module attestation (TGOS). HVCI (no upstream path) |
 | [EA Javelin](#ea-javelin) | 23 blocked | None. EA is "exploring SteamOS" (Vendor: an undated job listing, reported on 2026-12-07) | Secure Boot, strict TPM 2.0; HVCI and VBS listed but not enforced; VMs and emulation named as threats (Vendor: `EA-1`) | Secure Boot and TPM (PHYSICAL). The EK chain proves a physical TPM (PHYSICAL, Intel PTT) | A Linux client and its requirements (EA) |
 | [Activision RICOCHET](#activision-ricochet) | 4 blocked | None | Kernel driver; TPM 2.0 and Secure Boot checked through Microsoft Azure Attestation (MAA), with an attestation key enrolled by a Windows tool; TPM firmware not on Activision's list; Windows 10 22H2 or later (Vendor: `RIC-1` to `RIC-4`) | TPM quote, event log and EK chain, judged by TGOS's own verifier (PHYSICAL). MAA not used. Activision's listed TPM firmware is only a warning, outside the verdict (UNIT, E-102) | A Linux client and an MAA policy for Linux (Activision). A key-certification path for Linux (Microsoft) |
@@ -142,7 +142,7 @@ rendering; [matrix](game-compatibility-matrix.md#requirement-profiles)).
 **What is missing.**
 
 - A whole match (by hand, roadmap task 5).
-- **Assumption:** Protected Gaming Mode does not break EAC in the other 38 titles. This was shown for one title only.
+- **Assumption:** Protected Gaming Mode does not break EAC in the other 37 titles. This was shown for one title only.
   The module can differ by title and version.
 - The seven pending titles: the publishers. Rust's and FOR HONOR's named cheating on Linux as their reason (Press,
   [matrix](game-compatibility-matrix.md#pending-publisher-authorization)). HUNGER's developer wrote on 2026-11-25 that it "would like to
@@ -173,7 +173,7 @@ loaders only.
 
 **What is missing.**
 
-- Eight titles wait for their publishers: Deadside, Destiny 2, DUCKSIDE, Escape from Tarkov, GTA Online, Marathon, Rainbow Six Siege X and The Crew 2
+- Nine titles wait for their publishers: Deadside, Destiny 2, DUCKSIDE, Escape from Tarkov, GTA V Enhanced and Legacy (GTA Online), Marathon, Rainbow Six Siege X and The Crew 2
   (Vendor and Valve's ratings, [matrix](game-compatibility-matrix.md#pending-publisher-authorization)). The step that
   enables a title is the publisher's request to BattlEye or Valve. Nothing on the OS side can or may stand in for it.
 - DayZ: the sources disagree ([matrix](game-compatibility-matrix.md#not-tested--unresolved)).
@@ -272,7 +272,7 @@ still passes its attestation (rank 7, to be run by hand).
 | XIGNCODE3 | Eternal Return: satisfied. Black Desert: unresolved | Per-title Proton runtime | A whole match; Black Desert's sources disagree |
 | NetEase Game Security | Marvel Rivals, NARAKA: BLADEPOINT: satisfied. FragPunk, Once Human: unresolved | Per-title Proton runtime | A whole match |
 | Blizzard's own (Warden) | Overwatch: satisfied | Proton; Valve rates it Playable, Blizzard names no Linux path | A whole match; never run on TGOS |
-| Denuvo Anti-Cheat | ARC Raiders, eFootball, THE FINALS (with EAC): satisfied | Per-title Proton runtime | A whole match |
+| Denuvo Anti-Cheat | ARC Raiders and THE FINALS (both with Anybrain), eFootball: satisfied | Per-title Proton runtime | A whole match |
 | Anti-Cheat Expert (ACE) | Infinity Nikki, Mecha BREAK, NTE: Neverness to Everness, Wuthering Waves: only on Valve's SteamOS, so pending ([D-150](decisions.md#d-150)). Arena Breakout: Infinite, Delta Force: pending. Strinova: unresolved | Proton, but in the four titles it refused other Linux systems (Press). On Windows Delta Force prompts for Secure Boot and TPM 2.0 (Vendor: `DF-1`) | The publishers' decision to let other Linux systems in. TGOS never says it is SteamOS |
 | Krafton Security Services | PUBG: BATTLEGROUNDS: blocked | None | A Linux client |
 | Nexon Game Security (NGS) | Blue Archive, The First Descendant (with EAC): satisfied. MapleStory: pending | Per-title Proton runtime | MapleStory: Nexon's decision |
@@ -339,7 +339,7 @@ The effect on titles is our estimate (**Assumption**).
 | 1 | A whole match, and a check at every release on a real PC that Protected Gaming Mode keeps the open paths working | Each whole match moves one title to `fully_verified`; 71 titles are eligible. The release check of three titles catches regressions by TGOS early, but it does not cover every title | By hand (accounts, play); TGOS builds the check | Task 5, extended |
 | 2 | Keep the EAC Linux v2 conditions true at every start and every update | Fortnite now, and each later EAC v2 title | TGOS | Tasks 2 and 3 |
 | 3 | More hardware: AMD fTPM, a discrete TPM, AMD-Vi, NVIDIA | The EAC v2 titles, on PCs without Intel PTT | By hand (hardware) | Task 4 |
-| 4 | Pin what boots, and attest kernel code loaded at run time | Answers Riot's stated reason (3 Vanguard titles) and BattlEye's rule on vulnerable drivers (8 pending titles) | Riot; publishers | Task 6 in part |
+| 4 | Pin what boots, and attest kernel code loaded at run time | Answers Riot's stated reason (3 Vanguard titles) and BattlEye's rule on vulnerable drivers (9 pending titles) | Riot; publishers | Task 6 in part |
 | 5 | Evidence that any vendor can check, and a versioned TGOS baseline | Javelin 23, RICOCHET 4, FACEIT 1, if their vendors build Linux clients; the 23 pending titles, if their publishers want evidence | Vendors; publishers | Task 8 in part |
 | 6 | Firmware and TPM checks | None by itself | TGOS | None |
 | 7 | Proof that Windows anti-cheats still pass on a dual-boot TGOS PC | None on Linux. The 34 blocked titles stay playable on the Windows side | By hand (play) | None |

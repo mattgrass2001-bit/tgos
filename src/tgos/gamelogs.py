@@ -94,6 +94,7 @@ class Session:
     first: int = 0                   # Steam's log: the process whose exit code is the game's
     code_at: float = 0.0             # ... and when it ended: the others can live on for a while
     use_proton: str = ""             # the Proton version that Valve chose for the game, by the game list (tgos.whygame.gather fills it in)
+    native: bool = False             # the game has a Linux version, and that is the one to play, by the game list (the same)
 
     @property
     def lasted(self) -> float:

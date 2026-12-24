@@ -26,6 +26,7 @@ REPO = Path(__file__).resolve().parents[1]
 ENTRIES = W.game_entries(str(REPO / "data/games/games.yaml"))
 T0 = 1797397424                                    # 2026-12-16
 GAME = '"/x/.local/share/Steam/ubuntu12_32/reaper SteamLaunch AppId=%s -- /x/common/Proton 11.0/proton waitforexitandrun /x/common/Game/game.exe"'
+NATIVE_GAME = '"/x/.local/share/Steam/ubuntu12_32/reaper SteamLaunch AppId=%s -- /x/SteamLinuxRuntime_sniper/_v2-entry-point -- /x/common/Game/game.sh"'
 SECRET = "SECRETTOKEN"
 ALL = list(W.PLAIN)
 
@@ -38,9 +39,9 @@ def zulu(t: float) -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(t)) + ".123456Z"
 
 
-def steam_lines(app, start, lasted, code=0, pid=5000, command=True) -> list[str]:
+def steam_lines(app, start, lasted, code=0, pid=5000, command=True, proton=True) -> list[str]:
     end = start + lasted
-    return [f"[{stamp(start)}] AppID {app} adding PID {pid} as a tracked process {GAME % app if command else ''}".rstrip(),
+    return [f"[{stamp(start)}] AppID {app} adding PID {pid} as a tracked process {(GAME if proton else NATIVE_GAME) % app if command else ''}".rstrip(),
             f"[{stamp(start)}] AppID {app} adding PID {pid + 1} as a tracked process",
             f"[{stamp(end)}] AppID {app} no longer tracking PID {pid + 1}, exit code -1",
             f"[{stamp(end)}] AppID {app} no longer tracking PID {pid}, exit code {code}",
@@ -340,6 +341,79 @@ def test_the_proton_version_that_valve_chose_is_named(pc):
         pc.ran(str(e["steam_appid"]), lasted=9)
         text = explained(pc)[2]
         assert f"Still no luck? Pick {e['proton']['use']}, the version that Valve chose for this game: in Steam, open the game's Properties > Compatibility." in text and "Try another" not in text
+
+
+@pytest.mark.parametrize("app", ["730", "570", "440", "550"])
+@pytest.mark.parametrize("proton, code", [(False, 127), (False, 126), (False, 1), (True, 127), (True, 1), (True, 0)])
+def test_a_game_with_a_linux_version_is_never_sent_to_proton(pc, app, proton, code):
+    """KI-578: Counter-Strike 2 through Proton may cost the account (Bazzite's handbook), and the list knows that these games run on Linux by themselves."""
+    pc.game(app, "Game V")
+    pc.ran(app, lasted=2, code=code, proton=proton)
+    f, w, text = explained(pc)
+    assert f.session.native and w.title and not re.search("(?i)(pick|choose|install|try) (a|another|one).{0,20}Proton", text) and "Legacy Runtime" not in text
+    assert (W.NATIVE in text) is proton
+    assert ("Play its Linux version: with Proton, Valve's anti-cheat may ban the account." in w.todo) is (app == "730")
+
+
+def test_another_game_made_for_linux_gets_steams_old_runtime_first(pc):
+    """KI-578: as Bazzite's handbook has it, and the Windows version only after that."""
+    pc.game("4242424", "New Game")
+    pc.ran("4242424", lasted=1, code=127, proton=False)
+    text = explained(pc)[2]
+    assert 0 < text.index("pick the Legacy Runtime") < text.index("pick a Proton version there: it runs the game's Windows version")
+
+
+@pytest.mark.parametrize("line", ["109, pid=5001, name=FortniteClient-Win64-Shipping.exe, Ch 0000001e, errorString CTX SWITCH TIMEOUT, Info 0x2c014", "13, pid=5001, name=FortniteClient-Win64-Shipping.exe, Graphics Exception"])
+def test_fortnites_performance_mode_is_named_when_the_card_stops(pc, monkeypatch, line):
+    """KI-578: Epic knows of it and has a way around it, so "you don't need to fix anything" is wrong for this game."""
+    monkeypatch.setattr(W.graphics, "can_read", lambda: True)
+    pc.epic_ran(lasted=300)
+    stop = [(T0 + 260, f"NVRM: Xid (PCI:0000:01:00): {line}")]
+    f, w, text = explained(pc, journal(kernel=stop))
+    assert w.cause == "graphics" and w.todo[0].startswith("Epic is looking into crashes and freezes of Performance Mode on Linux") and "need to fix" not in text and "tournaments" not in text
+    pc.game("4242424", "New Game")
+    pc.ran("4242424", start=T0 + 4000, lasted=300)
+    w = explained(pc, journal(kernel=[(T0 + 4260, stop[0][1])]))[1]
+    assert w.cause == "graphics" and "you don't need to fix anything" in w.summary and "Epic" not in " ".join(w.todo)
+
+
+@pytest.mark.parametrize("more", ["", " exit_code=1"])
+def test_epics_launcher_from_the_app_store_needs_the_helper(pc, monkeypatch, tmp_path, more):
+    """KI-578: in a Flatpak it cannot bring Easy Anti-Cheat's service itself (Epic's player guide). The AppImage does."""
+    service = tmp_path / "easyanticheat_eos.service"
+    monkeypatch.setattr(W, "EAC_SERVICE", [service])
+    pc.epic_ran(lasted=6, more=more)
+    assert "install-eac-helper" not in explained(pc)[2]
+    pc.epic = pc.home / L.EPIC_HOMES[1]
+    pc.epic_ran(start=T0 + 100, lasted=6, more=more)
+    f, w, text = explained(pc)
+    assert f.session.flatpak and (w.cause, w.notify) == ("runtime", True) and "`ujust install-eac-helper`" in w.summary and "install the game again" not in text
+    service.write_text("")
+    assert "install-eac-helper" not in explained(pc)[2]
+    service.unlink()
+    pc.epic_ran(start=T0 + 200, lasted=6, failing="SecureBoot")
+    assert explained(pc)[1].cause == "not_ready"                                                               # first what Easy Anti-Cheat refuses for certain
+
+
+@pytest.mark.parametrize("uid, whose", [(1, "another account on this PC"), (0, "root"), (54321987, "an account that this PC doesn't have")])
+def test_a_windows_folder_of_another_account_is_named(pc, monkeypatch, uid, whose):
+    """KI-578: Wine starts nothing from it ("wineserver: ... is not owned by you"). It happens where two accounts share a library."""
+    pc.game("377160", "Fallout 4")
+    prefix = pc.root / "steamapps/compatdata/377160/pfx"
+    prefix.mkdir(parents=True)
+    pc.ran("377160", lasted=3, code=1)
+    assert explained(pc)[1].cause == "error"
+    monkeypatch.setattr(W.os, "getuid", lambda: 4711)
+    real = Path.stat
+    monkeypatch.setattr(Path, "stat", lambda p, **k: types.SimpleNamespace(st_uid=uid, st_mode=real(p, **k).st_mode) if p == prefix else real(p, **k))
+    _f, w, text = explained(pc)
+    assert (w.cause, w.notify) == ("account", True) and f"belongs to {whose}" in w.summary and "Verify integrity" not in text and "Proton version" not in text
+    assert ("ujust check-game-drives" in text) is (uid != 1)
+    with monkeypatch.context() as here:
+        here.setattr(W.gamelogs, "eac_said", lambda *_a, **_k: L.Said("Easy Anti-Cheat", False, "Unexpected error. (#1)", 210))
+        assert explained(pc)[1].cause == "refused"                                         # an anti-cheat wrote a log for this start, so Wine did start it
+    pc.ran("377160", start=T0 + 5000, lasted=3000, code=1)                                 # it did start: then it's something else
+    assert explained(pc)[1].cause != "account"
 
 
 def test_a_missing_runtime_of_steam_is_named(pc):
@@ -2919,7 +2993,7 @@ def example(title, name, entries, whole=False, **k) -> str:
     """One case as a player sees it. The passed checks are counted, not listed, except with `whole`."""
     launcher, code = k.pop("launcher", "steam"), k.pop("code", 0)
     s = L.Session(launcher, k.pop("app", "5"), T0, T0 + k.pop("lasted", 14), code, proton=k.pop("proton", True), signal=k.pop("by_signal", None), flatpak=k.pop("flatpak", False),
-                  clock_moved=k.pop("clock_moved", False))
+                  clock_moved=k.pop("clock_moved", False), native=k.pop("native", False))
     k.setdefault("graphics_read", True)
     s.pids = k.pop("pids", set())
     f = W.Facts(s, name, entries, checks=k.pop("checks", None) or W.Checks(list(ALL), mode="protected", at=T0 - 900), signal=k.pop("crash", 0), **k)
@@ -2956,6 +3030,7 @@ def examples() -> str:
     steamos = [entry(profile="proton-runtime", anti_cheat=["battleye"], status="pending_publisher_authorization",
                      steamos_only={"seen": "It ran on SteamOS and nowhere else.", "by": "A player", "date": "2026-12-01", "source": "https://example.org/"})]
     story = [entry(profile="proton-runtime", anti_cheat=["battleye"], status="pending_publisher_authorization", offline_play="story mode")]
+    cs2, fortnite = ([x for x in ENTRIES if x["id"] == i] for i in ("counter-strike-2", "fortnite"))
     virtual = W.Checks(list(ALL), mode="protected", at=T0 - 900, warned=["TPM-1"], virtual=True)
     general = a_pc("tgos-0.1.8-general")
     return "\n".join([
@@ -2994,6 +3069,13 @@ def examples() -> str:
         example("The same for a game made for Linux", '"Game X"', [], code=127, lasted=1, proton=False),
         example("The same for a program that was added to Steam by hand", "A game that you added to Steam", [], code=127, lasted=1, app="3000000001"),
         example("Call of Duty, and Proton is missing", "Call of Duty", RICOCHET, code=127, lasted=1),
+        example("Counter-Strike 2 through Proton", "Counter-Strike 2", cs2, code=1, lasted=3, native=True, known=W.games.when_it_closes(cs2[0], "steam")),
+        example("Counter-Strike 2, and its Linux version couldn't be started", "Counter-Strike 2", cs2, code=127, lasted=1, proton=False, native=True, known=W.games.when_it_closes(cs2[0], "steam")),
+        example("A game whose Windows folder belongs to another account", '"Game X"', [], code=1, lasted=3, folder_of="another account on this PC"),
+        example("The same, and it belongs to root", '"Game X"', [], code=1, lasted=3, folder_of="root"),
+        example("Fortnite from the app store's launcher, without Epic's helper", "Fortnite", EPIC, launcher="epic", code=None, lasted=6, flatpak=True, crash=None, no_helper=True),
+        example("Fortnite, and the graphics card stopped responding", "Fortnite", EPIC, launcher="epic", code=None, lasted=300, graphics=hung(5000, "FortniteClient"),
+                known=W.games.when_it_closes(fortnite[0], "epic")),
         example("No reason found", "Game X", OPEN, crashed_before=0.0),
         example("No reason found, for a game whose launcher runs in a Flatpak", "Game X", OPEN, crash=None, flatpak=True, said=eac(301, "Easy Anti-Cheat successfully loaded in-game")),
         example("No reason found, for a game that TGOS doesn't know", '"Game X"', [], crash=None, checks=W.Checks([i for i in ALL if i != "K-2"], [], ["K-2"])),

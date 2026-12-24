@@ -189,16 +189,21 @@ def validate_notes(g: dict, where: str) -> list[str]:
     """`notes`, `proton` and `offline_play`: what a player is told word for word, each with who says it."""
     errs, notes, proton, part = [], g.get("notes"), g.get("proton"), g.get("offline_play")
 
+    def plain(x) -> bool:
+        """Text that a player's screen and the matrix show as it is: no control characters, and no other maker's Proton, whatever store it is about (D-150)."""
+        return isinstance(x, str) and bool(x.strip()) and x.isprintable() and not re.search(r"GE-?Proton|Proton-?GE|CachyOS|SteamDeck=|SteamOS=", x, re.I)
+
     def sourced(x) -> bool:
-        return isinstance(x, dict) and bool(str(x.get("by") or "").strip()) and isinstance(x.get("date"), dt.date) and bool(WEB.fullmatch(str(x.get("source") or "")))
+        return (isinstance(x, dict) and plain(x.get("by")) and type(x.get("date")) is dt.date and dt.date(2020, 1, 1) <= x["date"] <= dt.date.today()
+                and bool(WEB.fullmatch(str(x.get("source") or ""))) and ")" not in x["source"])
     if notes is not None and (not isinstance(notes, list) or not notes or not all(
-            sourced(n) and isinstance(n.get("say"), str) and re.fullmatch(r"[A-Z][^\n`]{10,160}\.", n["say"]) and n.get("store", "steam") in ("steam", "epic", "gog", "riot", "ubisoft")
-            and not n.keys() - {"say", "store", "by", "date", "source"} for n in notes)):
-        errs.append(f"{where}: each of its notes needs say (one sentence), by, date and an http(s) source, and may name a store")
+            sourced(n) and plain(n.get("say")) and re.fullmatch(r"[A-Z][^\n`]{10,160}\.", n["say"]) and n.get("store", "steam") in ("steam", "epic", "gog", "riot", "ubisoft")
+            and n.get("on_crash", True) is True and not n.keys() - {"say", "store", "on_crash", "by", "date", "source"} for n in notes)):
+        errs.append(f"{where}: each of its notes needs say (one or two sentences), by, date and an http(s) source, and may name a store or say on_crash: true")
     if proton is not None and (not sourced(proton) or not VALVES_PROTON.fullmatch(str(proton.get("use") or "")) or proton.keys() - {"use", "by", "date", "source"}
                                or not g.get("steam_appid") or g.get("status") not in ("fully_verified", "platform_requirements_satisfied") or g.get("profile") == "native-linux"):
         errs.append(f"{where}: proton needs use (one of Valve's own versions), by, date and an http(s) source, and an open title on Steam that runs through Proton")
-    if part is not None and (not isinstance(part, str) or not part.strip() or g.get("status") not in ("pending_publisher_authorization", "blocked_proprietary_os_dependency")):
+    if part is not None and (not plain(part) or g.get("steamos_only") or g.get("status") not in ("pending_publisher_authorization", "blocked_proprietary_os_dependency")):
         errs.append(f"{where}: offline_play names a part of a title whose online play is closed on Linux")
     return errs
 

@@ -1,3 +1,5 @@
+found      https://www.gamingonlinux.com/2024/09/grand-theft-auto-v-gets-battleye-anti-cheat-breaks-online-play-on-steam-deck-linux
+           You will be able to play GTAV Story Mode but unable to play GTA Online. Note: GTAV and GTA Online are not officially supported on Steam Deck
 found      https://www.gamingonlinux.com/anticheat/
            Single Player Only
 found      https://onlineservices.epicgames.com/news/eac-linux-v2-brings-fortnite-to-linux-in-beta
@@ -24,6 +26,12 @@ found      https://steamcommunity.com/app/2183900/discussions/0/5895622546182651
            thanks to the updates in Proton Experimental that released on 09/21/2026
 found      https://raw.githubusercontent.com/wiki/ValveSoftware/Proton/Changelog.md
            Fixed Arc Raiders not being playable for some users after a recent game update.
+found      https://steamcommunity.com/app/2183900/discussions/0/589562254618265197/
+           There is also crashing on linux clients, no matter the settings used.
+found      https://www.gamingonlinux.com/2026/04/rocket-league-adds-easy-anti-cheat-with-steam-deck-linux-still-supported/
+           Testing it using the Heroic Games Launcher, getting into matches after this update has been no problem at all on the latest Fedora KDE 44
+found      https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1845383656378189
+           In addition to kernel-level protection from Denuvo and detections from Anybrain
 found      https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1816307528908827
            Anybrain rollout is also complete
 found      https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1845383656378189
@@ -34,6 +42,8 @@ found      https://devforum.roblox.com/t/improve-your-game-security-with-the-dev
            Sober pretends to be an Android device
 found      https://devforum.roblox.com/t/an-update-on-automated-action-against-modified-clients/3640609
            While we don't officially support Linux, we want to be clear that we never intentionally seek to break it
+found      https://docs.bazzite.gg/Gaming/Common_gaming_issues/
+           You may get VAC-banned for running CS2 through Proton
 found      https://help.ea.com/en-ca/help/pc/ea-anticheat
            any game that uses EA Javelin anticheat protection won't be playable until you reinstall it
 found      https://steamcommunity.com/app/2807960/discussions/0/743820756921689532/
@@ -57,4 +67,4 @@ found      https://www.gamingonlinux.com/2024/02/plants-vs-zombies-garden-warfar
 found      https://www.ea.com/en-gb/security/news/anticheat-progress-report
            Originally launched in September 2022 in FIFA 23
 
-29 of 29 quotations found
+34 of 34 quotations found
