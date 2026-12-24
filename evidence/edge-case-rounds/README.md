@@ -1,0 +1,28 @@
+# Rounds of edge cases
+
+The records behind [docs/edge-cases.md](../../docs/edge-cases.md), the ranked list of the cases that are still open. Each file here is one round over one part of TGOS (`DEVELOPMENT.md` E-820 onwards).
+
+## How a round works
+
+1. **Find.** Five separate searches over the same part, each from its own side (for example the words of other makers' logs, the state of the PC, what people do, time and load, what an update changes), and none of them knows
+   what the others found. They read the code of `dev` and the files of the pinned Bazzite base, and leave out what the lists for 0.9 and 1.0, the known issues and earlier rounds already have.
+2. **Merge.** Doubles are joined, and gaps between the five sides are filled.
+3. **Refute.** Every case is given to a second check that tries to show that it is wrong: by the code, and by a run where a run is cheap. It corrects the case, and it sets how bad and how frequent it is.
+
+AI tools did all three steps ([the method](../../docs/overview.md#method)). It is not an outside audit.
+
+## What the words mean
+
+- **Shown by a run:** a program of TGOS or of its base was run on made-up input and did what the case says. The programs ran in a cloud container, some in a namespace of the unpacked base: level UNIT. No virtual PC and
+  no real PC took part unless the case says so.
+- **Read in the code:** it follows from the text of the program, and nobody ran it: THEORETICAL.
+- **The claim** in a record is the case as it was first written down, before the second check. Where the check found it overdrawn, the record says so, and the title and "What happens" are the corrected ones.
+- **Smallest repair** is a proposal. It is not built and, unless the case says so, not tried.
+- How bad and how frequent a case is are judgements, not measurements.
+
+## The rounds
+
+| File | Part | Read at | Written down | Different | Hold | Refuted, handled or covered |
+|---|---|---|---|---|---|---|
+| [round-1-crash-messages.md](round-1-crash-messages.md) | Messages about crashes | `dev` 59f3635f and the open work for a notice about any program | 97 | 87 | 77 (68 by a run) | 10 |
+| [round-2-updates.md](round-2-updates.md) | Updates, the way back, the boot menu and the boot loader | `dev` 59f3635f, `v0.1.10` | 74 | 67 | 61 (54 by a run) | 6 |
