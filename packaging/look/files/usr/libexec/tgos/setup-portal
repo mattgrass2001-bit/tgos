@@ -1,0 +1,822 @@
+#!/usr/bin/python3 -I
+"""Setup Portal, the window with the programs, settings and repairs that come as scripts:   setup-portal [FILE] [--action-id ID]
+
+The scripts and what is said about them are Bazzite's. They stand in the list of its own Portal, /usr/share/yafti/yafti.yml, which this program reads and never changes. It stands in the
+place of that program: /usr/bin/yafti_gtk.py leads here, so the entry in the menu, KDE's search and whoever follows a guide for Bazzite open this window. No line of it is from there.
+
+What a thing gets on its right follows from what the list says: a switch, "Install" or "Remove", "Open", "Run", or a page behind it with every choice. Whether something is on or
+there is known only by asking its own script (`ujust ... status`). That happens for the page that is open, two at a time, and nothing waits for it. Nothing else runs by itself.
+
+A script runs in the terminal, where it can ask for a password or offer a choice. RUNNER tells this window through a pipe when the script starts and how it ends.
+Above "The window" is only what reads the list: check.py and the tests load the program for that, without GTK.
+"""
+import argparse
+import os
+import re
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+LIST = "/usr/share/yafti/yafti.yml"
+RECIPES = "/usr/share/ublue-os"
+APP = "io.github.ublue_os.yafti_gtk"                      # the entry in the menu has this name, and by it the bar finds the picture of the window
+NAME = "Setup Portal"
+OURS = "https://github.com/mattgrass2001-bit/tgos"        # links below it are TGOS's own, all others lead to Bazzite
+
+# a page of the list: its name here, and its sign. A page that is not here keeps its own name
+SECTIONS = {
+    "Install Applications": ("Apps", "applications-all-symbolic"),
+    "Get Media Apps": ("Streaming", "video-television-symbolic"),
+    "Manage Bazzite": ("System", "preferences-system-symbolic"),
+    "Manage your system": ("System", "preferences-system-symbolic"),          # what image/build/own-name.py makes of it
+    "Tweak Systems": ("Tweaks", "configure-symbolic"),
+    "Troubleshoot": ("Troubleshooting", "tools-report-bug-symbolic"),
+}
+OTHER, HELP = "applications-all-symbolic", ("Help", "help-contextual-symbolic")
+KEYS = {"the list": {"title", "screens"}, "a page": {"title", "description", "hidden", "actions"}, "a choice": {"id", "label", "script"},
+        "an entry": {"id", "title", "description", "default", "script", "status_script", "options"}}      # "default" was for an installer of Universal Blue's
+
+ON, OFF = {"install", "enable", "on", "add", "create"}, {"uninstall", "disable", "off", "remove"}
+LOSES = {"uninstall", "wipe", "reset"}                    # these ask first
+SAME = {"installed": "install", "not-installed": "uninstall", "enabled": "enable", "active": "enable", "disabled": "disable", "inactive": "disable", "added": "add", "removed": "remove"}
+STATES = {"install": "Installed", "enable": "On", "disable": "Off", "upgraded": "Up to date", "mismatch": "Out of date"}
+SPELLED = {"intalled": "installed", "naviagtion": "navigation", "model to us on": "model to use on"}
+NO_ERROR = {"rollback-bazzite", "fix-proton-hang"}        # the first only explains and ends with 1, so that no restart follows. The second ends with the answer of its last `killall`
+
+# yad's boxes, which the list puts before some scripts: a tip with one button, or a question. Only this shape is taken out; with any other the script runs as it stands, box and all
+BOX = re.compile(r'yad --(info|question) --title="[^"\\$`]*" --image=[\w-]+ --text[ =]"([^"\\$`]*)"((?: --button="[^"\\$`]*"(?:![\w!-]*)?)+) && (.+)', re.S)
+TAIL = '; status=$?; echo; echo "Press Enter to close..."; read -r _; exit $status'                 # the end of many scripts. RUNNER has one for all of them
+LINK = re.compile(r"""xdg-open (https://[^\s"'`$\\;&|<>()]+)""")
+OPENS = re.compile(r"(?:nohup setsid|setsid -f) [\w./ -]+?(?: ?(?:>&|>) ?/dev/null(?: 2>&1)?)?")     # a program with a window of its own
+QUIET = re.compile(r"""([\w./ "'-]+?) ?(?:>& ?/dev/null|> ?/dev/null 2>&1)""")                       # it says nothing, so there is nothing to see in a terminal
+GETS = re.compile(r"\bujust (get-media-app)\b|\bbrew install\b")                                     # the first puts a service into Steam's library
+RESTART = re.compile(r"systemctl reboot(?: --firmware-setup)?")
+
+
+@dataclass(eq=False)
+class Choice:
+    id: str
+    label: str
+    script: str
+
+
+@dataclass(eq=False)
+class Thing:
+    """One entry of the list, and what is known about it at the moment."""
+    id: str
+    title: str                       # as the list has it
+    name: str                        # as it stands in the window
+    about: str
+    line: str                        # the first sentence of it
+    rest: str                        # and the others
+    kind: str                        # switch, install, page or run
+    choices: list
+    status: str
+    on: Choice | None = None
+    off: Choice | None = None
+    token: str | None = None         # what its status script said; "" when it failed, None while nobody has asked
+    asked: float = 0
+    busy: str = ""                   # what is said while it runs
+    said: str = ""                   # and afterwards
+    last: Choice | None = None       # what was pressed last
+
+
+@dataclass(eq=False)
+class Section:
+    name: str
+    sign: str
+    groups: list                     # [(heading, [Thing])]
+
+    def things(self):
+        return [thing for _, things in self.groups for thing in things]
+
+
+def plain(value) -> str:
+    text = " ".join(str(value).split()) if isinstance(value, (str, int, float)) and not isinstance(value, bool) else ""
+    for wrong, right in SPELLED.items():
+        text = text.replace(wrong, right)
+    return text
+
+
+def listed(value) -> list[dict]:
+    return [x for x in value if isinstance(x, dict)] if isinstance(value, list) else []
+
+
+def words(text: str) -> list[str]:
+    return re.findall(r"[a-z]+", text.lower())
+
+
+def steps(script: str) -> tuple[str, str, str, tuple | None]:
+    """How a script runs (link, open, quiet, restart, terminal), what runs, whether the terminal waits at the end ("always", or only after an error), and the question before it."""
+    script, box = script.strip(), None
+    if m := BOX.fullmatch(script):
+        answers = [b.rpartition(":")[::2] for b in re.findall(r'--button="([^"]*)"', m[3])]
+        if m[1] == "info" and len(answers) == 1:
+            box = plain_lines(m[2]), "", "Cancel"
+        elif m[1] == "question" and sorted(code for _, code in answers) == ["0", "1"]:
+            box = plain_lines(m[2]), *(next(name for name, code in answers if code == c) for c in "01")
+        script = m[4].strip() if box else script
+    ends = "always" if script.endswith(TAIL) else "error"
+    script = script.removesuffix(TAIL)
+    if m := LINK.fullmatch(script):
+        return "link", m[1], ends, box
+    for how, shape in ("open", OPENS), ("quiet", QUIET), ("restart", RESTART):
+        if shape.fullmatch(script):
+            return how, script, ends, box
+    return "terminal", script, ends, box
+
+
+def plain_lines(text: str) -> str:
+    return "\n".join(plain(line) for line in text.split("\n")).strip()
+
+
+def recipes(root: Path) -> set[str]:
+    """The names that `ujust` knows. The list is the same for every edition of Bazzite, and some of its entries need a recipe that only another edition has."""
+    names = set()
+    for file in [root / "justfile", *root.glob("just/*.just")]:
+        try:
+            names.update(*re.findall(r"(?m)^@?([A-Za-z_][\w-]*)(?!\s*:=)(?: [^\n]*)?:(?!=)|^alias ([\w-]+)", file.read_text(errors="replace")))
+        except OSError:
+            continue
+    return names - {""}
+
+
+def runs(script: str, known: set[str]) -> bool:
+    return bool(script) and (not known or all(name in known for name in re.findall(r"\bujust ([a-z][\w-]*)", script)))
+
+
+def thing(raw: dict, known: set[str]) -> Thing | None:
+    """What an entry of the list is. None when there is nothing in it to press."""
+    title = plain(raw.get("title")) or plain(raw.get("id"))
+    texts = {key: raw[key] if isinstance(raw.get(key), str) else "" for key in ("script", "status_script")}
+    choices = [Choice(plain(o.get("id")), plain(o.get("label")) or plain(o.get("id")), o["script"]) for o in listed(raw.get("options"))
+               if isinstance(o.get("script"), str) and runs(o["script"], known)]
+    choices = [c for c in choices if c.label] or ([Choice(plain(raw.get("id")), title, texts["script"])] if runs(texts["script"], known) and "options" not in raw else [])
+    if not title or not choices:
+        return None
+    status = texts["status_script"] if runs(texts["status_script"], known) else ""
+    about = plain(raw.get("description"))
+    m = re.fullmatch(r"(.*?[^.\s]{2}[.!?]) (?=[^a-z])(.*)", about)
+    line, rest = m.groups() if m else (about, "")
+
+    kind, on, off = "run" if len(choices) == 1 else "page", None, None
+    if len(choices) == 2 and status:
+        yes, no = ([c for c in choices if set(words(c.id)) & way] for way in (ON, OFF))
+        if len(yes) == len(no) == 1 and yes != no:
+            (on,), (off,) = yes, no
+            kind = "install" if "install" in words(on.id) else "switch"
+            first = [words(text)[:1] for text in (title, on.label, off.label)]
+            if first[0] == first[2] != first[1]:
+                on, off = off, on                         # "Disable watchdog recovery": the switch is on when that is off
+    # a switch and a page have the name of the thing, not of the act: "Tailscale", not "Enable Tailscale"
+    name = title if kind == "run" else re.sub(r"^(?:Enable|Toggle|Set ?up|Install|Configure|Manage|Change|Set) (\S)", lambda m: m[1].upper(), title)
+    return Thing(plain(raw.get("id")), title, name, about, line.rstrip(".!"), rest, kind, choices, status, on, off)
+
+
+def sections(data, known: set[str] = frozenset()) -> list[Section]:
+    """The pages of the window. What has a shape that nobody knows is left out."""
+    found, links = [], []
+    for page in listed(data.get("screens") if isinstance(data, dict) else None):
+        things = [t for raw in listed(page.get("actions")) if (t := thing(raw, known))]
+        if page.get("hidden"):                            # the page that greets: of it, the links are the page Help
+            links += [t for t in things if steps(t.choices[0].script)[0] == "link"]
+        elif things:
+            found.append(Section(*SECTIONS.get(plain(page.get("title")), (plain(page.get("title")) or "More", OTHER)), [("", things)]))
+    ours = [t for t in links if LINK.fullmatch(t.choices[0].script.strip())[1].startswith(OURS)]
+    groups = [("TGOS", ours), ("Bazzite, which TGOS is built on", [t for t in links if t not in ours])]
+    return found + ([Section(*HELP, [g for g in groups if g[1]])] if links else [])
+
+
+def current(thing: Thing) -> Choice | None:
+    """The choice that the status script named: by its id, or by the first word of it (Resilio Sync's is "Uninstall Resilio Sync")."""
+    token = SAME.get(thing.token or "", thing.token or "")
+    return next((c for c in thing.choices if c.id.lower() == token), None) or next((c for c in thing.choices if token and c.id.lower().split()[:1] == [token]), None)
+
+
+def answer(code: int, output: bytes) -> str:
+    """What a status script said: its first line, when it is one short word or two."""
+    line = next((x.strip().lower() for x in output.decode(errors="replace").splitlines() if x.strip()), "")
+    return line if code == 0 and re.fullmatch(r"[\w][\w .+-]{0,39}", line) else ""
+
+
+def verb(thing: Thing, choice: Choice) -> str:
+    how = steps(choice.script)[0]
+    if thing.kind == "install":
+        return "Install" if choice is thing.on else "Remove"
+    if how == "terminal" and (m := GETS.search(choice.script)):
+        return "Add" if m[1] else "Install"
+    return {"link": "Open", "open": "Open", "restart": "Restart"}.get(how, "Run")
+
+
+def question(thing: Thing, choice: Choice) -> tuple[str, str, str, str] | None:
+    """What has to be said before a script runs: (heading, text, yes, no). What the list says itself, a loss, a restart, or the rest of what there is to know about a switch."""
+    how, _, _, box = steps(choice.script)
+    first = words(choice.id)[:1]
+    if box:
+        return thing.name, box[0], box[1] or (verb(thing, choice) if thing.kind != "page" else "Open" if how == "open" else "Continue"), box[2]
+    if how == "restart":
+        return "Restart now?", "This PC restarts right away. Save your work first.", "Restart", "Cancel"
+    if first == ["uninstall"]:
+        return f"Remove {thing.name}?", "You can install it again here.", "Remove", "Cancel"
+    if first and first[0] in LOSES:
+        return f"{choice.label}?", thing.about if thing.kind == "run" else "This can't be undone.", "Continue", "Cancel"
+    if thing.kind == "switch" and choice is thing.on and thing.rest:
+        return thing.name, thing.rest, "Turn on", "Cancel"
+    return None
+
+
+def matches(thing: Thing, section: Section, text: str) -> bool:
+    all_of_it = " ".join((section.name, thing.title, thing.name, thing.about, *(c.label for c in thing.choices))).lower()
+    return all(word in all_of_it for word in text.lower().split())
+
+
+def read(file: str):
+    import yaml
+    with open(file, encoding="utf-8") as f:
+        return yaml.load(f, getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+
+
+def unknown(data) -> list[str]:
+    """What the list has and this program does not know: check.py says it when the image is built."""
+    found = []
+
+    def keys(what: str, name: str, value) -> bool:
+        if not isinstance(value, dict):
+            found.append(f"{what} that is no list of names and values: {str(value)[:60]!r}")
+            return False
+        found.extend(f"{what} with {key!r}: {name}" for key in value if key not in KEYS[what])
+        return True
+
+    if not keys("the list", "", data) or not isinstance(data.get("screens"), list):
+        return found or ["no pages"]
+    for page in data["screens"]:
+        if not keys("a page", plain(page.get("title")) if isinstance(page, dict) else "", page):
+            continue
+        if plain(page.get("title")) not in SECTIONS and not page.get("hidden"):
+            found.append(f"a page with a new name: {page.get('title')!r}")
+        for raw in page.get("actions") if isinstance(page.get("actions"), list) else []:
+            name = plain(raw.get("id")) if isinstance(raw, dict) else ""
+            if not keys("an entry", name, raw):
+                continue
+            options = raw.get("options") if isinstance(raw.get("options"), list) else []
+            scripts = [raw.get("script")] + [o.get("script") for o in options if keys("a choice", name, o)]
+            if not thing(raw, set()):
+                found.append(f"an entry with nothing to press: {name}")
+            found += [f"an entry with a box of yad's in another shape: {name}" for s in scripts if isinstance(s, str) and re.search(r"\byad\b", s) and not steps(s)[3]]
+    return found
+
+
+# ---- The window
+if __name__ == "__main__":
+    import gi
+    gi.require_version("Gtk", "4.0")
+    gi.require_version("Adw", "1")
+    from gi.repository import Adw, Gdk, Gio, GLib, GLibUnix, Gtk
+
+BASH = ["bash", "--noprofile", "--norc", "-lc"]
+LIMIT, FRESH = 10, 60                                     # seconds: for the answer of a status script, and before it is asked again
+WAIT_FOR_TERMINAL = 30
+RUNNER = r"""
+exec 9<>"$3" || exit
+echo started >&9
+trap : INT
+bash --noprofile --norc -lc "$1" 9>&-
+code=$?
+echo $code >&9
+exec 9>&-
+case $2:$code in
+  always:0) printf '\nDone. Press Enter to close this window. ' ;;
+  *:0 | *:130 | never:*) exit ;;
+  *) printf "\nIt didn't work (error %s). Press Enter to close this window. " $code ;;
+esac
+read -r _
+"""
+CSS = """
+.skeleton { background-color: var(--border-color); border-radius: 8px; }
+.skeleton.switch { border-radius: 10px; }
+.running { opacity: var(--disabled-opacity); }
+.comes { animation: comes 200ms cubic-bezier(0.33, 1, 0.68, 1); }
+.from-the-side { animation: from-the-side 200ms cubic-bezier(0.33, 1, 0.68, 1); }
+@keyframes comes { from { opacity: 0; transform: translateY(10px); } }
+@keyframes from-the-side { from { opacity: 0; transform: translateX(24px); } }
+"""
+
+
+def box(vertical=False, spacing=0, children=(), **more):
+    made = Gtk.Box(orientation=Gtk.Orientation.VERTICAL if vertical else Gtk.Orientation.HORIZONTAL, spacing=spacing, **more)
+    for child in children:
+        made.append(child)
+    return made
+
+
+def label(text, *classes, **more):
+    return Gtk.Label(label=text, xalign=0, css_classes=list(classes), **more)
+
+
+def window_buttons(side, **more):
+    """Those that the settings put on this side, without the picture of the program that KDE's settings ask for."""
+    layout = re.sub(r"\b(?:icon|menu)\b,?", "", Gtk.Settings.get_default().get_property("gtk-decoration-layout") or ":minimize,maximize,close")
+    return Gtk.WindowControls(side=side, decoration_layout=layout, **more)
+
+
+def named(widget, name, about=""):
+    """What a screen reader says."""
+    widget.update_property([Gtk.AccessibleProperty.LABEL, Gtk.AccessibleProperty.DESCRIPTION], [name, about])
+    return widget
+
+
+def watch(process, done):
+    """Calls done(exit code) when PROCESS has ended. Nothing waits for it."""
+    fd = os.pidfd_open(process.pid)
+
+    def ended(*_):
+        os.close(fd)
+        done(process.wait())
+        return False
+    GLibUnix.fd_add_full(GLib.PRIORITY_DEFAULT, fd, GLib.IOCondition.IN, ended)
+
+
+class Row:
+    """A line of a page: the name, one sentence, and the one control."""
+
+    def __init__(self, portal, thing):
+        self.portal, self.thing = portal, thing
+        self.row = Adw.ActionRow(use_markup=False, subtitle_lines=2, focusable=False)
+        self.row.set_title(thing.name)
+        self.row.set_tooltip_text(thing.about if thing.rest else None)
+        self.row.connect("activated", lambda _: portal.open_page(thing))
+        self.value = label("", "dimmed", visible=False)
+        self.place = Gtk.Stack(valign=Gtk.Align.CENTER, halign=Gtk.Align.END)
+        self.arrow = Gtk.Image(icon_name="go-next-symbolic", css_classes=["dimmed"], halign=Gtk.Align.END)
+        self.place.add_named(self.arrow, "arrow")
+        self.control = None
+        if thing.kind == "switch":
+            self.control = Gtk.Switch(halign=Gtk.Align.END, valign=Gtk.Align.CENTER)
+            self.control.connect("state-set", self.switched)
+            named(self.control, thing.name, thing.about)
+        elif thing.kind != "page":
+            self.word, self.spinner = Gtk.Label(), Adw.Spinner()
+            self.inside = Gtk.Stack()
+            self.inside.add_child(self.word)
+            self.inside.add_child(self.spinner)
+            self.control = Gtk.Button(child=self.inside)
+            self.control.connect("clicked", self.pressed)
+            portal.buttons.add_widget(self.control)
+        if self.control:
+            self.place.add_named(self.control, "control")
+            wait = Gtk.Box(css_classes=["skeleton", "switch"] if thing.kind == "switch" else ["skeleton"])
+            if thing.kind == "switch":
+                wait.set_halign(Gtk.Align.END)
+                wait.set_valign(Gtk.Align.CENTER)
+                wait.set_size_request(34, 20)
+            self.place.add_named(wait, "wait")
+        self.row.add_suffix(self.value)
+        self.row.add_suffix(self.place)
+        self.update()
+
+    def target(self):
+        """What the keyboard goes to."""
+        return self.row if self.row.get_activatable() else self.control
+
+    def pressed(self, *_):
+        if not self.thing.busy:
+            self.portal.press(self.thing, self.next)
+
+    def switched(self, _switch, wanted):
+        if self.thing.busy:
+            self.update()
+        else:
+            self.portal.press(self.thing, self.thing.on if wanted else self.thing.off)
+        return True
+
+    def update(self):
+        thing, now = self.thing, current(self.thing)
+        text = thing.busy or thing.said or thing.line
+        if text != self.row.get_subtitle():
+            if thing.busy:
+                self.row.set_size_request(-1, self.row.get_height())          # a shorter text does not pull the lines below up
+            self.row.set_subtitle(text)
+        known = thing.token is not None or not thing.status
+        shows = "arrow" if thing.kind == "page" or (thing.kind in ("switch", "install") and known and not now and not thing.busy) else "control" if known or thing.busy else "wait"
+        if thing.kind in ("page", "run"):
+            shows = "arrow" if thing.kind == "page" else "control"
+            word = STATES.get(SAME.get(thing.token or "", thing.token or ""), "")
+            self.value.set_label(word)
+            self.value.set_visible(bool(word))
+        self.place.set_visible_child_name(shows)
+        self.row.set_activatable(shows == "arrow")
+        self.row.set_focusable(shows == "arrow")
+        if thing.kind == "switch":
+            on = (thing.last is thing.on) if thing.busy else (now is thing.on)
+            self.control.handler_block_by_func(self.switched)
+            self.control.set_active(on)
+            self.control.set_state(on)
+            self.control.handler_unblock_by_func(self.switched)
+            self.control.set_can_target(not thing.busy)
+            (self.control.add_css_class if thing.busy else self.control.remove_css_class)("running")
+        elif self.control:
+            self.next = thing.last if thing.busy else thing.off if thing.on and now is thing.on else thing.on or thing.choices[0]
+            word = verb(thing, self.next)
+            self.word.set_label(word)
+            self.inside.set_visible_child(self.spinner if thing.busy else self.word)
+            self.control.set_can_target(not thing.busy)
+            (self.control.add_css_class if word == "Remove" else self.control.remove_css_class)("flat")
+            named(self.control, f"{word} {thing.name}" if thing.kind == "install" else f"{word}: {thing.name}", thing.about)
+        if shows == "arrow":
+            named(self.row, thing.name, " ".join(filter(None, (self.value.get_label(), thing.about))))
+
+
+class Choices:
+    """The page behind a line: every choice, with a tick on the one that is set."""
+
+    def __init__(self, portal, thing):
+        self.thing, self.rows = thing, []
+        self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        for choice in thing.choices:
+            row = Adw.ActionRow(use_markup=False, activatable=True)
+            row.set_title(choice.label)
+            row.connect("activated", lambda _, choice=choice: thing.busy or portal.press(thing, choice))
+            mark = Gtk.Stack(valign=Gtk.Align.CENTER)
+            for name, sign in ("none", Gtk.Box()), ("set", Gtk.Image(icon_name="object-select-symbolic")), ("busy", Adw.Spinner()):
+                mark.add_named(sign, name)
+            row.add_suffix(mark)
+            self.list.append(row)
+            self.rows.append((choice, row, mark))
+        self.about = label(thing.about, "dimmed", wrap=True, visible=bool(thing.about))
+        self.state = label(" ", "dimmed", wrap=True)
+        self.update()
+
+    def update(self):
+        thing, now = self.thing, current(self.thing)
+        for choice, row, mark in self.rows:
+            gone = choice is now and words(choice.id)[:1] == ["uninstall"]           # nothing is there that could be removed
+            shows = "busy" if thing.busy and choice is thing.last else "set" if choice is now and not gone else "none"
+            mark.set_visible_child_name(shows)
+            row.set_sensitive(not gone)
+            named(row, choice.label, {"busy": thing.busy, "set": "This is set"}.get(shows, ""))
+        self.state.set_label(thing.busy or thing.said or ("The setting can't be read, so none of these has a tick" if thing.status and thing.token == "" else " "))
+
+
+class Portal:
+    def __init__(self, app, file):
+        self.app, self.rows, self.choices, self.queue, self.asking = app, [], None, [], {}
+        self.shown, self.text, self.pause = 0, "", 0
+        provider = Gtk.CssProvider()
+        provider.load_from_string(CSS)
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self.window = Adw.ApplicationWindow(application=app, title=NAME, icon_name=APP, default_width=960, default_height=680, width_request=360, height_request=360)
+        self.window.connect("close-request", self.closing)
+        try:
+            self.sections, trouble = sections(read(file), recipes(Path(RECIPES))), "It holds no pages."
+        except Exception as error:                        # YAML's errors have no class of their own that is known without the module
+            self.sections, trouble = [], " ".join(str(error).split())
+        if self.sections:
+            self.build()
+        else:
+            print(f"setup-portal: {file}: {trouble}", file=sys.stderr)
+            self.nothing(file, trouble)
+
+    def nothing(self, file, trouble):
+        """Without the list there is nothing to choose from."""
+        page = Adw.StatusPage(icon_name="dialog-warning-symbolic", title="The list of actions can't be read", vexpand=True,
+                              description=GLib.markup_escape_text(f"Restart this PC to finish an update that is under way, then open {NAME} again.\n\n{file}\n{trouble[:300]}"))
+        view = Adw.ToolbarView(content=page)
+        view.add_top_bar(Adw.HeaderBar(show_title=False))
+        self.window.set_content(view)
+
+    def build(self):
+        self.search = Gtk.SearchEntry(placeholder_text="Search", hexpand=True)
+        named(self.search, "Search all sections")
+        self.search.set_key_capture_widget(self.window)
+        self.search.connect("search-changed", self.searched)
+        self.search.connect("stop-search", lambda _: self.search.set_text(""))
+        self.side = Adw.Sidebar()
+        part = Adw.SidebarSection()
+        for section in self.sections:
+            part.append(Adw.SidebarItem(title=section.name, icon_name=section.sign))
+        self.side.append(part)
+        self.side.connect("activated", self.chosen)
+        self.side.connect("notify::selected", lambda *_: self.chosen(self.side, self.side.get_selected()))
+        left = Adw.ToolbarView(content=self.side)
+        left.add_top_bar(Gtk.WindowHandle(child=box(spacing=8, margin_top=8, margin_bottom=8, margin_start=8, margin_end=8,
+                                                    children=[window_buttons(Gtk.PackType.START), self.search])))
+        self.pages = Adw.NavigationView(animate_transitions=False)
+        self.pages.connect("popped", self.back)
+        self.split = Adw.NavigationSplitView(min_sidebar_width=208, max_sidebar_width=240, sidebar=Adw.NavigationPage(title=NAME, child=left),
+                                             content=Adw.NavigationPage(title=NAME, child=self.pages))
+        self.window.set_content(self.split)
+        narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 620sp"))
+        narrow.add_setter(self.split, "collapsed", True)
+        narrow.add_setter(self.side, "mode", Adw.SidebarMode.PAGE)
+        self.window.add_breakpoint(narrow)
+        find = Gtk.ShortcutController(scope=Gtk.ShortcutScope.GLOBAL)
+        find.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("<Control>f"), Gtk.CallbackAction.new(lambda *_: self.search.grab_focus())))
+        find.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("<Control>w"), Gtk.CallbackAction.new(lambda *_: self.window.close() or True)))
+        self.window.add_controller(find)
+        self.show(0)
+
+    # ---- pages
+    def page(self, name, parts, motion):
+        """A page with its name on the line of the window's buttons. Name and cards share one column, so they stay in line in a wide window too."""
+        back = Gtk.Button(icon_name="go-previous-symbolic", css_classes=["flat"], tooltip_text="Back", margin_end=6)
+        if motion == "from-the-side":
+            back.connect("clicked", lambda _: self.pages.pop())
+        else:
+            back.connect("clicked", lambda _: self.split.set_show_content(False))
+            self.split.bind_property("collapsed", back, "visible", 2)                  # 2: also now
+        title = box(margin_start=24, margin_end=24, height_request=48, children=[back, label(name, "title-2", hexpand=True, ellipsize=3, margin_end=88)])
+        back.set_valign(Gtk.Align.CENTER)
+        bar = Gtk.Overlay(child=Adw.Clamp(maximum_size=928, tightening_threshold=928, child=title))
+        bar.add_overlay(window_buttons(Gtk.PackType.END, halign=Gtk.Align.END, valign=Gtk.Align.CENTER, margin_end=8))
+        column = box(vertical=True, spacing=16, margin_top=8, margin_bottom=24, margin_start=24, margin_end=24, children=parts, css_classes=[motion] if motion else [])
+        view = Adw.ToolbarView(content=Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, child=Adw.Clamp(maximum_size=928, tightening_threshold=928, child=column)))
+        view.add_top_bar(Gtk.WindowHandle(child=bar))
+        keys = Gtk.EventControllerKey()
+        keys.connect("key-pressed", self.arrows)
+        column.add_controller(keys)
+        return Adw.NavigationPage(title=name, child=view)
+
+    def fill(self, name, groups, motion):
+        """Shows groups of things as the page beside the list, each group in a card."""
+        for row in self.rows:
+            if not row.thing.busy:
+                row.thing.said = ""                       # it was read
+        self.rows, self.choices, parts = [], None, []
+        self.buttons = Gtk.SizeGroup(mode=Gtk.SizeGroupMode.HORIZONTAL)
+        for heading, things in groups:
+            card = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"], valign=Gtk.Align.START)
+            for thing in things:
+                self.rows.append(Row(self, thing))
+                card.append(self.rows[-1].row)
+            parts.append(box(vertical=True, spacing=8, children=[label(heading, "heading"), card]) if heading else card)
+        if not parts:
+            parts = [label("Nothing here has these words. Programs are in the Store.", "dimmed", wrap=True)]
+        self.pages.replace([self.page(name, parts, motion)])
+        self.ask([row.thing for row in self.rows])
+
+    def show(self, number):
+        self.shown = number
+        self.side.set_selected(number)
+        self.fill(self.sections[number].name, self.sections[number].groups, "comes")
+
+    def chosen(self, _side, number):
+        if number < len(self.sections):                   # none is chosen while a search is shown
+            if number != self.shown or self.text or self.choices:
+                self.shown, self.text = number, ""
+                self.search.set_text("")
+                self.show(number)
+            self.split.set_show_content(True)
+
+    def searched(self, _entry):
+        text = self.search.get_text().strip()
+        if text == self.text:
+            return
+        before, self.text = self.text, text
+        if not text:
+            self.show(self.shown)
+            return
+        self.side.set_selected(Gtk.INVALID_LIST_POSITION)
+        found = [(s.name, [t for t in s.things() if matches(t, s, text)]) for s in self.sections]
+        self.fill("Search", [group for group in found if group[1]], "" if before else "comes")
+        self.split.set_show_content(True)
+
+    def open_page(self, thing):
+        if thing.token == "":
+            self.ask([thing], again=True)
+        self.choices = Choices(self, thing)
+        self.pages.push(self.page(thing.name, [self.choices.about, self.choices.list, self.choices.state], "from-the-side"))
+        self.choices.rows[0][1].grab_focus()
+
+    def back(self, *_):
+        self.choices = None
+
+    def go_to(self, name):
+        """Opens the page with the entry of this id and puts the keyboard on it. KDE's search starts the program with it."""
+        for number, section in enumerate(self.sections):
+            for thing in section.things():
+                if thing.id == name:
+                    self.search.set_text("")
+                    self.text = ""
+                    self.show(number)
+                    row = next(r for r in self.rows if r.thing is thing)
+                    self.window.set_focus_visible(True)
+                    GLib.idle_add(lambda: row.target().grab_focus() and False)
+                    return
+
+    def arrows(self, _keys, key, _code, _state):
+        """Up and down lead from control to control. Lines without anything to press on them are left out by the arrow keys of a list."""
+        step = {Gdk.KEY_Up: -1, Gdk.KEY_Down: 1}.get(key)
+        focus = self.window.get_focus()
+        here = next((n for n, row in enumerate(self.rows) if focus and (focus is row.row or focus.is_ancestor(row.row))), None)
+        if not step or here is None or self.choices:
+            return False
+        for row in self.rows[here + step::step] if here + step >= 0 else []:
+            if row.target().grab_focus():
+                return True
+        return False
+
+    # ---- what is on, and what is there
+    def update(self, thing):
+        for view in [*self.rows, self.choices]:
+            if view and view.thing is thing:
+                view.update()
+
+    def ask(self, things, again=False):
+        """Has the status scripts of THINGS run. What still waits for another page is dropped."""
+        now = time.monotonic()
+        self.queue = [t for t in things if t.status and t not in self.asking and not t.busy and (again or t.token is None or now - t.asked > FRESH)]
+        self.ask_next()
+
+    def ask_next(self):
+        while self.queue and len(self.asking) < 2:
+            thing = self.queue.pop(0)
+            out = tempfile.TemporaryFile()
+            try:
+                process = subprocess.Popen([*BASH, thing.status], stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.DEVNULL, start_new_session=True)
+            except OSError:
+                self.answered(thing, 1, out)
+                continue
+            late = GLib.timeout_add_seconds(LIMIT, self.stop, process.pid)
+            self.asking[thing] = process.pid, late
+            watch(process, lambda code, thing=thing, out=out: self.answered(thing, code, out))
+
+    def stop(self, group):
+        """Ends a status script with everything it has started."""
+        try:
+            os.killpg(group, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        return GLib.SOURCE_CONTINUE                       # answered() takes the clock away
+
+    def answered(self, thing, code, out):
+        _, late = self.asking.pop(thing, (0, 0))
+        if late:
+            GLib.source_remove(late)
+        with out:
+            out.seek(0)
+            thing.token, thing.asked = answer(code, out.read(4096)), time.monotonic()
+        if thing.said == "Done" and thing.on and thing.last in (thing.on, thing.off) and thing.token and current(thing) is not thing.last:
+            thing.said = "It ran, and the setting is as before. Some changes need a restart."
+        self.update(thing)
+        self.ask_next()
+
+    # ---- running something
+    def press(self, thing, choice):
+        ask = question(thing, choice)
+        if not ask:
+            self.start(thing, choice)
+            return
+        heading, text, yes, no = ask
+        dialog = Adw.AlertDialog(heading=heading, body=text, default_response="yes", close_response="no")
+        dialog.add_response("no", no)
+        dialog.add_response("yes", yes)
+        loses = words(choice.id)[:1] and words(choice.id)[0] in LOSES
+        dialog.set_response_appearance("yes", Adw.ResponseAppearance.DESTRUCTIVE if loses else Adw.ResponseAppearance.SUGGESTED)
+        dialog.connect("response", lambda _, answer: self.start(thing, choice) if answer == "yes" else self.update(thing))
+        dialog.present(self.window)
+
+    def start(self, thing, choice):
+        how, command, ends, _ = steps(choice.script)
+        if how == "quiet" and thing.last is choice and thing.said.startswith("It didn't work"):
+            how, command = "terminal", QUIET.fullmatch(command)[1]                    # it is asked for a second time: now with what it says
+        thing.last, thing.said = choice, ""
+        if how == "link":
+            Gio.AppInfo.launch_default_for_uri_async(command, Gdk.Display.get_default().get_app_launch_context(), None, self.link_opened, (thing, command))
+            return
+        thing.busy = {"open": "Opening", "restart": "Restarting", "terminal": "Running in the terminal"}.get(how, "Working")
+        self.update(thing)
+        if how == "terminal":
+            self.in_terminal(thing, command, "never" if thing.id in NO_ERROR else ends)
+            return
+        try:
+            process = subprocess.Popen([*BASH, command], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        except OSError:
+            self.ended(thing, 127)
+            return
+        watch(process, lambda code: self.ended(thing, code))
+        if how == "open":
+            GLib.timeout_add(2500, lambda: self.ended(thing, 0))                       # the script lasts as long as the program that it opened
+
+    def link_opened(self, _app, result, thing_and_link):
+        thing, link = thing_and_link
+        try:
+            Gio.AppInfo.launch_default_for_uri_finish(result)
+        except GLib.Error:
+            thing.said = f"No program for links opened. The address is {link}"
+            self.update(thing)
+
+    def in_terminal(self, thing, command, ends):
+        """RUNNER says "started" and the exit code through the pipe. It closes it when it ends, also when somebody closes its window."""
+        folder = tempfile.mkdtemp(prefix="setup-portal-", dir=os.environ.get("XDG_RUNTIME_DIR"))
+        os.mkfifo(pipe := f"{folder}/pipe", 0o600)
+        fd = os.open(pipe, os.O_RDONLY | os.O_NONBLOCK)
+        said, clocks = [b""], []
+
+        def finish(code):
+            for source in clocks:
+                GLib.source_remove(source)
+            os.close(fd)
+            for what in (os.unlink, pipe), (os.rmdir, folder):
+                try:
+                    what[0](what[1])
+                except OSError:
+                    pass
+            self.no_terminal(thing, command) if code == "no terminal" else self.ended(thing, code)
+
+        def news(*_):
+            said[0] += (some := os.read(fd, 200))
+            lines = said[0].split(b"\n")
+            if b"started" in lines and len(clocks) == 2:
+                GLib.source_remove(clocks.pop())
+            if len(lines) > 2 or not some:
+                clocks.pop(0)                             # this one ends by itself
+                finish(int(lines[1]) if len(lines) > 2 else "stopped")
+                return False
+            return True
+
+        def none():
+            clocks.pop()
+            finish("no terminal")
+            return False
+
+        clocks.append(GLibUnix.fd_add_full(GLib.PRIORITY_DEFAULT, fd, GLib.IOCondition.IN | GLib.IOCondition.HUP, news))
+        clocks.append(GLib.timeout_add_seconds(WAIT_FOR_TERMINAL, none))
+        try:
+            process = subprocess.Popen(["xdg-terminal-exec", f"--title={thing.name}", "--", *BASH, RUNNER, NAME, command, ends, pipe], stdin=subprocess.DEVNULL, start_new_session=True)
+        except OSError:
+            none()
+            return
+        watch(process, lambda code: none() if code and len(clocks) == 2 else None)
+
+    def no_terminal(self, thing, command):
+        thing.busy, thing.said = "", "No terminal opened, so nothing ran"
+        self.update(thing)
+        dialog = Adw.AlertDialog(heading="No terminal opened", body=f"Nothing ran. You can run it yourself:\n\n{command}", default_response="copy", close_response="close")
+        dialog.add_response("close", "Close")
+        dialog.add_response("copy", "Copy")
+        dialog.connect("response", lambda _, answer: answer == "copy" and self.window.get_clipboard().set(command))
+        dialog.present(self.window)
+
+    def ended(self, thing, code):
+        """The result stands in the line until the page is left. What is on now is asked again."""
+        if not thing.busy:
+            return False                                  # a program that was opened has been closed again
+        quiet = thing.busy == "Working"
+        thing.busy = ""
+        if code in ("stopped", 130, -signal.SIGINT):
+            thing.said = "Stopped before it was done"
+        elif code and thing.id not in NO_ERROR:
+            thing.said = "It didn't work. Press again to see why in the terminal." if quiet else "It didn't work. The terminal says why."
+        else:
+            thing.said = "" if thing.id in NO_ERROR else "Done"
+        self.update(thing)
+        if not self.window.get_visible() and not self.busy():
+            self.window.destroy()
+        elif thing.status:
+            self.queue = [t for t in self.queue if t is not thing]
+            self.ask([thing, *self.queue], again=True)
+        self.window.get_visible() and thing.said and self.window.announce(f"{thing.name}: {thing.said}", Gtk.AccessibleAnnouncementPriority.MEDIUM)
+        return False
+
+    def busy(self):
+        return any(thing.busy for section in self.sections for thing in section.things())
+
+    def closing(self, _window):
+        """A script goes on in its terminal without this window. The program stays until it has ended, so that a window that is opened meanwhile still shows it."""
+        if self.busy():
+            self.window.set_visible(False)
+            return True
+        for process, _ in self.asking.values():
+            self.stop(process)
+        self.queue = []
+        return False
+
+
+def main():
+    say = argparse.ArgumentParser(prog="setup-portal", description="Programs, settings and repairs for this PC.")
+    say.add_argument("file", nargs="?", default=LIST, help=f"the list to show (default: {LIST})")
+    say.add_argument("--action-id", metavar="ID", help="show the entry with this id")
+    say.parse_args()
+    app = Adw.Application(application_id=APP, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+    window = []
+
+    def command_line(_app, line):
+        """Also what a second start says to the program that runs already."""
+        wanted, _ = say.parse_known_args(line.get_arguments()[1:])
+        if not window:
+            window.append(Portal(app, wanted.file))
+        window[0].window.present()
+        if wanted.action_id:
+            window[0].go_to(wanted.action_id)
+        return 0
+
+    app.connect("command-line", command_line)
+    return app.run(sys.argv)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
