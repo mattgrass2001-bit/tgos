@@ -7374,7 +7374,7 @@ def the_sound_devices_go(v: Edge):
 
 
 # --- the console mode ------------------------------------------------------------------------------------------------------------------------
-ITS_FILES = "reader.py", "controller.py", "game.py", "game.qml", "launcher.sh"          # lab/console/
+ITS_FILES = "reader.py", "controller.py", "game.py", "game.qml", "launcher.sh", "monkey.qml"          # lab/console/
 A_STEAM_GAME = '"AppState"\n{\n "appid" "%d"\n "name" "%s"\n "StateFlags" "4"\n "LastPlayed" "%d"\n "SizeOnDisk" "5000000000"\n}\n'
 STEAMS_FOLDER = '"libraryfolders"\n{\n "0"\n {\n  "path" "~/.local/share/Steam"\n }\n}\n'
 THE_GAMES = (1145360, "Hades"), (400, "Portal"), (504230, "Celeste")                     # the last one played first
@@ -7449,8 +7449,8 @@ class Couch:
 
 def the_games_life(v: Edge) -> tuple[int, bool]:
     """How many pictures the made-up game has drawn, and whether it is in front."""
-    said = v.answer("journalctl --user -b -o cat --no-pager | grep 'lab game drawn' | tail -1").split()
-    return (int(said[-3]), said[-1] == "front") if len(said) > 4 else (0, False)
+    said = re.search(r"lab game drawn (\d+) (front|behind)", v.answer("journalctl --user -b -o cat --no-pager | grep 'lab game drawn' | tail -1"))
+    return (int(said[1]), said[2] == "front") if said else (0, False)
 
 
 def not_ours(v: Edge, pattern: str, what: str) -> None:
@@ -7461,11 +7461,8 @@ def not_ours(v: Edge, pattern: str, what: str) -> None:
     v.r.check(len(chain.splitlines()) > 2 and not re.search(r"tgos-console|LD_|VK_|SDL_|SteamDeck", chain), f"{what} belongs to the person's own systemd, and nothing of the console mode is in it")
 
 
-@case("D-450", 45)
-def the_console_mode_with_a_controller(v: Edge):
-    """The console mode on the installed system, from the start menu to the way back to the desktop: a made-up controller, made-up Steam games that a stand-in for Steam opens, the menu over a running game, every page of the
-    settings with the system's own services behind it, a Wi-Fi network with a wrong and a right password, a resolution that nobody confirms, the lock screen, and opening after signing in. KWin draws with the processor here,
-    so this says nothing about speed. No real controller, TV, launcher or game takes part."""
+def signed_in_with_games(v: Edge) -> tuple[Couch, str]:
+    """The desktop of a person with three made-up Steam games, whose Steam is lab/console/launcher.sh, and a TV of 1920x1080. Also what the PC was started with."""
     v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
           "mkdir -p ~/.config/environment.d ~/.local/share/applications; printf 'KWIN_COMPOSE=O2\\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\\nQT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\\n' > ~/.config/environment.d/lab.conf; "
           "mkdir -p ~/.local/share/Steam/steamapps; "
@@ -7476,14 +7473,27 @@ def the_console_mode_with_a_controller(v: Edge):
     couch = Couch(v)
     v.off()
     hardware = f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE} -audiodev none,id=snd -device usb-audio,audiodev=snd"
-    v.start(hardware)
-    monitor = Monitor(v.dir / "run/vnc.sock")
-    monitor.size(1920, 1080)
-    wait(20)
-    type_the_password(v)
+    at_the_tv(v, hardware, 1920, 1080)
     v.r.check(len(desktops_of(v, "tgos")) == 1, "the desktop is open")
     wait(20)
     couch.plug_in()
+    return couch, hardware
+
+
+def at_the_tv(v: Edge, hardware: str, width: int, height: int) -> None:
+    v.start(hardware)
+    v.monitor = Monitor(v.dir / "run/vnc.sock")
+    v.monitor.size(width, height)
+    wait(20)
+    type_the_password(v)
+
+
+@case("D-450", 45)
+def the_console_mode_with_a_controller(v: Edge):
+    """The console mode on the installed system, from the start menu to the way back to the desktop: a made-up controller, made-up Steam games that a stand-in for Steam opens, the menu over a running game, every page of the
+    settings with the system's own services behind it, a Wi-Fi network with a wrong and a right password, a resolution that nobody confirms, the lock screen, and opening after signing in. KWin draws with the processor here,
+    so this says nothing about speed. No real controller, TV, launcher or game takes part."""
+    couch, hardware = signed_in_with_games(v)
     router = v.answer(f"echo {base64.b64encode(A_ROUTER.encode()).decode()} | base64 -d | sudo bash -s {PASSWORD} 2>&1 | tail -30")
     has_wifi = router.endswith("active\nactive")
     v.r.check(has_wifi, "a made-up router is in the air" + ("" if has_wifi else f":\n{router}"))
@@ -7515,7 +7525,8 @@ def the_console_mode_with_a_controller(v: Edge):
     v.picture("console-05-game")
     drawn, front = the_games_life(v)
     v.r.check(front, f"the game has opened and is in front ({drawn} pictures)")
-    v.r.check(v.answer("cat ~/lab-console/asked") == "steam://rungameid/1145360", "its launcher was asked by the address, once: " + v.answer("cat ~/lab-console/asked"))
+    asked = v.answer("cat ~/lab-console/asked")
+    v.r.check(asked == "steam://rungameid/1145360", f"its launcher was asked by the address, once: {asked}")
     not_ours(v, "[g]ame.py steam_app_", "the game")
 
     couch.press("center", 3)
@@ -7570,15 +7581,31 @@ def the_console_mode_with_a_controller(v: Edge):
 
     v.r.check(v.answer("cat ~/.config/autostart/org.tgos.Console.desktop | grep -c ^Exec=tgos-console$") == "1", "it is to open after signing in")
     v.off()
-    v.start(hardware)
-    monitor = Monitor(v.dir / "run/vnc.sock")
-    monitor.size(3840, 2160)
-    wait(20)
-    type_the_password(v)
+    at_the_tv(v, hardware, 3840, 2160)
     desktops_of(v, "tgos")
     wait(25)
     v.picture("console-23-after-signing-in")
     v.r.check(bool(v.answer(THE_CONSOLE)) and couch.at() == "Hades", f"after signing in the console mode is there, on a screen of 3840x2160: {couch.at()!r}")
+    fell = v.answer("coredumpctl -q --no-pager list 2>/dev/null | grep -E 'console|python|kwin|plasma' || true")
+    v.r.check(not fell, "nothing has crashed" + (f":\n{fell}" if fell else ""))
+    v.verdict()
+
+
+@case("D-451", 20)
+def random_presses_in_the_console_mode(v: Edge):
+    """Thousands of presses at random in the console mode of an installed PC, with the system's own services behind every page. It must never be in a state that nobody should get into, say an error, crash or get slower, and
+    B must lead home from wherever it ends. It changes the resolution, forgets networks and opens launchers as it goes; only the ways that switch the PC off are taken away."""
+    signed_in_with_games(v)
+    for seed in (1, 2, 3):
+        v.answer(f"systemd-run --user -q --wait --collect --unit=lab-monkey-{seed} -p RuntimeMaxSec={round(420 * SLOWER)} -E TGOS_CONSOLE_SCREENS=$HOME/lab-console/monkey.qml tgos-console seed={seed} steps=4000 || true", 600)
+        said = v.answer(f"journalctl --user -b -o cat --no-pager -u lab-monkey-{seed} | sort | uniq -c | sort -rn | head -40")
+        end = re.search(r"END (\d+) presses, B (\d+) times, (\S+) (\S+)", said)
+        v.r.check(bool(end) and end[3] + end[4] == "home-", f"presses in the order {seed}: " + (f"{end[1]}, and then B {end[2]} times leads home" if end else f"it did not get to the end:\n{said}"))
+        wrong = [x for x in said.splitlines() if re.search(r"BAD|TypeError|ReferenceError|undefined|binding loop|Unable to assign", x)]
+        v.r.check(not wrong, "no state that nobody should get into, and no error" + "".join("\n" + x for x in wrong[:10]))
+        v.picture(f"console-30-after-the-presses-{seed}")
+        v.out("pkill -f '[g]ame.py steam_app_'; pkill -f '[/]usr/bin/lutris'; kscreen-doctor output.1.mode.1920x1080@60 >/dev/null 2>&1")
+        wait(3)
     fell = v.answer("coredumpctl -q --no-pager list 2>/dev/null | grep -E 'console|python|kwin|plasma' || true")
     v.r.check(not fell, "nothing has crashed" + (f":\n{fell}" if fell else ""))
     v.verdict()
@@ -7619,7 +7646,8 @@ def the_settings_of_the_console_mode(v: Edge, couch: Couch, has_wifi: bool) -> N
         if not (couch.choose("Resolution", "u", 2) and couch.choose("1280 × 720", "d", 5)):
             break
         v.picture(f"console-15-can-you-see-this-{'kept' if kept else 'left alone'}".replace(" ", "-"))
-        v.r.check(v.answer(now).startswith("1280x720"), f"the picture is 1280 by 720: {v.answer(now)}")
+        small = v.answer(now)
+        v.r.check(small.startswith("1280x720"), f"the picture is 1280 by 720: {small}")
         if kept:
             couch.choose("Keep it", "r", 3)
         wait(18)

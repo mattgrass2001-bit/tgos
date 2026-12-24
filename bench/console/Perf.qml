@@ -15,7 +15,13 @@ Main {
         ["library: next tab", () => go(1, 0)], ["library: next tab again", () => go(1, 0)], ["library: last tab", () => go(1, 0)], ["library: back to all", () => { go(-1, 0); go(-1, 0); go(-1, 0) }],
         ["game page: finger down", () => { go(0, 1); go(1, 0) }], ["game page: open", more], ["game page: next button", () => go(1, 0)], ["game page: close", back],
         ["menu: open", center], ["menu: down", () => go(0, 1)], ["menu: next row", () => go(0, 1)], ["menu: close", back],
-        ["power: open", () => { over = "power" }], ["power: next", () => go(1, 0)], ["power: close", () => { over = "" }], ["home: come back", back]]
+        ["power: open", () => { over = "power" }], ["power: next", () => go(1, 0)], ["power: close", () => { over = "" }], ["home: come back", back],
+        ["notice: comes", () => asks.say("Connected to the lab", "wifi")], ["settings: open", () => choose("settings")], ["settings: Bluetooth", () => go(0, 1)], ["settings: Sound", () => go(0, 1)], ["settings: TV and picture", () => go(0, 1)], ["settings: Updates", () => go(0, 1)],
+        ["settings: Security", () => go(0, 1)], ["settings: Console mode", () => go(0, 1)], ["settings: into the page", () => go(1, 0)], ["settings: next line", () => go(0, 1)], ["settings: out of it", back], ["settings: run back up", () => go(0, -1), 6],
+        ["list: open", () => asks.choose("Resolution", sizes)], ["list: next", () => go(0, 1)], ["list: run down", () => go(0, 1), 12], ["list: close", back],
+        ["typing: open", () => asks.type({ title: "Password for the lab", secret: true, least: 8, most: 64 }, () => { })], ["typing: next key", () => go(1, 0)], ["typing: run along", () => go(1, 0), 8], ["typing: a letter", tap], ["typing: a space", more], ["typing: close", back],
+        ["settings: close", back]]
+    readonly property var sizes: Array.from({ length: 16 }, (_, i) => ({ text: `${1280 + 160 * i} × ${720 + 90 * i}`, marked: i === 7, what: () => { } }))
 
     function next(): void {
         dot.on = false;

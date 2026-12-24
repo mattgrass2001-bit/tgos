@@ -12,5 +12,5 @@ Window {
     Rectangle { width: parent.width / 5; height: parent.height; color: "#f0a35c"; NumberAnimation on x { from: 0; to: 1500; duration: 3000; loops: Animation.Infinite } }
     Text { anchors.centerIn: parent; text: "LAB GAME"; color: "white"; font { pixelSize: 120; bold: true } }
     FrameAnimation { running: true; onTriggered: game.drawn++ }
-    Timer { interval: 1000; repeat: true; running: true; onTriggered: console.warn("lab game drawn", game.drawn, game.active ? "in front" : "behind") }
+    Timer { interval: 1000; repeat: true; running: true; onTriggered: console.warn("lab game drawn", game.drawn, game.active ? "front" : "behind") }
 }

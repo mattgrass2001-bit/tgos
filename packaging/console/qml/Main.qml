@@ -13,7 +13,7 @@ Window {
     property var running: null           // the game that was started last and has not closed; without KDE's list of windows it stays null, because nobody could say when it closed
     property real since: 0
     property bool visiting: false        // the center button brought us here from the game, so closing the menu leads back to it
-    property bool trial: false           // for the tests: the way to the desktop does not end the program
+    property bool trial: false           // for the tests: the way to the desktop does not end the program, and the power stays on
     property var wanted: null            // the game to start once the running one is quit
     readonly property var top: ({ menu: menu, power: power, change: change, quit: change, choice: choice, typing: typing, keep: keep }[over] ?? { library: library, game: game, starting: starting, settings: settings }[page] ?? home)
 
@@ -85,15 +85,17 @@ Window {
         if (next) { play(next) } else { read() }
     }
     function choose(what: string): void {
+        const pc = trial ? null : session.item;
         const act = {
             close: () => { if (running) { front() } else { over = "" } }, cancel: back,
             home: () => { over = ""; visiting = false; page = "home" }, library: () => { over = ""; visiting = false; page = "library" }, settings: () => { over = ""; visiting = false; page = "settings" }, desktop: () => { if (!trial) { Qt.quit() } },
             quit: () => { wanted = null; over = "change" }, end: () => { over = "quit"; windows.item?.quit() },
-            power: () => over = "power", sleep: () => { over = ""; session.item?.suspend() }, restart: () => session.item?.requestReboot(), off: () => session.item?.requestShutdown() }[what];
+            power: () => over = "power", sleep: () => { over = ""; pc?.suspend() }, restart: () => pc?.requestReboot(), off: () => pc?.requestShutdown() }[what];
         if (act) { act() } else { top.refuse() }
     }
 
     // What the settings and the way to new games ask of the window
+    readonly property alias asks: host
     QtObject {
         id: host
         property var kept: null
@@ -198,8 +200,10 @@ Window {
             ready: home.ready
             onChosen: entry => { game.game = entry; window.from = "library"; window.page = "game" }
             visible: opacity > 0
-            opacity: open.value
+            opacity: Math.max(open.value, warm.running ? 0.004 : 0)
             scale: 0.97 + 0.03 * open.value
+            Timer { id: early; interval: 900; running: home.ready && home.games.length > 0; onTriggered: if (window.page === "home") { warm.start() } }
+            Timer { id: warm; interval: 250 }            // drawn once where nobody sees it, while nothing moves, so that opening it for the first time doesn't have to make forty covers at once
             Spring { id: open; target: window.page === "library" ? 1 : 0; calm: window.calm }
         }
         GamePage {

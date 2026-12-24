@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """How smooth console mode is, and how fast it answers. Exits with 1 when a step is over its limit.
 
-  consoleperf.py [--starts 5] [--software] [--list games.json] [--qml PROGRAM] [--json FILE]
+  consoleperf.py [--starts 5] [--software] [--list games.json] [--json FILE]
 
 It starts the console's own screens (packaging/console/qml) in the desktop session it is called from, goes through the
-home screen, the library with its tabs, a game's page, the menu and the power screen, and reads from Qt's own log when
+home screen, the library with its tabs, a game's page, the menu, the power screen, the settings, a list, the keyboard and a notice, and reads from Qt's own log when
 each frame was finished. Every start is a fresh one, so a hitch that comes only the first time counts. For each step:
 
   first   from the press to the first new frame
@@ -25,7 +25,6 @@ import json
 import os
 import random
 import re
-import shutil
 import statistics
 import struct
 import subprocess
@@ -39,6 +38,7 @@ HERE = Path(__file__).resolve().parent
 LINE = re.compile(r"^@\s*([\d.]+) (.*)$")
 FRAME = re.compile(r"[Ff]rame rendered (?:with|in)\b")
 PATTERN = "@%{time process} %{message}"
+SHOW = "import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); from tgos.console import app; app.show(Path(sys.argv[2]), sys.argv[3:])"       # the console's own program, without its lock
 STORES = ("Steam", "GOG", "Epic Games")
 
 
@@ -75,7 +75,7 @@ def made_up(folder: Path, count: int = 300) -> Path:
 def read(log: str, refresh: float) -> dict:
     """The log of one start -> {"steps": {name: {first, gap, late, frames}}, "opened": ms, "still": frames, "done": bool}"""
     out: dict = {"steps": {}, "opened": None, "still": 0, "done": False, "errors": []}
-    name, pressed, frames, resting = None, 0.0, [], False
+    name, pressed, frames, resting = None, 0.0, [], None         # resting: since when; the frames on their way at that moment still come out
     for raw in log.splitlines():
         m = LINE.match(raw)
         if not m:
@@ -86,7 +86,7 @@ def read(log: str, refresh: float) -> dict:
                 out["opened"] = at
             if name:
                 frames.append(at)
-            elif resting:
+            elif resting is not None and at > resting + 200:
                 out["still"] += 1
         elif text.startswith("PERF step "):
             name, pressed, frames = text[10:], at, []
@@ -95,9 +95,9 @@ def read(log: str, refresh: float) -> dict:
             out["steps"][name] = {"first": frames[0] - pressed if frames else None, "gap": max(gaps, default=0.0), "late": sum(g > 2 * refresh + 1 for g in gaps), "frames": len(frames)}
             name = None
         elif text == "PERF still":
-            resting = True
+            resting = at
         elif text == "PERF done":
-            out["done"], resting = True, False
+            out["done"], resting = True, None
         elif re.search(r"\.qml:\d+", text) and re.search(r"error|cannot|unable|not a|undefined", text, re.I):
             out["errors"].append(text)
     return out
@@ -162,20 +162,16 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--first-ms", type=float)
     a.add_argument("--gap-ms", type=float)
     a.add_argument("--list", help="a list of games from tgos.console.library; without it a made-up library of 300")
-    a.add_argument("--qml", default="qml", help="the program that shows the screens")
     a.add_argument("--json", help="write the numbers to this file, one step on a line")
     a.add_argument("--keep", help="write the logs into this folder")
     o = a.parse_args(argv)
-    if not shutil.which(o.qml):
-        print(f"consoleperf: there is no program {o.qml} here (Fedora: qt6-qtdeclarative-devel)", file=sys.stderr)
-        return 2
     refresh = 1000 / o.refresh
     first, gap = o.first_ms or (100 if o.software else 50), o.gap_ms or (100 if o.software else 2 * refresh + 1)
     starts, peaks = [], []
     with tempfile.TemporaryDirectory(prefix="consoleperf-") as tmp:
         games = Path(o.list).resolve() if o.list else made_up(Path(tmp))
         for i in range(o.starts):
-            log, peak = one([o.qml, str(HERE / "console" / "Perf.qml"), "--", f"list=file://{games}"])
+            log, peak = one([sys.executable, "-I", "-c", SHOW, str(HERE.parent / "src"), str(HERE / "console" / "Perf.qml"), f"list=file://{games}"])
             if o.keep:
                 Path(o.keep).mkdir(parents=True, exist_ok=True)
                 (Path(o.keep) / f"start-{i + 1}.log").write_text(log)
