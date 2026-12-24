@@ -320,12 +320,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-420](#d-420) | What the system says about itself says TGOS; Bazzite is named where it is the credit and where a program goes by the name; the names in the start wait until after 0.9 | accepted, for version 0.9; VIRTUAL (the first login), the rest UNIT | 2026-12-24 |
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
-<<<<<<< HEAD
-| [D-520](#d-520) | Programs made with GTK 3 get a theme of our own under the name of KDE's, from the rules of adw-gtk3 | accepted, with [D-415](#d-415); UNIT | 2026-12-24 |
-=======
 | [D-480](#d-480) | A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts; the first is the Xbox Elite Series 2 over Bluetooth | accepted, beside [D-077](#d-077); UNIT | 2026-12-24 |
 | [D-481](#d-481) | Pedals and handbrakes without buttons count as game controllers by what they have, not by a list of models | accepted; UNIT | 2026-12-24 |
->>>>>>> 2f90f6c9
+| [D-520](#d-520) | Programs made with GTK 3 get a theme of our own under the name of KDE's, from the rules of adw-gtk3 | accepted, with [D-415](#d-415); UNIT | 2026-12-24 |
 
 ## Records
 
@@ -9310,21 +9307,7 @@ does (2026-12-22)**
 - **Consequences:** a built-in eMMC disk opens with a click **[UNTESTED]**, as Windows' partition on an SSD does. A card with NTFS that a sleeping Windows still uses is read-only until Windows was shut down completely, and so is one that was pulled out of a running
   Windows without "Eject", until it was in Windows once more. The base's service for built-in drives still mounts the named ext4 and btrfs partitions of SSDs and hard disks at each start.
 - **Evidence:** E-870, [record](../evidence/fixes/windows-on-a-built-in-disk/README.md), `tests/test_card_wait.py`, `tests/test_sleeping_windows.py`, the VM case `a-card-waits-until-the-pc-is-unlocked`.
-<<<<<<< HEAD
 
-### D-520
-
-**Programs made with GTK 3 get a theme of our own under the name of KDE's (2026-12-24)**
-
-- **Status:** accepted, with D-415.
-- **Context:** Disks, Firewall, Input Remapper, Web Apps, Lutris and the boxes that scripts open with `zenity` or `yad` are made with GTK 3. They showed KDE's theme `Breeze`: the colors of the look, but corners of 3, lines around every button and frames unlike all other windows.
-- **Decision:** a theme with the shapes of the look stands in the place of `Breeze` and keeps its name. KDE writes its colors (`~/.config/gtk-3.0/colors.css`) and the pictures of its window buttons for that name only (`gtkconfig.so`), and GTK 3 has no other way to follow a change of colors while a window is open.
-  The rules are those of adw-gtk3 6.4 (LGPL-2.1-or-later), which gives GTK 3 the shapes of GTK 4. They are kept as they came; a program exchanges colors, corners, weights, sizes and times while the image is built and adds what the look asks for beyond them. The build stops when the base's GTK cannot read a line, or when KDE has renamed a color.
-- **Rejected:** (1) A theme with a name of our own: the colors would stand still at each switch between light and dark, and Flatpak looks for a theme by that name and finds none. (2) Changing KDE's theme by rules in each account (`~/.config/gtk-3.0/gtk.css`): KDE writes that file, and an account keeps what a later version no longer wants.
-  (3) Writing all rules here: GTK 3 has several hundred of them, and adw-gtk3's have been in use for years.
-- **Consequences:** somebody who chooses "Breeze" for these programs in the settings gets TGOS's shapes. A GTK 3 program from Flathub takes the copy of KDE's theme from there and keeps KDE's shapes ([KI-650](known-issues.md)).
-- **Evidence:** `tests/test_look_apps.py`, E-1040, [record](../evidence/the-look/apps/README.md).
-=======
 ### D-480
 
 **A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts (2026-12-24)**
@@ -9380,4 +9363,41 @@ does (2026-12-22)**
   at 800 characters, and the longest one already had 749.
 - **Consequences:** every advice about the firmware is one sentence longer in the dashboard. The TPM's and one board's warning were shortened to stay below 800 characters.
 - **Evidence:** E-881, `tests/test_passphrase_advice.py`.
->>>>>>> 2f90f6c9
+
+### D-520
+
+**Programs made with GTK 3 get a theme of our own under the name of KDE's (2026-12-24)**
+
+- **Status:** accepted, with D-415.
+- **Context:** Disks, Firewall, Input Remapper, Web Apps, Lutris and the boxes that scripts open with `zenity` or `yad` are made with GTK 3. They showed KDE's theme `Breeze`: the colors of the look, but corners of 3, lines around every button and frames unlike all other windows.
+- **Decision:** a theme with the shapes of the look stands in the place of `Breeze` and keeps its name. KDE writes its colors (`~/.config/gtk-3.0/colors.css`) and the pictures of its window buttons for that name only (`gtkconfig.so`), and GTK 3 has no other way to follow a change of colors while a window is open.
+  The rules are those of adw-gtk3 6.4 (LGPL-2.1-or-later), which gives GTK 3 the shapes of GTK 4. They are kept as they came; a program exchanges colors, corners, weights, sizes and times while the image is built and adds what the look asks for beyond them. The build stops when the base's GTK cannot read a line, or when KDE has renamed a color.
+- **Rejected:** (1) A theme with a name of our own: the colors would stand still at each switch between light and dark, and Flatpak looks for a theme by that name and finds none. (2) Changing KDE's theme by rules in each account (`~/.config/gtk-3.0/gtk.css`): KDE writes that file, and an account keeps what a later version no longer wants.
+  (3) Writing all rules here: GTK 3 has several hundred of them, and adw-gtk3's have been in use for years.
+- **Consequences:** somebody who chooses "Breeze" for these programs in the settings gets TGOS's shapes. A GTK 3 program from Flathub takes the copy of KDE's theme from there and keeps KDE's shapes ([KI-650](known-issues.md)).
+- **Evidence:** `tests/test_look_apps.py`, E-1040, [record](../evidence/the-look/apps/README.md).
+
+### D-521
+
+**Setup Portal is a program of our own that shows Bazzite's list (2026-12-24)**
+
+- **Status:** accepted, with D-415.
+- **Context:** Setup Portal offers 95 scripts of Bazzite: programs, settings and repairs. Bazzite's window for them (`yafti_gtk.py`, GTK 4) has buttons and a header drawn by its own rules, puts a page of links first, shows "Install" for what is there already, and opens by itself at each login.
+- **Decision:** a window of our own reads the same list (`/usr/share/yafti/yafti.yml`) and stands in the place of the program, under its name. A thing gets one control, by what the list and its status script say: a switch, "Install" or "Remove", "Open", "Run", or a page with every choice.
+  A script still runs in the terminal, where it can ask for a password. The window shows how it ended. The list, its texts and its scripts stay Bazzite's, and an update of the base brings new entries by itself.
+- **Rejected:** (1) Other colors for Bazzite's program: its layout stands in its code, and a change of that code would have to be made again with every base. (2) A list of our own: 95 scripts to keep in step with the base, and Bazzite's repairs would come late.
+  (3) The scripts without a terminal: several ask for a password or a choice, and the base has no terminal part for GTK 4 windows (VTE).
+- **Consequences:** steering it with a controller and Steam's on-screen keyboard are gone, so in Gaming Mode it needs a mouse or a keyboard. It never opens by itself any more ([D-522](#d-522)). The build names what is new in the list (`portal-check: NOTE:`) and stops when the list cannot be read.
+- **Evidence:** `tests/test_look_portal.py`, E-1041, [record](../evidence/the-look/apps/README.md#setup-portal-e-1041).
+
+### D-522
+
+**One window at the first sign-in, and Steam starts after it (2026-12-24)**
+
+- **Status:** accepted, with D-415.
+- **Context:** a new account got Setup Portal, Steam and a box that had to be pressed away before Steam began its download, all at once and one over the other.
+- **Decision:** a new account gets one window with three steps: the look, the launchers, and where the rest is. Closing it at any step counts as done. Steam's autostart file is not in a new account any more. The welcome puts it there at its end, if the switch "Open Steam at sign-in" is on, and starts Steam then.
+  Whether an account is new is decided once, before the desktop starts, by files that Plasma and KWin write at their first start. An account from an earlier version has them and gets no welcome; its Steam starts as before.
+- **Rejected:** (1) To ask nothing: whether somebody wants it light or dark, and which stores their games come from, is nothing the system can know. (2) Plasma's own welcome (`plasma-welcome`): it explains Plasma and is not in the base. (3) The age of the home folder as the sign of a new account: it says nothing after a move to another disk.
+- **Consequences:** after three sign-ins that end without an answer, for example with a power cut, the welcome gives up and Steam gets its autostart file. Without the look (`packaging/look` left out) everything is as in the base.
+- **Evidence:** `tests/test_look_welcome.py`, E-1042, [record](../evidence/the-look/apps/README.md#the-first-sign-in-e-1042).

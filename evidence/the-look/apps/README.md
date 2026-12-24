@@ -22,3 +22,23 @@ and GTK 4, and boxes of `zenity`, `yad` and `kdialog`.
 - **The base's own GTK reads the rules in the build.** With a wrong word added on purpose to one file for GTK 3 and the one for GTK 4, `check.py`, which the build runs at its end, failed and named the line.
 
 Not seen here: Lutris, which opens no window in the container, and any window with the frame of KWin.
+
+## Setup Portal (E-1041)
+
+The window of our own on the base's list of 95 entries, every page in light and dark, narrow, wide, with letters of 14 points, with a made-up list for what the container cannot do (a program that is there, a script that fails).
+
+- **A script in the real Konsole** was seen to its end, with a question for a password, with an error, stopped with Ctrl+C, and with the terminal killed in the middle. The line in the window said "Done", "It didn't work. The terminal says why." or "Stopped before it was done" each time.
+- **Three entries are left out** in this edition, because it has no recipe for them: `configure-opengamepadui`, `default-deck-session` and `update-nvidia-runtime`. Bazzite's own window shows them, and pressing one gives an error.
+- **The page's old name stayed behind the new one** by one row of pixels with letters of 14 points. It is GTK 4.24's own (gone with `GSK_DEBUG=full-redraw`), and the window works around it.
+- **The tests were tried on wrong programs:** the program, `check.py` and `own-name.py` were changed in about 45 ways, and every test failed for at least one of them. Two gaps were found that way and closed.
+
+Not seen: a script of the list that changes a real system, a controller, a screen reader.
+
+## The first sign-in (E-1042)
+
+The three steps in light and dark, Heroic's installation with a made-up `systemd` that says "good", "bad" or nothing, a window closed at each step, and the three signs of an account from before.
+
+- **Steam starts once.** The welcome has `systemd` start the unit that every later sign-in uses, so a second start finds it running.
+- **Without an answer** (the program is killed, the power goes) the window comes back at the next sign-in, three times at most. Then Steam gets its autostart file and the window stays away.
+
+Not seen: a real first sign-in, Steam's own first start after it, and a real download of Heroic.
