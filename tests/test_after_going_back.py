@@ -113,6 +113,23 @@ def test_to_keep_the_older_version_there_brings_them_at_once(home):
     assert home.main(["x", "record"]) == 0 and home.ran == []
 
 
+def test_the_update_that_comes_after_a_week_in_the_older_version_brings_them_first(home, monkeypatch):
+    """Who picks the older version at each start gets its updates after seven days (D-430). The shutdown gives the new one the older one's settings, and the version with the account goes."""
+    from test_ask_first import Net, day
+    clock = [1766000000.0]
+    monkeypatch.setattr(home.time, "time", lambda: clock[0])
+    ran_before(home)
+    home.on_pc([dep(NEW, BAD), dep(OLD, GOOD, booted=True)])
+    home.pc = Net(home.pc.deps)
+    home.pc.names, home.ask = (NEXT, v("0.1.11")), home.pc.ask
+    for _ in range(7):
+        assert home.main(["x", "record"]) == 0 and not day(home, home.pc) and home.ran == []
+        clock[0] += 86400
+    assert home.main(["x", "record"]) == 0 and day(home, home.pc) and home.pc.next_start() == NEXT
+    assert home.ran == MADE
+    assert day(home, home.pc) and home.main(["x", "record"]) == 0 and home.ran == MADE  # once
+
+
 @pytest.mark.parametrize("breaks", ["useradd", "usermod", "chpasswd", "chage"])
 def test_what_failed_or_was_cut_off_is_finished_at_the_next_start(home, breaks):
     """After a power cut right behind useradd, the account was there, locked for good and in none of its groups."""

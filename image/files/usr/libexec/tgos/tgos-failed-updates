@@ -590,11 +590,7 @@ def record() -> int:
     elif grub:                                              # the running image with a change of this PC's own is no update (E-760)
         kind, left = "change_not_started" if digest(wanted) and digest(wanted) == digest(running) else "not_started", another
     before = ran_before()
-    try:
-        absent = take_along(deps, running)                  # before `updated_from`, which notes this start's version
-    except Exception as exc:                                # noqa: BLE001  whatever it is: the rest of this program matters more
-        absent = ()
-        log(3, f"whether accounts were made in the version that this PC left could not be told ({exc!r})")
+    absent = come_along(deps, running)                      # before `updated_from`, which notes this start's version
     last = updated_from(deps, running)                      # also notes this start's version, whatever is told
     if kind == "none" and last is not None:
         kind, left = "updated", last
@@ -688,19 +684,28 @@ def accounts_file() -> Path:
     return STATE.with_name("accounts-to-bring.json")
 
 
-def take_along(deps: list[dict], now: dict | None) -> tuple[str, ...]:
+def come_along(deps: list[dict], now: dict | None, left: dict | None = None) -> tuple[str, ...]:
+    try:
+        return take_along(deps, now, left)
+    except Exception as exc:                                # noqa: BLE001  whatever it is: the rest of this program matters more, and the next start tries again
+        log(3, f"whether accounts were made in the version that this PC left could not be told ({exc!r})")
+        return ()
+
+
+def take_along(deps: list[dict], now: dict | None, left: dict | None = None) -> tuple[str, ...]:
     """Make the accounts here that were made in the newer version that this PC ran before. Each version has its own /etc and all share /home. So such an account is gone after going back, and
     the next one that somebody makes would get its number, and with it that person's private files (KI-601, D-496). Only the way back from a newer version, and only once this one is the
     version that starts next: in any other start a missing account is one that somebody deleted. The names are written down before the first one is made, so that a power cut or a program
-    that fails leaves none half made: the next start goes on. Returns that version and the names that are still not here, until the desktop was told of them."""
-    if now is None or now is not next_start(deps):
+    that fails leaves none half made: the next start goes on. LEFT: that version, when an update of the older one is loaded and will take its place (D-430).
+    Returns that version and the names that are still not here, until the desktop was told of them."""
+    if now is None or left is None and now is not next_start(deps):
         return ()
     try:
         note = json.loads(accounts_file().read_text())
         note = note if isinstance(note["who"], list) and isinstance(note["from"], str) else {}
     except (OSError, ValueError, KeyError, TypeError):
         note = {}
-    left = last_version(deps)
+    left = left or last_version(deps)
     if newer(left, now):
         there, here = people(etc_of(left)), people(ETC)
         note = {"from": entry_of(left), "who": [w for w in there if w not in here or note.get("from") == entry_of(left) and w in note["who"]]}
@@ -1561,10 +1566,7 @@ def stays(deps: list[dict]) -> None:
         unchecked_use_file().unlink(missing_ok=True)
         if not ran_last(now, no_entry=False):
             no_wait()
-            try:
-                take_along(deps, now)                       # before the note: it says which version this PC used until now
-            except Exception as exc:                        # noqa: BLE001  the next start does it
-                log(3, f"whether accounts were made in the version that this PC left could not be told ({exc!r})")
+            come_along(deps, now)                           # before the note: it says which version this PC used until now
             note_last(now)
         if tries().get("why") == "waits":
             tries_file().unlink(missing_ok=True)
@@ -1695,6 +1697,7 @@ def after_locked(unit: str, entries: dict) -> int:
         if new is not None and digest(new) != was:
             forget_older()
             if note and digest(now) and (first := in_use(deps, now)) is not None and waited_enough(first):
+                come_along(deps, now, first)                # the shutdown gives the new one this version's settings, and `first` goes
                 try:                                        # it has this version's settings: from here on this one is in use, also when it is picked again before the new one has run
                     note_last(now)
                 except OSError as exc:
