@@ -13,12 +13,13 @@ if (($# == 0)); then
     echo "usage: gamemoderun PROGRAM [ARGUMENTS...]" >&2
     exit 2
 fi
-before=(${GAMEMODERUNEXEC-})
-if [[ ${before[0]-} == *=* || -n $(type -P -- "${before[0]-}") ]]; then     # a command that is not there would only keep the game from starting
-    set -- "${before[@]}" "$@"
+_tgos_setting='^[A-Za-z_][A-Za-z0-9_]*='                                                 # names that no game has: bash would not hand on a variable that is an array here
+_tgos_before=(${GAMEMODERUNEXEC-})
+if [[ ${_tgos_before[0]-} =~ $_tgos_setting || -n $(type -P -- "${_tgos_before[0]-}") ]]; then     # a command that is not there would only keep the game from starting
+    set -- "${_tgos_before[@]}" "$@"
 fi
-while [[ ${1-} =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]; do
-    export "$1"
+while [[ ${1-} =~ $_tgos_setting ]]; do
+    export "$1" 2>/dev/null                                                               # bash complains about a language that is not installed, which is not the game's business
     shift
 done
 if (($# == 0)); then

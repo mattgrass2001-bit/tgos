@@ -11,6 +11,8 @@ import sys
 import textwrap
 from pathlib import Path
 
+import pytest
+
 REPO = Path(__file__).resolve().parents[1]
 FILES = Path(os.environ.get("TGOS_TEST_IMAGE_FILES") or REPO / "image" / "files")
 SHIM = FILES / "usr" / "bin" / "gamemoderun"
@@ -112,6 +114,29 @@ def test_a_program_whose_path_has_an_equals_sign_still_starts(tmp_path):
         (folder / "game").chmod(0o755)
         assert run(str(folder / "game")).stdout == "started\n"
         assert run("TGOS_A=1", str(folder / "game")).stdout == "started 1\n"
+
+
+@pytest.mark.parametrize("name", ["before", "x", "i", "game", "args"])
+def test_no_variable_of_the_player_is_lost_to_one_of_the_script(name):
+    show = [sys.executable, "-c", f"import os; print(os.environ.get({name!r}))"]
+    assert run(*show, env={**ENV, name: "mine"}).stdout == "mine\n" == run(f"{name}=mine", *show).stdout
+
+
+@pytest.mark.parametrize("before", ["1A=2", "=/opt/a=b/none", "/opt/a=b/none"])
+def test_a_first_word_that_is_neither_a_setting_nor_there_is_left_out(before):
+    r = run("/bin/echo", "played", env={**ENV, "GAMEMODERUNEXEC": before})
+    assert (r.returncode, r.stdout) == (0, "played\n"), r.stderr
+
+
+def test_a_language_that_is_not_installed_does_not_stop_the_game():
+    """bash says so on standard error, and a closed pipe there would end the script."""
+    read, write = os.pipe()
+    os.close(read)
+    try:
+        r = subprocess.run([str(SHIM), "LC_ALL=xx_XX.utf8", "/bin/echo", "played"], env=ENV, stdout=subprocess.PIPE, stderr=write, text=True, timeout=30)
+    finally:
+        os.close(write)
+    assert (r.returncode, r.stdout) == (0, "played\n")
 
 
 def test_settings_alone_are_no_program():
