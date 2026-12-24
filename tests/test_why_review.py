@@ -27,6 +27,23 @@ def card(lines, at):
     return [kernel(x, at + i) for i, x in enumerate(lines)]
 
 
+# --- something new that Epic asks for -------------------------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("said", [[], [L.Said("Fortnite", False, "x", 1)], [L.Said("Easy Anti-Cheat", False, "x", 206)]], ids=["no word", "Fortnite", "Easy Anti-Cheat"])
+@pytest.mark.parametrize("names,failed,says,steps", [
+    (["MeasuredInitrd"], [], "TGOS doesn't check that yet: look for an update", ["ask Epic's support about \"MeasuredInitrd\""]),
+    (["MeasuredInitrd"], ["IO-1"], "TGOS doesn't check that yet: look for an update", ["ask Epic's support about \"MeasuredInitrd\"", "How to turn on the memory protection (IOMMU)"]),
+    (["SecureBoot", "MeasuredInitrd"], ["SB-1"], "You can fix Secure Boot yourself, step by step. TGOS doesn't check the rest yet", ["How to turn on Secure Boot: Turn it on.", "\"MeasuredInitrd\""]),
+    (["SecureBoot", "MeasuredInitrd"], [], "TGOS doesn't check all of that yet: look for an update", ["\"MeasuredInitrd\""])],
+    ids=["alone", "alone, and TGOS found something else", "beside one that is off", "beside one that TGOS found in order"])
+def test_what_tgos_has_no_check_for_is_not_blamed_on_the_pc(names, failed, says, steps, said):
+    """Epic's launcher named something that this version doesn't know. The report said that the PC isn't set up and to restart it, above a list in which each check had passed."""
+    checks = games.failing(*failed, SB_1="Turn it on.", IO_1="Turn it on.") if failed else W.Checks(list(games.ALL))
+    w, _ = games.of([games.entry()], checks=checks, ready=L.Readiness(T0, names), said=said)
+    assert says in w.summary and "Restart the PC" not in w.summary and [x in y for x, y in zip(steps, w.todo, strict=True)] == [True] * len(steps)
+    assert ("isn't fully set up" in w.title) is (len(names) == 2 and not said) and len(w.summary) + 20 <= W.LONGEST_BODY
+
+
 # --- the last notice for two weeks -------------------------------------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("comm,lasted,eac", [("zed", 3000, False), ("gamescope-wl", 3000, False), ("wineserver", 3000, False), ("zed", 200, True), ("zed", 3000, True)],
@@ -96,7 +113,7 @@ NO_SIGN = "there's no sign that it came back"
 @pytest.mark.parametrize("lines,later,says", [(LOST, None, COULD_NOT), (HANG[:2], (40, LOST[2]), COULD_NOT), (HANG[:2], None, NO_SIGN), (["NVRM: Xid (PCI:0000:01:00): 119, Timeout waiting for RPC from GSP"], None, NO_SIGN),
                                               (["NVRM: Xid (PCI:0000:01:00): 79, GPU has fallen off the bus."], None, "only a restart of the PC brings it back"), (HANG, None, ""), (HANG[:2], (40, BACK), "")],
                          ids=["it failed", "it failed after 40 seconds", "no last word", "NVIDIA 119", "NVIDIA 79", "it came back", "it came back after 40 seconds"])
-def test_a_card_that_stays_away_and_takes_the_desktop_and_the_game_with_it(pc, by_the_clock, lines, later, says):  # noqa: F811
+def test_a_card_that_stays_away_and_takes_the_desktop_and_the_game_with_it(pc, monkeypatch, by_the_clock, lines, later, says):  # noqa: F811
     pc.game("5", "Zed")
     start = int(NOW) - 3000
     pc.ran("5", start=start, lasted=3001, code=1)
@@ -105,6 +122,12 @@ def test_a_card_that_stays_away_and_takes_the_desktop_and_the_game_with_it(pc, b
     p, = pc.saved()
     end = f"The graphics card had stopped responding, and {says}. Restart the PC before you play again." if says else "so just start the game again. If it keeps happening, restart the PC."
     assert p.title.endswith("the desktop crashed") and p.summary.endswith(end) and len(p.summary) + 20 <= W.LONGEST_BODY
+    kept = []
+    P.remove(P.user_dir(pc.home), lambda _p: True)
+    (P.user_dir(pc.home).parent / "game-told").unlink(missing_ok=True)
+    monkeypatch.setattr(W, "tell_or_keep", lambda *_a, card, **_k: kept.append(card))
+    W.check(f"steam-5-{start}", pc.home, ENTRIES, None, journalctl(*rows), lambda _s: None)
+    assert [x[2] for x in kept] == ["desktop"] and kept[0][0] == NOW - 4                # by this the next login knows that its own notice about the card says it already
 
 
 @pytest.mark.parametrize("code,lasted", [(137, 3000), (1, 3000), (1, 40), (0, 40), (5, 9)])
@@ -369,13 +392,13 @@ def test_what_a_kept_notice_is_about_is_on_the_disk(pc, monkeypatch):  # noqa: F
 def test_a_game_that_went_with_the_desktop_and_the_card_is_one_message_at_the_login(pc, monkeypatch, tmp_path):  # noqa: F811
     """No notice could be shown then. The one about the card says to restart the PC, and the game's said to "just start the game again"."""
     stop, seen = time.time() - 600, []
-    left_over(pc, monkeypatch, tmp_path, age=597)
-    left_over(pc, monkeypatch, tmp_path, age=300)
+    left_over(pc, monkeypatch, tmp_path, age=597, card=(stop, stop + 1, "desktop"))
+    left_over(pc, monkeypatch, tmp_path, age=595)                                        # what has another reason isn't said by the card's notice
     left_over(pc, monkeypatch, tmp_path, kind="program", age=590)
     monkeypatch.setattr(W, "start_check", seen.append)
     monkeypatch.setattr(graphics, "after_a_login", lambda home, boot, tell, now, run: tell(P.Problem("graphics", "x", P.utc(stop), "t", "s"), lambda: None) or 0)
     W.check(f"graphics-login-{int(time.time())}", pc.home, tell=lambda *_: seen.append("card"))
-    assert seen[1:] == ["card"] and seen[0].startswith("waiting-") and sorted(x.name.rpartition("-")[2] for x in W._kept_in(pc.home).iterdir()) == ["zed300", "zed590"]
+    assert seen[1:] == ["card"] and seen[0].startswith("waiting-") and sorted(x.name.rpartition("-")[2] for x in W._kept_in(pc.home).iterdir()) == ["zed590", "zed595"]
 
 
 @pytest.mark.parametrize("says", [X.STAYS_AWAY, X.KEEP_RUNNING])

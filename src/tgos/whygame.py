@@ -130,7 +130,7 @@ NOT_PROVEN = {"MB-1": NEEDS[1][1], "MB-2": "the record of the start has gaps, so
 OF_THE_MODE = ("K-2", "K-3", "K-4", "K-5", "IO-1", "K-6", "PM-2", "K-10")      # General mode switches these off itself; a restart does not change the others
 # The names in the log of Epic's launcher (evidence/M7/eac/launcher-check, E-068), and TGOS's check for the same thing.
 EPIC_NAMES = {"SecureBoot": "SB-1", "SetupMode": "SB-1", "Tpm2": "TPM-1", "TpmPcr": "MB-1", "Lockdown": "K-3", "ModuleSignatures": "K-2", "KexecEnabled": "K-4", "IommuDisabled": "IO-1",
-              "IommuPassthrough": "IO-1", "BpfLsm": "K-5"}
+              "IommuPassthrough": "IO-1", "BpfLsm": "K-5"}          # not its "Btf", which no check of TGOS looks at (see unknown_names)
 OURS = "These are TGOS's own security checks of this PC, not the game's."
 UNLESS = " One that failed is only the reason if the text above says so."
 THE_DASHBOARD = "The Overview page of the TGOS Security Dashboard"
@@ -428,7 +428,12 @@ def anti_cheats(f: Facts) -> list[str]:
 
 def epic_words(names: list[str]) -> list[str]:
     """What Epic's launcher found, as names of things: "Secure Boot", "the memory protection (IOMMU)". A name that TGOS has no check for is quoted."""
-    return list(dict.fromkeys(SHORT[EPIC_NAMES[n]] if n in EPIC_NAMES else f"\"{clean(n, 40)}\"" for n in names))
+    return list(dict.fromkeys(SHORT[EPIC_NAMES[n]] if n in EPIC_NAMES else f"\"{clean(n, 30)}\"" for n in names))
+
+
+def unknown_names(f: Facts) -> list[str]:
+    """What Epic's launcher found missing and this version of TGOS has no check for, quoted: Epic can ask for something new on any day."""
+    return epic_words([n for n in f.ready.failing if n not in EPIC_NAMES]) if f.ready else []
 
 
 def by_hand(s: Session) -> bool:
@@ -676,8 +681,12 @@ def _desktop(f: Facts) -> Why:
 
 
 def _next(f: Facts, ids: list[str]) -> str:
-    """What to do about these checks in Protected Gaming Mode. There are steps only for what TGOS's own check found too."""
+    """What to do about these checks in Protected Gaming Mode. There are steps only for what TGOS's own check found too. "" stands for what TGOS has no check for."""
     c = f.checks
+    if "" in ids and (c.known or not any(ids)):
+        if failed := [i for i in ids if i in c.failed]:
+            return f"You can fix {words(short(failed, 2))} yourself, step by step. TGOS doesn't check the rest yet: look for an update, or ask Epic's support."
+        return f"TGOS doesn't check {'all of ' if any(ids) else ''}that yet: look for an update on the Updates page, or ask Epic's support."
     return (STEPS if any(i in c.failed for i in ids) else "TGOS's own check of it passed, so restart the PC and start the game again." if ids and all(i in c.passed for i in ids) else
             "Restart the PC and start the game again." if c.known else _fixes(f)[0])
 
@@ -697,7 +706,7 @@ def _not_ready(f: Facts, found: list[str], asked: list[str], ids: list[str], lac
         title = f"its anti-cheat needs {words(names)}" if switches(ids) else ""
         say = "Epic's launcher found that." if title and passed and len(passed) == len(ids) else lacks
         do = (f"You can turn {'it' if len(names) == 1 else 'them'} on yourself, but read the steps first: the order matters." if switches(ids) and any(i in c.failed for i in ids) else _next(f, ids))
-    not_set_up = "this PC isn't fully set up for its anti-cheat"
+    not_set_up = "Epic's launcher found a problem" if found and not any(ids) else "this PC isn't fully set up for its anti-cheat"
     reason = [SILENT + (f" Epic's launcher had checked this PC just before, and wrote: {', '.join(clean(n, 40) for n in f.ready.failing)}." if found else
                         " Epic publishes what Easy Anti-Cheat needs on Linux, and TGOS checks for the same things.")]
     if passed and len(passed) < len(ids):
@@ -757,21 +766,22 @@ def _fixes(f: Facts) -> list[str]:
     """What to do about the failed checks, in the order that helps. TGOS's own demands are left out: no anti-cheat asks for them. Their advice stands beside the check."""
     c, unproven = f.checks, f.checks.unproven
     failed = [i for i in c.failed if i not in c.own]
+    new = [f"The Updates page of the TGOS Security Dashboard says whether there's a newer TGOS. If it doesn't help, ask Epic's support about {words(x)}, and send them the words that are quoted below."
+           for x in [unknown_names(f)] if x]
+    ours = [n for n in (f.ready.failing if f.ready else []) if n in EPIC_NAMES]
     if not failed:
         if c.known and not c.open:
-            return ["If restarting the PC doesn't help, ask the game's support, and send them the words that are quoted below."]
-        names = f.ready.failing if f.ready else []
-        ours, rest = [n for n in names if n in EPIC_NAMES], [n for n in names if n not in EPIC_NAMES]
+            return new or ["If restarting the PC doesn't help, ask the game's support, and send them the words that are quoted below."]
         says = f"{THE_DASHBOARD} says what to do{f' about {words(epic_words(ours))}' if ours else ''}." if c.known or c.restarted else CHECK_NOW
-        return ([says] if ours or not rest else []) + (
-            [f"Ask the game's support about {words(epic_words(rest))}."] if rest else [])
+        return ([says] if ours or not new else []) + new
     general = c.mode == "general"
     steps: dict[str, list[str]] = {}                             # one step often helps with several of them
     for i in failed:
         if i in c.fixes and i not in unproven and (not general or i not in OF_THE_MODE or _more_than_a_restart(c, i)):
             steps.setdefault(plainly(c.fixes[i], "TPM-1" in c.failed), []).append(i)
     todo = [f"{'How to turn on' if switches(ids) else 'About'} {words(['the boot program' if old_loader(i, c.fixes[i]) else SHORT[i] for i in ids])}: {fix}" for fix, ids in steps.items()]
-    return [MODE_FIX, *todo] if general else todo or [f"{THE_DASHBOARD} says what to do about each failed check."]
+    todo = [MODE_FIX, *todo] if general else todo or [f"{THE_DASHBOARD} says what to do about each failed check."]
+    return [*new, *todo] if new and not ours and not general else [*todo, *new]
 
 
 def _refused(f: Facts, said: Said, kind: str, use: list[str], lacks: str, then: str, v2: bool) -> Why:
@@ -1483,7 +1493,7 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
                     _note(lately, x)
             else:
                 tell_or_keep(home, p, lambda: not started_again() and f"start-{name}" not in _lately(lately), note=seen,      # a second check, about a crash that was written down late, can have told it meanwhile
-                             card=(f.graphics.at, f.graphics.last, "game") if w.cause == "graphics" else None, name=name)
+                             card=(f.graphics.at, f.graphics.last, "game" if w.cause == "graphics" else "desktop") if f.graphics and w.cause in ("graphics", "desktop") else None, name=name)
     return 0
 
 
@@ -1528,7 +1538,7 @@ def _kept_in(home: Path) -> Path:
 def _left(file: Path) -> tuple[list[str], str, tuple[float, float, str] | None]:
     """What tell_or_keep wrote there: NOTE, NAME and CARD."""
     lines = [x for x in gamelogs.tail(file) if x]
-    card = next((m for m in map(re.compile(r"card ([0-9.]{1,20}) ([0-9.]{1,20}) (game|program)").fullmatch, lines) if m), None)
+    card = next((m for m in map(re.compile(r"card ([0-9.]{1,20}) ([0-9.]{1,20}) (game|program|desktop)").fullmatch, lines) if m), None)
     name = next((m[1] for m in map(re.compile(rf"check ({INSTANCE.pattern})").fullmatch, lines) if m), "")
     return [x for x in lines if not x.startswith(("look ", "card ", "check "))], name, (float(card[1]), float(card[2]), card[3]) if card else None
 
@@ -1680,9 +1690,8 @@ def check_card(m: re.Match, home: Path, entries: list[dict] | None, tell=None, r
         def first(p: Problem, on_sent=None) -> None:
             """This notice stands for each that was left over about the same stop, also for one about a game that lost its window, because the desktop went with the card."""
             at = problems.seconds(p.time)
-            games_ = {x.id: problems.seconds(x.time) for x in problems.read_folder(problems.user_dir(home), os.getuid())[0] if x.kind == "game_quit"}
             for file in list(waits.iterdir())[:1000] if waits.is_dir() else []:
-                if card[0] - 1 <= at <= card[1] + 1 if (card := _left(file)[2]) else 0 <= games_.get(file.name, 0) - at <= GRAPHICS:
+                if (card := _left(file)[2]) and card[0] - 1 <= at <= card[1] + 1:
                     file.unlink(missing_ok=True)
             then()
             show(p, on_sent)

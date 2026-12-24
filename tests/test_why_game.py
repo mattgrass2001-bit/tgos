@@ -735,9 +735,9 @@ def test_a_game_that_was_killed_may_have_been_so_for_want_of_memory():
 
 def test_the_dashboard_is_not_said_to_know_what_it_does_not():
     w, _ = of([entry()], ready=L.Readiness(T0, ["Btf", "SomethingNew"]), checks=W.Checks())
-    assert w.todo == ['Ask the game\'s support about "Btf" and "SomethingNew".'] and w.summary.endswith(w.todo[0])
+    assert len(w.todo) == 1 and 'ask Epic\'s support about "Btf" and "SomethingNew"' in w.todo[0] and "TGOS doesn't check that yet" in w.summary
     w, _ = of([entry()], ready=L.Readiness(T0, ["SecureBoot", "SomethingNew"]), checks=W.Checks())
-    assert w.todo == [W.CHECK_NOW, 'Ask the game\'s support about "SomethingNew".']
+    assert len(w.todo) == 2 and w.todo[0] == W.CHECK_NOW and w.summary.endswith(W.CHECK_NOW) and 'ask Epic\'s support about "SomethingNew"' in w.todo[1]
 
 
 def test_advice_for_a_warning_or_an_unclear_check_is_not_dropped():
@@ -1034,7 +1034,7 @@ def test_what_tgos_has_checked_and_found_in_order_is_no_fact_and_has_no_steps():
             assert W.STEPS not in text and "TGOS's own check of it passed, so restart the PC and start the game again." in w.summary
             assert says in w.summary or (name == "SecureBoot" and "its anti-cheat needs Secure Boot" in w.title), w
     w, _ = of([entry()], ready=L.Readiness(T0, ["SomethingNew"]), said=e206)
-    assert W.STEPS not in w.summary and w.summary.endswith("Restart the PC and start the game again.") and "ask the game's support" in w.todo[0]
+    assert W.STEPS not in w.summary and "Restart the PC" not in w.summary and "ask Epic's support" in w.todo[0]
     w, _ = of([entry()], ready=L.Readiness(T0, ["SecureBoot"]), said=e206, checks=failing("SB-1", SB_1="Turn it on."))
     assert W.STEPS in w.summary and w.todo[0] == "How to turn on Secure Boot: Turn it on."
 

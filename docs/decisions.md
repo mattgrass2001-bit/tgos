@@ -8362,18 +8362,18 @@ does (2026-12-22)**
 
 **A crash notice that nobody could see is kept: it waits behind a locked screen, and what the session left over comes at the next login, if it is still news (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-815, E-817). LEVEL2. It adds to [D-386](#d-386) and [D-405](#d-405).
+- **Status:** accepted, for version 0.9 (E-815, E-817, E-818). LEVEL2. It adds to [D-386](#d-386) and [D-405](#d-405).
 - **Context:** a notice waited behind a program that fills the screen. If the player switched the PC off from there, it was gone, and only the page Problems had it. Behind a locked screen it wasn't held back at all and ran out unseen. What was never seen still counted as told, so the next crashes of that program were silent.
 - **Decision:**
-  1. **A locked screen and another person's session in front count like a full screen.** The time that a program's notice waits for them doesn't make it old: whoever wasn't there knows the least.
-  2. **What a notice is about is on the disk before it waits.** `~/.local/state/tgos/waiting` has an empty place for each, with the start of the game, the stop of the graphics card and what counts as told once it was seen. It goes away when the notice was on the screen for ten seconds, or was clicked or closed.
-  3. **The next login tells the newest one that is still news,** and says when it was. Not a program's after an hour or a game's after a day; not if the game was started again since; and not if the PC was restarted and the notice asks for that. These questions are asked once more after the wait.
+  1. **A locked screen and another person's session in front count like a full screen,** and for these two an urgent notice waits as well: a stop of the graphics card, too, helps nobody who isn't there. The time that a program's notice waits for them doesn't make it old: whoever wasn't there knows the least.
+  2. **What a notice is about is on the disk before it waits.** `~/.local/state/tgos/waiting` has an empty place for each, with the start of the game, the stop of the graphics card and what counts as told once it was seen. It goes away when the notice was on the screen for ten seconds, or was clicked or closed. The program that shows the notice holds a lock on it, so that a login never takes a notice of its own session for one that was left over.
+  3. **The next login tells the newest one that is still news,** and says when it was. Not a program's after an hour or a game's after a day; not if the game was started again since; and not if the PC was restarted and the notice asks for that, or if it's about the taskbar, which the new session has started afresh. These questions are asked once more after the wait.
   4. **The graphics card's own look at the login goes first** ([D-291](#d-291)), and a notice that was left over about the same stop is dropped.
   5. **Only what was seen counts as told,** for the rules about how often the same crash is told too. The third day's notice about a game's crashes is now the last one for two weeks, as for any other program.
 - **Rejected alternatives and why:**
   1. To send it to the desktop's list when the session ends. The list is empty after the next login.
   2. To tell all that was left over. Somebody who switches the PC on wants to know the last thing, and the page Problems has the rest.
-- **Evidence:** E-815, E-817, [record](../evidence/any-program-crash/README.md#the-second-round-of-edge-cases-e-815-unit), `tests/test_login_notice.py`, `tests/test_why_game.py`, `tests/test_why_program.py`, `tests/test_why_limits.py`.
+- **Evidence:** E-815, E-817, E-818, [record](../evidence/any-program-crash/README.md#the-second-round-of-edge-cases-e-815-unit), `tests/test_login_notice.py`, `tests/test_why_game.py`, `tests/test_why_program.py`, `tests/test_why_limits.py`, `tests/test_why_review.py`.
 
 ### D-420
 

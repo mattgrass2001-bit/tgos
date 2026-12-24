@@ -158,11 +158,11 @@ Fortnite closed after 14 seconds: this PC isn't fully set up for its anti-cheat
 ===============================================================================
 2026-12-16 05:03
 
-Epic's launcher found a problem with the memory protection (IOMMU) and "SomethingNew" on this PC. That's most likely why the game closed. Restart the PC and start the game again.
+Epic's launcher found a problem with the memory protection (IOMMU) and "SomethingNew" on this PC. That's most likely why the game closed. TGOS doesn't check all of that yet: look for an update on the Updates page, or ask Epic's support.
 
 What you can do
 ---------------
-  If restarting the PC doesn't help, ask the game's support, and send them the words that are quoted below.
+  The Updates page of the TGOS Security Dashboard says whether there's a newer TGOS. If it doesn't help, ask Epic's support about "SomethingNew", and send them the words that are quoted below.
 
 Details
 -------
