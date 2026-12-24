@@ -635,6 +635,8 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   update. A PC that has loaded the bad version but not started it yet starts it at the next
   restart; `sudo rpm-ostree cleanup -p` before the restart avoids that. You need not wait for the new version: `ujust tgos-updates back`, or `sudo bootc upgrade` and a restart if the older version is no longer on the PC
   (with packages that you added: `sudo rpm-ostree upgrade --allow-downgrade`, because without that word rpm-ostree refuses an image with an older date).
+  If the command ends with an error about the signature, your version does not accept the older one, for example because it was signed with earlier [update keys](update-keys.md), as 0.1.10 is for a version with the new
+  keys. Then stay on your version: the next one replaces it like every update.
 - **When the project gives an older version back to all PCs**, because a new one was bad, a PC with 0.1.10 or an earlier version gets it the next day like an
   update. Two kinds of PC need a hand. One that has already loaded the bad version but not restarted starts it once; run
   `sudo rpm-ostree cleanup -p` before restarting, which removes the loaded update. One with local rpm-ostree changes (see

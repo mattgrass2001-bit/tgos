@@ -48,7 +48,7 @@ ok  the signature of version 4 stands at version 5
 ok  the tag leads to version 4's data under version 5's digest: what counts is the data, as if the tag led to 4
       loaded 4
 ok  version 5 is asked for by its digest, and version 4's data comes
-      refused: Error: determining manifest MIME type for docker://127.0.0.1:33755/owner/tgos@sha256:ea2145a70b9798070468db97b63947aa0b5b4ac8c979a1cbf3f2afc4d6f2f206:
+      refused: Error: determining manifest MIME type for docker://127.0.0.1:46143/owner/tgos@sha256:ea2145a70b9798070468db97b63947aa0b5b4ac8c979a1cbf3f2afc4d6f2f206:
 ok  half a manifest
       refused: Source image rejected: A signature was required, but no signature exists
 ok  the right answers again
@@ -69,6 +69,14 @@ ok  a thief has A, the key that was on GitHub, and signs version 66: a PC with v
       refused: Source image rejected: None of the signatures were accepted, reasons: cryptographic signature verification failed: invalid signature when validating A
 ok  ... a PC with version 10 still takes it
       loaded 66
+ok  version 20 is withdrawn, and the tag leads to version 10 again: a PC with version 20 cannot take it (D-362)
+      refused: Source image rejected: None of the signatures were accepted, reasons: cryptographic signature verification failed: invalid signature when validating A
+ok  ... a PC with version 10 can
+      loaded 10
+ok  version 23, the content of version 10 with a higher number and the new keys, signed with E and A: a PC with version 20
+      loaded 23
+ok  ... a PC with version 10
+      loaded 23
 ok  a thief has G, the key for developer builds, and signs version 67 as a tested version: a PC with version 20
       refused: Source image rejected: None of the signatures were accepted, reasons: cryptographic signature verification failed: invalid signature when validating A
 ok  ... a PC with version 10
