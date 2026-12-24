@@ -29,7 +29,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from test_ask_first import Net
 from test_failed_updates import NORMAL, dep, grub_says
 from test_failed_updates import module as failed_updates
-from tgos import cli, gamelogs, graphics
+from tgos import bootentries, cli, gamelogs, graphics
 from tgos.verifier.service import canonical
 
 REPO = Path(__file__).resolve().parents[1]
@@ -69,7 +69,7 @@ def test_no_name_of_the_lab_stands_for_two_things():
 def test_every_case_that_the_page_leaves_to_a_vm_has_a_place():
     page = {no: (where, state) for no, where, state in rows()}
     assert len(page) > 90
-    here = {no for _, numbers, *_ in [*ec.CASES.values(), *ic.CASES.values(), *kc.CASES.values()] for no in numbers if not no.startswith(("KI-", "D-"))}
+    here = {no for _, numbers, *_ in [*ec.CASES.values(), *ic.CASES.values(), *kc.CASES.values()] for no in numbers if not no.startswith(("KI-", "D-", "IN-"))}
     assert here <= set(page) and set(ec.BY_HAND) <= set(page), "a number that the page does not have"
     assert not here & set(ec.BY_HAND)
     left = {no for no, (where, state) in page.items() if "V" in where and not state.startswith(("**shown**", "**open**"))}
@@ -2554,7 +2554,7 @@ def healthy(name, tmp_path, monkeypatch):
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"settings-in-the-start-proof": Changes, "settings-in-the-start-proof-after-an-update": ChangesOfAnUpdate, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+    v.disks = {"settings-in-the-start-proof": Changes, "settings-in-the-start-proof-after-an-update": ChangesOfAnUpdate, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-new-passphrase-with-the-pin": lambda: Secret(v), "a-forgotten-login-password": lambda: Forgotten(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "a-restart-past-a-lock": lambda: Lock(v), "a-restored-backup-is-older-than-the-withdrawal": lambda: Restored(v, monkeypatch),
                OWN: lambda: OwnPackages(v, monkeypatch),
@@ -2622,6 +2622,7 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     ("weeks-without-an-update", "/run/tgos/update-notice.json"), ("weeks-without-an-update", "update-tries.json"), ("weeks-without-an-update", "/dev/tcp/registry"), ("a-damaged-signature-rule", "sudo cat /etc/containers/policy.json"),
     ("a-disk-that-had-errors-is-told-of", "/devinfo/1/error_stats"), ("a-disk-that-had-errors-is-told-of", "lab-notices.service; journalctl"), ("a-disk-that-had-errors-is-told-of", "findmnt -no SOURCE"), ("a-disk-that-had-errors-is-told-of", "sudo dmsetup load"),
     ("a-damaged-signature-rule", "sudo truncate"), ("a-damaged-signature-rule", "policy.json.damaged"), ("a-damaged-signature-rule", "bootc switch --enforce"), ("a-damaged-signature-rule", "-u tgos-update-rule.service"),
+    ("a-forgotten-login-password", "su -c true"), ("a-forgotten-login-password", "sudo stat -c"), ("a-forgotten-login-password", "journalctl -b -1"), ("a-new-passphrase-with-the-pin", "--test-passphrase"), ("a-new-passphrase-with-the-pin", "luksDump"),
     ("the-three-keys-on-a-second-keyboard", "base64 -d | sudo python3 -I -"), ("the-three-keys-on-a-second-keyboard", "is-system-running"), ("the-three-keys-on-a-second-keyboard", "journalctl -b -1"), ("the-three-keys-on-a-second-keyboard", "lab.keys=1 /proc/cmdline")])
 def test_a_lost_connection_is_not_the_answer_nothing(name, part, tmp_path, monkeypatch):
     """KI-411: "no module is loaded" and "nobody answered" were the same to these checks. Each answer to the question is lost once, and the case must not pass then."""
@@ -5441,6 +5442,8 @@ class Secret:
         # what may be wrong
         self.keyboard = self.counts = self.pin_kept = self.bound = self.goes = True
         self.builds = self.any_pin = self.bazzites = self.refuses = self.by_line = self.deaf = self.busy = False
+        self.enrols, self.takes, self.old_stays, self.pin_stays = True, True, True, True        # of a new passphrase that the PIN vouches for
+        self.passphrases = {"1357924680"}
         self.__dict__.update(change)
         (v.dir / "run").mkdir(exist_ok=True)
         self.socket = socket.socket(socket.AF_UNIX)
@@ -5484,7 +5487,7 @@ class Secret:
             if right and not self.open:
                 self.says("Please enter passphrase for disk labsecret:")
         else:
-            self.open = answer == "1357924680"
+            self.open = answer in self.passphrases
 
     def ssh(self, command):
         self.socket.setblocking(False)
@@ -5512,15 +5515,25 @@ class Secret:
             return 0, "#!/usr/bin/bash" if self.bazzites else "#!/usr/bin/python3 -I"
         elif "/usr/libexec/luks-enable-tpm2-autounlock 2>&1" in command:
             answers = re.match("printf '?(.*?)'? \\|", command)[1].split("\\n")
-            assert answers == ["y", ""] if self.bazzites else answers in (["", ""], ["", "n", "WITHOUT PIN", ""])
+            assert answers in (["y", ""], ["yy"]) if self.bazzites else answers in (["", ""], ["", "n", "WITHOUT PIN", ""])
             self.sealed = "without" if "WITHOUT PIN" in answers or self.bazzites or not self.pin_kept else "pin"
             self.own = self.builds
             return 0, "Nothing more was done\nended 1" if self.refuses else "Done.\nended 0"
         elif "/usr/libexec/luks-disable-tpm2-autounlock 2>&1" in command:
             self.sealed = None if self.goes else self.sealed
             return 0, "Done.\nended 0"
+        elif "(.keyslots | length)" in command:
+            return 0, f"[{1 + bool(self.sealed) + (len(self.passphrases) > 1)},[{'true' if self.sealed == 'pin' else 'false'}]]"
         elif '"tpm2-pin"' in command:
             return 0, "[true]\n" if self.sealed == "pin" else "[false]\n"
+        elif word := re.match(r"printf %s (\d+) \| sudo cryptsetup open --test-passphrase --disable-external-tokens --key-file=- ", command):
+            return (0, "") if word[1] in self.passphrases else (2, "No key available with this passphrase.")
+        elif word := re.match(r"sudo env PIN=(\d+) NEWPASSWORD=(\d+) systemd-cryptenroll --unlock-tpm2-device=auto --password /dev/disk/by-id/virtio-labsecret ", command):
+            if not self.enrols or word[1] != "246810" or self.sealed != "pin":
+                return 0, "TPM2 PIN unlock failed\nended 1"
+            self.passphrases = ({"1357924680"} if self.old_stays else set()) | ({word[2]} if self.takes else {"0"})
+            self.sealed = "pin" if self.pin_stays else None
+            return 0, "New password enrolled as key slot 2.\nended 0"
         elif "LOCKOUT_COUNTER" in command:
             return 0, f"TPM2_PT_LOCKOUT_COUNTER: {self.wrong:#x}"
         elif "regenerate-initramfs" in command:
@@ -5548,6 +5561,137 @@ def test_the_case_of_the_encrypted_disk_sees_what_is_wrong(change, says, tmp_pat
     try:
         ec.an_encrypted_disk_and_the_security_chip(v)
     except ec.Failed as e:                                                        # as the lab's runner writes it down
+        v.r.check(False, str(e))
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"enrols": False}, "with the PIN alone, systemd-cryptenroll makes a new passphrase"), ({"takes": False}, "the new passphrase opens the disk"),
+    ({"old_stays": False}, "the old passphrase still opens it"), ({"pin_stays": False}, "the chip's key still asks for a PIN"), ({"pin_kept": False}, "the chip has a key for the disk that asks for a PIN"),
+], ids=["healthy", "the PIN is refused", "the new one opens nothing", "the old one is gone", "the chip's key is gone", "a key without a PIN"])
+def test_the_case_of_the_new_passphrase_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))
+    v = Dry(tmp_path)
+    v.disks = Secret(v, **change)
+    try:
+        ec.a_new_passphrase_with_the_pin(v)
+    except ec.Failed as e:
+        v.r.check(False, str(e))
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
+
+
+class Forgotten:
+    """A PC whose password nobody knows: the boot menu as TGOS writes it, GRUB's editor and the rescue shell as far as the case goes into them, and the keys that are pressed there. GRUB's editor
+    has the line `setparams 'TITLE'` above the entry's own lines and moves by whole lines (grub-core/normal/menu_entry.c, next_line)."""
+    TITLE = "TGOS (Bazzite-based) (ostree:0) - General (developer) mode"
+
+    def __init__(self, v, **change):
+        self.v, self.password, self.place, self.cursor, self.row, self.added, self.said = v, "nobody-knows", "system", 0, 0, "", []
+        self.console_words, self.boot, self.before, self.changed = True, "tgos.mode=protected", "", False
+        self.keyboard = self.writes = self.old_goes = self.labels = self.protected = self.rescues = True
+        self.__dict__.update(change)
+        lab = v.lab
+
+        def press(script, *args, **kw):
+            lab(script, *args, **kw)
+            if script == "vm-display.py":
+                self.pressed(list(args[1:]))
+        v.lab, v.screen = press, lambda: (100, 100, b"\xaa" * 30000)
+        entry = bootentries.GeneralEntry("tgos-general-0", self.TITLE, "ostree-1.conf", "/ostree/x/vmlinuz", ["/ostree/x/initramfs.img"], "root=UUID=0 rw quiet rhgb", [], 0)
+        self.menu = bootentries.render_block([entry])
+
+    def draws(self, text):
+        with (self.v.dir / "logs/serial.log").open("a") as f:
+            f.write(text)
+
+    def pressed(self, words):
+        while words:
+            how, what = words.pop(0), words.pop(0)
+            if how == "key":
+                self.key(what)
+            elif how == "type":
+                self.types(what)
+
+    def key(self, name):
+        if self.place == "menu" and self.keyboard:
+            if name == "home":
+                self.cursor = 0
+            elif name == "down":
+                self.cursor += 1
+            elif name == "e":
+                self.place, self.row, self.added = "editor", 0, ""
+                title = self.TITLE if self.cursor == 3 else "TGOS (Bazzite-based) (ostree:0)"       # two systems, the firmware's settings, then the General lines
+                self.draws(f"\x1b[2J\x1b[4;3Hsetparams '{title[:40]}\\\r\n|{title[40:]}'\r\n")
+        elif self.place == "editor":
+            self.row += name == "down"
+            if name == "ctrl-x":
+                self.place = "rescue" if self.added == " rescue" and self.rescues else "system"
+                self.boot = "rw quiet rhgb" + (self.added if self.row == 5 else "")
+        elif self.place in ("rescue", "shell") and name == "ret":
+            if self.place == "rescue":
+                self.place = "shell"
+            elif len(self.said) == 3 and self.said[0] == "passwd tgos" and self.said[1] == self.said[2] and self.writes:
+                self.password, self.changed = self.said[1], True
+
+    def types(self, text):
+        if self.place == "editor":
+            self.added = text
+        elif self.place == "shell":
+            self.said.append(text)
+
+    def restarted(self):
+        self.before, self.place = self.boot, "system"
+        self.boot = "rw quiet rhgb " + ("tgos.mode=protected" if self.protected or not self.changed else "tgos.mode=general")
+
+    def ssh(self, command):
+        if command == "true":
+            return (255, "") if self.place in ("rescue", "shell") else None
+        if command == "sudo systemctl reboot":
+            self.place = "menu"
+            self.draws("\x1b[H\x1b[J\x1b[2;30HGNU GRUB  version 2.12\r\n")
+        elif command == "id -un":
+            return 0, "tgos"
+        elif "--delete-if-present=console=ttyS0" in command:
+            self.console_words = False
+        elif command == "cat /proc/cmdline":
+            return 0, self.boot + (" console=tty0 console=ttyS0" if self.console_words else "")
+        elif command == "tgos mode status":
+            return 0, "Current boot: " + ("protected" if "tgos.mode=protected" in self.boot else "general")
+        elif command.endswith("sudo chpasswd"):
+            self.password = re.search(r"tgos (\S+) \| sudo chpasswd", command)[1]
+        elif word := re.match(r"printf '%s\\n' (\S+) \| su -c true tgos ", command):
+            return int(word[1] != self.password and not (not self.old_goes and word[1] == "forgotten7word")), ""
+        elif command.startswith("sudo stat -c"):
+            return 0, f"/etc/shadow 0 root:root system_u:object_r:{'shadow_t' if self.labels or not self.changed else 'etc_t'}:s0\nroot L"
+        elif "/boot/loader/entries/*.conf" in command:
+            return 0, "2"
+        elif command == "sudo cat /boot/grub2/custom.cfg":
+            return 0, self.menu
+        elif "journalctl -b -1 -k" in command:
+            return 0, f"Command line: BOOT_IMAGE=/x {self.before}"
+        elif "-u rescue.service" in command:
+            return 0, "Started rescue.service - Rescue Shell." if "rescue" in self.before.split() else "-- No entries --"
+        else:
+            return None
+        return 0, ""
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"keyboard": False}, "`e` opens the General (developer) mode line"), ({"rescues": False}, "ssh does not answer"), ({"writes": False}, "the new password is accepted"),
+    ({"old_goes": False}, "the old password is not accepted any more"), ({"labels": False}, "SELinux labels, and root's lock are as before"), ({"protected": False}, "the PC starts protected again"),
+], ids=["healthy", "GRUB gets no keys", "the word does nothing", "passwd writes nothing", "the old one still works", "another label", "not protected after it"])
+def test_the_case_of_the_forgotten_password_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.disks = Forgotten(v, **change)
+    try:
+        ec.a_forgotten_login_password(v)
+    except ec.Failed as e:
         v.r.check(False, str(e))
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
