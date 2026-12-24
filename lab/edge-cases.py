@@ -4593,80 +4593,102 @@ def programs_that_run_as_root_for_anybody(v: Edge):
 WITHOUT_THE_CHIP = "systemd.setenv=SYSTEMD_CRYPTSETUP_USE_TOKEN_MODULE=0"      # docs/when-something-goes-wrong.md: systemd leaves the disk's keys for chips alone and asks for the passphrase
 
 
-@case("KI-135", 35)
-def an_encrypted_disk_and_the_security_chip(v: Edge):
-    """A second disk, encrypted, that the start opens. `ujust setup-luks-tpm-unlock` gives a key for it to the TPM (D-269): then the start asks for the PIN and not for the passphrase, a wrong PIN opens
-    nothing and the chip counts it, no initramfs is built on the PC, and the verdict stays. With Secure Boot off the start asks for the passphrase after the PIN. Without a PIN the disk opens by itself,
-    with a changed line in the boot menu too (KI-316). Only digits are typed: a start that is still at the boot menu does nothing with them."""
-    passphrase, pin, name = "1357924680", "246810", v.dir / "edge-secret.qcow2"
-    disk, device = "/dev/disk/by-id/virtio-labsecret", f"-drive file={name},if=none,id=secret,format=qcow2 -device virtio-blk-pci,drive=secret,serial=labsecret"
-    run("qemu-img", "create", "-q", "-f", "qcow2", name, "1G", check=True)
-    is_open = lambda: "crypt" in v.out(f"lsblk -nro TYPE {disk}").split()
-    wrong_pins = lambda: int((v.answer("sudo tpm2_getcap properties-variable | grep LOCKOUT_COUNTER").split() or ["0"])[-1], 0)
-    questions: list[str] = []
-    ways = ["keyboard", "serial console"]                  # the start asks at both; the first that it listens to is used from then on
+class SecondDisk:
+    """A second, encrypted disk that the start opens, and what is typed when the start asks for it. Only digits are typed: a start that is still at the boot menu does nothing with them."""
+    passphrase, pin = "1357924680", "246810"
+    path = "/dev/disk/by-id/virtio-labsecret"
 
-    def types(digits: str, way: str) -> None:
+    def __init__(self, v: Edge, shots: str):
+        self.v, self.shots, self.file = v, shots, v.dir / "edge-secret.qcow2"
+        self.device = f"-drive file={self.file},if=none,id=secret,format=qcow2 -device virtio-blk-pci,drive=secret,serial=labsecret"
+        self.questions: list[str] = []
+        self.ways = ["keyboard", "serial console"]         # the start asks at both; the first that it listens to is used from then on
+
+    def is_open(self) -> bool:
+        return "crypt" in self.v.out(f"lsblk -nro TYPE {self.path}").split()
+
+    def types(self, digits: str, way: str) -> None:
         if way == "keyboard":
             for d in [*digits, "ret"]:
-                v.qmp("send-key", keys=[{"type": "qcode", "data": d}])
+                self.v.qmp("send-key", keys=[{"type": "qcode", "data": d}])
                 time.sleep(0.2)
         else:
             with socket.socket(socket.AF_UNIX) as s:
-                s.connect(str(v.dir / "run/serial.sock"))
+                s.connect(str(self.v.dir / "run/serial.sock"))
                 s.sendall(f"{digits}\r".encode())
                 time.sleep(1)
 
-    def asked(old: str, *answers: str) -> None:
+    def asked(self, old: str, *answers: str) -> None:
         """A start that asks for something: once the question is there, each answer is typed, the last one until the disk is open."""
+        v = self.v
         for _ in range(40):                                # where the console does not show the question, two minutes are enough for any start to come to it
             wait(3)
             if re.search("(?i)passphrase|token PIN", v.console()):
                 break
         wait(5)
         for n, answer in enumerate([*answers, answers[-1], answers[-1], answers[-1]]):
-            run(REPO / "lab/vm-display.py", v.name, "shot", OUT / f"disk-question-{len(questions)}.png", env={**os.environ, "LAB_ROOT": str(LAB)})
-            questions.append((re.findall("(?i)[^\n]*(?:passphrase|token PIN)[^\n]*", v.console()) or ["nothing on the console"])[-1].strip())
-            v.r.say(f"the start asks: {questions[-1]}")
-            types(answer, way := ways[n % len(ways)])
+            run(REPO / "lab/vm-display.py", v.name, "shot", OUT / f"{self.shots}-{len(self.questions)}.png", env={**os.environ, "LAB_ROOT": str(LAB)})
+            self.questions.append((re.findall("(?i)[^\n]*(?:passphrase|token PIN)[^\n]*", v.console()) or ["nothing on the console"])[-1].strip())
+            v.r.say(f"the start asks: {self.questions[-1]}")
+            self.types(answer, way := self.ways[n % len(self.ways)])
             for _ in range(8):
                 wait(3)
                 rc, new = v.ssh(BOOT_ID, 15)
                 if rc == 0 and new and new != old:
-                    ways[:] = [way]
+                    self.ways[:] = [way]
                     return v.up()
         v.r.say(v.console()[-3000:])
         raise Failed("the disk did not open")
 
-    def other_secure_boot(sb: str, *answers: str) -> None:
+    def other_secure_boot(self, sb: str, *answers: str) -> None:
+        v = self.v
         old = v.out(BOOT_ID)
         v.off()
         v.console_from = v.console_length()
-        v.start(device, wait=False, sb=sb)
-        asked(old, *answers)
+        v.start(self.device, wait=False, sb=sb)
+        self.asked(old, *answers)
 
-    def again(*answers: str) -> None:
+    def again(self, *answers: str) -> None:
+        v = self.v
         old = v.out(BOOT_ID)
         v.console_from = v.console_length()
         v.ssh("sudo systemctl reboot", 60)
-        asked(old, *answers)
+        self.asked(old, *answers)
 
-    def line(change: str) -> None:
+    def line(self, change: str) -> None:
         """Another word on the kernel's line from the next start on. The day's own work of the PC may hold rpm-ostree for a while."""
-        said = v.out(f"for i in $(seq 60); do said=$(sudo rpm-ostree kargs {change} 2>&1); case $said in *'ransaction in progress'*) sleep 5;; *) break;; esac; done; echo \"$said\" | tail -2")
-        v.r.say(f"kernel's line, {change}: {said}")
+        said = self.v.out(f"for i in $(seq 60); do said=$(sudo rpm-ostree kargs {change} 2>&1); case $said in *'ransaction in progress'*) sleep 5;; *) break;; esac; done; echo \"$said\" | tail -2")
+        self.v.r.say(f"kernel's line, {change}: {said}")
 
-    def sets_up(answers: str) -> str:
-        return v.out(f"printf {shlex.quote(answers)} | sudo env PASSWORD={passphrase} NEWPIN={pin} /usr/libexec/luks-enable-tpm2-autounlock 2>&1; echo ended $?", 1800)
+    def make(self) -> None:
+        """The disk is made, encrypted with the passphrase and named in the kernel's line, and the PC has started once with it."""
+        v = self.v
+        run("qemu-img", "create", "-q", "-f", "qcow2", self.file, "1G", check=True)
+        v.off()
+        v.start(self.device)
+        said = v.out(f"printf %s {self.passphrase} | sudo cryptsetup luksFormat -q --type luks2 --pbkdf pbkdf2 --pbkdf-force-iterations 1000 {self.path} - && sudo cryptsetup luksUUID {self.path}").split()
+        if not said or not re.fullmatch("[0-9a-f-]{36}", said[-1]):
+            raise Failed(f"no encrypted disk: {said}")
+        self.line(f"--append=rd.luks.uuid=luks-{said[-1]}")
+        self.again(self.passphrase)
+        v.r.check(self.is_open(), "the start asked for the passphrase, and it opens the disk")
 
-    v.off()
-    v.start(device)
-    said = v.out(f"printf %s {passphrase} | sudo cryptsetup luksFormat -q --type luks2 --pbkdf pbkdf2 --pbkdf-force-iterations 1000 {disk} - && sudo cryptsetup luksUUID {disk}").split()
-    if not said or not re.fullmatch("[0-9a-f-]{36}", said[-1]):
-        raise Failed(f"no encrypted disk: {said}")
-    line(f"--append=rd.luks.uuid=luks-{said[-1]}")
-    again(passphrase)
-    v.r.check(is_open(), "the start asked for the passphrase, and it opens the disk")
+    def sets_up(self, answers: str) -> str:
+        """`ujust setup-luks-tpm-unlock`, with ANSWERS at its questions."""
+        return self.v.out(f"printf {shlex.quote(answers)} | sudo env PASSWORD={self.passphrase} NEWPIN={self.pin} /usr/libexec/luks-enable-tpm2-autounlock 2>&1; echo ended $?", 1800)
+
+
+@case("KI-135", 35)
+def an_encrypted_disk_and_the_security_chip(v: Edge):
+    """A second disk, encrypted, that the start opens. `ujust setup-luks-tpm-unlock` gives a key for it to the TPM (D-269): then the start asks for the PIN and not for the passphrase, a wrong PIN opens
+    nothing and the chip counts it, no initramfs is built on the PC, and the verdict stays. With Secure Boot off the start asks for the passphrase after the PIN. Without a PIN the disk opens by itself,
+    with a changed line in the boot menu too (KI-316)."""
+    d = SecondDisk(v, "disk-question")
+    passphrase, pin, disk, questions = d.passphrase, d.pin, d.path, d.questions
+    is_open, again, other_secure_boot, line, sets_up = d.is_open, d.again, d.other_secure_boot, d.line, d.sets_up
+    wrong_pins = lambda: int((v.answer("sudo tpm2_getcap properties-variable | grep LOCKOUT_COUNTER").split() or ["0"])[-1], 0)
+
+    d.make()
     v.verdict()
 
     bazzites = "bash" in v.answer("head -1 /usr/libexec/luks-enable-tpm2-autounlock")
@@ -4706,6 +4728,166 @@ def an_encrypted_disk_and_the_security_chip(v: Edge):
     said = v.out("printf 'y\\n' | sudo /usr/libexec/luks-disable-tpm2-autounlock 2>&1; echo ended $?")
     again(passphrase)
     v.r.check(is_open() and "ended 0" in said.splitlines() and "passphrase" in questions[-1], f"`ujust remove-luks-tpm-unlock` takes the key away, and the start asks for the passphrase: {said[-300:]}")
+
+
+# What docs/when-something-goes-wrong.md is to say to whoever forgot a password: the word for the kernel's line, and the command for a new passphrase of an encrypted disk
+RESCUE_WORD = "rescue"
+NEW_PASSPHRASE = "systemd-cryptenroll --unlock-tpm2-device=auto --password"      # for the system's disk as it is, for another one with the disk's name at the end
+TEST_PASSPHRASE = "cryptsetup -v open --test-passphrase --disable-external-tokens"      # then the disk; no key that the chip holds counts
+
+
+@case("IN-14", 20)
+def a_new_passphrase_with_the_pin(v: Edge):
+    """The disk's passphrase is forgotten and the PIN is still known: the help page's command lets the chip, with the PIN, vouch for a new passphrase. The new one opens the disk, the old one still does,
+    the start still asks for the PIN, and with Secure Boot off, where the PIN is not enough, the new passphrase opens the disk at the start. The disk is a second one, as in the case of the chip.
+    The command runs as the page has it for the system's disk, with no disk named, and as it has it for a second disk. With none named, systemd-cryptenroll takes the LUKS2 disk behind /var. The
+    lab's own /var is not encrypted: in a mount namespace of its own, which nothing outside sees, a btrfs on the test disk lies on /var (a PC's /var is on btrfs too).
+    The PIN and the new passphrase are given in the variables that systemd-cryptenroll reads in place of its questions (PIN, NEWPASSWORD)."""
+    new, named = "8642097531", "7531864209"
+    d = SecondDisk(v, "new-passphrase-question")
+    opens = lambda word: v.yes(f"printf '%s\\n' {word} | sudo {TEST_PASSPHRASE} {d.path}")
+    keys = lambda: v.answer(f"sudo cryptsetup luksDump --dump-json-metadata {d.path} | jq -c '[(.keyslots | length), [.tokens[].\"tpm2-pin\"]]'")
+
+    d.make()
+    bazzites = "bash" in v.answer("head -1 /usr/libexec/luks-enable-tpm2-autounlock")
+    said = d.sets_up("yy" if bazzites else "\\n")        # both want a PIN: Bazzite's program reads one letter at each question, TGOS's takes the Enter key for yes
+    v.r.check("ended 0" in said.splitlines() and keys() == "[2,[true]]", f"the chip has a key for the disk that asks for a PIN: {keys()} {said[-700:]}")
+    d.again(d.pin)
+    v.r.check(d.is_open() and "token PIN" in d.questions[-1], "the start asks for the PIN, and it opens the disk")
+    v.r.check(opens(d.passphrase) and not opens(new), "before: the passphrase opens the disk, the one that is to come does not")
+
+    device = v.answer(f"readlink -f {d.path}")
+    mapped = v.answer(f"lsblk -nro PATH,TYPE {d.path} | awk '$2 == \"crypt\" {{print $1}}'")
+    if not re.fullmatch("/dev/mapper/luks-[0-9a-f-]{36}", mapped) or not v.yes(f"sudo mkfs.btrfs -q -f {mapped}"):
+        raise Failed(f"no file system on the test disk: {mapped!r}")
+    enrols = lambda word, command: v.answer(f"sudo env PIN={d.pin} NEWPASSWORD={word} {command} 2>&1; echo ended $?", 1800)
+    made = lambda said: "ended 0" in said.splitlines() and "New password enrolled as key slot" in said
+    said = enrols(new, f"unshare -m --propagation private sh -c {shlex.quote(f'mount {mapped} /var && {NEW_PASSPHRASE}')}")
+    v.r.check(made(said) and f"defaulting to '{device}' (backing /var)" in said, f"with no disk named, the disk behind /var gets a new passphrase that the PIN vouches for: {said[-700:]}")
+    v.r.check(opens(new), "the new passphrase opens the disk")
+    v.r.check(opens(d.passphrase), "the old passphrase still opens it")
+    v.r.check(keys() == "[3,[true]]", f"one key more, and the chip's key still asks for a PIN: {keys()}")
+
+    said = enrols(named, f"{NEW_PASSPHRASE} {d.path}")
+    v.r.check(made(said) and opens(named), f"with the disk's name at the end, as for a second disk: {said[-700:]}")
+    v.r.check(keys() == "[4,[true]]", f"one key more again: {keys()}")
+
+    d.again(d.pin)
+    v.r.check(d.is_open() and "token PIN" in d.questions[-1], "at the next start the PIN still opens the disk")
+    if not bazzites:
+        v.verdict()
+    d.other_secure_boot("off", d.pin, new)
+    v.r.check(d.is_open() and "passphrase" in d.questions[-1], "with Secure Boot off the PIN is not enough, and the new passphrase opens the disk at the start")
+
+
+def drawn(v: Edge, since: int) -> str:
+    """What the firmware and GRUB drew on the serial console from position SINCE on, without blanks, frames and the signs at the end of a wrapped line."""
+    log = v.dir / "logs/serial.log"
+    if not log.exists():
+        return ""
+    with log.open("rb") as f:
+        f.seek(since)
+        return re.sub(rb"\x1b\[[0-9;?]*[A-Za-z]|[^!-~]|[\\|]", b"", f.read()).decode()
+
+
+def comes_to_rest(v: Edge) -> None:
+    """Until the screen shows text and has stayed as it is for 15 s; a blinking cursor is no change. At least 30 s go by: a start has moments in which nothing moves."""
+    last, still = b"", 0
+    for n in range(200):
+        wait(3)
+        data = v.screen()[2]
+        still = still + 1 if len(data) == len(last) and (data == last or sum(a != b for a, b in zip(data, last)) < 2000) else 0
+        last = data
+        if n >= 9 and still >= 5 and len(data.translate(None, bytes(range(100)))) > 3000:
+            return
+    v.picture("forgotten-password-the-screen-does-not-rest")
+    raise Failed("the screen does not come to rest")
+
+
+@case("IN-32", 15)
+def a_forgotten_login_password(v: Edge):
+    """Nobody knows the password of the PC's only account, and root is locked. The help page's way, key for key at the screen and the keyboard: restart, on the General (developer) mode line of the
+    boot menu `e`, the word `rescue` at the end of the line that begins with `linux`, Ctrl+X, Enter, `passwd NAME`, the new password twice, restart. Then the new password is accepted and the old one
+    is not, the accounts' other entries, owners and SELinux labels are as before, the PC starts protected again and the verdict is as before. A PC that was installed with TGOS's installer has no
+    console= on its kernel's line; the lab's disk has, and it is taken off first, so the rescue shell is on the screen and not on the serial console.
+    GRUB's editor moves by whole lines, however often the screen wraps them, so the line with `linux` is a fixed number of lines down: it is counted in the menu's own file."""
+    forgotten, new = "forgotten7word", "lantern7harbour"       # small letters and digits: no Shift, and the same keys on every screen
+    keys = lambda *what: v.lab("vm-display.py", v.name, *what)
+
+    said = v.answer("for i in $(seq 60); do said=$(sudo rpm-ostree kargs --delete-if-present=console=tty0 --delete-if-present=console=ttyS0 2>&1); "
+                    "case $said in *'ransaction in progress'*) sleep 5;; *) break;; esac; done; echo \"$said\" | tail -2")
+    v.r.say(f"the console= words go: {said}")
+    v.restart()
+    line = v.answer("cat /proc/cmdline")
+    v.r.check("console=" not in line and "tgos.mode=protected" in line.split(), f"a protected start whose kernel's line names no console: {line}")
+
+    who = v.answer("id -un")
+    if not re.fullmatch("[a-z_][a-z0-9_-]*", who):
+        raise Failed(f"no name of an account: {who!r}")
+    logs_in = lambda word: v.yes(f"printf '%s\\n' {word} | su -c true {who} >/dev/null 2>&1")
+    v.r.check(v.yes(f"printf '%s:%s\\n' {who} {forgotten} | sudo chpasswd"), "the account has a password that its owner no longer knows")
+    v.r.check(logs_in(forgotten) and not logs_in(new), "before: su takes that password, and not the one that is to come")
+    state = ("sudo stat -c '%n %a %U:%G %C' /etc/passwd /etc/shadow /etc/group /etc/gshadow; sudo sha256sum /etc/passwd /etc/group /etc/gshadow; "
+             f"sudo grep -v '^{who}:' /etc/shadow | sha256sum; sudo awk -F: '$1 == \"{who}\" {{print $1, $4, $5, $6, $7, $8}}' /etc/shadow; sudo passwd -S root | cut -d' ' -f1,2; getenforce")
+    v.verdict()
+    before = v.answer(state)
+    v.r.say(f"the accounts before:\n{before}")
+
+    systems = v.answer("sudo sh -c 'ls /boot/loader/entries/*.conf' | wc -l")
+    entry = re.search(r"--id tgos-general-0 [^{\n]*\{(.*?)\n\}", v.answer("sudo cat /boot/grub2/custom.cfg"), re.S)
+    lines = entry[1].split("\n") if entry else []
+    at = [n for n, x in enumerate(lines) if x.split()[:1] == ["linux"]]
+    if not systems.isdigit() or len(at) != 1:
+        raise Failed(f"no General line in the boot menu's file: {systems} systems, {lines}")
+    downs = at[0] + 1                                      # above the entry's own lines GRUB's editor has the line "setparams 'TITLE'"
+
+    old = v.out(BOOT_ID)
+    since = v.console_length()
+    v.ssh("sudo systemctl reboot", 60)
+    for _ in range(int(900 * SLOWER)):
+        if "GRUBversion" in drawn(v, since):             # Fedora's GRUB draws "GRUB version", without GNU
+            break
+        time.sleep(0.2)
+    else:
+        v.picture("forgotten-password-no-boot-menu")
+        raise Failed("no boot menu")
+    # the menu lists the systems, then "UEFI Firmware Settings", then their General lines
+    keys("key", "home", *["key", "down"] * (int(systems) + 1))
+    v.picture("forgotten-password-1-boot-menu")
+    since = v.console_length()
+    keys("key", "e", "wait", "3")
+    edited = drawn(v, since)
+    if not v.r.check("setparams" in edited and "General(developer)mode" in edited, "`e` opens the General (developer) mode line"):
+        v.picture("forgotten-password-2-not-the-general-line")
+        raise Failed(f"the editor does not show the General line: {edited[:600]!r}")
+    keys(*["key", "down"] * downs, "key", "end", "type", f" {RESCUE_WORD}", "wait", "1")
+    v.picture("forgotten-password-2-the-word-at-the-end-of-the-linux-line")
+    keys("key", "ctrl-x")
+
+    comes_to_rest(v)
+    v.picture("forgotten-password-3-rescue-mode")
+    v.r.check(v.ssh("true", 10)[0] != 0, "the start stops before the network and the desktop: ssh does not answer")
+    keys("key", "ret")                                     # "Press Enter for system maintenance"
+    comes_to_rest(v)
+    v.picture("forgotten-password-4-the-shell-of-root")
+    keys("type", f"passwd {who}", "key", "ret", "wait", "5", "type", new, "key", "ret", "wait", "3", "type", new, "key", "ret", "wait", "8")
+    v.picture("forgotten-password-5-passwd")
+    keys("type", "reboot", "key", "ret")
+    v.another_start(old)
+    v.picture("forgotten-password-6-after-the-restart")
+
+    line = v.answer("sudo journalctl -b -1 -k -o cat --no-pager | grep -m1 '^Command line:'")
+    ran = v.answer("sudo journalctl -b -1 -o cat --no-pager -u rescue.service | head -5")
+    v.r.check(line.split()[-1:] == [RESCUE_WORD] and "tgos.mode=protected" not in line.split() and "Rescue Shell" in ran,
+              f"the start before was the General line with the word at its end, in rescue mode:\n{line}\n{ran}")
+    v.r.check(logs_in(new), "the new password is accepted")
+    v.r.check(not logs_in(forgotten), "the old password is not accepted any more")
+    after = v.answer(state)
+    v.r.check(after == before, "the other accounts and entries, the files' owners and SELinux labels, and root's lock are as before" + ("" if after == before else f":\n{before}\n---\n{after}"))
+    line = v.answer("cat /proc/cmdline").split()
+    mode = v.answer("tgos mode status")
+    v.r.check("tgos.mode=protected" in line and RESCUE_WORD not in line and "Current boot: protected" in mode, f"after the restart the PC starts protected again: {mode}")
+    v.verdict()
 
 
 # Every unix socket that a program of root holds, as "TYPE NAME<tab>who holds it"; run as root. An abstract name begins with @.

@@ -1,0 +1,30 @@
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0000 "Bazzite" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/\EFI\fedora\shimx64.efi
+BdsDxe: starting Boot0000 "Bazzite" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/\EFI\fedora\shimx64.efi
+error: ../../grub-core/commands/search.c:grub_search_fs_uuid:527:no such device:
+22222222-2222-4222-8222-222222222222.
+[0m[30m[40m[2J[01;01H[0m[37m[40merror: ../../grub-core/commands/boot.c:grub_loader_boot:196:you need to load the kernel first.
+[0m[30m[40m[2J[01;01H[0m[37m[40m[02;42HGRUB version 2.12
+
+   Minimal BASH-like line editing is supported. For the first word, TAB lists possible        
+   command completions. Anywhere else TAB lists possible device or file completions. To       
+   enable less(1)-like paging, "set pager=1".                                                 
+
+
+grub> [09;07He[09;08H[09;08Hx[09;09H[09;09Hi[09;10H[09;10Ht[09;11H
+BdsDxe: failed to start Boot0000 "Bazzite" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/\EFI\fedora\shimx64.efi: Load Error
+BdsDxe: loading Boot0002 "UEFI Misc Device" from PciRoot(0x0)/Pci(0x2,0x0)
+BdsDxe: starting Boot0002 "UEFI Misc Device" from PciRoot(0x0)/Pci(0x2,0x0)
+[0m[37m[44m[01;01H┘[01;01H┌──────────────────────────────────────────────────────────────────────────────────────────────────┐[02;01H│                                     Boot Option Restoration                                      │[03;01H│                                                                                                  │[04;01H│                                                                                                  │[05;01H│                                                                                                  │[06;01H│                                                                                                  │[07;01H│                                                                                                  │[08;01H│                                                                                                  │[09;01H│                                                                                                  │[10;01H│                                                                                                  │[11;01H│                                                                                                  │[12;01H│                                                                                                  │[13;01H│                                                                                                  │[14;01H│                                                                                                  │[15;01H│                                                                                                  │[16;01H│                                                                                                  │[17;01H│                                                                                                  │[18;01H│                                                                                                  │[19;01H│                                                                                                  │[20;01H│                                                                                                  │[21;01H│                                                                                                  │[22;01H│                                                                                                  │[23;01H│                                                                                                  │[24;01H│                                                                                                  │[25;01H│                                                                                                  │[26;01H│                                                                                                  │[27;01H│                                                                                                  │[28;01H│                                                                                                  │[29;01H│                                                                                                  │[30;01H└──────────────────────────────────────────────────────────────────────────────────────────────────┘[16;34HPress any key to stop system reset[29;03HBooting in 5 seconds  [29;03HBooting in 4 seconds  [29;03HBooting in 3 seconds  [29;03HBooting in 2 seconds  [29;03HBooting in 1 second   [14;01H[0m[37m[40mReset System
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0003 "Fedora" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/\EFI\fedora\shimx64.efi
+BdsDxe: starting Boot0003 "Fedora" from HD(1,GPT,AAAAAAAA-0000-4000-8000-000000000001,0x800,0x64000)/\EFI\fedora\shimx64.efi
+error: ../../grub-core/commands/search.c:grub_search_fs_uuid:527:no such device:
+22222222-2222-4222-8222-222222222222.
+[0m[30m[40m[2J[01;01H[0m[37m[40merror: ../../grub-core/commands/boot.c:grub_loader_boot:196:you need to load the kernel first.
+[0m[30m[40m[2J[01;01H[0m[37m[40m[02;42HGRUB version 2.12
+
+   Minimal BASH-like line editing is supported. For the first word, TAB lists possible        
+   command completions. Anywhere else TAB lists possible device or file completions. To       
+   enable less(1)-like paging, "set pager=1".                                                 
+
+
+grub> 
