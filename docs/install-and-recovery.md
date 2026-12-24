@@ -789,7 +789,7 @@ Pick its line in the boot menu. Each version has its own system settings: passwo
 when that one starts next.
 
 - **From 0.9 on the daily update waits** in the version that you picked. An update that is loaded there takes over that version's settings and the place of the newer version, so the newer one's settings would be lost.
-  The page Updates and `ujust tgos-updates status` say "Updates wait for a restart". They go on as soon as the version that you use otherwise runs again ([D-430](decisions.md#d-430)).
+  The page Updates and `ujust tgos-updates status` say "Updates wait for a restart". They go on when the version that you use otherwise runs again: after about a quarter of an hour the update that waited starts there by itself ([D-430](decisions.md#d-430)).
 - **After seven days they go on,** with the settings of the version that you picked, and those of the other one are lost with the next new version. Days on which the PC is off do not count.
 - **To stay with the older version,** run `ujust tgos-updates back` in it, or press the button on the page Updates. Updates go on at once then.
 - **Between a tested version and a developer build** `back` changes nothing, because the two follow different addresses. In the tested version run `ujust tgos-updates`, in the developer build `ujust tgos-updates dev`: the version that
