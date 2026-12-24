@@ -733,10 +733,10 @@ def record(line: str | bytes) -> Record | None:
     pid, sig, at, written = (int(x) if isinstance(x, str) and re.fullmatch(r"[0-9]{1,17}", x) else 0 for x in (pid, sig, at, written))
     unit, comm, exe = (whole(x) for x in (unit, comm, exe))
     code = int(code) if isinstance(code, str) and re.fullmatch(r"-?[0-9]{1,10}", code) else None
-    return Record(pid, sig, unit, OCTAL.sub(lambda m: chr(int(m[1], 8)), comm).encode("latin-1", "ignore").decode("utf-8", "ignore") if OCTAL.search(comm) else comm, exe, (at or written) / 1e6, written / 1e6, code) if sig else None
+    return Record(pid, sig, unit, OCTAL.sub(lambda m: chr(int(m[1], 8)) if m[1].isdigit() else m[1], comm).encode("latin-1", "ignore").decode("utf-8", "ignore") if OCTAL.search(comm) else comm, exe, (at or written) / 1e6, written / 1e6, code) if sig else None
 
 
-OCTAL = re.compile(r"\\([0-3][0-7]{2})")       # how systemd writes a letter outside ASCII in the kernel's name of a program, which can be cut in the middle of one
+OCTAL = re.compile(r"""\\([0-3][0-7]{2}|[\\'"])""")       # how systemd writes a letter outside ASCII, a quotation mark and a backslash in the kernel's name of a program, which can be cut in the middle of a letter
 
 
 def whole(x: object) -> str:
@@ -794,7 +794,7 @@ def belongs(s: Session, r: Record) -> bool:
         return named_like(s, r.comm) or bool(app) and app[1] == flatpak_of(r.unit) and not own.match(r.comm) and not own.match(os.path.basename(r.exe))
     if s.launcher == "steam":
         return r.pid in s.pids or bool(re.fullmatch(rf"app-steam-app{re.escape(s.app)}-\d+\.scope", r.unit))
-    unit = re.fullmatch(rf"app-(?:{re.escape(s.app)}|(?i:[^@]*epic[^@]*))(?:@[0-9a-z]+\.service|-\d+\.scope)", r.unit)
+    unit = re.fullmatch(rf"app-(?:{re.escape(s.app)}|(?i:epic|[^@]*epic(?:.|\\x[0-9a-f]{{2}})?(?:games|launcher)[^@]*))(?:@[0-9a-z]+\.service|-\d+\.scope)", r.unit)
     return r.pid in s.pids or named_like(s, r.comm) and not r.unit.startswith("app-steam-app") or bool(unit) and not EPIC_ITSELF.match(r.comm)
 
 
@@ -954,8 +954,10 @@ def unread(logs: list[Path]) -> bool:
 
 LEAVING = re.compile(r"#\d+\s+0x[0-9a-f]+ (?:exit|__run_exit_handlers|__cxa_finalize|_dl_fini) \(")     # the C library's own work after a program has said that it's done
 # Programs that run beside a game in its unit: a crash of theirs is not the game's, and without it the game goes on.
-BESIDE = re.compile(r"(?i)gameoverlayui|eosoverlay|steamwebhelper|crashpad_handle|crashhandler|crashreport|unitycrashhand|mangoapp|vkbasalt|wineserver|explorer\.exe|services\.exe|winedevice\.exe")
-AROUND_IT = re.compile(r"(?i)gamescope")   # ... and the one that a player can put around it: it takes the game with it
+BESIDE = re.compile(r"(?i)gameoverlayui|eosoverlay|steamwebhelper|crashpad_handle|crashhandler|crashreport|unitycrashhand|mangoapp|vkbasalt|explorer\.exe|services\.exe|winedevice\.exe")
+AROUND_IT = re.compile(r"gamescope|Xwayland|wineserver")   # ... and those that take the game with them: gamescope, which a player can put around it, with an Xwayland of its own, and a part of Wine and Proton
+
+TOOK_IT = 10                        # seconds in which a game crashes too once such a program is gone, or the other way around
 
 
 def stack(r: Record, run=run_bounded) -> str:
@@ -986,9 +988,10 @@ def crash_of(s: Session, run=run_bounded) -> Crash:
     for r in found[0]:
         if r.at and r.at < s.start - BEFORE:
             continue                                      # of the start before this one
-        if not out.desktop and r.comm in DRAWS and s.end is not None and s.end - WITH_THE_DESKTOP <= r.at <= s.end + BEFORE:
+        if not out.desktop and r.comm in DRAWS and not r.unit.startswith("app-") and s.end is not None and s.end - WITH_THE_DESKTOP <= r.at <= s.end + BEFORE:
             out.desktop, out.desktop_at = DRAWS[r.comm], r.at
-        if out.signal or not belongs(s, r) or BESIDE.match(r.comm):
+        took = out.record and not r.was_ended and 0 <= out.record.at - r.at <= TOOK_IT and bool(AROUND_IT.match(r.comm)) != bool(AROUND_IT.match(out.record.comm))      # of the two the first took the other with it
+        if out.signal and not took or not belongs(s, r) or BESIDE.match(r.comm):
             continue
         at_the_end = not r.at or s.end is None or r.at >= s.end - min(AT_THE_END, max(30.0, s.lasted / 2))      # of a short start, only its second half
         if r.was_ended:

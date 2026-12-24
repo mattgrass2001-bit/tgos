@@ -3217,7 +3217,9 @@ def test_a_check_of_epics_launcher_that_cannot_be_read_replaces_the_one_before(p
     assert log.running["Fortnite"].ready is None and log.odd
 
 
-@pytest.mark.parametrize("unit,mine", [("app-Epic@autostart.service", True), ("app-com.epicgames.launcher-4242.scope", True), ("app-org.kde.konsole-4242.scope", False), ("app-org.other@autostart.service", False)])
+@pytest.mark.parametrize("unit,mine", [("app-Epic@autostart.service", True), ("app-com.epicgames.launcher-4242.scope", True), ("app-org.kde.konsole-4242.scope", False), ("app-org.other@autostart.service", False),
+                                       ("app-Epic\\x20Games\\x20Launcher@0a1b.service", True), ("app-epic\\x2dgames\\x2dlauncher@0a1b.service", True), ("app-EpicGamesLauncher.AppImage@0a1b.service", True),
+                                       ("app-epicgameslauncher-123.scope", True), ("app-flatpak-io.github.achetagames.epic_asset_manager-4711.scope", False), ("app-EpicPen@0a1b.service", False)])
 def test_epics_launcher_can_have_been_started_in_other_ways(unit, mine):
     s = L.Session("epic", "0123456789abcdef0123456789abcdef", T0, T0 + 90)
     assert L.belongs(s, L.Record(7, 11, unit, "Game-Linux")) == mine
@@ -3243,6 +3245,9 @@ def recorded(*rows):
     (640, 143, crash(T0 + 400), "unknown", False, "a part of it had crashed"),                                # what was left of it was stopped
     (640, 143, crash(T0 + 20), "stopped", False, ""),
     (100, 0, crash(T0 + 99.5, comm="gamescope-wl", pid=9), "crash", True, 'closed after 100 seconds: "gamescope-wl" crashed'),
+    (2400, 0, crash(T0 + 2399.5, comm="gamescope-wl", pid=9), "crash", True, "If you were just closing it, nothing's wrong"),
+    (2400, 0, crash(T0 + 2399.5, comm="gamescope-wl", pid=9, stack="#1  0x00007f __run_exit_handlers (libc.so.6 + 0x1)\n"), "crash", False, "crashed while it was closing"),
+    (2400, 0, crash(T0 + 2399, comm="Xwayland", pid=9), "crash", True, 'closed after 40 minutes: "Xwayland" crashed'),       # gamescope's own, in the game's unit: the desktop had no fault
     (90, 0, crash(T0 + 89, comm="gameoverlayui", pid=9), "normal", False, ""),
 ])
 def test_what_a_crash_record_at_the_end_of_a_game_means(pc, lasted, code, row, cause, notify, says):
@@ -3251,6 +3256,27 @@ def test_what_a_crash_record_at_the_end_of_a_game_means(pc, lasted, code, row, c
     _, w, text = explained(pc, recorded(row))
     assert (w.cause, w.notify) == (cause, notify) and says in text
     assert "gamescope" not in says or "launch options" in text and "check the game's files" not in text
+
+
+@pytest.mark.parametrize("lasted,code", [(90, 0), (90, 1), (2400, 0), (2400, 1)])
+def test_a_crash_of_wines_server_takes_the_game_with_it(pc, lasted, code):
+    """Then the other processes of the game just end, and Steam notes a code that says nothing."""
+    pc.game("5", "Zed")
+    pc.ran("5", lasted=lasted, code=code)
+    _, w, text = explained(pc, recorded(crash(T0 + lasted - 0.5, comm="wineserver", pid=9)))
+    assert (w.cause, w.save, w.notify) == ("crash", True, True) and w.title.endswith(': "wineserver" crashed') and '"wineserver", a part of Proton, crashed and took the game with it.' in w.summary
+    assert "try another Proton version" in w.summary and "launch options" not in text and len(w.summary) + len(" Click to see more.") <= W.LONGEST_BODY
+    assert explained(pc, recorded(crash(T0 + lasted / 4, comm="wineserver", pid=9)))[1].cause != "crash"
+
+
+@pytest.mark.parametrize("game,around,title", [(T0 + 89.5, T0 + 88, '"Zed" closed after 90 seconds: "gamescope-wl" crashed'), (T0 + 88, T0 + 89.5, '"Zed" crashed after 90 seconds'), (T0 + 89.5, T0 + 60, '"Zed" crashed after 90 seconds')])
+def test_of_a_game_and_gamescope_the_one_that_crashed_first_is_named(pc, game, around, title):
+    """A game that loses its window often gives up a moment later, and the other way around."""
+    pc.game("5", "Zed")
+    pc.ran("5", lasted=90, code=1)
+    rows = sorted([crash(game, sig=6, code=-6), crash(around, comm="gamescope-wl", pid=9)], key=lambda x: x["__REALTIME_TIMESTAMP"], reverse=True)
+    for each in (rows, rows[::-1])[:2 if abs(game - around) < 10 else 1]:         # saving a large game's memory takes longer: its record can come after the other one
+        assert explained(pc, recorded(*each))[1].title == title
 
 
 def test_why_an_empty_list_of_crashes_can_say_nothing(tmp_path, monkeypatch):
@@ -3354,6 +3380,18 @@ def test_the_kernels_name_for_a_game_of_unreal(pc, kernel_log):
     for before, own in ((6, True), (60, False)):
         f, w, text = explained(pc, journal(kernel=[(T0 + 600 - before, line)]))
         assert w.cause == "memory" and f.memory.game == own and "GameThread" not in text
+
+
+def test_the_kernels_name_for_a_game_in_steams_flatpak(pc, kernel_log):
+    """The numbers in that Steam's log are the sandbox's own, so the game is known by its name, or by what the kernel calls a game's first thread."""
+    log = pc.home / ".var/app/com.valvesoftware.Steam/.local/share/Steam/logs/gameprocess_log.txt"
+    log.parent.mkdir(parents=True)
+    (log.parents[1] / "steamapps").mkdir()
+    log.write_text("\n".join(steam_lines("5", T0, 600, code=137)) + "\n")
+    line = f"Out of memory: Killed process 7 (GameThread) total-vm:9kB, anon-rss:9kB, file-rss:0kB, shmem-rss:0kB, UID:{os.getuid()} pgtables:1kB oom_score_adj:0"
+    for before, own in ((6, True), (40, False)):
+        f, w, _ = explained(pc, journal(kernel=[(T0 + 600 - before, line)]))
+        assert f.session.flatpak and f.memory.game == own and w.notify == own
 
 
 def test_the_end_of_a_unit_ends_a_start_that_steams_log_leaves_open(pc, monkeypatch, at_once):

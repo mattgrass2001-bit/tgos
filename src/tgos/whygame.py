@@ -208,7 +208,7 @@ class Facts:
     signal: int | None = None                               # of a crash that systemd recorded at its end; 0: none is recorded, None: TGOS could not look
     blind: str = ""                                         # ... and why not
     leaving: bool = False                                   # that crash came while the game was cleaning up, after it had finished
-    around_it: str = ""                                     # it was not the game that crashed but the program around it (gamescope)
+    around_it: str = ""                                     # it was not the game that crashed but a program that takes it with it (gamelogs.AROUND_IT)
     stopping: bool = False                                  # that crash came in the last moment: with a code for "ended from outside" it is what Steam's Stop button did
     ended: bool = False                                     # KDE or systemd ended it, because it did not respond or was slow to close
     eac_unclear: bool = False                               # Easy Anti-Cheat's launcher wrote how it ended, in words that TGOS can't read
@@ -568,9 +568,12 @@ def explain(f: Facts) -> Why:
             return Why("crash", "recorded", titled(f, " crashed while it was closing"), f"The game had already finished when it hit an error, so there's nothing you need to do. If it closed while you were playing, start it again. "
                        f"If it keeps happening, {files(s)}.", _recorded(f), [*_runtime(f), *again(s)], True, False)
         if f.around_it and not shut:
-            return Why("crash", "recorded", titled(f, f" closed{when}: \"{f.around_it}\" crashed", " closed: a program around it crashed"),
-                       told(f"\"{f.around_it}\", which runs around the game, crashed and took the game with it. Start it again. If it keeps happening, try it without that: in Steam, open the game's Properties > General and look at "
-                            "its launch options.", else_), _recorded(f), [*_runtime(f), *(_fixes(f) if else_ else [])], True, soon)
+            proton = f.around_it == "wineserver"
+            how = ("try it without that: in Steam, open the game's Properties > General and look at its launch options." if not proton else
+                   "try another Proton version: in Steam, open the game's Properties > Compatibility." if s.launcher == "steam" else "look for an update of Epic's launcher.")
+            return Why("crash", "recorded", titled(f, f" closed{when}: \"{f.around_it}\" crashed", f" closed: a {'part of Proton' if proton else 'program around it'} crashed"),
+                       told(f"\"{f.around_it}\", {'a part of Proton' if proton else 'which runs around the game'}, crashed and took the game with it. Start it again. If it keeps happening, {how}",
+                            else_ or "If you were just closing it, nothing's wrong."), _recorded(f), [*_runtime(f), *(_fixes(f) if else_ else [])], True, True)
         fine = "" if not acs or shut else "Easy Anti-Cheat had already let it start, so this looks like an ordinary crash." if loaded else (
             "This looks like an ordinary crash, not like a failed security check." if early and not else_ else "")
         do = (f"Start it again. If it keeps crashing, {files(s)}." if f.timed and f.lasted <= AT_START * 3 or not f.timed else f"Start it again. If it keeps crashing, {files(s)}. {CLOSING_IT}" if early else
@@ -1008,7 +1011,7 @@ def its_own(s: Session, pid: int, name: str, at: float, end: float) -> bool:
         return pid in s.pids and at >= end - (FULL_FIRST if pid == s.first or killed else FULL_ITSELF)
     if not name or LAUNCHERS.search(name):
         return False
-    if gamelogs.named_like(s, name) or gamelogs.THREADS.fullmatch(name) and s.launcher == "epic":       # the kernel says what the game calls its first thread
+    if gamelogs.named_like(s, name) or gamelogs.THREADS.fullmatch(name) and (s.launcher == "epic" or s.flatpak):       # the kernel says what the game calls its first thread
         return at >= end - FULL_ITSELF
     return at >= end - FULL_UNLISTED and not graphics.beside_a_game(name) and not (s.launcher == "epic" and s.exit_code == 0)
 

@@ -234,6 +234,11 @@ def test_a_command_in_a_terminal_is_not_told_but_the_terminal_itself_is(pc, monk
     for unit in (f"app-org.kde.konsole@{HEX}.service", "app-org.kde.konsole-1234.scope"):
         assert pc.check(dump(unit=unit, comm="a.out", exe="/home/a/a.out")) == []
     assert [p.title for p in pc.check(dump(unit=f"app-org.kde.konsole@{HEX}.service", comm="konsole", exe="/usr/bin/konsole"))] == ["Konsole crashed"]
+    pc.menu("org.wezfurlong.wezterm", "WezTerm", "flatpak/exports/share/applications", "Categories=System;TerminalEmulator;", "/usr/bin/flatpak run --command=wezterm org.wezfurlong.wezterm start --cwd .")
+    unit = "app-flatpak-org.wezfurlong.wezterm-1.scope"
+    for name in ("run", "start", "term"):                                             # pieces of the command are no names of the terminal
+        assert pc.check(dump(unit=unit, comm=name, exe=f"/home/a/{name}")) == []
+    assert [p.title for p in pc.check(dump(unit=unit, comm="wezterm-gui", exe="/app/bin/wezterm-gui"))] == ["WezTerm crashed"]      # the program with its window has a longer name
 
 
 def test_a_part_of_a_program_that_goes_on_is_not_told(firefox):
@@ -296,6 +301,14 @@ def on_chromes_base(pc, monkeypatch, app):
     monkeypatch.setattr(X, "FLATPAKS", pc.home / "flatpaks")
     (pc.home / "flatpaks" / app / "current/active/files/bin").mkdir(parents=True)
     (pc.home / "flatpaks" / app / "current/active/files/bin/zypak-wrapper").touch()
+
+
+def test_a_picture_that_could_not_be_loaded_is_no_crash_of_the_viewer(firefox):
+    """The image viewers of GNOME load each picture in a sandbox of its own. Flatpak gives that a unit, which ends with it."""
+    firefox.menu("org.gnome.Loupe", "Image Viewer", "flatpak/exports/share/applications", "Categories=Graphics;", "/usr/bin/flatpak run --command=loupe org.gnome.Loupe %U")
+    one, two = (f"app-flatpak-org.gnome.Loupe-{n}.scope" for n in (111, 222))
+    assert firefox.check(dump(unit=two, comm="glycin-image-rs", exe="/usr/libexec/glycin-loaders/2+/glycin-image-rs"), units={one: ("active", 0, "", NOW - 900)}) == [] and firefox.saved() == []
+    assert [p.title for p in firefox.check(dump(unit=two, comm="loupe", exe="/app/bin/loupe"), units={one: ("active", 0, "", NOW - 900)})] == ["Image Viewer crashed"]
 
 
 @pytest.mark.parametrize("base", [True, False])
@@ -378,6 +391,12 @@ def test_a_program_that_lost_its_screen_at_the_logout_did_not_crash(firefox, ago
     assert len(firefox.check(dump(sig=6, code=-6), stopping(X.KWIN, NOW - ago), *began)) == told == len(firefox.saved())
 
 
+@pytest.mark.parametrize("after,unit,told", [(1, FIREFOX, 0), (20, FIREFOX, 0), (-1, FIREFOX, 1), (60, FIREFOX, 1), (1, "app-flatpak-org.mozilla.firefox-7.scope", 1)])
+def test_another_process_of_a_program_that_was_ended_crashes_over_that(firefox, after, unit, told):
+    """Somebody pressed "Terminate", and a second process of the program couldn't go on without the first. One that crashed before is why the program didn't respond."""
+    assert len(firefox.check(dump(sig=6, code=0), dump(pid=101, unit=unit, code=1, at=NOW + after))) == told == len(firefox.saved())
+
+
 def test_a_program_that_kde_ended_and_that_catches_the_signal(firefox, monkeypatch):
     """Then it sends the signal to itself once more, and the kernel notes that. KDE's helper writes down what it ended."""
     monkeypatch.delenv("XDG_CACHE_HOME", raising=False)
@@ -434,9 +453,9 @@ def test_kdes_message_about_the_memory_is_the_only_one(firefox):
 
 # --- names that say nothing, and names that journalctl writes in another way -------------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("comm,name", [("\\320\\223\\320\\265\\321\\200\\320", "\u0413\u0435\u0440"), ([71, 97, 109, 101, 206], "Game"), ("plain.exe", "plain.exe"), (None, ""), ({"a": 1}, "")])
+@pytest.mark.parametrize("comm,name", [("\\320\\223\\320\\265\\321\\200\\320", "\u0413\u0435\u0440"), ([71, 97, 109, 101, 206], "Game"), ("plain.exe", "plain.exe"), ("Hero\\'s Hour.exe", "Hero's Hour.exe"), ('My \\"b\\".exe', 'My "b".exe'), ("a\\\\303.exe", "a\\303.exe"), (None, ""), ({"a": 1}, "")])
 def test_a_name_outside_ascii(comm, name):
-    """systemd writes each byte as three digits, and cuts after fifteen bytes, in the middle of a letter; journalctl gives what is no text as numbers."""
+    """systemd writes each byte as three digits and puts a backslash before a quotation mark and a backslash, and the kernel cuts after fifteen bytes, in the middle of a letter; journalctl gives what is no text as numbers."""
     assert L.record(json.dumps({**dump(), "COREDUMP_COMM": comm})).comm == name
 
 
@@ -518,7 +537,8 @@ LUTRIS = f"app-net.lutris.Lutris@{HEX}.service"
 
 @pytest.mark.parametrize("comm,exe,title", [
     ("Celeste.bin.x86", "/home/a/Games/Celeste/Celeste.bin.x86_64", '"Celeste.bin.x86_64" crashed'), ("Game.exe", "/home/a/.local/share/lutris/runners/wine/x/bin/wine64-preloader", '"Game.exe" crashed'),
-    ("java", "/run/media/a/ssd/java/bin/java", "A game crashed"), ("game", "/var/mnt/ssd/game (deleted)", '"game" crashed'),
+    ("java", "/run/media/a/ssd/java/bin/java", "A game crashed"), ("game", "/var/mnt/ssd/game (deleted)", '"game" crashed'), ("foo", "/home/a/Games/foo/linux64/foo", '"foo" crashed'),
+    ("rpcs3", "/tmp/.mount_rpcs3-v0AbCd/usr/bin/rpcs3", '"rpcs3" crashed'), ("Hero\\'s Hour.exe", "/home/a/.local/share/lutris/runners/wine/x/bin/wine64-preloader", '"Hero\'s Hour.exe" crashed'),
 ])
 def test_a_game_from_any_launcher_is_told_while_the_launcher_goes_on(pc, monkeypatch, comm, exe, title):
     as_installed(monkeypatch, pc)
@@ -527,9 +547,57 @@ def test_a_game_from_any_launcher_is_told_while_the_launcher_goes_on(pc, monkeyp
     assert [p.title for p in told] == [title] and told[0].summary.startswith("Lutris had started it. It hit an error at ")
 
 
+HEROIC, ES_DE = "/home/a/Applications/Heroic-2.18.0-linux-x86_64.AppImage", "/home/a/Applications/ES-DE_x64.AppImage"
+
+
+@pytest.mark.parametrize("command,name,state,comm,exe,title", [
+    (f"{HEROIC} %U", "Heroic", "active", "Celeste.bin.x86", "/home/a/Games/Heroic/Celeste/Celeste.bin.x86_64", '"Celeste.bin.x86_64" crashed'),
+    (f"{HEROIC} %U", "Heroic", "inactive", "Celeste.bin.x86", "/home/a/Games/Heroic/Celeste/Celeste.bin.x86_64", '"Celeste.bin.x86_64" crashed'),
+    (f'env X=1 "{HEROIC}" --no-sandbox %U', "Heroic", "active", "Hades2.exe", "/home/a/.config/heroic/tools/wine/x/bin/wine64-preloader", '"Hades2.exe" crashed'),
+    ("/home/a/heroic/heroic %U", "Heroic", "active", "Celeste.bin.x86", "/home/a/Games/Heroic/Celeste/Celeste.bin.x86_64", '"Celeste.bin.x86_64" crashed'),
+    ("/home/a/.itch/itch-setup --prefer-launch --appname itch -- %U", "itch", "active", "foo.x86_64", "/home/a/.config/itch/apps/foo/foo.x86_64", '"foo.x86_64" crashed'),
+    (f'"{HEROIC}" --no-gui "heroic://launch?appName=x&runner=gog"', "Celeste", "active", "Celeste.bin.x86", "/home/a/Games/Heroic/Celeste/Celeste.bin.x86_64", '"Celeste" crashed'),
+    (ES_DE, "ES-DE", "active", "pcsx2-qt", "/tmp/.mount_pcsx2-abcdef/usr/bin/pcsx2-qt", '"pcsx2-qt" crashed'),
+    (ES_DE, "ES-DE", "active", "pcsx2-qt", "/home/a/Applications/pcsx2-qt", '"pcsx2-qt" crashed'),
+    (ES_DE, "ES-DE", "active", "convert", "/tmp/.mount_ES-DE_abcdef/usr/bin/convert", None),                       # a tool in the launcher's own AppImage
+    (ES_DE, "ES-DE", "inactive", "es-de", "/tmp/.mount_ES-DE_abcdef/usr/bin/es-de", '"ES-DE" crashed'),
+    ('"/home/a/GOG Games/Foo/start.sh"', "Foo", "active", "Foo.x86_64", "/var/home/a/GOG Games/Foo/game/Foo.x86_64", '"Foo" crashed'),            # the icon of one game, with a script that starts it
+    ("/home/a/bin/foo.sh", "Foo", "inactive", "Foo.x86_64", "/home/a/Games/Foo.x86_64", '"Foo" crashed'),
+])
+def test_a_launcher_whose_entry_no_package_brought(pc, command, name, state, comm, exe, title):
+    """An AppImage has its entry in the home folder, as the icon of a single game does."""
+    pc.menu("it", name, more="Categories=Game;", command=command)
+    unit = f"app-it@{HEX}.service"
+    told = pc.check(dump(unit=unit, comm=comm, exe=exe), units={unit: (state, 5, "")})
+    assert [p.title for p in told] == [title] * bool(title)
+    assert not told or told[0].summary.startswith(f'"{name}" had started it.') == (title != f'"{name}" crashed')
+
+
+@pytest.mark.parametrize("file", ["game", "Game", "launcher", "Hero", "run"])
+@pytest.mark.parametrize("state", ["active", "inactive"])
+def test_a_game_whose_file_has_a_piece_of_its_launchers_name(pc, monkeypatch, file, state):
+    as_installed(monkeypatch, pc)
+    pc.menu("com.heroicgameslauncher.hgl", "Heroic", "flatpak/exports/share/applications", "Categories=Game;", "/usr/bin/flatpak run --command=heroic-run --file-forwarding com.heroicgameslauncher.hgl @@u %U @@")
+    unit = "app-flatpak-com.heroicgameslauncher.hgl-1.scope"
+    p, = pc.check(dump(unit=unit, comm=file, exe=f"/home/a/Games/Heroic/Foo/{file}"), units={unit: (state, 0, "")})
+    assert p.title == f'"{file}" crashed' and p.summary.startswith("Heroic had started it.")
+    itself = pc.check(dump(unit=unit, comm="heroic", exe="/app/bin/heroic/heroic"), units={unit: (state, 0, "")})
+    assert [p.title for p in itself] == ([] if state == "active" else ["Heroic crashed"])
+
+
+@pytest.mark.parametrize("state", ["active", "inactive"])
+def test_gamescope_around_a_launchers_game(pc, monkeypatch, state):
+    as_installed(monkeypatch, pc)
+    pc.menu("net.lutris.Lutris", "Lutris", "usr/applications", "Categories=Game;PackageManager;", "lutris %U")
+    p, = pc.check(dump(unit=LUTRIS, comm="gamescope-wl", exe="/usr/bin/gamescope"), units={LUTRIS: (state, 5, "")})
+    assert p.title == '"gamescope" crashed' and p.summary == ("Lutris had started it. It runs around a game, and the game closed with it. Start the game again. If it keeps happening, switch gamescope off in the "
+                                                              "launcher's settings for that game. If you were just closing it, nothing's wrong.")
+
+
 @pytest.mark.parametrize("comm,exe", [
     ("lutris", "/usr/bin/python3.14"), ("WebKitWebProces", "/usr/libexec/webkit2gtk-4.1/WebKitWebProcess"), ("services.exe", "/home/a/.local/share/lutris/runners/wine/x/bin/wine64-preloader"),
     ("wineserver", "/home/a/.local/share/lutris/runners/wine/x/bin/wineserver"), ("steamwebhelper", "/home/a/.local/share/Steam/ubuntu12_64/steamwebhelper"),
+    ("ZFGameBrowser", "/home/a/Games/x/ZFGameBrowser"), ("QtWebEnginePro", "/home/a/Games/x/QtWebEngineProcess"),
 ])
 def test_a_helper_of_a_launcher_is_none_of_its_games(pc, monkeypatch, comm, exe):
     as_installed(monkeypatch, pc)
@@ -555,6 +623,29 @@ def test_steam_itself_is_called_steam_whatever_icon_started_it(pc):
     unit = f"app-Civilization\\x20VI@{HEX}.service"
     assert [p.title for p in pc.check(dump(unit=unit, comm="steam", exe="/home/a/.local/share/Steam/ubuntu12_32/steam"))] == ["Steam crashed"]
     assert pc.check(dump(unit=unit, comm="steamwebhelper", exe="/home/a/.local/share/Steam/ubuntu12_64/steamwebhelper"), units={unit: ("active", 5, "")}) == []
+
+
+def test_a_launcher_that_was_opened_with_a_games_icon_has_its_own_name(pc, monkeypatch):
+    """The unit has the game's name then (seen on a real PC with Fortnite's icon). Lutris writes such an icon for a game."""
+    as_installed(monkeypatch, pc)
+    pc.menu("net.lutris.Lutris", "Lutris", "usr/applications", "Categories=Game;PackageManager;", "lutris %U")
+    pc.menu("net.lutris.celeste-3", "Celeste", more="Categories=Game;", command="env LUTRIS_SKIP_INIT=1 lutris lutris:rungameid/3")
+    pc.menu("Fortnite", "Fortnite", "Desktop", "Categories=Game;", "/home/a/EpicGamesLauncher.AppImage com.epicgames.launcher://apps/Fortnite")
+    celeste, fortnite = f"app-net.lutris.celeste\\x2d3@{HEX}.service", f"app-Fortnite@{HEX}.service"
+    for unit, comm, exe, title in ((celeste, "lutris", "/usr/bin/python3.14", "Lutris crashed"), (celeste, "Celeste.bin.x86", "/home/a/Games/Celeste/Celeste.bin.x86_64", '"Celeste" crashed'),
+                                   (celeste, "Celeste", "/home/a/Games/Celeste/Celeste", '"Celeste" crashed'), (fortnite, "epic_games_laun", "/tmp/.mount_EpicGaAbCdEf/usr/bin/epic_games_launcher", '"Epic Games Launcher" crashed')):
+        for state in ("active", "inactive"):
+            assert [p.title for p in pc.check(dump(unit=unit, comm=comm, exe=exe), units={unit: (state, 100, "")})] == [title], (comm, state)
+            pc.home.joinpath(".local/state/tgos/game-told").unlink()
+            pc.home.joinpath(".local/state/tgos/program-crashes").unlink()
+
+
+def test_a_program_with_epic_in_its_name_is_none_of_epics_games(pc, monkeypatch):
+    as_installed(monkeypatch, pc)
+    pc.menu("io.github.achetagames.epic_asset_manager", "Epic Asset Manager", "flatpak/exports/share/applications", "Categories=Development;", "epic_asset_manager")
+    pc.epic_ran(start=int(NOW) - 100, lasted=130, app="0a1b2c3d4e5f60718293a4b5c6d7e8f9")
+    row = dump(unit="app-flatpak-io.github.achetagames.epic_asset_manager-4711.scope", comm="epic_asset_mana", exe="/app/bin/epic_asset_manager")
+    assert [p.title for p in pc.check(row)] == ["Epic Asset Manager crashed"]
 
 
 # --- one message for each crash ----------------------------------------------------------------------------------------------------------------------------------
@@ -640,6 +731,7 @@ def test_while_a_game_runs_only_the_card_itself_is_told(firefox):
 @pytest.mark.parametrize("rows,title,words", [
     ([kernel(FULL.format(uid=os.getuid()))], "Firefox crashed: the PC's memory was full", 'the system had to close "chrome" because the PC\'s memory (RAM) was full. That\'s most likely why it crashed.'),
     ([kernel(FULL.format(uid=4242))], "Firefox crashed: the PC's memory was full", "the system had to close another program because"),
+    ([kernel(FULL.format(uid=os.getuid()).replace("chrome", "GameThread"))], "Firefox crashed: the PC's memory was full", "the system had to close another program because"),
     ([kernel(FULL.format(uid=4242), NOW - 200)], "Firefox crashed", "It hit an error at"),
     ([kernel("PM: suspend exit")], "Firefox crashed right after the PC woke up", "Some programs can't go on after the PC has slept. That's most likely why it crashed. Just start it again."),
     ([kernel("PM: suspend exit", NOW - 100)], "Firefox crashed", "It hit an error at"),
@@ -846,10 +938,11 @@ def every_text(name='"A program with a very long name that somebody gave it ..."
     app = X.App("x", "x", "/usr/share/applications/x.desktop")
     def one(n=name, **k):
         return X.Crashed(L.Record(100, 11, "app-x@0.service", "x", "/usr/bin/x", NOW, NOW + 1), n, app, **k)
+    around = X.Crashed(L.Record(100, 11, "app-x@0.service", "gamescope-wl", "/usr/bin/gamescope", NOW, NOW + 1), '"gamescope"', app, by=name[:61] + '"', times=12)
     fine = graphics.stops_in([graphics.Row(NOW - 5 + i, x) for i, x in enumerate(HANG)])[0]
     lost = graphics.stops_in([graphics.Row(NOW - 5, HANG[1]), graphics.Row(NOW - 4, "amdgpu 0000:03:00.0: amdgpu: GPU reset(1) failed")])[0]
     arounds = [X.Around(), X.Around(card=fine), X.Around(card=lost), X.Around(memory=NOW - 5, memory_of="an-other-program"), X.Around(woke=NOW - 5), X.Around(disk_full=True), X.Around(library="libgallium-26.so")]
-    groups = [[one()], [one(times=2)], [one(times=12)], [one(by="Heroic Games Launcher")], [one(), one("Beta")], [one(), *(one(f"Program {i}") for i in range(9))],
+    groups = [[one()], [one(times=2)], [one(times=12)], [one(by="Heroic Games Launcher")], [around], [one(), one("Beta")], [one(), *(one(f"Program {i}") for i in range(9))],
               *([one("x", desktop=d, back=b), *more] for d in X.DESKTOP for b in (True, False) for more in ([], [one()], [one(), *(one(f"Program {i}") for i in range(9))]))]
     return [(g, a, X.report(g, a)[0]) for g in groups for a in arounds]
 
@@ -1511,6 +1604,16 @@ def test_a_game_in_java_from_the_app_menu(pc, monkeypatch, state, title, by):
     unit = "app-flatpak-com.github.Anuken.Mindustry-1.scope"
     p, = pc.check(dump(unit=unit, comm="java", exe="/app/jre/bin/java"), units={unit: (state, 0, "")})
     assert p.title == title and p.summary.startswith("Mindustry had started it.") is by
+
+
+@pytest.mark.parametrize("state", ["active", "inactive"])
+def test_a_launcher_that_was_set_to_close_when_its_game_in_java_starts(pc, monkeypatch, state):
+    """Prism Launcher fetches the game's Java into its own data folder."""
+    as_installed(monkeypatch, pc)
+    pc.menu("org.prismlauncher.PrismLauncher", "Prism Launcher", "flatpak/exports/share/applications", "Categories=Game;", "/usr/bin/flatpak run --command=prismlauncher org.prismlauncher.PrismLauncher")
+    unit = "app-flatpak-org.prismlauncher.PrismLauncher-1.scope"
+    p, = pc.check(dump(unit=unit, comm="java", exe="/home/a/.var/app/org.prismlauncher.PrismLauncher/data/PrismLauncher/java/bin/java"), units={unit: (state, 0, "")})
+    assert p.title == "A game crashed" and p.summary.startswith("Prism Launcher had started it.")
 
 
 @pytest.mark.parametrize("trace,library,driver", [(("libc.so.6", "libGLESv2.so", "Discord"), "libGLESv2.so", False), (("libLLVM.so.21.1", "clangd"), "libLLVM.so.21.1", False),

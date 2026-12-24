@@ -22,6 +22,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -49,6 +50,7 @@ ON_DAYS, DAYS = 3, 14     # on the third day of so many that a program is told, 
 OPEN = 120                # seconds in which Epic's launcher can still write down that a game has ended: it waits until everything of the game has closed
 STALE = 3600              # a notice that waited behind a full screen for longer than this is not shown any more
 CLOSING_TIME = 150        # seconds after systemd was asked to stop a unit in which a crash in it belongs to that
+ENDED = 30                # ... and after somebody ended a program that didn't respond, in which a crash of another process of it does
 WOKE = 60                 # seconds after the PC woke up
 MEMORY = 60               # ... after another program was closed because the memory was full
 CARD = 60                 # ... after the graphics card stopped responding
@@ -63,9 +65,11 @@ OWN_WINDOW = ("firefox", "thunderbird", "librewolf", "zen", "floorp", "waterfox"
 WINDOWS, GAME, PROGRAM = "A Windows program", "A game", "A program"                  # what a program is called whose name nobody wrote down
 HOLDS_OTHERS = re.compile(r"(?:python|java|node|electron|mono|dotnet|ruby|perl|bash|dash|zsh|fish|sh|wine|bwrap|AppRun|ld-linux)[0-9.]*(?:[-.].*)?")      # what runs another program: then the kernel's name says more
 OF_PLAYER = re.compile(r"/(?:var/)?home/|/run/media/|/media/|/(?:var/)?mnt/")                          # where a player's own programs lie, and what a launcher installs
+MOUNTED = "/tmp/.mount_"                                                                              # ... where an AppImage runs: six letters of its name follow
 OF_STEAM = re.compile(r"/steam/(?!steamapps/common/)(?:.*/)?(?:ubuntu12_\d\d|steamrt[^/]*|linux(?:32|64)|legacycompat|package)/", re.I)     # ... and there, what is Steam's own
 OF_WINE = ("explorer.exe", "services.exe", "winedevice.exe", "plugplay.exe", "svchost.exe", "rpcss.exe", "wineboot.exe", "winemenubuilder", "conhost.exe", "start.exe", "tabtip.exe", "wineserver",
-           "winedbg.exe", "cmd.exe", "steam.exe", "iscriptevaluato", "unitycrashhandl", "crashreportclie", "crashpad_handle")      # helpers beside a Windows game (15 characters)
+           "winedbg.exe", "cmd.exe", "steam.exe", "iscriptevaluato", "unitycrashhandl", "crashreportclie", "crashpad_handle",      # helpers beside a Windows game (15 characters)
+           "zfgamebrowser", "qtwebengine", "cefsubprocess", "cefprocess")                                                         # ... and what draws web pages inside a game
 
 UNREAL = re.compile(r"(?i)-win(?:64|32|gdk)\b")            # the main program of a game that is made with Unreal: Game-Win64-Shipping.exe
 # What a program says about its own crash, in forms that everybody uses. Nothing else of its output is read into a report.
@@ -77,7 +81,7 @@ PLUMBING = re.compile(r"(?:libc|ld-linux[^.]*|ld|libpthread|libstdc\+\+|libgcc_s
 OF_THE_CARD = re.compile(r"libgallium|.*_dri\.so|libvulkan_|libnvidia|libGLX_|libEGL_|libGLESv\d+_(?:nvidia|mesa)|libdrm|amdvlk|lib(?:nvoptix|cuda)", re.I)
 FOR_ANYBODY = re.compile(r"libLLVM")      # the driver uses it, and so do editors and compilers
 # Processes that a program starts for one page or one task, by the kernel's names for them. If one crashes while the program goes on or is being closed, the program did not crash.
-PART = re.compile(r"(?i)isolated |web ?content|file:// cont|webextensions|privileged|preallocated|(?:rdd|utility|gpu|socket) proc|forkserver|webkit(?:web|network|gpu)|steamwebhelper|qtwebengine|kioworker|kioslave|kio_|"
+PART = re.compile(r"(?i)isolated |web ?content|file:// cont|webextensions|privileged|preallocated|(?:rdd|utility|gpu|socket) proc|forkserver|webkit(?:web|network|gpu)|steamwebhelper|qtwebengine|glycin|kioworker|kioslave|kio_|"
                   r".*crash(?:pad|handl|report)")
 # What a program's last words can hold that nobody else may see.
 SECRETS = (re.compile(r"(?<=://)[^/\s@'\"]{1,300}@"), re.compile(r"(?<=[?#])[^\s'\"]{3,}"), re.compile(r"\b[\w.+-]{1,64}@[\w-]{1,64}\.[\w.-]{2,64}"), re.compile(r"\beyJ[\w.-]{8,}"),
@@ -187,17 +191,62 @@ def is_java(r: Record) -> bool:
     return os.path.basename(r.exe) == "java"
 
 
+def started(app: App) -> list[str]:
+    """What the entry's command starts, and what it gives that: the words without options, what looks like an option's value ("--appname itch"), NAME=value, the places for files and Flatpak's own."""
+    try:
+        words = shlex.split(app.command)
+    except ValueError:
+        words = app.command.split()
+    return [x for before, x in zip(["", *words], words) if not re.match(r"[-%]|@@|\w+=|(?:(?:.*/)?(?:env|flatpak)|run|start)$", x) and not (re.fullmatch(r"--[^=]+", before) and not re.search("[:/]", x))]
+
+
+def is_an_icon(app: App) -> bool:
+    """Did a person or a launcher make this entry for one game, with a launcher that is told what to start?"""
+    return not app.installed and "Game" in app.kinds and len(started(app)) > 1
+
+
 def is_itself(r: Record, app: App) -> bool:
-    """Is that the program of the menu's entry, and not one that it started?"""
-    name = name_of(r).lower()
-    return len(name) > 1 and (name in app.command.lower() or name in app.id.lower())
+    """Is that the program of the menu's entry, and not one that it started? Whole words count: "com.heroicgameslauncher.hgl" doesn't make a game's file "game" a part of Heroic. Of a game's icon it is the launcher."""
+    name, words = name_of(r).lower(), started(app)
+    if not is_wine(r) and not is_java(r) and any(r.exe.startswith(MOUNTED + os.path.basename(x)[:6]) for x in words if x.lower().endswith(".appimage")):
+        return True
+    known = words[:1] if is_an_icon(app) else [*words, *re.findall(r"--command=(\S+)", app.command), app.id, app.id.rpartition(".")[2]]
+    known = [os.path.basename(x).lower() for x in known]
+    return len(name) > 1 and any(x == name or x.startswith(name) and (x[len(name)] in "-_. " or len(name) >= 15) or len(x) > 1 and name.startswith(x) and name[len(x)] in "-_. " for x in known)
 
 
 def was_started_by(r: Record, app: App) -> bool:
     """A program that a launcher had started, as one of the launcher's own unit: a game. Any launcher that the menu lists under Games counts, and none is named here."""
     if "Game" not in app.kinds or is_itself(r, app) or r.comm.lower().startswith(OF_WINE) or gamelogs.EPIC_ITSELF.match(r.comm):
         return False
-    return by_a_player(r) and not OF_STEAM.search(r.exe)
+    return (by_a_player(r) or r.exe.startswith(MOUNTED) or r.comm.startswith("gamescope")) and not OF_STEAM.search(r.exe)
+
+
+def is_a_launcher(r: Record, app: App, runs: bool) -> bool:
+    """Is this entry, which no package brought, a launcher's own, and not that of one game? It names nothing to start, and it's an AppImage, or it goes on and the game doesn't lie beside its file."""
+    words = started(app)
+    if len(words) != 1 or words[0].lower().endswith(".appimage"):
+        return len(words) == 1
+    beside = os.path.dirname(words[0]).removeprefix("/var")
+    return runs and not (beside and r.exe.removeprefix("/var").startswith(beside + "/"))
+
+
+def the_launcher(r: Record, app: App, home: Path) -> App:
+    """The entry of the launcher itself, if it was opened with a game's icon and crashed: the unit has the game's name then."""
+    if app.installed or "Game" not in app.kinds:
+        return app
+    if gamelogs.EPIC_ITSELF.match(r.comm) and not gamelogs.EPIC_ITSELF.search(f"{app.id} {app.name}"):
+        return App("com.epicgames.launcher", "Epic Games Launcher", kinds=app.kinds)
+    if is_an_icon(app) and is_itself(r, app):
+        for folder in menus(home):
+            try:
+                own = [x[:-8] for x in sorted(os.listdir(folder)) if x.lower().endswith(".desktop") and x[:-8].rpartition(".")[2].lower() == name_of(r).lower()]
+            except OSError:
+                continue
+            for x in own:
+                if (found := entry(folder / f"{x}.desktop", x)) and not is_an_icon(found):
+                    return found
+    return app
 
 
 def by_a_player(r: Record) -> bool:
@@ -269,12 +318,13 @@ def crashed(r: Record, home: Path, ask=subprocess.run) -> tuple[Crashed | None, 
         return None, "it was started in a terminal"
     if "steam://" in app.command and OF_STEAM.search(r.exe):             # Steam, started with a game's icon: the unit has the game's name
         app = App("steam", "Steam", "/usr/share/applications/steam.desktop", "steam", app.kinds)
+    app = the_launcher(r, app, home)
     if r.comm.lower().startswith(OF_WINE):
         return None, GOES_ON if runs else A_PART
     if was_started_by(r, app):
-        if is_java(r) and (not runs or r.pid == first):                  # a game in Java that the menu starts itself. A launcher in Java, or one that starts such games, goes on
+        if is_java(r) and (r.pid == first or not runs and not OF_PLAYER.match(r.exe)):       # a game in Java that the menu starts itself. A launcher goes on, or it was set to close and had fetched the game's Java
             return Crashed(r, app.called, app), ""
-        launcher = app.installed or gamelogs.EPIC_ITSELF.search(f"{app.id} {app.name}")
+        launcher = app.installed or gamelogs.EPIC_ITSELF.search(f"{app.id} {app.name}") or is_a_launcher(r, app, runs)
         return Crashed(r, (GAME if is_java(r) else own) if launcher else app.called, app, app.called if launcher else ""), ""
     if PART.match(r.comm) or PART.match(name_of(r)):
         return None, GOES_ON if runs else A_PART
@@ -317,6 +367,8 @@ def ended_from_outside(rows: list[Record], home: Path, run=gamelogs.run_bounded)
         before = [(x.get("USER_UNIT"), x.get("MESSAGE_ID") == gamelogs.UNIT_STOPPING.partition("=")[2]) for x in asked if 0 <= r.at - int(x["__REALTIME_TIMESTAMP"]) / 1e6 <= CLOSING_TIME]
         if r.unit and (r.unit, True) in before:
             out.setdefault(id(r), "the system was closing it")
+        elif r.unit and any(id(x) in out and x.unit == r.unit and 0 <= r.at - x.at <= ENDED for x in rows):       # another process of it, right after somebody ended the program
+            out.setdefault(id(r), "the program was being closed")
         elif next((stops for unit, stops in before if unit == KWIN), False):       # the newest line about it. A program that loses its screen at a logout often aborts, and its own unit is stopped only after that
             out.setdefault(id(r), "the session was ending")
     return out
@@ -394,7 +446,7 @@ def around(all_: list[Crashed], home: Path, run=gamelogs.run_bounded, calls: str
         if r.unit and r.at - MEMORY <= x.at and x.text.startswith("oom-kill:") and f"/{r.unit}" in x.text.partition("task_memcg=")[2].partition(",task=")[0]:
             out.closed_for_memory = True
         if (m := whygame.FULL.match(x.text)) and (m["limit"] == "O" or m["pid"] in limited) and r.at - MEMORY <= x.at and int(m["pid"]) != r.pid:
-            out.memory, out.memory_of = x.at, gamelogs.quoted(m["name"], 40) if m["uid"] == str(os.getuid()) else ""
+            out.memory, out.memory_of = x.at, gamelogs.quoted(m["name"], 40) if m["uid"] == str(os.getuid()) and not gamelogs.THREADS.fullmatch(m["name"]) else ""
     for g in graphics.stops_in(rows):
         if g.at <= first + 1 and g.last >= first - CARD and (g.card or g.all or not g.fine or any(pid == x.record.pid or name == x.record.comm for name, pid in g.named for x in all_)):
             out.card = g
@@ -471,6 +523,9 @@ def explain(all_: list[Crashed], a: Around, leaving: bool = False, last_time: bo
         return ("together", cut(who, " crashed"), f"{upper_words([x.name for x in all_])} crashed within seconds of each other, at {at}. That can have one common cause, such as the desktop or the graphics driver. "
                 "Start them again. If it keeps happening, restart the PC.", [graphics.AFTER_AN_UPDATE])
     inside = " inside the graphics driver" if OF_THE_CARD.match(a.library) else ""
+    if lead.by and lead.record.comm.startswith("gamescope"):
+        return ("crash", cut(who, " crashed again" if lead.times > 1 else " crashed"), f"{started}It runs around a game, and the game closed with it. {again}Start the game again. If it keeps happening, "
+                f"switch gamescope off in the launcher's settings for that game. {LAST_TIME if last_time else CLOSING}", todo)
     return ("crash", cut(who, " crashed again" if lead.times > 1 else " crashed"), f"{started}It hit an error{inside} at {at} and had to stop. {again}Start it again. If it keeps crashing, {update}. {LAST_TIME if last_time else CLOSING}", todo)
 
 
