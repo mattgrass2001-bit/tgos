@@ -24,11 +24,13 @@ SHIELD = 90                                             # as in the loading pict
 LINE, THICK, BELOW = 162, 3, 99                         # the line: how long, how thick, how far below the middle
 REST = .2                                               # the line where it is not lit: as with a slider
 RUN, FRAMES = 54, 60                                    # the bright piece that runs along it, and its pictures: 30 a second, and Plymouth starts again after 2 seconds
-ROOM = 364                                              # how high a picture of the line is: a message of the system stands 10 below it, and so below all that a question shows
+ROOM = 2 * (BELOW + THICK)                              # how high a picture of the line is: no higher than it must be, because Plymouth reads all of them before it shows the first one
+MESSAGE = 182                                           # a message of the system stands 10 below this, and so below all that a question shows. A second picture, clear and one wide, says so
 FIELD, HIGH, CORNER = 280, 36, 8
 FIELD_BELOW = 82                                        # the field's middle is where the line was
 UNDER = 6                                               # clear below the field: Plymouth adds 10 before the words, together 16
 DOT, STEP = 8, 14                                       # a typed letter, and the way to the next one
+FIRST = 12                                              # from the field's edge to the first dot, as on the sign-in screen: Plymouth puts the first picture half its width from the edge
 
 
 def color(name, alpha=1.):
@@ -172,13 +174,14 @@ def line(frame):
     """The line at one moment: the bright piece comes in at the left, slowly at first, and leaves at the right."""
     at = -RUN + (LINE + RUN) * (.5 - .5 * math.cos(math.pi * frame / FRAMES))
     top = ROOM // 2 + BELOW
+    black = (0, 0, 0, 1.)                               # as the ground: Plymouth reads such a point many times faster than a clear one
 
     def pixel(x, y):
         if not top <= y < top + THICK:
-            return (0, 0, 0, 0.)
+            return (0, 0, 0, 0.) if abs(x - (LINE - 1) / 2) < SHIELD / 2 and abs(y - (ROOM - 1) / 2) < SHIELD / 2 else black
         edge = box(x, y, 0, top, LINE, THICK, THICK / 2)
         bright = box(x, y, at, top, RUN, THICK, THICK / 2)
-        return over(color("text", bright * edge), color("text", REST * edge))
+        return over(over(color("text", bright * edge), color("text", REST * edge)), black)
     return pixel
 
 
@@ -197,7 +200,7 @@ def field():
 
 def dot():
     high = 2 * (FIELD_BELOW + HIGH + UNDER)
-    return STEP, high, lambda x, y: color("text", box(x, y, (STEP - DOT) / 2, high - UNDER - HIGH / 2 - DOT / 2, DOT, DOT, DOT / 2))
+    return STEP, high, lambda x, y: color("text", box(x, y, FIRST - STEP / 2, high - UNDER - HIGH / 2 - DOT / 2, DOT, DOT, DOT / 2))
 
 
 def draw(out):
@@ -208,6 +211,7 @@ def draw(out):
     png(out / "entry.png", *field())
     png(out / "bullet.png", *dot())
     clear = lambda x, y: (0, 0, 0, 0.)
+    png(out / "progress-1.png", 1, 2 * MESSAGE, clear)
     png(out / "lock.png", 1, 1, clear)                  # Plymouth stops without these two; the field needs no lock, and the sign of the keyboard is in the picture with its name
     png(out / "keyboard.png", 1, 20, clear)
 

@@ -113,7 +113,31 @@ def test_the_shield_and_the_line_stand_where_the_loading_picture_has_them(drawn)
     assert abs(left - (width - right)) <= 1 and abs(top - (height - bottom)) <= 1, "it is not in the middle of its picture"
     width, height, rows = png(drawn / "throbber-0030.png")
     assert (width, height) == (boot.LINE, boot.ROOM) and height % 2 == 0
-    assert filled(rows) == (0, height // 2 + boot.BELOW, width, height // 2 + boot.BELOW + boot.THICK)
+    lit = [[(*on_black(p), 1.) if any(on_black(p)) else (0, 0, 0, 0.) for p in row] for row in rows]
+    assert filled(lit) == (0, height // 2 + boot.BELOW, width, height // 2 + boot.BELOW + boot.THICK)
+
+
+def test_the_first_picture_does_not_wait_long_for_the_others(drawn):
+    """Plymouth reads every picture of the line before it shows anything, and a clear point costs it many times what a full one does. Only the shield's place may be clear: the line is drawn over the shield.
+    Measured in a small VM without a processor of its own (evidence/start-picture): 3.4 s of its processor with high and clear pictures, 1.7 s with these, 1.1 s with the base's."""
+    points = clear = 0
+    for f in sorted(drawn.glob("throbber-*.png")):
+        width, height, rows = png(f)
+        points += width * height
+        for y, row in enumerate(rows):
+            for x, p in enumerate(row):
+                place = abs(x + .5 - width / 2) < boot.SHIELD / 2 and abs(y + .5 - height / 2) < boot.SHIELD / 2
+                assert (p[3] == 0) if place else (p[3] == 255), (f.name, x, y)
+                clear += place
+    assert points <= 2_000_000 and clear <= 500_000, (points, clear)
+
+
+def test_a_message_never_stands_on_the_question(drawn):
+    """Plymouth sets a message 10 below the picture of a progress that it shows last: a clear one, which ends below the words, the field and the name of the layout."""
+    width, height, rows = png(drawn / "progress-1.png")
+    assert width == 1 and height == 2 * boot.MESSAGE and not any(p[3] for row in rows for p in row)
+    keyboard = png(THEME / "keymap-render.png")[1]
+    assert boot.MESSAGE + 10 >= boot.FIELD_BELOW + boot.HIGH + 16 + 20 + keyboard, "the field, 16 clear, one line of words, and the name of the layout"
 
 
 def test_the_line_runs_evenly_and_starts_again_without_a_jump(drawn):
@@ -144,7 +168,8 @@ def test_the_field_for_the_password(drawn):
     step, high, dots = png(drawn / "bullet.png")
     assert high == height, "Plymouth sets the middle of a dot on the middle of the field's picture"
     l, t, r, b = filled(dots)
-    assert abs((t + b) / 2 - (top + bottom) / 2) <= .5 and r - l == boot.DOT and l == step - r
+    assert abs((t + b) / 2 - (top + bottom) / 2) <= .5 and r - l == boot.DOT and r <= step
+    assert l + step // 2 == boot.FIRST == 12, "Plymouth sets the first dot's picture half its width from the field's edge"
     assert contrast(on_black(dots[(t + b) // 2][step // 2]), inside) >= 12
 
 
