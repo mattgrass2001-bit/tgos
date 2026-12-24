@@ -102,9 +102,10 @@ def test_a_base_without_a_file_or_with_other_words_is_named_and_the_build_goes_o
     assert run.returncode == 0 and f"NOTE: /{name} " in run.stderr
 
 
-def test_only_the_notice_of_the_nvidia_image_may_be_missing_without_a_word(tmp_path):
-    made, gone = own.edit(base(tmp_path, without=[own.NVIDIA]))
-    assert not gone and made == len(own.EDITS) + 1 - 2
+@pytest.mark.parametrize("name, edits", [(own.NVIDIA, 2), (own.AUTOSTART, 1)], ids=["only the NVIDIA image has it", "the look takes it away"])
+def test_two_files_may_be_missing_without_a_word(tmp_path, name, edits):
+    made, gone = own.edit(base(tmp_path, without=[name]))
+    assert not gone and made == len(own.EDITS) + 1 - edits
 
 
 @pytest.mark.parametrize("name", [own.PORTAL, own.SHOP])
