@@ -258,6 +258,8 @@ def theme(at: Path, name, inherits, shades):
 def main(out: Path):
     theme(out / "TGOS", "TGOS", "breeze,hicolor", SHADES["TGOS"])
     theme(out / "TGOS-Dark", "TGOS dark", "breeze-dark,hicolor", SHADES["TGOS-Dark"])
+    # whoever chooses other icons keeps the start button: every icon theme ends at hicolor
+    write(out / "hicolor/scalable/places", START.split()[:1], start(SHADES["TGOS"]), False)
 
 
 if __name__ == "__main__":

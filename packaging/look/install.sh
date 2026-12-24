@@ -35,6 +35,10 @@ for kde in kickoff volume networkmanagement bluetooth battery brightness; do
   rm -f "$DESTDIR/usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.$kde.so"
 done
 
+# the message for the volume and the brightness: Qt takes the one inside KDE's program as long as this line tells it to
+osd="$DESTDIR/usr/lib64/qt6/qml/org/kde/plasma/workspace/osd/qmldir"
+[ ! -e "$osd" ] || sed -i '/^prefer /d' "$osd"
+
 python3 -I -B "$HERE/names.py" "${DESTDIR:-/}"
 
 # the base's own settings that name another look. /etc/xdg is what every account starts from
@@ -82,9 +86,13 @@ def said(file, group, key):
     return found
 
 
-sans = "Adwaita Sans,{},-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+sans = "Adwaita Sans,{},-1,5,{},0,0,0,0,0,0,0,0,0,0,1"
 put("etc/xdg/kdeglobals", "KDE", {"LookAndFeelPackage": "org.tgos.dark.desktop", "DefaultDarkLookAndFeel": "org.tgos.dark.desktop", "DefaultLightLookAndFeel": "org.tgos.light.desktop"})
-put("etc/xdg/kdeglobals", "General", {"font": sans.format(10), "menuFont": sans.format(10), "toolBarFont": sans.format(10), "smallestReadableFont": sans.format(9)})
+# letters and pointer stand here and not in the looks' defaults: Plasma deletes a person's own choice of all that a look names at each change between light and dark (UI-01)
+put("etc/xdg/kdeglobals", "General", {"font": sans.format(10, 400), "menuFont": sans.format(10, 400), "toolBarFont": sans.format(10, 400), "smallestReadableFont": sans.format(9, 400),
+                                      "fixed": "Fira Code,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"})
+put("etc/xdg/kdeglobals", "WM", {"activeFont": sans.format(11, 600)})
+put("etc/xdg/kcminputrc", "Mouse", {"cursorTheme": "breeze_cursors"})
 put("etc/xdg/kdeglobals", "Desktop Entry", {"DefaultProfile": "TGOS.profile"})
 dark = "/usr/share/wallpapers/TGOS/contents/images_dark/3840x2160.jxl"
 put("etc/xdg/kscreenlockerrc", "Greeter][Wallpaper][org.kde.image][General", {"Image": dark, "PreviewImage": dark})
@@ -113,7 +121,7 @@ fi
 
 # KDE looks an icon up only in this list where there is one, and in an image it always counts as current (E-522)
 if command -v gtk-update-icon-cache >/dev/null; then
-  for theme in TGOS TGOS-Dark; do gtk-update-icon-cache --force --quiet "$DESTDIR/usr/share/icons/$theme"; done
+  for theme in TGOS TGOS-Dark hicolor; do [ ! -e "$DESTDIR/usr/share/icons/$theme/index.theme" ] || gtk-update-icon-cache --force --quiet "$DESTDIR/usr/share/icons/$theme"; done
 fi
 
 python3 -I -B "$HERE/check.py" after "${DESTDIR:-/}"

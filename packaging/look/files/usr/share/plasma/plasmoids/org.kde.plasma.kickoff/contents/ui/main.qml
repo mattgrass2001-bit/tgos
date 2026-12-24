@@ -16,7 +16,8 @@ PlasmoidItem {
     id: root
 
     readonly property var words: Words.of(Qt.locale().name)
-    property var games: []
+    property var games: []               // three of these
+    property var allGames: []
     property var coming: null            // a newer list, kept back while the menu is open
     property bool gamesKnown: false
     readonly property alias rootModel: rootModel
@@ -29,7 +30,11 @@ PlasmoidItem {
     toolTipMainText: Plasmoid.title
     toolTipSubText: ""
     preferredRepresentation: compactRepresentation
-    hideOnWindowDeactivate: true
+    // Another window that gets the keyboard closes the menu, but only once the menu itself has had it: what is left over from the last closing must not
+    // close the menu that was opened since
+    property bool settled: false
+    property real openedAt: 0
+    hideOnWindowDeactivate: settled
 
     // Looked for after the login, when the pointer comes to the button and when the menu closes. A list that comes while the menu is open waits until it is
     // closed: what somebody is about to press must not become another game.
@@ -39,10 +44,18 @@ PlasmoidItem {
 
     function take(found: var): void {
         coming = null;
-        if (JSON.stringify(found) !== JSON.stringify(games)) {
-            games = found;
+        allGames = found;
+        const hidden = Array.from(Plasmoid.configuration.hiddenGames);
+        const shown = found.filter(game => !hidden.includes(game.open)).slice(0, 3);
+        if (JSON.stringify(shown) !== JSON.stringify(games)) {
+            games = shown;
         }
         Plasmoid.configuration.games = games.length > 0;
+    }
+
+    function hideGame(game: var): void {
+        Plasmoid.configuration.hiddenGames = Array.from(Plasmoid.configuration.hiddenGames).concat(game.open);
+        take(allGames);
     }
 
     function openGame(game: var): void {
@@ -75,7 +88,17 @@ PlasmoidItem {
         onTriggered: root.lookForGames()
     }
 
-    onExpandedChanged: if (!root.expanded) { closing.restart() }
+    onExpandedChanged: {
+        settled = false;
+        if (root.expanded) {
+            openedAt = Date.now();
+        } else {
+            closing.restart();
+        }
+    }
+    // the screen with the menu went away or has another size now
+    readonly property rect place: Plasmoid.containment?.screenGeometry ?? Qt.rect(0, 0, 0, 0)
+    onPlaceChanged: if (expanded) { expanded = false }
     // when the closing window is gone from the screen
     Timer { id: closing; interval: Kirigami.Units.longDuration + 50; onTriggered: if (!root.expanded) { if (root.coming) { root.take(root.coming) } root.lookForGames() } }
 
@@ -138,7 +161,8 @@ PlasmoidItem {
 
         onEntered: root.lookForGames()
         onPressed: wasExpanded = root.expanded
-        onClicked: root.expanded = !wasExpanded
+        // the second press of a double click, or one that waited while the PC was busy, does not take the menu away again
+        onClicked: if (!wasExpanded || Date.now() - root.openedAt > 300) { root.expanded = !wasExpanded }
 
         Press {
             anchors.centerIn: parent
@@ -173,6 +197,12 @@ PlasmoidItem {
             text: i18ndc("plasma_applet_org.kde.plasma.kickoff", "@action:inmenu launches kmenuedit", "Edit Applications…")
             icon.name: "kmenuedit"
             onTriggered: processRunner.runMenuEditor()
+        },
+        PlasmaCore.Action {
+            text: root.words.showGames
+            icon.name: "view-visible"
+            visible: Plasmoid.configuration.hiddenGames.length > 0
+            onTriggered: { Plasmoid.configuration.hiddenGames = []; root.take(root.allGames) }
         }
     ]
 

@@ -17,6 +17,23 @@ if [ ! -e "$mark" ] && [ -x /usr/libexec/tgos/look-for-this-account ] && mkdir -
     fi
 fi
 
+# A new account without a browser loses the browser's place in the bar: Plasma saves only what it finds. The first browser that is there gets it back, once, in a
+# bar that nobody has arranged
+bar="$config/plasma-org.kde.plasma.desktop-appletsrc"
+rest=applications:steam.desktop,applications:net.lutris.Lutris.desktop,applications:io.github.kolunmi.Bazaar.desktop,applications:org.tgos.Dashboard.desktop,applications:systemsettings.desktop
+if [ ! -e "$config/tgos/browser" ] && [ -w "$bar" ] && grep -qsE '^MimeType=(.*;)?x-scheme-handler/http(;|$)' \
+        "${XDG_DATA_HOME:-$HOME/.local/share}"/applications/*.desktop "$HOME"/.local/share/flatpak/exports/share/applications/*.desktop \
+        /var/lib/flatpak/exports/share/applications/*.desktop /usr/share/applications/*.desktop; then
+    mkdir -p "$config/tgos" && : > "$config/tgos/browser" &&
+        sed -i --follow-symlinks "s|^launchers=preferred://filemanager,$rest\$|launchers=preferred://filemanager,preferred://browser,$rest|" "$bar"
+fi
+
+# back from a version without the look, which had to take another picture (see look-is-gone.sh)
+if [ -s "$config/tgos/picture" ] && picture=$(grep -xE '[A-Za-z0-9:/._-]+' "$config/tgos/picture") && [ -w "$bar" ]; then
+    sed -i --follow-symlinks "s|^Image=/usr/share/wallpapers/convergence.jxl\$|Image=$picture|" "$bar"
+    rm -f "$config/tgos/picture"
+fi
+
 # Plasma copies the settings of a look into the account, and again only when another look is chosen. An update that changes TGOS's look makes it copy them
 # again. What a person chose is in other files and stays
 kept="$config/kdedefaults"

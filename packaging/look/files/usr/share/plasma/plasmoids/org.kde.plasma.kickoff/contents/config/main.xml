@@ -6,6 +6,7 @@
     <entry name="favoritesPortedToKAstats" type="Bool"><label>The pinned programs below were handed to KDE's list</label><default>false</default></entry>
     <entry name="favorites" type="StringList"><label>What is pinned in a new account</label>
       <default>preferred://filemanager,preferred://browser,steam.desktop,net.lutris.Lutris.desktop,io.github.kolunmi.Bazaar.desktop,org.tgos.Dashboard.desktop,systemsettings.desktop,org.kde.konsole.desktop,org.kde.spectacle.desktop,org.kde.kate.desktop,org.kde.plasma-systemmonitor.desktop</default></entry>
+    <entry name="hiddenGames" type="StringList"><label>Games that somebody took out of the menu, by their address</label></entry>
     <entry name="games" type="Bool"><label>There were games at the last look, so their place is kept free</label><default>false</default></entry>
   </group>
 </kcfg>

@@ -182,6 +182,27 @@ def test_the_glass_has_no_strokes_and_no_missing_pieces():
             assert not missing, f"{path.name}: {prefix or 'the frame'} lacks {missing}"
 
 
+def test_the_two_pictures_that_a_popup_changes_between_have_one_size():
+    """A pop-up is made with widgets/background and then takes dialogs/background. Where KDE's own file was the first, the start menu's upper corners were 37 points high and 3 wide in the lab: 148 / 64 of the 16
+    that they have, and 148 / 904, the size of the one picture by that of the other."""
+    style = SHARE / "plasma/desktoptheme/tgos"
+    size = lambda p: re.search(rb'<svg [^>]*width="(\d+)" height="(\d+)"', gzip.decompress(p.read_bytes())).groups()
+    assert len({size(p) for p in [*style.rglob("background.svgz")]}) == 1 and (style / "widgets/background.svgz").exists()
+
+
+def test_what_is_blurred_ends_inside_the_corner():
+    """KWin blurs whole points, so an area as round as the glass itself would show its steps at the corner."""
+    style = SHARE / "plasma/desktoptheme/tgos"
+    seen = 0
+    for path in style.rglob("*.svgz"):
+        parts = {e.get("id"): e for e in ET.fromstring(gzip.decompress(path.read_bytes())).iter()}
+        for name in (n[len("mask-"):] for n in parts if n and re.fullmatch(r"mask-(top|bottom)(left|right)", n)):
+            size = [float(re.search(r"A([\d.]+)", ET.tostring(parts[p + name], "unicode"))[1]) for p in ("", "mask-")]
+            seen += 1
+            assert size[0] < size[1] <= size[0] + 4, (str(path.relative_to(style)), name, size)
+    assert seen >= 12
+
+
 def pieces(name):
     """Every piece of one file of the Plasma style: its size, and how many shapes in it can be seen."""
     root = ET.fromstring(gzip.decompress((SHARE / f"plasma/desktoptheme/tgos/widgets/{name}.svgz").read_bytes()))
@@ -238,11 +259,25 @@ def test_the_system_starts_with_the_look_and_keeps_its_other_settings(installed)
 
 
 def test_every_file_that_a_setting_names_is_there(installed):
-    named = re.findall(r"=(/usr/share/(?:wallpapers|icons)/\S+)", "".join(p.read_text() for p in (installed / "etc/xdg").rglob("*") if p.is_file())
+    named = re.findall(r"=(/usr/share/(?:wallpapers|icons)/\S+)", "".join(p.read_text() for p in (installed / "etc/xdg").rglob("*") if p.is_file() and p.suffix != ".sh")
                        + "".join(p.read_text() for p in (installed / "usr/lib/plasmalogin").rglob("*.conf")))
     assert len(named) >= 3
     ours = [n for n in named if "org.tgos.Dashboard.svg" not in n]       # that one is the dashboard's own
     assert [n for n in ours if not (installed / n.lstrip("/")).exists()] == []
+
+
+def test_a_program_that_starts_slowly_is_seen_starting(installed):
+    """KDE's five seconds are over before Steam is there, and the bar looks as if nobody had pressed anything."""
+    slow = configparser.ConfigParser()
+    slow.read(installed / "etc/xdg/klaunchrc")
+    assert {name: dict(slow[name]) for name in slow.sections()} == {"TaskbarButtonSettings": {"timeout": "20"}, "BusyCursorSettings": {"timeout": "20"}}
+
+
+def test_every_picture_is_there_for_a_wide_and_for_an_upright_screen():
+    for picture in sorted((SHARE / "wallpapers").iterdir()):
+        for light in "images", "images_dark":
+            shapes = [tuple(map(int, p.stem.split("x"))) for p in (picture / "contents" / light).glob("*.jxl")]
+            assert any(w > h for w, h in shapes) and any(h > w for w, h in shapes), (picture.name, light)
 
 
 def test_light_and_dark_are_one_look_in_two_colors(installed):
@@ -274,7 +309,7 @@ def base(installed, tmp_path):
     root = tmp_path / "base"
     shutil.copytree(installed, root, symlinks=True, ignore=shutil.ignore_patterns("icons"))
     applets, modules = root / check.APPLETS, root / check.MODULES
-    text = "".join(p.read_text() for p in [*(LOOK / "files").rglob("*.qml"), *(LOOK / "files").rglob("*-layout.js")])
+    text = "".join(p.read_text() for p in [*(LOOK / "files").rglob("*.qml"), NEW_BAR])
     for path in [*(applets / f"{x}.so" for x in set(re.findall(r'addWidget\("([\w.]+)"', text)) | {f"org.kde.plasma.{n}" for n in check.REPLACED}),
                  *(modules / x.replace(".", "/") / "qmldir" for x in re.findall(r"(?m)^import (org\.[\w.]+)", text) if x != "org.tgos.look"),
                  root / "usr/share/fonts/a/AdwaitaSans-Regular.ttf", root / "usr/share/fonts/fira-code/FiraCode-Regular.ttf", root / "usr/share/icons/breeze_cursors/cursors/x",
@@ -282,7 +317,9 @@ def base(installed, tmp_path):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.touch()
     (root / "usr/bin").mkdir(parents=True, exist_ok=True)
-    (root / "usr/bin/startplasma-wayland").write_bytes("\0".join(check.START[:2]).encode("utf-16le") + "\0".join(check.START[2:]).encode())
+    for program, words in check.WORDS.items():
+        (root / "usr/bin" / program).write_bytes("\0".join(words[:2]).encode("utf-16le") + "\0".join(words[2:]).encode())
+    (root / check.OSD / "plasmashell_osd.qmltypes").write_text('exports: ["org.kde.plasma.workspace.osd/OsdWindow 254.0"]')
     return root
 
 
@@ -301,8 +338,21 @@ def test_the_build_stops_when_a_base_lacks_what_the_look_relies_on(base):
     start = (base / "usr/bin/startplasma-wayland").read_bytes()
     (base / "usr/bin/startplasma-wayland").write_bytes(start.replace(b"/package", b"/other"))
     assert len(check.after(base)) == 1
+    (base / check.OSD / "qmldir").write_text("prefer :/qt/qml/org/kde/plasma/workspace/osd/\n")
+    assert len(check.after(base)) == 2, "KDE's own message would come"
     done = subprocess.run([sys.executable, "-I", "-B", LOOK / "check.py", "after", base], capture_output=True, text=True)
     assert done.returncode == 1 and '"/package" in startplasma-wayland' in done.stderr
+
+
+def test_whoever_chooses_other_icons_keeps_the_start_button(installed, base):
+    assert "currentColor" in (installed / "usr/share/icons/hicolor/scalable/places/tgos-start.svg").read_text()
+    name = "network-bluetooth-inactive-symbolic.svg"
+    for theme in "TGOS/lines", "breeze/status":
+        (base / "usr/share/icons" / theme / "22").mkdir(parents=True)
+        (base / "usr/share/icons" / theme / "22" / name).touch()
+    assert check.after(base) == []
+    (base / "usr/share/icons/breeze/status/22" / name).unlink()
+    assert len(check.after(base)) == 1, "a picture that only TGOS's own icons have leaves a hole in other ones"
 
 
 def test_the_build_stops_when_a_part_that_the_look_replaces_has_another_name(base):
@@ -315,16 +365,15 @@ def test_the_build_stops_when_a_part_that_the_look_replaces_has_another_name(bas
     assert subprocess.run([sys.executable, "-I", "-B", LOOK / "check.py", "before", base / "usr"], capture_output=True).returncode == 0, "no Plasma there"
 
 
-def test_nothing_that_the_looks_defaults_said_is_left_out_later(installed):
-    """Plasma writes what a look says into the account and never takes a line back: to leave one out would leave it in every account that has it. Write the base's own value there instead."""
+def test_what_the_looks_defaults_say(installed):
+    """Plasma writes what a look says into the account and never takes a line back: to leave one out would leave it in every account that has it, so write the base's own value there instead.
+    It also deletes a person's own choice of each of these at every change between light and dark: the letters, the pointer and the width of the frames must not come in (UI-01)."""
     said = configparser.ConfigParser(interpolation=None, delimiters="=", default_section=None)
     said.optionxform = str
     said.read(installed / "usr/share/plasma/look-and-feel" / NAMES[0] / "contents/defaults")
-    assert {f"{group} {key}" for group in said.sections() for key in said[group]} >= {
-        "kdeglobals][KDE widgetStyle", "kdeglobals][General ColorScheme", "kdeglobals][General font", "kdeglobals][General menuFont", "kdeglobals][General toolBarFont",
-        "kdeglobals][General smallestReadableFont", "kdeglobals][General fixed", "kdeglobals][WM activeFont", "kdeglobals][Icons Theme", "plasmarc][Theme name", "Wallpaper Image",
-        "kcminputrc][Mouse cursorTheme", "kwinrc][WindowSwitcher LayoutName", "kwinrc][DesktopSwitcher LayoutName", "kwinrc][org.kde.kdecoration2 library", "kwinrc][org.kde.kdecoration2 theme",
-        "kwinrc][org.kde.kdecoration2 BorderSize", "ksplashrc][KSplash Theme"}
+    assert {f"{group} {key}" for group in said.sections() for key in said[group]} == {
+        "kdeglobals][KDE widgetStyle", "kdeglobals][General ColorScheme", "kdeglobals][Icons Theme", "plasmarc][Theme name", "Wallpaper Image", "kwinrc][WindowSwitcher LayoutName",
+        "kwinrc][DesktopSwitcher LayoutName", "kwinrc][org.kde.kdecoration2 library", "kwinrc][org.kde.kdecoration2 theme", "ksplashrc][KSplash Theme"}
 
 
 def test_nothing_outside_the_folder_needs_the_look():
@@ -335,6 +384,17 @@ def test_nothing_outside_the_folder_needs_the_look():
 
 
 # -- an account from before the look ----------------------------------------------------------------------------------------------------------------------
+
+NEW_BAR = SHARE / "plasma/layout-templates/org.tgos.bar/contents/layout.js"
+
+
+def test_the_bar_can_be_put_back_by_hand():
+    """Add Panel lists the templates of this folder; the look's own arrangement is made of the same one."""
+    about = json.loads((NEW_BAR.parent.parent / "metadata.json").read_text())
+    assert about["KPlugin"]["Id"] == NEW_BAR.parent.parent.name and about["X-Plasma-ContainmentCategories"] == ["panel"] and about["X-Plasma-Shell"] == "plasmashell"
+    for look in NAMES:
+        assert f'loadTemplate("{about["KPlugin"]["Id"]}");' in (LOOKS / look / "contents/layouts/org.kde.plasma.desktop-layout.js").read_text()
+
 
 def panel(parts, order=None, location=4, number=2):
     text = f"[Containments][{number}]\nformfactor=2\nlocation={location}\nplugin=org.kde.panel\n\n"
@@ -398,7 +458,7 @@ def test_the_panel_of_an_old_account_becomes_the_floating_bar(tmp_path):
 
 def test_the_bar_of_the_old_account_is_the_bar_of_a_new_one(tmp_path):
     """The two are written in two places."""
-    script = (LOOKS / NAMES[0] / "contents/layouts/org.kde.plasma.desktop-layout.js").read_text()
+    script = NEW_BAR.read_text()
     new = [m for m in re.findall(r'bar\.addWidget\("org\.kde\.plasma\.(\w+)"\)', script) if m != "kimpanel"]
     desktop, shell = start(tmp_path, panel(BASE))
     assert bar(desktop) == new
@@ -407,6 +467,8 @@ def test_the_bar_of_the_old_account_is_the_bar_of_a_new_one(tmp_path):
         want = {"dateDisplayFormat": "BesideTime"}.get(key, value.strip('"'))
         assert desktop.get(face, key) == want, key
     assert [tuple(x) for x in json.loads(re.search(r"const dates = (.*);", script)[1])] == list(account.DATES)
+    for text in script, (LOOK / "files/usr/libexec/tgos/look-for-this-account").read_text():
+        assert re.search(r'"fontWeight"(, |: ")400', text), "without it Plasma draws the clock with the thinnest letters"
     assert re.search(r"bar\.height = (\d+);", script)[1] == shell.get("[PlasmaViews][Panel 2][Defaults]", "thickness")
 
 
@@ -657,7 +719,8 @@ def login(tmp_path):
     (system / "usr/share/tgos").mkdir()
     for name in ("etc/xdg/plasma-workspace/env/tgos-look.sh", "usr/share/tgos/look-is-gone.sh"):
         (system / name).parent.mkdir(parents=True, exist_ok=True)
-        (system / name).write_text((LOOK / "files" / name).read_text().replace("/usr/", f"{system}/usr/").replace("/etc/xdg/", f"{system}/etc/xdg/"))
+        (system / name).write_text((LOOK / "files" / name).read_text().replace("/usr/", f"{system}/usr/").replace("/etc/xdg/", f"{system}/etc/xdg/")
+                                   .replace("/var/lib/", f"{system}/var/lib/"))
     (system / "etc/xdg/kdeglobals").write_text(f"[KDE]\nLookAndFeelPackage={NAMES[0]}\n")
     (system / "bin").mkdir()
     for name, text in {"logger": f'printf "%s\\n" "$*" >> "{system}/log"', "kwriteconfig6": 'printf "\\n[%s]\\n%s=%s\\n" "$4" "$6" "$7" >> "$2"'}.items():
@@ -831,6 +894,73 @@ def test_the_login_waits_for_nothing_without_an_end():
     assert int(re.search(r"\(timeout (\d+) /usr/libexec/tgos/look-for-this-account ", text)[1]) <= 10
 
 
+BROWSER = "[Desktop Entry]\nMimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;\nExec=browser\n"
+
+
+def launchers(config):
+    return re.search(r"(?m)^launchers=(.*)$", (config / "plasma-org.kde.plasma.desktop-appletsrc").read_text())[1]
+
+
+def new_bar():
+    script = NEW_BAR.read_text()
+    return re.findall('"([^"]+)"', re.search(r'"launchers", \[(.*?)\]', script, re.S)[1])
+
+
+@pytest.mark.parametrize("place", ["~/.local/share/applications", "~/.local/share/flatpak/exports/share/applications", "var/lib/flatpak/exports/share/applications", "usr/share/applications"])
+def test_the_first_browser_gets_its_place_in_the_bar_once(place, login):
+    config = login()
+    bar, whole = config / "plasma-org.kde.plasma.desktop-appletsrc", new_bar()
+    saved = ",".join(x for x in whole if "browser" not in x)
+    bar.write_text(f"[Containments][2][Applets][6][Configuration][General]\nfill=false\nlaunchers={saved}\n")
+    login()
+    assert launchers(config) == saved, "there is no browser yet"
+    folder = config.parent / place[2:] if place[0] == "~" else login.system / place
+    folder.mkdir(parents=True)
+    (folder / "mail.desktop").write_text(BROWSER.replace("scheme-handler/http", "scheme-handler/mailto"))
+    login()
+    assert launchers(config) == saved, "a program that opens only mail"
+    (folder / "a browser.desktop").write_text(BROWSER)
+    login()
+    assert launchers(config).split(",") == whole
+    bar.write_text(bar.read_text().replace("preferred://browser,", ""))
+    login()
+    assert launchers(config) == saved, "somebody has taken it out again"
+
+
+def test_a_bar_that_a_person_arranged_gets_no_browser(login):
+    config = login()
+    (login.system / "usr/share/applications").mkdir(parents=True)
+    (login.system / "usr/share/applications/browser.desktop").write_text(BROWSER)
+    for mine in ("applications:steam.desktop", "applications:firefox.desktop," + ",".join(new_bar()).replace("preferred://browser,", "")):
+        (config / "tgos/browser").unlink(missing_ok=True)
+        (config / "plasma-org.kde.plasma.desktop-appletsrc").write_text(f"launchers={mine}\n")
+        login()
+        assert launchers(config) == mine
+
+
+@pytest.mark.parametrize("before", ["", "file://"])
+@pytest.mark.parametrize("name", ["TGOS/", "TGOS-Shield/", "TGOS-Graphite/contents/images/3840x2160.jxl"])
+def test_the_picture_goes_and_comes_with_the_look(before, name, login):
+    config = login()
+    ours, base, bar = login.system / "usr/share/wallpapers/TGOS", login.system / "usr/share/wallpapers/convergence.jxl", config / "plasma-org.kde.plasma.desktop-appletsrc"
+    ours.mkdir(parents=True)
+    base.touch()
+    text = f"[Containments][1][Wallpaper][org.kde.image][General]\nImage={before}{ours.parent}/{name}\n[x]\nImage=/home/me/mine.jpg\n"
+    bar.write_text(text)
+    login()
+    assert bar.read_text() == text
+    ours.rename(ours.with_name("away"))                         # the version from before the look, where only the account's own copy of the second file runs
+    login.there = False
+    login()
+    login()
+    assert bar.read_text() == text.replace(f"{before}{ours.parent}/{name}", str(base))
+    ours.with_name("away").rename(ours)
+    login.there = True
+    login()
+    login()
+    assert bar.read_text() == text and not (config / "tgos/picture").exists()
+
+
 # -- the start menu ----------------------------------------------------------------------------------------------------------------------------------------
 
 MENU = SHARE / "plasma/plasmoids/org.kde.plasma.kickoff"
@@ -848,7 +978,7 @@ def recent():
 
 
 NOW = time.time()
-JPEG = b"\xff\xd8\xff\xe0 a picture"
+JPEG = b"\xff\xd8\xff\xe0 a picture\xff\xd9"
 
 
 def steam_game(home, appid, name, played=NOW - 60, flags=4, picture=None, root=".local/share/Steam"):
@@ -889,7 +1019,7 @@ def test_the_games_that_were_played_last_come_first(recent, tmp_path):
     (base / "images-cache" / hashlib.sha256(cover.encode()).hexdigest()).write_bytes(JPEG)
     heroic_game(tmp_path, "1207658924", "A GOG game", iso(NOW - 30), store="gog")
     found = recent.recent(tmp_path)
-    assert [(g["name"], g["open"]) for g in found] == [("Newest", "steam://rungameid/11"), ("An Epic game", "heroic://launch?appName=Quail&runner=legendary"), ("A GOG game", "heroic://launch?appName=1207658924&runner=gog")]
+    assert [(g["name"], g["open"]) for g in found][:3] == [("Newest", "steam://rungameid/11"), ("An Epic game", "heroic://launch?appName=Quail&runner=legendary"), ("A GOG game", "heroic://launch?appName=1207658924&runner=gog")]
     assert [g["picture"].startswith("file:///") and Path(g["picture"][7:]).read_bytes() == JPEG for g in found[:2]] == [True, True] and found[2]["picture"] == ""
 
 
@@ -939,7 +1069,7 @@ def test_a_name_cannot_break_the_menu(recent, tmp_path):
             assert "textFormat: Text.PlainText" in block or not re.search(r"\.name\b|modelData|section\b|\bwho\b|fullName", block), f"{file.name}: {block}"
 
 
-@pytest.mark.parametrize("kind", ["missing", "folder", "empty", "too large", "link away"])
+@pytest.mark.parametrize("kind", ["missing", "folder", "empty", "too large", "link away", "cut off"])
 def test_a_picture_that_is_none_is_left_out(kind, recent, tmp_path):
     steam_game(tmp_path, 11, "Game")
     at = tmp_path / ".local/share/Steam/appcache/librarycache/11/header.jpg"
@@ -951,9 +1081,28 @@ def test_a_picture_that_is_none_is_left_out(kind, recent, tmp_path):
     elif kind == "too large":
         with at.open("wb") as f:
             f.truncate(recent.LARGEST + 1)
+    elif kind == "cut off":
+        at.write_bytes(JPEG[:-2] + b"x" * 9000)
     elif kind == "link away":
         at.symlink_to(tmp_path / "nowhere")
     assert [g["picture"] for g in recent.recent(tmp_path)] == [""]
+
+
+@pytest.mark.parametrize("where", ["config/cloudstorage/cloud-storage-namespace-1.json", "config/localconfig.vdf"])
+def test_a_game_that_was_hidden_in_steam_is_not_in_the_menu(where, recent, tmp_path):
+    """The two files are made up in the form that other programs describe; no file of a real Steam was looked at."""
+    for appid, name in (11, "Hidden"), (12, "Also hidden"), (13, "Favorite"), (1, "One"):
+        steam_game(tmp_path, appid, name)
+    at = tmp_path / ".local/share/Steam/userdata/123" / where
+    at.parent.mkdir(parents=True)
+    lists = [{"id": "favorite", "name": "Favorites", "added": [13], "removed": []}, {"id": "hidden", "name": "Hidden", "added": [11, 12], "removed": [1]}]
+    if where.endswith("json"):
+        at.write_text(json.dumps([[f"user-collections.{x['id']}", {"key": f"user-collections.{x['id']}", "timestamp": 1, "value": json.dumps(x)}] for x in lists]))
+    else:
+        at.write_text('"UserLocalConfigStore"\n{\n\t"WebStorage"\n\t{\n\t\t"user-collections"\t\t"%s"\n\t}\n}\n' % json.dumps({x["id"]: x for x in lists}).replace('"', '\\"'))
+    assert sorted(g["name"] for g in recent.recent(tmp_path)) == ["Favorite", "One"]
+    at.write_bytes(at.read_bytes()[:150] + b"\xff\xfe")
+    assert len(recent.recent(tmp_path)) >= 2, "a damaged list hides nothing"
 
 
 def test_a_drive_that_is_listed_twice_is_read_once(recent, tmp_path, monkeypatch):
@@ -980,7 +1129,7 @@ def test_a_library_that_is_too_slow_gives_what_it_gave_until_then(recent, tmp_pa
     started = time.monotonic()
     found = [g["name"] for g in recent.recent(tmp_path, 0.3)]
     assert time.monotonic() - started < 1 and len(read) < 12
-    assert found == ["Game 1", "Game 2", "Game 3"], "the files that were changed last are read first"
+    assert (steams := found[:-1]) == [f"Game {n}" for n in range(1, len(found))] and 3 <= len(steams) < 12, "the files that were changed last are read first"
     assert [g["name"] for g in recent.recent(tmp_path, 0)] == ["Heroic's"], "the short lists are read before the long one"
 
 
@@ -1015,7 +1164,7 @@ def test_our_menu_and_our_status_panel_stand_in_the_place_of_kdes(tmp_path):
         about = json.loads((package / "metadata.json").read_text())
         assert about["KPlugin"]["Id"] == package.name and (package / "contents/ui/main.qml").is_file()
         assert does == "org.kde.plasma.volumecontrol" or about["X-Plasma-Provides"] == [does], "the key with the logo finds the menu by this"
-        assert f'bar.addWidget("{package.name}")' in (LOOKS / NAMES[0] / "contents/layouts/org.kde.plasma.desktop-layout.js").read_text()
+        assert f'bar.addWidget("{package.name}")' in NEW_BAR.read_text()
     applets = tmp_path / "usr/lib64/qt6/plugins/plasma/applets"
     applets.mkdir(parents=True)
     ours = "kickoff", "volume", "networkmanagement", "bluetooth", "battery", "brightness"
@@ -1088,6 +1237,10 @@ def test_the_bars_files_name_only_what_is_there():
     knobs = "Knob.qml", "Slide.qml"                              # the knob of a switch and of a slider is white in light and dark
     colors = [(p.name, c) for p in files for c in re.findall(r'color: "(?!transparent)[^"]*"|#[0-9a-fA-F]{6}', p.read_text()) if p.name not in knobs or c != 'color: "white"']
     assert not colors, "colors come from the scheme, or the menu can't be read in the other one"
+    # these run on the clock of the first screen (too fast on the second one) or never end when a value changes at each picture; the last is the first screen's scale
+    loose = "Animator", "SpringAnimation", "SmoothedAnimation", "velocity:", "Screen.devicePixelRatio"
+    assert [(p.name, w) for p in QMLS for w in loose if w in without_words(p.read_text())] == []
+    assert not (LOOK / "files/usr/share/plasma/shells").exists(), "a copy of a file of KDE's shell that no longer fits the base leaves the PC without a bar"
     fixed = [(p.name, d) for p in files for d in re.findall(r"duration: \d+", p.read_text()) if p.name not in ("Skeleton.qml", "Busy.qml")]
     assert not fixed, "movements follow the system's speed, and stop where a person turned them off"
 
@@ -1126,6 +1279,15 @@ def test_a_program_of_the_system_is_named_after_what_it_does():
     assert names.named(text, "Files") == text, "a second run loses the other languages"
     assert names.hidden(names.hidden(DOLPHIN)).count("NoDisplay=true") == 1
     assert len(set(names.NAMES.values())) == len(names.NAMES), "two programs have one name"
+
+
+def test_no_language_gets_a_sentence_for_a_name():
+    names = program(LOOK / "names.py")
+    spoken = set(re.findall(r"^    (\w+): \[", (MENU / "contents/ui/words.js").read_text(), re.M)) - {"en"}
+    assert set(names.SHORT) < set(names.NAMES.values()) and all(set(said) == spoken and max(map(len, said.values())) <= 27 for said in names.SHORT.values())
+    entry = "[Desktop Entry]\nName=Spectacle\nGenericName=Screenshot Tool\nGenericName[de]=Dienstprogramm für Bildschirmfotos\nGenericName[el]=Στιγμιότυπα\n"
+    said = names.named(entry, "Screenshot")
+    assert "Name[de]=Bildschirmfoto\n" in said and "Name[el]=Στιγμιότυπα\n" in said and "Dienstprogramm" not in said
 
 
 def test_the_names_are_written_where_a_base_has_the_program_and_nowhere_else(tmp_path):

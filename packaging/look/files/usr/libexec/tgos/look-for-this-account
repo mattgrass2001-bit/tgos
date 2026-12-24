@@ -146,7 +146,7 @@ def floating_bar(desktop: Settings, shell: Settings, date: str, letters: float) 
         face = f"{panel}[Applets][{n}][Configuration][Appearance]"
         if parts.get(n) == CLOCK and not any(desktop.get(face, key) for key in ("dateFormat", "dateDisplayFormat", "autoFontAndSize", "fontFamily")):
             # somebody who reads large letters keeps the clock that is as large as the bar
-            size = {"autoFontAndSize": "false", "fontFamily": "Adwaita Sans", "fontSize": "10"} if letters == 10 else {}
+            size = {"autoFontAndSize": "false", "fontFamily": "Adwaita Sans", "fontSize": "10", "fontWeight": "400"} if letters == 10 else {}
             for key, value in {**size, "dateDisplayFormat": "BesideTime", "dateFormat": "custom", "customDateFormat": date}.items():
                 desktop.put(face, key, value)
 

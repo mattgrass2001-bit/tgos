@@ -96,6 +96,9 @@ def shadow(s: Sheet, r, pad, strength):
             s.hint(f"shadow-hint-{name}-{kind}", *((pad, 2) if name in ("left", "right") else (2, pad)))
 
 
+# "mask" is where KWin blurs. It knows only whole points, so with the frame's own radius its steps would stand out of the corner: a little rounder hides them
+MASK = 'fill="#000"'
+
 # how much of a surface is there: glass only where KWin blurs what is behind it. Without blur, words behind a menu would stand between its own
 GLASS = {"translucent/": .72, "": 1, "solid/": 1, "opaque/": 1}
 
@@ -106,7 +109,7 @@ def panel(out: Path):
             continue
         s = Sheet()
         frame(s, "", 15, cls("Background", alpha), cls("Text", .10))
-        frame(s, "mask", 15, 'fill="#000"')
+        frame(s, "mask", 18, MASK)
         shadow(s, 15, 24, .15)
         margins(s, "", 4)
         margins(s, "", 0.00000001, "inset")
@@ -119,14 +122,18 @@ def popup(out: Path):
     for folder, alpha in GLASS.items():
         s = Sheet()
         frame(s, "", 16, cls("Background", min(1, alpha + .14) if alpha < .9 else alpha), cls("Text", .10))
-        frame(s, "mask", 16, 'fill="#000"')
+        frame(s, "mask", 19, MASK)
         shadow(s, 16, 36, .18)
         margins(s, "", 8)
         margins(s, "", 0.00000001, "inset")
         s.write(out / folder / "dialogs/background.svgz")
+        if folder == "":
+            # The same behind a widget on the desktop and a small window inside a pop-up. KDE's own file must not come in its place: a pop-up is made with this
+            # picture and then takes the one above, and the start menu kept the size of the first (148 by 148) for the pieces of the second
+            s.write(out / "widgets/background.svgz")
         s = Sheet()
         frame(s, "", 9, cls("Background", min(1, alpha + .18) if alpha < .9 else alpha), cls("Text", .10))
-        frame(s, "mask", 9, 'fill="#000"')
+        frame(s, "mask", 11, MASK)
         shadow(s, 9, 16, .15)
         margins(s, "", 7)
         margins(s, "", 0.00000001, "inset")

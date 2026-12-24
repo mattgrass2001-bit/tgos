@@ -56,7 +56,7 @@ Subpage {
     Nothing {
         visible: list.count === 0
         waiting: page.turning && page.wanted
-        iconName: page.on ? "network-bluetooth" : "network-bluetooth-inactive"
+        iconName: page.on ? "network-bluetooth-symbolic" : "network-bluetooth-inactive-symbolic"
         text: page.on ? i18nd(page.domain, "No devices paired") : page.title + " · " + page.panel.words.off
     }
 

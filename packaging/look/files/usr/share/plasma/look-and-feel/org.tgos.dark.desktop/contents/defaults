@@ -3,14 +3,6 @@ widgetStyle=Breeze
 
 [kdeglobals][General]
 ColorScheme=TGOSDark
-font=Adwaita Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
-menuFont=Adwaita Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
-toolBarFont=Adwaita Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
-smallestReadableFont=Adwaita Sans,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
-fixed=Fira Code,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
-
-[kdeglobals][WM]
-activeFont=Adwaita Sans,11,-1,5,600,0,0,0,0,0,0,0,0,0,0,1
 
 [kdeglobals][Icons]
 Theme=TGOS-Dark
@@ -21,9 +13,6 @@ name=tgos
 [Wallpaper]
 Image=TGOS
 
-[kcminputrc][Mouse]
-cursorTheme=breeze_cursors
-
 [kwinrc][WindowSwitcher]
 LayoutName=thumbnail_grid
 
@@ -33,7 +22,6 @@ LayoutName=org.kde.breeze.desktop
 [kwinrc][org.kde.kdecoration2]
 library=org.kde.breeze
 theme=Breeze
-BorderSize=None
 
 [ksplashrc][KSplash]
 Theme=org.tgos.dark.desktop

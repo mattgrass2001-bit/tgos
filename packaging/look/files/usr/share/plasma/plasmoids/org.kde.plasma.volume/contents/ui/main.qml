@@ -46,8 +46,16 @@ PlasmoidItem {
             Standing.bars += there ? 1 : -1;
         }
     }
+    property bool shown: false
+    function show(open: bool): void {
+        if (open !== shown) {
+            shown = open;
+            Standing.open += open ? 1 : -1;
+        }
+    }
     onInBarChanged: count(inBar)
-    Component.onDestruction: count(false)
+    onExpandedChanged: show(root.expanded)
+    Component.onDestruction: { count(false); show(false) }
 
     // ---- the network ----------------------------------------------------------------------------------------------------------------------------
 

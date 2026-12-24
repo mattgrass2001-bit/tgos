@@ -7074,7 +7074,8 @@ def a_calm_page(v: Edge, what: str, new: bool) -> None:
 
 
 SHELL = "qdbus-qt6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell."
-THE_BAR = SHELL + """evaluateScript 'panels().forEach(p => print([p.location, p.height, p.lengthMode, p.floating, p.widgets().map(w => w.type.split(".").pop()).join(" ")].join(" | ")))'"""
+# the parts in the order of the screen: widgets() gives them in the order in which they were made
+THE_BAR = SHELL + """evaluateScript 'panels().forEach(p => { p.currentConfigGroup = ["General"]; const at = String(p.readConfig("AppletOrder", "")).split(";").map(Number); const place = w => (at.indexOf(w.id) + 1 || 99); print([p.location, p.height, p.lengthMode, p.floating, p.widgets().sort((a, b) => place(a) - place(b)).map(w => w.type.split(".").pop()).join(" ")].join(" | ")) })'"""
 LOOKS = "org.tgos.dark.desktop", "org.tgos.light.desktop"
 SIZES = (1280, 720), (1920, 1080), (3440, 1440), (3840, 2160)
 
@@ -7174,7 +7175,7 @@ def the_status_panel(v: Edge) -> None:
         now = heard(v)
         v.picture(f"look-13-status-{name.lower()}")
         v.r.check(there and "Settings" in now and "Dark Mode" not in now and any(re.search(inside, x) for x in now), f"the page {name}: " + "; ".join(k for k, x in now.items() if x[0] in ("button", "check box", "slider"))[-300:])
-        press(v, name)                                         # its head leads back
+        press(v, "Back")
         v.r.check("Dark Mode" in heard(v), "and back")
     scheme = "kreadconfig6 --file kdeglobals --group General --key ColorScheme; grep -h ^ColorScheme= ~/.config/kdedefaults/kdeglobals | tail -1"
     for wanted, state in (("TGOSLight", ""), ("TGOSDark", "on")):
@@ -7188,64 +7189,13 @@ def the_status_panel(v: Edge) -> None:
     v.r.check("Dark Mode" not in heard(v), "Escape closes the panel")
 
 
-CORNERS = r"""
-import base64, gzip, os, re, shutil, subprocess, sys, time
-import xml.etree.ElementTree as ET
-from pathlib import Path
-home, usr = Path.home(), Path("/usr/share/plasma")
-menu = home / ".local/share/plasma/plasmoids/org.kde.plasma.kickoff"
-theme = home / ".local/share/plasma/desktoptheme/tgos"
-PIECES = "top topleft topright bottom bottomleft left right center mask-top mask-topleft shadow-top hint-top-margin hint-stretch-borders overlay".split()
-def end_of(file, more):
-    text = file.read_text().rstrip()
-    file.write_text(text[:-1] + more + "}\n")
-what = sys.argv[1]
-if what == "probe":
-    shutil.copytree(usr / "plasmoids/org.kde.plasma.kickoff", menu, dirs_exist_ok=True)
-    end_of(menu / "contents/ui/Menu.qml", "KSvg.FrameSvgItem { id: probe; imagePath: 'dialogs/background'; width: 200; height: 120; z: 99; anchors.centerIn: parent }\n"
-           "KSvg.Svg { id: plain; imagePath: 'dialogs/background' }\n"
-           "Timer { interval: 2500; repeat: true; running: true; onTriggered: { let said = []; for (const n of " + repr(PIECES) + ") { const r = plain.elementRect(n); said.push(n + ' ' + [r.x, r.y, r.width, r.height].join(' ')) } "
-           "console.warn('CORNERS', plain.size.width, plain.size.height, Screen.devicePixelRatio, said.join('; '), '| margins', probe.fixedMargins.top, probe.margins.top, probe.inset.top, 'window', menu.Window.width, menu.Window.height, 'menu', menu.width, menu.height, menu.mapToGlobal(0, 0).y) } }\n")
-    for name in ("Menu.qml",):
-        file = menu / "contents/ui" / name
-        file.write_text(file.read_text().replace("import QtQuick\n", "import QtQuick\nimport QtQuick.Window\nimport org.kde.ksvg as KSvg\n", 1))
-else:
-    shutil.rmtree(theme, ignore_errors=True)
-    shutil.copytree(usr / "desktoptheme/tgos", theme)
-    for file in theme.rglob("background.svgz"):
-        ET.register_namespace("", "http://www.w3.org/2000/svg")
-        root = ET.fromstring(gzip.decompress(file.read_bytes()))
-        for piece in list(root):
-            ids = " ".join(x.get("id") or "" for x in piece.iter())
-            if re.search({"no-shadow": r"(^| )shadow-", "no-mask": r"(^| )mask", "no-stretch": "stretch", "same": "^nothing$"}[what], ids):
-                root.remove(piece)
-        file.write_bytes(gzip.compress(ET.tostring(root)))
-for x in (home / ".cache").glob("*"):
-    if re.match("ksvg|plasma_theme|qmlcache|plasmashell", x.name):
-        shutil.rmtree(x, ignore_errors=True) if x.is_dir() else x.unlink()
-subprocess.run(["systemctl", "--user", "restart", "plasma-plasmashell.service"])
-"""
-
-
-def the_corners(v: Edge) -> None:
-    """Why the upper corners of what opens above the bar are drawn 40 points high here and 16 in a container."""
-    v.out(f"echo {base64.b64encode(CORNERS.encode()).decode()} | base64 -d > ~/lab-corners.py")
-    for what in ("probe", "same", "no-shadow", "no-mask", "no-stretch"):
-        v.out(f"python3 -I ~/lab-corners.py {what}; sleep 15; ls -la ~/.cache | grep -iE 'svg|theme'")
-        v.out(SHELL + "activateLauncherMenu")
-        wait(6)
-        v.picture(f"look-15-corners-{what}")
-        v.r.say(what + ": " + v.out("journalctl --user -b --no-pager -o cat -t plasmashell | grep CORNERS | tail -2"))
-    v.out("rm -rf ~/.local/share/plasma/plasmoids/org.kde.plasma.kickoff ~/.local/share/plasma/desktoptheme/tgos; systemctl --user restart plasma-plasmashell.service; sleep 10")
-
-
 @case("D-415", 40)
 def the_look_on_the_desktop(v: Edge):
     """TGOS's own look as a person meets it: the login screen, the picture while the desktop loads, the floating bar, the start menu with its games, its search and its keyboard, the status panel and what
     its switches do, windows beside and over the bar, light and dark, a message, the lock screen and the screen for shutting down, and the bar on four sizes of screen. Then the same with an account that has
-    KDE's own panel. The pictures are for eyes; the checks are for what a picture does not show. KWin draws with the processor here, and by itself it leaves the glass out in a PC without a graphics card."""
+    KDE's own panel. The pictures are for eyes; the checks are for what a picture does not show. KWin draws with the processor here, and by itself it leaves the glass and the movement of windows out in a PC without a graphics card."""
     v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
-          "mkdir -p ~/.config/environment.d; printf 'KWIN_COMPOSE=O2\\nQT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\\n' > ~/.config/environment.d/lab.conf; kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "
+          "mkdir -p ~/.config/environment.d; printf 'KWIN_COMPOSE=O2\\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\\nQT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\\n' > ~/.config/environment.d/lab.conf; kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "
           f"echo {base64.b64encode(SCREEN_READER.encode()).decode()} | base64 -d > ~/lab-reader.py; mkdir -p ~/.local/share/Steam/steamapps/common/Portal ~/.local/share/Steam/steamapps/common/Hades; "
           + "".join(f"echo {A_GAME % (app, name, 1797000000 + app // 10, name)} > ~/.local/share/Steam/steamapps/appmanifest_{app}.acf; " for app, name in ((400, "Portal"), (1145360, "Hades"))))
     v.off()
@@ -7263,6 +7213,9 @@ def the_look_on_the_desktop(v: Edge):
     wait(30)
     v.picture("look-03-desktop")
     v.r.check(v.answer("qdbus-qt6 org.kde.KWin /Effects org.kde.kwin.Effects.isEffectLoaded blur") == "true", "the glass is there: KWin blurs what is behind the bar")
+    loaded = v.answer("busctl --user --json=short get-property org.kde.KWin /Effects org.kde.kwin.Effects loadedEffects")
+    still = [x for x in ("scale", "squash", "maximize", "slidingpopups", "fadingpopups") if f'"{x}"' not in loaded]
+    v.r.check(not still, "windows and pop-ups move when they open, close and grow" + (f", but not by {', '.join(still)}" if still else ""))
     bar = v.answer(THE_BAR)
     v.r.check(bar == BAR, f"one floating bar in the order of the design: {bar}")
     settings = v.answer("for x in 'General ColorScheme' 'Icons Theme' 'KDE LookAndFeelPackage' 'General font'; do set -- $x; XDG_CONFIG_DIRS=$HOME/.config/kdedefaults:/etc/xdg kreadconfig6 --file kdeglobals --group $1 --key $2; done; "
@@ -7291,8 +7244,15 @@ def the_look_on_the_desktop(v: Edge):
     wait(8)
     v.r.check(v.yes("pgrep -x konsole"), "a program can be found and opened with the keyboard alone")
     v.picture("look-04-terminal")
+    keys(v, 0.1, "meta_l")
+    wait(2)
+    for key in (*"archives", "ret"):                                  # QEMU presses one after the other, each for a tenth of a second: nobody waits for the list
+        v.qmp("send-key", keys=[{"type": "qcode", "data": key}])
+    wait(8)
+    v.r.check(v.yes("pgrep -x ark"), "a fast typist gets the program of that name, too")
+    v.out("pkill -x ark")
     the_status_panel(v)
-    v.out("pkill -x konsole; systemd-run --user -q --collect --unit=lab-files dolphin; sleep 3; systemd-run --user -q --collect --unit=lab-page tgos-dashboard")
+    v.out("pkill -x konsole; systemd-run --user -q --collect --unit=lab-files dolphin; sleep 3; systemd-run --user -q --collect --unit=lab-more-files dolphin --new-window; sleep 3; systemd-run --user -q --collect --unit=lab-page tgos-dashboard")
     wait(20)
     v.picture("look-05-windows")
     v.out("systemctl --user stop lab-page; systemd-run --user -q --collect --unit=lab-settings systemsettings")
@@ -7314,7 +7274,7 @@ def the_look_on_the_desktop(v: Edge):
     wait(4)
     v.picture("look-08-light-menu")
     keys(v, 0.1, "esc")
-    v.out(f"{choose}{LOOKS[0]}; systemctl --user stop lab-files")
+    v.out(f"{choose}{LOOKS[0]}; systemctl --user stop lab-files lab-more-files")
     wait(5)
     for width, height in SIZES:
         monitor.size(width, height)
@@ -7341,7 +7301,6 @@ def the_look_on_the_desktop(v: Edge):
     v.r.check(not fell, "no program of the desktop has crashed" + (f":\n{fell}" if fell else ""))
     keys(v, 0.1, "esc")
     screen(v, "unlock-sessions", "Class=user LockedHint=no")
-    the_corners(v)
 
     v.off()
     v.start(screen_and_sound)
@@ -7357,6 +7316,33 @@ def the_look_on_the_desktop(v: Edge):
     v.r.check(bar == BAR, f"its panel is the floating bar: {bar}")
     pinned = v.answer("grep -c ^launchers=applications:org.kde.konsole.desktop,preferred://filemanager$ ~/.config/plasma-org.kde.plasma.desktop-appletsrc; ls ~/.config | grep -c before-tgos-look")
     v.r.check(pinned == "1\n1", f"what was pinned there stays, and the file as it was is kept: {' '.join(pinned.split())}")
+    keys(v, 0.1, "meta_l")
+    wait(4)
+    for letter in "global theme":
+        keys(v, 0.05, letter.replace(" ", "spc"))
+    wait(4)
+    found = heard(v)
+    v.r.check("Global Theme" in found, "the start menu finds the page of the settings that the help page names: " + ", ".join(k for k, x in found.items() if x[0] == "button"))
+    keys(v, 0.1, "ret")
+    wait(15)
+    v.picture("look-16-global-theme")
+    v.out("pkill -x systemsettings")
+    v.out(f"{choose}org.kde.breezedark.desktop --resetLayout")                                         # the page Global Theme of the settings does the same with "Desktop layout"
+    wait(10)
+    v.picture("look-16-kdes-own-desktop")
+    other = v.answer(THE_BAR)
+    v.r.check(other != BAR and "kickoff" in other, f"KDE's own desktop comes back when somebody chooses it: {other}")
+    v.off()
+    v.start(screen_and_sound)
+    type_the_password(v)
+    v.r.check(len(desktops_of(v, "tgos")) == 1, "with KDE's own desktop: the desktop is open after a restart")
+    wait(15)
+    v.r.check(v.answer(THE_BAR) == other, "and the look leaves it alone")
+    v.out(f"{choose}{LOOKS[0]} --resetLayout")
+    wait(10)
+    v.picture("look-17-back-to-the-look")
+    bar = v.answer(THE_BAR)
+    v.r.check(bar == BAR, f"and TGOS's own desktop comes back the same way: {bar}")
 
 
 SATA = "-blockdev driver=null-co,node-name=lab-sata,size=1073741824,read-zeroes=on -device ide-hd,drive=lab-sata,bus=ide.3"

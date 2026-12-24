@@ -2553,11 +2553,11 @@ class Look:
 
     MENU = "button|Hades|Steam||", "button|Portal|Steam||", "button|Files|||", "button|Settings|||", "button|All apps|||", "button|Power|||"
     PANEL = "slider|Audio Volume|||", "button|Sound|Line Out||", "button|Network|Wired||", "check box|Do Not Disturb||{}|", "check box|Dark Mode||{}|"
-    PAGES = {"Sound": ("button|Sound|||", "check box|Line Out||on|", "button|Settings|||"), "Network": ("button|Network|||", "label|Wired|||", "button|Settings|||")}
+    PAGES = {"Sound": ("button|Back|||", "check box|Line Out||on|", "button|Settings|||"), "Network": ("button|Back|||", "label|Wired|||", "button|Settings|||")}
 
     def __init__(self, v, monkeypatch, *lacks):
         self.lacks, self.shows, self.light, self.locked, self.old = lacks, (1280, 800), False, False, False
-        self.open, self.quiet, self.volume = "", False, "0.62"
+        self.open, self.quiet, self.volume, self.kdes, self.typed = "", False, "0.62", False, ""
         monkeypatch.setattr(ec, "Monitor", lambda path: self)
         monkeypatch.setattr(v, "screen", lambda: (*self.shows, b""))
         monkeypatch.setattr(v, "click", lambda x, y: setattr(self, "open", "" if "the status panel" in lacks else "panel"))
@@ -2567,15 +2567,20 @@ class Look:
         self.shows = (1920, 1080) if "a big screen" in self.lacks and width > 1920 else (width, height)
 
     def keys(self, names):
+        self.typed = "" if names == ("meta_l",) else self.typed + "".join(names).replace("spc", " ")
         self.open = {("meta_l",): "menu", ("esc",): self.open if "a panel that closes" in self.lacks else ""}.get(names, self.open)
 
     def reader(self, name, value):
         if not name:
             lines = {"": (), "menu": self.MENU[2 if "the games" in self.lacks else 0:], "all apps": ("button|Pinned|||", "button|Archives|||")[:1 if "all apps" in self.lacks else 2],
                      "panel": [x.format("on" * (self.quiet if "Disturb" in x else not self.light)) for x in self.PANEL]}
+            if self.typed == "global theme" and "the page that the help names" not in self.lacks:
+                return "button|Global Theme|||"
             return "\n".join(("button|Start|||", *(self.PAGES.get(self.open) or lines[self.open])))
-        if name in self.PAGES and name not in self.lacks:
-            self.open = "panel" if self.open == name else name
+        if name in self.PAGES and name not in self.lacks and self.open == "panel":
+            self.open = name
+        elif name == "Back" and "a way back" not in self.lacks:
+            self.open = "panel"
         elif name in ("All apps", "Pinned"):
             self.open = "all apps" if name == "All apps" else "menu"
         elif name == "Do Not Disturb" and "quiet" not in self.lacks:
@@ -2591,9 +2596,14 @@ class Look:
             return 0, self.reader(asked[1] or asked[2], asked[3])
         if "plasma-org.kde.plasma.desktop-appletsrc" in command and "base64 -d" in command:
             self.old = True
+        if "--resetLayout" in command and "the way back" not in self.lacks:
+            self.kdes = "breezedark" in command
+            self.old = self.old and not self.kdes
         if "plasma-apply-lookandfeel" in command:
             self.light = "org.tgos.light" in command and "light" not in self.lacks
             return 0, ""
+        if command == ec.THE_BAR and self.kdes:
+            return 0, "bottom | 44 | fill | true | kickoff pager icontasks marginsseparator systemtray digitalclock showdesktop"
         if command == ec.THE_BAR:
             lacks = "the bar" in self.lacks or "the bar in light" in self.lacks and self.light or "the bar of an old account" in self.lacks and self.old
             return 0, "bottom | 46 | fill | false | kickoff pager icontasks" if lacks else ec.BAR
@@ -2615,6 +2625,10 @@ class Look:
             return 0, "false" if "glass" in self.lacks else "true"
         if command == "pgrep -x konsole":
             return int("a menu for the keyboard" in self.lacks), ""
+        if command == "pgrep -x ark":
+            return int("a menu for the fast" in self.lacks), ""
+        if "loadedEffects" in command:
+            return 0, json.dumps({"type": "as", "data": ["blur", "scale", "squash", "slidingpopups", "fadingpopups", *["maximize"] * ("movement" not in self.lacks)]})
         if re.match(r"sudo loginctl (un)?lock-sessions", command):
             self.locked = "unlock" not in command
             return 0, ""
@@ -2628,10 +2642,11 @@ class Look:
 @pytest.mark.parametrize("lacks, said", [
     ("the bar", "one floating bar in the order of the design"), ("icons", "the account has the look's settings"), ("light", "light is chosen"), ("the bar in light", "the bar is the same in light"),
     ("a big screen", "the bar is on a screen of 3840x2160 points: 1920x1080"), ("glass", "KWin blurs what is behind the bar"), ("the games", "the start menu shows the games that were played last"),
-    ("all apps", "every program is in the list of all apps"), ("a menu for the keyboard", "with the keyboard alone"), ("the status panel", "a click on the signs in the bar opens the status panel"),
-    ("the volume", "the volume is what the slider says"), ("quiet", "Do Not Disturb goes on and off"), ("Sound", "the page Sound"), ("Network", "the page Network"),
+    ("movement", "but not by maximize"), ("a menu for the fast", "a fast typist gets the program"), ("all apps", "every program is in the list of all apps"), ("a menu for the keyboard", "with the keyboard alone"), ("the status panel", "a click on the signs in the bar opens the status panel"),
+    ("the volume", "the volume is what the slider says"), ("quiet", "Do Not Disturb goes on and off"), ("Sound", "the page Sound"), ("Network", "the page Network"), ("a way back", "and back"),
     ("the switch for dark", "a press on Dark Mode gives TGOSLight"), ("a panel that closes", "Escape closes the panel"), ("a picture of the splash", "the desktop has nothing to say against the look's files"),
     ("a desktop that stays", "no program of the desktop has crashed"), ("the bar of an old account", "its panel is the floating bar"), ("the old pins", "what was pinned there stays"),
+    ("the page that the help names", "the start menu finds the page of the settings"), ("the way back", "KDE's own desktop comes back when somebody chooses it"),
 ])
 def test_a_desktop_without_a_part_of_the_look_does_not_pass(lacks, said, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
@@ -2680,7 +2695,7 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
 
 
 @pytest.mark.parametrize("name, part", [
-    *(("the-look-on-the-desktop", part) for part in ("python3 -W ignore", "wpctl", "isEffectLoaded", "NRestarts", "-t ksplashqml", "before-tgos-look")),
+    *(("the-look-on-the-desktop", part) for part in ("python3 -W ignore", "wpctl", "isEffectLoaded", "loadedEffects", "pgrep -x ark", "NRestarts", "-t ksplashqml", "before-tgos-look")),
     ("fifty-starts", "systemctl --failed --no-legend"), ("a-network-folder-that-is-not-there", "NRestarts"), ("an-update-while-the-files-get-fs-verity", "base64 -d <<<"), ("an-update-while-the-files-get-fs-verity", 'grep "avc:  denied"'), ("a-month-without-the-internet", "/dev/tcp/registry"), ("full-disk", "avc: +denied"), ("services-go-and-come", "ActiveState systemd-journald"),
     ("the-desktop-on-a-full-disk", "test -e /run/systemd/journal/flushed"), ("a-network-folder-that-is-not-there", "findmnt /var/mnt/nas"), ("the-dashboard-ends", "pgrep -f bin/tgos-dashboard"),
     ("what-a-program-can-make-the-kernel-load", MODULES), ("what-a-program-can-make-the-kernel-load", "socket.socket(2"), ("what-a-program-can-make-the-kernel-load", "type bond"), ("networks-that-people-use", "PREROUTING -j TEE"), ("steam-and-a-windows-program-start", MODULES), ("steam-and-a-windows-program-start", CLOSED),

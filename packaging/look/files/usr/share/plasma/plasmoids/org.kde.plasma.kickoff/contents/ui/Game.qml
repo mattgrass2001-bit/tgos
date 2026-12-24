@@ -12,6 +12,7 @@ Item {
     property bool starting: false
     property string startingText
     signal activated
+    signal menuWanted(real x, real y)
 
     Accessible.role: Accessible.Button
     Accessible.name: modelData.name
@@ -48,7 +49,7 @@ Item {
         source: game.modelData.picture
         asynchronous: true
         autoTransform: true
-        sourceSize: Qt.size(Math.ceil(card.width * Screen.devicePixelRatio), 0)
+        sourceSize: Qt.size(Math.ceil(card.width * (Window.window?.devicePixelRatio ?? 1)), 0)
         fillMode: Image.PreserveAspectCrop
         opacity: status === Image.Ready ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Kirigami.Units.longDuration } }
@@ -100,6 +101,8 @@ Item {
         id: area
         anchors.fill: parent
         hoverEnabled: true
-        onClicked: game.activated()
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onPressed: mouse => { if (mouse.button === Qt.RightButton) game.menuWanted(mouse.x, mouse.y) }
+        onClicked: mouse => { if (mouse.button === Qt.LeftButton) game.activated() }
     }
 }

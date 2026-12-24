@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.components as PlasmaComponents
 import org.tgos.look
 
 Item {
@@ -64,7 +65,15 @@ Item {
         maximumLineCount: entry.tile ? 2 : 1
         elide: Text.ElideRight
         renderType: Text.NativeRendering
+        // letters of another script are higher than these, and would push the second line out of the tile
+        lineHeightMode: entry.tile ? Text.FixedHeight : Text.ProportionalHeight
+        lineHeight: entry.tile ? Math.ceil(letters.height) : 1
+        FontMetrics { id: letters; font: label.font }
     }
+
+    PlasmaComponents.ToolTip.text: name
+    PlasmaComponents.ToolTip.visible: area.containsMouse && label.truncated
+    PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
 
     Text {
         id: second

@@ -30,14 +30,19 @@ FocusScope {
     // Two rows of what is pinned below the games, three without them. All of it is known before the menu is on the screen: a menu that grows after that stands
     // over the bar the first time.
     FontMetrics { id: letters; font: playing.font }
-    readonly property int gameHeight: Math.round((Layout.preferredWidth - 36) / 3 * 215 / 460) + 26
+    FontMetrics { id: normal; font: Kirigami.Theme.defaultFont }
+    FontMetrics { id: small; font: Kirigami.Theme.smallFont }
+    readonly property int tileHeight: 70 + 2 * Math.ceil(normal.height)
+    readonly property int rowHeight: Math.max(44, Math.ceil(normal.height) + 24)
+    readonly property int resultHeight: Math.max(52, Math.ceil(normal.height + small.height) + 18)
+    readonly property int gameHeight: Math.round((Layout.preferredWidth - 36) / 3 * 215 / 460) + Math.max(26, Math.ceil(normal.height) + 9)
     readonly property int home: field.height + 8 + gap + (withGames ? playing.height + gameHeight + 16 : 0) + every.height + (withGames ? 2 : 2.9) * pins.cellHeight + 8 + foot.height
 
     Layout.preferredWidth: 600
-    Layout.minimumWidth: 420
+    Layout.minimumWidth: 600                 // Plasma keeps a size that was once too small, and only ever lets it shrink
     Layout.maximumWidth: 600
     Layout.preferredHeight: Math.min(home, start.room)
-    Layout.minimumHeight: Math.min(360, Layout.preferredHeight)
+    Layout.minimumHeight: Layout.preferredHeight
     Layout.maximumHeight: Layout.preferredHeight
 
     function findPrograms(): void {
@@ -96,9 +101,24 @@ FocusScope {
         actions.show(model, entry, x, y);
     }
 
+    // Enter right behind the last letter: the list still shows what belongs to fewer letters, or nothing. It then waits for the answer to what was typed
+    property string entered: ""
+    readonly property bool searching: start.runnerModel.querying
+    property bool moved: false                   // somebody chose another row than the first one: a better result that comes in above it must not take its place, and else it must
+    readonly property bool fits: moved || (found.currentItem?.name ?? "").toLowerCase().includes(search.text.trim().toLowerCase())
+    function openFound(): void {
+        if (entered !== "" && entered === search.text && (fits || !searching)) {
+            entered = "";
+            if (found.count > 0) { open(found.model, moved ? Math.max(0, found.currentIndex) : 0) }
+        }
+    }
+    onSearchingChanged: if (!searching) { Qt.callLater(openFound) }
+    onFitsChanged: Qt.callLater(openFound)
+
     function openChosen(): void {
-        if (page === "found" && found.count > 0) {
-            open(found.model, Math.max(0, found.currentIndex));
+        if (page === "found") {
+            entered = search.text;
+            openFound();
         } else if (page === "all" && list.currentIndex >= 0) {
             open(list.model, list.currentIndex);
         } else if (page === "home" && zone === "games") {
@@ -133,7 +153,16 @@ FocusScope {
         if (zone === "pinned") {
             pins.positionViewAtIndex(place, GridView.Contain);
         }
+        say(zone === "games" ? start.games[place]?.name : pins.itemAtIndex(place)?.name);
     }
+
+    // the keyboard stays in the text field, so a screen reader has to be told what the arrow keys chose
+    function say(name: var): void {
+        if (name) { search.Accessible.announce(name, Accessible.Assertive) }
+    }
+
+    readonly property bool active: Window.active
+    onActiveChanged: if (active && start.expanded) { start.settled = true }
 
     Component.onCompleted: start.rootModel.refresh()        // and from then on by itself, when a program comes or goes
     Connections {
@@ -190,7 +219,7 @@ FocusScope {
             font: Kirigami.Theme.defaultFont
             Accessible.role: Accessible.EditableText
             Accessible.name: menu.words.search
-            onTextChanged: menu.start.runnerModel.query = text.trim()
+            onTextChanged: { menu.entered = ""; menu.moved = false; menu.start.runnerModel.query = text.trim() }
 
             Text {
                 anchors.fill: parent
@@ -215,15 +244,17 @@ FocusScope {
                     if (text !== "") { text = "" } else if (menu.wantsAll) { menu.wantsAll = false } else { menu.close() }
                     break;
                 case Qt.Key_Down:
-                    home ? menu.step(0, 1) : view.incrementCurrentIndex();
+                    if (home) { menu.step(0, 1) } else { menu.moved = true; view.incrementCurrentIndex(); menu.say(view.currentItem?.name) }
                     break;
                 case Qt.Key_Up:
-                    home ? menu.step(0, -1) : view.decrementCurrentIndex();
+                    if (home) { menu.step(0, -1) } else { menu.moved = true; view.decrementCurrentIndex(); menu.say(view.currentItem?.name) }
                     break;
                 case Qt.Key_PageDown:
                 case Qt.Key_PageUp:
                     if (home) { break }
+                    menu.moved = true;
                     view.currentIndex = Math.max(0, Math.min(view.count - 1, view.currentIndex + (event.key === Qt.Key_PageDown ? 8 : -8)));
+                    menu.say(view.currentItem?.name);
                     break;
                 case Qt.Key_Left:
                 case Qt.Key_Right:
@@ -232,6 +263,7 @@ FocusScope {
                 case Qt.Key_Menu:
                     if (menu.page === "found" && found.currentItem) { menu.openMenu(found.model, found.currentItem, 40, 20) }
                     else if (menu.page === "all" && list.currentItem) { menu.openMenu(list.model, list.currentItem, 40, 20) }
+                    else if (menu.zone === "games") { aside.of(games.children[menu.place], 40, 40) }
                     else if (menu.zone === "pinned") { menu.openMenu(menu.pinned, pins.itemAtIndex(menu.place), 40, 40) }
                     break;
                 default:
@@ -247,6 +279,7 @@ FocusScope {
             visible: search.text !== ""
             focusPolicy: Qt.NoFocus
             iconName: "edit-clear"
+            text: i18nd("libplasma6", "Clear search")
             onClicked: { search.text = ""; search.forceActiveFocus() }
         }
     }
@@ -282,6 +315,7 @@ FocusScope {
                         starting: games.starting === index
                         startingText: menu.words.starting.replace("%1", () => modelData.name)
                         onActivated: menu.openGame(index)
+                        onMenuWanted: (x, y) => aside.of(this, x, y)
                     }
                 }
                 Repeater {
@@ -311,7 +345,7 @@ FocusScope {
                 anchors { left: parent.left; right: parent.right; top: every.bottom; topMargin: 4; bottom: parent.bottom }
                 clip: true
                 cellWidth: Math.floor(width / menu.columns)
-                cellHeight: 104
+                cellHeight: menu.tileHeight
                 boundsBehavior: Flickable.StopAtBounds
                 model: menu.pinned
                 delegate: Entry {
@@ -365,7 +399,7 @@ FocusScope {
                 }
                 delegate: Entry {
                     width: list.width
-                    height: 44
+                    height: menu.rowHeight
                     chosen: ListView.isCurrentItem
                     onActivated: menu.open(list.model, index)
                     onMenuWanted: (x, y) => menu.openMenu(list.model, this, x, y)
@@ -385,10 +419,12 @@ FocusScope {
                 highlightMoveDuration: 0
                 currentIndex: 0
                 model: menu.start.runnerModel.count > 0 ? menu.start.runnerModel.modelForRow(0) : null
-                onCountChanged: currentIndex = count > 0 ? 0 : -1
+                function first(): void { if (!menu.moved) { currentIndex = count > 0 ? 0 : -1 } }
+                onCountChanged: first()
+                onCurrentIndexChanged: Qt.callLater(first)
                 delegate: Entry {
                     width: found.width
-                    height: 52
+                    height: menu.resultHeight
                     chosen: ListView.isCurrentItem
                     onActivated: menu.open(found.model, index)
                     onMenuWanted: (x, y) => menu.openMenu(found.model, this, x, y)
@@ -404,7 +440,7 @@ FocusScope {
                     model: 4
                     Item {
                         required property int index
-                        width: found.width; height: 52
+                        width: found.width; height: menu.resultHeight
                         Skeleton { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 32; height: 32 }
                         Skeleton { x: 54; y: 11; width: 190 - 25 * (parent.index % 3); height: 12; radius: 6 }
                         Skeleton { x: 54; y: 30; width: 120 + 20 * (parent.index % 2); height: 9; radius: 5 }
@@ -487,6 +523,18 @@ FocusScope {
         PlasmaExtras.MenuItem { text: i18ndc("libkicker", "Suspend to RAM", "Sleep"); icon: "system-suspend"; visible: session.canSuspend; onClicked: { menu.close(); session.suspend() } }
         PlasmaExtras.MenuItem { text: i18nd("libkicker", "Restart"); icon: "system-reboot"; visible: session.canReboot; onClicked: { menu.close(); session.requestReboot() } }
         PlasmaExtras.MenuItem { text: i18nd("libkicker", "Shut Down"); icon: "system-shutdown"; visible: session.canShutdown; onClicked: { menu.close(); session.requestShutdown() } }
+    }
+
+    PlasmaExtras.Menu {
+        id: aside
+        property var game: null
+        function of(card: Item, x: real, y: real): void {
+            game = card.modelData;
+            visualParent = card;
+            open(x, y);
+        }
+        placement: PlasmaExtras.Menu.BottomPosedLeftAlignedPopup
+        PlasmaExtras.MenuItem { text: menu.words.hideGame; icon: "view-hidden"; onClicked: { menu.start.hideGame(aside.game); menu.zone = ""; menu.withGames = menu.start.games.length > 0 } }
     }
 
     Actions { id: actions; menu: menu }

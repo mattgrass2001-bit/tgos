@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Draws TGOS's wallpapers from the shield of its logo: python3 wallpapers.py OUT_DIR [name ...]   (needs numpy, scipy, Pillow and cjxl)
 
-Three pictures, each in light and dark, 3840x2160. Each is a few large copies of the logo's shield, one inside the other, lit along the
+Three pictures, each in light and dark, 3840x2160 and upright 1440x2960. Each is a few large copies of the logo's shield, one inside the other, lit along the
 edge that faces the light. The finished files are in ../files/usr/share/wallpapers; run this only to change them.
 """
 import subprocess
@@ -12,8 +12,8 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import distance_transform_edt, gaussian_filter
 
-K = 2                                   # everything below is given for 1920x1080
-W, H = 1920 * K, 1080 * K
+SIZES = (3840, 2160, 2), (1440, 2960, 4 / 3)          # with the points of the file for each point below, where everything is given for 1920x1080
+W, H, K = SIZES[0]
 
 
 def bez(p0, p1, p2, p3, n=160):
@@ -36,7 +36,7 @@ def field(cx, cy, scale, rot):
     a = np.deg2rad(rot)
     q = (SHIELD - np.array([64, 62])) * scale * K
     q = q @ np.array([[np.cos(a), np.sin(a)], [-np.sin(a), np.cos(a)]]) + np.array([cx, cy]) * K
-    pad = 300 * K
+    pad = round(300 * K)
     im = Image.new("L", (W + 2 * pad, H + 2 * pad), 0)
     ImageDraw.Draw(im).polygon([tuple(x + pad) for x in q], fill=255)
     m = np.array(im) > 127
@@ -102,19 +102,33 @@ PICTURES = {
 }
 
 
+def upright(folds):
+    """The same shield in the middle and larger: of a wide picture an upright screen shows only a third, which has arcs and no shield."""
+    middle = folds[-1]["g"][0]
+    return [{**f, "g": (540 + (f["g"][0] - middle) * .6, f["g"][1], f["g"][2] * 1.35, f["g"][3])} for f in folds]
+
+
 def main(out: Path, names: list[str]) -> None:
     for name in names or PICTURES:
-        pack, folder = name.split("/")
-        target = out / pack / "contents" / folder / f"{W}x{H}.jxl"
-        target.parent.mkdir(parents=True, exist_ok=True)
-        im = render(*PICTURES[name])
-        png = target.with_suffix(".png")
-        im.save(png)
-        subprocess.run(["cjxl", "--quiet", "-d", "0.6", "-e", "7", png, target], check=True)
-        png.unlink()
-        if folder == "images_dark":     # the small picture in Settings
-            im.resize((960, 540), Image.LANCZOS).save(out / pack / "contents" / "screenshot.jpg", quality=90)
-        print(target, target.stat().st_size)
+        for size in SIZES:
+            draw(out, name, size)
+
+
+def draw(out: Path, name: str, size) -> None:
+    global W, H, K
+    W, H, K = size
+    pack, folder = name.split("/")
+    target = out / pack / "contents" / folder / f"{W}x{H}.jxl"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    ground, folds = PICTURES[name]
+    im = render(ground, folds if W > H else upright(folds))
+    png = target.with_suffix(".png")
+    im.save(png)
+    subprocess.run(["cjxl", "--quiet", "-d", "0.6", "-e", "7", png, target], check=True)
+    png.unlink()
+    if folder == "images_dark" and W > H:     # the small picture in Settings
+        im.resize((960, 540), Image.LANCZOS).save(out / pack / "contents" / "screenshot.jpg", quality=90)
+    print(target, target.stat().st_size)
 
 
 if __name__ == "__main__":

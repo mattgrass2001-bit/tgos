@@ -44,11 +44,11 @@ Rectangle {
                 height: parent.height
                 radius: parent.radius
                 color: "#f0f2f5"
-                // never empty and never full before the desktop is there
-                width: parent.width * Math.min(1, 0.08 + 0.92 * Math.max(0, root.stage - 1) / 5)
+                // never empty, and full at stage 5: at stage 6 the desktop is there and this program ends at once
+                width: parent.width * Math.min(1, 0.08 + 0.92 * Math.max(0, root.stage - 1) / 4)
 
                 Behavior on width {
-                    NumberAnimation { duration: root.still ? 0 : 700; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: root.still ? 0 : root.stage >= 5 ? 250 : 700; easing.type: Easing.OutCubic }
                 }
             }
         }

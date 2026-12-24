@@ -40,6 +40,19 @@ The same in a terminal: `ujust tgos-updates back`, then restart.
 If there is no such button, the page says why. For example, another update is waiting for a restart: restart, then try again. Other
 reasons: [Updates](install-and-recovery.md#6-updates).
 
+## "The desktop looks different after an update"
+
+Version 0.9 brings TGOS's own look: one floating bar, a new start menu, and one panel for network, sound and power. Your files, programs,
+settings and pinned icons are the same. A bar that you arranged yourself stays the way you left it.
+
+To get the plain desktop back, or to return to the TGOS look:
+
+1. Open the start menu, type `global theme` and press Enter.
+2. Click **Breeze Dark** for the plain desktop, or **TGOS dark** or **TGOS light**.
+3. Tick **Desktop and window layout** and press **Apply**. This sets up the bar from scratch, so pin your icons again afterwards.
+
+If only the bar is gone, right-click the desktop and choose **Enter Edit Mode**. At the top, choose **Add Panel**, then **TGOS Bar**.
+
 ## "The PC does not reach the desktop after an update"
 
 1. Restart the PC. If it hangs, hold the power button until it is off, then switch it on.

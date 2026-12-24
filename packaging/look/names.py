@@ -16,6 +16,21 @@ NAMES = {
 }
 # tools for the people who write KDE, and a helper that has no window. They still start by their command
 HIDDEN = "org.kde.kdebugsettings", "org.kde.kjournaldbrowser", "org.kde.kmenuedit", "com.gerbilsoft.rom-properties.rp-config", "waydroid-container-restart"
+# where KDE's words are a whole sentence ("Dienstprogramm für Bildschirmfotos"), as short as the English name
+SHORT = {
+    "Screenshot": {
+        "cs": "Snímek obrazovky", "da": "Skærmbillede", "de": "Bildschirmfoto", "es": "Captura de pantalla", "fi": "Kuvakaappaus", "fr": "Capture d'écran", "it": "Schermata", "ja": "スクリーンショット", "ko": "스크린샷",
+        "nb": "Skjermbilde", "nl": "Schermafdruk", "pl": "Zrzut ekranu", "pt": "Captura de ecrã", "pt_BR": "Captura de tela", "ru": "Снимок экрана", "sv": "Skärmbild", "tr": "Ekran görüntüsü", "uk": "Знімок екрана",
+        "zh_CN": "屏幕截图", "zh_TW": "螢幕擷圖"},
+    "Disk Usage": {
+        "cs": "Využití disku", "da": "Diskforbrug", "de": "Speicherbelegung", "es": "Uso del disco", "fi": "Levynkäyttö", "fr": "Utilisation du disque", "it": "Uso del disco", "ja": "ディスク使用量", "ko": "디스크 사용량",
+        "nb": "Diskbruk", "nl": "Schijfgebruik", "pl": "Użycie dysku", "pt": "Utilização do disco", "pt_BR": "Uso do disco", "ru": "Использование дисков", "sv": "Diskanvändning", "tr": "Disk kullanımı",
+        "uk": "Використання диска", "zh_CN": "磁盘使用情况", "zh_TW": "磁碟用量"},
+    "Remote Desktop": {
+        "cs": "Vzdálená plocha", "da": "Fjernskrivebord", "de": "Remotedesktop", "es": "Escritorio remoto", "fi": "Etätyöpöytä", "fr": "Bureau à distance", "it": "Desktop remoto", "ja": "リモートデスクトップ",
+        "ko": "원격 데스크톱", "nb": "Eksternt skrivebord", "nl": "Extern bureaublad", "pl": "Pulpit zdalny", "pt": "Ambiente de trabalho remoto", "pt_BR": "Área de trabalho remota",
+        "ru": "Удалённый рабочий стол", "sv": "Fjärrskrivbord", "tr": "Uzak masaüstü", "uk": "Віддалений стіл", "zh_CN": "远程桌面", "zh_TW": "遠端桌面"},
+}
 
 
 def named(text: str, name: str) -> str:
@@ -24,7 +39,7 @@ def named(text: str, name: str) -> str:
     old = re.search(r"(?m)^Name\s*=\s*(.*)$", entry)[1]
     if old == name:
         return text                                             # done before
-    words = {lang: said for lang, said in re.findall(r"(?m)^GenericName\[([^\]]+)\]\s*=\s*(.*)$", entry) if not lang.startswith("en")}
+    words = {lang: said.removesuffix(" (VNC)") for lang, said in re.findall(r"(?m)^GenericName\[([^\]]+)\]\s*=\s*(.*)$", entry) if not lang.startswith("en")} | SHORT.get(name, {})
     lines = [line for line in entry.split("\n") if not re.match(r"(Name|GenericName)(\[[^\]]+\])?\s*=", line)]
     return head + "\n".join([f"Name={name}", *(f"Name[{lang}]={said}" for lang, said in words.items()), f"GenericName={old}", *lines]) + rest
 
