@@ -140,8 +140,8 @@ class Vm:
             raise Failed(f"{script} {' '.join(map(str, args))}: {p.stdout[-600:]}")
         return p.stdout
 
-    def start(self, extra: str = "", wait: bool = True, sb: str = "on", **env) -> None:
-        self.lab("vm-start.sh", self.name, "--sb", sb, "--tpm", "on", "--iommu", "on", *(["--extra", extra] if extra else []), **env)
+    def start(self, extra: str = "", wait: bool = True, sb: str = "on", tpm: str = "on", **env) -> None:
+        self.lab("vm-start.sh", self.name, "--sb", sb, "--tpm", tpm, "--iommu", "on", *(["--extra", extra] if extra else []), **env)
         if wait:
             self.up()
 
@@ -5109,6 +5109,58 @@ def general_mode_chosen_and_taken_back(v: Edge):
     v.restart()
     v.r.check("Current boot: protected" in v.out("tgos mode status"), "the next start is protected")
     v.verdict()
+
+
+# A security chip that the firmware names and Linux cannot use (KI-535): the VM has no TPM, its firmware has the TPM2 table and this device in its tables:
+#   DefinitionBlock ("", "SSDT", 2, "TGOS", "NOCHIP", 1) { Device (\_SB.TPM) { Name (_HID, "MSFT0101") Name (_STA, 0x0F)
+#     Name (_CRS, ResourceTemplate () { Memory32Fixed (ReadWrite, 0xFED40000, 0x00005000) }) } }
+# Linux's driver finds it, gets no sense out of it and gives up ("tpm_tis MSFT0101:00: ... init failed with error -19"), as on the PCs where it refuses a real one.
+NO_CHIP_DEVICE = "U1NEVF4AAAACGFRHT1MAAE5PQ0hJUAAAAQAAAElOVEwoBiMgW4I4XC5fU0JfVFBNXwhfSElEDU1TRlQwMTAxAAhfU1RBCg8IX0NSUxERCg6GCQABAADU/gBQAAB5AA=="
+
+
+def chip_that_does_not_answer(v: Edge) -> dict:
+    """What `start` needs for a PC whose security chip Linux cannot use."""
+    (v.dir / "tpm2.body").write_bytes(struct.pack("<HHQI", 0, 0, 0, 6))              # client platform, no control area, memory mapped (FIFO)
+    (v.dir / "tpm.aml").write_bytes(base64.b64decode(NO_CHIP_DEVICE))
+    return {"tpm": "off", "extra": f"-acpitable sig=TPM2,rev=4,oem_id=TGOS,oem_table_id=NOCHIP,data={v.dir}/tpm2.body -acpitable file={v.dir}/tpm.aml"}
+
+
+def starts_until_it_stays(v: Edge, most: int, limit: float, picture: str = "") -> tuple[list[float], bool]:
+    """From now on: how many seconds after the first one each start began, and whether the PC reached its login within LIMIT seconds and before start number MOST. PICTURE: a name for pictures of the
+    first two starts, one for each time the screen looks different."""
+    since, began, shots, last = time.time(), [], 0, b""
+    while time.time() - since < limit * SLOWER:
+        starts = v.starts(100000, repeats=True)
+        began += [time.time()] * (len(starts) - len(began))
+        if len(began) >= most:
+            return [round(t - began[0]) for t in began], False
+        if starts and v.ssh("true", 5)[0] == 0:
+            v.up()
+            return [round(t - began[0]) for t in began], True
+        if picture and began and len(began) < 3 and shots < 16:
+            now = v.screen()[2]
+            if sum(a != b for a, b in zip(now[::997], last[::997])) > 3 or len(now) != len(last):
+                shots += 1
+                v.picture(f"{picture}-{shots}")
+                v.r.say(f"  that was {time.time() - began[-1]:.0f} s after start {len(began)} began")
+                last = now
+        time.sleep(1)
+    return [round(t - began[0]) for t in began], False
+
+
+@case("KI-535", 25)
+def a_security_chip_that_linux_cannot_use(v: Edge):
+    """The firmware names a TPM 2.0, and Linux finds none. A PC with one version, as after an installation, where no count ends anything."""
+    v.r.say(v.out("sudo grub2-editenv - list; ls -l /sys/firmware/acpi/tables/TPM2 /dev/tpm*"))
+    v.off()
+    v.console_from = v.console_length()
+    v.start(wait=False, **chip_that_does_not_answer(v))
+    began, stays = starts_until_it_stays(v, 6, 900, "no-chip")
+    v.r.say("\n".join(f"--- start {n + 1}\n" + "\n".join(x for x in s.splitlines() if re.search(r"(?i)tpm|tgos|restart|Command line|Reached target|measure|Dependency|Timed out", x))
+                      for n, s in enumerate(v.starts(100000)[:3])))
+    v.r.check(stays, f"the PC comes to rest: its starts began after {began} s")
+    if stays:
+        v.r.say(v.out("cat /proc/cmdline; tgos mode status; sudo grub2-editenv - list; systemd-analyze; ls -l /sys/firmware/acpi/tables/TPM2 /dev/tpm*; sudo tgos status"))
 
 
 @case("7.12", 15)
