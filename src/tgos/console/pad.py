@@ -254,6 +254,7 @@ ABOUT = """<node><interface name="org.tgos.Pad1">
 <signal name="Press"><arg name="down" type="b"/></signal>
 <signal name="Key"><arg name="what" type="s"/></signal>
 <signal name="Battery"><arg name="percent" type="i"/></signal>
+<property name="Front" type="b" access="read"/>
 </interface></node>"""
 
 
@@ -348,7 +349,10 @@ def serve(bus, known=lambda who: None) -> None:
         sync()
         answer.return_value(None)
 
-    bus.register_object_with_closures2(PATH, Gio.DBusNodeInfo.new_for_xml(ABOUT).interfaces[0], call, None, None)
+    def front(*_):                              # one of our screens is in front: TGOS's notices ask, because a program that fills the screen hides them (tgos-show-notice)
+        return GLib.Variant("b", pads.mode == "all" and not pads.locked)
+
+    bus.register_object_with_closures2(PATH, Gio.DBusNodeInfo.new_for_xml(ABOUT).interfaces[0], call, front, None)
     bus.signal_subscribe(LOCK[0], LOCK[2], "ActiveChanged", LOCK[1], None, Gio.DBusSignalFlags.NONE, lock)
     Gio.bus_watch_name_on_connection(bus, LOCK[0], Gio.BusNameWatcherFlags.NONE, lambda *_: (ask(), look()), lambda *_: (pads.lock(True), sync()))
     folder = Gio.File.new_for_path("/dev/input").monitor_directory(Gio.FileMonitorFlags.NONE, None)

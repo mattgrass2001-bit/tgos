@@ -46,7 +46,7 @@ Item {
                 width: parent.width
                 spacing: 12
                 Text { id: heading; width: parent.width; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight; color: "white"; font { pixelSize: 42; weight: Font.DemiBold } }
-                Text { id: detail; visible: text !== ""; width: parent.width; textFormat: Text.PlainText; wrapMode: Text.Wrap; color: Look.mute; font.pixelSize: 32 }
+                Text { id: detail; visible: text !== ""; width: parent.width; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 11; elide: Text.ElideRight; color: Look.mute; font.pixelSize: 32 }
             }
             Row {
                 id: keys

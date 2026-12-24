@@ -13,7 +13,7 @@ Main {
     property int n: 0
     property var log: []
     property var seen: ({})
-    readonly property var questions: ({ menu: 1, power: 1, change: 1, quit: 1, choice: 1, typing: 1, keep: 1 })
+    readonly property var questions: ({ menu: 1, power: 1, change: 1, quit: 1, choice: 1, typing: 1, keep: 1, notice: 1 })
 
     function rnd(k: int): int { seed = (seed * 48271) % 2147483647; return seed % k }
     function bad(what: string): void { console.warn("BAD", n, what, "page", page, "over", over || "-", "running", running?.id ?? "-", "last", log.slice(-14).join(" ")) }
@@ -25,11 +25,13 @@ Main {
         if ((over === "change" || over === "quit") && !running) { bad("a question without a game") }
         if (visiting && over !== "menu" && over !== "change" && over !== "quit" && over !== "power") { bad("visiting without a menu") }
         if (visiting && !running) { bad("visiting nobody") }
+        if (over === "notice" && !noticesItem?.waiting.length) { bad("a notice without words") }
         if (typeof top?.move !== "function" || typeof top?.act !== "function" || typeof top?.refuse !== "function") { bad("nothing answers the controller") }
         if (top?.index !== undefined && Array.isArray(top?.row) && top.index >= Math.max(1, top.row.length)) { bad("on " + top.index + " of " + top.row.length) }
     }
     function shake(): void {             // a stand-in for KDE's list of windows: games open late, never, twice, and close by themselves
-        const w = windowsItem;
+        const w = windowsItem, news = noticesItem;
+        if (news && !over && page !== "starting" && !rnd(9)) { news.waiting = news.waiting.concat({ id: -1, urgent: false, title: "Something was found", text: "It is not bad." }); over = "notice"; return }
         if (!w || w.standIn !== true || rnd(3)) { return }
         w.playing = !w.playing;
     }

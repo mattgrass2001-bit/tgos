@@ -2570,6 +2570,7 @@ class Sofa:
         self.v, self.lacks, self.runs, self.locked, self.front, self.page, self.over, self.path = v, lacks, False, False, "", "home", [], []
         self.at = {"home": 0, "page": 0, "line": 0}
         self.game, self.asked, self.drawn, self.typed, self.wifi, self.small, self.old, self.opens, self.inside, self.late, self.menu_keys = "", [], 0, "", "", 0, 0, False, False, False, ""
+        self.told = ""
         monkeypatch.setattr(ec, "Monitor", lambda path: self)
         monkeypatch.setattr(ec, "keys", lambda v, pause, *names: self.key(names[0]))
 
@@ -2601,7 +2602,7 @@ class Sofa:
         if here == "settings":
             return self.lines()
         return {"home": ["Hades", "Portal", "Celeste"][:1 if "the games" in self.lacks else 3] + ["Library", "Get games", "Settings"], "game": ["Play"], "menu": ["Keep playing", "Home", "Quit"] if self.game else ["Home", "Library", "Desktop"],
-                "change": ["Keep playing", "Quit game"], "stores": ["Steam", "Lutris"], "sizes": ["1920 × 1080", "1280 × 720"], "keep": ["Go back", "Keep it"], "typing": ["q"]}[here]
+                "change": ["Keep playing", "Quit game"], "stores": ["Steam", "Lutris"], "sizes": ["1920 × 1080", "1280 × 720"], "keep": ["Go back", "Keep it"], "typing": ["q"], "notice": ["OK"]}[here]
 
     def lines(self):
         if not self.inside:
@@ -2661,6 +2662,8 @@ class Sofa:
             self.front = self.game = "" if "Lutris" in self.lacks else "lutris"
         elif name == "Quit game":
             self.over, self.path, self.game = [], [], self.game if "a game that closes" in self.lacks else ""
+        elif name == "OK":
+            self.over = self.over if "a notice that closes" in self.lacks else []
         elif name == "Settings":
             self.page, self.inside, self.at["page"] = "settings", False, 0
         elif name == "Lab Wi-Fi":
@@ -2679,9 +2682,14 @@ class Sofa:
     def screen_reader(self):
         i, items = self.at.get(self.key_of(), 0), self.items()
         lines = [f"button|{x}|{'here' if n == i and not self.front else ''}|{'on' if self.opens and x.startswith('Open console') else ''}" for n, x in enumerate(items)]
-        return "\n".join(["frame|TGOS||", *lines])
+        return "\n".join(["frame|TGOS||", *[f"alert|{self.told}||"] * (self.over == ["notice"]), *lines])
 
     def ssh(self, command):
+        if m := re.search(r"notify-send -u critical -a Lab '([^']*)'|tgos-show-notice --urgency=normal '([^']*)'", command):
+            urgent = bool(m[1])
+            if ("an urgent notice" if urgent else "its own notices") not in self.lacks:
+                self.told, self.over, self.at["notice"] = m[1] or m[2], ["notice"], 0
+            return 0, ""
         if m := re.search(r"echo '([^']*)' \| sudo tee -a /run/lab-controller", command):
             for word in m[1].split():
                 self.press(word)
@@ -2735,7 +2743,8 @@ class Sofa:
 
 @pytest.mark.parametrize("lacks, said", [
     ("the start menu", "the start menu opens the console mode"), ("the games", "the home screen has the games of this PC"), ("the game", "the game has opened and is in front"), ("INV-22", "nothing of the console mode is in it"),
-    ("a frozen game", "the game goes on behind it"), ("the buttons", "the console mode does nothing with the buttons"), ("a game that closes", "the game was asked to close"), ("Lutris", "Get games opens Lutris"),
+    ("a frozen game", "the game goes on behind it"), ("the buttons", "the console mode does nothing with the buttons"), ("a game that closes", "the game was asked to close"),
+    ("an urgent notice", "an urgent notice is on the TV"), ("its own notices", "a notice of TGOS's own is on the TV"), ("a notice that closes", "A closes an urgent notice"), ("Lutris", "Get games opens Lutris"),
     ("a wrong password", "the wrong password"), ("the old picture", "the old one is back"), ("what was kept", "it was confirmed and stays"), ("the lock", "a locked PC takes nothing from the controller"),
     ("a quiet log", "the console mode's log has no error"), ("the way out", "the way to the desktop ends the console mode"), ("after signing in", "after signing in the console mode is there"), ("a program that stays", "nothing has crashed"),
 ])

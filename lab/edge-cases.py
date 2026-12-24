@@ -7994,6 +7994,16 @@ def the_console_mode_with_a_controller(v: Edge):
     v.r.check(couch.at() == "Hades", f"the home screen is back on the game: {couch.at()!r}")
     v.picture("console-08-home-again")
 
+    for what, title, by in (("an urgent notice", "Save your files", "notify-send -u critical -a Lab 'Save your files' 'The disk is failing.'"),
+                            ("a notice of TGOS's own", "Hades closed by itself", "systemd-run --user -q --collect /usr/libexec/tgos/tgos-show-notice --urgency=normal 'Hades closed by itself' 'It ran out of memory.'")):
+        v.answer(by)
+        wait(16)                                            # tgos-show-notice looks twice, five seconds apart
+        v.picture(f"console-08-{title.split()[0].lower()}")
+        v.r.check(title in couch.names(), f"{what} is on the TV, in large")
+        couch.press("A", 2)
+        v.picture(f"console-08-{title.split()[0].lower()}-read")
+        v.r.check(title not in couch.names() and couch.at() == "Hades", f"A closes {what}, and starts nothing: {couch.at()!r}")
+
     if couch.choose("Get games", "r", 4):
         v.picture("console-09-stores")
         if couch.choose("Lutris", "d", 25):

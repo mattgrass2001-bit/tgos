@@ -217,13 +217,15 @@ class FakeBus:
     def __init__(self, nid=7, fail=None, caps=("actions", "body", "body-markup", "persistence")):
         self.nid, self.fail, self.caps, self.calls, self.subscribed = nid, fail, list(caps), [], {}
         self.full = []                                  # what the property Inhibited says at each look; then False
+        self.console = RuntimeError("not running")      # what console mode says when it is asked whether it is in front
 
     def call_sync(self, name, path, iface, method, *args):
         if self.fail:
             raise self.fail
         if method == "Get":
-            assert iface == "org.freedesktop.DBus.Properties" and args[0].value == ("org.freedesktop.Notifications", "Inhibited")
-            now = self.full.pop(0) if self.full else False
+            assert iface == "org.freedesktop.DBus.Properties"         # console mode is not started by the question. Plasma's own name is: its helper waits until the desktop is there
+            assert (args[0].value, args[2]) == ((("org.tgos.Pad1", "Front"), "not started") if name == "org.tgos.ConsoleService" else (("org.freedesktop.Notifications", "Inhibited"), 0))
+            now = self.console if name == "org.tgos.ConsoleService" else self.full.pop(0) if self.full else False
             if isinstance(now, Exception):
                 raise now
             return FakeVariant("(v)", (now,))
@@ -246,6 +248,7 @@ def fakes(signals=(), nid=7, fail=None, caps=("actions", "body", "body-markup", 
 
         class DBusCallFlags:
             NONE = 0
+            NO_AUTO_START = "not started"
 
         class DBusSignalFlags:
             NONE = 0
@@ -358,6 +361,14 @@ def test_a_notice_waits_until_no_program_fills_the_screen_and_counts_as_told_onl
                          ids=["a free screen", "another desktop than Plasma", "the moment between a game and the launcher behind it", "the desktop crashed meanwhile"])
 def test_when_a_notice_waits(looks, waits):
     gi, slept = held(*looks)
+    assert notice.show(notice.LoginNotice("t", "b"), gi, sleep=slept.append) and len(slept) == waits and len(gi[1].bus.calls) == 1
+
+
+@pytest.mark.parametrize("console, waits", [(True, 0), (False, 4)], ids=["in front", "behind a game"])
+def test_the_screens_of_console_mode_show_a_notice_themselves(console, waits):
+    """They fill the screen, so the desktop hides an ordinary notice. A person on the couch may not see the desktop for weeks."""
+    gi, slept = held(True, True, True)
+    gi[1].bus.console = console
     assert notice.show(notice.LoginNotice("t", "b"), gi, sleep=slept.append) and len(slept) == waits and len(gi[1].bus.calls) == 1
 
 

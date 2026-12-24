@@ -9,13 +9,13 @@ Window {
     property bool calm: calm_.item?.still ?? false
     property string page: "home"         // home, library, game, starting, settings
     property string from: "home"         // where the page of a game was opened
-    property string over                 // what lies over the page: "", menu, power, change, quit, choice, typing, keep
+    property string over                 // what lies over the page: "", menu, power, change, quit, choice, typing, keep, notice
     property var running: null           // the game that was started last and has not closed; without KDE's list of windows it stays null, because nobody could say when it closed
     property real since: 0
     property bool visiting: false        // the center button brought us here from the game, so closing the menu leads back to it
     property bool trial: false           // for the tests: the way to the desktop does not end the program, and the power stays on
     property var wanted: null            // the game to start once the running one is quit
-    readonly property var top: ({ menu: menu, power: power, change: change, quit: change, choice: choice, typing: typing, keep: keep }[over] ?? { library: library, game: game, starting: starting, settings: settings }[page] ?? home)
+    readonly property var top: ({ menu: menu, power: power, change: change, quit: change, choice: choice, typing: typing, keep: keep, notice: notice }[over] ?? { library: library, game: game, starting: starting, settings: settings }[page] ?? home)
 
     visible: true
     visibility: Window.FullScreen
@@ -37,6 +37,7 @@ Window {
         release(false);
         if (over === "menu" && visiting) { front() }
         else if (over === "keep") { kept(false) }
+        else if (over === "notice") { told() }
         else if (over === "choice" || over === "typing") { over = "" }
         else if (over) { over = over !== "menu" && (over === "power" || !wanted) ? "menu" : "" }
         else if (page === "game") { page = from }
@@ -142,12 +143,19 @@ Window {
         function onOpened(): void { if (window.page === "starting" && !window.over) { ahead.restart() } }
     }
     Timer { id: ahead; interval: 500; onTriggered: if (window.active && window.page === "starting" && !window.over) { windows.item.front(false) } }
+    readonly property var news: notices.item?.waiting[0] ?? null           // a notice waits until nothing else asks for an answer and no game is about to open
+    Timer { interval: 400; running: window.active && !!window.news && !window.over && !window.pressed && window.page !== "starting"; onTriggered: { notice.since = Date.now(); notice.title = window.news.title; notice.text = window.news.text; window.over = "notice" } }
+    onNewsChanged: if (over === "notice") { over = "" }       // told, or taken back by whoever sent it. The next one opens on its own
+    function told(): void { if (Date.now() - notice.since < 600) { notice.refuse() } else { over = ""; notices.item?.told() } }      // a press that was meant for what was there before does not count
     readonly property alias windowsItem: windows.item
+    readonly property alias noticesItem: notices.item
     Loader { id: windows; source: "Windows.qml"; onLoaded: item.me = window.me }
     Loader { id: calm_; source: "Calm.qml" }
     Loader { id: service; source: "Service.qml"; onLoaded: window.read() }
     Connections { target: service.item; function onWanted(): void { window.requestActivate(); windows.item?.front(true) } }
     Loader { id: sound; source: "Sound.qml" }
+    Loader { id: notices; source: "Notices.qml" }
+    Binding { target: notices.item; property: "front"; value: window.active; when: !!notices.item }
     Loader { id: pad; source: "Pad.qml" }
     Binding { target: pad.item; property: "all"; value: window.active; when: !!pad.item }
     Connections {
@@ -283,6 +291,15 @@ Window {
             answers: [{ text: qsTr("Go back"), icon: "rotate-ccw", what: "back" }, { text: qsTr("Keep it"), icon: "check", what: "keep" }]
             onChosen: what => window.kept(what === "keep")
             Timer { interval: 1000; repeat: true; running: keep.open; onTriggered: if (--keep.seconds <= 0) { window.kept(false) } }
+        }
+        Question {
+            id: notice
+            property real since: 0
+            anchors.fill: parent
+            calm: window.calm
+            open: window.over === "notice"
+            answers: [{ text: qsTr("OK"), icon: "check", what: "ok" }]
+            onChosen: window.told()
         }
         Toast { id: toast; calm: window.calm }
 

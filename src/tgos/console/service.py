@@ -57,6 +57,7 @@ def main() -> int:
         pad.serve(bus, known)
     except Exception as e:  # noqa: BLE001 - without the controllers there is still a keyboard, and the settings still answer
         print(f"no controllers: {type(e).__name__}: {e}", file=sys.stderr)
+    GLib.timeout_add_seconds(30, lambda: not askers and loop.quit() or False)       # started by something that is not our screens
     Gio.bus_own_name_on_connection(bus, NAME, Gio.BusNameOwnerFlags.DO_NOT_QUEUE, None, lambda *_: loop.quit())
     loop.run()
     workers.shutdown(wait=False, cancel_futures=True)
