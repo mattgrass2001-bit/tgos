@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Brings the packages of rpms.txt from Fedora into DIR, before an image build: the build itself has no network. A file counts only with the checksum of the list, and DIR holds nothing
-# else afterwards. Fedora's mirror keeps only the newest update of each package; its build server has the same signed files for longer.
+# else afterwards. Fedora's mirror drops a package on the day of its next update. Its build server keeps what each build made, without a signature, and the signature beside it: put
+# together they are the same file again, byte for byte. So an older version of TGOS can still be built.
 #
 # usage: packaging/apps/fetch.sh [DIR]      (default: packaging/apps/rpms, which Git leaves out)
 set -euo pipefail

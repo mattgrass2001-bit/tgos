@@ -34,10 +34,10 @@ All five that were taken are KDE projects under the GPL or LGPL, which allow shi
 
 ## The packages in the image (E-1061)
 
-- 22 packages: the five and 17 that they need and the base lacks. 26 MB to download, 84 MB installed.
-- Installed twice, in two copies of the base: the same files, byte for byte, with the list of packages (`rpmdb.sqlite`). A second run on a system that has them installs nothing.
+- 22 packages: the five and 17 that they need and the base lacks. 84 MB installed. The layer is 75 MB to load: 32 MB for the programs (26 MB as packages), the rest is rpm's list of all packages, one file of 136 MB that every change writes anew.
+- Installed twice, in two copies of the base: the same files, byte for byte, with rpm's list and its index (`diff -r` finds nothing). The first comparison had left out the index (`rpmdb.sqlite-shm`), which had a random number in it: a second review found that, and `packages.sh` now takes the number out and looks. A second run on a system that has them installs nothing.
 - `rpm -V` finds nothing changed in them. On the NVIDIA base `rpm --upgrade --test` is content, and it has none of the 22 either.
-- A package with one changed byte: `packages.sh` stops with "not the packages of rpms.txt", and `fetch.sh` brings it again. When Fedora's mirror no longer has a version, the copy of Fedora's build server is taken.
+- A package with one changed byte: `packages.sh` stops with "not the packages of rpms.txt", and `fetch.sh` brings it again. When Fedora's mirror no longer has a version, `fetch.sh` puts it together from Fedora's build server: all 22 came out with the checksum of the list, and so did a package whose signed copy is gone there (Okular 26.08.3, by its signature).
 
 ## The way to a browser (E-1062)
 
