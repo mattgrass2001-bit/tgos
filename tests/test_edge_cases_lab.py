@@ -3377,7 +3377,7 @@ def test_the_answers_for_the_installer(partitions, tmp_path, monkeypatch):
 ASKS = "Please make a selection from the above ['{}, 'q' to quit,\r\n'r' to refresh]: "
 LIST = "\r\n3) [!] Installation Destination          4) [ ] Network configuration\r\n       (Processing...)                          (Not connected)\r\n6) [ ] User creation\r\n\r\n" + ASKS.format("b' to begin installation")
 DISK, OPTIONS, SCHEME, USER = (f"\r\n{page}\r\n\r\n" + ASKS.format("c' to continue") for page in ("Installation Destination\r\n\r\n1) [x] DISK (vda)", "Partitioning Options\r\n\r\n1) [ ] Use All Space\r\n2) [x] Use Free Space",
-                                                                                                    "Partition Scheme Options\r\n\r\n1) [x] BTRFS", "User creation\r\n\r\n1) [x] Create user\r\n2) Full name\r\n       Lab Person\r\n5) Password"))
+                                                                                                    "Partition Scheme Options\r\n\r\n1) [x] BTRFS", "User creation\r\n\r\n1) [x] Create user\r\n2) Full name\r\n       Lab Person\r\n3) User name\r\n       labperson\r\n5) Password"))
 WORDS = (REPO / "image/installer/product/usr/share/anaconda/tgos-needs-uefi.txt").read_text()
 
 
@@ -3459,8 +3459,9 @@ class TextMode(ic.Pc):
 WARNED = "Your / partition is less than 40 GiB which is lower than recommended for a normal TGOS install.\r\n"
 REFUSED = "Your / partition size is lower than required 28 GiB.\r\n" + WARNED
 AGAIN, BEGINS = "Please complete all spokes before continuing\r\n" + ASKS.format("b' to begin installation"), "Secure boot is off\r\n\r\nPress ENTER to continue: "
-A_USER = [USER, USER, "Enter a new value for 'Full name' and press ENTER\r\n: ", USER, "Password: ", "Password (confirm): ", USER, LIST]
-NAMED = ["1", "2", "Lab Person", "5", "a-Lab-password-7", "a-Lab-password-7", "c"]
+A_USER = [USER, USER, "Enter a new value for 'Full name' and press ENTER\r\n: ", USER, "Enter a new value for 'User name' and press ENTER\r\n: ",
+          "User name is reserved for system: power\r\nEnter a new value for 'User name' and press ENTER\r\n: ", USER, "Password: ", "Password (confirm): ", USER, LIST]
+NAMED = ["1", "2", "Lab Person", "3", "power", "labperson", "5", "a-Lab-password-7", "a-Lab-password-7", "c"]
 
 
 NO, WARNS = (REFUSED, AGAIN), (WARNED, BEGINS)
@@ -3483,6 +3484,12 @@ def test_too_little_free_space_is_refused_before_a_write_and_nothing_else_passes
     assert len(failed) == len(bad) and all(what in line for what, line in zip(bad, failed)), failed
     assert seen == [5, 20, 35] and v.typed == ["3", "c", "c", "c", "6", *NAMED, "b"] * 3
     assert "inst.stage2=hd:LABEL=TGOS-45 inst.text " in v.starts[0][0] and "rd.live.check" not in v.starts[0][0]
+
+
+def test_an_installer_that_takes_a_name_of_the_system_fails(tmp_path, monkeypatch):
+    monkeypatch.setattr(ic, "windows_and_free_space", lambda v, windows, free: "the copy")
+    v = TextMode(tmp_path, monkeypatch, [DISK, OPTIONS, SCHEME, LIST, *A_USER[:5], USER])
+    assert "User name is reserved for system: power" in v.failed("text-mode-next-to-windows")[0] and v.typed[-1] == "power"
 
 
 @pytest.mark.parametrize("marked, good", [("Use Free Space", True), ("Use All Space", False)])
