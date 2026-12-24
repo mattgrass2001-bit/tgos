@@ -97,7 +97,7 @@ Read on 2026-12-22, and each point checked by a second reader.
   game's.
 - A Windows game can crash without a record: Wine catches the fault and ends normally
   ([its source](https://github.com/ValveSoftware/wine/blob/experimental_11.0/dlls/ntdll/unix/thread.c)). The report says so under "Details" where TGOS found neither a crash nor another reason.
-- Since 2026-12-23 the explanation also knows a graphics card that stopped answering shortly before the game's end, by the kernel's log: [E-580](../fixes/graphics-hangs/README.md), [D-291](../../docs/decisions.md#d-291). Since E-953 it knows more ways in which a card is lost: [record](../fixes/memory-and-card-reasons/README.md).
+- Since 2026-12-23 the explanation also knows a graphics card that stopped answering shortly before the game's end, by the kernel's log: [E-580](../fixes/graphics-hangs/README.md), [D-291](../../docs/decisions.md#d-291).
 - No vendor says in writing that reading log files is harmless. It is an inference: what they object to is reading or changing a game's memory, loading code into it and
   made-up input. TGOS does none of it, and reads after the game has ended ([D-256](../../docs/decisions.md#d-256)).
 
@@ -118,11 +118,9 @@ The reasons that are new, and how they are recognised:
 | Reason | Sign | How sure |
 |---|---|---|
 | The PC's memory was full, and the system closed the game | The kernel's line "Out of memory: Killed process ...", with a process number that Steam had listed for this start, in the last ten seconds before the end; in the last minute for the process whose exit code is the game's, or if that one ended with 137 (killed) within ten seconds after the kernel's line. Where no log lists the processes (Epic's launcher, a launcher in a Flatpak): a program of the same account that is named like the game, in the last ten seconds; or another one in the last three, unless it is a browser, a chat or a part of the desktop, or Epic's launcher noted an end without an error. Not if the game's own log says that it shut down in order | recorded |
-| The same, while a launcher in the same start of Steam's goes on (the EA app, Ubisoft Connect; [E-953](../fixes/memory-and-card-reasons/README.md)) | The kernel's line anywhere in that start, for a program in the game's own control group or in Steam's list that was using at least a tenth of the PC's memory. The notice doesn't wait for the launcher's end. `systemd-oomd`'s close of the whole unit counts too | recorded |
 | The same, and the system closed another program | Such a line in the last three minutes, for any other process, or for one of the game's own more than ten seconds before the end (a game can go on without a helper, [D-282](../../docs/decisions.md#d-282)) | "most likely" if the game crashed or ended with an error, else "can be why" |
 | The game's drive is gone | Steam's list names a library that is not there, no more than two minutes after the end, and the game crashed or ended with an error | "most likely" |
 | The PC had just woken up | The kernel's line `PM: suspend exit` in the last two minutes, and the game crashed or ended with an error | "most likely" |
-| The graphics card didn't wake up, the screen stopped, or NVIDIA's driver had an error with the card's memory | The driver's own lines: [E-953](../fixes/memory-and-card-reasons/README.md#by-which-signs) | recorded for the card, "most likely" for the other two |
 
 A line that begins with "Memory cgroup out of memory" is about one group of programs at a limit. It counts if the kernel's line before it names an app of the person's that is no game of Steam's: such a limit comes from TGOS itself, which gives it to the app that fills the memory while a game runs ([D-280](../../docs/decisions.md#d-280)). In the lab 35 of 37 shortages ended with that line, so without it the reason was almost never found; an independent reviewer showed that. A limit that somebody set for a service or a container does not count. The name of the closed program is told only if it belongs to the game or to the same account
 ([D-378](../../docs/decisions.md#d-378)).
@@ -225,7 +223,7 @@ The old version asked for one message id and three fields too, so it could not h
 - If the clock is set forward while a game runs, the game counts as longer than it was, and a silent close can stay without a notice. If it is set forward after the game, `tgos why` can say that the PC was restarted since then, and names no checks.
 - With two accounts logged in at once, a message about the graphics card can name a program of the other account (KI-419, [record](../fixes/diagnosis/README.md)).
 - After a clock that was ahead was corrected, `tgos why` can show an older start for as long as the clock had been ahead, if the two games were started by different launchers. The notice is not affected.
-- A full memory is recognised only by the kernel's own line, and for a game of Steam's by systemd's line about `systemd-oomd`, which can close programs before that ([E-953](../fixes/memory-and-card-reasons/README.md); UNIT: neither was seen on a PC of ours beside a game that it closed). In a Flatpak the process numbers do not fit, so a game that
+- A full memory is recognised only by the kernel's own line. `systemd-oomd`, which can close programs before that, writes another one that was never seen on a PC of ours, so its closing looks like Steam's Stop button. In a Flatpak the process numbers do not fit, so a game that
   the system closed there is recognised only by its program's name, or by the time ([KI-426](../../docs/known-issues.md)).
   `tgos why` of an account that may not read the system's log says that a problem with the memory would not show up.
 - When one group of programs reaches a limit, only an app of the desktop's counts as a full memory. A service of the person's own (`ollama.service`) or a program started with `systemd-run` can reach the limit that TGOS sets too, and then the game's end is told without that reason.

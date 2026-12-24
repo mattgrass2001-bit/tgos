@@ -673,7 +673,7 @@ ROOTS = "../../image/files/usr/libexec/tgos/"
 SAID_BY = {"dashboard/simple.py": None, "dashboard/plain.py": None, "dashboard/updates.py": None, "dashboard/notice.py": None, "whygame.py": None, "graphics.py": None, "games.py": None, "problems.py": None,
            "dashboard/app.py": ("build_simple_overview", "build_simple_games", "build_updates", "build_problems", "report_body", "on_copy", "did_not_open", "render_page", "on_game_notices", "on_back", "on_restart", "_restart", "on_view", "read_updates", "on_refresh", "_run_mode"),
            "dashboard/sources.py": ("read_library_in_time",), "dashboard/actions.py": ("_spawn_failed", "_pkexec_denied"),
-           ROOTS + "tgos-crash-report": ("REASONS", "OFF", "TITLES", "BITLOCKER", "OVERCLOCK", "SOFTWARE_HELP", "HELP", "THREE_KEYS", "AROUND_IT", "FREEZE_HELP", "DRIVER", "lasted", "noted", "seen", "help_for", "crash_report", "another_systems", "unclean_end", "HEAT", "too_hot", "KEEPS", "CUT", "(COULD_NOT, WOKEN)", "AGAIN", "SLEEPLESS", "no_sleep"), ROOTS + "tgos-disk-health": ("judge", "messages"),
+           ROOTS + "tgos-crash-report": ("REASONS", "OFF", "TITLES", "BITLOCKER", "OVERCLOCK", "SOFTWARE_HELP", "HELP", "THREE_KEYS", "FREEZE_HELP", "DRIVER", "lasted", "noted", "seen", "crash_report", "another_systems", "unclean_end"), ROOTS + "tgos-disk-health": ("judge", "messages"),
            ROOTS + "tgos-failed-updates": ("back_now", "now_starts", "MEANWHILE")}
 
 

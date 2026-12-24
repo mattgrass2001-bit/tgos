@@ -6,7 +6,7 @@ One report is one JSON file and, beside it, the same or more as plain text (`<id
   ~/.local/state/tgos/problems, kind "game_quit". And, in the same folder, a graphics card that stopped answering (tgos.graphics), kind "graphics", and any other
   program that crashed (tgos.whyprogram), kind "program".
 * the PC's crash report, as root: a crash of the whole system. Folder /var/lib/tgos/problems, kind "system_crash". Its text file is the
-  cleaned kernel log and only an administrator can read it. And, in the same folder, a sleep that failed, kind "no_sleep" (KI-564, D-478).
+  cleaned kernel log and only an administrator can read it.
 
 The dashboard's page Problems and `tgos why` read both. A report of root is taken only from a folder and a file that nobody else can
 write, as the platform status is (sources.read_root_json). Every string in a report is data: it is made printable and short before it is shown,
@@ -32,7 +32,7 @@ from .evidence import strict_json_loads
 from .games import clean, shown_path
 
 FORMAT = "tgos-problem/1"
-KINDS_OF_USER, KINDS_OF_ROOT = ("game_quit", "graphics", "program"), ("system_crash", "no_sleep")
+KINDS_OF_USER, KINDS_OF_ROOT = ("game_quit", "graphics", "program"), ("system_crash",)
 KINDS = KINDS_OF_USER + KINDS_OF_ROOT
 LATER = re.compile(r"[a-z][a-z_]{0,40}")                # a kind that this version doesn't know: a later one wrote it, and somebody went back. It is shown by its title and its words
 LATER_FORMAT = re.compile(r"tgos-problem/[0-9]{1,4}")
@@ -54,7 +54,7 @@ CLOSED = "the folder with "      # how the line about a folder that can't be rea
 NEW = ".new-"                 # how the name of a file begins until it is written whole
 ABOUT = ("When a program crashes, TGOS reads what the system recorded about it. When a game from Steam or Epic's launcher closes, it also looks at what the launcher, the anti-cheat and the graphics driver "
          "wrote down, and at its own security checks. It only reads records and never touches a program or a game. A game from another launcher, like Heroic or Lutris, shows up here when the system recorded a crash: "
-         "else look for a log in the launcher itself. Crashes of the system's own services, like Bluetooth or the network, aren't listed. TGOS says so when it's a guess, and when it doesn't know.")
+         "else look for a log in the launcher itself. TGOS says so when it's a guess, and when it doesn't know.")
 
 
 @dataclass
@@ -77,11 +77,10 @@ class Problem:
     text_file: str = ""              # where the text beside it lies
     text_readable: bool = True       # False: an administrator can read it (a kernel log)
     by_root: bool = False
-    written: float = 0.0             # when the file was written
 
     def to_json(self) -> dict:
         d = asdict(self)
-        for k in ("text_file", "text_readable", "by_root", "written"):
+        for k in ("text_file", "text_readable", "by_root"):
             d.pop(k)
         return d
 
@@ -223,7 +222,7 @@ def read_folder(folder: Path, owner: int, by_root: bool = False) -> tuple[list[P
             except (OSError, ValueError) as exc:
                 bad.append(f"{clean(name)}: {clean(getattr(exc, 'strerror', None) or str(exc), 120)}")
                 continue
-            p.by_root, p.written = by_root, st.st_mtime
+            p.by_root = by_root
             if f"{p.id}.txt" in names:
                 p.text_file = str(folder / f"{p.id}.txt")
                 p.text_readable = os.access(f"{p.id}.txt", os.R_OK, dir_fd=fd)
@@ -245,15 +244,7 @@ def read_all(home: Path, env=os.environ, system: Path = SYSTEM_DIR, root: int = 
     """The player's own reports and root's, newest first."""
     mine, bad = read_folder(user_dir(home, env), os.geteuid())
     theirs, more = read_folder(system, root, by_root=True)
-    now = utc(time.time() + AHEAD)
-    behind = sum(p.time > now >= utc(p.written) for p in theirs) > 1        # the clock is wrong now, as with an empty battery, and not the reports
-
-    def order(p: Problem) -> tuple[str, ...]:
-        """By its time. One from a day when the clock was years ahead would be the newest for years: it stands where its file was written, or last if that was no better."""
-        if behind:
-            return p.time, p.id
-        return next((at for at in (p.time, utc(p.written)) if at <= now), ""), p.time, p.id
-    return sorted(mine + theirs, key=order, reverse=True), bad + more
+    return sorted(mine + theirs, key=lambda p: (p.time, p.id), reverse=True), bad + more
 
 
 def files(home: Path, env=os.environ) -> list[tuple[str, int]]:
@@ -281,16 +272,6 @@ def _write(folder: Path, name: str, data: bytes, sync: bool = False) -> None:
         raise
 
 
-def sync_folder(folder: Path) -> None:
-    """Wait until the disk has the names of the files in this folder too: a file that is synced is still lost with its name."""
-    with contextlib.suppress(OSError):
-        fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY)
-        try:
-            os.fsync(fd)
-        finally:
-            os.close(fd)
-
-
 def save(p: Problem, folder: Path, keep: int = KEEP, sync: bool = False) -> Path:
     """Write a report and its text (`sync`: and wait for the disk, because the PC may be switched off next), and remove the player's oldest ones beyond `keep`, and beyond KEEP_OF_ONE of the same game. Those about other programs are
     counted by themselves. The new one always
@@ -304,8 +285,6 @@ def save(p: Problem, folder: Path, keep: int = KEEP, sync: bool = False) -> Path
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     _write(folder, f"{p.id}.txt", as_text(p).encode("utf-8", "replace"), sync)   # first, so that a report never names a text that is not there
     _write(folder, f"{p.id}.json", data, sync)
-    if sync:
-        sync_folder(folder)
     p.text_file = str(folder / f"{p.id}.txt")
     names = os.listdir(folder)
     for n in names:

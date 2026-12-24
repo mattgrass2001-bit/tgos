@@ -54,9 +54,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--crash-notice", action="store_true",
                    help="show one desktop notice if the whole PC crashed and this user has not been told yet, then exit "
                         "(run at the login by tgos-crash-notice.service)")
-    p.add_argument("--no-sleep-notice", action="store_true",
-                   help="show one desktop notice about the newest report that the PC could not go to sleep, then exit "
-                        "(run by tgos-no-sleep-notice.path when there is one)")
     args = p.parse_args(argv)
     # RD-2: --now moves the clock the model measures ages and lifetimes against. With root's own files that would make an
     # expired result "current" and a three-day-old snapshot "fresh", labelled "Root status helper", and a ~/.local/share/applications
@@ -97,9 +94,6 @@ def main(argv: list[str] | None = None) -> int:
     if args.crash_notice:
         from .notice import crash_main as crash_notice
         return crash_notice()
-    if args.no_sleep_notice:
-        from .notice import no_sleep_main as no_sleep_notice
-        return no_sleep_notice()
     if args.dump_model:
         return dump_model(args)
     if os.geteuid() == 0:

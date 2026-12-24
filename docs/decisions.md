@@ -313,7 +313,6 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-405](#d-405) | Any program that a person started and that crashes gets one notice in plain words; what only looks like a crash gets none | accepted, for version 0.9, changes [D-257](#d-257) and [D-385](#d-385); UNIT, VIRTUAL | 2026-12-24 |
 | [D-406](#d-406) | When a launcher changes its log, systemd's own records of the game's unit take its place, and what can't be read is said to be unknown | accepted, for version 0.9; UNIT, VIRTUAL | 2026-12-24 |
 | [D-407](#d-407) | Once a week a workflow looks whether today's Steam and today's Epic launcher still write the lines that TGOS reads | accepted; one run against both launchers | 2026-12-24 |
-| [D-408](#d-408) | A crash notice that nobody could see is kept: it waits behind a locked screen, and what the session left over comes at the next login, if it is still news | accepted, for version 0.9, adds to [D-386](#d-386) and [D-405](#d-405); UNIT | 2026-12-24 |
 | [D-415](#d-415) | TGOS's own look is one folder that a version can leave out | accepted, for the developer builds of 0.9; VIRTUAL | 2026-12-24 |
 | [D-416](#d-416) | The start menu is a widget of our own in the place of KDE's | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-24 |
 | [D-417](#d-417) | Small icons are Lucide's drawings; programs of other makers keep their logos | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-24 |
@@ -323,8 +322,6 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
 | [D-475](#d-475) | A PC at work doesn't go to sleep by itself: a small program looks what the PC does and asks Plasma to wait. The setting for the sleep stays | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
 | [D-476](#d-476) | systemd-oomd may end a person's apps, and no part of the desktop | accepted, for version 0.9, adds to [D-280](#d-280); VIRTUAL | 2026-12-24 |
-| [D-477](#d-477) | The kernel's word that it closed a game for lack of memory counts at once, also while its launcher stays open; a lost graphics card is known by more signs, and at the login without a limit in time where only a restart helps | accepted, for version 0.9, changes [D-291](#d-291) and adds to [D-385](#d-385) and [D-408](#d-408); UNIT | 2026-12-24 |
-| [D-478](#d-478) | A sleep that fails is told at once with its reason; a shutdown for heat and the third sudden end in a row are told at the next start | accepted, for version 0.9, adds to [D-251](#d-251) and [D-389](#d-389); UNIT, one cause of a failed sleep VIRTUAL | 2026-12-24 |
 | [D-480](#d-480) | A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts; the first is the Xbox Elite Series 2 over Bluetooth | accepted, beside [D-077](#d-077); UNIT | 2026-12-24 |
 | [D-481](#d-481) | Pedals and handbrakes without buttons count as game controllers by what they have, not by a list of models | accepted; UNIT | 2026-12-24 |
 
@@ -4604,10 +4601,9 @@ Open decisions that only the maintainer can take are not recorded here until the
     because GRUB counts both. It runs before `systemd-modules-load`, dracut's pre-udev hook and udev, which load the
     drivers.
   - Where `kernel.panic` is 0, it sets it to 30 and notes that in `/run/tgos-panic-restart`. `/run` goes along into the
-    real root. A panic from then on restarts the PC after 30 s. That is long enough to read the reason on the kernel's
-    panic screen or to take a photo of it, because nothing keeps the panic's text after the restart (release review). Four counted
-    starts then take about two minutes longer than with systemd's 10 s. (Until E-954 this said "to scan with a phone". Nobody has to scan
-    the QR code there: [KI-565](known-issues.md).)
+    real root. A panic from then on restarts the PC after 30 s. That is long enough to scan the kernel's panic screen
+    with a phone, because nothing keeps the panic's text after the restart (release review). Four counted
+    starts then take about two minutes longer than with systemd's 10 s.
   - A value set before TGOS is left as it is. That covers `panic=`, the kernel's `sysctl.kernel.panic=` on the command
     line (the unit's conditions, even when the value is 0) and a kernel built with another default.
   - In the real root, `tgos-panic-restart-end.service` sits in `greenboot-success.target.wants`, with `Requisite=` and
@@ -7883,7 +7879,7 @@ does (2026-12-22)**
 **What a player is told after a crash, and who may read what (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-520). UNIT (`tests/test_crash_notice.py`, `tests/test_crash_report.py`), VIRTUAL.
-- **Changed by** [D-386](#d-386), [D-389](#d-389) and [D-478](#d-478): the notice waits for a program that fills the screen and counts as told only when it was seen. A PC that went off from heat, a hardware error or a freeze that it noticed itself gets a notice too, although it left no dump (item 2), and one about heat or a hardware error goes before a newer crash. The crashes of a week are counted whichever version ran, and "just this once" is said only when nothing else happened in that week. The way back to the version before is named unless that one crashed twice in the week, too. A report whose time is ahead of the clock is told. The third start in a row that ended without a trace gets a notice, once in 90 days, and so does an ordinary shutdown that the kernel had asked for because of heat.
+- **Changed by** [D-386](#d-386) and [D-389](#d-389): the notice waits for a program that fills the screen and counts as told only when it was seen. A PC that went off from heat, a hardware error or a freeze that it noticed itself gets a notice too, although it left no dump (item 2), and one about heat or a hardware error goes before a newer crash. The crashes of a week are counted whichever version ran, and "just this once" is said only when nothing else happened in that week. The way back to the version before is named unless that one crashed twice in the week, too. A report whose time is ahead of the clock is told.
 - **Context:** the end of a kernel log can hold names of programs and people, folder names, network addresses and serial numbers, and a program can write lines into it that look like the kernel's.
 - **Decision:**
   1. **One notice for each crash and user.** The user unit `tgos-crash-notice.service` reads the saved reports after the login, also days later, and shows the newest crash that this user has not been told about, up to seven days old. It stays until it is closed,
@@ -8146,7 +8142,6 @@ does (2026-12-22)**
 **A report about a game or the graphics card gives the reason first and says everything once; a notice comes for every end that is worth one, and waits for the driver's last word (2026-12-24)**
 
 - **Status:** accepted, for version 0.9 (E-760). UNIT; VIRTUAL with stand-ins for the games and the kernel's and the driver's lines written by hand (E-761), but for a drive that is gone, a PC that had just woken up and the wait for a silent driver. It changes [D-257](#d-257) (items 3, 4 and 6, and the list of sources) and [D-291](#d-291) (items 1 to 4).
-- **Changed by** [D-477](#d-477): a full memory closes a game also while its launcher stays open, and for a game of Steam's `systemd-oomd`'s close is known by systemd's own record (rejected alternative 5).
 - **Context:** a review of every sentence, and of the ways in which a game can end, found three kinds of fault. The title said "closed right after it started" and left the reason to a text that said it up to four times. Two common reasons were missing: a full memory and a drive that is gone.
   And "restart the PC" could come over a game whose card was still restarting, because TGOS judged after ten seconds and the slowest restart in public reports took 58.
 - **Decision:**
@@ -8179,7 +8174,7 @@ does (2026-12-22)**
   and at a login the desktop is often not ready yet.
 - **Decision:**
   1. **An ordinary notice waits.** The desktop says itself whether it holds notices back (`Inhibited` of `org.freedesktop.Notifications`). TGOS looks every two seconds, for six hours at most, and shows the notice after two free looks in a row. After six hours it goes into the desktop's list and is not noted as told.
-  2. **It counts as told when it was on the screen.** Until then the next login tries again (for crashes: [D-408](#d-408)). After the wait TGOS asks once more whether the news is still true, for example whether the game runs again or the check has a result by now.
+  2. **It counts as told when it was on the screen.** Until then the next login tries again. After the wait TGOS asks once more whether the news is still true, for example whether the game runs again or the check has a result by now.
      A notice about an update that waited until the PC was switched off comes at the next start that runs the same version and has no news of its own.
   3. **Urgent ones do not wait:** the graphics card that stops during a game, the failing disk, two equal disks, a keyboard that came while the PC was locked. That is as before.
   4. **How long:** a notice at the login or about an update stays for a minute, and one about a crash until it is closed.
@@ -8329,7 +8324,7 @@ does (2026-12-22)**
   3. **No crash is made of what is none:** a signal that another program sent (systemd's end of a program that doesn't close, KWin's of one that doesn't respond), a unit that systemd was stopping, KDE's "Terminate", a program that loses its screen because KWin was asked to stop at a logout, and a crash after the program had finished its work, which the recorded calls show. The last one is saved without a notice.
   4. **One notice for one event.** What crashes within seconds is one notice; the desktop's own part leads, because it takes others with it. A crash that belongs to a game is in the game's report. Epic's launcher can write a game's end long after the crash, so that line is awaited for two minutes, and a report that was saved before it is replaced. A program closed for lack of memory stays KDE's ([D-282](#d-282)).
      KWin's own message about Xwayland is switched off in `/etc/xdg/kwin.notifyrc`.
-  5. **Not more often than it helps:** the same program with the same signal once an hour and three times a day, four notices about programs in ten minutes, and none for two weeks after a notice on the third day with crashes, or on a later one, that says so, whatever the signal. A crash with a stopped graphics card, a full disk or a full memory behind it is told even then, because there is something to do. The desktop's own parts are told on every day, because KWin's own message is off. While the disk is full, what was told is kept in memory. Of several notices that waited behind a full screen only the last is shown, and none after an hour ([D-408](#d-408) has what is kept for the next login).
+  5. **Not more often than it helps:** the same program with the same signal once an hour and three times a day, four notices about programs in ten minutes, and none after a notice on the third day with crashes in two weeks, or on a later one, that says so. The desktop's own parts are told on every day, because KWin's own message is off. While the disk is full, what was told is kept in memory. Of several notices that waited behind a full screen only the last is shown, and none after an hour.
      Reports about programs have places of their own on the page Problems (15, and 3 of one program), so that they push none about a game out.
   6. **A cause only with evidence:** the graphics card, a full memory, a wake-up, a full disk, or a crash inside the graphics driver. Else the notice says what happened and what to do.
   7. **Only systemd's own records count.** Any program can write a line into the journal with any words, but not the journal's own fields about who wrote it. So a record of a crash has to come from `systemd-coredump`, and the end of a unit from the person's systemd.
@@ -8372,23 +8367,6 @@ does (2026-12-22)**
   2. A report from players' PCs. TGOS sends nothing home.
 - **Consequences:** how Epic's launcher puts a whole line together can't be read out of the program, so only its words and names of fields are checked.
 - **Evidence:** E-813, `tests/test_launcher_news.py`.
-
-### D-408
-
-**A crash notice that nobody could see is kept: it waits behind a locked screen, and what the session left over comes at the next login, if it is still news (2026-12-24)**
-
-- **Status:** accepted, for version 0.9 (E-815, E-817, E-818). UNIT. It adds to [D-386](#d-386) and [D-405](#d-405).
-- **Context:** a notice waited behind a program that fills the screen. If the player switched the PC off from there, it was gone, and only the page Problems had it. Behind a locked screen it wasn't held back at all and ran out unseen. What was never seen still counted as told, so the next crashes of that program were silent.
-- **Decision:**
-  1. **A locked screen and another person's session in front count like a full screen,** and for these two an urgent notice waits as well: a stop of the graphics card, too, helps nobody who isn't there. The time that a program's notice waits for them doesn't make it old: whoever wasn't there knows the least.
-  2. **What a notice is about is on the disk before it waits.** `~/.local/state/tgos/waiting` has an empty place for each, with the start of the game, the stop of the graphics card and what counts as told once it was seen. It goes away when the notice was on the screen for ten seconds, or was clicked or closed. The program that shows the notice holds a lock on it, so that a login never takes a notice of its own session for one that was left over.
-  3. **The next login tells the newest one that is still news,** and says when it was. Not a program's after an hour or a game's after a day; not if the game was started again since; and not if the PC was restarted and the notice asks for that, or if it's about the taskbar, which the new session has started afresh. These questions are asked once more after the wait.
-  4. **The graphics card's own look at the login goes first** ([D-291](#d-291)), and a notice that was left over about the same stop is dropped.
-  5. **Only what was seen counts as told,** for the rules about how often the same crash is told too. The third day's notice about a game's crashes is now the last one for two weeks, as for any other program.
-- **Rejected alternatives and why:**
-  1. To send it to the desktop's list when the session ends. The list is empty after the next login.
-  2. To tell all that was left over. Somebody who switches the PC on wants to know the last thing, and the page Problems has the rest.
-- **Evidence:** E-815, E-817, E-818, [record](../evidence/any-program-crash/README.md#the-second-round-of-edge-cases-e-815-unit), `tests/test_login_notice.py`, `tests/test_why_game.py`, `tests/test_why_program.py`, `tests/test_why_limits.py`, `tests/test_why_review.py`.
 
 ### D-420
 
@@ -8788,7 +8766,6 @@ does (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-580, E-582). UNIT, and VIRTUAL with the driver's lines written by hand ([record](../evidence/fixes/graphics-hangs/README.md)). No card that hangs has been seen by it **[UNTESTED]**.
 - **Changed by** [D-385](#d-385): the message waits up to 70 seconds for the driver's last word (item 1), a stop of the last seven days is told at the login (item 3), and the advice begins with ray tracing and frame generation (item 4). The message no longer says that the cause is not known: it names what was seen and what to do ([D-390](#d-390)).
-- **Changed by** [D-477](#d-477): at the login the ten minutes no longer hold where only a restart helps, nor for another stop that the driver couldn't repair if nobody used the PC after it (item 3). A card that doesn't wake up, and a screen that stops without a stop of the card, are known too.
 - **Context:** `tgos why` did not know of such a stop. A game that lost the card was "a crash" or "TGOS does not know". KWin's own message is hidden while a game fills the screen, does not name the game, and does not come at all on NVIDIA; on Intel it comes only for a card that the driver has given up, and says "was reset" there too. Whoever had to switch the PC off was never told anything.
 - **Decision:** `src/tgos/graphics.py` knows the lines with which amdgpu, i915, xe and NVIDIA's driver say that the card stopped, that it came back, or that it did not.
   1. **During the game:** `tgos-game-watch.service` listens to the kernel's log while a game from Steam or Epic's launcher runs. Ten seconds after such a line, if the game has not ended, one message appears over the game: what happened, and to close the game with Alt and F4, or to restart the PC. It leaves the screen after a minute and stays in the desktop's list of notices.
@@ -9399,65 +9376,6 @@ does (2026-12-22)**
   3. *To switch `systemd-oomd` off for the session.* It is the last help against a standstill that the kernel doesn't end, and [D-280](#d-280)'s limit works only while a Steam game runs.
 - **Consequences:** a program of the desktop that fills the memory by itself is left to the kernel, which ends the largest one when nothing is left. A game that fills the memory by itself ends, as before. KDE shows its notice for apps that it started, not for Steam and its games (`OOMPolicy=continue`).
 - **Evidence:** E-951, [record](../evidence/fixes/oomd-only-apps/README.md), `tests/test_game_memory.py`, the VM case `a-long-shortage-ends-an-app-and-not-the-desktop`.
-
-### D-477
-
-**The kernel's word that it closed a game counts at once, and a lost graphics card is known by more signs (2026-12-24)**
-
-- **Status:** accepted, for version 0.9 (E-953). UNIT. It changes item 3 of [D-291](#d-291), and adds to [D-385](#d-385) and [D-408](#d-408). Two lab cases for a whole virtual PC are written and have not run.
-- **Context:** the EA app and Ubisoft Connect run in the same start of Steam's as their game. Steam says that the game has ended when the launcher is closed, so a game that the kernel had closed for lack of memory was called a normal end ([KI-562](known-issues.md)). And TGOS knew a graphics card as lost only by a line about a reset
-  within ten minutes before a restart. A card that doesn't wake up writes none, one can die while nobody is there, and the picture can stand still without it ([KI-563](known-issues.md)).
-- **Decision:**
-  1. **The kernel's line about a closed process is the game's end** if the process belongs to that start of Steam's and was using at least a tenth of the PC's memory. The control group in the kernel's line says whose it was, and Steam's list of numbers only where the group says nothing. The tenth was chosen, not measured.
-  2. **The notice has a check of its own** (`tgos-game-check@memory-TIME-START.service`), and the check asks the journal again. The last large process counts. If the game may have been started once more in its launcher, or has crashed later, that comes first.
-  3. **`systemd-oomd`'s close of a game's unit counts as a full memory,** by the record of the person's own systemd.
-  4. **A driver's line that also comes for a card that never worked counts only after a wake-up** (NVIDIA's `RmInitAdapter failed`, i915's `Failed to initialize GPU`). The driver's word that the card is back counts whenever it comes. Without such a word one more sleep makes the state unknown, and no later game is blamed on the card.
-  5. **At the login there is no limit in time where the driver says that only a restart helps.** For another stop that it couldn't repair there is none if nobody used the PC after it.
-  6. **A screen that stops without a stop of the card** is told at the login after three lines within a minute, or after one right before the PC stopped without a shutdown. During a game nothing is told of it.
-  7. **NVIDIA's error with the card's memory** is named as an error of the driver, never as a full memory. The line proves no more.
-  8. **A waiting notice that says to restart the PC is dropped when the card is back,** and one login tells one stop once, whichever of the two looks finds it.
-- **Rejected alternatives and why:**
-  1. *Steam's list of process numbers alone.* By then a number can belong to another program, and a child of the launcher can be missing there.
-  2. *To tell at the kernel's line, without a second look at the journal.* The game can have been started again by then.
-  3. *Any later crash overrules the kernel's kill.* The launcher itself can crash after it. Only a program in the game's own folder counts.
-  4. *Every `RmInitAdapter` or "declaring it wedged" line.* It would be wrong at each start of a PC with a card that isn't usable.
-  5. *amdgpu's "SMU is resumed successfully!" as the sign that the card is back.* The development PC's log has it inside wake-ups that failed.
-  6. *No limit for every stop that failed.* `GPU Recovery Failed` also comes from cards that work on.
-  7. *A DMCUB error as a screen that stopped.* It is about a command to the card's display processor.
-  8. *systemd's record of a restart as the sign that somebody could still see the picture.* The three keys leave the same record.
-- **Consequences:** a login asks the journal up to three questions more for each start of the last week in which a card was lost. A launcher that uses more than a tenth of the memory would be told as the game. The other limits are in the record.
-- **Evidence:** E-953, [record](../evidence/fixes/memory-and-card-reasons/README.md), `tests/test_graphics.py`, `tests/test_why_game.py`, `tests/test_why_waits.py`, `tests/test_kernel_words.py`; the lab cases `a-launcher-that-stays-open-after-a-full-memory` and `a-graphics-card-that-does-not-wake-up` (not run yet).
-
-### D-478
-
-**A sleep that fails is told at once with its reason; a shutdown for heat and the third sudden end in a row are told at the next start (2026-12-24)**
-
-- **Status:** accepted, for version 0.9 (E-954). UNIT, and VIRTUAL up to the report for one cause of a failed sleep, a program that doesn't stand still. **[UNTESTED]** on a PC. It adds to [D-251](#d-251) and [D-389](#d-389).
-- **Context:** three things had their reason in the journal only ([KI-564](known-issues.md)). The kernel or a driver refuses a sleep, and the PC comes back on. The graphics driver or the kernel asks for an ordinary shutdown because a part is too hot, and TGOS took that for a shutdown by the player.
-  A PC freezes or loses its power again and again, and each time only the page Problems got a line.
-- **Decision:**
-  1. **A failed sleep.** When `systemd-suspend.service` fails, its drop-in starts `tgos-no-sleep.service`. That reads what the kernel said during this one run of `systemd-sleep` and saves a report for the page Problems. A cause is named only where a line of the kernel or of the graphics driver says it: no room for the graphics card's
-     memory in the main memory or on the disk, a program that didn't stand still, a device, or a signal to wake up. Without such a line the report says that no known cause was recorded.
-  2. **Both tries count.** systemd asks the kernel for "mem" and, when that is refused, at once for the lighter "freeze". The report looks at both. A signal to wake up is named only where no try had another reason. With two named reasons a fixed order decides: disk, graphics card, program, device.
-  3. **The notice comes at once and is urgent,** so it stands over a game that fills the screen: that game is what most often has to be closed. Everybody who is logged in gets it. Plasma, as it is set by default, locks the screen before each sleep, also before one that then fails (read in KScreenLocker 6.8.4); then the notice comes when the screen is unlocked ([D-408](#d-408)). It is not shown at a later login.
-  4. **One report for each cause in six hours.** Somebody tries again and again, and a laptop does so by itself.
-  5. **A shutdown for heat.** After an ordinary shutdown, the next start asks the journal once, for 1.5 s at most, for two lines in the last five minutes: "System is going to shutdown due to GPU SW CTF!" (or "HW") and "HARDWARE PROTECTION shutdown (Temperature too high)". They give the report and the notice about heat that D-389 has. A line that says only
-     that the card was too hot for a moment gives nothing.
-  6. **The third sudden end in a row** without a known reason gets a notice, "This PC keeps stopping without being shut down". It is right both for a PC that freezes and for one that is switched off at a power strip. Its report says that the next crash leaves no log and stays on the screen until a normal restart ([D-250](#d-250), item 3). The next such notice
-     comes when there was no such row for 90 days.
-  7. **The build stops** when the base's `systemd-suspend.service` starts another program, when `systemd-sleep` has other words, or when `journalctl` cannot search. `tools/kernel-words.py` looks for the kernel's texts in a new base.
-  8. **The QR code of the crash screen stays as the base has it** ([KI-565](known-issues.md)). [The help page](when-something-goes-wrong.md) says what it holds, that opening its address sends that to GitHub, and that nobody needs to scan it.
-- **Rejected alternatives and why:**
-  1. To name a cause from the kernel's line "Some devices failed to suspend, or early wake event detected". It stands for two different things.
-  2. The same for hibernation. The kernel's lockdown forbids it ([Protected Gaming Mode](protected-gaming-mode.md)).
-  3. To tell of a failed sleep through the unit of the notice about crashes. That one can be active for twelve hours, and nothing starts it a second time meanwhile.
-  4. To ask about heat during the shutdown, which would hold up every one, or in a unit of its own after the start, which would race with the notice at the login.
-  5. A notice for each sudden end after the third. Somebody who cuts the power every evening would get one at each start.
-  6. The kernel's crash screen as plain text, without the code. That changes a setting of the kernel and was not tried. The words on the help page need no such change.
-- **Consequences:** the 90 days, six hours, five minutes and 1.5 s are chosen, not measured. In namespaces the question about heat took 0.05 s with 810 MB of journal; a hard disk was not measured. When it takes longer than 1.5 s, the heat is not told. If the kernel's lines reach the journal more than about six seconds after the failure, the report
-  names no cause. If nobody is logged in, a failed sleep stands only on the page Problems. The texts of NVIDIA's driver are read in its published source (620.85.02) and were not looked for in the image's module.
-- **Evidence:** E-954, [record](../evidence/sleep-and-heat/README.md), `tests/test_no_sleep.py`, `tests/test_crash_report.py`, `tests/test_crash_notice.py`, and the cases `a-pc-that-cannot-sleep-says-why` and `a-pc-that-keeps-stopping-says-so-once` of `lab/edge-cases.py`, which have not run yet.
-
 
 ### D-480
 

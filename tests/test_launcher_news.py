@@ -1,6 +1,5 @@
 """tools/launcher-news.py: do today's Steam and Epic's launcher still write their logs in the form that TGOS reads (E-813)?"""
 import hashlib
-import http.client
 import importlib.util
 import io
 import json
@@ -96,25 +95,12 @@ def test_what_could_not_be_looked_at_is_no_news(tmp_path, monkeypatch, capsys):
     assert ln.main(["--steam", str(tmp_path / "bins.zip")]) == 2
 
 
-@pytest.mark.parametrize("exc", [http.client.IncompleteRead(b"x"), http.client.BadStatusLine("x"), ConnectionResetError()])
-def test_a_download_that_breaks_off_is_no_news(tmp_path, monkeypatch, capsys, exc):
-    class Answer(io.BytesIO):
-        def read(self, *_a):
-            raise exc
-    monkeypatch.setattr(ln.urllib.request, "urlopen", lambda url, timeout: Answer())
-    assert ln.main(["--steam", str(package(tmp_path))]) == 2
-    got = capsys.readouterr()
-    assert got.out == "Steam, version from a file: TGOS reads its log.\n" and "the Epic Games Launcher: could not be looked at: " in got.err
-
-
 @pytest.mark.parametrize("news, there, right, asked", [
-    (0, "", 0, []), (0, "7", 0, ["-X PATCH repos/o/r/issues/7 -f state=closed"]), (1, "", 0, ["-X POST repos/o/r/issues -f title=Steam or Epic's launcher writes its log in a new way -f body=```text\nSteam, version 1: its log has changed:"]),
-    (1, "7", 0, ["-X PATCH repos/o/r/issues/7 -f body=```text\nSteam, version 1: its log has changed:"]), (2, "7", 1, None), ("broken", "7", 1, None), ("breaks after Steam", "", 1, None)],
-    ids=["nothing", "it is read again", "a new one", "still", "not found out", "the program is broken", "it breaks after Steam"])
+    (0, "", 0, []), (0, "7", 0, ["-X PATCH repos/o/r/issues/7 -f state=closed"]), (1, "", 0, ["-X POST repos/o/r/issues -f title=Steam or Epic's launcher writes its log in a new way -f body=```text\nSteam: its log"]),
+    (1, "7", 0, ["-X PATCH repos/o/r/issues/7 -f body=```text\nSteam: its log"]), (2, "7", 1, None), ("broken", "7", 1, None)], ids=["nothing", "it is read again", "a new one", "still", "not found out", "the program is broken"])
 def test_the_one_issue(tmp_path, news, there, right, asked):
     (tmp_path / "launcher-news-issue.sh").write_text((REPO / "tools/launcher-news-issue.sh").read_text())
-    good, changed = "print('Steam, version 1: TGOS reads its log.')\n", "print('Steam, version 1: its log has changed:')\n"
-    (tmp_path / "launcher-news.py").write_text("def broken(:" if news == "broken" else f"{good}raise RuntimeError" if news == "breaks after Steam" else f"{changed if news == 1 else good}raise SystemExit({news})")
+    (tmp_path / "launcher-news.py").write_text("def broken(:" if news == "broken" else f"print('Steam: its log'); raise SystemExit({news})")
     listed = [{"number": 5, "title": "Another issue"}] + [{"number": int(n), "title": "Steam or Epic's launcher writes its log in a new way"} for n in [there] if n]
     (tmp_path / "listed").write_text(json.dumps(listed))
     (tmp_path / "gh").write_text(f"""#!/bin/bash

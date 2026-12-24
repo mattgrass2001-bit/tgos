@@ -17,7 +17,6 @@ Exit status: 0 everything is there, 1 something is missing or reads differently,
 """
 import argparse
 import hashlib
-import http.client
 import re
 import struct
 import subprocess
@@ -142,7 +141,7 @@ def main(argv=None) -> int:
                     where = "" if args.epic else fetch(EPIC, image)
                     version = "from a file" if args.epic else m[1].replace("%2B", "+") if (m := re.search(r"/EGLv2/([0-9A-Za-z._%+-]{1,60})/", where)) else "unknown"
                     found = epic(program(image, folder))
-            except (OSError, ValueError, KeyError, TypeError, StopIteration, http.client.HTTPException, zipfile.BadZipFile, subprocess.SubprocessError) as exc:
+            except (OSError, ValueError, KeyError, TypeError, StopIteration, zipfile.BadZipFile, subprocess.SubprocessError) as exc:
                 print(f"{name}: could not be looked at: {type(exc).__name__}: {ascii(str(exc))[:300]}", file=sys.stderr)
                 failed = True
                 continue

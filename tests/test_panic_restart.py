@@ -372,14 +372,3 @@ def test_greenboot_reaches_its_success_target_only_after_a_passed_check():
     target = _settings(GREENBOOT / "v0.16.7-greenboot-success.target")
     assert "RequiredBy=greenboot-success.target" in check and "Wants=greenboot-success.target" in check
     assert "After=greenboot-healthcheck.service" in target
-
-
-def test_the_help_page_says_what_the_code_on_the_crash_screen_is():
-    """KI-565: whoever scans it and opens the address sends away the end of the log. The base's kernel must still have that address: tools/kernel-words.py."""
-    (part,) = [x for x in (ROOT / "docs/when-something-goes-wrong.md").read_text(encoding="utf-8").split("\n\n") if x.startswith("**The QR code on the crash screen:** you don't need to scan it.")]
-    (address,) = re.findall(r"`(github\.com/[^`]+)`", part)
-    assert f'"https://{address}"' in (ROOT / "tools/kernel-words.py").read_text()
-    for words in ("the end of the system's log", "names of devices, addresses and serial numbers", "sends all of that to GitHub", "keeps the end of the same log on the PC by itself"):
-        assert words in part
-    script = START.read_text()
-    assert "long enough to scan" not in script and "\nWAIT=30\n" in script

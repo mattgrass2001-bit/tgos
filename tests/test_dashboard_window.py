@@ -616,15 +616,6 @@ def test_the_page_problems_shows_the_reports_newest_first(screen, home):
     assert "Couldn't be read | game-2026" in text and "is damaged" not in text                                     # which one, and why, for somebody who wants to know
 
 
-def test_the_page_problems_says_if_steam_names_its_games_in_a_new_way(screen, home):
-    from tgos import whygame
-    assert whygame.NEW_NAMES not in problems_text(screen("--page", "problems"))
-    mark = whygame.names_mark(home)
-    mark.parent.mkdir(parents=True, exist_ok=True)
-    mark.touch()
-    assert whygame.NEW_NAMES in problems_text(screen("--page", "problems"))
-
-
 def test_damaged_reports_alone_are_not_nothing(screen, home):
     from tgos import problems
     folder = problems.user_dir(home, {})

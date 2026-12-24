@@ -181,7 +181,7 @@ These cases gave the right answer before anything was changed. "Read" means that
 | What | Why |
 |---|---|
 | The file system finds damaged data, and nobody is told | It needs a program that remembers the last count, and first an answer about a fault of the kernel ([KI-425](../../docs/known-issues.md#platform-limitations)). Repaired later, also for 0.9: [E-790](../disk-errors/README.md) |
-| A game that `systemd-oomd` closed gets no notice. `tgos why` names both possibilities: a Stop button, or the full memory | We never saw its line on a PC ([KI-426](../../docs/known-issues.md#platform-limitations)). *Later:* for a game of Steam's TGOS reads systemd's own record of it ([E-953](../fixes/memory-and-card-reasons/README.md), UNIT) |
+| A game that `systemd-oomd` closed gets no notice. `tgos why` names both possibilities: a Stop button, or the full memory | We never saw its line on a PC ([KI-426](../../docs/known-issues.md#platform-limitations)) |
 | Games of Heroic, Lutris and Bottles are not watched | Each writes a log of its own kind, and none an exit code ([KI-305](../../docs/known-issues.md#platform-limitations)). [What it would take](../why-game-quit/other-launchers.md), after 0.9: E-792 |
 | Bazzite's monthly warning on PCs with added packages | `uupd` asks another program there ([KI-427](../../docs/known-issues.md#platform-limitations)). Repaired later, also for 0.9: [E-791](../stuck-updates/README.md) |
 | The greeting in the terminal after a failed check | Bazzite's text; the desktop says it in plain words ([KI-430](../../docs/known-issues.md#platform-limitations)) |
