@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import contextlib
 import datetime as dt
+import fcntl
 import functools
 import json
 import os
@@ -32,7 +33,7 @@ import shutil
 import subprocess
 import sys
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from itertools import accumulate
 from pathlib import Path
 
@@ -76,6 +77,7 @@ LINGERS = 10 * 60         # seconds: a game whose process crashed can stand on t
 JUST_NOW = 2 * 60         # seconds after a game's end in which a drive that is gone says something about that end; later it can have been unplugged since
 RELAUNCH, BRIEF = 15, 10  # seconds: a start that is over within BRIEF without an error can be the first half of one, and Steam starts the game again after comparing its saved games
 GOOD_TITLE, LONGEST_TITLE, LONGEST_BODY = 80, 95, 345       # characters of a notice that Plasma shows; measured on the image's desktop (E-760)
+AROUND_A_TEXT = len("That was yesterday at 23:59.  Click to see more. ")        # ... and those that _body() can put before and after what a report says
 GRAPHICS = 3 * 60         # seconds before a game's end in which a graphics card that stopped can be the reason: a game that stands still is closed by hand after a while
 GRAPHICS_CLEAN = 60       # ... and within this one also where the game ended without an error and nobody knows whose picture was lost
 DISK_FULL = 10_000_000     # bytes that are free: then this is why a report could not be saved
@@ -128,7 +130,7 @@ NOT_PROVEN = {"MB-1": NEEDS[1][1], "MB-2": "the record of the start has gaps, so
 OF_THE_MODE = ("K-2", "K-3", "K-4", "K-5", "IO-1", "K-6", "PM-2", "K-10")      # General mode switches these off itself; a restart does not change the others
 # The names in the log of Epic's launcher (evidence/M7/eac/launcher-check, E-068), and TGOS's check for the same thing.
 EPIC_NAMES = {"SecureBoot": "SB-1", "SetupMode": "SB-1", "Tpm2": "TPM-1", "TpmPcr": "MB-1", "Lockdown": "K-3", "ModuleSignatures": "K-2", "KexecEnabled": "K-4", "IommuDisabled": "IO-1",
-              "IommuPassthrough": "IO-1", "BpfLsm": "K-5"}
+              "IommuPassthrough": "IO-1", "BpfLsm": "K-5"}          # not its "Btf", which no check of TGOS looks at (see unknown_names)
 OURS = "These are TGOS's own security checks of this PC, not the game's."
 UNLESS = " One that failed is only the reason if the text above says so."
 THE_DASHBOARD = "The Overview page of the TGOS Security Dashboard"
@@ -348,6 +350,7 @@ def checks_section(c: Checks, note: str = "", todo: dict[str, str] | None = None
 LIKELY = "That's most likely why the game closed."                         # the one place where a likely reason is called likely
 IF_YOU = "If you closed it yourself, ignore this."
 CLOSING_IT = "If you were just closing it, nothing's wrong: some games crash on the way out."
+JUST_CLOSING = re.compile(r" If you were just closing it, nothing's wrong[^.]*\.(?: If not, (start))?")
 USE_WINDOWS = "To play it, use Windows."
 ONLY_WINDOWS = f"No setting on this PC changes that. {USE_WINDOWS}"
 MODE_FIX = "Restart the PC to get back to Protected Gaming Mode. Then start the game again."
@@ -425,7 +428,12 @@ def anti_cheats(f: Facts) -> list[str]:
 
 def epic_words(names: list[str]) -> list[str]:
     """What Epic's launcher found, as names of things: "Secure Boot", "the memory protection (IOMMU)". A name that TGOS has no check for is quoted."""
-    return list(dict.fromkeys(SHORT[EPIC_NAMES[n]] if n in EPIC_NAMES else f"\"{clean(n, 40)}\"" for n in names))
+    return list(dict.fromkeys(SHORT[EPIC_NAMES[n]] if n in EPIC_NAMES else f"\"{clean(n, 30)}\"" for n in names))
+
+
+def unknown_names(f: Facts) -> list[str]:
+    """What Epic's launcher found missing and this version of TGOS has no check for, quoted: Epic can ask for something new on any day."""
+    return epic_words([n for n in f.ready.failing if n not in EPIC_NAMES]) if f.ready else []
 
 
 def by_hand(s: Session) -> bool:
@@ -450,7 +458,7 @@ def again(s: Session, when: str = "") -> list[str]:
     """How to do what a summary asks for after a crash or an end without a reason, and what to try after that. `when`: only then."""
     has_files = s.launcher == "steam" and not by_hand(s)
     return [*([f"{when or 'How to '}check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. {MODS}"] if has_files else [f"{when}{files(s)}."] if when else []),
-            *([MODS_TOO] if s.launcher != "steam" else []),
+            *([MODS_TOO] if s.launcher != "steam" or by_hand(s) and s.proton else []),
             *(["Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility."] if s.launcher == "steam" and s.proton else [])]
 
 
@@ -556,12 +564,12 @@ def explain(f: Facts) -> Why:
                    [*_runtime(f), *again(s)], True, False)
     if stopped:
         return Why("stopped", "recorded")
-    if f.woke and (f.signal or failed) and not no_start and not shut:                 # whoever has just woken the PC sits in front of it: a notice also after hours
+    if f.woke and (f.signal or failed) and not f.leaving and not no_start and not shut:                 # whoever has just woken the PC sits in front of it: a notice also after hours
         slept = (f.shut or s.end or f.woke) - f.woke
         return Why("wake", "likely", titled(f, f" {'crashed' if crashed else 'closed'} {'right' if round(slept) < 2 else for_how_long(slept)} after the PC woke up"),
                    f"Some games can't go on after the PC has slept. {LIKELY} Start it again. Next time, save and close the game before the PC sleeps. If you were just closing it, nothing's wrong.",
                    [f"The PC woke up at {clock(f.woke)}.", *_recorded(f)], [], True, True)
-    if f.memory and (f.signal or failed) and not no_start and not shut:
+    if f.memory and (f.signal or failed) and not f.leaving and not no_start and not shut:
         else_ = apart()
         return _memory(f, True, soon, else_, _fixes(f) if else_ else [])
 
@@ -574,13 +582,14 @@ def explain(f: Facts) -> Why:
         else_ = apart()
         if f.leaving and not shut:
             return Why("crash", "recorded", titled(f, " crashed while it was closing"), f"The game had already finished when it hit an error, so there's nothing you need to do. If it closed while you were playing, start it again. "
-                       f"If it keeps happening, {files(s)}.", _recorded(f), [*_runtime(f), *again(s)], True, False)
+                       f"If it keeps happening, {files(s)}.", [*([f"The PC woke up at {clock(f.woke)}."] if f.woke else []), *_recorded(f)], [*_runtime(f), *again(s)], True, False)
         if f.around_it and not shut:
-            proton = f.around_it == "wineserver"
-            how = (f"try it without that: {options(s)} and look at its launch options." if not proton else
+            other = by_hand(s) and s.launched and not s.proton    # Lutris or Heroic, added to Steam by hand, brings a Wine of its own
+            part = "" if f.around_it != "wineserver" else "part of Wine" if other else "part of Proton"
+            how = (f"try it without that: {options(s)} and look at its launch options." if not part else "look for an update of the launcher that starts it." if other else
                    "try another Proton version: in Steam, open the game's Properties > Compatibility." if s.launcher == "steam" else "look for an update of Epic's launcher.")
-            return Why("crash", "recorded", titled(f, f" closed{when}: \"{f.around_it}\" crashed", f" closed: a {'part of Proton' if proton else 'program around it'} crashed"),
-                       told(f"\"{f.around_it}\", {'a part of Proton' if proton else 'which runs around the game'}, crashed and took the game with it. {whyprogram.CLOSING} If not, start it again. If it keeps happening, {how}", else_),
+            return Why("crash", "recorded", titled(f, f" closed{when}: \"{f.around_it}\" crashed", f" closed: a {part or 'program around it'} crashed"),
+                       told(f"\"{f.around_it}\", {f'a {part}' if part else 'which runs around the game'}, crashed and took the game with it. {whyprogram.CLOSING} If not, start it again. If it keeps happening, {how}", else_),
                        _recorded(f), [*_runtime(f), *(_fixes(f) if else_ else [])], True, True)
         fine = "" if not acs or shut else "Easy Anti-Cheat had already let it start, so this looks like an ordinary crash." if loaded else (
             "This looks like an ordinary crash, not like a failed security check." if early and not else_ else "")
@@ -590,9 +599,9 @@ def explain(f: Facts) -> Why:
                    use or [*_runtime(f), *again(s), *(_fixes(f) if else_ else [])], True, soon or bool(f.signal))
     if no_start:
         else_ = apart()
-        if s.wrapped:
-            return Why("error", "likely", titled(f, NOT_STARTED), told(f"A program in its launch options isn't there, or a file that the game needs is missing. Take them out and start it again: {options(s)}.", else_, *use[:1]), [],
-                       use or [*_not_there(s, bool(acs)), *again(s, "If it still doesn't start, "), *(_fixes(f) if else_ else [])], True, True)
+        if s.wrapped and not shut:
+            return Why("error", "likely", titled(f, NOT_STARTED), told(f"A program in its launch options isn't there, or a file that the game needs is missing. Take them out and start it again: {options(s)}.", else_), [],
+                       [*_not_there(s, bool(acs)), *again(s, "If it still doesn't start, "), *(_fixes(f) if else_ else [])], True, True)
         why = "A file that it needs is most likely missing or damaged" + (", or Proton isn't installed." if s.proton and s.launcher == "steam" else ".")
         return Why("error", "recorded", titled(f, NOT_STARTED), told(why, else_, use[0]) if shut else told(why, f"Start it again. If that doesn't help, {files(s)}.", else_), [],
                    use or [*_not_there(s, bool(acs)), *again(s), *(_fixes(f) if else_ else [])], True, True)
@@ -662,16 +671,22 @@ def _memory(f: Facts, sure: bool, notify: bool, else_: str = "", fixes: list[str
 
 def _desktop(f: Facts) -> Why:
     """The desktop's own program that draws the game's window had crashed: whatever the game wrote or crashed with after that, it had lost its window."""
-    x11 = f.desktop == "Xwayland"
+    x11, g = f.desktop == "Xwayland", f.graphics
     what = "the part of the desktop that shows Steam and most games (Xwayland)" if x11 else "the program that draws all windows (KWin)"
+    do = (f"The graphics card had stopped responding, and {graphics.how(g)}. {graphics.RESTART.split('. ', 1)[0]}." if g and not g.fine else
+          "The desktop starts it again by itself, so just start the game again. If it keeps happening, restart the PC.")
     return Why("desktop", "recorded", closed(f, "a part of the desktop crashed" if x11 else "the desktop crashed"),
-               f"{before_that(f, f.desktop_at)}, {what} crashed, and the game lost its window. The desktop starts it again by itself, so just start the game again. If it keeps happening, restart the PC.",
+               f"{before_that(f, f.desktop_at)}, {what} crashed, and the game lost its window. {do}",
                [f"The system recorded that crash at {clock(f.desktop_at)}.", *_recorded(f)], [graphics.AFTER_AN_UPDATE], True, True)
 
 
 def _next(f: Facts, ids: list[str]) -> str:
-    """What to do about these checks in Protected Gaming Mode. There are steps only for what TGOS's own check found too."""
+    """What to do about these checks in Protected Gaming Mode. There are steps only for what TGOS's own check found too. "" stands for what TGOS has no check for."""
     c = f.checks
+    if "" in ids and (c.known or not any(ids)):
+        if failed := [i for i in ids if i in c.failed]:
+            return f"You can fix {words(short(failed, 2))} yourself, step by step. TGOS doesn't check the rest yet: look for an update, or ask Epic's support."
+        return f"TGOS doesn't check {'all of ' if any(ids) else ''}that yet: look for an update on the Updates page, or ask Epic's support."
     return (STEPS if any(i in c.failed for i in ids) else "TGOS's own check of it passed, so restart the PC and start the game again." if ids and all(i in c.passed for i in ids) else
             "Restart the PC and start the game again." if c.known else _fixes(f)[0])
 
@@ -691,7 +706,7 @@ def _not_ready(f: Facts, found: list[str], asked: list[str], ids: list[str], lac
         title = f"its anti-cheat needs {words(names)}" if switches(ids) else ""
         say = "Epic's launcher found that." if title and passed and len(passed) == len(ids) else lacks
         do = (f"You can turn {'it' if len(names) == 1 else 'them'} on yourself, but read the steps first: the order matters." if switches(ids) and any(i in c.failed for i in ids) else _next(f, ids))
-    not_set_up = "this PC isn't fully set up for its anti-cheat"
+    not_set_up = "Epic's launcher found a problem" if found and not any(ids) else "this PC isn't fully set up for its anti-cheat"
     reason = [SILENT + (f" Epic's launcher had checked this PC just before, and wrote: {', '.join(clean(n, 40) for n in f.ready.failing)}." if found else
                         " Epic publishes what Easy Anti-Cheat needs on Linux, and TGOS checks for the same things.")]
     if passed and len(passed) < len(ids):
@@ -702,18 +717,20 @@ def _not_ready(f: Facts, found: list[str], asked: list[str], ids: list[str], lac
 
 def _graphics(f: Facts, else_: str, more: list[str]) -> Why:
     """The card stopped responding shortly before the end, by the kernel's log. `else_`: what keeps the game out all the same, and `more` what to do about that."""
-    s, g = f.session, f.graphics
+    s, g, whole = f.session, f.graphics, []
     its = any(pid in s.pids for _, pid in g.named) and not s.flatpak
     restart, black = graphics.RESTART.split(". ", 1)
+    if else_.endswith(USE_WINDOWS):                              # the last step must not be cut off: the restart alone doesn't help there
+        whole, else_ = [else_], f"{else_.split('. ')[0]}. {USE_WINDOWS}"
     if g.last < s.start - 1:
         return Why("graphics", "likely", closed(f, "the graphics card hasn't come back"),
                    " ".join(x for x in (f"The graphics card stopped responding at {graphics.clock(g.at)}, before you started the game, and the driver couldn't restart it. {LIKELY}", f"{restart}.", else_) if x),
-                   graphics.seen(g, False), [black, *more, graphics.AGAIN, graphics.AFTER_AN_UPDATE], True, True)
+                   [*graphics.seen(replace(g, named=[])), *whole], [black, *more, graphics.AGAIN, graphics.AFTER_AN_UPDATE], True, True)
     do = (f"{restart}." if not g.fine else "" if else_.endswith(USE_WINDOWS) else
           "Start it again: this can happen once in a while" + ("." if else_ else ", and you don't need to fix anything."))
     return Why("graphics", "recorded", closed(f, f"the graphics card {graphics.did(g)}"),
                " ".join(x for x in (f"{before_that(f, g.at)}, the card {graphics.did(g)}, and {graphics.how(g)}. {LIKELY}", do, else_) if x),
-               [*graphics.seen(g, its), *([f"The system also recorded a crash of the game (signal {f.signal}). Games often crash when they lose the card."] if f.signal else [])],
+               [*graphics.seen(g, its), *whole, *([f"The system also recorded a crash of the game (signal {f.signal}). Games often crash when they lose the card."] if f.signal else [])],
                [*([] if g.fine else [black]), *more, graphics.AGAIN, graphics.AFTER_AN_UPDATE], True, not f.graphics_told)
 
 
@@ -749,21 +766,22 @@ def _fixes(f: Facts) -> list[str]:
     """What to do about the failed checks, in the order that helps. TGOS's own demands are left out: no anti-cheat asks for them. Their advice stands beside the check."""
     c, unproven = f.checks, f.checks.unproven
     failed = [i for i in c.failed if i not in c.own]
+    new = [f"The Updates page of the TGOS Security Dashboard says whether there's a newer TGOS. If it doesn't help, ask Epic's support about {words(x)}, and send them the words that are quoted below."
+           for x in [unknown_names(f)] if x]
+    ours = [n for n in (f.ready.failing if f.ready else []) if n in EPIC_NAMES]
     if not failed:
         if c.known and not c.open:
-            return ["If restarting the PC doesn't help, ask the game's support, and send them the words that are quoted below."]
-        names = f.ready.failing if f.ready else []
-        ours, rest = [n for n in names if n in EPIC_NAMES], [n for n in names if n not in EPIC_NAMES]
+            return new or ["If restarting the PC doesn't help, ask the game's support, and send them the words that are quoted below."]
         says = f"{THE_DASHBOARD} says what to do{f' about {words(epic_words(ours))}' if ours else ''}." if c.known or c.restarted else CHECK_NOW
-        return ([says] if ours or not rest else []) + (
-            [f"Ask the game's support about {words(epic_words(rest))}."] if rest else [])
+        return ([says] if ours or not new else []) + new
     general = c.mode == "general"
     steps: dict[str, list[str]] = {}                             # one step often helps with several of them
     for i in failed:
         if i in c.fixes and i not in unproven and (not general or i not in OF_THE_MODE or _more_than_a_restart(c, i)):
             steps.setdefault(plainly(c.fixes[i], "TPM-1" in c.failed), []).append(i)
     todo = [f"{'How to turn on' if switches(ids) else 'About'} {words(['the boot program' if old_loader(i, c.fixes[i]) else SHORT[i] for i in ids])}: {fix}" for fix, ids in steps.items()]
-    return [MODE_FIX, *todo] if general else todo or [f"{THE_DASHBOARD} says what to do about each failed check."]
+    todo = [MODE_FIX, *todo] if general else todo or [f"{THE_DASHBOARD} says what to do about each failed check."]
+    return [*new, *todo] if new and not ours and not general else [*todo, *new]
 
 
 def _refused(f: Facts, said: Said, kind: str, use: list[str], lacks: str, then: str, v2: bool) -> Why:
@@ -1279,8 +1297,10 @@ class Watcher:
         return runs
 
     def steams(self) -> list[str]:
-        """The numbers of the games that Steam started since this watcher began, and that run by its log. Not those of Steam in a Flatpak, which makes no units."""
-        return [s.app for p, (_, log) in self.steam.items() if not in_flatpak(p, self.home) for s in log.running.values() if s.launched and not s.setup and self.turns.get(id(s), (0, s))[0] >= 1]
+        """The numbers of the games that Steam started since this watcher began, and that run by its log. Not those of Steam in a Flatpak, which makes no units, and
+        none whose launch options leave out Steam's own program, which makes the unit."""
+        return [s.app for p, (_, log) in self.steam.items() if not in_flatpak(p, self.home) for s in log.running.values()
+                if s.by_steam and not s.setup and self.turns.get(id(s), (0, s))[0] >= 1]
 
     def _hand_over(self) -> None:
         now = time.monotonic()
@@ -1368,6 +1388,9 @@ def watch(home: Path, ended=start_check, sleep=time.sleep, turns: int | None = N
         for app in programs.look(w.wrote):
             w.forget(app)
         if (known := programs.names_known(w.steams())) is not None and known != names:
+            if there := [app for app in w.steams() if not known and gamelogs.unit_runs(f"app-steam-app{app}-*.scope")]:         # the journal is silent, and Steam didn't change
+                programs.named.update(there)
+                known = True
             names = known
             names_are_known(home, known)
         turns = None if turns is None else turns - 1
@@ -1428,10 +1451,10 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
     entries = game_entries() if entries is None else entries
     late.clear()
     f, w, p = look_into(s, home, entries, asked, mine)
-    if f.blind == gamelogs.NOT_READ or late and not w.save:      # what came too late can hold the reason: the kernel's lines say that the memory was full
+    if f.blind == gamelogs.NOT_READ or late and w.cause not in ("memory", "desktop", "graphics", "refused"):      # what came too late can hold the reason: the kernel's lines say that the memory was full
         sleep(JOURNAL_AGAIN)
         f, w, p = look_into(s, home, entries, run, mine)
-    while w.cause == "graphics" and f.graphics.state == "open" and 0 <= time.time() - f.graphics.at < graphics.LAST_WORD:
+    while w.cause in ("graphics", "desktop") and f.graphics and f.graphics.state == "open" and 0 <= time.time() - f.graphics.at < graphics.LAST_WORD:
         sleep(graphics.SETTLE)                                   # the driver may still be restarting the card, and "restart the PC" must be right when it is said
         if started_again():
             print(STARTED_AGAIN)
@@ -1447,9 +1470,8 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
     crashes = f"{s.launcher}-{s.app}-crash-" if often and w.cause == "crash" else ""          # ... and as for a program, the third day's notice about its crashes is the last one for a while
     was = [(at, what) for at, what in told_lately(lately, whyprogram.DAYS) if crashes and what.startswith(crashes)]
     over = any(what == f"{crashes}last" for _, what in was)
-    room = LONGEST_BODY - len(p.summary) - len(whyprogram.LAST_TIME) >= 40                    # for that sentence, the time after a wait, and "Click to see more."
-    if crashes and w.notify and room and not over and len({time.localtime(at)[:3] for at, _ in [*was, (time.time(), "")]}) >= whyprogram.ON_DAYS:
-        p.summary = f"{p.summary} {whyprogram.LAST_TIME}"
+    if crashes and w.notify and not over and len({time.localtime(at)[:3] for at, _ in [*was, (time.time(), "")]}) >= whyprogram.ON_DAYS:
+        p.summary = says_it_is_the_last(p.summary)
     print(problems.as_text(p), flush=True)                       # the user's journal keeps it too; at once, because the notice waits for a click
     try:
         problems.save(p, problems.user_dir(home), sync=True)     # whatever ended the game can take the whole PC with it a moment later
@@ -1471,19 +1493,24 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
                     _note(lately, x)
             else:
                 tell_or_keep(home, p, lambda: not started_again() and f"start-{name}" not in _lately(lately), note=seen,      # a second check, about a crash that was written down late, can have told it meanwhile
-                             card=(f.graphics.at, f.graphics.last, "game") if w.cause == "graphics" else None, name=name)
+                             card=(f.graphics.at, f.graphics.last, "game" if w.cause == "graphics" else "desktop") if f.graphics and w.cause in ("graphics", "desktop") else None, name=name)
     return 0
 
 
 def tell_or_keep(home: Path, p: Problem, still=lambda: True, earlier: bool = False, note: list[str] = (), card: tuple[float, float, str] | None = None, name: str = "") -> None:
     """The notice about a report. It can wait for hours behind a program that fills the screen. If the session ends meanwhile, the file about it is left, and the next login tells it (kept). NOTE: what counts as told
-    once it is on the screen (told_lately). CARD: ... and which stop of the graphics card (graphics.note). NAME: the check of the game's start. The file holds all of that."""
+    once it is on the screen (told_lately). CARD: ... and which stop of the graphics card (graphics.note). NAME: the check of the game's start. The file holds all of that, and which look wrote it."""
     mark = _kept_in(home) / p.id
+    text = "".join(f"{x}\n" for x in [*([f"check {name}"] if name else []), *([f"card {card[0]} {card[1]} {card[2]}"] if card else []), *note, f"look {time.time_ns()}"])
     with contextlib.suppress(OSError):
         mark.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         mark.touch(mode=0o600)
-        mark.write_text("".join(f"{x}\n" for x in ([f"check {name}"] if name else []) + ([f"card {card[0]} {card[1]} {card[2]}"] if card else []) + list(note)), "utf-8")
+        file = mark.open("w", encoding="utf-8")                  # open and locked for as long as this program runs: that's how a login knows a notice of its own session (kept)
+        file.write(text)
+        file.flush()
+        os.fdatasync(file.fileno())                              # the folder's sync saves the name alone: after a reset the file would be there, and empty
         problems.sync_folder(mark.parent)
+        fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
     def done() -> None:
         with contextlib.suppress(OSError):
@@ -1491,7 +1518,10 @@ def tell_or_keep(home: Path, p: Problem, still=lambda: True, earlier: bool = Fal
             problems.sync_folder(mark.parent)
 
     def news() -> bool:
-        return still() or done() or False
+        with contextlib.suppress(OSError):
+            if mark.read_text("utf-8") not in ("", text):
+                return False                                     # this end of the game was looked at once more, because its crash was written down late: that has a notice of its own
+        return notices_on(home) and still() or done() or False
 
     def sent() -> None:
         for x in note:
@@ -1508,16 +1538,28 @@ def _kept_in(home: Path) -> Path:
 def _left(file: Path) -> tuple[list[str], str, tuple[float, float, str] | None]:
     """What tell_or_keep wrote there: NOTE, NAME and CARD."""
     lines = [x for x in gamelogs.tail(file) if x]
-    card = next((m for m in map(re.compile(r"card ([0-9.]{1,20}) ([0-9.]{1,20}) (game|program)").fullmatch, lines) if m), None)
+    card = next((m for m in map(re.compile(r"card ([0-9.]{1,20}) ([0-9.]{1,20}) (game|program|desktop)").fullmatch, lines) if m), None)
     name = next((m[1] for m in map(re.compile(rf"check ({INSTANCE.pattern})").fullmatch, lines) if m), "")
-    return [x for x in lines if not x.startswith(("card ", "check "))], name, (float(card[1]), float(card[2]), card[3]) if card else None
+    return [x for x in lines if not x.startswith(("look ", "card ", "check "))], name, (float(card[1]), float(card[2]), card[3]) if card else None
+
+
+def _waits_now(file: Path) -> bool:
+    """Is that a notice of this session, whose program still runs?"""
+    try:
+        with file.open("rb") as f:
+            fcntl.flock(f, fcntl.LOCK_SH | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return True
+    except OSError:
+        pass
+    return False
 
 
 def kept(home: Path, tell=tell_or_keep) -> int:
     """`tgos why --check waiting-TIME`, once per login: the newest notice that nobody saw because the session ended first, if it is news. The page Problems has the others."""
     from .dashboard import notice, sources
     try:
-        files = {x.name: x for x in list(_kept_in(home).iterdir())[:1000]}
+        files = {x.name: x for x in list(_kept_in(home).iterdir())[:1000] if not _waits_now(x)}
     except OSError:
         files = {}
     here = sources.local_boot_id() or ""
@@ -1527,6 +1569,8 @@ def kept(home: Path, tell=tell_or_keep) -> int:
             return False
         if p.boot_id and here and p.boot_id != here and RESTARTS.search(p.summary):
             return False                                         # it says to restart the PC, or to set something up that needs a restart: that has been done
+        if any(x in p.summary for x in (whyprogram.STAYS_AWAY, whyprogram.KEEP_RUNNING)):
+            return False                                         # about the taskbar: this session has a new one, and the programs of the last one are closed
         m = INSTANCE.fullmatch(name)
         return not m or not any((x.launcher, x.app) == (m[1], m[2]) and x.launched and x.start >= int(m[3]) + 1 for log in read_logs(home) for x in log)          # the game was started again since
     found = sorted((p for p in problems.read_folder(problems.user_dir(home), os.getuid())[0] if p.id in files), key=lambda p: p.time, reverse=True) if files and notices_on(home) else []
@@ -1540,6 +1584,13 @@ def kept(home: Path, tell=tell_or_keep) -> int:
     else:
         tell(home, newest, lambda: news(newest, name), earlier=True, note=note, card=card, name=name)
     return 0
+
+
+def says_it_is_the_last(summary: str) -> str:
+    """The text of a notice with the sentence that no more like it comes for a while. Where there isn't room for that, it takes the place of the one about closing the game: whoever reads this for the third day knows it."""
+    fits = lambda text: len(text) + len(whyprogram.LAST_TIME) + AROUND_A_TEXT <= LONGEST_BODY  # noqa: E731
+    short = JUST_CLOSING.sub(lambda m: " Start" if m[1] else "", summary)
+    return next((f"{x} {whyprogram.LAST_TIME}" for x in (summary, short) if fits(x)), summary)
 
 
 def _long_ago(s: Session) -> bool:
@@ -1568,9 +1619,12 @@ def by_its_unit(s: Session, run=gamelogs.run_bounded) -> None:
     s.launched = s.launched or abs(x.start - s.start) <= gamelogs.BEFORE + 1
 
 
-def tells_the_card(card: graphics.Stop, ended: list[Session], running: list[Session], gone=gamelogs.unit_gone) -> bool:
-    """Does a game run that this stop of the card can have hit? Then the watcher tells it (Card). The log of a launcher that died, or that writes the end in a new form, has a start without an end for ever."""
+def tells_the_card(card: graphics.Stop, ended: list[Session], running: list[Session], gone=gamelogs.unit_gone, told=()) -> bool:
+    """Does a game run that this stop of the card can have hit? Then the watcher tells it (Card), but of those that ended well only the first of each start (TOLD: graphics.told). The log of a launcher that died, or that
+    writes the end in a new form, has a start without an end for ever."""
     for s in running:
+        if card.fine and any(where == "game" and s.start <= at < card.at - 1 for at, _, where in told):
+            continue
         if s.launched and not s.setup and gamelogs.since_the_pc_started(s.start) and not any(same_game(x, s) and later(x, s) for x in ended) \
                 and graphics.touches(card, set() if s.flatpak else s.pids) is not False:
             if s.launcher != "steam" or s.flatpak or not gone(f"app-steam-app{s.app}-*.scope"):
@@ -1630,13 +1684,14 @@ def check_card(m: re.Match, home: Path, entries: list[dict] | None, tell=None, r
             nonlocal waits
             with contextlib.suppress(OSError):
                 if waits and any(waits.iterdir()):
-                    start_check(f"waiting-{int(time.time())}")
+                    start_check(f"waiting-{m[5]}")
             waits = None
 
         def first(p: Problem, on_sent=None) -> None:
-            """This notice stands for each that was left over about the same stop."""
+            """This notice stands for each that was left over about the same stop, also for one about a game that lost its window, because the desktop went with the card."""
+            at = problems.seconds(p.time)
             for file in list(waits.iterdir())[:1000] if waits.is_dir() else []:
-                if (card := _left(file)[2]) and card[0] - 1 <= problems.seconds(p.time) <= card[1] + 1:
+                if (card := _left(file)[2]) and card[0] - 1 <= at <= card[1] + 1:
                     file.unlink(missing_ok=True)
             then()
             show(p, on_sent)
@@ -1685,7 +1740,10 @@ def _tell_card(p: Problem, on_sent=None, urgent: bool = True, still=lambda: True
     def late() -> str:
         now = time.time()                                        # when it is shown: the PC can have slept since
         day = "" if time.localtime(at)[:3] == time.localtime(now)[:3] else "yesterday " if 0 <= now - at < OLD_NEWS else f"on {notice.on_the_clock(at, day_only=True)} "
-        return _body(p, f"That was {day}at {graphics.clock(at)}. ")
+        own, when = f"That was at {graphics.clock(at)}", f"That was {day}at {graphics.clock(at)}"
+        if p.summary.startswith(("That was on ", own)):          # it says so itself
+            return _body(replace(p, summary=p.summary.replace(own, when, 1)))
+        return _body(p, f"{when}. ")
     what = notice.LoginNotice(p.title, late() if earlier and at else _body(p), page="problems", on_screen=ON_SCREEN, urgent=urgent, late=late if at else None)
     for attempt in range(notice.TRIES):
         if (attempt and not still()) or notice.show(what, on_open=open_page, on_sent=on_sent, still=still, since=since, on_seen=on_seen):

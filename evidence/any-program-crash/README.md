@@ -1,4 +1,4 @@
-# Any program that crashes, and launchers that change their logs (E-810 to E-817)
+# Any program that crashes, and launchers that change their logs (E-810 to E-818)
 
 Levels: UNIT and VIRTUAL; the thirty days are PHYSICAL (read only). No notice of it was seen on a real PC yet **[UNTESTED]**.
 For version 0.9. Decisions: [D-405](../../docs/decisions.md#d-405) (the notice), [D-406](../../docs/decisions.md#d-406) (changed logs), [D-407](../../docs/decisions.md#d-407) (the weekly check).
@@ -142,6 +142,29 @@ The cases of E-814 that were left. Each has a test that fails on the code before
 
 Three reviewers tried to break these repairs, and three others tried to refute what they found: 21 finds, and all 21 held (1 high, 6 medium, 14 low). The worst: a game that crashed after more than two minutes with a full graphics card
 got no notice at all any more. All 21 are repaired.
+
+## A review of the second round (E-818, UNIT)
+
+Five reviewers ran the code of E-815 and E-817 beside the code before it, each with cases of their own, and five others tried to refute each find and every repair that was proposed for it. All held: 27 different faults that a player could meet (2 medium, 25 low), and 31 planted faults that no test noticed.
+All of them are repaired, and 87 of the 124 cases in `tests/test_why_review.py` fail on the code that was reviewed. The planted faults have cases in `tests/test_why_limits.py`. The faults that mattered most:
+
+- A game that crashes whenever it is closed was to be told on three days and then not for two weeks. With gamescope around it, Wine's server or Easy Anti-Cheat the text had no room for the sentence that says so, and the notice came every evening for good. That sentence now takes the place of the one about closing.
+- `tgos why firefox` said that only a part of Firefox had crashed, because Firefox's own window about the crash keeps its unit for as long as it is open.
+- After its last notice a program stayed silent also when the graphics card hadn't come back, the disk was full or the memory was full. These are told now: there is something to do.
+- The desktop crashed and its record was written down after the game had been looked at: no notice at all. Now the game is looked at once more.
+- The graphics card stopped, stayed away and took the desktop and the game with it. The notice said "just start the game again". Now it says to restart the PC.
+- At the next login there were two messages about that evening, the card's own and the one about the game that was left over. Now there is one.
+- A notice about the taskbar that was left over told the person to log out and in again, which they had just done.
+- A stop of the graphics card behind a locked screen was shown to nobody and counted as told. It now waits until the screen is unlocked.
+- A program that crashed in the first seconds after the login could be told twice on a PC with a slow disk. A lock on the file of a notice now says whether its program still runs, whatever the clock does.
+
+For the notices that are kept, a simulator played whole evenings with one clock: it runs the real watcher, the checks and the notices as separate programs, with stand-ins for the journal, Steam's log and the desktop.
+In 800 random evenings with crashes, stops of the card, locked screens, logouts and restarts, no program ended with an error and no crash was told twice. The simulator is not in the repository, and a real desktop is no part of it.
+
+The refuters found more in the repairs than in the finds: one as proposed would have stopped the check with an error when two processes of a game crashed inside gamescope, one brought back a second notice about the desktop, and one gave a Steam game whose log has no command the advice for another launcher. None of the three is in the code, and each has a case.
+
+One more came from the search for edge cases: Epic's launcher can ask for something that TGOS has no check for. The report then said that the PC isn't fully set up and to restart it, above a list in which each check had passed.
+It now says that TGOS doesn't check that yet, and sends the person to the Updates page and to Epic's support. A requirement that TGOS does know keeps its steps beside it.
 
 ## An attack on the notices (E-817, UNIT)
 

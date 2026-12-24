@@ -592,6 +592,7 @@ def test_of_several_notices_that_wait_only_the_last_one_is_shown(firefox, monkey
     waiting = []
     monkeypatch.setattr(W, "_tell_card", lambda p, sent=None, urgent=True, still=None, on_seen=None: waiting.append((p.title, still)))
     firefox.menu("discord", "Discord", "usr/applications")
+    monkeypatch.setattr(X.time, "time", lambda: NOW + 5)
     X.check(X.INSTANCE.fullmatch(f"program-{int(NOW)}-{int(NOW + 2)}"), firefox.home, None, journalctl(dump()), systemd(), lambda _: None)
     assert [still() for _, still in waiting] == [True]
     monkeypatch.setattr(X.time, "time", lambda: NOW + 100)

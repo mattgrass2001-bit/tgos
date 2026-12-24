@@ -248,11 +248,11 @@ def read_all(home: Path, env=os.environ, system: Path = SYSTEM_DIR, root: int = 
     now = utc(time.time() + AHEAD)
     behind = sum(p.time > now >= utc(p.written) for p in theirs) > 1        # the clock is wrong now, as with an empty battery, and not the reports
 
-    def order(p: Problem) -> tuple[str, str]:
+    def order(p: Problem) -> tuple[str, ...]:
         """By its time. One from a day when the clock was years ahead would be the newest for years: it stands where its file was written, or last if that was no better."""
         if behind:
             return p.time, p.id
-        return next((at for at in (p.time, utc(p.written)) if at <= now), ""), p.id
+        return next((at for at in (p.time, utc(p.written)) if at <= now), ""), p.time, p.id
     return sorted(mine + theirs, key=order, reverse=True), bad + more
 
 

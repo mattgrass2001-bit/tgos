@@ -335,7 +335,7 @@ def crashed(r: Record, home: Path, ask=subprocess.run) -> tuple[Crashed | None, 
     if was_started_by(r, app):
         if is_java(r) and (r.pid == first or not runs and not OF_PLAYER.match(r.exe)):       # a game in Java that the menu starts itself. A launcher goes on, or it was set to close and had fetched the game's Java
             return Crashed(r, app.called, app), ""
-        launcher = app.installed or gamelogs.EPIC_ITSELF.search(f"{app.id} {app.name}") or is_a_launcher(r, app, runs)
+        launcher = app.installed or r.unit.startswith("app-flatpak-") or gamelogs.EPIC_ITSELF.search(f"{app.id} {app.name}") or is_a_launcher(r, app, runs)
         return Crashed(r, (GAME if is_java(r) else own) if launcher else app.called, app, app.called if launcher else ""), ""
     if PART.match(r.comm) or PART.match(name_of(r)):
         return None, GOES_ON if runs else A_PART
@@ -483,6 +483,7 @@ def around(all_: list[Crashed], home: Path, run=gamelogs.run_bounded, calls: str
 CLOSED = " crashed while closing"
 LIKELY = "That's most likely why it crashed."
 CLOSING = "If you were just closing it, nothing's wrong."
+WITH_A_STEP = "graphics", "disk", "memory"      # causes that ask for something else than the last notice about a program did: they are told after it too
 LAST_TIME = "For the next two weeks, crashes like this only show up under Problems."          # DAYS
 TIMES = {2: "second", 3: "third", 4: "fourth", 5: "fifth"}
 
@@ -701,6 +702,10 @@ def together(rows: list[Record], home: Path, ask=subprocess.run, sleep=time.slee
         if not rows:
             break
         sleep(GOING[0])
+    for x in [x for x in out if x.by and x.record.comm.startswith("gamescope")]:           # of it and the game in it, the one that went first took the other with it
+        for y in [y for y in out if y is not x and y.by and y.record.unit == x.record.unit and abs(y.record.at - x.record.at) <= gamelogs.TOOK_IT]:
+            if x in out and y in out:
+                out.remove(y if x.record.at <= y.record.at else x)
     order = list(DESKTOP)
     out.sort(key=lambda x: (order.index(x.desktop) if x.desktop else len(order), x.record.at))
     if out and out[0].desktop == "plasmashell" and any(not x.desktop for x in out):      # it takes no other program with it
@@ -777,7 +782,10 @@ def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subp
             print(f'"{gamelogs.quoted(name_of(r) or r.comm, 60)}" crashed as a part of a game: the game\'s own report says it.')
     # The desktop's own program that took all of these with it, if its record was written before theirs: that was told then, and now the report also names them.
     desk = next((d for d in found[0] if mine and int(d.written) < first and d.comm in gamelogs.DRAWS and d.unit == DESKTOP[d.comm] and all(-2 <= r.at - d.at <= 5 for r in mine)), None)
-    all_ = together([*mine, desk] if desk else mine, home, ask, sleep, run=run, known=known)
+    before = [r for r in found[0] if desk and int(r.written) < first and -2 <= r.at - desk.at <= 5 and (r is desk or of_a_game(r, ended + running) is None)]          # ... beside those that it named
+    all_ = together([*mine, *before], home, ask, sleep, run=run, known=known)
+    told = lambda x: any(x.record is r for r in before)  # noqa: E731
+    all_ = all_ if all_ and all_[0].desktop else [x for x in all_ if not told(x)]                # the desktop's own had been ended from outside, so it took nothing with it
     if not all_:
         print("Nothing to tell.")
         return 0
@@ -785,9 +793,13 @@ def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subp
     if lead.desktop in gamelogs.DRAWS:                       # a game that went with it is told as that. Its end can be written down late, or only by systemd, if Steam went too
         until = lead.record.at + gamelogs.WITH_THE_DESKTOP + 2 * whygame.STEP
         for turn in range(OPEN // GOING[0]):
-            if any(s.end is not None and lead.record.at - gamelogs.BEFORE <= s.end <= lead.record.at + gamelogs.WITH_THE_DESKTOP
-                   for s in ended + gamelogs.unwritten(home, lead.record.at - graphics.DAY, time.time() + 1, run)):
+            went = [s for s in ended + gamelogs.unwritten(home, lead.record.at - graphics.DAY, time.time() + 1, run)
+                    if s.end is not None and lead.record.at - gamelogs.BEFORE <= s.end <= lead.record.at + gamelogs.WITH_THE_DESKTOP]
+            if went:
                 print("A part of the desktop crashed, and a game ended with it: the game's own report says it.")
+                for s in went:
+                    if not s.by_system and lead.record.written > s.end + whygame.SETTLE - whygame.STEP and (name := whygame.instance(s)):       # it was looked at before this record was there
+                        whygame.check(name, home, tell=tell and (lambda p, *_: tell(p, lambda: None)), run=run, sleep=sleep)
                 return 0
             if not running or turn + 1 >= GOING[1] and time.time() >= until:
                 break
@@ -818,25 +830,25 @@ def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subp
             whygame._note(path, f"report-{name} {p.id}")
     except (OSError, ValueError) as exc:
         print(f"tgos why: the report couldn't be saved: {exc}", file=sys.stderr)
-    if leaving or a.closed_for_memory or not whygame.notices_on(home) or cause == "graphics" and (a.card_told or whygame.tells_the_card(a.card, ended, running, lambda u: gamelogs.unit_gone(u, ask))):
+    if leaving or a.closed_for_memory or not whygame.notices_on(home) or cause == "graphics" and (a.card_told or whygame.tells_the_card(a.card, ended, running, lambda u: gamelogs.unit_gone(u, ask), graphics.told(home))):
         return 0
-    if lead.record is desk or cause == "graphics" and any(s.end >= a.card.at - 1 and whygame.look_into(s, home, whygame.game_entries(), run, ended)[1].cause == "graphics" for s in ended[-3:]):
-        print(f"No notice: {'the crash of the desktop was looked at before' if lead.record is desk else 'a game ended with the graphics card too, and its own report says it'}.")
+    if told(lead) or cause == "graphics" and any(s.end >= a.card.at - 1 and whygame.look_into(s, home, whygame.game_entries(), run, ended)[1].cause == "graphics" for s in ended[-3:]):
+        print(f"No notice: {'the crash of the desktop was looked at before' if told(lead) else 'a game ended with the graphics card too, and its own report says it'}.")
         return 0
     today = [(at, what) for at, what in was if now - at < graphics.DAY]
     per = Counter(what for _, what in today)
-    fresh = [x.key for x in all_ if x.mark not in twice and f"last-{x.mark}" not in over and per[x.key] < A_DAY and not any(what == x.key and now - at < AGAIN for at, what in today)]
+    fresh = [x.key for x in all_ if x.mark not in twice and (cause in WITH_A_STEP or f"last-{x.mark}" not in over) and per[x.key] < A_DAY and not any(what == x.key and now - at < AGAIN for at, what in today)]
     if not fresh or sum(what == "program" and now - at < MANY_SECONDS for at, what in today) >= AT_ONCE:
         print("Such a crash was told not long ago, so there's no notice this time.")
         return 0
     for what in ("program", *(f"start-{x}" for x in starts if x)):           # noted first: the next crash can come while this notice waits for a game to end
         whygame._note(path, what)
     seen = [*(x.key for x in all_), *([f"last-{lead.mark}"] if LAST_TIME in p.summary else [])]         # ... and these when it is on the screen: a notice that nobody saw makes no program fall silent
-    mine_ = [at for at, what in whygame.told_lately(path) if what == "program"][-1:]
+    mine_ = [at for at, what in whygame.told_lately(path, DAYS) if what == "program"][-1:]
 
     def still() -> bool:
         """Of several notices that wait behind a full screen the last one is shown, and none after an hour, but for the time in which nobody sat there: the page Problems has them all."""
-        return time.time() - now - notice.away[0] < STALE and [at for at, what in whygame.told_lately(path) if what == "program"][-1:] == mine_
+        return time.time() - now - notice.away[0] < STALE and [at for at, what in whygame.told_lately(path, DAYS) if what == "program"][-1:] == mine_
     card = lambda: a.card and graphics.note(home, a.card, "program")  # noqa: E731
     if tell:
         tell(p, card)
@@ -945,15 +957,23 @@ def unseen(run=gamelogs.run_bounded) -> str:
     return gamelogs.NOT_READ if found is None else gamelogs.TOO_MANY if not found[1] else "" if found[0] else gamelogs.blind_spot(time.time(), run)
 
 
+PAGES = 4 * gamelogs.JOURNAL_RECORDS       # lines about the units of a program that has one for each page: enough to find one that was there before the crash
+
+
 def went_on(x: Crashed, home: Path, run=gamelogs.run_bounded) -> bool:
     """Did the rest of this program go on after the crash, until it was closed later? Asked when its unit has ended: systemd wrote down when that was. Not if a report says that the program crashed: what it leaves
     behind can keep its unit for long."""
     r = x.record
+    m = UNIT.fullmatch(r.unit)
+    pages = f"app-flatpak-{m['flatpak']}-" if m and m["flatpak"] and pages_apart(gamelogs.unescaped(m["flatpak"]), home) else ""          # it has a unit for each page, and the crashed one's ended with it
     try:
-        got = run(["journalctl", "--quiet", "--no-pager", "--lines=+1", "--output=json", f"--output-fields={gamelogs.UNIT_FIELDS}", f"--since=@{int(r.at)}", f"--until=@{int(time.time()) + 1}", f"_UID={os.getuid()}",
-                   f"USER_UNIT={r.unit}", gamelogs.UNIT_STARTED, gamelogs.UNIT_USED])        # the first line decides: a program that the login starts has the same unit at the next one
-        line = json.loads(got.stdout.splitlines()[0])
-        if f"MESSAGE_ID={line['MESSAGE_ID']}" != gamelogs.UNIT_USED or int(line["__REALTIME_TIMESTAMP"]) / 1e6 <= r.written + SETTLE + GOING[0] * GOING[1]:
+        got = run(["journalctl", "--quiet", "--no-pager", f"--lines=+{PAGES if pages else 1}", "--output=json", f"--output-fields={gamelogs.UNIT_FIELDS}", f"--since=@{int(r.at)}", f"--until=@{int(time.time()) + 1}",
+                   *([f"--grep={re.escape(pages)}"] if pages else []), f"_UID={os.getuid()}", *([] if pages else [f"USER_UNIT={r.unit}"]), gamelogs.UNIT_STARTED, gamelogs.UNIT_USED])
+        firsts = {}                                          # of each unit the first line decides: one that ends there had begun before the crash. A program that the login starts has the same unit at the next one
+        for line in map(json.loads, got.stdout.splitlines()):
+            if line["USER_UNIT"] == r.unit or pages and line["USER_UNIT"].startswith(pages):
+                firsts.setdefault(line["USER_UNIT"], line)
+        if not any(f"MESSAGE_ID={x['MESSAGE_ID']}" == gamelogs.UNIT_USED and int(x["__REALTIME_TIMESTAMP"]) / 1e6 > r.written + SETTLE + GOING[0] * GOING[1] for x in firsts.values()):
             return False
     except (OSError, ValueError, KeyError, IndexError, TypeError, RecursionError, subprocess.SubprocessError):
         return False
@@ -981,7 +1001,7 @@ def last(home: Path, want: str = "", since: float = 0.0, run=gamelogs.run_bounde
         words = [name_of(r), *([c.name, c.app.id if c.app else ""] if c else [x.name for x in [app_of(r.unit, home)] if x])]
         if want and not any(_matches("".join(_words(want)), k) for k in words if k):
             continue
-        if c and not (c.desktop or c.by or gamelogs.STEAM_UNIT.fullmatch(r.unit)) and went_on(c, home, run):
+        if c and not (c.desktop or c.by or gamelogs.STEAM_UNIT.fullmatch(r.unit) or name_of(r).lower().startswith(OWN_WINDOW)) and went_on(c, home, run):          # their own window kept the unit, and PART knows their pages
             c, why = None, GOES_ON
         if c:
             near = [x for x in rows if abs(x.written - r.written) <= SETTLE]

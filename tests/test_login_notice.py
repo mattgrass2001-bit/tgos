@@ -387,12 +387,13 @@ def test_when_a_notice_waits(looks, waits):
 
 
 @pytest.mark.parametrize("which", ["locked", "away"])
-def test_a_notice_waits_while_nobody_sees_the_desktop(which):
-    """The screen is locked, or somebody else's session is in front. A notice of a minute would run out there."""
+@pytest.mark.parametrize("urgent", [False, True])
+def test_a_notice_waits_while_nobody_sees_the_desktop(which, urgent):
+    """The screen is locked, or somebody else's session is in front. A notice of a minute would run out there. An urgent one comes over a full screen, but a lock screen hides it too."""
     gi, slept = held()
     setattr(gi[1].bus, which, [True] * 30)
     told = []
-    assert notice.show(notice.LoginNotice("t", "b"), gi, on_sent=lambda: told.append(len(slept)), sleep=slept.append) and told == [31]
+    assert notice.show(notice.LoginNotice("t", "b", urgent=urgent), gi, on_sent=lambda: told.append(len(slept)), sleep=slept.append) and told == [31]
 
 
 @pytest.mark.parametrize("owners, after, on_screen, times", [
