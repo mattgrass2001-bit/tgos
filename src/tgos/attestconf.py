@@ -60,8 +60,12 @@ def parse(text: str, path: str = str(PATH)) -> AttestationConf:
         if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
             value = value[1:-1]
         if key == "VERIFIER_URL":
-            u = urlparse(value)
-            if u.scheme not in ("http", "https") or not u.netloc:
+            try:
+                u = urlparse(value)
+                usable = u.scheme in ("http", "https") and u.netloc
+            except ValueError:                # as for http://[bad
+                usable = False
+            if not usable:
                 conf.problems.append(f"{path}:{n}: VERIFIER_URL must be an http(s) URL")
             else:
                 conf.verifier_url = value

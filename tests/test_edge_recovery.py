@@ -311,6 +311,33 @@ def test_a_power_cut_that_damages_the_running_version_is_counted_from_the_next_s
     assert said[-1] == "healthy" and len(said) <= 6 and pc.booted == "A"
 
 
+@pytest.mark.parametrize("cuts", [1, 2, 3])
+def test_the_way_back_is_listed_and_told_also_when_its_first_starts_are_cut_short(cuts):
+    """E-760: greenboot went back by itself, and the person pressed the reset button before that start was done. greenboot says only in that one start that
+    it went back: the version was never listed, the next daily update loaded it again, and its starts failed once more."""
+    writes = 0
+    while True:
+        pc = after_update("fails")
+        while pc.start() != "back":
+            pass
+        cut, told = 0, []
+        for _ in range(cuts):                                                      # the power goes before the same write in each of these starts
+            pc.writes_left = writes
+            try:
+                pc.start()
+            except PowerLoss:
+                cut += 1
+            told += pc.told
+        pc.writes_left = None
+        if not cut:
+            break
+        assert pc.start() == "healthy" and pc.booted == "A" and [e["digest"] for e in pc.listed] == [digest("N")], (writes, pc.listed)
+        told += pc.told
+        assert {"went_back", "count_ended"} & set(told) and [pc.start(), pc.told] == ["healthy", ["none"]], (writes, told)           # told, and not for ever
+        writes += 1
+    assert writes >= 6
+
+
 def test_an_older_version_chosen_while_the_way_back_is_pending_stays():
     """The update has stopped twice, and the person takes the previous version in the boot menu. It is the next start from then on, and the
     update is not listed, because a choice in the menu says nothing about it (D-036)."""

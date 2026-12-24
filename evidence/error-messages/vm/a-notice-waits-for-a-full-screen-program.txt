@@ -1,0 +1,18 @@
+a-notice-waits-for-a-full-screen-program: cases 12.1, D-386. VIRTUAL. 2026-12-24 12:08:24Z, seed 1798113411, f7ab9aed5ca512ce57b09c54aa6f178d54066d1e, as installed
+the PC runs sha256:0183c32cabad93ab3c9ff2700757c646b10054b3151da2fafdbfc60d3e6aa698: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-gf3110c4 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: the login's own two programs found nothing to tell and have ended
++++ ok: nothing has been told in this start
++++ ok: a window fills the screen, 720 of 800 lines and more, and the desktop holds ordinary messages back: b true
+picture: a-full-screen-program-and-two-messages-due.png
++++ ok: both programs wait: active active
++++ ok: for half a minute nothing is sent and nothing is on the screen but the window: [], 0 points
++++ ok: and nothing is noted as told: 0
+picture: the-full-screen-program-has-ended.png
++++ ok: 0 s after the window has gone there is a message on the screen, 720 points high, and then there are 375 points
++++ ok: each was sent once: ['TGOS was updated to 0.0.2', 'This PC crashed and had to restart']
++++ ok: and both are noted as told: ['system-crash-20261224T120030Z', '1']
+picture: one-message-has-left-the-screen.png
++++ ok: one leaves the screen after about a minute (63 s), and the one about the crash stays: 375 points, then 196
++++ ok: tgos status: exit 3
+RESULT: PASS (12 checks passed, 0 failed)

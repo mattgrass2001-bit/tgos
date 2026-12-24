@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..evidence import strict_json_loads
+from ..mode import LOST, OTHER, REFUSED, STAYS, UNSURE
 
 STATUS_UNIT = "tgos-status.service"
 ATTEST_UNIT = "tgos-attest.service"
@@ -48,7 +49,7 @@ class Outcome:
     status: dict | None = None          # parsed `tgos status --json` (pkexec path)
     reload_snapshot: bool = False       # re-read /run/tgos/status.json
     details: list[str] = field(default_factory=list)
-    why: str = ""                       # of a failure that has a plain reason: "cancelled" | "not here" | "password" | "blocked" | "armed"
+    why: str = ""                       # of a failure that has a plain reason: "cancelled" | "not here" | "password" | "blocked" | "armed" | "lost"
 
 
 def unit_installed(name: str, dirs=UNIT_DIRS) -> bool:
@@ -200,10 +201,6 @@ def interpret_attest(res: CommandResult, run_record: dict | None = None) -> Outc
     return Outcome(False, f"Attestation failed (exit {res.returncode}): {_tail(res.stderr) or 'no result'}")
 
 
-REFUSED = "the restart was refused"                            # tgos.mode: logind keeps the PC on, for example while fwupd writes firmware
-STAYS = "stays selected for the next start"                    # ... and General mode could not be taken back, or was chosen before already
-
-
 def interpret_mode(target: str, res: CommandResult) -> Outcome:
     label = "Protected Gaming Mode" if target == "protected" else "General (developer) mode"
     for check in (_spawn_failed(res), _pkexec_denied(res)):
@@ -215,5 +212,5 @@ def interpret_mode(target: str, res: CommandResult) -> Outcome:
     if re.search(r"invalid choice: '?mode'?", err) or re.search(r"unrecognized arguments.*mode", err):
         return Outcome(False, "This TGOS build has no `tgos mode` command yet, so the boot mode cannot be switched "
                               f"from here. Restart and choose the '{label}' entry in the boot menu instead.")
-    return Outcome(False, f"Switching to {label} failed (exit {res.returncode}): {_tail(err) or 'no error output'}. "
-                          "Nothing was restarted.", why="" if REFUSED not in err else "armed" if STAYS in err else "blocked")
+    return Outcome(False, f"Switching to {label} failed (exit {res.returncode}): {_tail(err).rstrip('.') or 'no error output'}. "
+                          "Nothing was restarted.", why="lost" if LOST in err else "other" if OTHER in err else "loaded" if UNSURE in err else "" if REFUSED not in err else "armed" if STAYS in err else "blocked")

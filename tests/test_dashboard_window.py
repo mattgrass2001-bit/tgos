@@ -261,7 +261,7 @@ def test_after_going_back_the_page_is_read_again_and_a_restart_offered(screen):
     s.finish(0)
     heading, body = s.dialog.said()
     assert heading == "Restart now?" and body.startswith("From the next restart on, this PC runs TGOS 0.1.8. Updates skip 0.1.9. If an update loads a newer "
-                                                         "version before you restart, that one starts instead; 0.1.8 normally stays on this PC")
+                                                         "version before you restart, that one starts instead. 0.1.8 stays on this PC too")
     assert s.dialog.answers() == {"cancel": "Later", "yes": "Restart now"} and s.ran[2:] == [upd.STATUS_COMMAND]
     s.finish(doc=DOC | {"next": NEXT, "back": BACK | {"done": True}})
     assert "Done already: 0.1.8 starts next" in s.text() and s.button("Go back") is None
@@ -579,7 +579,17 @@ def home(tmp_path, monkeypatch, app):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     monkeypatch.setattr(problems.read_all, "__defaults__", ({}, tmp_path / "root", __import__("os").geteuid()))
+    monkeypatch.setattr(problems, "SYSTEM_DIR", tmp_path / "root")
     return tmp_path
+
+
+def save(home, n=0, title="X closed", summary="Why.", kind="game_quit", boot="", **sections) -> str:
+    """A saved report, `n` seconds after the first one. `sections`: heading=lines, with "_" for a blank."""
+    from tgos import problems
+    p = problems.Problem(kind, problems.make_id("game/x" if kind == "game_quit" else "graphics", 1797397424 + n), problems.utc(1797397424 + n), title, summary,
+                         [problems.Section(k.replace("_", " "), v) for k, v in sections.items()], boot)
+    problems.save(p, problems.user_dir(home, {}))
+    return p.id
 
 
 def problems_text(s):
@@ -601,7 +611,158 @@ def test_the_page_problems_shows_the_reports_newest_first(screen, home):
     s.win.show_page("overview")
     (mine / next(p.name for p in mine.iterdir() if p.suffix == ".json")).write_text("{")
     s.win.show_page("problems")
-    assert "Couldn't be read" in problems_text(s)
+    assert "1 saved report is damaged and can't be shown. That can happen when the PC goes off while one is being saved. There's nothing for you to do." in problems_text(s)
+    text = problems_text(screen("--page", "problems", "--view", "advanced"))
+    assert "Couldn't be read | game-2026" in text and "is damaged" not in text                                     # which one, and why, for somebody who wants to know
+
+
+def test_damaged_reports_alone_are_not_nothing(screen, home):
+    from tgos import problems
+    folder = problems.user_dir(home, {})
+    folder.mkdir(parents=True)
+    for n, data in enumerate((b"", b"\xff\xfe", b'{"format": "tgos-pro')):
+        (folder / f"game-20261224T06000{n}Z-x.json").write_bytes(data)
+    text = problems_text(screen("--page", "problems"))
+    assert "3 saved reports are damaged and can't be shown." in text and "Nothing here" not in text and not re.search(r"codec|column|char 0|\.json", text)
+
+
+def test_a_folder_that_cannot_be_opened_and_a_full_disk_are_said_with_the_step(app, screen, home, monkeypatch):
+    save(home)
+    folder = home / ".local/state/tgos/problems"
+    folder.chmod(0o777)
+    text = problems_text(screen("--page", "problems"))
+    assert text.startswith("TGOS can't open the folder with your reports. In Konsole, run mv ~/.local/state/tgos ~/.local/state/tgos-old. TGOS then starts a new folder.")
+    assert "Nothing here" not in text and "X closed" not in text and "damaged" not in text and app.simple.KONSOLE_HELP[1] in text
+    folder.chmod(0o700)
+    (home / "root").mkdir()
+    (home / "root").chmod(0o777)
+    text = problems_text(screen("--page", "problems"))
+    assert text.startswith("TGOS can't open the folder with the system's reports. Report it to TGOS. | X closed") and app.simple.REPORT_HELP[1] in text and "mv " not in text
+    (home / "root").rmdir()
+    (folder / next(p.name for p in folder.iterdir() if p.suffix == ".json")).unlink()
+    monkeypatch.setattr(app.shutil, "disk_usage", lambda path: types.SimpleNamespace(free=4096 if path == home else 10**12))
+    text = problems_text(screen("--page", "problems"))
+    assert text.startswith("The disk is full, so TGOS can't save new reports. Make some room") and "Nothing here" not in text
+
+
+def test_a_stop_of_the_graphics_card_before_the_last_restart_is_over(app, screen, home, monkeypatch):
+    """The report was written while the game ran, and says "restart the PC". Days later that is done."""
+    now, before = "11111111-2222-3333-4444-555555555555", "99999999-2222-3333-4444-555555555555"
+    monkeypatch.setattr(app, "local_boot_id", lambda: now)
+    over = "This is over: the PC has been restarted since then"
+    for n, (kind, boot, said) in enumerate((("graphics", now, False), ("graphics", before, True), ("graphics", "", False), ("game_quit", before, False))):       # "": a report of a version that did not store it
+        save(home, n, "It stopped", "Save what you can, and restart the PC.", kind, boot)
+        text = problems_text(screen("--page", "problems")).partition("Earlier")[0]
+        assert (over in text) is said, (kind, boot)
+        assert not said or text.index("2026-12-16") < text.index(over) < text.index("Save what you can")
+
+
+def test_what_the_first_report_asks_for_is_explained_below_it(app, screen, home):
+    """The same words as on the Overview, and only what this report needs."""
+    from tgos.policy.checks import REMEDIATION
+    help_ = [h[1] for h in (app.simple.KONSOLE_HELP, app.simple.BLUE_HELP, app.simple.BIOS_HELP, app.simple.REPORT_HELP)]
+    save(home, 0, What_you_can_do=[f"Secure Boot is off: {REMEDIATION['secureboot']}"])
+    text = problems_text(screen("--page", "problems"))
+    assert [h in text for h in help_] == [True, True, True, False]
+    assert not any(h in problems_text(screen("--page", "problems", "--view", "advanced")) for h in help_)
+    save(home, 1, What_you_can_do=["Start it again.", "If this comes back, report it to TGOS."], Details=["What it says in Konsole."])         # nobody has to follow the closed part
+    s = screen("--page", "problems")
+    text = problems_text(s)
+    assert [h in text for h in help_] == [False, False, False, True] and text.index(help_[3]) < text.index("Earlier")
+    assert any(f'<a href="{app.upd.PROJECT}/issues">' in str(a) for w in labels(s.win.page_content["problems"]) for _n, a in w.calls)
+
+
+def test_a_report_is_copied_and_nothing_else_happens(screen, home):
+    """D-255: nothing in a report is opened or run."""
+    from tgos import problems
+    save(home, 0, "Old closed")
+    save(home, 1, "New closed", "Why <this>.", What_you_can_do=["Do & that."], Details=["12:00 a line"])
+    s = screen("--page", "problems")
+    got, ran = [], list(s.ran)
+    s.win.get_clipboard = lambda: types.SimpleNamespace(set=got.append)
+    copies = [b for b in s.win.page_content["problems"].buttons() if b.props["label"] == "Copy this report"]
+    for b in copies:
+        b.handlers["clicked"](b)
+    found = problems.read_all(home)[0]
+    assert got == [problems.as_text(p) for p in found] and "Why <this>." in got[0] and "12:00 a line" in got[0] and "Old closed" in got[1]
+    assert s.toasts == ["Copied. You can paste it into a message or a post now."] * 2 and s.ran == ran and s.dialog is None
+    assert problems_text(s).count("Read it before you post it.") == 2
+
+
+def test_the_technical_part_is_closed_and_the_steps_are_easy_to_read(screen, home):
+    from tgos import problems
+    for n in (0, 1):
+        save(home, n, What_you_can_do=["Do this."], Details=["Driver line."], Something_else=["More."])
+    box = screen("--page", "problems").win.page_content["problems"]
+    details = [w for w in labels(box) if type(w).__name__ == "Expander"]
+    assert [w.text() for w in details] == [["Details", "Driver line."]] * 2 and all(("set_expanded", (False,)) in w.calls for w in details)
+    for text in ("Do this.", "More."):
+        found = [w for w in labels(box) if type(w).__name__ == "Label" and w.text() == [text]]                       # a paragraph of its own, not the small grey line of a row, in both reports
+        assert len(found) == 2 and not [a for w in found for n, a in w.calls if n == "add_css_class"]
+    for p in (problems.user_dir(home, {})).glob("*.txt"):
+        p.unlink()
+    text = problems_text(screen("--page", "problems"))
+    assert "Saved in your own folder." in text and "is gone" not in text and "As text" not in text
+
+
+def in_view(app, s, monkeypatch):
+    """The window is on the screen, and its pages can be scrolled."""
+    monkeypatch.setattr(s.win, "get_mapped", lambda: True, raising=False)
+    for sw in s.win.pages.values():
+        sw.get_vadjustment = lambda: types.SimpleNamespace(get_value=lambda: 0.0, set_value=lambda v: None)
+
+
+def test_what_the_reader_opened_stays_open_when_the_page_is_built_again(app, screen, home, monkeypatch):
+    for n in range(3):
+        save(home, n, f"Game {n} closed", Details=["x"])
+    s = screen("--page", "problems")
+
+    def open_rows() -> list[bool]:
+        return [[a for n, a in w.calls if n == "set_expanded"][-1][0] for w in labels(s.win.page_content["problems"]) if type(w).__name__ in ("Expander", "ExpanderRow")]
+    assert open_rows() == [False] * 5                               # the technical part of the first, and two older ones with theirs
+    row = next(w for w in labels(s.win.page_content["problems"]) if type(w).__name__ == "ExpanderRow" and w.text()[0] == "Game 0 closed")
+    for is_open in (True, False):
+        row.get_expanded = lambda is_open=is_open: is_open
+        row.handlers["notify::expanded"](row, None)
+        s.win.reload()                                              # back after a minute, or a new check
+        assert open_rows() == [False, False, False, is_open, False]
+
+
+def test_a_new_report_comes_onto_the_open_page(app, screen, home, monkeypatch):
+    s = screen("--page", "problems")
+    in_view(app, s, monkeypatch)
+    (_seconds, watch), = s.watches
+    assert "Nothing here" in problems_text(s)
+    save(home, 1, "Game 1 closed")
+    assert watch() is True and "Game 1 closed" in problems_text(s) and "Nothing here" not in problems_text(s)
+    drawn = []
+    render = s.win.render_page
+    monkeypatch.setattr(s.win, "render_page", lambda name: drawn.append(name) or render(name))
+    watch()
+    assert drawn == []                                              # nothing new: the keyboard keeps its place
+    save(home, 2, "Game 2 closed")
+    s.win.is_active = lambda: True
+    s.win.on_return()                                               # back after a few seconds
+    assert drawn == ["problems"] and "Game 2 closed" in problems_text(s)
+    s.win.show_page("overview")
+    save(home, 3, "Game 3 closed")
+    watch()
+    assert drawn == ["problems"]                                    # it is read when the page comes into view
+
+
+def test_a_new_report_leaves_the_one_that_is_read_open(screen, home, app, monkeypatch):
+    """Somebody follows the steps of the report on top and tries the game again: the next report pushes it down, but doesn't close it."""
+    save(home, 1, "Game 1 closed")
+    save(home, 2, "Game 2 closed")
+    s = screen("--page", "problems")
+    in_view(app, s, monkeypatch)
+    top = set(s.win.opened)
+    assert len(top) == 1
+    seen, keep = [], s.win.keep_open
+    monkeypatch.setattr(s.win, "keep_open", lambda row, key: seen.append(key) or keep(row, key))
+    save(home, 3, "Game 3 closed")
+    s.watches[0][1]()
+    assert top < s.win.opened and top <= set(seen)                  # it is a row now, and an open one
 
 
 def test_the_page_is_not_redrawn_inside_the_stacks_own_signal(screen, home, app, monkeypatch):
@@ -620,6 +781,7 @@ def test_the_notices_about_games_can_be_switched_off_on_the_page(screen, home):
     for on in (False, True):
         (b,) = s.win.page_content["problems"].buttons()
         assert b.props["label"] == ("Turn these notices on" if on else "Turn these notices off")
+        assert ("The notices are off, also the ones about the graphics card." in problems_text(s)) is on
         b.handlers["clicked"](b)
         assert whygame.notices_on(home, {}) is on
 
@@ -971,6 +1133,89 @@ def test_what_is_wrong_with_the_list_of_games_is_said(app, screen, measured, mon
     assert "Game list problem: Game entry #1 has no id/title; ignored." in shown(games={**games, "games": [{"id": "x"}, *games["games"]]}, games_path="games.yaml")
 
 
+@pytest.mark.parametrize("steam", [False, True])
+def test_games_on_a_disk_that_sleeps_are_told_on_the_page_games(app, screen, monkeypatch, tmp_path, steam):
+    """Not between the security results, and with a button that reads them again. The notes are the real ones of read_library_in_time."""
+    import threading
+
+    import test_dashboard_simple as T
+    from tgos import games as G
+    from tgos.dashboard import sources
+    games, wake, case = T.load_games(str(REPO / "data/games/games.yaml"))[0], threading.Event(), "late"
+
+    def slow(home, steam_read):
+        if steam:
+            steam_read(G.Library(folders=["~/.steam"]))
+        if case == "broken":
+            raise PermissionError(13, "Permission denied")
+        wake.wait(5)
+
+    def with_the_note(_inp):
+        library, note = sources.read_library_in_time(str(tmp_path), seconds=0.05)
+        return T.model(T.MADE["met"], games=games, games_path="games.yaml", library=library, source_notes=[note])
+    monkeypatch.setattr(sources._games, "read_library", slow)
+    monkeypatch.setattr(app, "build_model", with_the_note)
+    for case, says in (("late", " couldn't be read in time. Their disk was probably asleep, or it isn't connected."), ("broken", " couldn't be read. In technical words: ")):
+        s = screen("--page", "games")
+        text = page(s, "games")
+        assert ("Only Steam's games are shown. The games of the other launchers" if steam else "Your games") + says in text and ("Your games on this PC" in text) is steam
+        assert not re.search("game libraries|Steam's games|launchers", page(s)), page(s)
+        again, = [b for b in s.win.page_content["games"].buttons() if b.props["label"] == "Try again"]
+        read = []
+        monkeypatch.setattr(s.win, "reload", lambda: read.append(1))
+        again.handlers["clicked"](again)
+        assert read == [1]
+        assert ("took longer than 0.05 s" if case == "late" else "PermissionError") in page(screen("--view", "advanced"))                       # there the whole note stays
+    wake.set()
+
+
+def test_while_a_check_runs_the_page_says_so(app, screen, measured, monkeypatch):
+    """"Press "Check now"" beside a grey button is a step that nobody can take."""
+    for name, age, before in ((None, 20, 'Press "Check now". It takes a few seconds.'), ("met", 4000, "Check now to see where it stands.")):
+        measured.now, measured.age = name, age
+        s = screen("--page", "overview")
+        assert before in page(s) and "Checking this PC now" not in page(s)
+        s.win.on_refresh(interactive=False)
+        assert "Checking this PC now. It takes a few seconds." in page(s) and before not in page(s)
+        s.finish(1)
+        assert before in page(s) and "Checking this PC now" not in page(s)
+        s.win.set_busy(True)                                        # with something else
+        assert before in page(s)
+
+
+def test_an_error_at_the_start_opens_a_window_that_says_so(app, screen, monkeypatch, capsys):
+    """Without it a click on the icon did nothing at all, and the program ended with 0."""
+    made, program = [], app.DashboardApp
+    monkeypatch.setattr(app.DashboardWindow, "build_simple_overview", lambda *_a: 1 / 0)
+    monkeypatch.setattr(app.Adw, "ApplicationWindow", lambda **k: made.append(Thing(**k)) or made[-1], raising=False)
+    for argv, opens in (([], 1), (["--screenshot", "x", "--view", "simple", "--pages", "overview"], 0)):
+        made.clear()
+        a = program(dash_main.parse_args(["--no-library", "--no-auto-refresh", *argv]))
+        unfinished = Thing()
+        monkeypatch.setattr(a, "get_windows", lambda: [unfinished], raising=False)
+        a.on_activate(a)
+        assert "ZeroDivisionError" in capsys.readouterr().err and a.win is None and ("destroy", ()) in unfinished.calls and len(made) == opens
+        assert (("quit", ()) in a.calls) is not bool(opens)         # nobody closes a window while pictures are taken
+        for w in made:
+            text = " | ".join(w.text())
+            assert text.startswith("The dashboard couldn't open | Restart the PC. If this comes back, report it to TGOS.") and f"{app.upd.PROJECT}/issues" in text
+            assert text.endswith("In technical words: ZeroDivisionError: division by zero") and ("present", ()) in w.calls
+        monkeypatch.setattr(app, "DashboardApp", lambda _args, a=a: a)
+        monkeypatch.setattr(a, "run", lambda _argv: 0, raising=False)
+        assert app.run(dash_main.parse_args([])) == 1
+
+
+def test_who_is_asked_to_report_something_is_told_where(app, screen, measured):
+    s = screen("--page", "overview")
+    s.win.on_refresh()
+    s.finish(1, err="x")
+    assert app.simple.REPORT in s.dialog.said()[1] and s.dialog.said()[1].endswith(app.simple.REPORT_HELP[1])
+    s.dialog.answer("ok")
+    s.win.on_refresh()
+    s.finish(126)
+    assert "issues" not in s.dialog.said()[1]
+
+
 def test_a_check_that_did_not_finish_leaves_the_right_age_and_says_what_to_do(app, screen, measured, monkeypatch):
     s = screen("--page", "overview")
     at = s.win.model.source.generated_at
@@ -1090,21 +1335,32 @@ def test_a_saved_report_on_the_page_problems_is_in_plain_words_in_the_simple_vie
     assert "Turn on the memory protection in the BIOS settings" in text and REMEDIATION["iommu_fw"] not in text and text.count(odd) == 2
     assert text.count("Memory: ") == text.count("Keys: ") == 2                                                       # which check it is about
     lines = [w for w in labels(s.win.page_content["problems"]) if any(n == "set_markup" for n, _a in w.calls)]
-    assert len(lines) == 3 and all(("set_selectable", (True,)) in w.calls for w in lines)
-    (below,) = [a[0] for w in labels(s.win.page_content["problems"]) for n, a in w.calls if n == "set_subtitle" and "Memory: " in a[0]]
-    assert below.count("\n") == 2 and '<a href="https://aka.ms/myrecoverykey">' in below
+    assert len(lines) == 8 and all(("set_selectable", (True,)) in w.calls for w in lines)                             # what happened and three lines, in both
+    memory = [a[0] for w in lines for n, a in w.calls if n == "set_markup" and "Memory: " in a[0]]
+    assert len(memory) == 2 and all('<a href="https://aka.ms/myrecoverykey">' in x for x in memory)
     assert text.count("In Konsole, run ujust enroll-secure-boot-key. Restart") == 2 and text.count("`") == 4 and text.count("What you can do <now>") == 2     # a command is marked, not in `...`: it is copied
     s = screen("--page", "problems", "--view", "advanced")
     assert problems_text(s).count(REMEDIATION["iommu_fw"]) == 2 and problems_text(s).count(odd) == 2
 
 
+def test_a_command_in_the_steps_of_a_report_is_marked(screen, home):
+    """Without that, `` `ujust enroll-secure-boot-key` `` stood on the page with its marks. A log that is quoted under Details stays as it was written."""
+    from tgos import problems
+    said = "In Konsole, run `ujust something`. See https://aka.ms/myrecoverykey"
+    problems.save(problems.Problem("game_quit", problems.make_id("game/x", 1797397424), problems.utc(1797397424), "X closed", "In short.",
+                                   [problems.Section("What you can do", [said]), problems.Section("Details", [said])]), problems.user_dir(home, {}))
+    s = screen("--page", "problems")
+    lines = [a[0] for w in labels(s.win.page_content["problems"]) for n, a in w.calls if n == "set_markup" and "ujust something" in a[0]]
+    assert sorted(lines) == sorted([said, said.replace("`ujust something`", "<tt>ujust something</tt>")])
+
+
 def test_a_command_in_a_text_is_marked_and_the_rest_is_plain_text(app):
     assert app.marked("run `a --b=<c>` & `x`, not `\n`") == "run <tt>a --b=&lt;c&gt;</tt> &amp; <tt>x</tt>, not `\n`"
-    for there in ("https://aka.ms/myrecoverykey", f"{app.simple.GUIDE}#73-removing"):                              # a link ends before the sentence does
+    for there in ("https://aka.ms/myrecoverykey", f"{app.simple.GUIDE}#73-removing", f"{app.upd.PROJECT}/issues"):                              # a link ends before the sentence does
         assert app.marked(f"(at {there}).") == f'(at <a href="{there}">{there}</a>).'
     # a saved report can hold any address, also behind a sentence that TGOS knows
     for other in ("https://example.com/x", "https://aka.ms.example.com/x", "https://aka.ms/other", "https://aka.ms/myrecoverykey/../other", "https://aka.ms/myrecoverykey?x", f"{app.simple.GUIDE}/../../x",
-                  f"{app.simple.GUIDE}#a/../x", f"{app.upd.PROJECT}/../../evil/x", f"{app.upd.PROJECT}/issues"):
+                  f"{app.simple.GUIDE}#a/../x", f"{app.upd.PROJECT}/../../evil/x", app.upd.PROJECT, f"{app.upd.PROJECT}/issues/new?body=x", f"{app.upd.PROJECT}/issues/../../../evil"):
         assert "<a" not in app.marked(f"see {other} now"), other
 
 

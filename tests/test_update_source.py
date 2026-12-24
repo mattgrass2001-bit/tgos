@@ -8,6 +8,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 from pathlib import Path
 
@@ -153,8 +154,9 @@ def test_the_build_passes_the_variant_on_and_the_image_has_its_own_date():
 
 
 # --- at every start: the rule is still there (review PC-1 and UY-10) ----------------------------------------------------------------------------------------------------------
-def rule(tmp_path: Path, policy, monkeypatch, default=None):
+def rule(tmp_path: Path, policy, monkeypatch, default=None, skopeo="/nonexistent/skopeo"):
     m = module("update_rule", FILES / "usr/libexec/tgos/tgos-update-rule")
+    monkeypatch.setattr(m, "SKOPEO", str(skopeo))
     monkeypatch.setattr(m, "ROOT_UID", os.geteuid())           # the files of the test are the test user's, as root's are on a PC (failed for any run that is not root's)
     (tmp_path / "etc").mkdir()
     (tmp_path / "rules.json").write_text(json.dumps(us.rules_for(SRC)))
@@ -212,12 +214,157 @@ def test_a_policy_in_roots_home_is_named_in_the_journal(tmp_path, monkeypatch, c
     assert "ProtectHome=read-only" in unit and "ReadWritePaths=/etc/containers" in unit
 
 
-def test_a_missing_file_comes_back_and_a_broken_one_is_left_alone(tmp_path, monkeypatch, capsys):
-    (tmp_path / "a").mkdir(), (tmp_path / "b").mkdir()
-    rc, text, _ = rule(tmp_path / "a", None, monkeypatch, default=us.with_rules(BAZZITE, SRC))
+def test_a_missing_file_comes_back(tmp_path, monkeypatch):
+    rc, text, _ = rule(tmp_path, None, monkeypatch, default=us.with_rules(BAZZITE, SRC))
     assert rc == 0 and json.loads(text) == us.with_rules(BAZZITE, SRC)
-    rc, text, written = rule(tmp_path / "b", "{ not json", monkeypatch)
-    assert rc == 1 and text == "{ not json" and not written and "cannot be read" in capsys.readouterr().out          # containers/image cannot read it either and loads nothing
+
+
+NO_POLICY = ["", "\0" * 300, "{ not json", json.dumps({"default": ANY})[:-4], "[]", "null", '"text"', "{}", '{"transports": {"docker": {}}}',
+             *(json.dumps({"default": ANY, "transports": t}) for t in ([], None, {"docker": [1]}))]
+
+
+TAKES_IT = "Error: determining manifest MIME type for dir:/nonexistent: open /nonexistent/manifest.json: no such file or directory"
+
+
+def a_skopeo(tmp_path: Path, says: str, says_of_the_new_one: str = TAKES_IT) -> Path:
+    """A stand-in: the words and the way out of the image's skopeo 1.25.1 (`skopeo --policy FILE copy dir:/nonexistent dir:/nonexistent`), and a note of what it was asked. It says SAYS of the PC's
+    file, and SAYS_OF_THE_NEW_ONE of what would go in its place."""
+    f = tmp_path / "skopeo"
+    f.write_text(f"#!/bin/sh\necho \"$@\" >> {tmp_path}/asked\ncase $2 in */etc/policy.json) echo '{says}' >&2;; *) echo '{says_of_the_new_one}' >&2;; esac\nexit 1\n")
+    f.chmod(0o755)
+    return f
+
+
+SLIPS = {"a comment": lambda p: json.dumps(p | {"comment": "mine"}), "a key twice": lambda p: json.dumps(p)[:-1] + ', "default": [{"type": "reject"}]}',
+         "a wrong word": lambda p: json.dumps(p | {"default": [{"type": "rejct"}]}), "an empty list": lambda p: json.dumps(p | {"default": p["default"], "transports": p["transports"] | {"oci": {"": []}}})}
+
+
+@pytest.mark.parametrize("slip", SLIPS)
+def test_a_slip_that_only_the_container_tools_see_is_repaired_too(tmp_path, monkeypatch, capsys, slip):
+    """The file is JSON, and yet skopeo, podman and bootc refuse all of it: every update failed, and at every start this program said that all was well (review of E-760)."""
+    good, text = us.with_rules(BAZZITE, SRC), SLIPS[slip](us.with_rules(BAZZITE, SRC) | {"default": [{"type": "reject"}]})
+    real = shutil.which("skopeo")                              # where there is one that knows this version's rule (1.13.3 doesn't), it judges the file itself
+    (tmp_path / "good.json").write_text(json.dumps(good))
+    if real and "invalid policy" in subprocess.run([real, "--policy", str(tmp_path / "good.json"), "copy", "dir:/nonexistent", "dir:/nonexistent"], capture_output=True, text=True).stderr:
+        real = None
+    for n, skopeo in enumerate([a_skopeo(tmp_path, 'Error: loading trust policy: invalid policy in "x": Unknown key "comment"'), *([real] if real else [])]):
+        (tmp_path / str(n)).mkdir()
+        rc, now, written = rule(tmp_path / str(n), text, monkeypatch, default=good, skopeo=skopeo)
+        out = capsys.readouterr().out
+        assert rc == 0 and written and json.loads(now) == good and "is damaged (invalid policy in " in out, out
+        assert (tmp_path / str(n) / "etc/policy.json.damaged").read_text() == text
+    copy = "copy dir:/nonexistent dir:/nonexistent"
+    assert (tmp_path / "asked").read_text().splitlines() == [f"--policy {tmp_path}/0/etc/policy.json {copy}", *[f"--policy /dev/stdin {copy}"] * 2]
+
+
+@pytest.mark.parametrize("image", [None, "{", "[]", "{}", "a slip of its own"])
+def test_where_nothing_can_take_the_damaged_files_place_the_program_ends_with_an_error(tmp_path, monkeypatch, capsys, image):
+    """It said that updates are accepted only with TGOS's signature, and ended with 0, while no update could be loaded."""
+    good = us.with_rules(BAZZITE, SRC)
+    text = SLIPS["a comment"](good)
+    if image is not None:
+        (tmp_path / "default.json").write_text(json.dumps(good | {"x": 1}) if image.startswith("a") else image)
+    f = tmp_path / "skopeo"                                    # it knows the rule, and no key but those of a policy
+    f.write_text("#!/usr/bin/env python3\nimport json, sys\np = json.load(open(sys.argv[2]))\n"
+                 "sys.exit(f'Error: loading trust policy: invalid policy in \"{sys.argv[2]}\": Unknown key' if set(p) - {'default', 'transports'} else 'Error: no manifest')\n")
+    f.chmod(0o755)
+    rc, now, written = rule(tmp_path, text, monkeypatch, skopeo=f)
+    out = capsys.readouterr().out
+    assert rc == 1 and now == text and not written and "Unknown key): updates cannot be loaded. And the image's copy cannot take its place (" in out and "<3>" in out and "accepted only with" not in out
+    assert not list((tmp_path / "etc").glob("policy.json.damaged*"))
+
+
+def test_a_skopeo_that_refuses_the_images_copy_too_shows_no_damage(tmp_path, monkeypatch, capsys):
+    """One that is too old for the rule itself calls each file invalid: the person's own rules would be gone for nothing."""
+    policy = us.with_rules(BAZZITE, SRC)
+    policy["transports"]["docker"] |= OWN
+    no = 'Error: loading trust policy: invalid policy in "x": Unknown key "keyPaths"'
+    rc, now, written = rule(tmp_path, policy, monkeypatch, default=us.with_rules(BAZZITE, SRC), skopeo=a_skopeo(tmp_path, no, no))
+    assert rc == 0 and not written and json.loads(now) == policy and "damaged" not in capsys.readouterr().out and len((tmp_path / "asked").read_text().splitlines()) == 2
+
+
+@pytest.mark.parametrize("says", [TAKES_IT, "Error: something else", ""])
+def test_a_file_that_the_container_tools_take_or_do_not_judge_stays(tmp_path, monkeypatch, says):
+    policy = us.with_rules(BAZZITE, SRC)
+    policy["transports"]["docker"] |= OWN
+    rc, now, written = rule(tmp_path, policy, monkeypatch, default=us.with_rules(BAZZITE, SRC), skopeo=a_skopeo(tmp_path, says))
+    assert rc == 0 and not written and json.loads(now) == policy and (tmp_path / "asked").exists() and not (tmp_path / "etc/policy.json.damaged").exists()
+
+
+def test_a_damaged_file_that_stays_still_gets_the_rule_and_roots_rights(tmp_path, monkeypatch, capsys):
+    """Nothing can take its place, and whoever repairs it by hand finds TGOS's rule in it. Until then nobody else may write it."""
+    f = a_skopeo(tmp_path, 'Error: loading trust policy: invalid policy in "x": Unknown key "comment"')
+    (tmp_path / "etc").mkdir()
+    (tmp_path / "etc/policy.json").write_text("")
+    monkeypatch.setattr(Path, "mkdir", (lambda real: lambda self, *a, **k: real(self, *a, **k | {"exist_ok": True}))(Path.mkdir))
+    (tmp_path / "etc/policy.json").chmod(0o666)
+    rc, now, written = rule(tmp_path, json.dumps(BAZZITE | {"comment": 1}), monkeypatch, skopeo=f)
+    assert rc == 1 and written and json.loads(now) == us.with_rules(BAZZITE, SRC) | {"comment": 1} and stat.S_IMODE((tmp_path / "etc/policy.json").stat().st_mode) == 0o644
+
+
+def test_a_kept_file_that_is_a_link_to_the_damaged_one_keeps_nothing(tmp_path, monkeypatch, capsys):
+    (tmp_path / "etc").mkdir()
+    (tmp_path / "etc/policy.json.damaged").symlink_to("policy.json")
+    monkeypatch.setattr(Path, "mkdir", (lambda real: lambda self, *a, **k: real(self, *a, **k | {"exist_ok": True}))(Path.mkdir))
+    assert rule(tmp_path, "{ my own registry", monkeypatch, default=us.with_rules(BAZZITE, SRC))[0] == 0
+    assert [f.read_text() for f in (tmp_path / "etc").glob("policy.json.damaged-*")] == ["{ my own registry"]
+
+
+def test_no_kept_file_is_written_over_or_kept_twice(tmp_path, monkeypatch, capsys):
+    """The third slip of one day took the place of the second, which was the only one with the person's own registry."""
+    good, texts = us.with_rules(BAZZITE, SRC), ["", "{ my own registry", "{", "{ my own registry", ""]
+    rule(tmp_path, good, monkeypatch, default=good)
+    m = module("update_rule_again", FILES / "usr/libexec/tgos/tgos-update-rule")
+    for name in ("RULES", "POLICY", "FROM_IMAGE", "ROOTS_OWN", "ETC", "IMAGE_ETC"):
+        monkeypatch.setattr(m, name, tmp_path / {"RULES": "rules.json", "POLICY": "etc/policy.json", "FROM_IMAGE": "default.json", "ROOTS_OWN": "none", "ETC": "etc", "IMAGE_ETC": "usr-etc"}[name])
+    monkeypatch.setattr(m, "ROOT_UID", os.geteuid())
+    monkeypatch.setattr(m.time, "strftime", lambda _: "2026-12-24")
+    for text in texts:
+        m.POLICY.write_text(text)
+        assert m.main() == 0 and json.loads(m.POLICY.read_text()) == good
+    kept = {f.name.removeprefix("policy.json.damaged"): f.read_text() for f in (tmp_path / "etc").glob("policy.json.damaged*")}
+    assert kept == {"": "", "-2026-12-24": "{ my own registry", "-2026-12-24-2": "{"}
+
+
+def test_the_images_own_file_costs_no_question(tmp_path, monkeypatch):
+    good = us.with_rules(BAZZITE, SRC)
+    assert rule(tmp_path, good, monkeypatch, default=good, skopeo=a_skopeo(tmp_path, "x"))[0] == 0 and not (tmp_path / "asked").exists()
+
+
+def test_a_second_damaged_file_does_not_destroy_the_first_one_that_was_kept(tmp_path, monkeypatch, capsys):
+    """A person's own rules can be only in there, as the journal says."""
+    (tmp_path / "etc").mkdir()
+    (tmp_path / "etc/policy.json.damaged").write_text("my own rules")
+    monkeypatch.setattr(Path, "mkdir", (lambda real: lambda self, *a, **k: real(self, *a, **k | {"exist_ok": True}))(Path.mkdir))
+    for _ in range(2):
+        rc, now, written = rule(tmp_path, "", monkeypatch, default=us.with_rules(BAZZITE, SRC))
+        assert rc == 0 and written and json.loads(now) == us.with_rules(BAZZITE, SRC)
+    assert (tmp_path / "etc/policy.json.damaged").read_text() == "my own rules"
+    later, = (tmp_path / "etc").glob("policy.json.damaged-*")
+    assert later.read_text() == "" and later.name in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("text", NO_POLICY, ids=lambda t: t[:40].replace("\0", "0"))
+def test_a_damaged_file_is_replaced_by_the_images_and_is_never_less_strict(tmp_path, monkeypatch, capsys, text):
+    """E-760, D-388: it was left alone before, and every update failed from then on. The container tools load nothing with such a file (the image's own skopeo refuses each of these), so whatever takes its place must refuse all that
+    the image's own copy refuses (INV-16): also when the image's copy lacks TGOS's rule, or has another one."""
+    for n, image in enumerate((us.with_rules(BAZZITE, SRC), BAZZITE)):
+        (tmp_path / str(n)).mkdir()
+        rc, now, written = rule(tmp_path / str(n), text, monkeypatch, default=image)
+        assert rc == 0 and written and json.loads(now) == us.with_rules(BAZZITE, SRC) and json.loads(now)["default"] == [{"type": "reject"}]
+        kept = tmp_path / str(n) / "etc/policy.json.damaged"
+        assert kept.read_text() == text and stat.S_IMODE(kept.stat().st_mode) == 0o600 and stat.S_IMODE((tmp_path / str(n) / "etc/policy.json").stat().st_mode) == 0o644
+        out = capsys.readouterr().out
+        assert "<4>" in out and "is damaged (" in out and "put back the rule that updates must be signed (the file was damaged)" in out
+
+
+@pytest.mark.parametrize("image", [None, "{", "[]"])
+def test_a_damaged_file_stays_when_the_images_copy_cannot_be_read_either(tmp_path, monkeypatch, capsys, image):
+    """Nothing is made up: no update is loaded then, and the journal says it."""
+    if image is not None:
+        (tmp_path / "default.json").write_text(image)
+    rc, text, written = rule(tmp_path, "{ not json", monkeypatch)
+    assert rc == 1 and text == "{ not json" and not written and "updates cannot be loaded" in capsys.readouterr().out and not (tmp_path / "etc/policy.json.damaged").exists()
 
 
 def test_a_rule_that_would_win_is_named_in_the_journal(tmp_path, monkeypatch, capsys):
@@ -242,7 +389,7 @@ def test_the_updater_follows_the_systems_rule_and_not_one_in_roots_home(unit):
 
 @linux
 @pytest.mark.parametrize("tool, rc, says", [("works", 0, "stays as the previous version"), ("complains", 0, "stays as the previous version"),
-                                            ("refuses", 1, "The order did not change (see the message above).")])
+                                            ("refuses", 1, "The order did not change (see the message above)."), ("cancelled", 126, "You closed the password window, so nothing was changed.")])
 def test_the_helper_judges_the_change_of_order_by_the_order(tmp_path, tool, rc, says):
     """A tool can change the order and still report an error (bootc 1.17.1 did, when /sysroot/ostree/bootc was missing), or be refused (a cancelled password dialog). The
     order decides what the helper says. It has tgos-failed-updates use `ostree admin set-default` (tests/test_way_back_approved.py): `bootc rollback` refuses when the other version has local rpm-ostree changes, and the
@@ -474,8 +621,8 @@ ASKED = "Without hold, the next start would run "
     ("nvidia", "desktop", NORMAL, "", 0, SWITCH + "tgos-nvidia:stable", [], [ASKED, FIRST]),
     ("desktop", "nvidia-open", NORMAL, "", 0, SWITCH + "tgos:stable", [], [ASKED]),
     ("hold", "desktop", [dep(V6, "tgos:stable", booted=True)], "", 0, SWITCH + "tgos:0.1.6", ["stays on version 0.1.6", "Restart the computer now."], [ASKED, GOES]),
-    # hold in the newest version: the restart removes the previous one, so it asks, and says what to do if the running version is the bad one (fourth review, REV4-R2)
-    ("hold", "desktop", NORMAL, "y\n", 0, SWITCH + "tgos:0.1.6", [GOES + named(V5, "tgos:stable") + ".", "answer no: start the previous version from the boot menu", "stays on version 0.1.6"], [ASKED]),
+    # hold in the newest version: the restart removes the previous one, so it asks, and names the way back if the running version is the bad one (fourth review, REV4-R2)
+    ("hold", "desktop", NORMAL, "y\n", 0, SWITCH + "tgos:0.1.6", [GOES + named(V5, "tgos:stable") + ".", "This keeps TGOS 0.1.6 and stops all updates.", "Did TGOS 0.1.6 cause the trouble? Answer no and run: ujust tgos-updates back.", "stays on version 0.1.6"], [ASKED]),
     ("hold", "desktop", NORMAL, "n\n", 1, None, [GOES, "Nothing changed."], []),
     ("hold", "desktop", NORMAL, "", 1, None, ["Nothing changed."], []),
     ("hold", "nvidia-open", NORMAL, "y\n", 0, SWITCH + "tgos-nvidia:0.1.6", ["stays on version 0.1.6"], [ASKED]),
@@ -495,13 +642,15 @@ ASKED = "Without hold, the next start would run "
      [f"{ASKED}the loaded update {named(V7, 'tgos:stable')}.", f"The next restart removes: {named(V7, 'tgos:stable')}."], [named(V5, "tgos:stable")]),
     # tgos-keep-version may keep an older version that comes after the running one (D-157), and never a newer one that comes before it
     ("hold", "desktop", [dep(V6, "tgos:stable", booted=True, digest=DIGEST), dep(V5, "tgos:stable", digest="sha256:" + "e" * 64)], "y\n", 0, SWITCH + "tgos:0.1.6",
-     [f"{GOES}{named(V5, 'tgos:stable')}.\nBut {named(V5, 'tgos:stable')} stays, to go back to, if it is the older version, updates do not skip it, and there is room for it."], []),
+     [f"The next restart may remove: {named(V5, 'tgos:stable')}."], [GOES]),
+    ("hold", "desktop", [dep(V7, "tgos:stable", digest="sha256:" + "f" * 64), dep(V6, "tgos:stable", booted=True, digest=DIGEST), dep(V5, "tgos:stable", digest="sha256:" + "e" * 64)],
+     "y\n", 0, SWITCH + "tgos:0.1.6", [f"{GOES}{named(V7, 'tgos:stable')}.\nThe next restart may also remove: {named(V5, 'tgos:stable')}."], ["cause the trouble"]),
     ("hold", "desktop", [dep(V7, "tgos:stable", booted=True, digest=DIGEST), dep(V6, "tgos:stable", digest="sha256:" + "e" * 64),
-                         dep(V5, "tgos:stable", digest="sha256:" + "f" * 64, pinned=True)], "y\n", 0, SWITCH + "tgos:0.1.6", [GOES], ["to go back to"]),   # that one is kept
+                         dep(V5, "tgos:stable", digest="sha256:" + "f" * 64, pinned=True)], "y\n", 0, SWITCH + "tgos:0.1.6", [GOES], ["may "]),   # that one is kept
     ("hold", "desktop", [dep(V6, "tgos:stable", booted=True, digest=DIGEST), dep(V6, "tgos:stable", checksum="less", digest=DIGEST),
-                         dep(V5, "tgos:stable", digest="sha256:" + "e" * 64, pinned=True)], "y\n", 0, SWITCH + "tgos:0.1.6", [GOES], ["to go back to"]),
+                         dep(V5, "tgos:stable", digest="sha256:" + "e" * 64, pinned=True)], "y\n", 0, SWITCH + "tgos:0.1.6", [GOES], ["may "]),
     ("hold", "desktop", [dep(V7, "tgos:stable", digest="sha256:" + "e" * 64), dep(V6, "tgos:stable", booted=True, digest=DIGEST)], "y\n", 0, SWITCH + "tgos:0.1.6",
-     [GOES + named(V7, "tgos:stable")], ["to go back to"]),
+     [GOES + named(V7, "tgos:stable")], ["may "]),
     # the same image loaded again with a new origin (hold twice before the restart): nothing to ask
     ("hold", "desktop", [dep(V6, "tgos:0.1.6", staged=True), dep(V6, "tgos:stable", booted=True)], "", 0, SWITCH + "tgos:0.1.6", [], [ASKED]),
     # the running version already follows the address (HOLD-NOOP): bootc switch would change nothing, so the running one becomes the next start
@@ -552,7 +701,8 @@ ASKED = "Without hold, the next start would run "
     ("dev", "desktop", NORMAL, "n\n", 1, None, [DEV_ASKS, "Nothing changed."], []),
     ("dev", "desktop", NORMAL, "", 1, None, ["Nothing changed."], []),
     ("dev", "desktop", ON_DEV, "", 0, SWITCH + "tgos-dev:latest", [], [DEV_ASKS]),
-    ("hold", "desktop", ON_DEV, "y\n", 0, SWITCH + "tgos-dev@" + DIGEST, [GOES, "stays on this developer build until you run: ujust tgos-updates dev"], [DEV_ASKS, "stays on version"]),
+    ("hold", "desktop", ON_DEV, "y\n", 0, SWITCH + "tgos-dev@" + DIGEST, ["This keeps the developer build that runs now", "The next restart may remove: " + named(V6, "tgos:stable"),
+     "Answer no and run: ujust tgos-updates (that brings the tested versions back).", "stays on this developer build until you run: ujust tgos-updates dev"], [DEV_ASKS, "stays on version", GOES]),
     ("hold", "desktop", [dep(V7, "tgos-dev:latest", booted=True), dep(V6, "tgos:stable")], "", 1, None, ["cannot be held"], []),                   # no digest in the status
     ("hold", "desktop", [dep(V6, "tgos:stable"), dep(V7, "tgos-dev@" + DIGEST, booted=True, digest=DIGEST)], "y\n", 0, FIRST,
      ["already follows ghcr.io/mattgrass2001-bit/tgos-dev@" + DIGEST, "stays on this developer build"], [SWITCH]),                                  # HOLD-NOOP for a held developer build
@@ -648,8 +798,10 @@ def test_a_switch_that_fails_is_not_called_done(tmp_path, tool, rc, word):
     """Fifth review, R5M-02: no test let the privileged command fail, so a helper that calls a failed switch done would have passed. And the hands-on session of 0.1.6: before the
     packages were public, `hold` passed on bootc's long message and said nothing in plain words. Now: one plain sentence, the command's own status, and no word of success."""
     done = ["stays on version", "stays on this developer build", "Restart the computer now.", "no restart is needed", "starts next"]
-    test_the_helper_for_updates(tmp_path, word, "desktop", NORMAL if word != "hold" else [dep(V6, "tgos:stable", booted=True)], "y\n", rc, None,
-                                ["Nothing changed. The message above says why."], done, tool=tool)
+    says, never = "You closed the password window, so nothing was changed.", "Nothing changed. The message above says why. Usual reasons: no internet connection"
+    if tool == "refuses":
+        says, never = never, says
+    test_the_helper_for_updates(tmp_path, word, "desktop", NORMAL if word != "hold" else [dep(V6, "tgos:stable", booted=True)], "y\n", rc, None, [says], [*done, never], tool=tool)
 
 
 # --- the tested images ------------------------------------------------------------------------------------------------------------------------------------------------------

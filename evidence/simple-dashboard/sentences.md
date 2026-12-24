@@ -436,7 +436,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 ## How to do it, and when it did not work
 
-- The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type.
+- The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 - The blue screen: It shows up once, right after the restart, and it's not a crash. Take a photo of these lines before you restart. On each of its first three screens, press the down arrow once, then Enter: that picks Enroll MOK, Continue and Yes. Then type universalblue and press Enter, and press Enter once more for Reboot. You won't see what you type, and the keys are those of a US keyboard: on a French one, press Q for the letter a. If no blue screen shows up, the key is usually there already. If you left the blue screen without choosing Enroll MOK, run the command again first.
 
@@ -463,6 +463,12 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - The system didn't allow it. It needs the password of an administrator on this PC. Try again, and type it carefully.
 
 - The PC didn't restart: another program won't allow it right now, for example because it's installing new firmware. Don't switch the PC off. Wait until that's done, then try again. Nothing was changed.
+
+- The normal start of TGOS has lost a protection setting, and a restart alone doesn't bring it back. In Konsole, run `ujust tgos-restore-parameters`. Then restart.
+
+- The next start of this PC is another system, not TGOS. To go back to TGOS, run `sudo bootc rollback` in Konsole. Then restart.
+
+- What's loaded for the next start isn't Protected Gaming Mode. The Updates page shows what it is. If it's TGOS, run `ujust tgos-restore-parameters` in Konsole. Then restart. If it's another system, `sudo rpm-ostree cleanup -p` drops it.
 
 - The PC didn't restart: another program won't allow it right now, for example because it's installing new firmware. Don't switch the PC off. Wait until that's done, then try again. General mode stays chosen for the next start. If you don't want that, run `sudo tgos mode protected` in Konsole.
 

@@ -696,7 +696,7 @@ def pm2_findings(cmd: kcmd.KernelCmdline, rt: "RuntimeState") -> tuple[list[str]
 def _pm2_remediation(fails: list[str]) -> str:
     text = " ".join(fails)
     out = []
-    if "masked" in text:
+    if " is masked (" in text:                              # "(masked, removed or never started)" is only what a missing result can mean
         out.append("Unmask the units (sudo systemctl unmask " + " ".join(PM2_UNITS) + "; remove any systemd.mask= from "
                    "the kernel command line) and reboot into Protected Gaming Mode.")
     if "plymouthd" in text:

@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 
+from test_failed_updates import module
 from tgos.dashboard import __main__ as dash_main
 from tgos.dashboard import updates as upd
 from tgos.dashboard.actions import CommandResult
@@ -88,7 +89,7 @@ def test_a_loaded_change_that_goes_is_part_of_the_question():
 def test_what_is_done_already_is_said_and_not_offered_again():
     v = back(done=True)
     assert v.back == "done" and v.back_text.startswith("Done already: 0.1.8 starts next") and v.back_text.endswith(
-        "If an update loads a newer version before you restart, that one starts instead; 0.1.8 normally stays on this PC, to go back to.")   # KI-180
+        "If an update loads a newer version before you restart, that one starts instead. 0.1.8 stays on this PC too, as long as there's room for it.")   # KI-180
     assert "Restart" not in back(done=True, restart=False).back_text
     with pytest.raises(ValueError):
         upd.back_command(v)
@@ -122,22 +123,37 @@ def test_no_restart_is_offered_away_from_the_version_to_keep_or_during_an_update
     v = seen(loaded=new, updating=True, back={"possible": False, "why": "x"})                # it may still load something (review UP-11)
     assert v.restart == "" and v.updating and v.updating_text == "An update is running right now. This page refreshes by itself."
     v = seen(updating=None)
-    assert not v.updating and v.updating_text == "TGOS can't tell whether an update is running right now."
+    assert not v.updating and v.updating_text == ""                                        # the sentence about going back says it
+
+
+def test_an_update_that_did_not_work_goes_before_what_is_loaded():
+    trouble = "The last update didn't work. TGOS tries again by itself. To see why, run `ujust update` in Konsole."
+    assert seen(trouble=trouble).news() == [trouble] and seen(trouble=7).trouble == ""
+    full = "The last update couldn't be installed, because the disk was full."
+    assert seen(trouble=trouble, not_written=full).news() == [full, trouble]
+    assert "u.trouble" in APP
 
 
 def test_a_held_pc_reads_as_a_sentence():
-    assert seen(follows="nothing newer: held on version 0.1.8 of the desktop image (`ujust tgos-updates hold`)").follows == \
-        "This PC won't get newer versions: it's held on version 0.1.8 of the desktop image (`ujust tgos-updates hold`)."
+    """In the program's own words, and with the way out (E-760): the one command that was named here starts a hold."""
+    ref, source = "ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/", json.loads((REPO / "data/update-source.json").read_text())
+    said = lambda at: seen(follows=module().follows({"container-image-reference": at}, source)).follows  # noqa: E731
+    assert said(ref + "tgos:0.1.8") == "This PC is on hold: it stays on version 0.1.8 of the desktop image. To get updates again, run `ujust tgos-updates` in Konsole."
+    assert said(ref + f"tgos-dev@{BAD}") == \
+        "This PC is on hold: it stays on one developer build of the desktop image, bbbbbbbbbbbb. To get updates again, run `ujust tgos-updates dev` in Konsole."
+    assert said("ostree-unverified-registry:ghcr.io/mattgrass2001-bit/tgos:0.1.8").startswith(
+        "This PC is on hold: it stays on version 0.1.8 of the desktop image WITHOUT a check of TGOS's signature (")
     assert seen(follows=None).follows == ""
-    source = (FILES / upd.PROGRAM.lstrip("/")).read_text()
-    assert source.count(f'"{upd.ON_HOLD}') + source.count(f'f"{upd.ON_HOLD}') >= 1            # the words are the program's
 
 
 def test_the_skipped_versions_are_sentences_and_a_list_that_cannot_be_read_is_no_empty_list():
     v = seen(skipped=["0.1.9 (bbbbbbbbbbbb), failed its start-up checks here on 2026-12-14", "an unknown version (aaaaaaaaaaaa), left with `ujust tgos-updates back` on "
                       "2026-12-15"])
     assert v.skipped == ["0.1.9 (bbbbbbbbbbbb), failed its start-up checks here on 2026-12-14", "An unknown version (aaaaaaaaaaaa), left on 2026-12-15"]
-    assert v.skipped_note == ""
+    assert v.skipped_note == "" and v.skipped_do == ""
+    v = seen(skipped=["0.1.9 (bbbbbbbbbbbb), left"], take="sudo bootc upgrade")                  # E-760: the page named no way to take it after all
+    assert v.skipped_do == "Want the newest version anyway? Run `sudo bootc upgrade` in Konsole, then restart the PC." and "u.skipped_do" in APP
+    assert seen(skipped=["x"], take="sudo rm -r /").skipped_do == "" == seen(take="sudo bootc upgrade").skipped_do
     assert "damaged" in seen(skipped_list="damaged").skipped_note
     for state in ("unreadable", None, 3):
         assert "sudo /usr/libexec/tgos/tgos-failed-updates status" in seen(skipped_list=state).skipped_note
@@ -164,7 +180,7 @@ def test_the_command_checks_each_name_once_more(name):
 @pytest.mark.parametrize("value", [None, [], "yes", {}, {"possible": "true"} | {k: x for k, x in BACK.items() if k != "possible"}, BACK | {"possible": 1}])
 def test_only_a_clear_yes_offers_the_way_back(value):
     v = seen(back=value)
-    assert v.state == "ok" and v.back == "none" and v.back_text == "TGOS doesn't know whether this PC can go back to another version."
+    assert v.state == "ok" and v.back == "none" and v.back_text == "Going back isn't possible from this page right now. In Konsole, `ujust tgos-updates back` says more."
 
 
 @pytest.mark.parametrize("res", [
@@ -260,4 +276,4 @@ def test_the_page_reads_the_real_program():
     out = subprocess.run([sys.executable, "-I", str(FILES / upd.PROGRAM.lstrip("/")), "status", "--json"], capture_output=True, text=True, timeout=60,
                          env={"PATH": "/nonexistent"})
     v = upd.view(CommandResult(upd.STATUS_COMMAND, out.returncode, out.stdout, out.stderr))
-    assert out.returncode == 1 and v.state == "unavailable" and v.message.startswith("rpm-ostree doesn't answer"), out
+    assert out.returncode == 1 and v.state == "unavailable" and v.message.startswith("The state of updates can't be read right now: "), out

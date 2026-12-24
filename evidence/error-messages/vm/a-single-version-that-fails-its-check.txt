@@ -1,0 +1,10 @@
+a-single-version-that-fails-its-check: cases 1.3. VIRTUAL. 2026-12-24 12:01:40Z, seed 1798113650, f7ab9aed5ca512ce57b09c54aa6f178d54066d1e, as installed
+the PC runs sha256:0dd403849b9e072155d58afca31f7b8b5af75ee9199b78fa5b451ab259f7bee6: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-gf3110c4 on Bazzite Stable (F45.20261221)
++++ ok: the starts that greenboot made: ['system']
++++ ok: start 1 by hand: system
+boot_success=0 boot_counter=-4 failed
++++ ok: start 2 by hand: system
+boot_success=0 boot_counter=-5 failed
++++ ok: start 3 by hand: system
+boot_success=0 boot_counter=-6 failed
+RESULT: PASS (4 checks passed, 0 failed)

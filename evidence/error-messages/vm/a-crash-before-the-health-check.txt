@@ -1,0 +1,38 @@
+a-crash-before-the-health-check: cases 12.1, D-250. VIRTUAL. 2026-12-24 11:54:45Z, seed 1798113067, f7ab9aed5ca512ce57b09c54aa6f178d54066d1e, as installed
+the PC runs sha256:3477a7af5cd6d37151802a7f16ec58b0db258979d04d6b8364986c8893da9a32: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-gf3110c4 on Bazzite Stable (F45.20261221)
++++ ok: the panic before the health check restarted the PC after 30 seconds
++++ ok: after the crash: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 200464 bytes free in the firmware)
++++ ok: no dump in the firmware: {}
++++ ok: 1 report(s): ['This PC stopped without being shut down']
+{
+ "format": "tgos-problem/1",
+ "kind": "system_crash",
+ "id": "unclean-end-20261224T115546Z",
+ "time": "2026-12-24T11:55:46Z",
+ "boot_id": "",
+ "title": "This PC stopped without being shut down",
+ "summary": "It was running until December 24 at about 11:55, then it stopped without shutting down.",
+ "sections": [
+  {
+   "heading": "What's known",
+   "lines": [
+    "No crash log could be saved that time. Most likely the PC crashed, froze, didn't wake up from sleep, lost its power or was turned off with the power button."
+   ]
+  },
+  {
+   "heading": "What you can do",
+   "lines": [
+    "If the power went out, the battery ran empty or you switched the PC off with its button, there's nothing to fix.",
+    "If the PC froze or went off by itself and that happens again, check that it doesn't get too hot. Turn off any overclock and any memory profile (XMP or EXPO). Those are in the BIOS settings: restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards.",
+    "Next time it freezes, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once, and wait two minutes: the PC should close everything and restart. If that does nothing, hold the power button."
+   ]
+  }
+ ]
+}
++++ ok: the newest: "This PC stopped without being shut down", without a notice
++++ ok: who may read them: {'unclean-end-20261224T115546Z.json': '644 root root', 'unclean-end-20261224T115546Z.txt': '644 root root'}
++++ ok: the start after the crash: no service is started again and again
+the start after the crash: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the start after the crash (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: PASS (9 checks passed, 0 failed)

@@ -12,7 +12,7 @@ For the version after 0.1.10. Decision: [D-378](../../../docs/decisions.md#d-378
 | Steam's file calls a game "System Update Required", or "Your PC is infected", a no-break space, "Open example.invalid now" | that text at the head of a notice of TGOS's | The same text in quotation marks |
 | ... or `<0>System Update Required` | the same, and the line went into the journal as an emergency | Quotation marks, and the two units take no level from a line |
 | A game closes 45 seconds before the kernel of the next start begins, and the PC starts in the other mode | the checks and the mode of the new start | "The PC was restarted since then, so TGOS has no result of its own security checks from that time." |
-| The disk is full when a game closes | "A click shows more.", and the page Problems has no such report | "The report could not be saved: the disk may be full." |
+| The disk is full when a game closes | "A click shows more.", and the page Problems has no such report | "The report could not be saved: the disk may be full." (Since E-760 "the disk is full" only with less than 10 MB free; else the notice says that the clock is wrong, or gives no reason.) |
 | The check is killed while it writes its report | half a report stayed in the player's folder for good | The next report that is saved removes what is older than an hour |
 | `tgos games` is killed while it reads the database of Lutris or itch | a copy of the database stayed in `/tmp` | The copy lies in `$XDG_RUNTIME_DIR`, which the system removes after the last logout |
 | `tools/first-start-report.py` writes on a full disk | "written", exit code 0, and the end of `report.md` is missing | "NOT complete", exit code 2 |

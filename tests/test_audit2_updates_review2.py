@@ -266,5 +266,5 @@ def test_gap2_a_policy_of_the_wrong_shape_does_not_stop_the_key_check(tmp_path):
     (tmp_path / "etc/containers/policy.json").write_text(json.dumps({"default": [{"type": "reject"}], "transports": []}))
     key = tmp_path / "etc" / Path(SRC["keys"][0]).relative_to("/etc")
     key.write_bytes(b"-----BEGIN PUBLIC KEY-----\nforeign\n-----END PUBLIC KEY-----\n")
-    p = run(tmp_path)
-    assert p.returncode == 1 and "Traceback" not in p.stderr and key.read_bytes() == (FILES / "etc" / Path(SRC["keys"][0]).relative_to("/etc")).read_bytes(), (p.stdout, p.stderr[-300:])
+    p = run(tmp_path)                                                                       # 0 since D-388: the image's copy takes the damaged file's place
+    assert p.returncode == 0 and "is damaged" in p.stdout and "Traceback" not in p.stderr and key.read_bytes() == (FILES / "etc" / Path(SRC["keys"][0]).relative_to("/etc")).read_bytes(), (p.stdout, p.stderr[-300:])

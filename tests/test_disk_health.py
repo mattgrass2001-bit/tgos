@@ -15,6 +15,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -91,8 +92,22 @@ def test_the_verdict_follows_smartctls_exit_status_and_the_bad_sector_counters(r
 
 def test_a_failing_disk_keeps_its_warning_signs_in_the_reasons():
     verdict, reasons = dh.judge(report(attrs=((5, "Reallocated_Sector_Ct", 120, None), (197, "Current_Pending_Sector", 3, None))), 4 | 8)
-    assert verdict == "failing" and reasons[0].startswith("the disk's own health check")
-    assert "120 reallocated sectors" in reasons and "3 sectors waiting to be reallocated" in reasons and "some SMART commands to the disk failed" in reasons
+    assert verdict == "failing" and reasons[0].startswith("Its own health check")
+    assert "It has replaced 120 damaged spots" in reasons and "It still has to replace 3 damaged spots" in reasons and "Some of its health data couldn't be read" in reasons
+
+
+@pytest.mark.parametrize("when_failed, verdict", [({190: "past"}, "ok"), ({194: "now", 190: "past"}, "ok"), ({190: "past", 177: "past"}, "warning"), ({}, "warning")],
+                         ids=["once too warm", "too warm now", "a worn SSD that was warm", "smartctl names none"])
+def test_a_disk_that_was_once_too_warm_is_no_dying_disk(when_failed, verdict):
+    """smartctl's bit 5 never goes away, so the warning came at every login, for ever (E-760)."""
+    rep = report(attrs=(*OK_ATTRS, (177, "Wear_Leveling_Count", 900, None), (190, "Airflow_Temperature_Cel", 31, "31 (Min/Max 24/61)"), (194, "Temperature_Celsius", 31, None)))
+    for row in rep["ata_smart_attributes"]["table"]:
+        row["when_failed"] = when_failed.get(row["id"], "")
+    assert dh.judge(rep, 32) == (verdict, ["One of its health values has been past its limit"] * (verdict == "warning"))
+
+
+def test_one_spot_is_one_spot():
+    assert dh.judge(report(attrs=((5, "Reallocated_Sector_Ct", 1, None),)), 0) == ("warning", ["It has replaced 1 damaged spot"])
 
 
 # --- which disks ------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -186,7 +201,7 @@ def test_a_smartctl_stuck_in_the_kernel_is_left_behind_not_waited_for(monkeypatc
     assert dh.run_smartctl("sda", 3) == (None, "")
     assert events == [("communicate", 3), ("signal", dh.signal.SIGKILL), ("wait", 0.5)]
     entry = dh.read_disk("sda", 3)
-    assert entry["verdict"] == "warning" and entry["reasons"] == ["the disk did not answer within 3 s"]
+    assert entry["verdict"] == "warning" and entry["reasons"] == ["It didn't answer in time when the PC started"]
 
 
 def test_a_missing_smartctl_or_garbage_gives_unknown_not_ok():
@@ -221,11 +236,12 @@ def test_check_writes_the_result_after_each_disk_for_everybody_without_serial_nu
     assert out.stat().st_mode & 0o777 == 0o644 and [p.name for p in out.parent.iterdir()] == ["disk-health.json"]
     logged = capsys.readouterr().out.splitlines()
     assert logged == ["<6>/dev/sda (EXAMPLE HDD 1TB): ok; 2 entries in its error log",
-                      "<4>/dev/sdc (EXAMPLE SSD 512GB): failing: the disk's own health check says it's failing; 7 reallocated sectors"]
+                      "<4>/dev/sdc (EXAMPLE SSD 512GB): failing: Its own health check says it's failing. It has replaced 7 damaged spots"]
 
 
 def test_check_stops_reading_when_its_time_is_up(tmp_path, monkeypatch):
     root = sysfs(tmp_path / "sys", {"sda": SATA, "sdc": SATA2})
+    (root / "class/block/sda/device/model").write_text("EXAMPLE HDD 1TB \n")
     monkeypatch.setattr(dh, "boot_id", lambda: BOOT)
     now = [0.0]
 
@@ -235,7 +251,7 @@ def test_check_stops_reading_when_its_time_is_up(tmp_path, monkeypatch):
     out = tmp_path / "disk-health.json"
     dh.check(root, out, run, clock=lambda: now[0], rawio=lambda: True)
     doc = json.loads(out.read_text())
-    assert [(d["disk"], d["verdict"]) for d in doc["disks"]] == [("sda", "warning"), ("sdc", "unknown")]
+    assert [(d["disk"], d["verdict"], d["model"]) for d in doc["disks"]] == [("sda", "warning", "EXAMPLE HDD 1TB"), ("sdc", "unknown", "")]      # smartctl gave no name, the kernel knows it
     assert doc["disks"][1]["reasons"] == ["not read: the time for all disks had run out"]
 
 
@@ -270,22 +286,23 @@ def doc(*disks, boot=BOOT):
 
 
 def test_only_failing_or_suspect_disks_of_this_start_are_shown():
-    failing = {"disk": "sdc", "model": "EXAMPLE SSD", "verdict": "failing", "reasons": ["the disk's own health check says it's failing"]}
-    worn = {"disk": "sda", "model": "", "verdict": "warning", "reasons": ["8 reallocated sectors"]}
-    silent = {"disk": "sde", "model": "EXAMPLE HDD", "verdict": "warning", "reasons": ["the disk did not answer within 8 s"]}
+    failing = {"disk": "sdc", "model": "EXAMPLE SSD", "verdict": "failing", "reasons": ["Its own health check says it's failing", "It has replaced 8 damaged spots"]}
+    worn = {"disk": "sda", "model": "", "verdict": "warning", "reasons": ["It has replaced 8 damaged spots"]}
+    silent, twin = ({"disk": d, "model": "EXAMPLE HDD", "verdict": "warning", "reasons": ["It didn't answer in time when the PC started"]} for d in ("sde", "sdf"))
     fine = {"disk": "sdb", "model": "Some SSD", "verdict": "ok", "reasons": []}
     unknown = {"disk": "sdd", "model": "X", "verdict": "unknown", "reasons": ["smartctl couldn't open or query the disk (exit status 2)"]}
-    msgs = dh.messages(doc(fine, failing, worn, unknown, silent), BOOT)
-    assert [(u, t) for u, t, _ in msgs] == [("critical", "The disk EXAMPLE SSD is failing"), ("normal", "The disk /dev/sda shows warning signs"),
-                                           ("normal", "The disk EXAMPLE HDD shows warning signs")]
-    assert msgs[0][2].startswith("the disk's own health check says it's failing. Copy your files")
+    msgs = dh.messages(doc(fine, worn, unknown, silent, twin, failing), BOOT)
+    assert [(u, t) for u, t, _ in msgs] == [("critical", "The disk EXAMPLE SSD (sdc) is failing"), ("normal", "The disk sda shows warning signs"),       # the failing one first: the others may wait
+                                           ("normal", "The disk EXAMPLE HDD (sde) shows warning signs"), ("normal", "The disk EXAMPLE HDD (sdf) shows warning signs")]
+    assert msgs[0][2] == "Its own health check says it's failing. It has replaced 8 damaged spots. Copy your files to another disk now, then replace this one."
+    assert msgs[2][2] == "It didn't answer in time when the PC started. Keep a copy of your files on another disk."
     assert dh.messages(doc(failing, boot="another-start"), BOOT) == []
     assert dh.messages({"schema": "other", "boot_id": BOOT, "disks": [failing]}, BOOT) == []
     assert dh.messages(doc({"disk": "../../x", "verdict": "failing", "reasons": []}), BOOT) == []
 
 
 def test_text_from_the_disk_cannot_bring_markup_into_the_notification_or_lines_into_the_journal():
-    evil = {"disk": "sda", "model": "<a href='x'>Disk</a>\n<0>\x1b[31m", "verdict": "warning", "reasons": ["<b>1</b> reallocated sectors\n"]}
+    evil = {"disk": "sda", "model": "<a href='x'>Disk</a>\n<0>\x1b[31m", "verdict": "warning", "reasons": ["It has replaced <b>1</b> damaged spot\n"]}
     ((_, title, body),) = dh.messages(doc(evil), BOOT)
     assert not re.search(r"[<>&\n\x1b]", title + body) and "Disk" in title
     rep = report(model="EXAMPLE\n<0>forged line", attrs=OK_ATTRS)
@@ -293,16 +310,17 @@ def test_text_from_the_disk_cannot_bring_markup_into_the_notification_or_lines_i
     assert "\n" not in entry["model"] and "<" not in entry["model"]
 
 
-def test_notify_sends_one_notification_per_disk_and_nothing_without_a_file(tmp_path, monkeypatch):
+def test_notify_sends_one_notification_per_disk_and_nothing_without_a_file(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(dh, "boot_id", lambda: BOOT)
-    calls = []
-    run = lambda argv, **kw: calls.append(argv)
+    calls, ends = [], [0, 1]
+    run = lambda argv, **kw: calls.append(argv) or SimpleNamespace(returncode=ends[len(calls) - 1])
     assert dh.notify(tmp_path / "missing.json", run) == 0 and calls == []
     f = tmp_path / "disk-health.json"
-    f.write_text(json.dumps(doc({"disk": "sda", "model": "M", "verdict": "failing", "reasons": ["r"]})))
-    assert dh.notify(f, run) == 0
-    ((argv),) = calls
-    assert argv[:4] == ["notify-send", "--app-name=TGOS", "--icon=drive-harddisk", "--urgency=critical"] and argv[4] == "The disk M is failing"
+    f.write_text(json.dumps(doc(*({"disk": d, "model": "M", "verdict": v, "reasons": ["r"]} for d, v in (("sdb", "warning"), ("sda", "failing"))))))
+    assert dh.notify(f, run) == 1                                                      # the second one was never taken: the unit ends as failed, and the journal has the text
+    assert "tgos-disk-health: not shown: The disk M (sdb) shows warning signs: r. " in capsys.readouterr().err
+    assert [a[:4] for a in calls] == [[str(HELPER.with_name("tgos-show-notice")), f"--urgency={u}", "--expire-time=60000", "--icon=drive-harddisk"] for u in ("critical", "normal")]
+    assert [a[4] for a in calls] == ["The disk M (sda) is failing", "The disk M (sdb) shows warning signs"]
 
 
 def test_main_takes_only_its_two_words():
@@ -370,6 +388,7 @@ def test_the_notification_is_a_user_unit_of_the_desktop_session():
     c = unit(USER_UNIT)
     assert c["Unit"]["ConditionPathExists"] == str(dh.RESULT) and c["Unit"]["PartOf"] == "graphical-session.target"
     assert c["Service"]["ExecStart"] == "/usr/libexec/tgos/tgos-disk-health notify"
+    assert c["Service"]["Type"] == "simple"                                            # a notice can wait for hours until no program fills the screen, and nothing may wait for it
 
 
 def test_the_build_links_both_units():
@@ -457,7 +476,7 @@ def test_the_initramfs_reads_the_sata_disks_and_the_real_root_judges_them(tmp_pa
     assert doc["source"] == "initramfs" and doc["complete"] is True and "in the initramfs" in doc["note"]
     assert [(d["disk"], d["verdict"]) for d in doc["disks"]] == [("sda", "ok"), ("sdc", "failing")]
     assert doc["disks"][0]["error_log_entries"] == 2 and "TESTSERIAL" not in result.read_text()
-    assert dh.messages(doc, BOOT)[0][1] == "The disk EXAMPLE SSD 512GB is failing"
+    assert dh.messages(doc, BOOT)[0][1] == "The disk EXAMPLE SSD 512GB (sdc) is failing"
 
 
 def test_a_disk_that_does_not_answer_in_the_initramfs_is_a_warning_and_the_rest_are_bounded(tmp_path, monkeypatch):
@@ -479,7 +498,7 @@ def test_a_disk_that_does_not_answer_in_the_initramfs_is_a_warning_and_the_rest_
     result = tmp_path / "disk-health.json"
     dh.check(root, result, rawio=lambda: False, initrd=out)
     disks = {d["disk"]: d for d in json.loads(result.read_text())["disks"]}
-    assert disks["sda"]["verdict"] == "warning" and disks["sda"]["reasons"] == ["the disk did not answer within 8 s"]
+    assert disks["sda"]["verdict"] == "warning" and disks["sda"]["reasons"] == ["It didn't answer in time when the PC started"]
     assert disks["sdc"]["verdict"] == "ok"
     assert disks["sdf"]["verdict"] == "unknown" and disks["sdf"]["reasons"][0].startswith("not read at the start")
 

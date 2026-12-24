@@ -10,7 +10,7 @@ import os
 import subprocess
 
 import pytest
-from test_failed_updates import BACK, BAD, DESK_BOOT, GOOD, GRUB, PC, TIMER_ON, dep, desk, fu, listed, on, page, told, v  # noqa: F401 (fixtures)
+from test_failed_updates import BACK, BAD, DESK_BOOT, GOOD, GRUB, NEXT, PC, TIMER_ON, dep, desk, fu, listed, on, page, told, v  # noqa: F401 (fixtures)
 
 from tgos.dashboard import notice
 from tgos.dashboard import updates as upd
@@ -68,7 +68,8 @@ def test_a_full_partition_that_keeps_the_update_out_is_told_at_the_login(desk, r
     n = notice.update_notice_for(told(desk))
     assert n.title == "TGOS couldn't install the last update" and n.page == "updates"
     assert "Updates try it again every day" not in n.body                      # not with the daily update off, and not a change made by hand
-    assert n.body.startswith(f"This PC still runs 0.1.8, and the update that was loaded at the last shutdown didn't get into the boot menu: {why}. ")
+    assert n.body.startswith(f"This PC still runs 0.1.8. The update couldn't be saved at the last shutdown: {why}. " + (
+        "Delete a game that you don't play" if why == "the disk was full" else "The help page on the Updates page of the TGOS Security Dashboard says what to do."))
 
 
 def test_a_boot_folder_on_the_disk_is_no_partition(desk, room):  # noqa: F811
@@ -144,37 +145,54 @@ def test_a_way_back_is_told_before_it(desk, room, journal, kind):  # noqa: F811
     assert told(desk)["kind"] == kind and told(desk)["why"] == "there was no room for it"
 
 
-@pytest.mark.parametrize("again, then", [(False, "This PC stays on its version until that works."), (True, "The next restart tries it with what's loaded now.")])
-def test_status_and_the_page_say_it_for_the_rest_of_this_start(desk, room, capsys, again, then):  # noqa: F811
-    room["/boot"] = 0
-    pc = on(desk, Lost(ONE))
+GUIDE = "Section 7 of TGOS's guide \"Installing, updating and recovering TGOS\" says how to make room."
+
+
+@pytest.mark.parametrize("full, said, again, pinned, words", [
+    ("/sysroot", None, False, False, ", because the disk was full. Delete something big, a game for example, then run `ujust update` in Konsole and restart the PC."),
+    ("/sysroot", None, True, False, ", because the disk was full. Delete something big, a game for example, then restart the PC."),
+    ("/boot", None, False, False, ", because the boot partition (/boot) was full. " + GUIDE),
+    ("/boot", None, False, True, ", because the boot partition (/boot) was full. TGOS 0.1.7 is pinned, so it stays there and takes up room. If you don't need it, run `sudo "
+                                 "ostree admin pin --unpin 1` and then `ujust update` in Konsole, and restart the PC."),
+    ("/boot", None, True, True, ", because the boot partition (/boot) was full. TGOS 0.1.7 is pinned, so it stays there and takes up room. If you don't need it, run `sudo "
+                                "ostree admin pin --unpin 2` in Konsole, then restart the PC."),
+    ("", None, False, False, ", because there was no room for it. " + GUIDE),
+    ("", "fsync: Input/output error", False, False, ": fsync: Input/output error. This PC stays on its version until that works. To try again now, run `ujust update` in Konsole, then "
+                                                      "restart the PC."),
+    ("", "fsync: Input/output error", True, False, ": fsync: Input/output error. The next restart tries what's loaded now."),
+])
+def test_status_and_the_page_say_it_for_the_rest_of_this_start_and_what_to_do(desk, room, capsys, full, said, again, pinned, words):  # noqa: F811
+    if full:
+        room[full] = 0
+    one = [*ONE, dep(v("0.1.7"), NEXT) | {"pinned": True}] if pinned else ONE
+    pc = on(desk, Lost(one, **({"said": REASON.format(said)} if said else {})))
     desk.main(["x", "record"])
     pc.shows = TIMER_ON | pc.shows
     if again:                                                               # the daily update has loaded it once more
-        pc.deps = [dep("0.1.9", BAD) | {"staged": True}, *ONE]
+        pc.deps = [dep("0.1.9", BAD) | {"staged": True}, *one]
     desk.SOURCE = desk.SOURCE.parent / "none"
     assert desk.main(["x", "status"]) == 0
-    words = "The update that was loaded at the last shutdown didn't get into the boot menu: the boot partition (/boot) was full. " + then
-    assert words in capsys.readouterr().out
+    words = "The last update couldn't be installed" + words
+    assert words in capsys.readouterr().out.splitlines() and told(desk)["why"] in words
     assert desk.main(["x", "status", "--json"]) == 0
     out = capsys.readouterr().out
     u = upd.view(CommandResult(argv=[], returncode=0, stdout=out, stderr=""))
     assert u.not_written == words and u.news() == [words, *([u.ready] if again else [])] and bool(u.ready) == again
     desk.BOOT_ID.write_text("another-start\n")                             # the note of an earlier start counts no more
-    assert desk.last_not_written() == ""
+    assert desk.in_note("why") == ""
 
 
 @pytest.mark.parametrize("bad", ["{", "[]", '{"boot_id": "%s", "why": 3}' % DESK_BOOT, '{"boot_id": "%s"}' % DESK_BOOT])
 def test_a_note_that_says_something_else_says_nothing(desk, bad):  # noqa: F811
     desk.note_file().parent.mkdir(parents=True)
     desk.note_file().write_text(bad)
-    assert desk.last_not_written() == ""
+    assert desk.in_note("why") == ""
 
 
 @pytest.mark.parametrize("why", [None, 3, "", "a\nb", "x" * 301])
 def test_a_reason_that_is_no_short_line_of_text_is_not_shown(why):
     n = notice.update_notice_for(json.loads(json.dumps({"format": notice.UPDATE_FORMAT, "kind": "not_written", "now": "0.1.8", "why": why})))
-    assert "didn't get into the boot menu: the journal says why. " in n.body
+    assert "The update couldn't be saved at the last shutdown. The help page " in n.body
 
 
 def test_nothing_is_waiting_is_said_only_when_nothing_is():

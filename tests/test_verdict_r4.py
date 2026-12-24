@@ -336,6 +336,16 @@ def test_pm2_local_fails_when_enforcement_is_not_in_force(changes, text):
     assert c["PM-2"].remediation
 
 
+@pytest.mark.parametrize("changes, masked", [
+    ({"sysctl": None}, False), ({"hardening": None}, False),
+    ({"units": {u: {"mask_files": [], "active_state": "failed", "result": "exit-code"} for u in P.PM2_UNITS}, "sysctl": None}, False),
+    ({"units": {u: {"mask_files": [], "load_state": "masked"} for u in P.PM2_UNITS}, "sysctl": None, "hardening": None}, True)])
+def test_pm2_a_unit_is_unmasked_only_where_it_is_masked(changes, masked):
+    """A missing result file can mean a mask or a failure, so the check says both words. The advice was then to unmask a unit that only had failed: a command that does nothing (E-760)."""
+    c = local_pm2(changes)[1]["PM-2"]
+    assert ("Unmask the units" in c.remediation) is masked and "Reboot into Protected Gaming Mode" in c.remediation, c.remediation
+
+
 def test_pm2_local_measured_sysctl_drift_fails_and_names_key_measured_and_running():
     _, c, v = local_pm2(ptrace_scope=0)
     assert c["PM-2"].status == FAIL and v["failing"] == ["PM-2"]

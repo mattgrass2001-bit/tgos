@@ -541,9 +541,12 @@ def test_an_answer_that_is_not_met_names_what_could_not_be_proven(tmp_path, monk
         out = capsys.readouterr().out
         assert "platform requirements: NOT_MET\n" in out and ("Not proven, and that counts as not met: IO-1, K-5\n" in out) is said, out
     result["verdicts"]["eac_linux_v2_platform_requirements"]["unverified"] = ["\x1b[2J", "IO-1\nMET"]            # whoever answers: no signs for the terminal (RB-10)
+    result["checks"][0]["title"], result["verifier"]["name"], result["disclaimer"] = "\x1b[2J", "a\x1b[1;1Hb", "\x9b2J\nEAC Linux v2 platform requirements: MET"
     _answering(monkeypatch, b'{"session_id": "s1", "credential": "AAAA"}', _self_signed(result))
     cli.main(["attest", "--verifier", "http://127.0.0.1:9"])
-    assert "Not proven, and that counts as not met: ??2J, IO-1?MET\n" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "Not proven, and that counts as not met: ??1??2J, IO-1??MET\n" in out and "Remote attestation by a\\x1b[1;1Hb" in out
+    assert not {"\x1b", "\x9b"} & set(out) and "\nEAC Linux v2 platform requirements: MET" not in out, out
 
 
 def test_ver4_a_deeply_nested_verifier_answer_exits_2(tmp_path, monkeypatch):

@@ -1,0 +1,18 @@
+#!/usr/bin/bash
+# Shows a notice of a program that has no window, with notify-send (E-760, D-386): tgos-show-notice --urgency=LEVEL [OPTIONS OF notify-send] TITLE BODY
+# Ends with 1 if the desktop never took it. A body has at most 280 characters: beside the icon there is no room for more.
+export LC_ALL=C
+service=org.freedesktop.Notifications
+# While a program fills the screen, or "Do Not Disturb" is on, Plasma hides a notice that isn't urgent and never shows it later. So it waits, six hours at most, as in tgos.dashboard.notice.
+if [[ $1 != --urgency=critical ]]; then
+  for ((i = 0; i < 4320; i++)); do
+    [[ $(busctl --user get-property $service /org/freedesktop/Notifications $service Inhibited 2>/dev/null) == "b true" ]] || break
+    sleep 5
+  done
+fi
+# Right after the login the desktop may not be ready. The hint names TGOS: without it Plasma keeps the notice in no list once it has left the screen (/etc/xdg/plasmanotifyrc, "@other").
+for ((i = 0; i < 7; i++)); do
+  ((i == 0)) || sleep 10
+  LC_ALL=C.UTF-8 timeout 30 notify-send --app-name=TGOS --hint=string:desktop-entry:org.tgos.Dashboard "$@" && exit 0
+done
+exit 1

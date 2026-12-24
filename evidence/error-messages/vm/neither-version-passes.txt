@@ -1,0 +1,11 @@
+neither-version-passes: cases 1.3. VIRTUAL. 2026-12-24 12:49:54Z, seed 1798115754, 15cba5bd6424082111005ca84d5785b2bb43057c, localhost/tgos:pc (id 27fb9be8c663944adb4a318ac51cfb1b22d50258eb8be3076721739e9f20920b)
+the PC runs sha256:c85a1956d3a8d312a66c95664323aff928a1eef787fbf96b640e24930a50a84e: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-gf3110c4 on Bazzite Stable (F45.20261221)
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older | 0.1.10)
++++ ok: the update stopped at each of its four starts (['stopped', 'stopped', 'stopped', 'stopped', 'login'])
++++ ok: greenboot restarts the PC no more
++++ ok: the PC rests in the version that starts (*older | hang; boot_success=0 tgos_left=ended:sha256:33b7cb8898fcfb14c34a150e8a591adc1aab0c667a057666aacd1cfb83002e2b boot_counter=-3)
++++ ok: once its check passes again, it is an ordinary start: no service is started again and again
+once its check passes again, it is an ordinary start: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: once its check passes again, it is an ordinary start (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=sha256:33b7cb8898fcfb14c34a150e8a591adc1aab0c667a057666aacd1cfb83002e2b)
+RESULT: PASS (6 checks passed, 0 failed)

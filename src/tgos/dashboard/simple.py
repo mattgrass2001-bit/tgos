@@ -37,7 +37,9 @@ BLUE_CHECKS = ("The blue screen", "It shows up once, right after the restart, an
                                   "blue screen shows up, press a key within 10 seconds, or the request is dropped. Choose \"Change Secure Boot state\" with the arrow keys. It asks for three "
                                   "characters of your password by their numbers: type each one and press Enter. When it asks \"Enable Secure Boot\" press the down arrow once for Yes, then Enter, and "
                                   "Enter once more for Reboot. The keys are those of a US keyboard.")
-KONSOLE_HELP = ("The commands", "Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type.")
+KONSOLE_HELP = ("The commands", "Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. "
+                                "If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.")
+REPORT_HELP = ("Reporting it", f"Go to {PROJECT}/issues and press \"New issue\". Write what happened and what it says here. You need a free GitHub account, and everyone can read what you write.")
 
 
 MODE_NAMES = {"protected": "Protected Gaming Mode", "general": "General mode"}
@@ -471,6 +473,8 @@ def _message(n, here: bool) -> Item:
     look, again = {"error": "fail", "warning": "warn"}.get(n.level, "unknown"), f"What to do: Press \"{AGAIN}\". If this comes back, restart the PC." if here else ""
     if n.kind == "refused":
         return Item(look, "TGOS found a result that it doesn't trust", f"The system didn't write it, so it's not shown. {_technical(_here(n.text))}", again)
+    if n.kind == "broken":
+        return Item(look, "The last check broke off", _technical(_here(n.text.removeprefix("The last check broke off: "))), again)
     if n.kind == "unreadable":
         return Item(look, "The saved result can't be read", _technical(_here(n.text)), again)
     return Item(look, _here(n.text))
@@ -615,7 +619,7 @@ MEANS = "Whether a game lets you play is still up to its publisher."
 
 def never(m: DashboardModel) -> bool:
     """No result at all yet, and not one that was refused or could not be read."""
-    return m.source.kind == "none" and not any(n.kind in ("refused", "unreadable") for n in m.notices)
+    return m.source.kind == "none" and not any(n.kind in ("refused", "unreadable", "broken") for n in m.notices)
 
 
 def old_words(m: DashboardModel) -> str:
@@ -631,19 +635,23 @@ def old_words(m: DashboardModel) -> str:
 
 
 def checked_text(s: SourceView, now: float) -> str:
-    """The small line that says how old the result is at `now`."""
-    if s.kind == "none":
+    """The small line that says how old the result is at `now`. None where nobody can know (no time in it, or the clock was set back since): the page's old_words say that."""
+    if s.kind == "none" or s.kind not in ("file", "testing") and s.generated_at is None:
         return ""
     if s.kind in ("file", "testing"):
         return "These results come from a file, not from this PC."
-    if s.generated_at is None:
-        return "There's no telling when this was measured."
     age = now - s.generated_at
-    return f"Last checked {fmt_age(age)} ago." if age >= 0 else f"Last checked at {s.generated_at_text}."
+    return f"Last checked {fmt_age(age)} ago." if age >= 0 else ""
 
 
 def counted(n: int, one: str, many: str) -> str:
     return f"{n} {one if n == 1 else many}"
+
+
+def help_for(said: str) -> list[tuple[str, str]]:
+    """How to do what a page asks for with these words, in the order of the steps. A report says itself how to get to the BIOS settings."""
+    return [h for h, there in ((KONSOLE_HELP, "Konsole" in said), (BLUE_HELP, "enroll-secure-boot-key" in said), (BLUE_CHECKS, "--enable-validation" in said), (BIOS_HELP, "BIOS settings" in said and "keep tapping Del or F2" not in said),
+                               (REPORT_HELP, "eport it to TGOS" in said)) if there]
 
 
 def build(m: DashboardModel) -> SimpleView:
@@ -664,7 +672,7 @@ def build(m: DashboardModel) -> SimpleView:
     if c.failed and not c.open and not {*c.failed} - {*c.own}:
         refuse = f"Only TGOS asks for {'this, so it' if len(c.failed) == 1 else 'these, so they'} may not matter to your games."
     if not v.available:
-        none, told = not by and never(m), any(n.kind in ("refused", "unreadable") for n in m.notices)
+        none, told = not by and never(m), any(n.kind in ("refused", "unreadable", "broken") for n in m.notices)
         out.title = "This PC hasn't been checked yet" if none else NOT_USABLE.rstrip(".")
         out.text = ("" if other else f"Press \"{AGAIN}\". It takes a few seconds.") + ("" if none or told else f" In technical words: {_here(v.note)}") + (f" {needs}" if needs and not none else "")
         out.button = "refresh"
@@ -700,8 +708,7 @@ def build(m: DashboardModel) -> SimpleView:
     if other:
         out.button, out.look = "", "unknown" if out.look == "pass" else out.look
         out.text = f"You're looking at a file, not at this PC. {out.text}"
-    said = " ".join(x.said for x in out.attention + out.notes)
-    out.help = [h for h, there in ((KONSOLE_HELP, "Konsole" in said), (BLUE_HELP, "enroll-secure-boot-key" in said), (BLUE_CHECKS, "--enable-validation" in said), (BIOS_HELP, "BIOS settings" in said)) if there]
+    out.help = help_for(" ".join(x.said for x in out.attention + out.notes))
     return out
 
 
@@ -765,8 +772,15 @@ def all_games(items, v: SimpleView) -> list[tuple[Item, list[Item]]]:
 _KNOWN = re.compile("|".join([*(re.escape(x.strip()) for x in _BY_LENGTH), *(rx.pattern.replace("(?P<cmd>", "(?:") for rx, _to in PATTERNS)]), re.S)
 
 
+# A report is read in a terminal too. On this page its reader has the dashboard open already.
+HERE = tuple((re.compile(p), to) for p, to in ((r"Open the TGOS Security Dashboard(?:, or run: ujust tgos-status)?[.:] [Ii]t says", "The Overview page says"),
+                                               (r" page of the TGOS Security Dashboard", " page"), (r"TGOS Security Dashboard(?:, or run: ujust tgos-status)?", "Overview page")))
+
+
 def report_line(line: str) -> tuple[str, str]:
     """One line of a saved report (tgos.problems), which quotes the policy engine: (what stays as it is, its advice in this view's words)."""
+    for rx, to in HERE:
+        line = rx.sub(to, line)
     for good, bad in whygame.PLAIN.values():
         for name in (good, bad):
             line = line.replace(name, _bare(name))
@@ -803,6 +817,9 @@ WHY_NOT = {                                                          # actions.O
     "not here": "The system didn't allow it. Only someone signed in at this PC itself can do this.",
     "password": "The system didn't allow it. It needs the password of an administrator on this PC. Try again, and type it carefully.",
     "blocked": f"{BLOCKED} Nothing was changed.",
+    "lost": RESTORE,
+    "other": "The next start of this PC is another system, not TGOS. To go back to TGOS, run `sudo bootc rollback` in Konsole. Then restart.",
+    "loaded": "What's loaded for the next start isn't Protected Gaming Mode. The Updates page shows what it is. If it's TGOS, run `ujust tgos-restore-parameters` in Konsole. Then restart. If it's another system, `sudo rpm-ostree cleanup -p` drops it.",
     "armed": f"{BLOCKED} General mode stays chosen for the next start. If you don't want that, run `sudo tgos mode protected` in Konsole.",
 }
 RESTARTS = "Restarting now..."

@@ -334,8 +334,8 @@ answers)  # a loaded update, and every way to say no
     ;;
 newest)  # hold in the newest version: the restart would remove the previous one, so it asks (fourth review, REV4-R2)
     tags D7 N7; dep D6 tgos:stable; boot 0; upgrade; restart
-    recipe eof hold; expect_out "The next restart removes: .*0\.1\.6" "hold in the newest version says that 0.1.6 would go"
-    expect_out "answer no: start the previous version from the boot menu" "and what to do if the running one is the bad one"; expect_rc 1 "hold without an answer"
+    recipe eof hold; expect_out "The next restart may remove: .*0\.1\.6" "hold in the newest version says that 0.1.6 may go"
+    expect_out "Answer no and run: ujust tgos-updates back" "and what to do if the running one is the bad one"; expect_rc 1 "hold without an answer"
     expect_state "*0.1.7@tgos:stable | 0.1.6@tgos:stable" "nothing changed"
     recipe y hold; expect_rc 0 "hold (y)"; restart; expect_state "*0.1.7@tgos:0.1.7 | 0.1.7@tgos:stable" "with yes, 0.1.7 is held"
     ;;
@@ -435,7 +435,7 @@ nvidia)  # a PC with the NVIDIA image: every word stays with the NVIDIA image, a
     ;;
 devask)  # hold on a developer build asks like every hold, and "dev" ends that hold, as the helper advises (R5M-07)
     tags D7 N7; dep D7 tgos:stable; boot 0; recipe y dev; restart
-    recipe eof hold; expect_out "The next restart removes: .*0\.1\.7" "hold on a developer build says that the tested version would go"; expect_rc 1 "hold without an answer"
+    recipe eof hold; expect_out "The next restart may remove: .*0\.1\.7" "hold on a developer build says that the tested version may go"; expect_rc 1 "hold without an answer"
     expect_state "*0.1.9@tgos-dev:latest#$X9 | 0.1.7@tgos:stable" "nothing changed"
     recipe y hold; restart; expect_state "*0.1.9@tgos-dev@DIGEST#$X9 | 0.1.9@tgos-dev:latest#$X9" "the developer build is held"
     recipe eof dev; expect_rc 0 "dev on a held developer build"; expect_no_out "before any test|\[y/N\]" "it asks nothing"
@@ -490,7 +490,7 @@ devback)  # the way back for a developer build: the second build of the same ver
     tags D7 N7; dep D7 tgos:stable; boot 0
     recipe y dev; restart; tags D7 N7 X9b; upgrade; restart
     expect_state "*0.1.9@tgos-dev:latest#$X9b | 0.1.9@tgos-dev:latest#$X9" "the second developer build runs, the first is the previous entry"
-    recipe eof hold; expect_out "The next restart removes: .*build $X9" "hold in the newest build names the build that would go"; expect_rc 1 "hold without an answer"
+    recipe eof hold; expect_out "The next restart may remove: .*build $X9" "hold in the newest build names the build that may go"; expect_rc 1 "hold without an answer"
     say "the second build is bad: the first one from the boot menu, hold, yes"; boot 1; recipe y hold
     expect_out "You run version .*build $X9.*the next start would run version .*build $X9b" "hold tells the two builds apart"; expect_rc 0 "hold"
     restart; expect_state "*0.1.9@tgos-dev@DIGEST#$X9 | 0.1.9@tgos-dev:latest#$X9" "the first build is held by its digest, and the second is gone"
@@ -537,11 +537,11 @@ cancelled)  # the password dialog is cancelled (pkexec fails): nothing changes, 
     tags D8 N8; dep D6 tgos:0.1.6; pin 0; dep D8 tgos:stable; unpin 1; boot 1
     expect_state "0.1.8@tgos:stable | *0.1.6@tgos:0.1.6" "the state"
     touch "$W/refuse"
-    recipe y hold; expect_out "The order did not change" "hold says that the order did not change"; expect_rc 1 "hold"
+    # since E-760 the helper knows pkexec's own status for a closed window (126) and says that, for a switch and for the order
+    recipe y hold; expect_out "^You closed the password window, so nothing was changed\." "hold says that nothing changed"; expect_rc 126 "hold ends with the status of pkexec"
     expect_no_out "starts next|stays on version" "and does not say that the version is kept"
     expect_state "0.1.8@tgos:stable | *0.1.6@tgos:0.1.6" "nothing changed"
-    # since 62c1fab a switch that fails ends with the status of the command (126: pkexec was refused) and a plain sentence
-    recipe y nvidia; expect_rc 126 "nvidia ends with the status of pkexec"; expect_out "^Nothing changed\. The message above says why\." "and says that nothing changed"
+    recipe y nvidia; expect_rc 126 "nvidia ends with the status of pkexec"; expect_out "^You closed the password window, so nothing was changed\." "and says that nothing changed"
     expect_no_out "stays on version|Restart the computer|no restart is needed" "a switch that was not allowed is not called done"
     expect_state "0.1.8@tgos:stable | *0.1.6@tgos:0.1.6" "nothing changed"
     rm -f "$W/refuse"

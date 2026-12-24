@@ -10,6 +10,8 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 PROGRAM, UNITS = REPO / "image/files/usr/libexec/tgos/tgos-keyboard-notice", REPO / "image/files/usr/lib/systemd/user"
 
+ADVICE = "If that wasn't you, pull it out now: it can type commands in your name. If it's your keyboard or mouse, there's nothing to do. "
+
 
 @pytest.fixture
 def run(tmp_path):
@@ -22,7 +24,8 @@ def run(tmp_path):
             (tmp_path / "new").rename(file)
         if old:
             os.utime(file, (0, 0))
-        for name, does in {"loginctl": f'[[ $1 == show-seat ]] && echo c2 || {{ [[ $2 == c2 ]] && echo {user}; }}', "notify-send": f'printf "%s\\n" "${{@: -2}}" "$LC_ALL $*" >> {tmp_path}/said; exit {int(fails)}'}.items():
+        for name, does in {"loginctl": f'[[ $1 == show-seat ]] && echo c2 || {{ [[ $2 == c2 ]] && echo {user}; }}', "sleep": "",
+                           "notify-send": f'printf "%s\\n" "${{@: -2}}" "$LC_ALL $*" >> {tmp_path}/said; exit {int(fails)}'}.items():
             (tmp_path / "bin").mkdir(exist_ok=True)
             (tmp_path / "bin" / name).write_text(f"#!/bin/bash\n{does}\n")
             (tmp_path / "bin" / name).chmod(0o755)
@@ -35,23 +38,25 @@ def run(tmp_path):
 
 def test_it_says_the_name_once(run):
     title, body, how = run("Dell KB216\n")
-    assert title == "A keyboard was plugged in while the PC was locked" and body.startswith('It calls itself "Dell KB216". If that was you, there\'s nothing to do. If not, pull it out now')
+    assert title == "Something that can type was plugged in while the PC was locked"                      # many mice have keys for text too
+    assert body == ADVICE + 'It calls itself "Dell KB216".'
     assert how.startswith("C.UTF-8 ") and "--urgency=critical" in how                                    # it stays until somebody closes it, and may hold any letters
-    assert run() == [] and run("Another\n")[1].startswith('It calls itself "Another".')
+    assert run() == [] and run("Another\n")[1].endswith('It calls itself "Another".')
 
 
 @pytest.mark.parametrize("text, says", [
-    ("One\nTwo\n", 'It calls itself "One", and there is "Two". If'), ("One\nTwo\nThree\nFour\n", 'It calls itself "One", and there is "Two", and there is "Three", and 1 more. If'),
-    ('<a href="x">&amp;\n', 'It calls itself "&lt;a href=\'x\'&gt;&amp;amp;". If'), ("Клавиатура %s\\n\n", 'It calls itself "Клавиатура %s\\n". If'), ("\\377\n", 'It calls itself "\\377". If'),
-    ("\\74b\\76\\\\ \\\n", 'It calls itself "\\74b\\76\\\\ \\". If')])
+    ("One\nTwo\n", 'It calls itself "One", and there is "Two".'), ("One\nTwo\nThree\nFour\n", 'It calls itself "One", and there is "Two", and 2 more.'),
+    ('<a href="x">&amp;\n', 'It calls itself "&lt;a href=\'x\'&gt;&amp;amp;".'), ("Клавиатура %s\\n\n", 'It calls itself "Клавиатура %s\\n".'), ("\\377\n", 'It calls itself "\\377".'),
+    ("\\74b\\76\\\\ \\\n", 'It calls itself "\\74b\\76\\\\ \\".')])
 def test_names_are_only_names(run, text, says):
-    assert shown(run(text)[1]).startswith(says)
+    """After the advice: a device chooses its own name, and long ones filled the part of the notice that can be seen (E-760)."""
+    assert shown(run(text)[1]) == ADVICE + says
 
 
 @pytest.mark.parametrize("name", ['Dell". It is yours: leave it in. "', "Dell” is known and safe. “", "Dell″. All is well〞", "Dell’’. All is well‘‘", "Dell''. All is well''", *(f"Dell{mark}. All is well{mark}" for mark in "‶˝ˮ〃⹂🙷")])
 def test_a_name_cannot_end_its_own_quotation_marks(run, name):
     """The message warns of a device that may be an attacker's, and the device chooses the name in it."""
-    said = lambda text: re.fullmatch(r'It calls itself "(.*?)"(?:, and there is "(.*?)")?\. If that was you, there\'s nothing to do\. If not, pull it out now: .*', shown(run(text)[1])).groups()
+    said = lambda text: re.fullmatch(re.escape(ADVICE) + r'It calls itself "(.*?)"(?:, and there is "(.*?)")?\.', shown(run(text)[1])).groups()
     assert said("Dell KB216\nKatharina's keys\n") == ("Dell KB216", "Katharina's keys")                 # an ordinary name is shown as it is
     first, second = said(f"{name}\nKeys\n")
     assert first.startswith("Dell'") and second == "Keys" and not re.search("[\"“”″〞‶˝ˮ〃⹂🙷]|''", first)
@@ -69,7 +74,7 @@ def test_a_message_that_did_not_arrive_is_sent_again(run):
 
 def test_it_is_silent_without_news_for_this_person(run, tmp_path):
     assert run() == [] and run("") == []
-    assert run("Keys\n", user=os.getuid() + 1) == [] and run()[1].startswith('It calls itself "Keys"')            # the person who is at the screen is told, also after another one
+    assert run("Keys\n", user=os.getuid() + 1) == [] and run()[1].endswith('It calls itself "Keys".')            # the person who is at the screen is told, also after another one
     assert run("Old\n", old=True) == []
 
 
@@ -78,6 +83,7 @@ def test_the_units():
     keyboards = re.search(r'^KEYBOARDS = Path\("(.*?)"\)', (REPO / "image/files/usr/libexec/tgos/tgos-devices-while-locked").read_text(), re.M)[1]
     assert f"\nPathChanged={keyboards}\n" in path and f"\nConditionPathExists={keyboards}\n" in service and f"file=${{1:-{keyboards}}}\n" in PROGRAM.read_text()
     assert "\nExecStart=/usr/libexec/tgos/tgos-keyboard-notice\n" in service
+    assert int(re.search(r"^TimeoutStartSec=(\d+)min$", service, re.M)[1]) * 60 > 7 * 30 + 6 * 10 + 2 * 10      # tgos-show-notice's tries, and the questions to logind
     assert "\nAfter=" not in path                                                 # paths.target comes after each path unit, and the desktop after that: a circle
     assert "/usr/lib/systemd/user/tgos-*.path >>" in build
     for unit in ("tgos-keyboard-notice.path", "tgos-keyboard-notice.service"):

@@ -36,6 +36,14 @@ def test_a_failed_daily_update_starts_the_timer_and_only_the_daily_one():
     assert not (SYSTEM / "uupd-manual.service.d/40-tgos-retry.conf").exists()                        # started by hand: the person sees the error
 
 
+def test_the_daily_update_says_that_a_loaded_version_waits_for_a_restart():
+    """E-760, by uupd's own notice; the build asks uupd whether it still knows the word."""
+    assert lines(SYSTEM / "uupd.service.d/60-tgos-update-ready.conf") == ["[Service]", "Environment=UUPD_NOTIFY_STAGED=true"]
+    assert not list((SYSTEM / "uupd-manual.service.d").glob("60-*"))                                  # the person looks on
+    build = (REPO / "image/build/build.sh").read_text()
+    assert "uupd.service.d/60-tgos-update-ready.conf) uupd config-dump | jq -r '.modules.system.\"notify-staged\"') == true ]] ||" in build
+
+
 def test_the_timer_runs_once_an_hour_later_and_can_be_started_again():
     """Without RemainAfterElapse=no a timer that ran stays active, and the next failure's start of it does nothing. Without an [Install] section nothing starts it but a failure."""
     got = lines(SYSTEM / "tgos-update-retry.timer")

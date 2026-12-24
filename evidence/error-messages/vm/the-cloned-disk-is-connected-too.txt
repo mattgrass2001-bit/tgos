@@ -1,0 +1,35 @@
+the-cloned-disk-is-connected-too: cases 3.6. VIRTUAL. 2026-12-24 11:39:43Z, seed 1798111306, f9bb159053fac810337a5f8000a32a63dc5495e9, localhost/tgos:pc (id 3cc29e5718d10c88c586cc17cf4f3e7b04877bbab3c5ad2f2e99d45b976abeec)
+the PC runs sha256:5f7f70c653b4797e36cddcb855b5bd0f993ebb25f469b381dd2fecfee893705b: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-gf3110c4 on Bazzite Stable (F45.20261221)
+NAME    SIZE MOUNTPOINTS
+sr0    1024M 
+zram0   2.9G [SWAP]
+vda      44G 
+|-vda1  600M 
+|-vda2    2G /boot
+`-vda3 41.4G /var
+             /sysroot/ostree/deploy/default/var
+             /sysroot
+             /etc
+vdb      44G 
+|-vdb1  600M 
+|-vdb2    2G 
+`-vdb3 41.4G
+start 1: the system is on vda, /boot on vda
++++ ok: a start with both disks: no service is started again and again
+a start with both disks: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: a start with both disks (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:5f7f70c653b4797e36cddcb855b5bd0f993ebb25f469b381dd2fecfee893705b greenboot_next_deployment_id=sha256:5f7f70c653b4797e36cddcb855b5bd0f993ebb25f469b381dd2fecfee893705b boot_counter=4)
+start 2: the system is on vda, /boot on vdb
+start 3: the system is on vda, /boot on vda
+start 4: the system is on vda, /boot on vda
+start 5: the system is on vda, /boot on vda
+start 6: the system is on vda, /boot on vdb
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.10)
+the start after the update: the system is on vda, /boot on vda
++++ ok: an update with both disks: no service is started again and again
+an update with both disks: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: an update with both disks (boot menu: *good | older; check passed: True; grubenv: boot_success=0 greenboot_next_deployment_id=sha256:8225425923e5a85b754944646dc3e105ff01323cc81e22c7bd782ea7f0e7eb7a boot_counter=4 tgos_counted=running:sha256:8225425923e5a85b754944646dc3e105ff01323cc81e22c7bd782ea7f0e7eb7a)
++++ ok: and without the clone: no service is started again and again
+and without the clone: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: and without the clone (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:8225425923e5a85b754944646dc3e105ff01323cc81e22c7bd782ea7f0e7eb7a greenboot_next_deployment_id=sha256:8225425923e5a85b754944646dc3e105ff01323cc81e22c7bd782ea7f0e7eb7a boot_counter=4)
+RESULT: PASS (7 checks passed, 0 failed)

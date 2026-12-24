@@ -7,20 +7,31 @@ from __future__ import annotations
 
 import builtins
 import configparser
+import contextlib
+import dataclasses
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
+from tgos import whygame
 from tgos.dashboard import __main__ as dash_main
 from tgos.dashboard import notice, sources
 
 REPO = Path(__file__).resolve().parents[1]
 FIX = Path(__file__).parent / "fixtures"
 BOOT = "6d1a7c58-0b7e-4f5e-9a35-2f1c0e8b9d41"
+REAL_SHOW = notice.show
+
+
+@pytest.fixture(autouse=True)
+def home(monkeypatch, tmp_path):
+    """A notice about an update that nobody has seen yet is kept in the home folder."""
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
 
 
 def check(cid, status="pass", title=None, **extra):
@@ -42,14 +53,27 @@ def status(state, failing=(), unverified=(), mode="protected", boot_id=BOOT):
 def test_nothing_is_said_when_the_requirements_are_met_or_the_tpm_is_virtual():
     assert notice.notice_for(status("met")) is None
     assert notice.notice_for(status("met_on_virtual_tpm")) is None
-    for broken in ({}, {"verdict": "not_met"}, {"verdict": {"state": None}}, {"verdict": {"state": "unknown"}}):
-        assert notice.notice_for(broken) is None
+
+
+def test_a_check_that_did_not_finish_is_told_and_not_left_to_silence(monkeypatch, tmp_path):
+    """tgos-status.service failed, was ended by its time limit, or wrote only its error: the first sign was a game that doesn't start (E-760)."""
+    from tgos.dashboard import helper, simple
+    failed = helper.build_snapshot(lambda: 1 / 0, lambda rc, error: {"boot_id": BOOT, "error": error})
+    for broken in (failed, {}, {"verdict": "not_met"}, {"verdict": {"state": None}}, {"verdict": {"state": "unknown"}}):
+        assert notice.notice_for(broken) is notice.NO_RESULT
+    n, shown = notice.NO_RESULT, []
+    assert n.title == "This PC's security check didn't finish" and n.page == "overview" and f'press "{simple.AGAIN}"' in n.body and "restart the PC" in n.body
+    monkeypatch.setattr(notice, "wait_for_status", lambda **_: None)
+    monkeypatch.setattr(sources, "local_boot_id", lambda: BOOT)
+    monkeypatch.setattr(notice, "show", lambda n, on_sent, **_: shown.append(n) or on_sent() or True)
+    env = {"XDG_RUNTIME_DIR": str(tmp_path)}
+    assert notice.main(env) == 0 and notice.main(env) == 0 and shown == [n]
 
 
 def test_a_pc_whose_firmware_is_not_set_up_is_told_what_failed():
     n = notice.notice_for(status("not_met", ["SB-1", "IO-1"]))
-    assert n.title == "TGOS: this PC doesn't meet the anti-cheat requirements"
-    assert n.body.startswith("Not met: Secure Boot and the memory protection IOMMU. ")
+    assert n.title == "This PC doesn't meet the anti-cheat requirements"
+    assert n.body.startswith("Not met: Secure Boot and the memory protection (IOMMU). ")
     assert "Easy Anti-Cheat" in n.body and "TGOS Security Dashboard" in n.body
 
 
@@ -58,32 +82,51 @@ def test_an_unverified_check_counts_and_a_long_list_is_cut():
     assert n.body.startswith("Not met: Secure Boot. ")
     many = status("not_met", ["SB-1", "IO-1", "K-3", "X-9", "K-5", "MB-2"])
     n = notice.notice_for(many)
-    assert n.body.startswith("Not met: Secure Boot, the memory protection IOMMU, the kernel lock, X-9 and more. ")      # an id without words is named as it is
+    assert n.body.startswith("Not met: Secure Boot, the memory protection (IOMMU), the system lock, X-9 and more. ")      # an id without words is named as it is
     assert "more" not in notice.notice_for(status("not_met", ["SB-1", "IO-1", "K-3", "K-4"])).body
     assert notice.notice_for(status("not_met", ["MB-2", "K-6"])).body.startswith("Not met: a complete record of the start and the start options. ")      # what is missing, not what is there
     assert notice.notice_for({"verdict": {"state": "not_met"}, "checks": "garbage"}).body.startswith("Games with")
 
 
+def test_what_only_could_not_be_proven_is_not_called_not_met():
+    """With the TPM off, the record of the start was "not met" too, and after a reset of the BIOS settings the IOMMU was hidden behind "and more" (E-760)."""
+    import test_dashboard_simple as whole
+    import test_why_game as games
+    words = lambda *ids: whygame.words([whygame.SHORT[i] for i in ids])  # noqa: E731
+    told = lambda st: re.match(r"(?:Not met: (.*?)[.] )?", notice.notice_for(st | {"meta": {"boot_id": BOOT}}).body)[1]  # noqa: E731
+    off = dict(tpm_present=False, tpm_version=None)
+    assert {what: told(st) for what, st in {
+        "TPM off": games.status_by_tgos(**off), "Secure Boot off": whole.pc(secure_boot=False), "after a reset": games.status_by_tgos(secure_boot_efivar=0, **off, **whole.NO_IOMMU),
+        "the TPM doesn't answer": whole.pc(context={"log_bound": False, "log_detail": "The TPM gave no PCR value at all"})}.items()} == {
+        "TPM off": words("TPM-1"), "Secure Boot off": words("SB-1"), "after a reset": words("TPM-1", "SB-1", "IO-1"), "the TPM doesn't answer": words("MB-1")}
+    for name, make in whole.CASES.items():
+        st = make() | {"meta": {"boot_id": BOOT}}
+        checks = whygame.read_checks(st)
+        if st["verdict"]["state"] == "not_met" and "General" not in name:
+            assert not {whygame.SHORT[i] for i in checks.unproven} & set(re.split(", | and ", told(st) or "")), name
+
+
 def test_what_only_tgos_asks_for_is_not_told_as_a_demand_of_the_anti_cheats():
-    """K-6, PM-2 and K-10 are TGOS's own, and so is K-1 when nothing but an old GRUB fails it (D-332). The notice named that "the signature of the kernel"."""
+    """K-6, PM-2 and K-10 are TGOS's own, and so is K-1 when nothing but an old GRUB fails it (D-332). The notice named that "the signature of the system"."""
     from tgos.policy.checks import REMEDIATION
     old, unsigned = (status("not_met", ["K-1"]) for _ in range(2))
     old["checks"].append(check("K-1", "fail", remediation=f"Install it. {REMEDIATION['old_grub']}"))
     unsigned["checks"].append(check("K-1", "fail", remediation="Start the distribution's kernel."))
-    for st, what in ((old, "the version of the boot program"), (status("not_met", ["K-6"], ["K-10"]), "the start options and the start files")):
+    for st, what in ((old, "the version of the boot program"), (status("not_met", ["K-6"], ["K-10"]), "the start options and the start files"),
+                     (status("not_met", ["PM-2"]), "a part of Protected Gaming Mode")):             # the PC is in that mode when this is said
         n = notice.notice_for(st)
-        assert n.title == "TGOS: this PC doesn't meet the security requirements"
+        assert n.title == "This PC doesn't meet the security requirements"
         assert n.body == f"Not met: {what}. Only TGOS asks for this, so it may not matter to your games. The TGOS Security Dashboard says what to do."
-    for st, what in ((unsigned, "the signature of the kernel"), (status("not_met", ["SB-1", "K-6"]), "Secure Boot and the start options")):
+    for st, what in ((unsigned, "the signature of the system"), (status("not_met", ["SB-1", "K-6"]), "Secure Boot and the start options")):
         n = notice.notice_for(st)
         assert "anti-cheat requirements" in n.title and n.body.startswith(f"Not met: {what}. Games with Easy Anti-Cheat for Linux may not start.")
 
 
 def test_general_mode_is_told_that_a_restart_brings_protected_gaming_mode_back():
     n = notice.notice_for(status("not_met", ["IO-1"], mode="general"))
-    assert n.title == "TGOS: General (developer) mode" and "Restart the PC" in n.body
+    assert n.title == "This PC is in General (developer) mode" and "restart the PC" in n.body
     unmarked = json.loads((FIX / "status-fc45-generic-general.json").read_text())     # a Fedora without TGOS's marker
-    assert notice.notice_for(unmarked).body.startswith("Not met: the kernel lock, ")
+    assert notice.notice_for(unmarked).body.startswith("Not met: the system lock, ")
 
 
 # --- whose result, and when -------------------------------------------------------------------------------------------
@@ -173,10 +216,17 @@ class FakeLoop:
 class FakeBus:
     def __init__(self, nid=7, fail=None, caps=("actions", "body", "body-markup", "persistence")):
         self.nid, self.fail, self.caps, self.calls, self.subscribed = nid, fail, list(caps), [], {}
+        self.full = []                                  # what the property Inhibited says at each look; then False
 
     def call_sync(self, name, path, iface, method, *args):
         if self.fail:
             raise self.fail
+        if method == "Get":
+            assert iface == "org.freedesktop.DBus.Properties" and args[0].value == ("org.freedesktop.Notifications", "Inhibited")
+            now = self.full.pop(0) if self.full else False
+            if isinstance(now, Exception):
+                raise now
+            return FakeVariant("(v)", (now,))
         if method == "GetCapabilities":
             assert args[0] is None and args[1] == "(as)"
             return FakeVariant("(as)", (self.caps,))
@@ -233,7 +283,7 @@ def test_the_notice_goes_to_the_service_and_a_click_opens_the_dashboard():
                                                  "org.freedesktop.Notifications", "Notify", "(u)")
     assert args.sig == "(susssasa{sv}i)"
     app, replaces, icon, title, body, actions, hints, expire = args.value
-    assert (app, replaces, icon, title, expire) == ("TGOS", 0, "org.tgos.Dashboard", "TGOS: title", -1)
+    assert (app, replaces, icon, title, expire) == ("TGOS", 0, "org.tgos.Dashboard", "TGOS: title", 60000)     # long enough to read it: the desktop's own time is 5 seconds
     assert actions == ["default", "Open the dashboard", "open", "Open the dashboard"]   # a click, and a button where shown
     assert body == "Not met: &lt;SB-1&gt; &amp; more"                                 # this service reads markup
     assert hints["desktop-entry"].value == "org.tgos.Dashboard" and hints["urgency"].value == 1
@@ -243,9 +293,9 @@ def test_the_notice_goes_to_the_service_and_a_click_opens_the_dashboard():
     assert glib.bus.calls[0][4].value[4] == "Not met: <SB-1> & more"                  # a service without markup gets plain text
 
 
-@pytest.mark.parametrize("on_screen, sent", [(0, -1), (20, 20000), (notice.STAYS, 0)])
+@pytest.mark.parametrize("on_screen, sent", [(20, 20000), (notice.STAYS, 0)])
 def test_how_long_a_notice_stays_and_that_its_sender_knows_it_arrived(on_screen, sent):
-    """The service's own time, some seconds, or until somebody closes it (0, as the specification has it)."""
+    """Some seconds, or until somebody closes it (0, as the specification has it)."""
     gio, glib = fakes()
     told = []
     assert notice.show(notice.LoginNotice("t", "b", on_screen=on_screen), (gio, glib), on_sent=lambda: told.append(len(glib.bus.calls)))
@@ -283,11 +333,97 @@ def test_a_closed_notice_opens_nothing_and_no_service_breaks_nothing(capsys, mon
     assert "couldn't show the notice" in capsys.readouterr().err
 
 
+# --- a program that fills the screen, or "Do Not Disturb" (E-760, D-386) ----------------------------------------------------------------
+# Plasma hides an ordinary notice then and never shows it later; the property Inhibited of its service says so (measured on the image's own desktop).
+
+def held(*looks):
+    """Stand-ins for a desktop that says at each look whether it hides notices, and the clock of `show`."""
+    gi, slept = fakes(), Slept()
+    gi[1].bus.full = list(looks)
+    return gi, slept
+
+
+def test_a_notice_waits_until_no_program_fills_the_screen_and_counts_as_told_only_then():
+    gi, slept = held(*[True] * 1000)
+    told = []
+    n = notice.LoginNotice("t", "b", on_screen=notice.STAYS)
+    assert notice.show(n, gi, on_sent=lambda: told.append(len(gi[1].bus.full)), sleep=slept.append)
+    assert told == [0] and [c[3] for c in gi[1].bus.calls] == ["Notify"] and slept == [notice.LOOK] * 1001        # free at two looks, one after the other
+    gi, slept = held(True)
+    assert notice.show(dataclasses.replace(n, urgent=True), gi, on_sent=lambda: told.append("at once"), sleep=slept.append)
+    assert told == [0, "at once"] and slept == [] and gi[1].bus.full == [True]                                    # an urgent one is shown over a game
+
+
+@pytest.mark.parametrize("looks, waits", [([], 0), ([RuntimeError("no such property")], 0), ([True, False, True, True], 5), ([True, RuntimeError("the desktop starts anew"), RuntimeError("..."), False], 4)],
+                         ids=["a free screen", "another desktop than Plasma", "the moment between a game and the launcher behind it", "the desktop crashed meanwhile"])
+def test_when_a_notice_waits(looks, waits):
+    gi, slept = held(*looks)
+    assert notice.show(notice.LoginNotice("t", "b"), gi, sleep=slept.append) and len(slept) == waits and len(gi[1].bus.calls) == 1
+
+
+def test_do_not_disturb_that_stays_on_holds_a_notice_not_for_ever():
+    """After six hours it goes into the desktop's list, where a person who has it on for good finds it. It was not on the screen, so it does not count as told, and the next login tries again."""
+    looks = notice.HELD // notice.LOOK
+    gi, _ = held(*[True] * (looks + 5))
+    told, naps = [], []
+    assert notice.show(notice.LoginNotice("t", "b"), gi, on_sent=lambda: told.append(1), sleep=naps.append)
+    assert sum(naps) == notice.HELD == 6 * 60 * 60 and len(gi[1].bus.calls) == 1 and told == []
+
+
+def test_a_notice_that_is_no_news_any_more_after_the_wait_is_not_shown():
+    """A game that was started again since then, for example: its next end is told instead."""
+    gi, slept = held(True)
+    told = []
+    assert notice.show(notice.LoginNotice("t", "b"), gi, on_sent=lambda: told.append(1), still=lambda: bool(gi[1].bus.full), sleep=slept.append)
+    assert gi[1].bus.calls == [] and told == [] and slept
+
+
+@pytest.mark.parametrize("which", ["login", "update", "crash"])
+def test_a_session_that_ends_while_a_notice_waits_has_not_told_it(monkeypatch, tmp_path, which):
+    """The next login says it."""
+    monkeypatch.setattr(notice, "wait_for_status", lambda **_: status("not_met", ["SB-1"]))
+    monkeypatch.setattr(notice, "wait_for_update_note", lambda: note("went_back"))
+    monkeypatch.setattr(sources, "local_boot_id", lambda: BOOT)
+    env, real, titles = {"XDG_RUNTIME_DIR": str(tmp_path)}, notice.show, []
+    crash = {"id": "system-crash-20261224T080000Z", "when": 1000.0, "notice": True, "panic": True, "reason": "x", "version": "0.1.10", "last_restart": True}
+
+    def end(_seconds):
+        raise SystemExit                                                             # systemd ends the program with the session
+
+    def login(gi, sleep):
+        show = lambda n, **k: real(n, gi, **k | {"sleep": sleep})  # noqa: E731
+        monkeypatch.setattr(notice, "show", show)
+        if which == "crash":
+            return notice.crash_main(tmp_path, {}, now=lambda: 1600.0, found=lambda: [crash], version=lambda: "0.1.10", show=show, stopped=lambda: False)
+        return (notice.main if which == "login" else notice.update_main)(env)
+    gi, _ = held(True)
+    with pytest.raises(SystemExit):
+        login(gi, end)
+    assert gi[1].bus.calls == []
+    for _ in range(2):
+        gi, slept = held(True)
+        assert login(gi, slept.append) == 0
+        titles += [c[4].value[3] for c in gi[1].bus.calls]
+    assert len(titles) == 1                                                          # and then not again
+
+
+def test_the_unit_of_a_closed_game_has_the_time_to_wait_and_holds_up_no_other_game():
+    unit = (REPO / "image/files/usr/lib/systemd/user/tgos-game-check@.service").read_text()
+    from tgos import gamelogs
+    assert int(re.search(r"^RuntimeMaxSec=(\d+)min$", unit, re.M)[1]) * 60 > notice.HELD + notice.SHOWN + whygame.SETTLE + gamelogs.JOURNAL_SECONDS
+    ran = []
+    for start in (1797397424, 1797397500):                                          # the same game twice, the first notice still waits
+        whygame.start_check(whygame.Session("steam", "5", start, start + 9, 0), lambda argv, **k: ran.append(argv))
+    assert len({a[-1] for a in ran}) == 2 and all("--no-block" in a for a in ran) and "Type=simple" in unit       # an instance of its own for each start, and the watcher waits for none
+    crash = (REPO / "image/files/usr/lib/systemd/user/tgos-crash-notice.service").read_text()
+    assert "RuntimeMaxSec" not in crash and "Type=simple" in crash
+
+
 def test_the_login_entry_runs_it_once(monkeypatch, tmp_path):
     shown, results = [], [status("met"), status("not_met", ["SB-1"]), status("not_met", ["SB-1"])]
-    monkeypatch.setattr(notice, "wait_for_status", lambda: results.pop(0))
+    monkeypatch.setattr(notice, "wait_for_status", lambda **_: results.pop(0))
     monkeypatch.setattr(sources, "local_boot_id", lambda: BOOT)
-    monkeypatch.setattr(notice, "show", lambda n: shown.append(n.title) or True)
+    monkeypatch.setattr(notice, "show", lambda n, on_sent, **_: shown.append(n.title) or on_sent() or True)
     env = {"XDG_RUNTIME_DIR": str(tmp_path)}
     assert notice.main(env) == 0 and shown == []                                      # met: nothing, and the mark is not used up
     assert notice.main(env) == 0 and notice.main(env) == 0 and len(shown) == 1
@@ -297,10 +433,10 @@ def test_the_login_entry_runs_it_once(monkeypatch, tmp_path):
 
 
 def test_a_desktop_that_is_not_ready_yet_is_asked_again_and_a_lost_notice_comes_at_the_next_login(monkeypatch, tmp_path):
-    monkeypatch.setattr(notice, "wait_for_status", lambda: status("not_met", ["SB-1"]))
+    monkeypatch.setattr(notice, "wait_for_status", lambda **_: status("not_met", ["SB-1"]))
     monkeypatch.setattr(sources, "local_boot_id", lambda: BOOT)
     answers, slept = [False, False, True], []
-    monkeypatch.setattr(notice, "show", lambda n: answers.pop(0))
+    monkeypatch.setattr(notice, "show", lambda n, on_sent, **_: (answers[0] and on_sent(), answers.pop(0))[1])
     env = {"XDG_RUNTIME_DIR": str(tmp_path)}
     assert notice.main(env, slept.append) == 0 and answers == [] and slept == [notice.STEP * 2] * 2
     assert notice.mark_path(BOOT, env).exists()
@@ -329,27 +465,26 @@ def test_the_autostart_entry_is_installed_and_starts_the_notice(tmp_path):
 # tgos-failed-updates writes /run/tgos/update-notice.json at every healthy start under greenboot (tests/test_failed_updates.py,
 # section "the note for the desktop"); `tgos-dashboard --update-notice` shows it once per start and login.
 
-def note(kind, left="0.1.9", now="0.1.8", boot_id=BOOT):
-    return {"format": "tgos-update-notice/1", "boot_id": boot_id, "kind": kind, "left": left, "now": now}
+def note(kind, left="0.1.9", now="0.1.8", boot_id=BOOT, **more):
+    return {"format": "tgos-update-notice/1", "boot_id": boot_id, "kind": kind, "left": left, "now": now, **more}
 
 
 def test_an_update_that_greenboot_took_back_is_told_with_both_versions():
     n = notice.update_notice_for(note("went_back"))
     assert n.title == "TGOS went back to the previous version" and n.page == "updates"
     assert n.body == ("The update 0.1.9 didn't pass its checks at the start, so this PC runs 0.1.8 again. Updates skip 0.1.9; "
-                      "you'll get the next version as usual. Until then this PC doesn't have the fixes in 0.1.9, and a game that asks for a "
-                      "newer version may turn this PC away.")
+                      "you'll get the next version as usual. Until then this PC doesn't have the fixes in 0.1.9.")
 
 
 def test_an_update_that_grub_did_not_start_is_told_with_both_causes():
     n = notice.update_notice_for(note("not_started"))
     assert n.title == "TGOS started the previous version" and n.page == "updates"
-    assert n.body.startswith("This start runs 0.1.8 instead of the update 0.1.9. Either the update couldn't start, or the "
-                             "previous version was chosen in the boot menu. The daily update can load it again.")
-    assert '"bad shim signature"' in n.body and "section 7.2" in n.body
-    assert n.body.endswith("To keep the older of the two versions and skip the newer one, open the Updates page of the TGOS Security Dashboard, "
-                           "or run: ujust tgos-updates back (both ask first)")   # back keeps the older one, whichever runs (review F-5)
-    assert "next restart" not in n.body                                  # greenboot made this version the next start (review F-3)
+    assert n.body == ("This start runs 0.1.8 instead of the update 0.1.9. If you didn't pick 0.1.8 in the boot menu, the update couldn't start. "
+                      "Updates can load 0.1.9 again. To skip it, open the Updates page of the TGOS Security Dashboard. "
+                      "If the screen said \"bad shim signature\", the help page on the Updates page says what to do.")
+    help_page = (REPO / "docs/when-something-goes-wrong.md").read_text()
+    from tgos.dashboard import updates
+    assert updates.HELP_URL.endswith("/docs/when-something-goes-wrong.md") and "bad shim signature" in help_page and "several times in a row" in help_page and '"the boot partition"' in help_page
 
 
 def test_an_update_is_told_with_the_version_before_and_the_way_back():
@@ -362,11 +497,14 @@ def test_an_update_is_told_with_the_version_before_and_the_way_back():
     assert n.title == "TGOS was updated" and n.body.startswith("This PC ran an older version before. ")
 
 
+SKIP_IT = " Updates can load 0.1.9 again. To skip it, open the Updates page of the TGOS Security Dashboard."
+
+
 def test_a_way_back_that_is_not_on_the_list_is_told_without_saying_that_updates_skip_it():
     """greenboot went back, but tgos-failed-updates could not put the version on its list (review F-1, F-2)."""
     n = notice.update_notice_for(note("went_back_unlisted"))
     assert n.title == "TGOS went back to the previous version" and n.page == "updates"
-    assert n.body == "The update 0.1.9 didn't pass its checks at the start, so this PC runs 0.1.8 again."
+    assert n.body == "The update 0.1.9 didn't pass its checks at the start, so this PC runs 0.1.8 again." + SKIP_IT
     n = notice.update_notice_for(note("went_back_unlisted", left=""))
     assert n.body == "The update that was loaded didn't pass its checks at the start, so this PC runs 0.1.8 again."
 
@@ -376,25 +514,23 @@ def test_an_update_that_did_not_finish_starting_is_told_as_such():
     n = notice.update_notice_for(note("count_ended"))
     assert n.title == "TGOS went back to the previous version" and n.page == "updates"
     assert n.body == ("The update 0.1.9 didn't finish starting, several times in a row, so this PC runs 0.1.8 again. Updates skip "
-                      "0.1.9; you'll get the next version as usual. Until then this PC doesn't have the fixes in 0.1.9, and a game that "
-                      "asks for a newer version may turn this PC away.")
+                      "0.1.9; you'll get the next version as usual. Until then this PC doesn't have the fixes in 0.1.9.")
     n = notice.update_notice_for(note("count_ended_unlisted"))
-    assert n.body == "The update 0.1.9 didn't finish starting, several times in a row, so this PC runs 0.1.8 again."
+    assert n.body == "The update 0.1.9 didn't finish starting, several times in a row, so this PC runs 0.1.8 again." + SKIP_IT
     n = notice.update_notice_for(note("count_ended", left="", now=""))
     assert n.body == ("The update that was loaded didn't finish starting, several times in a row, so this PC runs the previous version "
                       "again. Updates skip that version; you'll get the next version as usual. Until then this PC doesn't have the fixes in "
-                      "that version, and a game that asks for a newer version may turn this PC away.")
+                      "that version.")
 
 
 def test_a_version_whose_next_starts_stopped_is_told_as_such_and_not_as_skipped():
     """GRUB started the previous version because the count of the running version's next starts ended (KI-151, D-135, E-273): the version
-    is not on the list, so the notice must not say that updates skip it, and it names Protected Gaming Mode's stop as one cause only."""
+    is not on the list, so the notice must not say that updates skip it. It names no cause: a crash of that version can be told beside it (E-760)."""
     n = notice.update_notice_for(note("start_count_ended"))
     assert n.title == "TGOS started the previous version" and n.page == "updates"
     assert n.body == ("Version 0.1.9 didn't finish starting, or didn't pass its checks at the start, several times in a row, so this "
-                      "PC now runs 0.1.8. That happens, for example, when a start in Protected Gaming Mode can't check or measure the "
-                      "system's files. Updates can load 0.1.9 again. If this happens again, see section 7 of TGOS's guide \"Installing, "
-                      "updating and recovering TGOS\".")
+                      "PC now runs 0.1.8. Updates can load 0.1.9 again. If this happens again, the help page on the Updates page of the "
+                      "TGOS Security Dashboard says what to do.")
     assert "skip" not in n.body
     n = notice.update_notice_for(note("start_count_ended", left="", now=""))
     assert n.body.startswith("The version that ran before didn't finish starting, or didn't pass its checks at the start, several "
@@ -412,7 +548,7 @@ def test_a_version_that_is_no_short_line_of_text_is_not_shown(bad):
     n = notice.update_notice_for(note("went_back", left=bad, now=bad))
     assert n.body == ("The update that was loaded didn't pass its checks at the start, so this PC runs the previous version "
                       "again. Updates skip that version; you'll get the next version as usual. Until then this PC doesn't have the fixes in "
-                      "that version, and a game that asks for a newer version may turn this PC away.")
+                      "that version.")
     n = notice.update_notice_for(note("not_started", left=bad, now=bad))
     assert n.body.startswith("This start runs the previous version instead of the update that was loaded. ")
 
@@ -488,7 +624,7 @@ def test_the_update_entry_runs_it_once_per_start_and_login(monkeypatch, tmp_path
     shown, notes = [], [note("none"), None, note("went_back"), note("went_back"), note("not_started")]
     monkeypatch.setattr(notice, "wait_for_update_note", lambda: notes.pop(0))
     monkeypatch.setattr(sources, "local_boot_id", lambda: BOOT)
-    monkeypatch.setattr(notice, "show", lambda n: shown.append(n.title) or True)
+    monkeypatch.setattr(notice, "show", lambda n, on_sent, **_: shown.append(n.title) or on_sent() or True)
     env = {"XDG_RUNTIME_DIR": str(tmp_path)}
     assert notice.update_main(env) == 0 and notice.update_main(env) == 0 and shown == []     # nothing to say: no mark used up
     assert not (tmp_path / "tgos").exists()
@@ -502,21 +638,100 @@ def test_the_update_entry_runs_it_once_per_start_and_login(monkeypatch, tmp_path
     assert dash_main.main(["--update-notice"]) == 0 and called == [1]
 
 
+def update_login(monkeypatch, tmp_path, boot, kind, full=(), sleep=lambda s: None, **more):
+    """A login of the start BOOT with this note; the titles that the desktop got."""
+    monkeypatch.setattr(sources, "local_boot_id", lambda: boot)
+    monkeypatch.setattr(notice, "wait_for_update_note", lambda: note(kind, boot_id=boot, **more))
+    gi, _ = held(*full)
+    monkeypatch.setattr(notice, "show", lambda n, real=REAL_SHOW, **k: real(n, gi, **k | {"sleep": sleep}))
+    with contextlib.suppress(SystemExit):
+        notice.update_main({"XDG_RUNTIME_DIR": str(tmp_path / "run")})
+    return [c[4].value[3] for c in gi[1].bus.calls]
+
+
+def off(_seconds):
+    raise SystemExit                                                                 # the PC is switched off out of the full-screen program
+
+
+@pytest.mark.parametrize("kind", ["went_back", "went_back_unlisted", "count_ended", "start_count_ended", "older_offered", "not_written", "updated"])
+def test_what_a_full_screen_kept_away_until_the_switching_off_comes_at_the_next_start(monkeypatch, tmp_path, kind):
+    """A PC in the living room that opens Steam's Big Picture at the login and is switched off from there never said that TGOS went back."""
+    assert update_login(monkeypatch, tmp_path, "a" * 36, kind, [True], off) == []
+    assert len(update_login(monkeypatch, tmp_path, "b" * 36, "none", left="")) == 1
+    assert update_login(monkeypatch, tmp_path, "c" * 36, "none", left="") == []         # once
+
+
+@pytest.mark.parametrize("kind", ["not_started", "change_not_started", "check_failed", "no_updates"])
+def test_what_is_only_about_one_start_is_not_kept_for_the_next(monkeypatch, tmp_path, kind):
+    """The first three speak of "this start", and the last comes again by itself."""
+    assert update_login(monkeypatch, tmp_path, "a" * 36, kind, [True], off, weeks=3) == []
+    assert update_login(monkeypatch, tmp_path, "b" * 36, "none", left="") == []
+
+
+def test_a_kept_notice_gives_way_to_news_and_to_another_version(monkeypatch, tmp_path):
+    waiting = tmp_path / "home/.local/state/tgos/update-notice.json"
+    update_login(monkeypatch, tmp_path, "a" * 36, "went_back", [True], off)
+    assert waiting.exists() and update_login(monkeypatch, tmp_path, "b" * 36, "updated", left="0.1.7", now="0.1.9") == ["TGOS was updated to 0.1.9"] and not waiting.exists()
+    update_login(monkeypatch, tmp_path, "c" * 36, "went_back", [True], off)
+    assert update_login(monkeypatch, tmp_path, "d" * 36, "none", left="", now="0.1.9") == [] and not waiting.exists()       # it runs another version now
+    for damaged in ("{", "[]", "{}", '{"kind": "updated"}', '{"kind": ["updated"], "now": 1}'):
+        waiting.write_text(damaged)
+        assert update_login(monkeypatch, tmp_path, "e" * 36, "none", left="") == []
+
+
+@pytest.mark.parametrize("kind", ["not_started", "change_not_started", "check_failed", "no_updates"])
+def test_a_kept_notice_waits_until_what_is_about_one_start_only_was_told(monkeypatch, tmp_path, kind):
+    """"The daily update hasn't worked for 3 weeks", once seen, deleted the news that TGOS had gone back."""
+    update_login(monkeypatch, tmp_path, "a" * 36, "went_back", [True], off)
+    assert len(update_login(monkeypatch, tmp_path, "b" * 36, kind, weeks=3)) == 1
+    assert update_login(monkeypatch, tmp_path, "c" * 36, "none", left="") == ["TGOS went back to the previous version"]
+    assert update_login(monkeypatch, tmp_path, "d" * 36, "none", left="") == []
+
+
+def test_a_notice_of_an_earlier_start_does_not_speak_of_the_last_shutdown(monkeypatch, tmp_path):
+    said, real = [], notice.update_notice_for
+    monkeypatch.setattr(notice, "update_notice_for", lambda note: said.append(real(note)) or said[-1])
+    update_login(monkeypatch, tmp_path, "a" * 36, "not_written", [True], off, why="the disk was full")
+    update_login(monkeypatch, tmp_path, "b" * 36, "none", left="")
+    assert [re.search(r"couldn't be saved at (.*?):", n.body)[1] for n in said if n] == ["the last shutdown", "an earlier shutdown"]
+
+
+def test_two_logins_at_the_same_time_show_it_once(monkeypatch, tmp_path):
+    env = {"XDG_RUNTIME_DIR": str(tmp_path / "run")}
+    mark = notice.mark_path("a" * 36, env, "update-notice")
+    assert update_login(monkeypatch, tmp_path, "a" * 36, "went_back", [True, False], lambda s: notice.first_time(mark)) == []
+
+
+@pytest.mark.parametrize("later, title", [("met", None), ("not_met", "This PC doesn't meet the anti-cheat requirements"), (None, "This PC's security check didn't finish")])
+def test_a_check_that_finished_while_the_notice_waited_is_not_told_as_unfinished(monkeypatch, tmp_path, later, title):
+    """No result within three minutes, a program fills the screen, and somebody presses "Check now" before it is closed."""
+    now = [None]
+    monkeypatch.setattr(sources, "local_boot_id", lambda: BOOT)
+    monkeypatch.setattr(notice, "wait_for_status", lambda **_: now[0])
+    gi, _ = held(*[True] * 20)
+
+    def sleep(_seconds):
+        now[0] = later and status(later, ["SB-1"] if later == "not_met" else [])
+    monkeypatch.setattr(notice, "show", lambda n, real=notice.show, **k: real(n, gi, **k | {"sleep": sleep}))
+    assert notice.main({"XDG_RUNTIME_DIR": str(tmp_path)}) == 0
+    assert [c[4].value[3] for c in gi[1].bus.calls] == ([title] if title else [])
+
+
 def test_the_status_notice_and_the_update_notice_have_their_own_marks(monkeypatch, tmp_path):
     shown = []
-    monkeypatch.setattr(notice, "wait_for_status", lambda: status("not_met", ["SB-1"]))
+    monkeypatch.setattr(notice, "wait_for_status", lambda **_: status("not_met", ["SB-1"]))
     monkeypatch.setattr(notice, "wait_for_update_note", lambda: note("not_started"))
     monkeypatch.setattr(sources, "local_boot_id", lambda: BOOT)
-    monkeypatch.setattr(notice, "show", lambda n: shown.append(n.title) or True)
+    monkeypatch.setattr(notice, "show", lambda n, on_sent, **_: shown.append(n.title) or on_sent() or True)
     env = {"XDG_RUNTIME_DIR": str(tmp_path)}
     assert notice.main(env) == 0 and notice.update_main(env) == 0 and notice.main(env) == 0 and notice.update_main(env) == 0
-    assert shown == ["TGOS: this PC doesn't meet the anti-cheat requirements", "TGOS started the previous version"]
+    assert shown == ["This PC doesn't meet the anti-cheat requirements", "TGOS started the previous version"]
 
 
 def test_a_desktop_that_never_answers_gets_the_update_notice_at_the_next_login(monkeypatch, tmp_path):
     monkeypatch.setattr(notice, "wait_for_update_note", lambda: note("went_back"))
     monkeypatch.setattr(sources, "local_boot_id", lambda: BOOT)
-    monkeypatch.setattr(notice, "show", lambda n: False)
+    monkeypatch.setattr(notice, "show", lambda n, on_sent, **_: False)
     env, slept = {"XDG_RUNTIME_DIR": str(tmp_path)}, []
     assert notice.update_main(env, slept.append) == 0 and len(slept) == notice.TRIES - 1
     assert not notice.mark_path(BOOT, env, "update-notice").exists()

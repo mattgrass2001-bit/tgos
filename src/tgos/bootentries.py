@@ -1066,6 +1066,17 @@ def readable_dir(d: Path) -> bool:
     return os.access(d, os.R_OK | os.X_OK)
 
 
+def missing(d: Path) -> bool:
+    """`d` isn't there at all, as when /boot isn't mounted. Root would not see more."""
+    try:
+        d.stat()
+    except FileNotFoundError:
+        return True
+    except OSError:
+        pass
+    return False
+
+
 def status(boot: Path = BOOT, sysroot: Path = SYSROOT, running_root: Path = Path("/")) -> dict:
     """`up_to_date` is True/False, or None when the GRUB directory is not readable by this user (run as root).
 
@@ -1079,7 +1090,9 @@ def status(boot: Path = BOOT, sysroot: Path = SYSROOT, running_root: Path = Path
                  "key_entry": False, "key_file": None,
                  "block_present": False, "blocks": 0, "up_to_date": False, "errors": [], "root_only": False,
                  "tgos_deployments": None, "notes": []}
-    if not readable_dir(cfg.parent):
+    if missing(cfg.parent):
+        out["errors"].append(f"{cfg.parent} isn't there")
+    elif not readable_dir(cfg.parent):
         out["root_only"], out["up_to_date"] = True, None
         out["errors"].append(f"{cfg.parent} is readable by root only on this system: run as root to see the "
                              "General (developer) mode entries")

@@ -31,6 +31,13 @@ from . import bootentries as be
 GRUBENV_REL = Path("grub2/grubenv")
 SIGNATURE = b"# GRUB Environment Block\n"
 ENVBLK_SIZE = 1024
+# Words of cli_main by which the dashboard (actions.interpret_mode) knows what happened:
+REFUSED = "The PC can't restart right now"            # logind keeps the PC on, for example while fwupd writes firmware
+STAYS = "stays selected for the next start"           # ... and General mode could not be taken back, or was chosen before already
+LOST = "TGOS's normal start has lost its protection settings"
+OTHER = "which isn't TGOS"                            # another system starts next
+UNSURE = "What's loaded for the next start isn't Protected Gaming Mode"        # another system, or TGOS without its kernel parameters
+STAGED = Path("/run/ostree/staged-deployment")        # ostree's note of what is loaded for the next start: an update, or changed kernel parameters
 PKEXEC_HELPER = "/usr/libexec/tgos/tgos-mode"
 POLKIT_ACTION = "org.tgos.mode.switch"
 
@@ -89,10 +96,13 @@ def grubenv_path(boot: Path = be.BOOT) -> Path:
 
 
 def read_grubenv(path: Path) -> dict[str, str]:
+    """A damaged block, as after a power cut while it was written, is empty for GRUB, and so it is here: the next write_grubenv makes a whole one of it, as
+    tgos-failed-updates does at every start (D-176)."""
     try:
-        return parse_grubenv(path.read_bytes())
+        data = path.read_bytes()
     except FileNotFoundError:
         return {}
+    return parse_grubenv(data) if data.startswith(SIGNATURE) else {}
 
 
 def write_grubenv(path: Path, env: dict[str, str], remount=be.remount_rw_private) -> list[str]:
@@ -148,6 +158,37 @@ def _read_cmdline(path: Path) -> str:
         return ""
 
 
+GONE = "General mode was chosen, but its entry in the boot menu is gone, so the PC starts as usual"
+
+
+def not_protected(default: dict) -> str:
+    """Why the next ordinary start isn't Protected Gaming Mode, and what to do; "" if it is. `default`: the boot menu's first entry, from bootentries.status."""
+    if default.get("tgos_mode") == "protected":
+        return ""
+    if default.get("tgos_deployment") is False:         # as after `bootc switch` to another system: TGOS's parameters don't belong there
+        return f"The next start is {default['title']}, {OTHER}. To go back to TGOS, run: sudo bootc rollback, then restart."
+    if default.get("loaded_other"):
+        return (f"{UNSURE}. To see what it is, run: ujust tgos-updates status. If it's TGOS, run: ujust tgos-restore-parameters, then restart. "
+                "If it's another system, this drops it: sudo rpm-ostree cleanup -p")
+    return f"{LOST}, so a restart wouldn't turn on Protected Gaming Mode. Run: ujust tgos-restore-parameters, then restart."
+
+
+def as_loaded(default: dict | None) -> dict | None:
+    """The boot menu's first entry as the next start finds it. What is loaded now (an update, or `ujust tgos-restore-parameters`) gets its entry only while the PC shuts down, so
+    /boot still shows the one before. ostree's note names the kernel parameters that the entry will get, each ended by a zero byte.
+    It does not say whether that is TGOS at all: `loaded_other` stands there when the entry of now is protected and that one won't be."""
+    try:
+        words = STAGED.read_bytes().split(b"\0")
+    except OSError:
+        return default
+    kargs = [w.decode("utf-8", "replace") for w in words if w.startswith((f"{be.MODE_KEY}=".encode(), b"root="))]
+    if default is None or not kargs:                    # it names none: then it takes over those of the start before it
+        return default
+    new = mode_from_cmdline(" ".join(kargs))
+    return default | {"title": "what's loaded now", "tgos_mode": new, "tgos_deployment": default.get("tgos_deployment") if new == "unmarked" else True,
+                      "loaded_other": new == "unmarked" and default.get("tgos_mode") == "protected"}
+
+
 def status(boot: Path = be.BOOT, sysroot: Path = be.SYSROOT, cmdline_path: Path = Path("/proc/cmdline"),
            running_root: Path = Path("/")) -> dict:
     cmdline = _read_cmdline(cmdline_path)
@@ -159,25 +200,24 @@ def status(boot: Path = be.BOOT, sysroot: Path = be.SYSROOT, cmdline_path: Path 
         env = {} if root_only else read_grubenv(env_path)
     except PermissionError:
         env, root_only = {}, True
-    except (ModeError, OSError) as exc:
+    except OSError as exc:
         env, errors = {}, errors + [f"{env_path}: {exc}"]
     nxt = env.get("next_entry", "")
     general_ids = [g["id"] for g in entries["general_entries"]]
-    default = entries["default_entries"][0] if entries["default_entries"] else None
+    default = as_loaded(entries["default_entries"][0] if entries["default_entries"] else None)
     if root_only:
         next_boot = {"mode": "unknown", "entry": "?",
-                     "note": "the boot menu settings are readable by root only here: run `sudo tgos mode status`"}
-    elif nxt.startswith(be.ENTRY_ID_PREFIX):
-        next_boot = {"mode": "general" if nxt in general_ids else "protected",
-                     "entry": nxt if nxt in general_ids else "default",
-                     "note": "" if nxt in general_ids else f"next_entry={nxt} does not exist; GRUB falls back to the default entry"}
-    elif nxt:
+                     "note": "only shown to an administrator (sudo tgos mode status)"}
+    elif nxt in general_ids:
+        next_boot = {"mode": "general", "entry": nxt, "note": ""}
+    elif nxt and not nxt.startswith(be.ENTRY_ID_PREFIX):
         next_boot = {"mode": "unknown", "entry": nxt, "note": "next_entry set by something other than TGOS"}
+    elif default is None:
+        next_boot = {"mode": "unknown", "entry": "?", "note": f"the boot menu's settings weren't found: {'; '.join(errors)}"}
     else:
-        dmode = default.get("tgos_mode") if default else None
+        dmode = default.get("tgos_mode")
         next_boot = {"mode": dmode if dmode in ("protected", "general") else "unmarked", "entry": "default",
-                     "note": "" if dmode == "protected" else
-                     "the default boot entry does not carry tgos.mode=protected (protected parameters missing?)"}
+                     "note": not_protected(default) or (GONE if nxt else "")}         # a chosen entry that isn't there: GRUB takes the default one
     return {
         "current_mode": mode_from_cmdline(cmdline),
         "kernel_cmdline": cmdline,
@@ -199,8 +239,8 @@ def status(boot: Path = be.BOOT, sysroot: Path = be.SYSROOT, cmdline_path: Path 
 # Switching
 # --------------------------------------------------------------------------------------------------------------
 def select(target: str, boot: Path = be.BOOT, sysroot: Path = be.SYSROOT, remount=be.remount_rw_private) -> dict:
-    """Make the NEXT boot use `target` ('general' = one-shot tgos-general-0, 'protected' = default entry)."""
-    notes: list[str] = []
+    """Make the NEXT boot use `target` ('general' = one-shot tgos-general-0, 'protected' = default entry). "warning": why the default entry isn't protected."""
+    notes, warning = [], ""
     env_path = grubenv_path(boot)
     env = read_grubenv(env_path)
     if target == "general":
@@ -228,15 +268,15 @@ def select(target: str, boot: Path = be.BOOT, sysroot: Path = be.SYSROOT, remoun
             notes += write_grubenv(env_path, env, remount)
             notes.append("pending one-shot selection cleared")
         st = be.status(boot, sysroot)
-        default = st["default_entries"][0] if st["default_entries"] else None
-        if not default or default.get("tgos_mode") != "protected":
-            notes.append("WARNING: the default boot entry does not carry tgos.mode=protected; "
-                         "Protected Gaming Mode parameters may be missing from this deployment")
-        else:
+        if not st["default_entries"]:
+            raise ModeError(f"the boot menu's settings weren't found: {'; '.join(st['errors'])}")
+        default = as_loaded(st["default_entries"][0])
+        warning = not_protected(default)
+        if not warning:
             notes.append(f"next boot: default entry = {default['title']} (Protected Gaming Mode)")
     else:
         raise ModeError(f"unknown mode {target!r}")
-    return {"selected": target, "notes": notes}
+    return {"selected": target, "notes": notes, "warning": warning}
 
 
 def undo_general(boot: Path, before: str | None, remount=be.remount_rw_private) -> str:
@@ -250,11 +290,11 @@ def undo_general(boot: Path, before: str | None, remount=be.remount_rw_private) 
         else:
             env["next_entry"] = before
         write_grubenv(env_path, env, remount)
-    except (ModeError, be.BootEntriesError, OSError, subprocess.CalledProcessError) as exc:
-        return f"General mode stays selected for the next start, because the selection could not be undone ({exc}); cancel it with: sudo tgos mode protected"
+    except (ModeError, be.BootEntriesError, OSError, subprocess.CalledProcessError):
+        return f"General mode {STAYS}, because that couldn't be undone. To cancel it, run: sudo tgos mode protected"
     if (before or "").startswith(be.ENTRY_ID_PREFIX):
-        return "General mode was already selected before and stays selected for the next start; cancel it with: sudo tgos mode protected"
-    return "the selection of General mode was undone, nothing is changed"
+        return f"General mode was already selected before and {STAYS}. To cancel it, run: sudo tgos mode protected"
+    return "Nothing was changed."
 
 
 def boot_sync(boot: Path = be.BOOT, cmdline_path: Path = Path("/proc/cmdline"), remount=be.remount_rw_private) -> list[str]:
@@ -298,16 +338,21 @@ def cli_main(args) -> int:
             if args.json:
                 print(json.dumps(st, indent=2))
             else:
-                print(f"Current boot: {st['current_mode']}")
                 nb = st["next_boot"]
-                print("Next boot:    " + (nb["note"] if st.get("root_only") else
+                unseen = nb["entry"] == "?"
+                print(f"Current boot: {st['current_mode']}")
+                if st["current_mode"] == "unmarked" and (unseen or nb["mode"] == "protected"):       # else the line below says what to do
+                    print("              This start is neither of TGOS's two modes. " + (
+                        "Restart the PC. If it's the same after that, run: ujust tgos-restore-parameters" if unseen else
+                        "Restart the PC to get Protected Gaming Mode."))
+                print("Next boot:    " + (nb["note"] if unseen else
                                           f"{nb['mode']} ({nb['entry']})" + (f" - {nb['note']}" if nb["note"] else "")))
                 for g in st["general_entries"]:
                     print(f"  available: {g['id']}: {g['title']}")
-                if not st.get("root_only") and not st["general_entries_up_to_date"]:
-                    print("  General mode entries are missing or stale (run: tgos bootentries regenerate)")
+                if not unseen and not st["general_entries_up_to_date"]:
+                    print("  General mode entries are missing or stale (run: sudo tgos bootentries regenerate)")
                 for e in st["errors"]:
-                    if not (st.get("root_only") and "readable by root only" in e):
+                    if e not in nb["note"] and not (st.get("root_only") and "readable by root only" in e):
                         print(f"error: {e}", file=sys.stderr)
             return 0
         if os.geteuid() != 0:
@@ -316,18 +361,29 @@ def cli_main(args) -> int:
             return 2
         before = read_grubenv(grubenv_path(boot)).get("next_entry") if args.reboot and args.action == "general" else None
         out = select(args.action, boot, sysroot)
-        if args.json:
-            print(json.dumps(out, indent=2))
-        else:
-            for n in out["notes"]:
-                print(n)
+        try:
+            if args.json or out["notes"]:
+                print(json.dumps(out, indent=2) if args.json else "\n".join(out["notes"]))
+            if sys.stdout:                              # None: it was closed
+                sys.stdout.flush()                      # before anything that systemctl writes
+        except OSError:                                 # a full disk, for example: an error, so nothing of it may stay for a later restart
+            if args.reboot and args.action == "general":
+                undo_general(boot, before)
+            raise
+        if out["warning"]:                              # no restart into a start without the protection: it would look like this one, again and again
+            print(out["warning"], file=sys.stderr)
+            return 1
         if args.reboot:
             try:
                 subprocess.run(["systemctl", "reboot"], check=True)
-            except (OSError, subprocess.CalledProcessError) as exc:
-                after = undo_general(boot, before) if args.action == "general" else "General mode is not selected: the next start uses the default boot entry"
-                print(f"error: the restart was refused, probably because another program blocks it (systemd-inhibit --list shows which one); {after} ({exc})",
-                      file=sys.stderr)
+            except KeyboardInterrupt:                   # changed their mind at the last moment: then no later restart goes to General mode by itself
+                if args.action == "general":
+                    print(undo_general(boot, before), file=sys.stderr)
+                raise
+            except (OSError, subprocess.CalledProcessError):
+                after = undo_general(boot, before) if args.action == "general" else "The next start is Protected Gaming Mode."
+                print(f"{REFUSED}, probably because another program is in the middle of something, like a firmware update. Don't switch the PC off. "
+                      f"Wait until that's done, then try again (systemd-inhibit --list shows the program). {after}", file=sys.stderr)
                 return 1
         return 0
     except (ModeError, be.BootEntriesError, OSError, subprocess.CalledProcessError) as exc:

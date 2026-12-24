@@ -1,0 +1,60 @@
+full-disk: cases 2.2, 5.8. VIRTUAL. 2026-12-24 10:58:17Z, seed 1798108226, ee1deeb70cf38ea5a2452a9c09ce1eff01321014, localhost/tgos:pc (id 47edccd07ea31614567f08395823c613f7ebd0d1f7b45ecacbfa04f8feb22e54)
+the PC runs sha256:1b60f465e16ebca459d7085f09d88151d8734e153a77748c606cfafbe323032c: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g1a9966f on Bazzite Stable (F45.20261221)
++++ ok: /var is full but for 733663232 bytes
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "big" is not loaded (*older | 0.1.10)
++++ ok: with 700 MB free: no service is started again and again
+with 700 MB free: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: with 700 MB free (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:1b60f465e16ebca459d7085f09d88151d8734e153a77748c606cfafbe323032c greenboot_next_deployment_id=sha256:1b60f465e16ebca459d7085f09d88151d8734e153a77748c606cfafbe323032c boot_counter=4)
++++ ok: tgos status: exit 3
++++ ok: /var is full but for 52461568 bytes
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "big" is not loaded (*older | 0.1.10)
++++ ok: with 50 MB free: no service is started again and again
+with 50 MB free: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: with 50 MB free (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:1b60f465e16ebca459d7085f09d88151d8734e153a77748c606cfafbe323032c greenboot_next_deployment_id=sha256:1b60f465e16ebca459d7085f09d88151d8734e153a77748c606cfafbe323032c boot_counter=4)
++++ ok: tgos status: exit 3
++++ ok: /var is full but for 1683456 bytes
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "big" is not loaded (*older | 0.1.10)
++++ ok: a file of one line had no room when greenboot's check began: no room for one line
++++ ok: with 0 MB free: no service is started again and again
+with 0 MB free: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: with 0 MB free (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:1b60f465e16ebca459d7085f09d88151d8734e153a77748c606cfafbe323032c greenboot_next_deployment_id=sha256:1b60f465e16ebca459d7085f09d88151d8734e153a77748c606cfafbe323032c boot_counter=4)
++++ ok: tgos status: exit 3
++++ ok: greenboot's line for the login is in memory: Enforcing
+lrwxrwxrwx. 1 root root system_u:object_r:etc_t:s0 23 Dec 24 10:44 /etc/motd.d/boot-status -> /run/motd.d/boot-status
+-rw-r--r--. 1 root root system_u:object_r:motd_var_run_t:s0 47 Dec 24 11:02 /etc/motd.d/boot-status
+Greenboot healthcheck passed - status is GREEN.
++++ ok: SELinux is on, and what it refuses is written down: Enforcing
+audit records of this start: 2 in auditd's log, 679 in the journal
++++ ok: SELinux refused neither the link nor the line; what it refused in this start:
+AVC avc:  denied  { bpf } for  pid=1512 comm="kmscon" capability=39  scontext=system_u:system_r:kmscon_t:s0 tcontext=system_u:system_r:kmscon_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1481 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1482 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1524 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1528 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1541 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1543 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1550 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1551 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1691 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1692 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+uupd.service: exit 0
++++ ok: the update "big" is loaded (+big | *older | 0.1.10)
++++ ok: every file of every version is whole: fsck objects (240761/243576) 98%
+fsck objects (242068/243576) 99%
+fsck objects (243254/243576) 99%
+fsck objects (243576/243576) 100%
+object fsck of 263 commits completed successfully - no errors found.
+fsck exit 0
++++ ok: with room again the update arrives: no service is started again and again
+with room again the update arrives: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: with room again the update arrives (boot menu: *big | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:8c42455d5d6a01a67970d21571151a0537ee1b8ac00541d6b84745e2277836a7 greenboot_next_deployment_id=sha256:8c42455d5d6a01a67970d21571151a0537ee1b8ac00541d6b84745e2277836a7 boot_counter=4)
+RESULT: PASS (23 checks passed, 0 failed)

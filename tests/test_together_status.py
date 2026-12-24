@@ -137,7 +137,7 @@ def desktop(pc, tmp_path, monkeypatch):  # noqa: F811
     monkeypatch.setattr(sources, "local_boot_id", lambda: pc.boot_id)
     monkeypatch.setattr(sources, "_not_root_only", lambda st: None)
     shown = []
-    monkeypatch.setattr(notice, "show", lambda n: shown.append(n.title) or True)
+    monkeypatch.setattr(notice, "show", lambda n, on_sent, **_: shown.append(n.title) or on_sent() or True)
 
     class Desktop:
         def window(self):
@@ -164,7 +164,7 @@ def test_what_the_desktop_brings_back_is_never_shown_as_the_state_of_the_new_mod
         return (m.mode.current, a.boot_mode, a.current, a.same_boot, a.mode_matches, a.state) == (mode, mode, True, True, True, VERDICT[mode])
 
     def notices_of(mode) -> list[str]:
-        return ["TGOS: General (developer) mode"] if mode == "general" else []
+        return ["This PC is in General (developer) mode"] if mode == "general" else []
     pc.config(verifier.url, verifier.key)
     pc.power_on(VECTOR[first])
     assert pc.helper("attest").returncode in (0, 1) and attested_in(first)               # the ordinary case: the result of this start in this mode is current

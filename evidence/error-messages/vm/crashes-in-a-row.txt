@@ -1,0 +1,88 @@
+crashes-in-a-row: cases 12.1, D-250. VIRTUAL. 2026-12-24 11:58:17Z, seed 1798113075, f7ab9aed5ca512ce57b09c54aa6f178d54066d1e, as installed
+the PC runs sha256:5e30b2ecde6d5706c926b0b49553b450fe722cd25d2da9f8641a4fdfc450a99a: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-gf3110c4 on Bazzite Stable (F45.20261221)
++++ ok: start 1: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 208976 bytes free in the firmware)
++++ ok: the panic restarted the PC after 10 seconds
++++ ok: start 2: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 199360 bytes free in the firmware)
++++ ok: the panic restarted the PC after 10 seconds
++++ ok: start 3: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 189844 bytes free in the firmware)
++++ ok: the panic restarted the PC after 10 seconds
++++ ok: after three crashes in a row: a panic stops the PC, and nothing is written into the firmware (kernel.panic 0, store (null), answer: no: 3 starts in a row ended without a shutdown, 180184 bytes free in the firmware)
++++ ok: 3 report(s): ['This PC crashed and had to restart', 'This PC crashed and had to restart', 'This PC crashed and had to restart']
+{
+ "format": "tgos-problem/1",
+ "kind": "system_crash",
+ "id": "system-crash-20261224T120033Z",
+ "time": "2026-12-24T12:00:33Z",
+ "boot_id": "",
+ "title": "This PC crashed and had to restart",
+ "summary": "The system hit an error and stopped. Anything you hadn't saved is gone.",
+ "sections": [
+  {
+   "heading": "What's known",
+   "lines": [
+    "Somebody asked for this crash, with a test function of the system.",
+    "The PC had been running for less than two minutes.",
+    "TGOS 0.1.10 was running."
+   ]
+  },
+  {
+   "heading": "What you can do",
+   "lines": [
+    "This PC has now stopped 3 times in a row without shutting down. If it crashes again before a normal restart or shutdown, it won't restart by itself: hold the power button to turn it off.",
+    "There's nothing to fix.",
+    "If you ask for help, send the technical log too. It isn't part of this report: the last line says where it is. Read it before you post it."
+   ]
+  }
+ ],
+ "crash": {
+  "notice": true,
+  "panic": true,
+  "reason": "asked_for",
+  "version": "0.1.10",
+  "last_restart": true
+ }
+}
++++ ok: the newest: "This PC crashed and had to restart", with a notice
++++ ok: who may read them: {'system-crash-20261224T115857Z.json': '644 root root', 'system-crash-20261224T115857Z.raw': '600 root root', 'system-crash-20261224T115857Z.txt': '640 root wheel', 'system-crash-20261224T115945Z.json': '644 root root', 'system-crash-20261224T115945Z.raw': '600 root root', 'system-crash-20261224T115945Z.txt': '640 root wheel', 'system-crash-20261224T120033Z.json': '644 root root', 'system-crash-20261224T120033Z.raw': '600 root root', 'system-crash-20261224T120033Z.txt': '640 root wheel'}
++++ ok: why: no: 3 starts in a row ended without a shutdown
++++ ok: the notice says that the next crash stops the PC: The last time was at 12:00. If it began with the update to TGOS 0.1.10, the Updates page says whether this PC can go back. If not, check for heat and overclocking. If it crashes again, it won't restart by itself: hold the power button to turn it off. One normal restart sets that back. Click to see what to do.
++++ ok: the panic stopped the PC, and it stays so for a minute
++++ ok: and once more: a panic stops the PC, and nothing is written into the firmware (kernel.panic 0, store (null), answer: no: 4 starts in a row ended without a shutdown, 171672 bytes free in the firmware)
++++ ok: 4 report(s): ['This PC crashed and had to restart', 'This PC crashed and had to restart', 'This PC crashed and had to restart', 'This PC stopped without being shut down']
+{
+ "format": "tgos-problem/1",
+ "kind": "system_crash",
+ "id": "unclean-end-20261224T120114Z",
+ "time": "2026-12-24T12:01:14Z",
+ "boot_id": "",
+ "title": "This PC stopped without being shut down",
+ "summary": "It was running until December 24 at about 12:01, then it stopped without shutting down.",
+ "sections": [
+  {
+   "heading": "What's known",
+   "lines": [
+    "No crash log could be saved that time. Most likely the PC crashed, froze, didn't wake up from sleep, lost its power or was turned off with the power button."
+   ]
+  },
+  {
+   "heading": "What you can do",
+   "lines": [
+    "If the power went out, the battery ran empty or you switched the PC off with its button, there's nothing to fix.",
+    "If the PC froze or went off by itself and that happens again, check that it doesn't get too hot. Turn off any overclock and any memory profile (XMP or EXPO). Those are in the BIOS settings: restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards.",
+    "Next time it freezes, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once, and wait two minutes: the PC should close everything and restart. If that does nothing, hold the power button."
+   ]
+  }
+ ]
+}
++++ ok: the newest: "This PC stopped without being shut down", without a notice
++++ ok: who may read them: {'system-crash-20261224T115857Z.json': '644 root root', 'system-crash-20261224T115857Z.raw': '600 root root', 'system-crash-20261224T115857Z.txt': '640 root wheel', 'system-crash-20261224T115945Z.json': '644 root root', 'system-crash-20261224T115945Z.raw': '600 root root', 'system-crash-20261224T115945Z.txt': '640 root wheel', 'system-crash-20261224T120033Z.json': '644 root root', 'system-crash-20261224T120033Z.raw': '600 root root', 'system-crash-20261224T120033Z.txt': '640 root wheel', 'unclean-end-20261224T120114Z.json': '644 root root', 'unclean-end-20261224T120114Z.txt': '644 root root'}
++++ ok: the same version after four crashes: no service is started again and again
+the same version after four crashes: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the same version after four crashes (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: after an ordinary restart: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 167416 bytes free in the firmware)
++++ ok: the notice does not say that the next crash stops the PC: The last time was at 12:00. If it began with the update to TGOS 0.1.10, the Updates page says whether this PC can go back. If not, check for heat and overclocking. Click to see what to do.
++++ ok: an ordinary start after it: no service is started again and again
+an ordinary start after it: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: an ordinary start after it (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: PASS (24 checks passed, 0 failed)

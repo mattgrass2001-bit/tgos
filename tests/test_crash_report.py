@@ -2,7 +2,7 @@
 
 tgos-crash-report runs here on a made-up root directory: `collect` with crash dumps as the kernel wrote them (tests/fixtures/crash: kernel 7.3.6 in QEMU,
 VIRTUAL, one file per dump, its records behind "== name =="), and `stop`. The kernel's switch for its store is a stand-in. The program for the restart is
-tested in test_panic_restart.py, the notice in test_crash_notice.py."""
+tested in test_panic_restart.py, the notice in test_crash_notice.py. The journal is a stand-in too: `PC.journal`."""
 from __future__ import annotations
 
 import errno
@@ -11,7 +11,10 @@ import importlib.util
 import json
 import os
 import re
+import subprocess
 import sys
+import time
+import types
 from pathlib import Path
 
 import pytest
@@ -27,6 +30,7 @@ GUID = "cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0"
 OLD, NEW = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
 CRASHED = 1797975474                                                            # the time in the names of the dump in forged.txt
 NOW = CRASHED + 60.0
+KERNEL, OF_THE_DUMPS = "7.3.9-ogc1.1.fc45.x86_64", "7.3.6-ogc4.1.fc45.x86_64"      # what these PCs run, and what wrote the real dumps in DUMPS
 
 
 def dump(name: str) -> dict[str, bytes]:
@@ -69,6 +73,10 @@ class PC:
         self.groups, self.given = {"wheel": 10}, {}
         monkeypatch.setattr(self.prog.grp, "getgrnam", lambda name: type("Group", (), {"gr_gid": self.groups[name]}))
         monkeypatch.setattr(self.prog.os, "fchown", lambda fd, uid, gid: self.given.update({Path(os.readlink(f"/proc/self/fd/{fd}")).name.removesuffix(".new"): (uid, gid)}))
+        # What the journal holds: the kernel's lines of this start, and when the last line of an earlier one was written, by the start's id.
+        self.kernel_said, self.last_line, self.asked = [], {}, []
+        self.prog.subprocess = types.SimpleNamespace(**{n: getattr(subprocess, n) for n in ("DEVNULL", "PIPE", "SubprocessError", "TimeoutExpired")}, run=self.journalctl)
+        monkeypatch.setattr(self.prog.os, "uname", lambda real=os.uname(): os.uname_result((*real[:2], KERNEL, *real[3:])))
         self.clock = NOW
         monkeypatch.setattr(self.prog.time, "time", lambda: self.clock)             # the one module: tgos.problems sees this clock too
         self.mp = monkeypatch
@@ -81,15 +89,32 @@ class PC:
         (tmp / "etc/hostname").write_text("old-name\n")
         (tmp / "etc/os-release").write_text('NAME="TGOS"\nTGOS_VERSION="0.1.11"\n')
         (tmp / "etc/passwd").write_text("root:x:0:0:Super User:/root:/bin/bash\nanna:x:1000:1000:Anna Example:/home/anna:/bin/bash\nbo:x:1001:1001::/home/bo:/bin/bash\n")
+        self.modules("kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko: kernel/drivers/gpu/drm/scheduler/gpu-sched.ko", "kernel/drivers/gpu/drm/scheduler/gpu-sched.ko:", "kernel/fs/btrfs/btrfs.ko:")
         self.boot(NEW)
+
+    def modules(self, *rows: str):
+        folder = self.root / "usr/lib/modules" / KERNEL
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "modules.dep").write_text("\n".join(rows) + "\n")
+
+    def journalctl(self, argv, timeout, stdin, stdout, stderr):
+        assert argv[:5] == ["journalctl", "--quiet", "--no-pager", "--output=json", "--output-fields=MESSAGE"] and 0 < timeout <= 5
+        self.asked.append((argv[5], self.allow))
+        if argv[5:] == ["--boot=0", "_TRANSPORT=kernel", "SYSLOG_IDENTIFIER=kernel"]:
+            rows = [{"MESSAGE": text, "__REALTIME_TIMESTAMP": str(int(self.clock * 1e6))} for text in self.kernel_said]
+        else:
+            boot, lines = argv[5:]
+            assert re.fullmatch("--boot=[0-9a-f]{32}", boot) and lines == "--lines=1"
+            rows = [{"MESSAGE": "x", "__REALTIME_TIMESTAMP": str(int(at * 1e6))} for start, at in self.last_line.items() if start.replace("-", "") == boot[7:]]
+        return types.SimpleNamespace(returncode=0 if rows else 1, stdout="".join(json.dumps(r) + "\n" for r in rows).encode())
 
     def boot(self, boot_id: str):
         (self.root / "proc/sys/kernel/random/boot_id").write_text(boot_id + "\n")
 
-    def before(self, state: str | None = "open", ends: int = 0, armed: bool = True, version: str = "0.1.10", stopped: float = CRASHED + 1):
+    def before(self, state: str | None = "open", ends: int = 0, armed: bool = True, version: str = "0.1.10", stopped: float = CRASHED + 1, kernel: str = KERNEL):
         """What the start before this one left. `stopped`: when its shutdown began, if it did ("stopping")."""
         if state:
-            self.session.write_text(json.dumps({"boot_id": OLD, "version": version, "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-22T20:00:00Z",
+            self.session.write_text(json.dumps({"boot_id": OLD, "version": version, "kernel": kernel, "started": "2026-12-22T20:00:00Z",
                                                 "open_ends": ends}))
         if state == "stopping":
             note = self.session.with_name(f"stopping-{OLD}")
@@ -248,7 +273,7 @@ def test_a_restart_of_the_system_without_the_kernel_ends_the_automatic_restart(p
     for f in (pc.root / "sys/firmware/efi/efivars").iterdir():
         f.unlink()
     pc.collect()                                                                 # and that start ended suddenly
-    assert "TGOS couldn't keep a crash report at that time" in said(pc.report("unclean-end")) and pc.allow == "yes"
+    assert "No crash log could be saved that time." in said(pc.report("unclean-end")) and pc.allow == "yes"
 
 
 @pytest.mark.parametrize("full, noted", [(False, True), (True, True), (False, False)], ids=["", "on a full disk", "whose shutdown was not noted"])
@@ -273,7 +298,7 @@ def test_an_error_before_a_restart_without_the_kernel_keeps_its_version(pc, full
     pc.collect()                                                                 # the session after the restart ended suddenly
     r = pc.report()
     assert r["title"] == "The system reported an internal error" and r["crash"]["version"] == "0.1.11" and not r["crash"]["notice"]
-    assert "TGOS couldn't keep a crash report at that time" in said(pc.report("unclean-end")) and not pc.firmware
+    assert "No crash log could be saved that time." in said(pc.report("unclean-end")) and not pc.firmware
 
 
 def test_a_slow_disk_does_not_hold_up_the_note_about_the_shutdown(pc, capsys):
@@ -353,7 +378,7 @@ def test_without_the_id_of_the_start_nothing_is_noted(pc, capsys):
 def test_another_setup_of_the_store_is_left_alone(pc, cmdline, backend):
     (pc.root / "proc/cmdline").write_text(cmdline)
     (pc.root / "sys/module/pstore/parameters/backend").write_text(backend + "\n")
-    pc.before("open")
+    pc.before("open", kernel=OF_THE_DUMPS)
     pc.crashed(dump("forged.txt"))
     assert pc.collect() == 0
     assert pc.allow == "no: other store" and pc.said == [] and pc.files() == [] and len(pc.firmware) == 6
@@ -384,9 +409,8 @@ def test_a_panic_in_a_game_becomes_a_report_and_leaves_the_firmware(pc):
     assert r["title"] == "This PC crashed and had to restart"
     assert r["crash"] == {"notice": True, "panic": True, "reason": "null_pointer", "version": "0.1.10", "last_restart": False}
     known = r["sections"][0]["lines"]
-    assert known == ["A part of the kernel used an address that points to nothing.",
-                     "The error came up in the module amdgpu. That doesn't prove that it's the cause.", "Also at work at that moment: gpu_sched.",
-                     "The PC had been running for about 2 hours, sleep not counted.", "TGOS 0.1.10 was running with kernel 7.3.9-ogc1.1.fc45.x86_64."]
+    assert known == ["Part of the system used memory it wasn't allowed to.", "The error showed up in the graphics driver (amdgpu). The cause can still be somewhere else.",
+                     "The PC had been running for about 2 hours.", "TGOS 0.1.10 was running."]
     assert pc.files() == [f"{r['id']}{end}" for end in (".json", ".raw", ".txt")]
     modes = {f.suffix: f.stat().st_mode & 0o777 for f in (pc.root / "var/lib/tgos/problems").iterdir()}
     assert modes == {".json": 0o644, ".raw": 0o600, ".txt": 0o640} and pc.given == {f"{r['id']}.txt": (-1, 10)}
@@ -417,7 +441,7 @@ def test_records_that_cross_a_second_are_one_crash_in_the_right_order(pc):
     """A real dump of 22 records, part 1 to 19 with one second in their names, 20 to 22 with the next (the later name holds the older text)."""
     records = dump("split-panic.txt")
     assert len({n[17:27] for n in records}) == 2
-    pc.before("open")
+    pc.before("open", kernel=OF_THE_DUMPS)
     pc.crashed(records)
     pc.collect()
     r = pc.report()
@@ -431,7 +455,7 @@ def test_records_that_cross_a_second_are_one_crash_in_the_right_order(pc):
 
 def test_eight_errors_and_a_cut_last_one_are_one_report(pc):
     """The store was full after the seventh error: the eighth has two parts of six, and the panic that ended the session has none (E-520)."""
-    pc.before("open")
+    pc.before("open", kernel=OF_THE_DUMPS)
     pc.crashed(dump("oopses.txt"))
     pc.collect()
     r = pc.report()
@@ -441,12 +465,12 @@ def test_eight_errors_and_a_cut_last_one_are_one_report(pc):
 
 
 def test_the_last_of_whole_errors_says_the_reason(pc):
-    pc.before("stopping", stopped=CRASHED + 3600)
+    pc.before("stopping", stopped=CRASHED + 3600, kernel=OF_THE_DUMPS)
     pc.crashed({n: d for n, d in dump("oopses.txt").items() if int(n[-3:]) <= 3})
     pc.collect()
     r = pc.report()
     assert r["crash"] == {"notice": False, "panic": False, "reason": "bad_address", "version": "0.1.10", "last_restart": False}
-    assert r["title"] == "The system reported an internal error" and "The PC went on running, and a shutdown began later." in r["summary"] and "You don't need to do anything." in said(r)
+    assert r["title"] == "The system reported an internal error" and "The PC kept running until it was shut down." in r["summary"] and "You don't need to do anything." in said(r)
 
 
 @pytest.mark.parametrize("line, reason", [
@@ -470,7 +494,7 @@ def test_a_general_protection_fault_after_a_stuck_core_is_its_own_error(pc):
                      "4 ---[ end trace 0000000000000000 ]---", *FATAL))
     pc.collect()
     r = pc.report()
-    assert r["crash"]["reason"] == "bad_address" and "module nvidia." in said(r)
+    assert r["crash"]["reason"] == "bad_address" and "the graphics driver (nvidia)." in said(r)
 
 
 @pytest.mark.parametrize("words", ["Fatal exception", "Fatal exception in interrupt", "Attempted to kill the idle task!", "Aiee, killing interrupt handler!"])
@@ -482,7 +506,7 @@ def test_an_error_and_the_panic_that_repeats_it_are_one(pc, cut, words):
     pc.crashed({**panic(*NULL, kind="Oops", at=CRASHED - 1), **panic(*([] if cut else NULL), f"0 Kernel panic - not syncing: {words}", FATAL[1], count=2)})
     pc.collect()
     r = pc.report()
-    assert r["crash"]["reason"] == "null_pointer" and r["crash"]["panic"] and "in the module amdgpu." in said(r) and "before that" not in said(r)
+    assert r["crash"]["reason"] == "null_pointer" and r["crash"]["panic"] and "(amdgpu)." in said(r) and "before that" not in said(r)
 
 
 def test_errors_before_the_one_that_ended_the_session_are_counted(pc):
@@ -511,7 +535,7 @@ def test_an_earlier_error_lends_its_modules_to_no_later_one(pc, first):
     pc.crashed(panic(*first, *FAULT, *FATAL))
     pc.collect()
     r = pc.report()
-    assert r["crash"]["reason"] == "bad_address" and "module amdgpu." in said(r) and "btrfs" not in said(r)
+    assert r["crash"]["reason"] == "bad_address" and "(amdgpu)." in said(r) and "btrfs" not in said(r)
 
 
 def test_oops_goes_on_with_the_line_before_it_only_at_once(pc):
@@ -537,7 +561,7 @@ def test_the_length_of_the_session_is_not_that_of_the_first_line(pc):
     pc.before("open")
     pc.crashed({n: b"Panic#1 Part1\n<6>[   60.000000] amdgpu 0000:03:00.0: ready\n" + data.split(b"\n", 1)[1] for n, data in panic(*NULL, *FATAL).items()})
     pc.collect()
-    assert "The PC had been running for about 2 hours, sleep not counted." in said(pc.report())
+    assert "The PC had been running for about 2 hours." in said(pc.report())
 
 
 def test_a_place_in_the_kernel_that_found_an_error_is_named_in_the_text(pc):
@@ -546,7 +570,7 @@ def test_a_place_in_the_kernel_that_found_an_error_is_named_in_the_text(pc):
     pc.crashed(panic("2 ------------[ cut here ]------------", "2 kernel BUG at mm/slub.c:553!", "4 Oops: invalid opcode: 0000 [#1] SMP NOPTI", *NULL[3:], *FATAL))
     pc.collect()
     r = pc.report()
-    assert "kernel BUG at mm/slub.c:553!" in pc.text() and r["crash"]["reason"] == "oops" and "module amdgpu." in said(r) and "before that" not in said(r)
+    assert "kernel BUG at mm/slub.c:553!" in pc.text() and r["crash"]["reason"] == "oops" and "(amdgpu)." in said(r) and "before that" not in said(r)
 
 
 def test_what_other_cores_say_after_the_panic_is_not_its_reason(pc):
@@ -562,7 +586,7 @@ def test_a_machine_check_names_the_hardware(pc):
                      "0 Kernel panic - not syncing: Fatal machine check", FATAL[1]))
     pc.collect()
     r = pc.report()
-    assert r["title"] == "The processor reported a hardware error" and "Turn off any overclock first." in said(r) and "Updates page" not in said(r)
+    assert r["title"] == "This PC stopped because of a hardware error" and "Turn off any overclock" in said(r) and "Updates page" not in said(r)
     assert "Bank 5: bea0000000000108" in pc.text() and "2b0c1a2b3c4d5e6f" not in pc.text()
 
 
@@ -571,7 +595,8 @@ def test_the_third_end_in_a_row_says_that_the_next_crash_stops_the_pc(pc):
     pc.crashed(panic(*NULL, *FATAL))
     pc.collect()
     r = pc.report()
-    assert r["crash"]["last_restart"] and "This PC had stopped several times in a row without a normal shutdown by then." in said(r)
+    assert r["crash"]["last_restart"] and "This PC has now stopped 3 times in a row without shutting down. If it crashes again before a normal restart or shutdown, it won't restart by itself: hold the power button" in said(r)
+    assert "just this once" not in said(r)
     assert pc.allow == "no: 3 starts in a row ended without a shutdown" and pc.firmware == {}
 
 
@@ -580,7 +605,7 @@ def test_after_a_hardware_error_nothing_is_said_about_the_restart(pc):
     pc.before("open", 2)
     pc.crashed(panic("0 Kernel panic - not syncing: Fatal machine check", FATAL[1]))
     pc.collect()
-    assert pc.report()["crash"]["last_restart"] and "several times in a row" not in said(pc.report())
+    assert pc.report()["crash"]["last_restart"] and "times in a row" not in said(pc.report())
 
 
 @pytest.mark.parametrize("stopped, late", [(CRASHED - 1, True), (CRASHED, True), (CRASHED + 0.9, True), (CRASHED + 1, False)])
@@ -589,8 +614,8 @@ def test_an_error_during_the_shutdown_is_not_called_harmless(pc, stopped, late):
     pc.crashed(panic(*NULL, kind="Oops"))
     pc.collect()
     r = pc.report()
-    assert ("That was during a shutdown." in said(r) and "If the PC didn't turn itself off at that time, this can be why." in said(r)) is late
-    assert ("a shutdown began later" in said(r) and "You don't need to do anything." in said(r)) is not late
+    assert ("The system hit an internal error during a shutdown." in said(r) and "If the PC didn't turn itself off at that time, this can be why." in said(r)) is late
+    assert ("The PC kept running until it was shut down." in said(r) and "You don't need to do anything." in said(r)) is not late
 
 
 def test_a_crash_during_the_shutdown_says_so_and_gives_no_notice(pc):
@@ -609,7 +634,7 @@ def test_a_dump_that_is_not_from_the_last_start_claims_nothing_about_it(pc, stat
     pc.collect()
     r = pc.report()
     assert r["title"] == "This PC crashed and had to restart" and not r["crash"]["notice"] and r["crash"]["version"] == ""
-    assert "Which version of TGOS was running isn't known." in said(r) and "0.1.10" not in said(r)
+    assert "was running" not in said(r) and "0.1.10" not in said(r)
 
 
 def test_an_error_of_an_unknown_start_is_only_that(pc):
@@ -625,7 +650,7 @@ def test_an_error_of_an_unknown_start_is_only_that(pc):
     {"dmesg-efi_pstore-179797547401001": b"Panic#1 Part1\n"}, {"dmesg-efi_pstore-179797547401001": b"Panic#1 Part1\n<0>Kernel panic - not syncing: no time\n"},
     {"dmesg-efi_pstore-9999999999999999999999": b"Panic#1 Part1\n"}, {"dmesg-efi_pstore-179797547401001": b"Panic#1 Part1\n" + b"<4>[    1.000001] " + b"a" * 60000}])
 def test_a_dump_that_cannot_be_read_is_kept_whole(pc, records):
-    pc.before("open")
+    pc.before("open", kernel=OF_THE_DUMPS)
     pc.crashed(records)
     assert pc.collect() == 0
     r = pc.report()
@@ -650,7 +675,7 @@ def test_what_is_not_a_dump_of_the_log_is_left_to_systemd_pstore(pc):
 
 
 def test_too_many_records_are_read_newest_first_and_the_rest_is_left(pc):
-    pc.before("open")
+    pc.before("open", kernel=OF_THE_DUMPS)
     pc.mp.setattr(pc.prog, "MAX_FILES", 6)
     records = dump("oopses.txt")
     pc.crashed(records)
@@ -665,7 +690,7 @@ def test_a_dump_that_the_store_does_not_show_ends_the_restarts_and_is_not_silent
     pc.crashed(panic(*NULL, *FATAL))
     pc.firmware = {}
     assert pc.collect() == 0
-    assert pc.allow == "no: a crash dump in the firmware cannot be read" and not pc.store_on and pc.report("unclean-end")
+    assert pc.allow == "no: a crash dump in the firmware cannot be read" and not pc.store_on and pc.report()["crash"]["reason"] == "unread"
     assert "the kernel's store does not show" in capsys.readouterr().out
 
 
@@ -748,7 +773,7 @@ def broken(pc, where: str, call: str = "open"):
 def test_a_record_that_cannot_be_read_costs_only_itself(pc, capsys):
     records = dump("forged.txt")
     last = max(records, key=lambda n: int(n[17:]))
-    pc.before("open")
+    pc.before("open", kernel=OF_THE_DUMPS)
     pc.crashed(records)
     broken(pc, last)
     assert pc.collect() == 0
@@ -802,7 +827,7 @@ def test_a_crash_that_had_to_wait_for_room_is_told_as_what_it_was(pc, state, not
     (pc.root / "etc/os-release").write_text('TGOS_VERSION="0.1.12"\n')
     pc.collect()
     r = pc.report()
-    assert (r["title"], r["crash"]["notice"], r["crash"]["version"]) == (title, notice, "0.1.10") and "kernel 7.3.9-ogc1.1.fc45.x86_64" in said(r) and pc.firmware == {}
+    assert (r["title"], r["crash"]["notice"], r["crash"]["version"]) == (title, notice, "0.1.10") and "TGOS 0.1.10 was running." in said(r) and pc.firmware == {}
     assert "crashed" not in json.loads(pc.session.read_text()) and len(pc.files()) == 3 and pc.allow == "yes"
 
 
@@ -834,7 +859,7 @@ def test_a_damaged_note_about_a_crash_that_waited_names_nothing(pc, crashed):
     pc.session.write_text(json.dumps({**json.loads(pc.session.read_text()), "crashed": crashed}))
     pc.crashed(panic(*NULL, *FATAL))
     assert pc.collect() == 0
-    assert "Which version of TGOS was running isn't known." in said(pc.report()) and not pc.report()["crash"]["notice"]
+    assert "was running" not in said(pc.report()) and not pc.report()["crash"]["notice"]
 
 
 def test_the_json_file_comes_last(pc):
@@ -861,7 +886,7 @@ def test_the_newest_ten_of_each_kind_stay_for_ninety_days(pc):
     folder = pc.root / "var/lib/tgos/problems"
     for day in range(1, 13):
         for kind in ("system-crash", "unclean-end"):
-            for end in ("json", "txt"):
+            for end in ("json", "txt", *(["raw"] if kind == "system-crash" else [])):
                 (folder / f"{kind}-202612{day:02d}T000000Z.{end}").write_text("x")
     for name in ("system-crash-20260901T000000Z.json", "system-crash-20260901T000000Z.raw", "half.json.new", "somebody.json"):
         (folder / name).write_text("x")
@@ -905,16 +930,291 @@ def test_a_start_that_ended_without_a_report_is_noted_without_a_notice(pc):
     pc.collect()
     r = pc.report("unclean-end")
     assert r["id"] == "unclean-end-20261222T200000Z" and "crash" not in r
-    assert "A freeze, a power cut and a held power button look the same afterwards." in said(r)
+    assert "The system didn't record a crash. Most likely the PC froze, didn't wake up from sleep, lost its power or was turned off with the power button." in said(r)
     assert (pc.root / f"var/lib/tgos/problems/{r['id']}.txt").stat().st_mode & 0o777 == 0o644       # nothing in it is a secret
-    assert "crash of the system" not in said(r)
+    assert "No crash log" not in said(r)
 
 
 def test_where_no_report_could_be_kept_a_crash_is_one_of_the_causes(pc):
     """The start had not passed its health check, or the firmware had no room, or it was the fourth crash in a row."""
     pc.before("open", armed=False)
     pc.collect()
-    assert "TGOS couldn't keep a crash report at that time, so it may also have been a crash of the system." in said(pc.report("unclean-end"))
+    assert "No crash log could be saved that time. Most likely the PC crashed, froze, didn't wake up from sleep, " in said(pc.report("unclean-end"))
+
+
+# --- why the PC went off (E-760, D-389) ------------------------------------------------------------------------------------------------------
+NOTED = "x86/amd: Previous system reset reason [0x{:08x}]: {}"            # what the kernel prints, one line for each bit: arch/x86/kernel/cpu/amd.c of 7.3.9, strings of the base's vmlinuz
+HOT, TOO_HOT, BUTTON, WATCHDOG, FLOOD, PARITY = ("thermal pin BP_THERMTRIP_L was tripped", "internal CPU thermal limit was tripped", "power button was pressed for 4 seconds",
+                                                 "hardware watchdog timer expired", "an uncorrected error caused a data fabric sync flood event", "a parity error occurred")
+ORDINARY = ("software wrote 0x6 to reset control register 0xCF9", "ACPI power state transition occurred", "system reset pin BP_SYS_RST_L was tripped", "internal CPU shutdown event occurred")
+
+
+@pytest.fixture
+def here(pc):
+    """The PC with a clock in Chicago."""
+    pc.mp.setenv("TZ", "America/Chicago")
+    time.tzset()
+    yield pc
+    pc.mp.undo()
+    time.tzset()
+
+
+def one_report(pc) -> dict:
+    name, = (f for f in pc.files() if f.endswith(".json"))
+    data = json.loads((pc.root / "var/lib/tgos/problems" / name).read_text())
+    problems.parse(data, name[:-5])
+    return data
+
+
+@pytest.mark.parametrize("bits, title, fact, help", [
+    ((HOT,), "This PC switched itself off because it got too hot", "The PC got too hot and switched itself off to protect its parts.", "Check that all fans turn"),
+    ((TOO_HOT,), "This PC switched itself off because it got too hot", "The PC got too hot and switched itself off to protect its parts.", "Check that all fans turn"),
+    ((FLOOD,), "This PC stopped because of a hardware error", "The hardware hit an error, and the PC stopped because of it.", "the power supply or a failing part"),
+    ((PARITY,), "This PC stopped because of a hardware error", "The hardware hit an error, and the PC stopped because of it.", "the power supply or a failing part"),
+    ((WATCHDOG,), "This PC froze and restarted itself", "The system stood still, so the PC restarted itself.", "Next time it freezes"),
+    ((BUTTON,), "This PC stopped without being shut down", "The power button was held down until the PC went off.", "If you held it just to switch the PC off, there's nothing to fix.")])
+def test_the_pc_says_why_it_went_off(here, bits, title, fact, help):
+    here.before("open")
+    here.kernel_said = ["Linux version 7.3.9", *(NOTED.format(0x800, x) for x in (*bits, *ORDINARY))]
+    here.last_line = {OLD: NOW - 3600}
+    assert here.collect() == 0
+    r = one_report(here)
+    assert r["title"] == title and r["summary"] == "It was running until December 22 at about 14:38, then it stopped without shutting down." and r["time"] == "2026-12-22T20:38:54Z"
+    assert r["sections"][0]["lines"] == [fact, "If Windows ran before TGOS started again, it may have happened there."] and help in said(r) and "most likely" not in said(r)
+    told = title != "This PC stopped without being shut down"
+    assert r["id"] == ("system-crash-20261222T203854Z" if told else "unclean-end-20261222T203854Z")
+    assert r.get("crash") == ({"notice": True, "panic": False, "reason": "too_hot" if "hot" in title else "watchdog" if "froze" in title else "machine_check", "version": "0.1.10", "last_restart": False} if told else None)
+    assert here.allow == "yes" and (here.root / f"var/lib/tgos/problems/{r['id']}.txt").stat().st_mode & 0o777 == 0o644
+
+
+def test_of_several_reasons_the_most_telling_one_comes_first_and_each_is_said(pc):
+    """The hardware hits an error, the PC stands still, and somebody holds the power button."""
+    pc.before("open")
+    pc.kernel_said = [NOTED.format(0x08000202, x) for x in (BUTTON, TOO_HOT, HOT, FLOOD)]
+    pc.collect()
+    r = one_report(pc)
+    assert r["title"] == "This PC switched itself off because it got too hot"
+    assert r["sections"][0]["lines"][:3] == [pc.prog.OFF[x] for x in ("too_hot", "machine_check", "power_button")]
+
+
+@pytest.mark.parametrize("lines", [[], [NOTED.format(0x80800, x) for x in ORDINARY], ["x86/amd: Previous system reset reason [0x00000800]: words of a later kernel"],
+                                   [f"evil: {NOTED.format(2, HOT)}", f"{NOTED.format(2, HOT)} not", HOT], [[120, 56, 54]], [None]])
+def test_what_says_nothing_for_certain_changes_nothing(pc, lines):
+    """Another processor, an ordinary restart, and lines that only look like it."""
+    pc.before("open")
+    pc.kernel_said = lines
+    pc.collect()
+    r = one_report(pc)
+    assert r["title"] == "This PC stopped without being shut down" and "crash" not in r and "Windows ran" not in said(r)
+    assert "The system didn't record a crash. Most likely the PC froze," in said(r)
+
+
+@pytest.mark.parametrize("how", ["stopping", "a crash", None])
+def test_the_journal_is_asked_only_after_a_sudden_end(pc, how):
+    if how:
+        pc.before("open" if how == "a crash" else how)
+    if how == "a crash":
+        pc.crashed(panic(*NULL, *FATAL))
+    pc.kernel_said = [NOTED.format(1, HOT)]
+    pc.collect()
+    assert pc.asked == [] and not any("switched itself off" in f.read_text() for f in (pc.root / "var/lib/tgos/problems").iterdir())
+
+
+@pytest.mark.parametrize("how", ["stopping", "open"])
+def test_a_log_that_a_full_disk_held_back_does_not_get_the_reason_of_a_later_end(pc, how):
+    """The PC notes only its last end. The log is about the start before that one."""
+    pc.before(how, armed=False)
+    noted = json.loads(pc.session.read_text())
+    pc.session.write_text(json.dumps({**noted, "crashed": {"state": "open", "version": "0.1.9", "kernel": KERNEL, "started": "2026-12-22T19:00:00Z", "stopped": ""}}))
+    pc.crashed(panic(*NULL, kind="Oops"))
+    pc.kernel_said = [NOTED.format(1, HOT)]
+    pc.last_line = {OLD: NOW - 30}
+    pc.collect()
+    (r,) = [json.loads(f.read_text()) for f in (pc.root / "var/lib/tgos/problems").glob("*.json") if "0.1.9 was running" in f.read_text()]
+    assert r["title"] == "This PC stopped without being shut down" and r["crash"]["reason"] == "null_pointer" and "too hot" not in " ".join(r["sections"][0]["lines"])
+    assert pc.asked == [] if how == "stopping" else sum("got too hot" in f.read_text() for f in (pc.root / "var/lib/tgos/problems").glob("*.json")) == 1
+
+
+def test_two_ends_of_starts_with_one_time_are_two_reports(pc):
+    """An empty clock battery: every start begins at the same time, and the network sets the clock later."""
+    for end in (NOW - 90000, NOW - 60):
+        pc.session.unlink(missing_ok=True)
+        pc.before("open")
+        pc.session.write_text(json.dumps({**json.loads(pc.session.read_text()), "started": "2026-12-01T00:00:00Z"}))
+        pc.last_line = {OLD: end}
+        pc.collect()
+    assert len([f for f in pc.files() if f.startswith("unclean-end") and f.endswith(".json")]) == 2
+
+
+@pytest.mark.parametrize("bits, title, fact", [((), "This PC stopped without being shut down", ""), ((BUTTON,), "This PC stopped without being shut down", "The power button was held down until the PC went off."),
+                                               ((FLOOD,), "This PC stopped because of a hardware error", "The hardware hit an error, and the PC stopped because of it.")])
+def test_an_error_and_then_a_sudden_end(here, bits, title, fact):
+    """The kernel goes on after such an error; the desktop stands still later, and somebody holds the power button."""
+    here.before("open")
+    here.crashed(panic(*NULL, kind="Oops"))
+    here.kernel_said = [NOTED.format(1, x) for x in bits]
+    here.collect()
+    r = here.report()
+    assert r["title"] == title and r["summary"] == "The system hit an internal error on December 22 at 15:37, and after that the PC stopped without shutting down." + (
+        "" if FLOOD in bits else " That error can be why.")          # the title has named the cause
+    assert fact in said(r) and "can't tell" not in said(r) and "Next time it freezes, hold the left Ctrl, left Alt and Delete keys down" in said(r) and len(here.files()) == 3
+    assert r["crash"] == {"notice": True, "panic": False, "reason": "machine_check" if FLOOD in bits else "null_pointer", "version": "0.1.10", "last_restart": False}
+
+
+@pytest.mark.parametrize("what", [OSError("no such program"), subprocess.TimeoutExpired("journalctl", 4), b"{", b'{"MESSAGE": "x"}\n{"MESSAGE": "y"}\n', b""], ids=str)
+def test_where_the_journal_does_not_answer_the_report_says_when_the_pc_was_started(here, what, capsys):
+    def run(argv, **k):
+        here.asked.append((argv[5], here.allow))
+        if isinstance(what, Exception):
+            raise what
+        return types.SimpleNamespace(returncode=1, stdout=what)
+    here.prog.subprocess.run = run
+    here.before("open", 2)
+    assert here.collect() == 0
+    r = one_report(here)
+    assert {allow for _, allow in here.asked} <= {here.allow}                    # tgos-panic-restart-end has its answer before the journal is asked, whatever happens then
+    assert r["summary"] == "It was started on December 22 at 14:00 and stopped some time after that without shutting down." and r["time"] == "2026-12-22T20:00:00Z"
+    assert here.allow == "no: 3 starts in a row ended without a shutdown"
+    assert ("the journal could not be read" in capsys.readouterr().out) is (isinstance(what, Exception) or what == b"{")
+
+
+def test_the_time_of_a_sudden_end_is_that_of_the_last_line(here):
+    """Nine days with sleep in between, and then the power goes: the page listed it at the time of the start."""
+    here.before("open")
+    here.clock = NOW + 9 * 86400
+    here.last_line = {OLD: here.clock - 600, NEW: here.clock}
+    here.collect()
+    r = one_report(here)
+    assert r["time"] == "2026-12-31T21:28:54Z" and "It was running until December 31 at about 15:28" in r["summary"]
+    assert "2026-12-31 15:28" in (here.root / f"var/lib/tgos/problems/{r['id']}.txt").read_text().splitlines()[1]       # as the page shows it
+
+
+@pytest.mark.parametrize("started", ["1970-01-01T00:00:30Z", "2099-06-01T00:00:00Z"])
+def test_a_start_with_a_wrong_clock_is_told_at_the_time_of_the_next_one(here, started):
+    here.before("open")
+    here.session.write_text(json.dumps({**json.loads(here.session.read_text()), "started": started}))
+    here.collect()
+    r = one_report(here)
+    assert r["time"] == "2026-12-22T21:38:54Z" and r["summary"] == "It stopped without shutting down, and was started again on December 22 at 15:38."
+
+
+def test_a_sudden_end_says_what_to_do(pc):
+    from tgos import graphics
+    pc.before("open")
+    pc.collect()
+    todo = one_report(pc)["sections"][1]
+    assert todo["heading"] == "What you can do" and "there's nothing to fix" in todo["lines"][0] and graphics.KEYS in todo["lines"][2] and "hold the power button" in todo["lines"][2]
+    assert "BIOS settings" in todo["lines"][1] and "keep tapping Del or F2" in todo["lines"][1] and "BitLocker recovery key" in todo["lines"][1]
+
+
+@pytest.mark.parametrize("armed, said_so", [(True, True), (False, False)])
+def test_a_dump_that_the_firmware_does_not_show_is_a_crash_and_no_power_cut(pc, armed, said_so):
+    """Without `armed` the dump that the firmware lists can be an older one."""
+    pc.before("open", armed=armed)
+    pc.crashed(panic(*NULL, *FATAL))
+    pc.firmware = {}
+    pc.collect()
+    r = one_report(pc)
+    assert r["title"] == "This PC stopped without being shut down" and r["id"].startswith("system-crash-" if said_so else "unclean-end-")
+    assert ("saved a log of it, but the PC's BIOS doesn't hand it over" in said(r)) is said_so and ("lost its power" in said(r)) is not said_so
+    assert r.get("crash") == ({"notice": True, "panic": False, "reason": "unread", "version": "0.1.10", "last_restart": False} if said_so else None)
+    assert ("Until then the PC doesn't restart by itself after a crash" in said(r)) is said_so and pc.allow == "no: a crash dump in the firmware cannot be read"
+
+
+# --- another Linux on the same PC ---------------------------------------------------------------------------------------------------------------
+UBUNTU = [x.replace("7.3.9-ogc1.1.fc45.x86_64 #1", "6.14.0-37-generic #37-Ubuntu") for x in (*NULL, *FATAL)]
+
+
+@pytest.mark.parametrize("state, ends", [("stopping", 0), ("open", 1)])
+def test_a_crash_of_another_linux_is_not_told_as_one_of_tgos(pc, state, ends):
+    """Its kernel stands in the dump's line "CPU: ...". What ended TGOS's own last start is told as well."""
+    pc.before(state, stopped=CRASHED - 5)
+    pc.crashed(panic(*UBUNTU))
+    pc.collect()
+    r = pc.report()
+    assert r["title"] == "Another system on this PC crashed" and "There's nothing to do in TGOS." in said(r) and "was running" not in said(r) and "6.14" not in said(r)
+    assert not r["crash"]["notice"] and r["crash"]["version"] == "" and pc.firmware == {} and pc.allow == "yes"
+    assert [f for f in pc.files() if f.startswith("unclean-end") and f.endswith(".json")] == ["unclean-end-20261222T200000Z.json"] * ends
+
+
+@pytest.mark.parametrize("bit", [HOT, FLOOD, WATCHDOG, BUTTON])
+def test_what_the_pc_noted_about_another_linux_is_not_told_as_tgos_own(pc, bit):
+    """TGOS lost its power, another Linux ran and crashed: the note is about that one's end, and brought a notice about heat, a hardware error or a freeze under TGOS."""
+    pc.before("open")
+    pc.crashed(panic(*UBUNTU))
+    pc.kernel_said = [NOTED.format(1, bit)]
+    pc.collect()
+    ours, = [f for f in pc.files() if f.startswith("unclean-end") and f.endswith(".json")]
+    assert "crash" not in json.loads((pc.root / "var/lib/tgos/problems" / ours).read_text()) and len([f for f in pc.files() if f.startswith("system-crash") and f.endswith(".json")]) == 1
+
+
+def test_a_dump_that_does_not_name_its_kernel_is_taken_for_tgos_own(pc):
+    pc.before("open")
+    pc.crashed(panic(*(x for x in NULL if "CPU: " not in x), *FATAL))
+    pc.collect()
+    assert pc.report()["title"] == "This PC crashed and had to restart"
+
+
+# --- the advice -----------------------------------------------------------------------------------------------------------------------------------
+@pytest.mark.parametrize("why, help, general", [
+    ("System is deadlocked on memory", "Close big programs before you play, web browsers with many tabs first.", False), ("Out of memory and no killable processes...", "Close big programs", False),
+    ("Attempted to kill init! exitcode=0x00000007", "the drive may be failing: copy what matters to you to another drive", False), ("Attempted to kill init! exitcode=0x0000000b", "Turn off any overclock", True),
+    ("sysrq triggered crash", "There's nothing to fix.", False), ("Fatal machine check", "a failing part", False), ("Fatal exception", "check that the PC doesn't get too hot", True)])
+def test_the_advice_fits_the_reason(pc, why, help, general):
+    pc.before("open")
+    pc.crashed(panic(f"0 Kernel panic - not syncing: {why}", FATAL[1]))
+    pc.collect()
+    r = pc.report()
+    assert help in said(r) and ("the Updates page" in said(r)) is general
+    if "overclock" in said(r):
+        assert "BIOS settings: restart the PC and keep tapping Del or F2" in said(r) and "BitLocker recovery key first" in said(r)
+
+
+@pytest.mark.parametrize("state, there", [("open", False), ("stopping", True)])
+def test_an_update_is_named_only_where_one_can_have_been_lost(pc, state, there):
+    """ostree writes the loaded update at the shutdown."""
+    pc.before(state)
+    pc.crashed(panic(*NULL, *FATAL))
+    pc.collect()
+    assert ("If an update was being installed, the daily update loads it again." in said(pc.report())) is there
+
+
+@pytest.mark.parametrize("module, path, words", [
+    ("nvidia", "", "the graphics driver (nvidia)"), ("nvidia_drm", "", "the graphics driver (nvidia_drm)"), ("xe", "kernel/drivers/gpu/drm/xe/xe.ko", "the graphics driver (xe)"),
+    ("mt7921e", "kernel/drivers/net/wireless/mediatek/mt76/mt7921/mt7921e.ko", "the Wi-Fi driver (mt7921e)"), ("r8169", "kernel/drivers/net/ethernet/realtek/r8169.ko", "the network driver (r8169)"),
+    ("btusb", "kernel/drivers/bluetooth/btusb.ko", "the Bluetooth driver (btusb)"), ("snd_usb_audio", "kernel/sound/usb/snd-usb-audio.ko", "the sound driver (snd_usb_audio)"),
+    ("xhci_pci_renesas", "kernel/drivers/usb/host/xhci-pci-renesas.ko", "a USB driver (xhci_pci_renesas)"), ("ntfs3", "kernel/fs/ntfs3/ntfs3.ko", "a driver called ntfs3"), ("v4l2loopback", "", "a driver called v4l2loopback")])
+def test_a_driver_is_named_by_what_it_is_for(pc, module, path, words):
+    pc.modules(*([f"{path}:"] if path else []))
+    pc.before("open")
+    pc.crashed(panic(NULL[0], f"4 RIP: 0010:f+0x1c/0x40 [{module}]", "4 Call Trace:", f"4 Modules linked in: btrfs {module}", *FATAL))
+    pc.collect()
+    assert f"The error showed up in {words}. The cause can still be somewhere else." in said(pc.report()) and "module" not in said(pc.report())
+
+
+@pytest.mark.parametrize("seconds, words", [(100, "less than two minutes"), (7100, "about 118 minutes"), (7200, "about 2 hours"), (47 * 3600, "about 47 hours"), (5.4 * 86400, "about 5 days")])
+def test_how_long_it_ran_is_said_in_a_unit_that_fits(pc, seconds, words):
+    assert pc.prog.lasted(int(seconds)) == words
+
+
+def test_the_words_of_a_report_are_for_a_player(pc):
+    """Nobody has to know what a kernel is. The page cuts a line after 600 characters and a summary after 800."""
+    texts = [*pc.prog.REASONS.values(), *pc.prog.OFF.values(), *pc.prog.TITLES.values(), *pc.prog.SOFTWARE_HELP, *pc.prog.FREEZE_HELP, *(x for lines in pc.prog.HELP.values() for x in lines)]
+    for text in texts:
+        assert not re.search(r"\b(kernel|module|firmware|journal|TGOS (can't|couldn't|knows))\b", text) and len(text) <= problems.MAX_LINE, text
+
+
+def test_one_start_with_a_clock_far_ahead_deletes_no_report(pc):
+    folder, ahead = pc.root / "var/lib/tgos/problems", NOW + 73 * 365 * 86400
+    (folder / "system-crash-20261221T000000Z.json").write_text("x")
+    pc.before("open")
+    pc.clock = ahead
+    pc.collect()                                                                 # the start before it ended suddenly, with a clock that was right
+    pc.clock = NOW + 600
+    pc.boot("33333333-3333-4333-8333-333333333333")
+    pc.collect()                                                                 # and so did the start in 2099
+    assert "system-crash-20261221T000000Z.json" in pc.files()
+    assert [f for f in pc.files() if f.endswith(".json") and "unclean" in f] == ["unclean-end-20261222T200000Z.json", "unclean-end-20261222T214854Z.json"]
 
 
 # --- text that a program wrote ---------------------------------------------------------------------------------------------------------------
@@ -924,7 +1224,7 @@ def test_lines_that_a_program_put_into_the_log_name_no_driver_and_no_reason(pc):
     records = dump("forged.txt")
     raw = b"".join(records.values())
     assert b"Kernel panic - not syncing: Fatal exception \x1b[2J" in raw and b"[nvidia_drm]" in raw
-    pc.before("open")
+    pc.before("open", kernel=OF_THE_DUMPS)
     pc.crashed(records)
     pc.collect()
     r = pc.report()
@@ -977,7 +1277,7 @@ def test_the_kernels_own_lines_of_one_time_stay(pc):
                      *(f"={x}" for x in NULL[8:]), FATAL[0], f"={FATAL[1]}"))
     pc.collect()
     r = pc.report()
-    assert r["crash"]["reason"] == "null_pointer" and "module amdgpu." in said(r) and "gpu_sched" in said(r) and "RIP: 0010:amdgpu_vm_update" in pc.text()
+    assert r["crash"]["reason"] == "null_pointer" and "(amdgpu)." in said(r) and "gpu_sched" in pc.text() and "RIP: 0010:amdgpu_vm_update" in pc.text()
 
 
 @pytest.mark.parametrize("extra", ["4 Sched_ext: rusty_1.0.14 (enabled+all), task: runnable_at=-2ms", "4 Stopper: multi_cpu_stop+0x0/0x100 <- stop_machine_cpuslocked+0x12/0x20",
@@ -986,7 +1286,7 @@ def test_a_rarer_line_of_the_kernel_takes_no_line_of_its_microsecond_with_it(pc,
     pc.before("open")
     pc.crashed(panic(*NULL[:5], extra, f"={NULL[5]}", *NULL[6:], *FATAL))
     pc.collect()
-    assert "module amdgpu." in said(pc.report()) and extra[2:9] not in pc.text()
+    assert "(amdgpu)." in said(pc.report()) and extra[2:9] not in pc.text()
 
 
 def test_a_double_fault_is_not_taken_for_a_programs_line(pc):
@@ -996,7 +1296,7 @@ def test_a_double_fault_is_not_taken_for_a_programs_line(pc):
                      "=0 Oops: double fault: 0000 [#1] SMP NOPTI", *FAULT[1:], *FATAL))
     pc.collect()
     r = pc.report()
-    assert r["crash"]["reason"] == "oops" and "module amdgpu." in said(r) and "btrfs" not in said(r)
+    assert r["crash"]["reason"] == "oops" and "(amdgpu)." in said(r) and "btrfs" not in said(r)
 
 
 def test_a_hardware_error_that_the_firmware_reports_stays_in_the_text(pc):
@@ -1017,7 +1317,7 @@ def test_a_long_list_of_modules_is_one_line(pc):
     pc.crashed(panic(*NULL[:5], "4 RIP: 0010:f+0x1c/0x40 [late_module]", *NULL[6:15], first, "=4  other_module nvidia(OE) late_module(E+) [last unloaded: gone]", NULL[16], *FATAL))
     pc.collect()
     line = next(x for x in pc.text().splitlines() if "Modules linked in" in x)
-    assert "some_module_061 other_module nvidia(OE) late_module(E+) [last unloaded: gone]" in line and "in the module late_module." in said(pc.report())
+    assert "some_module_061 other_module nvidia(OE) late_module(E+) [last unloaded: gone]" in line and "in a driver called late_module." in said(pc.report())
     assert pc.text().count("left out]") == 1 and "[2 lines left out]" in pc.text()                     # Code: and RSP:
 
 
@@ -1037,13 +1337,11 @@ def test_a_module_is_named_only_if_this_kernel_or_the_log_has_it(pc, name):
 
 
 def test_a_module_of_this_kernel_is_known_without_the_logs_list(pc):
-    modules = pc.root / "usr/lib/modules" / os.uname().release
-    modules.mkdir(parents=True)
-    (modules / "modules.dep").write_text("kernel/drivers/net/wireless/realtek/rtw89/rtw89-8852ce.ko.xz: kernel/net/wireless/cfg80211.ko.xz\n")
+    pc.modules("kernel/drivers/net/wireless/realtek/rtw89/rtw89-8852ce.ko.xz: kernel/net/wireless/cfg80211.ko.xz")
     pc.before("open")
     pc.crashed(panic(NULL[0], "4 RIP: 0010:f+0x1c/0x40 [rtw89_8852ce]", *FATAL))
     pc.collect()
-    assert "in the module rtw89_8852ce." in said(pc.report())
+    assert "in the Wi-Fi driver (rtw89_8852ce)." in said(pc.report())
 
 
 # --- names of people, programs and things ------------------------------------------------------------------------------------------------------
@@ -1143,7 +1441,7 @@ def test_the_text_is_plain_ascii(pc):
 
 
 def test_every_dump_is_hidden_from_other_users_first(pc):
-    pc.before("open")
+    pc.before("open", kernel=OF_THE_DUMPS)
     pc.crashed(dump("forged.txt"))
     other = pc.root / "sys/firmware/efi/efivars/Boot0000-8be4df61-93ca-11d2-aa0d-00e098032b8c"
     other.write_bytes(b"x")
@@ -1170,7 +1468,7 @@ BOX = ("[Unit]", "[Service]", "Type=oneshot", "RemainAfterExit=yes", "DefaultDep
 def test_the_unit_is_bounded_and_may_write_only_its_own_folders():
     s = lines_of(UNIT)
     assert sorted(s) == sorted((*BOX, "ExecStart=/usr/libexec/tgos/tgos-crash-report collect", "TimeoutStartSec=20", "StateDirectory=tgos/crash tgos/problems", "RuntimeDirectory=tgos-crash",
-                                "RuntimeDirectoryPreserve=yes", "SupplementaryGroups=wheel", "Before=systemd-pstore.service sysinit.target shutdown.target",
+                                "RuntimeDirectoryPreserve=yes", "SupplementaryGroups=wheel", "After=systemd-journald.service", "Before=systemd-pstore.service sysinit.target shutdown.target",
                                 "ReadWritePaths=-/sys/module/efi_pstore/parameters -/sys/fs/pstore -/sys/firmware/efi/efivars"))
     build = (REPO / "image/build/build.sh").read_text()
     assert "ln -sfn ../tgos-crash-report.service /usr/lib/systemd/system/sysinit.target.wants/tgos-crash-report.service" in build

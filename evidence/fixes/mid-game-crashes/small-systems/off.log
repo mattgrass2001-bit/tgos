@@ -1,0 +1,150 @@
+[    1.066673] virt/tdx: TDX not supported by the host platform
+[    8.212558] systemd[1]: Failed to initialize kmod context: Operation not supported
+CapBnd:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+tgos-crash-report: automatic restart after a crash of this start: no: the crash of an earlier start could not be read
+tgos-crash-report: automatic restart after a crash of this start: yes
+tgos-panic-restart-end: the health check passed; kernel.panic is '0' again (the system's own setting)
+tgos-panic-restart-end: a kernel panic is kept in the firmware (242008 bytes free) and restarts the PC after 10 s
+LAB 21.73  start 1: tgos-crash-report active success 0
+LAB 22.13  start 1: tgos-crash-shutdown active success 0
+LAB 22.46  start 1: systemd-pstore inactive success 0
+LAB 22.76  start 1: tgos-panic-restart-end active success 0
+LAB 23.01  start 1: allow='yes' kernel.panic=10 store=efi_pstore kmsg_bytes=4096 room=242008*1
+LAB 23.12    /run/tgos-crash:
+LAB 23.16    total 8
+LAB 23.20    drwxr-xr-x 2 root root  80 Dec 24 09:14 .
+LAB 23.24    drwxr-xr-x 7 root root 140 Dec 24 09:14 ..
+LAB 23.28    -rw-r--r-- 1 root root   4 Dec 24 09:14 allow
+LAB 23.32    -rw-r--r-- 1 root root   3 Dec 24 09:14 restart
+LAB 23.36
+LAB 23.41    /var/lib/tgos:
+LAB 23.45    total 0
+LAB 23.50    drwxr-xr-x 1 root root 26 Dec 24 09:14 .
+LAB 23.55    drwxr-xr-x 1 root root  8 Dec 24 09:14 ..
+LAB 23.60    drwxr-xr-x 1 root root 34 Dec 24 09:14 crash
+LAB 23.65    drwxr-xr-x 1 root root  0 Dec 24 09:14 problems
+LAB 23.70
+LAB 23.75    /var/lib/tgos/crash:
+LAB 23.79    total 8
+LAB 23.84    drwxr-xr-x 1 root root  34 Dec 24 09:14 .
+LAB 23.90    drwxr-xr-x 1 root root  26 Dec 24 09:14 ..
+LAB 23.95    -rw------- 1 root root  37 Dec 24 09:14 armed
+LAB 24.00    -rw------- 1 root root 161 Dec 24 09:14 session.json
+LAB 24.05
+LAB 24.10    /var/lib/tgos/problems:
+LAB 24.15    total 0
+LAB 24.20    drwxr-xr-x 1 root root  0 Dec 24 09:14 .
+LAB 24.25    drwxr-xr-x 1 root root 26 Dec 24 09:14 ..
+{"boot_id": "13cefff8-3196-4994-85b7-621d858cde20", "version": "0.1.99", "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-24T09:14:21Z", "open_ends": 0}
+LAB 27.61  start 1: goes off
+[   27.666073] sysrq: Resetting
+[    0.859221] virt/tdx: TDX not supported by the host platform
+[    8.081926] systemd[1]: Failed to initialize kmod context: Operation not supported
+CapBnd:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+tgos-crash-report: automatic restart after a crash of this start: no: the crash of an earlier start could not be read
+tgos-crash-report: automatic restart after a crash of this start: yes
+tgos-crash-report: saved system-crash-20261224T091432Z
+tgos-panic-restart-end: the health check passed; kernel.panic is '0' again (the system's own setting)
+tgos-panic-restart-end: a kernel panic is kept in the firmware (238624 bytes free) and restarts the PC after 10 s
+LAB 22.41  start 2: tgos-crash-report active success 0
+LAB 22.81  start 2: tgos-crash-shutdown active success 0
+LAB 23.19  start 2: systemd-pstore inactive success 0
+LAB 23.59  start 2: tgos-panic-restart-end active success 0
+LAB 23.90  start 2: allow='yes' kernel.panic=10 store=efi_pstore kmsg_bytes=4096 room=238624*1
+LAB 24.04    /run/tgos-crash:
+LAB 24.09    total 8
+LAB 24.13    drwxr-xr-x 2 root root  80 Dec 24 09:15 .
+LAB 24.18    drwxr-xr-x 7 root root 140 Dec 24 09:15 ..
+LAB 24.23    -rw-r--r-- 1 root root   4 Dec 24 09:15 allow
+LAB 24.28    -rw-r--r-- 1 root root   3 Dec 24 09:15 restart
+LAB 24.33
+LAB 24.38    /var/lib/tgos:
+LAB 24.43    total 0
+LAB 24.49    drwxr-xr-x 1 root root  26 Dec 24 09:14 .
+LAB 24.54    drwxr-xr-x 1 root root   8 Dec 24 09:14 ..
+LAB 24.59    drwxr-xr-x 1 root root  34 Dec 24 09:15 crash
+LAB 24.64    drwxr-xr-x 1 root root 134 Dec 24 09:15 problems
+LAB 24.69
+LAB 24.74    /var/lib/tgos/crash:
+LAB 24.79    total 8
+LAB 24.84    drwxr-xr-x 1 root root  34 Dec 24 09:15 .
+LAB 24.89    drwxr-xr-x 1 root root  26 Dec 24 09:14 ..
+LAB 24.95    -rw------- 1 root root  37 Dec 24 09:15 armed
+LAB 25.00    -rw------- 1 root root 161 Dec 24 09:15 session.json
+LAB 25.05
+LAB 25.10    /var/lib/tgos/problems:
+LAB 25.16    total 8
+LAB 25.22    drwxr-xr-x 1 root root  134 Dec 24 09:15 .
+LAB 25.27    drwxr-xr-x 1 root root   26 Dec 24 09:14 ..
+LAB 25.33    -rw-r--r-- 1 root root 1216 Dec 24 09:15 system-crash-20261224T091432Z.json
+LAB 25.39    -rw-r--r-- 1 root root  804 Dec 24 09:15 system-crash-20261224T091432Z.txt
+{"boot_id": "cf26465f-546d-4b51-9ad9-5ea3974fb426", "version": "0.1.99", "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-24T09:15:03Z", "open_ends": 1}
+LAB 25.51  == /var/lib/tgos/problems/system-crash-20261224T091432Z.json
+{
+ "format": "tgos-problem/1",
+ "kind": "system_crash",
+ "id": "system-crash-20261224T091432Z",
+ "time": "2026-12-24T09:14:32Z",
+ "boot_id": "",
+ "title": "This PC stopped because of a hardware error",
+ "summary": "It was running until December 24 at about 09:14, then it stopped without shutting down.",
+ "sections": [
+  {
+   "heading": "What's known",
+   "lines": [
+    "The hardware hit an error, and the PC stopped because of it.",
+    "If Windows ran after that, it may have happened there."
+   ]
+  },
+  {
+   "heading": "What you can do",
+   "lines": [
+    "That's usually an overclock or undervolt, a memory profile (XMP or EXPO), heat, the power supply or a failing part.",
+    "Turn off any overclock and any memory profile (XMP or EXPO). Those are in the BIOS settings: restart the PC and keep tapping Del or F2 as soon as it starts. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards.",
+    "If it still happens, have the memory, the cooling and the power supply checked."
+   ]
+  }
+ ],
+ "crash": {
+  "notice": true,
+  "panic": false,
+  "reason": "machine_check",
+  "version": "0.1.99",
+  "last_restart": false
+ }
+}
+LAB 25.61  == /var/lib/tgos/problems/system-crash-20261224T091432Z.txt
+This PC stopped because of a hardware error
+2026-12-24 09:14
+
+It was running until December 24 at about 09:14, then it stopped without shutting down.
+
+What's known
+  The hardware hit an error, and the PC stopped because of it.
+  If Windows ran after that, it may have happened there.
+
+What you can do
+  That's usually an overclock or undervolt, a memory profile (XMP or EXPO), heat, the power supply or a failing part.
+  Turn off any overclock and any memory profile (XMP or EXPO). Those are in the BIOS settings: restart the PC and keep tapping Del or F2 as soon as it starts. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards.
+  If it still happens, have the memory, the cooling and the power supply checked.
+LAB 29.06  start 2: the program took 5259 ms
+LAB 29.11  start 2: power off
+Failed to connect to system scope bus via local transport: No such file or directory
+Failed to connect to system scope bus via local transport: No such file or directory
+tgos-panic-restart-end: the shutdown has begun: a kernel panic does not restart the PC any more
+tgos-crash-report: noted that a shutdown began
+LAB 38.39  start 2: shutdown, kernel.panic=0 store=efi_pstore {"boot_id": "cf26465f-546d-4b51-9ad9-5ea3974fb426", "version": "0.1.99", "kernel": "7.3.9-ogc1.1.fc45.x86_64", "started": "2026-12-24T09:15:03Z", "open_ends": 1} stopping-cf26465f-546d-4b51-9ad9-5ea3974fb426
+[   39.316954] reboot: Power down
+LAB the machine is off
+ok: the PC went off
+ok: the program ran with no capability
+ok: and with its filter for system calls
+ok: the journal could be read
+ok: it says when the PC ran last
+ok: and why it went off
+ok: with a notice
+ok: and is armed

@@ -4,7 +4,8 @@ Documentation=file:///usr/share/doc/tgos/image-README.md
 # E-530, D-255 to D-257. Started by tgos-game-watch.service for one start of a game that has ended ("steam-1938090-1797397424": launcher, app, time).
 # Reads the launchers', the anti-cheat's and Fortnite's own log files, systemd's list of crashes and /run/tgos/status.json, saves a report in ~/.local/state/tgos/problems,
 # and shows a notice where one helps. It is also started as "graphics-now-..." and "graphics-login-..." for a graphics card that stopped answering (E-580, D-291).
-# It stays while the notice can still be clicked, at most half an hour. No limit here reaches the dashboard that a click opens: that one gets a unit of its own (systemd-run).
+# It stays while the notice waits for a program that fills the screen, the next game for example (six hours at most, D-386), and then while it can still be clicked, at most half an hour.
+# No limit here reaches the dashboard that a click opens: that one gets a unit of its own (systemd-run). Each start of a game has its own instance, so none waits for another.
 PartOf=graphical-session.target
 CollectMode=inactive-or-failed
 
@@ -13,7 +14,7 @@ Type=simple
 # A line that begins with a game's name is text: "<0>" in front of it does not make it an emergency.
 SyslogLevelPrefix=no
 ExecStart=/usr/bin/tgos why --check %i
-RuntimeMaxSec=35min
+RuntimeMaxSec=420min
 NoNewPrivileges=yes
 RestrictAddressFamilies=AF_UNIX
 LockPersonality=yes
