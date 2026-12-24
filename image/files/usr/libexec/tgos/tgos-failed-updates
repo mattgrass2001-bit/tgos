@@ -150,7 +150,7 @@ KEEP = 20                                                  # the newest entries;
 SETTLE = 120                                               # s: at shutdown, the wait for an update that outlived the updater
 SELF = "/usr/libexec/tgos/tgos-failed-updates"            # run again as root for back-now
 # Said after `ostree admin set-default` put another entry first: the list changed while ostree waited for its lock, and a loaded version went with it.
-MEANWHILE = "What was loaded in that moment is not loaded any more: the next daily update loads an update again, and a package has to be added again."
+MEANWHILE = "What was loaded at that moment isn't loaded any more: the next daily update loads an update again, and a package has to be added again."
 UPDATERS = ["uupd.service", "uupd-manual.service", "bootc-fetch-apply-updates.service"]   # bootc's update is no rpm-ostree transaction
 # What rpm-ostree says when it gives up at once: "Transaction in progress: ..." while its own service works for another client, and "System
 # transaction in progress" while another program holds ostree's lock (rpm-ostree 2026.3, rpmostreed-sysroot.cxx and rpmostreed-transaction.cxx).
@@ -2071,7 +2071,7 @@ def back() -> int:
     if twin(doc["deployments"]):
         print(twin(doc["deployments"]))
     if missing(p):
-        print(f"Not in {short(good)}: {missing(p)}. Make such a change again there if you need it (`sudo rpm-ostree install NAME` for a package).")
+        print(f"Not in {short(good)}: {missing(p)}. If you still need any of it, make the change again there (`sudo rpm-ostree install NAME` for a package).")
     if p["drop"]:
         print(f"A copy of {short(bad)} that is loaded for the next start is removed.")
     print(f"Updates go on: the next version that is published is loaded as usual. Until then this PC doesn't have the fixes in {short(bad)}, and a "
@@ -2102,7 +2102,7 @@ def now_starts() -> str:
     try:
         deps = deployments()
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError):
-        return "What starts next cannot be read now: `rpm-ostree status` shows it."
+        return "What starts next can't be read right now: `rpm-ostree status` shows it."
     first, staged = next_start(deps), loaded(deps)
     if staged is not None:
         return f"The next start runs the loaded {name(staged)}."
@@ -2152,13 +2152,13 @@ def back_now(bad_digest: str, good_entry: str, drop_entry: str = "") -> int:
             run(["ostree", "admin", "set-default", str(i)], 120)
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
             count_again()
-            print(f"ostree could not change the order of the boot menu ({reason(exc)}). {now_starts()} The list of skipped "
-                  "versions was not changed.")
+            print(f"ostree couldn't change the order of the boot menu ({reason(exc)}). {now_starts()} The list of skipped "
+                  "versions wasn't changed.")
             return 1
         count_again()
         after_deps = deployments()
         if entry_of(next_start(after_deps) or {}) != entry_of(good) or loaded(after_deps) is not None:
-            print(f"{name(good)} could not be made the next start. {now_starts()} The list of skipped versions was not changed."
+            print(f"{name(good)} couldn't be made the next start. {now_starts()} The list of skipped versions wasn't changed."
                   + ("" if loaded(after_deps) else f" {MEANWHILE} Run it again."))
             return 1
     mine = next((e for e in entries if e["digest"] == bad_digest), None)
@@ -2171,14 +2171,14 @@ def back_now(bad_digest: str, good_entry: str, drop_entry: str = "") -> int:
     try:
         save(entries)
     except OSError as exc:
-        print(f"{name(good)} starts next, but the list of skipped versions could not be written ({exc}): the daily update may load "
+        print(f"{name(good)} starts next, but the list of skipped versions couldn't be written ({exc}): the daily update may load "
               f"{name(bad)} again. Then run `ujust tgos-updates hold` in {short(good)}.")
         return 1
     if p["restart"]:
         print(f"Done. Restart the computer now: {name(good)} starts.")
     else:
         print(f"Done. {name(good)} starts next as well, and no restart is needed.")
-    print(f"Updates do not load {name(bad)} again; the next version that is published is loaded as usual. To try it once more later, "
+    print(f"Updates don't load {name(bad)} again; the next new version is loaded as usual. To try it once more later, "
           f"run in {short(good)}: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.")
     return 0
 

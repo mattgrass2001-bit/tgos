@@ -257,7 +257,7 @@ def test_the_person_is_told_once_at_the_next_start(desk):
     kept = pc.deps
     assert started(desk, kept) == ("older_offered", "0.1.9", "0.1.10")
     say = notice.update_notice_for(told(desk))
-    assert say.title == "TGOS didn't install an older version" and "An update offered 0.1.9, and this PC runs 0.1.10." in say.body and say.page == "updates"
+    assert say.title == "TGOS didn't install an older version" and "An update offered 0.1.9, but this PC runs 0.1.10." in say.body and say.page == "updates"
     assert started(desk, kept)[0] == "none"
     daily_update(desk, on(desk, pc), BAD, OLD)              # the next day, the same offer
     assert started(desk, kept)[0] == "none"
@@ -324,7 +324,7 @@ def test_an_offer_that_cannot_be_marked_as_told_is_told_and_the_journal_says_wha
 
 def test_the_notice_without_versions_still_reads_well():
     say = notice.update_notice_for({"format": notice.UPDATE_FORMAT, "kind": "older_offered", "left": "", "now": None})
-    assert "An update offered an older version, and this PC runs a newer one." in say.body
+    assert "An update offered an older version, but this PC runs a newer one." in say.body
 
 
 def test_status_says_why_it_is_skipped_and_offers_the_way_back(fu):

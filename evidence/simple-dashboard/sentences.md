@@ -107,7 +107,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **no_record**
 
 - Engine: Update TGOS to the newest version, restart into Protected Gaming Mode and attest again: the start of version 0.1.9 and later writes this state into the TPM's record. If this stays, report it to TGOS.
-- Simple: Install TGOS's updates and restart normally. Then have the PC checked again. If that doesn't help, report it to TGOS.
+- Simple: Install TGOS updates and restart normally. Then have the PC checked again. If that doesn't help, report it to TGOS.
 
 **no_import_word**
 
@@ -122,7 +122,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **a sentence of one check**
 
 - Engine: This PC's firmware db (as the TPM measured it) lacks Microsoft UEFI CA 2023. While Secure Boot is on, bootupd 0.3.2 then refuses `bootupctl update`, because a new shim that only that certificate signed would not start here, and it writes no new GRUB either (KI-260). From the TGOS version that carries D-217 on, bootloader-update.service still updates GRUB at the next start when every other boot file stays the same [UNTESTED]; on older versions and on other systems nothing updates it here until db holds the certificate. Windows Update adds it on many PCs that also run Windows, a firmware update from the PC's maker may add it, and fwupd can install Microsoft's signed update of db (`fwupdmgr refresh`, then `fwupdmgr update`) where it offers one [UNTESTED].
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If that changes nothing: this PC's firmware lacks a newer Secure Boot certificate, and the new boot program may need it. Windows Update brings it on many PCs that also run Windows. In TGOS, `fwupdmgr refresh` and then `fwupdmgr update` in Konsole can bring it, and so can a newer BIOS.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If that changes nothing: this PC's firmware lacks a newer Secure Boot certificate, and the new boot program may need it. On many PCs that also run Windows, Windows Update installs it. In TGOS, `fwupdmgr refresh` and then `fwupdmgr update` in Konsole can install it, and a newer BIOS can include it.
 
 **mok**
 
@@ -142,7 +142,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **measured**
 
 - Engine: Boot through the distribution's Microsoft-signed shim and an allowlisted GRUB build, with TPM measurements enabled (TGOS accepts only shim -> GRUB -> kernel); the detail says what failed.
-- Simple: Start TGOS normally, without a boot menu or start program of your own. If that doesn't help, run `sudo bootupctl update` in Konsole, then restart.
+- Simple: Start TGOS normally, without a boot menu or boot program of your own. If that doesn't help, run `sudo bootupctl update` in Konsole, then restart.
 
 **tamper**
 
@@ -202,12 +202,12 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **_R_PATH**
 
 - Engine: Boot a TGOS boot menu entry: GRUB must load the kernel itself (shim verifies it) and nothing else may be started on the way. If the ESP's boot files are damaged, `sudo bootupctl update` restores them.
-- Simple: Start TGOS normally, without a boot menu or start program of your own. If that doesn't help, run `sudo bootupctl update` in Konsole, then restart.
+- Simple: Start TGOS normally, without a boot menu or boot program of your own. If that doesn't help, run `sudo bootupctl update` in Konsole, then restart.
 
 **_R_DIRECT**
 
 - Engine: Boot TGOS through its boot menu (shim -> GRUB -> kernel). A kernel or UKI that shim starts directly from a firmware boot entry with load options (GRUB skipped) is not accepted: make the firmware's TGOS boot entry start \EFI\fedora\shimx64.efi without load options (`sudo bootupctl update` restores TGOS's entry).
-- Simple: Start TGOS normally, without a boot menu or start program of your own. If that doesn't help, run `sudo bootupctl update` in Konsole, then restart.
+- Simple: Start TGOS normally, without a boot menu or boot program of your own. If that doesn't help, run `sudo bootupctl update` in Konsole, then restart.
 
 **_R_NOT_GRUB**
 
@@ -232,7 +232,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **_R_REVOKED**
 
 - Engine: A program or driver that Microsoft revoked in dbx was measured on this boot (the detail names its PCR, its event and its Authenticode SHA-256). shim measures an image before it checks it (shim 16.1 verify.c), and firmware may too, so it either ran because this PC's dbx lacks the revocation, or it was refused and the firmware went on to the next boot option. Boot TGOS's own entry (shim -> GRUB -> kernel; `sudo bootupctl update` restores its boot files), take the revoked program out of the boot order and the ESP (for PCR 2: the device or the driver that the firmware loaded), and bring the firmware's dbx up to date (`fwupdmgr update`, Windows Update or a firmware update). If the detail says that an allowlist lists it, that allowlist is out of date and the entry must be removed from it.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. A start program or driver that Microsoft has blocked was part of this start. The Advanced view names it. Take it out of the boot order, or remove the device that brings it. Then run `sudo bootupctl update` and `fwupdmgr update` in Konsole, and restart.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. A boot program or driver that Microsoft has blocked was part of this start. The Advanced view names it. Take it out of the boot order, or remove the device that brings it. Then run `sudo bootupctl update` and `fwupdmgr update` in Konsole, and restart.
 
 **_R_SHIM_VALIDATION**
 
@@ -277,7 +277,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **a sentence of one check**
 
 - Engine: Update TGOS: tgos 0.1.2 or later writes the boot_id this check needs, then reboot.
-- Simple: Install TGOS's updates, then restart.
+- Simple: Install TGOS updates, then restart.
 
 **_R_DBX_MISSING** stays as the engine writes it: This appraiser has no copy of Microsoft's dbx list (src/tgos/status/dbxlist.py is empty), so it cannot tell a revoked boot program from another. Reinstall TGOS or the verifier, or regenerate the list with tools/gen-dbx-list.py.
 
@@ -299,7 +299,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - Simple: Restart the PC normally. If this comes back, the normal start of TGOS has lost a protection setting: in Konsole, run `ujust tgos-restore-parameters`. Then restart.
 
 - Engine (a pattern): `Once an update of this system carries a GRUB with these fixes \(the list names [^()\n]+\), install it\.`
-- Simple: Install TGOS's updates.
+- Simple: Install TGOS updates.
 
 - Engine (a pattern): `Remove [^\n:]+? from the default boot entry: (?P<cmd>sudo rpm-ostree kargs [^\n]+?), then reboot\.`
 - Simple: A start option was added to TGOS that weakens the protection. In Konsole, run `{cmd}`. Then restart.
@@ -318,7 +318,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 ## Checks that do not change the result
 
-**SB-4, warn: The PC's list of withdrawn start programs is old** Start programs with known flaws may still run. Install TGOS's updates, and run `fwupdmgr update` in Konsole.
+**SB-4, warn: The PC's list of withdrawn boot programs is old** Boot programs with known flaws may still run. Install TGOS updates, and run `fwupdmgr update` in Konsole.
 
 **IO-2, warn: The memory protection isn't in its strictest setting** For a brief moment, a device could still reach memory that it already gave back.
 
@@ -330,7 +330,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **CPU-1, fail: A protection of the processor is missing** The processor doesn't have it, or it's switched off. If you added the start options nosmep or nosmap, remove them.
 
-**SB-2, warn: A device was checked with a key of its own kind** At the start, the PC checked a device, for example a graphics card, with a key that's not one for starting systems. The start of TGOS itself is in order, so TGOS doesn't count it. Epic hasn't said whether it's okay with that.
+**SB-2, warn: A device was checked with a different kind of key** While starting up, the PC checked a device, for example a graphics card, with a key that isn't meant for operating systems. TGOS itself started the right way, so TGOS doesn't count this. Epic hasn't said whether it's okay with that.
 
 **K-6, warn: A start option was added to TGOS** It doesn't count in the result. The Advanced view names it and says what it does. If you don't need it, `sudo rpm-ostree kargs --delete=NAME` in Konsole removes it. Then restart.
 
@@ -356,15 +356,15 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **THIRD-PARTY-CA: This PC lets only Windows start with Secure Boot on** With that setting, TGOS wouldn't start. In the BIOS settings, look for "Allow Microsoft 3rd Party UEFI CA" or a similar name, and turn it on.
 
-**UEFI-CA-2023: A newer Secure Boot certificate is missing** TGOS starts today. A future version may not start on this PC while Secure Boot is on. Windows Update brings it on most PCs that also run Windows. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. If that finds nothing, there's no update for this PC yet. A newer BIOS can bring it too.
+**UEFI-CA-2023: A newer Secure Boot certificate is missing** TGOS still starts for now, but a future version may not start on this PC while Secure Boot is on. On most PCs that also run Windows, Windows Update installs it. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. If that finds nothing, there's no such update for this PC yet. A newer BIOS can include it too.
 
-**KEK-2023: A newer key for Secure Boot updates is missing** Without it, this PC may no longer get security updates for Secure Boot. Windows Update brings it on many PCs that also run Windows. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. If that finds nothing, there's no update for this PC yet. A newer BIOS can bring it too.
+**KEK-2023: A newer key for Secure Boot updates is missing** Without it, this PC may no longer get security updates for Secure Boot. On many PCs that also run Windows, Windows Update installs it. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. If that finds nothing, there's no such update for this PC yet. A newer BIOS can include it too.
 
-**DBX-UEFI-CA: This PC's firmware may refuse to start TGOS** Its list of blocked programs names a certificate that TGOS's start is signed with. With Secure Boot on, TGOS may not start. The Advanced view says what can be done, and what speaks against it.
+**DBX-UEFI-CA: This PC's firmware may refuse to start TGOS** Its list of blocked programs names a certificate that TGOS's start is signed with. With Secure Boot on, TGOS may not start. The Advanced view says what you can do, and what the downsides are.
 
-**DBX-PCA-2011: Windows may not start on this PC with Secure Boot on** The PC blocks the old signature of Windows' start program and doesn't know the new one. TGOS isn't affected. The Advanced view says more.
+**DBX-PCA-2011: Windows may not start on this PC with Secure Boot on** The PC blocks the old signature of Windows' boot program and doesn't know the new one. TGOS isn't affected. The Advanced view says more.
 
-**DBX-OLD: The PC's list of blocked start programs is out of date** Old start programs with known flaws can still run here with Secure Boot on, and malware could use them. Windows Update brings it on most PCs that also run Windows. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. If that finds nothing, there's no update for this PC yet. A newer BIOS can bring it too.
+**DBX-OLD: The PC's list of blocked boot programs is out of date** Old boot programs with known flaws can still run here with Secure Boot on, and malware could use them. On most PCs that also run Windows, Windows Update installs it. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. If that finds nothing, there's no such update for this PC yet. A newer BIOS can include it too.
 
 ## Titles, modes and games
 
@@ -410,7 +410,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - unknown: unknown
 
-- Secure Boot: SB-1, SB-2, SB-3: It's on, and only properly signed software started this PC.
+- Secure Boot: SB-1, SB-2, SB-3: It's on, and this PC booted using only properly signed software.
 
 - Security chip (TPM): TPM-1, MB-1, MB-2: It's working, and it recorded how this PC started.
 

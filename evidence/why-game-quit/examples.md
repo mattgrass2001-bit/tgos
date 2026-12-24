@@ -12,7 +12,7 @@ Call of Duty closed after 14 seconds
 ====================================
 2026-12-16 05:03
 
-Most likely reason: its anti-cheat, RICOCHET, runs on Windows only, so the game doesn't let Linux PCs in. This PC passed all 15 of TGOS's own security checks. No setting on this PC can make it run on Linux.
+Most likely reason: its anti-cheat, RICOCHET, runs on Windows only, so the game doesn't let Linux PCs in. This PC passed all 15 of TGOS's own security checks. No setting on this PC will get the game to let you in.
 
 Why it closed
 -------------
@@ -22,7 +22,7 @@ Why it closed
 
 What you can do
 ---------------
-  Play it on Windows. Only the publisher can let it run on Linux.
+  Play it on Windows. Only the publisher can open the game to Linux players.
 
 Security checks of this PC
 --------------------------
@@ -54,7 +54,7 @@ What TGOS saw
 What its publisher asks for
 ---------------------------
   The publisher, 2026-06-04: The game needs both on Windows.
-  This PC has Secure Boot: yes. This PC has a TPM 2.0: yes. The publisher asks this of Windows PCs. As far as TGOS knows, a PC that meets it changes nothing for the game on Linux.
+  This PC has Secure Boot: yes. This PC has a TPM 2.0: yes. The publisher asks this of Windows PCs. As far as TGOS knows, meeting it makes no difference for the game on Linux.
 ```
 
 ## The same with Secure Boot off
@@ -66,7 +66,7 @@ Call of Duty closed after 14 seconds
 ====================================
 2026-12-16 05:03
 
-Most likely reason: its anti-cheat, RICOCHET, runs on Windows only, so the game doesn't let Linux PCs in. This PC passed 12 of TGOS's own 15 security checks; 1 failed (Secure Boot) and 2 couldn't be proven because of that. No setting on this PC can make it run on Linux.
+Most likely reason: its anti-cheat, RICOCHET, runs on Windows only, so the game doesn't let Linux PCs in. This PC passed 12 of TGOS's own 15 security checks; 1 failed (Secure Boot) and 2 couldn't be proven because of that. No setting on this PC will get the game to let you in.
 
 Why it closed
 -------------
@@ -76,7 +76,7 @@ Why it closed
 
 What you can do
 ---------------
-  Play it on Windows. Only the publisher can let it run on Linux.
+  Play it on Windows. Only the publisher can open the game to Linux players.
   On Windows its publisher asks for Secure Boot, for the whole game or for a part of it (see below), and TGOS's own check of it fails on this PC. If what you play there needs it: Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS and Bazzite start with Secure Boot on only if their kernel key is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen. If Windows with BitLocker is on this PC, have its recovery key ready first.
 
 Security checks of this PC
@@ -109,7 +109,7 @@ What TGOS saw
 What its publisher asks for
 ---------------------------
   The publisher, 2026-06-04: The game needs both on Windows.
-  This PC has Secure Boot: no. This PC has a TPM 2.0: yes. The publisher asks this of Windows PCs. As far as TGOS knows, a PC that meets it changes nothing for the game on Linux.
+  This PC has Secure Boot: no. This PC has a TPM 2.0: yes. The publisher asks this of Windows PCs. As far as TGOS knows, meeting it makes no difference for the game on Linux.
 ```
 
 ## The same with a crash record
@@ -132,7 +132,7 @@ Why it closed
 
 What you can do
 ---------------
-  Play it on Windows. Only the publisher can let it run on Linux.
+  Play it on Windows. Only the publisher can open the game to Linux players.
 
 Security checks of this PC
 --------------------------
@@ -150,7 +150,7 @@ What TGOS saw
 What its publisher asks for
 ---------------------------
   The publisher, 2026-06-04: The game needs both on Windows.
-  This PC has Secure Boot: yes. This PC has a TPM 2.0: yes. The publisher asks this of Windows PCs. As far as TGOS knows, a PC that meets it changes nothing for the game on Linux.
+  This PC has Secure Boot: yes. This PC has a TPM 2.0: yes. The publisher asks this of Windows PCs. As far as TGOS knows, meeting it makes no difference for the game on Linux.
 ```
 
 ## Fortnite, and Epic's launcher found Secure Boot off
@@ -285,8 +285,8 @@ Fortnite wrote: "Sanction state updated: restriction active, 2 requirement(s), b
 Why it closed
 -------------
   Fortnite wrote: "Sanction state updated: restriction active, 2 requirement(s), blocked from play: yes".
-  Read by its words, that's an answer of Epic's servers about requirements that aren't met. It doesn't name them, and TGOS hasn't seen this line on a real PC before.
-  How sure this is: the message is quoted from the log. What it means is as TGOS reads it.
+  Going by its wording, that's an answer from Epic's servers about requirements that aren't met. It doesn't name them, and TGOS hasn't seen this line on a real PC before.
+  How sure this is: the message is quoted from the log. What it means is TGOS's own reading of it.
 
 What you can do
 ---------------
@@ -434,12 +434,12 @@ Why it closed
   Easy Anti-Cheat's own log says how its start ended: "No anti-cheat module has been found for this game and platform." (number 204).
   It found no Linux version of itself for this game. Most likely the game's publisher hasn't turned Linux on, or has turned it off.
   Epic publishes no list of these numbers. The meaning is from reports of other players and developers.
-  How sure this is: the message is quoted from the log. What it means is as TGOS reads it.
+  How sure this is: the message is quoted from the log. What it means is TGOS's own reading of it.
 
 What you can do
 ---------------
   TGOS's list says that this game's publisher had turned Linux on. That may have changed: see the game's news.
-  Play it on Windows. Only the publisher can let it run on Linux.
+  Play it on Windows. Only the publisher can open the game to Linux players.
 
 Security checks of this PC
 --------------------------
@@ -472,7 +472,7 @@ Why it closed
   Its Linux part couldn't be loaded. The number doesn't say why.
   It can be a requirement of the game that this PC doesn't meet, or a problem with Proton.
   Epic publishes no list of these numbers. The meaning is from reports of other players and developers.
-  How sure this is: the message is quoted from the log. What it means is as TGOS reads it.
+  How sure this is: the message is quoted from the log. What it means is TGOS's own reading of it.
 
 What you can do
 ---------------
@@ -511,7 +511,7 @@ Why it closed
   Its Linux part couldn't be loaded. The number doesn't say why.
   Most likely reason: before this start, Epic's launcher found this problem for Easy Anti-Cheat on this PC: Secure Boot is off.
   Epic publishes no list of these numbers. The meaning is from reports of other players and developers.
-  How sure this is: the message is quoted from the log. What it means is as TGOS reads it.
+  How sure this is: the message is quoted from the log. What it means is TGOS's own reading of it.
 
 What you can do
 ---------------
@@ -552,11 +552,11 @@ Why it closed
   Easy Anti-Cheat's own log says how its start ended: "Could not reach the Easy Anti-Cheat CDN, launching with null client" (number 505).
   It started the game without protection, which online servers don't accept. Most likely that's a network problem, not a failed security check of this PC.
   Epic publishes no list of these numbers. The meaning is from reports of other players and developers.
-  How sure this is: the message is quoted from the log. What it means is as TGOS reads it.
+  How sure this is: the message is quoted from the log. What it means is TGOS's own reading of it.
 
 What you can do
 ---------------
-  Check the internet connection, and turn off a VPN, an ad blocker or a DNS filter for a try. Then start the game again.
+  Check the internet connection, and try turning off any VPN, ad blocker or DNS filter. Then start the game again.
 
 Security checks of this PC
 --------------------------
@@ -697,7 +697,7 @@ It ended with the code 139, which usually stands for a memory error. That looks 
 
 Why it closed
 -------------
-  It ended with the code 139, which usually stands for a memory error. A game that's closed as usual ends with the code 0.
+  It ended with the code 139, which usually stands for a memory error. A game that closes normally ends with code 0.
   TGOS found no message from its anti-cheat (Easy Anti-Cheat).
   How sure this is: the code is recorded. What caused it isn't known.
 
@@ -716,7 +716,7 @@ What TGOS saw
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game.
   TGOS found no line of the graphics driver that says that the card stopped responding before the end.
-  The launcher wrote the code 139 for its end. A game that's closed as usual ends with the code 0.
+  The launcher noted that the game ended with code 139. A game that closes normally ends with code 0.
   Its anti-cheat: Easy Anti-Cheat. TGOS found no message from it that it can read. Anti-cheats often don't say which check failed.
 ```
 
@@ -733,7 +733,7 @@ It ended with the error code 1. That looks more like a crash than like a failed 
 
 Why it closed
 -------------
-  It ended with the error code 1. A game that's closed as usual ends with the code 0.
+  It ended with the error code 1. A game that closes normally ends with code 0.
   Easy Anti-Cheat wrote that it had loaded into the game.
   How sure this is: the code is recorded. What caused it isn't known.
 
@@ -753,7 +753,7 @@ What TGOS saw
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
   TGOS found no line of the graphics driver that says that the card stopped responding before the end.
-  The launcher wrote the code 1 for its end. A game that's closed as usual ends with the code 0.
+  The launcher noted that the game ended with code 1. A game that closes normally ends with code 0.
   Easy Anti-Cheat wrote: "Easy Anti-Cheat successfully loaded in-game" (number 301).
 ```
 
@@ -786,7 +786,7 @@ What TGOS saw
   It started at 05:03:44 and ended at 05:03:45, right away.
   The system recorded no crash of the game. A Windows game can crash without such a record.
   TGOS found no line of the graphics driver that says that the card stopped responding before the end.
-  The launcher wrote the code 127 for its end. A game that's closed as usual ends with the code 0.
+  The launcher noted that the game ended with code 127. A game that closes normally ends with code 0.
   TGOS doesn't know whether this game has an anti-cheat: its list of games doesn't name one, and TGOS found no files of one that it knows.
 ```
 
@@ -809,7 +809,7 @@ Why it closed
 
 What you can do
 ---------------
-  Play it on Windows. Only the publisher can let it run on Linux.
+  Play it on Windows. Only the publisher can open the game to Linux players.
 
 Security checks of this PC
 --------------------------
@@ -822,13 +822,13 @@ What TGOS saw
   It started at 05:03:44 and ended at 05:03:45, right away.
   The system recorded no crash of the game. A Windows game can crash without such a record.
   TGOS found no line of the graphics driver that says that the card stopped responding before the end.
-  The launcher wrote the code 127 for its end. A game that's closed as usual ends with the code 0.
+  The launcher noted that the game ended with code 127. A game that closes normally ends with code 0.
   Its anti-cheat: RICOCHET. TGOS found no message from it that it can read. Anti-cheats often don't say which check failed.
 
 What its publisher asks for
 ---------------------------
   The publisher, 2026-06-04: The game needs both on Windows.
-  This PC has Secure Boot: yes. This PC has a TPM 2.0: yes. The publisher asks this of Windows PCs. As far as TGOS knows, a PC that meets it changes nothing for the game on Linux.
+  This PC has Secure Boot: yes. This PC has a TPM 2.0: yes. The publisher asks this of Windows PCs. As far as TGOS knows, meeting it makes no difference for the game on Linux.
 ```
 
 ## No reason found
@@ -985,7 +985,7 @@ It ended with the error code 5. That looks like a crash, but TGOS can't rule out
 
 Why it closed
 -------------
-  It ended with the error code 5. A game that's closed as usual ends with the code 0.
+  It ended with the error code 5. A game that closes normally ends with code 0.
   TGOS found no message from its anti-cheat (BattlEye).
   Only its online play is closed on Linux: its publisher hasn't turned on BattlEye for Linux. Its story mode isn't affected.
   How sure this is: the code is recorded. What caused it isn't known.
@@ -1006,7 +1006,7 @@ What TGOS saw
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
   TGOS found no line of the graphics driver that says that the card stopped responding before the end.
-  The launcher wrote the code 5 for its end. A game that's closed as usual ends with the code 0.
+  The launcher noted that the game ended with code 5. A game that closes normally ends with code 0.
   Its anti-cheat: BattlEye. TGOS found no message from it that it can read. Anti-cheats often don't say which check failed.
 ```
 
@@ -1019,7 +1019,7 @@ Rust closed after 14 seconds
 ============================
 2026-12-16 05:03
 
-Most likely reason: its publisher hasn't turned on Easy Anti-Cheat for Linux. This PC passed 12 of TGOS's own 15 security checks; 1 failed (Secure Boot) and 2 couldn't be proven because of that. No setting on this PC can make it run on Linux.
+Most likely reason: its publisher hasn't turned on Easy Anti-Cheat for Linux. This PC passed 12 of TGOS's own 15 security checks; 1 failed (Secure Boot) and 2 couldn't be proven because of that. No setting on this PC will get the game to let you in.
 
 Why it closed
 -------------
@@ -1029,7 +1029,7 @@ Why it closed
 
 What you can do
 ---------------
-  Play it on Windows. Only the publisher can let it run on Linux.
+  Play it on Windows. Only the publisher can open the game to Linux players.
   On Windows its publisher asks for Secure Boot, for the whole game or for a part of it (see below), and TGOS's own check of it fails on this PC. If what you play there needs it: Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS and Bazzite start with Secure Boot on only if their kernel key is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen. If Windows with BitLocker is on this PC, have its recovery key ready first.
 
 Security checks of this PC
@@ -1051,7 +1051,7 @@ What TGOS saw
 What its publisher asks for
 ---------------------------
   Facepunch Studios (update SHIPSHAPE), 2026-03-05: 'Servers can now opt-in to requiring TPM and Secure Boot enabled for players to connect to them. This allows EAC to work better but not all players have it set up.' Only servers with the 'Secure' tag ask for it.
-  This PC has Secure Boot: no. This PC has a TPM 2.0: yes. The publisher asks this of Windows PCs. As far as TGOS knows, a PC that meets it changes nothing for the game on Linux.
+  This PC has Secure Boot: no. This PC has a TPM 2.0: yes. The publisher asks this of Windows PCs. As far as TGOS knows, meeting it makes no difference for the game on Linux.
   Facepunch Studios (update LIVESTOCK), 2026-10-01: 'Our desired end goal is still to make it global for all servers in Rust, but we still have some ways to go for adoption'.
 ```
 
@@ -1074,7 +1074,7 @@ Why it closed
 
 What you can do
 ---------------
-  Play it on Windows. Only the publisher can let it run on Linux.
+  Play it on Windows. Only the publisher can open the game to Linux players.
 
 Security checks of this PC
 --------------------------
@@ -1099,7 +1099,7 @@ Call of Duty closed after 14 seconds
 ====================================
 2026-12-16 05:03
 
-Most likely reason: its anti-cheat, RICOCHET, runs on Windows only, so the game doesn't let Linux PCs in. This PC passed 1 of TGOS's own 14 security checks; 3 failed (Secure Boot, the TPM security chip and the memory protection IOMMU) and 10 couldn't be proven because of those. No setting on this PC can make it run on Linux.
+Most likely reason: its anti-cheat, RICOCHET, runs on Windows only, so the game doesn't let Linux PCs in. This PC passed 1 of TGOS's own 14 security checks; 3 failed (Secure Boot, the TPM security chip and the memory protection IOMMU) and 10 couldn't be proven because of those. No setting on this PC will get the game to let you in.
 
 Why it closed
 -------------
@@ -1109,7 +1109,7 @@ Why it closed
 
 What you can do
 ---------------
-  Play it on Windows. Only the publisher can let it run on Linux.
+  Play it on Windows. Only the publisher can open the game to Linux players.
   On Windows its publisher asks for Secure Boot, for the whole game or for a part of it (see below), and TGOS's own check of it fails on this PC. If what you play there needs it: Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS and Bazzite start with Secure Boot on only if their kernel key is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen. If Windows with BitLocker is on this PC, have its recovery key ready first.
   On Windows its publisher asks for a TPM 2.0, for the whole game or for a part of it (see below), and TGOS's own check of it fails on this PC. If what you play there needs it: Enable the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) in firmware setup. If Windows with BitLocker is on this PC, have its recovery key ready first.
 
@@ -1142,7 +1142,7 @@ What TGOS saw
 What its publisher asks for
 ---------------------------
   The publisher, 2026-06-04: The game needs both on Windows.
-  This PC has Secure Boot: no. This PC has a TPM 2.0: no. The publisher asks this of Windows PCs. As far as TGOS knows, a PC that meets it changes nothing for the game on Linux.
+  This PC has Secure Boot: no. This PC has a TPM 2.0: no. The publisher asks this of Windows PCs. As far as TGOS knows, meeting it makes no difference for the game on Linux.
 ```
 
 ## General mode, and Secure Boot off as well
@@ -1199,7 +1199,7 @@ Call of Duty closed after 14 seconds
 ====================================
 2026-12-16 05:03
 
-Most likely reason: its anti-cheat, RICOCHET, runs on Windows only, so the game doesn't let Linux PCs in. The PC was restarted since then, so TGOS has no result of its own security checks from that time. No setting on this PC can make it run on Linux.
+Most likely reason: its anti-cheat, RICOCHET, runs on Windows only, so the game doesn't let Linux PCs in. The PC was restarted since then, so TGOS has no result of its own security checks from that time. No setting on this PC will get the game to let you in.
 
 Why it closed
 -------------
@@ -1209,7 +1209,7 @@ Why it closed
 
 What you can do
 ---------------
-  Play it on Windows. Only the publisher can let it run on Linux.
+  Play it on Windows. Only the publisher can open the game to Linux players.
 
 Security checks of this PC
 --------------------------
@@ -1225,7 +1225,7 @@ What TGOS saw
 What its publisher asks for
 ---------------------------
   The publisher, 2026-06-04: The game needs both on Windows.
-  The publisher asks this of Windows PCs. As far as TGOS knows, a PC that meets it changes nothing for the game on Linux.
+  The publisher asks this of Windows PCs. As far as TGOS knows, meeting it makes no difference for the game on Linux.
 ```
 
 ## The launcher found something, and TGOS has no result
@@ -1278,12 +1278,12 @@ Why it closed
   Easy Anti-Cheat's own log says how its start ended: "No anti-cheat module has been found for this game and platform." (number 204).
   It found no Linux version of itself for this game. Most likely the game's publisher hasn't turned Linux on, or has turned it off.
   Epic publishes no list of these numbers. The meaning is from reports of other players and developers.
-  How sure this is: the message is quoted from the log. What it means is as TGOS reads it.
+  How sure this is: the message is quoted from the log. What it means is TGOS's own reading of it.
 
 What you can do
 ---------------
   TGOS's list says that this game's publisher had turned Linux on. That may have changed: see the game's news.
-  Play it on Windows. Only the publisher can let it run on Linux.
+  Play it on Windows. Only the publisher can open the game to Linux players.
 
 Security checks of this PC
 --------------------------
@@ -1383,7 +1383,7 @@ Why it closed
 -------------
   Easy Anti-Cheat's own log says how its start ended: "Something else." (number 999).
   TGOS doesn't know what this number means.
-  How sure this is: the message is quoted from the log. What it means is as TGOS reads it.
+  How sure this is: the message is quoted from the log. What it means is TGOS's own reading of it.
 
 What you can do
 ---------------
@@ -1412,7 +1412,7 @@ Game X closed after 14 seconds
 ==============================
 2026-12-16 05:03
 
-Most likely reason: its anti-cheat, Javelin, runs on Windows only, so the game doesn't let Linux PCs in. This PC passed all 15 of TGOS's own security checks. No setting on this PC can make it run on Linux.
+Most likely reason: its anti-cheat, Javelin, runs on Windows only, so the game doesn't let Linux PCs in. This PC passed all 15 of TGOS's own security checks. No setting on this PC will get the game to let you in.
 
 Why it closed
 -------------
@@ -1423,7 +1423,7 @@ Why it closed
 
 What you can do
 ---------------
-  Play it on Windows. Only the publisher can let it run on Linux.
+  Play it on Windows. Only the publisher can open the game to Linux players.
 
 Security checks of this PC
 --------------------------
@@ -1487,7 +1487,7 @@ Its launcher wrote that signal 11 ended it (a memory error). That looks like a c
 
 Why it closed
 -------------
-  Its launcher wrote that signal 11 ended it (a memory error). A game that's closed as usual ends with the code 0.
+  Its launcher wrote that signal 11 ended it (a memory error). A game that closes normally ends with code 0.
   TGOS found no message from its anti-cheat (Easy Anti-Cheat).
   How sure this is: the signal is recorded. What caused it isn't known.
 
@@ -1624,7 +1624,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:08:44, after 5 minutes.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The launcher wrote the code 1 for its end. A game that's closed as usual ends with the code 0.
+  The launcher noted that the game ended with code 1. A game that closes normally ends with code 0.
   Its anti-cheat: Easy Anti-Cheat. TGOS found no message from it that it can read. Anti-cheats often don't say which check failed.
 ```
 
@@ -1666,7 +1666,7 @@ What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:53:44, after 50 minutes.
   The system recorded no crash of the game. A Windows game can crash without such a record.
-  The launcher wrote the code 137 for its end. A game that's closed as usual ends with the code 0.
+  The launcher noted that the game ended with code 137. A game that closes normally ends with code 0.
   TGOS doesn't know whether this game has an anti-cheat: its list of games doesn't name one, and TGOS found no files of one that it knows.
 ```
 
@@ -1683,7 +1683,7 @@ It ended with the error code 1. That looks like a crash, but TGOS can't rule out
 
 Why it closed
 -------------
-  It ended with the error code 1. A game that's closed as usual ends with the code 0.
+  It ended with the error code 1. A game that closes normally ends with code 0.
   TGOS found no message from its anti-cheat (Easy Anti-Cheat).
   How sure this is: the code is recorded. What caused it isn't known.
 
@@ -1703,7 +1703,7 @@ What TGOS saw
   It started at 05:03:44 and ended at 05:03:58, after 14 seconds.
   The system recorded no crash of the game. A Windows game can crash without such a record.
   At 05:03:47 the graphics card had stopped responding, and the driver restarted the part of it that had stopped. It had stopped the work of "firefox". TGOS sees no sign that this ended the game.
-  The launcher wrote the code 1 for its end. A game that's closed as usual ends with the code 0.
+  The launcher noted that the game ended with code 1. A game that closes normally ends with code 0.
   Its anti-cheat: Easy Anti-Cheat. TGOS found no message from it that it can read. Anti-cheats often don't say which check failed.
 ```
 
@@ -1720,7 +1720,7 @@ TGOS found no message from its anti-cheat (Easy Anti-Cheat), and found no record
 
 Why it closed
 -------------
-  TGOS found no reason. Its own log says that it shut down in order, so it didn't crash. It may have shown its message in a window of its own, or been closed by you.
+  TGOS found no reason. Its own log says that it shut down normally, so it didn't crash. It may have shown its message in a window of its own, or been closed by you.
   How sure this is: TGOS doesn't know the reason.
 
 What you can do
@@ -1736,7 +1736,7 @@ Security checks of this PC
 What TGOS saw
 -------------
   It started at 05:03:44 and ended at 05:04:14, after 30 seconds.
-  Its own log says that it shut down in order. A process that was left over crashed at 05:53:34.
+  Its own log says that it shut down normally. A process that was left over crashed at 05:53:34.
   TGOS found no line of the graphics driver that says that the card stopped responding before the end.
   Its anti-cheat: Easy Anti-Cheat. TGOS found no message from it that it can read. Anti-cheats often don't say which check failed.
 ```
@@ -1845,7 +1845,7 @@ On December 16 at 05:08 it stopped responding, and the driver couldn't restart i
 What happened
 -------------
   On December 16 at 05:08 the graphics card stopped responding, and the driver couldn't restart it. Soon after that the PC was restarted or switched off.
-  After such a stop the screen can stay black although the rest of the PC still works. The start after it begins afresh, so nothing of it is left.
+  After a stop like that, the screen can stay black even though the rest of the PC still works. The next start begins from scratch, so the problem doesn't carry over.
   The driver named the program whose work it stopped. Its name isn't in this report, because the program can have been another person's. The kernel's log has it.
   How sure this is: the stop of the graphics card is recorded. What caused it isn't known.
 

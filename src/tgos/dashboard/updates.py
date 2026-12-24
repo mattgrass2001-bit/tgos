@@ -119,7 +119,7 @@ def view(res: CommandResult) -> UpdatesView:
         what = "" if nxt.get("same") is True else _text(nxt.get("version")) or "another version"
         v.next_start = (f"The next start runs {what}, not the version that runs now." if what else
                         "The next start runs this version with other packages, another address or other kernel parameters.")
-        v.restart = f"After the restart, this PC runs {what}." if what else "After the restart, this PC runs this version again, with the changes that are waiting."
+        v.restart = f"After the restart, this PC runs {what}." if what else "After the restart, this PC runs this version again, but with other packages, another address or other kernel parameters."
     why = _text(doc.get("not_written"))
     v.not_written = (f"The update that was loaded at the last shutdown didn't get into the boot menu: {why}. "
                      + ("The next restart tries it with what's loaded now." if v.ready else "This PC stays on its version until that works.")) if why else ""
@@ -136,7 +136,7 @@ def view(res: CommandResult) -> UpdatesView:
 
 def _follows(text: str) -> str:
     if text.startswith(ON_HOLD):
-        return f"No newer versions for now: this PC is {text[len(ON_HOLD):]}."
+        return f"This PC won't get newer versions: it's {text[len(ON_HOLD):]}."
     return f"Updates follow: {text}." if text else ""
 
 
@@ -174,9 +174,9 @@ def question(v: UpdatesView) -> tuple[str, str, str]:
     """(heading, text, button) of the question before going back: what `ujust tgos-updates back` says before it asks."""
     first = (f"From the next restart on, this PC runs TGOS {v.keep}, and updates skip {v.leave}." if v.back_restart else
              f"TGOS {v.keep} is running now, and this PC keeps starting with it. Updates skip {v.leave}. No restart is needed.")
-    first += f" The change of {v.leave} that's loaded for the next start is dropped." if v.back_drop else ""
-    first += (f" TGOS {v.keep} doesn't have what you changed with rpm-ostree since: {v.back_missing}. Make such a change again there if you "
-              "need it.") if v.back_missing else ""
+    first += f" The change to {v.leave} that's waiting for the next start will be dropped." if v.back_drop else ""
+    first += (f" TGOS {v.keep} doesn't have what you changed with rpm-ostree since: {v.back_missing}. If you still need any of it, make "
+              f"the change again in TGOS {v.keep}.") if v.back_missing else ""
     heading = f"Go back to TGOS {v.keep}?" if v.back_restart else f"Keep TGOS {v.keep}?"
     return heading, f"{first} You'll get the next new version as usual. {UNTIL_THEN.format(leave=v.leave)}\n\n{KEPT.format(keep=v.keep)}", \
         "Go back" if v.back_restart else "Keep it"
@@ -202,6 +202,6 @@ def interpret_back(v: UpdatesView, res: CommandResult) -> Outcome:
 def interpret_restart(res: CommandResult) -> Outcome:
     if not res.spawn_error and res.returncode == 0:
         return Outcome(True, "Restarting now...")
-    return Outcome(False, "The restart was refused; the PC runs on as before. Another program may block restarts at the moment, for example "
-                          "while it writes firmware (`systemd-inhibit --list` names it). Try again later, or restart from the start menu."
+    return Outcome(False, "The PC didn't restart. Another program may be blocking it right now, for example because it's installing new "
+                          "firmware (`systemd-inhibit --list` shows which one). Don't switch the PC off. Wait until that's done, then try again, or restart from the start menu."
                           + (f" [{_text(res.spawn_error or _tail(res.stderr))}]" if (res.spawn_error or res.stderr or "").strip() else ""))

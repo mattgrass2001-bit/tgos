@@ -11,7 +11,7 @@ from test_failed_updates import BACK, BAD, GOOD, NEXT, PC, dep, desk, fu, grub_s
 from tgos.dashboard import notice
 
 GRUB, ENDED = grub_says(BAD), {"boot_counter": "-1", "tgos_counted": BAD}
-AGAIN = "doesn't have what you changed with rpm-ostree since: package vlc. Make such a change again if you need it (sudo rpm-ostree install NAME for a package)."
+AGAIN = "doesn't have what you changed with rpm-ostree since: package vlc. If you still need it, make the change again (sudo rpm-ostree install NAME for a package)."
 
 
 def with_packages(d, *names):
@@ -74,4 +74,4 @@ def test_a_note_with_something_else_there_is_the_notice_without_it(bad):
 
 def test_a_long_list_of_packages_still_reaches_the_notice(desk):
     _log, body = came_back(desk, with_packages(dep(v("0.1.10"), BAD), *(f"package-number-{n}" for n in range(40))), dep(v("0.1.9"), GOOD, booted=True))
-    assert "since: package package-number-0, " in body and "... Make such a change again" in body
+    assert "since: package package-number-0, " in body and "... If you still need it, make the change again" in body

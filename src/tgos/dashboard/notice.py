@@ -108,7 +108,7 @@ def update_notice_for(note: dict) -> LoginNotice | None:
     left, now = _version(note.get("left")), _version(note.get("now"))
     kind = note.get("kind")
     lost = _version(note.get("lost"), 300)                  # packages and the like that went with what did not start (KI-416)
-    missing = (f" {now or 'This version'} doesn't have what you changed with rpm-ostree since: {lost}. Make such a change again if you need it "
+    missing = (f" {now or 'This version'} doesn't have what you changed with rpm-ostree since: {lost}. If you still need it, make the change again "
                "(sudo rpm-ostree install NAME for a package).") if lost else ""
     what, end = f"The update {left or 'that was loaded'}", f"so this PC runs {now or 'the previous version'} again.{missing}"
     if lost and not left:                                   # no update: the running version with that change

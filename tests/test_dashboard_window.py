@@ -288,16 +288,22 @@ def test_the_question_after_going_back_restarts(screen):
     assert s.ran[-1] == REBOOT and s.ran.count(REBOOT) == 1
 
 
-@pytest.mark.parametrize("rc, out, heading, says", [
-    (126, "", "Nothing was changed", "cancelled"), (127, "", "Nothing was changed", "polkit"),
-    (1, "0.1.8 starts next, but the list of skipped versions could not be written.", "Going back didn't finish", "0.1.8 starts next, but the list")])
-def test_what_went_wrong_is_said_and_no_restart_offered(screen, rc, out, heading, says):
-    s = screen()
-    s.click("Go back to")
-    s.dialog.answer("yes")
-    s.finish(rc, out)
-    assert s.dialog.said()[0] == heading and says in s.dialog.said()[1] and "yes" not in s.dialog.answers()
-    assert s.ran[2:] == [upd.STATUS_COMMAND] and not s.win.busy and not s.toasts                   # the page shows what is true now
+WRONG = "Error executing command as another user: Not authorized\n\nThis incident has been reported."
+
+
+@pytest.mark.parametrize("rc, out, err, heading, says, exactly", [
+    (126, "", "", "Nothing was changed", "You closed the password prompt, so nothing was changed.", "Authorization was cancelled."), (127, "", "", "Nothing was changed", "polkit", "polkit"),
+    (127, "", WRONG, "Nothing was changed", "It needs the password of an administrator on this PC. Try again, and type it carefully.", "Not authorized by polkit"),
+    (1, "0.1.8 starts next, but the list of skipped versions couldn't be written.", "", "Going back didn't finish", "0.1.8 starts next, but the list", "0.1.8 starts next, but the list")])
+def test_what_went_wrong_is_said_and_no_restart_offered(screen, rc, out, err, heading, says, exactly):
+    """The simple view says it as on the page Overview, the Advanced view exactly."""
+    for view, words in (("simple", says), ("advanced", exactly)):
+        s = screen("--view", view, "--page", "updates")
+        s.click("Go back to")
+        s.dialog.answer("yes")
+        s.finish(rc, out, err)
+        assert s.dialog.said()[0] == heading and words in s.dialog.said()[1] and "yes" not in s.dialog.answers()
+        assert s.ran[2:] == [upd.STATUS_COMMAND] and not s.win.busy and not s.toasts                   # the page shows what is true now
 
 
 def test_keeping_the_older_version_needs_no_restart_and_offers_none(screen):

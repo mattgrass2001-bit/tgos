@@ -71,7 +71,7 @@ def test_the_question_says_what_happens_to_files_and_to_settings():
 
 def test_what_the_older_version_does_not_have_is_part_of_the_question():
     said = upd.question(back(missing="package vlc"))[1]
-    assert "TGOS 0.1.8 doesn't have what you changed with rpm-ostree since: package vlc. Make such a change again there" in said
+    assert "TGOS 0.1.8 doesn't have what you changed with rpm-ostree since: package vlc. If you still need any of it, make the change again in TGOS 0.1.8." in said
     assert "what you changed with rpm-ostree" not in upd.question(back())[1] + upd.question(back(missing=None))[1]
 
 
@@ -81,7 +81,7 @@ def test_the_page_says_how_to_go_on_with_the_running_one_of_two_entries_of_one_v
 
 
 def test_a_loaded_change_that_goes_is_part_of_the_question():
-    assert "The change of 0.1.9 that's loaded for the next start is dropped." in upd.question(back(drop=True))[1]
+    assert "The change to 0.1.9 that's waiting for the next start will be dropped." in upd.question(back(drop=True))[1]
     assert "dropped" not in upd.question(back())[1]
 
 
@@ -112,7 +112,7 @@ def test_a_loaded_update_is_named_and_a_restart_offered():
     assert v.restart == "After the restart, this PC runs this version again, with the change that's loaded."
     v = seen(next={"version": "x", "same": True}, back=no)
     assert v.next_start == "The next start runs this version with other packages, another address or other kernel parameters."
-    assert v.restart == "After the restart, this PC runs this version again, with the changes that are waiting."
+    assert v.restart == "After the restart, this PC runs this version again, but with other packages, another address or other kernel parameters."
     assert seen(next={"version": "TGOS 0.1.8", "same": False}, back=BACK | {"done": True}).restart == "After the restart, this PC runs TGOS 0.1.8."
 
 
@@ -127,7 +127,7 @@ def test_no_restart_is_offered_away_from_the_version_to_keep_or_during_an_update
 
 def test_a_held_pc_reads_as_a_sentence():
     assert seen(follows="nothing newer: held on version 0.1.8 of the desktop image (`ujust tgos-updates hold`)").follows == \
-        "No newer versions for now: this PC is held on version 0.1.8 of the desktop image (`ujust tgos-updates hold`)."
+        "This PC won't get newer versions: it's held on version 0.1.8 of the desktop image (`ujust tgos-updates hold`)."
     assert seen(follows=None).follows == ""
     source = (FILES / upd.PROGRAM.lstrip("/")).read_text()
     assert source.count(f'"{upd.ON_HOLD}') + source.count(f'f"{upd.ON_HOLD}') >= 1            # the words are the program's
@@ -207,7 +207,7 @@ def test_what_is_said_after_a_restart_was_asked_for():
     assert upd.interpret_restart(CommandResult(upd.RESTART_COMMAND, 0)).ok
     for res in (CommandResult(upd.RESTART_COMMAND, 1, "", "Operation inhibited by \"fwupd\""), CommandResult(upd.RESTART_COMMAND, None, spawn_error="x")):
         out = upd.interpret_restart(res)
-        assert not out.ok and out.message.startswith("The restart was refused; the PC runs on as before.")
+        assert not out.ok and out.message.startswith("The PC didn't restart. Another program may be blocking it right now,")
         assert "nothing was changed" not in out.message                   # after going back, the older version starts next all the same
 
 

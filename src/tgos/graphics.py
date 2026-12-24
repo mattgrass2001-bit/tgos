@@ -409,7 +409,7 @@ def at_the_login(s: Stop, same_start: bool) -> Problem:
     return _report(s, "The graphics card stopped responding before the PC was restarted",
                    f"{at} it stopped responding, and {how(s)}. Soon after that the PC was restarted or switched off. If the screen was black then, next time {ONCE}",
                    [f"{at} the graphics card stopped responding, and {how(s)}. Soon after that the PC was restarted or switched off.",
-                    "After such a stop the screen can stay black although the rest of the PC still works. The start after it begins afresh, so nothing of it is left.", *whose, certain(s)],
+                    "After a stop like that, the screen can stay black even though the rest of the PC still works. The next start begins from scratch, so the problem doesn't carry over.", *whose, certain(s)],
                    [f"If the screen was black then, next time {ONCE} {OR_ELSE}", AGAIN, AFTER_AN_UPDATE])
 
 

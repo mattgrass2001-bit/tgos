@@ -657,7 +657,7 @@ class DashboardWindow(Adw.ApplicationWindow):
                 g.add(self.item_row(x))
             box.append(g)
         if s.notes:
-            g = group(plain.NOTES_TITLE, "None of this changes the result above. If there's something for you to do, the note says so.")
+            g = group(plain.NOTES_TITLE, simple.about_notes(s.notes))
             for x in s.notes:
                 g.add(self.item_row(x))
             box.append(g)
@@ -950,7 +950,7 @@ class DashboardWindow(Adw.ApplicationWindow):
 
         box.append(card(label("If the PC doesn't reach the desktop after an update", "title-4"), label(upd.NOT_STARTING), help_link,
                         spacing=8, css="tgos-tile"))
-        g = group("Versions that updates skip on this PC", "Versions that failed to start here, that you left, or that are older than the one that ran. You'll get newer versions as usual.")
+        g = group("Versions that updates skip on this PC", "Versions that failed to start here, that you left, or that are older than the one that ran. Newer versions aren't skipped.")
         for text in u.skipped:
             g.add(action_row(text))
         if u.skipped_note or not u.skipped:
@@ -1289,7 +1289,7 @@ class DashboardWindow(Adw.ApplicationWindow):
                 self.set_busy(False)
                 self.read_updates()
                 if not out.ok:
-                    self.alert("Nothing was changed" if res.returncode in (126, 127) else "Going back didn't finish", out.message)
+                    self.alert("Nothing was changed" if res.returncode in (126, 127) else "Going back didn't finish", out.message if self.advanced else simple.WHY_NOT.get(out.why, out.message))
                 elif u.back_restart:
                     self.ask("Restart now?", f"{out.message} {upd.SOON.format(keep=u.keep)}\n\nSave your work first.", "Restart now",
                              self._restart, no="Later")

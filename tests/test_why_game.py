@@ -152,7 +152,7 @@ def test_the_checks_that_failed_are_named_with_what_to_do(pc):
     pc.game("1938090", "Call of Duty")
     pc.ran("1938090")
     _f, w, text = explained(pc, checks=failing("SB-1", "IO-1", SB_1="Turn Secure Boot on in the firmware."))
-    assert "passed 13 of TGOS's own 15 security checks; 2 failed (Secure Boot and the memory protection IOMMU)" in w.summary and "No setting on this PC can make it run on Linux." in w.summary
+    assert "passed 13 of TGOS's own 15 security checks; 2 failed (Secure Boot and the memory protection IOMMU)" in w.summary and "No setting on this PC will get the game to let you in." in w.summary
     assert "\u2718 Failed: Secure Boot is off or not set up (SB-1). What to do: Turn Secure Boot on in the firmware." in text
     assert text.index("Failed: Secure Boot") < text.index("Passed: ")                           # the failed ones first
 
@@ -166,7 +166,7 @@ def test_easy_anti_cheats_own_words_win_over_every_guess(pc):
     _f, w, text = explained(pc)
     assert (w.cause, w.source, w.notify) == ("refused", "said", True)
     assert 'wrote: "No anti-cheat module has been found for this game and platform." (number 204)' in w.summary and W.NO_LINUX in w.summary
-    assert "Epic publishes no list of these numbers." in text and "the message is quoted from the log. What it means is as TGOS reads it." in text
+    assert "Epic publishes no list of these numbers." in text and "the message is quoted from the log. What it means is TGOS's own reading of it." in text
 
 
 @pytest.mark.parametrize("code,said,must", [
@@ -350,7 +350,7 @@ def test_what_epics_servers_answered_to_fortnite(pc):
     fortnite_log(pc, "Sanction state updated: restriction active, 2 requirement(s), blocked from play: yes")      # made up from the line above
     _f, w, text = explained(pc)
     assert (w.cause, w.source) == ("refused", "said") and "2 requirement(s), blocked from play: yes" in w.summary
-    assert "Read by its words" in text and "TGOS hasn't seen this line on a real PC before" in text and "for this PC" not in w.summary
+    assert "Going by its wording" in text and "TGOS hasn't seen this line on a real PC before" in text and "for this PC" not in w.summary
 
 
 def test_the_line_with_the_sign_in_token_is_never_kept(pc):
@@ -1175,9 +1175,9 @@ def test_fortnite_that_was_closed_did_not_crash_an_hour_later(pc):
     pc.epic_ran(lasted=5880)
     f, w, _t = explained(pc, journal((9, 11, "app-Fortnite@0a1b.service", T0 + 5878)))
     assert (f.signal, f.crashed_after, f.shut, w.cause, w.save) == (0, T0 + 5878, T0 + 2880, "normal", False) and f.said[0].ok
-    assert W.length(f) == " after 48 minutes" and "shut down in order. A process that was left over crashed at" in W.in_a_line(f, w)
+    assert W.length(f) == " after 48 minutes" and "shut down normally. A process that was left over crashed at" in W.in_a_line(f, w)
     text = P.as_text(W.report(f, W.explain(f)))
-    assert "Its own log says that it shut down in order. A process that was left over crashed at" in text and "recorded no crash" not in text and "without such a record" not in text
+    assert "Its own log says that it shut down normally. A process that was left over crashed at" in text and "recorded no crash" not in text and "without such a record" not in text
     log.write_text(unreal(T0 + 20, let_in) + "\n")                              # without that line it is a crash of the game
     os.utime(log, (T0 + 2881, T0 + 2881))
     f, w, _t = explained(pc, journal((9, 11, "app-Fortnite@0a1b.service", T0 + 5878)))
@@ -1483,7 +1483,7 @@ def test_every_line_that_a_report_can_hold():
                  checks=W.Checks([i for i in ALL if i not in ("SB-1", "K-2")], [], ["K-2", "SB-1"], {}, "protected", T0))
     assert "couldn't be started (code 126)" in w.summary and "passed 13 of TGOS's own 15 security checks; 2 had no clear result." in w.summary and "passed all" not in w.summary
     assert '? Not clear: "Only signed drivers can be loaded" (K-2)' in text
-    assert "The launcher wrote the code 126 for its end." in text
+    assert "The launcher noted that the game ended with code 126." in text
     assert "Epic's launcher found nothing missing for Easy Anti-Cheat on this PC (it doesn't look at the Secure Boot keys)." in text
     assert f"Measured at {time.strftime('%H:%M on %Y-%m-%d', time.localtime(T0))}." in text
     f = W.Facts(L.Session("steam", "5", T0, T0 + 40, 0), "X", [entry()])

@@ -1198,7 +1198,7 @@ def test_back_names_the_extra_packages_that_the_older_version_does_not_have(fu, 
     monkeypatch.setattr(fu, "status", lambda: {"deployments": [newer, older]})
     monkeypatch.setattr(fu, "reply", lambda q: False)
     assert fu.back() == 1
-    assert "Not in 0.1.8: package vlc. Make such a change again there" in capsys.readouterr().out
+    assert "Not in 0.1.8: package vlc. If you still need any of it, make the change again there" in capsys.readouterr().out
     newer["booted"], older["booted"] = False, True                    # the older one runs: nothing is left behind
     assert page(fu, capsys, [newer, older])["back"]["missing"] == ""
     assert fu.back() == 1
@@ -2675,10 +2675,10 @@ def test_a_set_default_that_does_not_take_is_not_called_done(fu, monkeypatch, ca
     ask(fu, monkeypatch, "y")
     assert fu.main(["x", "back"]) == 1
     out = capsys.readouterr().out
-    assert ("could not change the order of the boot menu (error: No space left on device)" in out) is (ostree == "fails") and "Done" not in out and not fu.STATE.exists(), out
-    assert ("could not be made the next start" in out) is (ostree != "fails"), out
+    assert ("couldn't change the order of the boot menu (error: No space left on device)" in out) is (ostree == "fails") and "Done" not in out and not fu.STATE.exists(), out
+    assert ("couldn't be made the next start" in out) is (ostree != "fails"), out
     assert ("The next start runs the loaded 45.20261207-tgos.0.1.9" if staged else "The next start runs 45.20261207-tgos.0.1.9") in out, out
-    assert ("is not loaded any more" in out) is ("Run it again." in out) is (ostree == "does nothing"), out            # not beside "runs the loaded ..."
+    assert ("isn't loaded any more" in out) is ("Run it again." in out) is (ostree == "does nothing"), out            # not beside "runs the loaded ..."
 
 
 @pytest.mark.parametrize("other", [{"checksum": "d" * 64}, {"serial": 1}], ids=["a package", "a kernel parameter"])
@@ -2715,7 +2715,7 @@ def test_a_list_that_cannot_be_written_is_said_plainly(fu, monkeypatch, capsys):
     monkeypatch.setattr(fu, "save", full)
     assert fu.main(["x", "back"]) == 1
     out = capsys.readouterr().out
-    assert "the list of skipped versions could not be written" in out and "ujust tgos-updates hold" in out and pc.next_start() == GOOD
+    assert "the list of skipped versions couldn't be written" in out and "ujust tgos-updates hold" in out and pc.next_start() == GOOD
 
 
 def test_a_version_left_by_choice_stays_skipped_when_started_once_from_the_boot_menu(fu, monkeypatch):
@@ -2831,7 +2831,7 @@ def test_a_set_default_that_runs_out_of_time_is_said_with_what_starts_next(fu, m
     ask(fu, monkeypatch, "y")
     assert fu.main(["x", "back"]) == 1
     out = capsys.readouterr().out
-    assert "could not change the order of the boot menu (TimeoutExpired(" in out and "The next start runs 45.20261207-tgos.0.1.9" in out
+    assert "couldn't change the order of the boot menu (TimeoutExpired(" in out and "The next start runs 45.20261207-tgos.0.1.9" in out
     assert "back-now:" not in out and not fu.STATE.exists()
 
 

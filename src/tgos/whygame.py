@@ -84,7 +84,7 @@ OLD_LOADER = "The PC started with an old boot program that has known security ho
 # In a few words, in the order in which a notice names them: first what a player can know and change.
 SHORT = {"SB-1": "Secure Boot", "TPM-1": "the TPM security chip", "IO-1": "the memory protection IOMMU", "PM-2": "Protected Gaming Mode", "K-3": "the kernel lock", "K-4": "the lock against swapping the kernel",
          "K-2": "the lock against unsigned drivers", "K-5": "the guard for kernel programs", "SB-3": "the added Secure Boot keys", "SB-2": "the signatures of the start", "K-1": "the signature of the kernel",
-         "MB-1": "the record of the start", "MB-2": "gaps in the record of the start", "K-6": "the start options", "K-10": "the start files"}
+         "MB-1": "the record of the start", "MB-2": "a complete record of the start", "K-6": "the start options", "K-10": "the start files"}
 OWN = ("K-6", "PM-2", "K-10")       # TGOS's own demands: they count in its verdict, and no vendor states them (docs/requirements-matrix.md, part B)
 # One switch that is off leaves others without a proof: then those are not findings of their own (Checks.unproven).
 NEEDS = (("TPM-1", "without the security chip (TPM) nothing can prove it", tuple(i for i in PLAIN if i not in ("TPM-1", "PM-2"))),
@@ -461,7 +461,7 @@ def explain(f: Facts) -> Why:
         doubt = ("That looks more like a crash than like a failed security check." if loaded else
                  f"That looks like a crash, but TGOS can't rule out its anti-cheat ({ac})." if acs else f"{no_anti_cheat(f)}.")
         return Why("error", "recorded", f"{f.name} closed{when} with an error", f"{ended_with(s)} {doubt} {only or checks_in_short(c)}",
-                   [f"{ended_with(s)} A game that's closed as usual ends with the code 0.", f"{said}.", *([only] if only else [])],
+                   [f"{ended_with(s)} A game that closes normally ends with code 0.", f"{said}.", *([only] if only else [])],
                    _runtime(f) + again(s), early, bool(acs) and soon)
     if early and f.crashed_before:
         return Why("unknown", "unknown", f"{f.name} closed{when}, after one of its processes had crashed",
@@ -473,7 +473,7 @@ def explain(f: Facts) -> Why:
         row = f"That was {f.tries} short starts in a row. " if f.tries >= TRIES else ""
         return Why("unknown", "unknown", f"{f.name} closed{when}, and didn't say why",
                    f"{said}, and {'TGOS ' if loaded or refused or not (acs or only_valves(f)) else ''}{nocrash}. {row}{only or checks_in_short(c)}{IF_YOU}",
-                   ["TGOS found no reason. Its own log says that it shut down in order, so it didn't crash. It may have shown its message in a window of its own, or been closed by you." if f.shut else
+                   ["TGOS found no reason. Its own log says that it shut down normally, so it didn't crash. It may have shown its message in a window of its own, or been closed by you." if f.shut else
                     "TGOS found no reason. The game may have crashed without a record, shown its message in a window of its own, or been closed by you.", *([only] if only else [])],
                    [*_runtime(f), *again(s, "Start it once more and look for a message in the game's own window.")], True, bool(acs))
     return Why("normal", "unknown")
@@ -564,7 +564,7 @@ def _refused(f: Facts, said: Said, kind: str, shut: bool = False, found: list[st
     if said.who == "Fortnite":
         return Why("refused", "said", f"{f.name}: Epic's servers don't let you play online right now",
                    f"Fortnite wrote: \"{said.words}\". {checks_in_short(c)}",
-                   [f"Fortnite wrote: \"{said.words}\".", "Read by its words, that's an answer of Epic's servers about requirements that aren't met. It doesn't name them, and TGOS hasn't "
+                   [f"Fortnite wrote: \"{said.words}\".", "Going by its wording, that's an answer from Epic's servers about requirements that aren't met. It doesn't name them, and TGOS hasn't "
                     "seen this line on a real PC before."]
                    + ([f"Epic's launcher found: {words(epic_words(f.ready))}."] if f.ready and f.ready.failing else []), _fixes(f), True, True)
     meaning, more, todo = EAC_MEANS.get(said.code, EAC_UNKNOWN)
@@ -588,7 +588,7 @@ def _refused(f: Facts, said: Said, kind: str, shut: bool = False, found: list[st
                _runtime(f) + todo + (again(s)[1:] if said.code in (206, 210) and not likely else []), True, True)
 
 
-ONLY_WINDOWS = "Play it on Windows. Only the publisher can let it run on Linux."
+ONLY_WINDOWS = "Play it on Windows. Only the publisher can open the game to Linux players."
 NO_LINUX = "It found no Linux version of itself for this game. Most likely the game's publisher hasn't turned Linux on, or has turned it off."
 # What a number of Easy Anti-Cheat's launcher means: for the notice, what the report adds, and what to do. Epic publishes no list of them: the meanings are from
 # reports of players and developers (evidence/why-game-quit/README.md). A number that is not here gets no meaning.
@@ -599,7 +599,7 @@ EAC_MEANS = {
     210: ("That's its general error: it doesn't say which step failed, or that a security check did.", "",
           ["Start the game once more. If it happens every time, let the launcher check the game's files."]),
     505: ("It started the game without protection, which online servers don't accept. Most likely that's a network problem, not a failed security check of this PC.", "",
-          ["Check the internet connection, and turn off a VPN, an ad blocker or a DNS filter for a try. Then start the game again."]),
+          ["Check the internet connection, and try turning off any VPN, ad blocker or DNS filter. Then start the game again."]),
 }
 EAC_UNKNOWN = ("TGOS doesn't know what this number means.", "", ["Start the game once more. If it happens every time, look the message up on the game's support pages."])
 
@@ -615,7 +615,7 @@ def _not_on_linux(f: Facts, kind: str, ac: str, when: str, soon: bool, ifyou: st
     c = f.checks
     one = games.advice(f.entries[0])
     steamos = kind == "pending" and one.headline == games.STEAMOS_ONLY
-    pc = checks_in_short(c) + ("" if steamos else " No setting on this PC can make it run on Linux.")
+    pc = checks_in_short(c) + ("" if steamos else " No setting on this PC will get the game to let you in.")
     reason = [f"TGOS's list of games says: {one.text}"]
     dates = sorted(str(e.get("last_reviewed")) for e in f.entries if e.get("last_reviewed"))
     if dates:
@@ -638,7 +638,7 @@ def _windows_too(f: Facts) -> list[str]:
 # --- the report -------------------------------------------------------------------------------------------------------------------------------
 
 SOURCES = {
-    "said": "How sure this is: the message is quoted from the log. What it means is as TGOS reads it.",
+    "said": "How sure this is: the message is quoted from the log. What it means is TGOS's own reading of it.",
     "found": "How sure this is: what the launcher found is written down. That the game closed because of it is likely, not proven: the game itself didn't say why.",
     "known": "How sure this is: likely, not proven. The game itself didn't say why.",
     "likely": "How sure this is: likely, not proven. The game itself didn't say why.",
@@ -676,7 +676,7 @@ def report(f: Facts, w: Why, boot_id: str = "") -> Problem:
     seen = [f"It started at {clock(s.start)} and ended at {clock(f.shut or s.end or s.start)}, {after(f.lasted)}." if not s.clock_moved else
             f"It started at {clock(s.start)}. The PC's clock was changed while it ran, so TGOS doesn't know how long that was."]
     if f.shut:
-        seen.append("Its own log says that it shut down in order." + (f" A process that was left over crashed at {clock(f.crashed_after)}." if f.crashed_after else ""))
+        seen.append("Its own log says that it shut down normally." + (f" A process that was left over crashed at {clock(f.crashed_after)}." if f.crashed_after else ""))
     if f.signal:
         seen.append(f"The system recorded a crash of the game (signal {f.signal}).")
     elif f.signal is None:
@@ -695,7 +695,7 @@ def report(f: Facts, w: Why, boot_id: str = "") -> Problem:
         seen.append(f"TGOS found no line of the graphics driver that says that the card stopped responding {'in the last three minutes ' if f.lasted > GRAPHICS else ''}before the end." if f.graphics_read else
                     "TGOS couldn't read the kernel's log, so it doesn't know whether the graphics card had stopped responding.")
     if s.exit_code not in (None, 0):
-        seen.append(f"The launcher wrote the code {s.exit_code} for its end. A game that's closed as usual ends with the code 0.")
+        seen.append(f"The launcher noted that the game ended with code {s.exit_code}. A game that closes normally ends with code 0.")
     if s.signal:
         seen.append(f"The launcher wrote that signal {s.signal} ended it.")
     for x in f.said:
@@ -1194,7 +1194,7 @@ def in_a_line(f: Facts, w: Why) -> str:
         said += f" At {graphics.clock(g.at)} the graphics card {graphics.did(g, had=True)}, and {graphics.how(g)}."
     if f.shut:
         left = f" A process that was left over crashed at {problems.local_time(problems.utc(f.crashed_after))}: that was after the game had closed." if f.crashed_after else ""
-        return f"Its own log says that it shut down in order.{left}{said}"
+        return f"Its own log says that it shut down normally.{left}{said}"
     if f.crashed_before:
         return f"The system recorded a crash of one of its processes at {problems.local_time(problems.utc(f.crashed_before))}. TGOS can't tell whether that ended the game.{said}"
     if s.clock_moved or f.lasted <= EARLY or f.signal is None:

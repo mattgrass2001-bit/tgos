@@ -20,7 +20,7 @@ from tgos.dashboard.actions import CommandResult
 
 A, B, C, D = (x * 64 for x in "1234")                       # commits
 SKIPS = "Until then this PC doesn't have the fixes in 0.1.10, and a game that asks for a newer version may turn this PC away."
-GONE = "What was loaded in that moment is not loaded any more: the next daily update loads an update again, and a package has to be added again."
+GONE = "What was loaded at that moment isn't loaded any more: the next daily update loads an update again, and a package has to be added again."
 
 
 def entry(number, image, commit, serial=0, **more):
@@ -174,7 +174,7 @@ def test_an_update_that_goes_while_ostree_waits_for_its_lock_is_told(fu, monkeyp
     fu.run = run
     rc, out = approve(fu, monkeypatch, capsys, args)
     assert rc == 1 and ids(pc) == left and listed(fu) == [], out
-    assert "could not be made the next start" in out and GONE in out, out
+    assert "couldn't be made the next start" in out and GONE in out, out
 
 
 def test_the_question_says_what_the_older_version_lacks(fu, monkeypatch, capsys):

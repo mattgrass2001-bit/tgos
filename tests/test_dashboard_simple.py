@@ -137,6 +137,10 @@ def commands(text: str) -> set[str]:
 ONLY_A_RESTART = {C.REMEDIATION[k] for k in ("lockdown", "kexec", "iommu_restart", "no_mark_general")}
 
 
+def counted_as(n: int) -> str:
+    return f"{n} protection{'' if n == 1 else 's'}"
+
+
 def hides_nothing(m) -> S.SimpleView:
     """The three promises of simple.py, for one model. What is wrong is read here from the rows and the verdict, not from simple.py."""
     v, by, verdict = S.build(m), S.rows_of(m), m.verdict
@@ -156,7 +160,7 @@ def hides_nothing(m) -> S.SimpleView:
         off -= {"K-10"} if failed & {"TPM-1", "MB-1", "SB-1"} else set()                                               # then one of these explains it, and it is counted there
         assert len(silent - off) == counted, (silent, off, counted, [x.title for x in v.attention])
         n = len(off & failed)                                                                                          # the start files (K-10) are not compared there: nothing of them is off
-        assert not off or v.title.count("General mode") == 1 and (("some protection is" if not n else "1 protection is" if n == 1 else f"{n} protections are") in v.text or not verdict.state == "not_met"), (off, v.text)
+        assert not off or v.title.count("General mode") == 1 and (("some protection " if not n else f"{counted_as(n)} ") + ({False: "is", True: "was"} if n < 2 else {False: "are", True: "were"})[bool(v.old)] + " off in th" in v.text or not verdict.state == "not_met"), (off, v.text)
         assert not [i for i in silent if i in by and C.REMEDIATION["unsigned_module"] in by[i].remediation]          # evidence of its own
         assert not (silent - off) or any(x.look != "unknown" or "no result" in x.title for x in v.attention), silent
     for i in wrong & set(lines):
@@ -170,8 +174,11 @@ def hides_nothing(m) -> S.SimpleView:
     in_one = [int(x.title.split()[0]) for x in v.notes if x.title.endswith("no proof either")]
     taken_back = {r.id for r in by.values() if r.id not in {*verdict.gating, "PM-1"} and r.status == "unknown" and r.detail.startswith("UNVERIFIED: ") and "(see MB-" in r.detail}
     assert in_one == ([len(taken_back)] if taken_back else []) and (not taken_back or {"MB-1", "MB-2"} & set(lines)), (in_one, taken_back)          # counted in one line, and what is behind it has its own
+    quiet = {r.id for r in by.values() if r.shown == "unknown" and r.plain and "What to do" not in r.plain and r.id not in {*wrong, *taken_back, "PM-1"} and r.id not in lines}        # nothing to do about it
+    folded = [int(x.title.split()[0]) for x in v.notes if x.title.endswith(" more checks gave no answer")]
+    assert folded == ([len(quiet)] if len(quiet) > 1 else []), (folded, quiet)
     for r in by.values():
-        if r.shown in ("fail", "warn", "unknown") and r.id not in {*wrong, *taken_back, "PM-1"} and not (r.id in ("VIRT-1", "TPM-1") and (m.platform.is_virtual or verdict.virtual or verdict.state == "met_on_virtual_tpm")):
+        if r.shown in ("fail", "warn", "unknown") and r.id not in {*wrong, *taken_back, *(quiet if folded else ()), "PM-1"} and not (r.id in ("VIRT-1", "TPM-1") and (m.platform.is_virtual or verdict.virtual or verdict.state == "met_on_virtual_tpm")):
             x = lines.get(r.id) or noted.get(r.id)
             assert x is not None and x.look == r.shown, (r.id, r.shown, x)
             assert x.said, r.id
@@ -409,7 +416,7 @@ def test_a_firmware_that_does_not_enforce_secure_boot(cases):
     x, = S.build(model(other)).attention                                                                             # another cause: nothing to do in the BIOS settings
     assert x.do == f"What to do: Start TGOS through its own boot menu, with Secure Boot on. {S.ENFORCE}"
     assert (v.parts[0].title, v.parts[0].look, v.parts[0].text) == ("Secure Boot", "pass", "It's on.")              # not "only signed software": that is what K-1 could not find
-    assert S.build(model(cases["met"])).parts[0].text == "It's on, and only properly signed software started this PC."
+    assert S.build(model(cases["met"])).parts[0].text == "It's on, and this PC booted using only properly signed software."
 
 
 def test_the_recovery_key_comes_before_the_step_that_needs_it(cases):
@@ -628,12 +635,14 @@ def test_the_reason_comes_from_how_the_command_ended():
 STIFF = re.compile(r"\b(?:is|are|was|were|does|do|did|has|have|had|could|would|should|will) not\b|\bcannot\b|\b(?:it|that|there|what|here|who) is\b(?![,;.:?!)]|$)|\b(?:you|they|we) are\b(?![,;.:?!)]|$)", re.I)
 # What stays: the words of the policy engine and of other programs, which are looked for or quoted as they are, and an "is" that nobody would shorten.
 WORDS_OF_OTHERS = {*S.SENTENCES, *(rx.pattern for rx, _to in S.PATTERNS), S.NOT_OUT_YET, "Wine, Proton, and Steam Deck are not supported by this application!"}
-NOT_SHORTENED = re.compile(r"\b(?:because|cause|nothing|version) of it is\b|\bWhat caused it is\b|\bwhether this PC meets it is\b")
+NOT_SHORTENED = re.compile(r"\b(?:because|cause|nothing|version) of it is\b|\bWhat caused it is\b|, and there is \\?\x22|\bwhether this PC meets it is\b")
 # None: the whole module. Of app.py only what draws the simple view and asks the questions of both views. The page Updates also draws the words of tgos-failed-updates: tests/test_failed_updates.py.
-CRASHES = "../../image/files/usr/libexec/tgos/tgos-crash-report"
+ROOTS = "../../image/files/usr/libexec/tgos/"
 SAID_BY = {"dashboard/simple.py": None, "dashboard/plain.py": None, "dashboard/updates.py": None, "dashboard/notice.py": None, "whygame.py": None, "graphics.py": None, "games.py": None, "problems.py": None,
            "dashboard/app.py": ("build_simple_overview", "build_simple_games", "build_updates", "build_problems", "render_page", "on_game_notices", "on_back", "on_restart", "_restart", "on_view", "read_updates", "on_refresh", "_run_mode"),
-           "dashboard/sources.py": ("read_library_in_time",), CRASHES: ("REASONS", "HARDWARE_HELP", "SOFTWARE_HELP", "crash_report", "unclean_end")}
+           "dashboard/sources.py": ("read_library_in_time",), "dashboard/actions.py": ("_spawn_failed", "_pkexec_denied"),
+           ROOTS + "tgos-crash-report": ("REASONS", "HARDWARE_HELP", "SOFTWARE_HELP", "crash_report", "unclean_end"), ROOTS + "tgos-disk-health": ("judge", "messages"),
+           ROOTS + "tgos-failed-updates": ("back_now", "now_starts", "MEANWHILE")}
 
 
 def said_in(path: Path, only) -> list[tuple[int, str]]:
@@ -668,6 +677,15 @@ def test_a_player_is_talked_to_in_everyday_language(name):
     assert not stiff, "say it's, isn't, can't, ... (a phrase that nobody shortens goes into NOT_SHORTENED):\n" + "\n".join(stiff)
 
 
+@pytest.mark.parametrize("name", ["tgos-twin-disk", "tgos-keyboard-notice", "tgos-waydroid"])
+def test_the_messages_of_the_shell_scripts_are_in_everyday_language(name):
+    """Which other programs show a message of their own is what the image's files say: a new one has to be named here."""
+    folder = REPO / "image/files/usr/libexec/tgos"
+    assert {p.name for p in folder.iterdir() if p.is_file() and re.search("notify-send|kdialog", p.read_text("utf-8", "replace"))} == {"tgos-twin-disk", "tgos-keyboard-notice", "tgos-waydroid", "tgos-disk-health"}
+    said = NOT_SHORTENED.sub("", "\n".join(x for x in (folder / name).read_text(encoding="utf-8").splitlines() if not x.lstrip().startswith("#")))
+    assert not STIFF.search(said), STIFF.search(said)
+
+
 @pytest.mark.parametrize("name", CASES)
 def test_the_top_of_the_page_is_short(cases, name):
     """The top says how it stands and what it means for games, in a few short sentences. Which checks count, and whose they are, is told by the Advanced view and "About"."""
@@ -679,13 +697,41 @@ def test_the_top_of_the_page_is_short(cases, name):
         assert v.text.startswith(f"It passed all 15 security checks that count. {S.MEANS}") and S.MEANS.count(".") == 1, v.text
 
 
-def test_the_gap_of_the_boot_loader_is_told_in_three_sentences(cases):
-    """What it is, who could use it, and what to do. The Advanced view keeps the rest (plain.py)."""
+def test_the_gap_of_the_boot_loader_is_told_without_ceremony(cases):
+    """What it is, who could use it, what to do, and what to do when that did not help (KI-260)."""
+    note, = [n.said for n in S.build(model(cases["met"])).notes if n.code == "SB-5"]
+    assert ". Someone who already controls this PC" in note and "real gap" not in note, note
+    assert note.endswith("What to do: install TGOS updates when they come out. If this note is still here after an update, the Advanced view's details say what to check next."), note
+
+
+def test_checks_that_gave_no_answer_are_one_line(cases):
+    """Under a green result three lines in a row said that TGOS could not read something that does not count, and there is nothing to do about it. One alone keeps its words."""
     m = model(cases["met"])
-    long = {r.plain for g in m.groups for r in g.rows if r.id == "SB-5"}.pop()
-    assert "This is a real gap: someone who already controls this PC" in long and long.endswith("the details say what to check next.")
-    note, = [n.said for n in S.build(m).notes if n.code == "SB-5"]
-    assert ". Someone who already controls this PC" in note and note.endswith("noticing. What to do: install TGOS updates when they come out."), note
+    unread = [r.id for r in S.rows_of(m).values() if r.shown == "unknown"]
+    last = S.build(m).notes[-1]
+    assert unread == ["K-12", "K-13", "K-14"] and (last.look, last.title, last.code) == ("unknown", "3 more checks gave no answer", "") and last.said == "There's nothing for you to do. The Advanced view names them."
+    v = S.build(model(judged(cases["met"], {"K-12": "pass", "K-13": "pass"})))
+    assert [n.title for n in v.notes if n.look == "unknown"] == ["Changes to the system's own settings"] and "gave no answer" not in everything(v)
+
+
+def test_only_tgos_asks_for_it(cases):
+    """When all that fails is a demand of TGOS's own, no game is said to refuse for it."""
+    own = S.build(model(changed(cases["met"], "K-6", status="fail"))).text
+    assert own == "1 thing needs your attention: see below. Only TGOS asks for this, so it may not matter to your games."
+    for more in ({"K-6": "fail", "SB-1": "fail"}, {"K-6": "fail", "K-5": "unknown"}):
+        assert "games that check this may refuse to start" in S.build(model(judged(cases["met"], more))).text
+
+
+def test_an_old_result_in_general_mode_says_how_it_was(cases):
+    """The restart since then normally brought Protected Gaming Mode back: what the PC lacks now is not known."""
+    v = hides_nothing(model(cases["General mode"], age=4000))
+    assert v.old and v.button == "refresh" and v.text.endswith("It didn't meet the security requirements: 3 protections were off in that mode. Check now to see where it stands."), v.text
+
+
+def test_the_line_above_the_notes_leaves_out_the_one_that_changes_the_result():
+    note = lambda code: S.Item("warn", "x", "x", "", code)
+    assert S.about_notes([note("SB-5")]).startswith("None of this changes the result above. ")
+    assert S.about_notes([note("SB-5"), note("VIRT-1")]).startswith("None of this changes the result above, except the signs of a virtual machine. ")
 
 
 # --- the games --------------------------------------------------------------------------------------------------------------------------------
