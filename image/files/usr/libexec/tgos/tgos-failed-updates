@@ -392,6 +392,21 @@ def not_started(deps: list[dict], grub: str) -> dict | None:
     return next((d for d in deps if m and m[1] in (digest(d)[7:], d.get("checksum")) and not d.get("booted") and not d.get("staged")), None)
 
 
+def picked_below(deps: list[dict]) -> bool:
+    """Whether the running version is the third line of the boot menu or a later one (`tgos-keep-version` and a person's `ostree admin pin` keep such lines). GRUB starts the first line or the second by itself and
+    no other, so somebody picked it, for this one start (KI-490)."""
+    return any(d.get("booted") is True for d in [d for d in deps if d.get("staged") is not True][2:])
+
+
+def second_first(deps: list[dict]) -> None:
+    """The first line of the boot menu used up its starts, and GRUB was about to start the second one when a line below was picked: from the next start on it is the second one, as without that."""
+    if loaded(deps) is None:
+        try:
+            run(["ostree", "admin", "set-default", "1"], 120)
+        except (OSError, subprocess.SubprocessError) as exc:
+            log(4, f"the boot menu's second entry could not be made the first one ({reason(exc)}): the next starts are counted anew")
+
+
 def put_first() -> None:
     """GRUB started the running version by itself, and its check has passed now: make it the boot menu's first entry where greenboot's own
     step did not (KI-192, D-158). greenboot has bootc or rpm-ostree go back. bootc refuses when the version that did not start has local
@@ -431,7 +446,7 @@ def record() -> int:
     running = next((d for d in deps if d.get("booted") is True), None)
     # The version that should have started instead, if one did not; and the same if no other entry has its image. Of two entries of one image,
     # one without the extra package or kernel parameter may well work, and the list knows images only.
-    wanted = not_started(deps, grub) if EXPECTED.search(grub) else failed_one(deps)
+    wanted = not_started(deps, grub) if EXPECTED.search(grub) else next_start(deps) if picked_below(deps) else failed_one(deps)
     twins = [d for d in deps if digest(d) and digest(d) == digest(wanted) and d is not wanted and d.get("staged") is not True]
     another = wanted if digest(wanted) and not twins else None
     who = name(wanted or {}) + (" with other local changes" if wanted and digest(wanted) == digest(running) else "")
@@ -464,6 +479,8 @@ def record() -> int:
                f"passed it on this PC, and greenboot went back to {name(running or {})} at the end of the count ({said!r}). It is not "
                "put on the list, as for a count that ended without a check: the next update can load it again, and if it fails again "
                "as an update, it is put on the list then (D-135)")
+    if which and picked_below(deps):
+        second_first(deps)
     # greenboot's way back leaves the version it came from as the second entry, also when that is the running image with a package more (no WANTED).
     places = [d for d in deps if d.get("staged") is not True]
     gone = wanted or (places[1] if said and len(places) > 1 and places[0] is running else None)
@@ -555,6 +572,8 @@ def record() -> int:
     if unsaved is not None:
         raise unsaved
     forget_ended()
+    if running is not None and running is next_start(deps):
+        update_soon()
     return 0
 
 
@@ -758,6 +777,8 @@ def tried(unit: str) -> None:
         now, was = int(time.time()), tries()
         if not why:                                         # no answer in this run: it is as it was, and a restart or `back` ends it (`stays`)
             waits = (answered() or was.get("why")) == "waits"
+            if not waits and waits_file().exists():
+                updates_go_on()
             why = "waits" if waits else "behind" if held_back(was.get("why") == "behind") else ""
         if not (why and was.get("why") and 0 <= now - was["last"] <= AWAY * DAY):
             was = {"since": now, "told": 0}
@@ -1166,6 +1187,21 @@ def no_wait() -> None:
         log(4, f"{waits_file()} cannot be removed ({exc})")
 
 
+def updates_go_on() -> None:
+    """An update has worked here, and there is nothing that it had to wait for: the days begin anew. Not after one that failed, or a PC whose newer version finds no network, and whose person picks the older
+    one each day for that, would never get an update."""
+    deps = patiently(2)
+    if in_use(deps, next((d for d in deps if d.get("booted") is True), None)) is None:
+        no_wait()
+
+
+def update_soon() -> None:
+    """The version with the settings runs again after an update had to wait in another one. uupd.timer starts one update a day for all versions together, so on a PC on which the older version is looked at each
+    day this one would get none, and after a week the update there would take its settings. So the update is started now, as the timer does it on a PC that was off at 4 a.m."""
+    if waits_note() and comes_by_itself():
+        run(["systemctl", "--no-block", "start", DAILY[1]], 30)
+
+
 def answer_file() -> Path:
     """One for each run of an updater: systemd gives `before`, the updater with all that it starts, and `after` the same id. The daily update and the updater app can run at the same time."""
     return BEFORE / ("update-asked-" + re.sub("[^0-9a-f]", "", os.environ.get("INVOCATION_ID", "")))
@@ -1197,10 +1233,13 @@ def starts_instead(deps: list[dict], now: dict | None) -> dict | None:
 
 
 def in_use(deps: list[dict], now: dict | None) -> dict | None:
-    """`starts_instead`, if that version was the last one that ran without being picked in the boot menu (or nobody noted which one was): its /etc has the settings that this PC is used with. None when
-    it never ran like that: `back` before the restart; an update that was written and not started; a kernel parameter with which the PC does not start (KI-417)."""
+    """`starts_instead`, if the settings that this PC is used with are not in NOW: the last version that ran without being picked in the boot menu is that one (or nobody noted which one was), or it is still in the
+    menu below, and the first one got its settings from it and has not run yet: an update, or a package more. None when NOW ran last like that: `back` before the restart; an update that was written
+    and not started; a kernel parameter with which the PC does not start (KI-417)."""
     first = starts_instead(deps, now)
-    return first if first is not None and (not ran_before() or ran_last(first)) else None
+    if first is None:
+        return None
+    return first if not ran_before() or ran_last(first) or not ran_last(now) and any(ran_last(d) for d in deps if d.get("staged") is not True) else None
 
 
 def waits_for(deps: list[dict], now: dict | None) -> dict | None:
@@ -1330,8 +1369,6 @@ def after_locked(unit: str, entries: dict) -> int:
         time.sleep(5)
     new = loaded(deps)
     now = next((d for d in deps if d.get("booted") is True), None) or running_then(note)
-    if deps and waits_file().exists() and in_use(deps, now) is None and not stopping():
-        no_wait()                                           # updates go on here, and this one ran to its end
     e = entries.get(digest(new), {})
     seen = new | {"version": e.get("version"), "container-image-reference": e.get("image")} if e and not new.get("version") else new      # bootc, with local changes
     if e.get("by") == OLDER and not older(seen, now):
@@ -1678,6 +1715,15 @@ def never_written(expected: str, ident: str, manager: str, count: str) -> str:
             f"menu's other entry the next start ({manager}'s way back; KI-116, D-089)")
 
 
+def below_the_second() -> bool:
+    """`picked_below`, before greenboot's check of this start, which may change the order of the boot menu."""
+    try:
+        return picked_below(deployments())
+    except UNREAD as exc:
+        log(4, f"the place of the running version in the boot menu could not be read ({exc!r}); it is taken for the second one")
+        return False
+
+
 def settle(expected: str, counting: str, counted: str, left: str) -> int:
     """At a start while a count that TGOS started is in GRUB's environment, before greenboot reads it (D-176). GRUB acts on the count at
     every start until a check passes, and at its end (boot_counter 0 or -1) it starts the boot menu's SECOND entry. greenboot's way back
@@ -1743,8 +1789,14 @@ def settle(expected: str, counting: str, counted: str, left: str) -> int:
                                  f", and the count of its starts that was started for it ({COUNT[0]}, {COUNTED}; E-224),"))
         return 0
     ended = counting == "-1" and not taken or left == ENDED + counted
-    if counted.startswith(RUNNING) and not ended:
-        # GRUB starts another entry by itself only when the count ends: this one was chosen in the boot menu. The trigger goes, so
+    below = below_the_second()
+    if below and ended:
+        edit_env("unset", *TRIGGER)                         # `record` makes the second line the first one, once this start has passed the check
+        edit_env("set", f"{COUNT[0]}={attempts() + 1}", f"{COUNT[1]}=0", f"{COUNTED}={counted}", f"{LEFT}={ENDED}{counted}")
+        log(5, f"the count of {whose[:19]}'s starts ended, and {ident[:19]}, which runs, was chosen in the boot menu below the entry that GRUB would have started")
+        return 0
+    if (counted.startswith(RUNNING) or below) and not ended:
+        # GRUB starts another entry by itself only when the count ends, or the second one: this one was chosen in the boot menu. The trigger goes, so
         # that greenboot does not make that choice the default. The count stays until this start passes the check: if it does
         # not, the version that starts next is still counted.
         if counting == "0":

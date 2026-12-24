@@ -2554,7 +2554,7 @@ def healthy(name, tmp_path, monkeypatch):
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"settings-in-the-start-proof": Changes, "settings-in-the-start-proof-after-an-update": ChangesOfAnUpdate, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "the-older-version-once-and-the-daily-update": lambda: PickedOnce(v, monkeypatch), "the-older-version-once-after-the-days-update": lambda: PickedOnce(v, monkeypatch), "the-older-version-once-with-an-added-package": lambda: PickedOnce(v, monkeypatch), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+    v.disks = {"settings-in-the-start-proof": Changes, "settings-in-the-start-proof-after-an-update": ChangesOfAnUpdate, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "the-older-version-once-and-the-daily-update": lambda: PickedOnce(v, monkeypatch), "the-older-version-once-after-the-days-update": lambda: PickedOnce(v, monkeypatch), "the-older-version-once-with-an-added-package": lambda: PickedOnce(v, monkeypatch), "the-older-version-from-the-third-line": lambda: PickedOnce(v, monkeypatch), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "a-restart-past-a-lock": lambda: Lock(v), "a-restored-backup-is-older-than-the-withdrawal": lambda: Restored(v, monkeypatch),
                OWN: lambda: OwnPackages(v, monkeypatch),
@@ -2618,6 +2618,7 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     ("a-pc-that-goes-off-without-a-word", "lab-notices.service; journalctl"), ("a-pc-that-goes-off-without-a-word", "-u tgos-crash-report.service"), ("a-pc-that-goes-off-without-a-word", "avc: +denied"),
     ("a-pc-that-goes-off-without-a-word", "[t]gos-dashboard --page problems"), ("a-notice-waits-for-a-full-screen-program", "lab-notices.service; journalctl"), ("a-notice-waits-for-a-full-screen-program", "local/state/tgos/crash-told"),
     *(("the-older-version-once-and-the-daily-update", part) for part in ("id -u lab-anna", "chpasswd", "status --json")), *(("the-older-version-once-with-an-added-package", part) for part in ("rpm-ostree install cowsay", "chpasswd", "rpm -q --qf")), *(("the-older-version-once-after-the-days-update", part) for part in ("id -u lab-anna", "Finished uupd.service", "tomorrow 04:00")),
+    *(("the-older-version-from-the-third-line", part) for part in ("ostree admin pin", "rpm-ostree install cowsay", "chpasswd", "id -u lab-anna", "rpm -q --qf", "status --json", "btime")),
     ("a-notice-waits-for-a-full-screen-program", "Inhibited"), ("a-notice-waits-for-a-full-screen-program", "--(update|crash)-notice"), ("a-notice-waits-for-a-full-screen-program", "is-active tgos-crash-notice.service"),
     ("what-a-player-is-told-when-a-game-closes", "lab-notices.service; journalctl"), ("what-a-player-is-told-when-a-game-closes", "tgos why --list"), ("weeks-without-an-update", "lab-notices.service; journalctl"),
     ("weeks-without-an-update", "/run/tgos/update-notice.json"), ("weeks-without-an-update", "update-tries.json"), ("weeks-without-an-update", "/dev/tcp/registry"), ("a-damaged-signature-rule", "sudo cat /etc/containers/policy.json"),
@@ -5129,19 +5130,22 @@ class PickedOnce:
 
     def __init__(self, v, monkeypatch, wrong=""):
         self.v, self.wrong, self.home, self.ran, self.said = v, wrong, True, False, ""
-        self.menu, self.loaded, self.runs = [["older", ("no account", "no network", "0ld0ld0ld0ld")]], None, 0
+        self.menu, self.loaded, self.runs, self.pinned = [["older", ("no account", "no network", "0ld0ld0ld0ld")]], None, 0, None
         monkeypatch.setattr(v, "restart", self.restart)
         monkeypatch.setattr(v, "until_login", self.until_login)
 
     def restart(self, at=0):
         if self.loaded:
-            self.menu, self.loaded = [self.loaded, self.menu[self.runs]], None
+            self.menu, self.loaded = [self.loaded, (now := self.menu[self.runs]), *(e for e in self.menu if e is self.pinned and e is not now)], None
         self.runs, self.home = at, at == 0
         self.v.now = self.menu[at][0]
 
-    def until_login(self, choose_at=None, **kw):
-        self.restart(0 if self.wrong == "the menu is not used" else 1)
-        return ["second entry chosen", "login"]
+    def until_login(self, choose_at=None, down=1, **kw):
+        self.restart(0 if self.wrong == "the menu is not used" else min(down, len(self.menu) + bool(self.loaded) - 1))
+        if self.wrong == "the third line goes first" and down == 2:
+            self.menu.insert(0, self.menu.pop())
+            self.runs, self.home = 0, True
+        return [("second", "third")[down - 1] + " entry chosen", "login"]
 
     def update(self):
         name, (first, *_), now = self.v.served, self.menu, self.menu[self.runs]
@@ -5163,8 +5167,14 @@ class PickedOnce:
             return 0, ""
         if "id -u lab-anna" in command:
             return 0, "\n".join(now[1])
+        if "ostree admin pin 1" in command:
+            self.pinned = self.menu[1]
+        if "rpm-ostree install" in command:
+            self.loaded = [*now]
         if "rpm -q --qf" in command:
             return 0, "cowsay"
+        if "btime" in command:
+            return 0, "0\n0\nnot by the timer\nit still waits" if self.wrong == "not made up for" else "0\n1\nnot by the timer\nnothing waits"
         if "touch -d '2 days ago'" in command and self.wrong != "the timer":
             self.update()
             self.ran = True
@@ -5187,6 +5197,18 @@ def test_the_case_of_the_older_version_once_sees_what_is_wrong(wrong, says, tmp_
     v = Dry(tmp_path)
     v.disks = PickedOnce(v, monkeypatch, wrong)
     ec.the_older_version_once_and_the_daily_update(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert bool(failed) == bool(says) and all(any(s in line for line in failed) for s in says), failed
+
+
+@pytest.mark.parametrize("wrong, says", [("", ()), ("the third line goes first", ("for this one start", "the update \"kernel\" is not loaded", "which had never run", "the network are there")),
+                                         ("every update", ("the update \"kernel\" is not loaded", "says why", "the network are there")), ("not made up for", ("is made up for",)), ("the menu is not used", ("for this one start",))])
+def test_the_case_of_the_third_line_sees_what_is_wrong(wrong, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = PickedOnce(v, monkeypatch, wrong)
+    ec.the_older_version_from_the_third_line(v)
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert bool(failed) == bool(says) and all(any(s in line for line in failed) for s in says), failed

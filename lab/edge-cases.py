@@ -341,9 +341,9 @@ class Vm:
         return (f"{came or 'neither login nor emergency shell'} after {time.time() - (begun or since):.0f} s" + ("" if begun else ", and no new start")
                 + (f", at start {len(starts)}" if len(starts) > 1 else "") + "; waited for: " + (", ".join(f"{d} {s} s" for d, s in waited.items()) or "no device"))
 
-    def until_login(self, most: int = 9, limit: float = 600, choose_at: int | None = None, up: bool = True) -> list[str]:
+    def until_login(self, most: int = 9, limit: float = 600, choose_at: int | None = None, up: bool = True, down: int = 1) -> list[str]:
         """From now on: each start that stops in the emergency shell is reset, as a person presses the reset button. Ends at the first start
-        that reaches the login, and with UP once that start is done. CHOOSE_AT: at the menu after so many stopped starts the second entry is chosen."""
+        that reaches the login, and with UP once that start is done. CHOOSE_AT: at the menu after so many stopped starts the second entry is chosen, or the one that is DOWN lines below the first."""
         log = (self.dir / "logs/serial.log").open(errors="replace")
         log.seek(0, 2)
         seen, text, chosen = [], "", False
@@ -352,9 +352,9 @@ class Vm:
             while hit is None and time.time() < end:
                 text += log.read()
                 if choose_at == len(seen) and not chosen and "GRUB" in text:
-                    self.type("\x1b[B\r")
+                    self.type("\x1b[B" * down + "\r")
                     chosen = True
-                    seen.append("second entry chosen")
+                    seen.append(("second", "third")[down - 1] + " entry chosen")
                 hit = next((w for w in (EMERGENCY, LOGIN) if w in text), None)
                 time.sleep(0.3)
             if hit is None:
@@ -3830,25 +3830,27 @@ def settings_are_changed(v: Edge) -> str:
     return mine
 
 
-def the_second_line_is_picked(v: Edge, name: str) -> None:
-    """In the boot menu, for one start."""
+def the_second_line_is_picked(v: Edge, name: str, line: int = 2) -> None:
+    """In the boot menu, for one start. Or the last of three lines."""
+    word = ("second", "third")[line - 2]
     v.console_from = v.console_length()
     v.ssh("sudo systemctl reboot --no-block", 30)
-    starts = v.until_login(choose_at=0)
-    v.r.check(starts == ["second entry chosen", "login"], f"the second line of the boot menu is picked ({starts})")
+    starts = v.until_login(choose_at=0, down=line - 1)
+    v.r.check(starts == [f"{word} entry chosen", "login"], f"the {word} line of the boot menu is picked ({starts})")
     lines = v.names().split(" | ")
-    v.r.check(len(lines) == 2 and lines[1] == "*" + name, f"it is \"{name}\", for this one start: {' | '.join(lines)}")
+    v.r.check(len(lines) == line and lines[-1] == "*" + name, f"it is \"{name}\", for this one start: {' | '.join(lines)}")
+
+
+def an_update_waits(v: Edge, name: str) -> None:
+    """The daily update while a version that was picked for one start runs."""
+    v.update(name, arrives=False, ends_well=True)
+    v.r.say("TGOS said: " + v.out("sudo journalctl -b -u uupd.service -t tgos-failed-updates -o cat --no-pager | tail -2 | cut -c1-900"))
+    trouble = json.loads(v.answer("/usr/libexec/tgos/tgos-failed-updates status --json")).get("trouble", "")
+    v.r.check(trouble.startswith("Updates wait for a restart") and "Restart the PC: after seven days" in trouble, f"the page Updates says why: {trouble!r}")
 
 
 def older_once(v: Edge, package: str = "") -> None:
     """The two cases below. With a PACKAGE the daily update goes through rpm-ostree."""
-    def waits(name: str) -> None:
-        """The daily update while a version that was picked for one start runs."""
-        v.update(name, arrives=False, ends_well=True)
-        v.r.say("TGOS said: " + v.out("sudo journalctl -b -u uupd.service -t tgos-failed-updates -o cat --no-pager | tail -2 | cut -c1-900"))
-        trouble = json.loads(v.answer("/usr/libexec/tgos/tgos-failed-updates status --json")).get("trouble", "")
-        v.r.check(trouble.startswith("Updates wait for a restart") and "Restart the PC: after seven days" in trouble, f"the page Updates says why: {trouble!r}")
-
     def still(what: str) -> None:
         now = a_persons_settings(v)
         v.r.check(now == mine, f"{what}: the password, the account and the network are there: {now.split()}")
@@ -3866,13 +3868,13 @@ def older_once(v: Edge, package: str = "") -> None:
     the_second_line_is_picked(v, "older")
     now = a_persons_settings(v)
     v.r.check(now == before, f"the older version has none of them: {now.split()}")
-    waits("good")
+    an_update_waits(v, "good")
     v.restart()
     v.runs("good", "the next start")
     still("after the daily update found nothing newer")
 
     the_second_line_is_picked(v, "older")
-    waits("kernel")
+    an_update_waits(v, "kernel")
     v.restart()
     v.runs("good", "the next start, with a newer version out")
     still("after a daily update that had to wait")
@@ -3886,7 +3888,7 @@ def older_once(v: Edge, package: str = "") -> None:
         return
 
     the_second_line_is_picked(v, "good")
-    waits("clash")
+    an_update_waits(v, "clash")
     v.r.say(v.out("printf 'y\\ny\\n' | sudo timeout 300 ujust tgos-updates back 2>&1 | tail -4"))
     v.update("clash", ends_well=True)
     v.restart()
@@ -3907,6 +3909,46 @@ def the_older_version_once_and_the_daily_update(v: Edge):
 def the_older_version_once_with_an_added_package(v: Edge):
     """The same on a PC with a package that a person added, until the update that brings the settings along: there `rpm-ostree` loads the updates, and each version in the boot menu is one that this PC put together."""
     older_once(v, "cowsay")
+
+
+@case("12.9 KI-490 D-430", 60)
+def the_older_version_from_the_third_line(v: Edge):
+    """Three lines in the boot menu, because the older version is pinned. A person changes the settings in the newer version and adds a package there, and at the restart that this needs the older version is picked,
+    the third line: the first one, with the package, has never run. The daily update runs in the older version. Then the same with an update that was loaded in the newer version. Each time the next start is
+    the first line, with all the settings. At last the daily timer is on: the update that had to wait is started there by itself, though the timer's one run of this day is over."""
+    def still(what: str) -> None:
+        now = a_persons_settings(v)
+        v.r.check(now == mine, f"{what}: the password, the account and the network are there: {now.split()}")
+        v.r.check((there := v.answer("rpm -q --qf '%{NAME}' cowsay")) == "cowsay", f"and the package: {there}")
+
+    v.update("good")
+    v.restart()
+    v.runs("good", "the newer version")
+    v.r.say(v.answer("sudo ostree admin pin 1"))
+    mine = settings_are_changed(v)
+    v.r.say(v.answer("sudo rpm-ostree install cowsay 2>&1 | tail -3", 1800))
+    the_second_line_is_picked(v, "older", 3)
+    an_update_waits(v, "kernel")
+    v.restart()
+    v.runs("good", "the first line, which had never run")
+    still("after the start of the third line")
+    v.verdict()
+
+    v.update("kernel")
+    v.out(f"sudo touch {STAMP}; sudo systemctl enable --now uupd.timer")
+    the_second_line_is_picked(v, "older", 3)
+    an_update_waits(v, "kernel")
+    v.restart()
+    v.runs("kernel", "the update that was loaded before the third line was picked")
+    still("after that update")
+    ran = v.answer("for i in $(seq 180); do sudo journalctl -b -u uupd.service -o cat --no-pager | grep -q 'Finished uupd.service' && break; sleep 5; done; systemctl show -P ExecMainStatus uupd.service; "
+                   "sudo journalctl -b -u uupd.service -o cat --no-pager | grep -c 'Finished uupd.service'; "
+                   "[ $(date -d \"$(systemctl show -P LastTriggerUSec uupd.timer)\" +%s) -lt $(awk '/^btime/ {print $2}' /proc/stat) ] && echo not by the timer || echo by the timer; "
+                   "sudo test -e /var/lib/tgos/update-waits.json && echo it still waits || echo nothing waits", 1000)
+    v.r.check(ran.split("\n") == ["0", "1", "not by the timer", "nothing waits"], f"the update that had to wait is made up for: {', '.join(ran.split(chr(10)))}")
+    v.restart()
+    v.runs("kernel", "the start after it")
+    still("at the end")
 
 
 @case("KI-490", 30)

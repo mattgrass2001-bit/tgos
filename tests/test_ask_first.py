@@ -18,13 +18,18 @@ from test_failed_updates import BACK, BAD, DROPINS, FILES, GOOD, NEXT, PC, REF, 
 OLD, NEW, NEWER = v("0.1.9"), v("0.1.10"), v("0.1.11")
 UNWANTED = 77
 ASKED = ["skopeo", "inspect", "--no-tags", "docker://" + REF.split("docker://")[1]]
+WORKED = json.dumps({"level": "INFO", "msg": "x", "module": "system", "exit_code": 0}) + "\n"
 PROGRAMS = {t: FILES / f"usr/libexec/tgos/tgos-ask-first-{t}" for t in ("bootc", "rpm-ostree")}
 CLEANUP = ["rpm-ostree", "cleanup", "--pending"]
 
 
 class Net(PC):
-    """A PC whose registry answers: `names` is what the address names now, as (digest, version)."""
+    """A PC whose registry answers: `names` is what the address names now, as (digest, version). Its updates work."""
     names, labels, broken, loads = (BAD, OLD), None, None, None
+
+    def __init__(self, *args, **more):
+        super().__init__(*args, **more)
+        self.uupd = WORKED
 
     def run(self, cmd, timeout=120):
         if cmd[0] != "skopeo":
@@ -446,28 +451,91 @@ def test_the_note_of_an_update_that_a_shutdown_ends_stays_with_a_list_too(fu, mo
     pc = on(fu, Net([dep(NEW, BAD, booted=True), dep(OLD, GOOD)]))
     fu.save([{"digest": "sha256:" + "9" * 64, "version": OLD, "failed_at": "2026-12-20T10:00:00Z"}])
     assert fu.main(["x", "before", "uupd"]) == 0
-    pc.state = "stopping"
+    pc.state, pc.uupd = "stopping", ""
+    monkeypatch.setenv("EXIT_STATUS", "TERM")
     assert fu.main(["x", "after", "uupd"]) == 0 and fu.waits_file().exists()
-    pc.state = "running"
+    pc.state, pc.uupd = "running", WORKED
+    monkeypatch.delenv("EXIT_STATUS")
     assert fu.main(["x", "before", "uupd"]) == 0 and fu.main(["x", "after", "uupd"]) == 0 and not fu.waits_file().exists()
 
 
-@pytest.mark.parametrize("ends", [True, False], ids=["ran to its end", "ended by a shutdown"])
-def test_an_update_where_nothing_waits_begins_the_week_anew(desk, monkeypatch, ends):
-    """0.1.10 is used again, also without a connection: its settings are the ones in use, and the next time that 0.1.9 is picked is a new one. A start that is left at once is no use."""
+OFFLINE = json.dumps({"level": "ERROR", "msg": "Hardware checks failed", "error": "network is not online"}) + "\n"
+
+
+@pytest.mark.parametrize("how", ["worked", "ended by a shutdown", "no network"])
+def test_an_update_that_worked_where_nothing_waits_begins_the_week_anew(desk, monkeypatch, how):
+    """0.1.10 is used again: its settings are the ones in use, and the next time that 0.1.9 is picked is a new one. A start that is left at once is no use."""
     clock = [1766000000.0]
     monkeypatch.setattr(desk.time, "time", lambda: clock[0])
     pc = picked(desk, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
     for _ in range(6):
         assert not day(desk, pc)
         clock[0] += 86400
-    on(desk, Net([dep(NEW, BAD, booted=True), dep(OLD, GOOD)]))
+    pc = on(desk, Net([dep(NEW, BAD, booted=True), dep(OLD, GOOD)]))
     assert desk.main(["x", "record"]) == 0 and desk.main(["x", "before", "uupd"]) == 0
-    monkeypatch.setattr(desk, "stopping", lambda: not ends)
+    pc.uupd, pc.state = {"worked": WORKED, "no network": OFFLINE}.get(how, ""), "stopping" if "shutdown" in how else "running"
+    monkeypatch.setenv("EXIT_STATUS", "TERM" if "shutdown" in how else "0")
+    monkeypatch.setenv("SERVICE_RESULT", "exit-code" if how == "no network" else "success")
     assert desk.main(["x", "after", "uupd"]) == 0
-    monkeypatch.setattr(desk, "stopping", lambda: False)
+    monkeypatch.setenv("EXIT_STATUS", "0")
     pc = picked(desk, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
-    assert not day(desk, pc) and desk.waits_note()["days"] == (1 if ends else 7)
+    assert not day(desk, pc) and desk.waits_note()["days"] == (1 if how == "worked" else 7)
+
+
+def test_a_newer_version_without_a_network_does_not_keep_updates_away(desk, monkeypatch):
+    """Its Wi-Fi does not work. It starts by itself each day, its own update finds no network, and the older version is picked for the rest of the day."""
+    clock = [1766000000.0]
+    monkeypatch.setattr(desk.time, "time", lambda: clock[0])
+    for n in range(1, 20):
+        pc = on(desk, Net([dep(NEW, BAD, booted=True), dep(OLD, GOOD)]))
+        pc.uupd = OFFLINE
+        assert desk.main(["x", "record"]) == 0 and desk.main(["x", "before", "uupd"]) == 0 and desk.main(["x", "after", "uupd"]) == 0
+        if day(desk, picked(desk, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))):
+            break
+        clock[0] += 86400
+    assert n == 8
+
+
+# --- three versions in the boot menu, which `tgos-keep-version` and a pinned version make -----------------------------------------------------------------------------
+@pytest.mark.parametrize("tool", PROGRAMS)
+@pytest.mark.parametrize("never_ran", [(NEXT, NEWER), (BAD, NEW)], ids=["an update", "a package more"])
+def test_the_settings_are_in_the_second_line(desk, tool, never_ran):
+    """0.1.10 is in use. An update was written, or a package was added there; at that restart 0.1.9, the third line, is picked. The first line got its settings from 0.1.10 and has not run."""
+    on(desk, Net([dep(NEW, BAD, booted=True), dep(OLD, GOOD)]))
+    assert desk.main(["x", "record"]) == 0
+    pc = on(desk, Net([dep(never_ran[1], never_ran[0]) | {"serial": 1, "checksum": "f" * 64}, dep(NEW, BAD), dep(OLD, GOOD, booted=True)]))
+    pc.names = ("sha256:" + "7" * 64, NEWER)
+    assert desk.main(["x", "record"]) == 0 and desk.ran_before() == BAD
+    assert not day(desk, pc, tool=tool) and lies_there(pc, never_ran[0]) and len(pc.deps) == 3
+    pc.deps = [d | {"booted": n == 0} for n, d in enumerate(pc.deps)]                       # the restart
+    assert desk.main(["x", "record"]) == 0 and desk.ran_before() == never_ran[0]
+    assert day(desk, pc, tool=tool) and not desk.waits_file().exists()
+
+
+def test_a_version_that_is_gone_holds_nothing_up(desk):
+    on(desk, Net([dep(NEWER, NEXT, booted=True), dep(OLD, GOOD)]))
+    assert desk.main(["x", "record"]) == 0
+    pc = on(desk, Net([dep(NEW, BAD), dep(OLD, GOOD, booted=True)]))                        # what ran last was removed by hand
+    pc.names = ("sha256:" + "7" * 64, NEWER)
+    assert day(desk, pc)
+
+
+# --- the one update of a day is spent where it had to wait -------------------------------------------------------------------------------------------------------------
+@pytest.mark.parametrize("on_", [True, False], ids=["automatic updates", "switched off"])
+def test_the_version_with_the_settings_gets_the_days_update_after_all(desk, monkeypatch, on_):
+    """0.1.9 is looked at for some minutes each morning, and uupd.timer has one update a day for both. 0.1.10 runs for the rest of the day."""
+    monkeypatch.setattr(desk, "comes_by_itself", lambda: on_)
+    start = ["systemctl", "--no-block", "start", "uupd.service"]
+    pc = picked(desk, (NEW, BAD), (OLD, GOOD), (BAD, NEW))
+    real, began = pc.run, []
+    pc.run = lambda cmd, timeout=120: (began.append(cmd), "")[1] if cmd[0] == "systemctl" else real(cmd, timeout)
+    on(desk, pc)
+    assert desk.main(["x", "record"]) == 0 and began == [] and not day(desk, pc)
+    assert desk.main(["x", "record"]) == 0 and began == []                                  # still the picked one
+    pc.deps = [dep(NEW, BAD, booted=True), dep(OLD, GOOD)]
+    assert desk.main(["x", "record"]) == 0 and began == ([start] if on_ else [])
+    assert day(desk, pc) and not desk.waits_file().exists()
+    assert desk.main(["x", "record"]) == 0 and began == ([start] if on_ else [])            # once
 
 
 @pytest.mark.parametrize("missed", [2, 6])

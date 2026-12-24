@@ -7,9 +7,9 @@ What stands in for the other programs follows their sources, which are kept in e
   grub()        v0.16.7-08_greenboot.cfg; saves_success=False is the fragment of 0.16.4 and 0.16.5 as bootupd glues it, which saves no
                 boot_success (that directory's README.md, fact 2)
   check()       v0.16.7-main.rs, health_check
-  rollback()    `bootc rollback`: a swap of the first two entries (fact 6)
+  rollback()    `bootc rollback`: the running version first, or the second one if it is that already (fact 6): with two, a swap
   rest          ExecStopPost= of greenboot's unit (20-tgos-unfinalized.conf), after a check that failed for good
-  shut_down()   v0.16.7-main.rs, SetRollbackTrigger; ostree's finalization keeps the loaded and the running deployment
+  shut_down()   v0.16.7-main.rs, SetRollbackTrigger; ostree's finalization keeps the loaded, the running and the pinned deployments
 
 UNIT: no kernel, no GRUB and no greenboot run here.
 """
@@ -87,8 +87,9 @@ class PC:
     The state that survives a restart is `state()`: the boot menu, GRUB's environment, TGOS's list, and whether the last start's journal
     says "Rollback successful" ("earlier": the one of the last start that greenboot ran in says it, and the power went in the starts since)."""
 
-    def __init__(self, kinds, menu, env=(), listed=(), rolled_back=False, saves_success=True):
-        self.kinds, self.saves_success = dict(kinds), saves_success
+    def __init__(self, kinds, menu, env=(), listed=(), rolled_back=False, saves_success=True, pins=(), notes=None):
+        """pins: versions that no update takes out of the boot menu (`ostree admin pin`). notes: a directory for what the program notes of the starts, if that counts."""
+        self.kinds, self.saves_success, self.pins = dict(kinds), saves_success, pins
         self.menu, self.env = list(menu), dict(env)
         self.listed, self.rolled_back = [dict(e) for e in listed], rolled_back
         self.names_updates = True                           # greenboot can ask rpm-ostree at a shutdown (not with layered packages: KI-186)
@@ -106,9 +107,12 @@ class PC:
         fu.load = lambda quiet=False: [dict(e) for e in self.listed]
         fu.save = self.save_list
         fu.tell = lambda kind, left, now, why="", lost="", late=None: self.told.append(kind)
-        fu.ran_before, fu.tries = lambda: "", lambda: {}        # this machine's own /var/lib/tgos is not read
         fu.unchecked_file = lambda: Mark()
-        fu.updated_from = lambda deps, now: None                # the notice after an update (E-311) writes nothing that a start reads
+        if notes is None:                                       # this machine's own /var/lib/tgos is not read
+            fu.ran_before, fu.tries = lambda: "", lambda: {}
+            fu.updated_from = lambda deps, now: None            # the notice after an update (E-311) writes nothing that a start reads
+        else:
+            fu.STATE = notes / "failed-updates.json"
         self.logged, self.told = [], []
 
     def off(self):
@@ -202,7 +206,7 @@ class PC:
         if len(self.menu) < 2 or self.rollback_fails:
             raise subprocess.CalledProcessError(1, ["bootc", "rollback"])
         self.write()
-        self.menu[0], self.menu[1] = self.menu[1], self.menu[0]
+        self.menu.insert(0, self.menu.pop(self.menu.index(self.booted) or 1))
 
     def grub(self):
         entry = 0
@@ -323,12 +327,12 @@ class PC:
         self.tgos("arm-next")
         if load is not None and written and not locked:
             self.write()
-            self.menu = [load, self.booted]
+            self.menu = [load, self.booted, *(v for v in self.menu if v in self.pins and v not in (load, self.booted))]
         self.staged, self.fu.STAGED.there, self.fu.LOCKED.there, self.stops = None, False, False, False
 
 
 def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failing_writes=True, window=False, rollback_fails=False, names_updates=True,
-         back=False, by_hand=True, bootc_silent=False):
+         back=False, by_hand=True, bootc_silent=False, pins=()):
     """Every state that a PC can be left in, from a first healthy start on, and from each of them whether it finds back by itself.
 
     What can happen: a start, by itself or with the other version chosen in the boot menu, whole or with the power gone before any one of
@@ -338,13 +342,14 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
     cuts: how many starts in a row may be cut off, or spent by hand on a version that does not work, before one passes the check. Four of
     them end a count, whatever version runs (D-112, D-135).
     back: a person goes back to the older version in any healthy session (`ujust tgos-updates back`).
-    by_hand: a person also chooses the other version in the boot menu.
+    by_hand: a person also chooses another version in the boot menu.
+    pins: versions that stay in the boot menu below the two that an update leaves there.
     window: also cut the power between greenboot's passing check, which clears the count, and `arm-next`, which starts it again.
 
     Returns (states, bad, worst): bad has (the way there, the state, what the next starts did) for each state from which the PC does not
     reach a healthy version without a person; worst is the largest number of starts that any other state needed. With no healthy version in
     the boot menu, the PC must come to rest in a version that can be used (one that "stays"), always the same one."""
-    pc = PC(kinds, menu, saves_success=saves_success)
+    pc = PC(kinds, menu, saves_success=saves_success, pins=pins)
     while pc.start() not in ("healthy", "stays"):
         pass
     pc.rollback_fails, pc.names_updates, pc.bootc_silent = rollback_fails, names_updates, bootc_silent
@@ -404,8 +409,8 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
                 came_from[s2] = (s, step)
                 queue.append(s2)
 
-        for choice in (None, 1) if by_hand and len(s[0][0]) > 1 else (None,):
-            how = "start" if choice is None else "start, the other version chosen in the menu"
+        for choice in (None, *range(1, len(s[0][0]) if by_hand else 1)):
+            how = ("start", "start, the other version chosen in the menu", "start, the third version chosen in the menu")[choice or 0]
             for n in itertools.count():
                 restore(s, n)
                 try:

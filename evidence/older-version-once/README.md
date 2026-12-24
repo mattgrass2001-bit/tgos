@@ -16,6 +16,7 @@ were gone. TGOS said nothing about it. With a version that is newer still, that 
 | 0.1.10, as published | `+good`, `good`, `*older` | the first password, no account, no network | [with-0.1.10](with-0.1.10.txt): 10 of 32 checks failed |
 | the developer build of the same day, before the repair | `+good`, `good`, `*older` | the same | [with-the-developer-build](with-the-developer-build.txt): 10 of 32 checks failed |
 | that build with the repair | `good`, `*older`: nothing was loaded | the changed password, the account and the network | [with-the-repair](with-the-repair.txt): 36 of 36 checks passed |
+| the same, on a PC with an added package | the same | the same | [with-the-repair-and-a-package](with-the-repair-and-a-package.txt): @N of @N checks passed |
 
 In the outputs `older`, `good`, `kernel` and `clash` are four versions, from the oldest to the newest. In brackets is what the PC has: the new account's number or `no account`, `network` or `no network`, and the first twelve characters of a checksum of
 the password's hash.
@@ -30,6 +31,12 @@ the repair shows the rest of the way too:
 1. After the restart the newer version has its settings, and its own daily update brings the next version with them.
 2. Picked once more, with a newer version out: the update waits again, and nothing is lost.
 3. A person who wants to stay with the older version says so with `ujust tgos-updates back`: the next daily update comes at once.
+
+With an added package the daily update goes through `rpm-ostree` instead of `bootc`. There the same program answers the question, and the run with a package showed the first two steps. In its first try 26 checks passed and one failed, by a mistake of the case: it asked
+for the security check in the lab's version `kernel`, whose start files are no release's (K-10). The case asks in `good` now.
+
+Four cases beside it passed with the repair too ([output](neighbors-with-the-repair.txt)): an older version that the update server offers, an older version that is picked while the way back is pending, an update that is taken back and comes again, and one version that is
+installed twice.
 
 The rules around it are shown one by one with stand-ins (UNIT, `tests/test_ask_first.py`): the seven days after which updates go on, a version or a kernel parameter that never ran, notes that are damaged or cannot be written, a clock that went
 back, and the second look after the update, for when the question had no answer. 69 of the 194 tests there fail with the program of before.
@@ -51,6 +58,6 @@ The lab's PC has the timer switched off, so the run switched it on in both versi
 - **A real PC.** The boot menu, the versions and the settings are the real ones of the image; the disk, the firmware and the TPM are QEMU's.
 - **A real week.** That updates go on after seven days is shown with a clock that was put forward (UNIT).
 - **An update of TGOS's own.** The versions are copies of the tested image with another number, signed with a key of the lab.
-- **A PC with added packages in the VM.** There the daily update goes through `rpm-ostree`. The question is the same program for both, and is shown for both in the unit tests only.
+- **`ujust tgos-updates back` in the older version on a PC with added packages,** as the end of that case.
 - **The older version that has no repair, beside one that has it.** 0.1.10 does not wait, also beside version 0.9.
 - **0.1.9 as the older version, a whole evening in the older version, and automatic updates that were switched off in the newer one,** for the guide's steps. They were read in the code.
