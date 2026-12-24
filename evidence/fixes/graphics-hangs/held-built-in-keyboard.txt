@@ -1,0 +1,506 @@
+keys-held-for-longer: cases 12.2, D-290. VIRTUAL. 2026-12-24 00:45:48Z, seed 1798073099, 42606862799db8e95e5ad90fa2af9c6ade5090db, as installed
+the PC runs sha256:6b17215b725c934dcec8d129fb6f31cd203e3cb3977993e5bda90a5d8fdf715d: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-gd4db2a8 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
+reboot-force
++++ ok: let go after 5.6 s: in order, 54 s until the PC was up again:
+[    7.741624] tgos systemd-journald[240]: Journal stopped
+[   11.445719] tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-crash-shutdown comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? te
+[   11.203943] tgos-lab systemd[1]: Starting tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut...
+[   11.446947] tgos-lab systemd[1]: Finished tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut.
+[   22.605286] tgos-lab systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[   23.425209] tgos-lab greenboot[1541]: none
+[   23.841200] tgos-lab systemd[1]: Started session-1.scope - Session 1 of User tgos.
+[   24.247370] tgos-lab greenboot[1526]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[   24.247370] tgos-lab greenboot[1526]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[   24.312237] tgos-lab rpm-ostree[1426]: client(id:cli dbus:1.48 unit:greenboot-healthcheck.service uid:0) added; new total=1
+[   24.321501] tgos-lab rpm-ostree[1426]: client(id:cli dbus:1.48 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+[   24.332251] tgos-lab greenboot[1526]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[   24.332251] tgos-lab greenboot[1526]:  INFO  greenboot::greenboot > Device:        /dev/watchdog0
+[   24.332251] tgos-lab greenboot[1526]: Identity:      iTCO_wdt [version 2]
+[   24.332251] tgos-lab greenboot[1526]: Timeout:       30 seconds
+[   24.332251] tgos-lab greenboot[1526]: Timeleft:       0 seconds
+[   24.332251] tgos-lab greenboot[1526]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+[   24.332251] tgos-lab greenboot[1526]: KEEPALIVEPING  Keep alive ping reply          0           0
+[   24.332251] tgos-lab greenboot[1526]: MAGICCLOSE     Supports magic close char      0           0
+[   24.332251] tgos-lab greenboot[1526]: SETTIMEOUT     Set timeout (in seconds)       0           0
+[   24.332496] tgos-lab greenboot[1526]:  INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+[   24.332496] tgos-lab greenboot[1526]:  INFO  greenboot            > greenboot health-check passed.
+[   24.332591] tgos-lab greenboot[1526]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   24.467238] tgos-lab rpm-ostree[1426]: client(id:cli dbus:1.49 unit:greenboot-healthcheck.service uid:0) added; new total=1
+[   24.474652] tgos-lab rpm-ostree[1426]: client(id:cli dbus:1.49 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+[   24.877561] tgos-lab systemd[1]: Started session-3.scope - Session 3 of User tgos.
+[   24.881828] tgos-lab greenboot[1526]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   24.881828] tgos-lab greenboot[1526]:  INFO  greenboot            > Initial /boot mount state: ro
+[   24.881828] tgos-lab greenboot[1526]:  INFO  greenboot            > Remounting /boot as rw for operation
+[   24.963969] tgos-lab systemd[1]: session-3.scope: Deactivated successfully.
+[   25.176422] tgos-lab systemd[1]: Started session-4.scope - Session 4 of User tgos.
+[   25.242796] tgos-lab systemd[1]: session-4.scope: Deactivated successfully.
+[   25.452600] tgos-lab systemd[1]: Started session-5.scope - Session 5 of User tgos.
+[   25.715648] tgos-lab systemd[1]: Started session-c1.scope - Session c1 of User root.
+[   26.043317] tgos-lab greenboot[1526]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+[   26.519295] tgos-lab greenboot[1526]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+[   26.519295] tgos-lab greenboot[1526]:  INFO  greenboot            > Restoring /boot mount to ro
+[   27.025018] tgos-lab systemd[1]: Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[   27.024719] tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=greenboot-healthcheck comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? 
+[   27.026257] tgos-lab systemd[1]: Reached target greenboot-success.target - GreenBoot Healthcheck Success Target.
+[   27.809289] tgos-lab systemd[1]: session-5.scope: Deactivated successfully.
+[   28.072494] tgos-lab systemd[1]: Started session-6.scope - Session 6 of User tgos.
+[   28.332582] tgos-lab systemd[1]: session-6.scope: Deactivated successfully.
+[   28.468452] tgos-lab systemd[1]: session-c1.scope: Deactivated successfully.
+[   53.424270] tgos-lab systemd[1]: Started session-7.scope - Session 7 of User tgos.
+[   53.832193] tgos-lab systemd[1]: session-7.scope: Deactivated successfully.
+[   53.988346] tgos-lab systemd[1]: Started session-8.scope - Session 8 of User tgos.
+[   54.016178] tgos-lab systemd[1]: session-8.scope: Deactivated successfully.
+[   59.482689] tgos-lab systemd[1]: Stopping session-1.scope - Session 1 of User tgos...
+[   59.577075] tgos-lab systemd[1]: Stopping tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut...
+[   60.023566] tgos-lab systemd[1]: tgos-crash-shutdown.service: Deactivated successfully.
+[   60.023851] tgos-lab systemd[1]: Stopped tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut.
+[   60.022719] tgos-lab audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-crash-shutdown comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? ter
+[   60.030441] tgos-lab systemd[1]: session-1.scope: Deactivated successfully.
+[   60.030862] tgos-lab systemd[1]: Stopped session-1.scope - Session 1 of User tgos.
+[   60.084668] tgos-lab systemd[1]: Stopped target greenboot-success.target - GreenBoot Healthcheck Success Target.
+[   60.095837] tgos-lab systemd[1]: Stopping greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[   60.795390] tgos-lab systemd[1]: greenboot-healthcheck.service: Deactivated successfully.
+[   60.795843] tgos-lab systemd[1]: Stopped greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[   60.795720] tgos-lab audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=greenboot-healthcheck comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? t
+[   60.926677] tgos-lab systemd[1538]: Reached target shutdown.target - Shutdown.
+[   62.197281] tgos-lab systemd[1]: Reached target shutdown.target - System Shutdown.
+[   62.197570] tgos-lab systemd[1]: Reached target final.target - Late Shutdown Services.
+[   62.198722] tgos-lab systemd[1]: Reached target reboot.target - System Reboot.
+[   62.438619] tgos-lab systemd-journald[755]: Journal stopped
+end
+[   62.204720] tgos-lab audit: BPF prog-id=130 op=UNLOAD
+[   62.205719] tgos-lab audit: BPF prog-id=133 op=UNLOAD
+[   62.205720] tgos-lab audit: BPF prog-id=132 op=UNLOAD
+[   62.206720] tgos-lab audit: BPF prog-id=139 op=UNLOAD
+[   62.206719] tgos-lab audit: BPF prog-id=138 op=UNLOAD
+[   62.207719] tgos-lab audit: BPF prog-id=141 op=UNLOAD
+[   62.207720] tgos-lab audit: BPF prog-id=140 op=UNLOAD
+[   62.207719] tgos-lab audit: BPF prog-id=155 op=UNLOAD
+[   62.207719] tgos-lab audit: BPF prog-id=154 op=UNLOAD
+[   62.209720] tgos-lab audit: BPF prog-id=143 op=UNLOAD
+[   62.209719] tgos-lab audit: BPF prog-id=142 op=UNLOAD
+[   62.210720] tgos-lab audit: BPF prog-id=144 op=UNLOAD
+[   62.210720] tgos-lab audit: BPF prog-id=146 op=UNLOAD
+[   62.210720] tgos-lab audit: BPF prog-id=145 op=UNLOAD
+[   62.216719] tgos-lab audit: BPF prog-id=76 op=UNLOAD
+[   62.249720] tgos-lab audit: BPF prog-id=69 op=UNLOAD
+[   62.252386] tgos-lab systemd[1]: Using hardware watchdog /dev/watchdog0: 'iTCO_wdt', version 2.
+[   62.252518] tgos-lab systemd[1]: Watchdog running with a hardware timeout of 10min.
+[   62.255295] tgos-lab kernel: watchdog: watchdog0: watchdog did not stop!
+[   62.264087] tgos-lab systemd-shutdown[1]: Using hardware watchdog /dev/watchdog0: 'iTCO_wdt', version 2.
+[   62.346361] tgos-lab systemd-shutdown[1]: Watchdog running with a hardware timeout of 10min.
+[   62.346496] tgos-lab systemd-shutdown[1]: Syncing filesystems and block devices.
+[   62.438318] tgos-lab systemd-shutdown[1]: Sending SIGTERM to remaining processes...
+[   62.438403] tgos-lab systemd-journald[755]: Received SIGTERM from PID 1 (systemd-shutdow).
+[   62.438619] tgos-lab systemd-journald[755]: Journal stopped
++++ ok: let go after 5.6 s: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 200464 bytes free in the firmware)
++++ ok: let go after 5.6 s: TGOS does not call it a crash
++++ ok: the desktop is open
+reboot-force
++++ ok: held for 7 s: in order, 56 s until the PC was up again:
+[    7.922759] tgos systemd-journald[235]: Journal stopped
+[   12.110425] tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-crash-shutdown comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? te
+[   11.605153] tgos-lab systemd[1]: Starting tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut...
+[   12.111203] tgos-lab systemd[1]: Finished tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut.
+[   23.156821] tgos-lab systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[   24.026474] tgos-lab greenboot[1556]: none
+[   24.371926] tgos-lab systemd[1]: Started session-1.scope - Session 1 of User tgos.
+[   24.773745] tgos-lab greenboot[1551]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[   24.773745] tgos-lab greenboot[1551]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[   24.822728] tgos-lab rpm-ostree[1430]: client(id:cli dbus:1.49 unit:greenboot-healthcheck.service uid:0) added; new total=1
+[   24.835239] tgos-lab rpm-ostree[1430]: client(id:cli dbus:1.49 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+[   24.858305] tgos-lab greenboot[1551]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[   24.858305] tgos-lab greenboot[1551]:  INFO  greenboot::greenboot > Device:        /dev/watchdog0
+[   24.858305] tgos-lab greenboot[1551]: Identity:      iTCO_wdt [version 2]
+[   24.858305] tgos-lab greenboot[1551]: Timeout:       30 seconds
+[   24.858305] tgos-lab greenboot[1551]: Timeleft:       0 seconds
+[   24.858305] tgos-lab greenboot[1551]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+[   24.858305] tgos-lab greenboot[1551]: KEEPALIVEPING  Keep alive ping reply          0           0
+[   24.858305] tgos-lab greenboot[1551]: MAGICCLOSE     Supports magic close char      0           0
+[   24.858305] tgos-lab greenboot[1551]: SETTIMEOUT     Set timeout (in seconds)       0           0
+[   24.858648] tgos-lab greenboot[1551]:  INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+[   24.858747] tgos-lab greenboot[1551]:  INFO  greenboot            > greenboot health-check passed.
+[   24.858938] tgos-lab greenboot[1551]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   24.987340] tgos-lab rpm-ostree[1430]: client(id:cli dbus:1.50 unit:greenboot-healthcheck.service uid:0) added; new total=1
+[   24.998148] tgos-lab rpm-ostree[1430]: client(id:cli dbus:1.50 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+[   25.099638] tgos-lab systemd[1]: Started session-3.scope - Session 3 of User tgos.
+[   25.178855] tgos-lab systemd[1]: session-3.scope: Deactivated successfully.
+[   25.389305] tgos-lab systemd[1]: Started session-4.scope - Session 4 of User tgos.
+[   25.451293] tgos-lab systemd[1]: session-4.scope: Deactivated successfully.
+[   25.595478] tgos-lab systemd[1]: Started session-5.scope - Session 5 of User tgos.
+[   25.918282] tgos-lab greenboot[1551]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   25.919369] tgos-lab greenboot[1551]:  INFO  greenboot            > Initial /boot mount state: ro
+[   25.919369] tgos-lab greenboot[1551]:  INFO  greenboot            > Remounting /boot as rw for operation
+[   26.474404] tgos-lab greenboot[1551]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+[   26.763206] tgos-lab greenboot[1551]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+[   26.763206] tgos-lab greenboot[1551]:  INFO  greenboot            > Restoring /boot mount to ro
+[   27.104260] tgos-lab systemd[1]: Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[   27.103425] tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=greenboot-healthcheck comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? 
+[   27.105884] tgos-lab systemd[1]: Reached target greenboot-success.target - GreenBoot Healthcheck Success Target.
+[   27.923653] tgos-lab systemd[1]: session-5.scope: Deactivated successfully.
+[   28.268610] tgos-lab systemd[1]: Started session-6.scope - Session 6 of User tgos.
+[   29.001134] tgos-lab systemd[1]: session-6.scope: Deactivated successfully.
+[   29.158522] tgos-lab systemd[1]: Started session-7.scope - Session 7 of User tgos.
+[   29.486102] tgos-lab systemd[1]: session-7.scope: Deactivated successfully.
+[   29.688640] tgos-lab systemd[1]: Started session-8.scope - Session 8 of User tgos.
+[   29.946004] tgos-lab systemd[1]: session-8.scope: Deactivated successfully.
+[   30.189620] tgos-lab systemd[1]: Started session-9.scope - Session 9 of User tgos.
+[   30.345145] tgos-lab systemd[1]: session-9.scope: Deactivated successfully.
+[   56.175335] tgos-lab systemd[1]: Started session-10.scope - Session 10 of User tgos.
+[   56.587517] tgos-lab systemd[1]: session-10.scope: Deactivated successfully.
+[   56.712339] tgos-lab systemd[1]: Started session-11.scope - Session 11 of User tgos.
+[   56.743809] tgos-lab systemd[1]: session-11.scope: Deactivated successfully.
+[   62.031553] tgos-lab systemd[1]: Stopping session-1.scope - Session 1 of User tgos...
+[   62.142424] tgos-lab systemd[1]: Stopping tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut...
+[   62.581478] tgos-lab systemd[1]: tgos-crash-shutdown.service: Deactivated successfully.
+[   62.581825] tgos-lab systemd[1]: Stopped tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut.
+[   62.581425] tgos-lab audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-crash-shutdown comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? ter
+[   62.590442] tgos-lab systemd[1]: session-1.scope: Deactivated successfully.
+[   62.590892] tgos-lab systemd[1]: Stopped session-1.scope - Session 1 of User tgos.
+[   62.655900] tgos-lab systemd[1]: Stopped target greenboot-success.target - GreenBoot Healthcheck Success Target.
+[   62.676903] tgos-lab systemd[1]: Stopping greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[   63.357846] tgos-lab systemd[1]: greenboot-healthcheck.service: Deactivated successfully.
+[   63.358395] tgos-lab systemd[1]: Stopped greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[   63.357425] tgos-lab audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=greenboot-healthcheck comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? t
+[   65.319714] tgos-lab systemd[1540]: Reached target shutdown.target - Shutdown.
+[   66.627358] tgos-lab systemd[1]: Reached target shutdown.target - System Shutdown.
+[   66.628271] tgos-lab systemd[1]: Reached target final.target - Late Shutdown Services.
+[   66.629335] tgos-lab systemd[1]: Reached target reboot.target - System Reboot.
+[   66.889339] tgos-lab systemd-journald[758]: Journal stopped
+end
+[   66.634425] tgos-lab audit: BPF prog-id=131 op=UNLOAD
+[   66.634425] tgos-lab audit: BPF prog-id=130 op=UNLOAD
+[   66.636425] tgos-lab audit: BPF prog-id=132 op=UNLOAD
+[   66.636425] tgos-lab audit: BPF prog-id=134 op=UNLOAD
+[   66.636425] tgos-lab audit: BPF prog-id=133 op=UNLOAD
+[   66.639426] tgos-lab audit: BPF prog-id=139 op=UNLOAD
+[   66.639425] tgos-lab audit: BPF prog-id=138 op=UNLOAD
+[   66.641425] tgos-lab audit: BPF prog-id=141 op=UNLOAD
+[   66.641424] tgos-lab audit: BPF prog-id=140 op=UNLOAD
+[   66.641425] tgos-lab audit: BPF prog-id=142 op=UNLOAD
+[   66.642425] tgos-lab audit: BPF prog-id=144 op=UNLOAD
+[   66.643425] tgos-lab audit: BPF prog-id=143 op=UNLOAD
+[   66.643425] tgos-lab audit: BPF prog-id=146 op=UNLOAD
+[   66.643425] tgos-lab audit: BPF prog-id=145 op=UNLOAD
+[   66.655425] tgos-lab audit: BPF prog-id=76 op=UNLOAD
+[   66.694425] tgos-lab audit: BPF prog-id=69 op=UNLOAD
+[   66.696947] tgos-lab systemd[1]: Using hardware watchdog /dev/watchdog0: 'iTCO_wdt', version 2.
+[   66.697069] tgos-lab systemd[1]: Watchdog running with a hardware timeout of 10min.
+[   66.699642] tgos-lab kernel: watchdog: watchdog0: watchdog did not stop!
+[   66.709098] tgos-lab systemd-shutdown[1]: Using hardware watchdog /dev/watchdog0: 'iTCO_wdt', version 2.
+[   66.773958] tgos-lab systemd-shutdown[1]: Watchdog running with a hardware timeout of 10min.
+[   66.774121] tgos-lab systemd-shutdown[1]: Syncing filesystems and block devices.
+[   66.889108] tgos-lab systemd-shutdown[1]: Sending SIGTERM to remaining processes...
+[   66.889187] tgos-lab systemd-journald[758]: Received SIGTERM from PID 1 (systemd-shutdow).
+[   66.889339] tgos-lab systemd-journald[758]: Journal stopped
++++ ok: held for 7 s: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 196208 bytes free in the firmware)
++++ ok: held for 7 s: TGOS does not call it a crash
++++ ok: the desktop is open
+reboot-force
++++ ok: held for 15 s: in order, 54 s until the PC was up again:
+[    7.902565] tgos systemd-journald[238]: Journal stopped
+[   11.964170] tgos-lab systemd[1]: Starting tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut...
+[   12.410690] tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-crash-shutdown comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? te
+[   12.411380] tgos-lab systemd[1]: Finished tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut.
+[   23.373043] tgos-lab systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[   24.201304] tgos-lab greenboot[1546]: none
+[   24.645755] tgos-lab systemd[1]: Started session-1.scope - Session 1 of User tgos.
+[   24.709637] tgos-lab systemd[1]: Started session-3.scope - Session 3 of User tgos.
+[   24.843479] tgos-lab systemd[1]: session-3.scope: Deactivated successfully.
+[   25.054361] tgos-lab systemd[1]: Started session-4.scope - Session 4 of User tgos.
+[   25.093619] tgos-lab systemd[1]: session-4.scope: Deactivated successfully.
+[   25.291569] tgos-lab systemd[1]: Started session-5.scope - Session 5 of User tgos.
+[   25.711687] tgos-lab greenboot[1533]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[   25.711687] tgos-lab greenboot[1533]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[   25.751788] tgos-lab rpm-ostree[1430]: client(id:cli dbus:1.65 unit:greenboot-healthcheck.service uid:0) added; new total=1
+[   25.761178] tgos-lab rpm-ostree[1430]: client(id:cli dbus:1.65 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+[   25.767769] tgos-lab greenboot[1533]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[   25.767769] tgos-lab greenboot[1533]:  INFO  greenboot::greenboot > Device:        /dev/watchdog0
+[   25.767769] tgos-lab greenboot[1533]: Identity:      iTCO_wdt [version 2]
+[   25.767769] tgos-lab greenboot[1533]: Timeout:       30 seconds
+[   25.767769] tgos-lab greenboot[1533]: Timeleft:       0 seconds
+[   25.767769] tgos-lab greenboot[1533]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+[   25.767769] tgos-lab greenboot[1533]: KEEPALIVEPING  Keep alive ping reply          0           0
+[   25.767769] tgos-lab greenboot[1533]: MAGICCLOSE     Supports magic close char      0           0
+[   25.767769] tgos-lab greenboot[1533]: SETTIMEOUT     Set timeout (in seconds)       0           0
+[   25.768143] tgos-lab greenboot[1533]:  INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+[   25.768219] tgos-lab greenboot[1533]:  INFO  greenboot            > greenboot health-check passed.
+[   25.768397] tgos-lab greenboot[1533]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   25.890390] tgos-lab rpm-ostree[1430]: client(id:cli dbus:1.67 unit:greenboot-healthcheck.service uid:0) added; new total=1
+[   25.898089] tgos-lab rpm-ostree[1430]: client(id:cli dbus:1.67 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+[   26.274892] tgos-lab greenboot[1533]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   26.274892] tgos-lab greenboot[1533]:  INFO  greenboot            > Initial /boot mount state: ro
+[   26.274892] tgos-lab greenboot[1533]:  INFO  greenboot            > Remounting /boot as rw for operation
+[   26.788694] tgos-lab greenboot[1533]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+[   27.160843] tgos-lab greenboot[1533]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+[   27.160843] tgos-lab greenboot[1533]:  INFO  greenboot            > Restoring /boot mount to ro
+[   27.432990] tgos-lab systemd[1]: Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[   27.432097] tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=greenboot-healthcheck comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? 
+[   27.434449] tgos-lab systemd[1]: Reached target greenboot-success.target - GreenBoot Healthcheck Success Target.
+[   28.299540] tgos-lab systemd[1]: session-5.scope: Deactivated successfully.
+[   28.538455] tgos-lab systemd[1]: Started session-6.scope - Session 6 of User tgos.
+[   29.097655] tgos-lab systemd[1]: session-6.scope: Deactivated successfully.
+[   29.321894] tgos-lab systemd[1]: Started session-7.scope - Session 7 of User tgos.
+[   29.640616] tgos-lab systemd[1]: session-7.scope: Deactivated successfully.
+[   29.881406] tgos-lab systemd[1]: Started session-8.scope - Session 8 of User tgos.
+[   30.313274] tgos-lab systemd[1]: session-8.scope: Deactivated successfully.
+[   30.582345] tgos-lab systemd[1]: Started session-9.scope - Session 9 of User tgos.
+[   31.117647] tgos-lab systemd[1]: session-9.scope: Deactivated successfully.
+[   56.156416] tgos-lab systemd[1]: Started session-10.scope - Session 10 of User tgos.
+[   56.625533] tgos-lab systemd[1]: session-10.scope: Deactivated successfully.
+[   56.742251] tgos-lab systemd[1]: Started session-11.scope - Session 11 of User tgos.
+[   56.772167] tgos-lab systemd[1]: session-11.scope: Deactivated successfully.
+[   62.034490] tgos-lab systemd[1]: Stopping session-1.scope - Session 1 of User tgos...
+[   62.146782] tgos-lab systemd[1]: Stopping tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut...
+[   62.607061] tgos-lab systemd[1]: tgos-crash-shutdown.service: Deactivated successfully.
+[   62.607383] tgos-lab systemd[1]: Stopped tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut.
+[   62.606096] tgos-lab audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-crash-shutdown comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? ter
+[   62.615131] tgos-lab systemd[1]: session-1.scope: Deactivated successfully.
+[   62.615529] tgos-lab systemd[1]: Stopped session-1.scope - Session 1 of User tgos.
+[   62.673829] tgos-lab systemd[1]: Stopped target greenboot-success.target - GreenBoot Healthcheck Success Target.
+[   62.681805] tgos-lab systemd[1]: Stopping greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[   63.343171] tgos-lab systemd[1]: greenboot-healthcheck.service: Deactivated successfully.
+[   63.343096] tgos-lab audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=greenboot-healthcheck comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? t
+[   63.343697] tgos-lab systemd[1]: Stopped greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[   63.432519] tgos-lab systemd[1542]: Reached target shutdown.target - Shutdown.
+[   64.763362] tgos-lab systemd[1]: Reached target shutdown.target - System Shutdown.
+[   64.763920] tgos-lab systemd[1]: Reached target final.target - Late Shutdown Services.
+[   64.765189] tgos-lab systemd[1]: Reached target reboot.target - System Reboot.
+[   65.021375] tgos-lab systemd-journald[758]: Journal stopped
+end
+[   64.775097] tgos-lab audit: BPF prog-id=132 op=UNLOAD
+[   64.775097] tgos-lab audit: BPF prog-id=131 op=UNLOAD
+[   64.776096] tgos-lab audit: BPF prog-id=151 op=UNLOAD
+[   64.776097] tgos-lab audit: BPF prog-id=150 op=UNLOAD
+[   64.776096] tgos-lab audit: BPF prog-id=135 op=UNLOAD
+[   64.776097] tgos-lab audit: BPF prog-id=134 op=UNLOAD
+[   64.777096] tgos-lab audit: BPF prog-id=138 op=UNLOAD
+[   64.777097] tgos-lab audit: BPF prog-id=137 op=UNLOAD
+[   64.777097] tgos-lab audit: BPF prog-id=140 op=UNLOAD
+[   64.778096] tgos-lab audit: BPF prog-id=142 op=UNLOAD
+[   64.778097] tgos-lab audit: BPF prog-id=141 op=UNLOAD
+[   64.780096] tgos-lab audit: BPF prog-id=143 op=UNLOAD
+[   64.780096] tgos-lab audit: BPF prog-id=145 op=UNLOAD
+[   64.780097] tgos-lab audit: BPF prog-id=144 op=UNLOAD
+[   64.785096] tgos-lab audit: BPF prog-id=76 op=UNLOAD
+[   64.822097] tgos-lab audit: BPF prog-id=69 op=UNLOAD
+[   64.824978] tgos-lab systemd[1]: Using hardware watchdog /dev/watchdog0: 'iTCO_wdt', version 2.
+[   64.825089] tgos-lab systemd[1]: Watchdog running with a hardware timeout of 10min.
+[   64.826185] tgos-lab kernel: watchdog: watchdog0: watchdog did not stop!
+[   64.839122] tgos-lab systemd-shutdown[1]: Using hardware watchdog /dev/watchdog0: 'iTCO_wdt', version 2.
+[   64.896452] tgos-lab systemd-shutdown[1]: Watchdog running with a hardware timeout of 10min.
+[   64.896513] tgos-lab systemd-shutdown[1]: Syncing filesystems and block devices.
+[   65.019810] tgos-lab systemd-shutdown[1]: Sending SIGTERM to remaining processes...
+[   65.019950] tgos-lab systemd-journald[758]: Received SIGTERM from PID 1 (systemd-shutdow).
+[   65.021375] tgos-lab systemd-journald[758]: Journal stopped
++++ ok: held for 15 s: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 191952 bytes free in the firmware)
++++ ok: held for 15 s: TGOS does not call it a crash
++++ ok: the desktop is open
+none
++++ ok: held for 15 s, CtrlAltDelBurstAction=none: in order, 55 s until the PC was up again:
+[    7.782814] tgos systemd-journald[241]: Journal stopped
+[   11.788663] tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-crash-shutdown comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? te
+[   11.389186] tgos-lab systemd[1]: Starting tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut...
+[   11.787367] tgos-lab systemd[1]: Finished tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut.
+[   22.738564] tgos-lab systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[   23.619102] tgos-lab greenboot[1568]: none
+[   23.947886] tgos-lab systemd[1]: Started session-1.scope - Session 1 of User tgos.
+[   24.468307] tgos-lab greenboot[1557]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[   24.468307] tgos-lab greenboot[1557]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[   24.509866] tgos-lab rpm-ostree[1420]: client(id:cli dbus:1.50 unit:greenboot-healthcheck.service uid:0) added; new total=1
+[   24.518472] tgos-lab rpm-ostree[1420]: client(id:cli dbus:1.50 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+[   24.530837] tgos-lab greenboot[1557]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[   24.530837] tgos-lab greenboot[1557]:  INFO  greenboot::greenboot > Device:        /dev/watchdog0
+[   24.530837] tgos-lab greenboot[1557]: Identity:      iTCO_wdt [version 2]
+[   24.530837] tgos-lab greenboot[1557]: Timeout:       30 seconds
+[   24.530837] tgos-lab greenboot[1557]: Timeleft:       0 seconds
+[   24.530837] tgos-lab greenboot[1557]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+[   24.530837] tgos-lab greenboot[1557]: KEEPALIVEPING  Keep alive ping reply          0           0
+[   24.530837] tgos-lab greenboot[1557]: MAGICCLOSE     Supports magic close char      0           0
+[   24.530837] tgos-lab greenboot[1557]: SETTIMEOUT     Set timeout (in seconds)       0           0
+[   24.531151] tgos-lab greenboot[1557]:  INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+[   24.531253] tgos-lab greenboot[1557]:  INFO  greenboot            > greenboot health-check passed.
+[   24.531808] tgos-lab greenboot[1557]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   24.650985] tgos-lab rpm-ostree[1420]: client(id:cli dbus:1.52 unit:greenboot-healthcheck.service uid:0) added; new total=1
+[   24.658515] tgos-lab rpm-ostree[1420]: client(id:cli dbus:1.52 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+[   24.918806] tgos-lab greenboot[1557]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   24.919271] tgos-lab greenboot[1557]:  INFO  greenboot            > Initial /boot mount state: ro
+[   24.919271] tgos-lab greenboot[1557]:  INFO  greenboot            > Remounting /boot as rw for operation
+[   25.114160] tgos-lab greenboot[1557]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+[   25.824459] tgos-lab greenboot[1557]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+[   25.824459] tgos-lab greenboot[1557]:  INFO  greenboot            > Restoring /boot mount to ro
+[   26.250589] tgos-lab systemd[1]: Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[   26.249663] tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=greenboot-healthcheck comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? 
+[   26.251755] tgos-lab systemd[1]: Reached target greenboot-success.target - GreenBoot Healthcheck Success Target.
+[   26.505523] tgos-lab systemd[1]: Started session-3.scope - Session 3 of User tgos.
+[   26.573836] tgos-lab systemd[1]: session-3.scope: Deactivated successfully.
+[   26.721456] tgos-lab systemd[1]: Started session-4.scope - Session 4 of User tgos.
+[   26.792293] tgos-lab systemd[1]: session-4.scope: Deactivated successfully.
+[   26.970404] tgos-lab systemd[1]: Started session-5.scope - Session 5 of User tgos.
+[   28.261173] tgos-lab systemd[1]: session-5.scope: Deactivated successfully.
+[   28.447343] tgos-lab systemd[1]: Started session-6.scope - Session 6 of User tgos.
+[   28.999195] tgos-lab systemd[1]: session-6.scope: Deactivated successfully.
+[   29.184265] tgos-lab systemd[1]: Started session-7.scope - Session 7 of User tgos.
+[   29.435160] tgos-lab systemd[1]: session-7.scope: Deactivated successfully.
+[   29.644308] tgos-lab systemd[1]: Started session-8.scope - Session 8 of User tgos.
+[   30.542829] tgos-lab systemd[1]: session-8.scope: Deactivated successfully.
+[   30.934837] tgos-lab systemd[1]: Started session-9.scope - Session 9 of User tgos.
+[   31.571477] tgos-lab systemd[1]: Reexecution requested from client PID 2488 ('systemctl') (unit session-9.scope)...
+[   33.323738] tgos-lab systemd[1]: Started session-10.scope - Session 10 of User tgos.
+[   33.483949] tgos-lab systemd[1]: session-10.scope: Deactivated successfully.
+[   58.601384] tgos-lab systemd[1]: Started session-11.scope - Session 11 of User tgos.
+[   58.877514] tgos-lab systemd[1]: session-11.scope: Deactivated successfully.
+[   59.033271] tgos-lab systemd[1]: Started session-12.scope - Session 12 of User tgos.
+[   59.066188] tgos-lab systemd[1]: session-12.scope: Deactivated successfully.
+[   64.595436] tgos-lab systemd[1]: Stopping session-1.scope - Session 1 of User tgos...
+[   64.595889] tgos-lab systemd[1]: session-9.scope: Deactivated successfully.
+[   64.598349] tgos-lab systemd[1]: Stopped session-9.scope - Session 9 of User tgos.
+[   64.646368] tgos-lab systemd[1]: Stopping tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut...
+[   65.088272] tgos-lab systemd[1]: tgos-crash-shutdown.service: Deactivated successfully.
+[   65.088561] tgos-lab systemd[1]: Stopped tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut.
+[   65.087663] tgos-lab audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-crash-shutdown comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? ter
+[   65.122556] tgos-lab systemd[1]: Stopped target greenboot-success.target - GreenBoot Healthcheck Success Target.
+[   65.125242] tgos-lab systemd[1]: Stopping greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[   65.126963] tgos-lab systemd[1]: session-1.scope: Deactivated successfully.
+[   65.127368] tgos-lab systemd[1]: Stopped session-1.scope - Session 1 of User tgos.
+[   65.941210] tgos-lab systemd[1]: greenboot-healthcheck.service: Deactivated successfully.
+[   65.940663] tgos-lab audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=greenboot-healthcheck comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? t
+[   65.941619] tgos-lab systemd[1]: Stopped greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[   65.959809] tgos-lab systemd[1537]: Reached target shutdown.target - Shutdown.
+[   67.265498] tgos-lab systemd[1]: Reached target shutdown.target - System Shutdown.
+[   67.265705] tgos-lab systemd[1]: Reached target final.target - Late Shutdown Services.
+[   67.266541] tgos-lab systemd[1]: Reached target reboot.target - System Reboot.
+[   67.531478] tgos-lab systemd-journald[757]: Journal stopped
+end
+[   67.269663] tgos-lab audit: BPF prog-id=222 op=UNLOAD
+[   67.269663] tgos-lab audit: BPF prog-id=221 op=UNLOAD
+[   67.269663] tgos-lab audit: BPF prog-id=201 op=UNLOAD
+[   67.269663] tgos-lab audit: BPF prog-id=200 op=UNLOAD
+[   67.269663] tgos-lab audit: BPF prog-id=195 op=UNLOAD
+[   67.269663] tgos-lab audit: BPF prog-id=194 op=UNLOAD
+[   67.269663] tgos-lab audit: BPF prog-id=189 op=UNLOAD
+[   67.270663] tgos-lab audit: BPF prog-id=191 op=UNLOAD
+[   67.270663] tgos-lab audit: BPF prog-id=190 op=UNLOAD
+[   67.272663] tgos-lab audit: BPF prog-id=211 op=UNLOAD
+[   67.272663] tgos-lab audit: BPF prog-id=213 op=UNLOAD
+[   67.272663] tgos-lab audit: BPF prog-id=212 op=UNLOAD
+[   67.279664] tgos-lab audit: BPF prog-id=219 op=UNLOAD
+[   67.279663] tgos-lab audit: BPF prog-id=218 op=UNLOAD
+[   67.294663] tgos-lab audit: BPF prog-id=76 op=UNLOAD
+[   67.322663] tgos-lab audit: BPF prog-id=188 op=UNLOAD
+[   67.324984] tgos-lab systemd[1]: Using hardware watchdog /dev/watchdog0: 'iTCO_wdt', version 2.
+[   67.325100] tgos-lab systemd[1]: Watchdog running with a hardware timeout of 10min.
+[   67.326070] tgos-lab kernel: watchdog: watchdog0: watchdog did not stop!
+[   67.342127] tgos-lab systemd-shutdown[1]: Using hardware watchdog /dev/watchdog0: 'iTCO_wdt', version 2.
+[   67.420097] tgos-lab systemd-shutdown[1]: Watchdog running with a hardware timeout of 10min.
+[   67.420170] tgos-lab systemd-shutdown[1]: Syncing filesystems and block devices.
+[   67.531242] tgos-lab systemd-shutdown[1]: Sending SIGTERM to remaining processes...
+[   67.531311] tgos-lab systemd-journald[757]: Received SIGTERM from PID 1 (systemd-shutdow).
+[   67.531478] tgos-lab systemd-journald[757]: Journal stopped
++++ ok: held for 15 s, CtrlAltDelBurstAction=none: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 187696 bytes free in the firmware)
++++ ok: held for 15 s, CtrlAltDelBurstAction=none: TGOS does not call it a crash
++++ ok: the desktop is open
+none
++++ ok: held for 7 s, CtrlAltDelBurstAction=none: in order, 53 s until the PC was up again:
+[    7.965567] tgos systemd-journald[239]: Journal stopped
+[   11.662500] tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-crash-shutdown comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? te
+[   11.411968] tgos-lab systemd[1]: Starting tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut...
+[   11.662887] tgos-lab systemd[1]: Finished tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut.
+[   23.469948] tgos-lab systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[   24.257887] tgos-lab greenboot[1521]: none
+[   24.892485] tgos-lab systemd[1]: Started session-1.scope - Session 1 of User tgos.
+[   25.366531] tgos-lab greenboot[1519]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[   25.366531] tgos-lab greenboot[1519]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[   25.411966] tgos-lab rpm-ostree[1426]: client(id:cli dbus:1.51 unit:greenboot-healthcheck.service uid:0) added; new total=1
+[   25.421669] tgos-lab rpm-ostree[1426]: client(id:cli dbus:1.51 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+[   25.428407] tgos-lab greenboot[1519]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[   25.428407] tgos-lab greenboot[1519]:  INFO  greenboot::greenboot > Device:        /dev/watchdog0
+[   25.428407] tgos-lab greenboot[1519]: Identity:      iTCO_wdt [version 2]
+[   25.428407] tgos-lab greenboot[1519]: Timeout:       30 seconds
+[   25.428407] tgos-lab greenboot[1519]: Timeleft:       0 seconds
+[   25.428407] tgos-lab greenboot[1519]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+[   25.428407] tgos-lab greenboot[1519]: KEEPALIVEPING  Keep alive ping reply          0           0
+[   25.428407] tgos-lab greenboot[1519]: MAGICCLOSE     Supports magic close char      0           0
+[   25.428407] tgos-lab greenboot[1519]: SETTIMEOUT     Set timeout (in seconds)       0           0
+[   25.428665] tgos-lab greenboot[1519]:  INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+[   25.428665] tgos-lab greenboot[1519]:  INFO  greenboot            > greenboot health-check passed.
+[   25.428761] tgos-lab greenboot[1519]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   25.542528] tgos-lab rpm-ostree[1426]: client(id:cli dbus:1.53 unit:greenboot-healthcheck.service uid:0) added; new total=1
+[   25.549405] tgos-lab rpm-ostree[1426]: client(id:cli dbus:1.53 unit:greenboot-healthcheck.service uid:0) vanished; remaining=0
+[   25.920316] tgos-lab greenboot[1519]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   25.920608] tgos-lab greenboot[1519]:  INFO  greenboot            > Initial /boot mount state: ro
+[   25.920608] tgos-lab greenboot[1519]:  INFO  greenboot            > Remounting /boot as rw for operation
+[   26.450881] tgos-lab systemd[1]: Started session-3.scope - Session 3 of User tgos.
+[   26.571132] tgos-lab systemd[1]: session-3.scope: Deactivated successfully.
+[   26.832620] tgos-lab systemd[1]: Started session-4.scope - Session 4 of User tgos.
+[   26.929233] tgos-lab systemd[1]: session-4.scope: Deactivated successfully.
+[   26.943842] tgos-lab greenboot[1519]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+[   27.098453] tgos-lab systemd[1]: Started session-5.scope - Session 5 of User tgos.
+[   27.430562] tgos-lab greenboot[1519]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+[   27.430562] tgos-lab greenboot[1519]:  INFO  greenboot            > Restoring /boot mount to ro
+[   27.704801] tgos-lab systemd[1]: Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[   27.704499] tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=greenboot-healthcheck comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? 
+[   27.706287] tgos-lab systemd[1]: Reached target greenboot-success.target - GreenBoot Healthcheck Success Target.
+[   29.069121] tgos-lab systemd[1]: session-5.scope: Deactivated successfully.
+[   29.260459] tgos-lab systemd[1]: Started session-6.scope - Session 6 of User tgos.
+[   29.617962] tgos-lab systemd[1]: session-6.scope: Deactivated successfully.
+[   29.815074] tgos-lab systemd[1]: Started session-7.scope - Session 7 of User tgos.
+[   30.326623] tgos-lab systemd[1]: session-7.scope: Deactivated successfully.
+[   30.604168] tgos-lab systemd[1]: Started session-8.scope - Session 8 of User tgos.
+[   31.329086] tgos-lab systemd[1]: session-8.scope: Deactivated successfully.
+[   31.565377] tgos-lab systemd[1]: Started session-9.scope - Session 9 of User tgos.
+[   32.213085] tgos-lab systemd[1]: Reexecution requested from client PID 2519 ('systemctl') (unit session-9.scope)...
+[   33.881431] tgos-lab systemd[1]: session-9.scope: Deactivated successfully.
+[   34.048549] tgos-lab systemd[1]: Started session-10.scope - Session 10 of User tgos.
+[   34.235366] tgos-lab systemd[1]: session-10.scope: Deactivated successfully.
+[   59.372555] tgos-lab systemd[1]: Started session-11.scope - Session 11 of User tgos.
+[   59.759512] tgos-lab systemd[1]: session-11.scope: Deactivated successfully.
+[   59.918289] tgos-lab systemd[1]: Started session-12.scope - Session 12 of User tgos.
+[   59.948434] tgos-lab systemd[1]: session-12.scope: Deactivated successfully.
+[   65.098839] tgos-lab systemd[1]: Stopping session-1.scope - Session 1 of User tgos...
+[   65.186239] tgos-lab systemd[1]: Stopping tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut...
+[   65.648938] tgos-lab systemd[1]: tgos-crash-shutdown.service: Deactivated successfully.
+[   65.649521] tgos-lab systemd[1]: Stopped tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut.
+[   65.647499] tgos-lab audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-crash-shutdown comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? ter
+[   65.657349] tgos-lab systemd[1]: session-1.scope: Deactivated successfully.
+[   65.657705] tgos-lab systemd[1]: Stopped session-1.scope - Session 1 of User tgos.
+[   65.712696] tgos-lab systemd[1]: Stopped target greenboot-success.target - GreenBoot Healthcheck Success Target.
+[   65.723676] tgos-lab systemd[1]: Stopping greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[   66.402526] tgos-lab systemd[1]: greenboot-healthcheck.service: Deactivated successfully.
+[   66.401500] tgos-lab audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=greenboot-healthcheck comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? t
+[   66.403177] tgos-lab systemd[1]: Stopped greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[   66.592503] tgos-lab systemd[1550]: Reached target shutdown.target - Shutdown.
+[   67.882183] tgos-lab systemd[1]: Reached target shutdown.target - System Shutdown.
+[   67.882302] tgos-lab systemd[1]: Reached target final.target - Late Shutdown Services.
+[   67.882770] tgos-lab systemd[1]: Reached target reboot.target - System Reboot.
+[   68.160681] tgos-lab systemd-journald[759]: Journal stopped
+end
+[   67.881499] tgos-lab audit: BPF prog-id=195 op=UNLOAD
+[   67.886500] tgos-lab audit: BPF prog-id=216 op=UNLOAD
+[   67.886500] tgos-lab audit: BPF prog-id=215 op=UNLOAD
+[   67.886500] tgos-lab audit: BPF prog-id=222 op=UNLOAD
+[   67.886500] tgos-lab audit: BPF prog-id=221 op=UNLOAD
+[   67.886500] tgos-lab audit: BPF prog-id=213 op=UNLOAD
+[   67.886500] tgos-lab audit: BPF prog-id=212 op=UNLOAD
+[   67.886500] tgos-lab audit: BPF prog-id=197 op=UNLOAD
+[   67.886500] tgos-lab audit: BPF prog-id=199 op=UNLOAD
+[   67.886500] tgos-lab audit: BPF prog-id=198 op=UNLOAD
+[   67.893500] tgos-lab audit: BPF prog-id=190 op=UNLOAD
+[   67.893500] tgos-lab audit: BPF prog-id=189 op=UNLOAD
+[   67.895500] tgos-lab audit: BPF prog-id=207 op=UNLOAD
+[   67.895500] tgos-lab audit: BPF prog-id=206 op=UNLOAD
+[   67.903500] tgos-lab audit: BPF prog-id=76 op=UNLOAD
+[   67.932499] tgos-lab audit: BPF prog-id=188 op=UNLOAD
+[   67.936576] tgos-lab systemd[1]: Using hardware watchdog /dev/watchdog0: 'iTCO_wdt', version 2.
+[   67.936713] tgos-lab systemd[1]: Watchdog running with a hardware timeout of 10min.
+[   67.939792] tgos-lab kernel: watchdog: watchdog0: watchdog did not stop!
+[   67.949108] tgos-lab systemd-shutdown[1]: Using hardware watchdog /dev/watchdog0: 'iTCO_wdt', version 2.
+[   68.031260] tgos-lab systemd-shutdown[1]: Watchdog running with a hardware timeout of 10min.
+[   68.031317] tgos-lab systemd-shutdown[1]: Syncing filesystems and block devices.
+[   68.160437] tgos-lab systemd-shutdown[1]: Sending SIGTERM to remaining processes...
+[   68.160523] tgos-lab systemd-journald[759]: Received SIGTERM from PID 1 (systemd-shutdow).
+[   68.160681] tgos-lab systemd-journald[759]: Journal stopped
++++ ok: held for 7 s, CtrlAltDelBurstAction=none: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 183440 bytes free in the firmware)
++++ ok: held for 7 s, CtrlAltDelBurstAction=none: TGOS does not call it a crash
+RESULT: PASS (20 checks passed, 0 failed)

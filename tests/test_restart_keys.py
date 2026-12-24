@@ -50,6 +50,15 @@ def test_the_unit_and_the_build():
     assert not others                                            # one writer
 
 
+def test_keys_that_are_held_on_do_not_cut_the_restart_short():
+    """E-738: when the desktop has ended, the held keys reach systemd as Ctrl+Alt+Del, many times a second, and by its own setting it then forces the restart."""
+    ours = REPO / "image/files/usr/lib/systemd/system.conf.d/90-tgos-restart-keys.conf"
+    acting = [line for line in ours.read_text().splitlines() if line and line[0] not in "#;"]
+    assert ours.read_bytes().isascii() and acting == ["[Manager]", "CtrlAltDelBurstAction=none"]
+    others = [p for p in (REPO / "image").rglob("*") if p != ours and (p.name == ours.name or p.is_file() and b"CtrlAltDelBurstAction=" in p.read_bytes().replace(b"`CtrlAltDelBurstAction=none`", b""))]
+    assert not others                                            # a file of the same name in /etc would win, a link to nothing too, and so would a later name or a line of the build
+
+
 def test_the_same_keys_are_named_everywhere():
     """What a person is told is what the unit sets: left Ctrl (29), left Alt (56) and Delete (111) in include/uapi/linux/input-event-codes.h, for five seconds."""
     assert "5000" in UNIT.read_text() and "five seconds" in graphics.KEYS and all(k in graphics.KEYS for k in ("left Ctrl", "left Alt", "Delete"))
