@@ -158,6 +158,7 @@ def update_notice_for(note: dict) -> LoginNotice | None:
     left, now = _version(note.get("left")), _version(note.get("now"))
     kind = note.get("kind")
     page = "the Updates page of the TGOS Security Dashboard"          # a click opens it; its link "Help page" leads to docs/when-something-goes-wrong.md
+    trouble = _version(note.get("trouble"), 300).replace("`", '"')                # a notice shows no command in letters of its own
     lost = _few(_version(note.get("lost"), 300))            # packages and the like that went with what did not start (KI-416)
     missing = f"What you changed with rpm-ostree since then is gone too: {lost}. Make the change again if you need it." if lost else ""
     what, end = f"The update {left or 'that was loaded'}", f"so this PC runs {now or 'the previous version'} again."
@@ -174,11 +175,11 @@ def update_notice_for(note: dict) -> LoginNotice | None:
                            _fit(f"An update offered {left or 'an older version'}, but this PC runs {now or 'a newer one'}. Older versions don't have the newer one's fixes, so TGOS skipped it.",
                                 f"That's fine, unless {now or 'the newer one'} was withdrawn: TGOS's releases page says so then.", f"{page[0].upper()}{page[1:]} says whether this PC can go back."), page="updates")
     if kind == "no_updates":                                # no daily update has worked for two weeks or more; at most once a week (D-387)
-        weeks, trouble = note.get("weeks"), _version(note.get("trouble"), 300)
+        weeks = note.get("weeks")
         return LoginNotice(f"The daily update hasn't worked for {weeks if type(weeks) is int and 2 <= weeks < 1000 else 'some'} weeks",
                            _fit(f"This PC still runs {now or 'the version it had'}.", trouble or f"{page[0].upper()}{page[1:]} says what to do."), page="updates")
     if kind == "check_failed":                              # greenboot's check failed for good, and the PC runs on (KI-227, E-760)
-        return LoginNotice("This start of TGOS didn't pass its checks", _fit(_version(note.get("trouble"), 300) or f"{page[0].upper()}{page[1:]} says what to do."), page="updates")
+        return LoginNotice("This start of TGOS didn't pass its checks", _fit(trouble or f"{page[0].upper()}{page[1:]} says what to do."), page="updates")
     if kind == "change_not_started":                        # the running version with a package or the like that was added on this PC: no update (E-760)
         return LoginNotice("TGOS started without your last change to it",
                            _fit(f"This start runs {now or 'this version'} without {f'what you changed with rpm-ostree: {lost}' if lost else 'that change (a kernel setting, for example)'}.",
