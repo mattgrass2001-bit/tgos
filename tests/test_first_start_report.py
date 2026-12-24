@@ -454,6 +454,19 @@ def test_no_change_to_a_newer_version_is_not_seen(pc, tmp_path, other):
 NEWER = "sha256:" + "9" * 64
 
 
+def test_a_pre_release_and_the_version_after_it(pc, tmp_path):
+    """D-425: a developer build has the number of the version it leads up to. The report names it, and the published version after it counts as new."""
+    old, dev = deployment("45.20261207-tgos.0.1.8", OLD_DIGEST), deployment("45.20261207-tgos.0.1.9", NEWER)
+    dev["container-image-reference"] = "ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest"
+    pc.stand.answers[RPM] = deps(dev | {"booted": True}, old)
+    out = run(pc, tmp_path)[1]
+    assert (out / "report.md").read_text().startswith("# First start of TGOS 0.1.9-pre-release-999999999999 (")
+    pc.stand.answers[RPM] = deps(deployment("45.20261207-tgos.0.1.9", NEW_DIGEST, booted=True), dev, old)
+    assert fsr.check_version(pc)[0].state == "PASS"
+    pc.stand.answers[RPM] = deps(dev | {"booted": True}, deployment("45.20261207-tgos.0.1.9", NEW_DIGEST))
+    assert fsr.check_version(pc)[0].state == "NOT SEEN"
+
+
 def test_the_other_entry_is_the_one_after_the_running_version_not_a_pinned_one(pc, tmp_path):
     pc.stand.answers[RPM] = deps(deployment("45.20261207-tgos.0.1.8", NEW_DIGEST, booted=True), deployment("45.20261125-tgos.0.1.7", OLD_DIGEST),
                                  deployment("45.20261230-tgos.0.1.9", NEWER, pinned=True))

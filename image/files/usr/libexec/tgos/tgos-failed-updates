@@ -564,8 +564,8 @@ def updated_from(deps: list[dict], now: dict | None) -> dict | None:
     """The version that this PC ran before, if this is the first healthy start of a newer TGOS version (E-311, D-156), else None. NOW is noted
     in last_file() for the next time. A start chosen in the boot menu for once is no change of version: it is neither told nor noted.
     Without that file (the first start with this program), or when the version in it is no longer on this PC (0.1.8 ran since, which
-    notes nothing), the boot menu's next other version is taken for the one before. Developer builds all have one number, so they are
-    never told. Never an error: the note for the desktop matters more."""
+    notes nothing), the boot menu's next other version is taken for the one before. Developer builds of one version
+    have one number, so only the first of them is told (D-425). Never an error: the note for the desktop matters more."""
     if now is None or not digest(now) or now is not next_start(deps):
         return None
     try:
@@ -642,11 +642,12 @@ def last_file() -> Path:
 
 
 def label(d: dict, other: dict | None) -> str:
-    """TGOS's version number for the notice, with the start of the image's digest when the other version has the same number (two
-    developer builds of one version; review F-4)."""
+    """TGOS's version number for the notice, "pre-release" for a developer build (D-425), and the start of the image's digest when the other version has the
+    same number (two developer builds of one version; review F-4)."""
+    name = short(d) + (" pre-release" if tgos_version(d) and "-dev" in address(d) else "")
     if other is not None and short(d) == short(other) and digest(d) != digest(other):
-        return f"{short(d)} (build {digest(d)[7:19] or 'unknown'})"
-    return short(d)
+        return f"{name} (build {digest(d)[7:19] or 'unknown'})"
+    return name
 
 
 def tell(kind: str, left: dict | None, now: dict | None, why: str = "", lost: str = "", late: dict | None = None) -> None:
@@ -2136,10 +2137,11 @@ def take_anyway(entries: list[dict], running: dict, source: dict) -> str:
 
 
 def words(d: dict) -> str:
-    """A version for a person: TGOS's number, with the start of the digest for a developer build (all of them have one number)."""
+    """A version for a person: TGOS's number. A developer build has the number of the version it leads up to (D-425), as every other one before that version:
+    so it is called a pre-release, with the start of its digest."""
     if tgos_version(d) is None:                             # stock Bazzite, for example, after a switch by hand
         return f"{d.get('version') or 'an unknown version'} (not a TGOS version)"
-    return "TGOS " + short(d) + (f" (build {digest(d)[7:19]})" if "-dev" in address(d) and digest(d) else "")
+    return "TGOS " + short(d) + (f" pre-release (build {digest(d)[7:19]})" if "-dev" in address(d) and digest(d) else "")
 
 
 def same_build(d: dict, running: dict) -> bool:

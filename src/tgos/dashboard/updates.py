@@ -30,7 +30,7 @@ MAX_TEXT = 1000
 LEFT = "left with `ujust tgos-updates back`"     # the terminal's words for a version that a person left, there or on this page
 
 NOT_STARTING = ("Restart the PC. At every start the boot menu shows for five seconds: press an arrow key to make it wait. "
-                "Choose \"TGOS (Bazzite-based) (ostree:1)\", the one before, and press Enter. If that one has the same trouble, "
+                "Choose the line that ends in \"(ostree:1)\", the version before, and press Enter. If that one has the same trouble, "
                 "do it again with \"(ostree:2)\", if the menu has it. Once one has started, open this page again: it tells you what to keep.")
 KEPT = ("Your files, games and saves in your home folder stay. System settings that changed since the update are the way they were in {keep}: if you changed your "
         "password since then, the old one is back, and Wi-Fi networks saved for all users since then are gone.")

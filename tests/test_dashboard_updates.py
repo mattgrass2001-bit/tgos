@@ -261,8 +261,8 @@ def test_the_password_dialog_is_for_going_back_only():
 
 
 def test_the_boot_menus_line_is_the_one_the_guide_names():
-    line = "TGOS (Bazzite-based) (ostree:1)"
-    assert f'"{line}"' in upd.NOT_STARTING and f"`{line}`" in (REPO / "docs/when-something-goes-wrong.md").read_text()
+    assert 'the line that ends in "(ostree:1)"' in upd.NOT_STARTING          # not its whole name: a developer build is called otherwise (D-425)
+    assert "`TGOS (Bazzite-based) (ostree:1)`" in (REPO / "docs/when-something-goes-wrong.md").read_text()
     assert '"(ostree:2)", if the menu has it' in upd.NOT_STARTING and "`(ostree:2)`" in (REPO / "docs/when-something-goes-wrong.md").read_text()
 
 
