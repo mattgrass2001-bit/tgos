@@ -1,0 +1,20 @@
+# GitHub Actions, workflow guide-join.yml, run 51469868923 (by hand on the branch wip/release-0.1.10-guide, 1d8a47d5, whose lines are those of `main` after it), job "the guide's linux lines"
+# https://github.com/mattgrass2001-bit/tgos/actions/runs/51469868923 ; lines of the job's log: the runner image, then the step that runs guide-join.py
+2026-12-24T00:07:05.8231044Z Version: 20261111.635
+2026-12-24T00:07:05.8237261Z Image: ubuntu-24.04
+2026-12-24T00:07:05.8237682Z Version: 20261129.29.1
+2026-12-24T00:07:20.3128040Z guide: docs/install-and-recovery.md at this checkout, step 1 of section 2; release mattgrass2001-bit/tgos v0.1.10; tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso, 4 parts, SHA-256 89598fa01c931c01095f297bf7795f9203d9399763c99586aa0402e781a40c5c
+2026-12-24T00:07:20.3134935Z system: Linux-7.0.0-1018-aws-x86_64-with-glibc2.39 (x86_64)
+2026-12-24T00:07:20.6115270Z folder /home/runner/work/_temp/guide-join: 93.9 GB free
+2026-12-24T00:07:20.6115699Z folder /mnt/guide-join: 93.9 GB free
+2026-12-24T00:07:20.6116443Z folder: /mnt/guide-join (lines typed into each shell's standard input, not an interactive window)
+2026-12-24T00:07:41.2190774Z downloaded tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part1: 1,727,905,792 bytes, SHA-256 4b91d36e356e06194a0be288177adfdaf8f3929e56e3a31ae60ec4be747f1f47 (equal to GitHub's digest)
+2026-12-24T00:08:34.6320609Z downloaded tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part2: 1,727,905,792 bytes, SHA-256 8e19c3c10c28e15488c29fd2ca31262f244e542527d199527b9d13e23ea3e2e3 (equal to GitHub's digest)
+2026-12-24T00:09:28.7445780Z downloaded tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part3: 1,727,905,792 bytes, SHA-256 fd13e78d532189919ab4ac09234b71dbcfc84a088d47b61d2dc07c1a088ec97a (equal to GitHub's digest)
+2026-12-24T00:10:17.1265354Z downloaded tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part4: 1,727,905,792 bytes, SHA-256 6d393f3334353b20b2c3ec60c52ac2877035df514eb80bfe6cea73199e5cac52 (equal to GitHub's digest)
+2026-12-24T00:10:44.6091266Z as expected: bash 5.2.21(1)-release: last line 'tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso: OK' (expected 'tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso: OK'), exit 0, joined file 6,911,623,168 bytes
+2026-12-24T00:11:07.4978501Z     | tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso: OK
+2026-12-24T00:11:07.4979733Z as expected: bash 5.2.21(1)-release, parts 1 and 2 swapped: last line 'tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso: FAILED' (expected 'tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso: FAILED'), exit 1, joined file 6,911,623,168 bytes
+2026-12-24T00:11:08.3620548Z     | tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso: FAILED
+2026-12-24T00:11:08.3621391Z     | sha256sum: WARNING: 1 computed checksum did NOT match
+2026-12-24T00:11:08.3621723Z result: AS THE GUIDE SAYS on Linux

@@ -174,7 +174,7 @@ installed by hand on an empty disk in a VM in the same way ([record](../evidence
      echo "89598fa01c931c01095f297bf7795f9203d9399763c99586aa0402e781a40c5c  tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso" | sha256sum -c
      ```
    - **On macOS:** open Terminal, type `cd ` (with the space), drag the folder into the window, press Enter **[UNTESTED]**, and
-     run these two lines; the second must print `tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso: OK` (tried on these parts in zsh on GitHub's macOS 15 machine, E-498):
+     run these two lines; the second must print `tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso: OK` (tried in zsh on GitHub's macOS 15 machine with the parts of 0.1.9, E-494; for these GitHub had no free Mac):
 
      ```sh
      cat tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part1 tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part2 tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part3 tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part4 > tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso

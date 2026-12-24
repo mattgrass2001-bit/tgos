@@ -1,0 +1,39 @@
+# Publication of the 0.1.10 installer ISO on GitHub (E-498, D-100), 2026-12-24, from the development PC with GitHub's `gh` as the
+# project's account mattgrass2001-bit. Only the four parts and SHA256SUMS were uploaded; the lab's unattended ISO was not.
+# Read back from a cloud container with GitHub's API, 2026-12-24 at about 00:07 UTC.
+
+## The file and the parts
+ISO: tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso, 6911623168 bytes, sha256 89598fa01c931c01095f297bf7795f9203d9399763c99586aa0402e781a40c5c
+     (the file of artifacts.txt in this folder; not rebuilt)
+Four parts of 1727905792 bytes each. SHA256SUMS as the release page serves it:
+  89598fa01c931c01095f297bf7795f9203d9399763c99586aa0402e781a40c5c  tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso
+  4b91d36e356e06194a0be288177adfdaf8f3929e56e3a31ae60ec4be747f1f47  tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part1
+  8e19c3c10c28e15488c29fd2ca31262f244e542527d199527b9d13e23ea3e2e3  tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part2
+  fd13e78d532189919ab4ac09234b71dbcfc84a088d47b61d2dc07c1a088ec97a  tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part3
+  6d393f3334353b20b2c3ec60c52ac2877035df514eb80bfe6cea73199e5cac52  tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso.part4
+
+## The release page
+https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.10, name "TGOS 0.1.10", a prerelease.
+The files were uploaded to the draft from 18:45:20 to 18:47:57 UTC on 2026-12-23; GitHub's size and SHA-256 of each part and of SHA256SUMS
+(604 bytes, d9242f071ca07dd651d0ac406d81910cc8df07f2c964e198dea4b416e503a95c) equal the lines above.
+Published at 00:06:09 UTC on 2026-12-24, after the published version's first start on the development PC (E-497), after `stable` had moved
+(run 51459879746, 23:10 UTC) and after `main` had the tag and its records (6e2fd98f), so that the page's links open.
+The text is release/notes-0.1.10.md of commit 6e2fd98f (equal, apart from one empty line at the end).
+
+## GitHub's signature
+Workflow iso.yml by hand on main (6e2fd98f) with tag=v0.1.10, 00:06:33 to 00:10:23 UTC:
+  run 51469794055, https://github.com/mattgrass2001-bit/tgos/actions/runs/51469794055, success:
+  "tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso: the 4 published parts joined give
+  89598fa01c931c01095f297bf7795f9203d9399763c99586aa0402e781a40c5c, the SHA-256 that the release run of v0.1.10 recorded."
+  Then GitHub's attestation (Sigstore's public instance): https://github.com/mattgrass2001-bit/tgos/attestations/86105641.
+GitHub's API gives one attestation for that SHA-256. Its statement names the ISO, the tag v0.1.10, the four parts in order, and the
+two records that it agrees with (release/ on main, artifacts.txt at the tag).
+In a cloud container (gh 2.89.0, 00:15 UTC) the four parts were downloaded without signing in and joined one after the other: 6911623168 bytes,
+`sha256sum -c` with the guide's second line "OK". `gh attestation verify` with the guide's flags on that file: exit 0. Two controls failed as they
+should: another signer workflow (image.yml; exit 1, "verifying with issuer sigstore.dev") and another file (its first 1,000,000 bytes; exit 1,
+HTTP 404: no attestation).
+
+## The guide's join lines on the published parts
+Run 51469868923 of guide-join.yml by hand on the branch wip/release-0.1.10-guide (1d8a47d5), whose guide has the lines for 0.1.10: as the guide says on
+Windows and on Linux (../../../fixes/guide-join/0.1.10-github-windows.txt, ../../../fixes/guide-join/0.1.10-github-linux.txt).
+GitHub had no free Mac: the run of the macOS job had not begun when this was written. With the parts of 0.1.9 the same lines worked there (E-494).
