@@ -1,0 +1,257 @@
+"""What a review of the second round of repairs found in tgos.whygame and tgos.whyprogram (E-818). Each case fails on the code before."""
+from __future__ import annotations
+
+import os
+import subprocess
+import time
+import types
+
+import pytest
+import test_why_game as games
+from test_why_game import ENTRIES, T0, explained, journal, kernel_log, kill, shortcuts_of, steam_lines, zulu  # noqa: F401  (kernel_log is a fixture)
+from test_why_program import (FULL, HANG, HEX, LUTRIS, NOW, X, as_installed, by_the_clock, dump, firefox, journalctl, kernel, on_chromes_base, pc, quiet, systemd, three, unit_ran,  # noqa: F401  (four are fixtures)
+                              why)
+
+from tgos import gamelogs as L
+from tgos import graphics
+from tgos import problems as P
+from tgos import whygame as W
+
+LOST = (*HANG[:2], "amdgpu 0000:03:00.0: amdgpu: GPU reset(1) failed")
+DAY = 86400
+KWIN = X.DESKTOP["kwin_wayland"]
+RUNS = {unit: ("active", 5, "") for unit in X.DESKTOP.values()}
+
+
+def card(lines, at):
+    return [kernel(x, at + i) for i, x in enumerate(lines)]
+
+
+# --- the last notice for two weeks -------------------------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("comm,lasted,eac", [("zed", 3000, False), ("gamescope-wl", 3000, False), ("wineserver", 3000, False), ("zed", 200, True), ("zed", 3000, True)],
+                         ids=["the game", "gamescope", "wineserver", "Easy Anti-Cheat, two minutes", "Easy Anti-Cheat, an evening"])
+def test_a_game_that_crashes_each_evening_is_told_three_times_whatever_the_text(quiet, monkeypatch, comm, lasted, eac):  # noqa: F811
+    """The longer texts had no room for the sentence that this is the last notice, so there was one each evening for good."""
+    app = "1568590" if eac else "5"
+    quiet.game(app, "Goose Goose Duck")
+    told = []
+    for day in range(16):
+        start = T0 + day * (DAY + 60)
+        quiet.ran(app, start=start, lasted=lasted, code=0, pid=5000 + 10 * day)
+        if eac:
+            quiet.eac(app, opened=start + 2, written=start + 10)
+        monkeypatch.setattr(W.time, "time", lambda now=start + lasted + 8.0: now)
+        row = games.crash(start + lasted - 0.5, comm=comm, pid=5000 + 10 * day if comm == "zed" else 9) | {"COREDUMP_USER_UNIT": f"app-steam-app{app}-1.scope"}
+        got = []
+        W.check(W.instance(W.sessions(quiet.home)[-1]), quiet.home, ENTRIES, got.append, games.recorded(row))
+        told.append(got)
+    assert [len(x) for x in told] == [1] * 3 + [0] * 13
+    assert [X.LAST_TIME in x[0].summary for x in told[:3]] == [False, False, True]
+    assert W._body(told[2][0], "That was yesterday at 23:59. ").endswith(f"{X.LAST_TIME} Click to see more.")         # also when it is told at the next login
+
+
+def test_the_sentence_about_the_last_notice_takes_the_place_of_the_one_about_closing():
+    long = "A" * 180 + "."
+    assert W.says_it_is_the_last(f"Zed crashed. {W.CLOSING_IT}") == f"Zed crashed. {W.CLOSING_IT} {X.LAST_TIME}"
+    assert W.says_it_is_the_last(f"{long} {W.CLOSING_IT} If not, start it again.") == f"{long} Start it again. {X.LAST_TIME}"
+    assert W.says_it_is_the_last(f"{long} {X.CLOSING}") == f"{long} {X.LAST_TIME}"
+    assert W.says_it_is_the_last("B" * 280) == "B" * 280                                                             # no room at all: then it isn't the last one either
+
+
+@pytest.mark.parametrize("cause,told", [("", 0), ("card", 1), ("disk", 1), ("memory", 1)])
+def test_after_the_last_notice_a_crash_with_something_to_do_is_told(firefox, monkeypatch, cause, told):  # noqa: F811
+    clock = [NOW]
+    monkeypatch.setattr(W.time, "time", lambda: clock[0])
+    for day in range(6):
+        clock[0], more = NOW + day * DAY + 60, []
+        at = clock[0] - 30
+        if day == 5:
+            more = card(LOST, at - 5) if cause == "card" else [kernel(FULL.format(uid=os.getuid()), at - 5)] if cause == "memory" else []
+            if cause == "disk":
+                monkeypatch.setattr(X.shutil, "disk_usage", lambda _p: types.SimpleNamespace(free=1000))
+        got = firefox.check(*more, dump(pid=100 + day, at=at))
+        assert len(got) == (told if day == 5 else day < 3)
+
+
+# --- the desktop, the card and the game ----------------------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("took", [1, 5, 9, 12, 20])
+@pytest.mark.parametrize("comm", ["Xwayland", "kwin_wayland"])
+@pytest.mark.parametrize("code", [0, 1])
+def test_a_crash_of_the_desktop_that_is_written_down_after_the_game_was_looked_at(pc, by_the_clock, comm, took, code):  # noqa: F811
+    pc.game("5", "Zed")
+    start = int(NOW) - 1000
+    pc.ran("5", start=start, lasted=1001, code=code)
+    row = dump(pid=9, unit=X.DESKTOP[comm], comm=comm, exe=f"/usr/bin/{comm}", took=took)
+    told = by_the_clock([row], (8, f"steam-5-{start}"), (took + 7, f"program-{int(NOW + took)}-{int(NOW + took)}"), units=RUNS)
+    assert len(told) == 1 and "desktop crashed" in told[0]
+
+
+def test_a_card_that_stays_away_and_takes_the_desktop_and_the_game_with_it(pc, by_the_clock):  # noqa: F811
+    pc.game("5", "Zed")
+    start = int(NOW) - 3000
+    pc.ran("5", start=start, lasted=3001, code=1)
+    rows = [dump(pid=9, unit=KWIN, comm="kwin_wayland", exe="/usr/bin/kwin_wayland"), *unit_ran(start, NOW + 1), *card(LOST, NOW - 4)]
+    by_the_clock(rows, (8, f"program-{int(NOW + 1)}-{int(NOW + 1)}"), (9, f"steam-5-{start}"), units=RUNS)
+    p, = pc.saved()
+    assert p.title.startswith('"Zed" closed') and p.summary.endswith("The graphics card had stopped responding, and the driver couldn't restart it. Restart the PC before you play again.") and len(p.summary) + 20 <= W.LONGEST_BODY
+
+
+@pytest.mark.parametrize("code,lasted", [(137, 3000), (1, 3000), (1, 40), (0, 40), (5, 9)])
+def test_a_slow_journal_is_asked_once_more_whatever_the_first_look_said(games_pc, monkeypatch, kernel_log, code, lasted):  # noqa: F811
+    """The kernel had closed the game because the memory was full, and right after that journalctl gives no answer."""
+    games_pc.game("5", "Zed")
+    games_pc.ran("5", lasted=lasted, code=code)
+    answer, late, told = journal(kernel=(kill(T0 + lasted - 1, 5001),)), [2], []
+
+    def run(argv, **k):
+        if "_TRANSPORT=kernel" in argv and late[0]:
+            late[0] -= 1
+            raise subprocess.TimeoutExpired(argv, 20)
+        return answer(argv, **k)
+    W.check(f"steam-5-{T0}", games_pc.home, ENTRIES, told.append, run, lambda _s: None)
+    assert [p.title.partition(": ")[2] for p in told] == ["the PC ran out of memory"]
+
+
+@pytest.fixture
+def games_pc(quiet, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(W.time, "time", lambda: T0 + 4000.0)
+    return quiet
+
+
+@pytest.mark.parametrize("fine,told_before,silent", [(True, True, False), (True, False, True), (False, True, True)], ids=["the second stop", "the first one", "it stays away"])
+def test_a_program_that_crashes_at_the_second_stop_of_the_card_in_one_game(firefox, monkeypatch, fine, told_before, silent):  # noqa: F811
+    """The watcher tells only the first stop of each start that ended well."""
+    monkeypatch.setattr(L, "unit_gone", lambda *_: False)
+    monkeypatch.setattr(L, "since_the_pc_started", lambda *_: True)
+    firefox.game("5", "Zed")
+    firefox.log.write_text("\n".join(steam_lines("5", int(NOW) - 5000, 5)[:2]) + "\n")
+    if told_before:
+        graphics.note(firefox.home, (NOW - 3600, NOW - 3598), "game")
+    got = firefox.check(*card(HANG if fine else LOST, NOW - 4), dump())
+    assert [p.title for p in got] == ([] if silent else ["Firefox crashed: the graphics card stopped responding"])
+
+
+# --- what the notice about a game says -----------------------------------------------------------------------------------------------------------------------
+
+DEAD = ("amdgpu 0000:03:00.0: amdgpu: ring gfx_0.0.0 timeout, signaled seq=1, emitted seq=2", "amdgpu 0000:03:00.0: amdgpu:  Process OthersGame pid 77 thread OthersGame:cs0 pid 78", *LOST[1:])
+
+
+@pytest.fixture
+def a_dead_card(games_pc, monkeypatch, kernel_log):  # noqa: F811
+    monkeypatch.setattr(W.time, "time", lambda: T0 + 30.0)
+    monkeypatch.setattr(L, "pc_started", lambda *_: T0 - 5000.0)
+
+    def starts(app, name):
+        games_pc.game(app, name)
+        games_pc.ran(app, lasted=9, code=1)
+        got = []
+        W.check(f"steam-{app}-{T0}", games_pc.home, ENTRIES, lambda p, *_: got.append(p), journalctl(*card(DEAD, T0 - 400)), lambda _s: None)
+        return got[0]
+    return starts
+
+
+def test_a_card_that_had_stopped_before_the_game_names_nobodys_program(a_dead_card):
+    """The kernel's lines have no account: that can have been another person's game, hours before (D-378)."""
+    p = a_dead_card("5", "Zed")
+    assert "the graphics card hasn't come back" in p.title and "ring gfx_0.0.0 timeout" in P.as_text(p) and "OthersGame" not in P.as_text(p)
+
+
+@pytest.mark.parametrize("app,name", [("252490", "Rust"), ("1938090", "Call of Duty")])
+def test_a_dead_card_does_not_push_windows_out_of_the_notice(a_dead_card, app, name):
+    p = a_dead_card(app, name)
+    assert W._body(p).endswith(f"{W.USE_WINDOWS} Click to see more.") and "Restart the PC before you play again." in W._body(p) and "graphics card" in p.title
+
+
+@pytest.mark.parametrize("app,name", [("252490", "Rust"), ("1938090", "Call of Duty")])
+def test_a_wrong_launch_option_of_a_game_that_needs_windows(games_pc, app, name):
+    """"Take them out and start it again", and then "it doesn't support Linux anyway", were two pieces of advice for one game."""
+    games_pc.game(app, name)
+    games_pc.log.write_text("\n".join(x.replace('"/x/.local', '"gamemoderrun /x/.local') for x in steam_lines(app, T0, 1, 127)) + "\n")
+    f, w, _ = explained(games_pc)
+    p = W.report(f, w)
+    assert f.session.wrapped and "launch options" not in p.summary and p.summary.endswith(W.USE_WINDOWS) and len(p.summary) + 20 <= W.LONGEST_BODY
+
+
+def test_a_windows_game_that_was_added_by_hand_has_the_word_about_mods(games_pc):
+    games_pc.ran("3000000001", lasted=14, code=139)
+    _f, w, text = explained(games_pc)
+    assert "install the game again" in w.summary and W.MODS_TOO in text and "Verify integrity" not in text
+
+
+@pytest.mark.parametrize("proton,says", [(True, "try another Proton version: in Steam"), (False, "look for an update of the launcher that starts it.")])
+def test_a_wine_that_steam_did_not_choose_is_not_changed_in_steam(games_pc, proton, says):
+    """Lutris or Heroic was added to Steam by hand, and runs the game with a Wine of its own."""
+    shortcuts_of(games_pc, ("Other", "/x"), ("Lutris", "/usr/bin/lutris"))
+    number = str(0x9ABCDEF1)
+    lines = steam_lines(number, T0, 2400, 0)
+    games_pc.log.write_text("\n".join(lines if proton else [lines[0].partition(" as a tracked process")[0] + ' as a tracked process "/usr/bin/lutris"', *lines[1:]]) + "\n")
+    row = games.crash(T0 + 2399.5, comm="wineserver", pid=9) | {"COREDUMP_USER_UNIT": f"app-steam-app{number}-1.scope"}
+    f, w, _ = explained(games_pc, games.recorded(row))
+    assert f.around_it == "wineserver" and says in w.summary and ("Proton version" in w.summary) == proton
+
+
+@pytest.mark.parametrize("leaving", [True, False])
+def test_a_game_that_had_finished_after_the_pc_woke_up(games_pc, kernel_log, leaving):  # noqa: F811
+    games_pc.game("5", "Zed")
+    games_pc.ran("5", lasted=3000)
+    row = games.crash(T0 + 2999.5, stack="#1  0x00007f __run_exit_handlers (libc.so.6 + 0x1)\n" if leaving else "")
+    w = explained(games_pc, games.recorded(row, kernel=((T0 + 2930, "PM: suspend exit"),)))[1]
+    assert (w.cause, w.notify) == (("crash", False) if leaving else ("wake", True))
+
+
+# --- which program it was ------------------------------------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("after", [20, 60, 3000])
+@pytest.mark.parametrize("words", [["firefox"], []])
+def test_firefoxs_own_window_about_its_crash_is_not_the_rest_of_firefox(firefox, monkeypatch, capsys, after, words):  # noqa: F811
+    """It keeps the program's unit for as long as it is open, and "Restart" in it starts Firefox in the same unit."""
+    rows = [dump(at=NOW - 7200), unit_ran(0, NOW - 7200 + after, games_unit := dump()["COREDUMP_USER_UNIT"])[1]]
+    assert games_unit.startswith("app-flatpak-org.mozilla.firefox") and why(monkeypatch, capsys, firefox, rows, *words)[1].startswith("Firefox crashed\n")
+
+
+@pytest.mark.parametrize("closed,says", [(3600, "A part of Google Chrome (\"chrome\") crashed at"), (0, "Google Chrome crashed\n")], ids=["it ran on for an hour", "it went with the page"])
+def test_a_page_of_a_browser_from_flathub_that_was_closed_since(pc, monkeypatch, capsys, closed, says):  # noqa: F811
+    as_installed(monkeypatch, pc)
+    on_chromes_base(pc, monkeypatch, "com.google.Chrome")
+    pc.menu("com.google.Chrome", "Google Chrome", "flatpak/exports/share/applications", "Categories=Network;WebBrowser;")
+    browser, page, later = (f"app-flatpak-com.google.Chrome-{n}.scope" for n in (4000, 5000, 6000))
+    rows = [dump(pid=5003, unit=page, comm="chrome", exe="/app/extra/chrome", at=NOW - 7200), *unit_ran(NOW - 9000, NOW - 7199 + closed, browser), *unit_ran(NOW - 8000, NOW - 7199, page),
+            *unit_ran(NOW - 7100, NOW - 600, later)]                                        # started again after that: no sign of anything
+    assert why(monkeypatch, capsys, pc, rows, "chrome")[1].startswith(says)
+    assert why(monkeypatch, capsys, pc, rows)[1].startswith("Google Chrome crashed") == (not closed)
+
+
+@pytest.mark.parametrize("gamescope,game,title,says", [(0, 1, '"gamescope" crashed', "It runs around a game, which closed with it."), (1, 0, '"Celeste.bin.x86_64" crashed', 'Lutris had started it.'),
+                                                       (0, 0, '"gamescope" crashed', "It runs around a game, which closed with it.")], ids=["gamescope first", "the game first", "in one second"])
+def test_of_gamescope_and_the_game_in_it_the_first_one_counts(pc, monkeypatch, gamescope, game, title, says):  # noqa: F811
+    as_installed(monkeypatch, pc)
+    pc.menu("net.lutris.Lutris", "Lutris", "usr/applications", "Categories=Game;PackageManager;", "lutris %U")
+    p, = pc.check(dump(pid=7, unit=LUTRIS, comm="gamescope-wl", exe="/usr/bin/gamescope", at=NOW + gamescope), dump(pid=8, unit=LUTRIS, comm="Celeste.bin.x86", exe="/home/a/Games/Celeste/Celeste.bin.x86_64", at=NOW + game, took=2),
+                  units={LUTRIS: ("active", 5, "")})
+    assert p.title == title and says in p.summary and "one common cause" not in p.summary
+
+
+def test_a_late_record_does_not_take_the_others_out_of_the_desktops_report(pc, monkeypatch):  # noqa: F811
+    a, b, _ = three(pc)
+    kwin = dump(pid=9, unit=KWIN, comm="kwin_wayland", exe="/usr/bin/kwin_wayland", took=2)
+    big = dump(pid=20, unit=f"app-c@{HEX}.service", comm="c", exe="/usr/bin/c", at=NOW + 1, took=25)
+    first = pc.check(kwin, a, b, units=RUNS)
+    assert len(first) == 1 and '"Alpha" and "Beta" went with it.' in pc.saved()[0].summary
+    assert pc.check(kwin, a, b, big, units=RUNS, first=int(NOW + 26), last=int(NOW + 26)) == []
+    assert [p.summary.count('"Alpha", "Beta" and "Gamma" went with it.') for p in pc.saved()] == [1]
+
+
+@pytest.mark.parametrize("edited", [False, True])
+@pytest.mark.parametrize("app,name,command", [("com.heroicgameslauncher.hgl", "Heroic Games Launcher", "heroic-run"), ("net.lutris.Lutris", "Lutris", "lutris"), ("org.prismlauncher.PrismLauncher", "Prism Launcher", "prismlauncher")])
+@pytest.mark.parametrize("state", ["active", "inactive"])
+def test_a_flatpak_launcher_whose_menu_entry_was_edited_is_still_a_launcher(pc, monkeypatch, edited, app, name, command, state):  # noqa: F811
+    as_installed(monkeypatch, pc)
+    words = f"/usr/bin/flatpak run --branch=stable --arch=x86_64 --command={command} --file-forwarding {app} @@u %U @@"
+    pc.menu(app, name, "flatpak/exports/share/applications", "Categories=Game;", words)
+    if edited:                                                                              # KDE's Edit Application puts a copy into the person's own folder
+        pc.menu(app, name, ".local/share/applications", "Categories=Game;\nPrefersNonDefaultGPU=true", words)
+    unit = f"app-flatpak-{app}-1.scope"
+    p, = pc.check(dump(unit=unit, comm="Hades2.exe", exe="/home/a/.var/app/x/wine/bin/wine64-preloader"), units={unit: (state, 0, "")})
+    assert p.title == '"Hades2.exe" crashed' and "had started it." in p.summary

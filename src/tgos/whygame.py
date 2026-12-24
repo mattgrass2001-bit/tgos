@@ -32,7 +32,7 @@ import shutil
 import subprocess
 import sys
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from itertools import accumulate
 from pathlib import Path
 
@@ -76,6 +76,7 @@ LINGERS = 10 * 60         # seconds: a game whose process crashed can stand on t
 JUST_NOW = 2 * 60         # seconds after a game's end in which a drive that is gone says something about that end; later it can have been unplugged since
 RELAUNCH, BRIEF = 15, 10  # seconds: a start that is over within BRIEF without an error can be the first half of one, and Steam starts the game again after comparing its saved games
 GOOD_TITLE, LONGEST_TITLE, LONGEST_BODY = 80, 95, 345       # characters of a notice that Plasma shows; measured on the image's desktop (E-760)
+AROUND_A_TEXT = len("That was yesterday at 23:59.  Click to see more. ")        # ... and those that _body() can put before and after what a report says
 GRAPHICS = 3 * 60         # seconds before a game's end in which a graphics card that stopped can be the reason: a game that stands still is closed by hand after a while
 GRAPHICS_CLEAN = 60       # ... and within this one also where the game ended without an error and nobody knows whose picture was lost
 DISK_FULL = 10_000_000     # bytes that are free: then this is why a report could not be saved
@@ -348,6 +349,7 @@ def checks_section(c: Checks, note: str = "", todo: dict[str, str] | None = None
 LIKELY = "That's most likely why the game closed."                         # the one place where a likely reason is called likely
 IF_YOU = "If you closed it yourself, ignore this."
 CLOSING_IT = "If you were just closing it, nothing's wrong: some games crash on the way out."
+JUST_CLOSING = re.compile(r" If you were just closing it, nothing's wrong[^.]*\.(?: If not, (start))?")
 USE_WINDOWS = "To play it, use Windows."
 ONLY_WINDOWS = f"No setting on this PC changes that. {USE_WINDOWS}"
 MODE_FIX = "Restart the PC to get back to Protected Gaming Mode. Then start the game again."
@@ -450,7 +452,7 @@ def again(s: Session, when: str = "") -> list[str]:
     """How to do what a summary asks for after a crash or an end without a reason, and what to try after that. `when`: only then."""
     has_files = s.launcher == "steam" and not by_hand(s)
     return [*([f"{when or 'How to '}check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. {MODS}"] if has_files else [f"{when}{files(s)}."] if when else []),
-            *([MODS_TOO] if s.launcher != "steam" else []),
+            *([MODS_TOO] if s.launcher != "steam" or by_hand(s) and s.proton else []),
             *(["Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility."] if s.launcher == "steam" and s.proton else [])]
 
 
@@ -556,7 +558,7 @@ def explain(f: Facts) -> Why:
                    [*_runtime(f), *again(s)], True, False)
     if stopped:
         return Why("stopped", "recorded")
-    if f.woke and (f.signal or failed) and not no_start and not shut:                 # whoever has just woken the PC sits in front of it: a notice also after hours
+    if f.woke and (f.signal or failed) and not f.leaving and not no_start and not shut:                 # whoever has just woken the PC sits in front of it: a notice also after hours
         slept = (f.shut or s.end or f.woke) - f.woke
         return Why("wake", "likely", titled(f, f" {'crashed' if crashed else 'closed'} {'right' if round(slept) < 2 else for_how_long(slept)} after the PC woke up"),
                    f"Some games can't go on after the PC has slept. {LIKELY} Start it again. Next time, save and close the game before the PC sleeps. If you were just closing it, nothing's wrong.",
@@ -578,7 +580,8 @@ def explain(f: Facts) -> Why:
         if f.around_it and not shut:
             proton = f.around_it == "wineserver"
             how = (f"try it without that: {options(s)} and look at its launch options." if not proton else
-                   "try another Proton version: in Steam, open the game's Properties > Compatibility." if s.launcher == "steam" else "look for an update of Epic's launcher.")
+                   "try another Proton version: in Steam, open the game's Properties > Compatibility." if s.launcher == "steam" and s.proton else
+                   f"look for an update of {'the launcher that starts it' if s.launcher == 'steam' else 'Epic' + chr(39) + 's launcher'}.")
             return Why("crash", "recorded", titled(f, f" closed{when}: \"{f.around_it}\" crashed", f" closed: a {'part of Proton' if proton else 'program around it'} crashed"),
                        told(f"\"{f.around_it}\", {'a part of Proton' if proton else 'which runs around the game'}, crashed and took the game with it. {whyprogram.CLOSING} If not, start it again. If it keeps happening, {how}", else_),
                        _recorded(f), [*_runtime(f), *(_fixes(f) if else_ else [])], True, True)
@@ -590,7 +593,7 @@ def explain(f: Facts) -> Why:
                    use or [*_runtime(f), *again(s), *(_fixes(f) if else_ else [])], True, soon or bool(f.signal))
     if no_start:
         else_ = apart()
-        if s.wrapped:
+        if s.wrapped and not shut:
             return Why("error", "likely", titled(f, NOT_STARTED), told(f"A program in its launch options isn't there, or a file that the game needs is missing. Take them out and start it again: {options(s)}.", else_, *use[:1]), [],
                        use or [*_not_there(s, bool(acs)), *again(s, "If it still doesn't start, "), *(_fixes(f) if else_ else [])], True, True)
         why = "A file that it needs is most likely missing or damaged" + (", or Proton isn't installed." if s.proton and s.launcher == "steam" else ".")
@@ -662,10 +665,12 @@ def _memory(f: Facts, sure: bool, notify: bool, else_: str = "", fixes: list[str
 
 def _desktop(f: Facts) -> Why:
     """The desktop's own program that draws the game's window had crashed: whatever the game wrote or crashed with after that, it had lost its window."""
-    x11 = f.desktop == "Xwayland"
+    x11, g = f.desktop == "Xwayland", f.graphics
     what = "the part of the desktop that shows Steam and most games (Xwayland)" if x11 else "the program that draws all windows (KWin)"
+    do = (f"The graphics card had stopped responding, and {graphics.how(g)}. {graphics.RESTART.split('. ', 1)[0]}." if g and g.state == "failed" else
+          "The desktop starts it again by itself, so just start the game again. If it keeps happening, restart the PC.")
     return Why("desktop", "recorded", closed(f, "a part of the desktop crashed" if x11 else "the desktop crashed"),
-               f"{before_that(f, f.desktop_at)}, {what} crashed, and the game lost its window. The desktop starts it again by itself, so just start the game again. If it keeps happening, restart the PC.",
+               f"{before_that(f, f.desktop_at)}, {what} crashed, and the game lost its window. {do}",
                [f"The system recorded that crash at {clock(f.desktop_at)}.", *_recorded(f)], [graphics.AFTER_AN_UPDATE], True, True)
 
 
@@ -702,18 +707,20 @@ def _not_ready(f: Facts, found: list[str], asked: list[str], ids: list[str], lac
 
 def _graphics(f: Facts, else_: str, more: list[str]) -> Why:
     """The card stopped responding shortly before the end, by the kernel's log. `else_`: what keeps the game out all the same, and `more` what to do about that."""
-    s, g = f.session, f.graphics
+    s, g, whole = f.session, f.graphics, []
     its = any(pid in s.pids for _, pid in g.named) and not s.flatpak
     restart, black = graphics.RESTART.split(". ", 1)
+    if else_.endswith(USE_WINDOWS) and not g.fine:               # the last step must not be cut off: the restart alone doesn't help there
+        whole, else_ = [else_], f"{else_.split('. ')[0]}. {USE_WINDOWS}"
     if g.last < s.start - 1:
         return Why("graphics", "likely", closed(f, "the graphics card hasn't come back"),
                    " ".join(x for x in (f"The graphics card stopped responding at {graphics.clock(g.at)}, before you started the game, and the driver couldn't restart it. {LIKELY}", f"{restart}.", else_) if x),
-                   graphics.seen(g, False), [black, *more, graphics.AGAIN, graphics.AFTER_AN_UPDATE], True, True)
+                   [*graphics.seen(replace(g, named=[])), *whole], [black, *more, graphics.AGAIN, graphics.AFTER_AN_UPDATE], True, True)
     do = (f"{restart}." if not g.fine else "" if else_.endswith(USE_WINDOWS) else
           "Start it again: this can happen once in a while" + ("." if else_ else ", and you don't need to fix anything."))
     return Why("graphics", "recorded", closed(f, f"the graphics card {graphics.did(g)}"),
                " ".join(x for x in (f"{before_that(f, g.at)}, the card {graphics.did(g)}, and {graphics.how(g)}. {LIKELY}", do, else_) if x),
-               [*graphics.seen(g, its), *([f"The system also recorded a crash of the game (signal {f.signal}). Games often crash when they lose the card."] if f.signal else [])],
+               [*graphics.seen(g, its), *whole, *([f"The system also recorded a crash of the game (signal {f.signal}). Games often crash when they lose the card."] if f.signal else [])],
                [*([] if g.fine else [black]), *more, graphics.AGAIN, graphics.AFTER_AN_UPDATE], True, not f.graphics_told)
 
 
@@ -1428,7 +1435,7 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
     entries = game_entries() if entries is None else entries
     late.clear()
     f, w, p = look_into(s, home, entries, asked, mine)
-    if f.blind == gamelogs.NOT_READ or late and not w.save:      # what came too late can hold the reason: the kernel's lines say that the memory was full
+    if f.blind == gamelogs.NOT_READ or late and w.cause not in ("memory", "desktop", "graphics", "refused"):      # what came too late can hold the reason: the kernel's lines say that the memory was full
         sleep(JOURNAL_AGAIN)
         f, w, p = look_into(s, home, entries, run, mine)
     while w.cause == "graphics" and f.graphics.state == "open" and 0 <= time.time() - f.graphics.at < graphics.LAST_WORD:
@@ -1447,9 +1454,8 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
     crashes = f"{s.launcher}-{s.app}-crash-" if often and w.cause == "crash" else ""          # ... and as for a program, the third day's notice about its crashes is the last one for a while
     was = [(at, what) for at, what in told_lately(lately, whyprogram.DAYS) if crashes and what.startswith(crashes)]
     over = any(what == f"{crashes}last" for _, what in was)
-    room = LONGEST_BODY - len(p.summary) - len(whyprogram.LAST_TIME) >= 40                    # for that sentence, the time after a wait, and "Click to see more."
-    if crashes and w.notify and room and not over and len({time.localtime(at)[:3] for at, _ in [*was, (time.time(), "")]}) >= whyprogram.ON_DAYS:
-        p.summary = f"{p.summary} {whyprogram.LAST_TIME}"
+    if crashes and w.notify and not over and len({time.localtime(at)[:3] for at, _ in [*was, (time.time(), "")]}) >= whyprogram.ON_DAYS:
+        p.summary = says_it_is_the_last(p.summary)
     print(problems.as_text(p), flush=True)                       # the user's journal keeps it too; at once, because the notice waits for a click
     try:
         problems.save(p, problems.user_dir(home), sync=True)     # whatever ended the game can take the whole PC with it a moment later
@@ -1542,6 +1548,13 @@ def kept(home: Path, tell=tell_or_keep) -> int:
     return 0
 
 
+def says_it_is_the_last(summary: str) -> str:
+    """The text of a notice with the sentence that no more like it comes for a while. Where there isn't room for that, it takes the place of the one about closing the game: whoever reads this for the third day knows it."""
+    fits = lambda text: len(text) + len(whyprogram.LAST_TIME) + AROUND_A_TEXT <= LONGEST_BODY  # noqa: E731
+    short = JUST_CLOSING.sub(lambda m: " Start" if m[1] else "", summary)
+    return next((f"{x} {whyprogram.LAST_TIME}" for x in (summary, short) if fits(x)), summary)
+
+
 def _long_ago(s: Session) -> bool:
     return abs(time.time() - s.end) > OLD_NEWS and not s.clock_moved
 
@@ -1568,9 +1581,12 @@ def by_its_unit(s: Session, run=gamelogs.run_bounded) -> None:
     s.launched = s.launched or abs(x.start - s.start) <= gamelogs.BEFORE + 1
 
 
-def tells_the_card(card: graphics.Stop, ended: list[Session], running: list[Session], gone=gamelogs.unit_gone) -> bool:
-    """Does a game run that this stop of the card can have hit? Then the watcher tells it (Card). The log of a launcher that died, or that writes the end in a new form, has a start without an end for ever."""
+def tells_the_card(card: graphics.Stop, ended: list[Session], running: list[Session], gone=gamelogs.unit_gone, told=()) -> bool:
+    """Does a game run that this stop of the card can have hit? Then the watcher tells it (Card), but of those that ended well only the first of each start (TOLD: graphics.told). The log of a launcher that died, or that
+    writes the end in a new form, has a start without an end for ever."""
     for s in running:
+        if card.fine and any(where == "game" and s.start <= at < card.at - 1 for at, _, where in told):
+            continue
         if s.launched and not s.setup and gamelogs.since_the_pc_started(s.start) and not any(same_game(x, s) and later(x, s) for x in ended) \
                 and graphics.touches(card, set() if s.flatpak else s.pids) is not False:
             if s.launcher != "steam" or s.flatpak or not gone(f"app-steam-app{s.app}-*.scope"):

@@ -713,6 +713,7 @@ What you can do
 ---------------
   In Steam, open the game's Properties > Shortcut and check that its program is still in that place.
   Check that Proton is there: search for "Proton" in your Steam Library. If no version is installed, install one.
+  If you use mods, switch them off first: they're often the reason, and installing the game again can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
