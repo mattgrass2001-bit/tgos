@@ -108,6 +108,29 @@ def test_nobody_is_sent_to_a_repair_that_empties_files(pc, how, begins):
     assert title == "The card CARD has errors" and body.startswith(begins) and body.endswith("The program PhotoRec can bring them back. Then format the card." if how == "closed" else "The program PhotoRec can bring those back. Then format the card.") and "Disks" not in body
 
 
+@pytest.mark.parametrize("how, begins", [("open", "You can read it, and no file on it was deleted. Copy"), ("closed", "It can't be opened, and no file on it was deleted. The app Disks")])
+def test_a_card_with_ext4_is_not_called_unchanged(pc, how, begins):
+    """`fsck.ext4 -p` has played its journal back."""
+    *_, title, body = pc.tell(how, 7)
+    assert title == "The card CARD has errors" and body.startswith(begins) and "nothing on it" not in body.lower()
+
+
+@pytest.mark.skipif(not all(shutil.which(p) for p in ("mkfs.ext4", "fsck.ext4", "debugfs")), reason="e2fsprogs is not installed")
+def test_fsck_ext4_p_leaves_the_photo_that_y_deletes(tmp_path):
+    """The words that D-443 goes by, with the test PC's own programs: one photo with a damaged entry."""
+    card, photo = tmp_path / "card", tmp_path / "photo"
+    photo.write_bytes(b"x" * 200000)
+    with card.open("wb") as f:
+        f.truncate(16 << 20)
+    subprocess.run(["mkfs.ext4", "-qF", card], check=True, capture_output=True)
+    for what in (f"write {photo} PHOTO.JPG", "set_inode_field PHOTO.JPG mode 0", "set_super_value state 2"):
+        subprocess.run(["debugfs", "-w", "-R", what, card], check=True, capture_output=True)
+    there = lambda: "200000" in subprocess.run(["debugfs", "-R", "ls -l", card], capture_output=True, text=True).stdout
+    assert there() and subprocess.run(["fsck.ext4", "-p", card], capture_output=True).returncode & 4 and there()
+    subprocess.run(["fsck.ext4", "-y", card], capture_output=True)
+    assert not there()
+
+
 def test_another_part_of_the_first_table_is_damaged(pc, tmp_path):
     """The repair of the app Disks (`fsck.vfat -a`, the same as -y) goes by the damaged table then, and empties files that are whole on the card and in the second table."""
     card = tmp_path / "card"
@@ -124,7 +147,7 @@ def test_another_part_of_the_first_table_is_damaged(pc, tmp_path):
 
 @pytest.mark.parametrize("name, shown", [
     ("", "The card has errors"), ("Été 2026", "The card Été 2026 has errors"), ("<b>x</b>\\n&", "The card _b_x__b__n_ has errors"), ('A" is fine. "B', "The card A_ is fine. _B has errors"), ("旅行写真家族二〇二六年", "The card 旅行写真家族二〇二六年 has errors"),
-    ("ö" * 40, f"The card {'ö' * 32} has errors")])
+    ("ö" * 40, f"The card {'ö' * 32} has errors"), ("A\nOpen it.\nNow", "The card A_Open it._Now has errors")])
 def test_a_card_does_not_speak_in_tgos_words(pc, name, shown):
     assert pc.tell(name=name)[-2] == shown
 

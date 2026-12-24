@@ -1,7 +1,7 @@
 #!/usr/bin/bash
 # Looks for errors on a card with FAT or exFAT, writes nothing on it, and tells the person at the screen (KI-513, D-443). The base's script for SD cards calls it (image/build/card-wait.py).
 #
-#   tgos-card-check look TYPE DEVICE            TYPE is vfat or exfat. Exit code 0: nothing that harms a file. 4: there is something. 5: the look did not come to its end. 6: like 4, and a repair makes it worse
+#   tgos-card-check look TYPE DEVICE            TYPE is vfat or exfat. Exit code 0: nothing that harms a file. 4: there is something. 5: the look did not come to its end. 6: like 4, and a repair makes it worse. 7, from the base's script: an SD card with ext4 where `fsck.ext4 -p` has stopped
 #   tgos-card-check open CODE NAME              the notice after a look that ended with CODE: the card is mounted read-only
 #   tgos-card-check closed CODE NAME DEVICE     the same, when the card could not be mounted. CODE is "ntfs" for a card with NTFS, which nobody looks at before
 #
@@ -43,15 +43,18 @@ tell() {
     [[ $how$code != theirsntfs ]] || return 0
   fi
   # The card chooses its own name: letters, digits and a few signs of it are shown, so that it cannot speak in TGOS's words.
-  name=$(iconv -c -f UTF-8 -t UTF-8 <<<"$3" | LC_ALL=C.UTF-8 sed -E 's/[^[:alnum:] ._-]/_/g; s/^(.{32}).*/\1/')
+  name=$(printf %s "$3" | iconv -c -f UTF-8 -t UTF-8 | tr '\n' _ | LC_ALL=C.UTF-8 sed -E 's/[^[:alnum:] ._-]/_/g; s/^(.{32}).*/\1/')
   title="The card${name:+ $name} has errors"
-  [[ $code == [46] ]] || title="The card${name:+ $name} couldn't be checked"
+  [[ $code == [467] ]] || title="The card${name:+ $name} couldn't be checked"
   body='You can read it, and nothing on it was changed. Copy what matters to you to another drive first. Then the app Disks can repair the card: choose it there, and "Repair Filesystem" in the menu of its partition. A repair can delete damaged files.'
   [[ $how == open ]] || body="It can't be opened, and nothing on it was changed. The app Disks can repair it: choose the card there, and \"Repair Filesystem\" in the menu of its partition. A repair can delete damaged files."
   [[ $how != theirs ]] || body='Nothing on it was changed. Save nothing new on it, and copy what matters to you to another drive first. Then the app Disks can repair the card: choose it there, and "Repair Filesystem" in the menu of its partition. A repair can delete damaged files.'
   if [[ $code == 6 ]]; then
     body="Nothing on it was changed. Copy the files that still open to another drive, save nothing new on the card, and don't repair it: its list of where the files are is damaged, and a repair can empty the others for good. The program PhotoRec can bring those back. Then format the card."
     [[ $how != closed ]] || body="It can't be opened, and nothing on it was changed. Don't repair it: its list of where the files are is damaged, and a repair can empty them for good. The program PhotoRec can bring them back. Then format the card."
+  fi
+  if [[ $code == 7 ]]; then                                                         # ext4: its journal was played back, so something was written
+    body=${body/nothing on it was changed/no file on it was deleted}; body=${body/Nothing on it was changed/No file on it was deleted}
   fi
   if [[ $code == ntfs ]]; then
     title="The card${name:+ $name} can't be opened"

@@ -30,7 +30,7 @@ came to another folder than in version 0.1.10, and Steam's list of drives has th
    - a FAT folder whose blocks are zeros, and a first file table that ends too early where the second one is right (the tables differ, and room belongs to no file). A third review found that all three had passed as sound;
    - a look that broke off, for example because the card can't be read. The title is then the same; when the five minutes were over it is "The card NAME couldn't be checked".
 3. **A card that was pulled out while nothing was written to it** is opened as usual, for writing too. It has a mark for that, and sometimes room that belongs to no file. With a file that was just being written it is one with a harmed file: the part that is not in its entry yet would be given up.
-4. **ext4, btrfs and f2fs** are checked as before.
+4. **An SD card with ext4** gets `fsck.ext4 -p` in the place of `fsck.ext4 -y`. It plays the journal back and ends with 4 where a file would have to go; the card is then opened read-only, with the same notice ("no file on it was deleted"). btrfs, f2fs and a disk with the name `steamgames` are checked as before. A card with its lock switch on is opened read-only: `fsck.exfat -n` doesn't notice the switch, and the kernel refused to open such a card for writing. (UNIT; not run in a VM.)
 5. **The top folder** is opened to everybody, and gets Steam's folders, only when the card is as good as empty or has Steam's games on it.
 6. **For another person than the first account** the card stays closed, and they open it in the file manager, without a password. When the first account is at the screen later, it opens by itself then.
 7. **Beside a hibernated Linux** nothing is repaired or mounted by itself but an ext4 that was closed properly: that Linux may still have the disk open.
@@ -54,7 +54,7 @@ The build stops when the base's scripts are not the ones that were read, or when
 - The cards are made up by [`lab/damaged_cards.py`](../../../lab/damaged_cards.py): a sound card with one photo, and one fault written into it. Real cards can have several faults at once, or a reader that gives errors itself. No real card was tried **[UNTESTED]**.
 - When dosfstools gets other words for a harmed file, a FAT card with it is opened for writing. Nothing is repaired then either.
 - A card that is opened by hand in the file manager is not checked by TGOS: `udisks` mounts it without a repair.
-- `ext4`, `btrfs` and `f2fs` keep the base's `fsck -y`. An ext4 card that was pulled out needs its journal played back, and what a repair cannot place goes to `lost+found`.
+- `btrfs`, `f2fs` and a disk with the name `steamgames` keep the base's `fsck -y`. On f2fs it can still delete a damaged file without a question.
 - A top folder that an earlier version set to `777` stays so. `sudo chmod 755` on it, while the card is mounted, brings the usual rights back **[UNTESTED]**.
 - A card with ext4, btrfs or f2fs that has files on it, but none of Steam's, and whose top folder belongs to root, no longer becomes writable for the person at the top. Its folders have the rights that they were given.
 - A Linux that is hibernated into a swap file or an encrypted swap is not seen.

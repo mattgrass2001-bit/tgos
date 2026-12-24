@@ -279,16 +279,18 @@ def test_the_build_puts_the_wait_between_the_check_and_the_mount(base):
     assert "has changed" in cw.main(base)                                          # not twice
 
 
-def mounts(base: Path, kind: str, look: int = 0, mount: int = 0, steam: int = 0) -> tuple[int, list[str]]:
-    """What the changed script does with a disk of this KIND, when the look at it, the mount and the message to Steam end like this."""
+def mounts(base: Path, kind: str, look: int = 0, mount: int = 0, steam: int = 0, disk: str = "x", mended: int = 0, locked: int = 0) -> tuple[int, list[str]]:
+    """What the changed script does with a disk of this KIND, when the look at it, the mount and the message to Steam end like this. DISK is its name, MENDED the end of `fsck.ext4 -p`, LOCKED the switch of the card."""
     tools = base / "tools"
     tools.mkdir(exist_ok=True)
-    for name in ("ntfsfix", "fsck.ext4", "fsck.vfat", "tgos-card-check"):
-        (tools / name).write_text(f'#!/bin/bash\necho "{name} $*"\n[[ $1 != -y ]] || exit 3\n[[ $1 != look ]] || exit {look}\n')
+    for name in ("ntfsfix", "fsck.ext4", "fsck.f2fs", "fsck.vfat", "tgos-card-check"):
+        (tools / name).write_text(f'#!/bin/bash\necho "{name} $*"\n[[ $1 != -y ]] || exit 3\n[[ $1 != look ]] || exit {look}\n[[ $1 != -p ]] || exit {mended}\n')
         (tools / name).chmod(0o755)
+    (tools / "blockdev").write_text(f"#!/bin/bash\n[[ $* != '--getro /dev/{disk}' ]] || echo {locked}\n")
+    (tools / "blockdev").chmod(0o755)
     script = (base / cw.MOUNTS).read_text().replace("/usr/libexec/tgos/", "")
     r = subprocess.run(["bash", "-euo", "pipefail", "-c", f'send_steam_url() {{ echo "Steam: $*"; return {steam}; }}; make_dbus_udisks_call() {{ (({mount} == 0)) || exit 1; echo /m; }}\n' + script], capture_output=True, text=True,
-                       env={"PATH": f"{tools}:{os.environ['PATH']}", "ID_FS_TYPE": kind, "ID_FS_LABEL": "A B", "DEVICE": "/dev/x", "DEVBASE": "x", "FSCK_ERROR": "1", "FSTYPE": kind})
+                       env={"PATH": f"{tools}:{os.environ['PATH']}", "ID_FS_TYPE": kind, "ID_FS_LABEL": "A B", "DEVICE": f"/dev/{disk}", "DEVBASE": disk, "FSCK_ERROR": "1", "FSTYPE": kind})
     assert not r.stderr
     return r.returncode, r.stdout.splitlines()
 
@@ -301,6 +303,26 @@ def test_no_ntfsfix_is_left_and_other_disks_are_still_checked(base):
         text = text.replace(new, old)
     assert text == MOUNTS and "ntfsfix \"" not in (base / cw.MOUNTS).read_text()                                    # nothing else has changed
     assert mounts(base, "ntfs") == (0, ["mounted,rw after 0"]) and mounts(base, "ext4") == (0, ["fsck.ext4 -y /dev/x", "Steam: system/devicemountresult x/1", "mounted,ro after 3"])
+
+
+def test_no_file_on_an_sd_card_with_ext4_is_deleted_without_a_question(base):
+    """`fsck.ext4 -p` ends with 4 where -y would delete. A disk named steamgames (sda1) and f2fs are checked as in the base."""
+    assert cw.main(base) is None
+    card, told = "mmcblk0p1", "Steam: system/devicemountresult mmcblk0p1/1"
+    for fine in (0, 1):
+        assert mounts(base, "ext4", disk=card, mended=fine) == (0, [f"fsck.ext4 -p /dev/{card}", f"mounted,rw after {fine}"])
+    for left in (4, 5, 12):
+        assert mounts(base, "ext4", disk=card, mended=left) == (0, [f"fsck.ext4 -p /dev/{card}", told, "tgos-card-check open 7 A B", f"mounted,ro after {left}"])
+        assert mounts(base, "ext4", disk=card, mended=left, mount=1) == (1, [f"fsck.ext4 -p /dev/{card}", told, f"tgos-card-check closed 7 A B /dev/{card}"])
+    assert mounts(base, "ext4", disk=card, mended=8) == (0, [f"fsck.ext4 -p /dev/{card}", told, "mounted,ro after 8"])       # it could not look, for example because of the lock switch
+    assert mounts(base, "ext4", disk="sda1")[1][0] == "fsck.ext4 -y /dev/sda1" and mounts(base, "f2fs", disk=card)[1][0] == f"fsck.f2fs -y /dev/{card}"
+
+
+@pytest.mark.parametrize("kind", ["exfat", "vfat", "ntfs"])
+def test_a_card_with_its_lock_switch_on_is_opened_read_only(base, kind):
+    """`fsck.exfat -n` finds nothing on it, and the kernel refuses to open it for writing: the card was not there at all."""
+    assert cw.main(base) is None
+    assert mounts(base, kind, locked=1)[1][-1] == "mounted,rw,ro after 0" and mounts(base, kind, look=4, locked=1)[1][-1].startswith("mounted,r")
 
 
 @pytest.mark.parametrize("kind", ["vfat", "exfat"])

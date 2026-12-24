@@ -11,7 +11,8 @@ For a disk with NTFS the second script, steamos-automount.sh, runs ntfsfix. That
 too. This takes that line out. The driver that mounts the disk next looks by itself: when Windows is asleep it mounts read-only and changes nothing. A card that was pulled out while something was written may
 not open then (its two copies of the first entries differ), and a notice says who can repair it.
 For FAT and exFAT it ran `fsck -y`, which deletes a file whose entry is damaged, or cuts it short. tgos-card-check looks in its place and writes nothing; with errors that harm a file the script mounts the
-card read-only, and a notice says so once it is known whether that worked. The Linux file systems (ext4, f2fs, btrfs) are checked as before.
+card read-only, and a notice says so once it is known whether that worked. An SD card with ext4 gets `fsck.ext4 -p`, which plays the journal back and stops where a file would have to go.
+f2fs, btrfs and a disk named steamgames are checked as before. A card with its lock switch on is opened read-only.
 The build stops when one of the base's six files is no longer the one that was read (AS_READ), when another file starts one of its two scripts, `ntfsfix` or a mount that deletes the memory file of a sleeping Windows, or when another udev rule names a mount.
 Whoever stops here reads the new files, looks where the line belongs, and writes their new SHA-256 into AS_READ.
 """
@@ -29,8 +30,15 @@ NO_REPAIR = """        : # TGOS (D-440): no ntfsfix. It empties the journal that
     elif [[ "${ID_FS_TYPE}" == "vfat" || "${ID_FS_TYPE}" == "exfat" ]]; then
         # TGOS (D-443): a look that writes nothing, in the place of a repair that nobody was asked about
         /usr/libexec/tgos/tgos-card-check look "${ID_FS_TYPE}" "${DEVICE}" || { TGOS_FOUND=$?; ret=4; }
+    elif [[ "${ID_FS_TYPE}" == "ext4" && "${DEVBASE}" == mmcblk* ]]; then
+        # TGOS (D-443): play the journal back and repair what costs no file. With -y a file with a damaged entry was deleted. 4: something is left that a person has to decide
+        fsck.ext4 -p "${DEVICE}" || ret=$?
+        (( (ret & 4) == 0 )) || TGOS_FOUND=7
 """
 TELLS = [                                                                       # (a line of the base's, what comes in its place)
+    ("""        OPTS+=",rw"\n""", """        OPTS+=",rw"
+        # TGOS (D-443): the lock switch of a card. A look that only reads doesn't notice it, and the kernel refuses to open such a card for writing
+        [[ "$(blockdev --getro "${DEVICE}" 2>/dev/null)" != 1 ]] || OPTS+=",ro"\n"""),
     ("""        send_steam_url "system/devicemountresult" "${DEVBASE}/${FSCK_ERROR}"\n""", """        send_steam_url "system/devicemountresult" "${DEVBASE}/${FSCK_ERROR}" || true # TGOS: a card is opened also when Steam doesn't listen\n"""),
     ("""                                 options s "$OPTS")\n""", """                                 options s "$OPTS") || { [[ -z "${TGOS_FOUND:-}" && "${ID_FS_TYPE}" != "ntfs" ]] || /usr/libexec/tgos/tgos-card-check closed "${TGOS_FOUND:-ntfs}" "${ID_FS_LABEL}" "${DEVICE}" || true; exit 1; }
     [[ -z "${TGOS_FOUND:-}" ]] || /usr/libexec/tgos/tgos-card-check open "${TGOS_FOUND}" "${ID_FS_LABEL}" || true\n"""),
