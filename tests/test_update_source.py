@@ -1323,7 +1323,8 @@ def test_the_test_of_the_real_way_judges_what_it_sees():
     # on GitHub's machines the PC is there already, and it must not know the lab's registry any more: else the test would say nothing about GitHub's
     assert 'if [[ $OLD_ISO == --installed ]]; then OLD_ISO="" VM="${2:?$usage}"; shift; fi' in t
     run = (REPO / "lab/github/run.sh").read_text()
-    published = run[run.index("published() {"):run.index("cases() {")]
+    published = run[run.index("real_registry() {"):run.index("cases() {")]
+    assert "  real_registry || return 1\n" in published[published.index("published() {"):]
     assert published.index("/registry.tgos.lab/d /etc/hosts") < published.index("$said != *10.0.2.2*") < published.index("github-update-test.sh") < published.index("github-nvidia-test.sh")
     by_itself = t[t.index("if (( BY_ITSELF )); then"):t.index("\nelse\n", t.index("if (( BY_ITSELF )); then"))]
     assert "bootc switch" not in by_itself and "ujust" not in by_itself and 'staged: [^ ]*tgos\\.$VER\\$' in by_itself

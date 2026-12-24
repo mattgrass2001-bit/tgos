@@ -562,7 +562,8 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   keeps the developer build you run. In a tested version that you start from the boot menu, for example because a developer
   build does not start properly, the plain `ujust tgos-updates` makes that version the next start (scenario devplain of the
   same log). On 0.1.6 it does nothing there (an issue of 0.1.6, §8): run `ujust tgos-updates hold` there, answer yes,
-  restart, and then run `ujust tgos-updates`. `grep BUILD_ID /etc/os-release` names the commit a developer build was made from
+  restart, and then run `ujust tgos-updates`. A developer build is a **pre-release** of the next version: from 0.9 on the boot menu calls it `TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)`, and the page Updates says the same with the
+  number of the build. To keep the tested version in the boot menu however many builds follow, run `sudo ostree admin pin 0` in it, with no update loaded, before you go to the developer builds. `grep BUILD_ID /etc/os-release` names the commit a developer build was made from
   (`dev-g…`; a tested version says `release`). Developer builds are signed
   for addresses of their own, and a signature counts only for its address: a PC that follows the tested versions never
   accepts one. From version 0.9 on they are signed with a key of their own ([D-360](decisions.md#d-360)). A PC with 0.1.10 or earlier, or with an older developer build, may then refuse the newest one ("signature"): follow the

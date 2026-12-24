@@ -2136,10 +2136,11 @@ def take_anyway(entries: list[dict], running: dict, source: dict) -> str:
 
 
 def words(d: dict) -> str:
-    """A version for a person: TGOS's number, with the start of the digest for a developer build (all of them have one number)."""
+    """A version for a person: TGOS's number. A developer build has the number of the version it leads up to (D-425), as every other one before that version:
+    so it is called a pre-release, with the start of its digest."""
     if tgos_version(d) is None:                             # stock Bazzite, for example, after a switch by hand
         return f"{d.get('version') or 'an unknown version'} (not a TGOS version)"
-    return "TGOS " + short(d) + (f" (build {digest(d)[7:19]})" if "-dev" in address(d) and digest(d) else "")
+    return "TGOS " + short(d) + (f" pre-release (build {digest(d)[7:19]})" if "-dev" in address(d) and digest(d) else "")
 
 
 def same_build(d: dict, running: dict) -> bool:

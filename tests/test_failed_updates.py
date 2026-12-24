@@ -1013,11 +1013,11 @@ def test_status_tells_developer_builds_apart_by_their_digest(fu, capsys):
     number (review M4)."""
     dev = {"container-image-reference": ref("tgos-dev:latest")}
     lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.9", NEXT) | dev, dep("45.20261214-tgos.0.1.9", GOOD, booted=True) | dev])
-    assert lines[1] == f"Running: TGOS 0.1.9 (build {GOOD[7:19]})"
-    assert lines[3] == (f"The next start runs TGOS 0.1.9 (build {NEXT[7:19]}), not the version that runs now. Updates then follow: the developer "
+    assert lines[1] == f"Running: TGOS 0.1.9 pre-release (build {GOOD[7:19]})"
+    assert lines[3] == (f"The next start runs TGOS 0.1.9 pre-release (build {NEXT[7:19]}), not the version that runs now. Updates then follow: the developer "
                         "builds of the desktop image, made before any test has run on them (`ujust tgos-updates dev`).")
     lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.9", NEXT, staged=True) | dev, dep("45.20261214-tgos.0.1.9", GOOD, booted=True) | dev])
-    assert lines[3].startswith(f"Loaded for the next start: TGOS 0.1.9 (build {NEXT[7:19]}). A restart starts it.")
+    assert lines[3].startswith(f"Loaded for the next start: TGOS 0.1.9 pre-release (build {NEXT[7:19]}). A restart starts it.")
 
 
 def test_status_says_when_the_next_start_is_the_same_build(fu, capsys):
