@@ -2817,7 +2817,7 @@ def of_tgos_files(*folders):
     """What the program prints, as it stands in it."""
     text = (REPO / "image/installer/product/usr/bin/tgos-files").read_text()
     end = re.search(r"cat <<END\n(.*?)^END$", text, re.S | re.M)[1].replace("\\`", "`")
-    end = re.sub(r"^\$\(printf .*$", "\n".join(f"  cp -r '{x}' /run/copy/" for x in folders), end, flags=re.M)
+    end = re.sub(r"^\$\(printf .*$", "\n".join(f"  cp -rT {x} /run/copy/{x.rsplit('/', 1)[1]}" for x in folders), end, flags=re.M)
     return "/dev/x is damaged, but it can still be read. Some files may be damaged too.\n" * len(folders) + "Your files are here:\n" + "".join(f"  {x}\n" for x in folders) + end
 
 
@@ -2851,7 +2851,7 @@ def test_the_files_of_a_damaged_disk_are_saved_from_the_stick(wrong, bad, tmp_pa
             return
         line = re.fullmatch(r"\{ (.*); echo lab-end \$\?; \} 2>&1 \| tee /dev/ttyS0", words[1])[1]
         typed.append(line)
-        if m := re.fullmatch(r"cp -r '(\S+)' /run/copy/", line):
+        if m := re.fullmatch(r"cp -rT (\S+) /run/copy/\S+", line):
             copied.extend([] if wrong == "copies nothing" else [m[1].rsplit("/", 1)[1]])
         said = {"tgos-files": of_tgos_files(*folders), "lsblk -po NAME,SIZE,FSTYPE,MODEL": "NAME SIZE FSTYPE MODEL\n/dev/vda 44G\n/dev/sdb    2G vfat   QEMU HARDDISK"}.get(line, "")
         with (tmp_path / "logs/serial.log").open("a") as f:
@@ -2864,7 +2864,7 @@ def test_the_files_of_a_damaged_disk_are_saved_from_the_stick(wrong, bad, tmp_pa
     ic.CASES["a-damaged-disk-and-the-stick"][0](v)
     assert v.r.bad == bad, (tmp_path / "case.txt").read_text()
     if not wrong:
-        assert typed[2:] == ["lsblk -po NAME,SIZE,FSTYPE,MODEL", "mkdir -p /run/copy", "mount /dev/sdb /run/copy", *(f"cp -r '{x}' /run/copy/" for x in folders), "umount /run/copy"]
+        assert typed[2:] == ["lsblk -po NAME,SIZE,FSTYPE,MODEL", "mkdir -p /run/copy", "mount /dev/sdb /run/copy", *(f"cp -rT {x} /run/copy/{x.rsplit('/', 1)[1]}" for x in folders), "umount /run/copy"]
 
 
 def healthy(name, tmp_path, monkeypatch):

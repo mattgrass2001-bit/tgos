@@ -93,3 +93,11 @@ def test_units_and_build():
     assert "ln -sfn ../tgos-labels.service /usr/lib/systemd/system/sysinit.target.wants/tgos-labels.service" in build
     assert re.search(r"for u in [^;]*tgos-labels-home\.service", build)
     assert os.access(PROGRAM, os.X_OK)
+
+
+def test_the_guide_has_the_way_out_that_the_lab_tries():
+    """For a PC with 0.1.10, on which nobody can log in any more."""
+    root = Path(__file__).resolve().parents[1]
+    guide, lab = (root / "docs/install-and-recovery.md").read_text(), (root / "lab/edge-cases.py").read_text()
+    for words in ("enforcing=0", "sudo restorecon -R /etc /var"):
+        assert words in guide and words in lab

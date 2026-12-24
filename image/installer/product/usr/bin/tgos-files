@@ -71,6 +71,13 @@ if [[ ${#found[@]} == 0 ]]; then
   echo "No folder with a person's files was found."
   exit 1
 fi
+copies=() names=" "
+for f in "${found[@]}"; do                                  # two disks can have the same person: one folder must not be copied into the other
+  to=/run/copy/${f##*/}; at=2
+  while [[ $names == *" $to "* ]]; do to=/run/copy/${f##*/}-$at; at=$((at + 1)); done
+  names+="$to "
+  copies+=("$(printf 'cp -rT %q %q' "$f" "$to")")
+done
 echo "Your files are here:"
 printf '  %s\n' "${found[@]}"
 cat <<END
@@ -80,7 +87,7 @@ To copy them, plug in another drive, wait a few seconds and find its name (such 
 Then, with that name in place of NAME:
   mkdir -p /run/copy
   mount NAME /run/copy
-$(printf "  cp -r '%s' /run/copy/\n" "${found[@]}")
+$(printf '  %s\n' "${copies[@]}")
   umount /run/copy
 If cp names files it can't read, it still copies all the others. Unplug the drive when umount is done. \`exit\` restarts the PC.
 END

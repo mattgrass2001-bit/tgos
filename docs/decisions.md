@@ -318,6 +318,11 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
 | [D-480](#d-480) | A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts; the first is the Xbox Elite Series 2 over Bluetooth | accepted, beside [D-077](#d-077); UNIT | 2026-12-24 |
 | [D-481](#d-481) | Pedals and handbrakes without buttons count as game controllers by what they have, not by a list of models | accepted; UNIT | 2026-12-24 |
+| [D-495](#d-495) | The version that a finished count of starts left is also noted in a file, and used when GRUB's memory was lost | accepted, for version 0.9, adds to [D-135](#d-135); VIRTUAL | 2026-12-24 |
+| [D-496](#d-496) | After going back, accounts that were made in the newer version are made in the older one too | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
+| [D-497](#d-497) | The first start with SELinux after one without gives the files their labels | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
+| [D-498](#d-498) | The stick has a program that finds people's files, also on a damaged disk, and never writes to it | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
+| [D-499](#d-499) | The advice for an old installation's boot menu is one command that a person runs | accepted, for version 0.9, adds to [D-196](#d-196); VIRTUAL | 2026-12-24 |
 
 ## Records
 
@@ -5967,9 +5972,9 @@ patched packages (2026-12-22).**
   [D-217](#d-217)'s program, and moved the menu, and the next protected start passed K-10 (E-423).
 - **Rejected alternatives and why:**
   1. `tgos-boot-loader-update` runs `bootupctl migrate-static-grub-config` before the update. By hand that works (E-420). But then an old GRUB reads the new
-     menu until the update after it has succeeded. The base does it in the other order, and that GRUB may be years old.
+     menu until the update after it has succeeded. The base does it in the other order, and that GRUB may be years old. ([D-499](#d-499) names the command for a person whose PC fails the checks for it.)
   2. Take 0.4.1 from Fedora's testing into TGOS's image. The boot loader's updater would then differ from the base's, for a fault that leaves the PC working.
-- **Consequences:** until then GRUB on such a PC stays as old as it is, and SB-5 says so. Going back from a version with 0.4 to one with 0.3.2 makes
+- **Consequences:** until then GRUB on such a PC stays as old as it is. SB-5 warns of it; and a GRUB older than TGOS's list (2.12-81) fails MB-2, K-1 and K-10 at every start (KI-607, seen later: [D-499](#d-499)). Going back from a version with 0.4 to one with 0.3.2 makes
   `bootloader-update.service` fail there (KI-234).
 - **Evidence:** E-420, E-423, [output](../evidence/edge-cases-1.0/vm/an-old-boot-menu-and-a-newer-bootupd.txt).
 
@@ -9279,3 +9284,67 @@ does (2026-12-22)**
   read as such by programs. (3) To wait for systemd: the three models there came one at a time.
 - **Consequences:** the player's programs can read such a device, as every controller. The service of [D-057](#d-057) counts a pressed pedal as activity.
 - **Evidence:** E-960, [record](../evidence/fixes/controllers-with-keys/README.md), `tests/test_input_access.py` (`test_ki571_`).
+
+### D-495
+
+**The version that a finished count of starts left is also noted in a file, and used when GRUB's memory was lost (2026-12-24)**
+
+- **Status:** accepted, for version 0.9. VIRTUAL.
+- **Context:** when a new version never starts, GRUB counts four starts and goes back, and TGOS notes in GRUB's memory (`tgos_left` in `/boot/grub2/grubenv`) that the count of the version that runs now has nowhere to go
+  ([D-135](#d-135)). A power cut can damage that file. TGOS then writes an empty one, and the note is gone. After four starts of the good version that ended early, a flat battery for example, GRUB went to the version that never starts, and
+  stayed there: from then on it was the first entry (KI-600).
+- **Decision:** whenever TGOS writes that note into GRUB's memory, it first writes a copy into a file beside its other notes (`/var/lib/tgos/left-version.json`). It uses the copy only when GRUB's memory is a new, empty one, which names no version at all: after every start that passed, one of
+  TGOS's or greenboot's names is in it. Then the note goes back into GRUB's memory, and the rest works as before.
+- **Rejected:** (1) A second copy of the whole grubenv: an old count or an old flag of greenboot in it could turn the PC to another version by itself. (2) No count at all after GRUB's memory was damaged: then a good version that stops starting later would never be left.
+- **Consequences:** one small file. If both are lost, the PC behaves as before.
+- **Evidence:** E-990, `tests/softboot.py`, `tests/test_edge_recovery.py`, the VM case `four-bad-starts-after-a-lost-boot-memory`.
+
+### D-496
+
+**After going back, accounts that were made in the newer version are made in the older one too (2026-12-24)**
+
+- **Status:** accepted, for version 0.9. VIRTUAL.
+- **Context:** each version has its own `/etc`, and with it its own list of accounts. All share `/var/home`. An account that was made after an update is therefore gone after going back, and its folder stays. `useradd` gives the next new account the lowest free number, which is the lost one's,
+  so a new person could read and change the other one's private files (KI-601).
+- **Decision:** at the first healthy start after a newer version was left, `tgos-failed-updates record` looks into that version's `/etc` for people's accounts (numbers 1000 to 59999) that are missing here, and makes them with the base's own `groupadd`, `useradd`, `chpasswd` and `usermod`: the same number, name, folder, shell,
+  password and groups, as far as the groups exist here. An account whose number is taken here is left out, with a line in the journal. The question before going back says that they come along; for a version from before 0.9, which can't do it, it names the accounts that will be missing.
+- **Rejected:** (1) To copy `/etc/passwd` and `/etc/shadow` as files: the older version's own system accounts would go. (2) To give the folder to root: the person's files are then out of reach for everybody, and the account is still gone. (3) To reserve the number alone: it closes the gap, but the person can't log in.
+  (4) Other directions: a missing account in a newer version is one that somebody deleted.
+- **Consequences:** a changed password of an account that both versions have still goes back with the version, as before. An account that was made in the older version does not come along when the PC goes back up to the newer one.
+- **Evidence:** E-990, [the base's own programs](../evidence/recovery-round-13/accounts-with-the-bases-programs.txt), `tests/test_after_going_back.py`, the VM case `an-account-made-after-the-update-comes-along`.
+
+### D-497
+
+**The first start with SELinux after one without gives the files their labels (2026-12-24)**
+
+- **Status:** accepted, for version 0.9. VIRTUAL.
+- **Context:** with SELinux off, the kernel gives new files no label. A password that is changed meanwhile writes `/etc/shadow` and `/etc/passwd` anew, and the base's policy lets no program that logs people in read a file without a label. TGOS's own advice for check K-7 is to switch SELinux back on. After that nobody could log in (KI-605).
+  Fedora's repair, `/.autorelabel`, needs a root folder that can be written.
+- **Decision:** `tgos-labels.service` runs before any program that knows accounts. With SELinux off it leaves a note. With SELinux on, a note or an account file without a label makes it run `restorecon` over `/etc` first, then over `/var` without people's folders and Flatpak's; `tgos-labels-home.service` does those in the background.
+- **Rejected:** (1) Other words in the advice alone: whoever follows a guide from the internet never reads them. (2) `restorecon -F`: it would undo labels that a person set on purpose, such as a container's. (3) Everything before the login: a home folder with games has up to millions of files, and people's own programs may read files without a label.
+- **Consequences:** one start is some seconds longer, and only after SELinux was off. A PC with 0.1.10 or older needs a step by hand, which the guide names (`enforcing=0` once).
+- **Evidence:** E-991, `tests/test_labels_after_selinux_off.py`, the VM case `selinux-off-a-new-password-and-on-again`, which shows the lockout without the program first.
+
+### D-498
+
+**The stick has a program that finds people's files, also on a damaged disk, and never writes to it (2026-12-24)**
+
+- **Status:** accepted, for version 0.9. VIRTUAL.
+- **Context:** the installer's rescue mode mounts a disk only in the ordinary way. For a btrfs disk with a damaged list it says "No Linux systems found", although the kernel can still read the files with `rescue=all`. The help page's next paragraph was the reinstallation, which erases them (KI-606).
+- **Decision:** `tgos-files` is in the stick's rescue system. It takes each disk with a file system of TGOS's kind, asks for the passphrase of an encrypted one and opens it for reading only, and mounts it for reading only: btrfs without its log, then with `rescue=all`, then with the older roots; ext4 and xfs without their logs. It names each person's folder and
+  the commands that copy it to another disk. It copies nothing itself.
+- **Rejected:** (1) `btrfs check --repair` or `btrfs rescue`: they write, and can make it worse. (2) To copy by itself: which disk is the target is a choice that can cost files. (3) To change the installer's own rescue mode: it is Fedora's, and the menu's text "No Linux systems found" comes from there. The help page names the command instead.
+- **Consequences:** the person types one word at the stick's command line. A disk that can't be read in this way needs a specialist, and the program says so.
+- **Evidence:** E-992, [output](../evidence/recovery-round-13/a-damaged-disk-in-the-container.txt), `tests/test_tgos_files.py`, the VM case `a-damaged-disk-and-the-stick`.
+
+### D-499
+
+**The advice for an old installation's boot menu is one command that a person runs (2026-12-24)**
+
+- **Status:** accepted, for version 0.9. Adds to [D-196](#d-196), which stays: TGOS doesn't move the menu by itself. VIRTUAL.
+- **Context:** on a PC that was changed from an old Bazzite, bootupd 0.3.2 stops at the linked menu, so its GRUB stays as old as the installation ([KI-233](known-issues.md)). A GRUB before 2.12-81 is on no list of TGOS, and MB-2, K-1 and K-10 fail at every start. The advice there was to update TGOS and to restart, which changes nothing (KI-607).
+- **Decision:** the advice of these checks names `sudo bootupctl migrate-static-grub-config && sudo systemctl restart bootloader-update.service`, for the case that the PC runs the newest version already. The second half updates GRUB in the same breath, so the old GRUB never has to read the new menu, which was D-196's reason against doing it at a start.
+  `tools/switch-from-bazzite.py` notes such a menu before it asks its question.
+- **Rejected:** (1) To run it by itself: a PC that can't start any more is worse than one that fails a check, and nobody may be there. (2) To put older GRUBs on the list: they have published flaws.
+- **Consequences:** a person decides, with the stick at hand. A power cut between the two halves leaves an old GRUB with the new menu.
+- **Evidence:** E-993, `tests/test_policy.py`, `tests/test_switch_from_bazzite.py`, the VM case `a-grub-that-the-list-does-not-know`.

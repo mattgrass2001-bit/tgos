@@ -364,3 +364,10 @@ def test_epic_guides_parameters_given_twice_with_tgos_still_meet(mode, first):
     argv = STOCK_ARGV + (EPIC + PROTECTED if first == "bazzite" else PROTECTED + EPIC)
     mb, c, v = appraise(argv, mode)
     assert v["state"] == "met", (v, {i: (c[i].status, c[i].detail) for i in v["failing"] + v["unverified"]})
+
+
+def test_the_guide_has_the_command_of_the_checks_for_an_old_boot_menu():
+    """KI-607, D-499: one command in one go, so that an old GRUB never has to read the new menu."""
+    from tgos.policy import measured
+    guide = (REPO / "docs/install-and-recovery.md").read_text()
+    assert measured.OLD_MENU_COMMAND in guide and measured.OLD_MENU_COMMAND == "sudo bootupctl migrate-static-grub-config && sudo systemctl restart bootloader-update.service"

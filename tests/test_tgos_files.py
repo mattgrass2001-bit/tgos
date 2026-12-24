@@ -42,7 +42,7 @@ def test_a_sound_disk_is_opened_without_its_journal(pc):
     r, asked = pc({DISK: "btrfs"}, {DISK: "ro,rescue=nologreplay"})
     assert asked == [f"mount -t btrfs -o ro,rescue=nologreplay {DISK} {pc.at}/1"]
     assert r.returncode == 0 and f"Your files are here:\n  {pc.at}/1/home/kid\n" in r.stdout and not r.stderr
-    assert f"  cp -r '{pc.at}/1/home/kid' /run/copy/\n" in r.stdout
+    assert f"  cp -rT {pc.at}/1/home/kid /run/copy/kid\n" in r.stdout
 
 
 def test_a_damaged_one_is_opened_all_the_same(pc):
@@ -70,6 +70,14 @@ def test_what_the_installer_has_opened_is_taken_as_it_is(pc, tmp_path):
 def test_where_homes_can_be(pc, home):
     r, _ = pc({DISK: "btrfs"}, {DISK: "ro,rescue=nologreplay"}, homes=[home])
     assert f"  {pc.at}/1/{home}\n" in r.stdout
+
+
+def test_two_folders_of_one_name_do_not_end_in_one(pc):
+    """Copied into the same folder, the files of the second disk would take the place of those of the first."""
+    r, _ = pc({DISK: "btrfs", "/dev/sdb2": "btrfs"}, {DISK: "ro,rescue=nologreplay", "/dev/sdb2": "ro,rescue=all"}, homes=["home/kid", "home/some one"])
+    copies = [x.strip() for x in r.stdout.splitlines() if x.startswith("  cp ")]
+    assert copies == [f"cp -rT {pc.at}/1/home/kid /run/copy/kid", f"cp -rT {pc.at}/1/home/some\\ one /run/copy/some\\ one",
+                      f"cp -rT {pc.at}/2/home/kid /run/copy/kid-2", f"cp -rT {pc.at}/2/home/some\\ one /run/copy/some\\ one-2"]
 
 
 def test_nothing_there(pc):

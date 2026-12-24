@@ -1,0 +1,49 @@
+# evidence/recovery-round-13/damaged-disk.sh, 2026-12-24, Linux 6.18.44, btrfs-progs v6.6.3
+== a disk like TGOS's: btrfs with the subvolumes root and home, metadata twice ==
+== both copies of the list of what is in use (the extent tree, at 30654464) are zeroed ==
+$ dd if=/dev/zero of=damaged.img bs=16384 count=1 seek=39043072 oflag=seek_bytes conv=notrunc status=none
+$ dd if=/dev/zero of=damaged.img bs=16384 count=1 seek=72597504 oflag=seek_bytes conv=notrunc status=none
+$ sha256sum damaged.img sound.img
+0a4fb1b90cf70d2a512716a776f8594a6a4f2fab5787e1c83f8d92a05bcf0a89  damaged.img
+1877c10dfd55833cf6b3fcb6fda80ba9bb4e7891ed51910d1845e2d83e9338de  sound.img
+== how the installer's rescue mode mounts it ==
+$ mount -t btrfs -o ro /dev/loop0 m
+mount: /tmp/lab-disk/new/m: can't read superblock on /dev/loop0.
+       dmesg(1) may have more information after failed mount system call.
+exit 32
+$ mount -t btrfs -o ro,rescue=nologreplay /dev/loop0 m
+mount: /tmp/lab-disk/new/m: can't read superblock on /dev/loop0.
+       dmesg(1) may have more information after failed mount system call.
+exit 32
+== tgos-files, with the damaged disk and the sound one ==
+Looking for your files. Nothing on the PC's disks gets changed.
+/dev/loop0 is damaged, but it can still be read. Some files may be damaged too.
+----------------------------------------------------------------------
+Your files are here:
+  /run/tgos-files/1/home/player
+  /run/tgos-files/2/home/player
+
+To copy them, plug in another drive, wait a few seconds and find its name (such as /dev/sdb1) by its size:
+  lsblk -po NAME,SIZE,FSTYPE,MODEL
+Then, with that name in place of NAME:
+  mkdir -p /run/copy
+  mount NAME /run/copy
+  cp -rT /run/tgos-files/1/home/player /run/copy/player
+  cp -rT /run/tgos-files/2/home/player /run/copy/player-2
+  umount /run/copy
+If cp names files it can't read, it still copies all the others. Unplug the drive when umount is done. `exit` restarts the PC.
+exit 0
+== the files on the damaged disk ==
+4a1d551995286661b6e29fbe83c5573b2b7000852e0fdcb318565c32a5852265  Pictures/holiday.jpg
+b8bce4c38dc604ef792cee268bdbc1d41338bc24bb91700dcc8d5e07c4a6b35f  diary.txt
+4a1d551995286661b6e29fbe83c5573b2b7000852e0fdcb318565c32a5852265  Pictures/holiday.jpg   (as they were saved)
+b8bce4c38dc604ef792cee268bdbc1d41338bc24bb91700dcc8d5e07c4a6b35f  diary.txt   (as they were saved)
+== nothing was written to either disk ==
+0a4fb1b90cf70d2a512716a776f8594a6a4f2fab5787e1c83f8d92a05bcf0a89  damaged.img
+1877c10dfd55833cf6b3fcb6fda80ba9bb4e7891ed51910d1845e2d83e9338de  sound.img
+== a disk of which 80 MB are gone, with every list in them ==
+Looking for your files. Nothing on the PC's disks gets changed.
+----------------------------------------------------------------------
+/dev/loop0 (Lab Disk 400M) can't be read, not even in this way. A repair shop that saves data may still help.
+No folder with a person's files was found.
+exit 1
