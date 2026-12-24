@@ -4,7 +4,7 @@ Steam and Epic's launcher write down how a game ended. Heroic doesn't: it gets t
 which of it TGOS goes by, and what stays unknown. Decisions: [D-400](../../docs/decisions.md#d-400), [D-401](../../docs/decisions.md#d-401). For the version after 0.9.
 
 **Level: VIRTUAL.** Heroic 2.22.4 from Flathub ran on the desktop of a virtual TGOS PC (Bazzite F45.20261221, Linux 7.3.9). The games were stand-ins: a small program ([standin-game.c](../../lab/guest/standin-game.c)) for Linux and for Windows
-that ends in the way it is told to, added in Heroic as a player adds a game of their own. Automated input pressed the buttons in Heroic's window. No game from a store ran, nobody was signed in to a store, and no anti-cheat was there **[UNTESTED]**.
+that ends in the way it is told to, written by the lab into Heroic's list of games and its settings, in the form of a game that a player added by hand. Automated input pressed the buttons in Heroic's window. No game from a store ran, nobody was signed in to a store, and no anti-cheat was there **[UNTESTED]**.
 
 ## What Heroic writes for each way to end
 
@@ -12,28 +12,28 @@ that ends in the way it is told to, added in Heroic as a player adds a game of t
 |---|---|---|
 | Linux, ends by itself | nothing but the end | nothing |
 | Linux, ends with code 3 | the same as above | nothing |
-| Linux, crashes | `./gamemoderun: line 46:   179 Segmentation fault         (core dumped) ...` | systemd's list has it, with the program's real path |
-| Linux, crashes, started without `gamemoderun` | nothing but the end | systemd's list has it |
-| Linux, killed by another program | `./gamemoderun: line 46:   196 Killed ...` | nothing |
-| Linux or Windows, Stop button | nothing but the end | two lines in Heroic's own log |
-| Linux, Heroic refuses the start | `Launch aborted: Mangohud is enabled, but ...`, sometimes behind the last line | a window of Heroic's |
-| Linux, logs switched off | two lines that say so, no end | nothing |
+| Linux, crashes | `./gamemoderun: line 46:  2508 Segmentation fault         (core dumped) ...` | systemd's list has it, with the program's real path |
+| Linux, crashes, started without `gamemoderun` | nothing but the end | systemd's list has it, and Heroic's own log has `Error running command "...": Error: Process terminated with signal SIGSEGV` |
+| Linux, killed by another program | `./gamemoderun: line 46:  2542 Killed ...` | nothing |
+| Linux or Windows, Stop button | nothing but the end | three lines in Heroic's own log |
+| Linux, Heroic refuses the start | `Launch aborted: Mangohud is enabled, but ...`, which can also stand behind the last line | by its source, a window of Heroic's |
+| Linux, logs switched off, crashes | two lines that say so, no end | systemd's list has it |
 | Windows, ends by itself | nothing but the end | nothing |
 | Windows, crashes | `wine: Unhandled page fault on write access to 0000000000000000 at address 0000000140001534 (thread 0160), starting debugger...` and the list of its programs | nothing: systemd's list doesn't have it |
 | Windows, ends itself (`abort`), ends with an error code, or is killed | the same as one that ends by itself | nothing |
-| Windows, Heroic is closed while it runs | no end | nothing |
+| Windows, Heroic is killed (`flatpak kill`) while it runs | no end | nothing |
 
 
-- **The start** is not in the log as a date: `(10:55:01) [INFO]: Launching "..." (sideload)` has the time of day only. The file is made anew in its folder at each start, so the folder's own time is the start. It was the same second in every run.
-- **The end** is the line `============= End of log =============`. It is the last thing that Heroic writes, so the file's own time is the end. If the player has set a script that runs after the game, that line comes only after the script;
+- **The start** is not in the log as a date: `(13:30:59) [INFO]: Launching "lin-crash" (sideload)` has the time of day only. The file is made anew in its folder at each start, so the folder's own time is the start. It was the same second as the log's first line in every run but the one with a script before the game: there the first line with a time came five seconds later, after the script.
+- **The end** is the line `============= End of log =============`. Apart from a refusal it is the last thing that Heroic writes, so the file's own time is the end. If the player has set a script that runs after the game, that line comes only after the script;
   the line `Running script after <game> (...)` comes before it, with no time.
 - **A crash** is in systemd's list also when the game ran inside the Flatpak: with the program's real path (`COREDUMP_EXE`) and the Flatpak's unit. The [first reading](other-launchers.md) had expected that it could not be matched.
-- **The shell's line** `./gamemoderun: line 46: 179 Segmentation fault (core dumped) ...` comes only if the game starts through `gamemoderun`, which Heroic's Flatpak switches on for a new game.
-  It is in the PC's language. The bash of Heroic's Flatpak wrote it in a container in German (`Zeile 46: ... Speicherzugriffsfehler`), French, Russian, Japanese, Spanish, Brazilian Portuguese, Chinese and four others, with the names of the signals from the C library's translations.
-- **The Stop button** leaves no trace in the game's log. Heroic's own log gets two lines: `Aborting not possible. Could not find a matching abort controller for <app>` and `Trying to kill <program>`.
-- **A refused start** has Heroic's words, `Launch aborted: ...`, and ends in the same second. Heroic shows them in a window as well.
+- **The shell's line** `./gamemoderun: line 46:  2508 Segmentation fault (core dumped) ...` comes only if the game starts through `gamemoderun`, which Heroic's Flatpak switches on for a new game.
+  It is in the PC's language. The bash of Heroic's Flatpak wrote it in a container in German (`Zeile 46: ... Speicherzugriffsfehler`), French, Russian, Spanish, Brazilian Portuguese and Chinese (the lines are in `tests/test_why_heroic.py`; not in the VM), with the names of the signals from the C library's translations.
+- **The Stop button** leaves no trace in the game's log. Heroic's own log gets three lines: `Aborting not possible. Could not find a matching abort controller for <app>`, `Trying to kill <program>` and `Killed <program>`.
+- **A refused start** has Heroic's words, `Launch aborted: ...`, and ends in the same second. By its source Heroic shows them in a window as well.
 - **With the logs switched off** the file has two lines that say so, and no end.
-- **The line with the start command** begins with the player's environment variables. TGOS never reads it out, because a password can be among them.
+- **The line with the start command** begins with environment variables for a Linux game: Heroic's own, and by its source also the ones that the player set. TGOS never reads it out, because a password can be among them.
 - **A Windows game's crash** is Wine's to write down. Its line comes first, then about 150 lines: registers, modules and all programs in the game's Windows folder, where `(D)` marks the one that crashed: `0000015c (D) S:\Games\Heroic\Stand\standin-game.exe`. Behind it came nine lines of other tools, then the end.
 
 ## What a player is told
@@ -44,27 +44,29 @@ The sentences themselves: [examples](examples.md), from "A game of Heroic's cras
 
 ## What stays unknown
 
-- **An error code.** A stand-in that ended with code 3 left the same log as one that ended well. `tgos why` says that Heroic doesn't note whether a game ended with an error.
+- **An error code.** A stand-in that ended with code 3 left the same log as one that ended well. If the game ran for longer than a minute, `tgos why` says that Heroic doesn't note whether a game ended with an error. For a shorter one it says that the game closed "without saying why" and left no crash report.
 - **A Windows game that doesn't crash in Wine's eyes.** One that ended itself with `abort` left the same log as one that ended well. The same is expected of a game that catches the crash with a crash reporter of its own **[UNTESTED]**. `tgos why` says that Windows games can crash without leaving a record.
-- **Three short starts in a row.** Heroic keeps the log of the last start only.
-- **A game that runs on when Heroic is closed**: the log then has no end.
+- **Three short starts in a row.** Heroic keeps the logs of the last two starts of a game, and TGOS reads the newer one.
+- **A game that was running when Heroic was killed** (`flatpak kill`): the log then has no end. Closing Heroic's window during a game was not tried **[UNTESTED]**.
 - **How long a script of the player's ran after a game.** The line that announces it has no time.
 - **A game from a store.** The first lines and the last one come from the same part of Heroic for every store, by its source. The refusals of legendary, its tool for Epic's games, are known from its source only.
 - **Another version of Heroic** ([KI-445](../../docs/known-issues.md)). 3.0.0-beta.3 has the same place and form, by its source.
 
 ## What the reviews found
 
-Six independent reviews tried to break it, each with its own copy and four of them with Heroic's source beside it, and the search for edge cases of the whole system went over it too.
+Seven independent reviews tried to break it, each with its own copy and four of them with Heroic's source beside it, and the search for edge cases of the whole system went over it too.
 
 - **The first** reported 43 points; a second reader confirmed 42. Most came from lines that Heroic writes only sometimes: a script before the game, a Wine version that is gone, a sign-in that has expired. The worst: a start that failed because the
   player was signed out of Epic was told as "it doesn't support Linux", with a notice, if the game is on the list; and a game whose log began with a script's words was not seen at all.
 - **The edge cases** were six: a PC that is not in English, a store that Heroic adds later, other words for the Stop button, a script after the game, a copy of old logs that is put back, and one damaged log that stopped the reading of all.
-- **The second**, of the repairs, reported 14, and all held. The worst: `Launch aborted` often stands behind the last line, because Heroic writes both at the same time, and the time that Heroic needed to prepare a game counted as playing time.
+- **The second**, of the repairs, reported 14, and all held. The worst: `Launch aborted` can stand behind the last line, because Heroic writes both at the same time, and the time that Heroic needed to prepare a game counted as playing time.
 - **The third** read the last repairs only and reported 17 points, 12 different ones. The worst: with a script after the game, a helper that had crashed early was told as the game's crash, and a script that writes a lot made the ended game count as running again.
 - **The fourth** read those repairs and reported 5 points, all about rare cases with such a script. The worst: a Python error that the script itself printed was told as the reason why the game "couldn't start", after two hours of play.
 - **The fifth** read only the part about Wine's words and reported 13 points. The worst: the Stop button no longer counted if a script ran after the game, a helper that had crashed early was told as the game's crash hours later, and a crash of
   Easy Anti-Cheat's own starter was told as an ordinary crash of the game, "not like a failed security check".
 - **The sixth** read those repairs and reported 8 points. The worst: the starter `RocketLeague_EAC.exe` counted as the game itself, and a program that TGOS didn't find in the game's folder was said not to be the game's.
+- **The seventh** read the last repairs, and compared these records with the raw output. It found two faults: with two large programs of one Unreal game a helper's crash counted as the game's, and after more than a minute `tgos why` still said that there was no crash report
+  although Wine had written one. In the records it found 21 sentences that said more than the output shows, or something older than the code. They are corrected here.
 
 All are repaired, each with a test that fails on the code before, or named in [KI-445](../../docs/known-issues.md).
 
