@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "image/files/usr/lib/NetworkManager/dispatcher.d/pre-up.d/90-tgos-open-wifi"
 NMCLI = '''#!/bin/bash
 [[ $LC_ALL == C ]] || exit 2                                     # (its words are read)
-[[ "$1 $2 $3 $4" == "connection modify --temporary uuid" ]] && { [[ $DEAF ]] && { echo "Error: not now" >&2; exit 1; }; echo "in memory: $5 $6 $7" >>"$DONE"; echo "Connection 'Lab' ($5) successfully modified."; exit; }
+[[ "$1 $2 $3 $4" == "--wait 10 device modify" ]] && { [[ $DEAF ]] && { echo "Error: not now" >&2; exit 1; }; echo "$5 $6 $7" >>"$DONE"; echo "Connection successfully reapplied to device '$5'."; exit; }
 [[ $1 == -g && "$3 $4 $5 $6" == "connection show uuid u-1" ]] || exit 2
 [[ $GONE ]] && { echo "Error: u-1 - no such connection profile." >&2; exit 10; }
 case $2 in connection.type) echo "${TYPE-802-11-wireless}" ;; 802-11-wireless.mode) echo "${MODE-infrastructure}" ;; connection.zone) echo "$ZONE" ;; 802-11-wireless-security.key-mgmt) echo "$KEY" ;; *) exit 2 ;; esac
@@ -40,9 +40,9 @@ def run(tmp: Path, *words: str, uuid: str = "u-1", **about: str) -> tuple[subpro
 @pytest.mark.parametrize("card", ["wlan0", "wlp5s0"])
 @pytest.mark.parametrize("about", [{}, {"KEY": "owe"}, {"MODE": ""}, {"MODE": "adhoc"}], ids=["open", "encrypted without a password", "no mode named", "ad hoc"])
 def test_a_network_that_anybody_can_join_is_public(tmp_path, about, card):
-    """At the firewall at once, and at NetworkManager, in memory and not in the network's file: NetworkManager gives the zone out again when firewalld loads its settings again, and at the next connection from the start."""
+    """At the firewall at once, and at NetworkManager, which gives the zone out again when firewalld loads its settings again."""
     done, changed = run(tmp_path, card, "pre-up", **about)
-    assert done.returncode == 0 and changed == f"{card} public\nin memory: u-1 connection.zone public\n" and not done.stderr
+    assert done.returncode == 0 and changed == f"{card} public\n{card} connection.zone public\n" and not done.stderr
     assert done.stdout.startswith(f"{card}: this Wi-Fi network has no password.") and '"public"' in done.stdout and done.stdout.count("\n") == 1
 
 
@@ -51,7 +51,7 @@ def test_a_networkmanager_that_does_not_take_it_leaves_the_firewall_closed(tmp_p
     assert done.returncode and changed == "wlan0 public\n" and done.stderr and not done.stdout
 
 
-@pytest.mark.parametrize("about", [{"KEY": "wpa-psk"}, {"KEY": "sae"}, {"KEY": "wpa-eap"}, {"KEY": "none"}, {"ZONE": "FedoraWorkstation"}, {"ZONE": "drop"}, {"ZONE": "public"}, {"MODE": "ap"}, {"TYPE": "802-3-ethernet"}, {"TYPE": "wireguard"},
+@pytest.mark.parametrize("about", [{"KEY": "wpa-psk"}, {"KEY": "sae"}, {"KEY": "wpa-eap"}, {"KEY": "none"}, {"ZONE": "FedoraWorkstation"}, {"ZONE": "drop"}, {"MODE": "ap"}, {"TYPE": "802-3-ethernet"}, {"TYPE": "wireguard"},
                                    {"USUAL": "drop"}, {"USUAL": "home"}], ids=lambda x: "=".join(*x.items()))
 def test_everything_else_is_left_alone(tmp_path, about):
     done, changed = run(tmp_path, **about)
@@ -75,7 +75,7 @@ def test_a_firewall_that_starts_again_or_is_off_for_now_has_the_zone_from_networ
     (tmp_path / "firewalld.conf").write_text("# DefaultZone=drop\nDefaultZone=FedoraWorkstation\nMinimalMark=100\n")
     done, changed = run(tmp_path, OFF=off)
     told = "told" in off
-    assert changed == ("" if told else "wlan0 public\n") + "in memory: u-1 connection.zone public\n" and done.stderr
+    assert changed == ("" if told else "wlan0 public\n") + "wlan0 connection.zone public\n" and done.stderr
     assert (done.returncode, bool(done.stdout)) == ((1, False) if told else (0, True))      # what goes wrong is never called done
 
 

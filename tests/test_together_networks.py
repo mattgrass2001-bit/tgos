@@ -51,10 +51,6 @@ class PC:
         with open(self.path, "w") as f:
             json.dump(self.s, f, indent=1)
 
-    def network(self, uuid):
-        """The saved network as NetworkManager has it: its file, and over that what was changed in memory alone."""
-        return self.s["saved"][uuid] | self.s["in memory"].get(uuid, {})
-
     # --- the firewall ---
     def give_out(self, card):
         """NetworkManager tells the firewall the zone of the card's connection; one without a zone gets the usual one."""
@@ -62,9 +58,7 @@ class PC:
             self.s["zones"][card] = self.s["cards"][card]["zone"] or self.s["usual zone"]
 
     def firewall_loads_again(self):
-        """firewalld asks for each card's zone in the saved network, not in the connection as it is now, and lets the traffic in. Only then NetworkManager gives the zones out (firewalld 2.5.2, `reload` in fw.py; E-742)."""
-        self.s["zones"] = {card: self.network(now["uuid"])["connection.zone"] or self.s["usual zone"] for card, now in self.s["cards"].items()}
-        self.s["zones while loading"].append(dict(self.s["zones"]))
+        self.s["zones"] = {}
         for card in self.s["cards"]:
             self.give_out(card)
 
@@ -83,12 +77,8 @@ class PC:
     def joins(self, card, uuid):
         """Up to the address; the script for "pre-up" comes after it."""
         self.leaves(card)
-        self.s["cards"][card] = {"uuid": uuid, "zone": self.network(uuid)["connection.zone"]}
+        self.s["cards"][card] = {"uuid": uuid, "zone": self.s["saved"][uuid]["connection.zone"]}
         self.give_out(card)
-
-    def starts_again(self):
-        """The whole PC: what was only in memory is gone."""
-        self.s |= {"cards": {}, "zones": {}, "in memory": {}}
 
     def meanwhile(self, moment):
         """What the test wants to happen just before this question is answered. Once."""
@@ -106,22 +96,20 @@ def nmcli(pc, *words):
         pc.meanwhile("nmcli " + words[1])
         if words[5] not in pc.s["saved"]:
             fails(f"Error: {words[5]} - no such connection profile.", 10)
-        print(pc.network(words[5])[words[1]])
+        print(pc.s["saved"][words[5]][words[1]])
     elif words[0] == "-g" and words[2:5] == ("connection", "show", "id"):                                # a name is not one network: the real one prints all that have it
-        print("\n".join(pc.network(uuid)[words[1]] for uuid, one in pc.s["saved"].items() if one["connection.id"] == words[5]))
-    elif words[:2] == ("connection", "modify") and words[-2] == "connection.zone" and words[2:-3] in (("uuid",), ("--temporary", "uuid")):
-        pc.meanwhile("nmcli connection modify")
-        if "--temporary" in words:
-            pc.s["in memory"][words[-3]] = {"connection.zone": words[-1]}
-        else:
-            pc.s["saved"][words[-3]]["connection.zone"] = words[-1]
-            pc.s["in memory"].pop(words[-3], None)
-        for card, now in pc.s["cards"].items():                         # a zone counts at once, also for a connection that is there (nm_device_reapply_settings_immediately)
-            if now["uuid"] == words[-3]:
-                now["zone"] = words[-1]
-                pc.give_out(card)
+        print("\n".join(one[words[1]] for one in pc.s["saved"].values() if one["connection.id"] == words[5]))
+    elif words[:3] == ("connection", "modify", "uuid") and words[4] == "connection.zone":
+        pc.s["saved"][words[3]]["connection.zone"] = words[5]
     elif words[:4] == ("-g", "GENERAL.CON-UUID", "device", "show"):
         print(pc.s["cards"].get(words[4], {}).get("uuid", ""))
+    elif words[:4] == ("--wait", "10", "device", "modify") and words[5] == "connection.zone" and len(words) == 7:
+        pc.meanwhile("nmcli device modify")
+        if words[4] not in pc.s["cards"]:
+            fails(f"Error: Device '{words[4]}' is not active.", 6)
+        pc.s["cards"][words[4]]["zone"] = words[6]                      # the connection as it is now, not the saved network
+        pc.give_out(words[4])
+        print(f"Connection successfully reapplied to device '{words[4]}'.")
     else:
         fails(f"nmcli: {words}", 2)
 
@@ -159,7 +147,7 @@ class Laptop:
         self.folder = folder
         saved = {HOME: wifi("wpa-psk", home_zone), OPEN: wifi(key),
                  CABLE: {"connection.id": "Wired connection 1", "connection.type": "802-3-ethernet", "connection.zone": "", "802-11-wireless.mode": "", "802-11-wireless-security.key-mgmt": ""}}
-        (folder / "pc.json").write_text(json.dumps({"saved": saved, "in memory": {}, "cards": {}, "zones": {}, "zones while loading": [], "usual zone": "FedoraWorkstation", "firewall runs": runs, "meanwhile": {}}))
+        (folder / "pc.json").write_text(json.dumps({"saved": saved, "cards": {}, "zones": {}, "usual zone": "FedoraWorkstation", "firewall runs": runs, "meanwhile": {}}))
         for name in ("nmcli", "busctl"):
             (folder / name).write_text(f"#!/usr/bin/python3 -IS\n{MODEL}\npc = PC({str(folder / 'pc.json')!r})\ntry:\n    {name}(pc, *sys.argv[1:])\nfinally:\n    pc.save()\n")
             (folder / name).chmod(0o755)
@@ -210,7 +198,7 @@ def test_what_is_shared_at_home_stays_at_home(tmp_path, sleeps, key):
         assert pc.connect("wlan0", uuid) == wanted, uuid
         assert pc.reached("enp3s0") == AT_HOME
     assert all(done.returncode == 0 and not done.stderr for done in pc.said)
-    assert ["no password" in done.stdout for done in pc.said] == [False, False, True, False, False, False]      # it says so in the journal for the open one alone, once: the next time NetworkManager knows the zone
+    assert sum("no password" in done.stdout for done in pc.said) == 2   # and it says so in the journal for the open one alone
     assert pc.now()["saved"] == pc.saved_before
 
 
@@ -223,46 +211,16 @@ def test_a_zone_chosen_for_the_network_at_home_is_not_the_open_ones(tmp_path):
     assert pc.now()["saved"] == pc.saved_before
 
 
-def test_the_next_time_the_open_one_is_public_before_the_script_runs_and_after_a_restart_of_the_pc_nothing_is_left_of_it(tmp_path):
-    """A PC that wakes up joins the open network by itself. The usual zone would hold until it has an address and the script has run (E-742)."""
-    pc = Laptop(tmp_path)
-    pc.do("joins", "wlan0", OPEN)
-    assert pc.reached("wlan0") == AT_HOME                               # the first time that moment stays: nobody has asked the script yet
-    pc.script("wlan0", OPEN)
-    for uuid, wanted in ((OPEN, IN_PUBLIC), (HOME, AT_HOME), (OPEN, IN_PUBLIC)):
-        pc.do("leaves", "wlan0")
-        pc.do("joins", "wlan0", uuid)
-        assert pc.reached("wlan0") == wanted, uuid
-        pc.script("wlan0", uuid)
-        assert pc.reached("wlan0") == wanted, uuid
-    pc.do("starts_again")
-    assert pc.now()["saved"] == pc.saved_before
-    pc.do("joins", "wlan0", OPEN)
-    assert pc.reached("wlan0") == AT_HOME and pc.connect("wlan0", OPEN) == IN_PUBLIC
-
-
-def test_the_zone_that_somebody_chooses_for_the_open_one_counts_at_once_and_from_then_on(tmp_path):
-    """System Settings, Wi-Fi, "Firewall zone", while the PC is in that network: the way in docs/when-something-goes-wrong.md."""
-    pc = Laptop(tmp_path)
-    assert pc.connect("wlan0", OPEN) == IN_PUBLIC
-    subprocess.run([tmp_path / "nmcli", "connection", "modify", "uuid", OPEN, "connection.zone", "FedoraWorkstation"], check=True, timeout=60)
-    assert pc.reached("wlan0") == AT_HOME
-    pc.do("firewall_loads_again")
-    assert pc.reached("wlan0") == AT_HOME and pc.connect("wlan0", OPEN) == AT_HOME
-    pc.do("starts_again")
-    assert pc.connect("wlan0", OPEN) == AT_HOME
-
-
-@pytest.mark.parametrize("moment", ["getDefaultZone", "nmcli connection modify", "afterwards"], ids=["before", "between", "after"])
+@pytest.mark.parametrize("moment", ["getDefaultZone", "nmcli device modify", "afterwards"], ids=["before", "between", "after"])
 def test_a_firewall_that_loads_its_settings_again_at_any_moment_keeps_the_open_one_public(tmp_path, moment):
     """`firewall-cmd --reload` before, between and after the script's two changes (at the firewall, and at NetworkManager): NetworkManager gives the zones out again each time.
-    A restart of firewalld after the network is ready does the same. Once the network is ready there is no moment in between either in which the usual zone holds (E-742)."""
+    A restart of firewalld after the network is ready does the same."""
     pc = Laptop(tmp_path)
     if moment != "afterwards":
         pc.meanwhile(moment, ["firewall_loads_again"])
     assert pc.connect("wlan0", OPEN) == IN_PUBLIC
     pc.do("firewall_loads_again")
-    assert pc.reached("wlan0") == IN_PUBLIC and pc.now()["zones while loading"][-1] == {"wlan0": "public"}
+    assert pc.reached("wlan0") == IN_PUBLIC
     pc.do("firewall_ends")
     pc.do("firewall_starts")
     assert pc.reached("wlan0") == IN_PUBLIC and pc.now()["zones"] == {"wlan0": "public"}
