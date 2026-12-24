@@ -1,0 +1,55 @@
+the-clock-of-the-desktop: cases only, a, look. VIRTUAL. 2026-12-24 08:13:50Z, seed 1798099475, 8393fecaf9bc3a5e4a0dc84658171bcafdbce7f0, as installed
+the PC runs sha256:83e9966983d64f95d85d47d0ab8e7d6e61c483de2d2eb4d18ccf7e6486332373: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g2f6bb7a on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
+Local time: Thu 2026-12-24 08:15:48 UTC
+           Universal time: Thu 2026-12-24 08:15:48 UTC
+                 RTC time: Thu 2026-12-24 08:15:48
+                Time zone: UTC (UTC, +0000)
+System clock synchronized: yes
+              NTP service: active
+          RTC in local TZ: no
+Reference ID    : C62C37F5 (198.44.55.245)
+Stratum         : 4
+Ref time (UTC)  : Thu Dec 24 08:15:21 2026
+System time     : 0.000003309 seconds fast of NTP time
+Last offset     : -0.002039549 seconds
+RMS offset      : 0.002039549 seconds
+Frequency       : 59.967 ppm slow
+Residual freq   : -43.455 ppm
+Thu Dec 24 08:15:20 2026 /usr/bin/plasmashell --no-respawn
+2026-12-24 08:14:54
+2026-12-24T08:15:13+00:00 tgos-lab chronyd[1108]: Loaded seccomp filter (level 2)
+2026-12-24T08:15:13+00:00 tgos-lab systemd[1]: Started chronyd.service - NTP client/server.
+2026-12-24T08:15:13+00:00 tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=chronyd comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+2026-12-24T08:15:19+00:00 tgos-lab chronyd[1108]: Selected source 144.202.0.197 (2.fedora.pool.ntp.org)
+2026-12-24T08:15:19+00:00 tgos-lab chronyd[1108]: System clock wrong by 1.576341 seconds
+2026-12-24T08:15:20+00:00 tgos-lab chronyd[1108]: System clock was stepped by 1.576341 seconds
+2026-12-24T08:15:20+00:00 tgos-lab chronyd[1108]: System clock TAI offset set to 37 seconds
+2026-12-24T08:15:20+00:00 tgos-lab systemd-resolved[943]: Clock change detected. Flushing caches.
+2026-12-24T08:15:21+00:00 tgos-lab systemd-timedated[1901]: Set NTP to be enabled (chronyd.service).
+2026-12-24T08:15:22+00:00 tgos-lab chronyd[1108]: Selected source 198.44.55.245 (2.fedora.pool.ntp.org)
+2026-12-24T08:15:27+00:00 tgos-lab systemd[1548]: app-input\x2dremapper\x2dautoload@autostart.service: Consumed 1.630s CPU time over 3.186s wall clock time, 33.5M memory peak.
+2026-12-24T08:15:30+00:00 tgos-lab systemd[1548]: plasma-ksplash.service: Consumed 3.151s CPU time over 10.121s wall clock time, 148.5M memory peak.
+picture clock-0: 08:16:03
+picture: clock-0.png
+after it: 08:16:03
+picture clock-1: 08:16:20
+picture: clock-1.png
+after it: 08:16:20
+picture clock-2: 08:16:40
+picture: clock-2.png
+after it: 08:16:40
+picture clock-3: 08:16:57
+picture: clock-3.png
+after it: 08:16:57
+picture clock-4: 08:17:03
+picture: clock-4.png
+after it: 08:17:03
+picture clock-5: 08:17:20
+picture: clock-5.png
+after it: 08:17:20
+picture clock-6: 08:17:57
+picture: clock-6.png
+after it: 08:17:57
++++ ok: looked
+RESULT: PASS (2 checks passed, 0 failed)

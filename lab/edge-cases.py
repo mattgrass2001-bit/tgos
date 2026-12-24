@@ -181,6 +181,27 @@ class Vm:
         p = run(REPO / "lab/vm-display.py", self.name, "shot", folder / f"{name}.png", env={**os.environ, "LAB_ROOT": str(LAB)})
         self.r.say(f"picture: {name}.png" if p.returncode == 0 else f"no picture: {p.stdout[-300:]}")
 
+    def urgent_message(self) -> int:
+        """How many points high the orange edge of an urgent message is on the screen, 0 without one: Plasma draws it, four points wide, only there. What a program says that it sent, nobody has seen yet."""
+        shot = self.dir / "logs/screen.ppm"
+        self.qmp("screendump", filename=str(shot))
+        data = shot.read_bytes()
+        shot.unlink()
+        head = re.match(rb"P6\s+(\d+)\s+(\d+)\s+255\s", data)
+        if not head:
+            raise Failed("no picture of the screen")
+        wide, high, start = int(head[1]), int(head[2]), head.end()
+        best, runs = 0, {}
+        for y in range(high):
+            line, now = data[start + 3 * wide * y:start + 3 * wide * (y + 1)], {}
+            for x in range(wide // 2, wide - 4):
+                red, green, blue = line[3 * x:3 * x + 3]
+                if red > 170 and 100 < green < 170 and blue < 100 and line[3 * x:3 * x + 12] == line[3 * x:3 * x + 3] * 4:
+                    now[x] = runs.get(x, 0) + 1
+                    best = max(best, now[x])
+            runs = now
+        return best
+
     def click(self, x: int, y: int) -> None:
         """With the mouse, at a point of the picture. The VM needs a pointer for it: start(MOUSE)."""
         run(REPO / "lab/vm-display.py", self.name, "click", f"{x},{y}", env={**os.environ, "LAB_ROOT": str(LAB)})
@@ -5751,10 +5772,24 @@ def steams_game(v: Edge, app: int) -> str:
     return pid
 
 
+URGENT = 40               # points: an urgent message is higher than this, and no picture of the wallpaper or of the bar has anything orange that is
+
+
+def no_urgent_message(v: Edge, says: str) -> None:
+    high = v.urgent_message()
+    v.r.check(high < URGENT, f"{says}: {high} points")
+
+
 def notice_of_the_card(v: Edge, name: str, unit: str, title: str, told: int) -> None:
-    """The desktop has taken this message, the TOLD-th one about the card: TGOS notes each when the desktop answers. It stays on the screen for a minute."""
+    """The desktop has taken this message, the TOLD-th one about the card: TGOS notes each when the desktop answers. It stays on the screen for a minute. The desktop draws it a moment later, and after a login
+    only once its bar is there, so the picture is taken when the message is on it."""
     v.r.check(v.ssh(f"for i in $(seq 120); do [ \"$(cat ~/.local/state/tgos/graphics-told 2>/dev/null | wc -l)\" = {told} ] && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop has taken the message about the graphics card")
+    for looks in range(46):
+        if (high := v.urgent_message()) >= URGENT:
+            break
+        wait(1)
     v.picture(name)
+    v.r.check(high >= URGENT, f"it is on the screen too, at look {looks + 1}, one each second: {high} points")
     said = v.out(f"journalctl --user -b -o cat --no-pager -u 'tgos-game-check@graphics-{unit}-*' | tail -40")
     v.r.check(title in said, f"it says:\n{said}")
 
@@ -5792,12 +5827,14 @@ def a_dead_screen_and_three_keys(v: Edge):
     pid = steams_game(v, 289070)
     v.out(f"systemd-run --user --quiet --unit=lab-notices dbus-monitor --session \"{NOTICES}\"")
     wait(10)
+    no_urgent_message(v, "no urgent message is on the screen before")
     drivers_lines(v, CARD_BACK, pid)
     notice_of_the_card(v, "card-came-back", "now-*-steam-289070", "The graphics card stopped responding", 1)
     wait(75)
     v.picture("card-came-back-a-minute-later")
+    no_urgent_message(v, "after a minute it has left the screen")
     said = v.out("journalctl --user -b -o cat --no-pager -u lab-notices | grep -oE 'member=(Notify|CloseNotification|NotificationClosed)$' | sort | uniq -c | xargs")
-    v.r.check(said == "2 member=Notify", f"after a minute an ordinary message takes its place and is not closed, so it leaves the screen and stays in the desktop's list: {said}")
+    v.r.check(said == "2 member=Notify", f"after a minute an ordinary message has taken its place and was not closed, so the desktop's list keeps it: {said}")
     v.out(f"systemctl --user stop lab-game-289070; d=$(date '+%F %T'); printf '%s\\n' \"[$d] AppID 289070 no longer tracking PID {pid}, exit code 1\" \"[$d] Remove 289070 from running list\" >>{STEAMS_LOG}")
     wait(15)
     said = v.out("tgos why")
@@ -5805,6 +5842,7 @@ def a_dead_screen_and_three_keys(v: Edge):
 
     pid = steams_game(v, 730)
     wait(10)
+    no_urgent_message(v, "nor before the second one")
     drivers_lines(v, CARD_GONE, pid)
     notice_of_the_card(v, "card-is-gone", "now-*-steam-730", "The graphics card stopped responding", 2)
     stopped = v.out("sync; pkill -STOP -x kwin_wayland; sleep 1; ps -o stat= -C kwin_wayland")
