@@ -224,6 +224,6 @@ Item {
     }
     Connections { target: Shared; function onSecretChanged() { if (front.secret !== Shared.secret) { front.secret = Shared.secret } } }
 
-    Component.onCompleted: { appear.start(); front.typing() }
+    Component.onCompleted: { appear.start(); front.typing(); console.info("tgos-lock: the page stands") }
     NumberAnimation { id: appear; target: root; property: "opacity"; from: 0; to: 1; duration: Kirigami.Units.veryLongDuration; easing.type: Easing.OutCubic }
 }

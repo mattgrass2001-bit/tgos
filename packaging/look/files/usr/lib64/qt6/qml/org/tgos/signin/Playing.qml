@@ -26,7 +26,7 @@ Item {
                 height: 40
                 radius: 8
                 color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
-                Kirigami.ShadowedImage { id: picture; anchors.fill: parent; radius: 8; source: one.model.artUrl; sourceSize.height: 40 * Screen.devicePixelRatio; fillMode: Image.PreserveAspectCrop }
+                Kirigami.ShadowedImage { id: picture; anchors.fill: parent; radius: 8; source: one.model.artUrl; sourceSize.height: 40 * 2; fillMode: Image.PreserveAspectCrop }
             }
             Column {
                 anchors { left: cover.right; leftMargin: cover.visible ? 12 : 0; right: buttons.left; rightMargin: 12; verticalCenter: parent.verticalCenter }

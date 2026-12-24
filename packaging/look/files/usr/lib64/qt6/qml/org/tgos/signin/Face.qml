@@ -28,7 +28,7 @@ Item {
         visible: status === Image.Ready
         radius: width / 2
         source: face.picture
-        sourceSize: Qt.size(face.width * Screen.devicePixelRatio, face.height * Screen.devicePixelRatio)
+        sourceSize: Qt.size(face.width * 2, face.height * 2)
         fillMode: Image.PreserveAspectCrop
     }
 }

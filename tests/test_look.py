@@ -324,6 +324,9 @@ def test_a_base_whose_settings_are_written_in_another_way_stops_the_build(file, 
     assert done.returncode and ("Settings that the look did not get" in done.stderr or "the look did not get into it" in done.stderr)
 
 
+QMLS_ALL = sorted((LOOK / "files").rglob("*.qml"))
+
+
 @pytest.fixture
 def base(installed, tmp_path):
     """A base that has all that the look relies on, as empty files."""
@@ -333,7 +336,8 @@ def base(installed, tmp_path):
     text = "".join(p.read_text() for p in [*(LOOK / "files").rglob("*.qml"), NEW_BAR])
     runners = re.findall('"([^"]+)"', re.search(r"(?s)\brunners: \[(.*?)\]", (MENU / "contents/ui/main.qml").read_text())[1])
     for path in [*(root / f"usr/share/krunner/dbusplugins/{x}.desktop" if "-runner-" in x else root / f"usr/lib64/qt6/plugins/kf6/krunner/{x}.so" for x in runners), *(applets / f"{x}.so" for x in set(re.findall(r'addWidget\("([\w.]+)"', text)) | {f"org.kde.plasma.{n}" for n in check.REPLACED}),
-                 *(modules / x.replace(".", "/") / "qmldir" for x in re.findall(r"(?m)^import (org\.[\w.]+)", text) if x != "org.tgos.look"),
+                 *(modules / x.replace(".", "/") / "qmldir" for x in re.findall(r"(?m)^import (org\.[\w.]+)", text) if not x.startswith("org.tgos.") and x != "org.kde.plasma.login"),
+                 *(root / x for x in check.NEEDED.values()),
                  root / "usr/share/fonts/a/AdwaitaSans-Regular.ttf", root / "usr/share/fonts/fira-code/FiraCode-Regular.ttf", root / "usr/share/icons/breeze_cursors/cursors/x",
                  root / "usr/share/kwin/tabbox/thumbnail_grid/x", root / check.LOOKS / "org.kde.breeze.desktop/x", root / "usr/lib64/qt6/plugins/org.kde.kdecoration3/org.kde.breeze.so"]:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -342,7 +346,7 @@ def base(installed, tmp_path):
     for program, words in check.WORDS.items():
         (root / "usr/bin" / program).write_bytes("\0".join(words[:2]).encode("utf-16le") + "\0".join(words[2:]).encode())
     (root / check.MODULES / "QtQuick").mkdir(exist_ok=True)
-    (root / check.MODULES / "QtQuick/plugins.qmltypes").write_text("\n".join(check.used(sorted((LOOK / "files").rglob("*.qml")))[0]))
+    (root / check.MODULES / "QtQuick/plugins.qmltypes").write_text("\n".join(set().union(*(check.used(some)[0] for some in (QMLS_ALL, *([p] for p in QMLS_ALL), [p for p in QMLS_ALL if "signin" not in str(p) and "sign-in" not in str(p) and "shells" not in str(p)])))))
     (root / check.GTK / "gtk.css").write_text("@import 'colors.css';\n@import 'kde_window_geometry.css';\n")
     (root / check.OSD / "plasmashell_osd.qmltypes").write_text('exports: ["org.kde.plasma.workspace.osd/OsdWindow 254.0"]')
     return root
@@ -1388,7 +1392,8 @@ def test_the_bars_files_name_only_what_is_there():
     # these run on the clock of the first screen (too fast on the second one) or never end when a value changes at each picture; the last is the first screen's scale
     loose = "Animator", "SpringAnimation", "SmoothedAnimation", "velocity:", "Screen.devicePixelRatio"
     assert [(p.name, w) for p in QMLS for w in loose if w in without_words(p.read_text())] == []
-    assert not (LOOK / "files/usr/share/plasma/shells").exists(), "a copy of a file of KDE's shell that no longer fits the base leaves the PC without a bar"
+    shell = LOOK / "files/usr/share/plasma/shells/org.kde.plasma.desktop/contents"
+    assert {p.name for p in shell.iterdir()} == {"lockscreen", "logout"}, "a copy of a file of KDE's shell that no longer fits the base leaves the PC without a bar (these two have a way back)"
     fixed = [(p.name, d) for p in files for d in re.findall(r"duration: \d+", p.read_text()) if p.name not in ("Skeleton.qml", "Busy.qml")]
     assert not fixed, "movements follow the system's speed, and stop where a person turned them off"
 

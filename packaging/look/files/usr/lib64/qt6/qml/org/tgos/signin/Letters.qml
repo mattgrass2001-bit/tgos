@@ -56,7 +56,7 @@ Row {
     }
     Said {
         visible: letters.numbersOff
-        sign: "dialog-warning-symbolic"
+        sign: "dialog-warning"
         text: letters.numbersOffText
         color: Kirigami.Theme.neutralTextColor
         Accessible.role: Accessible.AlertMessage

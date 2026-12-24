@@ -136,3 +136,5 @@ if command -v gtk-update-icon-cache >/dev/null; then
 fi
 
 python3 -I -B "$HERE/check.py" after "${DESTDIR:-/}"
+# in the image itself the pages for signing in, for the lock and for restarting are started once, by KDE's programs
+[ -n "$DESTDIR" ] || python3 -I -B "$HERE/check.py" pages /

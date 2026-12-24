@@ -8,7 +8,7 @@ import org.tgos.signin
 Front {
     id: page
     // what this page needs from KDE's program is there, and the field takes letters. Until then, and if one of it goes, KDE's own page shows
-    readonly property bool works: built && width > 0 && typeof Login.Authenticator.login === "function" && typeof state.handleLoginRequest === "function" && people.count + (state.loginState + 1) > 0
+    readonly property bool works: built && width > 0 && !!Login.UserModel && !!Login.SessionModel && typeof Login.Authenticator.login === "function" && typeof state.handleLoginRequest === "function" && people.count + (state.loginState + 1) > 0
     property bool built: false
     readonly property var state: Login.GreeterState
     readonly property bool typed: state.loginState === 1            // a name is typed instead of chosen
@@ -156,5 +156,9 @@ Front {
     FrameAnimation { running: !page.seen; onTriggered: if (currentFrame > 2) { page.seen = true; ground.shown = Qt.binding(() => page.gone) } }
     property bool seen: false
 
-    Component.onCompleted: { built = true; Qt.callLater(typing) }
+    Component.onCompleted: {
+        built = true;
+        if (people.count === 0) { state.loginState = 1 }             // accounts that come from elsewhere are in no list
+        Qt.callLater(typing);
+    }
 }
