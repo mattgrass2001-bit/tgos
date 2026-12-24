@@ -159,10 +159,13 @@ class Scrolled(Thing):
     """Gtk.ScrolledWindow, with the place where its reader is."""
     def __init__(self, *a, **k):
         super().__init__(*a, **k)
-        self.place = Place()
+        self.place, self.view = Place(), Thing()
 
     def get_vadjustment(self):
         return self.place
+
+    def get_child(self):
+        return self.view                               # the Gtk.Viewport that GTK puts around the page
 
 
 class Place(Thing):
@@ -2079,3 +2082,22 @@ def test_a_switch_that_could_not_be_saved_goes_back_and_says_so(app, logins, hom
     assert s.toasts == ["Couldn't save the setting: No space left on device"] and is_on(row) is True
     pressed(row, True)                                                    # GTK tells of this change too
     assert len(s.toasts) == 1
+
+
+def test_a_page_that_is_built_again_does_not_run_after_the_keyboard(app, screen, measured, monkeypatch):
+    """GTK's stack hands the keyboard to the first thing on the new page, and GTK's scrolled page follows the keyboard: it went to its top and came back, for everybody to see (E-981)."""
+    s = screen("--page", "overview")
+    happens, idle = [], []
+    monkeypatch.setattr(app.GLib, "idle_add", lambda fn, *a: idle.append(lambda: fn(*a)), raising=False)
+    s.win.pages["overview"].get_child().set_scroll_to_focus = lambda on: happens.append(f"follows: {on}")
+    s.win.set_focus = lambda w: happens.append(f"the keyboard: {w}")
+    s.win.holders["overview"].set_visible_child = lambda _c: happens.append("the new page")
+    s.win.focus_again = lambda _page, _way: happens.append("the keyboard is back")
+    s.win.way_to_focus = lambda _page: [(0, "Button Check now")]
+    s.win.render_page("overview")
+    assert happens == ["follows: False", "the keyboard: None", "the new page", "the keyboard is back"]
+    [f() for f in idle]
+    assert happens[4:] == ["follows: True"]
+    s.win.way_to_focus = lambda _page: None                        # the keyboard is somewhere else, on the search for a program's name for example: it stays there
+    s.win.render_page("overview")
+    assert "the keyboard: None" not in happens[5:]

@@ -17,9 +17,10 @@ end() {
 }
 trap end EXIT
 mkdir "$work"/{root,up,wk,out}
-for n in $(seq 40 90); do [[ -e /tmp/.X11-unix/X$n ]] || break; done
-Xvfb ":$n" -screen 0 "${SCREEN:-1600x1000}x24" -nolisten tcp >/dev/null 2>&1 & started+=($!)
-for _ in $(seq 50); do [[ -S /tmp/.X11-unix/X$n ]] && break; sleep 0.1; done
+Xvfb -displayfd 3 -screen 0 "${SCREEN:-1600x1000}x24" -nolisten tcp 3>"$work/screen" >/dev/null 2>&1 & started+=($!)          # it takes a number that is free, also beside another run
+for _ in $(seq 100); do [[ -s "$work/screen" ]] && break; sleep 0.1; done
+n=$(<"$work/screen")
+[[ $n ]] || { echo "base-window: Xvfb gave no screen" >&2; exit 2; }
 DISPLAY=":$n" openbox >/dev/null 2>&1 & started+=($!)
 mount -t overlay overlay -o "lowerdir=$base,upperdir=$work/up,workdir=$work/wk" "$work/root"
 echo 'player:x:1000:1000::/tmp/home:/bin/bash' >>"$work/root/etc/passwd"

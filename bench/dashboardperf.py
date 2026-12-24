@@ -382,6 +382,21 @@ class Run:
             self.new_result()
             win.watch()
             yield from counted(f"with the key {name} while a new result arrives")
+        win.show_page("overview")
+        yield 0.8
+        [w for w in self.all(win.page_content["overview"]) if w.get_mapped() and w.get_focusable() and w.get_sensitive()][-1].grab_focus()
+        yield 0.8                                                    # the page follows the keyboard
+        moved, place = [], win.pages["overview"].get_vadjustment()
+        there, watching = place.get_value(), place.connect("value-changed", lambda *_: moved.append(place.get_value()))
+        self.new_result()
+        win.watch()
+        yield 1.5
+        place.disconnect(watching)
+        self.say({"step": f"{self.view}: the page and the keyboard stay where they are when a new result arrives", "press": there > 0 and all(abs(v - there) < 2 for v in moved) and self.on(win, "overview")})
+
+    def on(self, win, page: str) -> bool:
+        w = win.get_focus()
+        return w is not None and w.is_ancestor(win.page_content[page])
 
 
 def one_run(kind: str, src: str, view: str, started: float) -> int:

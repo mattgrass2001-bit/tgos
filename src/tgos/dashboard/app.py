@@ -765,6 +765,12 @@ class DashboardWindow(Adw.ApplicationWindow):
         if self.lifetime_row is not None:
             self.lifetime_row.set_subtitle(lifetime_now(m.attestation, now))
 
+    def keep_still(self, name: str):
+        """A page follows the keyboard to where it goes, in a quarter of a second. Not now: the page is only built again, and stays where its reader was."""
+        view = self.pages[name].get_child()
+        view.set_scroll_to_focus(False)
+        GLib.idle_add(lambda: view.set_scroll_to_focus(True) and False)
+
     def go_back_to(self, places: dict[str, float]) -> bool:
         for name, value in places.items():
             self.pages[name].get_vadjustment().set_value(value)
@@ -919,6 +925,9 @@ class DashboardWindow(Adw.ApplicationWindow):
         clamp.set_child(content)
         self.page_content[name] = clamp
         holder.add_child(clamp)
+        self.keep_still(name)
+        if way:
+            self.set_focus(None)                   # or the stack hands the keyboard to the first thing on the new page, and the page goes there
         holder.set_visible_child(clamp)
         if not holder.get_transition_running():
             self.tidy(holder)
