@@ -33,16 +33,25 @@ def home(desk, tmp_path, monkeypatch):
     ran = []
 
     def program(cmd, timeout=30):
-        if cmd[0] in ("useradd", "usermod", "groupadd"):
+        if cmd[0] in ("useradd", "usermod", "groupadd", "chage"):
             ran.append(cmd)
-            if cmd[-1] in desk.refuses:
+            if cmd[0] in desk.refuses:
                 raise subprocess.CalledProcessError(9, cmd, "", f"{cmd[0]}: failure")
+            if cmd[0] == "useradd":                         # as the program does it: here at once, without a password
+                with open(desk.ETC / "passwd", "a") as f:
+                    f.write(f"{cmd[-1]}:x:{cmd[3]}:{cmd[3]}::/var/home/{cmd[-1]}:/bin/bash\n")
+                with open(desk.ETC / "shadow", "a") as f:
+                    f.write(f"{cmd[-1]}:!:20811::::::\n")
             return ""
         return desk.pc.run(cmd, timeout)
 
     def with_input(cmd, input="", **kw):                    # noqa: A002
         assert cmd == ["chpasswd", "-e"] and kw["check"] is True and kw["timeout"]
         ran.append([*cmd, input])
+        if "chpasswd" in desk.refuses:
+            raise subprocess.CalledProcessError(1, cmd, "", "chpasswd: failure")
+        who, password = input.strip().split(":")
+        (desk.ETC / "shadow").write_text(re.sub(rf"(?m)^{who}:[^:]*:", lambda _: f"{who}:{password}:", (desk.ETC / "shadow").read_text()))
 
     def pc(deps, journal=None):
         on(desk, PC(deps, **({"journal": journal} if journal else {})))
@@ -51,10 +60,12 @@ def home(desk, tmp_path, monkeypatch):
         return desk.pc
     monkeypatch.setattr(desk, "DEPLOY", tmp_path / "ostree/deploy")
     monkeypatch.setattr(desk, "ETC", tmp_path / "etc")
+    monkeypatch.setattr(desk, "IMAGE_GROUPS", tmp_path / "lib-group")
+    desk.IMAGE_GROUPS.write_text("users:x:100:\ninput:x:104:\n")
     monkeypatch.setattr(desk.subprocess, "run", with_input)
     desk.ran, desk.refuses, desk.on_pc = ran, set(), pc
     etc(desk.ETC, OWNER)
-    etc(desk.DEPLOY / f"default/deploy/{'b' * 64}.0/etc", OWNER, KID, shadow=["kid:$y$secret:20000:0:99999:7:::"], groups=["wheel:x:10:owner,kid", "kid:x:1001:"])
+    desk.there = etc(desk.DEPLOY / f"default/deploy/{'b' * 64}.0/etc", OWNER, KID, shadow=["kid:$y$secret:20000:0:99999:7:::"], groups=["wheel:x:10:owner,kid", "kid:x:1001:"])
     return desk
 
 
@@ -66,8 +77,8 @@ def went_back(fu, **kw):
     fu.on_pc([dep(OLD, GOOD, booted=True), dep(NEW, BAD)], **kw)
 
 
-MADE = [["groupadd", "-g", "1001", "kid"], ["useradd", "-M", "-u", "1001", "-g", "1001", "-c", "Kid", "-d", "/var/home/kid", "-s", "/bin/bash", "kid"],
-        ["chpasswd", "-e", "kid:$y$secret\n"], ["usermod", "-aG", "wheel", "kid"]]
+MADE = [["groupadd", "-g", "1001", "kid"], ["useradd", "-M", "-u", "1001", "-g", "kid", "-c", "Kid", "-d", "/var/home/kid", "-s", "/bin/bash", "kid"], ["usermod", "-aG", "wheel", "kid"],
+        ["chage", "-M", "99999", "-W", "7", "-I", "-1", "-E", "-1", "kid"], ["chpasswd", "-e", "kid:$y$secret\n"], ["chage", "-d", "20000", "kid"]]
 
 
 def test_an_account_that_was_made_in_the_version_that_was_left_comes_along(home):
@@ -77,8 +88,104 @@ def test_an_account_that_was_made_in_the_version_that_was_left_comes_along(home)
     assert home.main(["x", "record"]) == 0
     assert home.ran == MADE and all(isinstance(a, str) for cmd in home.ran for a in cmd)
     assert any("account kid was made in version" in m for _p, m in home.logged) and not any("$y$" in m for _p, m in home.logged)
+    assert told(home)["kind"] == "none" and not home.accounts_file().exists()
     home.ran.clear()
+    etc(home.ETC, OWNER)
     assert home.main(["x", "record"]) == 0 and home.ran == []                           # the next start: whoever is missing now was deleted here
+
+
+def test_a_start_from_the_boot_menu_for_once_makes_no_account(home):
+    """The newer version stays the next start. Somebody who looks into the older one, and deletes the account there, would find it back at each such start."""
+    ran_before(home)
+    home.on_pc([dep(NEW, BAD), dep(OLD, GOOD, booted=True)])
+    for _ in range(2):
+        assert home.main(["x", "record"]) == 0 and home.ran == [] and not home.accounts_file().exists()
+
+
+def test_to_keep_the_older_version_there_brings_them_at_once(home):
+    """The newer version does not start, the person took the older one in the boot menu, and presses "Keep it"."""
+    ran_before(home)
+    home.on_pc([dep(NEW, BAD), dep(OLD, GOOD, booted=True)])
+    home.main(["x", "record"])
+    assert home.main(["x", "back-now", BAD, "a" * 64 + ".0"]) == 0 and home.ran == MADE
+    home.ran.clear()
+    etc(home.ETC, OWNER)                                    # deleted before the next start
+    assert home.main(["x", "record"]) == 0 and home.ran == []
+
+
+@pytest.mark.parametrize("breaks", ["useradd", "usermod", "chpasswd", "chage"])
+def test_what_failed_or_was_cut_off_is_finished_at_the_next_start(home, breaks):
+    """After a power cut right behind useradd, the account was there, locked for good and in none of its groups."""
+    ran_before(home)
+    went_back(home)
+    home.refuses.add(breaks)
+    assert home.main(["x", "record"]) == 0
+    assert (told(home)["kind"], told(home)["since"], told(home)["accounts"]) == ("accounts", "0.1.10", "kid")
+    assert home.main(["x", "record"]) == 0 and told(home)["kind"] == "none"             # said once
+    home.refuses.clear()
+    home.ran.clear()
+    assert home.main(["x", "record"]) == 0 and home.ran[-4:] == MADE[-4:] and not home.accounts_file().exists()
+
+
+def test_the_power_goes_in_the_middle(home, monkeypatch):
+    ran_before(home)
+    went_back(home)
+    monkeypatch.setattr(home, "ranges", lambda *a: (_ for _ in ()).throw(KeyboardInterrupt))
+    with pytest.raises(KeyboardInterrupt):
+        home.main(["x", "record"])
+    monkeypatch.undo.__self__.setattr(home, "ranges", lambda *a: None)
+    home.ran.clear()
+    assert home.main(["x", "record"]) == 0 and home.ran == MADE[2:]
+
+
+@pytest.mark.parametrize("line", ["kid:x:1001:1001::/var/home/kid:/bin/bash", "kid:x:1005:1005::/var/home/kid:/bin/bash"], ids=["same number", "another number"])
+def test_an_account_that_somebody_made_by_hand_meanwhile_keeps_its_password(home, line):
+    ran_before(home)
+    went_back(home)
+    home.refuses.add("groupadd")
+    home.main(["x", "record"])
+    etc(home.ETC, OWNER, line, shadow=["kid:$y$by-hand:20811:0:99999:7:::"])
+    home.refuses.clear()
+    home.ran.clear()
+    assert home.main(["x", "record"]) == 0 and home.ran == [] and not home.accounts_file().exists()
+
+
+@pytest.mark.parametrize("deps", [[dep(OLD, GOOD, booted=True)], [dep(NEW, BAD, booted=True), dep(OLD, GOOD)]], ids=["the newer version is gone from the PC", "it runs again"])
+def test_nothing_waits_for_a_version_that_is_not_the_one_that_was_left(home, deps):
+    ran_before(home)
+    went_back(home)
+    home.refuses.add("useradd")
+    home.main(["x", "record"])
+    assert home.accounts_file().exists()
+    home.on_pc(deps)
+    assert home.main(["x", "record"]) == 0 and not home.accounts_file().exists()
+
+
+def test_the_rest_of_an_account_comes_too(home):
+    """An account that ran out stays closed, one that has to choose a new password still has to, containers keep their numbers, and groups of the image count as groups."""
+    etc(home.there, OWNER, "try:x:1002:1002::/var/home/try:/bin/bash", shadow=["try:$y$t:0:1:90:14:5:18262:"], groups=["try:x:1002:", "input:x:104:try", "docker:x:970:try"])
+    etc(home.ETC, OWNER, groups=["media:x:1002:"])
+    (home.there / "subuid").write_text("owner:524288:65536\ntry:655360:65536\n")
+    (home.there / "subgid").write_text("owner:524288:65536\ntry:589824:65536\n")
+    for name in ("subuid", "subgid"):
+        (home.ETC / name).write_text("owner:524288:65536\ntry:589824:65536\n")
+    ran_before(home)
+    went_back(home)
+    assert home.main(["x", "record"]) == 0
+    assert home.ran[0] == ["groupadd", "try"]                                           # 1002 is another group here, and nobody becomes its member
+    assert [c for c in home.ran if c[0] == "chage"] == [["chage", "-M", "90", "-W", "14", "-I", "5", "-E", "18262", "try"], ["chage", "-d", "0", "try"]]
+    assert ["usermod", "--del-subuids", "589824-655359", "--add-subuids", "655360-720895", "try"] in home.ran and not any("--add-subgids" in c for c in home.ran)
+    assert ["usermod", "-aG", "input", "try"] in home.ran and "input:x:104:\n" in (home.ETC / "group").read_text()
+    assert any("not in these groups" in m and m.endswith(": docker") for _p, m in home.logged)
+
+
+def test_numbers_for_containers_that_somebody_else_has_stay_with_them(home):
+    (home.there / "subuid").write_text("kid:589824:65536\n")
+    (home.ETC / "subuid").write_text("owner:600000:65536\nkid:700000:65536\n")
+    ran_before(home)
+    went_back(home)
+    assert home.main(["x", "record"]) == 0 and home.ran == MADE
+    assert any("containers have to be made again" in m for _p, m in home.logged)
 
 
 @pytest.mark.parametrize("entry, comes", [("b" * 64 + ".0", True), ("b" * 64 + ".1", False)])
@@ -108,7 +215,12 @@ def test_a_number_that_somebody_else_has_already_is_told_and_left(home):
     etc(home.ETC, OWNER, "guest:x:1001:1001::/var/home/guest:/bin/bash")
     went_back(home)
     assert home.main(["x", "record"]) == 0 and home.ran == []
-    assert any(p == 3 and "account kid" in m and "another one has its number (1001)" in m for p, m in home.logged)
+    assert any(p == 3 and "account kid" in m and "guest has its number here, 1001" in m for p, m in home.logged)
+    say = notice.update_notice_for(told(home))
+    assert say.title == "An account is missing in this TGOS version" and say.page == "updates" and len(say.body) <= notice.BODY
+    assert say.body.startswith("kid was made in 0.1.10, and 0.1.9 doesn't have it. The files are still there. Make it again before anybody makes another account")
+    etc(home.ETC, OWNER)                                    # the other one is deleted
+    assert home.main(["x", "record"]) == 0 and home.ran == MADE
 
 
 def test_an_account_without_a_password_stays_one_and_a_locked_one_stays_locked(home):
@@ -132,7 +244,7 @@ def test_nothing_that_goes_wrong_with_an_account_stops_the_rest(home, breaks):
     elif breaks == "damaged":
         (there / "passwd").write_bytes(b"\xff\x00kid:x\n:::::::\n" + KID.replace("1001", "1e3").encode() + b"\n")
     else:
-        home.refuses.add("kid")
+        home.refuses.add("useradd")
     went_back(home, journal=BACK)
     assert home.main(["x", "record"]) == 0 and listed(home) == [BAD] and told(home)["kind"] == "went_back"
     assert any(p == 3 and "account" in m for p, m in home.logged) or breaks == "damaged"
@@ -145,24 +257,28 @@ def question(fu, capsys):
     return view, updates.question(view)[1] if view.back == "possible" else ""
 
 
-@pytest.mark.parametrize("takes_along", [True, False])
-def test_the_question_names_the_accounts_that_the_older_version_will_not_have(home, capsys, tmp_path, takes_along):
+@pytest.mark.parametrize("takes_along, there, missing", [(True, OWNER, ""), (False, OWNER, "kid"), (True, "guest:x:1001:1001::/var/home/guest:/bin/bash", "kid")],
+                         ids=["it takes them along", "an old version", "its number is somebody else's there"])
+def test_the_question_names_the_accounts_that_the_older_version_will_not_have(home, capsys, tmp_path, takes_along, there, missing):
     """A version before this program has no `take_along`."""
-    etc(home.ETC, OWNER, KID)
+    etc(home.ETC, *([OWNER, KID] if there == OWNER else [KID]))
     old = home.DEPLOY / f"default/deploy/{'a' * 64}.0"
-    etc(old / "etc", OWNER)
+    etc(old / "etc", there)
     program = old / home.SELF[1:]
     program.parent.mkdir(parents=True)
     program.write_text(open(home.__spec__.loader.path).read() if takes_along else "#!/usr/bin/python3 -I\n")
     home.on_pc([dep(NEW, BAD, booted=True), dep(OLD, GOOD)])
     _view, text = question(home, capsys)
-    assert ("doesn't have these accounts, because they were made since: kid." in text) is not takes_along
+    assert ("doesn't have these accounts, because they were made since: kid. Their files stay." in text) is bool(missing)
     assert home.main(["x", "back"]) == 1
-    assert ("because they were made since: kid." in capsys.readouterr().out) is not takes_along
+    said = capsys.readouterr().out
+    assert ("because they were made since: kid. Their files stay" in said) is bool(missing)
+    if missing:
+        assert f'\n## "{re.search(r'"([^"]+)" on http', said)[1]}"\n' in (REPO / "docs/when-something-goes-wrong.md").read_text()
 
 
 # --- a version that did not start is no way back (MX-30) ----------------------------------------------------------------------------------------------------------------------
-@pytest.mark.parametrize("left", ["told:running:" + GOOD, "ended:running:" + GOOD, GOOD, "told:running:" + "a" * 64])
+@pytest.mark.parametrize("left", ["told:running:" + GOOD, "ended:running:" + GOOD, "told:running:" + "a" * 64])
 def test_going_back_to_a_version_that_did_not_start_is_not_offered(desk, capsys, left):
     """The person went back to 0.1.9 and it stopped starting, so GRUB started 0.1.10. The page offered to go back to 0.1.9 again: four dead starts, and here again."""
     on(desk, PC([dep(NEW, BAD, booted=True), dep(OLD, GOOD)]))
@@ -172,6 +288,24 @@ def test_going_back_to_a_version_that_did_not_start_is_not_offered(desk, capsys,
                                                       "choose it in the boot menu. Once it has started, this page lets you keep it.")
     assert desk.main(["x", "back"]) == 1 and "did not start properly here several times in a row" in capsys.readouterr().out
     assert desk.main(["x", "back-now", BAD, "a" * 64 + ".0"]) == 1 and listed(desk) == []
+
+
+def test_a_choice_in_the_boot_menu_does_not_say_that_a_version_never_starts(desk, capsys):
+    """`settle` writes the plain name also when somebody only took the other line of the menu."""
+    on(desk, PC([dep(NEW, BAD, booted=True), dep(OLD, GOOD)]))
+    desk.keep_left(GOOD)
+    assert question(desk, capsys)[0].back == "possible"
+
+
+@pytest.mark.parametrize("left", ["told:running:" + BAD, BAD])
+def test_the_newer_one_that_did_not_start_is_the_one_to_leave_also_beside_a_third(desk, capsys, left):
+    """0.1.8 is pinned. The page passed over the broken 0.1.10 and offered to go from the good 0.1.9 back to 0.1.8, and updates loaded 0.1.10 again."""
+    on(desk, PC([dep(NEW, BAD), dep(OLD, GOOD, booted=True), dep(v("0.1.8"), NEXT)]))
+    for first in ([dep(NEW, BAD), dep(OLD, GOOD, booted=True)], [dep(OLD, GOOD, booted=True), dep(NEW, BAD)]):
+        on(desk, PC([*first, dep(v("0.1.8"), NEXT)]))
+        desk.keep_left(left)
+        view, _ = question(desk, capsys)
+        assert view.back == "possible" and (view.keep, view.leave, view.back_restart) == ("0.1.9", "0.1.10", False)
 
 
 def test_a_third_version_is_offered_instead(desk, capsys):
@@ -270,4 +404,4 @@ def test_the_notice_at_the_login_does_not_advise_the_restart_that_stops_again(mo
     assert notice.main(env={}) == 0
     (say,) = shown
     assert say.title == title and says in say.body and say.page == page_ and len(say.body) <= notice.BODY
-    assert ("restart the PC" in say.body) is (page_ == "overview")
+    assert "restart the PC" in say.body and ("If Protected Gaming Mode doesn't start" in say.body) is (page_ == "updates")

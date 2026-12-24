@@ -9346,10 +9346,11 @@ does (2026-12-22)**
 - **Status:** accepted, for version 0.9. VIRTUAL.
 - **Context:** with SELinux off, the kernel gives new files no label. A password that is changed meanwhile writes `/etc/shadow` and `/etc/passwd` anew, and the base's policy lets no program that logs people in read a file without a label. TGOS's own advice for check K-7 is to switch SELinux back on. After that nobody could log in (KI-605).
   Fedora's repair, `/.autorelabel`, needs a root folder that can be written.
-- **Decision:** `tgos-labels.service` runs before any program that knows accounts. With SELinux off it leaves a note. With SELinux on, a note or an account file without a label makes it run `restorecon` over `/etc` first, then over `/var` without people's folders and Flatpak's; `tgos-labels-home.service` does those in the background.
-- **Rejected:** (1) Other words in the advice alone: whoever follows a guide from the internet never reads them. (2) `restorecon -F`: it would undo labels that a person set on purpose, such as a container's. (3) Everything before the login: a home folder with games has up to millions of files, and people's own programs may read files without a label.
+- **Decision:** `tgos-labels.service` runs before any program that knows accounts. With SELinux off it leaves a note. With SELinux on, a note or an account file without a label makes it give a label to each file that has none (`find -context`, then `restorecon`): in `/etc` first, then the outer folders of people, which the login looks into, then the rest of `/var`. `tgos-labels-home.service` does what is in people's folders and
+  Flatpak's in the background. Each half has its own note, which goes when that half is through, so one that is cut off goes on at the next start.
+- **Rejected:** (1) Other words in the advice alone: whoever follows a guide from the internet never reads them. (2) `restorecon -R` over everything: it also undoes labels that a person set on purpose, such as `samba_share_t` for a shared folder. (3) Everything before the login: a home folder with games has up to millions of files, and people's own programs may read files without a label.
 - **Consequences:** one start is some seconds longer, and only after SELinux was off. A PC with 0.1.10 or older needs a step by hand, which the guide names (`enforcing=0` once).
-- **Evidence:** E-991, `tests/test_labels_after_selinux_off.py`, the VM case `selinux-off-a-new-password-and-on-again`, which shows the lockout without the program first.
+- **Evidence:** E-991, [the labels with the base's programs](../evidence/recovery-round-13/labels-with-the-bases-programs.txt), `tests/test_labels_after_selinux_off.py`, the VM case `selinux-off-a-new-password-and-on-again`, which shows the lockout without the program first.
 
 ### D-498
 

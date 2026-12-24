@@ -198,8 +198,9 @@ MOUNTS = Path("/proc/mounts")
 EDITENV_WAIT = 10
 # How `status` fails: rpm-ostree is busy, does not start or answers something else. And what a person who wanted a change is told then.
 UNREAD = (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError)
+REPAIR = "ujust tgos-updates repair"                        # tgos-repair-updates
 HELP_PAGE = "https://github.com/mattgrass2001-bit/tgos/blob/main/docs/when-something-goes-wrong.md"
-NO_ANSWER = f"The update system doesn't answer right now. Nothing changed. Try again in a minute. If it's the same after a restart, this page says how to repair it: {HELP_PAGE}"
+NO_ANSWER = f"The update system doesn't answer right now. Nothing changed. Try again in a minute. If it's the same after a restart, run `{REPAIR}`."
 SOURCE = Path("/usr/lib/tgos/data/update-source.json")      # TGOS's addresses (data/update-source.json): the tested and the developer ones
 DAILY = ("uupd.timer", "uupd.service")                     # Bazzite's daily update; `systemctl disable --now` of the timer ends it
 TESTED = "the tested versions of the "                       # ... and for one that gets each tested version
@@ -240,7 +241,7 @@ TROUBLE = {
     "package": ("The last update didn't work, because a package that you added doesn't fit it.", False,
                 "In Konsole, `rpm-ostree status` lists what you added (LayeredPackages). Remove it with `sudo rpm-ostree uninstall NAME`, then run `ujust update`."),
     "policy": ("The last update didn't work, because this PC's rules for signed updates are damaged.", False, "Restart the PC, then run `ujust update` in Konsole."),
-    "damaged": ("The last update didn't work, because this PC's update system is damaged.", False, "The help page on the Updates page of the TGOS Security Dashboard says how to repair it."),
+    "damaged": ("The last update didn't work, because this PC's update system is damaged.", False, f"Restart the PC and run `ujust update` in Konsole. If that ends with an error, run `{REPAIR}`."),
     "behind": ("A newer version of TGOS is out, but the update server didn't offer it at the last update.", True, "The help page on the Updates page of the TGOS Security Dashboard says how to load it."),
     "failed": ("The last update didn't work.", True, "To see why, run `ujust update` in Konsole."),
 }
@@ -259,6 +260,7 @@ BOOT_ID = Path("/proc/sys/kernel/random/boot_id")
 CMDLINE = Path("/proc/cmdline")
 SYSROOT, OS_RELEASE = "/sysroot", Path("/usr/lib/os-release")
 ETC, DEPLOY = Path("/etc"), Path("/ostree/deploy")          # DEPLOY: <osname>/deploy/<checksum>.<serial>, the files of every version on this PC
+IMAGE_GROUPS = Path("/usr/lib/group")                       # the groups that come with the image, for programs that ask by name
 PEOPLE = range(1000, 60000)                                 # the numbers of people's accounts: UID_MIN to UID_MAX of the base's login.defs
 ALONG = "tgos-accounts-along/1"                             # only here: a version whose program has this word takes accounts along (`lost_accounts`)
 
@@ -367,6 +369,11 @@ def write_json(path: Path, doc: dict) -> None:
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
         raise
+    folder = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(folder)                                    # the new name too: `keep_left` has to be on the disk before GRUB's environment is written
+    finally:
+        os.close(folder)
 
 
 def greenboot_said() -> tuple[str, str]:
@@ -523,8 +530,9 @@ def record() -> int:
         kind, left = "change_not_started" if digest(wanted) and digest(wanted) == digest(running) else "not_started", another
     before = ran_before()
     try:
-        take_along(ran_last(deps), running)                 # before `updated_from`, which notes this start's version
+        absent = take_along(deps, running)                  # before `updated_from`, which notes this start's version
     except Exception as exc:                                # noqa: BLE001  whatever it is: the rest of this program matters more
+        absent = ()
         log(3, f"whether accounts were made in the version that this PC left could not be told ({exc!r})")
     last = updated_from(deps, running)                      # also notes this start's version, whatever is told
     if kind == "none" and last is not None:
@@ -547,6 +555,8 @@ def record() -> int:
             kind = "no_updates"
     except Exception as exc:                                # noqa: BLE001  as above
         log(4, f"whether updates come could not be told ({exc!r})")
+    if kind == "none" and absent:
+        kind, late = "accounts", {"since": absent[0], "accounts": absent[1][:200]}
     if only_general(running):
         late = (late or {}) | {"only_general": True}
     try:
@@ -562,6 +572,8 @@ def record() -> int:
             log(4, f"{STATE} cannot be written ({exc}): the message about the older version comes again at the next start")
     if kind == "no_updates":
         overdue_told()
+    if kind == "accounts":
+        accounts_told()
     if unsaved is not None:
         raise unsaved
     forget_ended()
@@ -579,7 +591,7 @@ def forget_ended() -> None:
         log(4, f"that the end of a count has been told could not be written to GRUB's environment ({exc!r})")
 
 
-def ran_last(deps: list[dict]) -> dict | None:
+def last_version(deps: list[dict]) -> dict | None:
     """The version that `updated_from` noted at an earlier start, if it is still on this PC: the one that this PC uses, or used until it went back."""
     try:
         doc = json.loads(last_file().read_text())
@@ -588,9 +600,13 @@ def ran_last(deps: list[dict]) -> dict | None:
         return None
 
 
+def newer(d: dict | None, now: dict | None) -> bool:
+    return (tgos_version(d or {}) or (0,)) > (tgos_version(now or {}) or (0,)) != (0,)
+
+
 def by_name(path: Path) -> dict[str, list[str]]:
     """The lines of an account file (/etc/passwd and the like), by their first field."""
-    lines = [line.split(":") for line in path.read_text("utf-8", "surrogateescape").splitlines()]
+    lines = [line.split(":") for line in path.read_text("utf-8", "surrogateescape").split("\n")]
     return {f[0]: f for f in lines if len(f) >= 4}
 
 
@@ -603,33 +619,106 @@ def etc_of(d: dict) -> Path:
     return DEPLOY / f"{d.get('osname') or 'default'}/deploy/{entry_of(d)}/etc"
 
 
-def take_along(left: dict | None, now: dict | None) -> None:
-    """Make the accounts here that were made in LEFT, the newer version that this PC ran before. Each version has its own /etc and all share /home. So such an account is gone after going back, and
-    the next one that somebody makes would get its number, and with it that person's private files (KI-601, D-496). Only the way back from a newer version: in any other
-    direction a missing account is one that somebody deleted."""
-    if left is None or now is None or left is now or not (tgos_version(left) or (0,)) > (tgos_version(now) or (0,)) != (0,):
-        return
-    there, here = etc_of(left), people(ETC)
-    numbers = {f[2] for f in here.values()}
-    for who, (_, _, uid, gid, about, home, shell) in people(there).items():
-        if who in here:
-            continue
-        if uid in numbers:
-            log(3, f"the account {who} of version {name(left)} is not here, and another one has its number ({uid}) and so its files in {home}")
-            continue
+def accounts_file() -> Path:
+    return STATE.with_name("accounts-to-bring.json")
+
+
+def take_along(deps: list[dict], now: dict | None) -> tuple[str, ...]:
+    """Make the accounts here that were made in the newer version that this PC ran before. Each version has its own /etc and all share /home. So such an account is gone after going back, and
+    the next one that somebody makes would get its number, and with it that person's private files (KI-601, D-496). Only the way back from a newer version, and only once this one is the
+    version that starts next: in any other start a missing account is one that somebody deleted. The names are written down before the first one is made, so that a power cut or a program
+    that fails leaves none half made: the next start goes on. Returns that version and the names that are still not here, until the desktop was told of them."""
+    if now is None or now is not next_start(deps):
+        return ()
+    try:
+        note = json.loads(accounts_file().read_text())
+        note = note if isinstance(note["who"], list) and isinstance(note["from"], str) else {}
+    except (OSError, ValueError, KeyError, TypeError):
+        note = {}
+    left = last_version(deps)
+    if newer(left, now):
+        there, here = people(etc_of(left)), people(ETC)
+        note = {"from": entry_of(left), "who": [w for w in there if w not in here or note.get("from") == entry_of(left) and w in note["who"]]}
+    elif note:
+        left = next((d for d in deps if entry_of(d) == note["from"] and newer(d, now)), None)
+    if not note:
+        return ()
+    if left is None:                                        # that version is gone from the PC, or runs again
+        accounts_file().unlink()
+        return ()
+    write_json(accounts_file(), note)
+    for who in list(note["who"]):
         try:
-            groups, mine = by_name(there / "group"), by_name(ETC / "group")
-            own = next((n for n, f in groups.items() if f[2] == gid), "")               # "": one of the image's own, such as "users"
-            if own and gid not in {f[2] for f in mine.values()}:
-                run(["groupadd", "-g", gid, own])
-            run(["useradd", "-M", "-u", uid, "-g", gid, "-c", about, "-d", home, "-s", shell, who])
-            password = by_name(there / "shadow")[who][1]    # as it is there: "" is an account without one, "!" in front one that is locked
-            run(["usermod", "-p", "", who]) if not password else subprocess.run(["chpasswd", "-e"], input=f"{who}:{password}\n", check=True, capture_output=True, text=True, timeout=30)
-            for group in [n for n, f in groups.items() if who in f[3].split(",") and n in mine]:
-                run(["usermod", "-aG", group, who])
-            log(5, f"the account {who} was made in version {name(left)}, which this PC left: it is here now too, with its number ({uid}), password and groups")
-        except (OSError, KeyError, IndexError, subprocess.SubprocessError) as exc:
-            log(3, f"the account {who} of version {name(left)} could not be made here ({exc!r}): its files in {home} belong to the number {uid}")
+            if bring(who, etc_of(left)):
+                log(5, f"the account {who} was made in version {name(left)}, which this PC left: it is here now too")
+            note["who"].remove(who)
+        except (OSError, LookupError, subprocess.SubprocessError) as exc:
+            log(3, f"the account {who} of version {name(left)} could not be made here yet ({reason(exc)}): its files are still there, and they belong to its number")
+    if note["who"]:
+        write_json(accounts_file(), note)
+        return () if note.get("told") else (label(left, now), ", ".join(filter(str.isprintable, note["who"])))
+    accounts_file().unlink()
+    return ()
+
+
+def accounts_told() -> None:
+    try:
+        write_json(accounts_file(), json.loads(accounts_file().read_text()) | {"told": True})
+    except (OSError, ValueError, TypeError) as exc:
+        log(4, f"{accounts_file()} could not be written ({exc}): the message about missing accounts comes again at the next start")
+
+
+def bring(who: str, there: Path) -> bool:
+    """Make the account WHO as it is in the settings THERE, or finish it. The password comes at the end of what a login needs, and nothing here undoes what somebody did by hand
+    meanwhile: an account with another password is theirs. False: nothing to do."""
+    account, theirs, groups = people(there)[who], (by_name(there / "shadow")[who] + [""] * 8)[1:8], by_name(there / "group")
+    _, _, uid, gid, about, home, shell = account
+    here, mine = people(ETC), by_name(ETC / "group")
+    if who not in here:
+        holder = next((n for n, f in here.items() if f[2] == uid), None)
+        if holder is not None:
+            raise LookupError(f"{holder} has its number here, {uid}")
+        own = next((n for n, f in groups.items() if f[2] == gid), "")                   # "": one of the image's own, such as "users"
+        if own and own not in mine:
+            free = gid not in {f[2] for f in mine.values()}
+            run(["groupadd", *(["-g", gid] if free else []), own])
+        run(["useradd", "-M", "-u", uid, "-g", own or gid, "-c", about, "-d", home, "-s", shell, who])
+    elif here[who][2] != uid or by_name(ETC / "shadow")[who][1] not in ("!", theirs[0]):
+        return False
+    ranges(who, there)
+    image, gone = by_name(IMAGE_GROUPS), []
+    for group in [n for n, f in groups.items() if who in f[3].split(",")]:
+        if group not in mine and group in image:            # as Bazzite's own commands do it: usermod knows the groups in /etc only
+            with open(ETC / "group", "a") as f:
+                f.write(":".join(image[group]) + "\n")
+        elif group not in mine:
+            gone.append(group)
+            continue
+        run(["usermod", "-aG", group, who])
+    if gone:
+        log(4, f"the account {who} is not in these groups, which this version does not have: {', '.join(gone)}")
+    password, last, _least, most, warn, idle, until = theirs                            # as it is there: "" is an account without one, "!" in front one that is locked
+    run(["chage", "-M", most or "-1", "-W", warn or "-1", "-I", idle or "-1", "-E", until or "-1", who])                      # first: an account that ran out stays closed
+    run(["usermod", "-p", "", who]) if not password else subprocess.run(["chpasswd", "-e"], input=f"{who}:{password}\n", check=True, capture_output=True, text=True, timeout=30)
+    run(["chage", "-d", last or "-1", who])                 # 0: this person has to choose a new one
+    return True
+
+
+def ranges(who: str, there: Path) -> None:
+    """The numbers for WHO's containers, as they are there: the files in the home folder carry them, and useradd takes the next free ones."""
+    for path, take, give in (("subuid", "--del-subuids", "--add-subuids"), ("subgid", "--del-subgids", "--add-subgids")):
+        try:
+            wanted, all_ = ([line.split(":") for line in (etc / path).read_text().split("\n") if line.count(":") == 2] for etc in (there, ETC))
+            wanted, mine = ([(int(a), int(a) + int(n) - 1) for w, a, n in lines if w == who] for lines in (wanted, all_))
+            others = [(int(a), int(a) + int(n) - 1) for w, a, n in all_ if w != who]
+        except (OSError, ValueError):
+            continue
+        if not wanted or wanted == mine:
+            continue
+        if any(a <= d and c <= b for a, b in wanted for c, d in others):
+            log(4, f"the numbers for the containers of the account {who} (/etc/{path}) belong to somebody else here: its containers have to be made again")
+            continue
+        run(["usermod", *(x for a, b in mine for x in (take, f"{a}-{b}")), *(x for a, b in wanted for x in (give, f"{a}-{b}")), who])
 
 
 def ends_file() -> Path:
@@ -2125,7 +2214,8 @@ def plan(doc: dict, skipped: set[str]) -> dict | No:
         # Also when the next start is this same image with another package or kernel parameter: the version before it may still be there,
         # as the third entry (tgos-keep-version, D-157).
         others = [d for d in rest if digest(d) != digest(booted)]
-        other = next((d for d in others if digest(d) not in skipped and not gave_up(d)), others[0] if others else None)      # one on the list is no way back
+        # One on the list is no way back, and no older one that stopped starting. A newer one that did is the one to leave: never passed over.
+        other = next((d for d in others if digest(d) not in skipped and not (older(d, booted) and gave_up(d))), others[0] if others else None)
         if other is None and booted is not rest[0]:
             return No(f"{twin(deps)} There is no other version in the boot menu to go back to. Nothing changed.".strip(),
                       f"{twin(deps)} There's no other version on this PC to go back to.".strip())
@@ -2179,19 +2269,24 @@ def plan(doc: dict, skipped: set[str]) -> dict | No:
 
 
 def gave_up(d: dict) -> bool:
-    """Whether this PC left D because its starts ended or failed, and it has not started well since (tgos_left; the copy, because only root reads GRUB's environment)."""
-    return version(kept_left()) in {digest(d), str(d.get("checksum") or "")} - {""}
+    """Whether this PC left D because the count of its starts ended, and it has not started well since (tgos_left; the copy, because only root reads GRUB's environment). A name without
+    "running:" can also stand for a choice in the boot menu (`settle`), and an update whose count ended is on the list."""
+    return RUNNING in kept_left() and version(kept_left()) in {digest(d), str(d.get("checksum") or "")} - {""}
 
 
 def lost_accounts(p: dict) -> str:
-    """The accounts that the version to go back to does not have and will not take along (`take_along`), in words."""
+    """The accounts that the version to go back to does not have and will not take along (`take_along`), in words: it is too old to do that, or another account there has the number."""
     try:
         good = etc_of(p["good"])
-        if not p["restart"] or ALONG in (good.parent / SELF[1:]).read_text("utf-8", "replace"):
-            return ""
-        return ", ".join(n for n in sorted(people(ETC).keys() - people(good).keys()) if n.isprintable())
+        here, there = people(ETC), people(good)
     except OSError:
         return ""
+    try:
+        along = ALONG in (good.parent / SELF[1:]).read_text("utf-8", "replace")
+    except OSError:
+        along = False
+    numbers = {f[2] for f in there.values()}
+    return ", ".join(n for n, f in here.items() if p["restart"] and n not in there and (not along or f[2] in numbers) and n.isprintable())
 
 
 def twin(deps: list[dict]) -> str:
@@ -2393,7 +2488,7 @@ def facts() -> dict:
     except (OSError, subprocess.SubprocessError, ValueError) as exc:
         why = "took too long to answer" if isinstance(exc, subprocess.TimeoutExpired) else "gave an error"
         return out | {"error": f"The state of updates can't be read right now: the system's update service (rpm-ostree) {why}. Try again in a minute. "
-                               "If it's the same then, restart the PC. If that doesn't help either, the help page says how to repair it."}
+                               "If it's the same then, restart the PC. If that doesn't help either, run `{REPAIR}` in Konsole."}
     deps = doc.get("deployments") or []
     running = next((d for d in deps if d.get("booted") is True), None)
     staged, nxt = loaded(deps), next_start(deps)
@@ -2522,8 +2617,8 @@ def back() -> int:
     if missing(p):
         print(f"Not in {short(good)}: {missing(p)}. If you still need any of it, make the change again there (`sudo rpm-ostree install NAME` for a package).")
     if lost_accounts(p):
-        print(f"{short(good)} doesn't have these accounts, because they were made since: {lost_accounts(p)}. Their files stay in /home. Make them again there first, before any other account: the next "
-              "new one gets the number of the first of them, and with it that one's files.")
+        print(f"{short(good)} doesn't have these accounts, because they were made since: {lost_accounts(p)}. Their files stay in /home. After the restart, make them again before anybody makes "
+              f"another account: a new one could open their files. \"An account is missing\" on {HELP_PAGE} says how.")
     if p["drop"]:
         print(f"A copy of {short(bad)} that is loaded for the next start is removed.")
     print(f"Updates go on: the next version that is published is loaded as usual. Until then this PC doesn't have the fixes in {short(bad)}. "
@@ -2643,6 +2738,13 @@ def back_now(bad_digest: str, good_entry: str, drop_entry: str = "") -> int:
         print(f"Done. Restart the computer now: {name(good)} starts.")
     else:
         print(f"Done. {name(good)} starts next as well, and no restart is needed.")
+        try:                                                # it was started from the boot menu, and from now on it is the version of this PC
+            deps = status().get("deployments") or []
+            me = next(d for d in deps if d.get("booted") is True)
+            take_along(deps, me)
+            updated_from(deps, me)
+        except Exception as exc:                            # noqa: BLE001  the next start does it
+            log(4, f"whether accounts were made in the version that this PC left couldn't be told ({exc!r})")
     print(f"Updates don't load {name(bad)} again; the next new version is loaded as usual. To try it once more later, "
           f"run in {short(good)}: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.")
     return 0

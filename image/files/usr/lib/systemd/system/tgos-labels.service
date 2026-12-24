@@ -12,6 +12,6 @@ Conflicts=shutdown.target
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/libexec/tgos/tgos-labels start
-# Milliseconds at nearly every start. After SELinux was off, a hard disk can need minutes; the start goes on when they are over, and the next one goes on with it.
+# Milliseconds at nearly every start. After SELinux was off, a hard disk can need minutes; the start goes on when they are over, and the next one goes on with the labels.
 TimeoutStartSec=15min
-PrivateNetwork=yes
+# No PrivateNetwork=yes: the start screen listens on an abstract socket, and those belong to one network namespace. The message about the wait would never come.

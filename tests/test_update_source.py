@@ -495,7 +495,8 @@ def test_every_file_that_tgos_installs_passes_the_check_for_other_ways_back(tmp_
     assert rc.check(root) == []
     assert rc.TIP.pattern == us.TIP.pattern and set(rc.KNOWN) == {("usr/share/ublue-os/just/60-custom.just", "tgos-updates"),
                                                                  ("usr/share/ublue-os/just/40-nvidia.just", "toggle-nvk"), ("usr/share/ublue-os/just/92-bazzite-verify.just", "verify-image"),
-                                                                 ("usr/libexec/tgos/tgos-failed-updates", "")}    # `ujust tgos-updates back` (E-170, D-085)
+                                                                 ("usr/libexec/tgos/tgos-failed-updates", ""),    # `ujust tgos-updates back` (E-170, D-085)
+                                                                 ("usr/libexec/tgos/tgos-repair-updates", "")}    # `ujust tgos-updates repair` (KI-609)
 
 
 def test_the_check_for_other_ways_back_still_stops_an_unknown_program_that_moves_versions(tmp_path):
@@ -770,7 +771,7 @@ def test_the_helper_hands_back_to_the_program_before_it_reads_anything(tmp_path)
                            env=dict(os.environ, PATH=f"{tmp_path / 'bin'}:{os.environ['PATH']}"))
         assert r.returncode == rc and says in r.stdout + r.stderr, (word, r.stdout, r.stderr)
         assert ("CALLED" in r.stderr) is (word != "back") and ("PROGRAM" in r.stdout) is (word == "back"), (r.stdout, r.stderr)
-    assert "usage: ujust tgos-updates [status|back|hold|dev|nvidia|desktop]" in body
+    assert "usage: ujust tgos-updates [status|back|hold|dev|nvidia|desktop|repair]" in body
 
 
 @linux

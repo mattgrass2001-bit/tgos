@@ -7636,19 +7636,17 @@ def store_answers(v: Edge) -> bool:
     return said.endswith("exit 0")
 
 
-def way_out_of_a_damaged_store(v: Edge) -> bool:
-    """What the help page says: load a version by its number with bootc, and restart."""
-    for name in ("good", "kernel"):                         # the running one, as the page names it, and then another one
-        v.r.say(f"bootc switch to {name}: " + v.out(f"sudo bootc switch --enforce-container-sigpolicy {REGISTRY}/tgos:edge-{name} 2>&1 | tail -n 5; sudo bootc status 2>&1 | head -n 20; ls /ostree/deploy/default/deploy", 1800))
-        v.restart()
-        if store_answers(v):
-            return v.r.check(name == "good", f"the version that runs brings the updates back when it is loaded by its number (it was {name})")
-    return v.r.check(False, "a version that is loaded by its number brings the updates back")
+def repaired(v: Edge) -> bool:
+    """What the notice and the help page say. A `bootc switch` alone, which the page named first, stops at the same record."""
+    v.r.say("bootc switch: " + v.out(f"sudo bootc switch --enforce-container-sigpolicy {REGISTRY}/tgos:edge-kernel 2>&1 | tail -n 3", 1800))
+    said = v.out("printf 'y\n' | sudo timeout 1700 ujust tgos-updates repair 2>&1", 1800)
+    v.r.say(f"ujust tgos-updates repair:\n{said}")
+    return v.r.check("Done: the update system answers again." in said and store_answers(v), "`ujust tgos-updates repair` brings the update system back, without a restart")
 
 
 @case("KI-609", 60)
 def a_damaged_update_store(v: Edge):
-    """ostree's record of a version on this PC is gone: rpm-ostree gives no answer in any start, and no update comes. After two weeks the login has to say so, and the help page's way out has to bring the updates
+    """ostree's record of a version on this PC is gone: rpm-ostree gives no answer in any start, and no update comes. After two weeks the login has to say so, and `ujust tgos-updates repair` has to bring the updates
     back. First it is the record of the older version, then that of the running one."""
     v.update("good")
     v.restart()
@@ -7666,11 +7664,13 @@ def a_damaged_update_store(v: Edge):
         v.out("sudo sh -c 'jq -c \".since -= 1296000\" /var/lib/tgos/update-tries.json >/run/lab-tries && cat /run/lab-tries >/var/lib/tgos/update-tries.json'; sync")          # it has been so for 15 days
         v.restart()
         note = v.answer(f"for i in $(seq 60); do [ -e /run/tgos/update-notice.json ] && break; sleep 5; done; {THE_LOGINS_NOTE}")
-        v.r.check(note.startswith("no_updates | 2 | ") and "update system is damaged" in note, f"the next login says so: {note}")
-        if not way_out_of_a_damaged_store(v):
+        v.r.check(note.startswith("no_updates | 2 | ") and "update system is damaged" in note and "ujust tgos-updates repair" in note, f"the next login says so, and what to do: {note}")
+        if not repaired(v):
             break
-        v.runs("good", f"after the way out of a store without the {whose} record")
-    v.out(f"sudo bootc switch --enforce-container-sigpolicy {ADDRESS} 2>&1 | tail -n 2", 1800)
+        v.restart()
+        v.r.check(store_answers(v), "and after a restart it still does")
+        v.runs("good", f"after the repair of a store without the {whose} record")
+        v.r.say(v.out("sudo ostree admin status; sudo ostree refs --repo=/ostree/repo | grep container/image; sudo ostree fsck --repo=/ostree/repo --quiet 2>&1 | tail -n 3; df -h /sysroot | tail -n 1", 900))
     v.update("kernel")
     v.restart()
     v.runs("kernel", "and the next daily update arrives")
@@ -7748,16 +7748,18 @@ def selinux_off_a_new_password_and_on_again(v: Edge):
     v.r.check(v.out("getenforce") == "Enforcing" and account_labels(v) == ALL_LABELED and at_the_text_login(v, me, PASSWORD),
               f"after `sudo restorecon -R /etc /var` and a restart SELinux is on, and people can log in\n{account_labels(v)}")
 
-    v.out(f"sudo systemctl unmask {units}; sudo systemctl daemon-reload")
+    v.out(f"sudo systemctl unmask {units}; sudo systemctl daemon-reload; mkdir ~/lab-shared; chcon -t samba_share_t ~/lab-shared")
     off_and_changes("lab-two")
     v.r.check(v.yes("test -e /var/lib/tgos/selinux-was-off"), "TGOS noted that it was off")
     v.restart()
     v.r.check(v.out("getenforce") == "Enforcing" and account_labels(v) == ALL_LABELED, f"with the repair: SELinux is on again, with the labels\n{account_labels(v)}")
     v.r.check(at_the_text_login(v, "lab-two", PASSWORD), "the account made meanwhile can log in at the first start")
-    v.out("for i in $(seq 180); do [ -e /var/lib/tgos/selinux-was-off ] || break; sleep 2; done")
+    v.out("for i in $(seq 180); do [ -e /var/lib/tgos/selinux-was-off -o -e /var/lib/tgos/home-without-labels ] || break; sleep 2; done")
     v.r.say(v.out(f"journalctl -b -o short-monotonic --no-hostname --no-pager -u tgos-labels.service -u tgos-labels-home.service; systemd-analyze blame --no-pager | grep tgos-labels; "
                   "sudo ausearch --input-logs -m avc -ts boot </dev/null 2>/dev/null | grep -c unlabeled_t"))
-    v.r.check(not v.yes("test -e /var/lib/tgos/selinux-was-off") and "user_home_t" in v.out("ls -Z ~/lab-while-off"), f"and people's files have their labels: {v.out('ls -Z ~/lab-while-off')}")
+    files = v.out("ls -dZ ~/lab-while-off ~/lab-shared; ls /var/lib/tgos")
+    v.r.check("user_home_t" in files and "samba_share_t" in files and not re.search("selinux-was-off|home-without-labels", files),
+              f"and people's files have their labels, also the one that a person set on purpose, and no note is left:\n{files}")
     v.restart()
     v.r.check(not v.out("journalctl -b -o cat -u tgos-labels.service | grep label"), "the next start has nothing to do")
     v.verdict()

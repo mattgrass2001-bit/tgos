@@ -2087,7 +2087,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
         st = PASS if rt.selinux == "enforcing" else FAIL
         add(Check("K-7", "SELinux enforcing", st, "runtime", f"SELinux mode: {rt.selinux}.",
                   "" if st == PASS else "Write SELINUX=enforcing in /etc/selinux/config, remove selinux=0 or enforcing=0 if it was added to the kernel parameters, and restart. "
-                  "TGOS sets the labels of files that were saved while SELinux was off, before the login; that start can take some minutes longer.", "TGOS-K-7"))
+                  "Files that were saved while SELinux was off get their labels then: that start can take some minutes longer, and people's own files follow in the background.", "TGOS-K-7"))
     # The x86 decompressor finds `nokaslr` as a whole word anywhere (inside GRUB quotes, after "--"), so use that view.
     # Measured: whether KASLR was switched off (CONFIG_RANDOMIZE_BASE itself is a build option, not measured).
     # randomize_va_space is the running kernel's value: attester-reported in remote attestation.

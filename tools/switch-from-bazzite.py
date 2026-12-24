@@ -195,7 +195,8 @@ def old_menu_notes(root: Path) -> list[str]:
     if not (root / "boot/grub2/grub.cfg").is_symlink():
         return []
     return ["The boot menu of this PC is of an older kind, which keeps the boot program (GRUB) from being updated. TGOS starts with it, but Protected Gaming Mode doesn't meet the "
-            "requirements with a GRUB that old. Answer N here, then run: sudo bootupctl migrate-static-grub-config && sudo bootupctl update. Restart, and run this again."]
+            "requirements with a GRUB that old. Answer N here, then run: sudo bootupctl migrate-static-grub-config && sudo bootupctl update. Restart, and run this again. "
+            "If the second command ends with an error about a certificate, get Microsoft's 2023 certificate first: fwupdmgr refresh, then fwupdmgr update, or a newer BIOS."]
 
 
 def password_note(passwd_status: str) -> list[str]:

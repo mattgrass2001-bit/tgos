@@ -1,54 +1,106 @@
-== the version before the update: owner ==
-$ rpm -q --qf '%{NAME}-%{VERSION}-%{RELEASE}\n' shadow-utils 2>/dev/null; useradd -m -u 1000 -G wheel owner; echo 'owner:one' | chpasswd -c YESCRYPT; id owner
+
+== 0.9.0: one account ==
+$ useradd -m -u 1000 -G wheel owner; id owner
   uid=1000(owner) gid=1000(owner) groups=1000(owner),10(wheel)
-  Creating mailbox file: No such file or directory
-== after the update: kid, an administrator with a password; and tot, whose account is locked and has no group of its own ==
-$ useradd -m -c 'The Kid, 2nd' -G wheel kid; echo 'kid:secret' | chpasswd -c YESCRYPT; useradd -m -N -g 100 tot; id kid; id tot; echo hello > /var/home/kid/diary; chown kid: /var/home/kid/diary; chmod 600 /var/home/kid/diary; ls -ln /var/home; grep -c . /etc/subuid
-  uid=1001(kid) gid=1001(kid) groups=1001(kid),10(wheel)
-  uid=1002(tot) gid=100(users) groups=100(users)
-  total 12
-  drwx------ 4 1001 1001 4096 Dec 24 21:50 kid
-  drwx------ 4 1000 1000 4096 Dec 24 21:50 owner
-  drwx------ 4 1002  100 4096 Dec 24 21:50 tot
-  3
-  Creating mailbox file: No such file or directory
-  Creating mailbox file: No such file or directory
-$ grep -E '^(kid|tot)' /etc/passwd /etc/group /etc/subuid; grep ^wheel /etc/group
-  /etc/passwd:kid:x:1001:1001:The Kid, 2nd:/var/home/kid:/bin/bash
-  /etc/passwd:tot:x:1002:100::/var/home/tot:/bin/bash
-  /etc/group:kid:x:1001:
-  /etc/subuid:kid:589824:65536
-  /etc/subuid:tot:655360:65536
-  wheel:x:10:owner,kid
-== back in the version before, as up to now: kid is not here, and the next new account gets number 1001 ==
-$ id kid; useradd guest; id guest
-  uid=1001(guest) gid=1001(guest) groups=1001(guest)
-  id: ‘kid’: no such user
-  Creating mailbox file: No such file or directory
-$ cat /var/home/kid/diary
-  hello
-== back in the version before, with take_along ==
-<5> the account kid was made in version 45.20261221-tgos.0.1.10 (an unknown image, no digest), which this PC left: it is here now too, with its number (1001), password and groups
-<5> the account tot was made in version 45.20261221-tgos.0.1.10 (an unknown image, no digest), which this PC left: it is here now too, with its number (1002), password and groups
-$ id kid; id tot; grep -E '^(kid|tot)' /etc/passwd /etc/group /etc/subuid; grep ^wheel /etc/group; ls -l /etc/passwd /etc/shadow /etc/group /etc/gshadow
-  uid=1001(kid) gid=1001(kid) groups=1001(kid),10(wheel)
-  uid=1002(tot) gid=100(users) groups=100(users)
-  /etc/passwd:kid:x:1001:1001:The Kid, 2nd:/var/home/kid:/bin/bash
-  /etc/passwd:tot:x:1002:100::/var/home/tot:/bin/bash
-  /etc/group:kid:x:1001:
-  /etc/subuid:kid:589824:65536
-  /etc/subuid:tot:655360:65536
-  wheel:x:10:owner,kid
-  -rw-r--r-- 1 root root   57 Dec 24 21:50 /etc/group
-  ---------- 1 root root  950 Dec 24 21:50 /etc/gshadow
-  -rw-r--r-- 1 root root  170 Dec 24 21:50 /etc/passwd
-  ---------- 1 root root 1365 Dec 24 21:50 /etc/shadow
-the password of kid is the same: True | that of tot, locked: True
-$ useradd guest; id guest
-  uid=1003(guest) gid=1003(guest) groups=1003(guest)
-  useradd: warning: the home directory /var/home/guest already exists.
-  useradd: Not copying any file from skel directory into it.
-  Creating mailbox file: No such file or directory
-$ cat /var/home/kid/diary
-  cat: /var/home/kid/diary: Permission denied
-== once more: nothing to do ==
+
+== 0.9.1: six more. The one that was first, try, is deleted again, so the numbers for containers have a gap ==
+$ useradd -m try; useradd -m -c 'The Kid, 2nd' -G wheel kid; userdel -r try; useradd -m anna; useradd -m -N -g 100 locked; useradd -m -e 2020-01-01 guest; useradd -m must; useradd -m pad
+$ for u in kid anna locked guest must pad; do id $u; done; grep -vE '^(owner|root)' /etc/subuid; grep -E '^(kid|anna|locked|guest|must|pad):' /etc/shadow | sed -E 's/:(\$[^:]{8})[^:]*/:\1.../'
+  uid=1002(kid) gid=1002(kid) groups=1002(kid),10(wheel)
+  uid=1003(anna) gid=1003(anna) groups=1003(anna)
+  uid=1004(locked) gid=100(users) groups=100(users)
+  uid=1005(guest) gid=1005(guest) groups=1005(guest)
+  uid=1006(must) gid=1006(must) groups=1006(must)
+  uid=1007(pad) gid=1007(pad) groups=1007(pad),104(input)
+  anna:589824:65536
+  kid:655360:65536
+  locked:720896:65536
+  guest:786432:65536
+  must:851968:65536
+  pad:917504:65536
+  kid:$y$j9T$Md...:20811::99999:7:::
+  anna:$y$j9T$tm...:20811::99999:7:::
+  locked:!:20811::99999:7:::
+  guest:$y$j9T$Ix...:20811::99999:7::18262:
+  must:$y$j9T$sg...:0::99999:7:::
+  pad:$y$j9T$62...:20811::99999:7:::
+
+== back in 0.9.0 as up to now: one of the next new accounts gets kid's number, and kid's private files ==
+$ id kid; useradd -M first; useradd -M somebody; id somebody; /read somebody
+  id: 'kid': no such user
+  uid=1002(somebody) gid=1002(somebody) groups=1002(somebody)
+  as somebody: dear diary
+
+== back in 0.9.0 with take_along ==
+$ python3 -I /run.py
+  the account kid was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
+  the account anna was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
+  the account locked was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
+  the account guest was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
+  the account must was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
+  the account pad was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
+  not here: ()
+$ for u in kid anna locked guest must pad; do id $u; done; grep -vE '^(owner|root)' /etc/subuid; grep -E '^(kid|anna|locked|guest|must|pad):' /etc/shadow | sed -E 's/:(\$[^:]{8})[^:]*/:\1.../'
+  uid=1002(kid) gid=1002(kid) groups=1002(kid),10(wheel)
+  uid=1003(anna) gid=1003(anna) groups=1003(anna)
+  uid=1004(locked) gid=100(users) groups=100(users)
+  uid=1005(guest) gid=1005(guest) groups=1005(guest)
+  uid=1006(must) gid=1006(must) groups=1006(must)
+  uid=1007(pad) gid=1007(pad) groups=1007(pad),104(input)
+  anna:589824:65536
+  kid:655360:65536
+  locked:720896:65536
+  guest:786432:65536
+  must:851968:65536
+  pad:917504:65536
+  kid:$y$j9T$Md...:20811::99999:7:::
+  anna:$y$j9T$tm...:20811::99999:7:::
+  locked:!:20811::99999:7:::
+  guest:$y$j9T$Ix...:20811::99999:7::18262:
+  must:$y$j9T$sg...:0::99999:7:::
+  pad:$y$j9T$62...:20811::99999:7:::
+$ python3 -I /same.py; ls -l /etc/passwd /etc/shadow /etc/group /etc/gshadow | cut -d' ' -f1,3,4,9-; useradd -M somebody; id somebody; /read somebody
+  the lines in /etc/shadow are the same as there: True
+  -rw-r--r-- root root 23:05 /etc/group
+  ---------- root root 23:05 /etc/gshadow
+  -rw-r--r-- root root 23:05 /etc/passwd
+  ---------- root root /etc/shadow
+  uid=1008(somebody) gid=1008(somebody) groups=1008(somebody)
+  as somebody: cat: /var/home/kid/diary: Permission denied
+
+== the power goes right behind the first useradd; the next start goes on ==
+$ python3 -I /run.py cut; grep ^kid: /etc/shadow; id kid
+  (the power goes)
+  kid:!:20811::99999:7:::
+  uid=1002(kid) gid=1002(kid) groups=1002(kid)
+$ python3 -I /run.py; python3 -I /same.py; id kid; ls /var/lib/tgos
+  the account kid was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
+  the account anna was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
+  the account locked was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
+  the account guest was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
+  the account must was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
+  the account pad was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
+  not here: ()
+  the lines in /etc/shadow are the same as there: True
+  uid=1002(kid) gid=1002(kid) groups=1002(kid),10(wheel)
+  last-start.json
+
+== another account has the number here, and one of the groups ==
+$ python3 -I /run.py; id somebody; id anna
+  the account kid of version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb) could not be made here yet (LookupError('somebody has its number here, 1002')): its files are still there, and they belong to its number
+  the numbers for the containers of the account anna (/etc/subuid) belong to somebody else here: its containers have to be made again
+  the numbers for the containers of the account anna (/etc/subgid) belong to somebody else here: its containers have to be made again
+  the account anna was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
+  the account locked was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
+  the account guest was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
+  the account must was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
+  the account pad was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
+  not here: ('0.9.1', 'kid')
+  uid=1002(somebody) gid=1002(somebody) groups=1002(somebody)
+  uid=1003(anna) gid=1004(anna) groups=1004(anna)
+
+== by hand, as the help page says, for a version that does not take accounts along: also when somebody else has the number by now ==
+$ useradd -M -d /var/home/kid kid && chown -R kid: /var/home/kid; echo kid:new | chpasswd; id kid; /read kid; /read somebody
+  uid=1002(kid) gid=1002(kid) groups=1002(kid)
+  as kid: dear diary
+  as somebody: cat: /var/home/kid/diary: Permission denied

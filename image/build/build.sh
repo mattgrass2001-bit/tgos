@@ -357,6 +357,7 @@ for c in /usr/lib/modules/*/config; do
 u=/usr/lib/systemd/system/systemd-pstore.service
 [[ "$(systemctl --root=/ is-enabled systemd-pstore.service 2>&1)" == enabled ]] && grep -qx 'ConditionDirectoryNotEmpty=/sys/fs/pstore' "$u" && grep -qx 'Before=sysinit.target shutdown.target' "$u" \
   || { echo "$u is not enabled, or has other conditions or another order: read it for tgos-crash-report.service (D-250)" >&2; exit 1; }
+bash -n /usr/libexec/tgos/tgos-repair-updates; ostree container image pull --help >/dev/null      # `ujust tgos-updates repair` (KI-609)
 bash -n /usr/libexec/tgos/tgos-labels; type restorecon selinuxenabled >/dev/null         # labels after SELinux was off (D-497)
 # bootloader-update.service runs tgos-boot-loader-update in place of `bootupctl update` (KI-260, D-217). 30-tgos-update.conf empties ExecStart=
 # and adds that program: the base's unit must still run `bootupctl update` alone, no drop-in before TGOS's may add a command (the empty

@@ -1916,7 +1916,8 @@ _R_MOKMANAGER = ("shim ran MokManager on this boot because a MOK request was pen
 OLD_MENU_COMMAND = "sudo bootupctl migrate-static-grub-config && sudo systemctl restart bootloader-update.service"
 R_OLD_MENU = ("On a PC that was installed with an older Bazzite and changed to TGOS later, bootupd may never have updated GRUB: it stops where "
               "/boot/grub2/grub.cfg is a link, and `systemctl status bootloader-update.service` shows that it failed. "
-              f"`{OLD_MENU_COMMAND}` replaces the link and then brings this version's GRUB; restart after it.")
+              f"`{OLD_MENU_COMMAND}` replaces the link and then brings this version's GRUB; restart after it. If it ends with an error, the firmware may lack Microsoft UEFI CA 2023, "
+              "without which bootupd writes no boot file at all: `fwupdmgr refresh` and then `fwupdmgr update`, a firmware update from the PC's maker or Windows Update can add it. Then run the command again.")
 _R_GRUB_UNLISTED = ("The ESP holds a GRUB build (its Authenticode SHA-256 is named in the detail) that this appraiser's "
                     "GRUB allowlist does not list. bootupd updates the ESP's GRUB but never downgrades it, so after a "
                     "rollback (bootc rollback, an older entry in the boot menu, greenboot's fallback) the ESP keeps the "

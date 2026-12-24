@@ -337,11 +337,11 @@ def test_a_lock_that_refuses_less_or_more_is_told(refuses, restarts, bad, tmp_pa
 
 class SelinuxOff:
     """KI-605: a PC whose files get no label while SELinux is off, and on which nobody logs in while the accounts have none. REPAIRS: whether TGOS's units do their work; LOCKS_OUT: whether the
-    fault is there at all; ONCE: whether the word that is typed in the boot menu reaches the kernel."""
+    fault is there at all; ONCE: whether the word that is typed in the boot menu reaches the kernel; OWN: whether a label that a person set stays."""
     EDITOR = "GNU GRUB  version 2.12\n" + "\n".join(("load_video", "set gfxpayload=keep", "insmod gzio", "linux ($root)/vmlinuz quiet", "initrd ($root)/initramfs.img", "Press Ctrl-x"))
 
-    def __init__(self, v, monkeypatch, repairs=True, locks_out=True, once=True):
-        self.repairs, self.locks_out, self.takes_it = repairs, locks_out, once
+    def __init__(self, v, monkeypatch, repairs=True, locks_out=True, once=True, own=True):
+        self.repairs, self.locks_out, self.takes_it, self.own = repairs, locks_out, once, own
         self.config = self.mode = "enforcing"
         self.good, self.home, self.note, self.masked, self.start, self.worked, self.typed, self.screen = True, True, False, False, 1, False, "", ""
         monkeypatch.setattr(v, "restart", self.restart)
@@ -407,8 +407,8 @@ class SelinuxOff:
             self.good = self.home = True
         elif command.startswith("for f in passwd"):
             return 0, ec.ALL_LABELED if self.good else ec.ALL_LABELED.replace("shadow_t", "unlabeled_t")
-        elif "ls -Z" in command:
-            return 0, "user_u:object_r:user_home_t:s0 lab-while-off" if self.home else "?"
+        elif command.startswith("ls -dZ"):
+            return 0, f"user_u:object_r:{'user_home_t' if self.home else 'unlabeled_t'}:s0 lab-while-off\nuser_u:object_r:{'samba_share_t' if self.own else 'user_home_t'}:s0 lab-shared"
         elif command.startswith("test -e /var/lib/tgos/selinux-was-off"):
             return (0 if self.note else 1), ""
         elif "-u tgos-labels.service | grep label" in command:
@@ -418,7 +418,8 @@ class SelinuxOff:
         return 0, ""
 
 
-@pytest.mark.parametrize("change, bad", [({}, ""), ({"repairs": False}, "TGOS noted that it was off"), ({"locks_out": False}, "nobody can log in"), ({"once": False}, "ended early: no new start")])
+@pytest.mark.parametrize("change, bad", [({}, ""), ({"repairs": False}, "TGOS noted that it was off"), ({"locks_out": False}, "nobody can log in"), ({"once": False}, "ended early: no new start"),
+                                         ({"own": False}, "the one that a person set on purpose")])
 def test_what_selinux_leaves_behind_is_told(change, bad, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)
@@ -522,29 +523,32 @@ def test_a_desktop_that_stays_away_is_told(helps, tmp_path, monkeypatch):
 
 
 class DamagedStore:
-    """KI-609: a PC whose rpm-ostree gives no answer once a record is gone. HEALED_BY: the version that brings it back when it is loaded by its number. TELLS False: 0.1.10, which says nothing."""
+    """KI-609: a PC whose rpm-ostree gives no answer once a record is gone. HEALS: whether `ujust tgos-updates repair` brings it back; LASTS: also after a restart. TELLS False: 0.1.10, which says nothing."""
 
-    def __init__(self, v, healed_by="good", tells=True):
-        self.v, self.healed_by, self.tells, self.broken = v, healed_by, tells, False
+    def __init__(self, v, heals=True, lasts=True, tells=True):
+        self.v, self.heals, self.lasts, self.tells, self.broken = v, heals, lasts, tells, False
+        was = v.restart
+        v.restart = lambda: (was(), setattr(self, "broken", self.broken or not self.lasts))
 
     def ssh(self, command):
         if ".checksum'" in command:
             return 0, "ab" * 32
         if "rm -v /sysroot/ostree/repo/objects/ab/" in command:
             self.broken = True
-        if "bootc switch" in command and command.count(f"tgos:edge-{self.healed_by} "):
-            self.broken = False
+        if "ujust tgos-updates repair 2>&1" in command:
+            self.broken = self.broken and not self.heals
+            return 0, "The update system still doesn't answer." if self.broken else "Done: the update system answers again. To get the newest version, run: ujust update"
         if command.startswith("rpm-ostree status 2>&1"):
             return 0, "error: No such metadata object\nexit 1" if self.broken else "State: idle\nexit 0"
         if command == "sudo jq -r '\"why=\" + .why' /var/lib/tgos/update-tries.json":
             return 0, "why=damaged"
         if ec.THE_LOGINS_NOTE in command:
-            return 0, "no_updates | 2 | because this PC's update system is damaged." if self.tells else ""
+            return 0, "no_updates | 2 | because this PC's update system is damaged. Then run `ujust tgos-updates repair`." if self.tells else ""
         return None
 
 
-@pytest.mark.parametrize("change, bad", [({}, ()), ({"tells": False}, ("the next login says so",)), ({"healed_by": "kernel"}, ("the version that runs brings the updates back",)),
-                                         ({"healed_by": "none"}, ("a version that is loaded by its number brings the updates back",))])
+@pytest.mark.parametrize("change, bad", [({}, ()), ({"tells": False}, ("the next login says so",)), ({"heals": False}, ("brings the update system back",)),
+                                         ({"lasts": False}, ("after a restart it still does",))])
 def test_a_store_that_stays_damaged_is_told(change, bad, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)

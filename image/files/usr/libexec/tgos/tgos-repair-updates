@@ -1,0 +1,70 @@
+#!/usr/bin/bash
+# `ujust tgos-updates repair`: when the update system stops at a version's record that is gone or damaged (KI-609).
+#
+# ostree keeps every version's files and one record (commit) for each. After a fault of the disk a record can be missing. The PC starts as before, but rpm-ostree and bootc read all records
+# before they do anything, also `bootc switch`, so no update comes any more. The way out: a version that does not run and has no good record goes; and the version that runs is loaded once
+# more, which writes its record and every other missing piece anew. Without ostree's notes on what it loaded before (the refs under ostree/container), or it would skip what it takes for
+# present. No file of a version is removed: with composefs the running system reads its files from this very store.
+set -u
+export LC_ALL=C
+REPO=/ostree/repo
+HELP="\"The update system doesn't answer\" on https://github.com/mattgrass2001-bit/tgos/blob/main/docs/when-something-goes-wrong.md"
+stop() { echo "$1"; exit 1; }
+record() { echo "$REPO/objects/${1:0:2}/${1:2}.commit"; }
+good() { [[ $(sha256sum "$(record "$1")" 2>/dev/null) == "$1 "* ]]; }          # a record is named after its own content
+
+folder=$(realpath "/sysroot$(sed -nE 's|^(.* )?ostree=(/[^ ]+).*|\2|p' /proc/cmdline)")
+runs=${folder##*/}; runs=${runs%.*}
+version=$(jq -r '"TGOS " + .tgos_version' /usr/share/tgos/image-info.json)
+address=$(sed -n 's/^container-image-reference=//p' "$folder.origin" 2>/dev/null)
+[[ $runs =~ ^[0-9a-f]{64}$ && -n $address ]] || stop "This PC doesn't say which version of TGOS runs, so nothing was changed. $HELP says what else you can do."
+others=()                                                   # "INDEX NAME" of each other version without a good record, the last one first
+while read -r at name; do good "${name%.*}" || others=("$at $name" ${others[@]+"${others[@]}"}); done < <(
+  ostree admin status 2>/dev/null | grep -E '^[* ] \S+ [0-9a-f]{64}\.[0-9]+' | awk '{print NR - 1, ($1 == "*" ? "*" : $2)}' | grep -v '\*$')
+
+if [[ ${1-} != now ]]; then
+  echo "This repairs the update system of this PC: it loads the version that runs, $version, once more (up to 10 GB) and writes its lists anew. Your files, programs and settings stay."
+  [[ ${#others[@]} == 0 ]] || echo "The other version on this PC is damaged and goes, so until the next update there is none to go back to."
+  printf 'Repair it? [y/N] '
+  read -r answer || answer=""
+  [[ -t 0 ]] || echo "$answer"
+  [[ ${answer,,} == y* ]] || stop "Nothing changed."
+  [[ $EUID != 0 ]] || exec "$0" now
+  SHELL=/usr/bin/bash pkexec "$0" now
+  case $? in
+  0) exit 0 ;;
+  126) stop "You closed the password window, so nothing was changed." ;;
+  127) stop "The system didn't allow it, so nothing was changed. It needs the password of an administrator on this PC." ;;
+  *) exit 1 ;;
+  esac
+fi
+
+[[ $EUID == 0 ]] || stop "Run: ujust tgos-updates repair"
+! systemctl is-active uupd.service uupd-manual.service bootc-fetch-apply-updates.service rpm-ostreed-automatic.service | grep -qxE 'active|activating|deactivating|reloading' || stop "An update is running right now. Nothing changed. Try again when it has finished."
+[[ ${TGOS_OWN_MOUNTS-} == yes ]] || TGOS_OWN_MOUNTS=yes exec unshare -m -- "$0" now
+mount -o remount,rw /sysroot || stop "The disk can't be written to, so nothing was changed. $HELP says what else you can do."
+
+# The very image that runs, by its digest: the address follows a tag, which can have moved on. The digest is in the version's own record, or in that of the image below it when packages were
+# added, or in TGOS's note of the last good start. A wrong one does no harm: the record of the version that runs is looked at again at the end.
+in_record() { good "$1" && ostree show --repo=$REPO --print-metadata-key=ostree.manifest-digest "$1" 2>/dev/null | tr -d "'"; }
+is_digest='^sha256:[0-9a-f]{64}$'
+digest=$(in_record "$runs")
+[[ $digest =~ $is_digest ]] || digest=$(in_record "$(ostree rev-parse --repo=$REPO "$runs^" 2>/dev/null)")
+[[ $digest =~ $is_digest ]] || digest=$(jq -r .digest /var/lib/tgos/last-start.json 2>/dev/null)
+name=${address##*/}; name=${name%%[:@]*}
+[[ $digest =~ $is_digest ]] || stop "This PC has no note of which build of $version runs, so nothing was changed. $HELP says what else you can do."
+address="${address%/*}/$name@$digest"
+echo "Asking the update server for $version..."
+skopeo inspect --no-tags --raw "docker://${address#*docker://}" >/dev/null || stop "The update server didn't answer, or doesn't have this version any more. Nothing changed. Check the internet connection, then try again."
+
+for x in ${others[@]+"${others[@]}"}; do ostree admin undeploy "${x%% *}" || stop "The damaged version couldn't be removed. $HELP says what else you can do."; done
+good "$runs" || rm -f "$(record "$runs")"                   # a damaged record too, or it would be taken for present
+ostree refs --repo=$REPO --delete ostree/container
+echo "Loading $version once more. That can take a while..."
+ostree container image pull $REPO "$address" || stop "Loading it didn't work (above). Run the same command again. If it doesn't help, $HELP says what else you can do."
+systemctl try-restart rpm-ostreed.service
+if good "$runs" && bootc status >/dev/null && rpm-ostree status >/dev/null; then
+  echo "Done: the update system answers again. To get the newest version, run: ujust update"
+else
+  stop "The update system still doesn't answer. $HELP says what else you can do."
+fi

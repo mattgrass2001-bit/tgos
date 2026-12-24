@@ -90,10 +90,10 @@ NO_RESULT = LoginNotice("This PC's security check didn't finish",
 
 GENERAL = LoginNotice("This PC is in General (developer) mode",
                       "Games that check your PC's security may refuse to start in it. To play them, restart the PC: that takes you back to Protected Gaming Mode.")
-# Starts of this version ended early, and since then none in Protected Gaming Mode has passed (tgos-failed-updates, only_general): a restart may stop again.
+# Starts of this version ended early, as far as the PC can tell, and since then none in Protected Gaming Mode has passed (tgos-failed-updates, only_general): a restart may stop again.
 ONLY_GENERAL = LoginNotice("This PC is in General (developer) mode",
-                           "A start of this TGOS version didn't finish. If Protected Gaming Mode doesn't start any more, open the Updates page of the TGOS Security Dashboard: it says whether this PC "
-                           "can go back to the version before. In General mode, games that check your PC's security may refuse to start.", page="updates")
+                           "Games that check your PC's security may refuse to start in it. To play them, restart the PC. If Protected Gaming Mode doesn't start, open the Updates page of the TGOS "
+                           "Security Dashboard: it says whether this PC can go back to the version before.", page="updates")
 
 
 def notice_for(status: dict) -> LoginNotice | None:
@@ -200,6 +200,13 @@ def update_notice_for(note: dict) -> LoginNotice | None:
         return LoginNotice("TGOS started the newer version again",
                            _fit(f"{f'Version {left}' if left else 'The older version'} didn't finish starting, or didn't pass its checks at the start, several times in a row, "
                                 f"so this PC now runs {now or 'the newer version'}.", missing, f"The help page on {page} says what to do if {now or 'this one'} has trouble too."), page="updates")
+    if kind == "accounts":                                  # after going back: accounts of the newer version that could not be made here (KI-601)
+        who = _few(_version(note.get("accounts"), 200))
+        many = ", " in who or " and more" in who
+        it, its = ("them", "their") if many else ("it", "its")
+        return LoginNotice(f"{'Accounts are' if many else 'An account is'} missing in this TGOS version",
+                           _fit(f"{who or 'It'} {'were' if many else 'was'} made in {_version(note.get('since')) or 'the newer version'}, and {now or 'this version'} doesn't have {it}. The files are still "
+                                f"there. Make {it} again before anybody makes another account: a new one could open {its} files.", f"The help page on {page} says how."), page="updates")
     if kind == "not_started":
         return LoginNotice("TGOS started the previous version",
                            _fit(f"This start runs {now or 'the previous version'} instead of the update {left or 'that was loaded'}.", missing,
@@ -406,7 +413,7 @@ def update_main(env=os.environ, sleep=time.sleep, home: Path | None = None) -> i
     return tell(notice, mark, sleep, on_sent=lambda: waiting.unlink(missing_ok=True) if note.get("kind") in LASTS else None)      # what is still unseen stays for the next start
 
 
-LASTS = ("updated", "older_offered", "not_written", "went_back", "went_back_unlisted", "count_ended", "count_ended_unlisted", "start_count_ended", "older_did_not_start")      # still true at the next start
+LASTS = ("updated", "older_offered", "not_written", "went_back", "went_back_unlisted", "count_ended", "count_ended_unlisted", "start_count_ended", "older_did_not_start", "accounts")      # still true at the next start
 
 
 def _kept(waiting: Path, note: dict) -> dict | None:

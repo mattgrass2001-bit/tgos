@@ -184,8 +184,8 @@ def question(v: UpdatesView) -> tuple[str, str, str]:
     first += f" The change to {v.leave} that's waiting for the next start will be dropped." if v.back_drop else ""
     first += (f" TGOS {v.keep} doesn't have what you changed with rpm-ostree since: {v.back_missing}. If you still need any of it, make "
               f"the change again in TGOS {v.keep}.") if v.back_missing else ""
-    first += (f" TGOS {v.keep} doesn't have these accounts, because they were made since: {v.back_accounts}. Their files stay. Make them again there first, before any other account: "
-              "the next new one gets the number of the first of them, and with it that one's files.") if v.back_accounts else ""
+    first += (f" TGOS {v.keep} doesn't have these accounts, because they were made since: {v.back_accounts}. Their files stay. After the restart, make them again before anybody makes another "
+              "account: a new one could open their files. The help page says how.") if v.back_accounts else ""
     heading = f"Go back to TGOS {v.keep}?" if v.back_restart else f"Keep TGOS {v.keep}?"
     return heading, f"{first} You'll get the next new version as usual. {UNTIL_THEN.format(leave=v.leave)}\n\n{KEPT.format(keep=v.keep)}", \
         "Go back" if v.back_restart else "Keep it"

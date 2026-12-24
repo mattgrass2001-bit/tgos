@@ -1771,7 +1771,7 @@ def test_an_error_while_a_run_is_noted_changes_nothing_else(desk, days, monkeypa
     assert desk.main(["x", "record"]) == 0 and told(desk)["kind"] == "none"
 
 
-DAMAGED = "The last update didn't work, because this PC's update system is damaged. The help page on the Updates page of the TGOS Security Dashboard says how to repair it."
+DAMAGED = "The last update didn't work, because this PC's update system is damaged. Restart the PC and run `ujust update` in Konsole. If that ends with an error, run `ujust tgos-updates repair`."
 STORE = "error: Staging: Reading base commit: No such metadata object 3f0a.commit"
 
 
@@ -1820,7 +1820,7 @@ def test_a_pc_on_hold_is_not_told_when_rpm_ostree_gives_no_answer(no_rpm_ostree)
 def test_the_page_names_the_way_out_when_rpm_ostree_gives_no_answer(desk, days, capsys):
     days.service = False
     assert desk.main(["x", "status", "--json"]) == 1
-    assert json.loads(capsys.readouterr().out)["error"].endswith("If it's the same then, restart the PC. If that doesn't help either, the help page says how to repair it.")
+    assert json.loads(capsys.readouterr().out)["error"].endswith("If it's the same then, restart the PC. If that doesn't help either, run `ujust tgos-updates repair` in Konsole.")
     assert desk.main(["x", "status"]) == 1 and capsys.readouterr().out.endswith(f"\nThe help page: {desk.HELP_PAGE}\n")
     assert "\n## \"The update system doesn't answer\"" in (REPO / "docs/when-something-goes-wrong.md").read_text()
 
