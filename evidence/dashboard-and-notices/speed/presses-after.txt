@@ -1,0 +1,20 @@
+{"step": "simple: press as the first click into a window that waited a moment", "runs": 1, "lost": 0, "ok": true}
+{"step": "simple: press as the first click into a window that waited a minute", "runs": 1, "lost": 0, "ok": true}
+{"step": "simple: press as the first click into a window that waited an hour", "runs": 1, "lost": 0, "ok": true}
+{"step": "simple: press a moment before the window comes forward", "runs": 1, "lost": 0, "ok": true}
+{"step": "simple: press for 0.09 s while a new result arrives", "runs": 1, "lost": 0, "ok": true}
+{"step": "simple: press for 0.8 s while a new result arrives", "runs": 1, "lost": 0, "ok": true}
+{"step": "simple: press while a check ends", "runs": 1, "lost": 0, "ok": true}
+{"step": "simple: press with the key Return while a new result arrives", "runs": 1, "lost": 0, "ok": true}
+{"step": "simple: press with the key space while a new result arrives", "runs": 1, "lost": 0, "ok": true}
+{"step": "simple: the page and the keyboard stay where they are when a new result arrives", "runs": 1, "lost": 0, "ok": true}
+{"step": "advanced: press as the first click into a window that waited a moment", "runs": 1, "lost": 0, "ok": true}
+{"step": "advanced: press as the first click into a window that waited a minute", "runs": 1, "lost": 0, "ok": true}
+{"step": "advanced: press as the first click into a window that waited an hour", "runs": 1, "lost": 0, "ok": true}
+{"step": "advanced: press a moment before the window comes forward", "runs": 1, "lost": 0, "ok": true}
+{"step": "advanced: press for 0.09 s while a new result arrives", "runs": 1, "lost": 0, "ok": true}
+{"step": "advanced: press for 0.8 s while a new result arrives", "runs": 1, "lost": 0, "ok": true}
+{"step": "advanced: press while a check ends", "runs": 1, "lost": 0, "ok": true}
+{"step": "advanced: press with the key Return while a new result arrives", "runs": 1, "lost": 0, "ok": true}
+{"step": "advanced: press with the key space while a new result arrives", "runs": 1, "lost": 0, "ok": true}
+{"step": "advanced: the page and the keyboard stay where they are when a new result arrives", "runs": 1, "lost": 0, "ok": true}

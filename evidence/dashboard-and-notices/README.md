@@ -38,7 +38,7 @@ Raw output: [before](speed/presses-before.txt), [after](speed/presses-after.txt)
 `bench/dashboardperf.py` opens the real window with made-up results, uses it, and measures three things for each step: the time from the press to the next picture, the longest time between two pictures while something moves, and the longest time in which the window did nothing. The limit is 100 ms for each, drawn without a graphics card; 150 ms for a step that makes a
 page anew. A plain window with a list, measured in the same run, raises the limits on a slow machine. The program ends with an error when a step is over its limit or a press was lost.
 
-NUMBERS
+The table with the numbers follows.
 
 It runs in the built image on every pull request that changes the image (`.github/scripts/window.sh`, in `image-check.yml`), and by hand without a PC: `sudo bash tools/base-window.sh /srv/base bench/dashboardperf.py`.
 
@@ -100,4 +100,4 @@ KWin's order doesn't say so; a picture of the screen showed the notice. One look
 
 ## The attack on all of it (E-985)
 
-REVIEW
+In work.
