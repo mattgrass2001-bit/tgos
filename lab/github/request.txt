@@ -9,8 +9,6 @@
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # "kernel-layer [ROUNDS]" and "kernel-layer-whole [audit] [seal] [check]" for a kernel whose code is sealed from outside the VM (lab/kernel-layer/).
 # A push that changes this file starts them; an empty list starts nothing.
-crashes on-this-checkout a-crash-is-kept-and-told crashes-in-a-row an-error-that-the-kernel-survives a-crash-while-it-shuts-down
-screen on-this-checkout a-dead-screen-and-three-keys a-crash-with-an-update a-crash-before-the-health-check a-crash-on-a-full-disk
-notices on-this-checkout a-keyboard-at-a-locked-pc-is-named-after-the-unlocking a-game-of-another-account the-cloned-disk-is-connected-too
-updates-1 on-this-checkout updates neither-version-passes full-boot-partition full-disk a-single-version-that-fails-its-check
-updates-2 on-this-checkout updates cuts-with-a-broken-update older-version-chosen-while-the-way-back-is-pending an-older-version-does-not-come-by-itself
+off on-this-checkout a-pc-that-goes-off-without-a-word a-notice-waits-for-a-full-screen-program what-a-player-is-told-when-a-game-closes
+rule on-this-checkout updates a-damaged-signature-rule weeks-without-an-update
+words on-this-checkout updates crashes-in-a-row a-crash-with-an-update the-cloned-disk-is-connected-too

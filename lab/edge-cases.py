@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import calendar
 import collections
 import functools
 import gzip
@@ -182,8 +183,8 @@ class Vm:
         p = run(REPO / "lab/vm-display.py", self.name, "shot", folder / f"{name}.png", env={**os.environ, "LAB_ROOT": str(LAB)})
         self.r.say(f"picture: {name}.png" if p.returncode == 0 else f"no picture: {p.stdout[-300:]}")
 
-    def urgent_message(self) -> int:
-        """How many points high the orange edge of an urgent message is on the screen, 0 without one: Plasma draws it, four points wide, only there. What a program says that it sent, nobody has seen yet."""
+    def screen(self) -> tuple[int, int, bytes]:
+        """What the screen shows: how wide and how high it is, and three bytes for each point."""
         shot = self.dir / "logs/screen.ppm"
         self.qmp("screendump", filename=str(shot))
         data = shot.read_bytes()
@@ -191,10 +192,14 @@ class Vm:
         head = re.match(rb"P6\s+(\d+)\s+(\d+)\s+255\s", data)
         if not head:
             raise Failed("no picture of the screen")
-        wide, high, start = int(head[1]), int(head[2]), head.end()
+        return int(head[1]), int(head[2]), data[head.end():]
+
+    def urgent_message(self) -> int:
+        """How many points high the orange edge of an urgent message is on the screen, 0 without one: Plasma draws it, four points wide, only there. What a program says that it sent, nobody has seen yet."""
+        wide, high, data = self.screen()
         best, runs = 0, {}
         for y in range(high):
-            line, now = data[start + 3 * wide * y:start + 3 * wide * (y + 1)], {}
+            line, now = data[3 * wide * y:3 * wide * (y + 1)], {}
             for x in range(wide // 2, wide - 4):
                 red, green, blue = line[3 * x:3 * x + 3]
                 if red > 170 and 100 < green < 170 and blue < 100 and line[3 * x:3 * x + 12] == line[3 * x:3 * x + 3] * 4:
@@ -202,6 +207,18 @@ class Vm:
                     best = max(best, now[x])
             runs = now
         return best
+
+    def message(self, before: tuple[int, int, bytes]) -> int:
+        """How many points high the ordinary messages are that came on the screen since the picture BEFORE. They have no edge as an urgent one has. So it counts the lines of the right half in which an eighth
+        of the screen's width has changed; Plasma shows messages there, above its bar, which has a clock and doesn't count."""
+        wide, high, data = self.screen()
+        if (wide, high) != before[:2]:
+            raise Failed(f"the screen had {before[0]}x{before[1]} points and has {wide}x{high} now")
+        lines = 0
+        for y in range(high * 9 // 10):
+            old, new = (x[3 * (wide * y + wide // 2):3 * wide * (y + 1)] for x in (before[2], data))
+            lines += old != new and sum(old[n:n + 3] != new[n:n + 3] for n in range(0, len(new), 3)) >= wide // 8
+        return lines
 
     def click(self, x: int, y: int) -> None:
         """With the mouse, at a point of the picture. The VM needs a pointer for it: start(MOUSE)."""
@@ -3891,6 +3908,103 @@ def a_restored_backup_is_older_than_the_withdrawal(v: Edge):
     v.verdict()
 
 
+RULE, OF_THE_IMAGE = "/etc/containers/policy.json", "/usr/share/tgos/update-rules.json"
+NO_SIGNATURE, ANOTHER_KEY = "A signature was required, but no signature exists", "invalid signature when validating"          # why the container tools refuse an image
+
+
+@case("9.8 D-388", 15)
+def a_damaged_signature_rule(v: Edge):
+    """The file that says which images may be loaded is empty, as after a power cut or a slip in an editor, and nothing can be loaded any more. At the next start TGOS's rule is back, and the empty file is kept beside it. Under
+    TGOS's address a version without a signature and one with another key's are refused; for this PC the lab's registry answers there. Then a right update arrives. TGOS's own keys sign nothing in the lab, so that one comes from
+    the lab's address, whose rule is added to the repaired file as it was to the first one."""
+    def read(path: str) -> dict:
+        try:
+            return json.loads(v.answer(f"sudo cat {path}"))
+        except ValueError:
+            return {}
+
+    loads = f"sudo skopeo copy docker://{ADDRESS} dir:/var/tmp/lab-image 2>&1 | tail -n 1; sudo rm -rf /var/tmp/lab-image"
+    v.r.check("invalid policy" in (said := v.answer(f"sudo truncate -s 0 {RULE}; sync; {loads}", 1800)), f"with the empty file nothing can be loaded: {said}")
+    v.restart()
+    ours, policy = read(OF_THE_IMAGE), read(RULE)
+    there = policy.get("transports", {}).get("docker", {})
+    v.r.check(bool(ours) and all(there.get(where) == rule for where, rule in ours.items()) and policy.get("default") == [{"type": "reject"}],
+              f"TGOS's rule is back for {', '.join(ours) or 'nothing'}, and what no rule names is refused ({policy.get('default')})")
+    kept = v.answer(f"sudo stat -c '%a %U %G %s' {RULE}.damaged")
+    v.r.check(kept == "600 root root 0", f"the empty file is kept beside it: {kept}")
+    said = v.answer("sudo journalctl -b -o cat --no-pager -u tgos-update-rule.service")
+    v.r.check(f"{RULE} is damaged" in said and "put back the rule that updates must be signed" in said, f"the journal says so: {said[-900:]}")
+    if not ours:
+        raise Failed("this version has no rule of its own")
+
+    maker = min(ours, key=len)
+    v.out(f"printf '[[registry]]\nprefix = \"{maker}\"\nlocation = \"{REGISTRY}\"\ninsecure = true\n' | sudo tee /etc/containers/registries.conf.d/60-tgos-lab.conf")
+    run("skopeo", "copy", "--quiet", "--src-tls-verify=false", "--dest-tls-verify=false", "--preserve-digests", "--remove-signatures",
+        f"docker://{REGISTRY}/tgos:edge-good", f"docker://{REGISTRY}/tgos-unsigned:edge-good", check=True)
+    for name, what, why in (("tgos-unsigned", "without a signature", NO_SIGNATURE), ("tgos", "with another key's", ANOTHER_KEY)):
+        said = v.answer(f"sudo bootc switch --enforce-container-sigpolicy {maker}/{name}:edge-good 2>&1 | tail -n 4", 1800)
+        v.r.check(why in said and v.names().startswith("*older"), f"a version {what} is refused ({v.names()}): {said[-600:]}")
+    v.out("sudo rm /etc/containers/registries.conf.d/60-tgos-lab.conf")
+
+    v.lab("image-update-test.sh", "guest-trust", VM=v.name)
+    v.update("good")
+    v.restart()
+    v.runs("good", "a right update after it")
+    v.r.check(all(read(RULE).get("transports", {}).get("docker", {}).get(where) == rule for where, rule in ours.items()), "the rule is still there")
+    v.verdict()
+
+
+THE_LOGINS_NOTE = "jq -r '[.kind, .weeks, .trouble] | join(\" | \")' /run/tgos/update-notice.json"
+
+
+@case("2.8 D-387", 30)
+def weeks_without_an_update(v: Edge):
+    """The update server refuses every connection, and the PC is used once a week: its clock goes on as in `a-month-without-the-internet`. After two weeks of failed daily updates one message at the login says so, and why. The next
+    login doesn't say it again. Then the server is back and has nothing newer, and a week later no message comes, although the last one is long enough ago."""
+    def on_day(n: int) -> None:
+        v.off()
+        v.start(time.strftime("-rtc base=%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + n * 86400)))
+        desktop_is_open(v)
+
+    def daily_update(when: str, why: str) -> None:
+        said = v.out("sudo systemctl reset-failed uupd.service; sudo timeout 1800 systemctl start uupd.service; echo exit $?; sudo systemctl stop uupd.service", 2000)
+        noted = v.answer("sudo jq -r '\"why=\" + .why' /var/lib/tgos/update-tries.json")
+        v.r.check(noted == f"why={why}", f"{when} the daily update {'fails, and TGOS notes that the server cannot be reached' if why else 'works again, and TGOS notes that'}: {noted} ({said})")
+
+    def says_nothing(when: str) -> None:
+        note, titles = v.answer(THE_LOGINS_NOTE), told(v)
+        v.r.check(note.startswith("none |") and not titles, f"{when} the login says nothing: {note} {titles}")
+
+    opens_by_itself(v, "tgos")
+    listen(v)
+    v.serve("older")
+    # The timer stays switched on, but doesn't make up for the days while the PC was off: that run would come at any moment of the first 15 minutes.
+    v.out("printf '[Timer]\nPersistent=false\n' | sudo systemctl edit --stdin --drop-in=90-lab.conf uupd.timer; sudo systemctl enable uupd.timer; sudo systemctl disable chronyd; sudo sed -i 's/^10.0.2.2 /127.0.0.1 /' /etc/hosts; sync")
+    v.r.check(v.answer("timeout 10 bash -c '</dev/tcp/registry.tgos.lab/5000' 2>&1 | grep -o 'Connection refused' | sort -u") == "Connection refused", "the server refuses every connection")
+    daily_update("on the first day", "server")
+    for day in (7, 15):
+        on_day(day)
+        says_nothing(f"day {day}:")
+        daily_update(f"day {day}:", "server")
+    before = v.screen()
+    v.restart()
+    desktop_is_open(v)
+    high = on_the_screen(v, before)
+    v.picture("no-update-for-two-weeks")
+    note, titles = v.answer(THE_LOGINS_NOTE), told(v)
+    v.r.check(note.startswith("no_updates | 2 | ") and "the update server couldn't be reached" in note, f"the next login has something to say: {note}")
+    v.r.check(titles == ["The daily update hasn't worked for 2 weeks"] and high >= MESSAGE, f"one message on the screen says so, {high} points high: {titles}")
+    v.restart()
+    desktop_is_open(v)
+    says_nothing("the login after that one:")
+    v.out("sudo sed -i 's/^127.0.0.1 ghcr.io /10.0.2.2 ghcr.io /; s/^127.0.0.1 registry/10.0.2.2 registry/' /etc/hosts")
+    daily_update("the server is back:", "")
+    on_day(23)
+    says_nothing("day 23:")
+    v.runs("older", "after these weeks")
+    v.verdict()
+
+
 @case("KI-324", 15)
 def homebrews_folder_is_run_only_for_its_owner(v: Edge):
     """Homebrew's folder belongs to the first account. A shell runs `brew` out of it for that account alone (D-278): not for root, not for a second account, and not when the second one's desktop starts. The daily update, which is root, leaves it to a service that works as the
@@ -6148,7 +6262,7 @@ def report_of(v: Edge, state: dict, number: int, title: str, notice: bool = True
 
 def selinux_let_it(v: Edge) -> None:
     refused = refused_by_selinux(v)
-    v.r.check(not re.search(r"tgos|pstore|efivarfs|crash|problems", refused), f"SELinux refused none of it; what it refused in this start:\n{refused or 'nothing'}")
+    v.r.check(not re.search(r"tgos|pstore|efivarfs|crash|problems|journalctl", refused), f"SELinux refused none of it; what it refused in this start:\n{refused or 'nothing'}")
 
 
 def notice_of_a_crash(v: Edge, name: str, report: str) -> None:
@@ -6361,6 +6475,39 @@ def an_error_that_the_kernel_survives(v: Edge):
     report_of(v, crash_state(v, True, "after the crash"), 3, HAD_TO_RESTART)
     selinux_let_it(v)
     v.runs("older", "an ordinary start after it")
+    v.verdict()
+
+
+@case("12.1 D-389", 18)
+def a_pc_that_goes_off_without_a_word(v: Edge):
+    """Somebody is logged in, and the PC is reset in the middle of it, as a freeze and the reset button would do it: no shutdown, and no crash that the kernel could note. The next login shows no message. The page Problems says that
+    the PC stopped, when that was, and what to do. The journal goes to the disk every five minutes, so TGOS knows the time only to about that, and the PC runs for eight minutes here: the time of its start would not do."""
+    opens_by_itself(v, "tgos")
+    listen(v)
+    v.restart()
+    desktop_is_open(v)
+    v.r.check(not crash_state(v, True, "after an ordinary restart")["reports"], "an ordinary restart leaves no report")
+    wait(max(0, 480 - int(v.answer("cut -d. -f1 /proc/uptime"))))
+    old, ran, end = v.answer(BOOT_ID), int(v.answer("cut -d. -f1 /proc/uptime")), int(v.answer("date +%s"))
+    v.qmp("system_reset")
+    v.another_start(old)
+    desktop_is_open(v)
+    report = report_of(v, crash_state(v, True, "after the reset"), 1, NOT_SHUT_DOWN, notice=False)
+    said = calendar.timegm(time.strptime(report["time"], "%Y-%m-%dT%H:%M:%SZ"))
+    v.r.check(-5 <= end - said <= 360, f"its time is that of the end: {end - said} s before the reset, which came {ran} s after the start")
+    words = v.answer(f"LC_ALL=C date -d @{said} '+It was running until %B %-d at about %H:%M,'")
+    steps = [x for s in report["sections"] if s["heading"] == "What you can do" for x in s["lines"]]
+    v.r.check(report["summary"].startswith(words) and bool(steps), f"it says so in words, and what to do in {len(steps)} steps: {report['summary']}")
+    page = page_problems(v, "went-off-the-page-problems")
+    v.r.check([(p["title"], p["time"]) for p in page] == [(NOT_SHUT_DOWN, report["time"])], f"the page Problems shows it: {[p['title'] for p in page]}")
+    v.r.check(not (titles := told(v)), f"no message came: {titles}")
+    unit = dict(x.split("=", 1) for x in v.answer("systemctl show tgos-crash-report.service -p Result -p ExecMainStartTimestampMonotonic -p ExecMainExitTimestampMonotonic").splitlines())
+    took = (int(unit["ExecMainExitTimestampMonotonic"]) - int(unit["ExecMainStartTimestampMonotonic"])) / 1e6
+    v.r.check(unit["Result"] == "success" and 0 < took < 10 * SLOWER, f"the program that wrote it took {took:.1f} s of its 20 ({unit['Result']})")
+    said = v.answer("sudo journalctl -b -o cat --no-pager -u tgos-crash-report.service")
+    v.r.check(f"saved {report['id']}" in said and "could not be read" not in said, f"it could read the journal: {said[-600:]}")
+    selinux_let_it(v)
+    v.runs("older", "the start after the reset")
     v.verdict()
 
 
@@ -6600,6 +6747,167 @@ def the_three_keys_on_a_second_keyboard(v: Edge):
     v.verdict()
     v.off()
     v.start()
+
+
+# --- the ordinary messages of TGOS, as a person sees them (E-760) ------------------------------------------------------------------------
+
+MESSAGE = 60              # points: every message is higher than this (81 to 165 on the image's desktop), and nothing else changes so much of the screen by itself
+HOLDS_BACK = "busctl --user get-property org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications Inhibited"          # Plasma's own word for it
+# A window of one colour that fills the screen, as a game does: whatever is drawn over it is seen. The image has GTK 3.
+FILLS_THE_SCREEN = """
+import gi
+gi.require_version('Gtk', '3.0')
+from gi.repository import Gtk
+colour, window = Gtk.CssProvider(), Gtk.Window()
+colour.load_from_data(b'window { background: #c000c0; }')
+window.get_style_context().add_provider(colour, 800)
+window.fullscreen()
+window.show_all()
+Gtk.main()
+"""
+# Root's two notes of which the desktop tells: a crash of ten minutes ago, and an update at this start. Written as tgos-crash-report and tgos-failed-updates write them.
+TWO_ARE_DUE = """
+import json, os, time
+when = time.gmtime(time.time() - 600)
+name = time.strftime('system-crash-%Y%m%dT%H%M%SZ', when)
+crash = {'format': 'tgos-problem/1', 'kind': 'system_crash', 'id': name, 'time': time.strftime('%Y-%m-%dT%H:%M:%SZ', when), 'boot_id': '', 'title': 'This PC crashed and had to restart',
+         'summary': 'Written by the lab.', 'sections': [], 'crash': {'notice': True, 'panic': True, 'reason': 'panic', 'version': '0.0.1', 'last_restart': False}}
+update = {'format': 'tgos-update-notice/1', 'boot_id': open('/proc/sys/kernel/random/boot_id').read().strip(), 'kind': 'updated', 'left': '0.0.1', 'now': '0.0.2'}
+for path, note in ((f'/var/lib/tgos/problems/{name}.json', crash), ('/run/tgos/update-notice.json', update)):
+    with open(path, 'w') as f:
+        json.dump(note, f)
+    os.chmod(path, 0o644)
+print(name)
+"""
+
+
+def listen(v: Edge) -> None:
+    """From the next login on the journal keeps what the desktop is asked to show. Bazzite's announcements, which stay on the screen until somebody closes them, don't come."""
+    unit = f"[Service]\nExecStart=/usr/bin/dbus-monitor --session \"{NOTICES}\"\n[Install]\nWantedBy=default.target\n"
+    v.out(f"mkdir -p ~/.config/systemd/user; base64 -d <<<{base64.b64encode(unit.encode()).decode()} >~/.config/systemd/user/lab-notices.service; systemctl --user enable --quiet lab-notices.service; "
+          "sudo rm -f /etc/xdg/autostart/bazzite-announcement.desktop; sync")
+
+
+def told(v: Edge) -> list[str]:
+    """The titles of TGOS's messages that the desktop was asked to show in this start, in their order."""
+    state, _, said = v.answer("systemctl --user is-active lab-notices.service; journalctl --user -b -o cat --no-pager -u lab-notices.service | grep -A1 '^ *string \"org.tgos.Dashboard\"$'").partition("\n")
+    if state != "active":
+        raise Failed(f"nobody listens to what the desktop is asked to show: {state}")
+    return [title for title in re.findall(r'^ *string "(.*)"$', said, re.M) if title != "org.tgos.Dashboard"]
+
+
+def on_the_screen(v: Edge, before: tuple[int, int, bytes], seconds: int = 60) -> int:
+    """How high the messages are that come on the screen within SECONDS, less than MESSAGE if none does. BEFORE: the picture without them."""
+    since = time.time()
+    while (high := v.message(before)) < MESSAGE and time.time() - since < seconds * SLOWER:
+        wait(1)
+    return high
+
+
+def leaves_the_screen(v: Edge, before: tuple[int, int, bytes], high: int) -> float:
+    """The seconds until the messages are lower than HIGH points, 120 at most."""
+    since = time.time()
+    while v.message(before) >= high and time.time() - since < 120 * SLOWER:
+        wait(2)
+    return time.time() - since
+
+
+def page_problems(v: Edge, name: str) -> list[dict]:
+    """The dashboard's page Problems on the screen, for the picture NAME, and the reports that it shows, newest first: `tgos why --list` reads them in the same way."""
+    v.out("systemd-run --user --quiet --collect --unit=lab-page tgos-dashboard --page problems")
+    wait(25)
+    v.picture(name)
+    v.r.check(v.yes("pgrep -u tgos -f '[t]gos-dashboard --page problems' >/dev/null"), "the dashboard is open on the page Problems")
+    return json.loads(v.answer("tgos why --list --json"))["problems"]
+
+
+@case("12.1 D-386", 15)
+def a_notice_waits_for_a_full_screen_program(v: Edge):
+    """A window fills the screen, as a game does, when two ordinary messages come due: root has written by hand that the PC crashed and that it was updated. While the window is there nothing is sent, shown or noted as told. A few
+    seconds after it is gone both are on the screen, and noted. The one about the update leaves it after a minute, and the one about the crash stays until somebody closes it."""
+    opens_by_itself(v, "tgos")
+    listen(v)
+    v.restart()
+    desktop_is_open(v)
+    keys(v, 0.2, "shift")                                  # so that the desktop doesn't lock the screen meanwhile
+    v.r.check(v.yes("for i in $(seq 60); do pgrep -u tgos -f '[t]gos-dashboard --(update|crash)-notice' >/dev/null || exit 0; sleep 1; done; exit 1"), "the login's own two programs found nothing to tell and have ended")
+    noted = "tail -n 1 ~/.local/state/tgos/crash-told 2>/dev/null; ls $XDG_RUNTIME_DIR/tgos 2>/dev/null | grep -c '^update-notice-'; true"
+    bare = v.screen()
+    v.r.check(not told(v) and v.answer(noted) == "0", "nothing has been told in this start")
+    v.out(f"systemd-run --user --quiet --unit=lab-game bash -c 'base64 -d <<<{base64.b64encode(FILLS_THE_SCREEN.encode()).decode()} | python3 -I -'")
+    held = v.answer(f"for i in $(seq 30); do [ \"$({HOLDS_BACK})\" = 'b true' ] && break; sleep 1; done; {HOLDS_BACK}")
+    wait(5)
+    game, high = v.screen(), v.message(bare)
+    v.r.check(held == "b true" and high > bare[1] // 2, f"a window fills the screen, {high} of {bare[1]} lines and more, and the desktop holds ordinary messages back: {held}")
+    crash = v.answer(f"base64 -d <<<{base64.b64encode(TWO_ARE_DUE.encode()).decode()} | sudo python3 -I -")
+    v.out("systemctl --user start tgos-crash-notice.service; systemd-run --user --quiet --unit=lab-update-notice tgos-dashboard --update-notice")
+    high = 0
+    for _ in range(10):
+        wait(3)
+        high = max(high, v.message(game))
+    v.picture("a-full-screen-program-and-two-messages-due")
+    wait_for_it = v.answer("systemctl --user is-active tgos-crash-notice.service lab-update-notice.service | xargs")
+    v.r.check(wait_for_it == "active active", f"both programs wait: {wait_for_it}")
+    v.r.check(not (titles := told(v)) and high == 0, f"for half a minute nothing is sent and nothing is on the screen but the window: {titles}, {high} points")
+    v.r.check((now := v.answer(noted)) == "0", f"and nothing is noted as told: {now}")
+
+    since = time.time()
+    v.out("systemctl --user stop lab-game.service")
+    first = on_the_screen(v, bare)
+    took = time.time() - since
+    wait(5)
+    both = v.message(bare)
+    v.picture("the-full-screen-program-has-ended")
+    v.r.check(first >= MESSAGE and took < 20 * SLOWER, f"{took:.0f} s after the window has gone there is a message on the screen, {first} points high, and then there are {both} points")
+    titles, now = sorted(told(v)), v.answer(noted).split()
+    v.r.check(titles == ["TGOS was updated to 0.0.2", HAD_TO_RESTART], f"each was sent once: {titles}")
+    v.r.check(now == [crash, "1"], f"and both are noted as told: {now}")
+    stayed = leaves_the_screen(v, bare, both - MESSAGE // 2) + 5
+    left = v.message(bare)
+    v.picture("one-message-has-left-the-screen")
+    v.r.check(45 <= stayed < 100 * SLOWER and MESSAGE <= left <= both - MESSAGE, f"one leaves the screen after about a minute ({stayed:.0f} s), and the one about the crash stays: {both} points, then {left}")
+    v.verdict()
+
+
+# By Steam's number: seconds until it ends, whether it crashes, the message's title, and the words of the output. Counter-Strike 2 is ended from outside.
+GAMES_THAT_CLOSE = (("730", 600, 0, r"Counter-Strike 2.* closed.*: the PC ran out of memory", "the system closed it, for the memory was full"),
+                    ("480", 15, 1, r"Steam's game 480 crashed after \d+ seconds", "it crashed at once, and no anti-cheat is known of it"),
+                    ("2807960", 15, 0, r"Battlefield 6 closed after \d+ seconds: it doesn't support Linux", "its anti-cheat runs on Windows only"))
+# What the kernel does to the program that Steam's log names last, when the memory of the whole PC is full. The line is root's here, and the memory is not full.
+OUT_OF_MEMORY = (f"pid=$(grep -oE 'adding PID [0-9]+' {STEAMS_LOG} | tail -n 1 | grep -oE '[0-9]+'); echo \"<3>Out of memory: Killed process $pid (game.exe) total-vm:20971520kB, anon-rss:12582912kB, "
+                 "file-rss:0kB, shmem-rss:0kB, UID:$(id -u) pgtables:30000kB oom_score_adj:200\" | sudo tee /dev/kmsg >/dev/null; kill -KILL $pid; echo $pid")
+
+
+@case("12.7 D-385", 20)
+def what_a_player_is_told_when_a_game_closes(v: Edge):
+    """Stand-ins for three games end one after the other, each with the lines that Steam writes about it. The system closed the first because the memory was full: root writes the kernel's line about it by hand and ends the program, for
+    a memory that is really full would take the desktop too. The second crashes, which the system records. The third closes without an error. Each brings one message with the reason,
+    which leaves the screen after a minute, and a report on the page Problems."""
+    opens_by_itself(v, "tgos")
+    listen(v)
+    v.out(f"mkdir -p ~/.local/share/Steam/logs ~/.local/share/Steam/steamapps; touch {STEAMS_LOG}; sync")
+    v.restart()
+    desktop_is_open(v)
+    bare, before = v.screen(), []
+    for n, (app, seconds, crashes, title, why) in enumerate(GAMES_THAT_CLOSE, 1):
+        keys(v, 0.2, "shift")                              # so that the desktop doesn't lock the screen meanwhile
+        v.out(program_of("tgos", f"set -- {n} {seconds} {crashes} {app}\n{PLAYS}", f"--unit=lab-plays-{n}"))
+        wait(15)
+        if seconds > 60:
+            v.r.say(f"the kernel's line, written by root, about process {v.answer(OUT_OF_MEMORY)}")
+        high = on_the_screen(v, bare)
+        wait(3)
+        v.picture(f"a-game-closed-{n}")
+        titles = told(v)
+        new = titles[len(before):]
+        v.r.check(titles[:len(before)] == before and len(new) == 1 and re.fullmatch(title, new[0]) is not None and high >= MESSAGE, f"{why}: one message on the screen says so, {high} points high: {new}")
+        gone = leaves_the_screen(v, bare, MESSAGE)
+        v.r.check(gone < 100 * SLOWER, f"it leaves the screen by itself, {gone:.0f} s later")
+        before = titles
+    v.r.check((titles := told(v)) == before, f"and none came a second time: {titles}")
+    page = [p["title"] for p in page_problems(v, "closed-games-on-the-page-problems")]
+    v.r.check(page == before[::-1], f"the page Problems shows the same, the newest first: {page}")
+    v.verdict()
 
 
 # --- a monitor, sound devices, a second person, two Protons ------------------------------------------------------------------------------
@@ -6850,12 +7158,12 @@ def another_person_at_the_screen(v: Edge):
     v.runs("older", "after it")
 
 
-# A game's stand-in, with the lines that Steam writes about a game. Arguments: its number, how many seconds it runs, and whether it crashes then: it reads the memory at 0, as a game with a mistake does.
-PLAYS = r"""log=~/.local/share/Steam/logs/gameprocess_log.txt; mkdir -p ${log%/*} ~/.local/share/Steam/steamapps
+# A game's stand-in, with the lines that Steam writes about a game. Arguments: its number, how many seconds it runs, whether it crashes then (it reads the memory at 0, as a game with a mistake does), and Steam's number, 480 if none is given.
+PLAYS = r"""log=~/.local/share/Steam/logs/gameprocess_log.txt; app=${4:-480}; mkdir -p ${log%/*} ~/.local/share/Steam/steamapps
 says() { echo "[$(date '+%F %T')] $*" >>$log; }
-systemd-run --user --quiet --scope --unit=app-steam-app480-$1 python3 -c "import ctypes, time; time.sleep($2); $3 and ctypes.string_at(0)" & game=$!
-says "AppID 480 adding PID $game as a tracked process \"/lab/game.exe\""
-wait $game; says "AppID 480 no longer tracking PID $game, exit code $?"; says "Remove 480 from running list"
+systemd-run --user --quiet --scope --unit=app-steam-app$app-$1 python3 -c "import ctypes, time; time.sleep($2); $3 and ctypes.string_at(0)" & game=$!
+says "AppID $app adding PID $game as a tracked process \"/lab/game.exe\""
+wait $game; says "AppID $app no longer tracking PID $game, exit code $?"; says "Remove $app from running list"
 """
 
 
