@@ -21,7 +21,8 @@ updates are worked on separately, by the same rule.
 | **found in the first reading** | **319** |
 
 A second reading tried to refute each of the 319 with the code and the records: 285 held, 32 got other words, 2 were wrong and were not made. It found 43 more. Then two reviewers read the finished texts beside the records. They found marks that had gone from steps nobody has tried (partitions of one's own beside a `/home` that stays, `ujust regenerate-grub`, a forgotten PIN, a Windows that
-keeps its clock on UTC), and those are back; two sentences that said more than their source, and one of the pre-check for Windows that contradicted the line below it. Some of all these were left as they are, because they lie in the separate work named above or in the technical half of a document. On top of that, 66 titles of the
+keeps its clock on UTC), and those are back; two sentences that said more than their source, and one of the pre-check for Windows that contradicted the line below it. A last review, of the same wording for the published pages, found six places in
+[protected-gaming-mode.md](../../docs/protected-gaming-mode.md) that were behind the records: three marks on things that a VM or the real PC had shown, and three wrong version numbers. A few findings were left as they are, because they lie in the separate work named above or in the technical half of a document. On top of that, 66 titles of the
 list of games opened with "Not run end-to-end by TGOS"; that a title was not played is what its status says.
 
 ## Before and after

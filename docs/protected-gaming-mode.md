@@ -41,8 +41,8 @@ own `CONFIG_LSM` list, with `lockdown` and `bpf` added if they are missing.
 | `sysctl.kernel.dmesg_restrict=1` | TGOS **K-9** | Restricts the kernel log to `CAP_SYSLOG`. | PCR 8 |
 | `sysctl.kernel.unprivileged_bpf_disabled=1` | TGOS **K-9** | Disables unprivileged `bpf()` irrevocably (hardening; no effect on root). | PCR 8 |
 | `sysctl.kernel.perf_event_paranoid=2` | TGOS **K-9** | Restricts unprivileged users to user-space measurements of their own tasks. | PCR 8 |
-| `systemd.import_credentials=no` | TGOS **K-6** (since 0.1.9) | systemd imports no system credentials: not from the SMBIOS type 11 OEM strings that firmware sets, not from qemu's fw_cfg, the initrd or the command line. Such credentials (`systemd.extra-unit.*`, `systemd.unit-dropin.*`) add units and drop-ins that the measured command line does not show ([KI-146](known-issues.md), [D-122](decisions.md#d-122)). K-6 counts a word that switches the import back on; the General entry imports as before. **[UNTESTED]** in a booted VM or on a real PC. | PCR 8 |
-| `ima_policy=critical_data` | TGOS **K-12** (since 0.1.9; shown, not counted) | IMA also records critical data: the kernel's version as entry 1 of its list and the digest of every module loaded from memory (`init_module`), so K-12 covers those modules and can say `pass` ([D-133](decisions.md#d-133)). The Secure Boot rules that record module files and kexec kernels stay. It also records SELinux's state and each device-mapper mapping's name and UUID (an encrypted volume's LUKS UUID, LVM names that somebody chose, disks unlocked later), which go to a verifier with the IMA list ([threat model §4.7](threat-model.md#47-privacy-a6)). Nothing is appraised or refused. **[UNTESTED]**: no start with the word has run | PCR 8; its records go to PCR 10 |
+| `systemd.import_credentials=no` | TGOS **K-6** (since 0.1.9) | systemd imports no system credentials: not from the SMBIOS type 11 OEM strings that firmware sets, not from qemu's fw_cfg, the initrd or the command line. Such credentials (`systemd.extra-unit.*`, `systemd.unit-dropin.*`) add units and drop-ins that the measured command line does not show ([KI-146](known-issues.md), [D-122](decisions.md#d-122)). K-6 counts a word that switches the import back on; the General entry imports as before (E-242). | PCR 8 |
+| `ima_policy=critical_data` | TGOS **K-12** (since 0.1.9; shown, not counted) | IMA also records critical data: the kernel's version as entry 1 of its list and the digest of every module loaded from memory (`init_module`), so K-12 covers those modules and can say `pass` ([D-133](decisions.md#d-133)). The Secure Boot rules that record module files and kexec kernels stay. It also records SELinux's state and each device-mapper mapping's name and UUID (an encrypted volume's LUKS UUID, LVM names that somebody chose, disks unlocked later), which go to a verifier with the IMA list ([threat model §4.7](threat-model.md#47-privacy-a6)). Nothing is appraised or refused | PCR 8; its records go to PCR 10 |
 | `module_blacklist=ryzen_smu` | EAC-6 (hardening; from version 0.9 on) | The kernel refuses this driver, for root too. It has a signature that the kernel trusts, and lets root write an AMD processor's registers, which the lockdown does not cover. The kernel keeps only the last `module_blacklist=` of its line, so a second one of your own would let this driver in again: use `modprobe.blacklist=` for others ([D-243](decisions.md#d-243)). | PCR 8 |
 | `tgos.mode=protected` | TGOS **PM-1** | Marks the boot entry so verifiers and the dashboard can identify a protected boot. It also starts the enforcement services of §2. | PCR 8 |
 
@@ -105,7 +105,7 @@ in files that the lockdown lets through ([D-348](decisions.md#d-348)). VIRTUAL (
 wall around the game: [what an administrator can still do](../evidence/fixes/memory-guard/README.md#what-an-administrator-can-still-do).
 
 `tgos-protected-hardening` also sets `dev.tty.ldisc_autoload=0` at boot, so normal users cannot make the kernel load TTY
-line-discipline modules. This value is not on the kernel command line and not measured. On `dev` it holds for every start, also in
+line-discipline modules. This value is not on the kernel command line and not measured. Since 0.1.10 it holds for every start, also in
 General mode ([D-221](decisions.md#d-221)).
 
 The measured values stay in force after boot. `tgos-protected-sysctl` applies them again after the system's own sysctl files
@@ -118,7 +118,7 @@ fails and names the value; `sudo systemctl restart tgos-protected-sysctl.service
 **Blocked by the IOMMU domain-type lock** (`tgos-protected-hardening`, [threat-model.md R2](threat-model.md)):
 CAP_SYS_RAWIO is removed from the capability bounding set early in every protected boot, so no process started
 afterwards, root included, can switch an IOMMU group to passthrough (`/sys/kernel/iommu_groups/*/type`). Since
-0.1.9 ([D-129](decisions.md#d-129); UNIT, **[UNTESTED]** in a VM) TGOS's initramfs removes it first, before udev and
+0.1.9 ([D-129](decisions.md#d-129), [record](../evidence/fixes/initrd-rawio-lock/vm-e264/README.md)) TGOS's initramfs removes it first, before udev and
 the boot splash. Under lockdown
 most other uses of CAP_SYS_RAWIO are blocked anyway. What is lost on top:
 - raw ATA/SCSI commands, so SMART data of SATA disks and `hdparm` settings, and MSR *reads* (`turbostat`). This comes
@@ -320,8 +320,8 @@ enrolled as MOKs and are not in the boot chain. A fresh 0.1.7 installation has t
    it: since 0.1.9, run `ujust tgos-updates back` there; it keeps that version
    and makes the daily update skip only the version you left (install-and-recovery.md §6). In 0.1.8 and older,
    run `ujust tgos-updates hold` in that version and restart: since 0.1.6 Bazzite's daily updater would otherwise install the
-   newer version again, so `sudo bootc rollback` alone does not last (install-and-recovery.md §6). The same holds after the
-   automatic way back of a version that failed its health check: hold the version that came back.
+   newer version again, so `sudo bootc rollback` alone does not last (install-and-recovery.md §6). Up to 0.1.7 the same holds after the
+   automatic way back of a version that failed its health check: hold the version that came back. Since 0.1.8 the updates skip the failed version by themselves.
    Each version brings its own helper: a 0.1.6 started from the boot menu runs the helper of 0.1.6, with the known issues that
    are fixed in 0.1.7 (install-and-recovery.md §6 lists them and the ways around them on 0.1.6). Since 0.1.7 `hold` asks also in the
    newest version, because the restart would remove the previous one: answer no there if the newest version is the bad one
@@ -337,7 +337,7 @@ enrolled as MOKs and are not in the boot chain. A fresh 0.1.7 installation has t
    [install-and-recovery.md §7](install-and-recovery.md).
 
 **If a new version fails its start-up health check at four starts, the previous version returns by itself** ([log](../evidence/M5/0.1.7/fallback.txt)). This is greenboot, which Bazzite ships and
-enables. Up to 0.1.7 the daily update loads the failed version again the next day (KI-55); since 0.1.9 it no longer does ([D-036](decisions.md#d-036); with added packages it still can when the PC restarts during the daily update, [KI-283](known-issues.md)). The checks that are active do not notice a black screen or a desktop that does not start: choose the previous version in the boot menu yourself then (step 2). If a version hangs before the check, switch the PC off and on.
+enables. Up to 0.1.7 the daily update loads the failed version again the next day (KI-55); since 0.1.8 it no longer does ([D-036](decisions.md#d-036); with added packages it still can when the PC restarts during the daily update, [KI-283](known-issues.md)). The checks that are active do not notice a black screen or a desktop that does not start: choose the previous version in the boot menu yourself then (step 2). If a version hangs before the check, switch the PC off and on.
 Up to 0.1.8, after a first start that failed the check, each restart by hand counts as one of the four starts; a version whose
 first start already hangs is never counted and starts again at every restart ([KI-10](known-issues.md)).
 Since 0.1.9 (not for the update from 0.1.8, which runs 0.1.8's code) TGOS starts greenboot's count at the shutdown that writes the update into the boot menu, so a first start that hangs is

@@ -174,8 +174,9 @@ class SoftPC:
                "vector": str(VEC / self.vector), "boot_id": self.boot_id, "tcti": self.tcti, "tools": str(tools), "runtime": self.runtime,
                "time_offset": self.time_offset, "tgos_state": str(self.disk / "var"), "conf": str(self.disk / "attestation.conf"),
                "run": str(self.run_dir), "today": self.today}
-        path = self.base / "state.json"
-        path.write_text(json.dumps(doc))
+        path, new = self.base / "state.json", self.base / f"state-{uuid.uuid4().hex}.json"
+        new.write_text(json.dumps(doc))
+        new.replace(path)                   # at once: a program that was started a moment ago may be reading the file, and must never find it empty
         return path
 
     def command(self, *argv: str) -> list[str]:

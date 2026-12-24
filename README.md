@@ -18,7 +18,7 @@ Built on Linux, for the online games that check your PC before they let you play
 
 > [!NOTE]
 > **Install TGOS on a spare PC, not on the one you depend on.** The installation erases the disk you choose. Version 0.1.10 has run on
-> one real PC, with an Intel processor and an AMD graphics card, which got it as an update. This installer and many of the features
+> one real PC, with an Intel processor and an AMD graphics card, which got it as an update. Its installer and many of its features
 > were tested in virtual PCs only.
 
 ## What is TGOS?
