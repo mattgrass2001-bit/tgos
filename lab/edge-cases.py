@@ -1285,7 +1285,7 @@ def a_failed_update_and_packages_of_ones_own(v: Edge):
             raise Failed(f"TGOS's list of versions to skip cannot be read ({exc!r}): {said[-600:]}") from exc
 
     def add(package: str) -> None:
-        v.r.say(v.out(f"sudo rpm-ostree install {package} 2>&1 | tail -3", 1800))
+        v.r.say(v.answer(f"sudo rpm-ostree install {package} 2>&1 | tail -3", 1800))
 
     def after_the_way_back(says: str, had: set[str], journal: str, *words: str) -> None:
         """HAD ran before and is all there, now and at the next start. Of the two packages TGOS names those that are not, each beside the command, and no other. It says one of WORDS of the version, and has it on its list once."""
@@ -3840,11 +3840,8 @@ def the_second_line_is_picked(v: Edge, name: str) -> None:
     v.r.check(len(lines) == 2 and lines[1] == "*" + name, f"it is \"{name}\", for this one start: {' | '.join(lines)}")
 
 
-@case("KI-490", 40)
-def the_older_version_once_and_the_daily_update(v: Edge):
-    """The newer version runs, and a person changes a password in it, makes an account and saves a Wi-Fi network for all users. Then the older version is picked in the boot menu for one start, and the daily update
-    runs there. The next start is the newer version again, with all three. Then a newer one still is out while the older one runs: nothing is lost either, the page Updates says what the update waits for, and the
-    update comes once the newer version runs again. At last the older of two versions is picked and kept with `ujust tgos-updates back`: then the next update comes at once."""
+def older_once(v: Edge, package: str = "") -> None:
+    """The two cases below. With a PACKAGE the daily update goes through rpm-ostree."""
     def waits(name: str) -> None:
         """The daily update while a version that was picked for one start runs."""
         v.update(name, arrives=False, ends_well=True)
@@ -3856,6 +3853,9 @@ def the_older_version_once_and_the_daily_update(v: Edge):
         now = a_persons_settings(v)
         v.r.check(now == mine, f"{what}: the password, the account and the network are there: {now.split()}")
 
+    if package:
+        v.r.say(v.answer(f"sudo rpm-ostree install {package} 2>&1 | tail -3", 1800))
+        v.restart()
     before = a_persons_settings(v)
     v.update("good")
     v.restart()
@@ -3879,6 +3879,10 @@ def the_older_version_once_and_the_daily_update(v: Edge):
     v.runs("kernel", "the update, loaded by the version that has the settings")
     still("after that update")
 
+    if package:
+        v.r.check(v.answer(f"rpm -q --qf '%{{NAME}}' {package}") == package, f"the package {package} is there too")
+        return v.verdict()
+
     the_second_line_is_picked(v, "good")
     waits("clash")
     v.r.say(v.out("printf 'y\\ny\\n' | sudo timeout 300 ujust tgos-updates back 2>&1 | tail -4"))
@@ -3887,6 +3891,20 @@ def the_older_version_once_and_the_daily_update(v: Edge):
     v.runs("clash", "the version that ran was kept, and the update to a newer one came at once")
     still("with the settings of the version that was kept")
     v.verdict()
+
+
+@case("12.9 KI-490 D-430", 40, p0=True)
+def the_older_version_once_and_the_daily_update(v: Edge):
+    """The newer version runs, and a person changes a password in it, makes an account and saves a Wi-Fi network for all users. Then the older version is picked in the boot menu for one start, and the daily update
+    runs there. The next start is the newer version again, with all three. Then a newer one still is out while the older one runs: nothing is lost either, the page Updates says what the update waits for, and the
+    update comes once the newer version runs again. At last the older of two versions is picked and kept with `ujust tgos-updates back`: then the next update comes at once."""
+    older_once(v)
+
+
+@case("12.9 KI-490 D-430", 40)
+def the_older_version_once_with_an_added_package(v: Edge):
+    """The same on a PC with a package that a person added, until the update that brings the settings along: there `rpm-ostree` loads the updates, and each version in the boot menu is one that this PC put together."""
+    older_once(v, "cowsay")
 
 
 @case("KI-490", 30)
