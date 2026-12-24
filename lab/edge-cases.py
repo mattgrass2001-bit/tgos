@@ -7592,6 +7592,20 @@ def the_everyday_programs_of_a_new_pc(v: Edge):
     v.r.check(len(desktops_of(v, "tgos")) == 1, "the desktop is open")
     wait(40)
     v.picture("apps-01-first-desktop")
+
+    def pinned(when: str, browser: str) -> None:
+        keys(v, 0.1, "meta_l")
+        wait(4)
+        v.picture(f"apps-{when}-menu")
+        shown = [k for k, x in heard(v).items() if x[0] == "button"]
+        missing = {browser, "Files", "Steam", "Lutris", "Store", "Settings", "Photos", "Videos", "Music", "Calculator", "Screenshot", "Security"} - set(shown)
+        v.r.check(not missing and len({"Web Browser", "Firefox"} & set(shown)) == 1, f"the start menu has the two rows and one browser, {browser}" + (f"; missing: {sorted(missing)} of {shown}" if missing else ""))
+        keys(v, 0.1, "esc")
+        wait(2)
+
+    in_the_bar = "grep -h ^launchers= ~/.config/plasma-org.kde.plasma.desktop-appletsrc"
+    v.r.check(v.answer(in_the_bar).startswith("launchers=preferred://browser,preferred://filemanager,"), f"the browser's place is the first in the bar: {v.answer(in_the_bar)}")
+    pinned("01", "Web Browser")
     v.r.say(v.answer("nmcli networking connectivity check; journalctl -b --no-pager -o cat -t tgos-apps; ls ~/.config/tgos"))
     v.r.check(v.yes("test -e ~/.config/tgos/browser-wanted") and not v.yes(FIREFOX), "a new PC wants a browser and has none")
     opens(v, "https://example.org/")
@@ -7612,6 +7626,7 @@ def the_everyday_programs_of_a_new_pc(v: Edge):
     wait(25)
     v.picture("apps-04-firefox")
     v.r.check(v.yes("pgrep -f /app/lib/firefox") and not v.yes("test -e ~/.config/tgos/browser-wanted"), "and it opened the link that was waiting, and nothing waits any more")
+    pinned("04", "Firefox")
     said = v.answer("xdg-settings get default-web-browser; xdg-mime query default text/html")
     v.r.check(set(said.split()) == {"org.mozilla.firefox.desktop"}, f"it is the browser for links and pages: {' '.join(said.split())}")
 
@@ -7650,6 +7665,7 @@ def the_everyday_programs_of_a_new_pc(v: Edge):
     for look, color in zip(LOOKS, ("dark", "light"), strict=True):
         v.out(choose + look)
         wait(8)
+        pinned(f"08-{color}", "Web Browser")
         for file, process, name in EVERYDAY:
             opens(v, f"/home/{v.answer('id -un')}/lab/{file}", f"lab-{process}")
             wait(12)

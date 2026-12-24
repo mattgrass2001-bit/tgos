@@ -84,6 +84,23 @@ def test_every_everyday_file_has_its_program():
     assert not [k for k in said if "scheme-handler" in k or k == "text/html"], "a browser that somebody installs has to become the default by itself"
 
 
+def test_what_is_pinned_is_there_and_in_sight():
+    """The start menu's pinned programs and the bar. Kate is out of sight, KWrite is Text Editor, and the browser's place shows whichever browser there is."""
+    look = REPO / "packaging/look"
+    menu = re.search(r"<default>(preferred:[^<]*)<", (look / "files/usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/config/main.xml").read_text())[1].split(",")
+    bar = re.findall(r'"((?:preferred|applications):[^"]+)"', (look / "files/usr/share/plasma/layout-templates/org.tgos.bar/contents/layout.js").read_text())
+    names = [x.removeprefix("applications:").removesuffix(".desktop") for x in menu + bar]
+    assert not set(names) & {*program(look / "names.py").HIDDEN, *tidy.PROGRAMS, "org.kde.kate"}, "a pinned program that All apps does not show"
+    assert {"org.kde.koko", "org.kde.haruna", "org.kde.elisa", "org.kde.kalk"} <= set(names)
+    assert [x for x in names if "irefox" in x or "tgos.Browser" in x] == [], "a second place for the browser"
+
+
+def test_pdf_viewer_has_a_gray_page_around_the_paper_in_every_new_account():
+    """Okular reads this file from the home alone, so /etc/xdg would do nothing."""
+    text = (FILES / "etc/skel/.config/okularpartrc").read_text()
+    assert "UseCustomBackgroundColor=true" in text and re.search(r"(?m)^BackgroundColor=\d+,\d+,\d+$", text) and not list(FILES.glob("etc/xdg/okularpartrc"))
+
+
 def test_our_stand_ins_come_after_every_other_program():
     """KDE goes by the alphabet where nothing else decides, so a browser or Bottles, once installed, is asked first."""
     ours = sorted(x.name for x in (FILES / "usr/share/applications").glob("*.desktop"))
