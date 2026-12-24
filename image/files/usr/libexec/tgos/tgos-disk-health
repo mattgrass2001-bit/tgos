@@ -405,8 +405,9 @@ def error_counts(sys_root: Path = Path("/sys")) -> dict[str, tuple[list[str], di
             names = [d.name for d in (stats.parents[2] / "devices").iterdir()]
         except OSError:                                     # unmounted meanwhile
             continue
-        disks = set().union(*(whole_disks(n, sys_root) for n in names))
-        if disks and said:                                  # "invalid": btrfs has none for this disk
+        on = {n: whole_disks(n, sys_root) for n in names}
+        disks = set().union(*(real or {n} for n, real in on.items()))                         # one that is gone keeps its own name: the healthy one beside it is not the only suspect
+        if any(on.values()) and said:                                  # "invalid": btrfs has none for this disk
             found[f"{stats.parents[2].name}/{stats.parent.name}"] = (sorted(disks), {kind: sum(int(said.get(c, 0)) for c in counted) for kind, counted in COUNTS.items()})
     return found
 
@@ -484,7 +485,7 @@ def errors(sys_root: Path = Path("/sys"), env=os.environ, home: Path | None = No
         seen, at = known.get(key), int(now())
         before = seen or {}
         note = {k: min(before.get(k, 0), n) for k, n in counts.items()}                 # fewer than before: somebody set the counts back
-        note |= {t: before[t] for k in counts if 0 < before.get(t := f"{k}_told", 0) <= at}
+        note |= {t: before[t] for k in counts if counts[k] >= before.get(k, 0) and 0 < before.get(t := f"{k}_told", 0) <= at}      # the week is over then too
         grown = [k for k in counts if counts[k] > note[k]]
         due = [k for k in grown if at - note.get(f"{k}_told", 0) >= TELL_AGAIN]
         taken = True

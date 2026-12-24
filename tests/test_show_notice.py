@@ -30,7 +30,11 @@ SENT = "sent --app-name=TGOS --hint=string:desktop-entry:org.tgos.Dashboard "
 
 
 def test_an_ordinary_notice_waits_until_no_program_fills_the_screen(tmp_path):
-    assert ran(tmp_path, "--urgency=normal", "T", "B", full=["b true"] * 3 + ["b false"]) == (0, ["sleep 5"] * 3 + [SENT + "--urgency=normal T B"])
+    assert ran(tmp_path, "--urgency=normal", "T", "B", full=["b true"] * 3 + ["b false"] * 2) == (0, ["sleep 5"] * 4 + [SENT + "--urgency=normal T B"])
+
+
+def test_the_moment_between_a_game_and_its_launcher_is_not_enough(tmp_path):
+    assert ran(tmp_path, "--urgency=normal", "T", "B", full=["b true", "b false", "b true", "b false", "b false"]) == (0, ["sleep 5"] * 4 + [SENT + "--urgency=normal T B"])
 
 
 def test_an_urgent_one_does_not_wait(tmp_path):
@@ -38,8 +42,8 @@ def test_an_urgent_one_does_not_wait(tmp_path):
 
 
 def test_it_waits_six_hours_at_most(tmp_path):
-    """"Do Not Disturb" can be on for good: then the notice goes into the desktop's list."""
-    assert ran(tmp_path, "--urgency=normal", "T", "B", always=True) == (0, ["sleep 5"] * 4320 + [SENT + "--urgency=normal T B"])
+    """"Do Not Disturb" can be on for good: then the notice goes into the desktop's list, and the status says that nobody saw it."""
+    assert ran(tmp_path, "--urgency=normal", "T", "B", always=True) == (1, ["sleep 5"] * 4320 + [SENT + "--urgency=normal T B"])
 
 
 def test_a_desktop_that_does_not_answer_holds_nothing_up_for_long(tmp_path):
@@ -47,7 +51,7 @@ def test_a_desktop_that_does_not_answer_holds_nothing_up_for_long(tmp_path):
 
 
 def test_a_desktop_that_cannot_say_it_holds_nothing_up(tmp_path):
-    assert ran(tmp_path, "--urgency=normal", "T", "B") == (0, [SENT + "--urgency=normal T B"])
+    assert ran(tmp_path, "--urgency=normal", "T", "B") == (0, ["sleep 5", SENT + "--urgency=normal T B"])
 
 
 @pytest.mark.parametrize("refused, status", [(1, 0), (6, 0), (7, 1)])

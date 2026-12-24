@@ -5,6 +5,7 @@ layout and the text of a real one (evidence/disk-errors/). What raises the count
 from __future__ import annotations
 
 import configparser
+import inspect
 import json
 import os
 import subprocess
@@ -158,9 +159,9 @@ def test_counts_that_somebody_set_back_start_again(pc):
     pc.counts(read_errs=50)
     pc.look()
     pc.counts()
-    assert pc.look(8 * DAY) == []
+    assert pc.look(DAY) == []
     pc.counts(read_errs=1)
-    assert len(pc.look()) == 1
+    assert len(pc.look(DAY)) == 1                                                              # the quiet week of the old disk does not go on
 
 
 def test_a_clock_that_was_wrong_silences_nothing_for_long(pc):
@@ -199,6 +200,38 @@ def test_two_disks_of_one_file_system_are_both_named(pc):
     ((title, _),) = pc.look()
     assert title == "One of the disks nvme0n1, sda couldn't save some data"
     assert dh.about_errors("read", [f"sd{x}" for x in "abcde"], False, pc.root)[0] == "One of 5 disks (sda, sdb, sdc, ...) couldn't read some of its data"
+
+
+def test_the_healthy_disk_is_not_blamed_alone_for_one_that_died(pc):
+    """A disk that is gone has no name below its encrypted device any more. The kernel tells btrfs nothing of it (drivers/md/dm.c opens the disk without a holder), so `missing` stays 0."""
+    block(pc.root, "sda", disks.SATA, "GOOD HDD", parts=("sda1",))
+    block(pc.root, "dm-1", on=("sda1",))
+    block(pc.root, "dm-2")
+    btrfs(pc.root, on=("dm-1", "dm-2"))
+    btrfs(pc.root, on=(), devid=2, write_errs=900)
+    assert [t for t, _ in pc.look()] == ["One of the disks dm-2, sda couldn't save some data"]
+
+
+def test_an_encrypted_raid_is_followed_to_its_disks(pc):
+    block(pc.root, "sda", disks.SATA, "EXAMPLE HDD", parts=("sda1",))
+    block(pc.root, "sdb", disks.SATA2, "EXAMPLE HDD", parts=("sdb1",))
+    block(pc.root, "md0", on=("sda1", "sdb1"))
+    block(pc.root, "dm-0", on=("md0",))
+    assert dh.whole_disks("dm-0", pc.root) == {"sda", "sdb"}
+
+
+def test_a_file_system_that_is_unmounted_while_it_is_read_ends_nothing(pc, monkeypatch):
+    block(pc.root, "sda", disks.SATA, "EXAMPLE HDD", parts=("sda1",))
+    gone = btrfs(pc.root, on=("sda1",), fs="0" * 8, read_errs=1)
+    pc.counts(read_errs=1)
+    read = Path.read_text
+
+    def meanwhile(self, *a, **kw):
+        if self == gone:
+            raise FileNotFoundError(2, "No such file or directory")
+        return read(self, *a, **kw)
+    monkeypatch.setattr(Path, "read_text", meanwhile)
+    assert [t for t, _ in pc.look()] == ["The disk EXAMPLE SSD 1TB (nvme0n1) couldn't read some of its data"]
 
 
 def test_two_file_systems_are_told_of_each_for_itself(pc):
@@ -263,6 +296,16 @@ def test_a_home_that_cannot_be_written_does_not_bring_the_notice_every_ten_minut
     assert pc.state.exists() and not in_memory.exists() and pc.look() == []
 
 
+def test_the_newer_note_counts_when_the_home_folder_went_read_only(pc, monkeypatch):
+    """The older one at home can still be read then."""
+    pc.counts(read_errs=1)
+    pc.look()
+    replace = os.replace
+    monkeypatch.setattr(dh.os, "replace", lambda a, b: replace(a, b) if pc.home not in Path(b).parents else (_ for _ in ()).throw(OSError(30, "Read-only file system")))
+    pc.counts(read_errs=1, write_errs=1)
+    assert len(pc.look()) == 1 and pc.look() == []
+
+
 def test_the_note_does_not_grow_without_end(pc):
     for i in range(60):
         btrfs(pc.root, fs=f"{i:08}")
@@ -288,7 +331,7 @@ def test_where_the_note_lies_and_when_it_is_written(pc, tmp_path, monkeypatch):
 
 def test_a_home_that_went_read_only_is_told_at_once_and_once(tmp_path, monkeypatch):
     ran, flag, code = [], [0], [1]
-    monkeypatch.setattr(dh.os, "statvfs", lambda p: SimpleNamespace(f_flag=flag[0]))
+    monkeypatch.setattr(dh.os, "statvfs", lambda p: SimpleNamespace(f_flag=flag[0] if p == tmp_path else 0))
     run = lambda argv: ran.append(argv) or SimpleNamespace(returncode=code[0])  # noqa: E731
     dh.tell_read_only(tmp_path, tmp_path / "run", run)
     assert ran == []
@@ -297,7 +340,7 @@ def test_a_home_that_went_read_only_is_told_at_once_and_once(tmp_path, monkeypat
     code[0] = 0
     dh.tell_read_only(tmp_path, tmp_path / "run", run)
     dh.tell_read_only(tmp_path, tmp_path / "run", run)
-    assert len(ran) == 2 and "--urgency=critical" in ran[1]
+    assert len(ran) == 2 and ran[1][:-2] == [str(dh.SHOW), "--urgency=critical", "--icon=drive-harddisk"]              # no time limit: it stays until it is closed
     title, body = ran[1][-2:]
     assert title == "TGOS can't save your files right now" and "Restart the PC now" in body and len(title) <= 95 and len(body) <= 280
 
@@ -316,6 +359,7 @@ def test_it_is_told_too_while_another_notice_waits_for_a_game_to_end(tmp_path):
     began = time.monotonic()
     assert dh.show_and_watch(["sh", "-c", "sleep 1; exit 3"], lambda: looked.append(1), 0.2) == 3
     assert 3 <= len(looked) <= 6 and time.monotonic() - began < 5
+    assert inspect.signature(dh.show_and_watch).parameters["seconds"].default == 60
 
 
 # --- as installed ------------------------------------------------------------------------------------------------------------------------------------------
@@ -328,9 +372,16 @@ def test_the_timer_looks_in_every_session_and_mode():
         assert c["Unit"]["PartOf"] == "graphical-session.target" and not any(k.startswith("Condition") for k in c["Unit"])
     assert dict(timer["Timer"]) == {"OnActiveSec": "2min", "OnUnitInactiveSec": "10min", "AccuracySec": "1min"}
     assert service["Service"]["ExecStart"] == "/usr/libexec/tgos/tgos-disk-health errors" and service["Service"]["Type"] == "oneshot"
+    assert {k: service["Service"][k] for k in ("Nice", "NoNewPrivileges", "RestrictAddressFamilies")} == {"Nice": "19", "NoNewPrivileges": "yes", "RestrictAddressFamilies": "AF_UNIX"}
+    assert service["Unit"]["After"] == "graphical-session.target"
     build = (REPO / "image/build/build.sh").read_text()
     assert "ln -sfn ../tgos-disk-errors.timer /usr/lib/systemd/user/graphical-session.target.wants/tgos-disk-errors.timer" in build
     assert "/usr/lib/systemd/user/tgos-*.timer" in build                                       # checked with the others
+
+
+def test_the_command_that_the_unit_calls(monkeypatch):
+    monkeypatch.setattr(dh, "errors", lambda: 7)
+    assert dh.main(["tgos-disk-health", "errors"]) == 7
 
 
 def test_the_whole_way_to_notify_send(pc, tmp_path, monkeypatch):

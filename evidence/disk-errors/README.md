@@ -24,6 +24,7 @@ fs-verity's error is in `fs/verity/verify.c` and `fs/btrfs/verity.c`; neither to
 - Damage in btrfs's own lists (metadata) is written to the kernel's log, but it raises no count, neither when it is read nor in a scrub (section 2).
 - Files with the attribute C (no copy-on-write) have no checksums, so damage in them is neither noticed nor counted (section 2). TGOS gives this attribute to `~/.cache`, and to Steam's folders `downloading` and `temp` on a card with btrfs.
 - A program that reads past the cache and changes its buffer during the read, as some programs for virtual machines do, makes a checksum fail although the disk is fine. For writing btrfs prevents it with a copy.
+- A disk that disappears while the PC runs is not told of: Linux 7.3.9 shuts its file system down without making it read-only, no program can be loaded from it any more, and a disk that btrfs calls missing is skipped, also when a second disk still has a copy (read in the source).
 
 ## 2. What do the numbers mean, and who may read them?
 
@@ -37,7 +38,7 @@ fs-verity's error is in `fs/verity/verify.c` and `fs/btrfs/verity.c`; neither to
 
 ## 3. Does the notice come?
 
-- **UNIT:** `tests/test_disk_errors.py`, with made-up `/sys` trees of the same layout: each kind once, once a week at most, what was counted in the quiet week not told after it, after a restart, with counts that somebody set back, with a wrong clock, a damaged note, a home folder that cannot be written, an encrypted disk, two disks in one file system, a disk image, a disk
+- **UNIT:** `tests/test_disk_errors.py`, with made-up `/sys` trees of the same layout: each kind once, once a week at most, what was counted in the quiet week not told after it, after a restart, with counts that somebody set back, with a wrong clock, a damaged note, a home folder that cannot be written, an encrypted disk, two disks in one file system, one of two encrypted disks that is gone, a disk image, a disk
   that was unplugged. `tests/test_together_notices.py` holds the length, and that no notice names a person, a folder or a serial number.
 - **VIRTUAL:** VMRESULT
 

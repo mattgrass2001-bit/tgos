@@ -334,9 +334,10 @@ A click on the notice opens the dashboard's page **Updates**. It has the details
 - **"The disk ... couldn't read some of its data"** or **"... couldn't save some data"** (from version 0.9 on): the disk answered with an error. Copy your important files to another disk **now**.
   A disk with a cable: shut down and press the cable in firmly at both ends. If the notice comes again, replace the disk.
 - **"Some data from the disk ... came back damaged"** (from version 0.9 on): TGOS checks what it reads from the disk, and something was not what had been saved. Copy your important files to another disk **now**. Then:
-  1. If a game crashes or doesn't start, let its launcher repair the files. In Steam: right-click the game, **Properties**, **Installed Files**, **Verify integrity of game files**. A file of your own that no longer opens has to come from a copy.
+  1. Let the launcher check the files of your games, also of those that still start. In Steam: right-click the game, **Properties**, **Installed Files**, **Verify integrity of game files**. A file of your own that no longer opens has to come from a copy.
   2. If the memory (RAM) runs overclocked or with a memory profile (XMP or EXPO), turn that off in [the BIOS settings](#four-things-to-know-first). Mind the BitLocker key first. Bad memory damages files on a disk that is fine.
-  3. If the notice comes again, have the memory tested. If the memory is fine, replace the disk.
+  3. As long as a damaged file is still there, the notice comes again, once a week at most. If it comes although you have repaired your games and replaced the files that don't open, have the memory tested.
+     If the memory is fine, replace the disk.
 - **"TGOS can't save your files right now"** (from version 0.9 on): something went wrong while saving, and TGOS stopped writing to the disk to protect your files. Restart the PC now, then copy your important files to another disk. If it
   comes again, turn off any overclock and memory profile (XMP or EXPO) in [the BIOS settings](#four-things-to-know-first). Mind the BitLocker key first. If it still comes, have the memory tested. If the memory is fine, replace the disk.
 - **"Two disks hold the same TGOS"**: one disk is a copy of the other, for example after you moved to a larger one. The PC cannot tell them apart, so files and updates may go to either one.
