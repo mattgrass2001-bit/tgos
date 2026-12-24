@@ -103,7 +103,10 @@ Window {
         function onPress(down: bool): void { if (window.active) { window.press(down) } }
         function onKey(what: string): void {
             if (what === "center") { window.center() }
-            else if (window.active) { ({ back: window.back, more: window.more, drop: () => window.release(false), x: window.cross })[what]?.() }
+            else if (window.active) {
+                const act = { back: window.back, more: window.more, drop: () => window.release(false), x: window.cross }[what];       // "{...}[what]?.()" crashes Qt 6.12.1's compiler
+                if (act) { act() }
+            }
         }
     }
     onActiveChanged: if (!active) { release(false) }
