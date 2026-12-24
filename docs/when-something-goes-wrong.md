@@ -33,7 +33,7 @@ update (a new password, a Wi-Fi network saved for all users) go back to how they
 3. Restart. Later updates arrive as usual, starting with the next version that is published. If one is loaded before you restart, that
    newer version starts instead.
 
-Until the next version comes, this PC doesn't have the fixes in the version you left, and a game that asks for a newer version may turn this PC away.
+Until the next version comes, this PC doesn't have the fixes in the version you left.
 
 The same in a terminal: `ujust tgos-updates back`, then restart.
 
@@ -124,13 +124,14 @@ Hold the power button to turn it off. One normal restart sets that back.
 
 A PC that freezes without an error text does not restart by itself: try the [three keys](#the-pc-hangs-or-the-screen-stays-black-no-update-before), else hold the power button.
 From version 0.9 on, the page **Problems** of the TGOS Security Dashboard has an entry afterwards, "This PC stopped without being shut down", with the time and with what to do.
-Some PCs with an AMD Ryzen processor also note why they went off. Then the entry names the reason, and for heat and a hardware error a notice comes at the next login.
+Some PCs with an AMD Ryzen processor also note why they went off. Then the entry names the reason, and for heat, a hardware error and a freeze a notice comes at the next login.
 
 | What it says | What it means | What to do |
 |---|---|---|
 | "This PC switched itself off because it got too hot" | The PC protects its parts from heat | Check that all fans turn, that no dust blocks the air and that the PC has room around it. Turn off any overclock. If it still gets too hot, have the cooler checked: it may sit loose |
 | "This PC stopped because of a hardware error" | Usually an overclock or undervolt, a memory profile (XMP or EXPO), heat, the power supply or a failing part | Turn off the overclock and the memory profile in [the BIOS settings](#four-things-to-know-first). Mind the BitLocker key first. If it still happens, have the memory, the cooling and the power supply checked |
-| Only "This PC stopped without being shut down" | Most likely a freeze, a power cut, an empty battery or the power button | If you know which, nothing. If it froze and does so again, check the heat and the overclock as above |
+| "This PC froze and restarted itself" | The system stood still, and the PC noticed it | Once: nothing. If it happens again, check the heat and the overclock as above |
+| Only "This PC stopped without being shut down" | Most likely it froze, didn't wake up from sleep, lost its power or was turned off with the power button. If the entry says that the system hit an error and that the BIOS doesn't hand over the log, it was a crash | If you know which, nothing. If it froze and does so again, check the heat and the overclock as above |
 
 If Windows ran in between, the reason can be from there.
 
@@ -174,7 +175,7 @@ From version 0.9 on, TGOS looks for the reason when a game from Steam or Epic's 
 | "after the PC woke up" | Start it again. Next time, close the game before the PC sleeps |
 | "without saying why" | Start it again and watch for a message in the game's own window. If you closed it yourself, ignore the notice |
 
-**No notice came?** You get none when the game ended normally, was stopped in Steam, or has no anti-cheat and closed without an error. A crash after a longer time of play stands only on the page Problems, because some games crash whenever they are closed.
+**No notice came?** You get none when the game ended normally, was stopped in Steam, or has no anti-cheat and closed without an error. A crash after a longer time of play stands only on the page Problems, because some games crash whenever they are closed. A game or tool that ends with the same error again and again gets one notice a day.
 Words in quotation marks where a game's name belongs are the name that a file on this PC gives it, not advice from TGOS.
 
 You do not want these notices? `ujust tgos-why notices-off`, or the button at the bottom of the page Problems. That also turns off the ones about the graphics card.

@@ -117,18 +117,18 @@ The reasons that are new, and how they are recognised:
 
 | Reason | Sign | How sure |
 |---|---|---|
-| The PC's memory was full, and the system closed the game | The kernel's line "Out of memory: Killed process ...", in the last minute before the end, with a process number that Steam had listed for this start | recorded |
-| The same, and the system closed another program | Such a line in the last three minutes, for any other process, or for one of the game's own more than a minute before the end | "most likely" if the game crashed or ended with an error, else "can be why" |
+| The PC's memory was full, and the system closed the game | The kernel's line "Out of memory: Killed process ...", in the last ten seconds before the end, with a process number that Steam had listed for this start. Where no log lists the processes (Epic's launcher, a launcher in a Flatpak): a program of the same account that is no part of the launcher, in the last three seconds, or one named like the game | recorded |
+| The same, and the system closed another program | Such a line in the last three minutes, for any other process, or for one of the game's own more than ten seconds before the end (a game can go on without a helper, [D-282](../../docs/decisions.md#d-282)) | "most likely" if the game crashed or ended with an error, else "can be why" |
 | The game's drive is gone | Steam's list names a library that is not there, no more than two minutes after the end, and the game crashed or ended with an error | "most likely" |
 | The PC had just woken up | The kernel's line `PM: suspend exit` in the last two minutes, and the game crashed or ended with an error | "most likely" |
 
-A line that begins with "Memory cgroup out of memory" is about one group of programs with a limit of its own, not about the PC's memory, and does not count. The name of the closed program is told only if it belongs to the game or to the same account
+A line that begins with "Memory cgroup out of memory" is about one group of programs at a limit. It counts if the kernel's line before it names an app of the person's that is no game of Steam's: such a limit comes from TGOS itself, which gives it to the app that fills the memory while a game runs ([D-280](../../docs/decisions.md#d-280)). In the lab 35 of 37 shortages ended with that line, so without it the reason was almost never found; an independent reviewer showed that. A limit that somebody set for a service or a container does not count. The name of the closed program is told only if it belongs to the game or to the same account
 ([D-378](../../docs/decisions.md#d-378)).
 
 What gets a notice: what the anti-cheat wrote down, if the game ended in the first five minutes; always a block by Epic's servers, a full memory that closed the game itself, a drive that is gone, a PC that had just woken up, a stop of the graphics card
 that no notice has told yet, and a program that could not be started; a crash in the first two
 minutes, now also of a game without an anti-cheat; an error in the first minute, or in the first two for a game with an anti-cheat. A crash after a longer time is saved for the page Problems without a notice: some games crash whenever they are closed, and nobody can tell
-the two apart. Everything else is as in D-257: a likely or known reason in the first two minutes, and no reason at all in the first minute, for a game with an anti-cheat. A normal end stays silent.
+the two apart. A game without an anti-cheat that crashes or ends with an error gets that notice once a day: some do so whenever they are closed, and small tools too (ten notices in an evening before, one now). Everything else is as in D-257: a likely or known reason in the first two minutes, and no reason at all in the first minute, for a game with an anti-cheat. A normal end stays silent.
 
 ## What independent reviewers found in the first version
 

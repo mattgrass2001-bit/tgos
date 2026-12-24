@@ -760,7 +760,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   because an update keeps a changed `/etc` file and a new key would never arrive (KI-101, D-072). It opens these files
   without blocking and reads them only if they are regular files of a sane size; anything else is replaced, the rule is
   repaired before the keys are looked at, and the unit has a start timeout (the review of E-152, RU-2).
-  In version 0.9 a `policy.json` that is no JSON, has the wrong shape or no default is replaced by the image's copy with TGOS's rule, as a missing one already was ([D-388](decisions.md#d-388)): the damaged
+  In version 0.9 a `policy.json` that is no JSON, has the wrong shape or no default, or that `skopeo` itself calls invalid, is replaced by the image's copy with TGOS's rule, as a missing one already was ([D-388](decisions.md#d-388)): the damaged
   file accepted nothing, nothing of it is taken over, and if the image's copy cannot be read either, no file is written and the program ends with an error. A link, a second name, another owner or a mode that group or others may write at `policy.json` or at a key makes it write the file again as root's own 0644 file (RU2-1). Since 0.1.9 the image also makes uupd's lock file `/run/uupd.lock` root-only (`tmpfiles.d`, RU2-2, **[UNTESTED]** on a running system). TGOS's polkit rule
   `49-tgos-rpm-ostree.rules` (since 0.1.9), read before the base's, gives rpm-ostree's actions that change what the next start runs
   (rollback, cleanup, cancel, package changes, deploy, rebase, boot configuration), and those that can keep root's update

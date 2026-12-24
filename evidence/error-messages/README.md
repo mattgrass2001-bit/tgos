@@ -1,4 +1,4 @@
-# Messages about crashes and errors: 159 cases that went well, 130 findings, and the repairs (E-760, E-762)
+# Messages about crashes and errors: 159 cases that went well, 130 findings, and the repairs (E-760, E-762, E-763)
 
 For version 0.9. Decisions: [D-385](../../docs/decisions.md#d-385) to [D-389](../../docs/decisions.md#d-389).
 
@@ -181,7 +181,8 @@ These cases gave the right answer before anything was changed. "Read" means that
 | What | Why |
 |---|---|
 | The file system finds damaged data, and nobody is told | It needs a program that remembers the last count, and first an answer about a fault of the kernel ([KI-425](../../docs/known-issues.md#platform-limitations)) |
-| A game that `systemd-oomd` closed, or that the system closed in a Flatpak, looks as if somebody had stopped it | We never saw the line of the one, and the numbers do not fit in the other ([KI-426](../../docs/known-issues.md#platform-limitations)) |
+| A game that `systemd-oomd` closed gets no notice. `tgos why` names both possibilities: a Stop button, or the full memory | We never saw its line on a PC ([KI-426](../../docs/known-issues.md#platform-limitations)) |
+| Games of Heroic, Lutris and Bottles are not watched | Each writes a log of its own kind ([KI-431](../../docs/known-issues.md#platform-limitations)) |
 | Bazzite's monthly warning on PCs with added packages | `uupd` asks another program there ([KI-427](../../docs/known-issues.md#platform-limitations)) |
 | The greeting in the terminal after a failed check | Bazzite's text; the desktop says it in plain words ([KI-430](../../docs/known-issues.md#platform-limitations)) |
 | A notice for a crash after a longer time of play | Some games crash whenever they are closed. The page Problems has the report |
@@ -191,6 +192,21 @@ These cases gave the right answer before anything was changed. "Read" means that
 | "Bad updates can't be undone right now", proposed for the notice about a failed check | It is not true: an update's starts are still counted then |
 
 Smaller ones are in [KI-431](../../docs/known-issues.md#platform-limitations).
+
+## What independent reviewers found in the repaired version (E-763)
+
+When all repairs were in one version, five independent reviewers tried to break it, each in another part, and ran the programs with cases of their own. They held 63 further cases for well handled and reported 50 findings, 8 of them high. A few name the same fault.
+All are repaired but the ones in the table above. A further reading for words that sound unsure without a reason ([D-390](../../docs/decisions.md#d-390)) gave 22 changes.
+
+| Part | Findings | The most important ones, and what happens now |
+|---|---|---|
+| Closed games, the graphics card, the memory | 10, 3 high | On TGOS a full memory almost always ends with a line of the kernel that the first version ignored ("Memory cgroup out of memory"): in 35 of the 37 [recorded shortages](../fixes/memory-shortage/README.md) in which the memory ran out. Now it is read. A game of Epic's launcher that was closed for lack of memory is told too. A guess ("that was a normal end") is worded as one. A small tool that ends with an error each time brings one notice a day, not ten |
+| Crashes and the notices | 11, 1 high | "The PC got too hot" and "just play on" could come at one login; the second is left out then. "Just this once" is no longer said after several crashes: they are counted. A notice about an update that waited behind a game until the PC was switched off comes at the next start |
+| Updates | 7, 1 high | For a skipped version that is older than the running one, the page told how to install it. A rule for signatures with a misspelled word ended all updates, and TGOS said that all is well: now `skopeo` is asked |
+| The commands and the dashboard | 7, 1 high | After `ujust tgos-restore-parameters` the button for Protected Gaming Mode refused and sent the reader back to that command. A full disk was told as a missing internet connection by two installers |
+| Read as a newcomer | 15, 2 high | "You can fix that yourself, step by step" came without a step. A PC that froze and restarted itself got no notice. Commands with `sudo` were given to accounts that may not use it |
+
+Each repair has a test that fails without it, but for sentences that only `tests/test_player_texts.py` reads. After these repairs the pictures and the runs in a VM below show some older words.
 
 ## On the image's own desktop (E-762)
 

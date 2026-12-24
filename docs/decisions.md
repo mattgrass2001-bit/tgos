@@ -7858,7 +7858,7 @@ does (2026-12-22)**
 **What a player is told after a crash, and who may read what (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-520). UNIT (`tests/test_crash_notice.py`, `tests/test_crash_report.py`), VIRTUAL.
-- **Changed by** [D-386](#d-386) and [D-389](#d-389): the notice waits for a program that fills the screen and counts as told only when it was seen. A PC that went off from heat or a hardware error gets a notice too, although it left no dump (item 2), and that one goes before a newer crash. A report whose time is ahead of the clock is told.
+- **Changed by** [D-386](#d-386) and [D-389](#d-389): the notice waits for a program that fills the screen and counts as told only when it was seen. A PC that went off from heat, a hardware error or a freeze that it noticed itself gets a notice too, although it left no dump (item 2), and that one goes before a newer crash. A report whose time is ahead of the clock is told.
 - **Context:** the end of a kernel log can hold names of programs and people, folder names, network addresses and serial numbers, and a program can write lines into it that look like the kernel's.
 - **Decision:**
   1. **One notice for each crash and user.** The user unit `tgos-crash-notice.service` reads the saved reports after the login, also days later, and shows the newest crash that this user has not been told about, up to seven days old. It stays until it is closed,
@@ -8128,6 +8128,7 @@ does (2026-12-22)**
   2. **A guess is called one once,** with "most likely" or "can be why". The section "How sure this is" is gone, and so are the number of passed checks and what a publisher asks for on Windows, except where this PC lacks it.
   3. **New reasons:** the PC's memory was full and the system closed the game, or another program just before; the drive with the game is gone; the PC had just woken up. How each is recognised and how sure it is stands in [the record](../evidence/why-game-quit/README.md#what-a-report-looks-like-now).
   4. **A crash in the first two minutes gets a notice also for a game without an anti-cheat.** So do an error in the first minute, and, at any time, a full memory that closed the game, a drive that is gone, a wake-up just before, a program that could not be started, and a stop of the graphics card that no notice has told yet.
+     A game without an anti-cheat that crashes or ends with an error gets one such notice a day: some do so whenever they are closed.
   5. **The message about the graphics card waits for the driver's last word:** ten seconds as before if the driver has written how the stop ended, and up to 70 if it has not. A game that ends meanwhile is told as closed, with the card as the reason, in one notice.
      One start of a game gets at most two such messages, the second only if the card had come back at first and is lost later. The game is named only if it was its picture that stopped; another program's own error is no reason for the game's end.
   6. **At the login a stop of the last seven days is told,** not only of the last day, once, and not when the notice about a crash of the whole PC tells the same event.
@@ -8135,8 +8136,8 @@ does (2026-12-22)**
 - **Rejected alternatives and why:**
   1. A notice for each crash of a game, whenever it comes. Some games crash whenever they are closed, and nobody can tell the two apart from outside. A later crash is saved for the page Problems.
   2. "Restart the PC" after ten seconds, corrected by a second notice. Whoever follows the first one loses a game that would have gone on.
-  3. To count the kernel's lines about a group of programs with a limit of its own ("Memory cgroup out of memory") as a full memory. They say nothing about the PC's memory.
-  4. The words of `systemd-oomd`. Its line was never seen on a PC of ours, so such an end still looks like Steam's Stop button ([KI-426](known-issues.md)).
+  3. To count every line of the kernel about a group of programs at a limit ("Memory cgroup out of memory") as a full memory. A service or a container can have a limit of its own with memory to spare. Only an app of the person's counts, because TGOS itself limits the one that fills the memory ([D-280](#d-280)). The first version counted none, and so missed what a full memory looks like on TGOS.
+  4. The words of `systemd-oomd`. Its line was never seen on a PC of ours. `tgos why` names both possibilities for such an end: a Stop button, or the system because the memory was full ([KI-426](known-issues.md)).
 - **Consequences:** the message about a card whose driver stays silent comes up to a minute later than before. The new sentences and the new reasons have run in the unit tests only **[UNTESTED]**.
 - **Evidence:** E-760, [record](../evidence/error-messages/README.md), [examples of every report](../evidence/why-game-quit/examples.md), `tests/test_why_game.py`, `tests/test_graphics.py`.
 
@@ -8149,7 +8150,8 @@ does (2026-12-22)**
   and at a login the desktop is often not ready yet.
 - **Decision:**
   1. **An ordinary notice waits.** The desktop says itself whether it holds notices back (`Inhibited` of `org.freedesktop.Notifications`). TGOS looks every two seconds, for six hours at most, and shows the notice after two free looks in a row. After six hours it goes into the desktop's list and is not noted as told.
-  2. **It counts as told when it was on the screen.** Until then the next login tries again. After the wait TGOS asks once more whether the news is still true, for example whether the game runs again.
+  2. **It counts as told when it was on the screen.** Until then the next login tries again. After the wait TGOS asks once more whether the news is still true, for example whether the game runs again or the check has a result by now.
+     A notice about an update that waited until the PC was switched off comes at the next start, if that one runs the same version and has no news of its own.
   3. **Urgent ones do not wait:** the graphics card that stops during a game, the failing disk, two equal disks, a keyboard that came while the PC was locked. That is as before.
   4. **How long:** a notice at the login or about an update stays for a minute, and one about a crash until it is closed.
   5. **One helper for the programs without a window,** `tgos-show-notice`: it waits in the same way (one look every five seconds), tries seven times, ten seconds apart, and says with its exit code whether the desktop took the notice.
@@ -8177,7 +8179,7 @@ does (2026-12-22)**
   3. The page Updates and `ujust tgos-updates status` give the same reason and step.
   4. **The month warning waits.** `uupd` asks bootc for the running version's date. TGOS's program between the two leaves the date out while nothing is loaded and the version is less than 90 days old. After that the warning comes.
   5. **A loaded update is told once,** by `uupd` itself ("System Update Ready"), since a PC that only sleeps never starts it.
-  6. **A failed start-up check of the running version is told,** and so is a change of the person's own that did not start. Where a version was skipped, the text says how to take it all the same.
+  6. **A failed start-up check of the running version is told,** and so is a change of the person's own that did not start. Where a version was skipped, the text says how to take it all the same; not for a version that is older than the running one, which [D-304](#d-304) refuses.
 - **Rejected alternatives and why:**
   1. To silence the month warning for good. A PC whose updates are held back without an error would never hear of it ([KI-427](known-issues.md)).
   2. A notice for each day that failed. Most repair themselves the next day.
@@ -8192,7 +8194,8 @@ does (2026-12-22)**
 
 - **Status:** accepted, for version 0.9 (E-760). UNIT. It adds to [D-012](#d-012) and [INV-16](security-invariants.md#inv-16).
 - **Context:** `/etc/containers/policy.json` says whose images the PC accepts. When a power cut or a slip in an editor left it unreadable, `tgos-update-rule` stopped with an error at every start. Then no update could be checked, so none came, and nothing told the person. A missing file was already written anew from the image.
-- **Decision:** a file that is no JSON, has the wrong shape or no default is handled like a missing one: TGOS writes the image's copy with its rule. The damaged file is kept beside it as `policy.json.damaged`, for root only.
+- **Decision:** a file that is no JSON, has the wrong shape or no default is handled like a missing one: TGOS writes the image's copy with its rule. The same holds for a file that is JSON and that the container tools refuse all the same, a word that is misspelled for example: `skopeo` is asked, and only its own words "invalid policy in" count.
+  The damaged file is kept beside it as `policy.json.damaged`, for root only. An earlier one stays, and the new one gets the date in its name.
 - **Why the invariant holds:**
   1. The damaged file accepted nothing: the container tools refuse to work with it.
   2. The replacement is the file of a fresh installation. Its default is to reject, and TGOS's images are accepted only with this version's keys.
@@ -8213,9 +8216,10 @@ does (2026-12-22)**
 - **Context:** a PC that overheats or whose processor reports an error goes off without a crash report. TGOS could only list "This PC stopped without being shut down". On AMD's Ryzen the chipset keeps the reason of the last reset, and the kernel writes it into its log at the next start ("x86/amd: Previous system reset reason").
 - **Decision:**
   1. After a start that ended without a shutdown, `tgos-crash-report` reads that one line from the journal. Six of the kernel's texts have a clear meaning: heat (two), a hardware error (two), a system that stood still, and a power button held for four seconds.
-  2. **Heat and a hardware error get a notice,** "This PC switched itself off because it got too hot" and "This PC stopped because of a hardware error", with what to do. They go before a crash that is newer. The other two only stand in the report.
+  2. **Heat and a hardware error get a notice,** "This PC switched itself off because it got too hot" and "This PC stopped because of a hardware error", with what to do. They go before a crash that is newer, and the notice about the graphics card stays silent beside them: "just play on" is wrong then.
+     So does a system that stood still, "This PC froze and restarted itself", and a crash whose log the BIOS does not hand over: in both the PC knows that nobody switched it off. A held power button stands only in the report.
   3. If Windows ran in between, the reason can be from there, and the report says so.
-  4. Without such a line the report says what is known: until when the PC ran, and that a freeze, a power cut, an empty battery or the power button is most likely. It names the three keys of [D-290](#d-290) for the next time.
+  4. Without such a line the report says what is known: until when the PC ran, and that it most likely froze, didn't wake up from sleep, lost its power or was turned off with the power button. It names the three keys of [D-290](#d-290) for the next time.
 - **Rejected alternatives and why:**
   1. To read the chipset's register directly. It needs `/dev/mem`, which Protected Gaming Mode closes.
   2. To read the kernel's log from the device `/dev/kmsg`. It needs a capability that the program does not have; the journal holds the same line.
@@ -8576,7 +8580,7 @@ does (2026-12-22)**
 **TGOS tells the player that the graphics card stopped answering (2026-12-23)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-580, E-582). UNIT, and VIRTUAL with the driver's lines written by hand ([record](../evidence/fixes/graphics-hangs/README.md)). No card that hangs has been seen by it **[UNTESTED]**.
-- **Changed by** [D-385](#d-385): the message waits up to 70 seconds for the driver's last word (item 1), a stop of the last seven days is told at the login (item 3), and the advice begins with ray tracing and frame generation (item 4).
+- **Changed by** [D-385](#d-385): the message waits up to 70 seconds for the driver's last word (item 1), a stop of the last seven days is told at the login (item 3), and the advice begins with ray tracing and frame generation (item 4). The message no longer says that the cause is not known: it names what was seen and what to do ([D-390](#d-390)).
 - **Context:** `tgos why` did not know of such a stop. A game that lost the card was "a crash" or "TGOS does not know". KWin's own message is hidden while a game fills the screen, does not name the game, and does not come at all on NVIDIA; on Intel it comes only for a card that the driver has given up, and says "was reset" there too. Whoever had to switch the PC off was never told anything.
 - **Decision:** `src/tgos/graphics.py` knows the lines with which amdgpu, i915, xe and NVIDIA's driver say that the card stopped, that it came back, or that it did not.
   1. **During the game:** `tgos-game-watch.service` listens to the kernel's log while a game from Steam or Epic's launcher runs. Ten seconds after such a line, if the game has not ended, one message appears over the game: what happened, and to close the game with Alt and F4, or to restart the PC. It leaves the screen after a minute and stays in the desktop's list of notices.
