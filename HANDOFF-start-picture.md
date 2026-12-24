@@ -22,7 +22,13 @@ is not touched by any of this. Delete this file before the merge.
 4. **The lab case cannot see the picture.** The lab's PC has `console=ttyS0` on the kernel's line, and Plymouth then shows text. Take both `console=` words away first, as `a_forgotten_login_password` does. Then: a test of its
    own for the sign-in page (any picture that is not the shield counts as it today), the check after the right password can never fail, Caps Lock and the empty field after a wrong password are not checked, 0 passes as processor time,
    and the pictures kept have to be the ones that were judged. A planted fault for each in `tests/test_edge_cases_lab.py`.
-5. A keyboard layout without a drawn name shows only its short name and no sign.
+   Three more points of the edge-case search belong to 3 and 4. We have not tried them again yet:
+   - Change only the `Theme` line of `plymouthd.defaults`, never the whole file: with a shorter one `plymouthd` dies on every PC without a serial console, and the lab's VM looks healthy. The build has to stop unless
+     `Theme=tgos`, `ShowDelay`, `DeviceTimeout` and `UseSimpledrmNoLuks` are in the image and in the finished initramfs.
+   - Never write `UseSimpledrm=1`: dracut then leaves every graphics driver out. The read-back should also ask for `amdgpu`, `i915`, `xe` and `nouveau`, or what the NVIDIA base has.
+   - In 0.1.10 too: when `plymouthd` crashes while the passphrase is asked for, nobody asks again and the start waits for ever. A drop-in for `plymouth-start.service` in the initramfs with
+     `OnFailure=systemd-ask-password-console.path` should bring the question as text. Take it with this change if it works in the small VM.
+5. Words with letters that Adwaita Sans lacks (Japanese, for example) in a disk's name: see what stands there. A keyboard layout without a drawn name shows only its short name and no sign.
 6. **Records:** D-525 and E-1050 say more than was seen in some places: Bazzite's logo and the PC maker's logo (not Fedora's) stand there today; INV-17, `image/README.md`, `docs/architecture.md`, `docs/overview.md` and the header of
    `build-initramfs.sh` name `tgos-pin` as the only addition; the bar of an update is in the line's place at 1080 lines only; 1.53 and 1.43 MB are unpacked sizes; the times without a log (3.4, 1.7, 1.1 s) go out, and the speed
    has to be measured again with the clear points, both pictures at once on a quiet machine; the example question is made up; the wrong password was read, not seen; a visible answer to `plymouth ask-question` cannot be
