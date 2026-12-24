@@ -98,7 +98,7 @@ put("etc/xdg/kdeglobals", "KDE", {"LookAndFeelPackage": "org.tgos.dark.desktop",
 # letters and pointer stand here and not in the looks' defaults: Plasma deletes a person's own choice of all that a look names at each change between light and dark (UI-01)
 put("etc/xdg/kdeglobals", "General", {"font": sans.format(10, 400), "menuFont": sans.format(10, 400), "toolBarFont": sans.format(10, 400), "smallestReadableFont": sans.format(9, 400),
                                       "fixed": "Fira Code,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"})
-put("etc/xdg/kdeglobals", "WM", {"activeFont": sans.format(11, 600)})
+put("etc/xdg/kdeglobals", "WM", {"activeFont": sans.format(10, 600)})
 put("etc/xdg/kcminputrc", "Mouse", {"cursorTheme": "breeze_cursors"})
 put("etc/xdg/kdeglobals", "Desktop Entry", {"DefaultProfile": "TGOS.profile"})
 dark = "/usr/share/wallpapers/TGOS/contents/images_dark/3840x2160.jxl"
