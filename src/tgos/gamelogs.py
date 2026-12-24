@@ -45,7 +45,7 @@ STAMP = r"\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\] "
 STEAM_ADD = re.compile(STAMP + r"AppID (\d{1,20}) adding PID (\d{1,10}) as a tracked process\b[ ,:]*(\S.*)?")          # the last part is the command
 A_COMMAND = re.compile(r"(?i)(?:\w+ ?[:=] ?)?[\"']|.*(?:/|SteamLaunch)")       # ... if it looks like one: Steam can add other words to its line about each further process
 STEAMS_OWN = re.compile(r"(?<![^\s\"'/])(?:reaper|steam-launch-wrapper)(?=[\s\"']|$)")       # Steam's own programs, with which the command of a start begins
-OPENS = re.compile(r"(?i)\b(?:lutris|heroic|bottles|faugus|battle\.net|minigalaxy|gamehub|itch)")     # launchers that a shortcut in Steam can only wake: then it is over at once, and nothing is wrong
+OPENS = re.compile(r"(?i)\b(?:lutris|heroic|bottles|faugus|battle\.net|minigalaxy|gamehub|itch)(?=[^\s\"'/:]*(?:[\s\"':]|$))")     # launchers that a shortcut in Steam can only wake: then it is over at once, and nothing is wrong. Not a folder of that name: a game can lie in it
 STEAM_GONE = re.compile(STAMP + r"AppID (\d{1,20}) no longer tracking PID (\d{1,10})\b(?:, exit code (-?\d{1,10})\s*$)?")          # without a number that is one and nothing more, the code is not known
 STEAM_OUTSIDE = re.compile(STAMP + r"AppID (\d{1,20}) PID (\d{1,10}) was launched outside Steam\b")
 STEAM_END = re.compile(STAMP + r"Remove (-?\d{1,20}) from running list")
@@ -170,13 +170,16 @@ def command_in(m: re.Match) -> str:
     return m[4] if m[4] and A_COMMAND.match(m[4]) else ""
 
 
+SETTINGS = re.compile(r"""(?<!\S)["']?\w+=(?:"[^"]*"|'[^']*'|[^\s"']+)*|(?<=\benv) +-u +\S+""")      # before a command: NAME=value, also with spaces between quotation marks, and env -u NAME
+
+
 def wrapped(command: str) -> bool:
     """Does another program stand before Steam's own in the command of a start? Then a player put it there, in the game's launch options. Settings such as DXVK_HUD=1 are none. The command itself is not kept."""
     m = STEAMS_OWN.search(command)
-    before = command[:m.start()].split() if m else []
+    before = SETTINGS.sub(" ", command[:m.start()]).split() if m else []
     if before and not command[m.start() - 1].isspace():
         before.pop()                                             # the folder of Steam's own program
-    return any(not re.fullmatch(r"(?:\S*/)?(?:sh|bash|env|exec)|-c|\w+=.*", w.strip("\"'")) for w in before)
+    return any(not re.fullmatch(r"(?:\S*/)?(?:sh|bash|env|exec)|-c", w.strip("\"'")) for w in before)
 
 
 class SteamLog:

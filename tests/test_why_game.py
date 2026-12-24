@@ -2770,7 +2770,7 @@ def test_waking_the_pc_does_not_let_a_windows_game_in(pc, kernel_log):
 def test_the_advice_fits_a_game_that_was_added_by_hand_and_one_made_for_linux(pc):
     pc.ran("3000000001", lasted=14, code=139)
     _f, w, text = explained(pc)
-    assert w.title.startswith("A game that you added to Steam closed") and "Verify integrity" not in text and "in Steam," not in w.summary and "open it without Steam and watch for a message" in w.summary
+    assert w.title.startswith("A game that you added to Steam closed") and "Verify integrity" not in text and "in Steam," not in w.summary and "install the game again" in w.summary and "without Steam" not in text      # nothing opens a Windows program there
     pc.ran("3000000001", start=T0 + 100, lasted=1, code=127)
     _f, w, text = explained(pc)
     assert w.title == "A game that you added to Steam couldn't start" and "Properties > Shortcut" in text and "Verify integrity" not in text
@@ -3325,8 +3325,9 @@ def crash(at, comm="zed", sig=11, pid=5000, code=1, stack=""):
             "__REALTIME_TIMESTAMP": str(int((at + 1) * 1e6)), "MESSAGE": "Stack trace of thread 1:\n" + stack}
 
 
-def recorded(*rows):
-    return lambda argv, **_k: types.SimpleNamespace(returncode=0, stdout="" if "_TRANSPORT=kernel" in argv else "".join(json.dumps(r) + "\n" for r in rows), stderr="")
+def recorded(*rows, kernel=()):
+    lines = journal(kernel=kernel)
+    return lambda argv, **_k: lines(argv) if "_TRANSPORT=kernel" in argv else types.SimpleNamespace(returncode=0, stdout="".join(json.dumps(r) + "\n" for r in rows), stderr="")
 
 
 @pytest.mark.parametrize("lasted,code,row,cause,notify,says", [
@@ -3662,7 +3663,8 @@ START = f"{REAPER} SteamLaunch AppId=5 -- /home/a/.local/share/Steam/steamapps/c
 
 @pytest.mark.parametrize("before,is_one", [
     ("", False), ('"', False), ("/bin/sh -c ", False), ("DXVK_HUD=1 PROTON_LOG=1 ", False), ("env DXVK_HUD=1 ", False), ("/home/a/.local/share/Steam/ubuntu12_32/steam-launch-wrapper -- ", False),
-    ("gamemoderrun ", True), ("/bin/sh -c gamemoderrun ", True), ("MANGOHUD=1 gamescope -W 2560 -- ", True), ("~/bin/my-tool ", True), ("/bin/sh -c mangohud /home/a/.local/share/Steam/ubuntu12_32/steam-launch-wrapper -- ", True)])
+    ("gamemoderrun ", True), ("/bin/sh -c gamemoderrun ", True), ("MANGOHUD=1 gamescope -W 2560 -- ", True), ("~/bin/my-tool ", True), ("/bin/sh -c mangohud /home/a/.local/share/Steam/ubuntu12_32/steam-launch-wrapper -- ", True),
+    ('DXVK_CONFIG="dxgi.maxFrameRate = 60" ', False), ("WINEDLLOVERRIDES='a=n;b = n' PROTON_LOG=1 ", False), ("env -u LD_PRELOAD ", False), ("env -u LD_PRELOAD A=1 mangohud ", True), ('A="b c" mangohud ', True)])
 def test_whether_a_player_put_a_program_around_the_game(before, is_one):
     assert L.wrapped(before + START) is is_one
 
@@ -3672,7 +3674,7 @@ def test_a_command_without_steams_own_program_says_nothing_about_launch_options(
 
 
 @pytest.mark.parametrize("before,code,lasted,title,first", [
-    ("gamemoderrun ", 127, 0, '"Zed" couldn\'t start', "A program in its launch options most likely isn't there, or its name has a typo. Take them out"),
+    ("gamemoderrun ", 127, 0, '"Zed" couldn\'t start', "A program in its launch options isn't there, or a file that the game needs is missing. Take them out"),
     ("gamescope --no-such -- ", 1, 1, '"Zed" closed after 1 second with an error (code 1)', "Its launch options can be why. Take them out"),
     ("gamescope -- ", 1, 60, '"Zed" closed after 60 seconds with an error (code 1)', "Start it again."),
     ("", 127, 0, '"Zed" couldn\'t start', "A file that it needs is most likely missing"),
@@ -3684,6 +3686,15 @@ def test_a_wrong_launch_option_is_named(pc, before, code, lasted, title, first):
     f, w, text = explained(pc)
     assert w.title == title.replace("after 1 second", W.length(f).strip() if lasted == 1 else "after 1 second") and w.summary.startswith(first)
     assert "gamemoderrun" not in text and "--no-such" not in text and ("General" in w.summary) == bool(before and lasted < 60)
+    assert code != 127 or "check the game's files" in text
+
+
+@pytest.mark.parametrize("code,comm", [(127, ""), (1, ""), (1, "gamescope-wl")])
+def test_where_a_program_that_was_added_by_hand_has_its_launch_options(pc, code, comm):
+    lines = steam_lines("3999999999", T0, 1, code)
+    pc.log.write_text("\n".join([lines[0].partition(" as a tracked process")[0] + f' as a tracked process "gamescope -- {START}"', *lines[1:]]) + "\n")
+    _f, w, text = explained(pc, recorded(crash(T0 + 1, comm=comm)) if comm else None)
+    assert "Properties > Shortcut" in w.summary and "Properties > General" not in text
 
 
 def shortcuts_of(pc, *games):
@@ -3698,7 +3709,11 @@ def test_a_program_that_was_added_by_hand_has_its_name(pc, monkeypatch, capsys):
         pc.ran(app, lasted=20, code=1)
         f, w, text = explained(pc)
         assert w.title == '"Metroid Prime (Dolphin)" closed after 20 seconds with an error (code 1)'
-        assert "open it without Steam and watch for a message" in w.summary and "install the game again" not in text and "Installed Files" not in text
+        assert "install the game again" in w.summary and "without Steam" not in text and "Installed Files" not in text
+        lines = steam_lines(app, T0, 20, 1)                                           # one made for Linux
+        pc.log.write_text("\n".join([lines[0].partition(" as a tracked process")[0] + ' as a tracked process "/usr/bin/dolphin-emu"', *lines[1:]]) + "\n")
+        text = " ".join(explained(pc)[1].summary.split())
+        assert "open it without Steam and watch for a message" in text and "install the game again" not in text
     assert why(monkeypatch, capsys, "--home", str(pc.home), "metroid")[0] == 0
     pc.ran("3999999999", lasted=20, code=1)
     assert explained(pc)[1].title == "A game that you added to Steam closed after 20 seconds with an error (code 1)"
@@ -3726,7 +3741,9 @@ def test_a_damaged_list_of_shortcuts_only_leaves_the_name_out(pc):
     assert L.shortcut(pc.home, str(0x9ABCDEF0)) == ""
 
 
-@pytest.mark.parametrize("command,code,lasted,saved", [("flatpak run net.lutris.Lutris lutris:rungameid/3", 0, 2, False), ("/usr/bin/heroic", 0, 2, False), ("/usr/bin/heroic", 1, 2, True), ("/usr/bin/dolphin-emu", 0, 2, True), ("/usr/bin/heroic", 0, 500, False)])
+@pytest.mark.parametrize("command,code,lasted,saved", [("flatpak run net.lutris.Lutris lutris:rungameid/3", 0, 2, False), ("/usr/bin/heroic", 0, 2, False), ("/usr/bin/heroic", 1, 2, True), ("/usr/bin/dolphin-emu", 0, 2, True), ("/usr/bin/heroic", 0, 500, False),
+    ("/x/proton waitforexitandrun /home/a/Games/Heroic/Zed/zed.exe", 0, 9, True), ("/home/a/.config/itch/apps/celeste/Celeste", 0, 3, True), ("/home/a/.var/app/com.usebottles.bottles/data/bottles/b/zed.exe", 0, 9, True),
+    ("'/opt/Heroic/heroic' --no-gui heroic://launch/1", 0, 2, False), ("/home/a/Heroic-2.18.AppImage", 0, 2, False)])
 def test_a_shortcut_that_only_wakes_another_launcher_is_no_problem(pc, command, code, lasted, saved):
     lines = steam_lines("3999999999", T0, lasted, code)
     pc.log.write_text("\n".join([lines[0].partition(" as a tracked process")[0] + f' as a tracked process "{command}"', *lines[1:]]) + "\n")
@@ -3743,6 +3760,33 @@ def test_a_full_graphics_card(pc, kernel_log, line, before, code, signal, cause)
     assert w.cause == cause
     if cause == "vram":
         assert w.title.endswith(": the graphics card's memory was full") and W.LIKELY in w.summary and "stopped responding" not in text and len(w.title) <= W.LONGEST_TITLE
+
+
+@pytest.mark.parametrize("signal,lasted,stack,cause,told", [(6, 2400, "", "vram", 1), (11, 240, "", "vram", 1), (11, 100, "", "vram", 1), (0, 100, "", "vram", 1), (0, 2400, "", "vram", 0),
+                                                            (11, 100, "#1  0x00007f __run_exit_handlers (libc.so.6 + 0x1)\n", "crash", 0)])
+def test_a_crash_with_a_full_graphics_card_is_told_however_long_the_game_ran(pc, kernel_log, signal, lasted, stack, cause, told):
+    pc.game("5", "Zed")
+    pc.ran("5", start=time.time() - lasted - 5, lasted=lasted, code=1)
+    end, shown = W.sessions(pc.home)[-1].end, []
+    line = (end - 0.5, "amdgpu 0000:03:00.0: [drm] *ERROR* Not enough memory for command submission!")
+    run = recorded(*([crash(end - 0.3, sig=signal, code=-signal, stack=stack)] if signal else []), kernel=[line])
+    for _ in range(2):                                                                # once a day, as any crash
+        assert W.check(W.instance(W.sessions(pc.home)[-1]), pc.home, ENTRIES, shown.append, run, lambda _: None) == 0
+    assert W.look_into(W.sessions(pc.home)[-1], pc.home, ENTRIES, run)[1].cause == cause and len(shown) == told
+    pc.ran("5", start=time.time() - lasted - 3, lasted=lasted, code=1)
+    assert W.check(W.instance(W.sessions(pc.home)[-1]), pc.home, ENTRIES, shown.append, run, lambda _: None) == 0 and len(shown) == told
+
+
+@pytest.mark.parametrize("ended,line,gone,cause", [(25, -0.2, "crash", "vram"), (115, -0.2, "crash", "vram"), (25, 12, "crash", "crash"), (25, -12, "crash", "crash"), (25, -0.2, "code", "vram"), (25, 12, "code", "error")])
+def test_the_graphics_card_was_full_when_the_game_itself_was_gone(pc, kernel_log, ended, line, gone, cause):
+    """A window about the crash can stay open, and the start ends only with that."""
+    pc.game("5", "Zed")
+    lines = steam_lines("5", T0, 600 + ended, 139 if gone == "crash" else 1)
+    if gone == "code":
+        lines = [*lines[:2], lines[3].replace(stamp(T0 + 600 + ended), stamp(T0 + 600)), lines[2], lines[4]]
+    pc.log.write_text("\n".join(lines) + "\n")
+    text = "amdgpu 0000:03:00.0: [drm] *ERROR* Not enough memory for command submission!"
+    assert explained(pc, recorded(*([crash(T0 + 600)] if gone == "crash" else []), kernel=[(T0 + 600 + line, text)]))[1].cause == cause
 
 
 class Units:

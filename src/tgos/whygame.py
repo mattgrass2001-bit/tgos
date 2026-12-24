@@ -433,12 +433,16 @@ def by_hand(s: Session) -> bool:
     return s.launcher == "steam" and len(s.app) > 9
 
 
+def options(s: Session) -> str:
+    """Where Steam has a game's launch options."""
+    return f"in Steam, open the game's Properties > {'Shortcut' if by_hand(s) else 'General'}"
+
+
 def files(s: Session) -> str:
-    return "open it without Steam and watch for a message" if by_hand(s) else "check the game's files in Steam" if s.launcher == "steam" else "install the game again"
+    return "open it without Steam and watch for a message" if by_hand(s) and not s.proton else "install the game again" if by_hand(s) else "check the game's files in Steam" if s.launcher == "steam" else "install the game again"
 
 
 MODS_TOO = "If you use mods, switch them off first: they're often the reason, and installing the game again can remove them."
-OPTIONS = "Take them out and start it again: in Steam, open the game's Properties > General."
 MODS = "If you use mods, switch them off first: they're often the reason, and this check can remove them."
 
 
@@ -561,10 +565,10 @@ def explain(f: Facts) -> Why:
         else_ = apart()
         return _memory(f, True, soon, else_, _fixes(f) if else_ else [])
 
-    if f.card_full and (f.signal or failed) and not no_start and not shut:
+    if f.card_full and (f.signal or failed) and not f.leaving and not no_start and not shut:
         return Why("vram", "likely", titled(f, *(f" {'crashed' if crashed else 'closed'}{x}: the graphics card's memory was full" for x in (when, ""))),
                    f"{before_that(f, f.card_full)}, the graphics card had no memory left for its work. {LIKELY} Before you play again, close programs that draw a lot, web browsers first. If it happens again, turn down the texture "
-                   "quality in the game's settings.", [f"The graphics driver ran out of the card's memory (VRAM) at {clock(f.card_full)}.", *_recorded(f)], [], True, soon)
+                   "quality in the game's settings.", [f"The graphics driver ran out of the card's memory (VRAM) at {clock(f.card_full)}.", *_recorded(f)], [], True, soon or bool(f.signal))
 
     if crashed:
         else_ = apart()
@@ -573,7 +577,7 @@ def explain(f: Facts) -> Why:
                        f"If it keeps happening, {files(s)}.", _recorded(f), [*_runtime(f), *again(s)], True, False)
         if f.around_it and not shut:
             proton = f.around_it == "wineserver"
-            how = ("try it without that: in Steam, open the game's Properties > General and look at its launch options." if not proton else
+            how = (f"try it without that: {options(s)} and look at its launch options." if not proton else
                    "try another Proton version: in Steam, open the game's Properties > Compatibility." if s.launcher == "steam" else "look for an update of Epic's launcher.")
             return Why("crash", "recorded", titled(f, f" closed{when}: \"{f.around_it}\" crashed", f" closed: a {'part of Proton' if proton else 'program around it'} crashed"),
                        told(f"\"{f.around_it}\", {'a part of Proton' if proton else 'which runs around the game'}, crashed and took the game with it. {whyprogram.CLOSING} If not, start it again. If it keeps happening, {how}", else_),
@@ -587,7 +591,8 @@ def explain(f: Facts) -> Why:
     if no_start:
         else_ = apart()
         if s.wrapped:
-            return Why("error", "likely", titled(f, NOT_STARTED), told("A program in its launch options most likely isn't there, or its name has a typo.", OPTIONS, else_, *use[:1]), [], use or (_fixes(f) if else_ else []), True, True)
+            return Why("error", "likely", titled(f, NOT_STARTED), told(f"A program in its launch options isn't there, or a file that the game needs is missing. Take them out and start it again: {options(s)}.", else_, *use[:1]), [],
+                       use or [*_not_there(s, bool(acs)), *again(s, "If it still doesn't start, "), *(_fixes(f) if else_ else [])], True, True)
         why = "A file that it needs is most likely missing or damaged" + (", or Proton isn't installed." if s.proton and s.launcher == "steam" else ".")
         return Why("error", "recorded", titled(f, NOT_STARTED), told(why, else_, use[0]) if shut else told(why, f"Start it again. If that doesn't help, {files(s)}.", else_), [],
                    use or [*_not_there(s, bool(acs)), *again(s), *(_fixes(f) if else_ else [])], True, True)
@@ -601,7 +606,7 @@ def explain(f: Facts) -> Why:
         # 128 and more: usually ended by a signal. Under Proton a number is only the lowest byte of the game's own, so nothing more is read into it. Below that some games end with one when they are closed.
         usual = (s.exit_code or 0) - 128 in gamelogs.SIGNALS
         if s.wrapped and f.timed and f.lasted <= AT_START and not usual and not loaded:
-            return Why("error", "likely", titled(f, f" closed{when} with an error ({f'code {s.exit_code}' if s.exit_code else f'signal {s.signal}'})"), told("Its launch options can be why.", OPTIONS, only), no_record,
+            return Why("error", "likely", titled(f, f" closed{when} with an error ({f'code {s.exit_code}' if s.exit_code else f'signal {s.signal}'})"), told(f"Its launch options can be why. Take them out and start it again: {options(s)}.", only), no_record,
                        [*_runtime(f), *again(s, "If it still closes, ")], True, True)
         return Why("error", "recorded", titled(f, f" closed{when} with an error ({f'code {s.exit_code}' if s.exit_code else f'signal {s.signal}'})"),
                    told("That code usually means a crash." if usual else "", "Easy Anti-Cheat had already let it start." if loaded else "", f"Start it again. If it keeps happening, {files(s)}.",
@@ -999,7 +1004,7 @@ def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=game
         f.around_it = f.program if gamelogs.AROUND_IT.match(crash.record.comm) else ""
         f.leaving = (s.lasted > AT_START or not f.timed) and gamelogs.was_leaving(gamelogs.stack(crash.record, run))
     f.graphics, f.graphics_other, f.graphics_read = stopped_card(s, f.shut or s.end, bool(f.signal), run)
-    f.memory, f.woke, f.card_full = just_before(s, f.shut or s.end, run)
+    f.memory, f.woke, f.card_full = just_before(s, f.shut or s.end, run, f.shut or crash.at or s.code_at)
     if f.memory and f.shut:
         f.memory.game = False                                # whatever was closed: the game itself came to its orderly end
     f.drive_gone = there.gone and s.end is not None and 0 <= time.time() - s.end <= JUST_NOW
@@ -1023,8 +1028,8 @@ def its_own(s: Session, pid: int, name: str, at: float, end: float) -> bool:
     return at >= end - FULL_UNLISTED and not graphics.beside_a_game(name) and not (s.launcher == "epic" and s.exit_code == 0)
 
 
-def just_before(s: Session, end: float | None, run=gamelogs.run_bounded) -> tuple[Full | None, float, float]:
-    """(the program that the kernel closed because the PC's memory was full, when the PC woke up, when the graphics card's own memory was full), each if that was shortly before this end of a game. By the kernel's own lines."""
+def just_before(s: Session, end: float | None, run=gamelogs.run_bounded, gone: float = 0.0) -> tuple[Full | None, float, float]:
+    """GONE: when the game itself was gone, if its start ended later: a window about the crash can stay open, and saving its memory takes a while. (the program that the kernel closed because the PC's memory was full, when the PC woke up, when the graphics card's own memory was full), each if that was shortly before this end of a game. By the kernel's own lines."""
     if s.clock_moved or end is None:
         return None, 0.0, 0.0
     full, woke, card, limited = None, 0.0, 0.0, set()
@@ -1033,7 +1038,7 @@ def just_before(s: Session, end: float | None, run=gamelogs.run_bounded) -> tupl
             continue
         if x.text.startswith(WOKE) and end - WOKE_BEFORE <= x.at <= end + 1:
             woke = x.at
-        if graphics.FULL.search(x.text) and end - CARD_FULL <= x.at <= end + 1:
+        if graphics.FULL.search(x.text) and (gone or end) - CARD_FULL <= x.at <= (gone or end) + 1:
             card = x.at
         if m := FULL_APP.match(x.text):
             limited.add(m[1])
@@ -1438,7 +1443,7 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
     lately = problems.user_dir(home).parent / "game-told"
     before = _lately(lately)
     # once a day: a small tool that always ends with an error, a game that crashes on the way out. Another error is news. One that keeps the game from starting is told each time, and the third short start in a row once.
-    often = f"{s.launcher}-{s.app}-{w.cause}-{s.exit_code}-{f.signal or s.signal}" if w.cause in ("error", "crash") and s.lasted > AT_START and f.tries != TRIES and not (anti_cheats(f) and s.lasted <= SOON) else ""
+    often = f"{s.launcher}-{s.app}-{w.cause}-{s.exit_code}-{f.signal or s.signal}" if w.cause in ("error", "crash", "vram") and s.lasted > AT_START and f.tries != TRIES and not (anti_cheats(f) and s.lasted <= SOON) else ""
     crashes = f"{s.launcher}-{s.app}-crash-" if often and w.cause == "crash" else ""          # ... and as for a program, the third day's notice about its crashes is the last one for a while
     was = [(at, what) for at, what in told_lately(lately, whyprogram.DAYS) if crashes and what.startswith(crashes)]
     over = any(what == f"{crashes}last" for _, what in was)
