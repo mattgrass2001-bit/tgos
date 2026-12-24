@@ -1,0 +1,46 @@
+kernel 7.3.9-ogc1.1.fc45.x86_64
+razerkbd True
+logitech-dd True
+HOST: device_add {"driver": "usb-kbd", "id": "keys1", "bus": "x.0", "port": "1"}
+HOST: send-key {"keys": [{"type": "qcode", "data": "t"}]}
+PASS the base's own program: screen open: a new keyboard has openrazer's driver | usbhid razerkbd, types
+New devices wait until the PC is unlocked
+HOST: device_del {"id": "keys1"}
+HOST: device_add {"driver": "usb-kbd", "id": "keys2", "bus": "x.0", "port": "2"}
+HOST: send-key {"keys": [{"type": "qcode", "data": "t"}]}
+PASS the base's own program: locked: a new keyboard has the plain driver | usbhid hid-generic, types
+PASS the base's own program: locked: how it ended | add exit 1
+Plugged in while the PC was locked, and can type: QEMU USB Keyboard
+The PC is unlocked: new devices work at once
+HOST: send-key {"keys": [{"type": "qcode", "data": "t"}]}
+PASS the base's own program: unlocked: the keyboard has openrazer's driver | usbhid razerkbd, types
+HOST: device_del {"id": "keys2"}
+HOST: device_add {"driver": "usb-kbd", "id": "keys3", "bus": "x.0", "port": "4"}
+HOST: send-key {"keys": [{"type": "qcode", "data": "t"}]}
+PASS the program as the image has it: screen open: a new keyboard has openrazer's driver | usbhid razerkbd, types
+New devices wait until the PC is unlocked
+HOST: device_del {"id": "keys3"}
+HOST: device_add {"driver": "usb-kbd", "id": "keys4", "bus": "x.0", "port": "5"}
+HOST: send-key {"keys": [{"type": "qcode", "data": "t"}]}
+PASS the program as the image has it: locked: a new keyboard has the plain driver | usbhid hid-generic, types
+PASS the program as the image has it: locked: how it ended | add exit 0
+Plugged in while the PC was locked, and can type: QEMU USB Keyboard
+The PC is unlocked: new devices work at once
+HOST: send-key {"keys": [{"type": "qcode", "data": "t"}]}
+PASS the program as the image has it: unlocked: the keyboard has openrazer's driver | usbhid razerkbd, types
+New devices wait until the PC is unlocked
+HOST: device_del {"id": "keys4"}
+HOST: device_add {"driver": "usb-kbd", "id": "keys5", "bus": "x.0", "port": "3"}
+PASS the rule for the wheel G923, as the base has it: locked: it | goes on without end
+it ran 12 times; usbhid hid-generic
+Plugged in while the PC was locked, and can type: QEMU USB Keyboard
+The PC is unlocked: new devices work at once
+New devices wait until the PC is unlocked
+HOST: device_del {"id": "keys5"}
+HOST: device_add {"driver": "usb-kbd", "id": "keys6", "bus": "x.0", "port": "6"}
+PASS the rule for the wheel G923, as the image has it: locked: it | ends
+it ran 2 times; usbhid hid-generic
+Plugged in while the PC was locked, and can type: QEMU USB Keyboard
+The PC is unlocked: new devices work at once
+checks failed: 0
+[  108.039035] reboot: Power down

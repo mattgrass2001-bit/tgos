@@ -1,0 +1,236 @@
+as expected: a line: Protected Gaming Mode, before the repair: EMERGENCY MODE
+as expected: a line: Protected Gaming Mode: starts
+as expected: a line: General Mode: starts, debugfs is there
+as expected: a line with nofail: Protected Gaming Mode, before the repair: starts
+as expected: a line with nofail: Protected Gaming Mode: starts
+as expected: a line with nofail: General Mode: starts, debugfs is there
+as expected: a line, and one for tracefs below it: Protected Gaming Mode, before the repair: EMERGENCY MODE
+as expected: a line, and one for tracefs below it: Protected Gaming Mode: starts
+as expected: a line, and one for tracefs below it: General Mode: starts, debugfs is there, tracefs below it
+as expected: a line that mounts when somebody looks: Protected Gaming Mode, before the repair: starts
+as expected: a line that mounts when somebody looks: Protected Gaming Mode: starts
+as expected: a line that mounts when somebody looks: General Mode: starts, debugfs is there
+as expected: a line for another folder: Protected Gaming Mode, before the repair: EMERGENCY MODE
+as expected: a line for another folder: Protected Gaming Mode: EMERGENCY MODE
+as expected: a line for another folder: General Mode: starts, debugfs is there
+as expected: no line: Protected Gaming Mode, before the repair: starts
+as expected: no line: Protected Gaming Mode: starts
+as expected: no line: General Mode: starts, debugfs is there
+
+=== as expected: a line: Protected Gaming Mode, before the repair: EMERGENCY MODE
+the guard: exit 0
+P+q6E616D65\[   14.671888] systemd[1]: Failed to initialize kmod context: Operation not supported
+[18t7[32766;32766H[6n8[!p]104\[?7h[1G[0J]3008;start=6d694d56f6054ebabb8ead66c230f912;user=root;hostname=localhost;machineid=0123456789abcdef0123456789abcdef;bootid=9fcd00f97b1e4b39b38b6146256213f3;pid=1;pidfdid=1;comm=systemd;type=boot\Neither libbpf.so.1 nor libbpf.so.0 are installed, cgroup BPF features disabled.
+sys-kernel-debug.mount: Mount process exited, code=exited, status=32/n/a
+sys-kernel-debug.mount: Failed with result 'exit-code'.
+local-fs.target: Job local-fs.target/start failed with result 'dependency'.
+EMERGENCY MODE
+[   18.901738] reboot: Power down
+
+=== as expected: a line: Protected Gaming Mode: starts
+the guard: exit 0
+P+q6E616D65\[   13.614970] systemd[1]: Failed to initialize kmod context: Operation not supported
+[18t7[32766;32766H[6n8[!p]104\[?7h[1G[0J]3008;start=246a24a961724112bfcdf412f0062894;user=root;hostname=localhost;machineid=0123456789abcdef0123456789abcdef;bootid=bb105d11f3a14d2a8c7bae994e09bb8a;pid=1;pidfdid=1;comm=systemd;type=boot\Neither libbpf.so.1 nor libbpf.so.0 are installed, cgroup BPF features disabled.
+somebody looks into the folder: yes
+mounted: nothing
+sys-kernel-debug.mount: inactive dead no success
+sys-kernel-debug-tracing.mount: inactive dead no success
+[   18.254823] reboot: Power down
+
+=== as expected: a line: General Mode: starts, debugfs is there
+Could not access KVM kernel module: No such file or directory
+qemu-system-x86_64: -accel kvm: failed to initialize kvm: No such file or directory
+qemu-system-x86_64: falling back to tcg
+c[?7l[2JSeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM...
+c[?7l[2J[    0.868022] virt/tdx: TDX not supported by the host platform
+P+q6E616D65\[   14.546037] systemd[1]: Failed to initialize kmod context: Operation not supported
+[18t7[32766;32766H[6n8[!p]104\[?7h[1G[0J]3008;start=e612603f9a694cc68e28248b05c2289b;user=root;hostname=localhost;machineid=0123456789abcdef0123456789abcdef;bootid=759156517bff421fb054c9f92cdb5abc;pid=1;pidfdid=1;comm=systemd;type=boot\Neither libbpf.so.1 nor libbpf.so.0 are installed, cgroup BPF features disabled.
+somebody looks into the folder: yes
+mounted: /sys/kernel/debug
+sys-kernel-debug.mount: active mounted yes success
+sys-kernel-debug-tracing.mount: inactive dead no success
+[   19.470963] reboot: Power down
+
+=== as expected: a line with nofail: Protected Gaming Mode, before the repair: starts
+the guard: exit 0
+P+q6E616D65\[   12.375857] systemd[1]: Failed to initialize kmod context: Operation not supported
+[18t7[32766;32766H[6n8[!p]104\[?7h[1G[0J]3008;start=1f9aeb15aefa4141a7b7aef1ec985193;user=root;hostname=localhost;machineid=0123456789abcdef0123456789abcdef;bootid=a9bd82e3cf7b4a1d8cbe296dd4520fa2;pid=1;pidfdid=1;comm=systemd;type=boot\Neither libbpf.so.1 nor libbpf.so.0 are installed, cgroup BPF features disabled.
+sys-kernel-debug.mount: Mount process exited, code=exited, status=32/n/a
+sys-kernel-debug.mount: Failed with result 'exit-code'.
+somebody looks into the folder: yes
+mounted: nothing
+sys-kernel-debug.mount: failed failed yes exit-code
+sys-kernel-debug-tracing.mount: inactive dead no success
+[   19.654559] reboot: Power down
+
+=== as expected: a line with nofail: Protected Gaming Mode: starts
+the guard: exit 0
+P+q6E616D65\[   11.399325] systemd[1]: Failed to initialize kmod context: Operation not supported
+[18t7[32766;32766H[6n8[!p]104\[?7h[1G[0J]3008;start=6251074a3cfd455d895193b756cb52e8;user=root;hostname=localhost;machineid=0123456789abcdef0123456789abcdef;bootid=ffc57d96499e4096bbbd981a04a5907e;pid=1;pidfdid=1;comm=systemd;type=boot\Neither libbpf.so.1 nor libbpf.so.0 are installed, cgroup BPF features disabled.
+somebody looks into the folder: yes
+mounted: nothing
+sys-kernel-debug.mount: inactive dead no success
+sys-kernel-debug-tracing.mount: inactive dead no success
+[   18.530318] reboot: Power down
+
+=== as expected: a line with nofail: General Mode: starts, debugfs is there
+Could not access KVM kernel module: No such file or directory
+qemu-system-x86_64: -accel kvm: failed to initialize kvm: No such file or directory
+qemu-system-x86_64: falling back to tcg
+c[?7l[2JSeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM...
+c[?7l[2J[    0.966011] virt/tdx: TDX not supported by the host platform
+P+q6E616D65\[    9.779343] systemd[1]: Failed to initialize kmod context: Operation not supported
+[18t7[32766;32766H[6n8[!p]104\[?7h[1G[0J]3008;start=d66613853e104836895027368e4ab663;user=root;hostname=localhost;machineid=0123456789abcdef0123456789abcdef;bootid=15d9464b112249969db7f241cd9c84dc;pid=1;pidfdid=1;comm=systemd;type=boot\Neither libbpf.so.1 nor libbpf.so.0 are installed, cgroup BPF features disabled.
+somebody looks into the folder: yes
+mounted: /sys/kernel/debug
+sys-kernel-debug.mount: active mounted yes success
+sys-kernel-debug-tracing.mount: inactive dead no success
+[   16.843053] reboot: Power down
+
+=== as expected: a line, and one for tracefs below it: Protected Gaming Mode, before the repair: EMERGENCY MODE
+the guard: exit 0
+P+q6E616D65\[   16.281849] systemd[1]: Failed to initialize kmod context: Operation not supported
+[18t7[32766;32766H[6n8[!p]104\[?7h[1G[0J]3008;start=95180c39ca5148b985872e0b13a44595;user=root;hostname=localhost;machineid=0123456789abcdef0123456789abcdef;bootid=31c22af2de7d4eaaad6a16a92b9d85a7;pid=1;pidfdid=1;comm=systemd;type=boot\Neither libbpf.so.1 nor libbpf.so.0 are installed, cgroup BPF features disabled.
+sys-kernel-debug.mount: Mount process exited, code=exited, status=32/n/a
+sys-kernel-debug.mount: Failed with result 'exit-code'.
+local-fs.target: Job local-fs.target/start failed with result 'dependency'.
+sys-kernel-debug-tracing.mount: Job sys-kernel-debug-tracing.mount/start failed with result 'dependency'.
+EMERGENCY MODE
+[   23.157457] reboot: Power down
+
+=== as expected: a line, and one for tracefs below it: Protected Gaming Mode: starts
+the guard: exit 0
+P+q6E616D65\[   16.331154] systemd[1]: Failed to initialize kmod context: Operation not supported
+[18t7[32766;32766H[6n8[!p]104\[?7h[1G[0J]3008;start=57ea5dc2a79b44bf9b3311d2a047e141;user=root;hostname=localhost;machineid=0123456789abcdef0123456789abcdef;bootid=54604307122a402698aeeb2ca749eb68;pid=1;pidfdid=1;comm=systemd;type=boot\Neither libbpf.so.1 nor libbpf.so.0 are installed, cgroup BPF features disabled.
+somebody looks into the folder: yes
+mounted: nothing
+sys-kernel-debug.mount: inactive dead no success
+sys-kernel-debug-tracing.mount: inactive dead no success
+[   23.765431] reboot: Power down
+
+=== as expected: a line, and one for tracefs below it: General Mode: starts, debugfs is there, tracefs below it
+Could not access KVM kernel module: No such file or directory
+qemu-system-x86_64: -accel kvm: failed to initialize kvm: No such file or directory
+qemu-system-x86_64: falling back to tcg
+c[?7l[2JSeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM...
+c[?7l[2J[    1.283822] virt/tdx: TDX not supported by the host platform
+P+q6E616D65\[   12.492517] systemd[1]: Failed to initialize kmod context: Operation not supported
+[18t7[32766;32766H[6n8[!p]104\[?7h[1G[0J]3008;start=4aced534d8854d2c9ce9ccd514f8cedc;user=root;hostname=localhost;machineid=0123456789abcdef0123456789abcdef;bootid=306d7173ed1d40349e92c27157f94742;pid=1;pidfdid=1;comm=systemd;type=boot\Neither libbpf.so.1 nor libbpf.so.0 are installed, cgroup BPF features disabled.
+sys-kernel-debug-tracing.mount: Directory /sys/kernel/debug/tracing to mount over is not empty, mounting anyway.
+somebody looks into the folder: yes
+mounted: /sys/kernel/debug /sys/kernel/debug/tracing /sys/kernel/debug/tracing
+sys-kernel-debug.mount: active mounted yes success
+sys-kernel-debug-tracing.mount: active mounted yes success
+[   20.900584] reboot: Power down
+
+=== as expected: a line that mounts when somebody looks: Protected Gaming Mode, before the repair: starts
+the guard: exit 0
+P+q6E616D65\[   16.874727] systemd[1]: Failed to initialize kmod context: Operation not supported
+[18t7[32766;32766H[6n8[!p]104\[?7h[1G[0J]3008;start=c06d86de645942e092ddce45a69951d9;user=root;hostname=localhost;machineid=0123456789abcdef0123456789abcdef;bootid=ec03850f57e1494286706ad672679272;pid=1;pidfdid=1;comm=systemd;type=boot\Neither libbpf.so.1 nor libbpf.so.0 are installed, cgroup BPF features disabled.
+sys-kernel-debug.mount: Mount process exited, code=exited, status=32/n/a
+sys-kernel-debug.mount: Failed with result 'exit-code'.
+sys-kernel-debug.mount: Mount process exited, code=exited, status=32/n/a
+sys-kernel-debug.mount: Failed with result 'exit-code'.
+somebody looks into the folder: OSError: [Errno 19] No such device: '/sys/kernel/debug'
+mounted: nothing
+sys-kernel-debug.mount: failed failed yes exit-code
+sys-kernel-debug-tracing.mount: inactive dead no success
+[   27.743697] reboot: Power down
+
+=== as expected: a line that mounts when somebody looks: Protected Gaming Mode: starts
+the guard: exit 0
+P+q6E616D65\[   16.261247] systemd[1]: Failed to initialize kmod context: Operation not supported
+[18t7[32766;32766H[6n8[!p]104\[?7h[1G[0J]3008;start=ef4d30d1636047c6931094d874da55dd;user=root;hostname=localhost;machineid=0123456789abcdef0123456789abcdef;bootid=9fc7273cfbf1476e9e6257b2d50789aa;pid=1;pidfdid=1;comm=systemd;type=boot\Neither libbpf.so.1 nor libbpf.so.0 are installed, cgroup BPF features disabled.
+somebody looks into the folder: OSError: [Errno 19] No such device: '/sys/kernel/debug'
+mounted: nothing
+sys-kernel-debug.mount: inactive dead no success
+sys-kernel-debug-tracing.mount: inactive dead no success
+[   25.864773] reboot: Power down
+
+=== as expected: a line that mounts when somebody looks: General Mode: starts, debugfs is there
+Could not access KVM kernel module: No such file or directory
+qemu-system-x86_64: -accel kvm: failed to initialize kvm: No such file or directory
+qemu-system-x86_64: falling back to tcg
+c[?7l[2JSeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM...
+c[?7l[2J[    0.712018] virt/tdx: TDX not supported by the host platform
+P+q6E616D65\[   13.999889] systemd[1]: Failed to initialize kmod context: Operation not supported
+[18t7[32766;32766H[6n8[!p]104\[?7h[1G[0J]3008;start=b85089cb94ae4a31b74a4ac3a9a49434;user=root;hostname=localhost;machineid=0123456789abcdef0123456789abcdef;bootid=aff83417c0044d9f9587a3b1e5e22c61;pid=1;pidfdid=1;comm=systemd;type=boot\Neither libbpf.so.1 nor libbpf.so.0 are installed, cgroup BPF features disabled.
+somebody looks into the folder: yes
+mounted: /sys/kernel/debug
+sys-kernel-debug.mount: active mounted yes success
+sys-kernel-debug-tracing.mount: inactive dead no success
+[   21.456773] reboot: Power down
+
+=== as expected: a line for another folder: Protected Gaming Mode, before the repair: EMERGENCY MODE
+the guard: exit 0
+P+q6E616D65\[   14.160926] systemd[1]: Failed to initialize kmod context: Operation not supported
+[18t7[32766;32766H[6n8[!p]104\[?7h[1G[0J]3008;start=d66ec47549944cb59ca133c5c9225575;user=root;hostname=localhost;machineid=0123456789abcdef0123456789abcdef;bootid=fec4a2c8f6fa48c18104a97ba33fd785;pid=1;pidfdid=1;comm=systemd;type=boot\Neither libbpf.so.1 nor libbpf.so.0 are installed, cgroup BPF features disabled.
+debug.mount: Mount process exited, code=exited, status=32/n/a
+debug.mount: Failed with result 'exit-code'.
+local-fs.target: Job local-fs.target/start failed with result 'dependency'.
+EMERGENCY MODE
+[   17.972835] reboot: Power down
+
+=== as expected: a line for another folder: Protected Gaming Mode: EMERGENCY MODE
+the guard: exit 0
+P+q6E616D65\[   14.837900] systemd[1]: Failed to initialize kmod context: Operation not supported
+[18t7[32766;32766H[6n8[!p]104\[?7h[1G[0J]3008;start=c1a7fb633ab74ee09c4c86116bc887b1;user=root;hostname=localhost;machineid=0123456789abcdef0123456789abcdef;bootid=f2425c2ea3bc4b16bb5b826fbee91174;pid=1;pidfdid=1;comm=systemd;type=boot\Neither libbpf.so.1 nor libbpf.so.0 are installed, cgroup BPF features disabled.
+debug.mount: Mount process exited, code=exited, status=32/n/a
+debug.mount: Failed with result 'exit-code'.
+local-fs.target: Job local-fs.target/start failed with result 'dependency'.
+EMERGENCY MODE
+[   21.131940] reboot: Power down
+
+=== as expected: a line for another folder: General Mode: starts, debugfs is there
+Could not access KVM kernel module: No such file or directory
+qemu-system-x86_64: -accel kvm: failed to initialize kvm: No such file or directory
+qemu-system-x86_64: falling back to tcg
+c[?7l[2JSeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM...
+c[?7l[2J[    1.141749] virt/tdx: TDX not supported by the host platform
+P+q6E616D65\[   14.414670] systemd[1]: Failed to initialize kmod context: Operation not supported
+[18t7[32766;32766H[6n8[!p]104\[?7h[1G[0J]3008;start=e3bd718c05b64859b86d29bdace488f0;user=root;hostname=localhost;machineid=0123456789abcdef0123456789abcdef;bootid=1ae71614fa67405c9b46a19c40e9ce33;pid=1;pidfdid=1;comm=systemd;type=boot\Neither libbpf.so.1 nor libbpf.so.0 are installed, cgroup BPF features disabled.
+somebody looks into the folder: yes
+mounted: /debug /sys/kernel/debug
+sys-kernel-debug.mount: active mounted yes success
+sys-kernel-debug-tracing.mount: inactive dead no success
+[   22.467976] reboot: Power down
+
+=== as expected: no line: Protected Gaming Mode, before the repair: starts
+the guard: exit 0
+P+q6E616D65\[   14.333549] systemd[1]: Failed to initialize kmod context: Operation not supported
+[18t7[32766;32766H[6n8[!p]104\[?7h[1G[0J]3008;start=e6c8ae041bdc40fbafc7b4fe48820f44;user=root;hostname=localhost;machineid=0123456789abcdef0123456789abcdef;bootid=49babf6e33684f1388b1dd17bc933070;pid=1;pidfdid=1;comm=systemd;type=boot\Neither libbpf.so.1 nor libbpf.so.0 are installed, cgroup BPF features disabled.
+somebody looks into the folder: yes
+mounted: nothing
+sys-kernel-debug.mount: inactive dead no success
+sys-kernel-debug-tracing.mount: inactive dead no success
+[   23.042355] reboot: Power down
+
+=== as expected: no line: Protected Gaming Mode: starts
+the guard: exit 0
+P+q6E616D65\[   16.047401] systemd[1]: Failed to initialize kmod context: Operation not supported
+[18t7[32766;32766H[6n8[!p]104\[?7h[1G[0J]3008;start=acce67c5449948cb8baec01dd122c43e;user=root;hostname=localhost;machineid=0123456789abcdef0123456789abcdef;bootid=bbdcd51baf7d48e09975cc2019815955;pid=1;pidfdid=1;comm=systemd;type=boot\Neither libbpf.so.1 nor libbpf.so.0 are installed, cgroup BPF features disabled.
+somebody looks into the folder: yes
+mounted: nothing
+sys-kernel-debug.mount: inactive dead no success
+sys-kernel-debug-tracing.mount: inactive dead no success
+[   22.126445] reboot: Power down
+
+=== as expected: no line: General Mode: starts, debugfs is there
+Could not access KVM kernel module: No such file or directory
+qemu-system-x86_64: -accel kvm: failed to initialize kvm: No such file or directory
+qemu-system-x86_64: falling back to tcg
+c[?7l[2JSeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM...
+c[?7l[2J[    0.826303] virt/tdx: TDX not supported by the host platform
+P+q6E616D65\[   13.663790] systemd[1]: Failed to initialize kmod context: Operation not supported
+[18t7[32766;32766H[6n8[!p]104\[?7h[1G[0J]3008;start=ec907652487f4e71b0c58b9d342f583a;user=root;hostname=localhost;machineid=0123456789abcdef0123456789abcdef;bootid=6f298f261d604032ba78200d9663fd9f;pid=1;pidfdid=1;comm=systemd;type=boot\Neither libbpf.so.1 nor libbpf.so.0 are installed, cgroup BPF features disabled.
+somebody looks into the folder: yes
+mounted: /sys/kernel/debug
+sys-kernel-debug.mount: active mounted yes success
+sys-kernel-debug-tracing.mount: inactive dead no success
+[   19.872458] reboot: Power down

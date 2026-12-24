@@ -264,7 +264,7 @@ class Door:
     def __init__(self):
         self.closed, self.late_until = False, 0.0
         self.known = set()                                                      # descriptions of the devices that were here while the PC was unlocked
-        self.off = set()                                                        # whole devices that had no driver when the PC was locked, because the administrator wants it so
+        self.off = set()                                                        # whole devices, and HID devices, that had no driver when the PC was locked, because the administrator wants it so
         self.passed = set()                                                     # parts that may work. One that is off all the same was switched off by the administrator, or by a rule of udev's, and stays off
         self.back = set()                                                       # devices that waited and are let in, or that were known and came back while the PC was locked
         self.told = set()                                                       # those of them of which udev has heard again
@@ -301,7 +301,7 @@ class Door:
     def close(self) -> None:
         """Hold back what comes from now on. What was there while the PC was unlocked stays as it is, also what its administrator switched off by hand. A PC that is locked and goes to sleep in the same moment
         gets here only when it wakes up again, so whatever is there now and was not there at the last remember() is new."""
-        self.off = {which(d) for d in devices() if not driver(d)}
+        self.off = {which(d) for d in (*devices(), *names(HID / "devices")) if not driver(d)}
         self.closed, self.media = True, read(MEDIA)
         self.save()
         print("New devices wait until the PC is unlocked", flush=True)
@@ -423,6 +423,12 @@ class Door:
                 self.held.add(me)
                 print(f"{i.name} (kind {kind}, {read(device / 'idVendor')}:{read(device / 'idProduct')}) waits until the PC is unlocked", flush=True)
         self.save()
+        if read(PLAIN) == "1":                                                  # A rule of udev's may have taken a keyboard away from the plain driver for its own one, as openrazer's does, and the kernel refuses that one now
+            for h in names(HID / "devices"):
+                if not driver(h) and (me := which(h)) not in self.off:
+                    tell_systemd("WATCHDOG=1")
+                    if write(HID / "drivers/hid-generic/bind", h.name):
+                        self.off.add(me)                                        # once, or such a rule and this program could do and undo it without end
         self.readers()                                                          # last, because a reader that hangs can hold this up for a minute
 
     def readers(self) -> None:
@@ -523,7 +529,7 @@ def news_of_devices(news: socket.socket) -> bool:
     while True:
         try:
             said = news.recv(1 << 16)
-            about = about or b"\0DISK_MEDIA_CHANGE=1\0" in said or any(b"\0SUBSYSTEM=%s\0" % kind in said for kind in (b"usb", b"drivers", *(name.encode() for name in Bus.SAYS)))
+            about = about or b"\0DISK_MEDIA_CHANGE=1\0" in said or any(b"\0SUBSYSTEM=%s\0" % kind in said for kind in (b"usb", b"hid", b"drivers", *(name.encode() for name in Bus.SAYS)))
         except BlockingIOError:
             return about
         except OSError:

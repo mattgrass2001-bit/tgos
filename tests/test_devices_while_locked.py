@@ -180,6 +180,12 @@ class Kernel:
         if where == "hid/drivers/hid-generic/unbind":
             (self.hid / "devices" / value / "driver").unlink()
             return True
+        if where in ("hid/drivers/hid-generic/bind", "hid/drivers/special/bind"):
+            h = self.hid / "devices" / value / "driver"
+            if "special" in where and self.plain.read_text().strip() == "1" or h.is_symlink():
+                return False                                                      # ENODEV, EBUSY
+            h.symlink_to(path.parent)
+            return True
         if where == "hid/drivers_probe":
             self.probe_hid(self.hid / "devices" / value)
             return True
@@ -310,6 +316,40 @@ def test_a_new_keyboard_has_the_plain_driver_until_the_pc_is_unlocked(pc):
     assert pc.hids()["1-2:1.0"] == "special" and pc.plain.read_text().strip() == "0"
     pc.door.open()
     assert [w for w in pc.log if w[0] == "drivers/usbhid/unbind"][3:] == [("drivers/usbhid/unbind", "1-4:1.0")]      # at this unlocking no keyboard started again
+
+
+def openrazer(pc, port: str) -> None:
+    """What the base's /usr/lib/udev/razer_mount does with each new HID device of a Razer keyboard or mouse: it takes it away from the plain driver and gives it to its own one, which the kernel refuses while its switch is on."""
+    h = next((pc.root / "devices" / f"{port}:1.0").glob("0003:*"))
+    if (h / "driver").readlink().name == "hid-generic":
+        pc.write(pc.hid / "drivers/hid-generic/unbind", h.name)
+        pc.write(pc.hid / "drivers/special/bind", h.name)
+
+
+def test_a_keyboard_that_a_rule_takes_away_from_the_plain_driver_gets_it_back(pc):
+    """KI-551: without that nobody could type at the lock screen with a new Razer keyboard."""
+    pc.special = {"1532": True}
+    pc.plug("1-1", KEYS, ids=("1532", "0001"), says=b"of the house")
+    pc.plug("1-2", KEYS)
+    pc.write(pc.hid / "drivers/hid-generic/unbind", next((pc.root / "devices/1-2:1.0").glob("0003:*")).name)      # the administrator's wish
+    pc.door.close()
+    pc.plug("1-3", KEYS, ids=("1532", "0001"))
+    pc.door.look()
+    openrazer(pc, "1-3")
+    assert not uw.driver(next((pc.root / "devices/1-3:1.0").glob("0003:*")))
+    pc.door.look()                                                                # the kernel's news of it wakes the program
+    pc.pull("1-1")
+    pc.plug("1-1", KEYS, ids=("1532", "0001"), says=b"of the house")
+    pc.door.look()
+    openrazer(pc, "1-1")
+    pc.door.look()
+    drivers = lambda: {h.resolve().parent.name: uw.driver(h) for h in (pc.hid / "devices").iterdir()}
+    assert drivers() == {"1-1:1.0": "hid-generic", "1-2:1.0": "", "1-3:1.0": "hid-generic"}
+    openrazer(pc, "1-3")                                                          # a rule that does so again and again
+    pc.door.look()
+    assert drivers()["1-3:1.0"] == "" and sum(w == "hid/drivers/hid-generic/bind" for w, _ in pc.log) == 2
+    pc.door.open()
+    assert drivers() == {"1-1:1.0": "special", "1-2:1.0": "", "1-3:1.0": "special"}
 
 
 def test_a_keyboard_that_came_in_the_sleep_starts_again_with_the_plain_driver(pc):
@@ -1373,9 +1413,9 @@ def test_each_part_of_a_device_has_the_watchdogs_whole_time(pc, monkeypatch):
     assert said == ["WATCHDOG=1"] * 9
 
 
-@pytest.mark.parametrize("news, about", [([b"add@/x\0SUBSYSTEM=usb\0"], True), ([b"add@/x\0SUBSYSTEM=pci\0"], True), ([b"add@/x\0SUBSYSTEM=thunderbolt\0"], True), *(([b"add@/x\0SUBSYSTEM=%s\0" % name], True) for name in (b"mmc", b"sdio", b"memstick", b"firewire")), ([b"add@/bus/pci/drivers/x\0SUBSYSTEM=drivers\0"], True), ([b"add@/x\0SUBSYSTEM=usbmisc\0", b"add@/x\0SUBSYSTEM=net\0"], False), ([b"add@/x\0SUBSYSTEM=usb\0X=1\0", b"a\0SUBSYSTEM=net\0"], True),
+@pytest.mark.parametrize("news, about", [([b"add@/x\0SUBSYSTEM=usb\0"], True), ([b"unbind@/x\0SUBSYSTEM=hid\0"], True), ([b"add@/x\0SUBSYSTEM=pci\0"], True), ([b"add@/x\0SUBSYSTEM=thunderbolt\0"], True), *(([b"add@/x\0SUBSYSTEM=%s\0" % name], True) for name in (b"mmc", b"sdio", b"memstick", b"firewire")), ([b"add@/bus/pci/drivers/x\0SUBSYSTEM=drivers\0"], True), ([b"add@/x\0SUBSYSTEM=usbmisc\0", b"add@/x\0SUBSYSTEM=net\0"], False), ([b"add@/x\0SUBSYSTEM=usb\0X=1\0", b"a\0SUBSYSTEM=net\0"], True),
                                        ([b"change@/x\0SUBSYSTEM=block\0DISK_MEDIA_CHANGE=1\0"], True), ([b"change@/x\0SUBSYSTEM=block\0"], False),
-                                       ([OSError(105, "No buffer space available")], True), ([], False)], ids=["usb", "pci", "thunderbolt", "SD card", "device in the card slot", "memory stick", "FireWire", "a driver", "others", "usb first", "another card", "a disk", "news were lost", "nothing"])
+                                       ([OSError(105, "No buffer space available")], True), ([], False)], ids=["usb", "a keyboard that lost its driver", "pci", "thunderbolt", "SD card", "device in the card slot", "memory stick", "FireWire", "a driver", "others", "usb first", "another card", "a disk", "news were lost", "nothing"])
 def test_news_from_the_kernel(news, about):
     class News:
         def recv(self, size):

@@ -37,6 +37,8 @@ BASE = {
     "usr/lib/udev/rules.d/99-input-remapper.rules": '# helpful commands:\nACTION=="add", SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_PATH}!="platform-sound", ATTRS{phys}!="input-remapper*", '
                                                     'RUN+="/bin/input-remapper-control --command autoload --device $env{DEVNAME}"',
     "usr/share/ublue-os/announcements/fcitx5-flatpak.msg.json": '{\n  "title": "Changes to Fcitx5 on Bazzite",\n  "seeMoreUrl": "appstream://org.fcitx.Fcitx5",\n  "seeMoreLabel": "y",\n  "body": "x"\n}\n',
+    "usr/lib/udev/razer_mount": "#!/usr/bin/sh\n\n# Exit on error\nset -e\n\nmesg() {\n    echo \"$@\"\n}\n\nDRIVER=$1\nDEVICE_ID=$2\n\nmesg \"Driver $DRIVER\"\nmesg \"Device_ID $DEVICE_ID\"\n",
+    "usr/lib/udev/rules.d/72-logitech-g923-rebind.rules": 'LABEL="g923_rebind_apply"\n\nRUN+="/bin/sh -c \'modprobe hid-logitech-dd 2>/dev/null; p=/sys/bus/hid/devices/%k/driver; echo goes on with $$p\'"\n',
 }
 
 
@@ -73,6 +75,24 @@ def test_the_notice_about_fcitx5_comes_only_to_a_person_who_has_used_it(base):
     assert {k: v for k, v in now.items() if k != "if"} == before and asks() == 3
     (base / ".config/fcitx5").mkdir(parents=True)
     assert asks() == 0
+
+
+@pytest.mark.parametrize("switch, goes_on", [("0\n", True), ("1\n", False), (None, True)], ids=["the PC is unlocked", "it is locked", "no such switch"])
+def test_a_program_of_the_base_leaves_a_new_keyboard_its_plain_driver_while_the_pc_is_locked(base, switch, goes_on):
+    """KI-551. evidence/fixes/razer-while-locked has the whole programs, with the real kernel and openrazer's driver."""
+    quiet.edit(base)
+    if switch:
+        (base / "switch").write_text(switch)
+    here = lambda text: (text.replace(quiet.LOCKED, str(base / "switch")), quiet.LOCKED in text)
+    script, changed = here((base / "usr/lib/udev/razer_mount").read_text())
+    assert changed and script.startswith("#!/usr/bin/sh\n")
+    done = subprocess.run(["sh", "-s", "razerkbd", "0003:1532:0203.0001"], input=script, capture_output=True, text=True)
+    assert (done.returncode, done.stdout) == (0, "Driver razerkbd\nDevice_ID 0003:1532:0203.0001\n" if goes_on else "")
+    rule, changed = here((base / "usr/lib/udev/rules.d/72-logitech-g923-rebind.rules").read_text())
+    command = re.search(r"""RUN\+="/bin/sh -c '([^']*)'"$""", rule, re.M)[1]                    # udev takes "$$" for "$", and "%" for a word of its own
+    assert changed and command.replace("%k", "").count("%") == 0 and "$" not in command.replace("$$", "")
+    done = subprocess.run(["sh", "-c", command.replace("$$", "$").replace("modprobe", "true")], capture_output=True, text=True)
+    assert (done.returncode, done.stdout) == (0, "goes on with /sys/bus/hid/devices/%k/driver\n" if goes_on else "")
 
 
 def test_the_build_makes_the_edits_before_it_reads_the_rules_and_packs_the_initramfs():
