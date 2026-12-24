@@ -86,6 +86,7 @@ class PC:
         self.stages_meanwhile = None                        # (digest, version) loaded by someone else right before the lock
         self.registry = None                                # what the address names, as (digest, version), for `offered`
         self.uupd = ""                                      # what the updater's last run wrote to the journal
+        self.releases = []                                  # what GitHub answers about the project's releases (KI-427)
         self.grubenv = {"boot_success": "1"}                # GRUB's environment, as grub2-editenv lists it (None: it cannot be read)
 
     def run(self, cmd, timeout=120):
@@ -174,6 +175,12 @@ class PC:
             if getattr(self, "grubenv", None) is None:
                 raise subprocess.CalledProcessError(1, cmd, "", "error: cannot open /boot/grub2/grubenv")
             return "".join(f"{k}={v}\n" for k, v in self.grubenv.items())
+        if cmd[0] == "curl":                                # KI-427: the page of releases
+            assert cmd[1] == "-q" and cmd[-1].startswith("https://api.github.com/repos/mattgrass2001-bit/tgos/releases?") and cmd[cmd.index("--proto") + 1] == "=https"
+            assert "-sSf" in cmd and int(cmd[cmd.index("--max-time") + 1]) <= 10 and timeout <= 15             # a shutdown that begins now waits for it
+            if isinstance(self.releases, Exception):
+                raise self.releases
+            return self.releases if isinstance(self.releases, str) else json.dumps(self.releases)
         if cmd[0] == "skopeo" and self.registry is not None:
             return json.dumps({"Digest": self.registry[0], "Labels": {"org.opencontainers.image.version": self.registry[1]}})
         raise AssertionError(f"unexpected command {cmd}")
@@ -1572,6 +1579,141 @@ def test_nobody_is_told_of_updates_that_a_person_switched_off_or_holds(desk, day
         assert set(kinds(days.live(20, OFFLINE))) == {"none"}, change
         vars(days).update(shows=was["shows"], deps=was["deps"])
     assert kinds(days.live(1, OFFLINE)) == ["no_updates"]                                       # on again: now it matters
+
+
+def release(number, day, **more):
+    """A release as GitHub's API names it, with what is read of it."""
+    return {"tag_name": f"v{number}", "name": f"TGOS {number}", "draft": False, "prerelease": True, "body": "x", "published_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(day * 86400))} | more
+
+
+def test_a_server_that_goes_on_naming_an_old_version_is_told_after_two_weeks(desk, days, capsys):
+    """KI-427 (b), D-396: uupd's run works each day and finds nothing newer, so it notes no error."""
+    days.releases = [release("0.1.10", 20020.5), release("0.1.9", 19990)]
+    notes = days.live(40, CAME, "success")
+    assert [n for n, k in enumerate(kinds(notes), 1) if k != "none"] == [36]                    # out at noon of day 20, found on day 22, told 14 days later
+    assert notes[35]["kind"] == "no_updates" and notes[35]["weeks"] == 2
+    from tgos.dashboard import notice
+    n = notice.update_notice_for(notes[35])
+    assert (n.title, n.body) == ("The daily update hasn't worked for 2 weeks", "This PC still runs 0.1.9. A newer version of TGOS is out, but the update server didn't offer it at the last update. "
+                                 "The help page on the Updates page of the TGOS Security Dashboard says how to load it.")
+    days.shows = {**TIMER_ON, "uupd.service": RAN}
+    assert desk.main(["x", "status", "--json"]) == 0
+    seen = json.loads(capsys.readouterr().out)
+    assert seen["trouble"].startswith("A newer version of TGOS is out") and "TGOS tries again by itself." in seen["trouble"] and "successfully" not in seen["daily"]
+    held, days.deps = days.deps, [days.deps[0] | {"container-image-reference": ref("tgos:0.1.9")}, *days.deps[1:]]
+    assert desk.main(["x", "status", "--json"]) == 0 and json.loads(capsys.readouterr().out)["trouble"] == ""         # on hold since the last run: nothing newer is wanted
+    days.deps = held
+    days.deps.insert(0, dep(v("0.1.10"), NEXT, staged=True))                                    # it came after all
+    assert kinds(days.live(1, CAME, "success")) == ["none"] and desk.tries()["why"] == ""
+
+
+@pytest.mark.parametrize("change", [
+    {"releases": []}, {"releases": [release("0.1.9", 1)]}, {"releases": [release("0.1.8", 1)]}, {"releases": [release("0.1.10", 1, draft=True)]},
+    {"releases": [release("0.1.10", 1, name="TGOS 0.1.10 (withdrawn)")]}, {"releases": [release("0.1.10", 1, name="TGOS 0.1.10 (Withdrawn)")]}, {"releases": [release("0.1.10", 1, tag_name="installer-0.1.10")]}, {"releases": [release("0.1.10", 1, tag_name="v0.1.10-rc1")]}, {"releases": [release("0.1.10", 99999)]},
+    {"releases": subprocess.CalledProcessError(6, "curl", "", "curl: (6) Could not resolve host")}, {"releases": subprocess.TimeoutExpired("curl", 40)}, {"releases": "<html>"}, {"releases": "{}"},
+    {"releases": {"message": "API rate limit exceeded"}}, {"releases": [None]}, {"releases": [{"tag_name": "v9.9.9"}]},
+    {"deps": [dep(v("0.1.9"), GOOD, booted=True) | {"container-image-reference": ref("tgos:0.1.9")}]},
+    {"deps": [dep(v("0.1.9"), GOOD, booted=True) | {"container-image-reference": ref("tgos-dev:latest")}]},
+    {"deps": [dep(v("0.1.9"), GOOD, booted=True) | {"container-image-reference": "ostree-unverified-registry:example.org/x:latest"}]},
+    {"deps": [dep("45.20261207", GOOD, booted=True)]}, {"deps": [dep(v("0.1.10"), NEXT), dep(v("0.1.9"), GOOD, booted=True)]}, {"entries": [{"digest": BAD, "version": v("0.1.10")}]}, {"entries": [{"digest": BAD, "version": ""}]}],
+    ids=["no releases", "the running one", "an older one", "a draft", "withdrawn", "Withdrawn", "another tag", "a trial version", "from tomorrow", "no network", "no answer", "no JSON", "another shape", "a refusal", "nothing", "half an entry",
+         "on hold", "developer builds", "another address", "no number", "it is there, and an older one was started", "it failed here", "one without a number failed here"])
+def test_a_pc_that_has_what_it_can_get_is_told_nothing(desk, days, change):
+    days.releases = [release("0.1.10", 1)]
+    if "entries" in change:
+        desk.save(change["entries"])
+    vars(days).update({k: x for k, x in change.items() if k != "entries"})
+    assert set(kinds(days.live(30, CAME, "success"))) == {"none"} and desk.tries()["why"] == ""
+    if "deps" in change and len(change["deps"]) == 1:       # nobody is asked where the answer means nothing
+        assert not any(c[0] == "curl" for c in days.calls)
+
+
+def test_an_added_package_that_is_updated_every_week_does_not_hide_it(desk, days):
+    """`rpm-ostree upgrade` loads the running version anew then, with the same digest."""
+    days.releases = [release("0.1.10", 1)]
+    told_on, alone = [], days.deps
+    for day in range(1, 31):
+        days.deps = [dep(v("0.1.9"), GOOD, staged=True) | {"requested-packages": ["code"]}, *alone] if day % 7 == 3 else alone
+        told_on += [day] * (kinds(days.live(1, CAME, "success")) != ["none"])
+    assert told_on == [15, 22, 29]
+
+
+@pytest.mark.parametrize("there", ["in the boot menu", "on the list", "stock Bazzite on the list"])
+def test_a_developer_build_with_the_same_number_does_not_hide_it(desk, days, there):
+    days.releases = [release("0.1.10", 1)]
+    if there == "in the boot menu":
+        days.deps.append(dep(v("0.1.10"), BAD) | {"container-image-reference": ref("tgos-dev:latest")})
+    else:
+        desk.save([{"digest": BAD, "version": v("0.1.10"), "image": ref("tgos-dev:latest")} if there == "on the list" else {"digest": BAD, "version": "45.20261207", "image": "ostree-image-signed:docker://ghcr.io/ublue-os/bazzite:stable"}])
+    assert kinds(days.live(15, CAME, "success"))[-1] == "no_updates"
+
+
+def test_nobody_says_what_the_server_offered_when_it_was_not_asked(desk, days):
+    """uupd's own setting (`modules.system.disable`) leaves the system out. Its log has no line of it then, and the run succeeds."""
+    days.releases = [release("0.1.10", 1)]
+    assert set(kinds(days.live(30, CAME.replace('"system"', '"flatpak"'), "success"))) == {"none"} and not any(c[0] == "curl" for c in days.calls)
+
+
+@pytest.mark.parametrize("said, result, why", [(CAME, "success", "behind"), (OFFLINE, "exit-code", "offline")])
+def test_a_run_that_finds_another_one_at_work_does_not_begin_anew(desk, days, said, result, why):
+    """uupd 1.5.10 ends with success then, and this is all it writes."""
+    days.releases = [release("0.1.10", 1)]
+    days.live(8, said, result)
+    was = desk.tries()
+    days.live(1, '{"level":"INFO","msg":"An update is already in progress. Please wait for it to complete."}\n', "success")
+    assert desk.tries() == was and was["why"] == why
+
+
+@pytest.mark.parametrize("image", ["tgos-dev:latest", "tgos-nvidia:latest"])
+def test_a_pc_whose_first_entry_follows_another_address_is_told_nothing(desk, days, image):
+    """The older version was started from the boot menu. rpm-ostree asks for the first entry's address, so nobody asked for the running one's."""
+    days.releases = [release("0.1.10", 1)]
+    days.deps.insert(0, dep(v("0.1.10"), NEXT) | {"container-image-reference": ref(image)})
+    assert set(kinds(days.live(20, CAME, "success"))) == {"none"} and desk.tries()["why"] == ""
+
+
+def test_the_newest_release_counts_and_not_one_that_was_skipped_before(desk, days):
+    desk.save([{"digest": BAD, "version": v("0.1.10")}])
+    days.releases = [release("0.1.11", 1), release("0.1.10", 1)]
+    assert "no_updates" in kinds(days.live(16, CAME, "success"))
+    desk.save([{"digest": BAD, "version": v("0.1.11")}])
+    assert set(kinds(days.live(30, CAME, "success"))) == {"none"}                               # and 0.1.10, which is older than the skipped one, is none either
+
+
+def test_a_day_without_an_answer_does_not_begin_anew(desk, days):
+    days.releases = [release("0.1.10", 1)]
+    days.live(8, CAME, "success")
+    days.releases = subprocess.CalledProcessError(28, "curl", "", "timed out")
+    days.live(3, CAME, "success")
+    days.releases = [release("0.1.10", 1)]
+    assert kinds(days.live(5, CAME, "success"))[-2:] == ["no_updates", "none"]
+
+
+def test_only_what_the_page_said_stays_without_an_answer(desk, days):
+    """After days offline the first answerless day says nothing about versions. A run that failed keeps its own reason, and the page is not asked."""
+    days.live(3, OFFLINE)
+    days.releases = subprocess.CalledProcessError(28, "curl", "", "timed out")
+    days.live(1, CAME, "success")
+    assert desk.tries()["why"] == ""
+    days.releases, asked = [release("0.1.10", 1)], sum(c[0] == "curl" for c in days.calls)
+    days.live(1, OFFLINE)
+    assert desk.tries()["why"] == "offline" and sum(c[0] == "curl" for c in days.calls) == asked
+
+
+def test_a_run_that_ends_at_a_shutdown_does_not_begin_anew(desk, days):
+    days.releases = [release("0.1.10", 1)]
+    days.live(8, CAME, "success")
+    since, days.state = desk.tries()["since"], "stopping"
+    days.live(1, CAME, "success")
+    assert (desk.tries()["why"], desk.tries()["since"]) == ("behind", since)
+    days.state, days.deps = "running", [dep(v("0.1.10"), NEXT, booted=True), dep(v("0.1.9"), GOOD)]           # a version came after all, and starts
+    assert desk.main(["x", "record"]) == 0 and not desk.tries_file().exists() and told(desk)["kind"] == "updated"
+
+
+def test_a_shutdown_does_not_wait_for_the_page_of_releases(desk, days):
+    days.releases, days.state = [release("0.1.10", 1)], "stopping"
+    days.live(1, CAME, "success")
+    assert not any(c[0] == "curl" for c in days.calls)
 
 
 def test_a_pc_that_was_off_or_had_a_wrong_clock_begins_anew(desk, days):

@@ -201,6 +201,7 @@ UNREAD = (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError)
 NO_ANSWER = "The update system doesn't answer right now. Nothing changed. Try again in a minute."
 SOURCE = Path("/usr/lib/tgos/data/update-source.json")      # TGOS's addresses (data/update-source.json): the tested and the developer ones
 DAILY = ("uupd.timer", "uupd.service")                     # Bazzite's daily update; `systemctl disable --now` of the timer ends it
+TESTED = "the tested versions of the "                       # ... and for one that gets each tested version
 HELD = "nothing newer: "                                    # how `follows` begins for a PC on hold; src/tgos/dashboard/updates.py knows it (ON_HOLD)
 SAME = "the same build as now, with other packages, another address or other kernel parameters"   # a loaded or next deployment of the running image
 # The note for the person's desktop (E-222, D-110): src/tgos/dashboard/notice.py reads this format, and only from a file that root alone
@@ -237,6 +238,7 @@ TROUBLE = {
     "package": ("The last update didn't work, because a package that you added doesn't fit it.", False,
                 "In Konsole, `rpm-ostree status` lists what you added (LayeredPackages). Remove it with `sudo rpm-ostree uninstall NAME`, then run `ujust update`."),
     "policy": ("The last update didn't work, because this PC's rules for signed updates are damaged.", False, "Restart the PC, then run `ujust update` in Konsole."),
+    "behind": ("A newer version of TGOS is out, but the update server didn't offer it at the last update.", True, "The help page on the Updates page of the TGOS Security Dashboard says how to load it."),
     "failed": ("The last update didn't work.", True, "To see why, run `ujust update` in Konsole."),
 }
 # What bootc, rpm-ostree and ostree print when they give up, as uupd 1.5.10 passes it on.
@@ -247,6 +249,8 @@ GAVE_UP = (("full", re.compile(r"no space left|min-free-space|not enough (free|d
                                     r"none of the signatures were accepted", re.I)),      # containers/image; `skopeo copy` alone puts "Source image rejected" before it
            ("server", re.compile(r"x509:|failed to verify certificate|dial tcp|no such host|connection (refused|reset|timed out)|i/o timeout|handshake timeout|deadline exceeded|network is "
                                  r"unreachable|no route to host|unexpected eof|toomanyrequests|bad gateway|service unavailable|unexpected http status: 5", re.I)))
+# The project's page of releases, for `held_back` (KI-427, D-396). A version that was taken back has "withdrawn" in the name of its release there.
+RELEASES, RELEASED = "https://api.github.com/repos/mattgrass2001-bit/tgos/releases?per_page=10", re.compile(r"v([0-9]{1,4})\.([0-9]{1,4})\.([0-9]{1,4})")
 BOOT_ID = Path("/proc/sys/kernel/random/boot_id")
 
 
@@ -691,7 +695,34 @@ def judged(said: str) -> str | None:
                 "busy" if " above " in refused else "failed")
     if os.environ.get("EXIT_STATUS") == "TERM":
         return "cut" if stopping() else None
+    if docs and os.environ.get("SERVICE_RESULT") == "success":
+        return None                                         # it asked no server: another run was at work, or uupd's own setting leaves the system out
     return {None: None, "success": ""}.get(os.environ.get("SERVICE_RESULT"), "failed")
+
+
+def held_back(before: bool) -> bool:
+    """After a run that worked: whether a newer version has been out for a day and the update server still does not name it. A server that goes on naming an old version gives no error,
+    so a second place is asked, the page of releases. Its word makes a sentence for the person and nothing else. BEFORE, what the last run found, stays when there is no answer, and at a
+    shutdown, which waits for no answer. (`record` drops it when another version starts.)"""
+    if stopping():
+        return before
+    try:
+        deps = deployments()
+        now = next((d for d in deps if d.get("booted") is True), None) or {}
+        source, mine, new = json.loads(SOURCE.read_text()), tgos_version(now), loaded(deps)
+        ours = lambda ds: {tgos_version(d) for d in ds if not address(d) or re.split("[:@]", address(d))[0] == re.split("[:@]", address(now))[0]}  # noqa: E731  no developer builds: one has the number of the version that comes after it
+        skipped, here = ours({"container-image-reference": e.get("image"), "version": e.get("version")} for e in load(quiet=True)), ours(deps)      # HERE: also a newer one that the person left in the boot menu
+        # A loaded version ends the question, but not the running one with an update of an added package.
+        if mine is None or None in skipped or new and digest(new) != digest(now) or not all(follows(d, source).startswith(TESTED) for d in (now, deps[0])):        # rpm-ostree asks for the first one's
+            return False
+        page = json.loads(run(["curl", "-q", "-sSf", "--proto", "=https", "--max-time", "10", "--max-filesize", "2000000", RELEASES], 15))
+        a_day_ago = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - DAY))
+        out = {tuple(map(int, m.groups())) for r in page if r["draft"] is False and "withdrawn" not in str(r["name"]).lower() and str(r["published_at"]) < a_day_ago
+               and (m := RELEASED.fullmatch(str(r["tag_name"])))}
+        return bool(out) and max(out) > mine and max(out) not in skipped | here
+    except UNREAD as exc:
+        log(5, f"whether a newer version is out could not be asked ({reason(exc)})")
+        return before
 
 
 def tried(unit: str) -> None:
@@ -701,6 +732,8 @@ def tried(unit: str) -> None:
         if why is None:
             return
         now, was = int(time.time()), tries()
+        if not why and held_back(was.get("why") == "behind"):
+            why = "behind"
         if not (why and was.get("why") and 0 <= now - was["last"] <= AWAY * DAY):
             was = {"since": now, "told": 0}
         write_json(tries_file(), {"format": TRIES_FORMAT, "why": why, "since": was["since"], "last": now, "told": was["told"], "unit": unit})
@@ -2026,7 +2059,7 @@ def follows(d: dict, source: dict) -> str:
             if pin:
                 break
             if channel == "tested" and tag == kinds.get("tag"):
-                return f"the tested versions of the {image} image{signed}"
+                return f"{TESTED}{image} image{signed}"
             if channel == "tested" and re.fullmatch(r"\d+\.\d+\.\d+", tag):
                 return f"{HELD}held on version {tag} of the {image} image (`ujust tgos-updates` ends that){signed}"
             if channel == "dev" and tag == kinds.get("tag"):
@@ -2200,6 +2233,8 @@ def facts() -> dict:
         entries, state = [], "damaged"
     out |= {"skipped_list": state, "skipped": [what_failed(e) for e in entries], "take": take_anyway(entries, running, source)}
     out["daily"], trouble = daily()
+    if trouble.startswith(TROUBLE["behind"][0]) and not out["follows"].startswith(TESTED):
+        trouble = ""                                        # on hold since then, or at another address: that was the person's choice
     out["trouble"] = "" if out["updating"] or staged is not None or out["not_written"] else trouble          # what is loaded came after it, or matters more
     entries = failed_here(entries)
     p = plan(doc, {e["digest"] for e in entries})           # root reads the list again in back-now: this person may not read it

@@ -519,8 +519,14 @@ and loads a new version in the background. It is used from the next restart on. 
   next day or the next start; since 0.1.9 it tries again every hour ([D-163](decisions.md#d-163)). "There hasn't been
   an update in over a month" means that this PC has run the same version for a month: nothing new was published, or the PC
   was not restarted after an update was loaded, or it is on hold (`sudo bootc status` shows a version number instead of
-  `stable`; `ujust tgos-updates` ends the hold). The PC works, but it misses security fixes. From 0.9 on this message comes after three months, or when a loaded version waits;
-  with packages from `rpm-ostree install` it still comes after one ([D-387](decisions.md#d-387), [KI-427](known-issues.md)).
+  `stable`; `ujust tgos-updates` ends the hold). The PC works, but it misses security fixes. From 0.9 on this message comes after three months, or when a loaded version waits
+  ([D-387](decisions.md#d-387), [D-396](decisions.md#d-396)).
+- **"A newer version of TGOS is out, but the update server didn't offer it at the last update"** (from 0.9 on, on the page Updates). After each daily update that finds nothing newer, TGOS also looks at the project's
+  [page of releases](https://github.com/mattgrass2001-bit/tgos/releases). When that has named a newer version for more than a day, the two places disagree. TGOS tries again every day and loads the version as soon as the server offers it. To get it now:
+  1. Did you add packages with `rpm-ostree install`? `rpm-ostree status` lists them (LayeredPackages). Note them: the next step drops them, and you install them again after the restart.
+  2. Load the version by its number, then restart: `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:X.Y.Z` (NVIDIA: `tgos-nvidia:X.Y.Z`). TGOS's signature is checked as always.
+  3. The PC now stays on this version and gets no updates, and TGOS doesn't tell you about newer ones. Look at the page of releases once a week. When it names a newer version, run `ujust tgos-updates`, then `ujust tgos-updates status`.
+     If that says an older version is loaded, don't restart: run `sudo rpm-ostree cleanup -p`, and load the newest version by its number again.
 - **When updates don't work for weeks** (from 0.9 on): after two weeks without a daily update that worked, a notice at the login says why and what to do, once a week at most. The reasons and the
   steps: [when something goes wrong](when-something-goes-wrong.md#a-notice-says-tgos-was-updated-went-back-started-the-previous-version-or-that-an-update-didnt-work).
 - **The dashboard's page Updates** (since 0.1.9; E-310, [D-155](decisions.md#d-155)) shows the running version, a version loaded for the next start, the daily update and the skipped

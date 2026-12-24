@@ -308,6 +308,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-388](#d-388) | A damaged rule for signatures is replaced by the image's own, and never by a weaker one | accepted, for version 0.9; UNIT, VIRTUAL | 2026-12-24 |
 | [D-389](#d-389) | When the PC went off by itself, TGOS says why where the processor has noted it; heat and a hardware error get a notice | accepted, for version 0.9, adds to [D-251](#d-251); UNIT | 2026-12-24 |
 | [D-395](#d-395) | A disk that could not read, save or keep some data is told of, from btrfs's own counts; and a home folder that has gone read-only, at once | accepted, for version 0.9, adds to [D-056](#d-056); UNIT, VIRTUAL | 2026-12-24 |
+| [D-396](#d-396) | A newer version that is out and that the update server does not offer counts as an update that did not work; the month warning waits for 90 days on a PC with added packages too | accepted, for version 0.9, adds to [D-387](#d-387); UNIT | 2026-12-24 |
 
 ## Records
 
@@ -7502,6 +7503,7 @@ does (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-605). It changes [D-028](#d-028). Shown in a VM with the whole image (17 of 17 checks); **[UNTESTED]** on a PC and with GitHub's registry.
 - **Changed by** [D-387](#d-387): for a skipped version the page Updates says how to take it all the same, but not for one that is older than the running one.
+- **Changed by** [D-396](#d-396): from version 0.9 on a PC is told when the project's page of releases names a newer version than the address does.
 - **Context:** D-028 left the risk of an old signed version open on purpose, because moving `stable` back was the way to take a bad version back. Two things have changed since. [D-088](#d-088) says that a take-back is a new version with its own number and its own release run, since only that reaches PCs with added packages. And the list of repaired flaws has grown: each one
   that a release repairs would come back with an older version.
 - **Decision:**
@@ -7521,6 +7523,7 @@ does (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-606). It adds to [D-036](#d-036) and [D-304](#d-304). Shown in a VM with the whole image (17 of 17 checks); **[UNTESTED]** on a PC and with GitHub's registry on a whole system.
 - **Changed by** [D-387](#d-387): the program between `uupd` and `bootc` also changes one answer: it leaves out the date of the running version while that is less than 90 days old and nothing is loaded.
+- **Changed by** [D-396](#d-396): the program between `uupd` and `rpm-ostree` changes the date in one answer in the same way.
 - **Context:** `tgos-failed-updates` removed a version that failed here, that a person left, or that is older than the running one after the daily update had loaded it. That cost what a person had loaded for the next start, and probably a download each day when the version was not on the PC any more (0.27 GB for 0.1.9 on a PC with 0.1.8, more with another base). An older version could also start after a shutdown in the middle of the update.
 - **Decision:**
   1. `uupd` starts `bootc` and `rpm-ostree` through two small programs, which it is told by the environment. Before an upgrade they ask the registry for the digest and the version that the address names.
@@ -8189,6 +8192,7 @@ does (2026-12-22)**
   3. A button that repairs. Each reason needs another step, and some of them delete something.
   4. TGOS's own notice about a loaded update. `uupd` has one, and two would come.
 - **Consequences:** a PC with packages from `rpm-ostree install` still gets the month warning, because there `uupd` asks another program ([KI-427](known-issues.md)). Somebody who withholds versions without an error is noticed after 90 days, not after 30.
+- **Changed by** [D-396](#d-396): both consequences are repaired. The month warning waits on a PC with added packages too, and a version that is withheld without an error is told after two weeks.
 - **Evidence:** E-760, [record](../evidence/error-messages/README.md), `tests/test_failed_updates.py`, `tests/test_ask_first.py`, `tests/test_dashboard_updates.py`.
 
 ### D-388
@@ -8262,6 +8266,32 @@ does (2026-12-22)**
 - **Consequences:** damage in btrfs's own lists is not counted, not even by a scrub, and files without copy-on-write, such as those in `~/.cache`, have no checksums. A disk that fails again within the week is told of once. A disk that disappears while the PC runs is not told of: Linux 7.3.9 shuts its file system down without making it read-only, no program can be loaded from it any more, and a disk that btrfs calls missing is skipped, also when a second disk still has a copy (read in the source). A program that changes its buffer while it reads past the cache, as some virtual machines do, can raise the count of a disk that is fine; btrfs prevents it for writing. ext4 and XFS have no such notice.
   In the Steam session (gamescope) there are no notices, as before. No real disk with errors has been tried **[UNTESTED]**.
 - **Evidence:** E-790, [record](../evidence/disk-errors/README.md), `tests/test_disk_errors.py`, `tests/test_together_notices.py`, the case `a-disk-that-had-errors-is-told-of` of `lab/edge-cases.py`.
+
+### D-396
+
+**A newer version that is out and that the update server does not offer counts as an update that did not work (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-791). UNIT; the change for `uupd`'s warning was tried with `uupd`'s own code, and the question to GitHub with GitHub's real answer. It adds to [D-387](#d-387) and [D-305](#d-305).
+- **Context:** an update server that goes on naming an old version gives no error. `uupd` ends each day with success, so [D-387](#d-387)'s notice after two weeks never came, and with D-387 Bazzite's warning about an old version comes only after 90 days ([KI-427](known-issues.md)). It can happen by a slip when a version is published,
+  by a fault of the registry, or because somebody who can change the address, but has no signing key, keeps repairs away from PCs.
+  Also, on a PC with packages from `rpm-ostree install`, `uupd` asks `rpm-ostree` for the version's date and not bootc, so there the warning still came each day after a month.
+- **Decision:**
+  1. **A second place is asked.** After a daily update that worked and loaded no other version, `tgos-failed-updates` reads the project's page of releases (GitHub's API, over TLS, without an account). If the newest version there is newer than the running one and has been out for a day, the run counts as one that did not work, with the reason `behind`.
+  2. **Nothing else is new.** The page Updates and `ujust tgos-updates status` say it at once, the notice at the login comes after 14 days in a row and once a week at most, as for each other reason.
+  3. **The answer makes a sentence and nothing else.** No version is loaded or refused because of it, and the text names none.
+  4. **Not asked, or not counted:** on a PC on hold, with developer builds or with another address; while another version is loaded; when the boot menu's first entry follows another address, because `rpm-ostree` asks for that one; when the newest version is on this PC's list of skipped ones, or is on this PC and an older one was started; for a draft, a name that is not `vX.Y.Z`, and a release with the word "withdrawn" in its name.
+     The running version loaded anew, as `rpm-ostree` does for an update of an added package, does not end the question. A developer build on the list or in the boot menu doesn't either: it has the number of the version that comes after it.
+  5. **No answer changes nothing:** what the last run found stays, and a PC that has never had an answer from GitHub's API is told nothing. A shutdown that has begun does not ask either. One that begins during the question waits for it, ten seconds at most.
+     A run that asked no server changes nothing either: `uupd` ends with success when another run is at work, and when its own setting leaves the system out. (Up to then such a run began the two weeks of every reason anew.)
+  6. **The month warning waits for 90 days here too.** `tgos-ask-first-rpm-ostree` answers `uupd`'s one question for the date with today's while nothing is loaded and the version is younger than that. The version's own day counts (`base-timestamp`, for the Bazzite version below it), and not the day on which this PC last put its packages on it, which `uupd` goes by: a package that is updated every few weeks would hide a version of any age. For an older version it hands on that day too. Everything else is `rpm-ostree`'s own answer.
+- **Rejected alternatives and why:**
+  1. A date that is signed with each version and renewed regularly, as The Update Framework has it ("timestamp"). It is the full answer, also against somebody who holds the whole account. It needs a key that signs every few days without a person, which is the opposite of what [D-360](#d-360) decided for the update keys. For after 0.9.
+  2. To warn after fewer days without a new version. There is no fixed schedule, so it would be wrong most of the time; that was the fault that D-387 repaired.
+  3. The tags in the registry instead of the page of releases. The same server would vouch for itself, and a version has its tag there before it is tested.
+  4. To load the version by its number without asking. The address is what the person chose.
+- **Consequences:** an installed PC contacts `api.github.com` once a day besides the registry `ghcr.io`, which is GitHub's too. It sends no account and nothing about the PC but its address in the network and curl's version. Who controls both the packages and the releases of the project's account is not noticed.
+  When a version is taken back, the name of its release has to say "withdrawn" ([publishing](build-and-test.md#publishing-a-version)). A person who loads the version by its number is on hold after that, and TGOS does not ask on such a PC; the guide says so. It has not run in a VM or on a PC **[UNTESTED]**.
+- **Evidence:** E-791, [record](../evidence/stuck-updates/README.md), `tests/test_failed_updates.py`, `tests/test_ask_first.py`.
 
 ### D-335
 

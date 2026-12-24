@@ -183,7 +183,7 @@ These cases gave the right answer before anything was changed. "Read" means that
 | The file system finds damaged data, and nobody is told | It needs a program that remembers the last count, and first an answer about a fault of the kernel ([KI-425](../../docs/known-issues.md#platform-limitations)). Repaired later, also for 0.9: [E-790](../disk-errors/README.md) |
 | A game that `systemd-oomd` closed gets no notice. `tgos why` names both possibilities: a Stop button, or the full memory | We never saw its line on a PC ([KI-426](../../docs/known-issues.md#platform-limitations)) |
 | Games of Heroic, Lutris and Bottles are not watched | Each writes a log of its own kind ([KI-431](../../docs/known-issues.md#platform-limitations)) |
-| Bazzite's monthly warning on PCs with added packages | `uupd` asks another program there ([KI-427](../../docs/known-issues.md#platform-limitations)) |
+| Bazzite's monthly warning on PCs with added packages | `uupd` asks another program there ([KI-427](../../docs/known-issues.md#platform-limitations)). Repaired later, also for 0.9: [E-791](../stuck-updates/README.md) |
 | The greeting in the terminal after a failed check | Bazzite's text; the desktop says it in plain words ([KI-430](../../docs/known-issues.md#platform-limitations)) |
 | A notice for a crash after a longer time of play | Some games crash whenever they are closed. The page Problems has the report |
 | A sentence about the graphics card in the notice about a crash | The page Problems has both reports |
