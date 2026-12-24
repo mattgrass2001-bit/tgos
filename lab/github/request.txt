@@ -9,3 +9,4 @@
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # "kernel-layer [ROUNDS]" and "kernel-layer-whole [audit] [seal] [check]" for a kernel whose code is sealed from outside the VM (lab/kernel-layer/).
 # A push that changes this file starts them; an empty list starts nothing.
+controllers on-this-checkout controllers-that-also-type two-controllers-with-the-same-ids a-controller-holds-the-lock-off-and-leaves what-a-player-is-told-when-a-game-closes a-game-of-another-account
