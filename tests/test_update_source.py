@@ -570,6 +570,8 @@ def test_the_greeting_names_tgos_and_not_bazzites_address(tmp_path):
     assert "${MOTD_GREENBOOT}" in (motd / "template.md").read_text() and "MOTD_IMAGE" not in (motd / "template.sv.md").read_text()
     with pytest.raises(SystemExit):
         us.tgos_motd(motd, "0.1.7; rm -rf /")
+    (motd / "template.md").write_text("\U000f12e9 `${MOTD_IMAGE_NAME}:${MOTD_IMAGE_BRANCH}`\n")
+    assert us.tgos_motd(motd, "0.9.0", "dev-g1234567") == 1 and "`TGOS 0.9.0 pre-release` · updates" in (motd / "template.md").read_text()          # D-425
 
 
 def test_the_build_runs_the_check_after_tgos_files_are_in_place():
@@ -1323,7 +1325,8 @@ def test_the_test_of_the_real_way_judges_what_it_sees():
     # on GitHub's machines the PC is there already, and it must not know the lab's registry any more: else the test would say nothing about GitHub's
     assert 'if [[ $OLD_ISO == --installed ]]; then OLD_ISO="" VM="${2:?$usage}"; shift; fi' in t
     run = (REPO / "lab/github/run.sh").read_text()
-    published = run[run.index("published() {"):run.index("cases() {")]
+    published = run[run.index("real_registry() {"):run.index("cases() {")]
+    assert "  real_registry || return 1\n" in published[published.index("published() {"):]
     assert published.index("/registry.tgos.lab/d /etc/hosts") < published.index("$said != *10.0.2.2*") < published.index("github-update-test.sh") < published.index("github-nvidia-test.sh")
     by_itself = t[t.index("if (( BY_ITSELF )); then"):t.index("\nelse\n", t.index("if (( BY_ITSELF )); then"))]
     assert "bootc switch" not in by_itself and "ujust" not in by_itself and 'staged: [^ ]*tgos\\.$VER\\$' in by_itself

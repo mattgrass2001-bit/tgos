@@ -256,6 +256,7 @@ their logs hold the player's name and ids and are never published as they are), 
 | `lab/github-scripts-test.sh` | `[--scripts DIR] [--tools-root DIR] [--out FILE]` | runs the scripts that sign and publish on GitHub against a throw-away registry, with keys made for it, also a version signed by hand and a change of keys; `--tools-root`: take `skopeo` from an unpacked base instead of the lab's tool image; `evidence/M4/VERSION/github-scripts.txt` |
 | `lab/github-update-test.sh` | `OLD-UNATTENDED-ISO [--by-itself]`, or `--installed VM [--by-itself]` | deletes `tgos-iso`, installs the previous version in it and lets it update from GitHub's registry; with `--installed`, VM has the previous version already; `evidence/M5/VERSION/github-update.txt` |
 | `lab/github-nvidia-test.sh` | `[VM]` (`tgos-iso`) | `ujust tgos-updates nvidia` from GitHub, and back; `evidence/M5/VERSION/github-nvidia.txt` |
+| `lab/github-dev-test.sh` | `VM OLD [PACKAGE]` | from the tested version OLD to the newest developer build on GitHub, and back, also on a PC with an added package; `evidence/developer-builds/BUILD.txt` |
 | `lab/bazzite-switch-test.sh` | `[STOCK-UNATTENDED-ISO]` | deletes `tgos-iso`, installs a stock Bazzite in it (builds that ISO if none is given) and runs `tools/switch-from-bazzite.py` as guide §2.1 says, with a refused switch under other keys, and back with `bootc rollback`; `evidence/fixes/first-boot/bazzite-switch.txt`; its first run passed (E-147, VIRTUAL) |
 | `lab/cloud/` ([README](../lab/cloud/README.md)) | see there | the same kinds of cases on a machine without KVM, for example a cloud container: PCs that run the image's real programs in namespaces and can lose their power at any moment (`soft-edge.py`, UNIT), and a whole PC in QEMU's emulation (VIRTUAL, slow); `evidence/update-recovery-edges/`; ran on 2026-12-22 (E-450, E-451) |
 | `lab/small-kernel-vm.py` | `BASE [OUTPUT]` | the kernel of an unpacked base (`tools/unpack-base.py`) with Python and `tgos-kernel-guards`, and nothing else, in QEMU, without a disk or a network, once for each mode: what four kinds of programs get from the parts of the kernel that the guards close (`lab/guest/kernel-doors.py`), before, after and with parts opened again. About a minute, also without KVM; `evidence/fixes/kernel-guards/small-vm.txt` (E-542) |
@@ -451,6 +452,7 @@ keys keys all
 | `on-dev-gCOMMIT` | a PC with the developer build of that commit (`g` and seven digits); `updates` may follow |
 | `on-this-checkout` | a PC with the newest developer build and this branch's own files over it (`lab/github/this-checkout.sh`), for a change that has no build yet; `updates` may follow. What the branch takes away from the image stays in it, so it does not replace a run on the real build |
 | `published-VERSION` (alone, no cases after it) | a PC with that published version, which then uses GitHub's real registry: `lab/github-update-test.sh` and `lab/github-nvidia-test.sh`, step 7 of [Publishing a version](#publishing-a-version). The branch must have the version that `stable` gives |
+| `developer-VERSION [PACKAGE]` (alone, no cases after it) | a PC with that published version, which goes to the newest developer build in GitHub's real registry and back: `lab/github-dev-test.sh`, the look at a [developer build](#developer-builds) before the development PC gets it. With PACKAGE, that Fedora package is added to the PC first |
 | `on-this-build` | a PC with the whole image, built on that machine from this branch on the desktop base of `lab/bases.sh`, which comes in with Universal Blue's signature only: for a new base, before it is on `dev`. The digest differs from GitHub's build |
 | `memory` | no PC: a small VM with the Bazzite base's kernel that runs out of memory while stand-ins for a game and the desktop draw frames, for each `SCENARIO.SETTING` that follows ([bench/memshort/run.py](../bench/memshort/run.py)) |
 | `kernel-layer [ROUNDS]` | no PC: a small VM with the base's kernel whose code is sealed from outside, or whose changes are checked one by one, while a stand-in for a broken-into kernel tries to change it, and what that costs ([lab/kernel-layer/run.py](../lab/kernel-layer/run.py), E-571, E-573, E-575) |
@@ -866,7 +868,7 @@ it out here, in the test's `KINDS` and in the next notes.
    OLD-UNATTENDED-ISO is the previous version's `…-LAB-unattended.iso`; `--by-itself` is for a previous version that already
    follows the published address (0.1.6 and later). For 0.1.7 both passed, 33 and 17 checks, from 17:23 UTC on (E-059 c and d).
 8. Bring `main` to the released commit: merge the tag into a branch from `main` and open a pull request (0.1.9: #266). Never move `main`
-   to `dev` when `dev` already holds work for a later version. Merge the tag into `dev` too ([branches](#branches)).
+   to `dev` when `dev` already holds work for a later version. Merge the tag into `dev` too ([branches](#branches)), and raise the number there to the next version's ([D-425](decisions.md#d-425)).
 
 An installed PC looks at `stable` once a day. **To take a bad version back, publish the older content as a new version with a
 higher number, and put the word "withdrawn" into the name of the bad version's release** ("TGOS X.Y.Z (withdrawn)"). From version 0.9 on, installed PCs read the names of the releases: one that `stable` does not give, and that is out for more than a day,
@@ -998,6 +1000,12 @@ The change of the base goes to `dev` as well, in a pull request of its own, unle
 
 ### Developer builds
 
+A developer build is a pre-release: it has the number of the version it leads up to, and calls itself "TGOS X.Y.Z pre-release" in the boot menu and on the page Updates ([D-425](decisions.md#d-425)). So the number on `dev`
+([where it stands](#the-image-and-the-isos)) is raised right after a release. A pre-release gets no page among GitHub's releases: installed PCs would tell their owners of an update that does not come ([D-396](decisions.md#d-396)).
+The first build with a new number goes through a VM before the development PC gets it: the lines `NAME developer-VERSION` and `NAME developer-VERSION PACKAGE` in [request.txt](#the-lab-on-githubs-machines), with the last tested version, take about an hour.
+On that PC `python3 -I tools/load-dev-build.py` loads it: the PC has added packages, which `ujust tgos-updates dev` would drop. The program pins the running version, so that it stays in the boot menu, adds the new version's kernel parameters (KI-08), takes the
+build back when a check fails, and never restarts the PC. With `--look` it only looks.
+
 Every push to `dev` builds both images and publishes them at once, signed and untested, as `tgos-dev:latest` and
 `tgos-nvidia-dev:latest` (also `:gCOMMIT`). That takes about 45 minutes of GitHub's machines (DEVELOPMENT.md section 5a; the
 first good run was 48484399802 for 6a2dccd). Only a PC whose owner chose them follows them (`ujust tgos-updates dev`). A
@@ -1089,7 +1097,7 @@ why, and what was not shown. A choice between alternatives also gets a record in
 | Name | What it is | Rules |
 |---|---|---|
 | `main` | the default branch: the released version, its documents and evidence, the lab's tools | Cannot be deleted or rewritten (since 2026-12-11). Documents, evidence and lab tools come through pull requests; a new version of the image comes only after a release run and a tag |
-| `dev` | the developer line: every change of the image lands here first | Every push builds and publishes developer images ([above](#developer-builds)). Bring it up to `main` before the next push of work ([roadmap.md](roadmap.md)) |
+| `dev` | the developer line: every change of the image lands here first, before its tests are done. Its builds are pre-releases of the next version ([D-425](decisions.md#d-425)) | Every push builds and publishes developer images ([above](#developer-builds)). Bring it up to `main` before the next push of work ([roadmap.md](roadmap.md)) |
 | `next` | the developer line's other name while 0.1.7 was made: `main` was merged into it three times (`Merge branch 'main' into next`: 2e44512, f28a325, fe189a8), and 0.1.7's release ran from a worktree of it (E-057; the folder's name is in the first line of [its log](../evidence/M5/0.1.7/release-run.log)) | Unused since; no workflow or script reads it |
 | `vX.Y.Z` | a released version: `v0.1.6` is fc33963, `v0.1.7` is b6a30b4, `v0.1.8` is 44c552c | Pushing one starts the signing. Never moved or deleted (since 2026-12-11) |
 | `wip/...` | unfinished work, saved before a long run can stop | What each holds: [status.md](status.md#branches) |
