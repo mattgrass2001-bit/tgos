@@ -152,6 +152,15 @@ def check(raw: str, home: str, mounts: list[Mount]) -> tuple[str, list[Finding]]
             # What Bazzite's FAQ says about such a drive: unsupported, compatibility problems or data loss, the same for FAT32 and exFAT, and Btrfs or ext4 for games
             faq = ("Playing games from a Windows library is not supported and can cause compatibility problems or data loss, and the same applies to FAT32 and exFAT. "
                    "For games, use a drive with Btrfs or ext4.")
+            # Said first: it has a simple way out, which the words about the format below do not give. TGOS's NTFS driver mounts a drive read-only that Windows left
+            # unfinished (Fast Startup, on by default, or hibernation); nothing on the screen says why.
+            windows_left_it = ro and (m.fstype in NTFS or m.fstype == "fuseblk")
+            if windows_left_it:
+                out.append(Finding("problem", "The drive is mounted read-only: Steam cannot install or update games here. A Windows drive is read-only mostly because Windows did not let go of it: "
+                                              "Fast Startup is on, or Windows was put into hibernation. Start Windows and turn off Fast Startup (Control Panel, Power Options, \"Choose what the power buttons do\", "
+                                              "\"Change settings that are currently unavailable\"), then shut Windows down and start TGOS again. A drive that was pulled out of a running Windows "
+                                              "without \"Eject\" is read-only too: plug it into Windows once more and eject it there. Do not force the drive to mount for writing: "
+                                              "that can damage files that Windows was still using."))
             if m.fstype in NTFS:
                 out.append(Finding("problem", f"This is a Windows (NTFS) drive. {faq} In Steam, the Storage page of the settings adds a drive."))
             elif m.fstype == "fuseblk":
@@ -160,7 +169,7 @@ def check(raw: str, home: str, mounts: list[Mount]) -> tuple[str, list[Finding]]
                 out.append(Finding("problem", f"This drive is {m.fstype}, which has no Unix permissions and no symbolic links. {faq}"))
             elif m.fstype == "autofs":
                 out.append(Finding("note", "This folder is on a drive that mounts when it is first used (`autofs`), and it was not mounted when the table was read, so its file system is not known. Run this again."))
-            if ro:
+            if ro and not windows_left_it:
                 out.append(Finding("problem", "The drive is mounted read-only: Steam cannot install or update games here."))
             if "noexec" in m.options:
                 out.append(Finding("problem", "The drive is mounted with `noexec`: programs cannot be started from it, so its games will not run. Mount it without that option (it is set by the mount options, "

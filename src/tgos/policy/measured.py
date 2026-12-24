@@ -2061,7 +2061,7 @@ _R_REVOKED = ("A program or driver that Microsoft revoked in dbx was measured on
               "update` restores its boot files), take the revoked program out of the boot order and the ESP (for PCR 2: "
               "the device or the driver that the firmware loaded), and bring the firmware's dbx up to date (`fwupdmgr "
               "update`, Windows Update or a firmware update). If the detail says that an allowlist lists it, that "
-              "allowlist is out of date and the entry must be removed from it.")
+              "allowlist is out of date and the entry must be removed from it. With BitLocker or an encrypted disk, have the recovery key or passphrase ready first.")
 _R_DBX_MISSING = ("This appraiser has no copy of Microsoft's dbx list (src/tgos/status/dbxlist.py is empty), so it cannot "
                   "tell a revoked boot program from another. Reinstall TGOS or the verifier, or regenerate the list with "
                   "tools/gen-dbx-list.py.")

@@ -1,0 +1,58 @@
+written: image/files/etc/pki/containers/tgos-updates.pub
+written: image/files/etc/pki/containers/tgos-updates-backup.pub
+written: image/files/etc/pki/containers/tgos-dev.pub
+written: data/update-source.json
+written: tools/switch-from-bazzite.py
+
+git worktree add -b release/0.9.1 ../take-back v0.1.10
+cd ../take-back
+git diff 9a60eceb^ 9a60eceb -- image tools tests lab/bazzite-switch-test.sh lab/github-scripts-test.sh lab/helper-harness.sh \
+  ':!image/README.md' ':!tests/test_update_source.py' ':!tests/test_edge_cases_lab.py' | git apply --3way --index
+git checkout 9a60eceb -- data/update-source.json tests/test_update_source.py
+git checkout v0.9.0 -- .github/scripts .github/workflows/image.yml tools/update-keys.py tests/test_update_keys.py release/update-keys.json release/tested-images.json \
+  data/reference/{boot-files,deployments,kernel-modules,grub-allowlist,shim-allowlist}.json tests/fixtures/kernel
+sed -i 's/^__version__ = .*/__version__ = "0.9.1"/' src/tgos/__init__.py
+sed -i 's/^ARG TGOS_VERSION=.*/ARG TGOS_VERSION=0.9.1/' image/Containerfile
+python3 -I tools/new-update-keys.py
+HEAD is now at 2da81dac 0.1.10: the records of its release run (E-509), the notes, the installer's checksum
+written: image/files/etc/pki/containers/tgos-updates.pub
+written: image/files/etc/pki/containers/tgos-updates-backup.pub
+written: image/files/etc/pki/containers/tgos-dev.pub
+written: data/update-source.json
+written: tools/switch-from-bazzite.py
+
+What goes into an image and is not as in v0.1.10:
+  M  data/reference/boot-files.json
+  M  data/reference/deployments.json
+  M  data/reference/grub-allowlist.json
+  M  data/reference/kernel-modules.json
+  MM data/update-source.json
+   M image/Containerfile
+  M  image/build/update-source.py
+   M image/files/etc/pki/containers/tgos-updates-backup.pub
+   M image/files/etc/pki/containers/tgos-updates.pub
+  M  image/files/usr/lib/systemd/system/tgos-update-rule.service
+  M  image/files/usr/libexec/tgos/tgos-update-rule
+   M src/tgos/__init__.py
+  ?? image/files/etc/pki/containers/tgos-dev.pub
+ok  only the number, the keys, D-360's part and BAD's lists are new
+ok  the number is 0.9.1
+ok  GitHub's scripts, which come from BAD, find every file of the project that they name: lab/bases.sh, lab/github-scripts-test.sh, lab/image-build.sh, lab/release_judge.py, release/signatures/VERSION.json, release/tested-images.json, tools/describe-image.py, tools/tested-images.py, tools/update-keys.py
+
+updates from ghcr.io/mattgrass2001-bit/tgos:stable and every image under ghcr.io/mattgrass2001-bit signed with one of /etc/pki/containers/tgos-updates.pub /etc/pki/containers/tgos-updates-backup.pub
+developer builds: signed with /etc/pki/containers/tgos-dev.pub, which counts for nothing else
+4 of Bazzite's terminal tips about going back replaced or removed; 2 image line(s) of the greeting name TGOS
+ok  desktop: `sign` finds the rule and the keys that belong to the new keys: yes
+ok  desktop: ... and not those of 0.1.10
+
+updates from ghcr.io/mattgrass2001-bit/tgos-nvidia:stable and every image under ghcr.io/mattgrass2001-bit signed with one of /etc/pki/containers/tgos-updates.pub /etc/pki/containers/tgos-updates-backup.pub
+developer builds: signed with /etc/pki/containers/tgos-dev.pub, which counts for nothing else
+4 of Bazzite's terminal tips about going back replaced or removed; 2 image line(s) of the greeting name TGOS
+ok  nvidia-open: `sign` finds the rule and the keys that belong to the new keys: yes
+ok  nvidia-open: ... and not those of 0.1.10
+ok  `sign` wants the new keys in 0.9.1
+ok  signed with main and first-main, 0.9.1 reaches the PCs of every version: 0.1.6, 0.1.7, 0.1.8, 0.1.9, 0.1.10, 0.9.0, 0.9.1
+ok  and what is signed with first-main alone, like 0.1.10, does not reach 0.9.0
+ok  the counts in tests/test_boot_files.py go up by the 4 boot files of 0.9.0 and 0.9.1, in 7 places
+
+all as expected

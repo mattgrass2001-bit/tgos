@@ -96,7 +96,7 @@ CONTAINERS = {"docker", "podman", "lxc", "lxc-libvirt", "systemd-nspawn", "openv
 
 # The sentence that every advice naming firmware setup ends with (tgos.policy.checks.BITLOCKER_NOTE, E-134), kept here as a copy because
 # the Windows pre-check imports this module with the standard library only; tests/test_firmware_flaws.py checks that the two are equal.
-BITLOCKER_NOTE = "If Windows with BitLocker is on this PC, have its recovery key ready first."
+BITLOCKER_NOTE = "With BitLocker or an encrypted disk, have the recovery key or passphrase ready first."
 
 
 def with_bitlocker_note(text: str) -> str:
@@ -265,7 +265,7 @@ def firmware_notes(manufacturer: str, v1: int, v2: int) -> list[Note]:
                           f"AMD lists fTPM firmware 3.*.0.* (this one is {'.'.join(map(str, quad(v1, v2)))}) as firmware whose attestation may "
                           "fail on Windows (error 0x80070490), so a game may turn off features such as ranked play or tournaments; AMD gave the "
                           "fix to the board makers in 2022. Activision names it as needing a BIOS update for Call of Duty. "
-                          "Get the newest BIOS from the maker of the board or PC.",
+                          "Get the newest BIOS from the maker of the board or PC. " + BITLOCKER_NOTE,
                           [PA_420, ACTIVISION]))
     stutter = (version >> 48 == 3 and version < 0x0003005700000005) or (version >> 48 == 6 and version < 0x0006000000180006)
     if manufacturer == "AMD" and stutter:
@@ -281,11 +281,11 @@ def firmware_notes(manufacturer: str, v1: int, v2: int) -> list[Note]:
         notes.append(Note("ST-TPM-FAIL", "warn",
                           f"ST lists TPM firmware {a}.{b} as needing its update to {ST_TPM_FAIL[(a, b)]} or newer, which protects the TPM's "
                           "ECDSA signatures: their timing could give away the signing key (CVE-2019-16863, TPM-Fail). Get the TPM firmware "
-                          "update from the maker of the PC.", [ST_UPDATE, TPM_FAIL]))
+                          "update from the maker of the PC. " + BITLOCKER_NOTE, [ST_UPDATE, TPM_FAIL]))
     if manufacturer == "INTC" and a in (302, 303) and b == 12:
         notes.append(Note("INTC-302-303", "warn",
                           f"Activision says that Intel PTT firmware {a}.12.*.* may need a firmware update for Call of Duty's attestation. Look "
-                          "for a newer BIOS from the maker of the board or PC.", [ACTIVISION]))
+                          "for a newer BIOS from the maker of the board or PC. " + BITLOCKER_NOTE, [ACTIVISION]))
     return notes
 
 
