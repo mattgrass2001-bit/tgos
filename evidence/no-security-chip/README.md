@@ -17,5 +17,5 @@ The case `a-security-chip-that-linux-cannot-use`, on machines of GitHub with KVM
 | the developer build of 2026-12-24 (`ae80e48`) | 0, 108, 217, 319, 427 and 536 s, then the case gave up | [before-dev.txt](before-dev.txt) | [picture](before-dev.png) |
 
 Each start waits 90 seconds for `/dev/tpm0` and `/dev/tpmrm0`. systemd's own barrier then passes, because it measures nothing where Linux lists no TPM. `tgos-measure-deployment.service` fails, and its `FailureAction=reboot-force` restarts the PC five seconds later.
-GRUB starts the same entry again. No start reached the login, and nothing on the screen said why or what to do.
+GRUB starts the same entry again. No start reached the login. The screen showed systemd's lines only (a time-out for `/dev/tpm0`, a failed unit), and nothing about what to do.
 

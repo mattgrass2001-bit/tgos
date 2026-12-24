@@ -228,7 +228,7 @@ Switching modes is **reboot-only**. There is no in-place transition into a prote
   deployment. GRUB shows an entry only while its kernel file exists. If the default deployment is not TGOS, for example
   after `bootc switch` to stock Bazzite, TGOS removes the block and `tgos mode general` refuses.
 - `tgos-bootentries.service` refreshes the block at every boot, and `tgos-bootentries-finalize.service` does so at shutdown,
-  after a staged update has been written. From 0.9 on `tgos-count-after-check.service` looks once more after a passed check. `tgos bootentries status | regenerate | remove` does it by hand; on a TGOS
+  after a staged update has been written. From 0.9 on `tgos-count-after-check.service` looks once more after a passed check, because greenboot can turn the versions round in between, and `ujust tgos-updates back` writes them anew itself. `tgos bootentries status | regenerate | remove` does it by hand; on a TGOS
   system the services write a removed block again.
 - **The way back to the key screen (since 0.1.8).** The same block ends with the entry `tgos-enroll-key`. It is not a
   system: it says what to do when the PC does not trust the kernel's key ("bad shim signature") and starts shim's

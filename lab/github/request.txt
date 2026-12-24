@@ -9,8 +9,10 @@
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # "kernel-layer [ROUNDS]" and "kernel-layer-whole [audit] [seal] [check]" for a kernel whose code is sealed from outside the VM (lab/kernel-layer/).
 # A push that changes this file starts them; an empty list starts nothing.
-silent-chip on-this-checkout updates a-security-chip-that-linux-cannot-use
-update-without-chip on-this-checkout updates an-update-that-cannot-use-the-chip
-refusing-chip on-this-checkout a-security-chip-that-stops-answering
-ordinary-starts on-this-checkout general-mode-chosen-and-taken-back a-single-version-that-fails-its-check
-updates-as-before on-this-checkout updates cuts-with-a-broken-update
+silent-chip on-this-build updates a-security-chip-that-linux-cannot-use
+update-without-chip on-this-build updates an-update-that-cannot-use-the-chip
+refusing-chip on-this-build a-security-chip-that-stops-answering
+ordinary-starts on-this-build general-mode-chosen-and-taken-back a-single-version-that-fails-its-check
+updates-as-before on-this-build updates cuts-with-a-broken-update
+from-ae80e48f to-this-build-from-dev-gae80e48 an-old-version-takes-the-newest an-old-version-without-a-chip-gets-the-repair
+from-0110 to-this-build-from-0.1.10 an-old-version-takes-the-newest an-old-version-without-a-chip-gets-the-repair

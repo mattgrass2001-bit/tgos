@@ -109,7 +109,7 @@ def notice_for(status: dict) -> LoginNotice | None:
     if build_mode(by).current == "general" and isinstance(meta := status.get("meta"), dict) and meta.get("last_protected_start_not_recorded") is True:       # the chip is there and refused (D-460)
         return LoginNotice("The security chip (TPM) didn't record the last start",
                            "Protected Gaming Mode can't start without that, so this PC runs in General mode. Games that check your PC's security may refuse to start. To try again, shut the PC down "
-                           "completely, then switch it on. If it happens each time, the TGOS help page says what to do.")
+                           "completely, then switch it on. If it happens each time, see the help page: the dashboard's page Updates leads to it.")
     if build_mode(by).current == "general":
         return LoginNotice("This PC is in General (developer) mode",
                            "Games that check your PC's security may refuse to start in it. To play them, restart the PC: that takes you back to Protected Gaming Mode.")
