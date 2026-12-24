@@ -280,8 +280,9 @@ after some hours; until then a new one cannot be set.
 3. Press Ctrl and X together. The start asks for the passphrase. If it still asks for the PIN, a letter is wrong: try again.
 4. Run `ujust setup-luks-tpm-unlock` and choose a new PIN. Then restart: until then TGOS says NOT MET (check K-6), because of the word that you typed.
 
-**You have the PIN, but you no longer know the passphrase.** Make a new passphrase now, while the PIN still works: after a Windows
-update that changes Secure Boot's lists, a change of Secure Boot, or with another mainboard, only a passphrase opens the disk.
+**You have the PIN, but you no longer know the passphrase.** Make a new passphrase now, while the PIN still works, and before
+you change anything in the BIOS settings. After a Windows update that changes Secure Boot's lists, a firmware (BIOS) update, a
+cleared security chip, a change of Secure Boot or of its keys, or with another mainboard, only a passphrase may open the disk.
 
 **At the start, TGOS knows only one keyboard layout: the one that you chose at the installation.** `cat /proc/cmdline` shows it
 after `vconsole.keymap=`; `us`, or nothing, means the American one. If you use another layout now, switch to that one before
