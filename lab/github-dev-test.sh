@@ -56,7 +56,7 @@ healthy() { expect "$1" "greenboot: active$" "the start passed its check"; expec
   if ! grep -q "^--- failed units: $" <<<"$1" || ! grep -q "^--- greenboot: active$" <<<"$1"; then gssh 'systemctl --failed --no-pager; sudo journalctl -b -p warning --no-pager | tail -40' 2>&1 || true; fi; }
 for _ in $(seq 1 90); do          # a merge to dev is published about 45 minutes later: the machine may be ready before
   IFS=$'\t' read -r DIGEST VERSION BUILD < <(skopeo inspect --no-creds --no-tags "docker://$DEV" | python3 -I -c 'import json, sys
-d = json.load(sys.stdin); print(d["Digest"], d["Labels"]["org.opencontainers.image.version"], d["Labels"]["org.opencontainers.image.revision"], sep="\t")')
+d = json.load(sys.stdin); print(d["Digest"], d["Labels"]["org.opencontainers.image.version"], d["Labels"]["org.opencontainers.image.revision"], sep="\t")') || { sleep 60; continue; }
   [[ "$VERSION" != *-tgos."$VER" ]] || break
   echo "$DEV is still $VERSION: waiting for $VER"; sleep 60
 done
@@ -85,11 +85,24 @@ load_build() {  # the PC with the package
 step "the developer build"
 if [[ -n "$PKG" ]]; then
   gssh 'cat > /var/tmp/load-dev-build.py' < "$REPO/tools/load-dev-build.py"
+  # 0.1.10 gives new files their fs-verity two minutes into the start and after each load, and holds ostree's lock at the end of that, which rpm-ostree does not wait for.
+  quiet() { gssh 'sleep 20; for _ in $(seq 1 240); do s=$(systemctl show -P ActiveState tgos-verity-migrate.service); [[ $(cut -d. -f1 /proc/uptime) -gt 180 && $s == @(inactive|failed) ]] && break; sleep 5; done; echo "tgos-verity-migrate: $s"'; }
+  quiet
   gssh "sudo rpm-ostree rebase ostree-image-signed:docker://${TESTED%:*}:stable 2>&1 | tail -1"        # a copy that follows "stable" waits for the restart, as after a release (D-140)
-  # 0.1.10 gives the copy's files their fs-verity now, and two minutes into the start; it holds ostree's lock at the end. Without this wait the 20 seconds could pass before the build is loaded.
-  gssh 'sleep 20; for _ in $(seq 1 240); do s=$(systemctl show -P ActiveState tgos-verity-migrate.service); [[ $(cut -d. -f1 /proc/uptime) -gt 180 && $s == @(inactive|failed) ]] && break; sleep 5; done; echo "tgos-verity-migrate: $s"'
-  o=$(gssh "timeout -s TERM 20 python3 -I /var/tmp/load-dev-build.py --digest $DIGEST 2>&1; echo rc=\$?; echo \"builds that would start next: \$(sudo rpm-ostree status --json | grep -c tgos-dev:latest)\"")
-  echo "$o"; expect "$o" "^Taken back: " "stopped while rpm-ostree loads, the program takes the build back"; expect "$o" "start next: 0\$" "and it does not start next"
+  quiet
+  o=$(gssh "DIGEST=$DIGEST bash -s" <<'SH' 2>&1 || true
+python3 -I /var/tmp/load-dev-build.py --digest "$DIGEST" >/var/tmp/stopped.txt 2>&1 & p=$!
+for _ in $(seq 1 150); do
+  now=$(rpm-ostree status --json | python3 -c 'import json, sys; print(json.load(sys.stdin).get("transaction") or "")')
+  [[ -z $now ]] || break; sleep 2
+done
+sleep 10; echo "rpm-ostree at work: ${now:+yes}"; kill -TERM $p; rc=0; wait $p || rc=$?; cat /var/tmp/stopped.txt; echo "rc=$rc"
+echo "builds that would start next: $(rpm-ostree status --json | grep -c tgos-dev:latest)"
+SH
+)
+  echo "$o"; expect "$o" "^  0: staged: .*${TESTED%:*}:stable, " "a copy of $OLD was loaded before, as on the development PC"
+  expect "$o" "^rpm-ostree at work: yes" "the program is stopped while rpm-ostree loads"; expect "$o" "^rc=143\$" "it ends because of that"
+  expect "$o" "^Taken back: " "it takes the build back"; expect "$o" "start next: 0\$" "and the build does not start next"
   load_build
 else
   gssh 'sudo ostree admin pin 0'

@@ -88,6 +88,12 @@ def follows(d: dict) -> str:
     return (d.get("container-image-reference") or "").removeprefix(SIGNED)
 
 
+def is_locked() -> bool:
+    """Whether a shutdown leaves the loaded version alone, from ostree itself: rpm-ostree 2026.3 does not name the lock that its own --lock-finalization sets."""
+    deps = json.loads(out(["sudo", "ostree", "admin", "status", "--json"]))["deployments"]
+    return any(d["staged"] and d["finalization-locked"] for d in deps)
+
+
 def show(deps: list[dict]) -> None:
     for n, d in enumerate(deps):
         marks = " ".join(w for w in ("booted", "staged", "pinned") if d.get(w)) or "-"
@@ -156,6 +162,8 @@ def before(image: str) -> tuple[int, dict]:
         raise Stop(f"no version of {image} runs")
     if n == 0 or n == 1 and deps[0].get("staged") and digest(deps[0]) == digest(run) and same_changes(deps[0], run):
         return n, run
+    if deps[0].get("staged") and follows(deps[0]).startswith(f"{image}-dev:"):
+        raise Stop("a developer build is loaded already. If it is one that an earlier run of this program left behind, --back takes it away")
     raise Stop("the next start is another version than the one that runs, or has other packages")
 
 
@@ -167,7 +175,7 @@ def loaded(run: dict, address: str, want: str, locked: bool) -> dict:
     wrong = [text for text, bad in (
         ("nothing is loaded", not new.get("staged")), (f"it does not follow {address}", new.get("container-image-reference") != SIGNED + address),
         ("it is another build", digest(new) != want), ("its added packages are not those of the running version", not same_changes(new, run)),
-        ("it is not locked" if locked else "it is still locked", bool(new.get("finalization-locked")) != locked),
+        ("it is not locked" if locked else "it is still locked", is_locked() != locked),
         ("the running version is not the entry after it", not second.get("booted") or digest(second) != digest(run)),
         ("the running version is not pinned", not second.get("pinned"))) if bad]
     if wrong:

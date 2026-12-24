@@ -32,6 +32,7 @@ def version(image, digest, **more):
 
 class PC:
     """rpm-ostree, ostree, systemctl and skopeo, as far as the program uses them."""
+    locks = unlocks = True
 
     def __init__(self):
         self.deps = [version(f"{IMAGE}:0.1.10", OLD, booted=True), version(f"{IMAGE}:0.1.9", "sha256:" + "0" * 64)]
@@ -39,10 +40,12 @@ class PC:
         self.toml = WORDS + ADDED
         self.files = {"10-tgos-protected.toml": self.toml, "10-bazzite-plymouth.toml": ["quiet", "rhgb"]}
         self.units, self.calls, self.fail, self.game, self.build, self.lost, self.busy = {}, [], "", 1, {}, "", {}
+        self.locked = False
 
     def loads(self):
-        self.deps = [version(DEV, NEW, staged=True, **{"finalization-locked": True, **self.build}), *[d for d in self.deps if not d.get("staged")]]
+        self.deps = [version(DEV, NEW, staged=True, **self.build), *[d for d in self.deps if not d.get("staged")]]
         self.kargs = [w for w in self.kargs if w != self.lost]
+        self.locked = self.locks
 
     def run(self, cmd, **_):
         line = " ".join(cmd)
@@ -74,7 +77,9 @@ class PC:
             assert cmd[3:] == ["--lock-finalization", SIGNED + DEV]
             self.loads()
         elif line == "sudo ostree admin lock-finalization --unlock":
-            self.deps[0]["finalization-locked"] = False
+            self.locked = not self.unlocks
+        elif line == "sudo ostree admin status --json":                  # rpm-ostree 2026.3 does not name the lock; this always does
+            text = json.dumps({"deployments": [{"staged": bool(d.get("staged")), "finalization-locked": bool(d.get("staged")) and self.locked} for d in self.deps]})
         elif cmd[:3] == ["sudo", "rpm-ostree", "kargs"]:
             assert cmd[3] == "--lock-finalization"
             self.kargs += [w.removeprefix("--append-if-missing=") for w in cmd[4:]]
@@ -111,7 +116,7 @@ def go(monkeypatch, *args):
 
 
 def changed(p):
-    return [c for c in p.calls if c.startswith("sudo") and not c.startswith(("sudo ostree cat", "sudo ostree ls"))]
+    return [c for c in p.calls if c.startswith("sudo") and not c.startswith(("sudo ostree cat", "sudo ostree ls", "sudo ostree admin status"))]
 
 
 def test_it_loads_the_build_with_its_parameters_and_keeps_the_running_version(pc, monkeypatch, capsys):
@@ -169,7 +174,7 @@ def test_nothing_is_changed(pc, monkeypatch, what):
     assert changed(pc) == [] and pc.deps == was
 
 
-@pytest.mark.parametrize("what", ["rpm-ostree kargs --lock", "value", "lost", "packages", "another build", "unlock", "stopped"])
+@pytest.mark.parametrize("what", ["rpm-ostree kargs --lock", "value", "lost", "packages", "another build", "unlock", "stopped", "not locked", "still locked"])
 def test_a_failure_takes_the_build_back(pc, monkeypatch, capsys, what):
     if what == "value":
         pc.kargs.append("module_blacklist=other")
@@ -181,6 +186,10 @@ def test_a_failure_takes_the_build_back(pc, monkeypatch, capsys, what):
         pc.build = {"container-image-reference-digest": "sha256:" + "4" * 64}
     elif what == "stopped":
         monkeypatch.setattr(ldb.time, "sleep", lambda _: ldb.sys.exit(143))
+    elif what == "not locked":
+        pc.locks = False
+    elif what == "still locked":
+        pc.unlocks = False
     else:
         pc.fail = what
     if what == "stopped":
@@ -192,6 +201,14 @@ def test_a_failure_takes_the_build_back(pc, monkeypatch, capsys, what):
     assert pc.deps[0]["booted"] and pc.deps[0]["pinned"]
     said = capsys.readouterr().out
     assert "Taken back: 45-tgos.0.1.10" in said and f"sudo rpm-ostree rebase {SIGNED}{IMAGE}:stable" in said and "LOADED" not in said
+
+
+def test_a_build_that_was_left_behind_is_named(pc, monkeypatch, capsys):
+    """After a SIGKILL. It is locked, so it doesn't start; the way out must be said."""
+    pc.deps[0]["pinned"] = True
+    pc.loads()
+    assert go(monkeypatch) == 1 and "--back takes it away" in capsys.readouterr().out and changed(pc) == []
+    assert go(monkeypatch, "--back") == 0 and pc.deps[0]["booted"]
 
 
 def test_a_build_that_cannot_be_loaded_leaves_the_copy_and_names_no_package(pc, monkeypatch, capsys, tmp_path):
