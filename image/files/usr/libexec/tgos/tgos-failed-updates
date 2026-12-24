@@ -45,10 +45,11 @@ a list of the versions that failed here, by the digest of their image:
                 count stands. When another version than the counted one runs and the count has ended, the way back is made whole in one
                 write: greenboot's trigger names the version left, which makes greenboot go back in this start, and the running version's
                 own starts are counted at once. tgos_left names the version left until it passes a check, so that no later count ends in
-                it. A damaged environment of GRUB, which nothing could ever write to again, is made anew first.
+                it, and that it still has to be listed and told, when that start is cut short too (E-760). A damaged environment of GRUB, which nothing could ever write to again, is made anew first.
   rest          runs after greenboot's health check has failed for good (the same drop-in; D-176): when the only other version is an update
                 that never passed the check here, GRUB stays with the running one instead of starting that one at every start.
                 `unfinalized` does the same before the check of each later start, and `arm` counts an update that is loaded meanwhile.
+                It also leaves the note for the person at the screen, which `record` leaves after a healthy start only (KI-227, E-760).
   arm           runs at every shutdown right after greenboot has written its trigger (a drop-in of greenboot-set-rollback-trigger
                 .service; KI-10, E-224, D-112). greenboot counts the starts of a new version only after its first failed health check
                 (boot_counter), so a version whose first start never reaches the check (a kernel panic, a root file system that is not
