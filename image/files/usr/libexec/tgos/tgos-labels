@@ -1,0 +1,42 @@
+#!/usr/bin/bash
+# Files that were saved while SELinux was off get their labels back at the first start with it (KI-605, D-497).
+#
+# With SELinux off (SELINUX=disabled, or the start option selinux=0), the kernel gives a new file no label. A password that was changed meanwhile puts /etc/shadow and /etc/passwd there
+# without one, and by the base's policy no program that logs people in may read such a file: once SELinux is on again, nobody can log in. Fedora's own repair (/.autorelabel) needs a root
+# folder that can be written, which this system does not have.
+#
+#   start   tgos-labels.service, before anything that knows accounts starts. SELinux off: note it. SELinux on after that, or an account file without a label: /etc and /var get their labels
+#   rest    tgos-labels-home.service, in the background: people's folders and Flatpak, with up to millions of files. People's own programs may read files without a label. Then the note goes
+#
+# Labels are set as the policy says for each path, as `restorecon` does it: not on other file systems (-x), and not on types that a person sets on purpose, such as a container's (no -F).
+set -u
+NOTE=/var/lib/tgos/selinux-was-off
+LATER=(/var/home /var/roothome /var/lib/flatpak)
+
+note() { [[ -e $NOTE ]] || { mkdir -p "${NOTE%/*}" && : > "$NOTE"; } || echo "<3>$NOTE could not be written: if SELinux is switched on, files keep the wrong labels"; }
+
+labels() {
+  local at=$SECONDS
+  restorecon -Rx -T0 "$@" || echo "<4>some files kept their label (above)"
+  echo "<5>set the labels in $((SECONDS - at)) s: ${*: -1}"
+}
+
+case ${1-} in
+start)
+  selinuxenabled || { note; exit 0; }
+  if [[ ! -e $NOTE ]]; then
+    [[ $(stat -c %C /etc/passwd /etc/shadow /etc/group /etc/gshadow 2>/dev/null) == *:unlabeled_t:* ]] || exit 0
+    note                                                    # it was off in a version of TGOS that did not note it
+  fi
+  echo "<5>SELinux was off, and files saved meanwhile have no label. This start gives them one"
+  timeout 5 plymouth display-message --text="SELinux is on again. Setting up its file labels..." 2>/dev/null
+  labels /etc                                               # first: with these people can log in, whatever becomes of the rest
+  labels "${LATER[@]/#/-e}" /var
+  ;;
+rest)
+  for d in "${LATER[@]}"; do [[ ! -d $d ]] || labels "$d"; done
+  rm -f "$NOTE"
+  ;;
+*) echo "usage: ${0##*/} start|rest" >&2; exit 2 ;;
+esac
+exit 0

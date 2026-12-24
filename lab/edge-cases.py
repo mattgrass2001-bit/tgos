@@ -7293,6 +7293,92 @@ def another_person_at_the_screen(v: Edge):
     v.runs("older", "after it")
 
 
+ALL_LABELED = "/etc/passwd passwd_file_t\n/etc/shadow shadow_t\n/etc/group passwd_file_t\n/etc/gshadow shadow_t"
+
+
+def account_labels(v: Edge) -> str:
+    return v.out("for f in passwd shadow group gshadow; do echo \"/etc/$f $(sudo stat -c %C /etc/$f | cut -d: -f3)\"; done")
+
+
+def selinux(v: Edge, word: str) -> None:
+    v.r.check(v.out(f"sudo sed -i 's/^SELINUX=.*/SELINUX={word}/' /etc/selinux/config; grep ^SELINUX= /etc/selinux/config") == f"SELINUX={word}", f"SELINUX={word} is in /etc/selinux/config")
+
+
+def at_the_text_login(v: Edge, who: str, password: str) -> bool:
+    """WHO logs in with PASSWORD at the login on the serial console, as at a text login of the PC (Ctrl+Alt+F3)."""
+    v.type(f"\r{who}\r")
+    time.sleep(5)
+    v.type(f"{password}\r")
+    time.sleep(10)
+    said = v.console(12)
+    v.r.say(f"the text login of {who}:\n{said}")
+    return f"{who}@" in said and "incorrect" not in said
+
+
+@case("MX-06 KI-605", 35)
+def selinux_off_a_new_password_and_on_again(v: Edge):
+    """Somebody switches SELinux off, changes a password and makes an account, and switches it on again, as the advice of K-7 says. First without TGOS's repair: nobody gets in, and the way
+    out that the help page names is gone through at the boot menu. Then with it: everybody gets in, at the first start."""
+    units = "tgos-labels.service tgos-labels-home.service"
+    v.r.check(account_labels(v) == ALL_LABELED and v.out("getenforce") == "Enforcing", f"before: SELinux is on\n{account_labels(v)}")
+
+    def off_and_changes(new: str) -> None:
+        selinux(v, "disabled")
+        v.restart()
+        v.r.check(v.out("getenforce") == "Disabled", "SELinux is off")
+        v.out(f"printf '%s:{PASSWORD}\\n' $USER | sudo chpasswd; sudo useradd -m {new}; printf '{new}:{PASSWORD}\\n' | sudo chpasswd; echo mine >~/lab-while-off; sync")
+        selinux(v, "enforcing")
+
+    v.out(f"sudo systemctl mask {units}")
+    off_and_changes("lab-one")
+    me = v.out("echo $USER")
+    old = v.out(BOOT_ID)
+    v.console_from = v.console_length()
+    v.ssh("sudo systemctl reboot", 60)
+    for _ in range(120):
+        wait(3)
+        if LOGIN.strip() in v.console(5):
+            break
+    wait(60)
+    v.r.check(v.ssh("true", 20)[0] in (124, 255) and not at_the_text_login(v, me, PASSWORD), "without the repair: SELinux is on again, and nobody can log in, not over the network and not at the PC")
+    v.picture("selinux-1-nobody-can-log-in")
+
+    # The way out on the help page: once with enforcing=0 at the end of the line that begins with "linux", then the labels.
+    v.console_from = v.console_length()
+    v.qmp("system_reset")
+    at_the_boot_menu(v)
+    v.console_from = v.console_length()
+    v.type("e")
+    time.sleep(3)
+    editor = v.console(100000, repeats=True)
+    rows = [x for x in editor.splitlines() if re.match(r"(load_video|set |insmod |linux |initrd |savedefault|search )", x)]
+    v.r.say(f"the lines of the entry in GRUB's editor:\n{editor}")
+    v.type("\x1b[B" * next((i for i, x in enumerate(rows) if x.startswith("linux ")), 3) + "\x05 enforcing=0")
+    time.sleep(1)
+    v.picture("selinux-2-the-line-in-the-boot-menu")
+    v.type("\x18")
+    v.another_start(old)
+    v.r.check(" enforcing=0" in v.out("cat /proc/cmdline") and v.out("getenforce") == "Permissive", "with enforcing=0 at the end of the line, this one start lets people in")
+    v.r.say(v.out("time sudo restorecon -R /etc /var 2>&1 | tail -5"))
+    v.restart()
+    v.r.check(v.out("getenforce") == "Enforcing" and account_labels(v) == ALL_LABELED and at_the_text_login(v, me, PASSWORD),
+              f"after `sudo restorecon -R /etc /var` and a restart SELinux is on, and people can log in\n{account_labels(v)}")
+
+    v.out(f"sudo systemctl unmask {units}; sudo systemctl daemon-reload")
+    off_and_changes("lab-two")
+    v.r.check(v.yes("test -e /var/lib/tgos/selinux-was-off"), "TGOS noted that it was off")
+    v.restart()
+    v.r.check(v.out("getenforce") == "Enforcing" and account_labels(v) == ALL_LABELED, f"with the repair: SELinux is on again, with the labels\n{account_labels(v)}")
+    v.r.check(at_the_text_login(v, "lab-two", PASSWORD), "the account made meanwhile can log in at the first start")
+    v.out("for i in $(seq 180); do [ -e /var/lib/tgos/selinux-was-off ] || break; sleep 2; done")
+    v.r.say(v.out(f"journalctl -b -o short-monotonic --no-hostname --no-pager -u tgos-labels.service -u tgos-labels-home.service; systemd-analyze blame --no-pager | grep tgos-labels; "
+                  "sudo ausearch --input-logs -m avc -ts boot </dev/null 2>/dev/null | grep -c unlabeled_t"))
+    v.r.check(not v.yes("test -e /var/lib/tgos/selinux-was-off") and "user_home_t" in v.out("ls -Z ~/lab-while-off"), f"and people's files have their labels: {v.out('ls -Z ~/lab-while-off')}")
+    v.restart()
+    v.r.check(not v.out("journalctl -b -o cat -u tgos-labels.service | grep label"), "the next start has nothing to do")
+    v.verdict()
+
+
 # A game's stand-in, with the lines that Steam writes about a game. Arguments: its number, how many seconds it runs, whether it crashes then (it reads the memory at 0, as a game with a mistake does), and Steam's number, 480 if none is given.
 PLAYS = r"""log=~/.local/share/Steam/logs/gameprocess_log.txt; app=${4:-480}; mkdir -p ${log%/*} ~/.local/share/Steam/steamapps
 says() { echo "[$(date '+%F %T')] $*" >>$log; }
@@ -7652,6 +7738,18 @@ def days_without_a_restart(v: Edge):
     after_the_days(v)
 
 
+def at_the_boot_menu(v: Edge) -> None:
+    """The next start stops at the boot menu, with the first entry chosen."""
+    for _ in range(600):
+        if "GRUB version" in v.console(100000):
+            break
+        time.sleep(0.2)
+    else:
+        v.picture("no-boot-menu")
+        raise Failed("no boot menu on the console")
+    v.type("\x1b[B\x1b[A")                                 # down and up again: the countdown ends, and the first entry is the chosen one
+
+
 @case("11.7", 0)
 def hours_at_the_boot_menu(v: Edge):
     """Somebody opens the boot menu in the first start of an update and comes back after --hours. That is one start for the count, and the update stays."""
@@ -7662,14 +7760,7 @@ def hours_at_the_boot_menu(v: Edge):
     old = v.out(BOOT_ID)
     v.console_from = v.console_length()
     v.ssh("sudo systemctl reboot", 60)
-    for _ in range(240):
-        if "GRUB version" in v.console(100000):
-            break
-        time.sleep(0.5)
-    else:
-        v.picture("no-boot-menu")
-        raise Failed("no boot menu on the console")
-    v.type("\x1b[B\x1b[A")                                 # down and up again: the countdown ends, and the first entry is the chosen one
+    at_the_boot_menu(v)
     for _ in range(int(v.hours * 6)):
         time.sleep(600)
         v.qmp("query-status")                              # an error when QEMU has ended

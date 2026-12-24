@@ -322,7 +322,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **IO-2, warn: The memory protection isn't in its strictest setting** For a brief moment, a device could still reach memory that it already gave back.
 
-**K-7, fail: SELinux, the guard between programs, isn't active** Someone switched it off. If a program gets taken over, it could do more harm. If the start option selinux=0 or enforcing=0 was added to TGOS, `sudo rpm-ostree kargs --delete=NAME` in Konsole removes it. If not, write `SELINUX=enforcing` in the file /etc/selinux/config. Then restart. Files that were written while it was off may need new labels.
+**K-7, fail: SELinux, the guard between programs, isn't active** Someone switched it off. If a program gets taken over, it could do more harm. If the start option selinux=0 or enforcing=0 was added to TGOS, `sudo rpm-ostree kargs --delete=NAME` in Konsole removes it. If not, write `SELINUX=enforcing` in the file /etc/selinux/config. Then restart. That start can take some minutes longer, because TGOS sets up what was saved meanwhile.
 
 **K-8, fail: Programs sit in predictable places in memory** That makes them easier to attack. If you added the start options nokaslr or norandmaps, or changed kernel.randomize_va_space, undo that. Then restart.
 

@@ -334,6 +334,106 @@ def test_a_lock_that_refuses_less_or_more_is_told(refuses, restarts, bad, tmp_pa
     assert any("start --no-block" in x[1] for x in v.asked if x[0] == "ssh") == (refuses == "both"), "after a wrong answer the case goes no further"
 
 
+class SelinuxOff:
+    """KI-605: a PC whose files get no label while SELinux is off, and on which nobody logs in while the accounts have none. REPAIRS: whether TGOS's units do their work; LOCKS_OUT: whether the
+    fault is there at all; ONCE: whether the word that is typed in the boot menu reaches the kernel."""
+    EDITOR = "GNU GRUB  version 2.12\n" + "\n".join(("load_video", "set gfxpayload=keep", "insmod gzio", "linux ($root)/vmlinuz quiet", "initrd ($root)/initramfs.img", "Press Ctrl-x"))
+
+    def __init__(self, v, monkeypatch, repairs=True, locks_out=True, once=True):
+        self.repairs, self.locks_out, self.takes_it = repairs, locks_out, once
+        self.config = self.mode = "enforcing"
+        self.good, self.home, self.note, self.masked, self.start, self.worked, self.typed, self.screen = True, True, False, False, 1, False, "", ""
+        monkeypatch.setattr(v, "restart", self.restart)
+        monkeypatch.setattr(v, "another_start", self.another_start)
+        monkeypatch.setattr(v, "type", self.type)
+        monkeypatch.setattr(v, "console", lambda most=150, repeats=False: self.screen)
+        monkeypatch.setattr(v, "qmp", lambda *a, **kw: self.reset() if a[0] == "system_reset" else {})
+        (v.dir / "logs/serial.log").touch()
+
+    def restart(self, words=""):
+        self.start, self.worked = self.start + 1, False
+        self.mode = "disabled" if self.config == "disabled" else "permissive" if "enforcing=0" in words else self.config
+        if self.repairs and not self.masked:
+            if self.mode == "disabled":
+                self.note = True
+            elif self.note:
+                self.good = self.home = self.worked = True
+                self.note = False
+        self.screen, self.typed = "localhost login:", ""
+
+    def another_start(self, old):
+        if not self.open() or old == f"start-{self.start}":
+            raise ec.Failed("no new start")
+
+    def reset(self):
+        self.screen = "GRUB version 2.12"
+
+    def open(self):
+        return self.good or self.mode != "enforcing" or not self.locks_out
+
+    def type(self, keys):
+        if keys == "e":
+            self.screen = self.EDITOR
+        elif keys.endswith("enforcing=0"):
+            self.typed = keys if keys.count("\x1b[B") == 3 and "\x05 " in keys and self.takes_it else ""
+        elif keys == "\x18":
+            self.restart(self.typed)
+        elif "\x1b" not in keys:
+            word = keys.strip()
+            self.screen = f"[{word}@localhost ~]$" if word != ec.PASSWORD and self.open() else self.screen if self.open() else "Login incorrect"
+
+    def ssh(self, command):
+        if not self.open():
+            return 255, ""
+        if command.endswith("reboot"):
+            self.restart()
+        elif command.endswith(ec.BOOT_ID):
+            return 0, f"start-{self.start}"
+        elif command == "echo $USER":
+            return 0, "tgos"
+        elif command == "getenforce":
+            return 0, self.mode.capitalize()
+        elif command == "cat /proc/cmdline":
+            return 0, "quiet" + (" enforcing=0" if self.mode == "permissive" else "")
+        elif m := re.search("SELINUX=(disabled|enforcing)/", command):
+            self.config = m[1]
+            return 0, f"SELINUX={m[1]}"
+        elif "systemctl mask" in command or "systemctl unmask" in command:
+            self.masked = "unmask" not in command
+        elif "sudo chpasswd" in command:
+            self.good = self.home = self.mode != "disabled"
+        elif "restorecon -R /etc /var" in command:
+            self.good = self.home = True
+        elif command.startswith("for f in passwd"):
+            return 0, ec.ALL_LABELED if self.good else ec.ALL_LABELED.replace("shadow_t", "unlabeled_t")
+        elif "ls -Z" in command:
+            return 0, "user_u:object_r:user_home_t:s0 lab-while-off" if self.home else "?"
+        elif command.startswith("test -e /var/lib/tgos/selinux-was-off"):
+            return (0 if self.note else 1), ""
+        elif "-u tgos-labels.service | grep label" in command:
+            return 0, "SELinux was off, and files saved meanwhile have no label" if self.worked else ""
+        else:
+            return None
+        return 0, ""
+
+
+@pytest.mark.parametrize("change, bad", [({}, None), ({"repairs": False}, "TGOS noted that it was off"), ({"locks_out": False}, "nobody can log in"), ({"once": False}, "")])
+def test_what_selinux_leaves_behind_is_told(change, bad, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = SelinuxOff(v, monkeypatch, **change)
+    if bad == "":                                                                # nobody gets in: the case ends there and says so
+        with pytest.raises(ec.Failed):
+            ec.CASES["selinux-off-a-new-password-and-on-again"][0](v)
+        return
+    try:
+        ec.CASES["selinux-off-a-new-password-and-on-again"][0](v)
+    except ec.Failed:
+        assert change
+    said = [x for x in (tmp_path / "case.txt").read_text().splitlines() if x.startswith("+++ FAILED")]
+    assert any(bad in x for x in said) if bad else not said
+
+
 class TwoGames:
     """A PC whose one TPM is asked by two games at once, and a verifier that signs with a real key. `tgos verify-result` is the real one."""
 
@@ -2570,7 +2670,7 @@ def healthy(name, tmp_path, monkeypatch):
         v.now = v.next = v.last = "before"
     v.disks = {"settings-in-the-start-proof": Changes, "settings-in-the-start-proof-after-an-update": ChangesOfAnUpdate, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
-               "a-restart-past-a-lock": lambda: Lock(v), "a-restored-backup-is-older-than-the-withdrawal": lambda: Restored(v, monkeypatch),
+               "selinux-off-a-new-password-and-on-again": lambda: SelinuxOff(v, monkeypatch), "a-restart-past-a-lock": lambda: Lock(v), "a-restored-backup-is-older-than-the-withdrawal": lambda: Restored(v, monkeypatch),
                OWN: lambda: OwnPackages(v, monkeypatch),
                "a-pc-that-goes-off-without-a-word": lambda: WentOff(v, monkeypatch), "a-notice-waits-for-a-full-screen-program": lambda: FullScreen(v, monkeypatch),
                "what-a-player-is-told-when-a-game-closes": lambda: ClosedGames(v, monkeypatch), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),

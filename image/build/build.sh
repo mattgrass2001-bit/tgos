@@ -86,7 +86,7 @@ python3 "$CTX/image/build/gen-kargs.py" --conf /usr/lib/tgos/data/protected-karg
 # disable` cannot switch the protected-mode hardening off (only an explicit mask can). `systemctl is-enabled`
 # reports these units as "static".
 install -d -m 0755 /usr/lib/systemd/system/multi-user.target.wants /usr/lib/systemd/system/sysinit.target.wants
-for u in tgos-bootentries.service tgos-bootentries-finalize.service tgos-count-next-starts.service tgos-keep-version.service tgos-kernel-guards.service tgos-mainboard-bus.service tgos-mok-check.service tgos-ostree-setting.service tgos-update-rule.service; do
+for u in tgos-bootentries.service tgos-bootentries-finalize.service tgos-count-next-starts.service tgos-keep-version.service tgos-kernel-guards.service tgos-labels-home.service tgos-mainboard-bus.service tgos-mok-check.service tgos-ostree-setting.service tgos-update-rule.service; do
   ln -sfn "../$u" "/usr/lib/systemd/system/multi-user.target.wants/$u"; done
 # It runs again before each program that can load an update, for a start that could not write the setting: on a full disk (D-320).
 for u in uupd uupd-manual rpm-ostreed bootc-fetch-apply-updates; do
@@ -112,6 +112,7 @@ done
 ln -sfn ../tgos-protected-hardening.service /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-hardening.service
 ln -sfn ../tgos-protected-sysctl.service /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-sysctl.service
 ln -sfn ../tgos-disk-health.service /usr/lib/systemd/system/sysinit.target.wants/tgos-disk-health.service
+ln -sfn ../tgos-labels.service /usr/lib/systemd/system/sysinit.target.wants/tgos-labels.service
 # The keys that restart a PC with a dead screen (D-290). The kernel of the base has them built in; without them the unit would do nothing, in silence.
 grep -qxF CONFIG_MAGIC_SYSRQ=y /usr/lib/modules/*/config || { echo "the base's kernel has no SysRq keys: tgos-restart-keys.service cannot work (D-290)" >&2; exit 1; }
 ln -sfn ../tgos-restart-keys.service /usr/lib/systemd/system/sysinit.target.wants/tgos-restart-keys.service
@@ -360,6 +361,7 @@ u=/usr/lib/systemd/system/systemd-pstore.service
 # and adds that program: the base's unit must still run `bootupctl update` alone, no drop-in before TGOS's may add a command (the empty
 # ExecStart= would drop it without a word), and none after it may empty ExecStart= again. The program needs these tools.
 bash -n /usr/libexec/tgos/tgos-boot-loader-update
+bash -n /usr/libexec/tgos/tgos-labels; type restorecon selinuxenabled >/dev/null         # labels after SELinux was off (D-497)
 type cmp cut find grep mountpoint python3 sha512sum stat >/dev/null
 u=/usr/lib/systemd/system/bootloader-update.service
 [[ "$(grep -c '^ExecStart=' "$u")" == 1 ]] && grep -qx 'ExecStart=/usr/bin/bootupctl update' "$u" || { echo "$u no longer runs \`bootupctl update\` alone: read it again for 30-tgos-update.conf (D-217)" >&2; exit 1; }

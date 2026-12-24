@@ -736,7 +736,7 @@ What was checked
 Good to know
   ✘ SELinux, the guard between programs, isn't active (K-7)
       Someone switched it off. If a program gets taken over, it could do more harm.
-      What to do: If the start option selinux=0 or enforcing=0 was added to TGOS, `sudo rpm-ostree kargs --delete=NAME` in Konsole removes it. If not, write `SELINUX=enforcing` in the file /etc/selinux/config. Then restart. Files that were written while it was off may need new labels.
+      What to do: If the start option selinux=0 or enforcing=0 was added to TGOS, `sudo rpm-ostree kargs --delete=NAME` in Konsole removes it. If not, write `SELINUX=enforcing` in the file /etc/selinux/config. Then restart. That start can take some minutes longer, because TGOS sets up what was saved meanwhile.
   ✘ Proof of which system files were started (K-11)
       TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
   ! Security fixes of the boot loader (SB-5)
