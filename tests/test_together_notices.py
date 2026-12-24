@@ -226,12 +226,12 @@ def record(pc, kind: str) -> tuple[str, str, str]:
     assert LINE in said
     pc.log.write_text(f"[{stamp(T0 - 5)}] {LINE}\n{said}[{stamp(T0 + 10)}] {LINE}\n")
     if kind == "refused":
-        log = pc.eac(APP, code=204, words=f"{WORDS} Z:\\home\\{ACCOUNT}\\game.exe")
+        log = pc.eac(APP, code=999, words=f"{WORDS} Z:\\home\\{ACCOUNT}\\game.exe")
         first, rest = log.read_text().split("\n", 1)
         log.write_text(f"{first}\n[06:09:19:920] [Windows] [EAC Bootstrapper] [Info] Command line: {LINE}\n{rest}[06:10:48:000] [Windows] [EAC Bootstrapper] [Info] {LINE}\n")
         os.utime(log, (T0 + 10, T0 + 10))
         return f"steam-{APP}-{T0}", GAME, WORDS
-    return f"steam-{APP}-{T0}", GAME, "a memory error"
+    return f"steam-{APP}-{T0}", GAME, "a wrong memory address"
 
 
 def journalctl(kind: str):
@@ -273,7 +273,7 @@ def command(monkeypatch, capsys, pc, kind, *argv) -> str:
 
 @pytest.mark.parametrize("kind", ["refused", "crashed", "epic"])
 def test_no_private_field_of_a_launchers_record_comes_out_anywhere(pc, kind, monkeypatch, capsys, app, screen):  # noqa: F811
-    """The control: the game's name and the anti-cheat's own words come out everywhere, so an empty report does not pass, and the search finds every mark in the record."""
+    """The control: the game's name and the anti-cheat's own words come out everywhere (the notice quotes them only where TGOS has no better ones), so an empty report does not pass, and the search finds every mark in the record."""
     assert private(LINE) == list(MARKS)
     start, game, quoted = record(pc, kind)
     before, shown = tree(pc.home, pc.temp), desktop(monkeypatch)
@@ -291,10 +291,8 @@ def test_no_private_field_of_a_launchers_record_comes_out_anywhere(pc, kind, mon
     monkeypatch.setattr(Path, "home", lambda: pc.home)
     out["the page Problems"] = " | ".join(screen("--page", "problems").win.page_content["problems"].text())
     assert {where: private(text) for where, text in out.items() if private(text)} == {}
-    if kind == "crashed":                                                               # a crash of a game is saved and not told
-        assert shown == [] and out.pop("the notice") == ""
     assert all(game in text for where, text in out.items() if where != "the files' names"), out            # the harmless mark came out everywhere, so nothing here is empty
-    for where in ({"the notice"} & set(out)) | {"the file .txt", "the file .json", "tgos why", "tgos why --json", "the page Problems"}:
+    for where in ({"the notice"} if kind == "refused" else set()) | {"the file .txt", "the file .json", "tgos why", "tgos why --json", "the page Problems"}:
         assert quoted in out[where], where
     assert P.make_id(f"game/{game}", T0).rpartition("-")[2] in out["the files' names"]
 

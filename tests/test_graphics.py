@@ -218,7 +218,7 @@ def test_nvidias_driver_says_only_that_it_ended_a_programs_work(pc, monkeypatch,
         assert p.title == f"The graphics card {did}" and f'The graphics card {did} while "Game X" was running, {ended}' in P.as_text(p) and ended in p.summary and "restarted" not in P.as_text(p)
     pc.log.write_text("")
     f, w, text = why(pc, [NV + "31, pid=5000, name=game.exe, channel 0x1"], T0 + 2990, code=1)
-    assert w.title.endswith(": the graphics card had reported an error") and "stopped responding" not in w.summary
+    assert w.title.endswith(": the graphics card reported an error") and "stopped responding" not in w.summary
     (s,) = C.stops_in(rows([NV + "31, pid=5000, name=game.exe, channel 0x1", NV + "109, pid=5000, name=game.exe, channel 0x1"]))
     assert C.did(s) == "stopped responding"
     (s,) = C.stops_in(rows([NV + "31, pid=5000, name=game.exe, channel 0x1", "nvidia-modeset: ERROR: GPU:0: Idling display engine timed out: 0x1"]))
@@ -278,7 +278,7 @@ def test_an_error_is_not_called_a_stop(pc, monkeypatch, readable):
     lines = [NV + "31, pid=5000, name=game.exe, channel 0x1, intr 1. MMU Fault"]
     (p,), _ = now_check(pc, monkeypatch, lines)
     text = P.as_text(p) + why(Pc(pc.home / "b"), lines, T0 + 2990, code=1)[2]
-    assert text.count("the error of the graphics card is recorded") == 2 and "stop of the graphics card" not in text and "stopped responding" not in text
+    assert "the graphics card reported an error" in text and "The graphics card reported an error" in text and "stop of the graphics card" not in text and "stopped responding" not in text
 
 
 def test_what_cannot_be_read_is_not_called_nothing(readable, monkeypatch):
@@ -379,9 +379,9 @@ def why(pc, lines, at, start=T0, lasted=3000, run=None, **k):
 
 def test_a_game_that_closes_after_the_card_stopped(pc, readable):
     f, w, text = why(pc, PART, T0 + 2990, code=0)
-    assert (w.cause, w.source, w.save, w.notify) == ("graphics", "recorded", True, True) and w.title == '"Game X" closed after 50 minutes: the graphics card had stopped responding'
-    assert '"BLUE PRINCE.exe". That was the game.' in text and "10 seconds before the end" in text and "ring gfx_0.0.0 timeout" in text
-    assert "How sure this is: the stop of the graphics card is recorded. What caused it isn't known." in text and C.RESTART not in text
+    assert (w.cause, w.source, w.save, w.notify) == ("graphics", "recorded", True, True) and w.title == '"Game X" closed after 50 minutes: the graphics card stopped responding'
+    assert '"BLUE PRINCE.exe". That was the game.' in text and w.summary.startswith("10 seconds before that, the card stopped responding, and ") and "ring gfx_0.0.0 timeout" in text
+    assert text.count("most likely") == 1 and "Restart the PC" not in text
     assert "Alt" not in w.summary and len(w.summary) <= P.MAX_SUMMARY
 
 
@@ -396,7 +396,7 @@ def test_when_a_stop_is_the_reason(pc, readable, lines, before, k, cause):
     f, w, text = why(pc, lines, T0 + lasted - before, lasted=lasted, **k)
     assert w.cause == cause, text
     if cause != "graphics" and lines and before < 180:
-        assert "the graphics card had stopped responding, and the driver restarted" in text       # it is not hidden: TGOS says that it sees no sign
+        assert "the graphics card stopped responding, and the driver restarted" in text       # it is not hidden: TGOS says that it sees no sign
 
 
 def test_a_stop_after_the_end_or_before_the_start_is_not_the_reason(pc, readable):
@@ -430,7 +430,7 @@ def test_a_stop_in_the_second_of_the_end_counts(readable):
 def test_what_comes_before_the_card_and_what_does_not():
     f = W.Facts(L.Session("epic", "5", T0, T0 + 3000), "Fortnite", OPEN, shut=T0 + 2990.0, graphics=hung(5000, at=T0 + 2980), graphics_read=True)
     w = W.explain(f)
-    assert w.cause != "graphics" and "the graphics card had stopped responding" in W.in_a_line(f, w)                       # its own log says that it closed in order
+    assert w.cause != "graphics" and "the graphics card stopped responding" in W.in_a_line(f, w)                       # its own log says that it closed in order
     f = W.Facts(L.Session("steam", "5", T0, T0 + 20, 1), "Game X", OPEN, missing_runtime="Proton EasyAntiCheat Runtime", graphics=hung(5000, at=T0 + 10), graphics_read=True)
     assert W.explain(f).cause == "graphics"
 
@@ -440,16 +440,16 @@ def test_a_report_with_another_reason_still_names_the_stop():
                 said=[L.Said("Easy Anti-Cheat", False, "No anti-cheat module has been found for this game and platform.", 204)])
     w = W.explain(f)
     text = P.as_text(W.report(f, w))
-    assert w.cause == "refused" and "the graphics card had stopped responding, and the driver restarted" in text and "no sign that this ended the game" not in text
+    assert w.cause == "refused" and "the graphics card stopped responding, and the driver restarted" in text and ", not the game." not in text
 
 
 def test_a_stop_long_before_the_end_is_not_denied(pc, readable):
     f, w, text = why(pc, PART, T0 + 100, code=1)
-    assert w.cause == "error" and "TGOS found no line of the graphics driver that says that the card stopped responding in the last three minutes before the end." in text and "TGOS showed a notice about it" not in text
+    assert w.cause == "error" and "graphics card" not in text                              # read, and nothing found in the last three minutes: that needs no words
     C.note(pc.home, C.stops_in(rows(PART, T0 + 100))[0], "game")
     C.note(pc.home, C.stops_in(rows(PART, T0 - 5000))[0], "game")                       # in another game
     pc.log.write_text("")
-    assert f"At {time.strftime('%H:%M:%S', time.localtime(T0 + 100))}, while the game was running, the graphics driver had reported a stop or an error. TGOS showed a notice about it then." in why(pc, PART, T0 + 100, code=1)[2]
+    assert f"At {time.strftime('%H:%M:%S', time.localtime(T0 + 100))} the graphics card had a problem while the game ran, and a notice said so then." in why(pc, PART, T0 + 100, code=1)[2]
 
 
 @pytest.mark.parametrize("gone", [1, 2, 3, 5])
@@ -506,7 +506,7 @@ def test_a_game_that_the_kernel_ended_because_the_memory_was_full(pc, readable):
     causes = {}
     for i, other in enumerate(([], killed(5000), killed(5000, "Memory cgroup out of memory"), killed(50001))):
         causes[i] = why(Pc(pc.home / str(i)), [], T0, run=kernel(rows(desktop, T0 + 2840), other), code=137)[1].cause
-    assert causes == {0: "graphics", 1: "stopped", 2: "stopped", 3: "graphics"}
+    assert causes == {0: "graphics", 1: "memory", 2: "stopped", 3: "graphics"}                       # 2: a limit of its own, with memory to spare
 
 
 def test_what_keeps_a_game_out_all_the_same_is_said_too():
@@ -515,7 +515,7 @@ def test_what_keeps_a_game_out_all_the_same_is_said_too():
     cod = [e for e in W.game_entries(str(REPO / "data/games/games.yaml")) if e["title"] == "Call of Duty: Black Ops 7"]
     f = W.Facts(L.Session("steam", "5", T0, T0 + 14, 1), "Call of Duty", cod, graphics=stop, graphics_read=True)
     w = W.explain(f)
-    assert w.cause == "graphics" and "the game doesn't open on Linux" in w.summary and w.todo[0] == W.ONLY_WINDOWS and "Start the game again" not in " ".join(w.todo) and len(w.summary) <= P.MAX_SUMMARY
+    assert w.cause == "graphics" and "The game doesn't support Linux anyway." in w.summary and w.todo[0] == W.ONLY_WINDOWS and "tart it again" not in f"{w.summary} {w.todo}" and len(w.summary) <= P.MAX_SUMMARY
     f = W.Facts(L.Session("steam", "5", T0, T0 + 20, 1), "Game X", OPEN, missing_runtime="Proton EasyAntiCheat Runtime", graphics=stop, graphics_read=True)
     w = W.explain(f)
     assert w.cause == "graphics" and "Proton EasyAntiCheat Runtime" in w.summary and "Proton EasyAntiCheat Runtime" in w.todo[0]
@@ -524,11 +524,11 @@ def test_what_keeps_a_game_out_all_the_same_is_said_too():
     for tool in ("", "Proton EasyAntiCheat Runtime"):
         f = W.Facts(L.Session("epic", "Fortnite", T0, T0 + 20, 1), "Fortnite", fortnite, checks=failed, graphics=stop, graphics_read=True, missing_runtime=tool)
         w = W.explain(f)
-        assert w.cause == "graphics" and "the TPM security chip" in w.summary and any("Switch the TPM on" in x for x in w.todo) and "you don't need to fix anything" not in " ".join(w.todo) and len(w.summary) <= P.MAX_SUMMARY
-        assert (tool in w.summary and tool in w.todo[0]) if tool else w.todo[0] == "Start the game again."
+        assert w.cause == "graphics" and "the security chip (TPM)" in w.summary and any("Switch the TPM on" in x for x in w.todo) and "you don't need to fix anything" not in " ".join((w.summary, *w.todo)) and len(w.summary) <= P.MAX_SUMMARY
+        assert (tool in w.summary and tool in w.todo[0]) if tool else "Start it again" in w.summary
     f = W.Facts(L.Session("steam", "5", T0, T0 + 4, 127), "Game X", OPEN, graphics=stop, graphics_read=True)
     w = W.explain(f)
-    assert w.cause == "error" and "couldn't be started" in w.summary and "the graphics card had stopped responding" in P.as_text(W.report(f, w))
+    assert w.cause == "error" and w.title.endswith(" couldn't start") and "the graphics card stopped responding" in P.as_text(W.report(f, w))
 
 
 def test_the_numbers_of_a_flatpaks_processes_are_its_own(readable):
@@ -552,9 +552,9 @@ def test_a_log_that_was_cut_off_is_still_read(readable):
 
 def test_what_tgos_could_not_look_into_is_said(pc, monkeypatch, readable):
     f, w, text = why(pc, [], T0, lasted=20)
-    assert "TGOS found no line of the graphics driver that says that the card stopped responding before the end." in text
+    assert "graphics card" not in text
     monkeypatch.setattr(C, "can_read", lambda: False)
-    assert "TGOS couldn't read the kernel's log" in why(Pc(pc.home / "b"), [], T0, lasted=20)[2]
+    assert "This account can't read the system's log, so a problem with the graphics card or the memory wouldn't show up here." in why(Pc(pc.home / "b"), [], T0, lasted=20)[2]
 
 
 def test_a_game_in_epics_launcher(pc, readable):
@@ -732,7 +732,7 @@ def test_the_notice_in_the_game_and_none_at_its_end(pc, monkeypatch, readable):
     pc.ran("5", T0, 130, code=137)                             # the player closed it, 30 seconds later
     told = []
     assert W.check(f"steam-5-{T0}", pc.home, ENTRIES, told.append, kernel(rows(PART, T0 + 100))) == 0
-    assert told == [] and "graphics card had stopped responding" in P.read_all(pc.home)[0][0].title           # a report, no second notice
+    assert told == [] and "graphics card stopped responding" in P.read_all(pc.home)[0][0].title           # a report, no second notice
 
 
 def test_a_card_that_does_not_come_back_asks_for_a_restart(pc, monkeypatch, readable):
@@ -760,7 +760,7 @@ def test_a_card_that_is_not_fine_asks_for_a_restart_and_is_told_again(pc, monkey
     assert login(pc, kernel(rows(lines, T0 + 100, OLD), last={OLD: T0 + 200})) == [BEFORE_RESTART]
     assert C.AFTER_THAT not in P.as_text(C.at_the_login(C.stops_in(rows(lines))[0], True))
     f, w, text = why(Pc(pc.home / "b"), lines, T0 + 2990, code=1)
-    assert w.cause == "graphics" and C.RESTART in text and C.AFTER_THAT not in text
+    assert w.cause == "graphics" and all(text.count(x) == 1 for x in C.RESTART.split(". ", 1)) and C.AFTER_THAT not in text      # its first sentence is in the notice
 
 
 def test_a_restart_that_takes_ten_seconds_is_read_to_its_end(pc, monkeypatch, readable):
@@ -803,7 +803,7 @@ def test_the_journal_has_the_report_while_its_message_is_open(pc, monkeypatch, r
     pc.game("5", "Game X")
     pc.ran("5", T0, 60, code=1)
     there = []
-    assert W.check(f"steam-5-{T0}", pc.home, ENTRIES, lambda p, sent: there.append(b"Why it closed" in raw.getvalue()), kernel(rows(PART, T0 + 50))) == 0 and there == [True]
+    assert W.check(f"steam-5-{T0}", pc.home, ENTRIES, lambda p, sent: there.append(b"Details" in raw.getvalue()), kernel(rows(PART, T0 + 50))) == 0 and there == [True]
 
 
 @pytest.mark.parametrize("name", ["graphics-now-1-steam-5", "graphics-now--steam-5-1", "graphics-login-", "graphics-login-1-2", "graphics-now-1-steam-5-1;x", "graphics-now-1-gog-5-1"])

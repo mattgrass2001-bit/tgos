@@ -49,7 +49,7 @@ def test_nothing_is_said_when_the_requirements_are_met_or_the_tpm_is_virtual():
 def test_a_pc_whose_firmware_is_not_set_up_is_told_what_failed():
     n = notice.notice_for(status("not_met", ["SB-1", "IO-1"]))
     assert n.title == "TGOS: this PC doesn't meet the anti-cheat requirements"
-    assert n.body.startswith("Not met: Secure Boot and the memory protection IOMMU. ")
+    assert n.body.startswith("Not met: Secure Boot and the memory protection (IOMMU). ")
     assert "Easy Anti-Cheat" in n.body and "TGOS Security Dashboard" in n.body
 
 
@@ -58,14 +58,14 @@ def test_an_unverified_check_counts_and_a_long_list_is_cut():
     assert n.body.startswith("Not met: Secure Boot. ")
     many = status("not_met", ["SB-1", "IO-1", "K-3", "X-9", "K-5", "MB-2"])
     n = notice.notice_for(many)
-    assert n.body.startswith("Not met: Secure Boot, the memory protection IOMMU, the kernel lock, X-9 and more. ")      # an id without words is named as it is
+    assert n.body.startswith("Not met: Secure Boot, the memory protection (IOMMU), the system lock, X-9 and more. ")      # an id without words is named as it is
     assert "more" not in notice.notice_for(status("not_met", ["SB-1", "IO-1", "K-3", "K-4"])).body
     assert notice.notice_for(status("not_met", ["MB-2", "K-6"])).body.startswith("Not met: a complete record of the start and the start options. ")      # what is missing, not what is there
     assert notice.notice_for({"verdict": {"state": "not_met"}, "checks": "garbage"}).body.startswith("Games with")
 
 
 def test_what_only_tgos_asks_for_is_not_told_as_a_demand_of_the_anti_cheats():
-    """K-6, PM-2 and K-10 are TGOS's own, and so is K-1 when nothing but an old GRUB fails it (D-332). The notice named that "the signature of the kernel"."""
+    """K-6, PM-2 and K-10 are TGOS's own, and so is K-1 when nothing but an old GRUB fails it (D-332). The notice named that "the signature of the system"."""
     from tgos.policy.checks import REMEDIATION
     old, unsigned = (status("not_met", ["K-1"]) for _ in range(2))
     old["checks"].append(check("K-1", "fail", remediation=f"Install it. {REMEDIATION['old_grub']}"))
@@ -74,7 +74,7 @@ def test_what_only_tgos_asks_for_is_not_told_as_a_demand_of_the_anti_cheats():
         n = notice.notice_for(st)
         assert n.title == "TGOS: this PC doesn't meet the security requirements"
         assert n.body == f"Not met: {what}. Only TGOS asks for this, so it may not matter to your games. The TGOS Security Dashboard says what to do."
-    for st, what in ((unsigned, "the signature of the kernel"), (status("not_met", ["SB-1", "K-6"]), "Secure Boot and the start options")):
+    for st, what in ((unsigned, "the signature of the system"), (status("not_met", ["SB-1", "K-6"]), "Secure Boot and the start options")):
         n = notice.notice_for(st)
         assert "anti-cheat requirements" in n.title and n.body.startswith(f"Not met: {what}. Games with Easy Anti-Cheat for Linux may not start.")
 
@@ -83,7 +83,7 @@ def test_general_mode_is_told_that_a_restart_brings_protected_gaming_mode_back()
     n = notice.notice_for(status("not_met", ["IO-1"], mode="general"))
     assert n.title == "TGOS: General (developer) mode" and "Restart the PC" in n.body
     unmarked = json.loads((FIX / "status-fc45-generic-general.json").read_text())     # a Fedora without TGOS's marker
-    assert notice.notice_for(unmarked).body.startswith("Not met: the kernel lock, ")
+    assert notice.notice_for(unmarked).body.startswith("Not met: the system lock, ")
 
 
 # --- whose result, and when -------------------------------------------------------------------------------------------

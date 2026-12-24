@@ -129,8 +129,11 @@ def play(pc, name, *files, app="5", **how):  # noqa: F811
 def test_a_game_that_is_called_like_a_warning_stands_in_quotation_marks(pc, name):  # noqa: F811
     play(pc, name, "BattlEye/BEService_x64.exe")
     w = explained(pc)[1]
-    assert w.notify and w.title == f'"{name}" closed after 14 seconds, and didn\'t say why'
-    assert explained(pc, journal((5000, 11, "app-steam-app5-1.scope")))[1].title == f'"{name}" crashed after 14 seconds'
+    crash = explained(pc, journal((5000, 11, "app-steam-app5-1.scope")))[1]
+    for title, end in ((w.title, " closed after 14 seconds without saying why"), (crash.title, " crashed after 14 seconds")):
+        room = W.LONGEST_TITLE - len(end)                          # a notice shows no more of a title: the name is cut, and its last mark stays
+        assert title == (f'"{name}"' if len(name) + 2 <= room else f'"{name[:room - 5].rstrip()}..."') + end
+    assert w.notify
     assert W.identify(W.sessions(pc.home)[-1], pc.home, ENTRIES)[0] == f'"{name}"'                          # the message about the graphics card and `tgos why` take it from here
 
 
@@ -144,7 +147,7 @@ def test_a_name_cannot_close_its_quotation_marks(pc, mark):  # noqa: F811
 def test_a_very_long_name_is_cut_inside_its_quotation_marks(pc):  # noqa: F811
     play(pc, "a" * 300)
     f, w, text = explained(pc)
-    assert w.title == f'"{'a' * 80}..." closed after 14 seconds, and didn\'t say why' and len(w.title) < P.MAX_TITLE and text.startswith(w.title)
+    assert re.fullmatch('"a{40,}[.]{3}" closed after 14 seconds without saying why', w.title) and len(w.title) == W.LONGEST_TITLE < P.MAX_TITLE and text.startswith(w.title)
 
 
 @pytest.mark.parametrize("name", ["Baldur's Gate 3", "Baldur\u2019s Gate 3", "Rock 'n' Roll", "\u300eRacer\u300f"])
@@ -175,7 +178,7 @@ def test_a_program_that_reads_the_json_gets_the_bare_name(pc, monkeypatch, capsy
     assert why(monkeypatch, capsys, "--home", str(pc.home), "update")[1].out.startswith(f'"{WARNINGS[0]}" closed')          # and it is found by a word of it
     pc.log.write_text("\n".join(steam_lines("5", T0, 14)[:2]) + "\n")                       # it still runs
     doc = json.loads(why(monkeypatch, capsys, "--home", str(pc.home), "--json")[1].out)
-    assert (doc["name"], doc["cause"]) == (WARNINGS[0], "open") and f'"{WARNINGS[0]}" was started at' in why(monkeypatch, capsys, "--home", str(pc.home))[1].out
+    assert (doc["name"], doc["cause"]) == (WARNINGS[0], "open") and f'"{WARNINGS[0]}" started at' in why(monkeypatch, capsys, "--home", str(pc.home))[1].out
 
 
 @pytest.mark.parametrize("lasted", [14, 900], ids=["with a report", "with nothing to explain"])
@@ -207,10 +210,10 @@ def test_a_game_from_just_before_a_restart_is_not_explained_with_the_checks_of_n
         return W.look_into(W.sessions(pc.home)[-1], pc.home, ENTRIES, journal())
     for before in (300, 45, 21, 2):
         f, _w, p = told(kernels_start - before)
-        assert f.checks.restarted and not f.checks.known and "TGOS has no result of its own security checks from that time" in p.summary and p.boot_id == "", before
+        assert f.checks.restarted and not f.checks.known and "there are no security checks from then" in P.as_text(p) and "Passed" not in P.as_text(p) and p.boot_id == "", before
     for after in (30, 900):                                                            # the control: a game of this start gets this start's checks
         f, _w, p = told(kernels_start + after)
-        assert f.checks.mode == now and "passed" in p.summary and p.boot_id == boot, after
+        assert f.checks.mode == now and "Passed: " in P.as_text(p) and p.boot_id == boot, after
 
 
 # --- a report that could not be saved, and one that was half written -------------------------------------------------------------------------------------------

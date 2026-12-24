@@ -138,6 +138,11 @@ class Checks:
     rests: dict[str, str] = field(default_factory=dict)      # those of `open` that the engine took back because another check failed, each with that one
 
     @property
+    def vm(self) -> str:
+        """For a sentence of the dashboard's simple view."""
+        return "TGOS sees signs of a virtual machine" if self.by_signs else "This is a virtual machine"
+
+    @property
     def not_here(self) -> str:
         return ("To play it, use a real PC. If this is one, the dashboard's Advanced view lists the signs under VIRT-1." if self.by_signs else
                 "To play it, use a real PC.")
@@ -607,7 +612,7 @@ def _graphics(f: Facts, else_: str, more: list[str]) -> Why:
     its = any(pid in s.pids for _, pid in g.named) and not s.flatpak
     restart, black = graphics.RESTART.split(". ", 1)
     do = (f"{restart}." if not g.fine else "" if else_.endswith(USE_WINDOWS) else
-          "Start it again: this can happen once in a while, and you don't need to fix anything.")
+          "Start it again: this can happen once in a while" + ("." if else_ else ", and you don't need to fix anything."))
     return Why("graphics", "recorded", closed(f, f"the graphics card {graphics.did(g)}"),
                " ".join(x for x in (f"{before_that(f, g.at)}, the card {graphics.did(g)}, and {graphics.how(g)}. {LIKELY}", do, else_) if x),
                [*graphics.seen(g, its), *([f"The system also recorded a crash of the game (signal {f.signal}). Games often crash when they lose the card."] if f.signal else [])],
