@@ -86,16 +86,16 @@ def in_words(day: object) -> str:
 
 def old_loader(row) -> tuple[str, str]:
     """What SB-5 says besides its own words when TGOS's list names a day from which K-1 refuses this boot loader (D-332), and what to do then.
-    The repair is out by that day (a list that names one before is an error, refusal.py), so the advice is not to wait for it. Two restarts, because the
-    first start of an update puts the new boot loader in place and the next one uses it (D-230)."""
+    The repair is out by that day (a list that names one before is an error, refusal.py), so the version that knows the day brings a newer boot loader itself: the
+    restarts come first. Two, because the first start of an update puts the new boot loader in place and the next one uses it (D-230)."""
     refusal = row.evidence.get("refusal")
     day = in_words(refusal.get("from")) if isinstance(refusal, dict) else ""
     if not day:
         return f"{NO_EFFECT}.", TO_DO["SB-5", "warn"]
     now = row.evidence.get("refused_now") is True
-    return (f"Since {day}, a PC that starts with it doesn't meet the security requirements." if now else
-            f"From {day} on, a PC that starts with it won't meet the security requirements.",
-            f"What to do: install the newest TGOS update{'' if now else ' before then'} and restart twice. If this note is still here after that, the details say what to check next.")
+    return (f"Since {day}, a PC that starts with it doesn't meet the security requirements (K-1)." if now else
+            f"From {day} on, a PC that starts with it won't meet the security requirements (K-1).",
+            "What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the details say what to check next.")
 
 
 def explain(row) -> Plain | None:

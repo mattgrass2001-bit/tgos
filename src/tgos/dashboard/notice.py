@@ -89,9 +89,12 @@ def notice_for(status: dict) -> LoginNotice | None:
         return LoginNotice("TGOS: General (developer) mode",
                       "This start doesn't have the protections that games with Easy Anti-Cheat for Linux ask for. "
                       "Restart the PC: the next start is Protected Gaming Mode.")
-    from ..whygame import SHORT, words                     # here: whygame reads the logs of games, which most logins do not need
-    called = [SHORT.get(cid, cid) for cid in names]
+    from ..whygame import OLD_LOADER_SHORT, OWN, SHORT, old_loader, words          # here: whygame reads the logs of games, which most logins do not need
+    called = [OLD_LOADER_SHORT if old_loader(cid, by[cid].remediation if cid in by else "") else SHORT.get(cid, cid) for cid in names]
     what = f"Not met: {words(called[:4] + (['more'] if len(called) > 4 else []))}. " if called else ""
+    if called and all(cid in OWN or name == OLD_LOADER_SHORT for cid, name in zip(names, called)):
+        return LoginNotice("TGOS: this PC doesn't meet the security requirements",
+                      f"{what}Only TGOS asks for this, so it may not matter to your games. The TGOS Security Dashboard says what to do.")
     return LoginNotice("TGOS: this PC doesn't meet the anti-cheat requirements",
                   f"{what}Games with Easy Anti-Cheat for Linux may not start. The TGOS Security Dashboard says what to do.")
 

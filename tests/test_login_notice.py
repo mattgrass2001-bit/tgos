@@ -64,6 +64,21 @@ def test_an_unverified_check_counts_and_a_long_list_is_cut():
     assert notice.notice_for({"verdict": {"state": "not_met"}, "checks": "garbage"}).body.startswith("Games with")
 
 
+def test_what_only_tgos_asks_for_is_not_told_as_a_demand_of_the_anti_cheats():
+    """K-6, PM-2 and K-10 are TGOS's own, and so is K-1 when nothing but an old GRUB fails it (D-332). The notice named that "the signature of the kernel"."""
+    from tgos.policy.checks import REMEDIATION
+    old, unsigned = (status("not_met", ["K-1"]) for _ in range(2))
+    old["checks"].append(check("K-1", "fail", remediation=f"Install it. {REMEDIATION['old_grub']}"))
+    unsigned["checks"].append(check("K-1", "fail", remediation="Start the distribution's kernel."))
+    for st, what in ((old, "the version of the boot program"), (status("not_met", ["K-6"], ["K-10"]), "the start options and the start files")):
+        n = notice.notice_for(st)
+        assert n.title == "TGOS: this PC doesn't meet the security requirements"
+        assert n.body == f"Not met: {what}. Only TGOS asks for this, so it may not matter to your games. The TGOS Security Dashboard says what to do."
+    for st, what in ((unsigned, "the signature of the kernel"), (status("not_met", ["SB-1", "K-6"]), "Secure Boot and the start options")):
+        n = notice.notice_for(st)
+        assert "anti-cheat requirements" in n.title and n.body.startswith(f"Not met: {what}. Games with Easy Anti-Cheat for Linux may not start.")
+
+
 def test_general_mode_is_told_that_a_restart_brings_protected_gaming_mode_back():
     n = notice.notice_for(status("not_met", ["IO-1"], mode="general"))
     assert n.title == "TGOS: General (developer) mode" and "Restart the PC" in n.body

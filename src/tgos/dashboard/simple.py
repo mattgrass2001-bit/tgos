@@ -310,6 +310,7 @@ class Item:
     text: str = ""
     do: str = ""                 # what to do about it
     code: str = ""               # the check's name in the Advanced view and in the help pages
+    counts: str = ""             # a note about something that does change the result: what the line above the notes makes an exception for
 
     @property
     def said(self) -> str:
@@ -389,7 +390,8 @@ def _short(text: str) -> str:
 
 def about_notes(found: list[Item]) -> str:
     """The line under "Good to know"."""
-    return (f"None of this changes the result above{', except the signs of a virtual machine' if any(x.code == 'VIRT-1' for x in found) else ''}. "
+    counts = [x.counts for x in found if x.counts]
+    return (f"None of this changes the result above{f', except {whygame.words(counts)}' if counts else ''}. "
             "If there's something for you to do, the note says so.")
 
 
@@ -435,7 +437,7 @@ def _finding(i: str, c: whygame.Checks, by: dict[str, CheckRow]) -> Item:
     fix = c.fixes.get(i, "")
     do, detail = todo(fix), _technical(by[i].detail) if i in by else ""
     if i in c.failed:
-        said = "Only TGOS asks for this. No anti-cheat is known to." if i in whygame.OWN else "" if do and i in whygame.PLAIN else detail
+        said = "Only TGOS asks for this. No anti-cheat is known to." if i in c.own else "" if do and i in whygame.PLAIN else detail
         title = next((t for sentence, t in BY_ADVICE.items() if sentence in fix), _named(i, by, False))
         if i in by and ENFORCE in do and (by[i].evidence or {}).get("db_authority_before_shim") is False:         # the firmware did not check TGOS's first program
             do = f"What to do: {BITLOCKER} {do.removeprefix('What to do: ')} {NOT_ENFORCED}"
@@ -574,9 +576,11 @@ def notes(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
             taken_back += 1
         elif r.id == "VIRT-1" and c.by_signs:
             signs = r.detail.partition("Signs of a virtual machine: ")[2].partition(". ")[0]
-            out.append(Item(look, "Signs of a virtual machine", f"Something about this PC looks like a virtual machine, and anti-cheats may refuse those. {_technical(f'{signs}.' if signs else r.detail)}", "", r.id))
+            out.append(Item(look, "Signs of a virtual machine", f"Something about this PC looks like a virtual machine, and anti-cheats may refuse those. {_technical(f'{signs}.' if signs else r.detail)}", "", r.id,
+                            "the signs of a virtual machine"))
         elif r.plain:                                                # the words of plain.py; the names of checks stand beside a line here, not in it
-            x = Item(look, r.plain_title.replace(f" ({r.id})", ""), CODES.sub("", DETAILS.sub(r"\1he Advanced view's details", _short(r.plain))), "", r.id)
+            x = Item(look, r.plain_title.replace(f" ({r.id})", ""), CODES.sub("", DETAILS.sub(r"\1he Advanced view's details", _short(r.plain))), "", r.id,
+                     "the old boot loader" if r.id == "SB-5" and r.evidence.get("refused_now") is True else "")
             (no_answer if look == "unknown" and "What to do" not in x.text else out).append(x)
         elif (r.id, r.status) == ("IO-2", "warn"):
             title, text, _ = CHECKS["IO-2", "warn"]
@@ -658,7 +662,7 @@ def build(m: DashboardModel) -> SimpleView:
     needs = f"{counted(count, 'thing needs', 'things need')} your attention: see below." if count else ""
     refuse = "Until that's fixed, games that check this may refuse to start."
     now = " Check now to see where it stands."          # only with an old result, and a file is never called old
-    if c.failed and not c.open and not {*c.failed} - {*whygame.OWN}:
+    if c.failed and not c.open and not {*c.failed} - {*c.own}:
         refuse = f"Only TGOS asks for {'this, so it' if len(c.failed) == 1 else 'these, so they'} may not matter to your games."
     if not v.available:
         none, told = not by and never(m), any(n.kind in ("refused", "unreadable") for n in m.notices)

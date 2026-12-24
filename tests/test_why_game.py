@@ -830,6 +830,9 @@ def test_a_refused_old_boot_program_is_named_as_that_and_not_as_an_unknown_key()
     for fix, name in ((f"{REMEDIATION['old_grub']} More.", W.OLD_LOADER), ("Another repair.", W.PLAIN["K-1"][1])):
         c = W.Checks(["TPM-1"], ["K-1"], [], {"K-1": fix}, "protected")
         assert W.checks_section(c, "").lines[0] == f"\u2718 Failed: {name} (K-1). What to do: {fix}"
+        old = name == W.OLD_LOADER                                        # Epic asks for a signed kernel, and nobody is known to ask for a version of the boot program
+        assert ("K-1: TGOS's own demand. No anti-cheat is known to ask for it." in W.checks_section(c, "").lines) is old and ("K-1" in c.own) is old
+        assert f"1 failed ({'the version of the boot program' if old else 'the signature of the kernel'})" in W.checks_in_short(c)
 
 
 @pytest.mark.parametrize("mok", [{}, {"MokListRT": b"changed"}])

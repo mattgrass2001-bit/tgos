@@ -702,19 +702,26 @@ def test_the_gap_of_the_boot_loader_is_told_without_ceremony(cases):
     """What it is, who could use it, what to do, and what to do when that did not help (KI-260)."""
     note, = [n.said for n in S.build(model(cases["met"])).notes if n.code == "SB-5"]
     assert ". Someone who already controls this PC" in note and "real gap" not in note, note
-    assert note.endswith("From January 22, 2027 on, a PC that starts with it won't meet the security requirements. What to do: install the newest TGOS update before then and restart twice. "
+    assert note.endswith("From January 22, 2027 on, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. "
                          "If this note is still here after that, the Advanced view's details say what to check next."), note
 
 
+@pytest.mark.real_firmware_signs
 def test_once_the_old_boot_loader_is_refused_it_is_told_at_the_top_and_not_as_a_note(monkeypatch):
     """D-332. "None of this changes the result above" must not stand above the very thing that changed it."""
     from tgos.policy import refusal
     monkeypatch.setattr(refusal, "utc_today", lambda: datetime.date(2027, 1, 22))
     for name in ("met", "General mode"):
         v = S.build(model(CASES[name]()))
-        assert [(x.code, x.title) for x in v.attention] == [("K-1", W.OLD_LOADER)] and "SB-5" not in [x.code for x in v.notes], name
-    v = S.build(model(CASES["Secure Boot is off"]()))                    # there the top says only that Secure Boot is off, and the rest is counted
-    assert "K-1" not in [x.code for x in v.attention] and "Since January 22, 2027, a PC that starts with it doesn't meet" in next(x.said for x in v.notes if x.code == "SB-5")
+        assert [(x.code, x.title, x.text) for x in v.attention] == [("K-1", W.OLD_LOADER, "Only TGOS asks for this. No anti-cheat is known to.")] and "SB-5" not in [x.code for x in v.notes], name
+    v = S.build(model(CASES["met"]()))
+    assert v.text == "1 thing needs your attention: see below. Only TGOS asks for this, so it may not matter to your games."          # Epic asks for a signed kernel, not for a version of GRUB
+    for name in ("Secure Boot is off", "the firmware shows Secure Boot as on and checks nothing"):                                      # there the top says something else, and the old boot loader is not named in it
+        v = S.build(model(CASES[name]()))
+        assert W.OLD_LOADER not in [x.title for x in v.attention], name
+        assert "Since January 22, 2027, a PC that starts with it doesn't meet the security requirements. What" in next(x.said for x in v.notes if x.code == "SB-5"), name
+        assert S.about_notes(v.notes).startswith("None of this changes the result above, except the old boot loader and the signs of a virtual machine. "), name
+        assert "Until that's fixed, games that check this may refuse to start." in v.text, name
 
 
 def test_checks_that_gave_no_answer_are_one_line(cases):
@@ -744,10 +751,14 @@ def test_an_old_result_in_general_mode_says_how_it_was(cases):
         assert not file.old and "Check now" not in file.text and not file.button, file.text                            # there is no button for another PC
 
 
+@pytest.mark.real_firmware_signs
 def test_the_line_above_the_notes_leaves_out_the_one_that_changes_the_result():
-    note = lambda code: S.Item("warn", "x", "x", "", code)
-    assert S.about_notes([note("SB-5")]).startswith("None of this changes the result above. ")
-    assert S.about_notes([note("SB-5"), note("VIRT-1")]).startswith("None of this changes the result above, except the signs of a virtual machine. ")
+    note = lambda counts: S.Item("warn", "x", "x", "", "SB-5", counts)
+    assert S.about_notes([note("")]).startswith("None of this changes the result above. ")
+    assert S.about_notes([note(""), note("the signs of a virtual machine")]).startswith("None of this changes the result above, except the signs of a virtual machine. ")
+    for name, there in (("met", True), ("a virtual machine", False)):                       # a virtual machine that says so is told at the top
+        v = S.build(model(CASES[name]()))
+        assert ("except the signs of a virtual machine." in S.about_notes(v.notes)) is there is ("VIRT-1" in [x.code for x in v.notes]), name
 
 
 # --- the games --------------------------------------------------------------------------------------------------------------------------------

@@ -85,7 +85,8 @@ OLD_LOADER = "The PC started with an old boot program that has known security ho
 SHORT = {"SB-1": "Secure Boot", "TPM-1": "the TPM security chip", "IO-1": "the memory protection IOMMU", "PM-2": "Protected Gaming Mode", "K-3": "the kernel lock", "K-4": "the lock against swapping the kernel",
          "K-2": "the lock against unsigned drivers", "K-5": "the guard for kernel programs", "SB-3": "the added Secure Boot keys", "SB-2": "the signatures of the start", "K-1": "the signature of the kernel",
          "MB-1": "the record of the start", "MB-2": "a complete record of the start", "K-6": "the start options", "K-10": "the start files"}
-OWN = ("K-6", "PM-2", "K-10")       # TGOS's own demands: they count in its verdict, and no vendor states them (docs/requirements-matrix.md, part B)
+OLD_LOADER_SHORT = "the version of the boot program"
+OWN = ("K-6", "PM-2", "K-10")       # TGOS's own demands: they count in its verdict, and no vendor states them (docs/requirements-matrix.md, part B). See also Checks.own
 # One switch that is off leaves others without a proof: then those are not findings of their own (Checks.unproven).
 NEEDS = (("TPM-1", "without the security chip (TPM) nothing can prove it", tuple(i for i in PLAIN if i not in ("TPM-1", "PM-2"))),
          ("MB-1", "without the record of the start nothing can prove it", tuple(i for i in PLAIN if i not in ("TPM-1", "MB-1", "PM-2"))),
@@ -157,6 +158,12 @@ class Checks:
             if root in self.failed and root not in out:
                 out |= {i: why for i in self.failed + self.open if i in those and i not in out and (i == "MB-1" or (root == "SB-1" and i in ("SB-2", "K-1")) or i in self.open + self.blind)}
         return out | {i: out.get(root, NOT_PROVEN[root]) for i, root in self.rests.items() if i in self.open and i not in out and (root in self.failed or root in out)}
+
+    @property
+    def own(self) -> tuple[str, ...]:
+        """The checks that only TGOS asks for. K-1 is one of them when it fails for nothing but an old GRUB: Epic asks for a kernel that is signed with a
+        well-known key, and no anti-cheat is known to ask for a version of the boot program (D-332)."""
+        return (*OWN, "K-1") if old_loader("K-1", self.fixes.get("K-1", "")) else OWN
 
 
 @dataclass
@@ -246,9 +253,15 @@ def counted(n: int, word: str) -> str:
     return f"{n} {word}{'' if n == 1 else 's'}"
 
 
-def short(ids: list[str], most: int = 4) -> list[str]:
-    """The checks in a few words each, for a sentence; "more" in place of those after the first `most`."""
-    names = [name for i, name in SHORT.items() if i in ids]
+def old_loader(i: str, fix: object) -> bool:
+    """Whether K-1 fails for nothing but a signed GRUB with known flaws, which the list refuses by now (D-332). Its advice says so."""
+    from .policy.checks import REMEDIATION
+    return i == "K-1" and isinstance(fix, str) and REMEDIATION["old_grub"] in fix
+
+
+def short(ids: list[str], most: int = 4, fixes: dict[str, str] | None = None) -> list[str]:
+    """The checks in a few words each, for a sentence; "more" in place of those after the first `most`. `fixes`: what to do about each, if K-1 can be among them."""
+    names = [OLD_LOADER_SHORT if old_loader(i, (fixes or {}).get(i)) else name for i, name in SHORT.items() if i in ids]
     return names[:most] + (["more"] if len(names) > most else [])
 
 
@@ -275,7 +288,7 @@ def checks_in_short(c: Checks, vm_said: bool = False) -> str:
     unproven = c.unproven
     own, unclear = [i for i in c.failed if i not in unproven], [i for i in c.open if i not in unproven]
     if own:
-        said.append(f"{len(own)} failed ({words(short(own))})")
+        said.append(f"{len(own)} failed ({words(short(own, fixes=c.fixes))})")
     if unproven:
         said.append(f"{len(unproven)} couldn't be proven because of {'that' if len(own) == 1 else 'those'}")
     if unclear:
@@ -284,8 +297,7 @@ def checks_in_short(c: Checks, vm_said: bool = False) -> str:
 
 
 def failed_name(c: Checks, i: str) -> str:
-    from .policy.checks import REMEDIATION
-    return OLD_LOADER if i == "K-1" and REMEDIATION["old_grub"] in c.fixes.get(i, "") else PLAIN[i][1]
+    return OLD_LOADER if old_loader(i, c.fixes.get(i)) else PLAIN[i][1]
 
 
 def checks_section(c: Checks, note: str) -> Section:
@@ -298,8 +310,8 @@ def checks_section(c: Checks, note: str) -> Section:
     lines += [f"? Not proven, because {why}: \"{PLAIN[i][0]}\" ({i})" for i, why in unproven.items()]
     lines += [f"? Not clear: \"{PLAIN[i][0]}\" ({i}){todo.get(i, '')}" for i in c.open if i not in unproven]
     lines += [f"\u2714 Passed, with a warning: {WARNED.get(i, PLAIN[i][0])} ({i}){todo.get(i, '')}" if i in c.warned else f"\u2714 Passed: {PLAIN[i][0]} ({i})" for i in c.passed]
-    if any(i in OWN and i not in unproven for i in c.failed):
-        lines.append(f"{words([i for i in OWN if i in c.failed])}: TGOS's own demand. No anti-cheat is known to ask for it.")
+    if any(i in c.own and i not in unproven for i in c.failed):
+        lines.append(f"{words([i for i in c.own if i in c.failed])}: TGOS's own demand. No anti-cheat is known to ask for it.")
     if c.at:
         lines.append(f"Measured at {dt.datetime.fromtimestamp(c.at).strftime('%H:%M on %Y-%m-%d')}.")
     return Section("Security checks of this PC", lines + [note])
@@ -407,7 +419,7 @@ def explain(f: Facts) -> Why:
     no_start = early and failed and s.exit_code in NO_START and s.lasted <= AT_START  # its program never ran: nothing of the game can have refused anything
 
     # What this PC misses of the things that Epic publishes for Easy Anti-Cheat on Linux. What Epic's launcher looks at itself and finds in order is no reason.
-    asked = [i for i in c.failed if i not in OWN and i not in c.unproven and not (f.ready and not f.ready.failing and i in {cid for _, cid in EPIC_NAMES.values()})] if v2 else []
+    asked = [i for i in c.failed if i not in c.own and i not in c.unproven and not (f.ready and not f.ready.failing and i in {cid for _, cid in EPIC_NAMES.values()})] if v2 else []
     found = epic_words(f.ready) if v2 and f.ready and f.ready.failing else []
     shut = early and closed and not let_in and not offline(f)          # one that ran for longer does open: Rust and Apex Legends refuse only online play
 
@@ -490,7 +502,7 @@ def _not_ready(f: Facts, found: list[str], asked: list[str], when: str, soon: bo
              f"Epic's launcher checked this PC for Easy Anti-Cheat and found: {words(found)}." if found else
              f"Easy Anti-Cheat for Linux asks for more than this PC has. What fails here: {words(short(asked))}.")
     other = [i for i in c.failed if (i not in OF_THE_MODE and i not in c.unproven) or _more_than_a_restart(c, i)] if general else []
-    also = f" A restart alone doesn't repair {words(short(other))}: the report says what does." if other else ""
+    also = f" A restart alone doesn't repair {words(short(other, fixes=c.fixes))}: the report says what does." if other else ""
     reason = [f"{c.vm}. Easy Anti-Cheat doesn't support virtual machines."] if c.virtual else []
     if found:
         reason.append(f"Before this start, Epic's launcher wrote what doesn't fit Easy Anti-Cheat for Linux on this PC: {words(found)} (in its log: {', '.join(clean(n, 40) for n in f.ready.failing)}).")
@@ -540,7 +552,7 @@ def _fixes(f: Facts) -> list[str]:
     """What to do about the failed checks, in the order that helps. TGOS's own demands are left out: no anti-cheat asks for them, and what helps with one of
     them can cost the player something (K-10: the disk's unlocking through the TPM). Their advice stands beside the checks."""
     c, unproven = f.checks, f.checks.unproven
-    failed = [i for i in c.failed if i not in OWN]
+    failed = [i for i in c.failed if i not in c.own]
     if not failed:
         if c.known and not c.open:
             return [f"TGOS's own checks found nothing to repair{' that an anti-cheat is known to ask for' if c.failed else ''}. Restart the PC and start the game once more. If it stays like this, ask the game's support, and quote the words above."]
