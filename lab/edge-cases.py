@@ -3860,6 +3860,8 @@ def older_once(v: Edge, package: str = "") -> None:
     v.update("good")
     v.restart()
     v.runs("good", "the newer version")
+    if package:                                             # here and not at the end: "kernel" has start files of its own, which no release has (K-10)
+        v.verdict()
     mine = settings_are_changed(v)
     the_second_line_is_picked(v, "older")
     now = a_persons_settings(v)
@@ -3881,7 +3883,7 @@ def older_once(v: Edge, package: str = "") -> None:
 
     if package:
         v.r.check(v.answer(f"rpm -q --qf '%{{NAME}}' {package}") == package, f"the package {package} is there too")
-        return v.verdict()
+        return
 
     the_second_line_is_picked(v, "good")
     waits("clash")
