@@ -113,6 +113,13 @@ put("etc/xdg/gtk-3.0/settings.ini", "Settings", {"gtk-theme-name": "Breeze"})
 put("usr/share/kde-settings/kde-profile/default/xdg/kicker-extra-favoritesrc", "General", {"IgnoreDefaults": "true", "Prepend": ";".join((
     "org.kde.dolphin.desktop", "preferred://browser", "steam.desktop", "net.lutris.Lutris.desktop", "io.github.kolunmi.Bazaar.desktop", "org.tgos.Dashboard.desktop",
     "systemsettings.desktop", "org.kde.konsole.desktop", "org.kde.spectacle.desktop", "org.kde.kate.desktop", "org.kde.plasma-systemmonitor.desktop")) + ";"})
+# System Updater shows the picture of the system above its button, and takes it from /etc/os-release, which the start's proof covers (KI-480)
+updater = root / "usr/share/bazzite-updater/KAboutData_OS.json"
+if updater.exists():
+    text, count = re.subn(r'("programLogo"\s*:\s*)"[^"]*"', r'\1"org.tgos.Dashboard"', updater.read_text())
+    if not count:
+        sys.exit("usr/share/bazzite-updater/KAboutData_OS.json names its picture in another way than before: System Updater would show Bazzite's")
+    updater.write_text(text)
 gtk2 = root / "etc/xdg/gtk-2.0/gtkrc"
 if gtk2.exists():
     text = re.sub(r'gtk-theme-name\s*=\s*"[^"]*"', 'gtk-theme-name="Breeze"', gtk2.read_text())

@@ -54,8 +54,9 @@ splitbutton > button:dir(ltr), splitbutton > menubutton > button:dir(rtl) { bord
 splitbutton > button:dir(rtl), splitbutton > menubutton > button:dir(ltr) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .linked:not(.vertical) > button:not(:first-child) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .linked:not(.vertical) > button:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-window.messagedialog .response-area, dialog.alert .response-area { padding: 8px 16px 16px; border-spacing: 6px; }
-window.messagedialog .response-area > button, dialog.alert .response-area > button { min-height: 28px; padding: 4px 16px; border-radius: 8px; }
+/* libadwaita puts 12 between the buttons of a question itself; each one 3 wider at its sides makes 6 of them, and 16 around */
+window.messagedialog .response-area, dialog.alert .response-area { padding: 8px 19px 16px; }
+window.messagedialog .response-area > button, dialog.alert .response-area > button { min-height: 28px; margin: 0 -3px; padding: 4px 16px; border-radius: 8px; }
 
 /* A choice of a few: one ground with 8, the chosen one 4 inside it */
 toggle-group, toggle-group.round { border-radius: 8px; padding: 4px; background: alpha(currentColor, 0.07); box-shadow: none; }

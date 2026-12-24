@@ -2,8 +2,8 @@
 /* ---- What the measures of the look ask for beyond adw-gtk3's rules */
 
 /* A window's edge and its one shadow */
-decoration { border-radius: 12px 12px 0 0; margin: 28px 36px 44px; box-shadow: 0 8px 36px alpha(black, 0.36), 0 0 0 1px alpha(@window_fg_color, 0.1); transition: none; }
-decoration:backdrop { box-shadow: 0 8px 36px alpha(black, 0.2), 0 0 0 1px alpha(@window_fg_color, 0.1); transition: none; }
+decoration, messagedialog.csd decoration { border-radius: 12px 12px 0 0; margin: 28px 36px 44px; box-shadow: 0 8px 36px alpha(black, 0.36), 0 0 0 1px alpha(@window_fg_color, 0.1); transition: none; }
+decoration:backdrop, messagedialog.csd decoration:backdrop { box-shadow: 0 8px 36px alpha(black, 0.2), 0 0 0 1px alpha(@window_fg_color, 0.1); transition: none; }
 window.csd.unified:not(.maximized):not(.fullscreen):not(.tiled) > decoration, messagedialog.csd decoration, window.rounded decoration { border-radius: 12px; }
 window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.popup) { border-radius: 0 0 12px 12px; }
 window.csd:not(.maximized):not(.fullscreen):not(.tiled):not(.popup) > decoration { border-radius: 12px; }
@@ -89,7 +89,7 @@ stackswitcher.linked:not(.vertical):not(#x) > button:active { background-color: 
 stackswitcher.linked:not(.vertical):not(#x) > button:checked { font-weight: 600; background-color: alpha(@window_fg_color, 0.16); }
 
 /* A question: its title and words without a line between them, its buttons 36 high at the end */
-messagedialog.csd .titlebar { box-shadow: none; }
+messagedialog.csd .titlebar:not(headerbar) { min-height: 8px; background-color: @dialog_bg_color; box-shadow: none; }
 messagedialog.csd .dialog-action-area { padding: 12px 16px 16px; }
 messagedialog.csd .dialog-action-area button { min-height: 26px; padding: 4px 16px; margin: 0 3px; border-radius: 8px; }
 messagedialog.csd .dialog-action-area button.default:not(.destructive-action):not(:disabled) { background-color: @accent_bg_color; color: white; font-weight: 600; }

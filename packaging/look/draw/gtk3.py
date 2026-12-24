@@ -29,7 +29,7 @@ KDE = {"theme_bg_color": "window", "theme_fg_color": "text", "theme_base_color":
 # what the rules call them
 NAMES = {"window_bg_color": "theme_bg_color", "window_fg_color": "theme_fg_color", "view_bg_color": "theme_base_color", "view_fg_color": "theme_text_color", "headerbar_bg_color": "theme_bg_color",
          "headerbar_fg_color": "theme_fg_color", "headerbar_backdrop_color": "theme_bg_color", "sidebar_bg_color": "theme_bg_color", "sidebar_fg_color": "theme_fg_color", "sidebar_backdrop_color": "theme_bg_color",
-         "card_bg_color": "theme_button_background_normal", "card_fg_color": "theme_fg_color", "dialog_bg_color": "theme_bg_color", "dialog_fg_color": "theme_fg_color", "popover_bg_color": "tooltip_background",
+         "card_bg_color": "theme_button_background_normal", "card_fg_color": "theme_fg_color", "dialog_bg_color": "tooltip_background", "dialog_fg_color": "tooltip_text", "popover_bg_color": "tooltip_background",
          "popover_fg_color": "tooltip_text", "thumbnail_bg_color": "theme_base_color", "thumbnail_fg_color": "theme_text_color", "panel_bg_color": "theme_bg_color", "panel_fg_color": "theme_fg_color",
          "accent_bg_color": "theme_selected_bg_color", "accent_fg_color": "theme_selected_fg_color", "accent_color": "link_color",
          **{f"{kind}_{part}": f"{of}_color" if part != "fg_color" else "theme_bg_color" for kind, of in (("destructive", "error"), ("error", "error"), ("warning", "warning"), ("success", "success"))
@@ -84,7 +84,8 @@ def main(root: Path):
     rules = measures((HERE / "adw-gtk3.css").read_text()) + (HERE / "gtk3.css").read_text()
     head = "/* TGOS's look for programs made with GTK 3, written by packaging/look/draw/gtk3.py from adw-gtk3 6.4 (LGPL-2.1, https://github.com/lassekongo83/adw-gtk3) */\n"
     (out / "gtk.css").write_text(head + defines(colors.LIGHT) + names(rules) + rules)
-    shadows = "".join(rule.replace("0.36", "0.52").replace("0.2)", "0.28)") + "\n" for rule in re.findall(r"^[^\n]*0 8px 36px[^\n]*", rules, re.M))
+    # what stands behind a window in dark is dark too: a stronger shadow, as in build/frame/frame.cpp
+    shadows = "".join(f"{which} {{ {shadow.replace('0.36', '0.52').replace('0.2)', '0.28)')}; }}\n" for which, shadow in re.findall(r"(?m)^([^{}]*) \{[^}]*(box-shadow: 0 8px 36px[^;]*)", rules))
     (out / "gtk-dark.css").write_text('@import url("gtk.css");\n' + defines(colors.DARK) + shadows)
     drawings = json.loads((HERE / "lines.json").read_text())["drawings"]
     pictures = {name: "".join(path for _, _, path in drawings[of]) for name, of in SIGNS.items()} | {"dot": "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8Z"}
