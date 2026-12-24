@@ -309,8 +309,8 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-389](#d-389) | When the PC went off by itself, TGOS says why where the processor has noted it; heat and a hardware error get a notice | accepted, for version 0.9, adds to [D-251](#d-251); UNIT | 2026-12-24 |
 | [D-395](#d-395) | A disk that could not read, save or keep some data is told of, from btrfs's own counts; and a home folder that has gone read-only, at once | accepted, for version 0.9, adds to [D-056](#d-056); UNIT, VIRTUAL | 2026-12-24 |
 | [D-396](#d-396) | A newer version that is out and that the update server does not offer counts as an update that did not work; the month warning waits for 90 days on a PC with added packages too | accepted, for version 0.9, adds to [D-387](#d-387); UNIT | 2026-12-24 |
-| [D-405](#d-405) | Any program that a person started and that crashes gets one notice in plain words; what only looks like a crash gets none | accepted, for version 0.9, changes [D-257](#d-257) and [D-385](#d-385); LEVEL | 2026-12-24 |
-| [D-406](#d-406) | When a launcher changes its log, systemd's own records of the game's unit take its place, and what can't be read is said to be unknown | accepted, for version 0.9; LEVEL | 2026-12-24 |
+| [D-405](#d-405) | Any program that a person started and that crashes gets one notice in plain words; what only looks like a crash gets none | accepted, for version 0.9, changes [D-257](#d-257) and [D-385](#d-385); UNIT, VIRTUAL | 2026-12-24 |
+| [D-406](#d-406) | When a launcher changes its log, systemd's own records of the game's unit take its place, and what can't be read is said to be unknown | accepted, for version 0.9; UNIT, VIRTUAL | 2026-12-24 |
 | [D-407](#d-407) | Once a week a workflow looks whether today's Steam and today's Epic launcher still write the lines that TGOS reads | accepted; one run against both launchers | 2026-12-24 |
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
 
@@ -8302,7 +8302,7 @@ does (2026-12-22)**
 
 **Any program that a person started and that crashes gets one notice in plain words, with a cause only where there is evidence of one; what only looks like a crash gets none (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-810, E-816). LEVEL. It changes [D-257](#d-257) (only games of two launchers were explained) and the first rejected alternative of [D-385](#d-385).
+- **Status:** accepted, for version 0.9 (E-810, E-812, E-816). UNIT and VIRTUAL. It changes [D-257](#d-257) (only games of two launchers were explained) and the first rejected alternative of [D-385](#d-385).
 - **Context:** a program that crashes on Linux just disappears. KDE's own crash window (DrKonqi) is not in the image, and it speaks to developers. TGOS explained only games of Steam and of Epic's launcher, which it knows by their logs.
 - **Decision:**
   1. **systemd's list of crashes is the source,** not a list of programs. The watcher of [D-256](#d-256) listens to it, and nothing about a program has to be known beforehand. It asks for a fixed list of fields, and never for the command line, the environment or the open files, which the record has too.
@@ -8328,7 +8328,7 @@ does (2026-12-22)**
 
 **When a launcher changes its log, systemd's own records of the game's unit take its place, and what can't be read is said to be unknown (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-810, E-814, E-816). LEVEL.
+- **Status:** accepted, for version 0.9 (E-810, E-812, E-814, E-816). UNIT and VIRTUAL.
 - **Context:** `tgos why` reads lines that Valve and Epic write for themselves. Neither promises to keep them, and both launchers update themselves. With other words in the log, a game that crashed would have closed without a word from TGOS, and nobody would have noticed.
 - **Decision:**
   1. **A second witness for Steam.** Steam puts each start of a game into a unit of systemd's, named after the game's number. The watcher listens to the end of these units. If Steam's log doesn't have that end 20 seconds later, the game is explained from systemd's records: its start, its end and its crash, without an exit code. The report says where the times are from. That holds too when only one of Steam's two lines is gone: a start and an end in the log count only together.

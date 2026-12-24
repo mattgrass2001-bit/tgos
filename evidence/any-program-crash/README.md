@@ -1,5 +1,6 @@
 # Any program that crashes, and launchers that change their logs (E-810 to E-816)
 
+Levels: UNIT and VIRTUAL; the thirty days are PHYSICAL (read only). No notice of it was seen on a real PC yet **[UNTESTED]**.
 For version 0.9. Decisions: [D-405](../../docs/decisions.md#d-405) (the notice), [D-406](../../docs/decisions.md#d-406) (changed logs), [D-407](../../docs/decisions.md#d-407) (the weekly check).
 Until now TGOS explained only games of Steam and of Epic's launcher, by lines that these two write into their own logs. Two questions were open: what does a player learn when another program crashes, and what is left
 of the explanation when Valve or Epic change those lines?
@@ -75,6 +76,24 @@ A search for cases that the first version would get wrong found 87, of which 77 
 - A program that KDE or systemd closed because it didn't respond, and one that crashed while the PC was being switched off, were "crashed".
 - A program that crashes each time it is closed brought a notice each day. Now the third day's says that it is the last.
 - Reports about programs pushed those about games out of the list. Each kind has its own number of places now.
+
+## On a whole PC (E-812, VIRTUAL)
+
+A PC in QEMU/KVM with OVMF, Secure Boot, a TPM in software and the image's own Plasma, on GitHub's machines ([how](../../docs/build-and-test.md#the-lab-on-githubs-machines)): a developer build of 2026-12-24 with this change's files over it.
+The programs that crash are small ones made for the lab, but for KDE's own editor; the games are stand-ins. No real PC, no graphics card and no real game was used. Each file is what its case said: one line for each check, and `RESULT` at the end.
+
+| What happens | File | Checks |
+|---|---|---|
+| Ten crashes. One message each for a program of the app menu, for KDE's editor and for a Flatpak that is started again at once. None for the same program again, a part of a program that goes on, one that had finished its work, two that were closed from outside, one in the background and one of another account. The page Problems lists them, also after a restart, and no report holds a command line | [a-program-that-crashes](vm/a-program-that-crashes.txt) | 33 of 33 |
+| The taskbar, the part that shows Steam and most games, and KWin crash, one after the other | [a-part-of-the-desktop-crashes](vm/a-part-of-the-desktop-crashes.txt) | 15 of 15 |
+| Three starts of a stand-in for a game while Steam's log has other words, and none | [a-launcher-that-writes-its-log-in-another-way](vm/a-launcher-that-writes-its-log-in-another-way.txt) | 8 of 8 |
+| The person logs out and in again. A program that only lost its screen is not told, and one that crashes after that is | [logged-out-and-in-again](vm/logged-out-and-in-again.txt) | 10 of 10 |
+| What was there before still works: the messages about three games, one that waits for a program in full screen, and a game of another account | [games](vm/what-a-player-is-told-when-a-game-closes.txt), [full screen](vm/a-notice-waits-for-a-full-screen-program.txt), [another account](vm/a-game-of-another-account.txt) | 30 of 30 |
+
+![The message about a crashed program on the desktop](vm/a-program-crashed.png)
+
+The logout found a fault: in its first run 2 of 10 checks failed, because the program that had lost its screen was told as crashed. KWin was asked to stop at 19:45:32.367, and systemd dated the crash 19:45:32, without a fraction, so it seemed to come first.
+Now the two are compared by whole seconds. The same case then passed.
 
 ## What an independent review found (E-816, UNIT)
 
