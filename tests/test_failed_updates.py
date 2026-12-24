@@ -1429,7 +1429,7 @@ def test_weeks_without_an_update_are_told_once_a_week_with_the_reason(days):
                         "trouble": "The last update didn't run, because this PC wasn't fully online. To try now, run `ujust update` in Konsole."}
     from tgos.dashboard import notice
     n = notice.update_notice_for(said[28])
-    assert (n.title, n.body, n.page) == ("The daily update hasn't worked for 4 weeks", said[14]["trouble"], "updates")
+    assert (n.title, n.body, n.page) == ("The daily update hasn't worked for 4 weeks", "This PC still runs 0.1.9. " + said[14]["trouble"], "updates")
 
 
 @pytest.mark.parametrize("said, result, why, step", [
@@ -1448,7 +1448,7 @@ def test_weeks_without_an_update_are_told_once_a_week_with_the_reason(days):
 ])
 def test_the_notice_and_the_page_say_the_same_reason_and_step(desk, days, capsys, said, result, why, step):
     note = days.live(15, said, result)[-1]
-    assert note["kind"] == "no_updates" and why in note["trouble"] and step in note["trouble"] and note["trouble"].isprintable() and len(note["trouble"]) <= 280
+    assert note["kind"] == "no_updates" and why in note["trouble"] and step in note["trouble"] and note["trouble"].isprintable() and len(note["trouble"]) <= 270
     days.shows = {**TIMER_ON, "uupd.service": RAN if result == "success" else FAILED_RUN}
     assert desk.main(["x", "status", "--json"]) == 0
     doc = json.loads(capsys.readouterr().out)

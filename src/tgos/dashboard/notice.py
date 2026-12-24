@@ -130,7 +130,7 @@ def update_notice_for(note: dict) -> LoginNotice | None:
     if kind == "no_updates":                                # no daily update has worked for two weeks or more; at most once a week (D-387)
         weeks, trouble = note.get("weeks"), _version(note.get("trouble"), 300)
         return LoginNotice(f"The daily update hasn't worked for {weeks if type(weeks) is int and 2 <= weeks < 1000 else 'some'} weeks",
-                           trouble or "The Updates page of the TGOS Security Dashboard says what to do.", page="updates")
+                           f"This PC still runs {now or 'the version it had'}. {trouble or 'The Updates page of the TGOS Security Dashboard says what to do.'}", page="updates")
     if kind == "not_written":                               # ostree could not write it at the shutdown, a full /boot for example (KI-250)
         why = note.get("why")
         why = why if isinstance(why, str) and 0 < len(why) <= 300 and why.isprintable() else "the journal says why"
