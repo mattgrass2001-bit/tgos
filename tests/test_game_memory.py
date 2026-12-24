@@ -1103,7 +1103,7 @@ def read(path: Path) -> dict:
 
 
 def test_each_steam_game_brings_the_unit_and_the_unit_cleans_up():
-    assert read(UNITS / "app-steam-.scope.d/50-tgos-memory.conf") == {"Unit": {"Wants": "tgos-game-memory.service"}, "Scope": {"OOMPolicy": "continue"}}
+    assert read(UNITS / "app-steam-.scope.d/50-tgos-memory.conf") == {"Unit": {"Wants": "tgos-game-memory.service"}, "Scope": {"OOMPolicy": "continue", "ManagedOOMPreference": "avoid"}}
     assert read(UNITS / "app-steam@.service.d/50-tgos-memory.conf") == {"Service": {"OOMPolicy": "continue"}}                                    # no score: see the next test
     s = read(UNITS / "tgos-game-memory.service")["Service"]
     assert s["ExecStart"] == "/usr/libexec/tgos/tgos-game-memory on"
@@ -1116,7 +1116,7 @@ def test_each_steam_game_brings_the_unit_and_the_unit_cleans_up():
 def test_the_desktop_is_never_the_kernels_choice_before_a_game_or_steam():
     """The program with the most memory and the highest score is ended. The game's processes get 100, so KWin and the panel need it too: with 200 they went before a game of 5 GiB (review)."""
     for unit in ("plasma-kwin_wayland", "plasma-plasmashell"):
-        assert read(UNITS / f"{unit}.service.d/30-tgos-memory.conf") == {"Service": {"OOMScoreAdjust": "100"}}
+        assert read(UNITS / f"{unit}.service.d/30-tgos-memory.conf") == {"Service": {"OOMScoreAdjust": "100"} | ({"ManagedOOMPreference": "avoid"} if "kwin" in unit else {})}
     ours = {f for f in UNITS.rglob("*") if f.is_file() and "OOMScoreAdjust" in f.read_text()}
     assert ours == {UNITS / f"plasma-{x}.service.d/30-tgos-memory.conf" for x in ("kwin_wayland", "plasmashell")}
 
