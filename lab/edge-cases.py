@@ -1608,7 +1608,7 @@ def two_installations_of_one_version(v: Edge):
     def yes(to: list[str]) -> tuple[int, str]:
         return v.ssh(f"sudo {PROGRAM} back-now {' '.join(to)}")
 
-    kept = "sudo cat /var/lib/tgos/failed-updates.json; sudo grub2-editenv - list"
+    kept = "sudo cat /var/lib/tgos/failed-updates.json 2>&1; sudo grub2-editenv - list"
     v.r.say(v.out("sudo rpm-ostree kargs --append=lab.way=1 2>&1 | tail -1", 1800))
     v.restart()
     changed, plain = menu()[:2]
@@ -2034,6 +2034,191 @@ def two_controllers_with_the_same_ids(v: Edge):
         v.r.check("ID_INPUT_JOYSTICK=1" in info and ":uaccess:" in info, f"{n} is a controller that the person at the screen may read")
         pressed.append(v.out(f"sudo timeout 5 head -c 24 /dev/input/{n} | wc -c"))
     v.r.check(sorted(pressed) == ["0", "24"], f"only one of the two reports the button ({' and '.join(pressed)} bytes)")
+    v.verdict()
+
+
+# A made-up controller that does what /run/lab-pad.do says: "gone", "rest" or "play". Its sticks go from 0 to 255 and rest at 128, as those of many real ones, and Linux says 0 of them until the first report. It reports nothing
+# until TGOS's program has opened it, as a real one on a cable, and from then on its sticks tremble, by less than the program counts (D-057). When it goes in the middle of play, its button is held down.
+# /run/lab-pad.txt says what happened when, in seconds since the start of the PC, as /proc/uptime and the journal count them.
+LAB_PAD = """import fcntl, glob, os, struct, time
+def now(): return time.clock_gettime(time.CLOCK_BOOTTIME)
+def says(what):
+    with open("/run/lab-pad.txt", "a") as f: print(f"{now():.1f} {what}", file=f)
+def tells(*events): os.write(fd, b"".join(struct.pack("<qqHHi", 0, 0, *e) for e in (*events, (0, 0, 0))))
+def comes():
+    fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
+    for bit, codes in ((0x40045564, (1, 3)), (0x40045565, (304, 305, 307, 308, 315)), (0x40045567, (0, 1))):
+        for c in codes: fcntl.ioctl(fd, bit, c)
+    for axis in (0, 1): fcntl.ioctl(fd, 0x401c5504, struct.pack("<Hxx6i", axis, 0, 0, 255, 0, 0, 0))
+    fcntl.ioctl(fd, 0x405c5503, struct.pack("<4H80sI", 3, 0x45e, 0x28e, 0x114, b"Lab pad", 0))
+    fcntl.ioctl(fd, 0x5501)
+    says("it comes")
+    return fd
+def opened():
+    nodes = [n.replace("/sys/class/", "/dev/")[:-12] for n in glob.glob("/sys/class/input/event*/device/name") if open(n).read() == "Lab pad\\n"]
+    for p in glob.glob("/proc/[0-9]*"):
+        try:
+            if b"/tgos-controller-activity" in open(p + "/cmdline", "rb").read() and any(os.readlink(f) in nodes for f in glob.glob(p + "/fd/*")): return True
+        except OSError: pass
+fd, word, pressed, beat = None, "", 0, 0
+while True:
+    wants = open("/run/lab-pad.do").read().strip() or word
+    if wants == "gone" and fd is not None:
+        if word == "play":
+            says("a press")
+            tells((1, 304, 1))
+            time.sleep(0.3)
+        os.close(fd)
+        fd = None
+        says("it goes")
+    if wants != "gone" and fd is None:
+        fd = comes()
+        until = now() + 15
+        while not (heard := opened()) and now() < until: time.sleep(0.25)
+        says("the program has opened it" if heard else "nobody has opened it")
+        time.sleep(0.25)
+    if wants != word:
+        word = wants
+        with open("/run/lab-pad.now", "w") as f: f.write(word)
+    if fd is not None:
+        beat += 1
+        tells((3, 0, 128 + (0, 3, -2, 4)[beat % 4]), (3, 1, 127 + (2, -3, 0)[beat % 3]))
+        if word == "play" and now() - pressed >= 4:
+            pressed = now()
+            says("a press")
+            tells((1, 304, 1))
+            time.sleep(0.1)
+            tells((1, 304, 0))
+    time.sleep(0.25)
+"""
+
+
+@case("13.7 D-057", 20)
+def a_controller_holds_the_lock_off_and_leaves(v: Edge):
+    """Plasma locks the screen after a minute without input. A person who plays with a controller only keeps it open. The controller that lies there with trembling sticks does not, nor one that is pulled out in the middle
+    of play, nor one that comes back by itself; its next press counts again. A screen that was locked by a command stays locked, whatever the controller does. With TGOS's program stopped the same presses keep nothing
+    open, so it is that program which does it. logind and Plasma's lock itself are asked once a second whether the screen is locked, and only both together count. The program holds no inhibitor, it only tells the desktop that
+    somebody is there (D-057): the session's bus says how often it did, and whether it goes on after the controller has left."""
+    unit, is_open, is_locked, uptime = "tgos-controller-activity.service", "no b false", "yes b true", "cut -d' ' -f1 /proc/uptime"
+    session = "$(loginctl show-seat seat0 -P ActiveSession)"
+
+    def looks(seconds: int, wanted: str = "") -> tuple[list[tuple[float, str]], int, float]:
+        """For so many seconds, or until both say WANTED: each change with its time (logind's LockedHint, then the lock's own GetActive), how often they were asked, and when it ended."""
+        said = v.answer(f"s={session}; last=; n=0; end=$(($(cut -d. -f1 /proc/uptime) + {seconds})); while :; do t=$({uptime}); n=$((n + 1)); now=\"$(loginctl show-session \"$s\" -P LockedHint 2>&1) $(busctl --user --timeout=5 "
+                        "call org.freedesktop.ScreenSaver /org/freedesktop/ScreenSaver org.freedesktop.ScreenSaver GetActive 2>&1 | tail -1)\"; [ \"$now\" = \"$last\" ] || echo \"$t $now\"; last=$now; "
+                        f"[ \"$now\" != '{wanted}' ] && [ ${{t%.*}} -lt $end ] || break; sleep 1; done; echo \"until $t, $n looks\"")
+        if not (end := re.search(r"^until ([\d.]+), (\d+) looks$", said, re.M)):
+            raise Failed(f"nobody has looked at the lock: {said}")
+        return [(float(t), how) for t, how in re.findall(r"^([\d.]+) (.*)$", said, re.M)], int(end[2]), float(end[1])
+
+    def opens() -> float:
+        """Unlocked by logind's command, and then somebody touches a key of the keyboard: when that was. The minute counts from there, for an unlocking by a command is no input."""
+        key = [{"type": "qcode", "data": "shift"}]
+        v.qmp("send-key", keys=key)
+        v.answer(f"sudo loginctl unlock-session {session} 2>&1")
+        if (found := looks(30, is_open)[0])[-1][1] != is_open:
+            raise Failed(f"the screen does not open: {found}")
+        v.qmp("send-key", keys=key)
+        return float(v.answer(uptime))
+
+    def controller(word: str, after: int = 0) -> None:
+        said = v.answer(f"sleep {after}; echo {word} | sudo tee /run/lab-pad.do >/dev/null; for i in $(seq 60); do [ \"$(cat /run/lab-pad.now 2>/dev/null)\" = {word} ] && break; sleep 0.5; done; cat /run/lab-pad.now; echo; systemctl is-active lab-pad.service")
+        if said.split() != [word, "active"]:
+            raise Failed(f"the made-up controller does not do as it is told ({word}): {said}")
+
+    def happened(what: str, since: float = 0, until: float = 1e9) -> list[float]:
+        """When, as the controller wrote it down."""
+        return [t for t in map(float, re.findall(rf"^([\d.]+) {what}$", v.answer("cat /run/lab-pad.txt"), re.M)) if since <= t <= until]
+
+    def told(since: float, until: float = 1e9) -> int:
+        """How often the desktop was told in that time that somebody is there."""
+        said = v.answer("systemctl --user is-active lab-calls.service; journalctl --user -b -u lab-calls.service -o short-monotonic --no-hostname --no-pager | grep member=SimulateUserActivity; true")
+        if said.split("\n")[0] != "active":
+            raise Failed(f"nobody counts what the desktop is told: {said[-300:]}")
+        return sum(since <= float(t) <= until for t in re.findall(r"^\[ *([\d.]+)\]", said, re.M))
+
+    def program() -> str:
+        """TGOS's program and its process, how many input devices it has open, and whether the kernel has the controller."""
+        return v.answer(f"p=$(systemctl --user show -P MainPID {unit}); echo \"$(systemctl --user show -P ActiveState {unit}) $p, $(sudo ls -l /proc/$p/fd | awk '/ -> \\/dev\\/input\\// {{i++}} / -> / {{n++}} END {{print i + 0 \" of its \" n + 0}}') files, "
+                        "$(cat /sys/class/input/event*/device/name | grep -cx 'Lab pad') of $(ls -d /sys/class/input/event* | wc -l) devices\"")
+
+    def is_well(said: str, controllers: int) -> bool:
+        """The same process as at the start still runs, and has as many input devices open as there are controllers."""
+        return bool(re.fullmatch(rf"active {pid}, {controllers} of its ([3-9]|\d\d+) files, {controllers} of [1-9]\d* devices", said))
+
+    def locks(since: float, what: str) -> float:
+        """About a minute after SINCE, the last input: the program may tell the desktop of it up to 5 s later, and the lock needs its time to come up. When that was, or when nobody waited for it any longer."""
+        found, _, at = looks(130, is_locked)
+        v.r.check(found[-1][1] == is_locked and 55 <= at - since <= 60 + 35 * SLOWER, f"{what}: {at - since:.0f} s after the last input logind and the lock say {found[-1][1]} (since {since:.0f}: {found})")
+        return at
+
+    def stays(seconds: int, how: str, what: str) -> None:
+        """The same answer all the time, while the button is pressed and the desktop is told of it."""
+        since = float(v.answer(uptime))
+        found, n, until = looks(seconds)
+        calls = told(since, until)
+        v.r.check([x for _, x in found] == [how] and n >= seconds / 4 and calls >= seconds / 12, f"{what}: in {until - since:.0f} s {n} looks, {found}, with {len(happened('a press', since, until))} presses, and the desktop was told {calls} times")
+
+    opens_by_itself(v, "tgos")
+    v.answer("mkdir -p ~/.config; printf '[Daemon]\nAutolock=true\nTimeout=1\nLockGrace=0\n' >~/.config/kscreenlockerrc")
+    v.restart()
+    desktop_is_open(v)
+    try:
+        v.answer(f"sudo modprobe uinput; echo {base64.b64encode(LAB_PAD.encode()).decode()} | base64 -d | sudo tee /var/lab-pad.py >/dev/null; echo gone | sudo tee /run/lab-pad.do >/dev/null; sudo systemd-run --quiet --unit=lab-pad python3 /var/lab-pad.py; "
+                 "systemd-run --user --quiet --unit=lab-calls dbus-monitor --session \"type='method_call',interface='org.freedesktop.ScreenSaver',member='SimulateUserActivity'\"")
+        controller("gone")
+        pid = v.answer(f"systemctl --user show -P MainPID {unit}")
+        v.r.check(is_well(now := program(), 0), f"TGOS's program runs, and there is no controller: {now}")
+
+        locks(opens(), "without any input the screen locks after a minute")
+
+        opens()
+        controller("play")
+        stays(160, is_open, "a button is pressed every four seconds, and for more than two and a half minutes the screen stays open")
+
+        controller("rest")
+        at = locks(last := happened("a press")[-1], "the controller lies there, and the screen locks")
+        trembles = v.answer("sudo timeout 5 head -c 24 /dev/input/$(grep -lx 'Lab pad' /sys/class/input/event*/device/name | cut -d/ -f5) | wc -c")
+        calls = told(last + 8, at)
+        v.r.check(is_well(now := program(), 1) and trembles == "24" and calls == 0, f"its sticks tremble ({trembles} bytes of it), the program has it open, and the desktop was told {calls} times: {now}")
+
+        since = opens()
+        controller("play")
+        v.answer("sleep 15")
+        controller("gone")
+        last, gone = happened("a press")[-1], happened("it goes")[-1]
+        calls = told(since, gone)
+        v.r.check(calls >= 2 and gone - last < 2, f"it is pulled out in the middle of play, {gone - last:.1f} s after its last press, with the button held down; until then the desktop was told {calls} times")
+        at = locks(last, "it is gone, and the screen locks")
+        calls = told(last + 8, at)
+        v.r.check(is_well(now := program(), 0) and calls == 0, f"the program still runs and has no input device open, and the desktop was told {calls} times: {now}")
+
+        since = opens()
+        controller("rest", after=40)
+        at = locks(since, "it comes back by itself, and the screen locks as if it had not")
+        back, calls = happened("the program has opened it", since, at), told(since, at)
+        v.r.check(is_well(now := program(), 1) and len(back) == 1 and at - back[0] > 5 and calls == 0,
+                  f"the program had it open {[round(at - t) for t in back]} s before that, so its first reports did not start the minute again, and the desktop was told {calls} times: {now}")
+        opens()
+        controller("play")
+        stays(90, is_open, "its presses count again, and the screen stays open")
+
+        said = v.answer(f"sudo loginctl lock-session {session} 2>&1")
+        v.r.check((found := looks(30, is_locked)[0])[-1][1] == is_locked, f"in the middle of play the screen is locked by a command: {found} {said}")
+        stays(30, is_locked, "and it stays locked while the button is pressed")
+        v.picture("a-controller-at-a-locked-screen")
+
+        said = v.answer(f"systemctl --user stop {unit}; systemctl --user show -P ActiveState {unit}")
+        at = locks(since := opens(), "without TGOS's program the same presses do not keep the screen open")
+        presses, calls = len(happened("a press", since, at)), told(since, at)
+        v.r.check(said == "inactive" and presses >= 8 and calls == 0, f"the program was stopped ({said}); the button was pressed {presses} times in that minute, and the desktop was told {calls} times")
+        v.answer(f"systemctl --user start {unit}")
+        opens()
+        stays(90, is_open, "with the program started again they do")
+    finally:
+        v.r.say("--- the settings of the lock, the controller, the program, who holds a lock against idling or sleep, and KWin's own plugin for controllers (off by default, D-057):\n" + v.out(
+            f"cat ~/.config/kscreenlockerrc; grep -v 'a press' /run/lab-pad.txt; journalctl -b -u lab-pad.service -o cat --no-pager | tail -8; journalctl --user -b -u {unit} -o short-monotonic --no-hostname --no-pager | tail -20; systemd-inhibit --list --no-pager; "
+            "busctl --user get-property org.kde.KWin /Plugins org.kde.KWin.Plugins LoadedPlugins 2>&1 | grep -oE '[a-z]*gamecontroller[a-z]*|Failed.*' || echo 'KWin has loaded no gamecontroller plugin'"))
     v.verdict()
 
 
@@ -3616,7 +3801,7 @@ def a_restored_backup_is_older_than_the_withdrawal(v: Edge):
     the newer one. With the second the PC starts the version that was taken back. Without the internet nothing changes. With it the older version does not come by itself, and TGOS says that it is older than the
     running one and offers the way back to it, not that a version failed here. The next version, with a higher number, arrives, starts and stays."""
     shows, reaches = "cat ~/lab-backup 2>/dev/null || echo none", "if timeout 10 bash -c '</dev/tcp/registry.tgos.lab/5000' 2>/dev/null; then echo reached; else echo no way; fi"
-    state = "sudo ostree admin status; sudo cat /var/lib/tgos/failed-updates.json; sudo grub2-editenv - list; " + BOOT_ID
+    state = "sudo ostree admin status; sudo cat /var/lib/tgos/failed-updates.json 2>&1; sudo grub2-editenv - list; " + BOOT_ID
     notice = "jq -r '.kind, .left, .now' /run/tgos/update-notice.json | xargs"
 
     def disk(do: str, copy: str = "lab-backup") -> None:

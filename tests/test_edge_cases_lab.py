@@ -1937,6 +1937,302 @@ def test_the_lab_sees_what_of_a_dock_is_let_in_at_a_locked_pc(change, says, tmp_
     assert not bad if says is None else says in bad[0], bad
 
 
+class Couch:
+    """A PC with a lock that comes a minute after the last input that the desktop knows of, a controller, and TGOS's program between the two. Its clock goes on with what the case does. The person's screen has been opened as often
+    as TIMES says: the first time for the minute without a controller, the second time for the long play, and so on."""
+
+    def __init__(self, v, **change):
+        self.v, self.t, self.input, self.locked, self.word, self.log, self.calls, self.runs, self.pid, self.times = v, 100.0, 100.0, False, "gone", [], [], True, 700, 0
+        self.opened = self.there = self.held = self.idle = False
+        self.owed = self.pressed = self.closed_at = None
+        self.minute, self.state, self.slower = 60, "active", 1.0
+        self.deaf = self.unopened = self.too_late = self.lets_go = self.gaps = ()                # at which times presses do not count, nobody opens the controller, or only when it has given up, the program closes it, no button is pressed
+        self.hint_only = self.lock_only = self.trembling = self.still = self.goes_on = self.hold = self.dies = self.another = self.keeps = self.stays = self.first = self.press_opens = False
+        self.no_lock = self.quiet = self.others = self.copy = self.not_stopped = self.never_back = self.stuck = self.uncounted = self.pad_ends = self.disobeys = self.once = self.mute = self.no_pads = self.no_files = self.waits = self.released = False
+        self.__dict__.update(change)
+        v.qmp = self.qmp
+
+    def touched(self):
+        self.input, self.idle = self.t, False
+
+    def call(self):
+        self.calls.append(self.t)
+        self.owed = None
+        self.touched()
+        if self.press_opens:
+            self.locked = False
+
+    def somebody(self):
+        """What the program does with a press."""
+        if not self.runs or not self.opened:
+            return
+        if self.calls and self.t - self.calls[-1] < 5:
+            self.owed = self.calls[-1] + 5
+        else:
+            self.call()
+
+    def passes(self, seconds):
+        for _ in range(int(seconds * 2)):
+            self.t += 0.5
+            if self.there and self.word == "play" and self.times not in self.gaps and not (self.quiet and self.locked) and self.t - (self.pressed or 0) >= 4:
+                self.pressed = self.t
+                self.log.append(f"{self.t:.1f} a press")
+                if self.others:
+                    self.touched()
+                if self.times not in self.deaf:
+                    self.somebody()
+            if self.there and self.trembling and self.word == "rest" and self.times == 2:
+                self.somebody()
+            if self.goes_on and self.closed_at and self.t < self.closed_at + 20 and self.t - self.calls[-1] >= 5:
+                self.call()
+            if self.owed and self.t >= self.owed:
+                self.call()
+            if not self.idle and not self.held and self.t - self.input >= self.minute:             # KWin says it once, and then not before the next input: an unlocking by a command is none
+                self.locked = self.idle = True
+
+    def qmp(self, command, **a):
+        assert (command, a) == ("send-key", {"keys": [{"type": "qcode", "data": "shift"}]})
+        self.touched()
+
+    def comes(self):
+        self.there = True
+        self.log.append(f"{self.t:.1f} it comes")
+        self.passes(17 if self.waits and self.times == 4 else 3)
+        self.opened = self.runs and self.times not in self.unopened
+        self.log.append(f"{self.t:.1f} " + ("the program has opened it" if self.opened and self.times not in self.too_late else "nobody has opened it"))
+        if self.first:
+            self.somebody()
+
+    def goes(self):
+        if self.word == "play" and self.times not in self.gaps:
+            self.pressed = self.t
+            self.log.append(f"{self.t:.1f} a press")
+        self.passes(3 if self.released else 0.5)
+        self.log.append(f"{self.t:.1f} it goes")
+        self.there, self.opened, self.closed_at, self.held = self.stays, self.keeps, self.t, self.hold
+        if self.dies:
+            self.runs = False
+        self.pid += self.another
+
+    def says(self):
+        return f"{'yes' if self.locked and not self.lock_only else 'no'} b {'true' if self.locked and not self.hint_only else 'false'}"
+
+    def ssh(self, command):
+        if command.startswith("s=$(loginctl show-seat"):
+            if self.mute:
+                return 0, ""
+            seconds, wanted = int(re.search(r"/proc/uptime\) \+ (\d+)\)\)", command)[1]), re.search(r"!= '([^']*)'", command)[1]
+            end, last, lines, n = self.t + seconds, None, [], 0
+            while True:
+                n += 1
+                if (now := self.says()) != last:
+                    lines.append(f"{self.t:.2f} {now}")
+                last = now
+                if now == wanted or self.t >= end:
+                    break
+                self.passes(seconds if self.once and seconds == 160 else 1)
+            return 0, "\n".join([*lines, f"until {self.t:.2f}, {n} looks"])
+        if command == "cut -d' ' -f1 /proc/uptime":
+            self.passes(0.5)
+            return 0, f"{self.t:.2f}"
+        if command == "sleep 15":
+            return self.passes(15) or (0, "")
+        if (found := re.match(r"sleep (\d+); echo (\w+) \| sudo tee /run/lab-pad.do", command)):
+            self.passes(int(found[1]))
+            if found[2] != "gone" and not self.there:
+                self.comes()
+            if found[2] == "gone" and self.there:
+                self.goes()
+            self.word = found[2]
+            return 0, f"{'rest' if self.disobeys else self.word}\n{'failed' if self.pad_ends else 'active'}"
+        if command == "cat /run/lab-pad.txt":
+            return 0, "\n".join(self.log)
+        if command.startswith("systemctl --user is-active lab-calls.service"):
+            lines = [f"[{t:12.6f}] dbus-monitor[2345]: method call time=1798067482.12 sender=:1.77 -> destination=org.freedesktop.ScreenSaver serial=9 path=/org/freedesktop/ScreenSaver; interface=org.freedesktop.ScreenSaver; member=SimulateUserActivity" for t in self.calls]
+            return 0, "\n".join(["failed" if self.uncounted else "active", *lines])
+        if command.startswith("p=$(systemctl --user show -P MainPID"):
+            files = f"{self.state} {self.pid}, {int(self.opened and self.times not in self.lets_go)} of its {0 if self.no_files else 4 + self.opened}" if self.runs else "failed 0, 0 of its 0"
+            return 0, f"{files} files, {int(self.there)} of {0 if self.no_pads else 6 + self.there} devices"
+        if command.startswith("systemctl --user show -P MainPID"):
+            return 0, str(self.pid if self.runs else 0)
+        if "head -c 24 /dev/input/" in command:
+            return 0, "24" if self.there and not self.still else "0"
+        if "loginctl unlock-session" in command:
+            self.times += 1
+            self.held = False
+            if not self.stuck:
+                self.locked = False
+        if "loginctl lock-session" in command and not self.no_lock:
+            self.locked = True
+            self.passes(1)
+        if command.startswith("systemctl --user stop"):
+            self.runs = self.opened = self.not_stopped or self.copy
+            return 0, "active" if self.not_stopped else "inactive"
+        if command.startswith("systemctl --user start"):
+            self.runs = self.opened = not self.never_back
+            return 0, ""
+        return None
+
+
+COUCHES = [                                                                             # what is wrong, and what the first failed check says, or that one and others
+    ({}, None), ({"minute": 30}, "without any input the screen locks after a minute: 30 s"), ({"minute": 110}, "without any input the screen locks after a minute: 110 s"), ({"minute": 1e6}, "without any input the screen locks after a minute"),
+    ({"hint_only": True}, "without any input the screen locks after a minute"), ({"lock_only": True}, "without any input the screen locks after a minute"), ({"runs": False}, "TGOS's program runs, and there is no controller"),
+    ({"no_pads": True}, "TGOS's program runs, and there is no controller"), ({"no_files": True}, "TGOS's program runs, and there is no controller"), ({"state": "deactivating"}, "TGOS's program runs, and there is no controller"),
+    ({"minute": 1e6, "slower": 10.0}, "130 s after the last input logind and the lock say no b false"), ({"deaf": {2}}, "for more than two and a half minutes the screen stays open"),
+    ({"unopened": {2}}, "for more than two and a half minutes the screen stays open"), ({"once": True}, "stays open: in 160 s 2 looks"), ({"others": True, "deaf": {2}}, "for more than two and a half minutes the screen stays open: in 160 s 161 looks"),
+    ({"trembling": True}, ("the controller lies there, and the screen locks", "its sticks tremble (24 bytes")), ({"still": True}, "its sticks tremble (0 bytes"), ({"lets_go": {2}}, "its sticks tremble (24 bytes"),
+    ({"deaf": {3}}, "it is pulled out in the middle of play"), ({"released": True}, "it is pulled out in the middle of play, 3.0 s"), ({"hold": True}, "it is gone, and the screen locks"), ({"goes_on": True}, "has no input device open, and the desktop was told 2 times"),
+    ({"dies": True}, "the program still runs"), ({"another": True}, "the program still runs"), ({"keeps": True}, "the program still runs"), ({"stays": True}, "the program still runs"),
+    ({"first": True}, ("it comes back by itself, and the screen locks as if it had not", "and the desktop was told 1 times")), ({"unopened": {4}}, "the program had it open [] s before that"), ({"too_late": {4}}, "the program had it open [] s before that"), ({"lets_go": {4}}, "the program had it open [17] s before that"), ({"waits": True}, "the program had it open [3] s"), ({"deaf": {5}}, "its presses count again"),
+    ({"no_lock": True}, "the screen is locked by a command"), ({"press_opens": True}, "and it stays locked while the button is pressed"), ({"quiet": True}, "and it stays locked while the button is pressed"), ({"others": True}, "without TGOS's program the same presses do not keep the screen open"),
+    ({"not_stopped": True}, "without TGOS's program the same presses do not keep the screen open"), ({"copy": True}, ("without TGOS's program the same presses do not keep the screen open", "the program was stopped (inactive)")), ({"not_stopped": True, "deaf": {6}}, "the program was stopped (active)"),
+    ({"gaps": {6}}, "the button was pressed 0 times"), ({"never_back": True}, "with the program started again they do"), ({"deaf": {7}}, "with the program started again they do"), ({"mute": True}, "ended early: nobody has looked at the lock"),
+    ({"stuck": True}, "ended early: the screen does not open"), ({"uncounted": True}, "ended early: nobody counts what the desktop is told"), ({"pad_ends": True}, "ended early: the made-up controller does not do as it is told"), ({"disobeys": True}, "ended early: the made-up controller does not do as it is told")]
+
+
+@pytest.mark.parametrize("change, says", COUCHES, ids=[" ".join(f"{k} {w}" for k, w in c.items()) or "healthy" for c, _ in COUCHES])
+def test_the_lab_sees_what_a_controller_does_with_the_lock(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Couch(v, **change)
+    monkeypatch.setattr(ec, "SLOWER", v.disks.slower)
+    bad = failures(v, "a-controller-holds-the-lock-off-and-leaves")
+    first, *others = [says] if isinstance(says, (str, type(None))) else says
+    assert not bad if says is None else bad and first in bad[0] and all(any(x in line for line in bad[1:]) for x in others), bad
+
+
+@pytest.mark.parametrize("without, first_report", [(None, 0), ("axis[2] = axis[2] or None", 1)], ids=["as it is", "before E-725"])
+def test_the_made_up_controller_plays_with_tgoss_own_program(without, first_report, tmp_path, monkeypatch):
+    """The two real programs, with stand-ins for the kernel and the clock: the controller's presses count, its trembling does not, and it goes with the button held down. The program from before E-725 takes its first report for a
+    movement (KI-413), so the case would see that fault."""
+    text = (REPO / "image/files/usr/libexec/tgos/tgos-controller-activity").read_text()
+    assert without is None or text.count(without) == 1
+    exec(compile(text.replace(without, "pass") if without else text, "activity", "exec"), tgos := {"__name__": "activity"})
+    node, clock, calls, sent, bits, axes, pipe = tmp_path / "dev/input/event7", [100.0], [], [], {}, {}, {}
+    for d in ("dev/input", "run", "class/input", "proc/700/fd", "proc/1"):
+        (tmp_path / d).mkdir(parents=True)
+    (tmp_path / "proc/700/cmdline").write_bytes(b"/usr/bin/python3\0-I\0/usr/libexec/tgos/tgos-controller-activity\0")
+    (tmp_path / "run/lab-pad.do").write_text("gone\n")
+    plan = [(105, "play"), (160, "rest"), (200, "play"), (220, "gone"), (250, "rest"), (300, "play"), (340, None)]
+
+    def ioctl(fd, request, value=0):
+        if fd == 99:                                                                 # /dev/uinput: linux/uinput.h
+            if request in (0x40045564, 0x40045565, 0x40045567):
+                bits.setdefault(request, set()).add(value)
+            elif request == 0x401c5504:
+                code, *axis = struct.unpack("<Hxx6i", value)
+                axes[code] = axis
+            elif request == 0x405c5503:
+                assert struct.unpack("<4H80sI", value)[4].rstrip(b"\0") == b"Lab pad"
+            else:
+                assert request == 0x5501 and bits[0x40045564] == {1, 3}
+                (tmp_path / "class/input/event7/device").mkdir(parents=True)
+                (tmp_path / "class/input/event7/device/name").write_text("Lab pad\n")
+                node.write_text("")
+                pipe["r"], pipe["w"] = os.pipe()
+                os.set_blocking(pipe["r"], False)
+            return 0
+        if request >= tgos["EVIOCGABS_BASE"] and request < tgos["EVIOCGABS_BASE"] + 64 and request - tgos["EVIOCGABS_BASE"] in axes:
+            return struct.pack("@6i", *axes[request - tgos["EVIOCGABS_BASE"]])
+        out = bytearray(len(value))
+        for code in {tgos["EVIOCGBIT_KEY"]: bits[0x40045565], tgos["EVIOCGBIT_ABS"]: set(axes)}.get(request, ()):
+            out[code // 8] |= 1 << code % 8
+        return bytes(out)
+
+    def opener(path):
+        (tmp_path / "proc/700/fd/3").symlink_to("/dev/input/event7")
+        return pipe["r"]
+
+    def closer(fd):
+        (tmp_path / "proc/700/fd/3").unlink()
+        real["close"](fd)
+
+    def write(fd, data):
+        if fd != 99:
+            return real["write"](fd, data)
+        for at in range(0, len(data), 24):
+            _, _, kind, code, value = struct.unpack_from("<qqHHi", data, at)
+            sent.append((kind, code, value))
+            if kind == 3:
+                axes[code][0] = value
+        return real["write"](pipe["w"], data)
+
+    def close(fd):
+        if fd != 99:
+            return real["close"](fd)
+        for name in ("device/name", "device", ""):
+            (tmp_path / "class/input/event7" / name).unlink() if name == "device/name" else (tmp_path / "class/input/event7" / name).rmdir()
+        node.unlink()
+        real["close"](pipe["w"])
+
+    class Over(Exception):
+        pass
+
+    def sleep(seconds):
+        clock[0] += seconds
+        if clock[0] >= scans[0]:
+            scans[0] += 3
+            program.scan()
+        for n in list(program.devices):
+            if program.read(n):
+                program.activity()
+        if program.due() == 0:
+            program.call()
+        while plan and plan[0][0] <= clock[0]:
+            if (word := plan.pop(0)[1]) is None:
+                raise Over
+            (tmp_path / "run/lab-pad.do").write_text(word + "\n")
+
+    real, scans = {"open": os.open, "write": os.write, "close": os.close}, [102.0]
+    program = tgos["Watcher"](dev_input=node.parent, properties=lambda n: {"ID_INPUT_JOYSTICK": "1"}, capabilities=lambda n: (bits[0x40045565], set(axes), set()), driver_of=lambda n: "", opener=opener, closer=closer, ioctl=ioctl,
+                              poke=lambda: calls.append(clock[0]) or (True, ""), clock=lambda: clock[0], access=lambda n: True, identity=lambda n: n.stat().st_ino, fd_identity=lambda fd: node.stat().st_ino)
+    pad = ec.LAB_PAD.replace('"/sys/class/input', f'"{tmp_path}/class/input').replace('replace("/sys/class/"', f'replace("{tmp_path}/class/"').replace('"/run/', f'"{tmp_path}/run/').replace('"/proc/', f'"{tmp_path}/proc/')
+    with monkeypatch.context() as here:
+        for module, name, stand_in in ((os, "open", lambda path, *a: 99 if path == "/dev/uinput" else real["open"](path, *a)), (os, "write", write), (os, "close", close), (tgos["fcntl"], "ioctl", ioctl),
+                                       (time, "sleep", sleep), (time, "clock_gettime", lambda which: clock[0])):
+            here.setattr(module, name, stand_in)
+        with pytest.raises(Over):
+            exec(compile(pad, "lab-pad", "exec"), {"__name__": "lab-pad"})
+    log = [(float(at), what) for at, what in (x.split(" ", 1) for x in (tmp_path / "run/lab-pad.txt").read_text().splitlines())]
+    when = {what: [at for at, w in log if w == what] for what in ("it comes", "the program has opened it", "a press", "it goes")}
+    assert sum(map(len, when.values())) == len(log) and [len(when[w]) for w in ("it comes", "the program has opened it", "it goes")] == [2, 2, 1], log
+    came, goes, heard = when["it comes"][1], when["it goes"][0], when["the program has opened it"][1]
+    told = lambda since, until: sum(since <= at <= until for at in calls)
+    assert told(105, 160) >= 9 and told(200, 220) >= 3 and told(301, 340) >= 7, calls
+    assert told(168, 200) == 0 and told(goes + 5, came) == 0 and told(came, 300) == first_report, calls
+    assert 0 < heard - came < 6 and 0 < goes - when["a press"][-1 - sum(at > goes for at in when["a press"])] < 1
+    assert any(sent[n] == (1, 304, 1) and sent[n + 2][0] == 3 and sent[n + 2][2] > 100 for n in range(len(sent) - 2)), "the button was let go before the controller went"
+    assert (tmp_path / "run/lab-pad.now").read_text() == "play"
+
+
+def test_a_shell_reads_the_questions_about_the_lock_as_they_are_meant(tmp_path, monkeypatch):
+    """The loop that looks at the lock, and what the case asks of the program, in a real shell. The person locks the screen after three seconds, and Plasma's lock says so a second after logind."""
+    v = healthy("a-controller-holds-the-lock-off-and-leaves", tmp_path, monkeypatch)
+    ec.CASES["a-controller-holds-the-lock-off-and-leaves"][0](v)
+    asked = [x[1].replace("/proc/uptime", f"{tmp_path}/uptime").replace("/sys/class/input", f"{tmp_path}/input").replace("/proc/$p/fd", f"{tmp_path}/fd-$p") for x in v.asked if x[0] == "ssh"]
+    for name, text in (("loginctl", '[[ $* == "show-seat seat0 -P ActiveSession" ]] && echo 3; [[ $* == "show-session 3 -P LockedHint" ]] && { (( $(cut -d. -f1 "$W/uptime") < 103 )) && echo no || echo yes; }'),
+                       ("busctl", '[[ $* == "--user --timeout=5 call org.freedesktop.ScreenSaver /org/freedesktop/ScreenSaver org.freedesktop.ScreenSaver GetActive" ]] || exit 1; (( $(cut -d. -f1 "$W/uptime") < 104 )) && echo "b false" || echo "b true"'),
+                       ("sleep", 'read -r up idle <"$W/uptime"; echo "$((${up%.*} + $1)).50 9.9" >"$W/uptime"'), ("sudo", 'exec "$@"'),
+                       ("systemctl", 'case "$*" in "--user show -P MainPID tgos-controller-activity.service") echo 700;; "--user show -P ActiveState tgos-controller-activity.service") echo active;; *) exit 1;; esac')):
+        (tmp_path / "bin").mkdir(exist_ok=True)
+        (tmp_path / "bin" / name).write_text(f"#!/bin/bash\n{text}\n")
+        (tmp_path / "bin" / name).chmod(0o755)
+    (tmp_path / "fd-700").mkdir()
+    for n, to in enumerate(("/dev/null", "socket:[1]", "socket:[1]", "/dev/input/event1", "/dev/input/event0")):
+        (tmp_path / f"fd-700/{n}").symlink_to(to)
+    for n, name in enumerate(("Lab pad", "Power Button", "Lab pad 2")):
+        (tmp_path / f"input/event{n}/device").mkdir(parents=True)
+        (tmp_path / f"input/event{n}/device/name").write_text(name + "\n")
+
+    def says(command):
+        (tmp_path / "uptime").write_text("100.50 9.9\n")
+        return subprocess.run(["bash", "-c", command], env={**os.environ, "PATH": f"{tmp_path}/bin:{os.environ['PATH']}", "W": str(tmp_path)}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=60).stdout
+    until_locked, for_a_while = next(c for c in asked if "+ 130))" in c), next(c for c in asked if "+ 30))" in c and "!= ''" in c)
+    assert says(until_locked) == "100.50 no b false\n103.50 yes b false\n104.50 yes b true\nuntil 104.50, 5 looks\n"
+    assert says(for_a_while) == "100.50 no b false\n103.50 yes b false\n104.50 yes b true\nuntil 130.50, 31 looks\n"
+    assert says(next(c for c in asked if c.startswith("p=$("))) == "active 700, 2 of its 5 files, 1 of 3 devices\n"
+
+
 class TwoPlayers:
     """Two people whose games end, systemd's records of crashes, and `tgos why` with its own words."""
 
@@ -2175,6 +2471,7 @@ def healthy(name, tmp_path, monkeypatch):
                OWN: lambda: OwnPackages(v, monkeypatch),
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
+               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops,
                "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "an-open-network-with-the-name-of-the-one-at-home": lambda: SameName(v), "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
@@ -2226,6 +2523,7 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     ("two-games-ask-the-chip-at-once", "tpm2_getcap"), ("two-games-ask-the-chip-at-once", "mkdir /tmp/lab-games"), ("two-games-ask-the-chip-at-once", "cat /tmp/lab-games/"),
     ("the-way-back-and-a-game-that-asks-for-more", "/usr/lib/os-release"), ("the-way-back-and-a-game-that-asks-for-more", "tgos attest"), ("the-way-back-and-a-game-that-asks-for-more", "cat /tmp/lab-game.json"), ("the-way-back-and-a-game-that-asks-for-more", "def prove_key"),
     ("the-way-back-and-a-game-that-asks-for-more", "tgos-updates back"), ("the-way-back-and-a-game-that-asks-for-more", "failed-updates.json"), ("the-way-back-and-a-game-that-asks-for-more", "bootc upgrade"),
+    *(("a-controller-holds-the-lock-off-and-leaves", part) for part in ("GetActive", "unlock-session", "loginctl lock-session", "cut -d' ' -f1 /proc/uptime", "/run/lab-pad.do", "cat /run/lab-pad.txt", "SimulateUserActivity", "MainPID", "head -c 24")),
     ("the-three-keys-on-a-second-keyboard", "base64 -d | sudo python3 -I -"), ("the-three-keys-on-a-second-keyboard", "is-system-running"), ("the-three-keys-on-a-second-keyboard", "journalctl -b -1"), ("the-three-keys-on-a-second-keyboard", "lab.keys=1 /proc/cmdline")])
 def test_a_lost_connection_is_not_the_answer_nothing(name, part, tmp_path, monkeypatch):
     """KI-411: "no module is loaded" and "nobody answered" were the same to these checks. Each answer to the question is lost once, and the case must not pass then."""
