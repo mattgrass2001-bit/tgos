@@ -262,9 +262,10 @@ LIBRARY_SECONDS = 3.0
 
 def read_library_in_time(library_home: str | None = None, seconds: float = LIBRARY_SECONDS):
     """(tgos.games.Library | None, note). The window is built in GTK's main thread, and a library on a disk that sleeps, an automount
-    whose disk is gone or a dead network share can block a read for minutes: after two thirds of `seconds` a library folder of Steam's that did not answer is left
-    out and named, and after `seconds` the page is built with Steam's games alone, or without the library (tgos.games.read_in_time)."""
-    lib, late, error = _games.read_in_time(Path(library_home) if library_home else Path.home(), seconds, seconds * 2 / 3)
+    whose disk is gone or a dead network share can block a read for minutes: a library folder of Steam's that was not read after five sixths of `seconds` is
+    named, and after `seconds` the page is built with Steam's games alone, or without the library (tgos.games.read_in_time)."""
+    each = seconds * 5 / 6
+    lib, late, error = _games.read_in_time(Path(library_home) if library_home else Path.home(), seconds, each)
     if late and lib:
         return lib, (f"Only Steam's games are shown: reading the lists of the other launchers took longer than {seconds:g} s "
                      "(a disk that sleeps or is gone?). `ujust tgos-games` waits longer.")
@@ -274,5 +275,5 @@ def read_library_in_time(library_home: str | None = None, seconds: float = LIBRA
         return (lib, f"Only Steam's games are shown: the lists of the other launchers couldn't be read: {error}") if lib else (
             None, f"Your game libraries couldn't be read: {error}")
     if lib and lib.slow:
-        return lib, f"Some of your games aren't shown: reading {_games.in_quotes(lib.slow)} took longer than {seconds * 2 / 3:g} s (a disk that sleeps or is gone?). `ujust tgos-games` waits longer."
+        return lib, f"Some of your games aren't shown: reading {_games.in_quotes(lib.slow)} took longer than {each:g} s (a disk that sleeps or is gone?). `ujust tgos-games` waits longer."
     return lib, ""

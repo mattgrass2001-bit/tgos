@@ -51,7 +51,7 @@ def test_the_page_games_shows_the_other_drives_and_names_the_slow_one(three):
     home, silent, wake = three
     lib, note = sources.read_library_in_time(str(home), seconds=0.6)
     assert [a.name for a in lib.apps] == ["Counter-Strike 2", "ELDEN RING"]
-    assert note == f'Some of your games aren\'t shown: reading "{silent}" took longer than 0.4 s (a disk that sleeps or is gone?). `ujust tgos-games` waits longer.'
+    assert note == f'Some of your games aren\'t shown: reading "{silent}" took longer than 0.5 s (a disk that sleeps or is gone?). `ujust tgos-games` waits longer.'
     gv = dashboard(lib).games
     assert gv.library.message.endswith(" Something couldn't be read, so games may be missing here: see below.") and gv.library.installed[0] == "counter-strike-2"
     assert [p for p in gv.library.problems if str(silent) in p]

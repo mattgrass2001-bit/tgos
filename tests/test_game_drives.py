@@ -217,7 +217,7 @@ ME, SOMEONE, NOBODY_HERE = 1000, 1001, 4242
 def owned_by(m, monkeypatch, owners, modes):
     """The folders in `owners` belong to these account numbers, and only their owner can write in them; `modes`: folders of ours that are write-protected."""
     owners = {str(k): v for k, v in owners.items()}
-    real = os.stat
+    real, link = os.stat, os.lstat
 
     class Owned:
         def __init__(self, st, uid):
@@ -227,6 +227,7 @@ def owned_by(m, monkeypatch, owners, modes):
             return getattr(self.st, name)
 
     monkeypatch.setattr(m.os, "stat", lambda p, *a, **k: Owned(real(p, *a, **k), owners[str(p)]) if str(p) in owners else real(p, *a, **k))
+    monkeypatch.setattr(m.os, "lstat", lambda p, *a, **k: Owned(link(p, *a, **k), owners[str(p)]) if str(p) in owners else link(p, *a, **k))
     monkeypatch.setattr(m.os, "getuid", lambda: ME)
     monkeypatch.setattr(m.os, "access", lambda p, mode: owners.get(str(p), ME) == ME and str(p) not in modes)
     monkeypatch.setattr(m, "account", {0: "root", ME: "me", SOMEONE: "alex"}.get)
@@ -278,10 +279,14 @@ def test_a_library_that_can_be_written_everywhere_is_clean_with_or_without_steam
 
 
 @pytest.mark.parametrize("owners, fstype, level, says, never", [
-    ({"10": SOMEONE}, "ext4", "note", ["The Windows folder of one game (its number in Steam's store is 10) belongs to alex, another account", "a library of your own"], ["chown", "problem"]),
-    ({"10": 0}, "ext4", "problem", ["belongs to root", '`sudo chown -R "$USER" LIB/steamapps/compatdata`'], ["alex"]),
-    ({"10": NOBODY_HERE, "20": NOBODY_HERE}, "btrfs", "problem", ["2 games (their numbers in Steam's store: 10, 20)", "account number 4242, which this PC does not have"], []),
-    ({"10": ME, "20": ME}, "ext4", None, [], []), ({"10": 0}, "ntfs3", None, [], []), ({"nothing": 0}, "ext4", None, [], [])])
+    ({"10": SOMEONE}, "ext4", "note", ["The Windows folder of one game (its number in Steam's store is 10) belongs to alex, another account", "a library that only your account uses"], ["chown"]),
+    ({"10": 0}, "ext4", "problem", ["belongs to root", 'This makes it yours: `sudo chown -R "$USER" LIB/steamapps/compatdata/10`'], ["alex", "first"]),
+    ({"10": NOBODY_HERE, "20": NOBODY_HERE}, "btrfs", "problem", ["2 games (their numbers in Steam's store: 10, 20)", "belongs to account number 4242, which this PC does not have.", "This makes them yours", "/compatdata/10 LIB/steamapps/compatdata/20`"], ["to root"]),
+    ({"9": 0, "10": NOBODY_HERE}, "ext4", "problem", ["(their numbers in Steam's store: 9, 10) belongs to root or account number 4242, which this PC does not have."], []),
+    ({"10": 0}, "ntfs3", "problem", ["belongs to root", "a drive with Btrfs or ext4"], ["chown"]), ({"10": 0}, "cifs", "problem", ["a drive with Btrfs or ext4"], ["chown"]),
+    ({"10": 0}, "nfs4", "problem", ["a drive with Btrfs or ext4"], ["chown"]), ({"10": 0}, "fuse.sshfs", "problem", ["a drive with Btrfs or ext4"], ["chown"]),
+    ({str(n): 0 for n in range(1, 24)}, "ext4", "problem", ["23 games (their numbers in Steam's store: 1, 2, 3, 4, 5 and more)", "/20` That's the first 20. Then run this check again."], ["compatdata/21"]),
+    ({"10": ME, "20": ME}, "ext4", None, [], []), ({"nothing": 0}, "ext4", None, [], [])])
 def test_a_windows_folder_of_another_account_is_found(box, monkeypatch, owners, fstype, level, says, never):
     """KI-578: Wine starts nothing from a folder that belongs to someone else, also where this person can write. "Nothing wrong found" stood there."""
     m = load()
@@ -306,6 +311,68 @@ def test_with_folders_of_two_owners_only_those_of_nobody_are_made_ones_own(box, 
     note, problem = [f for f in m.check(str(box.lib), str(box.home), m.read_mounts(ROOT_LINE))[1] if "Windows folder" in f.text]
     assert (note.level, problem.level) == ("note", "problem")
     assert f'`sudo chown -R "$USER" {base}/20`' in problem.text and "alex" in note.text
+
+
+def test_a_folder_that_another_account_keeps_closed_is_never_made_ones_own(box, monkeypatch):
+    """The first command named compatdata as a whole: with it went a folder that nobody could look into, one without a pfx, and whatever else another account keeps there."""
+    m = load()
+    base = box.lib / "steamapps/compatdata"
+    for n in ("10", "20/pfx", "30", "alexs-saves"):
+        (base / n).mkdir(parents=True)
+    owned_by(m, monkeypatch, {base / "10": SOMEONE, base / "20/pfx": 0, base / "30": SOMEONE, base / "alexs-saves": SOMEONE}, {})
+    note, problem = [f.text for f in m.check(str(box.lib), str(box.home), m.read_mounts(ROOT_LINE))[1] if "Windows folder" in f.text]
+    assert "10, 30) belongs to alex" in note and f'`sudo chown -R "$USER" {base}/20`' in problem
+    # the same where Steam's folders themselves belong to root
+    owned_by(m, monkeypatch, {base / "10": SOMEONE, base.parent: 0, base: 0}, {})
+    text, = [f.text for f in m.check(str(box.lib), str(box.home), m.read_mounts(ROOT_LINE))[1] if "cannot write" in f.text]
+    assert f'`sudo chown "$USER" {base.parent} {base}`' in text and "-R" not in text
+
+
+def test_links_get_a_command_that_reaches_what_they_lead_to_or_none(box, monkeypatch):
+    m = load()
+    monkeypatch.setattr(m, "DRIVE_FOLDERS", (f"{box.real.parent}/disk/",))
+    apps, disk = box.lib / "steamapps", box.real.parent / "disk/proton data"
+    (disk / "10/pfx").mkdir(parents=True)
+    apps.mkdir()
+    (apps / "compatdata").symlink_to(disk)
+    owned_by(m, monkeypatch, {apps / "compatdata/10/pfx": 0}, {})
+    found = lambda word: [f.text for f in m.check(str(box.lib), str(box.home), m.read_mounts(ROOT_LINE))[1] if word in f.text]      # noqa: E731
+    assert f"`sudo chown -R \"$USER\" '{disk}/10'`" in found("Windows folder")[0]                                                 # chown -R leaves alone what a link leads to
+    owned_by(m, monkeypatch, {apps / "compatdata": 0}, {})
+    text, = found("cannot write")
+    assert f"`sudo chown \"$USER\" '{disk}' && sudo chown -R \"$USER\" {apps}`" in text
+    # a link that another account can have made: nothing outside the games is given away
+    (disk / "10/pfx").rmdir()
+    (disk / "10/pfx").symlink_to("/etc")
+    owned_by(m, monkeypatch, {apps / "compatdata/10/pfx": 0}, {})
+    text, = found("Windows folder")
+    assert "chown" not in text and "Where it's a link to another place, delete the link." in text
+    (apps / "downloading").symlink_to("/etc")
+    owned_by(m, monkeypatch, {apps / "downloading": 0, apps: 0}, {})
+    text, = found("cannot write")
+    assert f"{apps}/downloading is a link to /etc, outside your games" in text and '"$USER" /etc' not in text and f'`sudo chown -R "$USER" {apps}`' in text
+
+
+def test_a_path_in_a_command_is_quoted(box, monkeypatch):
+    m = load()
+    lib = box.tmp / "my games' drive"
+    (lib / "steamapps/compatdata/10/pfx").mkdir(parents=True)
+    owned_by(m, monkeypatch, {lib / "steamapps/compatdata/10/pfx": 0}, {})
+    text, = [f.text for f in m.check(str(lib), str(box.home), m.read_mounts(ROOT_LINE))[1] if "Windows folder" in f.text]
+    assert subprocess.run(["bash", "-c", "printf %s\\\\n " + text.split('"$USER" ')[1].split("`")[0]], capture_output=True, text=True).stdout == f"{lib}/steamapps/compatdata/10\n"
+
+
+def test_a_folder_in_one_that_may_not_be_entered_is_not_called_missing(box, monkeypatch):
+    m = load()
+    real = os.stat
+
+    def stat(p, *a, **k):
+        if str(p) == "/run/media/alex/Games":
+            raise PermissionError(13, "Permission denied")
+        return real(p, *a, **k)
+    monkeypatch.setattr(m.os, "stat", stat)
+    text, = [f.text for f in m.check("/run/media/alex/Games", str(box.home), m.read_mounts(ROOT_LINE))[1]]
+    assert text.startswith("You may not open this folder") and "not there" not in text
 
 
 def test_a_drive_that_does_not_answer_is_named_and_the_next_one_is_checked(box, monkeypatch, capsys):
@@ -335,6 +402,51 @@ def test_a_drive_that_does_not_answer_is_named_and_the_next_one_is_checked(box, 
     assert one.startswith(str(box.lib)) and "Nothing wrong found." in one and three.startswith(str(last)) and "Nothing wrong found." in three
     assert two.startswith(f"{slow}\n  Drive: nas:/games mounted at {slow}, file system nfs4\n  PROBLEM: This drive did not answer within 0.5 seconds.")
     assert "1 problem in 3 libraries. Nothing was changed." in out
+
+
+def test_steams_own_folder_on_a_drive_that_does_not_answer(box, monkeypatch, capsys):
+    """The list of the libraries lies in it, so nothing at all was printed."""
+    m = load()
+    nas, share = box.tmp / "nas/Steam", box.home / ".local/share"
+    nas.mkdir(parents=True)
+    share.mkdir(parents=True)
+    (share / "Steam").symlink_to(nas)
+    (box.home / ".steam").mkdir()
+    (box.home / ".steam/steam").symlink_to(share / "Steam")
+    monkeypatch.setattr(m.in_time, "__defaults__", (0.3,))
+    real, parent = os.path.isfile, os.getpid()
+
+    def isfile(p):
+        if "Flatpak" not in str(p) and "/.var/" not in str(p):
+            assert os.getpid() != parent, "looked at in the program itself"
+            __import__("time").sleep(60)
+        return real(p)
+    monkeypatch.setattr(m.os.path, "isfile", isfile)
+    (box.tmp / "mi").write_text("\n".join([ROOT_LINE, mount_line(str(box.tmp / "nas"), "nfs4", source="nas:/games")]) + "\n")
+    assert m.main(["--mountinfo", str(box.tmp / "mi"), "--home", str(box.home)]) == 1
+    out = capsys.readouterr().out
+    assert out.count("did not answer") == 1 and f"{os.path.realpath(box.home)}/.local/share/Steam\n  Drive: nas:/games mounted at" in out and "1 problem in 1 library" in out
+
+
+def test_what_a_silent_drive_holds_keeps_nothing_of_the_program(box):
+    """The process that is left behind had the program's output open, so `... | less` never ended; and it is told to end."""
+    code = (f"import sys, time; sys.argv = ['x']; from importlib.machinery import SourceFileLoader as L; m = L('x', {str(HELPER)!r}).load_module()\n"
+            "import signal; pids = []; fork = m.os.fork; m.os.fork = lambda: pids.append(fork()) or pids[-1]\n"
+            "ends = lambda: signal.signal(signal.SIGTERM, signal.SIG_IGN) and 0 or time.sleep(20)\n"
+            "print(m.in_time(ends, 0.3), flush=True); time.sleep(0.2); print(m.os.waitpid(pids[0], m.os.WNOHANG)[1], flush=True)\n"
+            "print(m.in_time(lambda: print('not seen') or 5), flush=True)\n")
+    done = subprocess.run([sys.executable, "-W", "ignore", "-c", code], capture_output=True, text=True, timeout=15)
+    assert done.stdout == "None\n9\n5\n" and not done.stderr
+
+
+def test_ctrl_c_and_a_damaged_list_end_without_a_traceback(box):
+    code = (f"import sys, runpy, json; sys.argv = [{str(HELPER)!r}]\ndef stop(*a, **k): raise KeyboardInterrupt\n"
+            "import re; re.compile = (lambda real: lambda *a: real(*a))(re.compile); import os; os.path.realpath = stop\n"
+            f"runpy.run_path({str(HELPER)!r}, run_name='__main__')")
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=30, env={"HOME": str(box.home), "PATH": os.environ["PATH"]})
+    assert (done.returncode, done.stderr) == (130, "\n")
+    m = load()
+    assert m.libraries({"libraryfolders": {"0": {"path": "/a\0b"}, "1": {"path": "/games"}}}) == ["/games"]
 
 
 def test_the_look_in_a_process_of_its_own(box, capfd):

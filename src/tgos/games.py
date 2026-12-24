@@ -27,15 +27,20 @@ and the Riot Client on Windows (decision D-046).
 """
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import json
 import os
+import pickle
 import re
+import select
+import signal
 import stat
 import sys
 import threading
 import time
 import unicodedata
+import warnings
 from dataclasses import asdict, dataclass, field, replace
 from itertools import islice
 from pathlib import Path
@@ -391,10 +396,10 @@ def steamapps_dir(folder: Path) -> Path | None:
 
 def _lost_root(p: Path, home: Path) -> bool:
     """Steam's own folder has no steamapps folder that can be read, but it was one: a link to a drive that is not mounted, a folder that may not be read, or one
-    whose config/ still names libraries (KI-574). A dead link into this home is what a removed Steam leaves behind (~/.steam/steam), and not meant."""
+    whose config/ still names libraries (KI-574). A dead link of Steam's own into this home is what a removed Steam leaves behind (~/.steam/steam), and not meant."""
     try:
         if p.is_symlink() and not p.exists():
-            return not _key(p).startswith(_key(home).rstrip("/") + "/")
+            return p.parent != home / ".steam" or not _key(p).startswith(_key(home).rstrip("/") + "/")
         with os.scandir(p):
             pass
         return (p / "steamapps").is_symlink() or (p / "config" / "libraryfolders.vdf").is_file()
@@ -488,16 +493,16 @@ def shown_path(text: str, home: Path) -> str:
 
 @dataclass
 class _Folder:
-    """What one Steam library folder holds, or why it was not read."""
-    key: str
+    """What one Steam library folder holds, or why it was not read. It fills while the folder is read, so what was read of a slow one counts."""
+    key: str = ""
     there: bool = False
     apps: list[SteamApp] = field(default_factory=list)       # Steam's tools too
     problems: list[str] = field(default_factory=list)
 
 
-def _read_folder(folder: Path, shown: str, own: bool) -> _Folder:
-    """Every app with a manifest in one library folder. `own`: it is Steam's own folder, which need not hold a library."""
-    out = _Folder(_key(folder))
+def _read_folder(folder: Path, shown: str, own: bool, out: _Folder) -> _Folder:
+    """Every app with a manifest in one library folder, into `out`. `own`: it is Steam's own folder, which need not hold a library."""
+    out.key = _key(folder)
     apps_dir = steamapps_dir(folder)
     if apps_dir is None:
         why = why_not_there(folder)
@@ -540,7 +545,8 @@ def _read_folder(folder: Path, shown: str, own: bool) -> _Folder:
 
 def side_by_side(jobs: list, seconds: float | None) -> list:
     """What each job (a function) returns, or the exception it ended with, or None if it is not ready after `seconds` (None: no limit). Each has a thread of its own,
-    because a read from a drive that does not answer cannot be stopped: such a thread is left behind and ends with its read or with the program."""
+    because a read from a drive that does not answer cannot be stopped: such a thread is left behind. It ends with its read, and until then not even the program can end
+    in every case (read_in_time has a process of its own for that)."""
     done: dict[int, object] = {}
 
     def work(i: int, job) -> None:
@@ -559,12 +565,13 @@ def side_by_side(jobs: list, seconds: float | None) -> list:
 
 
 def read_library(home: Path, roots: list[Path] | None = None, other_launchers: bool = True, seconds: float | None = None,
-                 steam_read=None, folder_seconds: float | None = None) -> Library:
+                 steam_read=None, folder_seconds: float | None = None, end: float | None = None, skip: frozenset = frozenset()) -> Library:
     """Every app with a manifest in every Steam library of this user, and (other_launchers) the games of the other launchers
     (tgos.launchers), for which `seconds` is the most time they may take. A library or a file that cannot be read is listed in `problems`,
     never raised. Paths are shown with ~ for the home directory. All of Steam's library folders together may take `folder_seconds` (None: no limit): one on a drive that
-    does not answer is named in `slow` and `problems`, and the games of the others are there (KI-574). `steam_read` is called with a Library of Steam's games alone as
-    soon as they are read: another launcher's folder on a disk that sleeps can block for longer than the caller waits."""
+    does not answer is named in `slow` and `problems`, and the games of the others are there, with those that were read of it by then (KI-574). `steam_read` is called with
+    a Library of Steam's games alone as soon as they are read: another launcher's folder on a disk that sleeps can block for longer than the caller waits. `end`: when the
+    caller stops waiting (time.monotonic()), so that the other launchers are asked to be ready before that. `skip`: folders, as shown, that still do not answer an earlier read."""
     lib = Library()
     roots = steam_roots(home) if roots is None else roots
     problems: list[str] = []
@@ -572,16 +579,24 @@ def read_library(home: Path, roots: list[Path] | None = None, other_launchers: b
     for r in roots:
         for f in library_folders(r, problems, home):
             folders.setdefault(_tilde(str(f), home), f)
-    todo = list(folders.values())[:MAX_LIBRARIES]
-    results = side_by_side([lambda f=f: _read_folder(f, shown_path(str(f), home), f in roots) for f in todo], folder_seconds)
+    todo, silent = list(folders.values())[:MAX_LIBRARIES], []
+    if skip:
+        silent = [f for f in todo if shown_path(str(f), home) in skip]
+        todo = [f for f in todo if f not in silent]
+    parts = [_Folder() for _ in todo]
+    results = side_by_side([lambda f=f, p=p: _read_folder(f, shown_path(str(f), home), f in roots, p) for f, p in zip(todo, parts)], folder_seconds)
+    for f in silent:
+        lib.slow.append(shown_path(str(f), home))
+        problems.append(f"{f}: its drive still doesn't answer (a disk that sleeps, or a server that's off?)")
     read: list[Path] = []
     seen_folders: set[str] = set()
     seen_apps: set[int] = set()
-    for folder, one in zip(todo, results):
+    for folder, part, one in zip(todo, parts, results):
         if one is None:
+            one = replace(part, key=part.key or str(folder), apps=list(part.apps), problems=list(part.problems))          # its thread may still add to it
             lib.slow.append(shown_path(str(folder), home))
-            problems.append(f"{folder}: its drive didn't answer within {folder_seconds:g} s (a disk that sleeps, or a server that's off?)")
-            continue
+            problems.append(f"{folder}: " + (f"only {len(one.apps)} of its games could be read within {folder_seconds:g} s" if one.apps else
+                                             f"its drive didn't answer within {folder_seconds:g} s") + " (a disk that sleeps, or a server that's off?)")
         if isinstance(one, Exception):
             problems.append(f"{folder}: not read: {one.__class__.__name__}: {one}")
             continue
@@ -608,37 +623,124 @@ def read_library(home: Path, roots: list[Path] | None = None, other_launchers: b
     if other_launchers:
         from . import launchers              # it imports this module; the Windows pre-check does without it
         roots = [r for r in roots if shown_path(str(r), home) not in lib.slow and os.access(r, os.X_OK)]
-        launchers.read_all(home, roots, read, lib, problems, launchers.READ_SECONDS if seconds is None else seconds)
+        seconds = launchers.READ_SECONDS if seconds is None else seconds
+        if end is not None:
+            seconds = min(seconds, max(0.1, round(end - time.monotonic() - 0.15, 1)))
+        launchers.read_all(home, roots, read, lib, problems, seconds)
     lib.other_sources = list(dict.fromkeys(shown_path(p, home) for p in lib.other_sources))
     lib.problems = [shown_path(p, home) for p in problems]
     return lib
 
 
+@dataclass
+class _Left:
+    """A reading process that a drive still holds in the kernel, where nothing can end it."""
+    slow: frozenset              # Steam's library folders, as shown, that did not answer it
+    launchers: bool              # the other launchers' lists did not
+    steam: bool                  # and Steam's own list did not
+
+
+_left: dict[int, _Left] = {}     # by process id
+
+
+def _ended(pid: int, seconds: float = 0.0) -> bool:
+    """Did this child end, at the latest within `seconds`?"""
+    end = time.monotonic() + seconds
+    while True:
+        try:
+            if os.waitpid(pid, os.WNOHANG)[0]:
+                return True
+        except ChildProcessError:
+            return True
+        if time.monotonic() >= end:
+            return False
+        time.sleep(0.005)
+
+
+def _in_a_process(work) -> tuple[int, int]:
+    """(process id, the end of a pipe to read) of a child of this program that runs work(send). It keeps nothing else of this program open: what a drive holds must not hold
+    the window's connections or the terminal's output too. send(name, value) writes to the pipe."""
+    r, w = os.pipe()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", DeprecationWarning)       # of a fork beside other threads: the child only reads files, and uses nothing of GTK
+        pid = os.fork()
+    if pid:
+        os.close(w)
+        return pid, r
+    try:                                                          # the child: it ends here, whatever happens
+        import fcntl
+        signal.set_wakeup_fd(-1)
+        signal.signal(signal.SIGINT, signal.SIG_DFL)
+        out = fcntl.fcntl(w, fcntl.F_DUPFD, 3)
+        null = os.open(os.devnull, os.O_RDWR)
+        for fd in (0, 1, 2):
+            os.dup2(null, fd)
+        os.closerange(3, out)
+        os.closerange(out + 1, os.sysconf("SC_OPEN_MAX"))
+
+        def send(name: str, value) -> None:
+            data = pickle.dumps((name, value))
+            data = len(data).to_bytes(8, "big") + data
+            while data:
+                data = data[os.write(out, data):]
+        work(send)
+    finally:
+        os._exit(0)
+
+
 def read_in_time(home: Path, seconds: float, folder_seconds: float, other_seconds: float | None = None, waiting=None) -> tuple[Library | None, bool, str]:
     """(the library, or Steam's games alone, or None; did it take longer than `seconds`?; the error that ended it). A drive that sleeps, an automount whose disk is
-    gone or a dead network share can block a read for minutes, and a read cannot be stopped: it is done in a thread, which ends with its read or with the program.
-    `waiting` is called when it is not ready after WAITING_SECONDS."""
-    box: dict = {}
+    gone or a dead network share can block a read for minutes, and neither the read nor a program that waits for it can then be ended in every case. So it is done in a
+    process of its own, which is left behind if it does not end; what such a drive holds is not asked again while it does (KI-574). `waiting` is called when it is not ready after
+    WAITING_SECONDS."""
+    from . import launchers              # noqa: F401 - here, so that the child need not import it
+    for pid in [p for p in _left if _ended(p)]:
+        del _left[pid]
+    if any(x.steam for x in _left.values()):
+        return None, True, ""
+    skip, others = frozenset().union(*(x.slow for x in _left.values())), not any(x.launchers for x in _left.values())
+    start = time.monotonic()
 
-    def work() -> None:
+    def work(send) -> None:
         try:
-            box["lib"] = read_library(home, seconds=other_seconds, steam_read=lambda lib: box.update(steam=lib), folder_seconds=folder_seconds)
+            send("lib", read_library(home, seconds=other_seconds, steam_read=lambda lib: send("steam", lib), folder_seconds=folder_seconds, other_launchers=others,
+                                     end=start + seconds, skip=skip))
         except Exception as exc:              # noqa: BLE001 - files the user controls must never stop the window from opening
-            box["err"] = f"{exc.__class__.__name__}: {shown_path(str(exc), home)}"
+            send("err", f"{exc.__class__.__name__}: {shown_path(str(exc), home)}")
 
-    t = threading.Thread(target=work, name="tgos-games-library", daemon=True)
-    t.start()
-    if waiting:
-        t.join(min(WAITING_SECONDS, seconds))
-        if t.is_alive():
-            waiting()
-        seconds -= WAITING_SECONDS
-    t.join(max(0.0, seconds))
-    late = t.is_alive()
-    steam = box["steam"] if "steam" in box and (box["steam"].folders or box["steam"].problems) else None       # without Steam it would say that no game was found
-    if late or "err" in box:
-        return steam, late, "" if late else box["err"]
-    return box.get("lib"), False, ""
+    got: dict = {}
+    pid, r = _in_a_process(work)
+    try:
+        data = b""
+        while not got.keys() & {"lib", "err"}:
+            now = time.monotonic() - start
+            if waiting and now >= WAITING_SECONDS:
+                waiting()
+                waiting = None
+            if now >= seconds:
+                break
+            if not select.select([r], [], [], min(seconds, WAITING_SECONDS if waiting else seconds) - now)[0]:
+                continue
+            part = os.read(r, 1 << 16)
+            if not part:
+                got["err"] = "the reading ended without a result"
+            data += part
+            while len(data) >= 8 and len(data) >= (size := 8 + int.from_bytes(data[:8], "big")):
+                name, value = pickle.loads(data[8:size])          # noqa: S301 - from the process that this function has just started
+                got[name], data = value, data[size:]
+    finally:
+        os.close(r)
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(pid, signal.SIGKILL)
+        late = not got.keys() & {"lib", "err"}
+        if not _ended(pid, 0.1):
+            _left[pid] = _Left(frozenset((got.get("lib") or got.get("steam") or Library()).slow) - skip, late and "steam" in got, late and "steam" not in got)
+    late = late or not others
+    steam = got.get("steam") if others else got.get("lib")
+    steam = steam if steam and (steam.folders or steam.problems) else None          # without Steam it would say that no game was found
+    if late or "err" in got:
+        return steam, late, "" if late else got["err"]
+    return got["lib"], False, ""
 
 
 # Heroic and legendary keep the Epic games they installed in legendary's installed.json: {AppName: {"app_name", "title", "is_dlc", ...}}
