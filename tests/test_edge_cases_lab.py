@@ -818,7 +818,7 @@ class Dry(ec.Edge):
         lines = "Stopped ostree-finalize-staged.service - OSTree Finalize.\nStopped target basic.target - Basic System.\n" * 2
         return subprocess.run(["bash", "-c", pipe], input=lines, capture_output=True, text=True).stdout.strip() == "2"
 
-    clock, again, awake, efi_full, old_settings, beside = 0.0, "", True, False, False, ""
+    clock, again, awake, efi_full, old_settings, beside, net = 0.0, "", True, False, False, "", ""
     hung, at_the_shutdown, removes_it, shutdown_lines, keeps = False, False, True, "", True
     asks, removed, lock_is_met, wrong, switched = False, False, True, "", False
     service, had_service, stays = True, True, False
@@ -836,7 +836,7 @@ class Dry(ec.Edge):
 
     def start(self, extra="", wait=True, sb="on", **env):
         super().start(extra, wait, sb, **env)
-        self.usb, self.sb = 4 if "usb-hub" in extra else 0, sb
+        self.usb, self.sb, self.net = 4 if "usb-hub" in extra else 0, sb, env.get("LAB_NET", "")
         if hasattr(self.disks, "started"):
             self.disks.started(sb)
         base = re.search(r"-rtc base=(\S+)", extra)
@@ -1140,6 +1140,171 @@ def test_the_lab_sees_which_of_two_installations_a_yes_is_for(change, says, tmp_
     v.disks = Twice(v, **change)
     bad = failures(v, "two-installations-of-one-version")
     assert not bad if says is None else says in bad[0], bad
+
+
+class Restored:
+    """A PC whose disk is replaced by a copy, while the address of its updates goes back too. `disk` is what a copy holds; what runs, the journal and the message at the login are of this start.
+    WRONG names what is wrong with it: a word for a moment and, after a colon, for the thing."""
+    NUMBERS = {"older": "0.1.10", "good": "0.1.11", "clash": "0.1.15", "as installed": "0.1.10"}
+    LEFT_OUT = "registry.tgos.lab:5000/tgos:edge-cases names version 45.20261221-tgos.{} (registry.tgos.lab:5000/tgos:edge-cases, sha256:111111111111) now, which {}. It was not loaded: "
+    AN_OLDER_ONE = "an older version does not come by itself, also with a good signature, and the next newer version is loaded as usual. If the version that runs was taken back, TGOS's page for releases says so."
+
+    def __init__(self, v, monkeypatch, wrong=""):
+        self.v, self.wrong, self.on, self.copy, self.days, self.later = v, wrong, True, "the PC", 0, ""
+        self.disk = {"menu": ["older", "as installed"], "loaded": "", "offered": [], "told": True, "file": "none", "last": "older"}
+        self.copies, was = {"edge-base": json.dumps(self.disk)}, ec.run
+        monkeypatch.setattr(ec, "run", lambda *a, **kw: self.qemu_img(*a[2:]) if a[:2] == ("qemu-img", "snapshot") else was(*a, **kw))
+        v.off, v.cut = self.off, self.cut
+        self.boot()
+
+    def qemu_img(self, do, copy, disk):
+        assert not self.on and disk == self.v.dir / "disk.qcow2", "QEMU has the disk open"
+        if do == "-c":
+            self.copies[copy] = json.dumps(self.disk)
+        elif do == "-d":
+            del self.copies[copy]
+        elif self.wrong != f"stays the disk: {copy}":
+            self.disk = json.loads(self.copies[copy])
+        self.copy = copy if do == "-a" else self.copy
+        if do == "-a" and self.wrong == f"another file: {copy}":
+            self.disk["file"] = "after"
+        if do == "-a" and self.wrong == f"another menu: {copy}":
+            self.disk["menu"].insert(1, "good" if copy == "edge-base" else "as installed")
+
+    def off(self):
+        """The shutdown writes a loaded version into the boot menu."""
+        if self.disk["loaded"]:
+            self.disk |= {"menu": [self.disk["loaded"], self.runs], "loaded": ""}
+        self.on = False
+
+    def cut(self):
+        self.on = False
+
+    def boot(self):
+        self.on, self.said, self.later, self.runs = True, "", "", self.disk["menu"][0]
+        last, self.disk["last"] = self.disk["last"], self.runs
+        self.days += 1
+        if (self.wrong, self.copy, self.runs) in (("does not start", "the PC", "good"), ("goes back by itself", "lab-backup", "good"), ("the next one does not start", "lab-backup", "clash")) and self.starts(self.runs) > (self.wrong == "goes back by itself") * 2:
+            self.disk["menu"].reverse()
+            self.runs = self.disk["menu"][0]
+        if self.wrong == "does not stay" and self.runs == "clash" and self.starts("clash") > 1:
+            self.disk["menu"].reverse()
+            self.runs = self.disk["menu"][0]
+        old, now = self.NUMBERS[last], self.NUMBERS[self.runs]
+        self.notice = f"updated {old} {now}" if last != self.runs else f"none {now}"
+        if self.disk["offered"] and not self.disk["told"] and last == self.runs:
+            self.notice, self.disk["told"] = f"{'went_back' if self.wrong == 'told of a failure' else 'older_offered'} {'0.1.9' if self.wrong == 'told of another number' else self.NUMBERS['older']} {now}", True
+
+    def starts(self, name):
+        self.seen = {**getattr(self, "seen", {}), (self.copy, name): getattr(self, "seen", {}).get((self.copy, name), 0) + 1}
+        return self.seen[self.copy, name]
+
+    def restarted(self):
+        self.off()
+        self.boot()
+
+    def started(self, sb):
+        self.boot()
+
+    def update(self):
+        """The daily update asks what the address names. In the words of tgos-failed-updates, which are there (`later`) once its work after the update has ended."""
+        at, wrong, names = {"edge-base": "the first copy", "lab-backup": "the second copy"}.get(self.copy, self.copy), self.wrong, self.v.served
+        if self.v.net and wrong != "is not cut off":
+            if wrong == "without the internet: forgets":
+                self.disk["offered"] = ["older"]
+            if wrong == "without the internet: speaks":
+                self.later = self.LEFT_OUT.format("0.1.10", "failed its start-up health check on this PC on 2026-12-24 and was taken back by greenboot")
+            return "exit 0" if wrong == "without the internet: ends well" else "Job for uupd.service failed because the control process exited with error code.\nexit 1"
+        if wrong == f"{at}: ends with an error":
+            return "Job for uupd.service failed because the control process exited with error code.\nexit 1"
+        if wrong == f"{at}: brings the newer one" and names == "older" or wrong == "brings more" and names == self.runs == "clash":
+            self.disk["loaded"] = "good"
+        elif self.NUMBERS[names] < self.NUMBERS[self.runs]:
+            self.disk |= {"offered": [names], "told": wrong == "is not told"}
+            self.later = self.LEFT_OUT.format(self.NUMBERS[names], f"is older than the running version, 45.20261221-tgos.{self.NUMBERS[self.runs]}") + self.AN_OLDER_ONE
+            if wrong == "loads the older one":
+                self.disk["loaded"] = names
+        elif names != self.runs and wrong != f"does not come: {names}":
+            self.disk |= {"loaded": names, "offered": self.disk["offered"] if wrong == "keeps the list" else []}
+        if wrong == f"{at}: speaks":
+            self.later = self.LEFT_OUT.format("0.1.11", "was left with `ujust tgos-updates back` on 2026-12-24")
+        return "exit 0"
+
+    def status(self):
+        """What `tgos-failed-updates status --json` says."""
+        why = "failed its start-up checks here on 2026-12-24" if self.wrong == "the page speaks of a failure" else f"older than {self.NUMBERS[self.runs]}, which ran here when an update offered it on 2026-12-24"
+        skipped = [f"{'0.1.9' if self.wrong == 'the page gives another number' else self.NUMBERS[n]} (111111111111), {why}" for n in self.disk["offered"]]
+        if skipped and self.wrong == "the page names another one" or self.wrong == "the first copy: has a list" and self.copy == "edge-base":
+            skipped.append("0.1.11 (222222222222), failed its start-up checks here on 2026-12-24")
+        other = next((n for n in self.disk["menu"] if n != self.runs), self.runs)
+        return {"skipped_list": "unreadable" if self.wrong == "the list cannot be read" else "read", "skipped": skipped,
+                "back": {"possible": self.wrong != "no way back", "leave": "0.1.15" if self.wrong == "leaves another one" else self.NUMBERS[self.runs], "keep": "0.1.9" if self.wrong == "another way back" else self.NUMBERS[other]}}
+
+    def ssh(self, command):
+        if not self.on:
+            return 255, ""
+        if "systemctl show -P ActiveState uupd.service" in command or "systemctl stop uupd.service" in command:
+            said, self.said = self.update() if "start uupd.service" in command else "", self.later
+            return 0, said
+        if "start uupd.service" in command:
+            return 0, self.update()
+        if command == "rpm-ostree status --json":
+            entries = [self.disk["loaded"]] * bool(self.disk["loaded"]) + self.disk["menu"]
+            return 0, json.dumps({"deployments": [{"version": "45.20261221-tgos." + self.NUMBERS[x], "container-image-reference-digest": IMAGES.get(x, "sha256:" + "f" * 64),
+                                                   "staged": (loaded := n < bool(self.disk["loaded"])), "booted": x == self.runs and not loaded and x not in entries[bool(self.disk["loaded"]):n]} for n, x in enumerate(entries)]})
+        if written := re.match(r"echo (\w+) >~/lab-backup", command):
+            self.disk["file"] = self.disk["file"] if self.wrong == f"cannot write: {written[1]}" else written[1]
+        if "cat ~/lab-backup" in command:
+            return 0, self.disk["file"]
+        if "/dev/tcp/registry.tgos.lab/5000" in command:
+            return 0, "no way" if self.v.net and self.wrong != "is not cut off" or self.wrong == "is never connected" else "reached"
+        if command == f"{ec.PROGRAM} status --json":
+            return 0, json.dumps(self.status())
+        if command == ec.LAST_ABOUT_AN_UPDATE:
+            for change, words in (("says it failed", ("is older than", "failed here, and is older than")), ("says it was left", ("is older than", "was left, and is older than")), ("does not say taken back", (" If the version that runs was taken back", "")),
+                                  ("loaded it first", ("It was not loaded", "It was removed again")), ("names another number", ("tgos.0.1.10 (", "tgos.0.1.9 (")), ("compares with another", ("tgos.0.1.11.", "tgos.0.1.12.")), ("gives no reason", ("is older than the running version, ", "is skipped, "))):
+                if self.wrong == change:
+                    return 0, self.said.replace(*words)
+            return 0, self.said
+        if command.startswith("sudo ostree admin status; "):
+            lines = [f"{'*' if n == self.disk['menu'].index(self.runs) else ' '} default {IMAGES.get(x, 'sha256:' + 'f' * 64)[7:]}.0" for n, x in enumerate(self.disk["menu"])]
+            start = f"{self.days:08x}-0000-4000-8000-000000000000"
+            return 0, "\n".join((*(lines if self.wrong != "ostree says nothing" else ["error: Permission denied"]), str(self.disk["offered"]), "boot_success=0" if self.wrong != "GRUB says nothing" else "error", start if self.wrong != "no start has a name" else ""))
+        if "/run/tgos/update-notice.json" in command:
+            return 0, self.notice
+        if command == "sudo tgos status" and self.wrong == ("not healthy without the internet" if self.v.net else "not healthy at the end"):
+            return 1, "EAC Linux v2 platform requirements: NOT_MET"
+        return None
+
+
+@pytest.mark.parametrize("wrong, says", [
+    ("", None), ("is never connected", "the place where updates come from: no way"), ("cannot write: before", "this is before the copy"), ("does not come: good", 'the update "good" is loaded'), ("does not start", "the newer version (boot menu"), ("cannot write: after", "this is after the copy"),
+    ("stays the disk: edge-base", "the disk is the copy from before it came"), ("another file: edge-base", "neither the file nor the newer version"), ("another menu: edge-base", "neither the file nor the newer version"),
+    ("the first copy: ends with an error", "the daily update ran to its end"), ("the first copy: brings the newer one", "no update brings the version that was taken back"), ("the first copy: speaks", "no update brings the version that was taken back"),
+    ("the first copy: has a list", "no update brings the version that was taken back"), ("the list cannot be read", "TGOS does not say what updates do"), ("stays the disk: lab-backup", "the PC starts the version that was taken back"), ("another file: lab-backup", "it is that disk"), ("another menu: lab-backup", "it is that disk"),
+    ("is not cut off", "without the internet the place where updates come from: reached"), ("without the internet: ends well", "tries, and cannot"), ("ostree says nothing", "GRUB's memory can be read"), ("GRUB says nothing", "GRUB's memory can be read"), ("no start has a name", "GRUB's memory can be read"),
+    ("without the internet: forgets", "that try changes none of them"), ("without the internet: speaks", "speak of a withdrawal or a failure"), ("not healthy without the internet", "tgos status: exit 1"),
+    ("the second copy: ends with an error", "the daily update ran to its end"), ("loads the older one", 'the update "older" is not loaded'), ("the second copy: brings the newer one", "brings neither the older version nor anything else"),
+    *((w, "TGOS says why") for w in ("says it failed", "says it was left", "does not say taken back", "loaded it first", "names another number", "compares with another", "gives no reason")),
+    ("the page speaks of a failure", "the page Updates says the same"), ("the page names another one", "the page Updates says the same"), ("the page gives another number", "the page Updates says the same"), ("no way back", "offers the way back"), ("another way back", "offers the way back"), ("leaves another one", "offers the way back"),
+    ("goes back by itself", "the next start: still that version"), ("is not told", "the person is told at the login"), ("told of a failure", "the person is told at the login"), ("told of another number", "the person is told at the login"), ("does not come: clash", 'the update "clash" is loaded'), ("keeps the list", "no version is skipped any more"),
+    ("the next one does not start", "the next version (boot menu"), ("brings more", "the update after that brings nothing more"), ("does not stay", "it stays"), ("not healthy at the end", "tgos status: exit 1")])
+def test_the_lab_sees_what_a_restored_disk_does_after_a_withdrawal(wrong, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Restored(v, monkeypatch, wrong)
+    bad = failures(v, "a-restored-backup-is-older-than-the-withdrawal")
+    assert not bad if says is None else says in bad[0], bad
+    assert set(v.disks.copies) == {"edge-base"}, "a copy stays in the disk's file"
+
+
+def test_a_case_that_ends_between_the_copy_and_the_restored_disk_leaves_no_copy(tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Restored(v, monkeypatch)
+    v.serve = lambda name, address="": (_ for _ in ()).throw(ec.Failed("the registry is gone")) if name == "older" else Dry.serve(v, name)
+    bad = failures(v, "a-restored-backup-is-older-than-the-withdrawal")
+    assert bad == ["ended early: the registry is gone"] and set(v.disks.copies) == {"edge-base"} and "--- the console since the last restart" in (tmp_path / "case.txt").read_text()
 
 
 class Checked:
@@ -1668,7 +1833,7 @@ def healthy(name, tmp_path, monkeypatch):
         v.now = v.next = v.last = "before"
     v.disks = {"settings-in-the-start-proof": Changes, "settings-in-the-start-proof-after-an-update": ChangesOfAnUpdate, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
-               "a-restart-past-a-lock": lambda: Lock(v),
+               "a-restart-past-a-lock": lambda: Lock(v), "a-restored-backup-is-older-than-the-withdrawal": lambda: Restored(v, monkeypatch),
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
@@ -1717,6 +1882,7 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     ("a-yes-is-for-one-change", "grep ^next_entry="), ("a-yes-is-for-one-change", "cat answer-"), ("a-yes-is-for-one-change", "gpasswd -d"), ("a-yes-is-for-one-change", "-u polkit.service"),
     ("a-yes-is-for-one-change", "cat /run/lab-offline.txt"), ("a-yes-is-for-one-change", "8089/healthz"), ("a-dock-comes-back-at-a-locked-pc", "cd /sys/bus/usb/devices"), ("a-dock-comes-back-at-a-locked-pc", "urbnum"),
     ("a-dock-comes-back-at-a-locked-pc", "-P MainPID"), ("a-dock-comes-back-at-a-locked-pc", "DOCK"), ("a-game-of-another-account", "fc2e22bc6ee647b6b90729ab34a250b1"), ("a-game-of-another-account", "-H tgos why"),
+    *(("a-restored-backup-is-older-than-the-withdrawal", part) for part in ("cat ~/lab-backup", "/dev/tcp/registry", "failed-updates status --json", "ostree admin status", "names version", "echo exit $?; sudo systemctl stop", "/run/tgos/update-notice.json")),
     ("two-games-ask-the-chip-at-once", "tpm2_getcap"), ("two-games-ask-the-chip-at-once", "mkdir /tmp/lab-games"), ("two-games-ask-the-chip-at-once", "cat /tmp/lab-games/"),
     ("the-three-keys-on-a-second-keyboard", "base64 -d | sudo python3 -I -"), ("the-three-keys-on-a-second-keyboard", "is-system-running"), ("the-three-keys-on-a-second-keyboard", "journalctl -b -1"), ("the-three-keys-on-a-second-keyboard", "lab.keys=1 /proc/cmdline")])
 def test_a_lost_connection_is_not_the_answer_nothing(name, part, tmp_path, monkeypatch):

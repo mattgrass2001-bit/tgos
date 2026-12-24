@@ -3482,6 +3482,102 @@ def an_older_version_does_not_come_by_itself(v: Edge):
     v.verdict()
 
 
+@case("13.5 D-304 D-305 D-379", 30)
+def a_restored_backup_is_older_than_the_withdrawal(v: Edge):
+    """The disk of a PC is copied twice: before a newer version came, and when that one was loaded and the PC was switched off. The newer version runs, and the project takes it back: the address names the older
+    one again. Then the disk is replaced by the one copy, and after that by the other; the TPM and the firmware's settings stay those of the PC. With the first copy the older version runs, and no update brings
+    the newer one. With the second the PC starts the version that was taken back. Without the internet nothing changes. With it the older version does not come by itself, and TGOS says that it is older than the
+    running one and offers the way back to it, not that a version failed here. The next version, with a higher number, arrives, starts and stays."""
+    shows, reaches = "cat ~/lab-backup 2>/dev/null || echo none", "if timeout 10 bash -c '</dev/tcp/registry.tgos.lab/5000' 2>/dev/null; then echo reached; else echo no way; fi"
+    state = "sudo ostree admin status; sudo cat /var/lib/tgos/failed-updates.json; sudo grub2-editenv - list; " + BOOT_ID
+    notice = "jq -r '.kind, .left, .now' /run/tgos/update-notice.json | xargs"
+
+    def disk(do: str, copy: str = "lab-backup") -> None:
+        """The disk alone, while the PC is off: -c makes a copy, -a puts it in the place of the disk, -d removes it. A copy inside the file takes only the room of what changes afterwards, as `edge-base` does."""
+        run("qemu-img", "snapshot", do, copy, v.dir / "disk.qcow2", check=True)
+
+    def daily(name: str, arrives: bool = False) -> tuple[str, dict]:
+        """The daily update, until what TGOS does after it has ended too: what TGOS wrote into the journal about a version, and what the page Updates shows then."""
+        v.update(name, arrives=arrives, ends_well=True)
+        v.out("for i in $(seq 120); do case $(systemctl show -P ActiveState uupd.service) in inactive|failed) break;; *) sleep 1;; esac; done")
+        said = v.answer(f"{PROGRAM} status --json")
+        if not said.startswith("{") or (page := json.loads(said)).get("skipped_list") != "read":
+            raise Failed(f"TGOS does not say what updates do: {said[-600:]}")
+        return v.answer(LAST_ABOUT_AN_UPDATE), page
+
+    def number(name: str) -> str:
+        return next((e["version"] for e in v.menu() if e["digest"] == v.images[name]), "no number")
+
+    v.r.check((way := v.answer(reaches)) == "reached", f"the place where updates come from: {way}")
+    v.r.check((kept := v.answer(f"echo before >~/lab-backup; {shows}")) == "before", f"a file of the person says that this is before the copy: {kept}")
+    v.update("good", ends_well=True)
+    old, new = number("older"), number("good")
+    v.off()
+    disk("-c")
+    try:
+        v.start()
+        v.runs("good", "the newer version")
+        v.r.check((kept := v.answer(f"echo after >~/lab-backup; {shows}")) == "after", f"now the file says that this is after the copy: {kept}")
+        v.serve("older")
+        v.off()
+        disk("-a", "edge-base")
+        v.start()
+        v.runs("older", f"{new} was taken back, and the disk is the copy from before it came")
+        there = v.names()
+        v.r.check((kept := v.answer(shows)) == "none" and "good" not in there, f"that disk has neither the file nor the newer version: {kept}, {there}")
+        said, page = daily("older")
+        v.r.check((now := v.names()) == there and said == "" and page["skipped"] == [], f"no update brings the version that was taken back, and TGOS has nothing to say of any version: {now}, {said or 'nothing'}, {page['skipped']}")
+        v.off()
+        disk("-a")
+    except Exception:
+        v.r.say("--- the console since the last restart:\n" + v.console())       # `main` shows it only while the PC runs
+        raise
+    finally:
+        v.cut()
+        disk("-d")
+
+    v.start(LAB_NET="restrict=on")
+    v.runs("good", f"the disk is the copy with {new} loaded: the PC starts the version that was taken back")
+    there = v.names()
+    v.r.check((kept := v.answer(shows)) == "before" and there.startswith("*good | older"), f"it is that disk, nothing is loaded, and the older version is still there: {kept}, {there}")
+    v.r.say("told at the login: " + v.answer(notice))
+    v.r.check((way := v.answer(reaches)) == "no way", f"without the internet the place where updates come from: {way}")
+    before = v.answer(state)
+    said = v.answer("sudo systemctl reset-failed uupd.service; sudo timeout 1800 systemctl start uupd.service; echo exit $?; sudo systemctl stop uupd.service", 2000)      # and no second try a minute later
+    v.r.say("uupd.service without the internet: " + v.out("sudo journalctl -b -u uupd.service -o cat --no-pager | tail -12 | cut -c1-300"))
+    v.r.check("exit 1" in said.split("\n"), f"the daily update tries, and cannot: {said}")
+    v.r.check(bool(re.search(r"^\* \S+ [0-9a-f]{64}\.\d+", before, re.M)) and bool(re.search(r"^boot_success=", before, re.M)) and bool(re.fullmatch(r"[0-9a-f-]{36}", before.split("\n")[-1])),
+              f"the boot menu, TGOS's list (or that there is none) and GRUB's memory can be read:\n{before}")
+    v.r.check((now := v.answer(state)) == before, "and that try changes none of them" + ("" if now == before else f":\n{now}"))
+    v.r.check((said := v.answer(LAST_ABOUT_AN_UPDATE)) == "", f"nor does TGOS speak of a withdrawal or a failure: {said or 'nothing is said of any version'}")
+    v.verdict()
+
+    v.off()
+    v.start()
+    said, page = daily("older")
+    v.r.check((now := v.names()) == there, f"with the internet again the update brings neither the older version nor anything else: {now}")
+    v.r.check(f".{old} (" in said and "is older than the running version, " in said and f".{new}. It was not loaded" in said and "If the version that runs was taken back" in said and "failed" not in said and "was left" not in said,
+              f"TGOS says why: older, and perhaps taken back, and not that it failed or was left here: {said}")
+    skipped, back = page["skipped"], page["back"]
+    v.r.check(len(skipped) == 1 and skipped[0].startswith(f"{old} (") and f", older than {new}, which ran here" in skipped[0], f"the page Updates says the same, and of no other version: {skipped}")
+    v.r.check((back.get("possible"), back.get("leave"), back.get("keep")) == (True, new, old), f"and offers the way back from {new} to {old}: {back}")
+    v.restart()
+    v.runs("good", "the next start: still that version, for nobody chose another")
+    v.r.check((told := v.answer(notice)) == f"older_offered {old} {new}", f"the person is told at the login: {told}")
+
+    _, page = daily("clash", arrives=True)
+    v.r.check(page["skipped"] == [], f"with the next version, {number('clash')}, no version is skipped any more: {page['skipped']}")
+    v.restart()
+    v.runs("clash", "the next version")
+    v.r.say("told at the login: " + v.answer(notice))
+    there = v.names()
+    _, page = daily("clash")
+    v.r.check((now := v.names()) == there, f"the update after that brings nothing more: {now}; the way back from there: {page['back']}")
+    v.restart()
+    v.runs("clash", "the start after it: it stays")
+    v.verdict()
+
+
 @case("KI-324", 15)
 def homebrews_folder_is_run_only_for_its_owner(v: Edge):
     """Homebrew's folder belongs to the first account. A shell runs `brew` out of it for that account alone (D-278): not for root, not for a second account, and not when the second one's desktop starts. The daily update, which is root, leaves it to a service that works as the
