@@ -38,6 +38,11 @@ The release run of 0.1.9 (2026-12-22, VIRTUAL, `DEVELOPMENT.md` E-286), with the
 - After the publication (E-491 to E-495): `M4/0.1.9/github-publish.txt`, `M4/0.1.9/iso/publication.txt` and `M5/0.1.9/github-update.txt`,
   `github-nvidia.txt` and `github-machine.txt`: what a PC with 0.1.8 gets from GitHub's real registry, run on one of GitHub's machines.
 
+The release run of 0.1.10 (2026-12-23, VIRTUAL, `DEVELOPMENT.md` E-509) has the same kinds of files in `M4/0.1.10`, `M5/0.1.10`, `M6/tgos-dev-0.1.10`, `M7/proton-tgos-0.1.10` and
+`dashboard/screens/tgos-0.1.10-protected` and `...-general`. It ran on GitHub's machines. New are `M4/0.1.10/base` (the new base), `M4/0.1.10/cases` (the cases of the 0.9 and 1.0 lists on this build) and
+`M4/0.1.10/lost-update` (KI-284). After the publication (E-496 to E-499): `M4/0.1.10/github-publish.txt`, `M4/0.1.10/iso/publication.txt`, `M5/0.1.10/real-pc` (the first start on the development PC,
+PHYSICAL) and `M5/0.1.10/github-update.txt`, `github-nvidia.txt` and `github-machine.txt` (what a PC with 0.1.9 gets from GitHub's real registry).
+
 The 0.1.8 work (released on 2026-12-15; its state is in [docs/status.md](../docs/status.md)) has one folder per part
 under `fixes/real-pc`, next to their brief (`BRIEF-0.1.8.md`). In each, `README.md` is the part's record of 2026-12-11 (VIRTUAL in the lab
 unless it says otherwise), `REPORT.md` the part's report, `prover/PROVER.md` an independent tester's result of 2026-12-15 (UNIT or THEORETICAL, a
