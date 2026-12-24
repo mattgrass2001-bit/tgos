@@ -1,0 +1,27 @@
+# TGOS's own look
+
+Everything that makes the desktop look like TGOS is in this folder: colors, icons, the floating bar, the glass, the wallpapers, the loading picture and the
+pictures of the login and lock screen. The image build runs `install.sh` like every other `packaging/*/install.sh`. **A version without the look is a build
+without this folder.** Nothing outside refers to it, and an account that has used the look keeps working without it.
+
+| Part | Where | Written by |
+|---|---|---|
+| Color schemes `TGOSLight`, `TGOSDark` | `files/usr/share/color-schemes` | `draw/colors.py` |
+| Icon themes `TGOS`, `TGOS-Dark` | `files/usr/share/icons` | `draw/icons.py` |
+| Plasma style `tgos` (bar, pop-ups, buttons, fields) | `files/usr/share/plasma/desktoptheme/tgos` | `draw/style.py` |
+| Wallpapers | `files/usr/share/wallpapers` | `draw/wallpapers.py` (needs numpy, scipy, Pillow and `cjxl`) |
+| The two looks, the bar's layout, the loading picture | `files/usr/share/plasma/look-and-feel` | by hand |
+| Accounts from before the look | `files/usr/libexec/tgos/look-for-this-account`, `files/etc/xdg/plasma-workspace/env/tgos-look.sh` | by hand |
+| Terminal profile and colors | `files/usr/share/konsole` | by hand |
+
+Change the drawing program and run it again, never the drawn file: `tests/test_look.py` compares the two. It also checks that every text can be read on
+every ground it stands on (at least 4.5 to 1), that every icon name leads to a file, and what happens to the panel of an old account.
+
+## What Plasma does and does not do (6.8.4)
+
+- The settings of a look (`contents/defaults`) are copied into an account at its first start with the look, and again only when another look is chosen.
+  `tgos-look.sh` makes Plasma copy them again after an update that changed them.
+- The panel of an account that already exists never changes by itself. `look-for-this-account` edits it once, before the desktop starts. A Plasma update
+  script can't do this job: we tried one, and a part taken out by it left the whole panel invisible until the next start.
+- A frame's pieces must not contain strokes. A stroke makes a piece half a point larger than it looks, and Plasma then leaves gaps at the joints.
+- When a window is maximised or touches the bar, Plasma moves the bar to the edge and makes it opaque.

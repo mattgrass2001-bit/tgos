@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Puts TGOS's own look into DESTDIR: colors, icons, the floating bar, wallpapers, the pictures of signing in and of the lock screen.
+# The image build runs every packaging/*/install.sh. A version without the look is a build without this folder; nothing else refers to it.
+#
+# usage: packaging/look/install.sh DESTDIR
+set -euo pipefail
+
+DESTDIR="${1:?usage: install.sh DESTDIR}"
+DESTDIR="${DESTDIR%/}"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LOOKS="$DESTDIR/usr/share/plasma/look-and-feel"
+
+(cd "$HERE/files" && find . -type d -exec install -d -m 0755 "$DESTDIR/{}" \; && find . -type f -exec install -m 0644 "{}" "$DESTDIR/{}" \; &&
+  chmod 0755 "$DESTDIR/usr/libexec/tgos/look-for-this-account" &&
+  find . -type l -exec cp -P --remove-destination "{}" "$DESTDIR/{}" \;)
+
+# light and dark are one look in two sets of colors. Plasma does not follow links that lead out of a look, so the light one gets copies
+for part in layouts plasmoidsetupscripts splash; do
+  rm -rf "$LOOKS/org.tgos.light.desktop/contents/$part"
+  cp -r "$LOOKS/org.tgos.dark.desktop/contents/$part" "$LOOKS/org.tgos.light.desktop/contents/$part"
+done
+
+# the base's own settings that name another look. /etc/xdg is what every account starts from
+python3 -I - "$DESTDIR" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1] or "/")
+
+
+def put(file, group, values):
+    """Writes key=value lines into one group of a KDE settings file and leaves every other line as it is."""
+    path = root / file
+    lines = path.read_text().splitlines() if path.exists() else []
+    head = f"[{group}]"
+    if head not in lines:
+        lines += ["", head] if lines else [head]
+    for key, value in values.items():
+        start = lines.index(head) + 1
+        end = next((i for i in range(start, len(lines)) if lines[i].startswith("[")), len(lines))
+        old = [i for i in range(start, end) if re.match(re.escape(key) + r"\s*=", lines[i])]
+        if old:
+            lines[old[0]] = f"{key}={value}"
+        else:
+            while end > start and not lines[end - 1].strip():
+                end -= 1
+            lines.insert(end, f"{key}={value}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n")
+
+
+sans = "Adwaita Sans,{},-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+put("etc/xdg/kdeglobals", "KDE", {"LookAndFeelPackage": "org.tgos.dark.desktop", "DefaultDarkLookAndFeel": "org.tgos.dark.desktop", "DefaultLightLookAndFeel": "org.tgos.light.desktop"})
+put("etc/xdg/kdeglobals", "General", {"font": sans.format(10), "menuFont": sans.format(10), "toolBarFont": sans.format(10), "smallestReadableFont": sans.format(9)})
+put("etc/xdg/kdeglobals", "Desktop Entry", {"DefaultProfile": "TGOS.profile"})
+dark = "/usr/share/wallpapers/TGOS/contents/images_dark/3840x2160.jxl"
+put("etc/xdg/kscreenlockerrc", "Greeter][Wallpaper][org.kde.image][General", {"Image": dark, "PreviewImage": dark})
+put("etc/xdg/kcm-about-distrorc", "General", {"LogoPath": "/usr/share/icons/hicolor/scalable/apps/org.tgos.Dashboard.svg"})
+put("etc/xdg/gtk-3.0/settings.ini", "Settings", {"gtk-theme-name": "Breeze"})
+gtk2 = root / "etc/xdg/gtk-2.0/gtkrc"
+if gtk2.exists():
+    gtk2.write_text(re.sub(r'gtk-theme-name="[^"]*"', 'gtk-theme-name="Breeze"', gtk2.read_text()))
+PY
+
+# KDE looks an icon up only in this list where there is one, and in an image it always counts as current (E-522)
+if command -v gtk-update-icon-cache >/dev/null; then
+  for theme in TGOS TGOS-Dark; do gtk-update-icon-cache --force --quiet "$DESTDIR/usr/share/icons/$theme"; done
+fi
