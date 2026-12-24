@@ -2670,6 +2670,86 @@ def test_a_desktop_without_a_part_of_the_look_does_not_pass(lacks, said, tmp_pat
     assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
 
 
+class Startup:
+    """A PC that starts with TGOS's own picture, and whose second disk asks for its password in it. LACKS: what goes wrong."""
+
+    def __init__(self, v, monkeypatch, *lacks):
+        self.lacks, self.stands, self.typed, self.encrypted, self.caps, self.drawn = lacks, ["other"], "", False, False, {}
+        self.look = ec.Starting(v)
+        monkeypatch.setattr(v, "screen", self.screen)
+        monkeypatch.setattr(v, "console", lambda *_: "" if self.stands[0] == "start" and len(self.stands) > 2 else "BdsDxe: starting Boot0001")
+
+    def screen(self):
+        now = self.stands.pop(0) if len(self.stands) > 1 else self.stands[0]
+        dots = len(self.typed) if now == "question" and "dots" not in self.lacks else 0
+        if (now, dots) not in self.drawn:
+            wide, high, b = 1280, 800, self.look.boot
+            data = bytearray(3 * wide * high) if now != "other" else bytearray(b"\x20\x24\x30" * (wide * high))
+
+            def put(x, y, color):
+                data[3 * (wide * y + x):3 * (wide * y + x) + 3] = bytes(color)
+            if now not in ("black", "other"):
+                for y, row in enumerate(self.look.shield):
+                    for x, color in enumerate(row):
+                        put((wide - b.SHIELD) // 2 + x, (high - b.SHIELD) // 2 + y, color)
+            if now == "question":
+                for x in (*(wide // 2 - b.FIELD // 2 + i for i in range(3)), *(wide // 2 + b.FIELD // 2 - 1 - i for i in range(3)), *(wide // 2 - 40 + 8 * n for n in range(dots))):
+                    for y in range(b.HIGH):
+                        put(x, high // 2 + b.FIELD_BELOW + y, self.look.ring)
+            if now == "words":
+                put(wide // 2, high - 40, (200, 200, 200))
+            self.drawn[now, dots] = bytes(data)
+        return 1280, 800, self.drawn[now, dots]
+
+    def key(self, name):
+        if name != "ret":
+            self.typed += name
+            return
+        opened, self.typed = self.typed == "1357924680", ""
+        if opened:
+            self.stands = ["start", "other"]
+        elif "a second try" in self.lacks:
+            self.stands = ["start"]
+
+    def ssh(self, command):
+        if command.startswith("grep ^Theme="):
+            return 0, "Theme=spinner" if "the theme" in self.lacks else "Theme=tgos"
+        if "lsinitrd" in command:
+            return 0, "usr/share/fonts/adwaita-sans-fonts/AdwaitaSans-Regular.ttf\nusr/share/plymouth/themes/" + ("spinner/spinner" if "the initramfs" in self.lacks else "tgos/tgos") + ".plymouth"
+        if "systemctl reboot" in command:
+            down = "black" if "the shield at a restart" in self.lacks else "start"
+            self.stands = [down, down, "black", "start", *["words"] * ("a quiet start" in self.lacks), *(["question"] if self.encrypted and "the question" not in self.lacks else ["other"] * 2)]
+            return 0, ""
+        if "systemctl poweroff" in command:
+            self.stands = ["black" if "the shield at the end" in self.lacks else "start"]
+            return 0, ""
+        if "CPUUsageNSec plymouth-start.service" in command:
+            return 0, "plymouth-start.service: Consumed " + ("41.2s" if "speed" in self.lacks else "412ms") + " CPU time, 20.1M memory peak.\n412000000"
+        if "cryptsetup luksUUID" in command:
+            return 0, "0a1b2c3d-0000-4000-8000-00000000abcd"
+        if "--append=rd.luks.uuid=" in command:
+            self.encrypted = True
+            return 0, "Kernel arguments updated."
+        if command.startswith("lsblk -nro TYPE"):
+            return 0, "disk" if "an open disk" in self.lacks else "disk\ncrypt"
+        return None
+
+
+@pytest.mark.parametrize("lacks, said", [
+    ("the theme", "the picture of the start is TGOS's own"), ("the initramfs", "the initramfs has TGOS's picture"), ("the shield at a restart", "a PC that restarts shows the shield"),
+    ("a quiet start", "nothing else is on the screen"), ("speed", "less than 3 seconds of the processor"), ("the question", "the disk's question stands in the same picture"), ("dots", "each letter typed is a dot"),
+    ("a second try", "a wrong password asks again"), ("an open disk", "the password opened the disk"),
+    ("the shield at the end", "a PC that switches off shows the shield"),
+])
+def test_a_start_without_a_part_of_its_picture_does_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Startup(v, monkeypatch, lacks)
+    monkeypatch.setattr(ec, "SLOWER", 0.01)
+    ec.CASES["the-picture-of-the-start"][0](v)
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
 def healthy(name, tmp_path, monkeypatch):
     """The PC of this case, on which nothing is wrong."""
     without_a_vm(tmp_path, monkeypatch)
@@ -2685,7 +2765,7 @@ def healthy(name, tmp_path, monkeypatch):
                **dict.fromkeys(("a-program-that-crashes", "logged-out-and-in-again", "a-part-of-the-desktop-crashes", "a-launcher-that-writes-its-log-in-another-way"), lambda: Crashing(v, monkeypatch)), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
-               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch),
+               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch), "the-picture-of-the-start": lambda: Startup(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops,
                "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "an-open-network-with-the-name-of-the-one-at-home": lambda: SameName(v), "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
