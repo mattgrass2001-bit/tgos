@@ -1,0 +1,351 @@
+"""TGOS's own look (packaging/look): the drawn files are the drawing programs' output, everything can be read, every name leads to a file, and an old account keeps what its owner arranged."""
+import configparser
+import gzip
+import importlib.util
+import itertools
+import re
+import shutil
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from importlib.machinery import SourceFileLoader
+from pathlib import Path
+
+import pytest
+
+LOOK = Path(__file__).resolve().parent.parent / "packaging/look"
+SHARE = LOOK / "files/usr/share"
+LOOKS = SHARE / "plasma/look-and-feel"
+NAMES = "org.tgos.dark.desktop", "org.tgos.light.desktop"
+ICON = '{http://www.w3.org/2000/svg}'
+
+
+def program(path):
+    loader = SourceFileLoader(re.sub(r"\W", "_", path.stem), str(path))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    loader.exec_module(module)
+    return module
+
+
+account = program(LOOK / "files/usr/libexec/tgos/look-for-this-account")
+
+
+def tree(folder):
+    """Every file and link below FOLDER, with what is in it. A compressed file is compared by what it holds."""
+    out = {}
+    for path in sorted(folder.rglob("*")):
+        name = str(path.relative_to(folder))
+        if path.is_symlink():
+            out[name] = f"-> {path.readlink()}"
+        elif path.is_file():
+            out[name] = gzip.decompress(path.read_bytes()) if path.suffix == ".svgz" else path.read_bytes()
+    return out
+
+
+@pytest.mark.parametrize("draw, where, only", [("colors.py", "color-schemes", None), ("icons.py", "icons", None), ("style.py", "plasma/desktoptheme/tgos", None)])
+def test_the_drawn_files_are_what_the_programs_draw(draw, where, only, tmp_path):
+    subprocess.run([sys.executable, "-I", LOOK / "draw" / draw, tmp_path], check=True)
+    drawn, kept = tree(tmp_path), tree(SHARE / where)
+    by_hand = {n for n in kept if n in ("metadata.json", "plasmarc")}
+    assert drawn and set(drawn) == set(kept) - (by_hand - set(drawn)), "a file was added, renamed or taken out by hand"
+    assert [n for n in drawn if drawn[n] != kept[n]] == [], "changed by hand, or the program was changed and not run again"
+
+
+def schemes():
+    for path in sorted((SHARE / "color-schemes").glob("*.colors")):
+        text = configparser.RawConfigParser(strict=True)
+        text.optionxform = str
+        text.read_string(path.read_text().replace("[Colors:Header][Inactive]", "[Colors:Header/Inactive]"))
+        yield path.stem, text
+
+
+def light_of(color):
+    parts = [int(c) / 255 for c in color.split(",")]
+    r, g, b = (c / 12.92 if c <= .03928 else ((c + .055) / 1.055) ** 2.4 for c in parts)
+    return .2126 * r + .7152 * g + .0722 * b
+
+
+def contrast(a, b):
+    high, low = sorted((light_of(a), light_of(b)), reverse=True)
+    return (high + .05) / (low + .05)
+
+
+@pytest.mark.parametrize("name, colors", list(schemes()))
+def test_every_text_can_be_read_on_every_ground(name, colors):
+    weak = []
+    for group in (g for g in colors.sections() if g.startswith("Colors:")):
+        for ground, text in itertools.product(("BackgroundNormal", "BackgroundAlternate"), (k for k in colors[group] if k.startswith("Foreground"))):
+            if group == "Colors:Selection" and ground == "BackgroundAlternate":
+                continue                                        # a soft field that no program writes white text on
+            if (seen := contrast(colors[group][text], colors[group][ground])) < 4.5:
+                weak.append(f"{group} {text} on {ground}: {seen:.2f}")
+    assert not weak, f"{name}: {weak}"
+    assert contrast(colors["WM"]["activeForeground"], colors["WM"]["activeBackground"]) >= 4.5
+
+
+def test_the_two_schemes_have_the_same_parts():
+    light, dark = ({(s, k) for s in c.sections() for k in c[s]} for _, c in sorted(schemes()))
+    assert light == dark
+
+
+def test_every_icon_is_a_picture_and_every_link_leads_to_one():
+    pictures = 0
+    for path in (SHARE / "icons").rglob("*"):
+        if path.is_symlink():
+            assert path.exists(), f"{path} leads nowhere"
+            assert SHARE / "icons" in path.resolve().parents, f"{path} leads out of the theme"
+        if path.suffix == ".svg":
+            root = ET.parse(path).getroot()
+            assert root.tag == ICON + "svg" and root.get("viewBox"), path
+            pictures += 1
+    assert pictures > 100
+    for theme in ("TGOS", "TGOS-Dark"):
+        index = configparser.RawConfigParser()
+        index.read(SHARE / "icons" / theme / "index.theme")
+        assert all((SHARE / "icons" / theme / d).is_dir() for d in index["Icon Theme"]["Directories"].strip(",").split(",")), theme
+
+
+def ids(path):
+    return {e.get("id") for e in ET.fromstring(gzip.decompress(path.read_bytes()) if path.suffix == ".svgz" else path.read_bytes()).iter() if e.get("id")}
+
+
+def test_the_glass_has_no_strokes_and_no_missing_pieces():
+    """Qt counts a stroke into a piece's size, and Plasma leaves a gap at the joint."""
+    style = SHARE / "plasma/desktoptheme/tgos"
+    files = [p for p in style.rglob("*") if p.suffix in (".svg", ".svgz")]
+    assert files
+    for path in files:
+        root = ET.fromstring(gzip.decompress(path.read_bytes()) if path.suffix == ".svgz" else path.read_bytes())
+        for e in root.iter():
+            assert not e.get("stroke") and "stroke" not in (e.get("style") or ""), f"{path.name}: a stroke in {e.get('id')}"
+        there = ids(path)
+        for middle in (i for i in there if i == "center" or i.endswith("-center") and i != "thick-center"):   # "thick" gives margins only
+            prefix = middle[:-len("center")]
+            missing = [p for p in ("topleft", "top", "topright", "left", "right", "bottomleft", "bottom", "bottomright") if prefix + p not in there]
+            assert not missing, f"{path.name}: {prefix or 'the frame'} lacks {missing}"
+
+
+@pytest.fixture(scope="module")
+def installed(tmp_path_factory):
+    """The look over a small copy of the base's settings."""
+    root = tmp_path_factory.mktemp("root")
+    xdg = root / "etc/xdg"
+    (xdg / "gtk-3.0").mkdir(parents=True)
+    (xdg / "gtk-2.0").mkdir()
+    (xdg / "kdeglobals").write_text("[General]\nTerminalApplication=konsole\nfont=Noto Sans,10\n\n[KDE]\nLookAndFeelPackage=com.valve.vapor.desktop\nSingleClick=false\n")
+    (xdg / "gtk-3.0/settings.ini").write_text("[Settings]\ngtk-theme-name=Vapor\ngtk-cursor-theme-name=x\n")
+    (xdg / "gtk-2.0/gtkrc").write_text('gtk-theme-name="Vapor"\ngtk-font-name="x"\n')
+    for _ in range(2):                                       # a second run changes nothing more
+        subprocess.run(["bash", LOOK / "install.sh", root], check=True, capture_output=True)
+    return root
+
+
+def test_the_system_starts_with_the_look_and_keeps_its_other_settings(installed):
+    said = (installed / "etc/xdg/kdeglobals").read_text()
+    for line in ("TerminalApplication=konsole", "SingleClick=false", "LookAndFeelPackage=org.tgos.dark.desktop", "DefaultLightLookAndFeel=org.tgos.light.desktop", "DefaultProfile=TGOS.profile"):
+        assert said.count(line + "\n") == 1, line
+    assert "Noto Sans" not in said and "valve" not in said
+    assert (installed / "etc/xdg/gtk-3.0/settings.ini").read_text() == "[Settings]\ngtk-theme-name=Breeze\ngtk-cursor-theme-name=x\n"
+    assert (installed / "etc/xdg/gtk-2.0/gtkrc").read_text() == 'gtk-theme-name="Breeze"\ngtk-font-name="x"\n'
+
+
+def test_every_file_that_a_setting_names_is_there(installed):
+    named = re.findall(r"=(/usr/share/(?:wallpapers|icons)/\S+)", "".join(p.read_text() for p in (installed / "etc/xdg").rglob("*") if p.is_file())
+                       + "".join(p.read_text() for p in (installed / "usr/lib/plasmalogin").rglob("*.conf")))
+    assert len(named) >= 3
+    ours = [n for n in named if "org.tgos.Dashboard.svg" not in n]       # that one is the dashboard's own
+    assert [n for n in ours if not (installed / n.lstrip("/")).exists()] == []
+
+
+def test_light_and_dark_are_one_look_in_two_colors(installed):
+    looks = [installed / "usr/share/plasma/look-and-feel" / n / "contents" for n in NAMES]
+    dark, light = (tree(x) for x in looks)
+    assert set(dark) == set(light) and {n for n in dark if dark[n] != light[n]} <= {"defaults"} | {n for n in dark if n.startswith("previews/")}
+    assert not any(isinstance(x, str) for x in dark.values()), "Plasma does not follow a link out of a look"
+    a, b = ((x / "defaults").read_text().splitlines() for x in looks)
+    assert [(x, y) for x, y in zip(a, b, strict=True) if x != y] == [("ColorScheme=TGOSDark", "ColorScheme=TGOSLight"), ("Theme=TGOS-Dark", "Theme=TGOS"), (f"Theme={NAMES[0]}", f"Theme={NAMES[1]}")]
+    for name, lines in zip(("TGOSDark", "TGOSLight"), (a, b)):
+        assert (installed / f"usr/share/color-schemes/{name}.colors").is_file()
+    assert (installed / "usr/share/plasma/desktoptheme/tgos/metadata.json").is_file() and (installed / "usr/share/wallpapers/TGOS/metadata.json").is_file()
+
+
+def test_nothing_outside_the_folder_needs_the_look():
+    """A version without the look is a build without the folder."""
+    repo = LOOK.parent.parent
+    said = subprocess.run(["grep", "-rlE", r"org\.tgos\.(dark|light)|look-for-this-account|TGOSDark|TGOSLight", "image", "packaging", "src", "data"], cwd=repo, capture_output=True, text=True).stdout.split()
+    assert [f for f in said if not f.startswith("packaging/look/") and "__pycache__" not in f] == []
+
+
+# -- an account from before the look ----------------------------------------------------------------------------------------------------------------------
+
+def panel(parts, order=None, location=4, number=2):
+    text = f"[Containments][{number}]\nformfactor=2\nlocation={location}\nplugin=org.kde.panel\n\n"
+    for n, kind in parts.items():
+        text += f"[Containments][{number}][Applets][{n}]\nimmutability=1\nplugin=org.kde.plasma.{kind}\n\n"
+    if order:
+        text += f"[Containments][{number}][General]\nAppletOrder={';'.join(map(str, order))}\n\n"
+    return text
+
+
+BASE = {3: "kickoff", 4: "pager", 5: "icontasks", 6: "marginsseparator", 7: "systemtray", 23: "digitalclock", 24: "showdesktop"}
+PINS = "[Containments][2][Applets][5][Configuration][General]\nlaunchers=applications:steam.desktop,preferred://filemanager\n\n"
+INSIDE = "[Containments][2][Applets][7][Applets][31]\nplugin=org.kde.plasma.clipboard\n\n"
+DESKTOP = "[Containments][1]\nplugin=org.kde.plasma.folder\n\n[Containments][1][Wallpaper][org.kde.image][General]\nImage={}\n\n"
+SHELL = "[PlasmaViews][Panel 2]\nfloating=0\n\n[PlasmaViews][Panel 2][Defaults]\nthickness=46\n"
+
+
+def start(tmp_path, text, shell=SHELL, locale="en_US.UTF-8"):
+    files = tmp_path / "plasma-org.kde.plasma.desktop-appletsrc", tmp_path / "plasmashellrc"
+    files[0].write_text(text)
+    if shell is not None:
+        files[1].write_text(shell)
+    account.main(tmp_path, locale)
+    return tuple(account.Settings(f.read_text() if f.exists() else "") for f in files)
+
+
+def bar(desktop, number=2):
+    order = desktop.get(f"[Containments][{number}][General]", "AppletOrder").split(";")
+    return [desktop.get(f"[Containments][{number}][Applets][{n}]", "plugin").rsplit(".", 1)[-1] for n in order]
+
+
+def test_the_panel_of_an_old_account_becomes_the_floating_bar(tmp_path):
+    desktop, shell = start(tmp_path, DESKTOP.format("/usr/share/wallpapers/convergence.jxl") + panel(BASE) + PINS + INSIDE)
+    assert bar(desktop) == ["kickoff", "pager", "panelspacer", "icontasks", "panelspacer", "systemtray", "digitalclock"]
+    assert desktop.get("[Containments][2][Applets][5][Configuration][General]", "launchers") == "applications:steam.desktop,preferred://filemanager"
+    assert desktop.get("[Containments][2][Applets][7][Applets][31]", "plugin") == "org.kde.plasma.clipboard"
+    assert desktop.get("[Containments][1][Wallpaper][org.kde.image][General]", "Image") == account.NEW_PICTURE and (SHARE / "wallpapers/TGOS").is_dir()
+    assert desktop.get("[Containments][2][Applets][23][Configuration][Appearance]", "customDateFormat") == "ddd MMM d"
+    assert (shell.get("[PlasmaViews][Panel 2]", "floating"), shell.get("[PlasmaViews][Panel 2][Defaults]", "thickness")) == ("1", "52")
+    numbers = re.findall(r"^\[Containments\]\[2\]\[Applets\]\[(\d+)\]$", desktop.text(), re.M)
+    assert len(numbers) == len(set(numbers)) and {"32", "33"} <= set(numbers), "a number that is taken inside the tray is not given twice"
+    kept = tmp_path / "plasma-org.kde.plasma.desktop-appletsrc.before-tgos-look"
+    assert "showdesktop" in kept.read_text() and "showdesktop" not in desktop.text()
+
+
+def test_the_bar_of_the_old_account_is_the_bar_of_a_new_one(tmp_path):
+    """The two are written in two places."""
+    script = (LOOKS / NAMES[0] / "contents/layouts/org.kde.plasma.desktop-layout.js").read_text()
+    new = [m for m in re.findall(r'bar\.addWidget\("org\.kde\.plasma\.(\w+)"\)', script) if m != "kimpanel"]
+    desktop, shell = start(tmp_path, panel(BASE))
+    assert bar(desktop) == new
+    face = "[Containments][2][Applets][23][Configuration][Appearance]"
+    for key, value in re.findall(r'clock\.writeConfig\("(\w+)", ("?[\w ]+"?)\)', script):
+        want = {"dateDisplayFormat": "BesideTime"}.get(key, value.strip('"'))
+        assert desktop.get(face, key) == want, key
+    assert re.search(r"bar\.height = (\d+);", script)[1] == shell.get("[PlasmaViews][Panel 2][Defaults]", "thickness")
+
+
+@pytest.mark.parametrize("what, text", [
+    ("two panels", panel(BASE) + panel({40: "digitalclock"}, number=39, location=3)), ("a panel at the top", panel(BASE, location=3)), ("a panel at the side", panel(BASE, location=5)),
+    ("a panel with a spacer", panel({**BASE, 30: "panelspacer"})), ("no start button", panel({n: k for n, k in BASE.items() if k != "kickoff"})),
+    ("no program list", panel({n: k for n, k in BASE.items() if k != "icontasks"})), ("the start button at the right", panel(BASE, order=[5, 3, 7, 23])),
+    ("two program lists", panel({**BASE, 30: "taskmanager"})), ("no panel", DESKTOP.format("/usr/share/wallpapers/Next/")), ("an empty file", ""), ("not a settings file", "\0\1 [ = ]\n[Containments\n=\n"),
+])
+def test_what_a_person_arranged_stays(what, text, tmp_path):
+    start(tmp_path, text)
+    assert (tmp_path / "plasma-org.kde.plasma.desktop-appletsrc").read_text() == text and (tmp_path / "plasmashellrc").read_text() == SHELL
+    assert not list(tmp_path.glob("*.before-tgos-look")) and not list(tmp_path.glob("*.new"))
+
+
+def test_parts_that_a_person_added_keep_their_side(tmp_path):
+    desktop, _ = start(tmp_path, panel({**BASE, 40: "weather", 41: "trash"}, order=[3, 40, 5, 6, 41, 7, 23, 24, 99]))
+    assert bar(desktop) == ["kickoff", "weather", "panelspacer", "icontasks", "panelspacer", "trash", "systemtray", "digitalclock", "pager"]
+
+
+@pytest.mark.parametrize("image, stays", [
+    ("file:///usr/share/wallpapers/convergence.jxl", False), ("/usr/share/backgrounds/default.jxl", False), ("file:///usr/share/backgrounds/default-dark.jxl", False),
+    ("/var/home/x/Pictures/convergence.jxl", True), ("/usr/share/wallpapers/Next/", True), ("/usr/share/wallpapers/convergence/mine/a.png", True),
+])
+def test_only_a_picture_of_the_system_is_replaced(image, stays, tmp_path):
+    desktop, _ = start(tmp_path, DESKTOP.format(image))
+    assert (desktop.get("[Containments][1][Wallpaper][org.kde.image][General]", "Image") == image) == stays
+
+
+def test_a_clock_that_a_person_changed_stays(tmp_path):
+    mine = "[Containments][2][Applets][23][Configuration][Appearance]\nfontFamily=Mine\n\n"
+    desktop, _ = start(tmp_path, panel(BASE) + mine)
+    assert bar(desktop)[2] == "panelspacer" and desktop.get(mine.split("\n")[0], "fontFamily") == "Mine" and not desktop.get(mine.split("\n")[0], "dateFormat")
+
+
+@pytest.mark.parametrize("locale, order", [("de_DE.UTF-8", "ddd d MMM"), ("en_GB.UTF-8", "ddd d MMM"), ("ja_JP.UTF-8", "ddd MMM d"), ("", "ddd d MMM")])
+def test_the_date_is_in_the_order_of_the_language(locale, order, tmp_path):
+    desktop, _ = start(tmp_path, panel(BASE), locale=locale)
+    assert desktop.get("[Containments][2][Applets][23][Configuration][Appearance]", "customDateFormat") == order
+
+
+def test_an_account_without_settings_of_the_shell_gets_them(tmp_path):
+    _, shell = start(tmp_path, panel(BASE), shell=None)
+    assert shell.get("[PlasmaViews][Panel 2]", "floating") == "1" and not (tmp_path / "plasmashellrc.before-tgos-look").exists()
+
+
+def test_names_that_are_no_text_stay_as_they_are(tmp_path):
+    raw = panel(BASE).encode() + b"[Containments][2][Applets][5][Configuration][General]\nlaunchers=file:///a\xff\xfeb.desktop\n"
+    (tmp_path / "plasma-org.kde.plasma.desktop-appletsrc").write_bytes(raw)
+    account.main(tmp_path, "en_US")
+    assert b"launchers=file:///a\xff\xfeb.desktop\n" in (tmp_path / "plasma-org.kde.plasma.desktop-appletsrc").read_bytes()
+
+
+# -- the file that Plasma reads before it starts ----------------------------------------------------------------------------------------------------------
+
+@pytest.fixture
+def login(tmp_path):
+    """plasma-workspace/env/tgos-look.sh as startplasma reads it, with the system's folders moved to a test folder."""
+    system = tmp_path / "system"
+    for name in NAMES:
+        at = system / "usr/share/plasma/look-and-feel" / name / "contents"
+        at.mkdir(parents=True)
+        shutil.copy(LOOKS / name / "contents/defaults", at)
+    (system / "usr/libexec/tgos").mkdir(parents=True)
+    shutil.copy2(LOOK / "files/usr/libexec/tgos/look-for-this-account", system / "usr/libexec/tgos")
+    (system / "usr/libexec/tgos/look-for-this-account").chmod(0o755)
+    script = system / "tgos-look.sh"
+    script.write_text((LOOK / "files/etc/xdg/plasma-workspace/env/tgos-look.sh").read_text().replace("/usr/", f"{system}/usr/"))
+    home = tmp_path / "a home"
+    (home / ".config").mkdir(parents=True)
+
+    def run():
+        done = subprocess.run(["sh", "-c", f'. "{script}"; echo "went on"; set | grep ^tgos_ || :'], env={"HOME": str(home), "PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"}, capture_output=True, text=True, timeout=30)
+        assert (done.stdout, done.stderr) == ("went on\n", ""), "the file says something, stops the start or leaves names behind"
+        return home / ".config"
+    run.system = system
+    return run
+
+
+def test_an_old_account_is_changed_once(login):
+    config = login()                                             # nothing there yet: a new account
+    file = config / "plasma-org.kde.plasma.desktop-appletsrc"
+    file.write_text(panel(BASE))
+    login()
+    assert file.read_text() == panel(BASE), "the account's first start had passed"
+    (config / "tgos/look-1").unlink()
+    login()
+    assert "panelspacer" in file.read_text()
+    file.write_text(panel(BASE))
+    login()
+    assert file.read_text() == panel(BASE), "a person who goes back to the old panel keeps it"
+
+
+@pytest.mark.parametrize("name, again", [(NAMES[0], True), (NAMES[1], True), ("org.kde.breeze.desktop", False), ("../../../etc", False), ("", False)])
+def test_an_update_of_the_look_reaches_an_account(name, again, login):
+    config = login()
+    (config / "kdedefaults").mkdir()
+    package = config / "kdedefaults/package"
+    package.write_text(name + "\n")
+    login()
+    assert package.exists() != again
+    package.write_text(name + "\n")
+    login()
+    assert package.exists(), "nothing changed since"
+    if again:
+        defaults = login.system / "usr/share/plasma/look-and-feel" / name / "contents/defaults"
+        defaults.write_text(defaults.read_text() + "\n[x][y]\nz=1\n")
+        login()
+        assert not package.exists()
+
+
+def test_a_full_disk_or_a_locked_folder_does_not_stop_the_login(login):
+    config = login()
+    shutil.rmtree(config / "tgos")
+    (config / "tgos").write_text("a file where the folder should be")
+    done = subprocess.run(["sh", "-ec", f'. "{login.system}/tgos-look.sh"; echo "went on"'], env={"HOME": str(config.parent), "PATH": "/usr/bin:/bin"}, capture_output=True, text=True, timeout=30)
+    assert done.stdout == "went on\n", done.stderr

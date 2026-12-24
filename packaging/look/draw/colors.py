@@ -10,12 +10,12 @@ from pathlib import Path
 LIGHT = {
     "name": "TGOS light", "text": "15181d", "mute": "59616d", "view": "ffffff", "view2": "f7f8fa", "window": "f3f5f8", "window2": "e9ecf1", "button": "ffffff", "button2": "e3edfa",
     "tooltip": "ffffff", "tooltip2": "f3f5f8", "select": "2468c8", "select2": "d6e5fa", "focus": "2468c8", "link": "1f5fba", "visited": "7447b0", "active": "1f5fba",
-    "good": "1b7440", "warn": "96560a", "bad": "c02a36", "good_sel": "c6f2d6", "warn_sel": "ffe3b0", "bad_sel": "ffd9d9", "link_sel": "ffffff",
+    "good": "1b7440", "warn": "96560a", "bad": "c02a36", "good_sel": "d0f5dd", "warn_sel": "ffe8bf", "bad_sel": "ffe7e7", "link_sel": "ffffff",
 }
 DARK = {
     "name": "TGOS dark", "text": "f0f2f5", "mute": "a2a9b5", "view": "1a1c21", "view2": "1f2227", "window": "20232a", "window2": "2a2e37", "button": "2b2f38", "button2": "22395c",
-    "tooltip": "262a32", "tooltip2": "20232a", "select": "2e72d0", "select2": "22395c", "focus": "4a90e8", "link": "79b0f7", "visited": "c3a2f2", "active": "79b0f7",
-    "good": "5cc792", "warn": "f0b35c", "bad": "ff8a8a", "good_sel": "c6f2d6", "warn_sel": "ffe3b0", "bad_sel": "ffd9d9", "link_sel": "ffffff",
+    "tooltip": "262a32", "tooltip2": "20232a", "select": "2468c8", "select2": "22395c", "focus": "4a90e8", "link": "79b0f7", "visited": "c3a2f2", "active": "79b0f7",
+    "good": "5cc792", "warn": "f0b35c", "bad": "ff8a8a", "good_sel": "d0f5dd", "warn_sel": "ffe8bf", "bad_sel": "ffe7e7", "link_sel": "ffffff",
 }
 
 
@@ -25,7 +25,7 @@ def rgb(hex_):
 
 def group(name, c, ground, other, text="text", mute="mute", sel=""):
     pairs = [("BackgroundAlternate", c[other]), ("BackgroundNormal", c[ground]), ("DecorationFocus", c["focus"]), ("DecorationHover", c["focus"]),
-             ("ForegroundActive", c["active"] if not sel else "ffffff"), ("ForegroundInactive", c[mute] if not sel else "dfe9f8"), ("ForegroundLink", c["link" + sel]), ("ForegroundNegative", c["bad" + sel]),
+             ("ForegroundActive", c["active"] if not sel else "ffffff"), ("ForegroundInactive", c[mute] if not sel else "e6eefb"), ("ForegroundLink", c["link" + sel]), ("ForegroundNegative", c["bad" + sel]),
              ("ForegroundNeutral", c["warn" + sel]), ("ForegroundNormal", c[text] if not sel else "ffffff"), ("ForegroundPositive", c["good" + sel]),
              ("ForegroundVisited", c["visited"] if not sel else "ffffff")]
     return f"[{name}]\n" + "".join(f"{k}={rgb(v)}\n" for k, v in pairs) + "\n"
