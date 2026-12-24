@@ -1091,7 +1091,7 @@ def in_flatpak(log: Path, home: Path) -> bool:
 
 
 def read_logs(home: Path, limit: int = gamelogs.MAX_TAIL) -> tuple[list[Session], list[Session]]:
-    """(the starts of games that have ended, the one that ended last at the end, as far back as the logs go; those without an end). `limit`: how many bytes of each log are read."""
+    """(the starts of games that have ended, the one that ended last at the end, as far back as the logs go; those without an end). `limit`: how many bytes of each log are read at first."""
     out: list[tuple[float, Session]] = []                        # (when it ended at the latest, the start)
     running: list[Session] = []
 
