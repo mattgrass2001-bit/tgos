@@ -93,6 +93,7 @@ class Session:
     flatpak: bool = False            # its launcher runs in a Flatpak: the process numbers in its log are the sandbox's own
     first: int = 0                   # Steam's log: the process whose exit code is the game's
     code_at: float = 0.0             # ... and when it ended: the others can live on for a while
+    use_proton: str = ""             # the Proton version that Valve chose for the game, by the game list (tgos.whygame.gather fills it in)
 
     @property
     def lasted(self) -> float:

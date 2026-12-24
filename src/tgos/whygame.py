@@ -420,7 +420,8 @@ def again(s: Session, when: str = "") -> list[str]:
     """How to do what a summary asks for after a crash or an end without a reason, and what to try after that. `when`: only then."""
     has_files = s.launcher == "steam" and not by_hand(s)
     return [*([f"{when or 'How to '}check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity."] if has_files else [f"{when}{files(s)}."] if when else []),
-            *(["Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility."] if s.launcher == "steam" and s.proton else [])]
+            *([f"Still no luck? {f'Pick {s.use_proton}, the version that Valve chose for this game' if s.use_proton else 'Try another Proton version'}: {games.IN_STEAM}."]
+              if s.launcher == "steam" and s.proton else [])]
 
 
 def _list_says(f: Facts, kind: str, ac: str) -> str:
@@ -430,6 +431,11 @@ def _list_says(f: Facts, kind: str, ac: str) -> str:
     if is_steamos(f, kind):
         return f"On Linux, its anti-cheat ({ac}) has only let it run on SteamOS, Valve's own system."
     return f"The publisher hasn't turned on Linux support for its anti-cheat, {ac}."
+
+
+def by_its_files(f: Facts) -> bool:
+    """A game that the list does not have and that brings EA's Javelin: it has no Linux version for any game. Of the others that a folder can show, each lets some games in."""
+    return not f.entries and "javelin" in f.shipped
 
 
 def is_steamos(f: Facts, kind: str) -> bool:
@@ -469,7 +475,7 @@ def explain(f: Facts) -> Why:
         soon = at_once = True
     acs = anti_cheats(f)
     ac = words(acs) or "an anti-cheat"
-    kind = one_kind(f.entries)
+    kind = "windows" if by_its_files(f) else one_kind(f.entries)
     shut_out = kind in ("windows", "pending")
     v2 = any(e.get("profile") == "eac-linux-v2" and games.advice(e).kind in ("open", "verified") for e in f.entries)
     ifyou = "" if at_once else f" {IF_YOU}"
@@ -742,10 +748,11 @@ OWN_BOX = {"javelin": "Did a small window say \"Wine, Proton, and Steam Deck are
 
 def _not_on_linux(f: Facts, kind: str, ac: str, use: list[str], soon: bool, ifyou: str) -> Why:
     dates = sorted(str(e.get("last_reviewed")) for e in f.entries if e.get("last_reviewed"))
-    reason = [f"{SILENT} The reason is from TGOS's list of games{f', last checked on {day(dates[0])}' if dates else ''}."]
+    reason = [f"{SILENT} The reason is in its own files: they bring EA's anti-cheat, Javelin." if by_its_files(f) else
+              f"{SILENT} The reason is from TGOS's list of games{f', last checked on {day(dates[0])}' if dates else ''}."]
     if is_steamos(f, kind):
         reason.append("TGOS and SteamOS are two different systems.")
-    reason += [t for ac_id, t in OWN_BOX.items() if any(ac_id in (e.get("anti_cheat") or []) for e in f.entries)]
+    reason += [t for ac_id, t in OWN_BOX.items() if by_its_files(f) or any(ac_id in (e.get("anti_cheat") or []) for e in f.entries)]
     return Why("steamos" if is_steamos(f, kind) else kind, "known", closed(f, no_linux(f, kind)), f"{_list_says(f, kind, ac)} {LIKELY} {use[0]}{ifyou}", reason, use, True, soon)
 
 
@@ -894,7 +901,10 @@ def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=game
     if s.launcher == "steam":
         prefix = there.prefix
         if s.proton:
-            for ac in {str(a) for e in own if e.get("profile") == "proton-runtime" and games.advice(e).kind in ("open", "verified") for a in (e.get("anti_cheat") or [])} & set(RUNTIMES):
+            s.use_proton = games.proton_choice(own[0]) if len(own) == 1 else ""
+            # The list can be older than the game: only an anti-cheat whose files the game brings, or that wrote a log for this start, can miss its tool (KI-577).
+            here = {*f.shipped, *(["easy-anti-cheat"] if gamelogs.eac_said(prefix, s) else [])}
+            for ac in {str(a) for e in own if e.get("profile") == "proton-runtime" and games.advice(e).kind in ("open", "verified") for a in (e.get("anti_cheat") or [])} & set(RUNTIMES) & here:
                 app, tool = RUNTIMES[ac]
                 if not gamelogs.installed(home, app).name:
                     f.missing_runtime = tool

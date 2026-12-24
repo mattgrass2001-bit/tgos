@@ -313,10 +313,41 @@ def test_an_unlisted_game_is_known_by_the_anti_cheat_in_its_folder(pc):
     assert w.cause == "unknown" and w.notify and W.anti_cheats(f) == ["Easy Anti-Cheat"] and "Easy Anti-Cheat left no message for this start." in text
 
 
+@pytest.mark.parametrize("name, code, signal", [("EAAntiCheat.GameServiceLauncher.exe", 0, 0), ("__Installer/EAAntiCheat/EAAntiCheat.Installer.exe", 1, 0),
+                                                ("EAAntiCheat.GameServiceLauncher.dll", 0, 11)])
+def test_an_unlisted_game_with_eas_javelin_needs_windows(pc, name, code, signal):
+    """KI-577: the files say it, and Javelin has no Linux version for any game."""
+    pc.game("4242424", "New Game", name)
+    pc.ran("4242424", lasted=14, code=code)
+    f, w, text = explained(pc, journal((5001, signal, "")) if signal else None)
+    assert W.anti_cheats(f) == ["Javelin"] and "only runs on Windows" in text and "Try another Proton version" not in text and "not like a failed security check" not in text
+    assert (w.cause, w.notify) == ("crash" if signal else "windows", True) and "TGOS's list of games" not in text
+    assert signal or "The reason is in its own files: they bring EA's anti-cheat, Javelin." in text and W.OWN_BOX["javelin"] in text
+
+
+def test_no_other_anti_cheat_in_an_unlisted_games_folder_means_windows_only(pc):
+    pc.game("4242424", "New Game", "BattlEye/BEService.exe", "GameGuard/x", "AntiCheatExpert/x")
+    pc.ran("4242424", lasted=14)
+    assert "Windows" not in explained(pc)[1].summary
+
+
+def test_the_proton_version_that_valve_chose_is_named(pc):
+    """KI-577: THE FINALS and The Crew Motorfest, by the game list's field `proton`."""
+    chosen = [e for e in ENTRIES if e.get("proton")]
+    assert len(chosen) >= 2
+    for e in chosen:
+        pc.game(str(e["steam_appid"]), e["title"])
+        pc.ran(str(e["steam_appid"]), lasted=9)
+        text = explained(pc)[2]
+        assert f"Still no luck? Pick {e['proton']['use']}, the version that Valve chose for this game: in Steam, open the game's Properties > Compatibility." in text and "Try another" not in text
+
+
 def test_a_missing_runtime_of_steam_is_named(pc):
     battleye = next(e for e in ENTRIES if e.get("profile") == "proton-runtime" and e.get("anti_cheat") == ["battleye"] and G.advice(e).kind == "open")
-    pc.game(str(battleye["steam_appid"]), "Game B")
+    folder = pc.game(str(battleye["steam_appid"]), "Game B")
     pc.ran(str(battleye["steam_appid"]), lasted=9)
+    assert explained(pc)[1].cause == "unknown"                              # nothing in its folder says that it still has BattlEye (KI-577)
+    (folder / "BattlEye").mkdir()
     w = explained(pc)[1]
     assert w.cause == "runtime" and "Proton BattlEye Runtime" in w.summary
     pc.game("1161040", "Proton BattlEye Runtime")
