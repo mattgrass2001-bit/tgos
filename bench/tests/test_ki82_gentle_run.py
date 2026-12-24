@@ -118,6 +118,15 @@ def test_the_watch_writes_the_buffers_of_one_process_and_ends_at_its_stop_file(t
     assert all(b - a >= 0.045 for a, b in zip(samples, samples[1:]))
 
 
+def test_the_watch_takes_one_sample_even_when_its_stop_file_is_there_first(tmp_path):
+    """The watch beside the idle desktop lasts a moment. On a busy PC Python starts after it is over; without a sample run-on-pc.sh said that the list could not be read (exit code 15)."""
+    debugfs(tmp_path)
+    (tmp_path / "stop").write_text("")
+    p = watch(tmp_path)
+    assert p.wait(10) == 0 and len([r for r in rows(tmp_path / "watch.csv") if r[1] == "sample"]) == 1
+    assert (tmp_path / "watch.csv").read_text().splitlines()[-1].startswith("# end: the stop file is there; 1 samples in ")
+
+
 def test_the_watch_takes_the_size_limit_and_ends_after_its_time_or_at_a_signal(tmp_path):
     debugfs(tmp_path)
     began = time.monotonic()
@@ -613,7 +622,7 @@ class GentleDesk(base.Desk):
         return [x for x in self.called() if "--stop-file" in x]
 
     def nothing_left(self) -> bool:
-        return (not self.instance.exists() and self.debug.read_text() == "0\n" and not subprocess.run(["pgrep", "-f", f"{TOOLS}/gemwatch.py --pid"], capture_output=True).stdout
+        return (not self.instance.exists() and self.debug.read_text() == "0\n" and not subprocess.run(["pgrep", "-f", f"{TOOLS}/gemwatch.py --pid .*{self.out}/"], capture_output=True).stdout          # this desk's own; other tests run beside it
                 and not list((self.out / "raw").glob("*.stop")))
 
 

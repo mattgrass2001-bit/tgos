@@ -33,3 +33,12 @@ job 'sign and publish':
 2026-12-23T19:19:58.075Z  ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.10 is refused with another key
 
 job 'give ${{ inputs.version }} to all PCs': skipped (it runs only when the workflow is started by hand with a version)
+
+## Run 51459879746: started by hand on the tag v0.1.10 with version=0.1.10 (https://github.com/mattgrass2001-bit/tgos/actions/runs/51459879746), conclusion: success
+# after D-140 step 2 on the development PC (E-497)
+
+job 'give 0.1.10 to all PCs':
+2026-12-23T23:08:28.881Z  a foreign key is refused: Error: Source image rejected: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature
+2026-12-23T23:08:28.901Z  this machine loads only images that Universal Blue has signed
+2026-12-23T23:10:17.151Z  ghcr.io/mattgrass2001-bit/tgos:stable is now 0.1.10
+2026-12-23T23:10:21.416Z  ghcr.io/mattgrass2001-bit/tgos-nvidia:stable is now 0.1.10
