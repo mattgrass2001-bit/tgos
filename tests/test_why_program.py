@@ -490,12 +490,14 @@ class Desktop:
     def __init__(self, pc, monkeypatch, *full):
         self.pc, self.full, self.now, self.shown, self.later, real = pc, full, NOW, [], [], notice.show
         monkeypatch.setattr(W.time, "time", lambda: self.now)
+        monkeypatch.setattr(notice, "boot_clock", lambda: self.now)
 
         def show(n, **k):
             gi = fakes()
             gi[1].bus.full = self
             ok = real(n, gi, sleep=self.sleep, clock=lambda: self.now, **k)
             self.shown += [(round(self.now - NOW), c[4].value[3]) for c in gi[1].bus.calls]
+            self.said = [c[4].value[4] for c in gi[1].bus.calls]
             return ok
         monkeypatch.setattr(notice, "show", show)
 

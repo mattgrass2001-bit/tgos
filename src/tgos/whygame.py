@@ -1601,12 +1601,15 @@ def _body(p: Problem, before: str = "") -> str:
 def _tell_card(p: Problem, on_sent=None, urgent: bool = True, still=lambda: True, earlier: bool = False) -> None:
     """The notice about the card. The desktop may just be drawing itself anew, or not be ready after a login, so it is tried for a while, as long as it is `still` news. EARLIER: it was in the session before, so it says when."""
     from .dashboard import notice
-    at = problems.seconds(p.time)
-    yesterday = time.localtime(at)[:3] != time.localtime()[:3] and 0 <= time.time() - at < OLD_NEWS
-    late = _body(p, f"That was {'yesterday ' * yesterday}at {graphics.clock(at)}. ") if at else ""
-    what = notice.LoginNotice(p.title, earlier and late or _body(p), page="problems", on_screen=ON_SCREEN, urgent=urgent, late=late)
+    at, since = problems.seconds(p.time), notice.boot_clock()
+
+    def late() -> str:
+        now = time.time()                                        # when it is shown: the PC can have slept since
+        day = "" if time.localtime(at)[:3] == time.localtime(now)[:3] else "yesterday " if 0 <= now - at < OLD_NEWS else f"on {notice.on_the_clock(at, day_only=True)} "
+        return _body(p, f"That was {day}at {graphics.clock(at)}. ")
+    what = notice.LoginNotice(p.title, late() if earlier and at else _body(p), page="problems", on_screen=ON_SCREEN, urgent=urgent, late=late if at else None)
     for attempt in range(notice.TRIES):
-        if (attempt and not still()) or notice.show(what, on_open=open_page, on_sent=on_sent, still=still):
+        if (attempt and not still()) or notice.show(what, on_open=open_page, on_sent=on_sent, still=still, since=since):
             return
         if attempt + 1 < notice.TRIES:
             time.sleep(notice.STEP * 2)

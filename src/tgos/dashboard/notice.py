@@ -37,6 +37,7 @@ import subprocess
 import sys
 import textwrap
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -81,7 +82,7 @@ class LoginNotice:
     body: str
     page: str = "overview"            # the dashboard's page that a click opens
     on_screen: int = 60               # seconds on the screen (the desktop's own 5 are too short to read it), or STAYS
-    late: str = ""                    # what it says in place of `body` if it had to wait for more than LATE seconds: then it names the time
+    late: Callable[[], str] | None = None      # what it says in place of `body` if it had to wait for more than LATE seconds: then it names the time
     urgent: bool = False              # also over a program that fills the screen, where Plasma keeps every other notice back. Such a notice has no time of its own there
 
 
@@ -260,6 +261,11 @@ def open_dashboard(page: str = "overview") -> None:
                      start_new_session=True)
 
 
+def boot_clock() -> float:
+    """A clock that nobody can set, and that goes on while the PC sleeps."""
+    return time.clock_gettime(time.CLOCK_BOOTTIME)
+
+
 def wait_for_the_desktop(held, sleep=time.sleep, still=None) -> bool:
     """Wait while `held()` is true: a program fills the screen, "Do Not Disturb" is on, or nobody sees this desktop. False if it still is after HELD seconds. What is no news any more by `still()`, asked once a minute,
     has no more to wait for."""
@@ -276,12 +282,12 @@ def wait_for_the_desktop(held, sleep=time.sleep, still=None) -> bool:
     return False
 
 
-def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=None, on_sent=None, still=None, sleep=time.sleep, clock=time.monotonic) -> bool:
+def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=None, on_sent=None, still=None, sleep=time.sleep, clock=boot_clock, since: float | None = None) -> bool:
     """Send the notice over the desktop's notification service (org.freedesktop.Notifications) and open the dashboard if it is
     clicked, or its button pressed, within `seconds`, on the notice's page. False if it could not be sent (no PyGObject, no service yet).
     One that isn't urgent first waits until the desktop shows it. Then `still()`, if given, says whether it is still news. `on_sent()` is called as soon as it
     is on the screen; not after a wait of HELD seconds in vain, for then it goes only into the desktop's list ("Do Not Disturb" may be on for good). If the service ends while
-    it should still be on the screen, the one that takes its place gets it once more: the desktop's taskbar, which shows it, had crashed."""
+    it should still be on the screen, the one that takes its place gets it once more: the desktop's taskbar, which shows it, had crashed. SINCE: when the wait began, by CLOCK, if this isn't the first try."""
     on_open = on_open or (lambda: open_dashboard(notice.page))
     name, path = "org.freedesktop.Notifications", "/org/freedesktop/Notifications"
     try:
@@ -305,10 +311,10 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
                    GLib.Variant("(ss)", ("org.freedesktop.login1.User", "State")), GLib.VariantType("(v)")) == "online":
                 return True                                 # another person's session is in front
             return ask(lambda: bus, name, path, *get, GLib.Variant("(ss)", (name, "Inhibited")), GLib.VariantType("(v)"))
-        began = clock()
+        began = clock() if since is None else since
         seen = notice.urgent or wait_for_the_desktop(held, sleep, still)
         if notice.late and clock() - began > LATE:
-            notice = replace(notice, body=notice.late)
+            notice = replace(notice, body=notice.late())
         if still and not still():
             return True
         loop, sent = GLib.MainLoop(), []

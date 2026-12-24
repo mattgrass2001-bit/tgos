@@ -3375,8 +3375,49 @@ def test_a_notice_that_had_to_wait_says_when_it_was(monkeypatch):
     long = "This sentence is one of many. " * 20
     W._tell_card(P.Problem("game_quit", "x", P.utc(T0), "Title", long, text_file="x.txt"), urgent=False)
     (n,) = seen
-    at = time.strftime("%H:%M", time.localtime(T0))
-    assert n.late.startswith(f"That was at {at}. This sentence") and max(len(n.late), len(n.body)) <= W.LONGEST_BODY and n.late.endswith(" Click to see more.") and "That was" not in n.body
+    at, late = time.strftime("%H:%M", time.localtime(T0)), n.late()
+    assert late.startswith(f"That was on {notice.on_the_clock(T0, day_only=True)} at {at}. This sentence") and max(len(late), len(n.body)) <= W.LONGEST_BODY and late.endswith(" Click to see more.") and "That was" not in n.body
+
+
+@pytest.mark.parametrize("awake,asleep,says", [(60, 0, ""), (1200, 0, "That was at 19:03. "), (480, 14 * 3600, "That was yesterday at 19:03. "), (480, 60 * 3600, "That was on December 22 at 19:03. ")])
+def test_a_notice_that_waited_while_the_pc_slept_says_the_day_too(monkeypatch, awake, asleep, says):
+    """A game closes behind Steam's Big Picture, the PC sleeps, and Big Picture is left on another day. The clock of Python that nobody can set stands still while a PC sleeps."""
+    from test_login_notice import fakes
+
+    from tgos.dashboard import notice
+    ended = time.mktime((2026, 12, 22, 19, 3, 0, 0, 0, -1))
+    clock, gi, real = [ended], fakes(), notice.show
+    monkeypatch.setattr(W.time, "time", lambda: clock[0])
+    monkeypatch.setattr(W.time, "monotonic", lambda: min(clock[0], ended + awake))
+    monkeypatch.setattr(W.time, "clock_gettime", lambda which: clock[0] if which == time.CLOCK_BOOTTIME else 0.0)
+    gi[1].bus.full = [True] * (awake // notice.LOOK)
+
+    def sleep(seconds):
+        clock[0] += seconds + (asleep if len(gi[1].bus.full) == 5 else 0)
+    monkeypatch.setattr(notice, "show", lambda n, **k: real(n, gi, sleep=sleep, **k))
+    W._tell_card(P.Problem("game_quit", "x", P.utc(ended), "t", "Start it again.", text_file="x.txt"), urgent=False)
+    assert [c[4].value[4] for c in gi[1].bus.calls] == [f"{says}Start it again. Click to see more."]
+
+
+def test_a_notice_whose_first_try_failed_after_a_long_wait_says_when_it_was(monkeypatch):
+    from test_login_notice import fakes
+
+    from tgos.dashboard import notice
+    began, real, bodies = time.time(), notice.show, []
+    clock = [began]
+    monkeypatch.setattr(W.time, "time", lambda: clock[0])
+    monkeypatch.setattr(W.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(notice, "boot_clock", lambda: clock[0])
+
+    def show(n, **k):
+        gi = fakes(fail=OSError("the desktop starts anew") if not bodies else None)
+        clock[0] += 0 if bodies else 5 * 3600
+        ok = real(n, gi, clock=lambda: clock[0], **k)
+        bodies.append([c[4].value[4] for c in gi[1].bus.calls])
+        return ok
+    monkeypatch.setattr(notice, "show", show)
+    W._tell_card(P.Problem("game_quit", "x", P.utc(began), "t", "Start it again."), urgent=False)
+    assert bodies[0] == [] and bodies[1][0].startswith("That was ")
 
 
 def test_the_step_that_checks_a_games_files_warns_whoever_uses_mods():
