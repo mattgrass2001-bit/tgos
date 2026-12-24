@@ -2,9 +2,11 @@
 """Draws the icon themes TGOS and TGOS-Dark: python3 icons.py OUT_DIR   (OUT_DIR is .../usr/share/icons; only Python's own library)
 
 Programs that belong to the system get one tile: the same corner, the same light from above, one white sign on a 48 grid. Signs share four sizes:
-round 26, square 24, wide 28x20, tall 22x28. Folders are one shape with a sign on it, and one line drawing for small sizes. Every other icon comes
-from Breeze, and programs of other makers keep their own. The two themes differ only in what they inherit, because Breeze has dark icons of its own.
+round 26, square 24, wide 28x20, tall 22x28. Folders are one shape and files are one sheet, each with a sign on it. What is small is a line drawing in the
+color of the text (lines.py). Every other icon comes from Breeze, and programs of other makers keep their own. The image build runs this program; the
+two themes differ in what they inherit and in the color of a line where a program doesn't put in its own.
 """
+import json
 import math
 import sys
 from pathlib import Path
@@ -79,38 +81,19 @@ APPS = {
     "tgos": "org.tgos.Dashboard",
 }
 
-# line drawings on a 20 grid. They carry the text color, so they fit light and dark
-LINES = {
-    "home": '<path d="M3.500 9.300L10 3.800l6.500 5.500M5.300 8.200v8h9.400v-8"/>',
-    "desktop": '<rect x="2.800" y="4" width="14.400" height="9.500" rx="1.600"/><path d="M7.500 16.500h5"/>',
-    "documents": '<path d="M6 3h5.500L15 6.500V15a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 10h5M7 13h5"/>',
-    "downloads": '<path d="M10 3.500v8.500m-3.500-3.300L10 12.200l3.500-3.500M4 16h12"/>',
-    "games": '<path d="M6.900 5.700h6.200c2.100 0 3.300 1.400 3.600 3.500l.5 3.100c.2 1.400-.6 2.400-1.700 2.400-.8 0-1.400-.5-1.900-1.200l-.8-1.200H7.200l-.8 1.200c-.5.700-1.100 1.200-1.900 1.200-1.100 0-1.900-1-1.700-2.400l.5-3.100c.3-2.100 1.500-3.500 3.600-3.500z"/><path d="M7.200 7.900v2.400M6 9.100h2.400M12.400 9.900h.1M13.900 8.300h.1"/>',
-    "pictures": '<rect x="3" y="4" width="14" height="12" rx="2"/><path d="M3.500 14l4-4.300 3 3.100 2.200-2.200 3.800 3.600"/>',
-    "videos": '<rect x="3" y="4.500" width="14" height="11" rx="2"/><path d="M8.500 7.800v4.400l3.600-2.200z"/>',
-    "music": '<path d="M7.500 14.300V5.600l8-1.800v8.700"/><circle cx="5.700" cy="14.500" r="1.900"/><circle cx="13.700" cy="12.700" r="1.900"/>',
-    "public": '<circle cx="7.300" cy="7.500" r="2.500"/><path d="M2.500 15.500c.4-2.700 2.300-4 4.800-4s4.400 1.300 4.800 4M12.300 5.300a2.500 2.500 0 0 1 0 4.500M14.300 12c1.700.6 2.900 1.800 3.200 3.500"/>',
-    "templates": '<rect x="3.500" y="3.500" width="13" height="13" rx="2"/><path d="M3.500 8h13M8.500 8v8.500"/>',
-    "network": '<circle cx="10" cy="10" r="6.700"/><path d="M3.500 10h13M10 3.500c4 4 4 9 0 13M10 3.500c-4 4-4 9 0 13"/>',
-    "recent": '<circle cx="10" cy="10" r="6.700"/><path d="M10 6v4.200l2.800 1.700"/>',
-    "folder": '<path d="M3 6.200c0-1 .7-1.700 1.700-1.700h3c.5 0 .9.200 1.200.6l1.200 1.400h5.200c1 0 1.700.7 1.700 1.700v5.600c0 1-.7 1.700-1.700 1.700H4.700c-1 0-1.700-.7-1.700-1.700z"/>',
-    "trash": '<path d="M4 6h12M8 6V4.500c0-.6.4-1 1-1h2c.6 0 1 .4 1 1V6M5.500 6l.6 9c.1.900.8 1.500 1.600 1.500h4.600c.8 0 1.500-.6 1.600-1.500l.6-9"/>',
-    "trash-full": '<path d="M4 6h12M8 6V4.500c0-.6.4-1 1-1h2c.6 0 1 .4 1 1V6M5.500 6l.6 9c.1.900.8 1.500 1.600 1.500h4.600c.8 0 1.500-.6 1.600-1.500l.6-9M8.500 9v4.500M11.500 9v4.500"/>',
-    "drive": '<rect x="3" y="6" width="14" height="8" rx="2"/><path d="M14 10h.1M6 10h4"/>',
-}
-
-# folder names of Breeze and the sign they get; "" is the plain folder
+# names of folders and the sign they carry, one of the line drawings (lines.py); "" is the plain folder
 FOLDERS = {
-    "": "folder folder-open stock_folder folder-activities folder-android folder-appimage folder-black folder-blender folder-blue folder-build folder-calculate folder-chart "
-        "folder-comic folder-crash folder-database folder-deb folder-decrypted folder-design folder-development folder-docker folder-dropbox folder-encrypted folder-extension "
-        "folder-flatpak folder-gdrive folder-git folder-godot folder-html folder_html folder-important folder-java folder-language folder-log folder-mac folder-mail folder-onedrive "
-        "folder-owncloud folder-presentation folder-print folder-root folder-rpm folder-script folder-sign folder-snap folder-table folder-tar folder-temp folder-trash "
-        "folder-windows folder-locked folder-unlocked folder-podcast folder-bookmark folder-favorites folder-cloud folder-image-people",
-    "home": "user-home", "desktop": "user-desktop folder-desktop desktop", "documents": "folder-documents folder-text folder-txt folder-notes folder-book folder-library",
-    "downloads": "folder-download folder-downloads", "games": "folder-games", "pictures": "folder-image folder-images folder-picture folder-pictures folder-drawing folder-paint",
-    "videos": "folder-video folder-videos", "music": "folder-music folder-sound library-music", "public": "folder-public folder-publicshare",
-    "templates": "folder-templates", "network": "folder-network folder-remote network-workgroup", "recent": "folder-recent",
+    "": "folder inode-directory folder-open stock_folder folder-activities folder-black folder-blue folder-build folder-mac folder-root folder-snap folder-windows folder-sign folder-unlocked folder-decrypted",
+    "house": "user-home", "monitor": "user-desktop folder-desktop desktop", "file-text": "folder-documents folder-text folder-txt folder-notes folder-log",
+    "download": "folder-download folder-downloads", "gamepad-2": "folder-games folder-godot", "image": "folder-image folder-images folder-picture folder-pictures", "palette": "folder-drawing folder-paint folder-design",
+    "film": "folder-video folder-videos", "music": "folder-music folder-sound library-music", "users": "folder-public folder-publicshare folder-image-people", "layout-template": "folder-templates",
+    "globe": "folder-network folder-remote network-workgroup folder-html folder_html", "clock": "folder-recent folder-temp", "code": "folder-development folder-script folder-java", "git-branch": "folder-git",
+    "cloud": "folder-cloud folder-gdrive folder-onedrive folder-dropbox folder-owncloud", "star": "folder-favorites folder-important", "bookmark": "folder-bookmark", "lock": "folder-locked folder-encrypted",
+    "mail": "folder-mail", "printer": "folder-print", "book-open": "folder-book folder-library folder-comic", "presentation": "folder-presentation", "table": "folder-table folder-calculate", "chart-line": "folder-chart",
+    "database": "folder-database", "package": "folder-flatpak folder-rpm folder-deb folder-appimage folder-tar folder-docker", "puzzle": "folder-extension", "languages": "folder-language", "bug": "folder-crash",
+    "podcast": "folder-podcast", "smartphone": "folder-android", "box": "folder-blender", "trash-2": "folder-trash",
 }
+FOLDERS_LINE = {sign: sign or "folder" for sign in FOLDERS} | {"empty bin": "trash", "full bin": "trash-2"}
 # the folder colors a person can choose: above, below, flap, sign
 TINTS = {"": ("#7db4f3", "#4a8add", "#3a75c6", "#173f7d"), "red": ("#f08d86", "#d65a55", "#b9433f", "#6d1a18"), "orange": ("#f5b06a", "#e08433", "#c56d1f", "#6f380a"),
          "yellow": ("#f3d06b", "#dcae2f", "#bf9220", "#64490a"), "green": ("#83cf9f", "#4aa86f", "#388e5a", "#124a2a"), "cyan": ("#7fd0dc", "#41a3b3", "#2f8a99", "#0f4a54"),
@@ -120,7 +103,16 @@ TINTS = {"": ("#7db4f3", "#4a8add", "#3a75c6", "#173f7d"), "red": ("#f08d86", "#
 # the start button and what stands for it in the parts we inherit
 START = "tgos-start start-here start-here-symbolic start-here-kde start-here-kde-symbolic start-here-kde-plasma start-here-kde-plasma-symbolic distributor-logo-steamdeck"
 
-CLASSES = '<defs><style type="text/css" id="current-color-scheme">.ColorScheme-Text{color:#232629}</style></defs>'
+# a program that takes the colors of the desktop puts them in place of these; one that doesn't still gets an icon that can be seen
+SHADES = {"TGOS": {"Text": "#232629", "NeutralText": "#a65300", "NegativeText": "#c8323c", "PositiveText": "#1c8048"},
+          "TGOS-Dark": {"Text": "#eef0f3", "NeutralText": "#f0b04f", "NegativeText": "#ff7b82", "PositiveText": "#5fd08d"}}
+# left is right where people read from right to left. GTK asks for the name with "-rtl" first
+MIRRORED = ("arrow-left", "arrow-right"), ("chevron-left", "chevron-right"), ("chevrons-left", "chevrons-right"), ("undo-2", "redo-2"), ("reply", "forward"), ("panel-left", "panel-right")
+DRAWN = json.loads((Path(__file__).parent / "lines.json").read_text())
+
+
+def classes(shades):
+    return '<defs><style type="text/css" id="current-color-scheme">' + "".join(f".ColorScheme-{name}{{color:{color}}}" for name, color in shades.items()) + "</style></defs>"
 
 
 def tile(above, below, sign):
@@ -130,13 +122,23 @@ def tile(above, below, sign):
             f'<rect x="2" y="2" width="44" height="44" rx="10.300" fill="none" stroke="url(#b)"/>{sign}</svg>\n')
 
 
+def sign_on(sign, x, y, scale, color):
+    return f'<path transform="translate({x} {y}) scale({scale})" fill="{color}" d="{DRAWN["drawings"][sign][0][2]}"/>'
+
+
 def folder(tint, sign):
     above, below, flap, mark = TINTS[tint]
-    drawn = f'<g transform="translate(21.500 24.500) scale(1.050)" fill="none" stroke="{mark}" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round">{LINES[sign]}</g>' if sign else ""
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{above}"/>'
             f'<stop offset="1" stop-color="{below}"/></linearGradient></defs><path d="M4 15.500c0-3 2-5 5-5h13.500c1.600 0 3 .6 4 1.800l3 3.400H55c3 0 5 2 5 5V30H4z" fill="{flap}"/>'
             f'<path d="M4 24.500c0-2.500 1.700-4.300 4.300-4.300h47.400c2.600 0 4.300 1.800 4.300 4.300V49c0 3-2 5-5 5H9c-3 0-5-2-5-5z" fill="url(#a)"/>'
-            f'<path d="M4.500 24.500c0-2.200 1.500-3.800 3.800-3.800h47.400c2.300 0 3.800 1.600 3.800 3.800" fill="none" stroke="#fff" stroke-opacity=".45"/>{drawn}</svg>\n')
+            f'<path d="M4.500 24.500c0-2.200 1.500-3.800 3.800-3.800h47.400c2.300 0 3.800 1.600 3.800 3.800" fill="none" stroke="#fff" stroke-opacity=".45"/>{sign_on(sign, 20.6, 25.7, .95, mark) if sign else ""}</svg>\n')
+
+
+def page(sign, color):
+    """A file: a sheet with a folded corner and the sign of its kind."""
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/>'
+            f'<stop offset="1" stop-color="#e9edf2"/></linearGradient></defs><path d="M17 4.500h20.500L52 19v35.500c0 2.800-2.200 5-5 5H17c-2.800 0-5-2.200-5-5v-45c0-2.800 2.200-5 5-5z" fill="url(#a)" stroke="#8a94a3" stroke-opacity=".55"/>'
+            f'<path d="M37.500 4.500 52 19H41.500c-2.200 0-4-1.800-4-4z" fill="#cbd2dc"/>{sign_on(sign, 18.200, 25.500, 1.150, color)}</svg>\n')
 
 
 def bin_(full):
@@ -146,10 +148,11 @@ def bin_(full):
             f'<rect x="10" y="16" width="44" height="6.500" rx="3.200" fill="#737d8d"/><path d="M25.500 30l1 19M38.500 30l-1 19" stroke="#5d6674" stroke-width="2.600" stroke-linecap="round"/></svg>\n')
 
 
-def line(sign):
-    """In the middle of the 22 or 16 grid it stands on, one and a half points strong."""
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">{CLASSES}<g class="ColorScheme-Text" style="fill:none;stroke:currentColor" stroke-width="1.500" '
-            f'stroke-linecap="round" stroke-linejoin="round">{LINES[sign]}</g></svg>\n')
+def line(drawing, shades, mirrored=False):
+    """A line drawing in the color of the text around it."""
+    paths = "".join(f'<path class="{class_}" fill="currentColor"' + (f' opacity="{opacity}"' if opacity != 1 else "") + f' d="{d}"/>' for class_, opacity, d in DRAWN["drawings"][drawing])
+    used = {name: color for name, color in shades.items() if f"ColorScheme-{name}" in paths}
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{classes(used)}' + (f'<g transform="matrix(-1 0 0 1 24 0)">{paths}</g>' if mirrored else paths) + "</svg>\n"
 
 
 def tick(points, width):
@@ -174,10 +177,10 @@ def tick(points, width):
             f"L{f(ax - px, ay - py)}{arc}1 {f(ax + px, ay + py)}Z")
 
 
-def start():
+def start(shades):
     """The logo's silhouette with the tick cut out."""
     shield = "M12 1.600 20.400 4.700V11.600c0 5.300-3.400 9-8.400 11-5-2-8.400-5.700-8.400-11V4.700z"
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.500 -1.400 27 27">{CLASSES}<g class="ColorScheme-Text" style="color:#232629"><path fill="currentColor" fill-rule="evenodd" '
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.500 -1.400 27 27">{classes({"Text": shades["Text"]})}<g class="ColorScheme-Text" style="color:#232629"><path fill="currentColor" fill-rule="evenodd" '
             f'd="{shield}{tick(((8, 11.9), (10.9, 14.8), (16.1, 9.1)), 2.3)}"/><path d="{shield}" fill="none" stroke="currentColor" stroke-width="1.200" stroke-linejoin="round"/></g></svg>\n').replace(' style="color:#232629"', "")
 
 
@@ -200,73 +203,57 @@ PanelSizes=16,22,32,48,64,128,256
 DialogDefault=32
 DialogSizes=16,22,32,48,64,128,256
 KDE-Extensions=.svg
-Directories=apps/scalable,places/scalable,places/22,places/16
-
-[apps/scalable]
-Size=48
-MinSize=16
-MaxSize=512
-Context=Applications
-Type=Scalable
-
-[places/scalable]
-Size=64
-MinSize=28
-MaxSize=512
-Context=Places
-Type=Scalable
-
-[places/22]
-Size=22
-MinSize=20
-MaxSize=27
-Context=Places
-Type=Scalable
-
-[places/16]
-Size=16
-MinSize=8
-MaxSize=19
-Context=Places
-Type=Scalable
+Directories=apps/scalable,places/scalable,places/22,types/scalable,types/22,lines/22
 """
+# folder: context, size, from, to
+SIZES = {"apps/scalable": ("Applications", 48, 16, 512), "places/scalable": ("Places", 64, 28, 512), "places/22": ("Places", 22, 8, 27),
+         "types/scalable": ("MimeTypes", 64, 28, 512), "types/22": ("MimeTypes", 22, 8, 27), "lines/22": ("Actions", 22, 8, 512)}
 
 
-def write(folder_, names, text):
-    """The first name is the file, the others are links to it."""
+def write(folder_, names, text, symbolic=True):
+    """The first name is the file, the others are links to it. SYMBOLIC: also under the names of drawings in one color."""
     folder_.mkdir(parents=True, exist_ok=True)
-    first, *rest = names.split()
+    first, *rest = [*names, *(f"{n}-symbolic" for n in names if symbolic and not n.endswith("-symbolic"))]
     (folder_ / f"{first}.svg").write_text(text)
     for name in rest:
-        link = folder_ / f"{name}.svg"
-        link.unlink(missing_ok=True)
-        link.symlink_to(f"{first}.svg")
+        (folder_ / f"{name}.svg").symlink_to(f"{first}.svg")
+
+
+def own_names():
+    """What has more than a line drawing."""
+    return {n for names in (*APPS.values(), *FOLDERS.values(), START) for n in names.split()} | {"user-trash", "user-trash-full"} | {f"folder-{tint}" for tint in TINTS if tint}
+
+
+def theme(at: Path, name, inherits, shades):
+    at.mkdir(parents=True)
+    (at / "index.theme").write_text(INDEX.format(name=name, inherits=inherits) + "".join(
+        f"\n[{part}]\nSize={size}\nMinSize={least}\nMaxSize={most}\nContext={context}\nType=Scalable\n" for part, (context, size, least, most) in SIZES.items()))
+    for tile_, names in APPS.items():
+        write(at / "apps/scalable", names.split(), tile(*TILES[tile_]), False)
+    big, small = at / "places/scalable", at / "places/22"
+    for sign, names in FOLDERS.items():
+        write(big, names.split(), folder("", sign), False)
+        write(small, names.split(), line(FOLDERS_LINE[sign], shades))
+    for tint in list(TINTS)[1:]:
+        write(big, [f"folder-{tint}"], folder(tint, ""), False)
+    for place in (big, small):
+        write(place, START.split(), start(shades), False)
+    for name_, full in (("user-trash", False), ("user-trash-full", True)):
+        write(big, [name_], bin_(full), False)
+        write(small, [name_], line(FOLDERS_LINE["full bin" if full else "empty bin"], shades))
+    for sign, color, drawing, names in DRAWN["types"]:
+        write(at / "types/scalable", names, page(sign, color), False)
+        write(at / "types/22", names, line(drawing, shades))
+    for drawing, names in DRAWN["names"].items():
+        write(at / "lines/22", names, line(drawing, shades))
+    for pair in MIRRORED:
+        for one, other in (pair, pair[::-1]):
+            write(at / "lines/22", [f"{n}{s}-rtl" for n in DRAWN["names"][one] for s in ("", "-symbolic")], line(other, shades), False)
 
 
 def main(out: Path):
-    light, dark = out / "TGOS", out / "TGOS-Dark"
-    for at, name, inherits in ((light, "TGOS", "breeze,hicolor"), (dark, "TGOS dark", "breeze-dark,hicolor")):
-        at.mkdir(parents=True, exist_ok=True)
-        (at / "index.theme").write_text(INDEX.format(name=name, inherits=inherits))
-        for part in ("apps", "places"):
-            if at is dark:
-                (at / part).unlink(missing_ok=True)
-                (at / part).symlink_to(f"../TGOS/{part}")
-    for name, names in APPS.items():
-        write(light / "apps/scalable", names, tile(*TILES[name]))
-    big, small = light / "places/scalable", light / "places/22"
-    for sign, names in FOLDERS.items():
-        write(big, names, folder("", sign))
-        write(small, names + "".join(f" {n}-symbolic" for n in names.split()), line(sign or "folder"))
-    for tint in list(TINTS)[1:]:
-        write(big, f"folder-{tint}", folder(tint, ""))
-    write(big, START, start())
-    write(small, START, start())
-    for name, full in (("user-trash", False), ("user-trash-full", True)):
-        write(big, name, bin_(full))
-        write(small, f"{name} {name}-symbolic", line("trash-full" if full else "trash"))
-    (light / "places/16").unlink(missing_ok=True)
-    (light / "places/16").symlink_to("22")
+    theme(out / "TGOS", "TGOS", "breeze,hicolor", SHADES["TGOS"])
+    theme(out / "TGOS-Dark", "TGOS dark", "breeze-dark,hicolor", SHADES["TGOS-Dark"])
 
 
 if __name__ == "__main__":

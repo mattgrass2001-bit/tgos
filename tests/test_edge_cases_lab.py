@@ -2574,7 +2574,13 @@ class Look:
         if "-t plasmashell -t ksplashqml" in command:
             return 0, "      1 file:///usr/share/plasma/look-and-feel/org.tgos.dark.desktop/contents/splash/Splash.qml:3: Cannot open image" if "a picture of the splash" in self.lacks else ""
         if "-p NRestarts --value plasma-plasmashell.service" in command:
-            return int("a desktop that stays" in self.lacks), ""
+            return 0, "Thu 2026-12-24 18:35:01 UTC 2101 1000 1000 SIGSEGV present /usr/bin/plasmashell 9.1M" if "a desktop that stays" in self.lacks else ""
+        if "isEffectLoaded blur" in command:
+            return 0, "false" if "glass" in self.lacks else "true"
+        if "recent-games" in command:
+            return 0, "" if "the games" in self.lacks else "Hades\nPortal"
+        if command == "pgrep -x konsole":
+            return int("a menu for the keyboard" in self.lacks), ""
         if command.startswith("sudo loginctl lock-sessions"):
             self.locked = True
             return 0, ""
@@ -2587,7 +2593,8 @@ class Look:
 
 @pytest.mark.parametrize("lacks, said", [
     ("the bar", "one floating bar in the order of the design"), ("icons", "the account has the look's settings"), ("light", "light is chosen"), ("the bar in light", "the bar is the same in light"),
-    ("a big screen", "the bar is on a screen of 3840x2160 points: 1920x1080"), ("a picture of the splash", "the desktop has nothing to say against the look's files"), ("a desktop that stays", "no program of the desktop has crashed"),
+    ("a big screen", "the bar is on a screen of 3840x2160 points: 1920x1080"), ("glass", "KWin blurs what is behind the bar"), ("the games", "the start menu gets the games"),
+    ("a menu for the keyboard", "with the keyboard alone"), ("a picture of the splash", "the desktop has nothing to say against the look's files"), ("a desktop that stays", "no program of the desktop has crashed"),
 ])
 def test_a_desktop_without_a_part_of_the_look_does_not_pass(lacks, said, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)

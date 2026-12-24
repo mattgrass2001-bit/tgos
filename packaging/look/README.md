@@ -7,7 +7,7 @@ without this folder.** Nothing outside refers to it, and an account that has use
 | Part | Where | Written by |
 |---|---|---|
 | Color schemes `TGOSLight`, `TGOSDark` | `files/usr/share/color-schemes` | `draw/colors.py` |
-| Icon themes `TGOS`, `TGOS-Dark` | `files/usr/share/icons` | `draw/icons.py` |
+| Icon themes `TGOS`, `TGOS-Dark` | not kept here: `install.sh` runs the program | `draw/icons.py`, and `draw/lines.py` for its outlines |
 | Plasma style `tgos` (bar, pop-ups, buttons, fields) | `files/usr/share/plasma/desktoptheme/tgos` | `draw/style.py` |
 | Wallpapers | `files/usr/share/wallpapers` | `draw/wallpapers.py` (needs numpy, scipy, Pillow and `cjxl`) |
 | The two looks, the bar's layout, the loading picture | `files/usr/share/plasma/look-and-feel` | by hand |
@@ -17,6 +17,17 @@ without this folder.** Nothing outside refers to it, and an account that has use
 
 Change the drawing program and run it again, never the drawn file: `tests/test_look.py` compares the two. It also checks that every text can be read on
 every ground it stands on (at least 4.5 to 1), that every icon name leads to a file, and what happens to the panel of an old account.
+
+## The icons
+
+- **Programs of the system** (30) have a tile of our own. Steam, Lutris and every program of another maker keep their own logos.
+- **Folders and files** are two shapes of our own with a sign on them: 32 kinds of folders and 25 kinds of files.
+- **Everything small** is a line drawing in the color of the text: the status beside the clock, menus, toolbars, settings pages, drives, phones and networks. The
+  drawings are those of [Lucide](https://lucide.dev) (ISC license, `draw/LICENSE.lucide`), an open set in one hand. `lines.py` says which drawing stands for which of
+  KDE's names, turns the strokes into outlines and puts together what Lucide lacks: the strength of a Wi-Fi or mobile network and the charge of a battery.
+- **What is not drawn** comes from Breeze. `lines.py` counts those names: 2,335 of Breeze's, most of them for programs that are not in the system.
+
+`lines.json` is the only result that is kept. To make it again: `python3 draw/lines.py LUCIDE/icons /usr/share/icons/breeze`, with skia-pathops and picosvg.
 
 ## The start menu
 

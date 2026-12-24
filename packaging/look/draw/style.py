@@ -96,8 +96,8 @@ def shadow(s: Sheet, r, pad, strength):
             s.hint(f"shadow-hint-{name}-{kind}", *((pad, 2) if name in ("left", "right") else (2, pad)))
 
 
-# how much of the color below shines through: with blur, without it (solid), and for the setting "opaque"
-GLASS = {"translucent/": .72, "": .94, "solid/": .97, "opaque/": 1}
+# how much of a surface is there: glass only where KWin blurs what is behind it. Without blur, words behind a menu would stand between its own
+GLASS = {"translucent/": .72, "": 1, "solid/": 1, "opaque/": 1}
 
 
 def panel(out: Path):

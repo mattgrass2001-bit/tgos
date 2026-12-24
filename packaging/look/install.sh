@@ -14,6 +14,11 @@ LOOKS="$DESTDIR/usr/share/plasma/look-and-feel"
   chmod 0755 "$DESTDIR/usr/libexec/tgos/"{look-for-this-account,recent-games} &&
   find . -type l -exec cp -P --remove-destination "{}" "$DESTDIR/{}" \;)
 
+# the icons are drawn here: about 700 pictures under 5,000 names, twice
+rm -rf "$DESTDIR/usr/share/icons/TGOS" "$DESTDIR/usr/share/icons/TGOS-Dark"
+python3 -I -B "$HERE/draw/icons.py" "$DESTDIR/usr/share/icons"
+install -D -m 0644 "$HERE/draw/LICENSE.lucide" "$DESTDIR/usr/share/licenses/tgos/LICENSE.lucide"
+
 # light and dark are one look in two sets of colors. Plasma does not follow links that lead out of a look, so the light one gets copies
 for part in layouts plasmoidsetupscripts splash; do
   rm -rf "$LOOKS/org.tgos.light.desktop/contents/$part"

@@ -48,8 +48,8 @@ def tree(folder):
     return out
 
 
-@pytest.mark.parametrize("draw, where, only", [("colors.py", "color-schemes", None), ("icons.py", "icons", None), ("style.py", "plasma/desktoptheme/tgos", None)])
-def test_the_drawn_files_are_what_the_programs_draw(draw, where, only, tmp_path):
+@pytest.mark.parametrize("draw, where", [("colors.py", "color-schemes"), ("style.py", "plasma/desktoptheme/tgos")])
+def test_the_drawn_files_are_what_the_programs_draw(draw, where, tmp_path):
     subprocess.run([sys.executable, "-I", LOOK / "draw" / draw, tmp_path], check=True)
     drawn, kept = tree(tmp_path), tree(SHARE / where)
     by_hand = {n for n in kept if n in ("metadata.json", "plasmarc")}
@@ -94,21 +94,70 @@ def test_the_two_schemes_have_the_same_parts():
     assert light == dark
 
 
-def test_every_icon_is_a_picture_and_every_link_leads_to_one():
-    pictures = 0
-    for path in (SHARE / "icons").rglob("*"):
+@pytest.fixture(scope="module")
+def icons(tmp_path_factory):
+    out = tmp_path_factory.mktemp("icons")
+    subprocess.run([sys.executable, "-I", "-B", LOOK / "draw/icons.py", out], check=True)
+    return out
+
+
+def test_every_icon_is_a_picture_and_every_link_leads_to_one(icons):
+    seen = {}
+    for path in icons.rglob("*"):
         if path.is_symlink():
-            assert path.exists(), f"{path} leads nowhere"
-            assert SHARE / "icons" in path.resolve().parents, f"{path} leads out of the theme"
-        if path.suffix == ".svg":
+            assert path.exists() and "/" not in str(path.readlink()), f"{path} leads nowhere, or out of its folder"
+        elif path.suffix == ".svg":
             root = ET.parse(path).getroot()
             assert root.tag == ICON + "svg" and root.get("viewBox"), path
-            pictures += 1
-    assert pictures > 100
+            assert "None" not in path.read_text() and "nan" not in path.read_text(), path
+        if path.suffix == ".svg":
+            assert (at := (path.parts[len(icons.parts)], path.stem, path.parent.name == "scalable")) not in seen, f"{path} is also {seen[at]}"
+            seen[at] = path
+    assert len(seen) > 8000
     for theme in ("TGOS", "TGOS-Dark"):
         index = configparser.RawConfigParser()
-        index.read(SHARE / "icons" / theme / "index.theme")
-        assert all((SHARE / "icons" / theme / d).is_dir() for d in index["Icon Theme"]["Directories"].strip(",").split(",")), theme
+        index.read(icons / theme / "index.theme")
+        assert all((icons / theme / d).is_dir() and int(index[d]["MinSize"]) <= int(index[d]["Size"]) <= int(index[d]["MaxSize"]) for d in index["Icon Theme"]["Directories"].split(",")), theme
+
+
+def test_the_light_and_the_dark_icons_differ_only_in_the_color_of_the_lines(icons):
+    light, dark = (tree(icons / theme) for theme in ("TGOS", "TGOS-Dark"))
+    assert set(light) == set(dark)
+    bare = lambda text: re.sub(rb"\{color:#\w{6}\}", b"", text) if isinstance(text, bytes) else text    # noqa: E731
+    assert [n for n in light if n != "index.theme" and bare(light[n]) != bare(dark[n])] == []
+
+
+def test_a_line_drawing_is_filled_and_has_a_class_for_every_program(icons):
+    """GTK colors a small icon by filling its shapes, so a stroke would become a blot; KDE puts the desktop's colors in place of the classes."""
+    drawings = [p for part in ("lines/22", "types/22", "places/22") for p in (icons / "TGOS" / part).glob("*.svg") if not p.is_symlink() and p.stem != "tgos-start"]
+    assert len(drawings) > 350
+    for path in drawings:
+        text = path.read_text()
+        shapes = list(ET.fromstring(text).iter(ICON + "path"))
+        assert shapes and "stroke" not in text, path
+        for shape in shapes:
+            assert shape.get("fill") == "currentColor" and shape.get("d").startswith("M"), path
+            name = shape.get("class").split()[0]
+            assert re.search(rf"\.{name}\{{color:#\w{{6}}\}}", text), f"{path}: nothing says what {name} is where KDE does not"
+
+
+@pytest.mark.parametrize("theme, ground", [("TGOS", "247,248,250"), ("TGOS-Dark", "28,30,34")])
+def test_a_line_can_be_seen_where_a_program_does_not_color_it(theme, ground, icons):
+    colors = {c for p in (icons / theme).rglob("*.svg") if not p.is_symlink() for c in re.findall(r"ColorScheme-\w+\{color:#(\w{6})\}", p.read_text())}
+    assert colors and [c for c in colors if contrast(",".join(str(int(c[i:i + 2], 16)) for i in (0, 2, 4)), ground) < 4.5] == []
+
+
+def test_what_stands_by_the_clock_is_drawn_here(icons):
+    """The names that the applets of the status area ask for (their sources, Plasma 6.8.4). One that is missing would come from Breeze, in another hand."""
+    levels, signals = range(0, 101, 10), range(0, 101, 20)
+    names = {*(f"battery-{n:03}{c}{p}" for n in levels for c in ("", "-charging") for p in ("", "-profile-performance", "-profile-powersave")), "battery-missing", "battery-ups",
+             *(f"network-wireless-{n}{x}" for n in signals for x in ("", "-locked", "-limited")), *(f"network-mobile-{n}{x}" for n in signals for x in ("", "-lte", "-5g", "-5g-locked")),
+             *(f"network-wired-activated{x}" for x in ("", "-limited", "-locked")), "network-wired", "network-unavailable", "network-wireless-off", "network-wireless-available", "network-flightmode-on",
+             "network-wireless-hotspot", "network-vpn", "network-bluetooth", "network-bluetooth-activated", "network-bluetooth-inactive", "audio-volume-muted", "audio-volume-low", "audio-volume-medium",
+             "audio-volume-high", "audio-input-microphone", "microphone-sensitivity-muted", "brightness-high", "brightness-low", "redshift-status-on", "redshift-status-off", "notification-inactive",
+             "notification-active", "notifications-disabled", "klipper", "device-notifier", "input-keyboard", "input-caps-on", "media-playback-playing", "media-playback-paused", "printer", "update-none",
+             "update-low", "update-high", "kdeconnect-tray", "camera-on", "camera-ready", "arrow-up", "arrow-down", "configure", "window-pin"}
+    assert sorted(n for n in names for s in ("", "-symbolic") if not (icons / "TGOS/lines/22" / f"{n}{s}.svg").exists()) == []
 
 
 def ids(path):

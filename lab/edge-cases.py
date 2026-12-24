@@ -7079,11 +7079,18 @@ LOOKS = "org.tgos.dark.desktop", "org.tgos.light.desktop"
 SIZES = (1280, 720), (1920, 1080), (3440, 1440), (3840, 2160)
 
 
-@case("D-415", 25)
+THE_GAMES = """/usr/libexec/tgos/recent-games | python3 -I -c "import json, sys; print(*(e['name'] for e in json.load(sys.stdin)), sep=chr(10))\""""
+A_GAME = """'"AppState"{"appid" "%d" "name" "%s" "StateFlags" "4" "LastPlayed" "%d" "installdir" "%s"}'"""
+
+
+@case("D-415", 30)
 def the_look_on_the_desktop(v: Edge):
-    """TGOS's own look as a person meets it: the login screen, the picture while the desktop loads, the floating bar, the start menu, windows beside and over the bar, light and dark, a message, the lock screen
-    and the screen for shutting down, and the bar on four sizes of screen. The pictures are for eyes; the checks are for what a picture does not show."""
-    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf")
+    """TGOS's own look as a person meets it: the login screen, the picture while the desktop loads, the floating bar, the start menu with its games, its search and its keyboard, windows beside and over the
+    bar, light and dark, a message, the lock screen and the screen for shutting down, and the bar on four sizes of screen. The pictures are for eyes; the checks are for what a picture does not show. KWin
+    draws with the processor here (KWIN_COMPOSE=O2): by itself it leaves the glass out in a PC without a graphics card."""
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
+          "mkdir -p ~/.config/environment.d; echo KWIN_COMPOSE=O2 > ~/.config/environment.d/lab.conf; mkdir -p ~/.local/share/Steam/steamapps/common/{Portal,Hades}; "
+          + "".join(f"echo {A_GAME % (app, name, 1797000000 + app // 10, name)} > ~/.local/share/Steam/steamapps/appmanifest_{app}.acf; " for app, name in ((400, "Portal"), (1145360, "Hades"))))
     v.off()
     v.start(f"-vnc unix:{v.dir}/run/vnc.sock")
     monitor = Monitor(v.dir / "run/vnc.sock")
@@ -7097,25 +7104,41 @@ def the_look_on_the_desktop(v: Edge):
     v.r.check(len(desktops_of(v, "tgos")) == 1, "the desktop is open")
     wait(30)
     v.picture("look-03-desktop")
+    v.r.check(v.answer("qdbus-qt6 org.kde.KWin /Effects org.kde.kwin.Effects.isEffectLoaded blur") == "true", "the glass is there: KWin blurs what is behind the bar")
     bar = v.answer(THE_BAR)
     v.r.check(bar == "bottom | 52 | fill | true | kickoff pager panelspacer icontasks panelspacer systemtray digitalclock", f"one floating bar in the order of the design: {bar}")
     settings = v.answer("for x in 'General ColorScheme' 'Icons Theme' 'KDE LookAndFeelPackage' 'General font'; do set -- $x; XDG_CONFIG_DIRS=$HOME/.config/kdedefaults:/etc/xdg kreadconfig6 --file kdeglobals --group $1 --key $2; done; "
                         "XDG_CONFIG_DIRS=$HOME/.config/kdedefaults:/etc/xdg kreadconfig6 --file plasmarc --group Theme --key name")
     v.r.check(settings.splitlines()[:3] + settings.splitlines()[4:] == ["TGOSDark", "TGOS-Dark", LOOKS[0], "tgos"] and "Adwaita Sans" in settings, "the account has the look's settings: " + " | ".join(settings.splitlines()))
-    v.out(SHELL + "activateLauncherMenu")
+    v.r.check(v.answer(THE_GAMES).splitlines() == ["Hades", "Portal"], "the start menu gets the games that were played last")
+    keys(v, 0.1, "meta_l")
     wait(5)
     v.picture("look-04-start-menu")
-    keys(v, 0.1, "esc")
-    v.out("systemd-run --user -q --collect --unit=lab-files dolphin; sleep 3; systemd-run --user -q --collect --unit=lab-page tgos-dashboard")
+    keys(v, 0.1, "down")
+    wait(2)
+    v.picture("look-04-start-menu-keyboard")
+    for letter in "konsole":
+        keys(v, 0.05, letter)
+    wait(3)
+    v.picture("look-04-start-menu-search")
+    keys(v, 0.1, "ret")
+    wait(8)
+    v.r.check(v.yes("pgrep -x konsole"), "a program can be found and opened with the keyboard alone")
+    v.picture("look-04-terminal")
+    v.out("pkill -x konsole; systemd-run --user -q --collect --unit=lab-files dolphin; sleep 3; systemd-run --user -q --collect --unit=lab-page tgos-dashboard")
     wait(20)
     v.picture("look-05-windows")
-    v.out("systemctl --user stop lab-page")
+    v.out("systemctl --user stop lab-page; systemd-run --user -q --collect --unit=lab-settings systemsettings")
+    wait(15)
+    v.picture("look-05-settings")
+    v.out("systemctl --user stop lab-settings")
     wait(3)
     keys(v, 0.1, "meta_l", "pgup")
     wait(4)
     v.picture("look-06-maximized")
     keys(v, 0.1, "meta_l", "pgup")
-    v.out(f"plasma-apply-lookandfeel -a {LOOKS[1]}; notify-send -a TGOS -i org.tgos.Dashboard -t 60000 'An update is ready' 'It is used at the next restart.'")
+    choose = "systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a "                    # it needs the desktop's surroundings, which a shell over the network does not have
+    v.out(f"{choose}{LOOKS[1]}; notify-send -a TGOS -i org.tgos.Dashboard -t 60000 'An update is ready' 'It is used at the next restart.'")
     wait(8)
     v.picture("look-07-light")
     v.r.check("TGOSLight" in v.answer("kreadconfig6 --file kdeglobals --group General --key ColorScheme; cat ~/.config/kdedefaults/kdeglobals"), "light is chosen")
@@ -7124,7 +7147,7 @@ def the_look_on_the_desktop(v: Edge):
     wait(4)
     v.picture("look-08-light-menu")
     keys(v, 0.1, "esc")
-    v.out(f"plasma-apply-lookandfeel -a {LOOKS[0]}; systemctl --user stop lab-files")
+    v.out(f"{choose}{LOOKS[0]}; systemctl --user stop lab-files")
     wait(5)
     for width, height in SIZES:
         monitor.size(width, height)
@@ -7145,9 +7168,10 @@ def the_look_on_the_desktop(v: Edge):
     keys(v, 0.1, "shift")
     wait(4)
     v.picture("look-12-locked-password")
-    said = v.answer("journalctl --user -b --no-pager -o cat -t plasmashell -t ksplashqml -t kscreenlocker_greet -t kwin_wayland | grep -iE 'tgos|splash|svg|theme' | sort | uniq -c | sort -rn | head -40")
-    v.r.check(not re.search(r"(?i)tgos.*(error|fail|invalid|cannot|not found|unavailable)|(error|fail|invalid|cannot).*tgos", said), "the desktop has nothing to say against the look's files" + (f":\n{said}" if said else ""))
-    v.r.check(v.yes("test $(systemctl --user show -p NRestarts --value plasma-plasmashell.service) = 0 && ! coredumpctl -q --no-pager list 2>/dev/null | grep -q ."), "no program of the desktop has crashed")
+    said = v.answer("journalctl --user -b --no-pager -o cat -t plasmashell -t ksplashqml -t kscreenlocker_greet -t kwin_wayland | grep -iE 'tgos|kickoff|splash|svg|theme' | sort | uniq -c | sort -rn | head -40")
+    v.r.check(not re.search(r"(?i)(tgos|kickoff).*(error|fail|invalid|cannot|not found|unavailable)|(error|fail|invalid|cannot).*(tgos|kickoff)", said), "the desktop has nothing to say against the look's files" + (f":\n{said}" if said else ""))
+    fell = v.answer("systemctl --user show -p NRestarts --value plasma-plasmashell.service | grep -vx 0; coredumpctl -q --no-pager list 2>/dev/null")
+    v.r.check(not fell, "no program of the desktop has crashed" + (f":\n{fell}" if fell else ""))
 
 
 SATA = "-blockdev driver=null-co,node-name=lab-sata,size=1073741824,read-zeroes=on -device ide-hd,drive=lab-sata,bus=ide.3"
