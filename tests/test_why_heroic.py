@@ -558,6 +558,38 @@ def test_a_stop_that_did_not_end_the_game_hides_no_later_crash(heroic, after):
     assert w.cause == "crash" and w.title.endswith(" crashed after 2 hours")
 
 
+def test_the_second_press_of_stop_can_have_ended_the_game(heroic):
+    for after in ((), ("saved",)):
+        heroic.ran(prefix=False, lasted=110, after=after)
+        heroic.stop(at=T0 + 20)
+        heroic.stop(at=T0 + 100)
+        f, w, text = why(heroic.home, crash(5, 11, T0 + 101, "Game.x86_64", str(heroic.home / "Games/Heroic/Quail/Game.x86_64")))
+        assert w.cause == "stopped" and not w.notify
+
+
+@pytest.mark.parametrize("words", (["[cli] INFO: Logging in...", "[cli] ERROR: Login failed! Cannot continue."], ["Traceback (most recent call last):", "  File x", "FileNotFoundError: no such folder"]))
+def test_what_a_script_after_the_game_prints_is_no_refusal(heroic, words):
+    """legendary doesn't write that it starts a game of the EA app's, so there the game's own words end the search."""
+    for output, after in ((["[cli] INFO: Logging in...", "the game's own words"], words), (["the game's own words", *words], ["saved"])):
+        heroic.ran(title="Battlefield 6", managed=True, prepared=3, lasted=7200, output=output, after=after)
+        f, w, text = why(heroic.home)
+        assert w.cause == "normal" and not w.notify
+
+
+def test_a_helpers_crash_is_not_the_one_that_the_shell_wrote_of(heroic):
+    """The record of the game's own can come later: its memory is saved first."""
+    for after in ((), ("saved",)):
+        heroic.ran(prefix=False, lasted=7205, output=[CRASH], after=after)
+        f, w, text = why(heroic.home, crash(5, 6, T0 + 5, "Helper", str(heroic.home / "Games/Heroic/Quail/Helper")))
+        assert w.title.endswith(" crashed after 2 hours") and not w.notify
+
+
+@pytest.mark.parametrize("size", (6400, 6535, 6540, 6544, 6560, 7000))
+def test_the_shells_line_is_found_before_a_lot_of_a_scripts_words(heroic, size):
+    heroic.ran(prefix=False, lasted=90, output=["x" * 100] * 700 + [CRASH], after=["y" * size] * 10)
+    assert why(heroic.home)[1].cause == "crash"
+
+
 def test_a_script_before_a_game_that_was_added_by_hand_is_no_playing_time(heroic):
     def ran(before, **more):                                      # Heroic runs that script before it writes its own first line
         log = heroic.ran("a1b2", "sideload", start=T0 + before, before=["Running script before Game X (/x/b.sh)", "syncing"], **more)
@@ -810,6 +842,7 @@ def test_a_game_that_was_started_twice_still_runs_after_the_first_end(heroic, wa
     assert writes(9, "game 2: bye") == ([], False)
     assert writes(60, "game 1: still goes on") == ([], True)
     assert writes(64, "game 1: still goes on") == ([], True)
+    assert writes(70, *["game 1: still goes on"] * 5000) == ([], True)
     assert writes(90, CRASH, *script) == ([90] if script else [], not script) and (not script or told[0].signal == 11)
     assert writes(95, "saved", END) == ([90 if script else 95], False) and told[0].signal == 11
 

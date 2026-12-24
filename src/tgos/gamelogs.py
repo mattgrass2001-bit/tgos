@@ -93,6 +93,7 @@ class Heroic:
     perhaps: bool = False            # ... or it may have: Heroic's own log has words about that which TGOS doesn't know, or nothing of this start
     script: bool = False             # a script of the player's ran when it was over, and the log's own time is later than the end, unless that is known (`exact`)
     exact: bool = False
+    stops: list[float] = field(default_factory=list)      # ... each time that somebody pressed Stop
     busy: bool = False               # ... and it still runs
     more: bool = False               # something was written behind the end
     by_force: bool = False           # a signal ended it, by a word of the shell's that TGOS doesn't know: a crash, or somebody ended it
@@ -451,7 +452,11 @@ def both_ends(path: Path, most: int = HEROIC_HEAD) -> tuple[list[str], list[str]
     except OSError:
         return None
     script = last.rfind(b"\n" + HEROIC_AFTER.encode())
-    last = (last[max(0, script - most):last.find(b"\n", script + 1) + 1] if 0 <= script < len(last) - most else b"") + last[-most:]
+    near = len(last) - most
+    if script >= 0 and HEROIC_END.encode() not in last[script:max(script, near)]:      # behind an end of Heroic's stands another start's output, not the script's
+        last = last[max(0, script - most):last.find(b"\n", script + 1) + 1] + last[near:] if script < near else last[max(0, script - most):]
+    else:
+        last = last[-most:]
     first, last = ([line[:MAX_LINE] for line in x.decode("utf-8", "replace").split("\n")] for x in (first, last))
     return first, last[1:] if cut else last, state
 
@@ -516,8 +521,8 @@ def why_not_started(lines: list[str], runner: str, managed: bool, lasted: float)
         return "", False
     trace = False
     for line in lines:
-        if line.startswith(LEGENDARY_STARTS):
-            break
+        if line.startswith((LEGENDARY_STARTS, HEROIC_AFTER)) or managed and not (trace or line.startswith(("[", "Traceback ")) or HEROIC_AT.match(line)):
+            break                                                 # ... so there the first words of another program end the search
         if m := LEGENDARY_REFUSED.fullmatch(line):
             return quoted(m[1], 240), False
         if trace and (m := PYTHON_BROKE.fullmatch(line)):         # Heroic shows these in a window
@@ -639,13 +644,13 @@ def heroic_stopped(s: Session) -> tuple[float | None, bool]:
     """(when Heroic ended this game itself, if it did; may it have done that all the same?). Its own log has each launch, by the file that the game's output goes to, and each time that somebody pressed Stop, with the
     game's id: alone, or in the command that Heroic gave up then. The same words come when Heroic is closed. The log has no dates, and it begins anew with Heroic, so the order of the lines counts, and how long after
     the start they were written: a stop long before the end did not end the game, and one after it was about something else. The second: the log has other words about an end of this game, or nothing of its start."""
-    base, begun, stopped, perhaps = Path(s.log).parents[2], None, None, False
+    base, begun, stopped, perhaps, s.heroic.stops = Path(s.log).parents[2], None, None, False, []
     ids = {s.heroic.id, HEROIC_ALSO.get(s.heroic.id, s.heroic.id)}
     for line in (*tail(base / "heroic.log.old"), *tail(base / "heroic.log")):
         line = line[:MAX_LINE]
         if m := HEROIC_LOG_OF.fullmatch(line):
             if m[4] == s.app:
-                begun, stopped, perhaps = of_day(m), None, False
+                begun, stopped, perhaps, s.heroic.stops = of_day(m), None, False, []
         elif begun is not None and s.end is not None and (m := HEROIC_STOP.fullmatch(line) or HEROIC_ENDS.fullmatch(line)):
             known = m.re is HEROIC_STOP
             named = set(m[m.lastindex].replace('"', " ").split())
@@ -653,8 +658,9 @@ def heroic_stopped(s: Session) -> tuple[float | None, bool]:
                 continue
             early = ((s.end - s.start) - (of_day(m) - begun) + 43200) % 86400 - 43200      # seconds before the end
             if s.clock_moved or -5 <= early and (early <= STOPPING or s.heroic.script and s.signal not in SIGNALS):      # nobody knows how long the player's script ran
-                if known and stopped is None:                    # the first of them: whoever presses once more wants to get rid of what is left
-                    stopped = s.end if s.clock_moved else min(s.end, s.end - early)
+                if known:
+                    s.heroic.stops.append(s.end if s.clock_moved else min(s.end, s.end - early))
+                    stopped = s.heroic.stops[0]                  # the first of them: whoever presses once more wants to get rid of what is left
                 perhaps = perhaps or not known
     return stopped, stopped is None and (perhaps or begun is None)
 
@@ -1031,8 +1037,8 @@ def crash_of(s: Session, run=run_bounded) -> Crash:
         named = heroics_crash(s, unit, comm, exe, at / 1e6 if at is not None else None) if s.heroic else named_like(s, comm) and not unit.startswith("app-steam-app")
         if not sig or not (pid in s.pids or named or (not s.heroic and units.fullmatch(unit) and not EPIC_ITSELF.match(comm))):
             continue
-        if at is None or s.end is None or at / 1e6 >= s.end - (JOURNAL_BACK if s.heroic and s.heroic.script and s.signal in SIGNALS else min(AT_THE_END, max(30.0, s.lasted / 2))):
-            # of a short start, only its second half. If the shell wrote that the game crashed and a script of the player's ran after it, this is that crash, however long the script took
+        if at is None or s.end is None or at / 1e6 >= s.end - (JOURNAL_BACK if s.heroic and s.heroic.script and s.signal == sig else min(AT_THE_END, max(30.0, s.lasted / 2))):
+            # of a short start, only its second half. If the shell wrote that the game crashed with this signal and a script of the player's ran after it, this is that crash, however long the script took
             return Crash(sig, 0.0, at / 1e6 if at else 0.0)
         earlier = earlier or at / 1e6
     if r.returncode is None or len(lines) >= JOURNAL_RECORDS:

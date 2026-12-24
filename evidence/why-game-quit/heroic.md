@@ -38,13 +38,14 @@ The sentences themselves: [examples](examples.md), from "A game of Heroic's cras
 
 ## What the reviews found
 
-Three independent reviews tried to break it, each with its own copy and Heroic's source beside it, and the search for edge cases of the whole system went over it too.
+Four independent reviews tried to break it, each with its own copy and Heroic's source beside it, and the search for edge cases of the whole system went over it too.
 
 - **The first** reported 43 points; a second reader confirmed 42. Most came from lines that Heroic writes only sometimes: a script before the game, a Wine version that is gone, a sign-in that has expired. The worst: a start that failed because the
   player was signed out of Epic was told as "it doesn't support Linux", with a notice, if the game is on the list; and a game whose log began with a script's words was not seen at all.
 - **The edge cases** were six: a PC that is not in English, a store that Heroic adds later, other words for the Stop button, a script after the game, a copy of old logs that is put back, and one damaged log that stopped the reading of all.
 - **The second**, of the repairs, reported 14, and all held. The worst: `Launch aborted` often stands behind the last line, because Heroic writes both at the same time, and the time that Heroic needed to prepare a game counted as playing time.
 - **The third** read the last repairs only and reported 17 points, 12 different ones. The worst: with a script after the game, a helper that had crashed early was told as the game's crash, and a script that writes a lot made the ended game count as running again.
+- **The fourth** read those repairs and reported 5 points, all about rare cases with such a script. The worst: a Python error that the script itself printed was told as the reason why the game "couldn't start", after two hours of play.
 
 All are repaired, each with a test that fails on the code before, or named in [KI-445](../../docs/known-issues.md).
 

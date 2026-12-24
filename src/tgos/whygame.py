@@ -936,7 +936,7 @@ def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=game
     own_log = gamelogs.fortnite_says(home, s) if s.app == "Fortnite" else gamelogs.OwnLog()
     f.said = [x for x in (own_log.said, gamelogs.eac_said(prefix, s)) if x]
     crash = gamelogs.crash_of(s, run)
-    if s.heroic and s.heroic.stopped and crash.signal and crash.at and not -AFTER <= crash.at - s.heroic.stopped <= gamelogs.STOPPING:
+    if s.heroic and s.heroic.stopped and crash.signal and crash.at and not any(-AFTER <= crash.at - x <= gamelogs.STOPPING for x in s.heroic.stops):
         s.heroic.stopped = None                              # it had crashed before somebody pressed Stop to get rid of what was left, or long after a Stop that did not end it
     if s.heroic and s.heroic.script and crash.signal and 0 < crash.at < s.end:
         s.end, s.heroic.exact = crash.at, True               # the log's end came only when the player's own script was through
