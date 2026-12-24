@@ -2920,7 +2920,8 @@ class Machines:
         self.file = self.listed = self.member = False                               # the owner's empty file; the group in /etc/group; the owner in it
         self.rights = {"vhost-net": "660", "vhost-vsock": "660"}
         # what may be wrong
-        self.stuck = self.loopback = self.for_all = self.loads_anyway = self.early_file = self.no_drivers = self.no_loopback = self.opens_later = self.stays_open = False
+        self.stuck = self.loopback = self.for_all = self.loads_anyway = self.early_file = self.no_drivers = self.no_loopback = self.opens_later = self.stays_open = self.sctp = False
+        self.no_guard = self.start_loads_nothing = self.sctp_stays = False
         self.advice_works = True
         self.after_the_driver = "660"
         self.__dict__.update(change)
@@ -2940,8 +2941,8 @@ class Machines:
                 if not (m == "vsock" and (self.listens or self.stuck or len(self.modules & {"vsock_loopback", "vmw_vsock_virtio_transport", "vmw_vsock_virtio_transport_common"}))):
                     self.modules.discard(m)
         if "socket.socket(40" in command:
-            if self.file or self.for_all:
-                self.modules |= {"vsock"} if self.no_loopback else {"vsock", "vsock_loopback"}
+            if self.for_all or self.file and self.no_guard:
+                self.modules |= {"vsock", "vsock_loopback"}
             if self.loads_anyway:
                 self.modules |= {"vsock_loopback"}
             return 0, "a socket" if "vsock" in self.modules else "OSError: [Errno 97] Address family not supported by protocol"
@@ -2957,8 +2958,16 @@ class Machines:
             self.rights = dict.fromkeys(self.rights, "666")
         if command.startswith("stat -c"):
             return 0, "/dev/kvm 666 kvm\n" + "\n".join(f"/dev/{d} {r} kvm" for d, r in self.rights.items())
+        if "socket.socket(2, 1, 132)" in command:
+            return 0, "a socket\n1" if self.sctp else "OSError: [Errno 93] Protocol not supported\n0"
+        if command.startswith("sed '/^blacklist sctp$/d'"):                              # one of the two files
+            self.sctp = self.no_guard
+        if command == "sudo systemctl restart systemd-modules-load.service" and self.file and not self.start_loads_nothing:
+            self.modules |= {"vsock", "vsock_diag"} | (set() if self.no_loopback else {"vsock_loopback"})
         if "tgos-closed-vm-sockets.conf" in command:                                    # the case restarts the PC after each
             self.file = "touch" in command or self.stays_open
+            self.sctp = "tee /etc/modules-load.d/sctp.conf" in command and not self.start_loads_nothing or self.sctp_stays
+            assert self.file == ("vsock_loopback vsock_diag | sudo tee /etc/modules-load.d/vsock.conf" in command) or self.stays_open
             self.listed = self.listed or "grep '^kvm:' /usr/lib/group | sudo tee -a /etc/group" in command
             if "usermod -aG kvm $USER" in command:                                      # without the group's line in /etc/group usermod says nothing and does nothing
                 self.member = self.listed and self.advice_works
@@ -2973,11 +2982,12 @@ class Machines:
     ({}, None), ({"stuck": True}, "taken out, as on a PC"), ({"loopback": True}, "not even systemd loads"), ({"for_all": True}, "the image as it is: a program asks"),
     ({"loads_anyway": True}, "the image as it is: and the kernel loads nothing"), ({"rights": {"vhost-net": "666", "vhost-vsock": "660"}}, "the image as it is: a program asks"),
     ({"rights": {"vhost-net": "660", "vhost-vsock": "664"}}, "the image as it is: who may open what"), ({"early_file": True}, "after somebody ran systemd-tmpfiles once more"),
-    ({"advice_works": False}, "the owner opens both devices"), ({"no_drivers": True}, "the owner opens both devices"), ({"no_loopback": True}, "with the owner's empty file"),
-    ({"after_the_driver": "666"}, "with the drivers there the devices stay closed"), ({"opens_later": True}, "without the group and the file: who may open"),
-    ({"stays_open": True}, "without the group and the file: a program asks"),
+    ({"advice_works": False}, "the owner opens both devices"), ({"no_drivers": True}, "the owner opens both devices"), ({"no_loopback": True}, "the start loads them, and a program gets a socket"),
+    ({"no_guard": True}, "with the owner's files too a program does not make the kernel load them"), ({"start_loads_nothing": True}, "with its name in /etc/modules-load.d as well"), ({"sctp_stays": True}, "and SCTP is closed again"),
+    ({"after_the_driver": "666"}, "with the drivers there the devices stay closed"), ({"opens_later": True}, "without the group and the files: who may open"),
+    ({"stays_open": True}, "without the group and the files: not even systemd loads"),
 ], ids=["healthy", "not taken out", "loopback at the start", "sockets for all", "refused, but loaded", "vhost-net for all", "wrong rights", "the base's line of tmpfiles.d comes last", "the advice does nothing",
-        "no driver behind the devices", "a socket without loopback", "open once the driver is there", "open after a restart", "the way back is for good"])
+        "no driver behind the devices", "a socket without loopback", "a program loads them itself", "the start loads nothing", "SCTP stays open", "open once the driver is there", "open after a restart", "the way back is for good"])
 def test_the_case_of_virtual_machines_sees_what_is_wrong(change, says, tmp_path):
     v = Dry(tmp_path)
     v.disks = Machines(**change)
@@ -2993,7 +3003,11 @@ def test_the_case_of_virtual_machines_tries_what_the_help_page_says():
     rule = (REPO / "image/files/usr/lib/udev/rules.d/72-tgos-vm-devices.rules").read_text()
     for command in ec.JOIN_KVM:
         assert f"`{command}`" in page and f"#   {command}" in rule
-    assert f"`{ec.LEAVE_KVM}`" in page and "`sudo touch /etc/modprobe.d/tgos-closed-vm-sockets.conf`" in page
+    closed = [(REPO / "image/files/usr/lib/modprobe.d" / f"tgos-closed-{name}.conf").read_text() for name in ("vm-sockets", "protocols")]
+    for command in ec.VM_SOCKETS:                                                      # the first alone stopped being enough with D-341 (E-739)
+        assert f"`{command}`" in page and f"#   {command}\n" in closed[0]
+    assert "`echo sctp | sudo tee /etc/modules-load.d/sctp.conf`" in closed[1].replace("\n# ", " ")
+    assert f"`{ec.LEAVE_KVM}`" in page
     assert ec.NOT_IN_THIS_VM == {"hv_sock", "ryzen_smu", "vsock_loopback", "vmw_vsock_vmci_transport"}
 
 
