@@ -600,6 +600,83 @@ def test_a_withdrawal_in_a_verifiers_own_list_counts(tmp_path, shims):
         assert k.status == FAIL and k.evidence["cause"] == "withdrawn", k.detail
 
 
+NAMES = ["boot-files.json", "deployments.json", "kernel-modules.json", "grub-allowlist.json", "kernel-fixes.json"]
+
+
+@pytest.mark.parametrize("away", ["the list", "the folder", "the folder behind a link"])
+def test_an_own_list_that_goes_away_while_the_verifier_runs_is_missing(tmp_path, away):
+    """Copied by removing it first, or on a disk that is unmounted: the lists of the package do not take its place, and the withdrawal in it stays
+    in force. Found by a second review; it was so before D-466 too."""
+    from tgos.policy.deployment import deployments_for
+    from tgos.policy.kernelfixes import kernel_fixes_for
+    from tgos.policy.kernelmodules import kernel_modules_for
+    folder = tmp_path / "op/reference"
+    shutil.copytree(ROOT / "data/reference", tmp_path / "disk/reference" if "link" in away else folder)
+    shutil.copytree(ROOT / "data/wellknown-keys", tmp_path / "op/wellknown-keys")
+    if "link" in away:
+        folder.symlink_to(tmp_path / "disk/reference")
+    lst = json.loads(LIST.read_text())
+    for e in lst["entries"]:
+        e["withdrawn"] = "a flaw (test)"
+    (folder / "boot-files.json").write_text(json.dumps(lst))
+    wk = WellKnownKeys.load(tmp_path / "op/wellknown-keys")
+    assert k10(raw(), wk=wk).evidence["cause"] == "withdrawn", "control"
+    whole = WellKnownKeys.load(tmp_path / "op/wellknown-keys")
+    if away == "the list":
+        for name in NAMES:
+            (folder / name).rename(folder / f"{name}.old")
+    else:
+        (tmp_path / "disk" if "link" in away else folder).rename(tmp_path / "away")
+    for keys in (wk, whole):                    # one that has judged before, and one that has not
+        for mode in ("remote", "local"):
+            c, v = local(raw(), wk=keys, mode=mode)
+            assert c["K-10"].status == c["K-1"].status == FAIL and v["state"] == "not_met" and c["K-10"].evidence["cause"] == "list unreadable", c["K-10"].detail
+            assert c["K-12"].status != PASS and kernel_fixes_for(keys).problem == "it is missing" and not (deployments_for(keys).entries or kernel_modules_for(keys).kernels)
+    if away == "the list":                      # and back again
+        for name in NAMES:
+            (folder / f"{name}.old").rename(folder / name)
+        assert k10(raw(), wk=wk).evidence["cause"] == "withdrawn"
+
+
+def test_a_folder_of_lists_that_is_a_link_to_nothing_has_no_whole_list(tmp_path):
+    """The disk is not mounted when the verifier starts: the operator's lists are missing, and nobody else's are used."""
+    from tgos.policy.bootfiles import boot_files_for
+    shutil.copytree(ROOT / "data/wellknown-keys", tmp_path / "wellknown-keys")
+    wk = WellKnownKeys.load(tmp_path / "wellknown-keys")
+    assert wk.shims.builds and boot_files_for(wk).entries, "control: no such folder"
+    (tmp_path / "reference").symlink_to(tmp_path / "disk/reference")
+    wk = WellKnownKeys.load(tmp_path / "wellknown-keys")
+    assert not wk.shims.builds and set(wk.own_lists) == set(NAMES) and k10(raw(), wk=wk).evidence["cause"] == "list unreadable"
+
+
+@pytest.mark.parametrize("named", [".", "keys", "op/../op/wellknown-keys", "op/wellknown-keys/"])
+def test_the_lists_are_found_however_the_folder_of_keys_is_named(tmp_path, monkeypatch, named):
+    from tgos.policy.bootfiles import boot_files_for
+    for name in ("reference", "wellknown-keys"):
+        shutil.copytree(ROOT / "data" / name, tmp_path / "op" / name)
+    (tmp_path / "keys").symlink_to("op/wellknown-keys")
+    monkeypatch.chdir(tmp_path / "op/wellknown-keys" if named == "." else tmp_path)
+    wk = WellKnownKeys.load(Path(named))
+    monkeypatch.chdir(tmp_path)
+    assert Path(boot_files_for(wk).source).samefile(tmp_path / "op/reference/boot-files.json") and Path(wk.shims.source).samefile(tmp_path / "op/reference/shim-allowlist.json")
+    assert set(wk.own_lists) == set(NAMES)
+
+
+def test_the_earliest_day_of_any_installed_list_counts_for_an_initrd_too(tmp_path):
+    """D-331's day, as the one of a GRUB build (D-332): the running version's own list, first in the union, had the last word."""
+    from tgos.policy.bootfiles import BootFilesList
+
+    def dated(day: str) -> BootFilesList:
+        (tmp_path / day).mkdir(exist_ok=True)
+        return list_with(tmp_path / day, lambda e: [x.update(report_refusal={**x["report_refusal"], "from": day}) for x in e if x.get("report_refusal")])
+    early, late = dated("2027-02-01"), dated("2027-03-01")
+    for lists, day in (([late], "2027-03-01"), ([early], "2027-02-01"), ([late, early], "2027-02-01"), ([early, late], "2027-02-01")):
+        wk = WellKnownKeys.load()
+        wk.bootfiles = BootFilesList.union(lists)
+        k = k10(raw(), wk=wk)
+        assert k.status == PASS and k.evidence["matched"]["report_refusal"]["from"] == day
+
+
 def test_keys_without_a_folder_of_lists_use_the_shim_allowlists(tmp_path):
     """A caller that puts `wk` together itself: the lists beside its shim allowlist count, as they always did."""
     from tgos.policy.bootfiles import boot_files_for
@@ -703,6 +780,13 @@ def test_the_verifier_says_at_its_start_what_it_cannot_read(tmp_path, monkeypatc
     (copy / "shim-allowlist.json").unlink()
     (copy / "shim-allowlist.json").symlink_to("nothing.json")
     assert f"list of first boot loaders (shim): 0, read from {copy}/shim-allowlist.json (missing), so NO PC passes" in start()
+    note = f"[verifier] not in {copy}, so this installed version's own count: "
+    assert note not in whole
+    (copy / "deployments.json").unlink()
+    assert note + "deployments.json\n" in start()
+    copy.rename(tmp_path / "put aside")
+    out = start()
+    assert note + "shim-allowlist.json, " + ", ".join(NAMES[:1] + NAMES[3:4] + NAMES[1:3] + NAMES[4:]) in out and f"read from {ROOT}/data/reference/boot-files.json" in out
 
 
 # --- what K-10 says when the list does not name the start files, or withdraws them (D-467, E-912) ----------------------

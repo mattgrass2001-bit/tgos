@@ -275,7 +275,7 @@ def _answer_limit(text: str) -> int:
 
 
 def cmd_verifier(args) -> int:
-    from .policy.bootfiles import boot_files_for
+    from .policy.bootfiles import LISTS, boot_files_for, own_list
     from .policy.measured import grub_allowlist_for
     from .policy.wellknown import WellKnownKeys
     from .tpm.ekcert import TrustStore
@@ -311,8 +311,14 @@ def cmd_verifier(args) -> int:
         for item in store.dropped_anchors:
             print(f"[verifier]   trust anchor NOT used: {item[:300]}", flush=True)
     wk = WellKnownKeys.load(Path(args.wellknown)) if args.wellknown else WellKnownKeys.load()
-    for what, lst in (("first boot loaders (shim)", wk.shims), ("GRUB builds", grub_allowlist_for(wk))):          # one that cannot be read ends the start here
+    absent = [name for name in ("shim-allowlist.json", *LISTS) if own_list(wk.reference, name) is None] if args.wellknown and wk.reference is not None else []
+    if absent:                                   # D-466: the package's lists stand in for the operator's, but never without a word
+        print(f"[verifier] not in {wk.reference}, so this installed version's own count: {', '.join(absent)}", flush=True)
+    grubs = grub_allowlist_for(wk)
+    for what, lst in (("first boot loaders (shim)", wk.shims), ("GRUB builds", grubs)):          # one that cannot be read ends the start here
         print(f"[verifier] list of {what}: {len(lst)}, read from {lst.source}" + ("" if len(lst) else ", so NO PC passes"), flush=True)
+    for item in grubs.skipped:
+        print(f"[verifier]   cannot be read: {item[:300]}", flush=True)
     files = boot_files_for(wk)
     print(f"[verifier] list of published start files {files.label}, newest release {files.newest_release or 'unknown'}, read from {files.source}", flush=True)
     for item in files.skipped:                   # D-466: never dropped without a word

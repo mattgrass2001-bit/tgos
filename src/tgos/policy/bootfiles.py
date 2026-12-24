@@ -52,7 +52,7 @@ import threading
 import zlib
 from collections import Counter
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from tgos.evidence import strict_json_loads
@@ -329,12 +329,29 @@ def _first(parts: list[str]) -> str:
     return "; ".join(parts[:2]) + ("; ..." if len(parts) > 2 else "")
 
 
+# The lists that pinned_or() finds, besides the shim allowlist
+LISTS = ("boot-files.json", "grub-allowlist.json", "deployments.json", "kernel-modules.json", "kernel-fixes.json")
+
+
+def own_list(folder: Path, name: str) -> Path | None:
+    """`name` in a folder of lists, whatever state it is in, or None where the folder does not have it. A folder that is there and cannot be looked into,
+    such as a link to a disk that is not mounted, has every list: each of them is missing then."""
+    return folder / name if is_there(folder / name) or (is_there(folder) and not os.path.isdir(folder)) else None
+
+
 def pinned_or(wk, name: str, default: Path) -> Path:
     """The list `name` in the folder of lists that belongs to `wk`'s keys, or beside its shim allowlist, whatever state any of them is in, else the
-    default copy: a verifier's own copy is never replaced without a word (D-466)."""
+    default copy: a verifier's own copy is never replaced without a word (D-466). Once seen, it stays the one that counts: a file that goes away while
+    the verifier runs is a missing list, and a missing list lets nothing pass."""
     shims = str(getattr(getattr(wk, "shims", None), "source", "") or "")          # " (missing)" may stand behind its name, not behind its folder's
     folders = [getattr(wk, "reference", None), Path(shims).parent if shims else None]
-    return next((f / name for f in folders if f is not None and f / name != default and is_there(f / name)), default)
+    own = next((p for f in folders if f is not None and f / name != default and (p := own_list(f, name))), None)
+    seen = getattr(wk, "own_lists", None)
+    if seen is None:
+        return own or default
+    if own is not None:
+        seen[name] = own
+    return seen.get(name, default)
 
 
 def boot_files_for(wk) -> BootFilesList:
@@ -597,7 +614,10 @@ def boot_files_finding(pcr9: list[tuple[int, str]], kernel_authenticode: str | N
     after = [d for _, d in pcr9[pos + 1:]]
     f.pcr9_initrd = after
     kernel_digest = pcr9[pos][1]
-    match = next((e for e in accepted if e.vmlinuz_sha256 == kernel_digest and list(e.initrd_sha256) == after), None)
+    same = [e for e in accepted if e.vmlinuz_sha256 == kernel_digest and list(e.initrd_sha256) == after]
+    match = same[0] if same else None
+    if match is not None and match.report_refusal:          # the earliest day of any installed version's list counts, as for a GRUB build (D-332)
+        match = replace(match, report_refusal=min((e.report_refusal for e in same if e.report_refusal), key=lambda r: r.first_day))
     if match is None:
         wanted = sorted({e.initrd_sha256 for e in accepted if e.vmlinuz_sha256 == kernel_digest})
         if not after:

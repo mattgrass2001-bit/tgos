@@ -989,6 +989,7 @@ To refuse a released kernel (a vulnerable one, threat-model R10), set `withdrawn
 run `tools/bootfiles.py verify`, and publish a version and a verifier with the changed list. One entry with a reason refuses the kernel in every release
 that has it. Since version 0.9 a withdrawal that cannot be read refuses too ([D-466](decisions.md#d-466)): the kernel that the entry names, or every kernel when no name can be told.
 An older version reads this file too, when a PC goes back to it. So **never change the format's name in it, and never add a key with `withdr` or `refus` in its name**: the older version would refuse its own start. Another format needs another file name.
+In `grub-allowlist.json` only `refusal` may have `refus` in its name: a verifier does not start with a list that has another such key.
 `verify` and the image build stop on such a list.
 
 ### A version that only brings a newer kernel

@@ -250,8 +250,8 @@ system (`/run/ostree-booted` exists), `measured.grub_allowlist_for()` adds the b
 Every entry of these extra files must pass the structural checks of `refvalues.py verify-grub`: a 64-hex digest,
 `signed_under` a non-empty subset of the shim vendor CAs of `data/wellknown-keys`, `package`, `version`, `package_url`,
 `package_sha256`, `package_verified`, `files` and `sbat` present, a `grub,` SBAT component, and core-image objects without
-`disable_shim_lock`/`disable_tpm_string_pcr`. A file with any failing entry is skipped as a whole and named in the problem
-text. Builds listed this way are labelled with where they were listed. Limits: a deployment whose tgos code predates
+`disable_shim_lock`/`disable_tpm_string_pcr`. A file with any failing entry lists no build and is named in SB-5 and in the problem
+text; what it says against a build that another list names (missing fixes, a day of refusal) still counts. Builds listed this way are labelled with where they were listed. Limits: a deployment whose tgos code predates
 0.1.2 does not read other deployments; a remote verifier (no `/run/ostree-booted`, or an explicit `--wellknown` data
 directory) uses its own file only; `/etc` is per deployment in ostree (it merges `/etc` changes into a NEW deployment only
 when that is created: ostree v2026.4 `ostree-sysroot-deploy.c merge_configuration_from`), so a drop-in written while a

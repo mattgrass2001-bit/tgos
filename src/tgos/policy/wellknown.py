@@ -43,6 +43,8 @@ from pathlib import Path
 from cryptography import x509
 from cryptography.hazmat.primitives import serialization
 
+from .bootfiles import LISTS, is_there, own_list, pinned_or
+
 DEFAULT_DIR = Path(__file__).resolve().parents[3] / "data" / "wellknown-keys"
 DEFAULT_SHIM_ALLOWLIST = Path(__file__).resolve().parents[3] / "data" / "reference" / "shim-allowlist.json"
 SHIM_ALLOWLIST_FORMAT = "tgos-shim-allowlist/1"
@@ -222,6 +224,7 @@ class WellKnownKeys:
     def __init__(self, keys: list[WellKnownKey], shims: ShimAllowlist | None = None, reference: Path | None = None):
         self.keys = keys
         self.reference = reference          # the folder of other lists that belongs to these keys (bootfiles.pinned_or); None: the package's own
+        self.own_lists: dict[str, Path] = {}         # which of those lists were seen there: they are never replaced by the package's (bootfiles.pinned_or)
         self._by_spki = {k.spki_sha256: k for k in keys}
         # First-stage reference values travel with the key list so every evaluate() caller gets them (K-1, policy-5).
         self.shims = shims if shims is not None else ShimAllowlist.load()
@@ -230,10 +233,12 @@ class WellKnownKeys:
     def load(cls, directory: Path = DEFAULT_DIR, shim_allowlist: Path | None = None) -> "WellKnownKeys":
         """`shim_allowlist` defaults to <directory>/../reference/shim-allowlist.json, else the repository copy."""
         directory = Path(directory)
-        reference = directory.parent / "reference" if shim_allowlist is None else Path(shim_allowlist).parent
         if shim_allowlist is None:
-            sibling = reference / "shim-allowlist.json"
-            shim_allowlist = sibling if os.path.lexists(sibling) else DEFAULT_SHIM_ALLOWLIST          # a link to nothing lists nothing
+            beside = [Path(os.path.abspath(directory)).parent / "reference", directory.resolve().parent / "reference"]         # "." and a link to the folder too
+            reference = next((f for f in beside if is_there(f)), beside[0])
+            shim_allowlist = own_list(reference, "shim-allowlist.json") or DEFAULT_SHIM_ALLOWLIST          # a link to nothing lists nothing
+        else:
+            reference = Path(shim_allowlist).parent
         index = json.loads((directory / "index.json").read_text())
         keys = []
         for entry in index["keys"]:
@@ -247,7 +252,10 @@ class WellKnownKeys:
                 epic_list_entry=entry.get("epic_list_entry", ""), spki_sha256=fp,
                 cert_sha256=hashlib.sha256(cert.public_bytes(serialization.Encoding.DER)).hexdigest(),
                 subject=cert.subject.rfc4514_string(), source=entry.get("source", ""), roles=entry.get("roles", [])))
-        return cls(keys, ShimAllowlist.load(shim_allowlist), reference if reference != DEFAULT_SHIM_ALLOWLIST.parent else None)
+        wk = cls(keys, ShimAllowlist.load(shim_allowlist), reference if reference != DEFAULT_SHIM_ALLOWLIST.parent else None)
+        for name in LISTS if wk.reference is not None else ():
+            pinned_or(wk, name, DEFAULT_SHIM_ALLOWLIST.parent / name)           # look now: what is there when the keys are read stays the list that counts
+        return wk
 
     def match(self, spki_fp: str) -> WellKnownKey | None:
         return self._by_spki.get(spki_fp)

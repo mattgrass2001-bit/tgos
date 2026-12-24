@@ -2297,7 +2297,7 @@ SB5_NO_UEFI_CA_2023 = (
 def grub_update_remedy(grub, mb) -> str:
     """What brings a GRUB with the fixes that this listed build lacks to the EFI partition (SB-5, and K-1 since D-332)."""
     fixed_names = ", ".join(sorted({f.fixed_in for f in grub.lacks_fixes})[:3])
-    return (f"Once an update of this system carries a GRUB with these fixes (the list names {fixed_names}), install it. "
+    return (f"Once an update of this system carries a GRUB with these fixes{f' (the list names {fixed_names})' if fixed_names else ''}, install it. "
             + REMEDIATION["old_grub"] + (SB5_NO_UEFI_CA_2023 if mb.secure_boot and mb.db_uefi_ca_2023 is False else ""))
 
 
@@ -2329,8 +2329,8 @@ def grub_fixes_check(mb, boot_path, day: _dt.date) -> Check:
             evidence["db_not_read"] = mb.db_unread
     if unread:
         evidence["lacks_fixes_unread_in"] = [measured.cut(u) for u in unread[:SB5_FLAWS_LISTED]]
-    unread_note = (f" A further GRUB list ({measured.cut(unread[0])}{' and others' if len(unread) > 1 else ''}) names "
-                   "fixes for this build in a form this version cannot read." if unread else "")
+    unread_note = (f" A further GRUB list ({measured.cut(unread[0])}{' and others' if len(unread) > 1 else ''}) has a "
+                   "part that this version cannot read, and it may be about this build." if unread else "")
     if not flaws:
         if unread:
             return Check("SB-5", title, UNKNOWN, "measured", f"The boot path's GRUB, {grub.label}, lacks none of the "

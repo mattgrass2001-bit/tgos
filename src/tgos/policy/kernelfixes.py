@@ -17,11 +17,11 @@ from __future__ import annotations
 
 import datetime
 import hashlib
-import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from ..evidence import strict_json_loads
 from .bootfiles import DEFAULT_BOOT_FILES, boot_files_for, local_boot_files_sources, pinned_or
 
 FORMAT = "tgos-kernel-fixes-1"
@@ -74,7 +74,7 @@ class KernelFixes:
         path = Path(path)
         try:
             blob = path.read_bytes()
-            data = json.loads(blob.decode("utf-8"))
+            data = strict_json_loads(blob.decode("utf-8"))           # of two 'lacks_fixes' one would be lost (D-466)
             if not isinstance(data, dict) or data.get("format") != FORMAT or not isinstance(data.get("kernels"), list):
                 raise ValueError(f"not a {FORMAT} file")
             kernels: dict[str, tuple[Fixes, ...]] = {}

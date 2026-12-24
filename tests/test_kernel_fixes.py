@@ -101,6 +101,14 @@ def test_a_file_that_is_no_list_is_not_trusted(tmp_path, text):
     assert loaded(tmp_path, text).problem and kf.KernelFixes.load(tmp_path / "none").problem == "it is missing"
 
 
+def test_a_key_that_stands_twice_makes_no_kernel_whole(tmp_path):
+    """D-466: of two values the last one counted, and here it says that nothing is missing."""
+    text = json.dumps(GOOD)
+    assert not loaded(tmp_path, text).problem and appraise(fixes=loaded(tmp_path, text))["K-15"].status == WARN, "control"
+    listed = loaded(tmp_path, text.replace('"lacks_fixes": ', '"lacks_fixes": [], "lacks_fixes": ', 1).replace("]}]}", '], "lacks_fixes": []}]}'))
+    assert "duplicate JSON key" in listed.problem and appraise(fixes=listed)["K-15"].status == UNKNOWN
+
+
 # === 2. K-15 ==================================================================================================================================================
 def test_an_outdated_kernel_is_named_with_the_day_since_when(tmp_path):
     c = appraise(fixes=loaded(tmp_path, listing(fix("7.3.8", "2026-12-06", 367), fix())))["K-15"]

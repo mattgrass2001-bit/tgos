@@ -51,7 +51,7 @@ Round 4 (false-fail review FF3-1/3/4/6/8). Every rule still fails closed; only h
     booted ostree/bootc system (/run/ostree-booted), grub_allowlist_for() adds the builds of every deployment's
     /ostree/deploy/*/deploy/*/usr/lib/tgos/data/reference/grub-allowlist.json (each shipped by a TGOS release) and of
     /etc/tgos/grub-allowlist.d/*.json. Every extra entry passes the structural checks of refvalues.py verify-grub; a
-    file that does not is skipped and named (GrubAllowlist.skipped). A verifier on a non-ostree host keeps its own file.
+    file with one that does not lists no build and is named (GrubAllowlist.skipped). A verifier on a non-ostree host keeps its own file.
   * FF3-4, MokManager: shim 16.1 starts MokManager after measuring its MOK state and before GRUB when a MOK request is
     pending, and measures it into PCR 4. It is accepted between shim and GRUB only when its Authenticode digest is listed
     with the allowlisted shim build that ran (data/reference/shim-allowlist.json "mokmanager"); MokManager resets the
@@ -113,7 +113,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path, PureWindowsPath
 
 from ..eventlog import tcg, uefi
-from ..evidence import strict_json_loads
+from ..evidence import refuse_unpaired_surrogates, strict_json_loads
 from ..status import dbxlist, sbcerts
 from ..tpm.ekcert import load_certificate
 from . import cmdline as kcmd
@@ -1118,13 +1118,69 @@ class GrubBuild:
     signed_under: tuple[str, ...]
     source: str = ""        # "" = the appraiser's own allowlist; else the extra local allowlist that listed it (FF3-1)
     lacks_fixes: tuple[GrubFlaw, ...] = ()      # E-381 (D-183): published fixes this build lacks; SB-5 shows them
-    fixes_unread: tuple[str, ...] = ()           # extra lists whose `lacks_fixes` or `refusal` for this build could not be read
+    fixes_unread: tuple[str, ...] = ()           # extra lists with a part that could not be read and may be about this build's fixes or refusal
     refusal: Refusal | None = None              # D-332: K-1 refuses the build from this day on
+    listed: bool = True     # False: from an extra list that fails its checks. It accepts no build, but what it says against one counts (D-466)
 
     @property
     def label(self) -> str:
         base = f"{self.distro} {self.release} {self.package} {self.version}".strip()
         return f"{base} (listed by {self.source})" if self.source else base
+
+
+_HEX64 = re.compile("[0-9a-f]{64}")
+
+
+class _AllValues(dict):
+    """A JSON object that remembers each value of a key that stands more than once in it (as a dict it has the last one)."""
+
+    def __init__(self, pairs):
+        super().__init__(pairs)
+        self.pairs = pairs
+
+    def all(self, key: str) -> list:
+        return [v for k, v in self.pairs if k == key]
+
+    @property
+    def twice(self) -> bool:
+        return len(self.pairs) != len(self)
+
+
+def _twice_anywhere(raw: object) -> bool:
+    todo = [raw]
+    while todo:
+        x = todo.pop()
+        if isinstance(x, _AllValues):
+            if x.twice:
+                return True
+            todo += x.values()
+        elif isinstance(x, list):
+            todo += x
+    return False
+
+
+def _readable_facts(e: _AllValues) -> tuple[tuple[GrubFlaw, ...], Refusal | None, bool]:
+    """Of an entry of an EXTRA list: the missing fixes and the earliest day of refusal that can be read, and whether that is all that
+    it says. A mistake beside a refusal must not undo the refusal (D-466)."""
+    flaws, days, whole = (), [], not _twice_anywhere(e)
+    for listed in e.all("lacks_fixes"):
+        for item in listed[:GRUB_FLAW_MAX] if isinstance(listed, list) else [listed]:
+            try:
+                flaws = _join_flaws(flaws, grub_flaws({"lacks_fixes": [item]}))
+            except ValueError:
+                whole = False
+    try:
+        grub_flaws(e)               # what each item for itself does not show: too many, or one advisory twice
+    except ValueError:
+        whole = False
+    for raw in e.all("refusal"):
+        try:
+            days += [r] if (r := parse_refusal(raw)) else []
+        except ValueError:
+            whole = False
+    if refusal_keys({k: v for k, v in e.items() if k != "refusal"}) or (days and not flaws):
+        whole = False
+    return flaws, min(days, key=lambda r: r.first_day, default=None), whole
 
 
 def _extra_entry_problem(e: dict, vendor_cas: frozenset[str]) -> str | None:
@@ -1148,91 +1204,122 @@ def _extra_entry_problem(e: dict, vendor_cas: frozenset[str]) -> str | None:
 class GrubAllowlist:
     """data/reference/grub-allowlist.json (built and proven by tools/refvalues.py add-grub). A missing file allowlists
     nothing, so no boot is on the TGOS path (K-1 fails closed); a malformed file raises. `skipped` names the extra local
-    allowlists (union()) that failed their checks and contributed nothing."""
+    allowlists (union()) that failed their checks and list no build."""
 
     def __init__(self, builds: list[GrubBuild], source: str = "", skipped: list[str] | None = None):
         self.builds = builds
         self.source = source
         self.skipped = list(skipped or [])
         self._by_digest: dict[str, GrubBuild] = {}
-        for b in builds:
-            first = self._by_digest.setdefault(b.authenticode_sha256, b)
-            if first is not b:
+        for b in sorted(builds, key=lambda b: not b.listed):
+            first = self._by_digest.setdefault(b.authenticode_sha256, b) if b.listed else self._by_digest.get(b.authenticode_sha256)
+            if first is not None and first is not b:
                 # E-381: the first listing names the build, but the fixes it lacks are those of EVERY list that names it,
                 # so an older deployment's list (written before a fix was published, or before its advisory was revised
                 # to name more CVEs, review RG81-3) cannot hide what a newer one records.
                 # The same for a refusal: the earliest day of any list counts (D-332).
                 joined = _join_flaws(first.lacks_fixes, b.lacks_fixes)
+                unread = tuple(dict.fromkeys((*first.fixes_unread, *b.fixes_unread)))
                 refused = min((r for r in (first.refusal, b.refusal) if r), key=lambda r: r.first_day, default=None)
-                if joined != first.lacks_fixes or b.fixes_unread or refused != first.refusal:
-                    self._by_digest[b.authenticode_sha256] = replace(
-                        first, lacks_fixes=joined, fixes_unread=first.fixes_unread + b.fixes_unread, refusal=refused)
+                self._by_digest[b.authenticode_sha256] = replace(first, lacks_fixes=joined, fixes_unread=unread, refusal=refused)
 
     @classmethod
     def load(cls, path: Path = DEFAULT_GRUB_ALLOWLIST, vendor_cas: frozenset[str] | None = None,
              source_label: str = "") -> "GrubAllowlist":
         """`vendor_cas`/`source_label` are for EXTRA local allowlists only: every entry must then also pass
-        _extra_entry_problem(), and its builds are labelled with where they were listed."""
+        _extra_entry_problem(), and its builds are labelled with where they were listed. A mistake in the judge's own list raises. In an
+        extra one (another deployment's, perhaps written by a newer TGOS with other bounds, or a drop-in) what can be read counts: with an
+        entry that fails the checks the file lists no build, but the missing fixes and the refusals that it names stay (D-466)."""
         path = Path(path)
+        extra = vendor_cas is not None
         if not path.exists():
             return cls([], source=f"{path} (missing)")
-        doc = strict_json_loads(path.read_text(encoding="utf-8"))           # of a key that stands twice, one value would be lost (D-466)
+        text = path.read_text(encoding="utf-8")
+        if extra:
+            try:
+                doc = json.loads(text, object_pairs_hook=_AllValues)
+            except RecursionError:
+                raise ValueError(f"{path}: nested too deeply") from None
+            refuse_unpaired_surrogates(doc)
+        else:
+            doc = strict_json_loads(text)           # of a key that stands twice, one value would be lost (D-466)
         if not isinstance(doc, dict) or doc.get("format") != GRUB_ALLOWLIST_FORMAT:
             raise ValueError(f"{path}: format {doc.get('format') if isinstance(doc, dict) else None!r} is not "
                              f"{GRUB_ALLOWLIST_FORMAT}")
-        entries = doc.get("entries", [])
-        if not isinstance(entries, list):
+        parts = doc.all("entries") if extra else [doc.get("entries", [])]
+        if not all(isinstance(part, list) for part in parts):
             raise ValueError(f"{path}: 'entries' is not a list")
-        if refusal_keys({k: v for k, v in doc.items() if k != "entries"}):
+        about = {k: v for k, v in doc.items() if k != "entries"}
+        odd = bool(refusal_keys(about)) or extra and (doc.twice or _twice_anywhere(list(about.values())))
+        if odd and not extra:
             raise ValueError(f"{path}: a refusal outside the entries")
+        problems: list[str] = []
+
+        def wrong(what: str) -> None:
+            if not extra:
+                raise ValueError(f"{path}: {what}")
+            problems.append(what)
         builds = []
-        for e in entries:
+        for e in (e for part in parts for e in part):
             if not isinstance(e, dict):
-                raise ValueError(f"{path}: an entry is not an object")
+                wrong("an entry is not an object")
+                continue
             d = str(e.get("authenticode_sha256", "")).lower()
-            if len(d) != 64 or any(c not in "0123456789abcdef" for c in d):
-                raise ValueError(f"{path}: bad authenticode_sha256 {d!r}")
-            if not e.get("signed_under"):
-                raise ValueError(f"{path}: {d} has no verified signature recorded")
-            if vendor_cas is not None:
-                problem = _extra_entry_problem(e, vendor_cas)
-                if problem:
-                    raise ValueError(f"{path}: {d}: {problem}")
+            if not _HEX64.fullmatch(d):
+                wrong(f"bad authenticode_sha256 {d!r:.80}")
+                continue
+            signed = e.get("signed_under")
+            if not signed:
+                wrong(f"{d} has no verified signature recorded")
+            elif extra and (problem := _extra_entry_problem(e, vendor_cas)):
+                wrong(f"{d}: {problem}")
             unread: tuple[str, ...] = ()
-            refused = None
-            try:
-                if misplaced := refusal_keys({k: v for k, v in e.items() if k != "refusal"}):       # nobody would read it there (D-466)
-                    raise ValueError(f"the key {misplaced[0]!r:.60} is not 'refusal' of the entry")
-                flaws = grub_flaws(e)
-                refused = parse_refusal(e.get("refusal"))
-                if refused is not None and not flaws:
-                    raise ValueError("a refusal needs the lacks_fixes that it is for")
-            except ValueError as exc:
-                if vendor_cas is None:
+            if extra:
+                flaws, refused, whole = _readable_facts(e)
+                unread = () if whole and not odd else (source_label or str(path),)
+            else:
+                try:
+                    if misplaced := refusal_keys({k: v for k, v in e.items() if k != "refusal"}):       # nobody would read it there (D-466)
+                        raise ValueError(f"the key {misplaced[0]!r:.60} is not 'refusal' of the entry")
+                    flaws = grub_flaws(e)
+                    refused = parse_refusal(e.get("refusal"))
+                    if refused is not None and not flaws:
+                        raise ValueError("a refusal needs the lacks_fixes that it is for")
+                except ValueError as exc:
                     raise ValueError(f"{path}: {d}: {exc}") from None
-                # Review RG81-1: in an EXTRA list (another deployment's, perhaps written by a newer TGOS with other
-                # bounds, or a drop-in) the field is information only: the build stays listed for K-1, and SB-5 says
-                # that a list names fixes for it that this code cannot read.
-                flaws, refused, unread = (), None, (source_label or str(path),)
             builds.append(GrubBuild(d, str(e.get("distro", "")), str(e.get("release", "")), str(e.get("package", "")),
-                                    str(e.get("version", "")), tuple(map(str, e["signed_under"])), source_label, flaws,
-                                    unread, refused))
-        return cls(builds, source=str(path))
+                                    str(e.get("version", "")), tuple(map(str, signed)) if isinstance(signed, list) else (), source_label,
+                                    flaws, unread, refused))
+            if extra:           # a digest that stands beside another one lists no build either
+                others = {str(v).lower() for v in e.all("authenticode_sha256")} - {d}
+                builds += [replace(builds[-1], authenticode_sha256=o, listed=False) for o in sorted(others) if _HEX64.fullmatch(o)]
+        if problems:
+            builds = [replace(b, listed=False) for b in builds]
+        return cls(builds, source=str(path), skipped=[f"{path}: {what}" for what in problems])
 
     @classmethod
     def union(cls, primary: "GrubAllowlist", extras: list[Path], vendor_cas: frozenset[str]) -> "GrubAllowlist":
         """`primary` plus the builds of every extra local allowlist that passes the checks (FF3-1). The primary's entry
-        wins for a digest listed twice, except that the fixes the build lacks are joined from every list (E-381); a
-        malformed or failing extra file is skipped as a whole and named in `skipped`."""
-        builds, skipped, used = list(primary.builds), [], [primary.source]
+        wins for a digest listed twice, except that the fixes the build lacks are joined from every list (E-381). An extra file with an
+        entry that fails them lists no build, and one that cannot be read at all says nothing: both are named in `skipped`, and for every
+        build it is noted that such a list may say something about it (D-466)."""
+        builds, skipped, used, unread = list(primary.builds), [], [primary.source], []
         for p in extras:
+            label = _local_source_label(p)
             try:
-                extra = cls.load(p, vendor_cas=vendor_cas, source_label=_local_source_label(p))
-            except (OSError, ValueError, UnicodeDecodeError) as exc:
+                extra = cls.load(p, vendor_cas=vendor_cas, source_label=label)
+            except (OSError, ValueError) as exc:
                 skipped.append(f"{p}: {exc}")
+                unread.append(label)
                 continue
             builds += extra.builds
-            used.append(str(p))
+            if extra.skipped:
+                skipped.append("; ".join(extra.skipped[:2]))
+                unread.append(label)
+            else:
+                used.append(str(p))
+        if unread:
+            builds = [replace(b, fixes_unread=tuple(dict.fromkeys((*b.fixes_unread, *unread)))) for b in builds]
         return cls(builds, source=" + ".join(used), skipped=skipped)
 
     def match(self, authenticode_hex: str) -> GrubBuild | None:

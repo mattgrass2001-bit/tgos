@@ -17,7 +17,7 @@ from test_grub_fixes import CAS, GRUB_81, GRUB_83, GRUB_84, LIST, STOCK_RUNTIME,
 
 from tgos.eventlog import tcg
 from tgos.policy import measured, refusal
-from tgos.policy.checks import FAIL, PASS, WARN, EvalContext, eac_v2_verdict, evaluate
+from tgos.policy.checks import FAIL, PASS, UNKNOWN, WARN, EvalContext, eac_v2_verdict, evaluate
 from tgos.policy.wellknown import WellKnownKeys
 
 DAY = datetime.date.fromisoformat
@@ -195,12 +195,90 @@ def test_a_refusal_that_nobody_would_read_costs_the_judges_own_list(tmp_path, ch
 
 @pytest.mark.parametrize("change", LOST)
 def test_a_refusal_that_nobody_would_read_is_named_in_an_extra_list(tmp_path, change):
-    """The list of another installed version costs the PC nothing: its builds stay, without a day, and the mistake is named."""
+    """The list of another installed version costs the PC nothing: its builds stay, and the mistake is named. A day that can be read counts."""
     x, plain = tmp_path / "x.json", write_list(tmp_path / "plain.json", doc())
     x.write_text(text_with(change))
     u = measured.GrubAllowlist.union(measured.GrubAllowlist.load(plain), [x], CAS)
-    assert u.match(GRUB_81) is not None and u.match(GRUB_81).refusal is None
-    assert str(x) in " ".join((*u.skipped, *u.match(GRUB_81).fixes_unread)), (u.skipped, u.match(GRUB_81))
+    assert u.match(GRUB_81) is not None and (u.match(GRUB_81).refusal is not None) == (change == "twice")
+    assert u.match(GRUB_81).fixes_unread == (str(x),) and u.skipped == []
+
+
+def twice(text: str, key: str, other: object, nth: int = 0) -> str:
+    """The key `key` once more, before the place where it stands: a reader that takes the last value sees no change."""
+    at = [i for i in range(len(text)) if text.startswith(f'"{key}": ', i)][nth]
+    return text[:at] + f'"{key}": {json.dumps(other)}, ' + text[at:]
+
+
+def _doc_of(change) -> str:
+    d = doc()
+    entry(GRUB_81, d)["refusal"] = RAW
+    change(d)
+    return json.dumps(d)
+
+
+# what stands beside the refusal of 2.12-81 in the list of another installed version, and whether that list still names builds
+BESIDE = {
+    "a key twice outside the entries": (lambda: twice(_doc_of(lambda d: d.update(updated="x")), "updated", "y"), True),
+    "a key twice in another entry": (lambda: twice(_doc_of(lambda d: d["entries"].reverse()), "version", "2.12-84.fc45"), True),
+    "a key twice in the entry": (lambda: _doc_of(lambda d: None).replace('"version": "2.12-81.fc45"', '"version": "x", "version": "2.12-81.fc45"'), True),
+    "the list twice, the second empty": (lambda: _doc_of(lambda d: None)[:-1] + ', "entries": []}', True),
+    "the fixes twice, the second empty": (lambda: _doc_of(lambda d: None).replace('"refusal": ', '"lacks_fixes": [], "refusal": ', 1), True),
+    "a later day after it": (lambda: _doc_of(lambda d: None).replace(json.dumps(RAW), json.dumps(RAW) + ', "refusal": ' + json.dumps({**RAW, "from": "2031-01-01"})), True),
+    "a later day before it": (lambda: _doc_of(lambda d: None).replace(json.dumps(RAW), json.dumps({**RAW, "from": "2031-01-01"}) + ', "refusal": ' + json.dumps(RAW)), True),
+    "a note outside the entries": (lambda: _doc_of(lambda d: d.update(refusals_note="see D-332")), True),
+    "a note in the entry": (lambda: _doc_of(lambda d: entry(GRUB_81, d).update(refusal_note="see D-332")), True),
+    "a fix that cannot be read": (lambda: _doc_of(lambda d: entry(GRUB_81, d)["lacks_fixes"].append({"advisory": 7})), True),
+    "no fix that can be read": (lambda: _doc_of(lambda d: entry(GRUB_81, d).update(lacks_fixes="all")), True),
+    "an entry that is none": (lambda: _doc_of(lambda d: d["entries"].append(None)), False),
+    "an entry signed by somebody else": (lambda: _doc_of(lambda d: entry(GRUB_84, d).update(signed_under=["my-own-ca"])), False),
+    "an entry without a signature": (lambda: _doc_of(lambda d: entry(GRUB_84, d).pop("signed_under")), False),
+    "an entry without a digest": (lambda: _doc_of(lambda d: entry(GRUB_84, d).update(authenticode_sha256="?")), False),
+    "the entry itself without a signature": (lambda: _doc_of(lambda d: entry(GRUB_81, d).pop("signed_under")), False),
+    "another digest after its own": (lambda: _doc_of(lambda d: None).replace(f'"authenticode_sha256": "{GRUB_81}"', f'"authenticode_sha256": "{GRUB_81}", "authenticode_sha256": "{"ab" * 32}"'), True),
+}
+
+
+@pytest.mark.parametrize("beside", BESIDE)
+def test_a_mistake_beside_a_refusal_does_not_undo_it(tmp_path, beside):
+    """D-466, found by a second review: the list was put aside as a whole, and the build that it refuses passed K-1 again. Nothing that such a list names
+    is accepted more easily for the mistake: with an entry that fails the checks it names no build."""
+    text, names = BESIDE[beside]
+    own = dict(doc(), entries=[entry(GRUB_81), entry(GRUB_83)])
+    x, primary = tmp_path / "x.json", measured.GrubAllowlist.load(write_list(tmp_path / "own.json", own))
+    x.write_text(_doc_of(lambda d: None))
+    control = measured.GrubAllowlist.union(primary, [x], CAS)
+    x.write_text(text())
+    u = measured.GrubAllowlist.union(primary, [x], CAS)
+    assert text() != _doc_of(lambda d: None) and u.match(GRUB_81).refusal == control.match(GRUB_81).refusal == refusal.parse_refusal(RAW), u.skipped
+    assert u.match(GRUB_81).lacks_fixes == control.match(GRUB_81).lacks_fixes != ()
+    assert (u.match(GRUB_84) is not None) == names and control.match(GRUB_84) is not None and bool(u.skipped) == (not names)
+    assert u.match("ab" * 32) is None or names and beside.startswith("another digest")
+    said = [u.match(d).fixes_unread for d in (GRUB_81, GRUB_83, GRUB_84) if u.match(d)]
+    assert (str(x),) in said and set(said) <= {(), (str(x),)} and control.match(GRUB_81).fixes_unread == () == tuple(control.skipped)
+    for day, status in ((FIRST - datetime.timedelta(days=1), PASS), (FIRST, FAIL)):
+        assert checks("fc45-generic", day, u)["K-1"].status == checks("fc45-generic", day, control)["K-1"].status == status
+
+
+def test_a_refusal_whose_fixes_no_list_names_still_has_an_advice(tmp_path):
+    """The build of an older version's list that knew no missing fixes, and a newer one whose fixes this version cannot read."""
+    d = doc()
+    for e in d["entries"]:
+        e.pop("lacks_fixes", None)
+    x = tmp_path / "x.json"
+    x.write_text(BESIDE["no fix that can be read"][0]())
+    c = checks("fc45-generic", FIRST, measured.GrubAllowlist.union(measured.GrubAllowlist.load(write_list(tmp_path / "own.json", d)), [x], CAS))
+    assert c["K-1"].status == FAIL and "a GRUB with these fixes, install it" in c["K-1"].remediation and "()" not in c["K-1"].remediation
+    assert c["SB-5"].status == UNKNOWN and "has a part that this version cannot read" in c["SB-5"].detail
+
+
+@pytest.mark.parametrize("text", ["", "{", "[]", '{"format": "tgos-grub-allowlist/2", "entries": []}', "[" * 100000, '{"format": "tgos-grub-allowlist/1", "entries": {}}'])
+def test_a_list_of_another_version_that_cannot_be_read_at_all_is_named_beside_a_listed_build(tmp_path, text):
+    x = tmp_path / "x.json"
+    x.write_text(text)
+    u = measured.GrubAllowlist.union(measured.GrubAllowlist.load(LIST), [x], CAS)
+    assert len(u.skipped) == 1 and str(x) in u.skipped[0] and len(u) == len(measured.GrubAllowlist.load(LIST))
+    c = checks("fc45-generic", FIRST - datetime.timedelta(days=30), u)
+    assert c["K-1"].status == PASS and c["SB-5"].evidence["lacks_fixes_unread_in"] == [str(x)] and "cannot read" in c["SB-5"].detail
 
 
 def test_control_the_published_list_has_no_such_mistake_and_a_later_versions_key_is_none(tmp_path):
@@ -255,6 +333,20 @@ def test_the_tool_writes_nothing_that_breaks_the_rule(tmp_path, monkeypatch, arg
     with pytest.raises((SystemExit, ValueError), match=why):
         run(monkeypatch, "--release", "0.1.10", "--stable-since", "2027-01-04", "--grub-allowlist", str(path), *args)
     assert path.read_text() == was
+
+
+def test_the_tool_does_not_write_a_list_again_that_has_a_key_twice(tmp_path, monkeypatch, capsys):
+    """Of the two values one would be lost for good, here the refusal of a build that the command does not even name."""
+    path = tmp_path / "g.json"
+    path.write_text(text_with("twice"))
+    was = path.read_text()
+    with pytest.raises((SystemExit, ValueError), match="duplicate JSON key"):
+        run(monkeypatch, "--release", "0.1.10", "--stable-since", "2027-01-04", "--grub-allowlist", str(path), "--digest", GRUB_83)
+    assert path.read_text() == was
+    monkeypatch.setattr("sys.argv", ["refvalues.py", "verify-grub", "--grub-allowlist", str(path)])
+    with pytest.raises(SystemExit) as stopped:
+        _refvalues().main()
+    assert stopped.value.code == 1 and "duplicate JSON key" in capsys.readouterr().out
 
 
 def test_adding_a_listed_build_again_keeps_its_day(tmp_path, monkeypatch):
