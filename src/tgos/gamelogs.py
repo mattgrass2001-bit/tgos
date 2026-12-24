@@ -327,6 +327,7 @@ class Installed:
     name: str = ""
     folder: Path | None = None
     prefix: Path | None = None
+    gone: bool = False               # none of it is there, and Steam's list of its folders has the game in one that is gone: a drive that was unplugged or failed
 
 
 def steam_logs(home: Path) -> list[Path]:
@@ -356,7 +357,21 @@ def installed(home: Path, app: str) -> Installed:
             out.name = clean(name, 120) if isinstance(name, str) else ""
             if isinstance(folder, str) and folder and "/" not in folder and folder not in (".", "..") and (apps / "common" / folder).is_dir():
                 out.folder = apps / "common" / folder
+    out.gone = not out.name and any(_on_a_lost_drive(root, app) for root in steam_roots(home))
     return out
+
+
+def _on_a_lost_drive(root: Path, app: str) -> bool:
+    for f in (root / "steamapps/libraryfolders.vdf", root / "config/libraryfolders.vdf"):
+        try:
+            top = get_ci(read_vdf(f), "libraryfolders")
+        except (OSError, VdfError):
+            continue
+        for lib in top.values() if isinstance(top, dict) else ():
+            path, apps = (get_ci(lib, "path"), get_ci(lib, "apps")) if isinstance(lib, dict) else (None, None)
+            if isinstance(path, str) and path.startswith("/") and "\0" not in path and isinstance(apps, dict) and app in apps and steamapps_dir(Path(path)) is None:
+                return True
+    return False
 
 
 # --- which anti-cheat a game brings ---------------------------------------------------------------------------------------------------------
@@ -518,7 +533,9 @@ def fortnite_says(home: Path, s: Session) -> OwnLog:
 
 # --- crashes that systemd recorded ------------------------------------------------------------------------------------------------------------
 
-SIGNALS = {4: "an invalid instruction", 5: "a trap", 6: "the program gave up by itself", 7: "a bus error", 8: "a calculation error", 11: "a memory error"}
+# In the words of somebody who does not write programs: each goes on after "signal 11: ".
+SIGNALS = {4: "the program used an instruction that this processor doesn't know", 5: "the program stopped itself at an error", 6: "the program gave up by itself",
+           7: "the program couldn't read its own data", 8: "the program tried an impossible calculation", 11: "the program used a wrong memory address"}
 COREDUMP = "MESSAGE_ID=fc2e22bc6ee647b6b90729ab34a250b1"          # systemd: SD_MESSAGE_COREDUMP
 CRASH_FIELDS = "COREDUMP_PID,COREDUMP_SIGNAL,COREDUMP_USER_UNIT,COREDUMP_COMM,COREDUMP_TIMESTAMP"
 EPIC_ITSELF = re.compile(r"(?i)epic.?games.?laun|webkit")     # the launcher's own processes: the AppImage, its program, and the parts that draw its window
@@ -563,13 +580,13 @@ def run_bounded(argv: list[str], seconds: float = JOURNAL_SECONDS, most: int = J
 def crash_of(s: Session, run=run_bounded) -> Crash:
     """The crash that ended this session, from the journal's records of systemd-coredump. A record of a Steam game belongs to the session if its process is one
     that Steam listed, or if it ran in the unit that Steam makes for the game. Epic's launcher makes none: the game runs in the launcher's own unit, which has
-    the game's name only if the player opened the launcher with the game's desktop icon (seen on a real PC). So there the unit counts unless it was the launcher
+    the launcher's name, or the game's if the player opened the launcher with the game's desktop icon (seen on a real PC). So there both units count unless it was the launcher
     itself that crashed, and anywhere the name of the process, which for Fortnite begins with the game's. In a Flatpak the numbers are the sandbox's own.
     journalctl itself picks the records: this message only, of this account only (an administrator's journalctl shows everybody's, and another person can play the same game),
     of the session's time only, the newest first and not more than JOURNAL_RECORDS."""
     if s.flatpak or s.clock_moved:
         return Crash(None)
-    units = re.compile(rf"app-steam-app{re.escape(s.app)}-\d+\.scope" if s.launcher == "steam" else rf"app-{re.escape(s.app)}@[0-9a-f]+\.service")
+    units = re.compile(rf"app-steam-app{re.escape(s.app)}-\d+\.scope" if s.launcher == "steam" else rf"app-(?:{re.escape(s.app)}|(?i:[^@]*epic[^@]*))@[0-9a-f]+\.service")
     end = s.end if s.end is not None else time.time()
     try:
         r = run(["journalctl", "--quiet", "--no-pager", "--reverse", f"--lines={JOURNAL_RECORDS}", "--output=json", f"--output-fields={CRASH_FIELDS}",

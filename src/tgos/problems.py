@@ -276,3 +276,11 @@ def save(p: Problem, folder: Path, keep: int = KEEP, sync: bool = False) -> Path
         for end in (".json", ".txt"):
             (folder / f"{old}{end}").unlink(missing_ok=True)
     return folder / f"{p.id}.json"
+
+
+def remove(folder: Path, told) -> None:
+    """Take away the player's own reports of which `told(report)` is true: a newer one says the same and more."""
+    for p in read_folder(folder, os.geteuid())[0]:
+        if told(p):
+            for end in (".json", ".txt"):
+                (folder / f"{p.id}{end}").unlink(missing_ok=True)
