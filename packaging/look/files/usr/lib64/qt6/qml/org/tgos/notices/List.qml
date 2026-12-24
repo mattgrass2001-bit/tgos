@@ -13,6 +13,7 @@ FocusScope {
     property real room: 400
     property double now: Date.now()
     property bool headless: false        // the tray draws the title, and has "Clear" in it
+    onOpenChanged: if (open) { list.forceLayout() }          // the panel asks for its height before it is on the screen
     signal done                          // something was opened, and the panel is in its way
 
     readonly property bool any: Store.kept > 0

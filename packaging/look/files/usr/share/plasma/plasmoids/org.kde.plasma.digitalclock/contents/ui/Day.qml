@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 import org.kde.plasma.private.digitalclock as Zones
 import org.tgos.look
@@ -15,7 +16,7 @@ FocusScope {
     Layout.preferredWidth: Math.round(340 * clock.letters)
     Layout.minimumWidth: Layout.preferredWidth
     Layout.maximumWidth: Layout.preferredWidth
-    Layout.preferredHeight: Math.min(all.implicitHeight, clock.room)
+    Layout.preferredHeight: tall
     Layout.minimumHeight: Layout.preferredHeight
     Layout.maximumHeight: Layout.preferredHeight
     focus: true
@@ -30,14 +31,35 @@ FocusScope {
     Keys.onUpPressed: step(false)
     Keys.onEscapePressed: close()
 
-    onOpenChanged: if (open) { month.reset(); forceActiveFocus() }
+    // The window gets a new height in one step and never while something moves: a compositor that is one step behind would leave it at a height from the middle of the way. It grows
+    // before the lines make room and shrinks after they have closed up. What stands next to the bar stays where it is meanwhile, so the calendar does not move
+    readonly property real wanted: Math.min(Math.ceil(notices.implicitHeight + all.rest), clock.room)
+    property real tall: wanted
+    property bool settled: false
+    readonly property bool hangs: Plasmoid.location === PlasmaCore.Types.TopEdge
+    onWantedChanged: if (!settled || wanted > tall) { tall = wanted } else { closing.restart() }
+    Timer { id: closing; interval: Kirigami.Units.longDuration + 50; onTriggered: board.tall = board.wanted }
+    Timer { id: opening; interval: Kirigami.Units.longDuration; onTriggered: board.settled = true }
+
+    onOpenChanged: {
+        settled = false;
+        opening.stop();
+        if (open) {
+            tall = wanted;
+            opening.restart();
+            month.reset();
+            forceActiveFocus();
+        }
+    }
 
     component Rule: Rectangle { Layout.fillWidth: true; Layout.margins: 8; Layout.leftMargin: 10; Layout.rightMargin: 10; implicitHeight: 1; color: Kirigami.Theme.textColor; opacity: 0.1 }
 
     Flickable {
         id: whole
-        anchors { fill: parent; margins: 8 }
-        contentHeight: height < all.implicitHeight - 16 ? all.implicitHeight - 16 : height
+        anchors { left: parent.left; right: parent.right; margins: 8 }
+        height: Math.min(all.implicitHeight, parent.height - 16)
+        y: board.hangs ? 8 : parent.height - 8 - height
+        contentHeight: Math.max(height, all.implicitHeight)
         interactive: contentHeight > height + 1
         clip: interactive
         boundsBehavior: Flickable.StopAtBounds
@@ -55,7 +77,7 @@ FocusScope {
                 open: board.open
                 room: Math.max(112, board.clock.room - all.rest)        // on the smallest screen still the title and one of them
                 onDone: board.close()
-                Behavior on Layout.preferredHeight { enabled: board.open; NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
+                Behavior on Layout.preferredHeight { enabled: board.settled; NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
             }
             Rule {}
             Month {

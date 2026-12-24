@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from test_look import LOOK, SHARE, check, contrast, without_words
+from test_look import LOOK, SHARE, check, contrast, program, without_words
 
 FILES = LOOK / "files"
 NOTICES = FILES / "usr/lib64/qt6/qml/org/tgos/notices"
@@ -25,11 +25,10 @@ def text(name):
 @pytest.mark.parametrize("link", sorted(APPLETS.glob("org.tgos.*.so")), ids=lambda p: p.name)
 def test_an_item_of_ours_stands_before_kdes_and_has_its_program_behind_it(link):
     """Without the second name Plasma takes KDE's item; without the link our file has none of KDE's types, and the item is a red cross."""
-    name = link.name.removeprefix("org.tgos.").removesuffix(".so")
-    assert link.is_symlink() and os.readlink(link) == f"org.kde.plasma.{name}.so"
-    about = json.loads((SHARE / f"plasma/plasmoids/org.kde.plasma.{name}/metadata.json").read_text())
-    assert about["KPlugin"]["Id"] == f"org.kde.plasma.{name}" and about["X-Plasma-RootPath"] == f"org.tgos.{name}"
-    assert about["KPackageStructure"] == "Plasma/Applet" and (SHARE / f"plasma/plasmoids/org.kde.plasma.{name}/contents/ui/main.qml").is_file()
+    about = next(f for f in (SHARE / "plasma/plasmoids").glob("*/metadata.json") if json.loads(f.read_text()).get("X-Plasma-RootPath") == link.stem)
+    said = json.loads(about.read_text())
+    assert said["KPlugin"]["Id"] == about.parent.name and link.is_symlink() and os.readlink(link) == f"{about.parent.name}.so"
+    assert said["KPackageStructure"] == "Plasma/Applet" and (about.parent / "contents/ui/main.qml").is_file()
 
 
 def test_every_package_of_ours_with_a_second_name_has_the_link():
@@ -179,3 +178,31 @@ def test_the_colors_of_a_reply_can_be_read():
         said.read(FILES / f"usr/share/color-schemes/{scheme}.colors")
         for group, words in ("Colors:Selection", "ForegroundNormal"), ("Colors:Window", "ForegroundInactive"):
             assert contrast(said[group][words], said[group]["BackgroundNormal"]) >= 4.5, (scheme, group)
+
+
+def test_the_panel_gets_its_height_in_one_step():
+    """With 60 notices the window stayed at a height from the middle of its way, and the calendar was missing: the compositor was a step behind an animation of the window's height."""
+    said = without_words(text("Day.qml"))
+    head = said[:said.index("Flickable {")]
+    assert "Layout.preferredHeight: tall" in head and "Behavior" not in head
+    assert re.search(r"onWantedChanged: if \(!settled \|\| wanted > tall\) { tall = wanted } else { closing\.restart\(\) }", head)
+    assert "forceLayout()" in text("List.qml"), "the panel asks for its height before the list is on the screen"
+
+
+def test_a_panel_full_of_notices_opens_soon():
+    """The first opening with 60 notices took 1.3 seconds: each one made a menu, a text field and its buttons, and each opening made all days of the calendar anew."""
+    card = without_words(text("Card.qml"))
+    for made in "Field {", "Act {", "Extras.Menu {":
+        assert made not in card or card.index("Component {") < card.index(made) < card.index("    ColumnLayout {"), made
+    assert re.search(r"active: card\.answers\.length > 0 \|\| card\.note\.hasReplyAction === true \|\| card\.job\n", card)
+    assert "if (away) { days.resetToToday() }" in text("Month.qml") and "if (!same(day, today)) { day = today }" in text("Month.qml")
+    # what is hidden says "not visible" of everything in it, so a line that asks what is visible in it would stay hidden
+    assert ".visible" not in without_words(text("Answers.qml"))
+
+
+def test_a_flood_of_notices_has_a_limit():
+    """bench/noticeperf.py measures on a running desktop; here only that a slow one fails."""
+    judge = program(LOOK.parents[1] / "bench/noticeperf.py").judge
+    fine = [{"count": n, "cpu": 20 * n, "wait": 90} for n in (1, 1, 10, 100)]
+    assert judge(fine, 250, 50) == [] and judge([{"count": 1, "cpu": 900, "wait": 900}, *fine], 250, 50) == [], "the first one reads the files"
+    assert len(judge([*fine, {"count": 30, "cpu": 20 * 30, "wait": 400}], 250, 50)) == 1 and len(judge([*fine, {"count": 30, "cpu": 60 * 30, "wait": 90}], 250, 50)) == 1

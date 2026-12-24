@@ -24,8 +24,8 @@ FocusScope {
     property double now: Date.now()      // for "5 min ago"
 
     property bool answering: false       // somebody writes a reply
-    readonly property bool touched: over.hovered || menu.status === Extras.Menu.Open || (preview.item?.busy ?? false)
-    readonly property bool unsent: answering && reply.text !== ""
+    readonly property bool touched: over.hovered || (menu?.open ?? false) || (preview.item?.busy ?? false)
+    readonly property bool unsent: answering && (doing.item?.unsent ?? false)
     signal opened                        // pressed, and there is something to open
     signal wantsKeyboard
     signal leaves                        // a file of it was opened: whoever shows this card makes room for that program
@@ -59,7 +59,6 @@ FocusScope {
     function close(): void { closed(); model.close(at) }
     function open(): void { if (ready && openable) { opened() } }
     function act(name: string): void { model.invokeAction(at, name, after) }
-    function send(): void { if (reply.text.trim() !== "") { model.reply(at, reply.text, after) } }
     function show(url: var): void {
         Qt.openUrlExternally(url);
         leaves();
@@ -98,8 +97,8 @@ FocusScope {
         cursorShape: card.openable ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: mouse => {
             if (mouse.button === Qt.RightButton) {
-                menu.visualParent = this;
-                menu.open(mouse.x, mouse.y);
+                if (!card.menu) { card.menu = choices.createObject(card) }
+                card.menu.show(this, mouse.x, mouse.y);
             } else if (mouse.button === Qt.MiddleButton) {
                 if (card.note.closable) { card.close() }
             } else {
@@ -116,27 +115,36 @@ FocusScope {
     }
     Whole { id: ground; anchors { fill: parent; margins: -card.bleed } }
 
-    Extras.Menu {
-        id: menu
-        Extras.MenuItem {
-            text: i18ndc("plasma_applet_org.kde.plasma.notifications", "@action:inmenu", "Copy")
-            icon: "edit-copy"
-            onClicked: { copier.text = title.text + "\n" + card.plain(words.text); copier.selectAll(); copier.copy() }
-        }
-        Extras.MenuItem {
-            text: card.note.configureActionLabel || i18nd("plasma_applet_org.kde.plasma.notifications", "Configure")
-            icon: "configure"
-            visible: card.note.configurable ?? false
-            onClicked: card.model.configure(card.at)
-        }
-        Extras.MenuItem {
-            text: i18nd("plasma_applet_org.kde.plasma.notifications", "Close")
-            icon: "window-close"
-            visible: card.note.closable ?? true
-            onClicked: card.close()
+    // A panel full of notices opens at once because each one makes only what it shows: its menu comes with the first right-click, the buttons where there are any
+    property Item menu: null
+    Component {
+        id: choices
+        Item {
+            readonly property bool open: list.status === Extras.Menu.Open
+            function show(where: Item, x: real, y: real): void { list.visualParent = where; list.open(x, y) }
+            TextEdit { id: copier; visible: false }
+            Extras.Menu {
+                id: list
+                Extras.MenuItem {
+                    text: i18ndc("plasma_applet_org.kde.plasma.notifications", "@action:inmenu", "Copy")
+                    icon: "edit-copy"
+                    onClicked: { copier.text = title.text + "\n" + card.plain(words.text); copier.selectAll(); copier.copy() }
+                }
+                Extras.MenuItem {
+                    text: card.note.configureActionLabel || i18nd("plasma_applet_org.kde.plasma.notifications", "Configure")
+                    icon: "configure"
+                    visible: card.note.configurable ?? false
+                    onClicked: card.model.configure(card.at)
+                }
+                Extras.MenuItem {
+                    text: i18nd("plasma_applet_org.kde.plasma.notifications", "Close")
+                    icon: "window-close"
+                    visible: card.note.closable ?? true
+                    onClicked: card.close()
+                }
+            }
         }
     }
-    TextEdit { id: copier; visible: false }
 
     ColumnLayout {
         id: body
@@ -242,26 +250,6 @@ FocusScope {
             }
         }
 
-        // how far a job has come
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.leftMargin: 44
-            visible: card.job && !card.ended && card.note.percentage > 0
-            implicitHeight: 4
-            radius: 2
-            color: Qt.alpha(Kirigami.Theme.textColor, 0.2)
-            Accessible.role: Accessible.ProgressBar
-            Accessible.name: (card.note.percentage ?? 0) + "%"
-            Rectangle {
-                x: card.mirrored ? parent.width - width : 0
-                width: Math.max(4, parent.width * Math.min(100, card.note.percentage ?? 0) / 100)
-                height: 4
-                radius: 2
-                color: card.paused ? Kirigami.Theme.disabledTextColor : Kirigami.Theme.highlightColor
-                Behavior on width { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
-            }
-        }
-
         // files that came with it: a picture of the first one, which can be dragged into a window
         Loader {
             id: preview
@@ -273,70 +261,13 @@ FocusScope {
             Binding { target: preview.item; property: "card"; value: card; when: preview.status === Loader.Ready }
         }
 
-        Flow {
+        Loader {
+            id: doing
             Layout.fillWidth: true
             Layout.leftMargin: 44
-            spacing: 6
-            visible: !card.answering && (card.answers.length > 0 || card.note.hasReplyAction === true || card.job && (!card.ended || go.visible))
-
-            Act {
-                visible: card.note.hasReplyAction === true
-                width: Math.min(implicitWidth, parent.width)
-                filled: card.answers.length > 0
-                text: card.note.replyActionLabel || i18ndc("plasma_applet_org.kde.plasma.notifications", "Reply to message", "Reply")
-                onClicked: { card.answering = true; card.wantsKeyboard(); reply.forceActiveFocus() }
-            }
-            Repeater {
-                model: card.answers
-                Act {
-                    required property int index
-                    required property var modelData
-                    width: Math.min(implicitWidth, parent.width)
-                    // of several answers the first one is the one that matters. One alone is an offer, and stays quiet
-                    filled: index === 0 && card.answers.length > 1 && card.note.hasReplyAction !== true
-                    text: modelData.label
-                    onClicked: card.act(modelData.name)
-                }
-            }
-            Act {
-                visible: card.job && !card.ended && card.note.suspendable === true
-                width: Math.min(implicitWidth, parent.width)
-                text: card.paused ? i18ndc("plasma_applet_org.kde.plasma.notifications", "Resume paused job", "Resume") : i18ndc("plasma_applet_org.kde.plasma.notifications", "Pause running job", "Pause")
-                onClicked: card.paused ? card.model.resumeJob(card.at) : card.model.suspendJob(card.at)
-            }
-            Act {
-                visible: card.job && !card.ended && card.note.killable === true
-                width: Math.min(implicitWidth, parent.width)
-                text: i18ndc("plasma_applet_org.kde.plasma.notifications", "Cancel running job", "Cancel")
-                onClicked: card.model.killJob(card.at)
-            }
-            Act {
-                id: go
-                visible: card.ended && !card.note.jobError && String(card.target) !== ""
-                width: Math.min(implicitWidth, parent.width)
-                text: card.details?.totalFiles === 1 ? i18nd("plasma_applet_org.kde.plasma.notifications", "Open") : i18nd("plasma_applet_org.kde.plasma.notifications", "Open Containing Folder")
-                onClicked: card.show(card.target)
-            }
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.leftMargin: 44
-            spacing: 6
-            visible: card.answering
-            Field {
-                id: reply
-                Layout.fillWidth: true
-                placeholderText: card.note.replyPlaceholderText || i18ndc("plasma_applet_org.kde.plasma.notifications", "Text field placeholder", "Type a reply…")
-                onAccepted: card.send()
-                Keys.onEscapePressed: { text = ""; card.answering = false }
-            }
-            Act {
-                filled: true
-                enabled: reply.text.trim() !== ""
-                text: card.note.replySubmitButtonText || i18ndc("plasma_applet_org.kde.plasma.notifications", "@action:button", "Send")
-                onClicked: card.send()
-            }
+            active: card.answers.length > 0 || card.note.hasReplyAction === true || card.job
+            visible: active && (item?.any ?? false)
+            sourceComponent: Answers { owner: card }
         }
     }
 

@@ -42,9 +42,10 @@ FocusScope {
 
     function same(a: date, b: date): bool { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate() }
     function reset(): void {
+        // each of them makes all days anew, and the panel would open later for nothing
+        if (away) { days.resetToToday() }
         level = 0;
-        days.resetToToday();
-        day = today;
+        if (!same(day, today)) { day = today }
     }
     function go(steps: int): void {
         if (level === 0) {
