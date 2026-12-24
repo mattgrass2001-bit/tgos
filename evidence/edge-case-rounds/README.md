@@ -1,0 +1,41 @@
+# Rounds of edge cases
+
+The records behind [docs/edge-cases.md](../../docs/edge-cases.md), the ranked list of the cases that are still open. Each file here is one round over one part of TGOS (`DEVELOPMENT.md` E-820 onwards).
+
+## How a round works
+
+1. **Find.** Five separate searches over the same part, each from its own side (for example the words of other makers' logs, the state of the PC, what people do, time and load, what an update changes), and none of them knows
+   what the others found. They read the code of `dev` and the files of the pinned Bazzite base, and leave out what the lists for 0.9 and 1.0, the known issues and earlier rounds already have.
+2. **Merge.** Doubles are joined, and gaps between the five sides are filled.
+3. **Refute.** Every case is given to a second check that tries to show that it is wrong: by the code, and by a run where a run is cheap. It corrects the case, and it sets how bad and how frequent it is.
+
+AI tools did all three steps ([the method](../../docs/overview.md#method)). It is not an outside audit.
+
+## What the words mean
+
+- **Shown by a run:** a program of TGOS or of its base was run on made-up input and did what the case says. The programs ran in a cloud container, some in a namespace of the unpacked base: level UNIT. No virtual PC and
+  no real PC took part unless the case says so. The scripts that start the base's real desktop this way are in
+  [plasma-without-a-vm](plasma-without-a-vm/README.md).
+- **Read in the code:** it follows from the text of the program, and nobody ran it: THEORETICAL.
+- **The claim** in a record is the case as it was first written down, before the second check. Where the check found it overdrawn, the record says so, and the title and "What happens" are the corrected ones.
+- **Smallest repair** is a proposal. It is not built and, unless the case says so, not tried.
+- How bad and how frequent a case is are judgements, not measurements.
+
+## The rounds
+
+The numbers count every case, also one that is left out of the files because [SECURITY.md](../../SECURITY.md) asks for it.
+
+| File | Part | Read at | Written down | Different | Hold | Refuted, handled or covered |
+|---|---|---|---|---|---|---|
+| [round-1-crash-messages.md](round-1-crash-messages.md) | Messages about crashes | `dev` 59f3635f and the open work for a notice about any program | 97 | 87 | 77 (68 by a run) | 10 |
+| [round-2-updates.md](round-2-updates.md) | Updates, the way back, the boot menu and the boot loader | `dev` 59f3635f, `v0.1.10` | 74 | 67 | 61 (54 by a run) | 6 |
+| [round-3-install-and-disks.md](round-3-install-and-disks.md) | Installing, the first starts, the disks over the years, leaving TGOS | `dev` 59f3635f, `v0.1.10` | 79 | 72 | 70 (54 by a run) | 2 |
+| [round-4-interface.md](round-4-interface.md) | The new interface before it is built: floating bar, start menu, status panel, window frames, light and dark, login and lock screen, animations | the design of 2026-12-24 and pull request 361 at 88e5165c | 92 | 95 | 68 (60 by a run) | 27 |
+| [round-5-first-part-of-the-look.md](round-5-first-part-of-the-look.md) | The first built part of the new look: colors, icons, the floating bar, and what it does to desktops that exist | pull request 361 at c7277b48 | 53 | 40 | 37 (36 by a run) | 3 |
+| [round-6-proof-of-a-start.md](round-6-proof-of-a-start.md) | The proof of a clean start: security chip, agent, local status, verifier, a player's session | `dev` ae80e48f, `v0.1.10` | 79 | 66 | 61 (61 by a run) | 5 |
+| [round-7-protected-mode-and-guards.md](round-7-protected-mode-and-guards.md) | Protected Gaming Mode, the guards of the kernel, the locked PC and its devices | `dev` ae80e48f, `v0.1.10` | 61 | 54 | 52 (46 by a run) | 2 |
+| [round-8-memory-graphics-sleep.md](round-8-memory-graphics-sleep.md) | Memory for games, the graphics card and its memory, sleep and waking, freezes and the restart keys | `dev` at ae80e48f | 66 | 61 | 58 (44 by a run) | 3 |
+| [round-9-start-menu-and-panel.md](round-9-start-menu-and-panel.md) | The new start menu and status panel as built, against KDE's own widgets | pull request 361 at 1572832c, compared with faeeecdc | 84 | 69 | 61 (60 by a run) | 8 |
+| [round-10-dashboard-notices-accounts.md](round-10-dashboard-notices-accounts.md) | The dashboard, all notices of TGOS, accounts, passwords and rights | `dev` at ae80e48f | 70 | 69 | 66 (61 by a run) | 3 |
+| [round-11-games-and-devices.md](round-11-games-and-devices.md) | The game list, the launchers, game drives and cards, controllers, keyboards, Wi-Fi, Bluetooth and sound | `dev` at ae80e48f | 69 | 65 | 63 (57 by a run) | 2 |
+| [round-12-releases-and-help.md](round-12-releases-and-help.md) | How TGOS is built, tested, signed and published, the update keys, the guide and the help page, the change of names | `dev` at ae80e48f and the open branches of 2026-12-24 | 69 | 70 | 66 (51 by a run) | 4 |

@@ -21,6 +21,7 @@ KWin drew with the processor there, so nothing is known about how smooth it is o
 | [2](https://github.com/mattgrass2001-bit/tgos/actions/runs/51647234707) | `ec6067af` | KWin leaves the glass out on a PC that it takes for one without a graphics card. The case switches it on. The start menu's upper corners were drawn wrong. |
 | [3](https://github.com/mattgrass2001-bit/tgos/actions/runs/51654079160) | `1572832c` | The corners again, and this time the cause (below). The way back from a page of the status panel has the name "Back", the case still pressed the page's name; five checks after it failed for the same reason. The order of an old account's bar was right on the picture and wrong in the check, which read the parts in the order in which they were made. |
 | [4](https://github.com/mattgrass2001-bit/tgos/actions/runs/51661823426) | `bc2fe305` | Nothing: all 38 checks passed, with windows and pop-ups that move, the search for a page of the settings, and the way to KDE's own desktop and back. The start menu's corners are right in dark, in light and after the way back. |
+| [5](https://github.com/mattgrass2001-bit/tgos/actions/runs/51669624045) | `3c7a8aa4` | The first run of a whole system built from this branch, not of its files laid over an older build. Nothing: all 38 checks passed, and the 8 checks of the system's own name (D-420) on the same build. |
 
 ### The start menu's corners
 
