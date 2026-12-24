@@ -383,7 +383,7 @@ Three more are opt-in, because each gives something up: `ujust tgos-tweaks` turn
 microphone, sound devices that do not go to sleep after 5 seconds (no pop after a pause), and a software mouse cursor. Each is one file in the person's own
 settings folder (D-050, E-110). UNIT; the base's own WirePlumber read its two files on a made-up device (E-291), KWin has not, and nothing ran on a PC. They are in 0.1.8.
 
-`ujust check-game-drives` is a read-only check of the folders where Steam keeps games: a drive that is not mounted, NTFS or FAT, read-only, `noexec`, no permission to write, little space (D-051, E-111), and since 0.9 a drive that does not answer (E-962). UNIT only: it has run on made-up lists and mount tables, not on a PC.
+`ujust check-game-drives` is a read-only check of the folders where Steam keeps games: a drive that is not mounted, NTFS or FAT, read-only, `noexec`, no permission to write, little space (D-051, E-111), and since 0.9 a drive that does not answer, also Steam's own (E-962), and folders of another account (E-964). UNIT only: it has run on made-up lists and mount tables and with a mount that never answers, not on a PC.
 
 ### Fixes in 0.1.8 beside the five parts
 

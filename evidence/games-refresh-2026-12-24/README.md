@@ -5,19 +5,23 @@ record.** What is said about games comes from the sources below, not from TGOS.
 
 ## 1. A library on a drive that does not answer (E-962, UNIT)
 
-[`a-mount-that-never-answers.py`](a-mount-that-never-answers.py) mounts a FUSE file system whose program never answers, in a mount namespace of its own, and makes up a home with Steam's own folder, a library on
-that mount and a third library. [Its output](a-mount-that-never-answers.txt), on a virtual machine with Linux 6.18:
+[`a-mount-that-never-answers.py`](a-mount-that-never-answers.py) mounts a FUSE file system that never answers, in a mount namespace of its own, and makes up a home around it. It has two states, because the kernel
+treats them differently: in "never" a read waits but the reading program can still be killed; in "taken" the file system's program takes each question and does not answer it, as `sshfs` does when its server is gone,
+and not even SIGKILL ends the read. The silent mount is a library beside two others, or it holds Steam's own folder. [Its output](a-mount-that-never-answers.txt), on a virtual machine with Linux 6.18:
 
 | | Before | Now |
 |---|---|---|
-| `tgos games` | nothing after 40 seconds, killed | the games of the two other libraries after 20 seconds, and "Couldn't read: ... its drive didn't answer within 20 s" |
-| `ujust check-game-drives` | nothing after 40 seconds, killed | all three libraries after 10 seconds, the silent one with what to do |
+| `tgos games`, a library is silent | nothing after 60 seconds | the games of the two other libraries after 20 seconds, and "Couldn't read: ... its drive didn't answer within 20 s" |
+| `tgos games`, Steam's own folder is silent | nothing after 60 seconds | after 45 seconds it says that the lists couldn't be read in time |
+| `ujust check-game-drives`, a library is silent | nothing after 60 seconds | all three libraries after 10 seconds, the silent one with what to do |
+| `ujust check-game-drives`, Steam's own folder is silent | nothing after 60 seconds | after 10 seconds it names the folder |
 
-A read that waits in the kernel cannot be stopped by the program that made it. So `tgos games` and the page Games read each library in a thread of its own and go on without the ones that are late, and the drive
-check asks a process of its own. `tests/test_games_not_answering.py` and `tests/test_game_drives.py` have the other cases: a library that is not plugged in, one that may not be read, a list full of zeros after a
-power cut, the paths that Steam's Flatpak writes.
+"Now" is the same in both states, and "before" could not even be killed in the state "taken". A read that waits in the kernel cannot be stopped by the program that made it, and a program with a thread in such a read
+cannot end. So `tgos games`, the page Games and the drive check read in a process of its own, which is left behind if a drive holds it, and go on without the folders that are late. The dashboard does not ask such a
+folder again while that process is still held. `tests/test_games_not_answering.py` and `tests/test_game_drives.py` have the other cases: a library that is not plugged in, one that may not be read, a list full of zeros after a power
+cut, the paths that Steam's Flatpak writes, a disk that needs longer than the page waits.
 
-**Not shown:** a failing disk, a real server, Windows, the page Games on a screen.
+**Not shown:** a failing disk, a real server, Windows, the page Games on a screen. **Left:** `tgos why` and the notice about a closed game still read Steam's lists without a limit, so they wait for such a drive.
 
 ## 2. How the pages were read
 
