@@ -313,7 +313,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
 | [D-441](#d-441) | Each built-in drive is mounted for itself, and none that a hibernated Linux may still use | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
-| [D-442](#d-442) | The installer stops before it writes, and says what is wrong in plain words | accepted, for version 0.9; @@INST-LEVEL@@ | 2026-12-24 |
+| [D-442](#d-442) | The installer stops before it writes, and says what is wrong in plain words | accepted, for version 0.9; VIRTUAL (software emulation, not the finished ISO) | 2026-12-24 |
 | [D-443](#d-443) | Nothing on a card is deleted, opened to everybody or taken from the person at the screen without a question | accepted, for version 0.9, adds to [D-440](#d-440); VIRTUAL | 2026-12-24 |
 | [D-444](#d-444) | Nothing on TGOS's disk is taken into use because of its type in the partition table | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
 | [D-480](#d-480) | A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts; the first is the Xbox Elite Series 2 over Bluetooth | accepted, beside [D-077](#d-077); UNIT | 2026-12-24 |
@@ -7291,6 +7291,7 @@ does (2026-12-22)**
 **An SD card is mounted when the PC is unlocked, not before (2026-12-23)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-550). VIRTUAL: 17 of 17 checks with a developer build; the published 0.1.9 fails 4 of them; **[UNTESTED]** on a PC.
+- **Changed by** [D-443](#d-443): the card waits for the person of the first account, not for just anybody, and a built-in disk with the name `steamgames` and ext4 or btrfs is mounted at the start, before the login. With [D-440](#d-440) the build compares six files.
 - **Context:** Bazzite has root repair and mount every SD card, and every disk with the name `steamgames`, as soon as it is plugged in, so that games on it are ready. It does so also at the login screen and while the screen is locked
   ([KI-318](known-issues.md)). The kernel's file systems are not made for disks that somebody prepared to do harm, and a stranger at a locked PC should not reach them. With an encrypted disk ([D-269](#d-269)) the lock screen is all that protects a PC that
   runs.
@@ -9170,7 +9171,7 @@ does (2026-12-22)**
   3. `ntfsfix` only when Windows is not asleep. It would still mark each sound disk as damaged, and what the driver itself does not write to (a journal that Windows left open) may belong to a Windows that is asleep.
   4. Not mounting NTFS cards at all. People keep games on them.
 - **Consequences:** a built-in eMMC disk opens with a click **[UNTESTED]**, as Windows' partition on an SSD does. A card with NTFS that a sleeping Windows still uses is read-only until Windows was shut down completely, and so is one that was pulled out of a running
-  Windows without "Eject", until it was in Windows once more. If that Windows is gone for good, one `ntfsfix` by hand ends it, and `ujust check-game-drives` says so. A card that was pulled out while many files were written to it may not open any more; before, `ntfsfix`
+  Windows without "Eject", until it was in Windows once more. If that Windows is gone for good, one `ntfsfix` by hand ends it when the sleeping Windows is on another disk, and `ujust check-game-drives` says so. When it sleeps on this very disk (`hiberfil.sys` at its top), the disk stays read-only, and the advice is to copy the games. A card that was pulled out while many files were written to it may not open any more; before, `ntfsfix`
   repaired that at the next start. A notice says who can repair it. A Steam library on a partition of its own on a built-in eMMC disk is missing after each start until the drive is opened. The base's service for built-in drives still mounts the named ext4 and btrfs partitions of SSDs and hard disks at each start.
 - **Evidence:** E-870, [record](../evidence/fixes/windows-on-a-built-in-disk/README.md), `tests/test_card_wait.py`, `tests/test_sleeping_windows.py`, the VM case `a-card-waits-until-the-pc-is-unlocked`.
 
@@ -9198,17 +9199,38 @@ does (2026-12-22)**
   file manager. The second of two drives with one name is at a new place, so its library has to be added to Steam once.
 - **Evidence:** E-871, [record](../evidence/fixes/built-in-drives/README.md), `tests/test_built_in_drives.py`, the VM case `built-in-drives-at-the-start`.
 
+### D-442
+
+**The installer stops before it writes, and says what is wrong in plain words (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-872). VIRTUAL in software emulation, with Fedora's real Anaconda 45.30 on a small medium of our own; the finished ISO was not started.
+- **Context:** three times the installer let a person go on to a damage or a dead end. In text mode "Use All Space" was marked, so whoever pressed only "continue" planned to erase the disk with Windows on it ([KI-508](known-issues.md)). It took 500 MB of free space for enough, made its partitions, and the copy stopped
+  when the disk was full. It accepted a login name that the system uses itself, and the new system had no account ([KI-510](known-issues.md)). And it installed on a PC that started the stick the old BIOS way, where TGOS never meets the requirements ([KI-509](known-issues.md)).
+- **Decision:**
+  1. The installer's defaults have `clearpart --none`. Text mode then marks "Use Free Space". Whoever wants to erase the disk still can, by choosing it.
+  2. Less than 28 GiB for `/` is an error, and the installation cannot begin. Less than 40 GiB is a warning. Both are Anaconda's own rules in a settings file, and they hold for each way to partition.
+  3. A stick that is started the old BIOS way shows what to do in the place of the entries that install. The installer looks once more by itself before its first page, for a stick with a boot menu of its own. The way for a rescue stays open.
+  4. Each of the 89 names of accounts and groups in the image is a folder in `/` of the installer, because Anaconda refuses such names by itself ("User name is reserved for system: power"). The build stops when the image has a name that the list lacks.
+- **Rejected alternatives and why:**
+  1. A changed copy of Anaconda's pages. Each new version of Anaconda would have to be compared with it, and a fault there erases disks.
+  2. 40 GiB as an error. It refused installations that work: a TGOS with 30 GB for `/` over itself with its `/home` kept, and a disk sold as "64 GB" with LVM.
+  3. A script that looks at the disks and warns by itself. It would guess what the person is about to choose; the check of the finished plan knows it.
+  4. To install the old way with a warning. The person would find out after the installation, and turning Secure Boot on then stops both systems.
+  5. A list of forbidden names in Anaconda's settings. There is no such setting.
+- **Consequences:** a disk sold as "32 GB" is refused. A PC without UEFI cannot get TGOS from the ISO. The words about too little room are Anaconda's own and short, and in the graphical installer they stand behind a bar at the bottom. "Use All Space" still erases the disk without another question.
+- **Evidence:** E-872, [record](../evidence/fixes/installer-stops-in-time/README.md), [login names](../evidence/fixes/login-names/README.md), `tests/test_installer.py`, `tests/test_interactive_iso.py`, the cases `text-mode-next-to-windows`, `too-little-free-space` and `started-the-old-bios-way` of `lab/install-cases.py`.
+
 ### D-443
 
 **Nothing on a card is deleted, opened to everybody or taken from the person at the screen without a question (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-875). VIRTUAL: @@CARDS-SHORT@@
+- **Status:** accepted, for version 0.9 (E-875). VIRTUAL: @@CARDS-SHORT@@ The rule beside a hibernated Linux: UNIT.
 - **Context:** the base's script for SD cards ([D-271](#d-271), [D-440](#d-440)) runs as root and asks nobody. Four things in it do harm. For a card with FAT or exFAT it ran `fsck -y`, which deletes a file whose entry is damaged, or cuts it short, and then mounted the card so that
   it could be written to ([KI-513](known-issues.md)). It set the top folder of a card with another system on it, such as the one of a Raspberry Pi, to `777`, and that stays on the card. It opened every card for the first account of the PC, so a second person at the screen could
   not read their own ([KI-514](known-issues.md)). And D-271 and D-440 had moved a built-in disk with the name `steamgames` away from the place that Steam's list has.
 - **Decision:**
   1. `tgos-card-check` looks at a card with FAT or exFAT with `fsck -n`, which writes nothing. With errors that harm a file the card is opened read-only. So is one whose first of two file tables is damaged: the kernel reads only that one, and new files would go over the old ones. The same goes for a look that broke
-     off or was not done after five minutes. A notice comes once it is known whether the card could be mounted, and names the way: copy the files, then repair the card in the app Disks. A card that was pulled out while nothing was written to it is opened as usual.
+     off or was not done after five minutes. A notice comes once it is known whether the card could be mounted, and names the way: copy the files, then repair the card in the app Disks. For a first table that is damaged behind its beginning it says not to repair the card: the repair goes by that table and empties the files. A card that was pulled out while nothing was written to it is opened as usual.
   2. The top folder is opened to everybody, and gets Steam's folders, only when the card is as good as empty or has Steam's games on it (`tgos-card-folders free`).
   3. While another person than the first account is at the screen, a card stays closed. They open it in the file manager, without a password. It opens by itself when the first account is at the screen.
   4. A built-in disk with the name `steamgames` and ext4 or btrfs is mounted at the start as in every version before. One that comes later waits for the unlocked screen like a USB disk.

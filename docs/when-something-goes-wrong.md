@@ -231,7 +231,7 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 | A program that names `io_uring`, or a virtual machine that is set to `io='io_uring'` | `echo 'kernel.io_uring_disabled = 0' \| sudo tee /etc/sysctl.d/60-tgos-io-uring.conf` |
 | A virtual machine that you start without root says that it may not open `/dev/vhost-net` or `/dev/vhost-vsock`, or has a slow network over a bridge, from version 0.9 on (GNOME Boxes and quickemu use neither as they come) | `grep -q '^kvm:' /etc/group \|\| grep '^kvm:' /usr/lib/group \| sudo tee -a /etc/group`, then `sudo usermod -aG kvm $USER`, then restart. To take it back: `sudo gpasswd -d $USER kvm` and a restart |
 | A program for AI does not find the PC's AI processor (NPU), or says "permission denied" about `/dev/accel/accel0`, from version 0.9 on | `grep -q '^render:' /etc/group \|\| grep '^render:' /usr/lib/group \| sudo tee -a /etc/group`, then `sudo usermod -aG render $USER`, then restart. A container of Podman also needs `--group-add keep-groups`. To take it back: `sudo gpasswd -d $USER render` and a restart. **[UNTESTED]** |
-| A USB or Thunderbolt device or an SD card that you plug in while the PC is locked does nothing, from version 0.9 on | unlock the PC, and it works. Keyboards and mice work at once; if a new one does not, wait half a minute, or restart the PC with it plugged in. After the unlocking a message names a new device that can type: pull it out if you do not know it. For a PC at whose screen nobody logs in: `sudo systemctl mask --now tgos-devices-while-locked.service` |
+| A USB or Thunderbolt device or an SD card that you plug in while the PC is locked does nothing, from version 0.9 on | unlock the PC, and it works. On a PC with several accounts, a card in the PC's own slot opens by itself only for the first account; the others open it with a click in the file manager. Keyboards and mice work at once; if a new one does not, wait half a minute, or restart the PC with it plugged in. After the unlocking a message names a new device that can type: pull it out if you do not know it. For a PC at whose screen nobody logs in: `sudo systemctl mask --now tgos-devices-while-locked.service` |
 | A program says "Address family not supported" for a "vsock" socket, or `ss --vsock` shows nothing, from version 0.9 on | `sudo touch /etc/modprobe.d/tgos-closed-vm-sockets.conf`, then `printf '%s\n' vsock_loopback vsock_diag \| sudo tee /etc/modules-load.d/vsock.conf`, then restart |
 | `machinectl`, `importctl`, `portablectl`, `updatectl`, `storagectl` or `ssh .host` says "Permission denied" or "Access denied", from version 0.9 on | put `sudo` before it |
 | A profiler (`perf`, `rr`, Tracy) says "Permission denied" or "Operation not permitted", from version 0.9 on | put `sudo` before it; inside a container that you start without root (Distrobox, podman) that does not help: `sudo mkdir -p /etc/tgos && sudo touch /etc/tgos/programs-may-use-perf` |
@@ -346,7 +346,8 @@ A click on the notice opens the dashboard's page **Updates**. It has the details
 - **"TGOS can't save your files right now"** (from version 0.9 on): something went wrong while saving, and TGOS stopped writing to the disk to protect your files. What you do now isn't saved.
   1. Copy your important files to another disk or a USB stick **before** you restart. If your folders don't open, go on with step 2 and copy the files after it.
   2. Restart the PC. If it doesn't start, [the installer's stick is the way to your files](#nothing-starts-at-all).
-  3. If the notice comes again, turn off any overclock and memory profile (XMP or EXPO) in [the BIOS settings](#four-things-to-know-first). Mind the BitLocker key first. If it still comes, have the memory tested. If the memory is fine, replace the disk.
+  3. If the notice comes again, make sure that the disk's connection is not the cause: the two steps are above, in the entry "couldn't save some data".
+     If it still comes, turn off any overclock and memory profile (XMP or EXPO) in [the BIOS settings](#four-things-to-know-first). Mind the BitLocker key first. Then have the memory tested. If the memory is fine, replace the disk.
 - **"Two disks hold the same TGOS"**: one disk is a copy of the other, for example after you moved to a larger one. The PC cannot tell them apart, so files and updates may go to either one.
   Shut down and unplug the disk that you do not want to use. The notice names both by model and size.
 
@@ -359,6 +360,8 @@ its one-time boot menu key (often F8, F11 or F12), with Secure Boot on.
 **If you want your files first:** choose "Troubleshooting", "Rescue a TGOS system", type `1`, press Enter. An encrypted disk
 asks for its passphrase (US keyboard layout). Press Enter again for a command line. Your files are in `/mnt/sysimage/home`.
 Copying them off needs some Linux knowledge, so ask for help. `exit` restarts.
+
+**If it says that an error occurred while mounting, or that folder is empty,** the disk may take no more data. Open it for reading only: `lsblk -pf` lists the disks of the PC, and the large line with `btrfs` begins with a name such as `/dev/nvme0n1p3`. Type `mkdir /tmp/files`, then `mount -o ro,rescue=all /dev/nvme0n1p3 /tmp/files` with that name. Your files are in `/tmp/files/home`.
 
 **Reinstalling erases the disk you choose, with all files on it.** With Windows on the same disk, a wrong click can delete
 Windows. Read [Install from the ISO](install-and-recovery.md#2-install-from-the-iso) before you start.

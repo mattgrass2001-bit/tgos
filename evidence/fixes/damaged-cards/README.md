@@ -23,9 +23,9 @@ came to another folder than in version 0.1.10, and Steam's list of drives has th
    >
    > You can read it, and nothing on it was changed. Copy what matters to you to another drive first. Then the app Disks can repair the card: choose it there, and "Repair Filesystem" in the menu of its partition. A repair can delete damaged files.
 
-   When the kernel refuses the card, it begins with "It can't be opened, and nothing on it was changed. The app Disks can repair it".
+   When the kernel refuses the card, it begins with "It can't be opened, and nothing on it was changed. The app Disks can repair it". When the person was faster and has opened the card in the file manager, it asks them to save nothing new on it. About a card that was pulled out meanwhile it says nothing.
 2. **What counts as harm.** `fsck.exfat -n` says it by its exit code. `fsck.fat -n` ends with 1 for every remark, so the program goes by its words (dosfstools 4.2), without the names of files in them. Harm is also:
-   - a damaged first file table with a sound second one. The kernel reads only the first, takes the room of the old files for free, and new files go over them;
+   - a damaged first file table with a sound second one. The kernel reads only the first, takes the room of the old files for free, and new files go over them. When the damage is behind the beginning of the table, `fsck` takes the first one for the good one, and a repair cuts the files to 0 bytes. The notice then says not to repair the card, and names PhotoRec, a program for lost files;
    - a look that broke off, for example because the card can't be read. The title is then the same; when the five minutes were over it is "The card NAME couldn't be checked".
 3. **A card that was pulled out while nothing was written to it** is opened as usual, for writing too. It has a mark for that, and sometimes room that belongs to no file. With a file that was just being written it is one with a harmed file: the part that is not in its entry yet would be given up.
 4. **ext4, btrfs and f2fs** are checked as before.
@@ -41,7 +41,7 @@ The build stops when the base's scripts are not the ones that were read, or when
 | What | Level | How |
 |---|---|---|
 | **`fsck -y`:** on exFAT it cuts the photo of the card "short" to 4096 bytes and deletes that of the card "entry"; on FAT it cuts both to 512 bytes | UNIT, by hand with the base's programs on made-up cards; the tests run the same with the test PC's, as the control | `tests/test_card_check.py` |
-| `tgos-card-check` lets a sound card, one that was pulled out and one with lost room go on, and holds back one with a cut photo, a photo that was being written, a damaged entry, and a damaged first copy of the file table or the boot sectors, for FAT and exFAT. No byte of a card changes. The name of a card, or of a file on it, cannot bring words of its own into the notice | UNIT, the same programs (dosfstools 4.2, exfatprogs 1.2.2; the base has 1.4.5, whose exit codes were the same by hand) | `tests/test_card_check.py` |
+| `tgos-card-check` lets a sound card, one that was pulled out and one with lost room go on, and holds back one with a cut photo, a photo that was being written, a damaged entry, and a damaged first copy of the file table (its beginning, and for FAT another part) or the boot sectors, for FAT and exFAT. No byte of a card changes. The name of a card, or of a file on it, cannot bring words of its own into the notice | UNIT, the same programs (dosfstools 4.2, exfatprogs 1.2.2; the base has 1.4.5, whose exit codes were the same by hand) | `tests/test_card_check.py` |
 | The two build steps on the base's real scripts, and what the result does with each kind of card | UNIT | `tests/test_card_wait.py`, `tests/test_card_folders.py` |
 | **The base alone:** @@PUB@@ | VIRTUAL, a small VM with the base's own kernel, systemd, udev, udisks and scripts | [published](vm/published.txt), [the program](vm/run.py) |
 | **With the change:** @@NEW@@ | VIRTUAL, the same VM | [this version](vm/this-version.txt) |
@@ -56,4 +56,4 @@ The build stops when the base's scripts are not the ones that were read, or when
 - A top folder that an earlier version set to `777` stays so. `sudo chmod 755` on it, while the card is mounted, brings the usual rights back **[UNTESTED]**.
 - A card with ext4, btrfs or f2fs that has files on it, but none of Steam's, and whose top folder belongs to root, no longer becomes writable for the person at the top. Its folders have the rights that they were given.
 - A Linux that is hibernated into a swap file or an encrypted swap is not seen.
-- A card whose boot sectors or first file table are damaged is not opened, or shows no files, until it is repaired. `fsck -y` brought such a card back from the second copy without being asked.
+- A card whose boot sectors or first file table are damaged is not opened, or shows no files, until it is repaired. `fsck -y` brought such a card back from the second copy without being asked, but only when the first sector of the table was the damaged one. With another damaged sector it took the first table for the good one and cut the files to 0 bytes; the repair of the app Disks does the same.

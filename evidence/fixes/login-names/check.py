@@ -15,5 +15,5 @@ print(f"without the folders it takes {len(takes(names))} of the {len(names)} nam
 for name in names:
     os.makedirs(f"/{name}", exist_ok=True)
 print(f"with them it takes {len(takes(names))}")
-for name in ("power", "video", "anna", "matthew", "power2"):
+for name in ("power", "video", "anna", "marie", "power2"):
     print(f"{name}:", users.check_username(name))

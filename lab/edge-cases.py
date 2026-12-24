@@ -6986,23 +6986,29 @@ def page_problems(v: Edge, name: str) -> list[dict]:
     return json.loads(v.answer("tgos why --list --json"))["problems"]
 
 
-DIES = """dev=$(readlink -f /dev/disk/by-id/virtio-labdies); s=$(sudo blockdev --getsz $dev); u=$(findmnt -no UUID --mountpoint ~)
+DIES = """sync; echo newer >~/lab-newer; sync -d ~/lab-newer; dev=$(readlink -f /dev/disk/by-id/virtio-labdies); s=$(sudo blockdev --getsz $dev); u=$(findmnt -no UUID --mountpoint ~)
 echo "0 $s flakey $dev 0 0 1 1 error_writes" | sudo dmsetup load lab-dies && sudo dmsetup suspend --nolockfs lab-dies && sudo dmsetup resume lab-dies
 (head -c 5M /dev/urandom >~/lab-more; sync -f ~) 2>/dev/null; sleep 3
 echo "now: $(findmnt -no OPTIONS --mountpoint ~ | cut -d, -f1) $(cat /sys/fs/btrfs/$u/devinfo/1/error_stats | xargs) $(basename $dev)"
 for i in 1 2; do systemctl --user start tgos-disk-errors.service; done; ls $XDG_RUNTIME_DIR/tgos | xargs
-echo "copied now: $(sudo cp ~/lab-kept /var/mnt/lab/copy 2>&1 && cat /var/mnt/lab/copy)"; true"""      # one command, because the next connection reads the keys in the home folder. Not frozen meanwhile: at the thaw btrfs reads its super block, and gives up without an error that it counts
+echo "copied now: $(sudo cp ~/lab-kept /var/mnt/lab/copy 2>&1 && cat /var/mnt/lab/copy)"; true"""      # one command, because the next connection reads the keys in the home folder. Not frozen meanwhile: at the thaw btrfs reads its super block, and gives up without an error that it counts.
+#                             What was saved last (sync -d) is in btrfs's log, which an ordinary mount works into the file system first: it has to write for that
 
 
-RESCUED = """dev=/dev/disk/by-id/virtio-labdies; echo "0 $(sudo blockdev --getsz $dev) flakey $dev 0 0 1 1 error_writes" | sudo dmsetup create lab-dies; sudo mkdir -p /tmp/files
-echo "as usual: $(sudo mount /dev/mapper/lab-dies /tmp/files 2>&1 && echo opened && sudo umount /tmp/files)"
-sudo mount -o ro,rescue=all /dev/mapper/lab-dies /tmp/files; echo "rescued: $(cat /tmp/files/lab-kept 2>&1)"; true"""
+def rescued() -> str:
+    """What the help page says for a disk that the stick's rescue can't open, with this disk's name in it, and the ordinary mount before it."""
+    page = (REPO / "docs/when-something-goes-wrong.md").read_text()
+    folder, how, files = re.search(r"Type `mkdir (/tmp/files)`, then `(mount -o \S+) /dev/\S+ /tmp/files` with that name\. Your files are in `(/tmp/files/home)`\.", page).groups()
+    return f"""dev=/dev/disk/by-id/virtio-labdies; echo "0 $(sudo blockdev --getsz $dev) flakey $dev 0 0 1 1 error_writes" | sudo dmsetup create lab-dies; mkdir -p /tmp/usual
+echo "as usual: $(sudo mount /dev/mapper/lab-dies /tmp/usual 2>&1 && echo opened && sudo umount /tmp/usual)"
+sudo mkdir {folder}; sudo {how} /dev/mapper/lab-dies {folder}; echo "rescued: $(cat {files}/$USER/lab-kept 2>&1)"; true"""
 
 
 @case("KI-425 D-395", 20)
 def a_disk_that_had_errors_is_told_of(v: Edge):
     """A file on a second disk is damaged by hand. Reading it is told once, and not again at the next login. Then the home folder lies on a third disk, which from one moment on refuses every write: btrfs itself makes it read-only. That is
-    told at once, with one notice, also when btrfs has counted the errors. The PC restarts, the disk still refuses every write, and the command of the help page opens it: the player's file is there."""
+    told at once, with one notice, also when btrfs has counted the errors, and the player's file can be copied. The PC restarts, and the disk still refuses every write. An ordinary mount, which is what the stick's rescue
+    does, can't open it; the command of the help page can, and the player's file is there."""
     v.off()
     more, dies = disk(v, "errors", "1G"), disk(v, "dies", "8G")
     drives = " ".join(f"-drive file={f},if=none,id={name},format=qcow2 -device virtio-blk-pci,drive={name},serial=lab{name}" for name, f in (("errors", more), ("dies", dies)))
@@ -7031,8 +7037,8 @@ def a_disk_that_had_errors_is_told_of(v: Edge):
     v.r.check((said := look()) == [] and counts()[1::2] != ["0"] * 5, f"after a restart the counts are still there, and nothing is said: {counts()} {said}")
 
     v.out(f"echo \"0 $(sudo blockdev --getsz /dev/disk/by-id/virtio-labdies) linear /dev/disk/by-id/virtio-labdies 0\" | sudo dmsetup create lab-dies; sudo mkfs.btrfs -q {mapped}; sudo mkdir -p /var/mnt/dies; sudo mount {mapped} /var/mnt/dies; "
-          "sudo cp -a ~/. /var/mnt/dies; sync; sudo mount --bind /var/mnt/dies ~; echo a-picture-of-the-player >~/lab-kept; sync")
-    v.r.check((said := look()) == [] and (now := v.answer("findmnt -no SOURCE,OPTIONS --mountpoint ~")).startswith(f"{mapped} rw,"), f"the home folder lies on a third disk, and nothing is said: {now} {said}")
+          "sudo btrfs -q subvolume create /var/mnt/dies/home; sudo mkdir /var/mnt/dies/home/$USER; sudo cp -a ~/. /var/mnt/dies/home/$USER; sync; sudo mount --bind /var/mnt/dies/home/$USER ~; echo a-picture-of-the-player >~/lab-kept; sync")
+    v.r.check((said := look()) == [] and (now := v.answer("findmnt -vno SOURCE,OPTIONS --mountpoint ~")).startswith(f"{mapped} rw,"), f"the home folder lies on a third disk, and nothing is said: {now} {said}")
     no_urgent_message(v, "no urgent message is on the screen before")
     said = v.answer(DIES + "; " + HEARD)
     now, titles = "".join(re.findall("^now: .*$", said, re.M)) or said, titles_in(said, of_a_program=True)
@@ -7040,13 +7046,15 @@ def a_disk_that_had_errors_is_told_of(v: Edge):
     name = now.rpartition(" ")[2]
     v.r.check(titles[:1] == ["TGOS can't save your files right now"] and v.urgent_message() >= URGENT, f"the desktop has taken the urgent message, and it is on the screen: {titles}")
     v.r.check(len(titles) == 1, f"it is the only one, although btrfs has counted errors of the disk {name} (MX-01): {titles}")
-    v.r.say(f"the player's file, {''.join(re.findall('^copied now: .*$', said, re.M))!r}")
+    copied = "".join(re.findall("^copied now: .*$", said, re.M))
+    v.r.check(copied == "copied now: a-picture-of-the-player", f"the player's file can still be copied to another disk: {copied}")
     v.picture("a-disk-that-takes-no-more-data")
     v.cut()
     v.start(drives)
     v.runs("older", "the next start")
-    said = v.answer(RESCUED)
-    v.r.check("rescued: a-picture-of-the-player" in said, f"the disk still refuses every write, and the help page's command opens it: {said}")
+    said = v.answer(rescued())
+    v.r.check(bool(re.search("^as usual: (?!opened)", said, re.M)), f"the disk still refuses every write, and an ordinary mount can't open it: {said}")
+    v.r.check("rescued: a-picture-of-the-player" in said, "the help page's command opens it, and the player's file is where the page says")
     v.verdict()
     v.off()
     more.unlink()
