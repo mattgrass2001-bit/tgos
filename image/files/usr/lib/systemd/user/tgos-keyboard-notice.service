@@ -1,5 +1,5 @@
 [Unit]
-Description=TGOS: tell the person at the screen that a keyboard was plugged in while the PC was locked (D-303)
+Description=TGOS: tell the person at the screen that something that can type was plugged in while the PC was locked (D-303)
 Documentation=file:///usr/share/doc/tgos/image-README.md
 # Static user unit, linked into graphical-session.target.wants by the image build: the login is an unlocking too, and may come before the path unit looks. Each file is told of once.
 ConditionPathExists=/run/tgos-devices/keyboards
@@ -9,4 +9,5 @@ After=graphical-session.target tgos-keyboard-notice.path
 [Service]
 Type=oneshot
 ExecStart=/usr/libexec/tgos/tgos-keyboard-notice
-TimeoutStartSec=60
+# The helper that shows it tries for almost five minutes: the desktop may not be ready right after the login
+TimeoutStartSec=6min

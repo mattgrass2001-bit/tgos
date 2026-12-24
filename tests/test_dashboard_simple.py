@@ -682,7 +682,8 @@ def test_a_player_is_talked_to_in_everyday_language(name):
 def test_the_messages_of_the_shell_scripts_are_in_everyday_language(name):
     """Which other programs show a message of their own is what the image's files say: a new one has to be named here."""
     folder = REPO / "image/files/usr/libexec/tgos"
-    assert {p.name for p in folder.iterdir() if p.is_file() and re.search("notify-send|kdialog", p.read_text("utf-8", "replace"))} == {"tgos-twin-disk", "tgos-keyboard-notice", "tgos-waydroid", "tgos-disk-health"}
+    assert {p.name for p in folder.iterdir() if p.is_file() and re.search("notify-send|tgos-show-notice|kdialog", p.read_text("utf-8", "replace"))} == {
+        "tgos-twin-disk", "tgos-keyboard-notice", "tgos-waydroid", "tgos-disk-health", "tgos-show-notice"}                # the last one shows the words of the others
     said = NOT_SHORTENED.sub("", "\n".join(x for x in (folder / name).read_text(encoding="utf-8").splitlines() if not x.lstrip().startswith("#")))
     assert not STIFF.search(said), STIFF.search(said)
 

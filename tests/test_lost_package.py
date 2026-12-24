@@ -11,7 +11,7 @@ from test_failed_updates import BACK, BAD, GOOD, NEXT, PC, dep, desk, fu, grub_s
 from tgos.dashboard import notice
 
 GRUB, ENDED = grub_says(BAD), {"boot_counter": "-1", "tgos_counted": BAD}
-AGAIN = "doesn't have what you changed with rpm-ostree since: package vlc. If you still need it, make the change again (sudo rpm-ostree install NAME for a package)."
+AGAIN = "What you changed with rpm-ostree since then is gone too: package vlc. Make the change again if you need it."
 
 
 def with_packages(d, *names):
@@ -35,7 +35,7 @@ def test_a_package_that_went_with_the_update_is_named(desk, before, loaded, lost
     left, runs = with_packages(dep(v("0.1.10"), BAD), *loaded), with_packages(dep(v("0.1.9"), GOOD, booted=True), *before)
     log, body = came_back(desk, left, runs, journal, grubenv)
     assert says in body and "mpv" not in log + body
-    assert ("package vlc: added on this PC and not in the running version" in log and f"0.1.9 {AGAIN}" in body) if lost else "vlc" not in log + body, (log, body)
+    assert ("package vlc: added on this PC and not in the running version" in log and f". {AGAIN} " in body) if lost else "vlc" not in log + body, (log, body)
 
 
 @pytest.mark.parametrize("journal, grubenv, says", [(BACK, {}, "didn't pass its checks at the start"), (GRUB, ENDED, "didn't finish starting, several times in a row")])
@@ -63,7 +63,7 @@ def test_a_third_version_chosen_in_the_boot_menu_is_not_called_this_one_without_
 
 def test_after_the_checks_of_a_version_that_had_run_the_package_is_named_too():
     say = notice.update_notice_for({"format": notice.UPDATE_FORMAT, "kind": "start_count_ended", "left": "0.1.10", "now": "0.1.9", "lost": "package vlc"})
-    assert f"so this PC now runs 0.1.9. 0.1.9 {AGAIN} That happens, for example" in say.body
+    assert f"so this PC now runs 0.1.9. {AGAIN} Updates can load 0.1.10 again." in say.body
 
 
 @pytest.mark.parametrize("bad", [None, 7, ["vlc"], "", "a\nb", "x" * 301])
@@ -74,4 +74,4 @@ def test_a_note_with_something_else_there_is_the_notice_without_it(bad):
 
 def test_a_long_list_of_packages_still_reaches_the_notice(desk):
     _log, body = came_back(desk, with_packages(dep(v("0.1.10"), BAD), *(f"package-number-{n}" for n in range(40))), dep(v("0.1.9"), GOOD, booted=True))
-    assert "since: package package-number-0, " in body and "... If you still need it, make the change again" in body
+    assert "too: package package-number-0, package package-number-1 and more. Make the change again if you need it. Updates skip" in body and len(body) <= notice.BODY
