@@ -89,7 +89,8 @@ def test_a_loaded_change_that_goes_is_part_of_the_question():
 def test_what_is_done_already_is_said_and_not_offered_again():
     v = back(done=True)
     assert v.back == "done" and v.back_text.startswith("Done already: 0.1.8 starts next") and v.back_text.endswith(
-        "If an update loads a newer version before you restart, that one starts instead. 0.1.8 stays on this PC too, as long as there's room for it.")   # KI-180
+        "If an update loads a newer version before you restart, that one starts instead. 0.1.8 stays on this PC too, as long as there's room for it. "   # KI-180
+        "If 0.1.8 doesn't start, this PC comes back to 0.1.9 by itself after four tries.")
     assert "Restart" not in back(done=True, restart=False).back_text
     with pytest.raises(ValueError):
         upd.back_command(v)

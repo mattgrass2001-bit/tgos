@@ -168,8 +168,9 @@ def _in_short(checks, verdict: dict) -> str:
     """The answer at the end of `tgos status`, where a person looks: what the notice at the login says about the same result."""
     from .dashboard.notice import notice_for
     from .dashboard.simple import MEANS
+    from .mode import not_recorded
 
-    said = notice_for({"checks": [c.to_dict() for c in checks], "verdict": verdict})
+    said = notice_for({"checks": [c.to_dict() for c in checks], "verdict": verdict, "meta": {"last_protected_start_not_recorded": not_recorded()}})
     if said:                                            # there is nothing to click in a terminal
         return said.title + "\n" + re.sub(r"\bClick\b[^.]*\.", "The TGOS Security Dashboard says what to do.", said.body)
     return f"This PC meets the security requirements\n{MEANS}" if verdict["state"] == "met" else ""         # nothing for met_on_virtual_tpm: the note above says what it means

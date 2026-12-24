@@ -1,5 +1,5 @@
 # One line for each machine: NAME CASE... (lab/edge-cases.py list). In front of the cases: "updates" for cases that load updates, "installs" for lab/install-cases.py,
-# "keys" for lab/key-cases.py, "on-0.1.8" or "installs-0.1.8" for a published version, "installs-0.1.10-of-run-ID" for the installer of a release run, "on-dev-COMMIT" for an older developer build instead of today's,
+# "keys" for lab/key-cases.py, "on-0.1.8" or "installs-0.1.8" for a published version, "installs-0.1.10-of-run-ID" for the installer of a release run, "installs-on-this-build" for an installer of the image built from this branch, "on-dev-COMMIT" for an older developer build instead of today's,
 # "on-this-checkout" for today's developer build with this branch's files over it,
 # "on-this-build" for the whole image, built there from this branch on the base of lab/bases.sh, "to-this-build" for the cases marked --before from today's build to that image,
 # "to-this-build-from-0.1.8" for the same from that published version,
@@ -9,3 +9,5 @@
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # "kernel-layer [ROUNDS]" and "kernel-layer-whole [audit] [seal] [check]" for a kernel whose code is sealed from outside the VM (lab/kernel-layer/).
 # A push that changes this file starts them; an empty list starts nothing.
+store on-this-checkout updates a-damaged-update-store an-account-made-after-the-update-comes-along
+stick-2 installs a-damaged-disk-and-the-stick

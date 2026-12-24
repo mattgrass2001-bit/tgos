@@ -94,6 +94,11 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - Engine: Enable the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) in firmware setup.
 - Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.
 
+**tpm_silent**
+
+- Engine: The firmware names a TPM 2.0 that gives no answer. Shut the PC down completely and start it again. If that does not help, check in firmware setup that the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) is enabled, and install the newest firmware of the board or PC. If the TPM worked before the last update of TGOS, go back to the version before it (on the dashboard's page Updates). If the PC has no TPM 2.0 chip, General mode is the way to use TGOS on it.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. The BIOS says this PC has a security chip (TPM), but it isn't answering. Shut the PC down completely, then start it again. If that doesn't help, make sure in the BIOS settings that the TPM 2.0 is on (it's also called Intel PTT or AMD fTPM), and install the newest BIOS. If the chip worked until the last TGOS update, go back to the version before it, on the Updates page. If the PC has no TPM 2.0 chip, General mode is the way to use TGOS on it.
+
 **no_mark_general**
 
 - Engine: Restart into Protected Gaming Mode, the default start of TGOS.
@@ -116,8 +121,8 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **old_grub**
 
-- Engine: Make sure the EFI partition holds that GRUB: `sudo bootupctl status` shows the build there, and `sudo bootupctl update` copies the running version's GRUB to it. On another distribution, install its GRUB update and update the EFI partition's copy the same way.
-- Simple: In Konsole, `sudo bootupctl update` puts the newer boot program where the PC starts from, and `sudo bootupctl status` shows which one is there. Then restart.
+- Engine: Make sure the EFI partition holds that GRUB: `sudo bootupctl status` shows the build there, and `sudo bootupctl update` copies the running version's GRUB to it. On another distribution, install its GRUB update and update the EFI partition's copy the same way. On a PC that was installed with an older Bazzite and changed to TGOS later, bootupd may never have updated GRUB: it stops where /boot/grub2/grub.cfg is a link, and `systemctl status bootloader-update.service` shows that it failed. `sudo bootupctl migrate-static-grub-config && sudo systemctl restart bootloader-update.service` replaces the link and then brings this version's GRUB; restart after it. If it ends with an error, the firmware may lack Microsoft UEFI CA 2023, without which bootupd writes no boot file at all: `fwupdmgr refresh` and then `fwupdmgr update`, a firmware update from the PC's maker or Windows Update can add it. Then run the command again.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. In Konsole, `sudo bootupctl update` puts the newer boot program where the PC starts from, and `sudo bootupctl status` shows which one is there. Then restart. If the update ends with an error on a PC that ran Bazzite before TGOS, renew its boot menu first: run `sudo bootupctl migrate-static-grub-config && sudo systemctl restart bootloader-update.service`, then restart. If the command ends with an error, this PC may lack a newer Secure Boot certificate: `fwupdmgr refresh` and then `fwupdmgr update`, or a newer BIOS, can bring it. Then run it again.
 
 **a sentence of one check**
 
@@ -216,8 +221,8 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **_R_GRUB_UNLISTED**
 
-- Engine: The ESP holds a GRUB build (its Authenticode SHA-256 is named in the detail) that this appraiser's GRUB allowlist does not list. bootupd updates the ESP's GRUB but never downgrades it, so after a rollback (bootc rollback, an older entry in the boot menu, greenboot's fallback) the ESP keeps the newer GRUB, which the older deployment's allowlist does not know. Local status (TGOS 0.1.2 and later) also accepts the builds listed by every installed TGOS deployment and by /etc/tgos/grub-allowlist.d/*.json: boot the newest deployment or update TGOS so that a deployment that lists the build is installed. A remote verifier needs the build in its data/reference/grub-allowlist.json. Only ever list a build that tools/refvalues.py add-grub verified from the signed grub2-efi package.
-- Simple: This can happen after you go back to an older version. Start the newest installed version again, or install TGOS's updates.
+- Engine: The ESP holds a GRUB build (its Authenticode SHA-256 is named in the detail) that this appraiser's GRUB allowlist does not list. bootupd updates the ESP's GRUB but never downgrades it, so after a rollback (bootc rollback, an older entry in the boot menu, greenboot's fallback) the ESP keeps the newer GRUB, which the older deployment's allowlist does not know. Local status (TGOS 0.1.2 and later) also accepts the builds listed by every installed TGOS deployment and by /etc/tgos/grub-allowlist.d/*.json: boot the newest deployment or update TGOS so that a deployment that lists the build is installed. A remote verifier needs the build in its data/reference/grub-allowlist.json. Only ever list a build that tools/refvalues.py add-grub verified from the signed grub2-efi package. On a PC that was installed with an older Bazzite and changed to TGOS later, bootupd may never have updated GRUB: it stops where /boot/grub2/grub.cfg is a link, and `systemctl status bootloader-update.service` shows that it failed. `sudo bootupctl migrate-static-grub-config && sudo systemctl restart bootloader-update.service` replaces the link and then brings this version's GRUB; restart after it. If it ends with an error, the firmware may lack Microsoft UEFI CA 2023, without which bootupd writes no boot file at all: `fwupdmgr refresh` and then `fwupdmgr update`, a firmware update from the PC's maker or Windows Update can add it. Then run the command again.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. This can happen after you go back to an older version. Start the newest installed version again, or install TGOS's updates. If this PC ran Bazzite before TGOS, its boot menu can be of an older kind that keeps the old boot program. In Konsole, `sudo bootupctl migrate-static-grub-config && sudo systemctl restart bootloader-update.service` renews both. Then restart. If the command ends with an error, this PC may lack a newer Secure Boot certificate: `fwupdmgr refresh` and then `fwupdmgr update`, or a newer BIOS, can bring it. Then run it again.
 
 **_R_MOKMANAGER**
 
@@ -322,7 +327,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **IO-2, warn: The memory protection isn't in its strictest setting** For a brief moment, a device could still reach memory that it already gave back.
 
-**K-7, fail: SELinux, the guard between programs, isn't active** Someone switched it off. If a program gets taken over, it could do more harm. If the start option selinux=0 or enforcing=0 was added to TGOS, `sudo rpm-ostree kargs --delete=NAME` in Konsole removes it. If not, write `SELINUX=enforcing` in the file /etc/selinux/config. Then restart. Files that were written while it was off may need new labels.
+**K-7, fail: SELinux, the guard between programs, isn't active** Someone switched it off. If a program gets taken over, it could do more harm. If the start option selinux=0 or enforcing=0 was added to TGOS, `sudo rpm-ostree kargs --delete=NAME` in Konsole removes it. If not, write `SELINUX=enforcing` in the file /etc/selinux/config. Then restart. That start can take some minutes longer, because TGOS sets up what was saved meanwhile.
 
 **K-8, fail: Programs sit in predictable places in memory** That makes them easier to attack. If you added the start options nokaslr or norandmaps, or changed kernel.randomize_va_space, undo that. Then restart.
 
@@ -432,7 +437,15 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - Restart into Protected Gaming Mode: it uses the strictest setting.
 
+- Protected Gaming Mode uses the strictest setting.
+
 - Restart the PC normally. If this comes back, the normal start of TGOS has lost a protection setting: in Konsole, run `ujust tgos-restore-parameters`. Then restart.
+
+- If the security chip (TPM) still isn't answering, the PC says so and goes back by itself: to General mode, or to the version before an update.
+
+- The security chip (TPM) didn't record the last start in Protected Gaming Mode. If that happens again, the PC says so and restarts in General mode
+
+- TGOS stays in it until the security chip (TPM) answers.
 
 ## How to do it, and when it did not work
 

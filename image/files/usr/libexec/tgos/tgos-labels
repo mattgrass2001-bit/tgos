@@ -1,0 +1,57 @@
+#!/usr/bin/bash
+# Files that were saved while SELinux was off get their labels back at the first start with it (KI-605, D-497).
+#
+# With SELinux off (SELINUX=disabled, or the start option selinux=0), the kernel gives a new file no label. A password that was changed meanwhile puts /etc/shadow and /etc/passwd there
+# without one, and by the base's policy no program that logs people in may read such a file: once SELinux is on again, nobody can log in. Fedora's own repair (/.autorelabel) needs a root
+# folder that can be written, which this system does not have.
+#
+#   start   tgos-labels.service, before anything that knows accounts starts. SELinux off: note it. SELinux on after that, or an account file without a label: /etc, /var and the outer
+#           folders in /var/home get their labels. The login looks into those: without a label on a new person's folder it ends in the login screen again
+#   rest    tgos-labels-home.service, in the background: what is in people's folders and Flatpak, with up to millions of files. People's own programs may read files without a label
+#
+# Each half has a note of its own, which goes when that half is through: one that is ended before (by a shutdown, or after 15 minutes) goes on at the next start.
+# Only a file without a label gets one. A label that a person set on purpose stays, such as that of a folder that Samba shares.
+set -u
+export LC_ALL=C
+shopt -s nullglob
+NOTE=/var/lib/tgos/selinux-was-off
+REST=/var/lib/tgos/home-without-labels
+HOMES=(/var/home /var/roothome)
+LATER=("${HOMES[@]}" /var/lib/flatpak)
+
+note() { [[ -e $1 ]] || { mkdir -p "${1%/*}" && : > "$1"; } || echo "<3>$1 could not be written: if SELinux was off, files stay without labels"; }
+
+labels() {                                                  # labels NAME FOLDER... TESTS: the files there without a label get theirs, on the same file system
+  local at=$SECONDS name=$1 ended
+  shift
+  find "$@" -context '*:unlabeled_t:*' -print0 2>/dev/null | restorecon -0 -f -
+  for ended in "${PIPESTATUS[@]}"; do (( ended <= 128 || ended == 255 )) || exit 1; done            # ended from outside: the note stays
+  echo "<5>labels for $name are set, after $((SECONDS - at)) s"
+}
+
+case ${1-} in
+start)
+  selinuxenabled || { note "$NOTE"; exit 0; }
+  if [[ ! -e $NOTE ]]; then
+    [[ $(stat -c %C /etc/passwd /etc/shadow /etc/group /etc/gshadow 2>/dev/null) == *:unlabeled_t:* ]] || exit 0
+    note "$NOTE"                                            # it was off in a version of TGOS that did not note it
+  fi
+  echo "<5>SELinux was off, and files saved meanwhile have no label. This start gives them one"
+  timeout 5 plymouth display-message --text="SELinux is on again. Setting up its file labels..." 2>/dev/null
+  labels /etc /etc -xdev                                    # first: with these people can log in, whatever becomes of the rest
+  labels "people's folders" "${HOMES[@]}" -xdev -maxdepth 2
+  inner=("${HOMES[0]}"/*/{.ssh,.local,.local/share/kwalletd} "${HOMES[1]}"/.ssh)                    # what the login itself reads further in
+  [[ ${#inner[@]} == 0 ]] || labels "the login's files in them" "${inner[@]}" -xdev -maxdepth 1
+  skip=()
+  for d in "${LATER[@]}"; do skip+=(-path "$d" -prune -o); done
+  labels /var /var -xdev "${skip[@]}"
+  note "$REST"
+  rm -f "$NOTE"
+  ;;
+rest)
+  labels "people's files" "${LATER[@]}" -xdev
+  rm -f "$REST"
+  ;;
+*) echo "usage: ${0##*/} start|rest" >&2; exit 2 ;;
+esac
+exit 0

@@ -1,0 +1,25 @@
+# Starting, recovery and going back: the cases of round 13
+
+2026-12-24, E-990 to E-995. Issues [KI-600 to KI-609](../../docs/known-issues.md), decisions [D-495](../../docs/decisions.md#d-495) to [D-499](../../docs/decisions.md#d-499).
+
+**The question.** Round 13 of the edge-case search combined things that go wrong together, and round 14 read public reports of other systems. Nine of the cases found are about a start, the way back or the
+rescue stick (MX-02, 04, 06, 07, 18, 23, 26, 27, 30) and one is about the update system's store (RR-09). Is each cause what the code says, and does each repair do what it should, without costing anybody a file or an account?
+
+| File | What it is |
+|---|---|
+| [accounts.sh](accounts.sh), [output](accounts-with-the-bases-programs.txt) | accounts that come along to the version before (KI-601), with the base's own `useradd`, `usermod`, `chage`, `chpasswd` and `groupadd` |
+| [labels.sh](labels.sh), [output](labels-with-the-bases-programs.txt) | labels after SELinux was off (KI-605), with the base's own policy, `find` and `restorecon` |
+| [damaged-disk.sh](damaged-disk.sh), [output](a-damaged-disk-in-the-container.txt) | `tgos-files`, the program on the installer stick, with a real btrfs disk whose root list is damaged (KI-606) |
+| [update-store.sh](update-store.sh), [small-registry.py](small-registry.py), [output](update-store-with-the-bases-programs.txt) | `ujust tgos-updates repair` (KI-609), with the base's own ostree, bootc and skopeo, a small registry, and a store with six kinds of damage |
+
+**What the four show (UNIT: the base's programs in a container, no whole PC).**
+
+- **Accounts.** Going back as up to 0.1.10, the second of two new accounts got the number of the lost one and read its private file. With `take_along` all six accounts are back with their numbers, groups, numbers for
+  containers and the same lines in `/etc/shadow`, the locked one and the one that ran out too. A run that ends half-way is finished at the next start; a number that belongs to somebody else is told; the three commands
+  of the help page give an account made again by hand its files.
+- **Labels.** Only files without a label got one. Labels that a person set on purpose (`samba_share_t`, `public_content_rw_t`) stayed. The first half has all that a login reads; people's folders come in the background.
+- **The stick.** The ordinary mount refuses the disk, `tgos-files` reads it, copies the folders and leaves the disk byte for byte as it was.
+- **The update system's store.** With a record gone or damaged, bootc gives no answer, and `bootc switch`, which was thought to be the way out, stops at the same record. With a list of a folder gone, bootc answers, and the next
+  update stops. After the repair all six stores answer, load the next version and pass `ostree fsck`. The other version stays when it is whole. Writing this test showed that an earlier form of the program cost bootc its
+  notes on a whole other version, so that it gave no answer again: repaired.
+

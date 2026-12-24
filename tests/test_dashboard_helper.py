@@ -74,6 +74,10 @@ def test_collect_meta_fields(monkeypatch):
     assert m["tpm_clock"] == {"reset_count": 3, "restart_count": 0}
     assert m["euid"] == os.geteuid() and m["kernel_release"] == os.uname().release
     assert "tgos status --json" in m["generator"]["source"]
+    assert m["last_protected_start_not_recorded"] is False
+    from tgos import mode
+    monkeypatch.setattr(mode, "not_recorded", lambda: True)
+    assert helper.collect_meta(0)["last_protected_start_not_recorded"] is True
 
 
 def test_write_atomic_world_readable(tmp_path):

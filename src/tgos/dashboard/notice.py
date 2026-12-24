@@ -41,6 +41,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from .. import problems
+from ..policy.checks import REMEDIATION
 from . import sources
 from .model import _by_id, _id_list, build_mode, check_rows
 from .updates import UNTIL_THEN
@@ -88,6 +89,14 @@ NO_RESULT = LoginNotice("This PC's security check didn't finish",
                         "Open the TGOS Security Dashboard and press \"Check now\". If that doesn't work either, restart the PC.")
 
 
+GENERAL = LoginNotice("This PC is in General (developer) mode",
+                      "Games that check your PC's security may refuse to start in it. To play them, restart the PC: that takes you back to Protected Gaming Mode.")
+# Starts of this version ended early, as far as the PC can tell, and since then none in Protected Gaming Mode has passed (tgos-failed-updates, only_general): a restart may stop again.
+ONLY_GENERAL = LoginNotice("This PC is in General (developer) mode",
+                           "Games that check your PC's security may refuse to start in it. To play them, restart the PC. If Protected Gaming Mode doesn't start, open the Updates page of the TGOS "
+                           "Security Dashboard: it says whether this PC can go back to the version before.", page="updates")
+
+
 def notice_for(status: dict) -> LoginNotice | None:
     """What to say about this `tgos status --json` result, or None (met, or met on a virtual TPM)."""
     verdict = status.get("verdict")
@@ -103,9 +112,16 @@ def notice_for(status: dict) -> LoginNotice | None:
         for cid in _id_list(verdict.get(key)) or []:      # a list of another shape names nothing; the notice still comes (KI-69)
             if cid not in names:
                 names.append(cid)
+    if REMEDIATION["tpm_silent"] in (by["TPM-1"].remediation if "TPM-1" in by else ""):     # why the PC restarted at its last start (KI-535); a restart would not end General mode
+        return LoginNotice("No answer from the security chip (TPM)",
+                           "The BIOS says this PC has one. Protected Gaming Mode can't start without it, so TGOS uses General mode until the chip answers. Games that check your PC's "
+                           "security may refuse to start. The TGOS Security Dashboard says what to do.")
+    if build_mode(by).current == "general" and isinstance(meta := status.get("meta"), dict) and meta.get("last_protected_start_not_recorded") is True:       # the chip is there and refused (D-460)
+        return LoginNotice("The security chip (TPM) didn't record the last start",
+                           "Protected Gaming Mode can't start without that, so this PC runs in General mode. Games that check your PC's security may refuse to start. To try again, shut the PC down "
+                           "completely, then switch it on. If it happens each time, see the help page: the dashboard's page Updates leads to it.")
     if build_mode(by).current == "general":
-        return LoginNotice("This PC is in General (developer) mode",
-                           "Games that check your PC's security may refuse to start in it. To play them, restart the PC: that takes you back to Protected Gaming Mode.")
+        return GENERAL
     from ..whygame import OLD_LOADER_SHORT, OWN, SHORT, old_loader, read_checks, words          # here: whygame reads the logs of games, which most logins do not need
     unproven = read_checks(status).unproven                # only because another check failed: with the TPM off, Secure Boot is not "not met" (E-760)
     names = [cid for cid in names if cid not in unproven] or names
@@ -189,6 +205,17 @@ def update_notice_for(note: dict) -> LoginNotice | None:
                            _fit(f"{f'Version {left}' if left else 'The version that ran before'} didn't finish starting, or didn't pass its checks at the start, "
                                 f"several times in a row, so this PC now runs {now or 'the previous version'}.", missing, f"Updates can load {left or 'that version'} again.",
                                 f"If this happens again, the help page on {page} says what to do."), page="updates")
+    if kind == "older_did_not_start":                       # after `back`: the older version was the next start, and its count ended
+        return LoginNotice("TGOS started the newer version again",
+                           _fit(f"{f'Version {left}' if left else 'The older version'} didn't finish starting, or didn't pass its checks at the start, several times in a row, "
+                                f"so this PC now runs {now or 'the newer version'}.", missing, f"The help page on {page} says what to do if {now or 'this one'} has trouble too."), page="updates")
+    if kind == "accounts":                                  # after going back: accounts of the newer version that could not be made here (KI-601)
+        who = _few(_version(note.get("accounts"), 200))
+        many = ", " in who or " and more" in who
+        it, its = ("them", "their") if many else ("it", "its")
+        return LoginNotice(f"{'Accounts are' if many else 'An account is'} missing in this TGOS version",
+                           _fit(f"{who or 'It'} {'were' if many else 'was'} made in {_version(note.get('since')) or 'the newer version'}, and {now or 'this version'} doesn't have {it}. The files are still "
+                                f"there. Make {it} again before anybody makes another account: a new one could open {its} files.", f"The help page on {page} says how."), page="updates")
     if kind == "not_started":
         return LoginNotice("TGOS started the previous version",
                            _fit(f"This start runs {now or 'the previous version'} instead of the update {left or 'that was loaded'}.", missing,
@@ -343,13 +370,14 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
 
 
 def main(env=os.environ, sleep=time.sleep) -> int:
-    status = wait_for_status()
-    say = notice_for(status) if status is not None else NO_RESULT
-    mark = mark_path(sources.local_boot_id(), env)
+    def look(wait: float) -> LoginNotice | None:
+        status = wait_for_status(wait=wait)
+        say = notice_for(status) if status is not None else NO_RESULT
+        return ONLY_GENERAL if say == GENERAL and (wait_for_update_note(wait=wait) or {}).get("only_general") is True else say
+    say, mark = look(WAIT), mark_path(sources.local_boot_id(), env)
 
     def now() -> LoginNotice | None:                        # the notice can wait for hours, and somebody can have pressed "Check now" since
-        status = wait_for_status(wait=0)
-        return notice_for(status) if status is not None else NO_RESULT
+        return look(0)
     while say is not None:                                  # None: nothing to say, and no mark is used up
         tell(say, mark, sleep, still=lambda: now() == say)
         if told(mark) or now() == say:
@@ -394,7 +422,7 @@ def update_main(env=os.environ, sleep=time.sleep, home: Path | None = None) -> i
     return tell(notice, mark, sleep, on_sent=lambda: waiting.unlink(missing_ok=True) if note.get("kind") in LASTS else None)      # what is still unseen stays for the next start
 
 
-LASTS = ("updated", "older_offered", "not_written", "went_back", "went_back_unlisted", "count_ended", "count_ended_unlisted", "start_count_ended")      # still true at the next start
+LASTS = ("updated", "older_offered", "not_written", "went_back", "went_back_unlisted", "count_ended", "count_ended_unlisted", "start_count_ended", "older_did_not_start", "accounts")      # still true at the next start
 
 
 def _kept(waiting: Path, note: dict) -> dict | None:

@@ -7,9 +7,9 @@ What stands in for the other programs follows their sources, which are kept in e
   grub()        v0.16.7-08_greenboot.cfg; saves_success=False is the fragment of 0.16.4 and 0.16.5 as bootupd glues it, which saves no
                 boot_success (that directory's README.md, fact 2)
   check()       v0.16.7-main.rs, health_check
-  rollback()    `bootc rollback`: a swap of the first two entries (fact 6)
+  rollback()    `bootc rollback`: the running version first, or the second one if it is that already (fact 6): with two, a swap
   rest          ExecStopPost= of greenboot's unit (20-tgos-unfinalized.conf), after a check that failed for good
-  shut_down()   v0.16.7-main.rs, SetRollbackTrigger; ostree's finalization keeps the loaded and the running deployment
+  shut_down()   v0.16.7-main.rs, SetRollbackTrigger; ostree's finalization keeps the loaded, the running and the pinned deployments
 
 UNIT: no kernel, no GRUB and no greenboot run here.
 """
@@ -23,6 +23,7 @@ import os
 import re
 import subprocess
 import sys
+import types
 from collections import deque
 from pathlib import Path
 
@@ -33,10 +34,39 @@ SCRIPT = FILES / "usr/libexec/tgos/tgos-failed-updates"
 AFTER_CHECK = FILES / "usr/lib/systemd/system/tgos-count-after-check.service"             # `arm-next` once the check has passed (D-176)
 
 ID, FALLBACK, COUNT, SUCCESS = "greenboot_next_deployment_id", "fallback", "boot_counter", "boot_success"
+PICKED = "tgos_picked"                                      # what `set_aside` keeps while the third line runs (D-430)
+
+
+class Text:
+    """A file that is only read; TEXT is asked at that moment. None: it cannot be read."""
+
+    def __init__(self, text):
+        self.text = text
+
+    def read_text(self):
+        text = self.text()
+        if text is None:
+            raise FileNotFoundError(2, "No such file or directory")
+        return text
 
 
 class PowerLoss(BaseException):
     pass
+
+
+class Environment:
+    """GRUB's environment as a file, for the one question that `make_env_usable` asks of it."""
+
+    def __init__(self, pc):
+        self.pc = pc
+
+    def __fspath__(self):
+        return "/nowhere/grubenv"
+
+    __str__ = __fspath__
+
+    def read_bytes(self):
+        return b"" if self.pc.damaged is True else b"# GRUB Environment Block\n".ljust(1024, b"#")
 
 
 class Mark:
@@ -70,7 +100,7 @@ def checksum(name):
     return name.encode().hex().ljust(64, "0")
 
 
-NUMBER = {"O": 7, "A": 8, "N": 9, "M": 10}                     # which TGOS version is the newer one, for `back`
+NUMBER = {"O": 10, "A": 11, "N": 12, "M": 13}                  # which TGOS version is the newer one, for `back`; from 0.1.9 on each notes that it ran
 
 
 def digest_of(row):
@@ -84,16 +114,23 @@ class PC:
          fails   greenboot's check fails
          noload  GRUB cannot load its kernel
          unchecked  the system can be used, but greenboot ends before its checks, without a restart (the disk is full: KI-252)
-    The state that survives a restart is `state()`: the boot menu, GRUB's environment, TGOS's list, and whether the last start's journal
-    says "Rollback successful" ("earlier": the one of the last start that greenboot ran in says it, and the power went in the starts since)."""
+    The state that survives a restart is `state()`: the boot menu, GRUB's environment, TGOS's list, whether the last start's journal
+    says "Rollback successful" ("earlier": the one of the last start that greenboot ran in says it, and the power went in the starts since), TGOS's copy
+    of the version left, and whether GRUB's environment is damaged now ("was": it has been, and was written anew)."""
 
-    def __init__(self, kinds, menu, env=(), listed=(), rolled_back=False, saves_success=True):
-        self.kinds, self.saves_success = dict(kinds), saves_success
+    def __init__(self, kinds, menu, env=(), listed=(), rolled_back=False, saves_success=True, pins=(), notes=None):
+        """pins: versions that no update takes out of the boot menu (`ostree admin pin`). notes: a directory for what the program notes of the starts, if that counts."""
+        self.kinds, self.saves_success, self.pins = dict(kinds), saves_success, pins
         self.menu, self.env = list(menu), dict(env)
         self.listed, self.rolled_back = [dict(e) for e in listed], rolled_back
         self.names_updates = True                           # greenboot can ask rpm-ostree at a shutdown (not with layered packages: KI-186)
         self.bootc_silent = False                           # bootc does not answer while the PC shuts down
+        self.bootc_misses = 0                               # nor on this many questions of the next start
+        self.entries_misses = False                         # ostree's files in the boot menu cannot be read
+        self.elsewhere = ()                                 # versions that belong to another system on this PC (another stateroot)
+        self.began = []                                     # units that were started
         self.rollback_fails = False                         # ostree cannot write the boot menu (/boot is full, for one)
+        self.kept, self.damaged = "", False                 # the copy of tgos_left (KI-600)
         self.writes_left = None                             # the power goes before the write after this many; None: it stays on
         self.off()
         fu = self.fu = program()
@@ -102,13 +139,21 @@ class PC:
         fu.log = lambda prio, msg: self.logged.append((prio, msg))
         fu.OSTREE_BOOTED, fu.STAGED, fu.LOCKED = Mark(True), Mark(), Mark()
         fu.boot_writable = lambda: True
+        fu.CMDLINE = Text(lambda: f"BOOT_IMAGE=(hd0,gpt2)/ostree/x/vmlinuz rw {self.kernel(self.booted)} quiet\n")
+        fu.MENU = types.SimpleNamespace(glob=lambda which: [Text(lambda v=v: None if self.entries_misses else self.entry(v)) for v in reversed(self.menu)])
+        fu.time = types.SimpleNamespace(**vars(fu.time) | {"sleep": lambda s: None})          # nothing here answers later
         fu.checked_now = lambda: self.checked
         fu.load = lambda quiet=False: [dict(e) for e in self.listed]
         fu.save = self.save_list
         fu.tell = lambda kind, left, now, why="", lost="", late=None: self.told.append(kind)
-        fu.ran_before, fu.tries = lambda: "", lambda: {}        # this machine's own /var/lib/tgos is not read
         fu.unchecked_file = lambda: Mark()
-        fu.updated_from = lambda deps, now: None                # the notice after an update (E-311) writes nothing that a start reads
+        fu.GRUBENV, fu.kept_left, fu.keep_left = Environment(self), lambda: self.kept, self.keep
+        fu.take_along, fu.note_ends, fu.only_general = lambda *a: None, lambda env: None, lambda now: False      # tests/test_after_going_back.py
+        if notes is None:                                       # this machine's own /var/lib/tgos is not read
+            fu.ran_before, fu.tries = lambda: "", lambda: {}
+            fu.updated_from = lambda deps, now: None            # the notice after an update (E-311) writes nothing that a start reads
+        else:
+            fu.STATE = notes / "failed-updates.json"
         self.logged, self.told = [], []
 
     def off(self):
@@ -122,7 +167,17 @@ class PC:
         if env.get(COUNT, "").startswith("-") and env[COUNT] != "-1":
             env[COUNT] = "-2"                                                             # a PC at rest: GRUB counts on downwards, and nothing reads how far
         return (tuple(self.menu), tuple(sorted(env.items())),
-                tuple(tuple(sorted(e.items())) for e in sorted(self.listed, key=lambda e: e["digest"])), self.rolled_back)
+                tuple(tuple(sorted(e.items())) for e in sorted(self.listed, key=lambda e: e["digest"])), self.rolled_back, self.kept, self.damaged)
+
+    def kernel(self, v):
+        """By this the kernel finds its deployment (`ostree=`)."""
+        return f"ostree=/ostree/boot.1/{'another' if v in self.elsewhere else 'default'}/{'c' * 64}/{sorted(set(self.menu)).index(v)}"
+
+    def entry(self, v):
+        """ostree's file for V in the boot menu, in the form that a lab PC has (evidence/update-recovery-edges/out/bios-reset-the-start.txt)."""
+        where = f"{'another' if v in self.elsewhere else 'default'}:" if self.elsewhere else ""
+        return (f"title TGOS 45.1-tgos.0.1.{NUMBER.get(v[0], 0)} (ostree:{where}{self.menu.index(v)})\nversion {len(self.menu) - self.menu.index(v)}\n"
+                f"options rw {self.kernel(v)} quiet\nlinux /ostree/x/vmlinuz\n")
 
     # --- the disk -------------------------------------------------------------------------------------------------------------------
     def write(self):
@@ -140,6 +195,15 @@ class PC:
         for n in names:
             self.env.pop(n, None)
 
+    def damage(self):
+        """GRUB's environment is damaged: GRUB reads nothing from it and starts the boot menu's first entry."""
+        self.env, self.damaged = {}, True
+
+    def keep(self, left):
+        if left != self.kept:
+            self.write()
+            self.kept = left
+
     def save_list(self, entries):
         self.write()
         self.listed = [{k: e[k] for k in ("digest", "by", "why") if k in e} for e in entries]
@@ -147,6 +211,12 @@ class PC:
     # --- what tgos-failed-updates asks ------------------------------------------------------------------------------------------------
     def run(self, cmd, timeout=30):
         if cmd[0] == "grub2-editenv":
+            if cmd[2] == "create":
+                self.write()
+                self.env, self.damaged = {}, "was"
+                return ""
+            if self.damaged is True:
+                raise subprocess.CalledProcessError(1, cmd, stderr="grub2-editenv: error: invalid environment block.")
             if cmd[2] == "list":
                 return "".join(f"{k}={v}\n" for k, v in self.env.items())
             if cmd[2] == "unset":
@@ -156,11 +226,15 @@ class PC:
                 self.set(**dict(kv.split("=", 1) for kv in cmd[3:]))
             return ""
         if cmd[:2] == ["bootc", "status"]:
-            if self.bootc_silent and self.stops:
+            if self.bootc_silent and self.stops or self.bootc_misses:
+                self.bootc_misses = max(0, self.bootc_misses - 1)
                 raise subprocess.TimeoutExpired(cmd, timeout)
-            other = next((v for v in self.menu if v != self.booted), None)
-            entry = lambda v: None if v is None else {"image": {"imageDigest": digest(v)}, "ostree": {"checksum": checksum(v), "stateroot": "default"}}
+            root = lambda v: "another" if v in self.elsewhere else "default"
+            others = [v for v in self.menu if v != self.booted]
+            other = next((v for v in others if root(v) == root(self.booted)), None)
+            entry = lambda v: None if v is None else {"image": {"imageDigest": digest(v)}, "ostree": {"checksum": checksum(v), "stateroot": root(v)}}
             return json.dumps({"status": {"staged": entry(self.staged), "booted": entry(self.booted), "rollback": entry(other),
+                                          "otherDeployments": [entry(v) for v in others if v != other],
                                           "rollbackQueued": other is not None and self.menu.index(other) < self.menu.index(self.booted)}})
         if cmd[:2] == ["bootc", "rollback"]:
             self.rollback()
@@ -168,7 +242,8 @@ class PC:
         if cmd[:2] == ["rpm-ostree", "status"]:
             row = lambda v, staged: {"booted": v == self.booted and not staged, "staged": staged, "checksum": checksum(v),
                                      "container-image-reference": "ostree-image-signed:docker://registry/tgos:stable",
-                                     "container-image-reference-digest": digest(v), "version": f"45.1-tgos.0.1.{NUMBER.get(v[0], 0)}"}
+                                     "container-image-reference-digest": digest(v), "version": f"45.1-tgos.0.1.{NUMBER.get(v[0], 0)}",
+                                     "osname": "another" if v in self.elsewhere else "default"}
             return json.dumps({"deployments": ([row(self.staged, True)] if self.staged else []) + [row(v, False) for v in self.menu],
                                "transaction": None})
         if cmd[:3] == ["ostree", "admin", "set-default"]:
@@ -179,7 +254,10 @@ class PC:
             return ""
         if cmd[0] == "journalctl":
             return "\n".join(self.journal) if cmd[3] == "0" else self.last_said[cmd[3] != "-1"]
-        if cmd[0] == "sync":
+        if cmd[0] == "sync" or cmd[:3] == ["/usr/bin/tgos", "bootentries", "regenerate"]:
+            return ""
+        if cmd[:3] == ["systemctl", "--no-block", "start"]:
+            self.began.append(cmd[3])
             return ""
         raise AssertionError(f"unexpected command {cmd}")
 
@@ -202,10 +280,12 @@ class PC:
         if len(self.menu) < 2 or self.rollback_fails:
             raise subprocess.CalledProcessError(1, ["bootc", "rollback"])
         self.write()
-        self.menu[0], self.menu[1] = self.menu[1], self.menu[0]
+        self.menu.insert(0, self.menu.pop(self.menu.index(self.booted) or 1))
 
     def grub(self):
         entry = 0
+        if self.damaged is True:
+            return entry                                    # it reads nothing and writes nothing (tools/grub_real.py)
         if self.env.get(COUNT, "") != "" and self.env.get(SUCCESS) == "0":
             if self.env[COUNT] in ("0", "-1"):
                 entry = 1
@@ -323,12 +403,12 @@ class PC:
         self.tgos("arm-next")
         if load is not None and written and not locked:
             self.write()
-            self.menu = [load, self.booted]
+            self.menu = [load, self.booted, *(v for v in self.menu if v in self.pins and v not in (load, self.booted))]
         self.staged, self.fu.STAGED.there, self.fu.LOCKED.there, self.stops = None, False, False, False
 
 
 def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failing_writes=True, window=False, rollback_fails=False, names_updates=True,
-         back=False, by_hand=True, bootc_silent=False):
+         back=False, by_hand=True, bootc_silent=False, damage=False, pins=()):
     """Every state that a PC can be left in, from a first healthy start on, and from each of them whether it finds back by itself.
 
     What can happen: a start, by itself or with the other version chosen in the boot menu, whole or with the power gone before any one of
@@ -338,26 +418,45 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
     cuts: how many starts in a row may be cut off, or spent by hand on a version that does not work, before one passes the check. Four of
     them end a count, whatever version runs (D-112, D-135).
     back: a person goes back to the older version in any healthy session (`ujust tgos-updates back`).
-    by_hand: a person also chooses the other version in the boot menu.
+    by_hand: a person also chooses another version in the boot menu.
+    pins: versions that stay in the boot menu below the two that an update leaves there.
+    damage: once, a power cut also damages GRUB's environment, while the boot menu's first entry is a version that works. (Before an update that never starts
+    has been left, the environment is all that brings the PC back from it.)
     window: also cut the power between greenboot's passing check, which clears the count, and `arm-next`, which starts it again.
 
     Returns (states, bad, worst): bad has (the way there, the state, what the next starts did) for each state from which the PC does not
     reach a healthy version without a person; worst is the largest number of starts that any other state needed. With no healthy version in
     the boot menu, the PC must come to rest in a version that can be used (one that "stays"), always the same one."""
-    pc = PC(kinds, menu, saves_success=saves_success)
+    pc = PC(kinds, menu, saves_success=saves_success, pins=pins)
     while pc.start() not in ("healthy", "stays"):
         pass
     pc.rollback_fails, pc.names_updates, pc.bootc_silent = rollback_fails, names_updates, bootc_silent
 
     def restore(s, writes_left=None):
-        (order, env, listed, rolled_back), k, _ = s
+        (order, env, listed, rolled_back, kept, damaged), k, _ = s
         pc.off()
+        pc.kept, pc.damaged = kept, damaged
         pc.menu, pc.env, pc.listed, pc.rolled_back = list(order), dict(env), [dict(x) for x in listed], rolled_back
         pc.kinds, pc.writes_left = dict(k), writes_left
         pc.fu.STAGED.there = pc.fu.LOCKED.there = False
 
     def now(cut):
         return pc.state(), tuple(sorted(pc.kinds.items())), cut
+
+    def trace(was, now):
+        """What a start of the third line changed, apart from what any start does: where nothing is counted, `went_back` drops the name of an update that passed, and `arm-next` counts the first line's
+        starts when nothing speaks against it. greenboot's own way back in the start before is noted, and what it went back from is put on the list."""
+        a, b = (dict(x[1]) for x in (was, now))
+        if PICKED in a:                                     # the power went in an earlier start of the third line
+            a = {k: v for k, v in zip((COUNT, FALLBACK, ID), a[PICKED].split(",")) if v} | a
+        keep = {k: a.get(k) for k in (COUNT, ID, FALLBACK, "tgos_counted", "tgos_left")}
+        if a.get("tgos_counted") == "unnamed":
+            keep["tgos_counted"] = "running:" + digest(was[0][0])                                 # `arm` could not name the update
+        may = [keep, keep | {COUNT: "-1"}] if a.get(COUNT) == "0" else [keep]                    # GRUB writes that; both mean the second line
+        if not a.get(COUNT):
+            may += [keep | {"tgos_counted": None}, keep | {COUNT: "4", ID: digest(was[0][0]), FALLBACK: None, "tgos_counted": "running:" + digest(was[0][0])}]
+        said = was[3] is not False or a.get(SUCCESS) == "1"  # there the power went between greenboot's two writes after a check that passed: what counts then says nothing
+        return [what for what, ok in (("the boot menu", was[0] == now[0]), ("the count", said or {k: b.get(k) for k in keep} in may), ("the list", said or was[2] == now[2])) if not ok]
 
     def finds_back(s):
         restore(s)
@@ -403,9 +502,12 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
             if s2 not in came_from:
                 came_from[s2] = (s, step)
                 queue.append(s2)
+            if damage and "power loss" in step and pc.damaged is False and pc.kinds[pc.menu[0]] == "ok":
+                pc.damage()
+                reach(f"{step}, and GRUB's environment is damaged", now(s2[2]))
 
-        for choice in (None, 1) if by_hand and len(s[0][0]) > 1 else (None,):
-            how = "start" if choice is None else "start, the other version chosen in the menu"
+        for choice in (None, *range(1, len(s[0][0]) if by_hand else 1)):
+            how = ("start", "start, the other version chosen in the menu", "start, the third version chosen in the menu")[choice or 0]
             for n in itertools.count():
                 restore(s, n)
                 try:
@@ -414,8 +516,13 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
                     if (window or not (pc.checked and pc.env.get(SUCCESS) == "1")) and s[2] < cuts:
                         reach(f"{how}: power loss in {pc.booted or 'GRUB'} before write {n + 1}", now(s[2] + 1))
                     continue
-                rested = r == "healthy" or r == "stays" and nothing_better()
-                cut = 0 if rested else s[2] + (choice is not None)
+                good = [e["digest"] for e in pc.listed if e.get("by") != "user" and any(digest(v) == e["digest"] and k == "ok" for v, k in dict(s[1]).items())]
+                assert not good, ("a version that works is on the list", way(s), how, pc.menu)
+                if choice == 2 and r in ("healthy", "again", "stays") and pc.booted == s[0][0][2]:
+                    assert trace(s[0], pc.state()) == [], ("the third line left a trace", trace(s[0], pc.state()), way(s), s)
+                aside = choice == 2 and r in ("healthy", "again") and pc.menu.index(pc.booted) > 1    # the starts of the first line are counted on from where they were
+                rested = r == "healthy" and not aside or r == "stays" and nothing_better()
+                cut = 0 if rested else s[2] + (choice is not None and not aside)
                 if cut <= cuts:
                     reach(f"{how}: {pc.booted} {r}", now(cut))
                 break
@@ -440,10 +547,10 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
                 try:
                     if pc.back():
                         pc.shut_down()
-                        reach(f"{how}: {running} {r}; back; restart", now(0))
+                        reach(f"{how}: {running} {r}; back; restart", now(0 if rested else s[2]))
                     break
                 except PowerLoss:
-                    reach(f"{how}: {running} {r}; back; restart: power loss before write {n + 1}", now(0))
+                    reach(f"{how}: {running} {r}; back; restart: power loss before write {n + 1}", now(0 if rested else s[2]))
         env = dict(s[0][1])
         for v, kind in (turns or {}).items():
             # Only while GRUB counts: the moment without a count is the window above.

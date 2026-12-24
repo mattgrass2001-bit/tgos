@@ -47,6 +47,185 @@ def test_a_broken_update_followed_by_a_good_one(kind):
     assert len(states) > 300 and worst <= 6
 
 
+# --- the boot menu's third line, which a pinned version makes (KI-490, D-430) --------------------------------------------------------------------------------------------
+@pytest.mark.parametrize("how", [{}, {"saves_success": False}, {"names_updates": False}, {"bootc_silent": True}, {"back": True}, {"failing_writes": True}], ids=lambda how: next(iter(how), "as usual"))
+@pytest.mark.parametrize("kind", ["ok", *BROKEN, "unchecked"])
+def test_a_third_line_leaves_no_trace(kind, how):
+    """A person may pick each of the three lines, and the power may go before any write. `walk` compares what is there before and after a whole start of the third line."""
+    states, bad, worst = walk({"A": "ok", "O": "ok", "N": kind}, ["A", "O"], ["N"], **{"pins": ("O",), "cuts": 1, "failing_writes": False} | how)
+    assert not bad, told(bad)
+    assert len(states) > 100 and worst <= 5
+
+
+@pytest.mark.parametrize("kind", ["ok", *BROKEN])
+def test_the_moment_after_the_check_of_a_third_line(kind):
+    """The limit of D-430: greenboot clears its count when the check has passed, and `arm-next` puts it back about a second later. When the power goes in between, the first line starts without a count."""
+    states, bad, worst = walk({"A": "ok", "O": "ok", "N": kind}, ["A", "O"], ["N"], pins=("O",), cuts=1, failing_writes=False, window=True)
+    assert bool(bad) == (kind in ("dies", "noload"))
+    for steps, state, said in bad:
+        assert state[0][0][0] == "N" and "boot_counter" not in dict(state[0][1])
+        assert any(re.match("start, the third version chosen in the menu: power loss in O before write [78]$", x) for x in steps), steps
+
+
+@pytest.mark.parametrize("asks_rpm_ostree", [True, False])
+@pytest.mark.parametrize("picks", [0, 1, 3])
+@pytest.mark.parametrize("place", ["ostree's files", "rpm-ostree"])
+def test_starts_of_a_third_line_do_not_count_for_the_first(picks, place, asks_rpm_ostree):
+    """N never gets to its check, and the pinned O is picked PICKS times before each of its starts. N has its four, then the second line A starts, and N is on the list."""
+    pc = PC({"A": "ok", "O": "ok", "N": "dies"}, ["A", "O"], pins=("O",))
+    pc.names_updates, pc.entries_misses = asks_rpm_ostree, place == "rpm-ostree"
+    assert pc.start() == "healthy"
+    pc.shut_down("N")
+    said = []
+    for _ in range(5):
+        for _ in range(picks):
+            assert pc.start(2) == "healthy" and pc.booted == "O" and pc.menu == ["N", "A", "O"] and pc.listed == [] and pc.told == ["none"]
+            pc.shut_down()
+        said.append((pc.start(), pc.booted))
+    assert said == [("dies", "N")] * 4 + [("healthy", "A")] and pc.menu == ["A", "N", "O"] and [e["digest"] for e in pc.listed] == [digest("N")] and pc.told == ["count_ended"]
+
+
+@pytest.mark.parametrize("load", [None, "M"])
+def test_a_third_line_after_greenboot_went_back(load):
+    """N fails its check, greenboot goes back to A, and O is picked at that restart. greenboot says in this start alone that it went back: N is what goes on the list, and the person hears of N and A."""
+    pc = PC({"A": "ok", "O": "ok", "N": "fails", "M": "ok"}, ["A", "O"], pins=("O",))
+    assert pc.start() == "healthy"
+    pc.shut_down("N")
+    assert [pc.start() for _ in range(4)] == ["again"] * 3 + ["back"] and pc.menu == ["A", "N", "O"]
+    heard = []
+    pc.fu.tell = lambda kind, left, now, why="", lost="", late=None: heard.append((kind, left and left["version"][-2:], now["version"][-2:]))
+    assert pc.start(2) == "healthy" and pc.booted == "O"
+    assert heard == [("went_back", "12", "11")] and [e["digest"] for e in pc.listed] == [digest("N")] and pc.menu == ["A", "N", "O"]
+    pc.shut_down(load)
+    assert pc.start() == "healthy" and pc.booted == (load or "A") and [e["digest"] for e in pc.listed] == [digest("N")]
+
+
+def test_a_third_line_after_greenboot_went_back_from_a_version_that_worked():
+    """N worked here before, so it is told, and updates may load it again."""
+    pc = PC({"A": "ok", "O": "ok", "N": "ok"}, ["A", "O"], pins=("O",))
+    assert pc.start() == "healthy"
+    pc.shut_down("N")
+    assert pc.start() == "healthy" and pc.booted == "N"
+    pc.shut_down()
+    pc.kinds["N"] = "fails"
+    while pc.start() != "back":
+        pass
+    assert pc.menu == ["A", "N", "O"] and pc.start(2) == "healthy" and pc.booted == "O" and pc.told == ["start_count_ended"] and pc.listed == []
+
+
+def test_the_first_line_is_never_counted_into_the_version_that_was_left():
+    """The menu is A, N, O after N used up its starts. At the end of a count GRUB would start N, which never works, for good. So the starts of A are not counted, also not from a start of O."""
+    pc = PC({"A": "ok", "O": "ok", "N": "dies"}, ["A", "O"], pins=("O",))
+    assert pc.start() == "healthy"
+    pc.shut_down("N")
+    assert [pc.start() for _ in range(5)] == ["dies"] * 4 + ["healthy"] and pc.menu == ["A", "N", "O"]
+    pc.shut_down()
+    assert pc.start(2) == "healthy" and pc.booted == "O" and COUNT not in pc.env
+    pc.shut_down()
+    pc.kinds["A"] = "dies"                                                                  # four starts that are switched off early
+    assert [pc.start() for _ in range(4)] == ["dies"] * 4
+    pc.kinds["A"] = "ok"
+    assert pc.start() == "healthy" and pc.booted == "A"
+
+
+def test_no_program_answers_when_the_third_line_starts():
+    """Another program holds ostree's lock for a while after the start. ostree's files in the boot menu say which line runs."""
+    pc = PC({"A": "ok", "O": "ok", "N": "ok"}, ["A", "O"], pins=("O",))
+    assert pc.start() == "healthy"
+    pc.shut_down("N")
+    was, real = dict(pc.env), pc.run
+    pc.fu.run = lambda cmd, timeout=30: real(cmd, timeout) if cmd[0] not in ("bootc", "rpm-ostree") else (_ for _ in ()).throw(subprocess.TimeoutExpired(cmd, timeout))
+    assert pc.start(2) == "healthy" and pc.booted == "O" and pc.menu == ["N", "A", "O"]
+    assert {k: v for k, v in pc.env.items() if k != "tgos_picked"} == was
+
+
+def test_a_third_line_when_the_updates_starts_are_not_counted():
+    """The update was written in a start without a passed check, so only greenboot's trigger names it."""
+    pc = PC({"A": "ok", "O": "ok", "N": "ok"}, ["A", "O"], pins=("O",))
+    assert pc.start() == "healthy"
+    pc.checked, pc.env = False, {}
+    pc.shut_down("N")
+    assert COUNT not in pc.env and pc.env[ID] == digest("N")
+    assert pc.start(2) == "healthy" and pc.menu == ["N", "A", "O"] and pc.env["tgos_counted"] == "running:" + digest("N")
+    pc.shut_down()
+    assert pc.start() == "healthy" and pc.booted == "N"
+
+
+def test_a_third_line_beside_a_version_that_grub_cannot_load():
+    """The first start falls back to A at once, as without the pick."""
+    pc = PC({"A": "ok", "O": "ok", "N": "noload"}, ["A", "O"], pins=("O",))
+    assert pc.start() == "healthy"
+    pc.shut_down("N")
+    assert pc.start(2) == "healthy" and pc.booted == "O"
+    pc.shut_down()
+    assert pc.start() == "healthy" and pc.booted == "A" and pc.menu[0] == "A"
+
+
+@pytest.mark.parametrize("menu, choice", [(["N", "A", "W", "O"], 3), (["N", "W", "O"], 2)])
+def test_a_third_line_beside_another_system(menu, choice):
+    """W belongs to another system on this PC, whose lines count as the others do, and for which bootc says little."""
+    pc = PC({"A": "ok", "O": "ok", "N": "ok", "W": "ok"}, menu, env={COUNT: "4", SUCCESS: "0", ID: digest("N"), "fallback": "1", "tgos_counted": digest("N")})
+    pc.elsewhere = ("W",)
+    assert pc.start(choice) == "healthy" and pc.booted == "O" and pc.menu == menu and pc.env[COUNT] == "4" and pc.env[ID] == digest("N")
+
+
+def test_a_hibernation_in_the_third_line_takes_no_start_from_the_first():
+    pc = PC({"A": "ok", "O": "ok", "N": "ok"}, ["A", "O"], pins=("O",))
+    assert pc.start() == "healthy"
+    pc.shut_down("N")
+    assert pc.start(2) == "healthy"
+    was = dict(pc.env)
+    for loaded in (None, "M", None):
+        pc.grub()                                                                           # the wake-up passes GRUB
+        assert pc.env[COUNT] == "3"
+        pc.staged, pc.fu.STAGED.there = loaded, loaded is not None
+        pc.tgos("arm-next")
+        assert pc.env == was
+    pc.staged, pc.fu.STAGED.there = None, False
+
+
+@pytest.mark.parametrize("silent", [False, True])
+@pytest.mark.parametrize("asks_rpm_ostree", [True, False])
+def test_an_update_that_is_loaded_by_hand_in_the_third_line(asks_rpm_ostree, silent):
+    """Its starts are counted, not those of the version that it takes the place of."""
+    pc = PC({"A": "ok", "O": "ok", "N": "ok", "M": "dies"}, ["A", "O"], pins=("O",))
+    pc.names_updates, pc.bootc_silent = asks_rpm_ostree, silent
+    assert pc.start() == "healthy"
+    pc.shut_down("N")
+    assert pc.start(2) == "healthy"
+    pc.shut_down("M")
+    assert pc.menu == ["M", "O"] and "tgos_picked" not in pc.env and pc.env[COUNT] == "4"
+    assert [pc.start() for _ in range(5)] == ["dies"] * 4 + ["healthy"] and pc.booted == "O" and [e["digest"] for e in pc.listed] == [digest("M")]
+
+
+def test_a_third_line_that_is_kept():
+    """`ujust tgos-updates` makes the running version the first line: its starts are counted from then on."""
+    pc = PC({"A": "ok", "O": "ok", "N": "dies"}, ["A", "O"], pins=("O",))
+    assert pc.start() == "healthy"
+    pc.shut_down("N")
+    assert pc.start(2) == "healthy"
+    pc.menu = ["O", "N", "A"]
+    pc.shut_down()
+    assert pc.env["tgos_counted"] == "running:" + digest("O") and pc.env[ID] == digest("O") and "tgos_picked" not in pc.env
+    assert pc.start() == "healthy" and pc.booted == "O"
+
+
+@pytest.mark.parametrize("text, place", [("TGOS 45.20261224-tgos.0.1.10 (ostree:0)", "0"), ("TGOS (Bazzite-based) (ostree:12)", "12"), ("Fedora (ostree:default:2)", "2"), ("Fedora (ostree:2:default)", "2"),
+                                         ("TGOS (ostree:2) - General (developer) mode", None), ("TGOS", None)])
+def test_the_place_in_a_title(text, place):
+    found = PC({"A": "ok"}, ["A"]).fu.PLACE.search(text)
+    assert (found and found[1]) == place
+
+
+def test_bootc_gives_no_answer_once_when_the_second_line_is_picked():
+    """Another program holds ostree's lock at that moment. Without an answer greenboot takes the pick for a way back of GRUB's and makes that version the default (KI-490)."""
+    pc = PC({"A": "ok", "O": "ok"}, ["A", "O"])
+    assert pc.start() == "healthy"
+    pc.shut_down()
+    pc.bootc_misses = 1
+    assert pc.start(1) == "healthy" and pc.booted == "O" and pc.menu == ["A", "O"]
+
+
 @pytest.mark.parametrize("kind", BROKEN)
 def test_a_boot_menu_that_cannot_be_written_does_not_end_the_way_back(kind):
     """/boot is full: bootc's way back fails every time, so the broken version stays the first entry. Each count ends in the working one."""
@@ -716,7 +895,9 @@ def test_the_end_of_a_count_is_remembered_when_the_power_goes_and_a_person_helps
     assert pc.start() == "healthy"
     pc.kinds["N"] = "dies"
     assert [pc.start() for _ in range(4)] == ["dies"] * 4
+    before = dict(pc.env), pc.kept
     for n in range(12):
+        pc.env, pc.kept = dict(before[0]), before[1]
         cut_off(pc, n)
         if pc.env.get("tgos_left", "").startswith("ended:"):
             break
@@ -826,3 +1007,76 @@ def test_grubs_own_program_takes_the_new_environment(tmp_path):
     assert env.read_bytes().startswith(fu.ENV_START) and env.stat().st_size == fu.ENV_SIZE
     fu.edit_env("set", "boot_success=1", "boot_counter=4")
     assert fu.grub_vars() == {"boot_success": "1", "boot_counter": "4"}
+
+
+# --- what is lost with a damaged environment (KI-600, D-495) ------------------------------------------------------------------------------
+@pytest.mark.parametrize("saves_success", [True, False])
+@pytest.mark.parametrize("kind", BROKEN)
+def test_a_damaged_environment_does_not_make_the_version_that_was_left_the_end_of_a_count(kind, saves_success):
+    """The name of the version that this PC left was in GRUB's environment alone. With a new, empty one the running version's starts were counted
+    towards it, and four starts that were cut off ended in the version that never starts, at every start from then on."""
+    pc = after_update(kind, saves_success=saves_success)
+    while pc.start() != "healthy":
+        pass
+    pc.shut_down()
+    assert pc.menu == ["A", "N"]
+    assert pc.kept == pc.env["tgos_left"] == digest("N")
+    pc.damage()
+    assert pc.start() == "healthy" and pc.env["tgos_left"] == digest("N") and COUNT not in pc.env
+    for _ in range(9):
+        cut_off(pc, 0)
+    assert pc.start() == "healthy" and pc.booted == "A"
+
+
+@pytest.mark.parametrize("kind", BROKEN)
+def test_the_same_for_a_version_that_worked_and_is_not_on_the_list(kind):
+    """`arm-next` counted the starts of a version that worked before; it is told, not listed (D-135)."""
+    pc = PC({"N": "ok", "A": "ok"}, ["N", "A"])
+    assert pc.start() == "healthy"
+    pc.kinds["N"] = kind
+    while pc.start() != "healthy":
+        pass
+    assert pc.booted == "A" and not pc.listed and pc.kept.endswith(digest("N"))
+    pc.damage()
+    assert pc.start() == "healthy" and COUNT not in pc.env
+
+
+def test_no_power_cut_that_damages_the_environment_brings_a_version_back_that_never_starts():
+    """Up to four starts in a row are cut off here, as many as end a count, and one of the cuts also damages the environment."""
+    states, bad, worst = walk({"A": "ok", "O": "ok", "N": "dies"}, ["A", "O"], ["N"], damage=True, cuts=4, failing_writes=False, by_hand=False)
+    assert not bad, told(bad)
+    assert sum(s[0][5] is True for s in states) > 30 and worst <= 6
+
+
+@pytest.mark.parametrize("env, kept, want", [
+    ({}, "ended:" + digest("N"), "ended:" + digest("N")),
+    ({SUCCESS: "0", "boot_indeterminate": "0"}, digest("N"), digest("N")),                      # GRUB has started once with the new one
+    ({"tgos_counted": "running:" + digest("A")}, digest("N"), None),                           # not a new one: TGOS 0.1.10 removed the name there
+    ({COUNT: "3"}, digest("N"), None),
+    ({}, "", None)])
+def test_only_a_new_environment_takes_the_name_from_the_copy(env, kept, want):
+    pc = PC({"A": "ok", "N": "dies"}, ["A", "N"], env)
+    pc.kept = kept
+    assert pc.fu.left_from_copy(dict(env)).get("tgos_left") == pc.env.get("tgos_left") == want
+
+
+def test_the_copy_is_a_whole_file_or_none(tmp_path):
+    fu, said = program(), []
+    fu.STATE, fu.log = tmp_path / "tgos/failed-updates.json", lambda *a: said.append(a)
+    assert fu.kept_left() == ""
+    for left in ("ended:" + digest("N"), "told:running:" + checksum("N"), digest("N")):
+        fu.keep_left(left)
+        assert fu.kept_left() == left and oct(fu.left_file().stat().st_mode & 0o777) == "0o644"
+    fu.keep_left("")
+    assert fu.kept_left() == "" and [p.name for p in fu.left_file().parent.iterdir()] == ["left-version.json"]
+    for text in ("rubbish\n", "", '{"left": "sha256:12"}', '{"left": 5}', '{}', '[]', "null"):
+        fu.left_file().write_text(text)
+        assert fu.kept_left() == ""
+    fu.left_file().write_bytes(b"\xff\xfe")
+    assert fu.kept_left() == ""
+    fu.keep_left(digest("N"))
+    assert fu.kept_left() == digest("N") and not said
+    fu.left_file().unlink()
+    fu.left_file().mkdir()
+    fu.keep_left(digest("N"))                                                       # a start never ends for it
+    assert fu.kept_left() == "" and len(said) == 1

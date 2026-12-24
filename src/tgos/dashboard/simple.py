@@ -44,11 +44,12 @@ REPORT_HELP = ("Reporting it", f"Go to {PROJECT}/issues and press \"New issue\".
 
 
 MODE_NAMES = {"protected": "Protected Gaming Mode", "general": "General mode"}
+UNTIL_NEXT = "It only lasts until the next restart, which takes you back to Protected Gaming Mode."
 MODE_WORDS = {
     "protected": "Your PC will start in Protected Gaming Mode, the mode for games that check its security.",
-    "general": "General mode is for working on the system itself. Games that check your PC's security may refuse to start in it. It only lasts until the next restart, which takes you back to "
-               "Protected Gaming Mode.",
+    "general": f"General mode is for working on the system itself. Games that check your PC's security may refuse to start in it. {UNTIL_NEXT}",
 }
+STAYS_GENERAL = "TGOS stays in it until the security chip (TPM) answers."          # instead of that, when it isn't answering now (KI-535)
 ABOUT = ("It shows whether this PC meets the security requirements: what Epic publishes for Easy Anti-Cheat on Linux, plus a few things that only TGOS asks for. TGOS checks this itself. "
          "Whether a game lets you play is up to its publisher and its anti-cheat.")
 
@@ -84,6 +85,7 @@ NO_RECORD = "TGOS can only check this once the problem with the record of the PC
 NO_CHIP = "TGOS can only check this once the security chip (TPM) works."                  # ... when that is the reason why there is no record
 BOOT_ORDER = "Restart. If this comes back, run `sudo bootupctl update` in Konsole, and make sure in the BIOS settings that TGOS comes first in the boot order."
 
+NO_2023 = "If the command ends with an error, this PC may lack a newer Secure Boot certificate: `fwupdmgr refresh` and then `fwupdmgr update`, or a newer BIOS, can bring it. Then run it again."
 ENFORCE = "The PC's firmware has to enforce it."
 
 # The policy engine's fixed sentences. The key is the sentence itself: when it changes there, it is shown as it is until somebody gives it plain words here.
@@ -116,11 +118,15 @@ SENTENCES = {
     REMEDIATION["pk_test_key"]: "The main key of this PC's Secure Boot is a test key that's publicly known. With it, someone who has administrator rights on this PC could add Secure Boot "
                                 "keys of their own. Install the newest BIOS from the board's maker, or ask the maker for one that replaces this key. Until then the result stays the same: TGOS would notice a start with a key like that.",
     REMEDIATION["tpm"]: "Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.",
+    REMEDIATION["tpm_silent"]: "The BIOS says this PC has a security chip (TPM), but it isn't answering. Shut the PC down completely, then start it again. If that doesn't help, make sure in the BIOS "
+                               "settings that the TPM 2.0 is on (it's also called Intel PTT or AMD fTPM), and install the newest BIOS. If the chip worked until the last TGOS update, "
+                               "go back to the version before it, on the Updates page. If the PC has no TPM 2.0 chip, General mode is the way to use TGOS on it.",
     REMEDIATION["no_mark_general"]: RESTART,
     REMEDIATION["no_mark"]: RESTORE_IF,
     REMEDIATION["no_record"]: "Install TGOS updates and restart normally. Then have the PC checked again. If that doesn't help, report it to TGOS.",
     REMEDIATION["no_import_word"]: RESTORE,
-    REMEDIATION["old_grub"]: "In Konsole, `sudo bootupctl update` puts the newer boot program where the PC starts from, and `sudo bootupctl status` shows which one is there. Then restart.",
+    REMEDIATION["old_grub"]: "In Konsole, `sudo bootupctl update` puts the newer boot program where the PC starts from, and `sudo bootupctl status` shows which one is there. Then restart. "
+                             f"If the update ends with an error on a PC that ran Bazzite before TGOS, renew its boot menu first: run `{measured.OLD_MENU_COMMAND}`, then restart. {NO_2023}",
     SB5_NO_UEFI_CA_2023.strip(): "If that changes nothing: this PC's firmware lacks a newer Secure Boot certificate, and the new boot program may need it. On many PCs that also run Windows, "
                                  "Windows Update installs it. In TGOS, `fwupdmgr refresh` and then `fwupdmgr update` in Konsole can install it, and a newer BIOS can include it.",
     REMEDIATION["mok"]: "Remove the key that TGOS doesn't know, and only that one: without the keys of Fedora and Universal Blue, TGOS won't start with Secure Boot on. You, or a program "
@@ -145,7 +151,9 @@ SENTENCES = {
     measured._R_PATH: START_FILES,
     measured._R_DIRECT: START_FILES,
     measured._R_NOT_GRUB: "Start TGOS through its own boot menu.",
-    measured._R_GRUB_UNLISTED: "This can happen after you go back to an older version. Start the newest installed version again, or install TGOS's updates.",
+    measured._R_GRUB_UNLISTED: "This can happen after you go back to an older version. Start the newest installed version again, or install TGOS's updates. "
+                               "If this PC ran Bazzite before TGOS, its boot menu can be of an older kind that keeps the old boot program. In Konsole, "
+                               f"`{measured.OLD_MENU_COMMAND}` renews both. Then restart. {NO_2023}",
     measured._R_MOKMANAGER: "Restart once. If this comes back at every start, there's still a request waiting to change the Secure Boot keys. In Konsole, `sudo mokutil --revoke-import` and "
                             "`sudo mokutil --revoke-delete` cancel it.",
     measured._R_PRESHIM: "Restart once, without opening the BIOS settings or a boot menu. If this comes back at every start, another program starts before TGOS, for example from a USB "
@@ -258,7 +266,7 @@ CHECKS = {
     ("IO-2", "warn"): ("The memory protection isn't in its strictest setting", "For a brief moment, a device could still reach memory that it already gave back.", ""),
     ("K-7", "fail"): ("SELinux, the guard between programs, isn't active", "Someone switched it off. If a program gets taken over, it could do more harm.",
                       "If the start option selinux=0 or enforcing=0 was added to TGOS, `sudo rpm-ostree kargs --delete=NAME` in Konsole removes it. If not, write "
-                      "`SELINUX=enforcing` in the file /etc/selinux/config. Then restart. Files that were written while it was off may need new labels."),
+                      "`SELINUX=enforcing` in the file /etc/selinux/config. Then restart. That start can take some minutes longer, because TGOS sets up what was saved meanwhile."),
     ("K-8", "fail"): ("Programs sit in predictable places in memory", "That makes them easier to attack.",
                       "If you added the start options nokaslr or norandmaps, or changed kernel.randomize_va_space, undo that. Then restart."),
     ("K-9", "warn"): ("Programs can see more of each other than they should", "A limit on what programs can read from each other and from the system isn't set.",
@@ -299,6 +307,7 @@ NOTES = {
 NOT_OUT_YET = "was not out yet"                                                       # boardinfo.flaw_note: no update for this board when the maker was last asked
 ADD_STRICT = "Add iommu.strict=1 (Protected Gaming Mode sets it)."                 # the policy engine's advice for IO-2; what it means depends on the mode
 STRICT_IN_GENERAL = "Restart into Protected Gaming Mode: it uses the strictest setting."
+STRICT_LATER = "Protected Gaming Mode uses the strictest setting."
 DETAILS = re.compile(r"\b([Tt])he details\b")                                          # plain.py stands above the Advanced view's own details; here they are one switch away
 SEE_DETAILS = re.compile(r" The details (?:say (?:why|what was missing)|name it)\.")
 CODES = re.compile(r" \((?:[A-Z]+-\d+(?:, | and |))+\)")                              # " (K-3, K-5 and IO-1)"
@@ -365,6 +374,7 @@ def checks_of(m: DashboardModel) -> whygame.Checks:
         if r is not None and i in c.open and (rests := whygame.RESTS_ON.match(r.detail)):
             c.rests[i] = rests[1]
     c.mode, c.virtual, c.by_signs = mode_of(m), bool(v.virtual or v.state == "met_on_virtual_tpm"), m.platform.by_signs
+    c.refused = m.mode.not_recorded
     return c
 
 
@@ -536,7 +546,8 @@ def parts(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
             good = "It's on."
         failed, unclear = [i for i in ids if i in c.failed and i not in unproven], [i for i in ids if i in c.open or i in unproven]
         if ids == ("PM-2",) and not failed and all(i in unproven for i in unclear) and c.mode != "protected":
-            out.append(Item("warn" if c.mode in MODE_OFF else "unknown", title, MODE_OFF.get(c.mode, "TGOS can't tell whether it's on.")))
+            off = "It's off: it can't start without the security chip (TPM)." if c.chip_silent else MODE_OFF.get(c.mode, "")
+            out.append(Item("warn" if off else "unknown", title, off or "TGOS can't tell whether it's on."))
         elif failed:
             off = all(_off(i, c) for i in failed)
             out.append(Item("fail", title, "It's not fully protected in General mode." if off else "It needs your attention: see above."))
@@ -590,7 +601,9 @@ def notes(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
         elif (r.id, r.status) == ("IO-2", "warn"):
             title, text, _ = CHECKS["IO-2", "warn"]
             fix = r.remediation if r.remediation != ADD_STRICT else ""
-            out.append(Item(look, title, text, todo(fix) if fix else f"What to do: {STRICT_IN_GENERAL if c.mode == 'general' else RESTORE_IF}", r.id))
+            waits = c.mode == "general" and (c.chip_silent or c.refused)         # no advice to restart then: it would come back here (D-460)
+            out.append(Item(look, title, f"{text} {STRICT_LATER}" if waits and not fix else text,
+                            todo(fix) if fix else "" if waits else f"What to do: {STRICT_IN_GENERAL if c.mode == 'general' else RESTORE_IF}", r.id))
         elif (r.id, r.status) in CHECKS:
             out.append(_known(CHECKS[r.id, r.status], look, r.id))
         else:
@@ -697,8 +710,11 @@ def build(m: DashboardModel) -> SimpleView:
             out.text = f"It didn't meet the security requirements: {some} {verb} off in that mode. {needs}".strip() + now
         else:
             first = f"{needs} Fix {'that' if count == 1 else 'those'}, then restart" if count else "Restart"
-            out.text = f"It doesn't meet the security requirements: {some} {verb} off in this mode, so some games may refuse to start. {first} into Protected Gaming Mode to play them."
-        out.button = "refresh" if old else "protected"
+            out.text = f"It doesn't meet the security requirements: {some} {verb} off in this mode, so some games may refuse to start. " + (
+                needs if c.chip_silent else                                       # no restart ends General mode then (KI-535, D-460)
+                f"The security chip (TPM) didn't record the last start in Protected Gaming Mode. Shut the PC down completely, then switch it on to try again. {needs}".strip() if c.refused else
+                f"{first} into Protected Gaming Mode to play them.")
+        out.button = "refresh" if old or c.chip_silent or c.refused else "protected"
     elif c.failed:
         out.title = f"{this} {'did' if old else 'does'}n't meet the security requirements{last}"
         out.text, out.button = f"{needs} {refuse}".strip(), "refresh"

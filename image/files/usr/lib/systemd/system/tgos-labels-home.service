@@ -1,0 +1,16 @@
+[Unit]
+Description=TGOS: labels for people's files that were saved while SELinux was off
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# The second half of tgos-labels.service, in the background. Static unit, linked into multi-user.target.wants by the image build.
+ConditionSecurity=selinux
+ConditionPathExists=/var/lib/tgos/home-without-labels
+RequiresMountsFor=/var/home /var/lib/tgos
+After=tgos-labels.service
+
+[Service]
+# The start does not wait for it. A shutdown ends it, and it goes on at the next start.
+Type=exec
+ExecStart=/usr/libexec/tgos/tgos-labels rest
+Nice=19
+IOSchedulingClass=idle
+PrivateNetwork=yes

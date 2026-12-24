@@ -1,0 +1,17 @@
+[Unit]
+Description=TGOS: labels for files that were saved while SELinux was off
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# KI-605, D-497. Static unit, linked into sysinit.target.wants by the image build. Without the labels no program that logs people in may read the accounts, and dbus-broker may not either.
+DefaultDependencies=no
+RequiresMountsFor=/etc /var/lib/tgos
+After=local-fs.target
+Before=sysinit.target systemd-tmpfiles-setup.service shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/tgos/tgos-labels start
+# Milliseconds at nearly every start. After SELinux was off, a hard disk can need minutes; the start goes on when they are over, and the next one goes on with the labels.
+TimeoutStartSec=15min
+# No PrivateNetwork=yes: the start screen listens on an abstract socket, and those belong to one network namespace. The message about the wait would never come.

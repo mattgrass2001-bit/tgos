@@ -119,6 +119,9 @@ class PC:
             moved = [self.deps[i]] + self.deps[:i] + self.deps[i + 1:]
             self.deps = moved[:1] + [d for d in moved[1:] if d.get("staged") is not True]
             return ""
+        if cmd == ["/usr/bin/tgos", "bootentries", "regenerate", "--quiet"]:       # after the menu was turned round (review of D-460)
+            self.general_entries_of = [d["checksum"] for d in self.deps]
+            return ""
         if cmd == ["bootc", "status", "--format=json"]:
             # bootc reads ostree itself, without rpm-ostree's service. A deployment with local rpm-ostree changes has no image and is
             # "incompatible" (crates/lib/src/spec.rs, BootEntry; uupd's drv/system/system.go reads the same fields).
@@ -223,7 +226,7 @@ def fu(tmp_path, monkeypatch):
     clock = {"now": 1000.0}                                 # the waits at shutdown take no real time
     monkeypatch.setattr(m, "time", type("T", (), {"monotonic": staticmethod(lambda: clock["now"]),
                                                   "sleep": staticmethod(lambda s: clock.__setitem__("now", clock["now"] + s)),
-                                                  "time": staticmethod(time.time), "strftime": staticmethod(time.strftime),
+                                                  "time": staticmethod(time.time), "localtime": staticmethod(time.localtime), "strftime": staticmethod(time.strftime),
                                                   "gmtime": staticmethod(time.gmtime)}))
     m.clock = clock
     return m
@@ -480,7 +483,7 @@ def started(fu, deps, journal=NORMAL):
 def test_the_first_start_of_a_newer_version_is_told_once(desk):
     old, new = dep(v("0.1.8"), GOOD), dep(v("0.1.9"), BAD)
     assert started(desk, [dep(v("0.1.8"), GOOD, booted=True)]) == ("none", "", "0.1.8")
-    assert noted(desk) == {"format": "tgos-last-start/1", "digest": GOOD, "version": v("0.1.8")}
+    assert noted(desk) == {"format": "tgos-last-start/1", "digest": GOOD, "version": v("0.1.8"), "entry": desk.entry_of(old)}
     assert desk.last_file() == desk.STATE.parent / "last-start.json" and stat.S_IMODE(desk.last_file().stat().st_mode) == 0o644
     assert started(desk, [new | {"booted": True}, old]) == ("updated", "0.1.8", "0.1.9")
     assert started(desk, [new | {"booted": True}, old]) == ("none", "", "0.1.9")          # its second start
@@ -1082,7 +1085,9 @@ def test_status_says_plainly_when_rpm_ostree_does_not_answer(fu, capsys, fault, 
     assert fu.main(["x", "status"]) == 1
     assert capsys.readouterr().out.splitlines() == [
         "What updates do on this PC. Nothing is changed.",
-        f"The state of updates can't be read right now: the system's update service (rpm-ostree) {why}. Try again in a minute. If it's the same then, restart the PC."]
+        f"The state of updates can't be read right now: the system's update service (rpm-ostree) {why}. Try again in a minute. If it's the same then, restart the PC. "
+        "If that doesn't help either, run `ujust tgos-updates repair` in Konsole.",
+        f"The help page: {fu.HELP_PAGE}"]
     assert fu.logged == []
 
 
@@ -1192,8 +1197,8 @@ def test_status_without_the_address_file_or_a_running_version(fu, capsys, tmp_pa
     assert fu.main(["x", "status"]) == 0
     out = capsys.readouterr().out
     assert f"({fu.SOURCE} cannot be read: " in out and "Updates follow: ghcr.io/mattgrass2001-bit/tgos:stable" + NOT_OURS + "." in out
-    assert looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD)], rc=1)[1:] == ["rpm-ostree names no running version."]
-    assert looked(fu, capsys, [], rc=1)[1:] == ["rpm-ostree names no running version."]
+    assert looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD)], rc=1)[1:] == ["rpm-ostree names no running version.", f"The help page: {fu.HELP_PAGE}"]
+    assert looked(fu, capsys, [], rc=1)[1:] == ["rpm-ostree names no running version.", f"The help page: {fu.HELP_PAGE}"]
 
 
 def test_status_needs_no_root_and_no_password(fu, capsys, monkeypatch):
@@ -1221,7 +1226,7 @@ def test_the_page_gets_what_status_says_and_what_back_would_do(fu, capsys, monke
         "format": "tgos-updates-status/1", "source_error": "", "error": "", "running": "TGOS 0.1.9",
         "follows": "the tested versions of the desktop image", "loaded": None, "next": None, "updating": False, "not_written": "", "check": "", "lost": "",
         "skipped_list": "read", "skipped": [], "take": "", "daily": "Daily update: on, next run Wed 2026-12-16 04:00:00 CST; last run ended Tue 2026-12-15 04:03:12 CST, without an error.",
-        "trouble": "", "back": {"possible": True, "leave": "0.1.9", "keep": "0.1.8", "restart": True, "drop": False, "missing": "", "instead": "", "done": False, "failed": False,
+        "trouble": "", "back": {"possible": True, "leave": "0.1.9", "keep": "0.1.8", "restart": True, "drop": False, "missing": "", "accounts": "", "instead": "", "done": False, "failed": False,
                  "digest": BAD, "checksum": "e" * 64 + ".0", "drop_checksum": ""}}
     assert not fu.STATE.exists() and fu.logged == []
 
@@ -1336,7 +1341,7 @@ def test_nobody_who_asks_to_go_back_is_answered_with_python(fu, monkeypatch, cap
     monkeypatch.setattr(fu.os, "geteuid", lambda: 0)
     for word in (["back"], ["put-first"], ["back-now", BAD, "a" * 64 + ".0"]):
         fu.run = slow_at(pc, 1)
-        assert fu.main(["x", *word]) == 1 and capsys.readouterr().out == "The update system doesn't answer right now. Nothing changed. Try again in a minute.\n"
+        assert fu.main(["x", *word]) == 1 and capsys.readouterr().out == fu.NO_ANSWER + "\n"
     assert journal == []
     monkeypatch.setattr(fu, "plan", lambda *_: 1 / 0)
     assert fu.main(["x", "back"]) == 1
@@ -1536,6 +1541,7 @@ def test_weeks_without_an_update_are_told_once_a_week_with_the_reason(days):
     (gave_up('error: Pulling: Creating importer: failed to invoke method OpenImage: Signature for identity "ghcr.io/mattgrass2001-bit/tgos-dev:latest" is not accepted\n'), "exit-code", "couldn't be verified", "Restart the PC."),
     (gave_up("error: Pulling: None of the signatures were accepted, reasons: Signature for identity x is not accepted; y\n"), "exit-code", "couldn't be verified", "Restart the PC."),
     (gave_up("error: something that nobody has seen yet"), "exit-code", "The last update didn't work.", "To see why, run `ujust update`"),
+    (gave_up("error: Reading deployment 0: No such metadata object 3f0a.commit"), "exit-code", "update system is damaged", "ujust tgos-updates repair"),
     ("", "exit-code", "The last update didn't work.", "To see why, run `ujust update`"),                                        # uupd did not even begin
 ])
 def test_the_notice_and_the_page_say_the_same_reason_and_step(desk, days, capsys, said, result, why, step):
@@ -1730,6 +1736,7 @@ def test_a_pc_that_was_off_or_had_a_wrong_clock_begins_anew(desk, days):
 def test_a_new_version_ends_the_row_and_other_news_of_the_start_go_first(desk, days):
     days.live(14, OFFLINE)
     days.deps = [dep(v("0.1.10"), NEXT, booted=True), dep(v("0.1.9"), GOOD)]
+    desk.note_file().unlink()                                                                   # a new start: /run is empty
     assert kinds(days.live(1, OFFLINE)) == ["updated"] and not desk.tries_file().exists()
     assert set(kinds(days.live(14, OFFLINE))) == {"none"}
     days.journal = BACK
@@ -1766,6 +1773,60 @@ def test_an_error_while_a_run_is_noted_changes_nothing_else(desk, days, monkeypa
     assert daily_update(desk, days, BAD, v("0.1.10")) == 0 and days.next_start() == GOOD
     monkeypatch.setattr(desk, "overdue", broken)
     assert desk.main(["x", "record"]) == 0 and told(desk)["kind"] == "none"
+
+
+DAMAGED = "The last update didn't work, because this PC's update system is damaged. Restart the PC and run `ujust update` in Konsole. If that ends with an error, run `ujust tgos-updates repair`."
+STORE = "error: Staging: Reading base commit: No such metadata object 3f0a.commit"
+
+
+@pytest.fixture
+def no_rpm_ostree(desk, days, tmp_path, monkeypatch):
+    """Two weeks of failed updates, and then a start in which rpm-ostree gives no answer: a record is missing in ostree's store, or rpm-ostree itself crashes (KI-609, RR-09)."""
+    entry = tmp_path / "sysroot/ostree/deploy/default/deploy/77aa.0"
+    (tmp_path / "sysroot/ostree/boot.1.0/default/55bb").mkdir(parents=True)
+    entry.mkdir(parents=True)
+    (tmp_path / "sysroot/ostree/boot.1").symlink_to("boot.1.0")
+    (tmp_path / "sysroot/ostree/boot.1/default/55bb/0").symlink_to("../../../deploy/default/deploy/77aa.0")
+    (tmp_path / "cmdline").write_text("BOOT_IMAGE=(hd0,gpt2)/x root=UUID=1 rw ostree=/ostree/boot.1/default/55bb/0 quiet\n")
+    (tmp_path / "os-release").write_text(f"NAME=TGOS\nOSTREE_VERSION='{v('0.1.9')}'\n")
+    monkeypatch.setattr(desk, "CMDLINE", tmp_path / "cmdline")
+    monkeypatch.setattr(desk, "SYSROOT", str(tmp_path / "sysroot"))
+    monkeypatch.setattr(desk, "OS_RELEASE", tmp_path / "os-release")
+    monkeypatch.setattr(desk.time, "sleep", lambda _s: None)
+
+    def start(reference, said=STORE):
+        entry.with_name("77aa.0.origin").write_text(f"[origin]\ncontainer-image-reference={reference}\n")
+        days.live(14, said)
+        days.day, days.service = days.day + 1, True
+        assert desk.main(["x", "before", "uupd"]) == 0 and desk.main(["x", "after", "uupd"]) == 0
+        desk.note_file().unlink()
+        days.service = False
+        assert desk.main(["x", "record"]) == 1                                                  # its own error is as before
+        return told(desk) if desk.note_file().exists() else None
+    return start
+
+
+@pytest.mark.parametrize("said, trouble", [(gave_up(STORE), DAMAGED), (gave_up("error: something that nobody has seen yet"), DAMAGED),
+                                           (OFFLINE, "The last update didn't run, because this PC wasn't fully online. To try now, run `ujust update` in Konsole.")])
+def test_weeks_without_an_update_are_told_when_rpm_ostree_gives_no_answer(desk, days, no_rpm_ostree, said, trouble):
+    note = no_rpm_ostree(ref("tgos:stable"), said)
+    assert note == {"format": "tgos-update-notice/1", "boot_id": DESK_BOOT, "kind": "no_updates", "left": "", "now": "0.1.9", "weeks": 2, "trouble": trouble}
+    desk.note_file().unlink()
+    assert desk.main(["x", "record"]) == 1 and not desk.note_file().exists()                    # once a week, as ever
+    days.service = True
+    assert desk.main(["x", "record"]) == 0 and told(desk)["kind"] == "none"
+
+
+def test_a_pc_on_hold_is_not_told_when_rpm_ostree_gives_no_answer(no_rpm_ostree):
+    assert no_rpm_ostree(ref("tgos:0.1.9")) is None
+
+
+def test_the_page_names_the_way_out_when_rpm_ostree_gives_no_answer(desk, days, capsys):
+    days.service = False
+    assert desk.main(["x", "status", "--json"]) == 1
+    assert json.loads(capsys.readouterr().out)["error"].endswith("If it's the same then, restart the PC. If that doesn't help either, run `ujust tgos-updates repair` in Konsole.")
+    assert desk.main(["x", "status"]) == 1 and capsys.readouterr().out.endswith(f"\nThe help page: {desk.HELP_PAGE}\n")
+    assert "\n## \"The update system doesn't answer\"" in (REPO / "docs/when-something-goes-wrong.md").read_text()
 
 
 def test_the_page_says_nothing_of_trouble_once_an_update_is_loaded_or_runs(desk, days, capsys):
@@ -2893,8 +2954,12 @@ def restart(pc):
 
 
 def acted(pc):
-    """The commands that may change something (questions left out: rpm-ostree's status, systemctl, GRUB's environment listed)."""
-    return [c for c in pc.calls if c[:3] != ["rpm-ostree", "status", "--json"] and c[0] != "systemctl"
+    """The commands that may change something (questions left out: rpm-ostree's status, systemctl, GRUB's environment listed). Whenever the order of the boot menu was changed,
+    General mode's entries were written anew after that, and are not listed here."""
+    turned = [n for n, c in enumerate(pc.calls) if c[:3] == ["ostree", "admin", "set-default"]]
+    anew = [n for n, c in enumerate(pc.calls) if c[:3] == ["/usr/bin/tgos", "bootentries", "regenerate"]]
+    assert len(turned) == len(anew) and all(a < b for a, b in zip(turned, anew)), pc.calls
+    return [c for c in pc.calls if c[:3] != ["rpm-ostree", "status", "--json"] and c[0] not in ("systemctl", "/usr/bin/tgos")
             and c != ["grub2-editenv", "/boot/grub2/grubenv", "list"]]
 
 

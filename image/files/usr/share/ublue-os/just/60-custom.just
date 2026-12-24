@@ -167,11 +167,13 @@ tgos-updates WHAT="":
     [[ $what != back ]] || exec /usr/libexec/tgos/tgos-failed-updates back
     # "status": what updates do on this PC, read only, without a password (E-223, D-111). No word at all follows the tested versions.
     [[ $what != status ]] || exec /usr/libexec/tgos/tgos-failed-updates status
+    # "repair": for an update system that doesn't answer any more. It runs without rpm-ostree, says what it does and asks first (KI-609).
+    [[ $what != repair ]] || exec /usr/libexec/tgos/tgos-repair-updates
     info=/usr/share/tgos/image-info.json
     data=/usr/lib/tgos/data/update-source.json
     image=$(jq -er .variant "$info")
     status=$(rpm-ostree status --json) || {
-        echo "The state of updates can't be read right now (the message above says why), so nothing was changed. Try again in a minute. If it's the same then, restart the PC."
+        echo "The state of updates can't be read right now (the message above says why), so nothing was changed. Try again in a minute. If it's the same then, restart the PC. If that doesn't help either, run: ujust tgos-updates repair"
         exit 1
     }
     # The question is printed also when the answer comes from a pipe, and the answer after it, so that a log shows what was asked (fifth review, HARN-11).
@@ -208,7 +210,7 @@ tgos-updates WHAT="":
             held=$(sed -nE 's|.*:([0-9]+\.[0-9]+\.[0-9]+)$|\1|p' <<<"$running")
             [[ $channel != tested || -z $held ]] || tag=$held
             [[ $channel != dev || $running != *@sha256:* ]] || echo "The developer build you run was held. The other image has no build under the same name, so the hold ends: this PC will follow its newest developer build." ;;
-        *) echo "usage: ujust tgos-updates [status|back|hold|dev|nvidia|desktop]"; exit 2 ;;
+        *) echo "usage: ujust tgos-updates [status|back|hold|dev|nvidia|desktop|repair]"; exit 2 ;;
     esac
     if [[ $channel == dev ]]; then
         src=$(jq -er --arg v "$image" --arg p "$pin" '.dev[$v] + (if $p == "" then ":" + .dev.tag else "@" + $p end)' "$data")

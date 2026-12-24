@@ -319,9 +319,16 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-418](#d-418) | One status panel in the place of five signs in the tray, and a short message of our own for volume and brightness | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-24 |
 | [D-420](#d-420) | What the system says about itself says TGOS; Bazzite is named where it is the credit and where a program goes by the name; the names in the start wait until after 0.9 | accepted, for version 0.9; VIRTUAL (the first login), the rest UNIT | 2026-12-24 |
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
+| [D-430](#d-430) | While a version that somebody picked in the boot menu runs, updates wait for the one that starts next, on seven days at most, and that one is never loaded once more | accepted, for version 0.9, adds to [D-305](#d-305); UNIT, VIRTUAL | 2026-12-24 |
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
+| [D-460](#d-460) | A Protected Gaming Mode start that cannot be measured says why and leads to General mode, and General mode stays while the security chip gives no answer | accepted, for version 0.9, adds to [D-115](#d-115) and [D-135](#d-135); VIRTUAL, UNIT | 2026-12-24 |
 | [D-480](#d-480) | A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts; the first is the Xbox Elite Series 2 over Bluetooth | accepted, beside [D-077](#d-077); UNIT | 2026-12-24 |
 | [D-481](#d-481) | Pedals and handbrakes without buttons count as game controllers by what they have, not by a list of models | accepted; UNIT | 2026-12-24 |
+| [D-495](#d-495) | The version that a finished count of starts left is also noted in a file, and used when GRUB's memory was lost | accepted, for version 0.9, adds to [D-135](#d-135); VIRTUAL | 2026-12-24 |
+| [D-496](#d-496) | After going back, accounts that were made in the newer version are made in the older one too | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
+| [D-497](#d-497) | The first start with SELinux after one without gives the files their labels | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
+| [D-498](#d-498) | The stick has a program that finds people's files, also on a damaged disk, copies them to another drive, and never writes to the PC's disks | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-499](#d-499) | The advice for an old installation's boot menu is one command that a person runs | accepted, for version 0.9, adds to [D-196](#d-196); VIRTUAL | 2026-12-24 |
 
 ## Records
 
@@ -3787,6 +3794,8 @@ Open decisions that only the maintainer can take are not recorded here until the
     image on the bootc path (an update of kernel parameters). GRUB shows its menu at each restart, so a person can choose
     General; an unattended PC loops ([KI-151](known-issues.md)). UNIT; the lab repeats E-231 C with counting
     **[UNTESTED]**.
+  - *Changed for 0.9 ([D-460](#d-460)):* a start that ends because it could not be measured chooses General mode for the next start by itself and says why, so a TPM that gives no answer or refuses no longer
+    makes a PC loop. An update's first starts are left to GRUB's count, which ends in the version before.
   - Not taken: `rd.shell=0` or `rd.emergency=reboot`. The cap makes every value extended from an initrd shell one that K-11
     refuses, and the initrd's shell without a password is the base's on every entry.
 - **Consequences:**
@@ -5971,9 +5980,9 @@ patched packages (2026-12-22).**
   [D-217](#d-217)'s program, and moved the menu, and the next protected start passed K-10 (E-423).
 - **Rejected alternatives and why:**
   1. `tgos-boot-loader-update` runs `bootupctl migrate-static-grub-config` before the update. By hand that works (E-420). But then an old GRUB reads the new
-     menu until the update after it has succeeded. The base does it in the other order, and that GRUB may be years old.
+     menu until the update after it has succeeded. The base does it in the other order, and that GRUB may be years old. ([D-499](#d-499) names the command for a person whose PC fails the checks for it.)
   2. Take 0.4.1 from Fedora's testing into TGOS's image. The boot loader's updater would then differ from the base's, for a fault that leaves the PC working.
-- **Consequences:** until then GRUB on such a PC stays as old as it is, and SB-5 says so. Going back from a version with 0.4 to one with 0.3.2 makes
+- **Consequences:** until then GRUB on such a PC stays as old as it is. SB-5 warns of it; and a GRUB older than TGOS's list (2.12-81) fails MB-2, K-1 and K-10 at every start (KI-607, seen later: [D-499](#d-499)). Going back from a version with 0.4 to one with 0.3.2 makes
   `bootloader-update.service` fail there (KI-234).
 - **Evidence:** E-420, E-423, [output](../evidence/edge-cases-1.0/vm/an-old-boot-menu-and-a-newer-bootupd.txt).
 
@@ -8390,6 +8399,58 @@ does (2026-12-22)**
 - **Consequences:** each new base may bring new texts, and somebody has to read the notes in the build's log. Bazzite's news is no longer shown in System Updater; what of it matters for TGOS has to stand in TGOS's release notes. An account that exists already keeps the old name in its list of autostart programs.
 - **Evidence:** E-835, E-836, [record](../evidence/own-name/README.md), `tests/test_own_name.py`.
 
+### D-430
+
+**While a version that somebody picked in the boot menu runs, updates wait for the one that starts next (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-855). UNIT, VIRTUAL. It adds to [D-305](#d-305): the same question before an update has two more reasons to leave it out.
+- **Context:** each version on the disk has an `/etc` of its own. What an update loads gets the `/etc` of the version that *runs*, with the changes of its own image (ostree does that when the PC shuts down), and of the versions that neither run nor start next only pinned ones stay.
+  Normally the version that runs is also the one that starts next. It is not when somebody picks another line in the boot menu for one start. The daily update then loaded the newest version once more, or one that is newer still, with the settings of the picked version,
+  and the version that had the settings since the last update was removed: a changed password was the old one again, and accounts and Wi-Fi networks that were made since were gone, without a word ([KI-490](known-issues.md)).
+- **Decision:**
+  1. **An update waits** while another version starts next and the settings in use are not in the one that runs. They are in the last version that ran without being picked. When that one starts next, the update waits; also when it is still in the boot menu below
+     a first line that has never run: that line is an update or an added package, was loaded in that version and has its settings. `tgos-failed-updates offered` answers "not wanted" then, before it asks the registry, for `bootc` and for `rpm-ostree`.
+     Which version ran last by itself is known since 0.1.9: `last-start.json` ([D-156](#d-156)). From 0.9 on it names the entry of the boot menu too, not the image alone: a kernel parameter puts the same image there once more. A version that is made the next start while it runs
+     (`back`, `ujust tgos-updates`) is noted at once, not at its next start. Bazzite and TGOS up to 0.1.8 write no such note, so where one of them starts next, it counts as the version in use. A version whose daily update ran in a start without a passed check, because
+     greenboot's check is switched off or gave `record` no answer, has a small note of its own (`used-unchecked.json`). Nothing waits and no day counts where the address of the version that runs names that version itself.
+  2. **On seven days at most.** Who stays in the picked version for so long uses that one's settings, and a PC must not go without repairs for ever. Days on which an update waited count, so a PC that was off loses none. They begin anew once the version that starts
+     next has run for a quarter of an hour (`tgos-in-use.timer`), whether or not an update works there, and after half a year without one that waited, so a PC that is used once a month gets its updates too. A shorter start of that version does not count: who picks the older one at every
+     start and misses that once restarts soon, and would stay without updates. `ujust tgos-updates back` in the older version ends the wait at once: that version starts next then.
+  3. **The version that starts next is never loaded once more,** also after the seven days. It is on the PC already.
+  4. **The person is told:** the page Updates and `ujust tgos-updates status` say that updates wait for a restart, why, and that the settings are lost after seven days. After these days they say that
+     the next new version replaces the other one, and once it is loaded, that the restart does. That comes from the state of the PC: the last update worked, and its note says nothing. `ujust update` shows the reason too.
+  5. **`after` stays the second look.** Where the question had no answer (`rpm-ostree` did not say what is on the PC), an update that would take that place is removed again, as a version that failed here is. It leaves what a person loaded meanwhile: `offered` notes its answer for this run, and without one
+     only another image at the address of one of the two versions passes for the update's. Each run of an updater has an answer of its own (by systemd's id of the run), because the daily update and the updater app can run at the same time. The look needs an answer to `before`, and it does not work when the PC shuts down during the update and `rpm-ostree`'s service has ended: nobody can say then what starts next, and the update stays.
+  6. **The version with the settings makes up for the update.** `uupd.timer` starts one update a day for all versions on the PC together. If that one had to wait in the picked version, it is started after the same quarter of an hour in the version with the settings, if none has
+     run there since the start, or somebody who looks at the older version each morning would get no update for a week, and then one that loses the settings. Not when automatic updates are off.
+  7. **A start of the third line leaves no trace.** With a pinned version there are three lines or more. GRUB starts the first one by itself, or the second, and no other, so somebody picked a line below these, for this one start. greenboot cannot tell: it makes every version that it did not
+     expect the first line for good, and its passed check ends the count of the first line's starts. So `unfinalized` sets aside what greenboot counts before the check (`boot_counter`, `fallback` and `greenboot_next_deployment_id`, in `tgos_picked` of GRUB's environment), and it is put back
+     once the check has passed or failed, or at the next start when the power went before that. The next start is the one that would have come without that pick: an update keeps what is left of its four starts, and one that has used them up gives way to the second line.
+     The place comes from ostree's own files in `/boot/loader/entries` (the title's `(ostree:2)`, in the file with the `ostree=` that the kernel was started with), which no program has to answer; `rpm-ostree` is asked when they do not say it. Such a start puts no version on the list of
+     failed ones, except the one in the second line when this PC had noted already that it left it.
+- **What does not wait:** before the restart that `ujust tgos-updates back` asks for, the version that runs is the one with the settings. The same when an update, a package or a kernel parameter was written into the boot menu and never started ([KI-417](known-issues.md)): the update takes that entry's place.
+  What a person has loaded by hand in the picked version has taken the place already. And who makes the picked version the next start and then turns the boot menu round again, before any restart, counts as using the picked one.
+- **Rejected alternatives and why:**
+  1. To leave out only the version that starts next. The first draft. The same loss comes with the next version that is published, and on the developer builds that is nearly every day.
+  2. To wait only if the other version's `/etc` has files that the running one lacks. A PC writes some of these files by itself, so the answer would nearly always be yes, and which files count would have to be kept up with each Bazzite.
+  3. To pin the other version (`ostree admin pin`) and let the update come. The new version would still have the old settings, and the person would have to find the right line in the boot menu. Three versions need the room of three on `/boot` too.
+  4. To carry the settings over. ostree merges by whole files; two versions that were both used have no order.
+  5. To wait without an end. Somebody who picks the older version at every start would get no repair any more.
+  6. To count the days anew at every start of the version with the settings, or only after an update that worked there. With the first, somebody who picks the older version at every start and misses it once gets no update for another week, each time. With the second, the settings of a newer
+     version without a network, or whose updates fail, were lost after seven short visits to the older one, although it was used every day.
+  7. To remove greenboot's mark alone when the third line runs, and to turn the first two lines round there when the count had ended. The form before this one: a start that is meant to change nothing changed the boot menu, a version that works could get on the list of failed ones, and an
+     update could get more than its four starts. Random walks through the boot menu, by a second model of the PC, found all three.
+  8. To count the week from the first update that waited. Of two short visits more than a week apart the second would lose the settings at once where the version in use has no such program (0.1.10) and leaves the note.
+- **Consequences:** the repair works when the version that was *picked* has it. 0.1.10 and earlier ones do not wait, also beside version 0.9; [the guide](install-and-recovery.md#61-an-older-version-for-one-start) says what to do there. What a person loads by hand in the picked version (`sudo bootc upgrade`,
+  `sudo rpm-ostree install NAME`) still takes the other version's place, as the guide says; `ujust tgos-updates dev`, `nvidia` and `desktop` ask first.
+- **Limits,** each found by the walks through every power cut or by random walks (UNIT):
+  1. When the power goes in the second between greenboot's passed check of a third line, which clears the count, and TGOS putting it back, the next starts of the first line are not counted. If that one never finishes starting, GRUB does not go on to the second line by itself.
+  2. When the power goes during that check and GRUB cannot load the first line at all, the PC waits at the boot menu until the count has ended, at four starts.
+  3. `bootc rollback` or `rpm-ostree rollback` by hand in the picked version, and then the other line at the very next start: nothing has noted then which one is in use.
+  4. A visit of the version with the settings that is always shorter than a quarter of an hour does not end the days.
+  5. 0.1.10 or earlier as the version in use does not end them either, and `ujust tgos-updates back` in it is noted only at its next start.
+- **Evidence:** E-855, [record](../evidence/older-version-once/README.md), `tests/test_ask_first.py`, `tests/test_settings_model.py` (every order of starts, picks, updates and packages), `lab/edge-cases.py the-older-version-once-and-the-daily-update` and `the-older-version-from-the-third-line`.
+
 ### D-335
 
 **TGOS's initrd counts the changed local settings and measures the numbers; K-14 shows them (2026-12-23)**
@@ -9306,6 +9367,64 @@ does (2026-12-22)**
 - **Consequences:** a built-in eMMC disk opens with a click **[UNTESTED]**, as Windows' partition on an SSD does. A card with NTFS that a sleeping Windows still uses is read-only until Windows was shut down completely, and so is one that was pulled out of a running
   Windows without "Eject", until it was in Windows once more. The base's service for built-in drives still mounts the named ext4 and btrfs partitions of SSDs and hard disks at each start.
 - **Evidence:** E-870, [record](../evidence/fixes/windows-on-a-built-in-disk/README.md), `tests/test_card_wait.py`, `tests/test_sleeping_windows.py`, the VM case `a-card-waits-until-the-pc-is-unlocked`.
+
+### D-460
+
+**A Protected Gaming Mode start that cannot be measured says why and leads to General mode, and General mode stays while the security chip gives no answer (2026-12-24)**
+
+- **Status:** accepted, for version 0.9. Shown in VMs (VIRTUAL, E-901 to E-903) and in unit tests. No PC with such a chip was at hand.
+- **Context:** since [D-115](#d-115) a Protected Gaming Mode start goes on only when its system was measured into the TPM; the unit that measures restarts the PC when it fails. "No TPM 2.0" was read from the firmware's own table (ACPI `TPM2`): without that table nothing is measured and the start goes on, with it a
+  measurement that fails ends the start. A firmware can name a TPM that Linux finds no device for: a chip that has failed or was taken out, or one that the board only lists. Then every default start waited 90 seconds and restarted the PC, without end on a PC with one version, such as after an installation
+  ([KI-535](known-issues.md), E-900). GRUB's count ([D-135](#d-135)) does not help there, and with two versions it ends in the older one, which has the same trouble. The only way out was General mode in GRUB's menu, which is shown for five seconds and which nothing pointed to.
+- **Decision:**
+  1. The start still ends. Nothing about the measurement, its `FailureAction=reboot-force` or the verdict changes, and nothing is measured in place of what could not be.
+  2. Between the failure and the restart the initramfs runs `tgos-cannot-measure` (`ExecStopPost=` of the two units that measure there). It chooses this version's General mode entry for the next start, once, as `tgos mode general` does: `next_entry` in GRUB's environment. It says so for 30 seconds on the start
+     picture, on the text screen and in the kernel's log. Where it cannot choose the entry, it asks for General mode in the boot menu, or for another entry when the menu has none for this version.
+  3. The program finds `/boot` where the kernel's line names it (`boot=`, which bootc writes) or where the system's own `/etc/fstab` does. systemd's barrier fails before the system's disk is mounted, and an installation from the ISO has no `boot=`. There the program takes the partition that GRUB read
+     the kernel from (`BOOT_IMAGE=(hd0,gpt2)…`), on each disk that an `rd.luks.uuid=` word names and on the disk that holds this system. It makes that partition's device read-only (`blockdev --setro`; ext4 deletes files that were open at a power cut also with `ro,noload`), looks at it, and writes there only if the boot
+     menu on it has an entry with this start's own `ostree=` and `root=` words. `ostree=` alone is the same on every PC with one version, and it is the first word of the line after an installation from the ISO. The same search follows when the line in `/etc/fstab` leads nowhere (`LABEL=`, a disk that is gone).
+  4. What the next start is depends on what the chip did before. GRUB's environment says that: `tgos_start_measured` names the versions whose Protected Gaming Mode starts were recorded, up to three of those in the menu, by the checksum of their kernel and initramfs (the one in `ostree=`). `tgos mode --after-check` writes it once greenboot's check has passed. With the last one alone, an older version that somebody started once by hand made the newer one
+       look like one that never recorded a start, and the PC left it when the chip failed right after that.
+     - **GRUB goes back by itself to one of them at the end of its count, and this version is none:** nothing is chosen. The new version could be the reason, for example with a kernel that has no driver for this chip. So an update's first starts are left to GRUB's count ([D-112](#d-112)), with a chip that refuses and without a device alike, and after four of them GRUB starts the version before, in Protected Gaming Mode. Each says
+       for 10 seconds that TGOS tries this version again and goes back by itself if that doesn't help, and the last that TGOS goes back to the version that worked before. The program reads the versions and their order from ostree's files of the boot menu, as GRUB does.
+       It notes how far the count was (`tgos_count_seen`). A next start that finds the same number is on a PC whose GRUB does not count, because its boot menu is older than greenboot's part of it or cannot be written to. Nothing would end that, so such a start goes on with the next two points. `tgos-failed-updates` empties the note whenever it begins a count.
+     - **Somebody picked this version in the boot menu, below the first line, and the chip has recorded starts of one of the versions:** nothing is chosen, the count is as it was before this start, and the PC says for 10 seconds that TGOS goes back to the version that it normally starts, which GRUB does. The same version picked a second time in a row leads to its General mode.
+     - **This version was recorded before, and the last start was not one that failed like this:** the PC says "TGOS tries one more time" and restarts plainly, once (`tgos_start_measured=again:` and the versions). One refusal can be over at the next start. The start after it that is not recorded either leads to General mode.
+     - **Anything else leads to General mode at once,** and the environment gets a word for why: `refused` (the chip is there), `silent` (the firmware's table is there, and no device) or `failed` (neither). That includes a PC whose version before could record nothing either. 0.1.9 and 0.1.10 write no such note, so an update that replaces one of them on such a PC helps itself at once,
+       instead of being counted back into a version that restarts without end; and a chip that refuses every start does not throw out every update.
+     - Where it chooses the next start, and where the version was picked by hand, the program gives GRUB's count back the one that this start took, because the start did not end because of the version that is counted. A chip that fails during an update's last counted start would send a good update back otherwise.
+     - In a boot menu that `grub2-mkconfig` wrote (`ujust regenerate-grub`, or an old Bazzite; KI-185, KI-233), the end of a count goes over the chosen entry, while bootupd's menu reads the choice last. There the program gives an ended count (`-1`) one more start, and notes what it ended for as `tgos-failed-updates` does (`tgos_left=ended:`), which reads it from the `-1` otherwise.
+     - An environment that is damaged or cut is written anew. GRUB reads nothing from a damaged one either; of one that is only cut short the program keeps the lines, as GRUB does.
+  5. In a General mode start whose firmware names a TPM 2.0 that Linux has no device for, `tgos mode --after-check` chooses General mode for the next start too, once greenboot's check has passed. So the PC does not try Protected Gaming Mode, wait and restart each time it is switched on. When the chip answers again,
+     nothing is chosen, and the start after is Protected Gaming Mode as always. `tgos mode protected --reboot` and the dashboard's button try it at once; without `--reboot` the choice of Protected Gaming Mode stays for the next start too. It does not choose General mode in a version that has recorded nothing yet while the
+     version before it has: then the next start is a try of Protected Gaming Mode, which GRUB counts, so an update that cannot use the chip does not stay because its first start was a General one.
+  6. A start waits 10 seconds for a chip without a device, not 90 (`JobRunningTimeoutSec=` for `dev-tpm0.device` and `dev-tpmrm0.device`, in the initramfs and in the system). The drivers of a PC's usual TPMs are built into the kernel, so their devices are there before systemd starts.
+  7. "Gives no answer" has one meaning everywhere: the firmware's table `TPM2` is there, and `/sys/class/tpmrm` is empty (`tgos.mode.chip_silent`). That includes a chip in its failure mode, where Linux lists `tpm0` and no `tpmrm0`: systemd measures nothing there either. `tgos status`, the dashboard, the notice at the
+     login, `tgos mode`, `tgos why` and `tgos games` say so and what to do. The words are "The BIOS says this PC has a security chip (TPM), but it isn't answering", because nothing here knows whether there is a chip. TPM-1 fails as before.
+     A chip that is there and did not record the last Protected Gaming Mode start is named too (one of the three words in a General start, with a chip that Linux lists now): the same places say so, and none of them says that a restart leads back to Protected Gaming Mode. That includes a chip that answers at each start only after the initramfs has given up.
+  8. The same command brings TGOS's General entries up to date after each passed check, and `tgos-updates back` does it right after it has turned the versions round. Every start and every clean shutdown writes them, but when greenboot or a person makes the version before the default in between, ostree's folder in each entry
+     gets another name (`boot.0` or `boot.1`). After the reset button, General mode would lead nowhere then, just when a start that cannot be measured needs it. The same is left behind when the power goes between ostree's writing of the boot menu and TGOS's. Then `tgos-cannot-measure` finds this version's entry under the other name and changes that one digit.
+  9. GRUB reads `/boot` without ext4's journal, and a file that was just replaced is in the journal alone for about half a minute ([D-176](#d-176)). TGOS therefore writes `/boot` out (`sync -f`) after each change of GRUB's environment and of its part of the menu. When `/boot` has no room for a second copy, a file that keeps its size is written in place.
+  10. `tools/switch-from-bazzite.py` stops on such a PC and says why: TGOS's first start there would have no General entry yet.
+- **Rejected:** (1) To go on in Protected Gaming Mode without the measurement: PCR 11 would be open to whoever gets root, and the mode would claim what it does not hold. (2) `OnFailure=` for the message: systemd starts such a unit beside the restart, not before it. (3) To count such starts in GRUB: GRUB cannot tell
+  why a start ended, and greenboot's count is in the same file. [D-135](#d-135) rejected a count of every start for its own reasons, and this decision does not need one. (4) Only the message, with the choice left to the person: a PC without a monitor, or one that nobody sits at, would go on restarting. (5) To look through all disks for `/boot`: it would touch file systems that belong to
+  other systems. Where only GRUB's word names the partition, one on the system's own disk is looked at (point 3), and it is not written to before it has been recognized. One that the kernel's line or the system's `/etc/fstab` names is taken as this system's own. (6) To make General mode the default entry: the default entry is what an update, greenboot and the way back work with, and the PC would not find
+  back by itself. (7) A note that says only whether some version was recorded (`1` or `0`, the first form of this change): after `ujust tgos-updates back` to 0.1.10 it brought the endless restarts back, because the note was the newer version's. (8) General mode after the first start that is not recorded: a refusal that is over at the next start would leave a sound PC in General mode.
+- **Consequences:**
+  - The initramfs writes to `/boot` for the first time, only after a measurement has failed: GRUB's environment, a file of a fixed size, and after a power cut one digit of TGOS's own part of the menu, both in place. Only a damaged environment is written as a whole. Whoever can write to `/boot` could choose that entry before too, and General mode is offered in the boot menu to anybody at the PC. It meets no requirement and says so.
+  - A chip that is there and refuses every time costs a try of Protected Gaming Mode after each General mode start: about 30 seconds with the reason on the screen, and a restart. It is not kept in General mode, because the refusal can end at the next start.
+  - An update whose kernel cannot use the chip costs four starts of about half a minute each. Then the version before runs, and the dashboard lists the update as one that did not start. An update from 0.1.9 or 0.1.10 goes to General mode instead and stays installed: the way back is `ujust tgos-updates back`. So does an update that arrives after two starts in a row that the chip did
+    not record, because the note then no longer says that the version before could.
+  - A chip that records nothing and a broken update together cost up to nine starts instead of four: each try of Protected Gaming Mode gives the count back, and only the General mode starts run it down.
+  - A choice of General mode stays when `ujust tgos-updates back` turns the menu round afterwards: one General start costs less than another start that fails.
+  - What is left: (a) A first start after `bootc install`, or after a switch from Bazzite with 0.1.10's script, has no General entry. The message asks for another entry of the menu. After a switch that is Bazzite's; with one version only the firmware's settings are left, to turn the TPM off there. TGOS's installer writes the
+    entry itself. (b) When the power goes in the seconds between ostree's writing of the boot menu and TGOS's, at the shutdown that loads an update, that update's own entry is missing; its count ends in the version before, whose entry point 8 repairs. A General mode start that was chosen before (on a PC whose chip is silent, that is each one) and is due just then leads nowhere, once: that start stops in the emergency shell, and the one after a restart goes on as above.
+    (c) Four starts in a row that are cut before greenboot's check, on a PC whose other version is 0.1.10 or older, end in that version, which restarts without end as before ([D-135](#d-135)). General mode in the boot menu is the way out. (d) A system on two disks (btrfs), on LVM or on a RAID, without encryption, installed from the ISO: nothing in the initramfs says on which disk `/boot` is before the system is
+    mounted. The same holds for a `/boot` that is no ext4 partition of its own. The PC says why and asks for General mode in the boot menu, at every start. (e) A chip that stops recording only after the initramfs: systemd's own measurements in the system restart the PC without a word of TGOS ([KI-537](known-issues.md)). (f) A chip that refuses exactly at a good update's first four starts, and recorded the version before, sends that update back; it is
+    listed as one that did not start and can be loaded again. (g) An update that cannot use the chip stays, in General mode, when nothing says that the version before could: when that one was only ever started in General mode, or when a refusal or a silence that is over by now came in the very session that loaded the update. The way back is `ujust tgos-updates back`.
+    The same holds for any such update on a PC whose GRUB does not count, and there the missing entry of (b) leaves the update asking for another entry of the boot menu at every start.
+- **Evidence:** E-900 to E-904, [record](../evidence/no-security-chip/README.md), `tests/test_cannot_measure.py`, the cases with the number KI-535 of `lab/edge-cases.py` and `lab/install-cases.py`.
+
 ### D-480
 
 **A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts (2026-12-24)**
@@ -9335,7 +9454,6 @@ does (2026-12-22)**
 - **Consequences:** the player's programs can read such a device, as every controller. The service of [D-057](#d-057) counts a pressed pedal as activity.
 - **Evidence:** E-960, [record](../evidence/fixes/controllers-with-keys/README.md), `tests/test_input_access.py` (`test_ki571_`).
 
-
 ### D-445
 
 **Removing TGOS is a written order of steps, Windows first; the boot files stay as they are (2026-12-24)**
@@ -9361,3 +9479,82 @@ does (2026-12-22)**
   at 800 characters, and the longest one already had 749.
 - **Consequences:** every advice about the firmware is one sentence longer in the dashboard. The TPM's and one board's warning were shortened to stay below 800 characters.
 - **Evidence:** E-881, `tests/test_passphrase_advice.py`.
+
+### D-495
+
+**The version that a finished count of starts left is also noted in a file, and used when GRUB's memory was lost (2026-12-24)**
+
+- **Status:** accepted, for version 0.9. VIRTUAL.
+- **Context:** when a new version never starts, GRUB counts four starts and goes back, and TGOS notes in GRUB's memory (`tgos_left` in `/boot/grub2/grubenv`) that the count of the version that runs now has nowhere to go
+  ([D-135](#d-135)). A power cut can damage that file. TGOS then writes an empty one, and the note is gone. After four starts of the good version that ended early, a flat battery for example, GRUB went to the version that never starts, and
+  stayed there: from then on it was the first entry (KI-600).
+- **Decision:** whenever TGOS writes that note into GRUB's memory, it first writes a copy into a file beside its other notes (`/var/lib/tgos/left-version.json`). It uses the copy only when GRUB's memory is a new, empty one, which names no version at all: after every start that passed, one of
+  TGOS's or greenboot's names is in it. Then the note goes back into GRUB's memory, and the rest works as before. The same copy tells `ujust tgos-updates back` and the page Updates, which cannot read GRUB's memory without root, that an older
+  version stopped starting here, so they don't offer it (KI-602). Only an older one is passed over, and only when its starts had passed before: a newer version that never started is the one to leave, also beside a third, pinned one.
+- **Rejected:** (1) A second copy of the whole grubenv: an old count or an old flag of greenboot in it could turn the PC to another version by itself. (2) No count at all after GRUB's memory was damaged: then a good version that stops starting later would never be left.
+- **Consequences:** one small file. If both are lost, the PC behaves as before.
+- **Evidence:** E-990, `tests/softboot.py`, `tests/test_edge_recovery.py`, the VM case `four-bad-starts-after-a-lost-boot-memory`.
+
+### D-496
+
+**After going back, accounts that were made in the newer version are made in the older one too (2026-12-24)**
+
+- **Status:** accepted, for version 0.9. VIRTUAL.
+- **Context:** each version has its own `/etc`, and with it its own list of accounts. All share `/var/home`. An account that was made after an update is therefore gone after going back, and its folder stays. `useradd` gives the next new account the lowest free number, which is the lost one's,
+  so a new person could read and change the other one's private files (KI-601).
+- **Decision:** at the first healthy start after a newer version was left, `tgos-failed-updates record` looks into that version's `/etc` for people's accounts (numbers 1000 to 59999) that are missing here, and makes them with the base's own `groupadd`, `useradd`, `usermod`, `chage` and `chpasswd`: the same number, name, folder, shell,
+  password, end date, numbers for containers (`/etc/subuid`), and groups, also those that only the image has. The end date comes before the password, so an account that ran out is at no moment open.
+  Only when this version is the one that starts next: after a start that was chosen in the boot menu for once, a missing account is one that somebody deleted.
+  The other moment is an update that is loaded in such an older version after seven days of waiting (D-430): the shutdown gives it the older version's settings and removes the newer version, so the accounts are made before that. The names are written into `/var/lib/tgos/accounts-to-bring.json` before the first account is made, so a run that a power cut ends is
+  finished at the next start. An account that somebody made again by hand meanwhile, with another password, stays as it is.
+  One whose number belongs to somebody else here can't come along: the notice at the login and the page Updates name it, and [the help page](when-something-goes-wrong.md#an-account-is-missing) has the three commands. For a version from before 0.9, which brings nothing, the question before going back names the accounts that will be missing.
+- **Rejected:** (1) To copy `/etc/passwd` and `/etc/shadow` as files: the older version's own system accounts would go. (2) To give the folder to root: the person's files are then out of reach for everybody, and the account is still gone. (3) To reserve the number alone: it closes the gap, but the person can't log in.
+  (4) Other directions: a missing account in a newer version is one that somebody deleted.
+- **Consequences:** the accounts are there some seconds after the login screen of the first start, which can show the older list until the next restart. A changed password of an account that both versions have still goes back with the version, as before. An account that was made in the older version does not come along when the PC goes back up to the newer one.
+- **Evidence:** E-990, [the base's own programs](../evidence/recovery-round-13/accounts-with-the-bases-programs.txt), `tests/test_after_going_back.py`, the VM case `an-account-made-after-the-update-comes-along`.
+
+### D-497
+
+**The first start with SELinux after one without gives the files their labels (2026-12-24)**
+
+- **Status:** accepted, for version 0.9. VIRTUAL.
+- **Context:** with SELinux off, the kernel gives new files no label. A password that is changed meanwhile writes `/etc/shadow` and `/etc/passwd` anew, and the base's policy lets no program that logs people in read a file without a label. TGOS's own advice for check K-7 is to switch SELinux back on. After that nobody could log in (KI-605).
+  Fedora's repair, `/.autorelabel`, needs a root folder that can be written.
+- **Decision:** `tgos-labels.service` runs before any program that knows accounts. With SELinux off it leaves a note. With SELinux on, a note or an account file without a label makes it give a label to each file that has none (`find -context`, then `restorecon`): in `/etc` first, then the outer folders of people, which the login looks into, then the rest of `/var`. `tgos-labels-home.service` does what is in people's folders and
+  Flatpak's in the background. Each half has its own note, which goes when that half is through, so one that is cut off goes on at the next start.
+- **Rejected:** (1) Other words in the advice alone: whoever follows a guide from the internet never reads them. (2) `restorecon -R` over everything: it also undoes labels that a person set on purpose, such as `samba_share_t` for a shared folder. (3) Everything before the login: a home folder with games has up to millions of files, and people's own programs may read files without a label.
+- **Consequences:** one start is some seconds longer, and only after SELinux was off. A PC with 0.1.10 or older needs a step by hand, which the guide names (`enforcing=0` once).
+- **Evidence:** E-991, [the labels with the base's programs](../evidence/recovery-round-13/labels-with-the-bases-programs.txt), `tests/test_labels_after_selinux_off.py`, the VM case `selinux-off-a-new-password-and-on-again`, which shows the lockout without the program first.
+
+### D-498
+
+**The stick has a program that finds people's files, also on a damaged disk, copies them to another drive, and never writes to the PC's disks (2026-12-24)**
+
+- **Status:** accepted, for version 0.9. UNIT, and real file systems in a container.
+- **Context:** the installer's rescue mode mounts a disk only in the ordinary way. For a btrfs disk with a damaged list it says "No Linux systems found", although the kernel can still read the files. The help page's next paragraph was the
+  reinstallation, which erases them (KI-606). The first form of the program only printed the commands for the copy. A review of it found four ways to lose files with them: a drive that did not open, so that `cp` filled the installer's memory; a second
+  person of the same name, or an older copy on the drive, whose files were replaced; a second run that opened one disk over another; and "no files" when the installer had opened only the system's part of the disk.
+- **Decision:** `tgos-files` lists people's folders, and `tgos-files DRIVE` copies them.
+  - It opens every disk for reading only and without playing back its log. For btrfs it takes the gentlest way that works. `rescue=all` comes last, because it gives up the checksums, and the program says so then. The kernel's word counts, not the option:
+    with a damaged list of the checksums it gives them up by itself.
+  - It writes to the other drive only after it has seen it open there, into a folder that is new for each copy. It refuses the PC's own disks, also below encryption or as the second disk of a btrfs, and the stick itself. It compares the space first.
+  - It names each file that could not be read, and each partition that it could not look into.
+  - Steam's installed games are left out, unless asked for. `steamapps/compatdata` is copied: it holds what Windows games have saved.
+  - The guide says to choose `3` ("Skip to shell") in the installer's menu. With `1` the installer opens the disk for writing and plays back its log before the program looks at it.
+- **Rejected:** (1) `btrfs check --repair` or `btrfs rescue`: they write, and can make it worse. (2) Commands for a person to type, which was the first form: each depends on the one before, and nothing stops a tired person whose `mount` failed. The choice of
+  the drive stays the person's: the program never picks one, and never formats one. (3) `cp`: on a FAT drive it writes `save` over `Save` without a word and refuses names with a colon, and on a Linux drive the copy of a private folder belongs to root, so
+  that its owner can't open it. (4) To change the installer's own rescue mode: it is Fedora's.
+- **Consequences:** the person types two short lines. The program needs Python, which the installer needs too. A saved file from the last moments before the PC stopped can be missing, and the program says so.
+- **Evidence:** E-992, [output](../evidence/recovery-round-13/a-damaged-disk-in-the-container.txt), `tests/test_tgos_files.py`, the VM case `a-damaged-disk-and-the-stick`.
+
+### D-499
+
+**The advice for an old installation's boot menu is one command that a person runs (2026-12-24)**
+
+- **Status:** accepted, for version 0.9. Adds to [D-196](#d-196), which stays: TGOS doesn't move the menu by itself. VIRTUAL.
+- **Context:** on a PC that was changed from an old Bazzite, bootupd 0.3.2 stops at the linked menu, so its GRUB stays as old as the installation ([KI-233](known-issues.md)). A GRUB before 2.12-81 is on no list of TGOS, and MB-2, K-1 and K-10 fail at every start. The advice there was to update TGOS and to restart, which changes nothing (KI-607).
+- **Decision:** the advice of these checks names `sudo bootupctl migrate-static-grub-config && sudo systemctl restart bootloader-update.service`, for the case that the PC runs the newest version already. The second half updates GRUB in the same breath, so the old GRUB never has to read the new menu, which was D-196's reason against doing it at a start.
+  `tools/switch-from-bazzite.py` notes such a menu before it asks its question. One sentence says what to do when the command ends with an error: with Secure Boot on, bootupd renews no boot loader on firmware that lacks Microsoft's certificate of 2023 (KI-260), and `fwupdmgr update` or a newer BIOS brings it.
+- **Rejected:** (1) To run it by itself: a PC that can't start any more is worse than one that fails a check, and nobody may be there. (2) To put older GRUBs on the list: they have published flaws.
+- **Consequences:** a person decides, with the stick at hand. A power cut between the two halves leaves an old GRUB with the new menu.
+- **Evidence:** E-993, `tests/test_policy.py`, `tests/test_switch_from_bazzite.py`, the VM case `a-grub-that-the-list-does-not-know`.

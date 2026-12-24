@@ -1,0 +1,116 @@
+
+== the other version's record is gone ==
+  bootc status:
+  error: Status: Computing status: Rollback deployment: Reading deployment metadata: No such metadata object <the other version>.commit
+  bootc switch --transport registry 127.0.0.1:5055/tgos:0.9.1:
+  error: Switching: Switching (ostree): Computing status: Rollback deployment: Reading deployment metadata: No such metadata object <the other version>.commit
+$ ujust tgos-updates repair
+  This repairs the update system of this PC: it loads the version that runs, TGOS 0.9.0, once more (up to 10 GB) and writes its lists anew. Your files, programs and settings stay.
+  If the other version on this PC is damaged too, it goes, and until the next update there is none to go back to.
+  Repair it? [y/N] y
+  Asking the update server for TGOS 0.9.0...
+  The other version on this PC is damaged too, and goes.
+  Loading TGOS 0.9.0 once more. That can take a while...
+  layers already present: 0; layers needed: 1 (28.3 kB)
+  Done: the update system answers again. To get the newest version, run: ujust update
+  bootc status: works
+  bootc switch --transport registry 127.0.0.1:5055/tgos:0.9.1: works
+    default 1acdb45a07b4d20cf577d262828d2617bbf117cb29c53500fd7968028a189963.0 (staged)
+  * default <the running version>.0
+  object fsck of 4 commits completed successfully - no errors found.
+
+== the running version's record is gone ==
+  bootc status:
+  error: Status: Computing status: Booted deployment: Reading deployment metadata: No such metadata object <the running version>.commit
+  bootc switch --transport registry 127.0.0.1:5055/tgos:0.9.1:
+  error: Switching: Switching (ostree): Computing status: Booted deployment: Reading deployment metadata: No such metadata object <the running version>.commit
+$ ujust tgos-updates repair
+  This repairs the update system of this PC: it loads the version that runs, TGOS 0.9.0, once more (up to 10 GB) and writes its lists anew. Your files, programs and settings stay.
+  If the other version on this PC is damaged too, it goes, and until the next update there is none to go back to.
+  Repair it? [y/N] y
+  Asking the update server for TGOS 0.9.0...
+  Loading TGOS 0.9.0 once more. That can take a while...
+  layers already present: 0; layers needed: 1 (28.3 kB)
+  Done: the update system answers again. To get the newest version, run: ujust update
+  bootc status: works
+  bootc switch --transport registry 127.0.0.1:5055/tgos:0.9.1: works
+    default 1acdb45a07b4d20cf577d262828d2617bbf117cb29c53500fd7968028a189963.0 (staged)
+  * default <the running version>.0
+    default <the other version>.0 (rollback)
+  object fsck of 6 commits completed successfully - no errors found.
+
+== the running version's record is damaged ==
+  bootc status:
+  error: Status: Computing status: Booted deployment: Reading deployment metadata: Reading manifest data from commit: Missing ostree.manifest-digest metadata on merge commit
+  bootc switch --transport registry 127.0.0.1:5055/tgos:0.9.1:
+  error: Switching: Switching (ostree): Computing status: Booted deployment: Reading deployment metadata: Reading manifest data from commit: Missing ostree.manifest-digest metadata on merge commit
+$ ujust tgos-updates repair
+  This repairs the update system of this PC: it loads the version that runs, TGOS 0.9.0, once more (up to 10 GB) and writes its lists anew. Your files, programs and settings stay.
+  If the other version on this PC is damaged too, it goes, and until the next update there is none to go back to.
+  Repair it? [y/N] y
+  Asking the update server for TGOS 0.9.0...
+  Loading TGOS 0.9.0 once more. That can take a while...
+  layers already present: 0; layers needed: 1 (28.3 kB)
+  Done: the update system answers again. To get the newest version, run: ujust update
+  bootc status: works
+  bootc switch --transport registry 127.0.0.1:5055/tgos:0.9.1: works
+    default 1acdb45a07b4d20cf577d262828d2617bbf117cb29c53500fd7968028a189963.0 (staged)
+  * default <the running version>.0
+    default <the other version>.0 (rollback)
+  object fsck of 6 commits completed successfully - no errors found.
+
+== a list of a folder of the running version is gone ==
+  bootc status: works
+  bootc switch --transport registry 127.0.0.1:5055/tgos:0.9.1:
+  error: Switching: Switching (ostree): Staging: Pruning images: No such metadata object 50cf923e6a1412f8892c16819314be727be6e6e3888db302b86793d675f85984.dirtree
+$ ujust tgos-updates repair
+  This repairs the update system of this PC: it loads the version that runs, TGOS 0.9.0, once more (up to 10 GB) and writes its lists anew. Your files, programs and settings stay.
+  If the other version on this PC is damaged too, it goes, and until the next update there is none to go back to.
+  Repair it? [y/N] y
+  Asking the update server for TGOS 0.9.0...
+  Loading TGOS 0.9.0 once more. That can take a while...
+  layers already present: 0; layers needed: 1 (28.3 kB)
+  Done: the update system answers again. To get the newest version, run: ujust update
+  bootc status: works
+  bootc switch --transport registry 127.0.0.1:5055/tgos:0.9.1: works
+    default 1acdb45a07b4d20cf577d262828d2617bbf117cb29c53500fd7968028a189963.0 (staged)
+  * default <the running version>.0
+    default <the other version>.0 (rollback)
+  object fsck of 6 commits completed successfully - no errors found.
+
+== a file of the running version is gone ==
+  bootc status: works
+  bootc switch --transport registry 127.0.0.1:5055/tgos:0.9.1: works
+$ ujust tgos-updates repair
+  This repairs the update system of this PC: it loads the version that runs, TGOS 0.9.0, once more (up to 10 GB) and writes its lists anew. Your files, programs and settings stay.
+  If the other version on this PC is damaged too, it goes, and until the next update there is none to go back to.
+  Repair it? [y/N] y
+  Asking the update server for TGOS 0.9.0...
+  Loading TGOS 0.9.0 once more. That can take a while...
+  layers already present: 0; layers needed: 1 (28.3 kB)
+  Done: the update system answers again. To get the newest version, run: ujust update
+  bootc status: works
+  bootc switch --transport registry 127.0.0.1:5055/tgos:0.9.1: works
+    default 1acdb45a07b4d20cf577d262828d2617bbf117cb29c53500fd7968028a189963.0 (staged)
+  * default <the running version>.0
+    default <the other version>.0 (rollback)
+  object fsck of 6 commits completed successfully - no errors found.
+
+== a list of a folder of the other version is gone ==
+  bootc status: works
+  bootc switch --transport registry 127.0.0.1:5055/tgos:0.9.1:
+  error: Switching: Switching (ostree): Staging: Pruning images: No such metadata object f8fdaf4a0c2693ba4a11d5ae438aed4aebe4c14675aacc72851bdcf720cb1a3c.dirtree
+$ ujust tgos-updates repair
+  This repairs the update system of this PC: it loads the version that runs, TGOS 0.9.0, once more (up to 10 GB) and writes its lists anew. Your files, programs and settings stay.
+  If the other version on this PC is damaged too, it goes, and until the next update there is none to go back to.
+  Repair it? [y/N] y
+  Asking the update server for TGOS 0.9.0...
+  Loading TGOS 0.9.0 once more. That can take a while...
+  layers already present: 0; layers needed: 1 (28.3 kB)
+  The other version on this PC is damaged too, and goes.
+  Done: the update system answers again. To get the newest version, run: ujust update
+  bootc status: works
+  bootc switch --transport registry 127.0.0.1:5055/tgos:0.9.1: works
+    default 1acdb45a07b4d20cf577d262828d2617bbf117cb29c53500fd7968028a189963.0 (staged)
+  * default <the running version>.0
+  object fsck of 4 commits completed successfully - no errors found.

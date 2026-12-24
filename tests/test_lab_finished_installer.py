@@ -71,6 +71,16 @@ def test_the_word_of_a_case_names_the_version_and_the_run(tmp_path, words, asks)
     assert r.returncode == 0 and r.stdout == f"asks: {asks}\n", r.stdout + r.stderr
 
 
+@pytest.mark.parametrize("word, does", [("installs", "image latest\nstep what lab/image-iso.sh needs\n"), ("installs-on-this-build", "image this-build\nstep what lab/image-iso.sh needs\n"),
+                                        ("installs-9.8.7", "image 9.8.7\nstep the published installer of 9.8.7\nfinished 9.8.7\n")])
+def test_the_word_of_a_case_says_which_image_the_installer_carries(word, does):
+    """An installer of a branch is made from the image that the machine built from it."""
+    whole = re.search(r"^installer\(\) \{.*?^\}\n\nready\(\) \{.*?^\}\n", RUN, re.S | re.M)[0]
+    stand_ins = 'W=/nowhere; image() { echo "image $1"; }; step() { echo "step $*"; [[ $* != "what lab"* ]] || exit 0; }; finished_installer() { echo "finished $*"; }\n'
+    r = subprocess.run(["bash", "-euo", "pipefail", "-c", stand_ins + whole + 'ready latest "$1"', "x", word], capture_output=True, text=True)
+    assert r.returncode == 0 and r.stdout == does, r.stdout + r.stderr
+
+
 def test_the_workflow_reads_only_and_gives_its_token_only_to_that_case():
     assert re.search(r"^permissions:\n  contents: read\n  actions: read +#.*\n\njobs:", WORKFLOW, re.M) and "secrets." not in WORKFLOW
     assert re.findall(r"^.*github\.token.*$", WORKFLOW, re.M) == ["          GH_TOKEN: ${{ contains(matrix.machine.cases, '-of-run-') && github.token || '' }}"]

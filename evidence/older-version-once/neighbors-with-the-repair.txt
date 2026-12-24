@@ -1,0 +1,121 @@
+an-older-version-does-not-come-by-itself: cases 13.5, KI-350, KI-351. VIRTUAL. 2026-12-24 21:04:17Z, seed 1798143396, 5a5fb9a88bc5758e6a1f59e9be141afaed635c62, localhost/tgos:pc (id 644f923f4e0ad4f7539df2aa85326585a411d15c67d67a70aeaaebce43e351be)
+the PC runs sha256:7810a817762c0f2958186e3f1a470a249b2e548508c9b7fa096c00e5c759453e: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-gae80e48 on Bazzite Stable (F45.20261221)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.9.0)
++++ ok: the newer version: no service is started again and again
+the newer version: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the newer version (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:035a70d7d3925fb16c2bb2b6912c48dbf230f18d3e9f9dd4d0d4be4d356352e3 greenboot_next_deployment_id=sha256:035a70d7d3925fb16c2bb2b6912c48dbf230f18d3e9f9dd4d0d4be4d356352e3 boot_counter=4)
+uupd.service: exit 0
++++ ok: the update "older" is not loaded (*good | older)
++++ ok: TGOS asked first, and nothing was loaded: registry.tgos.lab:5000/tgos:edge-cases names version 45.20261221-tgos.0.9.0 (registry.tgos.lab:5000/tgos:edge-cases, sha256:7810a817762c) now, which is older than the running version, 45.20261221-tgos.0.9.1. It was not loaded: an older version does not come by itself, also with a good signature, and the next newer version is loaded as usual. If the version that runs was taken back, TGOS's page for releases says so. To load it all the same: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade --allow-downgrade), then restart.
++++ ok: `ujust tgos-updates status` says why: Versions that updates skip:
+  - 0.9.0 (7810a817762c), older than 0.9.1, which ran here when an update offered it on 2026-12-24
+Daily update: switched off (uupd.timer is disabled); `sudo systemctl enable --now uupd.timer` turns it on again; last run ended Thu 2026-12-24 21:09:27 UTC, successfully.
++++ ok: the next start: no service is started again and again
+the next start: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the next start (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:035a70d7d3925fb16c2bb2b6912c48dbf230f18d3e9f9dd4d0d4be4d356352e3 greenboot_next_deployment_id=sha256:035a70d7d3925fb16c2bb2b6912c48dbf230f18d3e9f9dd4d0d4be4d356352e3 boot_counter=4)
++++ ok: the person is told at the login: older_offered 0.9.0 0.9.1
+uupd.service: exit 0
++++ ok: the update "older" is not loaded (*good | older)
++++ ok: without the question the update brought it, and TGOS removed it: the update loaded version 45.20261221-tgos.0.9.0 (registry.tgos.lab:5000/tgos:edge-cases, sha256:7810a817762c), which is older than the running version, 45.20261221-tgos.0.9.1. It was removed again; an older version does not come by itself, also with a good signature, and the next newer version is loaded as usual. If the version that runs was taken back, TGOS's page for releases says so: `ujust tgos-updates back` goes to the older version if it is still on this PC. To load it all the same: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade --allow-downgrade), then restart.
+Total new layers: 259   Size: 5.0 GB
+Removed layers:   0     Size: 0 bytes
+Added layers:     0     Size: 0 bytes
++++ ok: by hand bootc takes the older version, as it would by itself (+older | *good | older)
+uupd.service: exit 0
++++ ok: the daily update ran to its end: exit 0
++++ ok: the update "older" is loaded (+older | *good | older)
++++ ok: the version that was loaded by hand: no service is started again and again
+the version that was loaded by hand: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the version that was loaded by hand (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:7810a817762c0f2958186e3f1a470a249b2e548508c9b7fa096c00e5c759453e greenboot_next_deployment_id=sha256:7810a817762c0f2958186e3f1a470a249b2e548508c9b7fa096c00e5c759453e boot_counter=4)
++++ ok: it is on the list no more (0 left)
++++ ok: tgos status: exit 3
+RESULT: PASS (18 checks passed, 0 failed)
+
+older-version-chosen-while-the-way-back-is-pending: cases 1.5. VIRTUAL. 2026-12-24 20:27:30Z, seed 1798143396, 5a5fb9a88bc5758e6a1f59e9be141afaed635c62, localhost/tgos:pc (id 644f923f4e0ad4f7539df2aa85326585a411d15c67d67a70aeaaebce43e351be)
+the PC runs sha256:7810a817762c0f2958186e3f1a470a249b2e548508c9b7fa096c00e5c759453e: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-gae80e48 on Bazzite Stable (F45.20261221)
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older | 0.9.0)
++++ ok: the older version was chosen after two stopped starts (['stopped', 'stopped', 'second entry chosen', 'login'])
++++ ok: after two stopped starts the older version was chosen: no service is started again and again
+after two stopped starts the older version was chosen: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: after two stopped starts the older version was chosen (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_counted=sha256:cf66cdddaeae04b90c2d4c9c8d68673eb5563dff6fa1c6bb6944b0d665cfa1f3 tgos_left=sha256:cf66cdddaeae04b90c2d4c9c8d68673eb5563dff6fa1c6bb6944b0d665cfa1f3)
++++ ok: and stays: no service is started again and again
+and stays: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: and stays (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=sha256:cf66cdddaeae04b90c2d4c9c8d68673eb5563dff6fa1c6bb6944b0d665cfa1f3)
+RESULT: PASS (6 checks passed, 0 failed)
+
+zombie-update: cases 2.11, 11.6. VIRTUAL. 2026-12-24 20:34:31Z, seed 1798143396, 5a5fb9a88bc5758e6a1f59e9be141afaed635c62, localhost/tgos:pc (id 644f923f4e0ad4f7539df2aa85326585a411d15c67d67a70aeaaebce43e351be)
+the PC runs sha256:7810a817762c0f2958186e3f1a470a249b2e548508c9b7fa096c00e5c759453e: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-gae80e48 on Bazzite Stable (F45.20261221)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.9.0)
+/boot is mounted read-only; remounted read-write in a private mount namespace
+next boot (once): tgos-general-0 = TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+Freed: 136.3 MB (pkgcache branches: 2)
+--- *older | 0.9.0
++++ ok: after the changes of mind: no service is started again and again
+after the changes of mind: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: after the changes of mind (boot menu: *older | 0.9.0; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:7810a817762c0f2958186e3f1a470a249b2e548508c9b7fa096c00e5c759453e next_entry= greenboot_next_deployment_id=sha256:7810a817762c0f2958186e3f1a470a249b2e548508c9b7fa096c00e5c759453e boot_counter=4)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.9.0)
++++ ok: the update runs: no service is started again and again
+the update runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the update runs (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:035a70d7d3925fb16c2bb2b6912c48dbf230f18d3e9f9dd4d0d4be4d356352e3 next_entry= greenboot_next_deployment_id=sha256:035a70d7d3925fb16c2bb2b6912c48dbf230f18d3e9f9dd4d0d4be4d356352e3 boot_counter=4)
+Keep 0.9.0 and skip 0.9.1? [y/N] y
+the next starts of sha256:7810a817762c (the boot menu's first entry; sha256:035a70d7d392, which runs, was chosen in the boot menu, or `ujust tgos-updates back` made the other one the next start) are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+Done. Restart the computer now: 45.20261221-tgos.0.9.0 (registry.tgos.lab:5000/tgos:edge-cases, sha256:7810a817762c) starts.
+Updates don't load 45.20261221-tgos.0.9.1 (registry.tgos.lab:5000/tgos:edge-cases, sha256:035a70d7d392) again; the next new version is loaded as usual. To try it once more later, run in 0.9.0: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: taken back by hand: no service is started again and again
+taken back by hand: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: taken back by hand (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:7810a817762c0f2958186e3f1a470a249b2e548508c9b7fa096c00e5c759453e next_entry= greenboot_next_deployment_id=sha256:7810a817762c0f2958186e3f1a470a249b2e548508c9b7fa096c00e5c759453e boot_counter=4)
+Removed layers:   0     Size: 0 bytes
+Added layers:     0     Size: 0 bytes
++++ ok: loaded once more by hand: no service is started again and again
+loaded once more by hand: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: loaded once more by hand (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:035a70d7d3925fb16c2bb2b6912c48dbf230f18d3e9f9dd4d0d4be4d356352e3 next_entry= greenboot_next_deployment_id=sha256:035a70d7d3925fb16c2bb2b6912c48dbf230f18d3e9f9dd4d0d4be4d356352e3 boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (11 checks passed, 0 failed)
+
+two-installations-of-one-version: cases 13.1, KI-416, D-376. VIRTUAL. 2026-12-24 20:51:43Z, seed 1798143396, 5a5fb9a88bc5758e6a1f59e9be141afaed635c62, localhost/tgos:pc (id 644f923f4e0ad4f7539df2aa85326585a411d15c67d67a70aeaaebce43e351be)
+the PC runs sha256:7810a817762c0f2958186e3f1a470a249b2e548508c9b7fa096c00e5c759453e: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-gae80e48 on Bazzite Stable (F45.20261221)
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ ok: one version is there twice, and the one with the parameter runs: a4b10f047aee5b7637d08421c95d8eaf586687f7bcf030c2f01d99f781c5365b.1, a4b10f047aee5b7637d08421c95d8eaf586687f7bcf030c2f01d99f781c5365b.0
+Deployment 1 is now pinned
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | older | 0.9.0)
++++ ok: a newer version: no service is started again and again
+a newer version: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: a newer version (boot menu: *good | older | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:035a70d7d3925fb16c2bb2b6912c48dbf230f18d3e9f9dd4d0d4be4d356352e3 greenboot_next_deployment_id=sha256:035a70d7d3925fb16c2bb2b6912c48dbf230f18d3e9f9dd4d0d4be4d356352e3 boot_counter=4)
++++ ok: the question is about the one of the two that comes first: ['sha256:035a70d7d3925fb16c2bb2b6912c48dbf230f18d3e9f9dd4d0d4be4d356352e3', 'a4b10f047aee5b7637d08421c95d8eaf586687f7bcf030c2f01d99f781c5365b.1']
+Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
+Bootloader updated; bootconfig swap: yes; bootversion: boot.0.1, deployment count change: 0
++++ ok: the two installations of the older version have changed places while the question is on the screen: *good | older | older
++++ ok: the yes to that question starts neither of them: exit 1, The versions in the boot menu changed since the question (an update?). Nothing changed. Run it again.
+Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
+Transaction complete; bootconfig swap: no; bootversion: boot.1.0, deployment count change: 0
++++ ok: they are back in their places, and the question is the same as at first: *good | older | older
+for one start: ostree-1
++++ ok: the older version as it was installed runs, and in the menu its other installation comes before it: good | older | *older
+cowsay-3.8.4-6.fc45.noarch
+  perl-File-Find-1.44-527.fc45.noarch
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ ok: a package is loaded while the question is on the screen: +good | good | older | *older
++++ ok: the yes to that question changes neither the menu nor the list of versions to skip: exit 1, The versions in the boot menu changed since the question (an update?). Nothing changed. Run it again.
++++ ok: the next question names the package: package cowsay
++++ ok: the yes to it puts the installation that runs first, and what was loaded is gone: exit 0, *older | good | older, the next starts of sha256:7810a817762c are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+Done. 45.20261221-tgos.0.9.0 (registry.tgos.lab:5000/tgos:edge-cases, sha256:7810a817762c) starts next as well, and no restart is needed.
+Updates don't load 45.20261221-tgos.0.9.1 (registry.tgos.lab:5000/tgos:edge-cases, sha256:035a70d7d392) again; the next new version is loaded as usual. To try it once more later, run in 0.9.0: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: exactly that one starts from then on: ['a4b10f047aee5b7637d08421c95d8eaf586687f7bcf030c2f01d99f781c5365b.0', 'as-installed']
++++ ok: after the restart: no service is started again and again
+after the restart: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: after the restart (boot menu: *older | good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:7810a817762c0f2958186e3f1a470a249b2e548508c9b7fa096c00e5c759453e next_entry= greenboot_next_deployment_id=sha256:7810a817762c0f2958186e3f1a470a249b2e548508c9b7fa096c00e5c759453e boot_counter=4)
+uupd.service: exit 0
++++ ok: the daily update ran to its end: exit 0
++++ ok: the update "good" is not loaded (*older | good | older)
++++ ok: because it was left, and TGOS says so: registry.tgos.lab:5000/tgos:edge-cases names version 45.20261221-tgos.0.9.1 (registry.tgos.lab:5000/tgos:edge-cases, sha256:035a70d7d392) now, which was left with `ujust tgos-updates back` on 2026-12-24T21:03:28Z. It was not loaded: the next version that is published is loaded as usual. To load it all the same: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: tgos status: exit 3
+RESULT: PASS (20 checks passed, 0 failed)
+

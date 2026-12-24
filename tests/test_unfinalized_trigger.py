@@ -13,8 +13,11 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
+
+from softboot import Text
 
 REPO = Path(__file__).resolve().parents[1]
 FILES = Path(os.environ.get("TGOS_TEST_IMAGE_FILES") or REPO / "image" / "files")
@@ -122,6 +125,7 @@ def fu(tmp_path, monkeypatch):
     monkeypatch.setattr(m, "LOCKED", tmp_path / "run/ostree/staged-deployment-locked", raising=False)
     monkeypatch.setattr(m, "GREENBOOT_CONF", tmp_path / "greenboot.conf", raising=False)
     monkeypatch.setattr(m, "BEFORE", tmp_path / "run/tgos", raising=False)
+    monkeypatch.setattr(m, "STATE", tmp_path / "failed-updates.json")
     (tmp_path / "boot_id").write_text(THIS_BOOT + "\n")
     monkeypatch.setattr(m, "BOOT_ID", tmp_path / "boot_id", raising=False)
     m.logged = []
@@ -137,6 +141,9 @@ def on(fu, pc):
     if pc.boot is not None:
         mounts += f"/dev/vda2 /boot ext4 {pc.boot},seclabel,relatime 0 0\n"
     (fu.tmp / "mounts").write_text(mounts)
+    written = lambda: [x for x in pc.deps if not x["staged"]]                  # ostree's files in the boot menu
+    fu.CMDLINE = Text(lambda: f"rw ostree=/ostree/boot.1/default/x/{next(n for n, x in enumerate(written()) if x['booted'])}\n")
+    fu.MENU = SimpleNamespace(glob=lambda which: [Text(lambda n=n: f"title TGOS (ostree:{n})\noptions rw ostree=/ostree/boot.1/default/x/{n}\n") for n in range(len(written()))])
     return pc
 
 

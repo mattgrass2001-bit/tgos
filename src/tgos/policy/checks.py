@@ -83,6 +83,7 @@ class RuntimeState:
     setup_mode_efivar: int | None = None
     tpm_present: bool | None = None
     tpm_version: int | None = None
+    tpm_silent: bool | None = None                       # the firmware names a TPM 2.0 (ACPI table), and Linux has none that programs can use (mode.chip_silent, KI-535)
     eventlog_present: bool | None = None
     virtualization: str = "unknown"
     # D-355: signs of a virtual machine besides systemd-detect-virt's word (status/virtsigns.py), such as "pci-device:1b36:000d";
@@ -259,6 +260,11 @@ REMEDIATION = {
                     "(fwupd may offer one), or ask the maker for one. The verdict does not count this warning: a boot "
                     "component verified by a key enrolled that way fails SB-2 and K-1. With BitLocker or an encrypted disk, have the recovery key or passphrase ready first."),
     "tpm": "Enable the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) in firmware setup.",
+    # KI-535: the firmware names one, so "enable it" alone may send a person to a switch that is on
+    "tpm_silent": "The firmware names a TPM 2.0 that gives no answer. Shut the PC down completely and start it again. If that does not help, check in firmware "
+                  "setup that the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) is enabled, and install the newest firmware of the board or PC. If the TPM worked before "
+                  "the last update of TGOS, go back to the version before it (on the dashboard's page Updates). If the PC has no TPM 2.0 chip, General mode is "
+                  "the way to use TGOS on it.",
     # D-330: K-10 without TGOS's mark
     "no_mark_general": "Restart into Protected Gaming Mode, the default start of TGOS.",
     "no_mark": "Restart into Protected Gaming Mode, the default start of TGOS. If this was the default start of TGOS, its boot entry has lost "
@@ -271,7 +277,7 @@ REMEDIATION = {
     # D-332: K-1 on a start with a listed GRUB that the list refuses by now (grub_update_remedy)
     "old_grub": "Make sure the EFI partition holds that GRUB: `sudo bootupctl status` shows the build there, and `sudo bootupctl update` "
                 "copies the running version's GRUB to it. On another distribution, install its GRUB update and update the EFI "
-                "partition's copy the same way.",
+                "partition's copy the same way. " + measured.R_OLD_MENU,
     "mok": "Remove Machine Owner Keys that are not on the well-known list (mokutil --export writes the enrolled keys as files; sudo mokutil --delete FILE, restart, confirm on the blue screen), or move personal keys to the firmware db. If this PC's disk is encrypted, have its passphrase ready first.",
     "mok_unread": "The list of the enrolled Machine Owner Keys could not be read or checked, so nothing shows that all of them are well-known. Delete no key because of this. "
                   "Restart once in the normal way; if this comes back, report it to TGOS with the output of sudo tgos status --json.",
@@ -818,7 +824,9 @@ def boot_files_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
                      f"The kernel (PCR 4 Authenticode {f.kernel_authenticode[:16]}...) and its initrd (PCR 9, directly "
                      f"after the kernel file #{f.pcr9_kernel_index}, nothing after them) are those of {e.label}, as "
                      f"published in {reference.label}.", "", req, evidence)
-    return Check("K-10", title, FAIL, "measured", "; ".join(f.problems) + ".",
+    # Without a listed GRUB there is no way to the kernel, so nothing says that this PC has files of its own: the step is that of MB-2 and K-1 (MX-04).
+    unlisted = next((r for p in path.problems if (r := measured.boot_problem_remediation(p)) == measured._R_GRUB_UNLISTED), None)
+    return Check("K-10", title, FAIL, "measured", "; ".join(f.problems) + ".", unlisted or
                  "Boot an unchanged TGOS release in Protected Gaming Mode. An initramfs built on this PC is not the "
                  "release's: `rpm-ostree initramfs --disable` (and `rpm-ostree initramfs-etc --untrack-all`), then "
                  "reboot. An encrypted disk that opens with the TPM needs none (KI-135); have its passphrase ready all the "
@@ -1367,9 +1375,11 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
         st = (WARN if vm else PASS) if ok else FAIL  # a VM's TPM is not this PC's: never a full local pass (agent-4)
         add(Check("TPM-1", "TPM 2.0 present", st, "runtime",
                   f"/dev/tpm0 present={rt.tpm_present}, TPM major version={rt.tpm_version}"
+                  + ("; the firmware names a TPM 2.0 (ACPI table TPM2), but Linux has none that programs can use" if rt.tpm_silent else "")
                   + ("; there are signs of a virtual machine (VIRT-1), whose TPM is emulated or handed on to it" if vm else "")
                   + ". Genuineness is only established by remote attestation (EK certificate).",
-                  "" if st == PASS else ("Virtual TPM or virtual machine: validates the software path only." if ok else REMEDIATION["tpm"]), "EAC-2"))
+                  "" if st == PASS else ("Virtual TPM or virtual machine: validates the software path only." if ok else
+                                             REMEDIATION["tpm_silent" if rt.tpm_silent else "tpm"]), "EAC-2"))
 
     # --- Measured boot ---------------------------------------------------------------------------------------------
     if mb is None:  # no log, or one the parser rejected (review eventlog-2): say why
@@ -2084,7 +2094,8 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     if rt.selinux is not None:
         st = PASS if rt.selinux == "enforcing" else FAIL
         add(Check("K-7", "SELinux enforcing", st, "runtime", f"SELinux mode: {rt.selinux}.",
-                  "" if st == PASS else "Set SELINUX=enforcing and relabel if needed.", "TGOS-K-7"))
+                  "" if st == PASS else "Write SELINUX=enforcing in /etc/selinux/config, remove selinux=0 or enforcing=0 if it was added to the kernel parameters, and restart. "
+                  "Files that were saved while SELinux was off get their labels then: that start can take some minutes longer, and people's own files follow in the background.", "TGOS-K-7"))
     # The x86 decompressor finds `nokaslr` as a whole word anywhere (inside GRUB quotes, after "--"), so use that view.
     # Measured: whether KASLR was switched off (CONFIG_RANDOMIZE_BASE itself is a build option, not measured).
     # randomize_va_space is the running kernel's value: attester-reported in remote attestation.
