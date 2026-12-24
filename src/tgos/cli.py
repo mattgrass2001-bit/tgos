@@ -623,6 +623,10 @@ def main(argv: list[str] | None = None) -> int:
     `argv`, as by the dashboard's helper, it is the command alone, and an error is raised."""
     if argv is not None:
         return _run(argv)
+    # The window that asks for an administrator's password shows the command, every word of it (D-074): so plain text only, and nothing else happens before this.
+    if "PKEXEC_UID" in os.environ and any(not a.isprintable() or set(a) & set("<>&") for a in sys.argv[1:]):
+        print("tgos: one of the words has a character in it that can't be used here (<, >, & or an invisible one). Use sudo instead of pkexec for it.", file=sys.stderr)
+        return EXIT_ERROR
     try:
         try:
             return _run(sys.argv[1:])
