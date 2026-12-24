@@ -5829,7 +5829,8 @@ print('end')
 @case("12.2 D-290", 12)
 def the_three_keys_on_a_second_keyboard(v: Edge):
     """The three keys that restart the PC, with two keyboards. Two of them on one and the third on the other, for as long as it takes: nothing. All three on the one that was plugged in, which is pulled out
-    before the time is over: nothing. Held on that one for the whole time: the PC restarts in order. Which keys are pressed on which keyboard says the kernel."""
+    before the time is over: nothing. Held on that one, and held on after the desktop has ended: the PC restarts in order, and a change that waited for the restart is there (E-738). Which keys are pressed on which
+    keyboard says the kernel."""
     v.off()
     v.start("-device qemu-xhci,id=xhci")
     opens_by_itself(v, "tgos")
@@ -5876,35 +5877,40 @@ def the_three_keys_on_a_second_keyboard(v: Edge):
     press(False, *LEFT_KEYS)
     keys(v, 0.2, "esc")
 
+    v.r.say(v.out("sudo rpm-ostree kargs --append=lab.keys=1 2>&1 | tail -1; sync", 1800))       # a change that waits for the restart, as an update does
     plug()
-    keys(v, 7, *LEFT_KEYS)
+    keys(v, 12, *LEFT_KEYS)                                                                    # much longer than five seconds: with a dead screen nobody sees when it is enough
     v.another_start(boot)
-    v.r.check((now := v.answer(BOOT_ID)) not in ("", boot), "held for seven seconds on the second keyboard they restart the PC")
-    ends = v.answer("sudo journalctl -b -1 --no-pager -o cat | grep -E 'Reached target .*(Reboot|Shutdown)|systemd-shutdown|Journal stopped' | tail -5; true")
-    v.r.check("Reached target" in ends, f"in order:\n{ends}")
+    ends = v.answer("sudo journalctl -b -1 --no-pager -o cat | grep -E 'Reached target .*(Reboot|Shutdown)|Ctrl-Alt-Del was pressed|systemd-shutdown|Journal stopped' | tail -8; echo end")
+    v.r.check("Reached target reboot.target" in ends and "Ctrl-Alt-Del was pressed" not in ends, f"held for twelve seconds on the second keyboard they restart the PC in order:\n{ends}")
+    v.r.check((now := v.answer("grep -o lab.keys=1 /proc/cmdline; echo end").split()) == ["lab.keys=1", "end"], f"the change that waited for the restart is there: {now}")
+    v.r.check(not crash_state(v, True, "after the keys")["reports"], "TGOS does not call it a crash")
     v.runs("older", "after the keys")
     v.verdict()
     v.off()
     v.start()
 
 
-@case("12.2 D-290", 15)
+@case("12.2 D-290", 20)
 def keys_held_for_longer(v: Edge):
-    """An experiment: how the restart ends when the three keys are let go at once, or held on, with a desktop that works."""
+    """An experiment: how the restart ends when the three keys of a USB keyboard are let go at once, or held on, with a desktop that works. (A PS/2 keyboard of QEMU's does not repeat a held key; a USB one does.)"""
+    v.off()
+    v.start("-device qemu-xhci,id=xhci -device usb-kbd,id=second,bus=xhci.0")
     opens_by_itself(v, "tgos")
     v.restart()
     log = "sudo journalctl -b -1 --no-pager -o short-monotonic | cut -c1-220 | "
-    for what, seconds, none in (("let go after 5.6 s", 5.6, False), ("held for 7 s", 7, False), ("held for 15 s", 15, False), ("held for 15 s, CtrlAltDelBurstAction=none", 15, True), ("held for 7 s, CtrlAltDelBurstAction=none", 7, True)):
+    for n, (what, seconds, none) in enumerate((("let go after 5.6 s", 5.6, False), ("held for 7 s", 7, False), ("held for 15 s", 15, False), ("held for 15 s, CtrlAltDelBurstAction=none", 15, True), ("held for 7 s, CtrlAltDelBurstAction=none", 7, True))):
         if none:
             v.out("sudo mkdir -p /etc/systemd/system.conf.d; printf '[Manager]\\nCtrlAltDelBurstAction=none\\n' | sudo tee /etc/systemd/system.conf.d/90-lab.conf; sudo systemctl daemon-reexec")
         desktop_is_open(v)
-        v.r.say(v.out("systemctl show -P CtrlAltDelBurstAction; sync"))
+        v.r.say(v.out(f"systemctl show -P CtrlAltDelBurstAction; sudo rpm-ostree kargs --append=lab.keys={n} 2>&1 | tail -1; sync", 1800))
         boot, since = v.answer(BOOT_ID), time.time()
         keys(v, seconds, *LEFT_KEYS)
         v.another_start(boot)
-        said = v.answer(log + "grep -E 'Ctrl-Alt-Del|Reached target .*(Reboot|Shutdown)|Journal stopped|tgos-crash-shutdown|Rebooting|session-.*scope|greenboot|sysrq'; echo end")
+        said = v.answer(log + "grep -E 'Ctrl-Alt-Del|Reached target .*(Reboot|Shutdown)|tgos-crash-shutdown|Rebooting|finalize|sysrq' | tail -14; echo end")
         v.r.check("target reboot.target" in said and "Ctrl-Alt-Del was pressed" not in said, f"{what}: in order, {time.time() - since:.0f} s until the PC was up again:\n{said}")
-        v.r.say(v.out(log + "tail -25"))
+        v.r.check((now := v.answer("grep -o 'lab.keys=[0-9]*' /proc/cmdline | tail -1; echo end").split()) == [f"lab.keys={n}", "end"], f"{what}: the change that waited for the restart is there: {now}")
+        v.r.say(v.out(log + "tail -12"))
         v.r.check(not crash_state(v, True, what)["reports"], f"{what}: TGOS does not call it a crash")
 
 

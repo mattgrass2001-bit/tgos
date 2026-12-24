@@ -9,5 +9,4 @@
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # "kernel-layer [ROUNDS]" and "kernel-layer-whole [audit] [seal] [check]" for a kernel whose code is sealed from outside the VM (lab/kernel-layer/).
 # A push that changes this file starts them; an empty list starts nothing.
-keys-held-for-longer keys-held-for-longer
-stricter-old from-0.1.9 a-new-grub-with-the-update a-new-grub-with-the-update-and-the-2011-certificates an-old-version-loads-one-that-hangs settings-in-the-start-proof-after-an-update
+keys-of-a-usb-keyboard keys-held-for-longer the-three-keys-on-a-second-keyboard

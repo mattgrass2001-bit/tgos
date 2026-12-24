@@ -376,7 +376,7 @@ class TwoKeyboards:
 
     def __init__(self, v, monkeypatch, **change):
         self.v, self.starts, self.clock, self.down, self.second, self.since = v, 1, 0.0, {"built in": set(), "USB": set()}, False, None
-        self.adds_up = self.goes_on = self.does_nothing = self.sticks = self.not_plugged = self.pulls_the_plug = False
+        self.adds_up = self.goes_on = self.does_nothing = self.sticks = self.not_plugged = self.cut_short = self.loses_the_change = self.a_crash = self.waits = self.there = False
         self.__dict__.update(change)
         monkeypatch.setattr(ec.time, "sleep", self.sleeps)
 
@@ -386,7 +386,7 @@ class TwoKeyboards:
     def sleeps(self, seconds):
         self.clock += seconds
         if self.since is not None and self.clock - self.since >= 5 and not self.does_nothing:
-            self.starts, self.since, self.down = self.starts + 1, None, {"built in": set(), "USB": set()}
+            self.starts, self.since, self.down, self.there = self.starts + 1, None, {"built in": set(), "USB": set()}, self.waits and not self.loses_the_change
 
     def qmp(self, command, events=(), **what):
         if command == "device_add":
@@ -408,13 +408,22 @@ class TwoKeyboards:
         if "base64 -d | sudo python3 -I -" in command:
             return 0, "\n".join([f"{name} {' '.join(map(str, sorted(held)))}" for name, held in self.down.items() if held] + ["end"])
         if "journalctl -b -1" in command:
-            return 0, "Journal stopped" if self.pulls_the_plug else "Reached target System Reboot."
+            return 0, "Rebooting: Ctrl-Alt-Del was pressed more than 7 times within 2s\nJournal stopped\nend" if self.cut_short else "Reached target reboot.target - System Reboot.\nJournal stopped\nend"
+        if "--append=lab.keys=1" in command:
+            self.waits = True
+            return 0, "Changes queued for next boot."
+        if "lab.keys=1 /proc/cmdline" in command:
+            return 0, "lab.keys=1\nend" if self.there else "end"
+        if self.a_crash and "base64 -d <<<" in command and "python3 -I -" in command:
+            code, said = self.v.crashes.ssh(command)
+            return code, json.dumps({**json.loads(said), "reports": ["a report"]})
         return None
 
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"adds_up": True}, "that restarts nothing"), ({"goes_on": True}, "that restarts nothing either"), ({"sticks": True}, "it was pulled out with the keys down, and none counts as pressed"),
-    ({"not_plugged": True}, "two of the keys are held on one keyboard and the third on another"), ({"does_nothing": True}, "restart"), ({"pulls_the_plug": True}, "in order")])
+    ({"not_plugged": True}, "two of the keys are held on one keyboard and the third on another"), ({"does_nothing": True}, "restart"), ({"cut_short": True}, "they restart the PC in order"),
+    ({"loses_the_change": True}, "the change that waited for the restart is there"), ({"a_crash": True}, "TGOS does not call it a crash")])
 def test_the_lab_sees_keys_that_count_across_keyboards(change, says, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)
@@ -1680,7 +1689,7 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     ("a-yes-is-for-one-change", "cat /run/lab-offline.txt"), ("a-yes-is-for-one-change", "8089/healthz"), ("a-dock-comes-back-at-a-locked-pc", "cd /sys/bus/usb/devices"), ("a-dock-comes-back-at-a-locked-pc", "urbnum"),
     ("a-dock-comes-back-at-a-locked-pc", "-P MainPID"), ("a-dock-comes-back-at-a-locked-pc", "DOCK"), ("a-game-of-another-account", "fc2e22bc6ee647b6b90729ab34a250b1"), ("a-game-of-another-account", "-H tgos why"),
     ("two-games-ask-the-chip-at-once", "tpm2_getcap"), ("two-games-ask-the-chip-at-once", "mkdir /tmp/lab-games"), ("two-games-ask-the-chip-at-once", "cat /tmp/lab-games/"),
-    ("the-three-keys-on-a-second-keyboard", "base64 -d | sudo python3 -I -"), ("the-three-keys-on-a-second-keyboard", "is-system-running"), ("the-three-keys-on-a-second-keyboard", "journalctl -b -1")])
+    ("the-three-keys-on-a-second-keyboard", "base64 -d | sudo python3 -I -"), ("the-three-keys-on-a-second-keyboard", "is-system-running"), ("the-three-keys-on-a-second-keyboard", "journalctl -b -1"), ("the-three-keys-on-a-second-keyboard", "lab.keys=1 /proc/cmdline")])
 def test_a_lost_connection_is_not_the_answer_nothing(name, part, tmp_path, monkeypatch):
     """KI-411: "no module is loaded" and "nobody answered" were the same to these checks. Each answer to the question is lost once, and the case must not pass then."""
     def passes(lost: int) -> tuple[bool, int]:
