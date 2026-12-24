@@ -1,4 +1,5 @@
-"""An update that TGOS would remove again is not downloaded (image/files/usr/libexec/tgos/tgos-ask-first-bootc, -rpm-ostree and `tgos-failed-updates offered`; KI-351, D-305).
+"""An update that TGOS would remove again is not downloaded (image/files/usr/libexec/tgos/tgos-ask-first-bootc, -rpm-ostree and `tgos-failed-updates offered`; KI-351, D-305), and none that
+would lose the settings of the version that starts next (KI-490, D-430).
 
 uupd starts bootc or rpm-ostree through two small programs. Right before an upgrade they ask which version the address names. The stand-in for rpm-ostree and bootc is
 test_failed_updates.py's; here it also answers for skopeo, in the shape of `skopeo inspect` (1.20).
@@ -211,9 +212,10 @@ def test_the_address_of_what_is_loaded_counts(fu):
 
 
 def test_rpm_ostree_follows_the_first_entry_of_the_boot_menu(fu):
-    """A version of another address was put first, and this one was started from the boot menu."""
+    """A version of another address was put first, and before it ran, this one was started from the boot menu."""
     dev = "ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest"
     pc = pc_with(fu, names=(NEXT, OLD))
+    assert fu.main(["x", "record"]) == 0
     pc.deps.insert(0, dep(OLD, BAD) | {"container-image-reference": dev})
     pc.deps.insert(0, dep(OLD, BAD) | {"container-image-reference": "ostree-image-signed:docker://ghcr.io/another/system:1", "osname": "another"})
     for tool, where in (("rpm-ostree", "docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest"), ("bootc", ASKED[-1])):
@@ -273,12 +275,16 @@ def digest_of(version):
 
 
 @pytest.mark.parametrize("tool", ["bootc", "rpm-ostree"])
-def test_the_question_and_the_look_afterwards_agree(fu, tool):
-    """In every state of a small PC: what the question leaves out is what `after` would remove, and what it lets through stays loaded."""
+@pytest.mark.parametrize("home", ["running", "first", "neither", "unknown"])
+def test_the_question_and_the_look_afterwards_agree(fu, tool, home):
+    """In every state of a small PC: what the question leaves out is what `after` would remove, and what it lets through stays loaded. HOME: which version ran last without being picked in the
+    boot menu. The question may also leave out a run that would load nothing, but only while another version starts next."""
     versions, seen = [v(f"0.1.{n}") for n in (8, 9, 11)], {True: 0, False: 0}
     lists = [[]] + [[{"digest": digest_of(x), "version": x, "by": by, "failed_at": "2026-12-20", "image": REF, "came_back_to": now}] for x in versions for by in ("user", "older", None) for now in (versions[-1],)]
     for running in versions:
         for first in (None, *versions):
+            if home == "first" and first in (None, running):
+                continue
             for staged in (None, *versions):
                 for names in versions:
                     for entries in lists:
@@ -286,19 +292,191 @@ def test_the_question_and_the_look_afterwards_agree(fu, tool):
                         deps = ([dep(staged, digest_of(staged), staged=True)] if staged else []) + others + [dep(running, digest_of(running), booted=True)]
                         pc = on(fu, Net(json.loads(json.dumps(deps))))
                         pc.names = (digest_of(names), names)
-                        for f in fu.BEFORE.glob("*"):
+                        for f in (*fu.BEFORE.glob("*"), *fu.STATE.parent.glob("*")):
                             f.unlink()
+                        if home != "unknown":
+                            fu.write_json(fu.last_file(), {"format": fu.LAST_FORMAT, "digest": {"running": digest_of(running), "first": digest_of(first or "0.0"), "neither": NEXT}[home]})
                         fu.save(entries)
                         assert fu.main(["x", "before", "uupd"]) == 0
                         left_out = fu.main(["x", "offered", tool]) == UNWANTED
                         fu.save(entries)
+                        fu.waits_file().unlink(missing_ok=True)
                         upgrade(pc, tool, *pc.names)
                         loaded = pc.deps[0]["staged"] and pc.deps[0]["container-image-reference-digest"] == digest_of(names) != digest_of(staged or "0.0")
                         assert fu.main(["x", "after", "uupd"]) == 0
                         removed = loaded and not any(d["staged"] for d in pc.deps)
-                        assert left_out == removed, (tool, running, first, staged, names, entries)
+                        state = (tool, running, first, staged, names, entries)
+                        assert left_out == removed if loaded or not (others and not staged) else not removed, state
+                        if others and not staged:
+                            assert left_out or home in ("running", "neither") and names != first, state        # nothing takes the place of the version that the PC is used with
                         seen[left_out] += loaded
     assert min(seen.values()) > 50
+
+
+# --- a version was picked in the boot menu for one start, and another one starts next (KI-490, D-430) ---------------------------------------------------------------------------------------------
+WAITING = ["the version that starts next is offered", "a newer one is offered"]
+
+
+def picked(fu, first, running, tool_names, **more):
+    """FIRST started by itself, last of all; then RUNNING was picked in the boot menu. Each is (version, digest)."""
+    on(fu, Net([dep(*first, booted=True), dep(*running)]))
+    assert fu.main(["x", "record"]) == 0
+    pc = Net([dep(*first), dep(*running, booted=True)])
+    pc.names = tool_names
+    for k, x in more.items():
+        setattr(pc, k, x)
+    on(fu, pc)
+    assert fu.main(["x", "record"]) == 0                                                     # this start passed its check too
+    return pc
+
+
+def lies_there(pc, digest):
+    """The version that starts next is still the one it was, with its own /etc: no update is loaded, which would replace it at the shutdown."""
+    return not any(d["staged"] for d in pc.deps) and pc.next_start() == digest
+
+
+@pytest.mark.parametrize("tool", PROGRAMS)
+@pytest.mark.parametrize("names", [(BAD, NEW), (NEXT, NEWER)], ids=WAITING)
+@pytest.mark.parametrize("asks", [True, False], ids=["left out", "removed again"])
+def test_an_update_does_not_take_the_place_of_the_version_that_starts_next(desk, tool, names, asks):
+    """bootc and rpm-ostree give what they load the /etc of the running version, and ostree removes the one that would have started: a changed password is the old one again."""
+    pc = picked(desk, (NEW, BAD), (OLD, GOOD), names)
+    if not asks:                                                                            # `offered` cannot be asked at all
+        assert desk.main(["x", "before", "uupd"]) == 0
+        pc.deps.insert(0, dep(names[1], names[0], staged=True))
+        assert desk.main(["x", "after", "uupd"]) == 0
+        assert any("would take the place of 45.20261207-tgos.0.1.10 (ghcr.io/" in m and "It was removed again; updates go on when" in m for p, m in desk.logged if p == 4)
+    else:
+        assert not day(desk, pc, tool=tool)
+        assert any(m.startswith("no update was looked for: version 45.20261207-tgos.0.1.9 (ghcr.io/") and "(a password, an account, a Wi-Fi network)" in m for p, m in desk.logged if p == 4)
+    assert lies_there(pc, BAD) and listed(desk) == [] and not (desk.BEFORE / desk.STILL).exists()
+    assert CLEANUP not in pc.calls                                                          # it would remove the version that starts next too
+
+
+def test_the_other_way_round_after_going_back(fu):
+    """`ujust tgos-updates back` in 0.1.10, some weeks with 0.1.9, and then 0.1.10 once more from the boot menu."""
+    pc = picked(fu, (OLD, GOOD), (NEW, BAD), (NEXT, NEWER))
+    fu.save([{"digest": BAD, "version": NEW, "by": "user", "failed_at": "2026-12-20T10:00:00Z"}])
+    assert not day(fu, pc) and lies_there(pc, GOOD)
+
+
+def test_the_update_comes_when_the_other_version_runs_again(desk):
+    pc = picked(desk, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
+    assert not day(desk, pc) and desk.waits_file().exists()
+    pc.deps = [dep(NEW, BAD, booted=True), dep(OLD, GOOD)]
+    assert desk.main(["x", "record"]) == 0 and not desk.waits_file().exists()
+    assert day(desk, pc) and pc.next_start() == NEXT
+
+
+def test_who_stays_in_the_picked_version_gets_updates_after_a_week(fu, monkeypatch):
+    clock = [1766000000.0]
+    monkeypatch.setattr(fu.time, "time", lambda: clock[0])
+    pc = picked(fu, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
+    came = []
+    for n in range(8):
+        came.append(day(fu, pc))
+        clock[0] += 86400
+    assert came == [False] * 7 + [True] and pc.next_start() == NEXT
+    assert day(fu, pc) and pc.next_start() == NEXT                                           # and it stays loaded
+
+
+def test_but_never_the_version_that_starts_next_once_more(fu, monkeypatch):
+    clock = [1766000000.0]
+    monkeypatch.setattr(fu.time, "time", lambda: clock[0])
+    pc = picked(fu, (NEW, BAD), (OLD, GOOD), (BAD, NEW))
+    for n in range(30):
+        assert not day(fu, pc) and lies_there(pc, BAD)
+        clock[0] += 86400
+    assert any(p == 6 and "is on this PC and starts next. It is not loaded once more." in m for p, m in fu.logged)
+
+
+def test_the_week_begins_anew(fu, monkeypatch):
+    """For another version that starts next, after the picked version was left in between, and with a clock that went back."""
+    clock = [1766000000.0]
+    monkeypatch.setattr(fu.time, "time", lambda: clock[0])
+    pc = picked(fu, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
+    assert not day(fu, pc)
+    clock[0] += 8 * 86400
+    pc = picked(fu, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
+    assert not day(fu, pc)
+    clock[0] -= 30 * 86400
+    assert not day(fu, pc)
+    clock[0] += 7 * 86400
+    pc.deps[0]["serial"] = 1                                                                # the same image once more, with a kernel parameter
+    assert not day(fu, pc)
+    clock[0] += 7 * 86400
+    assert day(fu, pc) and pc.next_start() == NEXT
+
+
+@pytest.mark.parametrize("back", [True, False], ids=["back before the restart", "written and not started"])
+def test_a_version_that_did_not_run_last_holds_nothing_up(fu, back):
+    """`back` was asked in 0.1.10 and 0.1.9 starts next; or the update to 0.1.10 was written, and somebody picked 0.1.9 before it ran. The settings are the running version's."""
+    running, first = ((NEW, BAD), (OLD, GOOD)) if back else ((OLD, GOOD), (NEW, BAD))
+    on(fu, Net([dep(*running, booted=True)]))
+    assert fu.main(["x", "record"]) == 0
+    pc = Net([dep(*first), dep(*running, booted=True)])
+    pc.names = (NEXT, NEWER)
+    on(fu, pc)
+    assert day(fu, pc) and pc.next_start() == NEXT and not fu.waits_file().exists()
+
+
+@pytest.mark.parametrize("tool", PROGRAMS)
+def test_what_a_person_loaded_in_the_picked_version_is_updated_as_ever(fu, tool):
+    """`sudo bootc upgrade` there: the place of the other version is taken already."""
+    pc = picked(fu, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
+    assert not day(fu, pc, tool=tool)
+    pc.deps.insert(0, dep(NEW, BAD, staged=True))
+    assert day(fu, pc, tool=tool) and pc.next_start() == NEXT and not fu.waits_file().exists()
+
+
+def test_the_page_updates_says_what_to_do(desk, monkeypatch):
+    clock = [1766000000.0]
+    monkeypatch.setattr(desk.time, "time", lambda: clock[0])
+    pc = picked(desk, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
+    pc.uupd = json.dumps({"level": "INFO", "msg": "x", "module": "system", "exit_code": 0}) + "\n"
+    monkeypatch.setenv("SERVICE_RESULT", "success")
+    assert not day(desk, pc) and desk.tries()["why"] == "waits"
+    assert desk.daily()[1] == "Updates wait for a restart, because an update from this version would lose the settings that you changed in the one that starts next. Restart the PC."
+    assert not any(c[0] == "curl" for c in pc.calls)
+    pc.deps = [dep(NEW, BAD, booted=True), dep(OLD, GOOD)]
+    assert desk.main(["x", "record"]) == 0 and desk.tries() == {} and desk.daily()[1] == ""
+
+
+@pytest.mark.parametrize("text", ["{", "[]", "{}", '{"format": "tgos-update-waits/1", "for": "x", "since": "1"}', '{"format": "tgos-update-waits/0", "for": "x", "since": 1}',
+                                  '{"format": "tgos-update-waits/1", "since": 1}'])
+def test_a_note_that_cannot_be_read_begins_the_week_anew(fu, text):
+    pc = picked(fu, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
+    fu.waits_file().write_text(text)
+    assert not day(fu, pc) and lies_there(pc, BAD) and fu.waited(fu.waits_note()) < 60
+
+
+def test_a_note_that_cannot_be_written_loses_no_settings(fu):
+    pc = picked(fu, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
+    fu.waits_file().mkdir()
+    assert not day(fu, pc) and lies_there(pc, BAD)
+    assert any("update-waits.json cannot be written" in m for p, m in fu.logged if p == 4)
+
+
+def test_what_ran_last_is_not_known(fu):
+    """Then the version that starts next may well be it."""
+    pc = picked(fu, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
+    fu.last_file().unlink()
+    assert not day(fu, pc) and lies_there(pc, BAD)
+
+
+def test_rpm_ostree_is_slow_once(fu, monkeypatch):
+    pc, slow = picked(fu, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER)), [True]
+    real, naps = pc.run, []
+    monkeypatch.setattr(fu, "run", lambda cmd, timeout=120: (_ for _ in ()).throw(subprocess.TimeoutExpired(cmd, 30)) if cmd[:2] == ["rpm-ostree", "status"] and slow and slow.pop() else real(cmd, timeout))
+    monkeypatch.setattr(fu.time, "sleep", naps.append)
+    assert fu.main(["x", "offered", "bootc"]) == UNWANTED and naps == [5]
+
+
+def test_an_update_that_nobody_noted_stays(fu):
+    """Without `before`'s note a person may have loaded it."""
+    pc = picked(fu, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
+    pc.deps.insert(0, dep(NEWER, NEXT, staged=True))
+    assert fu.main(["x", "after", "uupd"]) == 0 and pc.next_start() == NEXT
 
 
 # --- the two programs that uupd starts ---------------------------------------------------------------------------------------------------------------------------------------------------------

@@ -3815,85 +3815,104 @@ def an_older_version_does_not_come_by_itself(v: Edge):
     v.verdict()
 
 
-# Files of the first entry's /etc that are not as its image brought them and that the running version does not have in that form: what an update from here would lose.
-ONLY_IN_THE_FIRST = r"""
-import filecmp, json, os, subprocess
-deps = [d for d in json.loads(subprocess.check_output(["ostree", "admin", "status", "--json"]))["deployments"] if not d["staged"]]
-first, now = ("/ostree/deploy/%s/deploy/%s.%s/" % (d["stateroot"], d["checksum"], d["serial"]) for d in (deps[0], next(d for d in deps if d["booted"])))
-now = "/"
-def same(a, b):
-    if os.path.islink(a) or os.path.islink(b):
-        return os.path.islink(a) and os.path.islink(b) and os.readlink(a) == os.readlink(b)
-    if not os.path.isfile(a) or not os.path.isfile(b):
-        return os.path.isdir(a) and os.path.isdir(b)
-    return filecmp.cmp(a, b, shallow=False)
-for top, dirs, files in os.walk(first + "etc"):
-    for f in files + [d for d in dirs if os.path.islink(os.path.join(top, d))]:
-        rel = os.path.relpath(os.path.join(top, f), first + "etc")
-        if not same(first + "etc/" + rel, first + "usr/etc/" + rel) and not same(first + "etc/" + rel, now + "etc/" + rel):
-            print(rel)
-"""
+def a_persons_settings(v: Edge) -> str:
+    """What a person changes in /etc without thinking of it as a file: an account, a Wi-Fi network for all users, and the password."""
+    return v.answer("id -u lab-anna 2>/dev/null || echo no account; sudo test -e /etc/NetworkManager/system-connections/lab-net.nmconnection && echo network || echo no network; "
+                    "sudo getent shadow tgos | cut -d: -f2 | sha256sum | cut -c1-12")
+
+
+def settings_are_changed(v: Edge) -> str:
+    old = a_persons_settings(v).split("\n")[-1]
+    v.r.say(v.answer("echo 'tgos:lab-new-word' | sudo chpasswd; sudo useradd -m lab-anna; echo 'lab-anna:lab-her-word' | sudo chpasswd; "
+                     "sudo nmcli connection add type wifi con-name lab-net ifname '*' ssid lab-net wifi-sec.key-mgmt wpa-psk wifi-sec.psk lab-secret-word autoconnect no 2>&1"))
+    mine = a_persons_settings(v)
+    v.r.check(re.fullmatch(r"\d+\nnetwork\n[0-9a-f]{12}", mine) is not None and old not in mine, f"a new password, an account and a network are there: {mine.split()}")
+    return mine
+
+
+def the_second_line_is_picked(v: Edge, name: str) -> None:
+    """In the boot menu, for one start."""
+    v.console_from = v.console_length()
+    v.ssh("sudo systemctl reboot --no-block", 30)
+    starts = v.until_login(choose_at=0)
+    v.r.check(starts == ["second entry chosen", "login"], f"the second line of the boot menu is picked ({starts})")
+    lines = v.names().split(" | ")
+    v.r.check(len(lines) == 2 and lines[1] == "*" + name, f"it is \"{name}\", for this one start: {' | '.join(lines)}")
 
 
 @case("KI-490", 40)
 def the_older_version_once_and_the_daily_update(v: Edge):
-    """The newer version runs, and a person changes a password in it, makes an account and saves a Wi-Fi network for all users. Then the older version is picked in the boot menu for one start, and the daily update runs there.
-    The next start is the newer version again, with all three. Then a newer one still is out while the older one runs: nothing is lost either, and the update comes once the newer version runs again. At last the older one
-    of two versions without a difference in their settings gets the update at once."""
-    def password() -> str:
-        return v.answer("sudo getent shadow tgos | cut -d: -f2 | sha256sum | cut -c1-12")
+    """The newer version runs, and a person changes a password in it, makes an account and saves a Wi-Fi network for all users. Then the older version is picked in the boot menu for one start, and the daily update
+    runs there. The next start is the newer version again, with all three. Then a newer one still is out while the older one runs: nothing is lost either, the page Updates says what the update waits for, and the
+    update comes once the newer version runs again. At last the older of two versions is picked and kept with `ujust tgos-updates back`: then the next update comes at once."""
+    def waits(name: str) -> None:
+        """The daily update while a version that was picked for one start runs."""
+        v.update(name, arrives=False, ends_well=True)
+        v.r.say("TGOS said: " + v.out("sudo journalctl -b -u uupd.service -t tgos-failed-updates -o cat --no-pager | tail -2 | cut -c1-900"))
+        trouble = json.loads(v.answer("/usr/libexec/tgos/tgos-failed-updates status --json")).get("trouble", "")
+        v.r.check(trouble.startswith("Updates wait for a restart") and trouble.endswith("Restart the PC."), f"the page Updates says why: {trouble!r}")
 
-    def kept() -> str:
-        return v.answer("id -u lab-anna 2>/dev/null || echo no account; sudo test -e /etc/NetworkManager/system-connections/lab-net.nmconnection && echo network || echo no network") + f"\n{password()}"
+    def still(what: str) -> None:
+        now = a_persons_settings(v)
+        v.r.check(now == mine, f"{what}: the password, the account and the network are there: {now.split()}")
 
-    def picked(name: str) -> None:
-        """The second line of the boot menu, for one start."""
-        v.console_from = v.console_length()
-        v.ssh("sudo systemctl reboot --no-block", 30)
-        starts = v.until_login(choose_at=0)
-        v.r.check(starts == ["second entry chosen", "login"], f"the second line of the boot menu is picked ({starts})")
-        first = v.names().split(" | ")
-        v.r.check(len(first) == 2 and first[1] == "*" + name, f"it is \"{name}\", for this one start: {' | '.join(first)}")
-
-    def differs() -> str:
-        said = v.answer(f"sudo python3 -I - <<'END'\n{ONLY_IN_THE_FIRST}\nEND")
-        v.r.say("files of /etc that only the first line of the boot menu has in this form:\n" + (said or "none"))
-        return said
-
-    old = password()
+    before = a_persons_settings(v)
     v.update("good")
     v.restart()
     v.runs("good", "the newer version")
-    v.r.say(v.answer("echo 'tgos:lab-new-word' | sudo chpasswd; sudo useradd -m lab-anna; echo 'lab-anna:lab-her-word' | sudo chpasswd; "
-                     "sudo nmcli connection add type wifi con-name lab-net ifname '*' ssid lab-net wifi-sec.key-mgmt wpa-psk wifi-sec.psk lab-secret-word autoconnect no 2>&1"))
-    mine = kept()
-    v.r.check(re.fullmatch(r"\d+\nnetwork\n[0-9a-f]{12}", mine) is not None and old not in mine, f"a new password, an account and a network are there: {mine.split()}")
-    picked("older")
-    v.r.check((now := kept()) == f"no account\nno network\n{old}", f"the older version has none of them: {now.split()}")
-    differs()
-    v.update("good", arrives=False, ends_well=True)
-    v.r.say("TGOS said: " + v.out(LAST_ABOUT_AN_UPDATE))
+    mine = settings_are_changed(v)
+    the_second_line_is_picked(v, "older")
+    now = a_persons_settings(v)
+    v.r.check(now == before, f"the older version has none of them: {now.split()}")
+    waits("good")
     v.restart()
     v.runs("good", "the next start")
-    v.r.check((now := kept()) == mine, f"the password, the account and the network are still there: {now.split()}")
+    still("after the daily update found nothing newer")
 
-    picked("older")
-    v.update("kernel", arrives=False, ends_well=True)
-    v.r.say("TGOS said: " + v.out(LAST_ABOUT_AN_UPDATE))
+    the_second_line_is_picked(v, "older")
+    waits("kernel")
     v.restart()
     v.runs("good", "the next start, with a newer version out")
-    v.r.check((now := kept()) == mine, f"the password, the account and the network are still there: {now.split()}")
+    still("after a daily update that had to wait")
     v.update("kernel")
     v.restart()
     v.runs("kernel", "the update, loaded by the version that has the settings")
-    v.r.check((now := kept()) == mine, f"and it has them too: {now.split()}")
+    still("after that update")
 
-    picked("good")
-    v.r.check(differs() == "", "nothing was changed in the newer version, so nothing can be lost")
+    the_second_line_is_picked(v, "good")
+    waits("clash")
+    v.r.say(v.out("printf 'y\\ny\\n' | sudo timeout 300 ujust tgos-updates back 2>&1 | tail -4"))
     v.update("clash", ends_well=True)
     v.restart()
-    v.runs("clash", "an update that nothing speaks against comes at once")
-    v.r.check((now := kept()) == mine, f"with the settings: {now.split()}")
+    v.runs("clash", "the version that ran was kept, and the update to a newer one came at once")
+    still("with the settings of the version that was kept")
+    v.verdict()
+
+
+@case("KI-490", 30)
+def the_older_version_once_after_the_days_update(v: Edge):
+    """What the guide says for a look at 0.1.10 or an earlier version, whose updates do not wait: let the daily update run in the newer version first, and go back before the next one is due at 4 a.m. The timer runs the
+    update in the newer version, as at the day's first start. In the older version, which is picked then, its next run is tomorrow, and the newer version comes back with its settings."""
+    ran = "systemctl show -P ExecMainStatus uupd.service; systemctl show -P ActiveState uupd.service; sudo journalctl -b -u uupd.service -o cat --no-pager | grep -c 'Finished uupd.service'"
+    v.update("good")
+    v.restart()
+    v.runs("good", "the newer version")
+    mine = settings_are_changed(v)
+    v.out("sudo mkdir -p /etc/systemd/system/uupd.timer.d; printf '[Timer]\\nRandomizedDelaySec=0\\n' | sudo tee /etc/systemd/system/uupd.timer.d/90-lab.conf; sudo systemctl daemon-reload; "
+          f"sudo systemctl stop uupd.timer; sudo touch -d '2 days ago' {STAMP}; sudo systemctl start uupd.timer")
+    said = v.answer(f"for i in $(seq 180); do sudo journalctl -b -u uupd.service -o cat --no-pager | grep -q 'Finished uupd.service' && break; sleep 5; done; {ran}", 1000)
+    v.r.check(said.split() == ["0", "inactive", "1"], f"the daily update has run by its timer: {said.split()}")
+    the_second_line_is_picked(v, "older")
+    said = v.answer("sleep 60; date +%s; date -d \"$(systemctl show -P NextElapseUSecRealtime uupd.timer)\" +%s; date -d 'tomorrow 04:00' +%s; date -d 'today 04:00' +%s; systemctl is-active uupd.timer; "
+                    "sudo journalctl -b -u uupd.service -o cat --no-pager | grep -c Starting")
+    v.r.say(f"now, the next daily update, 4 a.m. tomorrow and today, the timer, runs in this start: {said.split()}")
+    now, due, tomorrow, today, timer, runs = said.split()
+    four = int(today) if int(now) < int(today) else int(tomorrow)
+    v.r.check(four <= int(due) <= four + 901 and timer == "active" and runs == "0", "in the older version the next daily update is due at 4 a.m., and none has run")
+    v.restart()
+    v.runs("good", "the next start")
+    now = a_persons_settings(v)
+    v.r.check(now == mine, f"the password, the account and the network are there: {now.split()}")
     v.verdict()
 
 
