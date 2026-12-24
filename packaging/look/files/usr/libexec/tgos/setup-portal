@@ -83,6 +83,7 @@ class Thing:
     busy: str = ""                   # what is said while it runs
     said: str = ""                   # and afterwards
     last: Choice | None = None       # what was pressed last
+    times: int = 0                   # how often something was started here
 
 
 @dataclass(eq=False)
@@ -280,7 +281,7 @@ if __name__ == "__main__":
     import gi
     gi.require_version("Gtk", "4.0")
     gi.require_version("Adw", "1")
-    from gi.repository import Adw, Gdk, Gio, GLib, GLibUnix, Gtk
+    from gi.repository import Adw, Gdk, Gio, GLib, GLibUnix, GObject, Gtk, Pango
 
 BASH = ["bash", "--noprofile", "--norc", "-lc"]
 LIMIT, FRESH = 10, 60                                     # seconds: for the answer of a status script, and before it is asked again
@@ -289,6 +290,7 @@ IN_TERMINAL, AGAIN = "Running in the terminal", "It didn't work. Press again to 
 RUNNER = r"""
 exec 9<>"$3" || exit
 echo started >&9
+printf '%s\n\n' "$4"
 trap : INT
 bash --noprofile --norc -lc "$1" 9>&-
 code=$?
@@ -323,10 +325,17 @@ def label(text, *classes, **more):
     return Gtk.Label(label=text, xalign=0, css_classes=list(classes), **more)
 
 
+def layout():
+    """Which buttons of a window stand where, without the picture of the program that KDE's settings ask for."""
+    return re.sub(r"\b(?:icon|menu)\b,?", "", Gtk.Settings.get_default().get_property("gtk-decoration-layout") or ":minimize,maximize,close")
+
+
 def window_buttons(side, **more):
-    """Those that the settings put on this side, without the picture of the program that KDE's settings ask for."""
-    layout = re.sub(r"\b(?:icon|menu)\b,?", "", Gtk.Settings.get_default().get_property("gtk-decoration-layout") or ":minimize,maximize,close")
-    return Gtk.WindowControls(side=side, decoration_layout=layout, **more)
+    return Gtk.WindowControls(side=side, decoration_layout=layout(), **more)
+
+
+def spinner():
+    return Adw.Spinner(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, width_request=16, height_request=16)
 
 
 def named(widget, name, about=""):
@@ -366,7 +375,7 @@ class Row:
             named(self.control, thing.name, thing.about)
         elif thing.kind != "page":
             self.inside = Gtk.Stack()                      # every word that it can have, so that it keeps its size
-            self.inside.add_named(Adw.Spinner(), "busy")
+            self.inside.add_named(spinner(), "busy")
             for word in {verb(thing, choice) for choice in thing.choices}:
                 self.inside.add_named(Gtk.Label(label=word), word)
             self.control = Gtk.Button(child=self.inside)
@@ -446,7 +455,7 @@ class Choices:
             row.set_title(choice.label)
             row.connect("activated", lambda _, choice=choice: thing.busy or portal.press(thing, choice))
             mark = Gtk.Stack(valign=Gtk.Align.CENTER)
-            for name, sign in ("none", Gtk.Box()), ("set", Gtk.Image(icon_name="object-select-symbolic")), ("busy", Adw.Spinner()):
+            for name, sign in ("none", Gtk.Box()), ("set", Gtk.Image(icon_name="object-select-symbolic")), ("busy", spinner()):
                 mark.add_named(sign, name)
             row.add_suffix(mark)
             self.list.append(row)
@@ -469,7 +478,7 @@ class Choices:
 class Portal:
     def __init__(self, app, file):
         self.app, self.rows, self.choices, self.queue, self.asking = app, [], None, [], {}
-        self.shown, self.text, self.pause = 0, "", 0
+        self.shown, self.text = 0, ""
         provider = Gtk.CssProvider()
         provider.load_from_string(CSS)
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
@@ -478,7 +487,7 @@ class Portal:
         try:
             self.sections, trouble = sections(read(file), recipes(Path(RECIPES))), "It holds no pages."
         except Exception as error:                        # YAML's errors have no class of their own that is known without the module
-            self.sections, trouble = [], " ".join(str(error).split())
+            self.sections, trouble = [], " ".join(str(getattr(error, "strerror", None) or error).split())
         if self.sections:
             self.build()
         else:
@@ -488,9 +497,9 @@ class Portal:
     def nothing(self, file, trouble):
         """Without the list there is nothing to choose from."""
         page = Adw.StatusPage(icon_name="dialog-warning-symbolic", title="The list of actions can't be read", vexpand=True,
-                              description=GLib.markup_escape_text(f"Restart this PC to finish an update that is under way, then open {NAME} again.\n\n{file}\n{trouble[:300]}"))
+                              description=GLib.markup_escape_text(f"Restart this PC, then open {NAME} again.\n\n{file}\n{trouble[:300]}"))
         view = Adw.ToolbarView(content=page)
-        view.add_top_bar(Adw.HeaderBar(show_title=False))
+        view.add_top_bar(Adw.HeaderBar(show_title=False, decoration_layout=layout()))
         self.window.set_content(view)
 
     def build(self):
@@ -535,8 +544,8 @@ class Portal:
             back.connect("clicked", lambda _: self.pages.pop())
         else:
             back.connect("clicked", lambda _: self.split.set_show_content(False))
-            self.split.bind_property("collapsed", back, "visible", 2)                  # 2: also now
-        title = box(margin_start=16 if motion == "from-the-side" else 24, margin_end=24, height_request=48, children=[back, label(name, "title-2", hexpand=True, ellipsize=3, margin_end=88)])
+            self.split.bind_property("collapsed", back, "visible", GObject.BindingFlags.SYNC_CREATE)
+        title = box(margin_start=16 if motion == "from-the-side" else 24, margin_end=24, height_request=48, children=[back, label(name, "title-2", hexpand=True, ellipsize=Pango.EllipsizeMode.END, margin_end=88)])
         back.set_valign(Gtk.Align.CENTER)
         bar = Gtk.Overlay(child=Adw.Clamp(maximum_size=928, tightening_threshold=928, child=title))
         bar.add_overlay(window_buttons(Gtk.PackType.END, halign=Gtk.Align.END, valign=Gtk.Align.CENTER, margin_end=8))
@@ -608,9 +617,10 @@ class Portal:
         for number, section in enumerate(self.sections):
             for thing in section.things():
                 if thing.id == name:
-                    self.search.set_text("")
-                    self.text = ""
-                    self.show(number)
+                    if number != self.shown or self.text or self.choices:
+                        self.text = ""
+                        self.search.set_text("")
+                        self.show(number)
                     row = next(r for r in self.rows if r.thing is thing)
                     self.window.set_focus_visible(True)
                     GLib.idle_add(lambda: row.target().grab_focus() and False)
@@ -695,7 +705,7 @@ class Portal:
         how, command, ends, _ = steps(choice.script)
         if how != "terminal" and thing.last is choice and thing.said == AGAIN:
             how, command = "terminal", aloud(command)
-        thing.last, thing.said = choice, ""
+        thing.last, thing.said, thing.times = choice, "", thing.times + 1
         if how == "link":
             Gio.AppInfo.launch_default_for_uri_async(command, Gdk.Display.get_default().get_app_launch_context(), None, self.link_opened, (thing, command))
             return
@@ -709,9 +719,10 @@ class Portal:
         except OSError:
             self.ended(thing, 127)
             return
-        watch(process, lambda code: self.ended(thing, code))
-        if how == "open":
-            GLib.timeout_add(2500, lambda: self.ended(thing, 0))                       # the script lasts as long as the program that it opened
+        now = thing.times
+        watch(process, lambda code: self.ended(thing, code) if now == thing.times else None)
+        if how == "open":                                 # the script lasts as long as the program that it opened
+            GLib.timeout_add(2500, lambda: self.ended(thing, "opened") if now == thing.times else False)
 
     def link_opened(self, _app, result, thing_and_link):
         thing, link = thing_and_link
@@ -758,7 +769,7 @@ class Portal:
         clocks.append(GLibUnix.fd_add_full(GLib.PRIORITY_DEFAULT, fd, GLib.IOCondition.IN | GLib.IOCondition.HUP, news))
         clocks.append(GLib.timeout_add_seconds(WAIT_FOR_TERMINAL, none))
         try:
-            process = subprocess.Popen(["xdg-terminal-exec", f"--title={thing.name}", "--", *BASH, RUNNER, NAME, command, ends, pipe], stdin=subprocess.DEVNULL, start_new_session=True)
+            process = subprocess.Popen(["xdg-terminal-exec", f"--title={thing.name}", "--", *BASH, RUNNER, NAME, command, ends, pipe, thing.name], stdin=subprocess.DEVNULL, start_new_session=True)
         except OSError:
             none()
             return
@@ -780,10 +791,10 @@ class Portal:
         in_terminal, thing.busy = thing.busy == IN_TERMINAL, ""
         if code in ("stopped", 130, -signal.SIGINT):
             thing.said = "Stopped before it was done"
-        elif code and thing.id not in NO_ERROR:
-            thing.said = "It didn't work. The terminal says why." if in_terminal else AGAIN
+        elif code == "opened" or thing.id in NO_ERROR:
+            thing.said = ""
         else:
-            thing.said = "" if thing.id in NO_ERROR else "Done"
+            thing.said = "Done" if code == 0 else "It didn't work. The terminal says why." if in_terminal else AGAIN
         self.update(thing)
         if not self.window.get_visible() and not self.busy():
             self.window.destroy()
