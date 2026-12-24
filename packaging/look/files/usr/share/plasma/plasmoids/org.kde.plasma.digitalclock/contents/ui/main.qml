@@ -16,8 +16,13 @@ PlasmoidItem {
     readonly property bool inBar: Plasmoid.formFactor === PlasmaCore.Types.Horizontal || Plasmoid.formFactor === PlasmaCore.Types.Vertical
     readonly property bool opened: expanded && inBar
 
-    readonly property Time.Clock clock: Time.Clock { timeZone: root.chosen.lastSelectedTimezone; trackSeconds: root.chosen.showSeconds === 2 || root.hovered && root.chosen.showSeconds === 1 }
-    readonly property Time.Clock here: Time.Clock {}                                  // without a zone it follows the system's
+    readonly property bool ticking: chosen.showSeconds === 2 || hovered && chosen.showSeconds === 1
+    readonly property Time.Clock zoned: Time.Clock { timeZone: root.chosen.lastSelectedTimezone; trackSeconds: root.ticking }
+    readonly property Time.Clock here: Time.Clock { trackSeconds: root.ticking }     // without a zone it follows the system's
+    readonly property Time.Clock clock: zoned.valid ? zoned : here                    // a place that this system does not know would show the time of London
+    readonly property var zones: chosen.selectedTimeZones
+    onZonesChanged: if (!zones.includes(chosen.lastSelectedTimezone)) { chosen.lastSelectedTimezone = zones[0] ?? "Local" }        // the one in the bar was taken off the list
+    readonly property rect on: Qt.rect(Screen.virtualX, Screen.virtualY, Screen.width, Screen.height)
     readonly property bool hovered: compactRepresentationItem?.containsMouse ?? false
 
     // the places whose time was asked for, without the one that the bar shows
@@ -65,22 +70,18 @@ PlasmoidItem {
     }
     Timer { id: tell; interval: 0; onTriggered: root.elsewhere = Array.from({ length: others.count }, (_, i) => others.objectAt(i)?.said ?? "") }
     preferredRepresentation: compactRepresentation
-    hideOnWindowDeactivate: !chosen.pin
-    Plasmoid.backgroundHints: PlasmaCore.Types.ShadowBackground | PlasmaCore.Types.ConfigurableBackground
+    hideOnWindowDeactivate: true
+    Plasmoid.backgroundHints: PlasmaCore.Types.StandardBackground | PlasmaCore.Types.ConfigurableBackground
 
     property bool counted: false
     function count(there: bool): void {
         if (there !== counted) {
             counted = there;
-            Store.places += there ? 1 : -1;
+            Store.clocks = there ? [...Store.clocks, root] : Store.clocks.filter(clock => clock !== root);
         }
     }
     onInBarChanged: count(inBar)
-    onOpenedChanged: if (!opened) { Store.seen() }
-    Connections {
-        target: Store
-        function onWanted() { if (root.inBar && !root.expanded) { root.expanded = true } }
-    }
+    onOpenedChanged: if (opened) { Store.looked() } else { Store.seen() }
 
     Plasmoid.contextualActions: [ PlasmaCore.Action { id: copy; text: i18nd("plasma_applet_org.kde.plasma.digitalclock", "Copy to Clipboard"); icon.name: "edit-copy" } ]
     Connections {

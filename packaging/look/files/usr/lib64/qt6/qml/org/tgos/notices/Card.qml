@@ -55,7 +55,11 @@ FocusScope {
     Accessible.description: note.accessibleDescription || plain(words.text)
 
     function kde(text: string): string { return i18nd("plasma_applet_org.kde.plasma.notifications", text) }
-    function plain(text: string): string { return text.replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&") }
+    // as it is read: KDE's service makes markup of new lines and quotation marks
+    function plain(text: string): string {
+        const signs = { "lt": "<", "gt": ">", "quot": "\"", "apos": "'", "#39": "'", "nbsp": " ", "amp": "&" };
+        return text.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, "").replace(/&(lt|gt|quot|apos|#39|nbsp|amp);/g, (_, sign) => signs[sign]);
+    }
     function close(): void { closed(); model.close(at) }
     function open(): void { if (ready && openable) { opened() } }
     function act(name: string): void { model.invokeAction(at, name, after) }
@@ -73,12 +77,22 @@ FocusScope {
         const all = details?.totalBytes ?? 0, now = details?.processedBytes ?? 0, parts = [];
         if (all > 0 && now > 0 && now <= all) {
             parts.push(i18ndc("plasma_applet_org.kde.plasma.notifications", "How many bytes have been copied", "%2 of %1", Core.Format.formatByteSize(all), Core.Format.formatByteSize(now)));
+        } else if (now > 0) {
+            parts.push(Core.Format.formatByteSize(now));
         }
         if (paused) {
             return parts.join(" · ");
         }
         if (details?.speed > 0) {
             parts.push(i18ndc("plasma_applet_org.kde.plasma.notifications", "Bytes per second", "%1/s", Core.Format.formatByteSize(details.speed)));
+            const rest = (all - now) / details.speed, words = "plasma_applet_org.kde.plasma.notifications";
+            if (rest >= 1 && rest < 60) {
+                parts.push(i18ndcp(words, "seconds remaining, keep short", "%1 s remaining", "%1 s remaining", Math.round(rest)));
+            } else if (rest >= 60 && rest < 3600) {
+                parts.push(i18ndcp(words, "minutes remaining, keep short", "%1 min remaining", "%1 min remaining", Math.round(rest / 60)));
+            } else if (rest >= 3600 && rest < 5 * 3600) {
+                parts.push(i18ndcp(words, "hours remaining, keep short", "%1 h remaining", "%1 h remaining", Math.round(rest / 3600)));
+            }
         }
         return parts.join(" · ");
     }
@@ -271,18 +285,20 @@ FocusScope {
         }
     }
 
-    // it closes. A running job is only put away: its cross would look like "cancel"
+    // it closes. A running job is only put away: its cross would look like "cancel". In the list it comes back to the screen from here
     Push {
+        id: cross
+        readonly property bool away: card.note.closable !== true && card.note.dismissed === true
         anchors { right: parent.right; top: parent.top; rightMargin: -4; topMargin: -4 }
         implicitWidth: 24
         implicitHeight: 24
-        iconName: "window-close-symbolic"
+        iconName: away ? "window-restore" : "window-close-symbolic"
         iconSize: 16
         focusPolicy: Qt.NoFocus              // from the keyboard it is the key Delete: one stop for each notice
-        text: i18nd("plasma_applet_org.kde.plasma.notifications", "Close")
+        text: away ? i18ndc("plasma_applet_org.kde.plasma.notifications", "Opposite of minimize", "Restore") : i18nd("plasma_applet_org.kde.plasma.notifications", "Close")
         visible: card.note.closable === true || card.note.dismissable === true
         opacity: over.hovered || visualFocus || down ? 1 : 0
-        onClicked: if (card.note.closable) { card.close() } else { card.note.dismissed = true }
+        onClicked: if (card.note.closable) { card.close() } else { card.note.dismissed = !away }
         Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
     }
 

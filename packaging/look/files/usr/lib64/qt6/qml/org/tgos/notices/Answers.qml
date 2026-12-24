@@ -9,8 +9,9 @@ ColumnLayout {
     required property Item owner
     readonly property bool unsent: reply.text !== ""
     // reckoned from the notice and never from what is visible: a line that is hidden says "not visible" of everything in it, and would stay hidden
-    readonly property bool moving: owner.job && !owner.ended && owner.note.percentage > 0
-    readonly property bool opens: owner.ended && !owner.note.jobError && String(owner.target) !== ""
+    readonly property bool moving: owner.job && !owner.ended
+    readonly property int percent: Math.min(100, owner.note.percentage ?? 0)
+    readonly property bool opens: owner.ended && !owner.note.jobError && String(owner.target) !== "" && (made.item?.there ?? true)
     readonly property bool offers: !owner.answering && (owner.answers.length > 0 || owner.note.hasReplyAction === true || opens || owner.job && !owner.ended && (owner.note.suspendable === true || owner.note.killable === true))
     readonly property bool any: moving || offers || owner.answering
     spacing: 12
@@ -27,15 +28,25 @@ ColumnLayout {
         radius: height / 2
         color: Qt.alpha(Kirigami.Theme.textColor, 0.2)
         Accessible.role: Accessible.ProgressBar
-        Accessible.name: (answers.owner.note.percentage ?? 0) + "%"
+        Accessible.name: answers.percent > 0 ? answers.percent + "%" : answers.owner.note.summary ?? ""
         Rectangle {
             x: answers.owner.mirrored ? parent.width - width : 0
-            width: Math.max(4, parent.width * Math.min(100, answers.owner.note.percentage ?? 0) / 100)
+            visible: answers.percent > 0
+            width: Math.max(4, parent.width * answers.percent / 100)
             height: 4
             radius: height / 2
             color: answers.owner.paused ? Kirigami.Theme.disabledTextColor : Kirigami.Theme.highlightColor
             Behavior on width { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
         }
+        Endless { anchors.fill: parent; visible: answers.percent <= 0 && !answers.owner.paused }
+    }
+    // a file that is gone again cannot be opened
+    Loader {
+        id: made
+        active: answers.owner.ended && String(answers.owner.target) !== ""
+        visible: false
+        source: "Made.qml"
+        Binding { target: made.item; property: "url"; value: answers.owner.target; when: made.status === Loader.Ready }
     }
 
     // the one that matters stands at the far right, as in every question, and the first one that a program names is that one

@@ -3,12 +3,13 @@
 pragma Singleton
 import QtQuick
 import org.kde.notificationmanager as Notices
+import org.tgos.look
 
 QtObject {
     id: store
 
-    property int places: 0               // how many clocks in a bar show the list: the tray's bell hides while there is one
-    signal wanted                        // somebody asked to see the list
+    property var clocks: []              // those in a bar that show the list: the tray's bell hides while there is one
+    signal looked                        // somebody opened the list
 
     // Those that have left the screen without anybody touching them since the list was last looked at. KDE's own number stops counting at the first one that is still on the screen
     property int unread: 0
@@ -48,11 +49,8 @@ QtObject {
         percent = jobs > 0 ? Math.round(sum / jobs) : 0;
         for (let i = 0; i < rows && found < 99; ++i) {
             const at = list.index(i, 0), updated = list.data(at, role.UpdatedRole), when = updated && !isNaN(updated) ? updated : list.data(at, role.CreatedRole);
-            if (when > since) {
-                if (!list.data(at, role.IsGroupRole) && !list.data(at, role.ReadRole) && (list.data(at, role.ExpiredRole) || list.data(at, role.WasAddedDuringInhibitionRole))) { ++found }
-            } else if (!list.data(at, role.IsInGroupRole)) {
-                break;                   // the newest come first
-            }
+            // all of them are asked: one that its program has brought up to date keeps its old place in the list
+            if (when > since && !list.data(at, role.IsGroupRole) && !list.data(at, role.ReadRole) && (list.data(at, role.ExpiredRole) || list.data(at, role.WasAddedDuringInhibitionRole))) { ++found }
         }
         unread = found;
     }
@@ -62,6 +60,27 @@ QtObject {
         function onLastReadChanged() { Qt.callLater(store.count) }
     }
 
+    // The cards of the pop-ups, for KDE's `Globals`. Made here, because what makes them must live as long as `Globals` does: made by an item of a bar, they are gone when somebody
+    // takes that bar away, and the next notice ends the whole desktop
+    function deal(globals: var, card: url): void {
+        if (String(globals.popupInstantiator.delegate?.url ?? "") === String(card)) {
+            return;
+        }
+        const cards = Qt.createComponent(card, Component.PreferSynchronous, globals.popupInstantiator);
+        if (cards.status === Component.Ready) {
+            globals.popupWidth = Qt.binding(() => 356 * Fonts.grow);
+            globals.popupEdgeDistance = 8;
+            globals.popupSpacing = 8;
+            globals.popupInstantiator.delegate = cards;
+        } else {
+            console.warn(cards.errorString());           // then KDE's own cards come, and no notice is lost
+        }
+    }
+    // the clock on the screen where the notices come, or any other one
+    function open(at: point): void {
+        const clock = clocks.find(c => at.x >= c.on.x && at.x < c.on.x + c.on.width && at.y >= c.on.y && at.y < c.on.y + c.on.height) ?? clocks[0];
+        if (clock) { clock.expanded = true }
+    }
     function clear(): void { list.clear(Notices.Notifications.ClearExpired) }
     function seen(): void {
         list.lastRead = undefined;       // that is "now"

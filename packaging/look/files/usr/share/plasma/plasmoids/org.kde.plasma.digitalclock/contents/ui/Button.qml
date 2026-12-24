@@ -28,8 +28,10 @@ MouseArea {
     FontMetrics { id: letters; font: button.face }
     // An upright bar is narrow: each word gets a line, and the longest one says how large the letters can be
     readonly property real narrow: upright ? Math.min(1, (thick - 8) / Math.max(1, ...(time + " " + date).split(/\s+/).map(word => letters.advanceWidth(word)))) : 1
-    readonly property font large: Qt.font({ features: { "tnum": 1 }, family: face.family, pointSize: Math.max(6, Math.floor(face.pointSize * narrow * 2) / 2), weight: face.weight, italic: face.italic })
-    readonly property font small: Qt.font({ features: { "tnum": 1 }, family: face.family, pointSize: Math.max(6, large.pointSize - 1), weight: face.weight, italic: face.italic })
+    // on the desktop the time is as large as its place: a row for the date, half as high, is below it
+    readonly property real wide: free && !own ? Math.max(1, Math.min((width - 20) / Math.max(1, letters.advanceWidth(time), letters.advanceWidth(date) / 2), (height - 8) / (letters.height * (date !== "" ? 1.5 : 1)))) : 1
+    readonly property font large: Qt.font({ features: { "tnum": 1 }, family: face.family, pointSize: Math.max(6, Math.floor(face.pointSize * narrow * wide * 2) / 2), weight: face.weight, italic: face.italic })
+    readonly property font small: Qt.font({ features: { "tnum": 1 }, family: face.family, pointSize: Math.max(6, wide > 1 ? large.pointSize / 2 : large.pointSize - 1), weight: face.weight, italic: face.italic })
 
     Layout.minimumWidth: upright ? 0 : free ? 60 : length
     Layout.preferredWidth: upright ? -1 : length

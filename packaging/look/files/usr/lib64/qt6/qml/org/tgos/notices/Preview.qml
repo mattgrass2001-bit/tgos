@@ -47,6 +47,7 @@ Item {
         onPressed: mouse => from = Qt.point(mouse.x, mouse.y)
         onPositionChanged: mouse => {
             if (pressed && Math.abs(mouse.x - from.x) + Math.abs(mouse.y - from.y) > Application.styleHints.startDragDistance) {
+                Kde.DragHelper.dragPixmapSize = 64;
                 Kde.DragHelper.startDrag(preview, thumbnail.url, thumbnail.hasPreview ? thumbnail.image : thumbnail.iconName);
             }
         }

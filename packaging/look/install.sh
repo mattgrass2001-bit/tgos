@@ -116,8 +116,8 @@ put("etc/xdg/kdeglobals", "Desktop Entry", {"DefaultProfile": "TGOS.profile"})
 dark = "/usr/share/wallpapers/TGOS/contents/images_dark/3840x2160.jxl"
 put("etc/xdg/kscreenlockerrc", "Greeter][Wallpaper][org.kde.image][General", {"Image": dark, "PreviewImage": dark})
 put("etc/xdg/kcm-about-distrorc", "General", {"LogoPath": "/usr/share/icons/hicolor/scalable/apps/org.tgos.Dashboard.svg"})
-# where notices come. Here and not in the looks' defaults, for the same reason
-put("etc/xdg/plasmanotifyrc", "Notifications", {"PopupPosition": "TopRight"})
+# where notices come, and without a line that runs out below them. Here and not in the looks' defaults, for the same reason
+put("etc/xdg/plasmanotifyrc", "Notifications", {"PopupPosition": "TopRight", "ShowPopupTimeout": "false"})
 put("etc/xdg/gtk-3.0/settings.ini", "Settings", {"gtk-theme-name": "Breeze"})
 # what is pinned in the start menu of a new account
 put("usr/share/kde-settings/kde-profile/default/xdg/kicker-extra-favoritesrc", "General", {"IgnoreDefaults": "true", "Prepend": ";".join((

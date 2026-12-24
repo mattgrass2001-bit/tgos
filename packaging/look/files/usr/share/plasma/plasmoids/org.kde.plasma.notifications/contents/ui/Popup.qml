@@ -99,6 +99,17 @@ QtObject {
         onHeightChanged: Kde.Globals.positionPopups()
 
         mainItem: Item {
+            // how long it stays, for somebody who has that switched on in KDE's settings
+            Rectangle {
+                id: left
+                property real part: 0
+                anchors { left: parent.left; bottom: parent.bottom; leftMargin: 16 - window.leftPadding; bottomMargin: -window.bottomPadding }
+                visible: place.leaving.running && place.settings.showPopupTimeout
+                width: Math.round((window.width - 32) * part)
+                height: 2
+                color: Kirigami.Theme.highlightColor
+                NumberAnimation on part { running: left.visible; from: 1; to: 0; duration: place.leaving.interval }
+            }
             Card {
                 id: card
                 readonly property int edge: 16 - window.topPadding
@@ -119,10 +130,10 @@ QtObject {
                 LayoutMirroring.enabled: Application.layoutDirection === Qt.RightToLeft
                 LayoutMirroring.childrenInherit: true
 
-                // a file that is held over a notice opens its program, to be dropped there
+                // a file that is held over a notice opens its program, to be dropped there. Not the notice's own one
                 DropArea {
                     anchors.fill: parent
-                    onEntered: drag => { if (card.openable) { holding.restart() } else { drag.accepted = false } }
+                    onEntered: drag => { if (card.openable && !Kde.DragHelper.dragActive) { holding.restart() } else { drag.accepted = false } }
                     onExited: holding.stop()
                     onDropped: holding.stop()
                     Timer { id: holding; interval: 250; onTriggered: place.open() }

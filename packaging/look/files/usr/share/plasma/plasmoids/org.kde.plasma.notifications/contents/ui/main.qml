@@ -19,10 +19,10 @@ PlasmoidItem {
     readonly property bool needed: Store.unread > 0 || Store.running > 0 || Store.quiet
 
     Plasmoid.icon: Store.quiet || !Store.works ? "notifications-disabled-symbolic" : Store.unread > 0 ? "notification-active-symbolic" : "notification-inactive-symbolic"
-    Plasmoid.status: Store.places > 0 ? PlasmaCore.Types.HiddenStatus : needed ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.PassiveStatus
+    Plasmoid.status: Store.clocks.length > 0 ? PlasmaCore.Types.HiddenStatus : needed ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.PassiveStatus
     preferredRepresentation: compactRepresentation
     toolTipSubText: Store.unread > 0 ? i18ndp("plasma_applet_org.kde.plasma.notifications", "%1 unread notification", "%1 unread notifications", Store.unread) : i18nd("plasma_applet_org.kde.plasma.notifications", "No unread notifications")
-    onExpandedChanged: if (expanded) { Kde.Globals.popupNotificationsModel.hideInhibitionSummary() } else { Store.seen() }
+    onExpandedChanged: if (expanded) { Store.looked() } else { Store.seen() }
 
     PlasmaCore.Action {
         id: configure
@@ -71,24 +71,21 @@ PlasmoidItem {
         target: Kde.Globals.popupNotificationsModel
         // somebody pressed "you missed three notices"
         function onShowNotificationsRequested() {
-            if (Store.places > 0) { Store.wanted() } else if (root === Kde.Globals.plasmoidItem) { root.expanded = true }
+            if (root !== Kde.Globals.plasmoidItem) {
+                return;                  // of several bells one answers
+            }
+            const on = Kde.Globals.screenRect;
+            if (Store.clocks.length > 0) { Store.open(Qt.point(on.x + on.width / 2, on.y + on.height / 2)) } else { root.expanded = true }
         }
+    }
+    Connections {
+        target: Store
+        function onLooked() { Kde.Globals.popupNotificationsModel.hideInhibitionSummary() }
     }
 
     Component.onCompleted: {
         Plasmoid.setInternalAction("configure", configure);
-        // the cards belong to `Globals`, which outlives this item: with two bars, or after one is taken away, they stay
-        if (!String(Kde.Globals.popupInstantiator.delegate?.url ?? "").endsWith("/Popup.qml")) {
-            const card = Qt.createComponent("Popup.qml", Component.PreferSynchronous, Kde.Globals.popupInstantiator);
-            if (card.status === Component.Ready) {
-                Kde.Globals.popupWidth = Qt.binding(() => 356 * Fonts.grow);
-                Kde.Globals.popupEdgeDistance = 8;
-                Kde.Globals.popupSpacing = 8;
-                Kde.Globals.popupInstantiator.delegate = card;
-            } else {
-                console.warn(card.errorString());          // then KDE's own cards come, and no notice is lost
-            }
-        }
+        Store.deal(Kde.Globals, Qt.resolvedUrl("Popup.qml"));
         Kde.Globals.adopt(root);
     }
     Component.onDestruction: Kde.Globals.forget(root)

@@ -148,7 +148,7 @@ def test_a_notice_is_closed_from_the_keyboard_and_the_list_goes_on():
 
 def test_the_bell_is_in_the_tray_only_without_our_clock():
     main, clock = text("Popup.qml") and (POPUP / "contents/ui/main.qml").read_text(), (CLOCK / "contents/ui/main.qml").read_text()
-    assert "Plasmoid.status: Store.places > 0 ? PlasmaCore.Types.HiddenStatus" in main
+    assert "Plasmoid.status: Store.clocks.length > 0 ? PlasmaCore.Types.HiddenStatus" in main
     assert "Component.onDestruction: count(false)" in clock and "onInBarChanged: count(inBar)" in clock, "a clock that was taken away still counts, and no bell comes back"
 
 
