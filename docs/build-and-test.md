@@ -904,6 +904,8 @@ number than one that came after 0.1.10, because the PCs that run that one keep i
 
 `python3 -I tools/base-news.py` says in a few seconds whether there is a newer base, and with which kernel. With `--records` and a clone of the kernel project's CVE records (about 700 MB) it also counts the published flaws that this kernel repairs (E-549, [record](../evidence/fixes/base-news/README.md)).
 For the version after 0.1.10 it also names the newest Linux of the same series, and `.github/workflows/base-news.yml` runs it each morning and keeps an issue open while there is a newer base ([D-342](decisions.md#d-342)). GitHub starts that run from `main` only, and it looks at the bases of `dev`.
+In the same way `python3 -I tools/launcher-news.py` fetches today's Steam and Epic Games Launcher (about 260 MB, ten seconds on a fast line) and says whether they still write the lines that `tgos why` reads. `.github/workflows/launcher-news.yml` runs it each Friday
+and keeps an issue open while something is missing ([D-407](decisions.md#d-407)). When it does, change the reader in `src/tgos/gamelogs.py` first and then the sentences in the tool, with a test for the old and the new form: players have both for a while.
 
 **In one step** (E-663, [record](../evidence/fixes/kernel-in-time/README.md)):
 
