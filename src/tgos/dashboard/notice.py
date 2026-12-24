@@ -415,7 +415,7 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
 
 ENTRY = re.compile(r"^\[Desktop Entry\][ \t]*\n(.*?)(?=^\[|\Z)", re.M | re.S)
 HIDDEN = re.compile(r"^Hidden[ \t]*=[ \t]*(.*?)[ \t]*(?:\n|\Z)", re.M)
-STARTS = re.compile(r"^Exec[ \t]*=", re.M)
+STARTS = re.compile(r"(?=.*^Exec[ \t]*=[ \t]*\S)(?=.*^Type[ \t]*=[ \t]*Application[ \t]*$)", re.M | re.S)
 
 
 def _login_entry(home: Path, env) -> tuple[Path, str | None]:
@@ -423,7 +423,7 @@ def _login_entry(home: Path, env) -> tuple[Path, str | None]:
     config = env.get("XDG_CONFIG_HOME") or ""
     path = (Path(config) if config.startswith("/") else home / ".config") / "autostart/org.tgos.LoginNotice.desktop"
     try:
-        return path, path.read_text("utf-8", "surrogateescape")
+        return path, path.read_text("utf-8", "surrogateescape") if path.is_file() else None        # systemd passes over what is no file, such as a link to /dev/null
     except FileNotFoundError:
         return path, None
 
@@ -434,7 +434,8 @@ def login_notice_on(home: Path, env=os.environ) -> bool:
     if text is None:
         return True
     entry = ENTRY.search(text)                              # a file that starts nothing hides the system's too
-    return bool(entry and STARTS.search(entry[1])) and not any(x.lower() in ("true", "1", "yes", "on") for x in HIDDEN.findall(entry[1]))
+    hidden = HIDDEN.findall(entry[1])[-1:] if entry else []                              # the last one counts, and only a clear no is a no
+    return bool(entry and STARTS.search(entry[1])) and all(x.lower() in ("false", "0", "no", "n", "f", "off") for x in hidden)
 
 
 def set_login_notice(home: Path, on: bool, env=os.environ) -> None:
@@ -450,7 +451,8 @@ def set_login_notice(home: Path, on: bool, env=os.environ) -> None:
     new = "[Desktop Entry]\n" + ("" if on else "Hidden=true\n") + rest
     if entry:
         new = text[:entry.start()] + new + text[entry.end():]
-    path = Path(os.path.realpath(path))                     # some people keep such files elsewhere and link to them
+    if text is not None:                                    # some people keep such files elsewhere and link to them. A link to no file, such as /dev/null, is replaced itself
+        path = Path(os.path.realpath(path))
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.new")               # a full disk must not take the old file
     try:
@@ -598,7 +600,7 @@ def crash_notice_for(found: list[dict], version: str, now: float, told: frozense
     """What to say about the crashes that are not in `told`, and the id of the report that it is about, or None. A disk that stopped saving files goes first: only
     there can waiting cost files that are still good. Then a fault of the hardware goes before a later crash: an unstable PC crashes in many ways, and only one of them says so. `version`: the
     TGOS that runs now. `stopped`: another crash in this start would stop the PC (stays_stopped)."""
-    news = [c for c in found if c["notice"] and c["id"] not in told and now - c["when"] <= CRASH_DAYS * 86400]        # one with a time ahead of now is news too: the clock was wrong
+    news = [c for c in found if c["notice"] and c["id"] not in told and (now - c["when"] <= CRASH_DAYS * 86400 or c["reason"] == DISK)]        # a disk doesn't get well while the PC is off. One with a time ahead of now is news too: the clock was wrong
     if not news:
         return None
     if disk := next((c for c in news if c["reason"] == DISK), None):
@@ -606,7 +608,7 @@ def crash_notice_for(found: list[dict], version: str, now: float, told: frozense
         often = f"It's happened {len(each)} times since {on_the_clock(each[-1]['when'], day_only=True)}. " if len(each) > 1 else ""
         return LoginNotice(f"The disk stopped saving files{' again' if often else ''}",
                            "Copy your important files to another disk now: this one or its cable may be failing. "
-                           f"Something went wrong while saving on {on_the_clock(disk['when'])}, so TGOS stopped writing to the disk to protect your files. What you did after that isn't saved. "
+                           f"Something went wrong while saving on {on_the_clock(disk['when']).replace(' at ', ' at about ')}, so TGOS stopped writing to the disk to protect your files. What you did after that isn't saved. "
                            f"{often}Click to see what to do.", page="problems", on_screen=STAYS, urgent=True), disk["id"]
     last = news[0]
     c = next((c for c in news if c["reason"] in FAULTS), last)

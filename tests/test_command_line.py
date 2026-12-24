@@ -114,19 +114,19 @@ def test_what_a_command_answers_stays_its_answer(code):
         assert p.returncode == code
 
 
-@pytest.mark.parametrize("word", ["<b>", "a<", ">", "a&b", "&lt;", "a\nb", "a\tb", "\x1b[2J", "\x7f", "\u200b", "\u202eab", "\u2066", "\xa0", b"\xff"], ids=ascii)
+@pytest.mark.parametrize("word", [*(f"a{chr(c)}b" for c in (1, 9, 10, 27, 38, 60, 62, 127, 160, 246, 0x200B)), b"\xff", "a" * 401], ids=lambda w: ascii(w)[:20])
 def test_through_pkexec_it_takes_only_words_that_the_password_window_shows(word):
-    """The question for the password names the command (D-074). Anything but plain text ends before argparse and before the command."""
+    """The question for the password names the command (D-074). Anything but short plain text ends before argparse and before the command."""
     code = "cli._run = lambda argv: print('RAN') or 0"
     for words in ([word], ["games", "--find", word], ["status", word, "--json"]):
         p = program(code, *words, env={**os.environ, "PKEXEC_UID": "1000"})
         out, err = p.communicate(timeout=30)
-        assert (p.returncode, out) == (2, "") and err.count("\n") == 1 and err.startswith("tgos: one of the words has a character in it that can't be used here") and p.returncode not in VERDICTS, (out, err)
+        assert (p.returncode, out) == (2, "") and err.count("\n") == 1 and err.startswith("tgos: with pkexec the command can only have 400 plain letters") and p.returncode not in VERDICTS, (out, err)
         p = program(code, *words, env={k: x for k, x in os.environ.items() if k != "PKEXEC_UID"})                            # a terminal, sudo, a service
         assert (p.communicate(timeout=30)[0], p.returncode) == ("RAN\n", 0)
 
 
-@pytest.mark.parametrize("words", [["status"], ["mode", "general", "--reboot"], ["attest", "--verifier", "https://a.example:8443/x", "--verifier-key", "AbC+/9="], ["verify-result", "Größe 1.json"], []])
+@pytest.mark.parametrize("words", [["status"], ["mode", "general", "--reboot"], ["attest", "--verifier", "https://a.example:8443/x", "--verifier-key", "AbC+/9="], ["verify-result", "My result 1.json"], ["games", "--find", "a" * 360], []])
 def test_through_pkexec_plain_words_are_taken_as_before(words):
     p = program("cli._run = lambda argv: print(argv) or 0", *words, env={**os.environ, "PKEXEC_UID": "1000"})
     assert p.communicate(timeout=30) == (f"{words}\n", "") and p.returncode == 0
@@ -154,7 +154,7 @@ def status(monkeypatch, capsys):
     """`status(id=status, ...)`: (exit code, output) of `tgos status` on a PC where every other check passes."""
     from tgos.status import accounts, boardinfo, collectors, sbcerts, tpminfo, tpmrefcode
     monkeypatch.setattr(os, "geteuid", lambda: 0)
-    monkeypatch.setattr(accounts, "admin_without_password", lambda: False)
+    monkeypatch.setattr(accounts, "without_password", lambda: "")
     monkeypatch.setattr(collectors, "collect_runtime", lambda *a, **k: C.RuntimeState())
     monkeypatch.setattr(collectors, "collect_local_measured_boot", lambda *a, **k: SimpleNamespace(measured=None, context=None))
     monkeypatch.setattr(collectors, "tpm_answers", lambda local: True)
@@ -205,8 +205,7 @@ def test_the_terminal_has_nothing_to_click(status, monkeypatch):
 
 def test_the_json_carries_the_result_alone(status):
     rc, out = status("--json", SB_1="fail")
-    assert rc == 1 and set(json.loads(out)) == {"checks", "verdict", "last_attestation", "last_attestation_check", "last_attestation_problem", "tpm", "board", "secure_boot_certs",
-                                                "admin_without_password"}
+    assert rc == 1 and set(json.loads(out)) == {"checks", "verdict", "last_attestation", "last_attestation_check", "last_attestation_problem", "tpm", "board", "secure_boot_certs"}
 
 
 @pytest.mark.parametrize("verifier", [None, "a name", ["a"], 7, {}, {"name": None}])

@@ -5,5 +5,5 @@ Documentation=file:///usr/share/doc/tgos/image-README.md
 
 [Timer]
 OnActiveSec=2min
-OnUnitInactiveSec=2min
+OnUnitInactiveSec=4min
 AccuracySec=1min

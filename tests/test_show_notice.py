@@ -9,22 +9,27 @@ import pytest
 HELPERS = Path(__file__).resolve().parents[1] / "image/files/usr/libexec/tgos"
 
 
-def ran(tmp_path, *argv, full=(), refused=0, always=False, limits=False, covered=(), program=HELPERS / "tgos-show-notice") -> tuple[int, list[str]]:
+def ran(tmp_path, *argv, full=(), locked=(), refused=0, always=False, limits=False, covered=(), program=HELPERS / "tgos-show-notice") -> tuple[int, list[str]]:
     """The program's exit status and what it did, in order: "sleep N", "sent ..." and "refused". `full` holds the desktop's answers about a full-screen program, one for each look, and `covered` those of
     tgos.dashboard.covered (0: one fills the screen with the notices, 1: none does); then it says 1. "asked" is noted for each of them."""
     (tmp_path / "bin").mkdir(parents=True)
     (tmp_path / "covers").write_text("".join(f"{x}\n" for x in covered))
+    (tmp_path / "locks").write_text("".join(f"b {x}\n" for x in locked))
     (tmp_path / "looks").write_text("".join(f"{x}\n" for x in full))
     (tmp_path / "refused").write_text("x" * refused)
     for name, does in {
             **({"timeout": f'echo "limit $1" >>{tmp_path}/did; shift; exec "$@"'} if limits else {}),
-            "busctl": 'echo "b true"' if always else f'read -r now <{tmp_path}/looks || exit 1; sed -i 1d {tmp_path}/looks; echo "$now"',
+            "busctl": 'echo "b true"' if always else f"""[[ $* == *" GetActive" ]] && from=locks || from=looks
+read -r now <{tmp_path}/$from || exit 1; sed -i 1d {tmp_path}/$from; echo "$now\"""",
             "python3": f'[[ "$*" == "-I {COVERED}" ]] || exit 9; echo asked >>{tmp_path}/did; read -r now <{tmp_path}/covers || exit 1; sed -i 1d {tmp_path}/covers; exit "$now"',
             "sleep": f'echo "sleep $1" >>{tmp_path}/did',
             "notify-send": f'if [[ -s {tmp_path}/refused ]]; then truncate -s -1 {tmp_path}/refused; echo refused >>{tmp_path}/did; exit 1; fi; echo "sent $*" >>{tmp_path}/did'}.items():
         (tmp_path / "bin" / name).write_text(f"#!/bin/bash\n{does}\n")
         (tmp_path / "bin" / name).chmod(0o755)
-    r = subprocess.run(["bash", program, *argv], env={"PATH": f"{tmp_path}/bin:/usr/bin:/bin"}, capture_output=True, text=True, timeout=60)
+    text = Path(program).read_text()
+    assert ("/usr/bin/python3 -I" in text) is (program == HELPERS / "tgos-show-notice")                              # another Python on the person's PATH has no gi
+    (tmp_path / "program").write_text(text.replace("/usr/bin/python3", "python3"))
+    r = subprocess.run(["bash", tmp_path / "program", *argv], env={"PATH": f"{tmp_path}/bin:/usr/bin:/bin"}, capture_output=True, text=True, timeout=60)
     assert r.stderr == ""
     did = (tmp_path / "did").read_text().splitlines()
     return r.returncode, did if covered else [x for x in did if x != "asked"]
@@ -45,10 +50,16 @@ def test_nobody_asks_kwin_while_the_desktop_holds_notices_back_or_for_an_urgent_
     assert ran(tmp_path / "x", "--urgency=critical", "T", "B", covered=[0]) == (0, [SENT + "--urgency=critical T B"])
 
 
+def test_it_waits_behind_the_lock_screen_where_nobody_would_see_it(tmp_path):
+    assert ran(tmp_path, "--urgency=normal", "T", "B", full=["b false"] * 5, locked=["true", "false", "true", "false", "false"], covered=[1] * 5) == (
+        0, ["sleep 5", "asked", "sleep 5", "sleep 5", "asked", "sleep 5", "asked", SENT + "--urgency=normal T B"])
+    assert ran(tmp_path / "x", "--urgency=critical", "T", "B", locked=["true"]) == (0, [SENT + "--urgency=critical T B"])
+
+
 def test_that_wait_ends_after_six_hours_too(tmp_path):
     """A tenth of them, in a copy: a look that waits longer counts for longer."""
     short, whole = tmp_path / "short", (HELPERS / "tgos-show-notice").read_text()
-    short.write_text(whole.replace("i < 4320", "i < 432"))
+    short.write_text(whole.replace("i < 4320", "i < 432").replace("/usr/bin/python3", "python3"))
     assert whole.count("i < 4320") == 1
     code, did = ran(tmp_path, "--urgency=normal", "T", "B", covered=[0] * 150, program=short)
     assert code == 1 and sum(int(x.split()[1]) for x in did if x.startswith("sleep")) == 6 * 60 * 6 and did.count("asked") == 144 and did[-1] == SENT + "--urgency=normal T B"

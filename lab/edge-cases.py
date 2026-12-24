@@ -6220,6 +6220,7 @@ with tempfile.TemporaryDirectory() as home:
 STAYS_OFF, COUNTED = "If it crashes again, it won't restart by itself: hold the power button", "The last time was "
 CRASHED, HAD_TO_RESTART = "Kernel panic - not syncing: ", "This PC crashed and had to restart"
 NOT_SHUT_DOWN, WHILE_SHUTTING_DOWN = "This PC stopped without being shut down", "This PC crashed while it was shutting down"
+STOPPED_SAVING = "The disk stopped saving files"
 MOUSE, OPEN_THE_DASHBOARD = "-device qemu-xhci -device usb-tablet", (1170, 683)      # the notice's button in a picture of 1280x800 (seen on 2026-12-22)
 
 
@@ -6860,6 +6861,58 @@ printf '0 %s error\n%s 8 linear %s %s\n' $((s - 8)) $((s - 8)) $dev $((s - 8)) |
 (head -c 5M /dev/urandom >~/lab-more; sync -f ~) 2>/dev/null; sleep 3
 echo "now: $(findmnt -no OPTIONS --mountpoint ~ | cut -d, -f1) $(cat /sys/fs/btrfs/$u/devinfo/1/error_stats | xargs) $(basename $dev)"
 for i in 1 2; do systemctl --user start tgos-disk-errors.service; done; ls $XDG_RUNTIME_DIR/tgos | xargs"""      # one command, because the next connection reads the keys in the home folder. Not frozen meanwhile: at the thaw btrfs reads its super block, and gives up without an error that it counts
+
+
+HOME_DIES = """dev=$(readlink -f /dev/disk/by-id/virtio-labdies); s=$(sudo blockdev --getsz $dev); mark=/boot/tgos/read-only-$(cat /proc/sys/kernel/random/boot_id)
+printf '0 %s error\n%s 8 linear %s %s\n' $((s - 8)) $((s - 8)) $dev $((s - 8)) | sudo dmsetup load lab-dies && sudo dmsetup suspend --nolockfs lab-dies && sudo dmsetup resume lab-dies
+(head -c 5M /dev/urandom >~/lab-more; sync -f ~) 2>/dev/null; sleep 3
+echo "home: $(findmnt -no OPTIONS --mountpoint /var/home | cut -d, -f1)"
+for i in $(seq 140); do sudo test -e $mark && break; sleep 3; done; echo "mark: $(sudo stat -c '%U %s' $mark 2>&1) after $((3 * i)) s"
+echo "boot: $(findmnt -no OPTIONS --mountpoint /boot | cut -d, -f1)"
+echo "refused: $(sudo ausearch --input-logs -m avc,user_avc -ts boot </dev/null 2>/dev/null | grep -c 'tgos')"
+sudo systemd-run --quiet --on-active=3 systemctl reboot"""                                      # one command, for the same reason
+
+
+@case("KI-591 D-395", 18)
+def a_disk_that_stopped_saving_is_told_after_the_restart(v: Edge):
+    """All home folders lie on a second disk, which from one moment on takes no more data: btrfs makes them read-only. TGOS notes it on /boot by itself. Then the PC is restarted in the ordinary way. The next login shows an urgent message, and the
+    page Problems says that the disk stopped saving files; no word of a freeze. The start after that says nothing more."""
+    v.off()
+    dies = disk(v, "dies", "8G")
+    v.start(f"-drive file={dies},if=none,id=dies,format=qcow2 -device virtio-blk-pci,drive=dies,serial=labdies")
+    opens_by_itself(v, "tgos")
+    listen(v)
+    v.restart()
+    desktop_is_open(v)
+    said = v.answer("systemctl is-active tgos-disk-watch.timer; sudo ls /boot/tgos 2>/dev/null | wc -l; findmnt -no OPTIONS --mountpoint /boot | cut -d, -f1").split()
+    v.r.check(said == ["active", "0", "ro"], f"TGOS looks every few minutes whether the disk saves, and has noted nothing; nobody can write to /boot: {said}")
+    v.out(f"echo \"0 $(sudo blockdev --getsz /dev/disk/by-id/virtio-labdies) linear /dev/disk/by-id/virtio-labdies 0\" | sudo dmsetup create lab-dies; sudo mkfs.btrfs -q /dev/mapper/lab-dies; sudo mkdir -p /var/mnt/dies; "
+          "sudo mount /dev/mapper/lab-dies /var/mnt/dies; sudo cp -a /var/home/. /var/mnt/dies; sync; sudo mount --bind /var/mnt/dies /var/home")
+    old = v.out(BOOT_ID)
+    v.console_from = v.console_length()
+    said = v.ssh(HOME_DIES, 540)[1]
+    v.r.check("home: ro" in said, f"the disk takes no more data, and btrfs makes the home folders read-only: {said}")
+    v.r.check(bool(re.search(r"^mark: root \d+ after", said, re.M)), "TGOS has noted it on /boot, before anybody restarts the PC")
+    v.r.check("boot: ro" in said, "and for everybody else /boot is as it was")
+    v.r.check("refused: 0" in said, "SELinux refused TGOS nothing in that start")
+    v.another_start(old)
+    desktop_is_open(v)
+    state = crash_state(v, True, "after the restart")
+    v.r.check([r["title"] for r in state["reports"]] == [STOPPED_SAVING], f"one report: {[r['title'] for r in state['reports']]}")
+    titles = told(v)
+    v.r.check(titles[:1] == [STOPPED_SAVING] and v.urgent_message() >= URGENT, f"the desktop has taken the urgent message, and it is on the screen: {titles}")
+    v.picture("the-disk-stopped-saving")
+    page = page_problems(v, "the-disk-stopped-saving-the-page-problems")
+    v.r.check([p["title"] for p in page] == [STOPPED_SAVING], f"the page Problems shows it: {[p['title'] for p in page]}")
+    v.r.check(not (left := v.answer("sudo ls -A /boot/tgos 2>/dev/null; true")), f"the note on /boot is gone: {left or 'nothing'}")
+    selinux_let_it(v)
+    v.restart()
+    desktop_is_open(v)
+    v.r.check(not (titles := told(v)) and len(crash_state(v, True, "a start later")["reports"]) == 1, f"the start after it says nothing more: {titles}")
+    v.runs("older", "two starts later")
+    v.verdict()
+    v.off()
+    dies.unlink()
 
 
 @case("KI-425 D-395", 20)

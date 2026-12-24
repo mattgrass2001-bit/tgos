@@ -88,7 +88,7 @@ KWin's order doesn't say so; a picture of the screen showed the notice. One look
 
 ## Accounts and passwords (E-984)
 
-- **An administrator's account without a password** is named in one line by `sudo tgos status` and on the page Overview. The base's own `useradd` and `passwd` made such an account in a container: found; with a password set: not named; a locked account: not named. The step in the text, `passwd`, was done as that account and works.
+- **An administrator's account without a password** is named in one line by `sudo tgos status` and on the page Overview. The base's own `useradd` and `passwd` made such an account in a container: found; with a password set: not named; a locked account: not named. Only an administrator sees the line. The account `root` without a password is named too. The step in the text, `passwd`, was done as that account and works.
 - **Somebody else who is logged in** is named in the three questions of the dashboard before a restart and by `ujust tgos-mode`. The base's `loginctl` was asked with a made-up logind behind it: alone, a second desktop, a session that is ending, no answer.
 - **The password window shows the whole command.** The polkit rule takes only plain text in the command of `pkexec tgos` and `pkexec tgos-mode`, and `tgos` refuses other words itself.
 - **Two more things ask for an administrator's password,** with the base's own polkitd: an update of the PC's firmware by an account that is no administrator's, and starting or stopping Waydroid by an account that isn't at the screen.

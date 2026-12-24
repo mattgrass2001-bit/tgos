@@ -2078,10 +2078,10 @@ def test_a_switch_that_could_not_be_saved_goes_back_and_says_so(app, logins, hom
     def full(*_a):
         raise OSError(28, "No space left on device")
     monkeypatch.setattr(app.notice, "set_login_notice", full)
+    row.calls.clear()
     pressed(row, False)
     assert s.toasts == ["Couldn't save the setting: No space left on device"] and is_on(row) is True
-    pressed(row, True)                                                    # GTK tells of this change too
-    assert len(s.toasts) == 1
+    assert [n for n, _a in row.calls if n != "get_active"] == ["handler_block", "set_active", "handler_unblock"]                 # GTK tells of this change too: without the block it went round for good
 
 
 def test_a_page_that_is_built_again_does_not_run_after_the_keyboard(app, screen, measured, monkeypatch):

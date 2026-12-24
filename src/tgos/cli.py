@@ -132,7 +132,6 @@ def cmd_status(args) -> int:
     board = boardinfo.read_linux(rt.virtualization)   # the same (D-048)
     tpm = tpminfo.with_reference_code(tpm, board.bios_date, tpmrefcode.me_version(), tpminfo.read_cpu())       # the same (D-367)
     certs = sbcerts.read_linux(rt.virtualization)     # the same (D-080)
-    no_password = accounts.admin_without_password()   # the same (KI-07)
     attestation, att_problem = _load_last_attestation()
     att_check = None
     if attestation:
@@ -143,16 +142,15 @@ def cmd_status(args) -> int:
         print(json.dumps({"checks": [c.to_dict() for c in checks], "verdict": verdict,
                           "last_attestation": attestation, "last_attestation_check": att_check,
                           "last_attestation_problem": att_problem or None, "tpm": tpm.to_dict(),
-                          "board": board.to_dict(), "secure_boot_certs": certs.to_dict(),
-                          "admin_without_password": no_password}, indent=2))
+                          "board": board.to_dict(), "secure_boot_certs": certs.to_dict()}, indent=2))
     else:
         _print_checks([c.to_dict() for c in checks], verdict,
                       f"TGOS platform status (local measurements; kernel {rt.kernel_release}, virt={rt.virtualization})")
         print("\n" + "\n".join(tpminfo.text_lines(tpm)))
         print("\n" + "\n".join(boardinfo.text_lines(board)))
         print("\n" + "\n".join(sbcerts.text_lines(certs)))
-        if no_password:
-            print(f"\nAccounts: {accounts.TITLE}. {accounts.MEANS} {accounts.DO}")
+        if who := accounts.without_password():        # the same (KI-07), and not in the JSON: people put that into a report
+            print("\nAccounts: {}. {} {}".format(accounts.ADVICE[who][0], accounts.MEANS, accounts.ADVICE[who][1]))
         if attestation:
             r = _for_terminal(attestation["result"])
             by = r["verifier"] if isinstance(r.get("verifier"), dict) else {}
@@ -627,9 +625,9 @@ def main(argv: list[str] | None = None) -> int:
     `argv`, as by the dashboard's helper, it is the command alone, and an error is raised."""
     if argv is not None:
         return _run(argv)
-    # The window that asks for an administrator's password shows the command, every word of it (D-074): so plain text only, and nothing else happens before this.
-    if "PKEXEC_UID" in os.environ and any(not a.isprintable() or set(a) & set("<>&") for a in sys.argv[1:]):
-        print("tgos: one of the words has a character in it that can't be used here (<, >, & or an invisible one). Use sudo instead of pkexec for it.", file=sys.stderr)
+    # The window that asks for an administrator's password shows the command, every word of it (D-074): so short plain text only, as 49-tgos-ask-first.rules has it, and nothing else happens before this.
+    if "PKEXEC_UID" in os.environ and not re.fullmatch(r"[ -%'-;=?-~]{0,400}", " ".join(["/usr/bin/tgos", *sys.argv[1:]])):
+        print("tgos: with pkexec the command can only have 400 plain letters, digits and signs, without <, > and &. Use sudo instead of pkexec for it.", file=sys.stderr)
         return EXIT_ERROR
     try:
         try:

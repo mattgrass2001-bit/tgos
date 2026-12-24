@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -18,10 +19,17 @@ def _loginctl(*words: str) -> str:
         return ""
 
 
+def _asks() -> int:
+    """The number of the account that asks. With sudo and pkexec this program runs as root for somebody, whose own desktop isn't somebody else's."""
+    me = os.getuid()
+    behind = [os.environ.get(name, "") for name in ("SUDO_UID", "PKEXEC_UID")] if me == 0 else []
+    return next((int(uid) for uid in behind if re.fullmatch("[0-9]{1,10}", uid)), me)
+
+
 def somebody_else(uid: int | None = None) -> bool:
     """Whether another account has a desktop or a text session open, one over the network too. The login screen, jobs in the background and a session that is ending are none.
     Without an answer it is no: nobody is asked about something that isn't known."""
-    me = os.getuid() if uid is None else uid
+    me = _asks() if uid is None else uid
     try:
         theirs = [s["session"] for s in json.loads(_loginctl("list-sessions", "--json=short")) if s["class"] == "user" and s["uid"] != me]
     except (ValueError, TypeError, KeyError):

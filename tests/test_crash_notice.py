@@ -144,11 +144,18 @@ def disk_stopped(pc, *bits, at=0):
 def test_a_disk_that_stopped_saving_files_is_told_and_what_to_do_first(pc, tmp_path):
     disk_stopped(pc)
     n, report = notice.crash_notice_for(found(pc), "0.1.10", NOW)
-    assert (n.title, n.body) == ("The disk stopped saving files", "Copy your important files to another disk now: this one or its cable may be failing. Something went wrong while saving on December 22 at 15:37, "
+    assert (n.title, n.body) == ("The disk stopped saving files", "Copy your important files to another disk now: this one or its cable may be failing. Something went wrong while saving on December 22 at about 15:37, "
                                  "so TGOS stopped writing to the disk to protect your files. What you did after that isn't saved. Click to see what to do.")
     assert n.urgent and n.on_screen == notice.STAYS and n.page == "problems" and report == "system-crash-20261222T213754Z"
     assert say(pc, stopped=True)[1] == n.body                                    # what the next crash would do can wait
     assert run(pc, tmp_path / "anna") == [n.title] and run(pc, tmp_path / "anna") == [] and run(pc, tmp_path / "anna", now=NOW + DAY) == []
+
+
+def test_a_disk_is_told_however_long_the_pc_was_off(pc, tmp_path):
+    """An old crash is no news after a week. The disk still fails, and the person goes on using it."""
+    disk_stopped(pc)
+    crash(pc, at=600)
+    assert run(pc, tmp_path / "anna", now=NOW + 40 * DAY) == ["The disk stopped saving files"] and run(pc, tmp_path / "anna", now=NOW + 40 * DAY) == []
 
 
 def test_a_disk_that_does_it_again_is_told_again_and_how_often(pc, tmp_path):

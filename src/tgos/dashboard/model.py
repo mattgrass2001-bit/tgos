@@ -609,6 +609,7 @@ class Inputs:
     status_error: str = ""
     status_refused: str = ""      # PROTO-3: why /run/tgos/status.json was not used (not root-owned / writable by others)
     source_notes: list[str] = field(default_factory=list)   # e.g. an ignored TGOS_RUN_DIR
+    without_password: object = None   # one of the words in accounts.ADVICE, only for an administrator
     attestation: dict | None = None
     attestation_path: str = ""
     attestation_error: str = ""
@@ -1574,8 +1575,9 @@ def build_model(inp: Inputs) -> DashboardModel:
                                        "machine's attestation."))
     if meta.get("error"):
         notices.append(Notice("error", f"The last check broke off: {meta['error']}", "broken"))
-    if status and status.get("admin_without_password") is True:
-        notices.append(Notice("warning", f"{accounts.TITLE}. {accounts.MEANS} {accounts.DO}".replace("`", ""), "account"))
+    if status and inp.without_password in (accounts.ADMIN, accounts.ROOT):
+        title, do = accounts.ADVICE[inp.without_password]
+        notices.append(Notice("warning", f"{title}. {accounts.MEANS} {do} Then use Refresh.".replace("`", ""), f"account {inp.without_password}"))
     platform = build_platform(by, meta)
     mode = build_mode(by) if status else ModeView("unknown", MODE_LABEL["unknown"], "unknown", "No status data.",
                                                   MODE_EXPLANATION["unknown"])

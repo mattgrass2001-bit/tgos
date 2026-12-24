@@ -40,7 +40,8 @@ def covered(ask) -> bool:
         desktop = ask(KWIN, "/VirtualDesktopManager", *GET, "org.kde.KWin.VirtualDesktopManager", "current")
         return any(screen["left"] <= w["x"] + w["width"] / 2 < screen["right"] and screen["top"] <= w["y"] + w["height"] / 2 < screen["bottom"]
                    and desktop in (w["desktops"] or [desktop]) and activity in (w.get("activities") or [activity]) for w in full)       # an empty list: on all of them
-    except Exception:  # noqa: BLE001 - nobody there, or an answer of another shape: a notice goes its way as if there were one screen
+    except Exception as exc:  # noqa: BLE001 - nobody there, or an answer of another shape: a notice goes its way as if there were one screen, and the journal says so
+        print(f"tgos: the desktop didn't say whether a program covers its notices: {type(exc).__name__}: {exc}", file=sys.stderr)
         return False
 
 

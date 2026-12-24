@@ -538,6 +538,7 @@ def test_the_login_notice_and_what_tells_of_lost_data_or_a_danger_have_different
 # --- the switch for it -----------------------------------------------------------------------------------------------------------------------
 
 OWN = Path(".config/autostart/org.tgos.LoginNotice.desktop")
+SAID = ("True", "y", "t", "1", "on", "yes", "false", "0", "No", "n", "f", "off", "", "true # off", "perhaps")
 COPY = "[Desktop Entry]\nType=Application\nName=TGOS login notice\nExec=tgos-dashboard --login-notice\n"
 
 
@@ -569,9 +570,11 @@ def test_the_switch_follows_the_settings_folder(tmp_path):
 
 @pytest.mark.parametrize("text, on", [
     (COPY, True), (COPY + "Hidden=false\n", True), (COPY + "Hidden = True", False), (COPY + "\n[Desktop Action x]\nHidden=true\n", True), ("", False), ("[Desktop Entry]\nName=x\n", False),
-    ("# mine\n[Desktop Entry]\nHidden=true\nExec=x\n", False)], ids=["a copy", "not hidden", "hidden, with spaces", "of another part of the file", "an empty file", "a file that starts nothing", "a comment before it"])
+    ("# mine\n[Desktop Entry]\nHidden=true\nExec=x\nType=Application\n", False), *((COPY + f"Hidden={x}\n", x.lower() in ("false", "0", "no", "n", "f", "off")) for x in SAID),
+    (COPY + "Hidden=true\nHidden=false\n", True), (COPY + "Hidden=false\nHidden=true\n", False), (COPY.replace("Type=Application\n", ""), False), (COPY.replace("Exec=tgos-dashboard --login-notice", "Exec="), False)], ids=["a copy", "not hidden", "hidden, with spaces", "of another part of the file", "an empty file", "a file that starts nothing", "a comment before it",
+         *(f"Hidden={x}" for x in SAID), "the last one counts", "also a yes", "no type", "nothing to run"])
 def test_whether_the_login_notice_is_on_says_the_persons_own_file(tmp_path, text, on):
-    """An empty file, or one that starts nothing, hides the system's too."""
+    """An empty file, or one that starts nothing, hides the system's too. Compared with what the base's own systemd-xdg-autostart-generator does with each of these files."""
     path = of_this_person(tmp_path, text)
     assert notice.login_notice_on(tmp_path, {}) is on
     notice.set_login_notice(tmp_path, on, {})
@@ -592,7 +595,7 @@ def test_the_switch_leaves_the_rest_of_a_file_as_it_is(tmp_path):
 
 
 def test_the_switch_and_a_link(tmp_path):
-    """Some people keep such files elsewhere and link to them; others hide an entry with a link to /dev/null."""
+    """Some people keep such files elsewhere and link to them. A link to /dev/null hides nothing: systemd's generator passes over it, and the notice comes."""
     path, kept = of_this_person(tmp_path), tmp_path / "dotfiles/x.desktop"
     path.parent.mkdir(parents=True)
     kept.parent.mkdir()
@@ -600,11 +603,15 @@ def test_the_switch_and_a_link(tmp_path):
     path.symlink_to(kept)
     notice.set_login_notice(tmp_path, False, {})
     assert path.is_symlink() and "Hidden=true" in kept.read_text() and not notice.login_notice_on(tmp_path, {})
+    pipe = tmp_path / "pipe"                                                                # what is no file, as /dev/null isn't; root's own /dev/null stays out of a test
+    os.mkfifo(pipe)
     path.unlink()
-    path.symlink_to("/dev/null")
-    assert not notice.login_notice_on(tmp_path, {})
+    path.symlink_to(pipe)
+    assert notice.login_notice_on(tmp_path, {})
+    notice.set_login_notice(tmp_path, False, {})
+    assert not notice.login_notice_on(tmp_path, {}) and pipe.is_fifo() and not path.is_symlink()
     notice.set_login_notice(tmp_path, True, {})
-    assert not os.path.lexists(path) and Path("/dev/null").is_char_device()
+    assert not os.path.lexists(path) and pipe.is_fifo()
 
 
 def test_a_switch_that_cannot_be_written_changes_nothing_and_says_so(tmp_path, monkeypatch):

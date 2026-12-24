@@ -46,12 +46,26 @@ def logind(tmp_path, monkeypatch):
     ([MINE, LOGIN_SCREEN], False), ([], False), ([MINE, HERS, LOGIN_SCREEN], True), ([HERS], True), ([("7", ANNA, "user", "tty", "active"), MINE], True), ([MINE, (*HERS[:3], "x11", "online")], True),
     ([MINE, ("3", ME, "user", "tty", "online")], False), ([MINE, (*HERS[:4], "closing")], False), ([MINE, ("9", ANNA, "background", "unspecified", "active")], False),
     ([MINE, ("9", ANNA, "manager", "unspecified", "active")], False), ([MINE, ("9", ANNA, "user", "unspecified", "active")], False),
-    ([MINE, (*HERS[:4], "closing"), ("8", 1002, "user", "wayland", "online")], True),
+    ([MINE, (*HERS[:4], "closing"), ("8", 1002, "user", "wayland", "online")], True), ([MINE, ("1", 999, "user", "wayland", "online")], True),
 ], ids=["one person", "nobody", "two desktops", "called for somebody without a session", "a text session", "an X11 desktop", "twice the same person", "she is logging out", "a job of hers", "her services", "a service in her name",
-        "one is logging out and one is there"])
+        "one is logging out and one is there", "the first account of the PC"])
 def test_who_counts_as_somebody_else(logind, sessions, there):
     logind(*sessions)
     assert others.somebody_else(ME) is there
+
+
+@pytest.mark.parametrize("env, hers, there", [({"SUDO_UID": str(ME)}, False, False), ({"PKEXEC_UID": str(ME)}, False, False), ({"SUDO_UID": str(ME)}, True, True), ({"PKEXEC_UID": str(ME)}, True, True),
+                                             ({}, False, True), ({"SUDO_UID": "me"}, False, True), ({"SUDO_UID": "", "PKEXEC_UID": str(ME)}, False, False)])
+def test_with_sudo_and_pkexec_the_own_desktop_is_not_somebody_elses(logind, monkeypatch, env, hers, there):
+    logind(MINE, *[HERS] * hers)
+    for name in ("SUDO_UID", "PKEXEC_UID"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr(others.os, "getuid", lambda: 0)
+    assert others.somebody_else() is there
+    monkeypatch.setattr(others.os, "getuid", lambda: ANNA)                         # no root: the words of somebody's own environment count for nothing
+    assert others.somebody_else() is True
 
 
 @pytest.mark.parametrize("text", ["exit 1", "echo no JSON", "echo '{\"a\": 1}'", "echo '[1]'", "echo '[{\"class\": \"user\"}]'", "printf '\\xff'", "sleep 30", None])
@@ -88,6 +102,8 @@ def test_the_recipe_asks_before_the_password_if_somebody_else_is_there(recipe, l
     question = f"{others.LOSES}\nRestart anyway? [y/N] "
     code, out = recipe("tgos-mode", word, input="n\n")
     assert (code, out) == (1, question + "n\nNothing was changed.\n")
+    code, out = recipe("tgos-mode", word, input="\n")                 # Enter alone is no yes
+    assert (code, out) == (1, question + "\nNothing was changed.\n")
     code, out = recipe("tgos-mode", word)                             # nobody can answer: /dev/null, a menu entry
     assert (code, out) == (1, question + "\nNobody answered, so nothing was changed. Run this in Konsole to answer, or log the other person out first.\n")
     code, out = recipe("tgos-mode", word, input="Yes\n")

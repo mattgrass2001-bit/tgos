@@ -20,14 +20,14 @@
 //   8. to every program of the person at the screen: firmware for the PC that its maker signed. An administrator's account still needs
 //      no password for it, another one does.
 //   9. to every program of everybody: to start, stop and restart Waydroid's container, and to repair its controllers. The person at the
-//      screen still needs no password: Bazzite's waydroid-launcher starts, repairs and stops it, and a menu entry restarts it. Others
-//      do, except an administrator's account: 30-waydroid.rules, which is read before this file, says yes to it.
+//      screen still needs no password: Bazzite's waydroid-launcher starts, repairs and stops it, and a menu entry restarts it. To repair and
+//      to stop, a login at this PC is enough, or the launcher of somebody who switches to another account would leave it running. Others do, except an administrator's account: 30-waydroid.rules, which is read before this file, says yes to it.
 // polkitd reads the rules files in the order of their names, and the first rule that answers decides: this file is read before
 // the base's other ones. For 2 to 4 it gives back what the programs' own .policy files say. Only 7 and the last part forbid something,
 // and root is never asked: NetworkManager and Podman set their firewall rules as before.
 //
 // The last part is about TGOS's own two questions that name a command (D-074, KI-415): the window shows every word of it. So the command, the
-// program's path included, has to be plain text, or the answer is no before a window opens. `sudo` takes everything as before.
+// program's path included, has to be plain text of 400 characters at most, or the answer is no before a window opens. `sudo` takes everything as before.
 //
 // Left to the base: signed firmware for an administrator, and reading the firewall. polkitd runs this file with duktape: ECMAScript 5.1 only (no let, const or arrow functions).
 polkit.addRule(function(action, subject) {
@@ -52,9 +52,9 @@ polkit.addRule(function(action, subject) {
         return polkit.Result.AUTH_ADMIN_KEEP;                            // the same
     }
     if ((action.id == "org.bazzite.policykit.waydroid.container.start" ||
-         action.id == "org.bazzite.policykit.waydroid.container.stop" ||
-         action.id == "org.bazzite.policykit.waydroid.container.restart" ||
-         action.id == "org.bazzite.policykit.waydroid.fix.controllers") && !here) {
+         action.id == "org.bazzite.policykit.waydroid.container.restart") && !here ||
+        (action.id == "org.bazzite.policykit.waydroid.container.stop" ||
+         action.id == "org.bazzite.policykit.waydroid.fix.controllers") && !subject.local) {
         return polkit.Result.AUTH_ADMIN;
     }
     if (action.id == "org.freedesktop.systemd1.manage-units") {
@@ -68,7 +68,7 @@ polkit.addRule(function(action, subject) {
         return asked && subject.local ? polkit.Result.AUTH_ADMIN : polkit.Result.NO;
     }
     if ((action.id == "org.tgos.dashboard.run-tgos" || action.id == "org.tgos.mode.switch") &&
-        !/^[ -%'-;=?-~]*$/.test(action.lookup("command_line"))) {        // ASCII, from the space to ~, without &, < and >
+        !/^[ -%'-;=?-~]{0,400}$/.test(action.lookup("command_line"))) {        // ASCII, from the space to ~, without &, < and >
         return polkit.Result.NO;
     }
 });

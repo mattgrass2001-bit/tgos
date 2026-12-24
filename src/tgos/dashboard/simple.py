@@ -478,15 +478,16 @@ def _message(n, here: bool) -> Item:
         return Item(look, "The last check broke off", _technical(_here(n.text.removeprefix("The last check broke off: "))), again)
     if n.kind == "unreadable":
         return Item(look, "The saved result can't be read", _technical(_here(n.text)), again)
-    if n.kind == "account":
-        return Item(look, accounts.TITLE, accounts.MEANS, f"What to do: {accounts.DO}")
+    if n.kind.startswith("account "):
+        title, do = accounts.ADVICE[n.kind.removeprefix("account ")]
+        return Item(look, title, accounts.MEANS, f"What to do: {do}" + (f" Then press \"{AGAIN}\"." if here else ""))
     return Item(look, _here(n.text))
 
 
 def attention(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> tuple[list[Item], int, int]:
     """(the lines, how many of them are findings about this PC's checks, how many protections General mode has switched off)."""
-    out = [_message(n, m.source.kind not in ("file", "testing")) for n in m.notices if n.kind not in ("stale", "no_status", "account")]
-    last = [_message(n, False) for n in m.notices if n.kind == "account"]
+    out = [_message(n, m.source.kind not in ("file", "testing")) for n in m.notices if n.kind not in ("stale", "no_status") and not n.kind.startswith("account ")]
+    last = [_message(n, True) for n in m.notices if n.kind.startswith("account ")]
     unproven = c.unproven
     roots = [i for i in _in_order(c.failed + c.open) if i not in unproven]
     off = [i for i in roots if _off(i, c)]
@@ -670,7 +671,7 @@ def build(m: DashboardModel) -> SimpleView:
     this = f"The {pc} in this file" if other else f"This {pc}"
     last = " when it was last checked" if old else ""
     met = v.state in ("met", "met_on_virtual_tpm") and not (c.failed or c.open)
-    count += met and any(n.kind == "account" for n in m.notices)         # no check asks about the account, so its line isn't counted among what a game may refuse
+    count += met and any(n.kind.startswith("account ") for n in m.notices)         # no check asks about the account, so its line isn't counted among what a game may refuse
     needs = f"{counted(count, 'thing needs', 'things need')} your attention: see below." if count else ""
     refuse = "Until that's fixed, games that check this may refuse to start."
     now = " Check now to see where it stands."          # only with an old result, and a file is never called old

@@ -169,9 +169,18 @@ def forget_shutdowns() -> None:
 
 
 @contextlib.contextmanager
-def boot_folder():
-    """tgos-disk-watch.conf (tmpfiles.d) makes it. No link is followed, and every file in it is taken by its name alone."""
-    fd = os.open(at("/boot/tgos"), os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+def boot_folder(write: bool = False):
+    """No link is followed, and every file in it is taken by its name alone. An installed TGOS has /boot read-only: `write` makes it writable, only for this program, whose units have
+    mounts of their own, and makes the folder."""
+    folder = at("/boot/tgos")
+    if write:
+        try:
+            subprocess.run(["mount", "-o", "remount,rw", str(folder.parent)], stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace", timeout=PATIENCE, check=True)
+        except subprocess.SubprocessError as exc:
+            raise OSError(errno.EROFS, f"/boot stays read-only ({(getattr(exc, 'stderr', '') or str(exc)).strip().partition(chr(10))[0][:200]})") from exc
+        with contextlib.suppress(FileExistsError):
+            os.mkdir(folder, 0o700)
+    fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
     try:
         yield fd
     finally:
@@ -179,9 +188,15 @@ def boot_folder():
 
 
 def note_on_boot(name: str) -> None:
-    """An empty file, as in /var: it needs no block on a full /boot, and at the next start there is nothing in it to trust. One that is there keeps its time."""
+    """An empty file, as in /var: it needs no block on a full /boot, and at the next start there is nothing in it to trust."""
     try:
-        with boot_folder() as folder:
+        with boot_folder() as folder:                          # one that is there keeps its time, and nothing is made writable for it
+            if name in os.listdir(folder):
+                return
+    except OSError:
+        pass
+    try:
+        with boot_folder(write=True) as folder:
             fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600, dir_fd=folder)
             try:
                 on_the_disk(fd)
@@ -207,20 +222,31 @@ def on_boot() -> dict[str, float]:
 
 
 def forget_on_boot(kind: str) -> None:
+    there: list[str] = []
     with contextlib.suppress(OSError), boot_folder() as folder:
-        for name in os.listdir(folder):
-            if ON_BOOT.fullmatch(name) and name.startswith(kind):
-                try:
-                    os.unlink(name, dir_fd=folder)
-                except OSError as exc:
-                    print(f"tgos-crash-report: {name} on /boot could not be deleted: {exc}", flush=True)
+        there = [name for name in os.listdir(folder) if ON_BOOT.fullmatch(name) and name.startswith(kind)]
+    if there:
+        try:
+            with boot_folder(write=True) as folder:
+                for name in there:
+                    try:
+                        os.unlink(name, dir_fd=folder)
+                    except OSError as exc:
+                        print(f"tgos-crash-report: {name} on /boot could not be deleted: {exc}", flush=True)
+        except OSError as exc:
+            print(f"tgos-crash-report: {', '.join(there)} on /boot could not be deleted: {exc}", flush=True)
+
+
+def places() -> dict[str, set[str]]:
+    """The options of the file systems of /var and of the home folders, as PID 1 sees them: this program's units have mounts of their own."""
+    rows = re.findall(r"^\S+ \S+ \S+ \S+ (/var|/var/home) .* - \S+ \S+ (\S+)$", text_of("/proc/1/mountinfo"), re.M)
+    return {place: set(options.split(",")) for place, options in rows}                          # the last one with a place covers those before
 
 
 def stopped_saving() -> bool:
-    """Has the file system of /var or of the home folders stopped writing, to protect itself? As PID 1 sees them, because this program's units hide the home folders from it.
-    btrfs becomes read-only then. ext4 says it only among its options, as Linux 6.18 has it."""
-    mounts = dict(re.findall(r"^\S+ \S+ \S+ \S+ (/var|/var/home) .* - \S+ \S+ (\S+)$", text_of("/proc/1/mountinfo"), re.M))      # the last one with a place covers those before
-    return any({"ro", "emergency_ro", "shutdown"} & set(options.split(",")) for options in mounts.values())
+    """Has the file system of /var or of the home folders stopped writing, to protect itself? btrfs becomes read-only then. ext4 says it only among its options, as Linux 6.18 has it.
+    XFS says nothing (KI-591)."""
+    return any({"ro", "emergency_ro", "shutdown"} & options for options in places().values())
 
 
 def read_session() -> dict:
@@ -737,12 +763,12 @@ def another_systems(f: dict, when: float) -> dict:
 
 
 def disk_report(when: float, version: str, ends: int) -> dict:
-    """`when`: when it was noticed, three minutes after it happened at most. Its name makes it one of those that get a notice."""
+    """`when`: when it was noticed, some minutes after it happened at most. Its name makes it one of those that get a notice."""
     at_about = on_the_clock(when).replace(" at ", " at about ")
     return a_report(f"system-crash-{stamp(when)}", when, "The disk stopped saving files",
                     f"Something went wrong while saving on {at_about}, so TGOS stopped writing to the disk to protect your files. What you did after that isn't saved.",
                     ["The disk or its cable may be failing.", *([f"TGOS {version} was running."] if version else [])],
-                    ["Copy your important files to another disk now.", "If the disk has a cable, shut the PC down and press the cable in firmly at both ends.",
+                    ["Copy your important files to another disk now.", "If the disk was almost full, make room: delete something big. A full disk can stop saving too.", "If the disk has a cable, shut the PC down and press the cable in firmly at both ends.",
                      f"If it happens again, the memory (RAM) can be the cause too. {OVERCLOCK}", "If it still happens, have the memory tested. If the memory is fine, replace the disk."],
                     crash={"notice": True, "panic": False, "reason": "disk", "version": version, "last_restart": ends >= MAX_ENDS})
 
@@ -997,8 +1023,8 @@ def stop() -> int:
                 if mine:
                     session_file().unlink(missing_ok=True)
                     print("tgos-crash-report: the note about this start is deleted", flush=True)
-            except OSError:
-                stopped = True
+            except OSError as again:
+                stopped = again.errno in NOT_SAVED           # a full btrfs may refuse the deletion too
         if stopped:
             unsaved = [f"read-only-{boot}", note.name]       # in this order: if the PC goes off in between, the first one tells more
     for name in unsaved:
@@ -1008,8 +1034,13 @@ def stop() -> int:
 
 def look() -> int:
     boot = text_of("/proc/sys/kernel/random/boot_id", 100)
-    if stopped_saving() and BOOT_ID.fullmatch(boot):
-        note_on_boot(f"read-only-{boot}")
+    note = f"read-only-{boot}"
+    if not BOOT_ID.fullmatch(boot):
+        return 0
+    if stopped_saving():
+        note_on_boot(note)
+    elif note in on_boot() and ("/var/home" in places() or not re.search(r"^[^#\s]\S*\s+(/var)?/home/?\s", text_of("/etc/fstab"), re.M)):
+        forget_on_boot(note)                                 # it saves again: somebody had made it read-only by hand. A home disk that is gone is not that
     return 0
 
 

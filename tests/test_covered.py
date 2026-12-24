@@ -3,9 +3,14 @@ own Plasma 6.8.4 gave them; and how tgos.dashboard.notice asks."""
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
+import sys
+import types
 
 import pytest
 
+from test_audit2_updates import needs_node
 from test_login_notice import fakes
 from tgos.dashboard import covered, notice
 
@@ -54,8 +59,29 @@ class Desk:
     "no window", "no full screen", "a game, and a chat on the other screen", "in the other order", "a window of the same screen is in front of the game", "a film on the screen without the taskbar",
     "the taskbar is there", "minimized", "on another virtual desktop", "on all of them", "in another activity", "in all of them", "the third of three", "the desktop is shown", "no taskbar",
     "KWin gives no windows", "a window that is gone", "Plasma does not answer", "no virtual desktops"])
-def test_whether_a_full_screen_lies_over_the_notices(desk, says):
+def test_whether_a_full_screen_lies_over_the_notices(desk, says, capsys):
     assert covered.covered(desk) is says
+    assert (desk.fails != "" or desk.bar is None) is ("the desktop didn't say" in capsys.readouterr().err)                       # a new Plasma that answers otherwise doesn't stay unnoticed
+
+
+@needs_node
+@pytest.mark.parametrize("panels, screen", [
+    ([("bottom", 0, "systemtray")], 0), ([("bottom", 0, ""), ("top", 1, "systemtray")], 1), ([("bottom", 1, "notifications"), ("bottom", 0, "systemtray")], 0), ([("bottom", 0, "systemtray"), ("bottom", 1, "systemtray")], 0),
+    ([("left", 0, "systemtray"), ("bottom", 1, "systemtray")], 1), ([("top", 0, "systemtray"), ("bottom", 1, "systemtray")], 0), ([("bottom", -1, "systemtray"), ("left", 1, "systemtray")], 1), ([("bottom", 0, "")], None), ([], None)])
+def test_the_question_to_plasma_finds_the_taskbar_that_shows_the_notices(panels, screen):
+    """WHERE, run with stand-ins for Plasma's own words. Where two taskbars are as good, Plasma takes the first one."""
+    stage = """const panels = () => JSON.parse(process.argv[1]).map(([location, screen, has]) => ({location, screen, widgets: n => "org.kde.plasma." + has === n ? [{}] : []}));
+    const screenGeometry = n => ({left: n * 1000}), currentActivity = () => "a1", print = console.log;"""
+    p = subprocess.run([shutil.which("node"), "-e", stage + covered.WHERE, json.dumps(panels)], capture_output=True, text=True, timeout=30)
+    assert (json.loads(p.stdout), p.stderr) == ([None if screen is None else {"left": screen * 1000}, "a1"], "")
+
+
+@pytest.mark.parametrize("desk, code", [(Desk(GAME, CHAT), 0), (Desk(CHAT), 1), (Desk(GAME, fails="Match"), 1)], ids=["yes", "no", "no answer"])
+def test_the_file_by_itself_answers_with_its_exit_status(desk, code, monkeypatch):
+    monkeypatch.setitem(sys.modules, "gi", types.ModuleType("gi"))
+    monkeypatch.setitem(sys.modules, "gi.repository", types.SimpleNamespace(Gio=types.SimpleNamespace(BusType=types.SimpleNamespace(SESSION=2), bus_get_sync=lambda kind, _c: {2: "the bus"}[kind]), GLib="GLib"))
+    monkeypatch.setattr(covered, "asker", lambda bus, _gio, glib: {("the bus", "GLib"): desk}[bus, glib])
+    assert covered.main() == code
 
 
 def test_plasma_is_not_asked_when_no_window_fills_a_screen():

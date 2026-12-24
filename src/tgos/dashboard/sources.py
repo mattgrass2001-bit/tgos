@@ -23,6 +23,7 @@ from .model import AttestationConfig, Inputs, finite_number
 RUN_DIR = Path("/run/tgos")
 STATUS_SNAPSHOT = RUN_DIR / "status.json"
 ATTEST_RUN = RUN_DIR / "attest-last.json"
+ACCOUNTS = RUN_DIR / "accounts.json"      # who has no password (tgos.status.accounts); only root and wheel can read it
 TESTING_RUN_DIR_ENV = "TGOS_RUN_DIR"
 ATTESTATION_LATEST = Path("/var/lib/tgos/attestation/latest.json")
 ATTESTATION_CONF = Path("/etc/tgos/attestation.conf")
@@ -240,6 +241,8 @@ def gather(status_file: str | None = None, games_file: str | None = None, attest
         if refusal:
             inp.status_refused = (f"Refused the status snapshot: {refusal}. Only a snapshot written by root "
                                   "(tgos-status.service) is shown; use Refresh to measure this machine again.")
+    if inp.status_source in ("helper", "pkexec"):
+        inp.without_password = (read_root_json(ACCOUNTS)[0] or {}).get("without_password")
     if attestation_file:
         latest, err = read_json(Path(attestation_file))
         inp.attestation, inp.attestation_path, inp.attestation_error = latest, attestation_file, err

@@ -1,13 +1,15 @@
 """What root does for a program without a password: TGOS's rule that asks first (KI-266, D-239, E-488), with the base's own rules beside it, and the build's check of the base's rules and .policy files."""
 import importlib.util
+import json
 import os
 import re
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
 
-from test_audit2_updates import PLAYER, evaluate, needs_node
+from test_audit2_updates import NODE_HARNESS, PLAYER, evaluate, needs_node
 
 REPO = Path(__file__).resolve().parents[1]
 RULES = REPO / "image/files/usr/share/polkit-1/rules.d"
@@ -85,21 +87,29 @@ def test_waydroid_starts_without_a_password_for_the_person_at_the_screen_only():
     """Bazzite's waydroid-launcher stops, starts, repairs and stops the container with pkexec, and a menu entry restarts it: the .policy file says yes to that. Others are asked, but for an
     administrator's account: the base's rule for it is read first."""
     files = {**rules(), "30-waydroid.rules": WAYDROID_RULES}
-    for who, says in ((GUEST, OPEN), ({**GUEST, "local": False}, "auth_admin"), ({**GUEST, "active": False}, "auth_admin"), (NOBODY, "auth_admin"), (PLAYER, "yes"), (FAR, "yes"), (AWAY, "yes")):
+    for who, says in ((GUEST, OPEN), ({**GUEST, "local": False}, "auth_admin"), (NOBODY, "auth_admin"), (PLAYER, "yes"), (FAR, "yes"), (AWAY, "yes")):
         assert evaluate(files, WAYDROID, who) == {a: says for a in WAYDROID}, who
+    # The launcher of somebody who has switched to another account since: it repairs and stops what it started, and starts nothing.
+    ends = ("container.stop", "fix.controllers")
+    assert evaluate(files, WAYDROID, {**GUEST, "active": False}) == {a: OPEN if a.endswith(ends) else "auth_admin" for a in WAYDROID}
 
 
 @needs_node
 @pytest.mark.parametrize("action, program", [("org.tgos.dashboard.run-tgos", "/usr/bin/tgos"), ("org.tgos.mode.switch", "/usr/libexec/tgos/tgos-mode")])
 def test_the_window_shows_every_word_of_a_command_of_tgos(action, program):
-    """Both questions end with $(command_line). Plain text gets the question, anything else a no. pkexec joins the words with spaces, and the first one is the path that it was called with."""
+    """Both questions end with $(command_line). Short plain text gets the question, anything else a no, wherever it stands."""
     def says(line, who=PLAYER):
         return evaluate(rules(), [action], who, {"command_line": line, "program": program})[action]
     for line in (program, program + " general --reboot", program + " attest --verifier https://a.example:8443/x --verifier-key AbC+/9= --challenge 00ff", program + " a 'b' \"c\" [d] ~e #f %20 $g;h|i"):
         assert {says(line, who) for who in (PLAYER, GUEST, FAR, NOBODY)} == {OPEN}, line
-    for sign in ("<b>", "<", ">", "&", "&lt;", "\n", "\r", "\t", "\0", "\x1b", "\x7f", "\xa0", "\u200b", "\u202e", "\u2066", "\u2028", "\ufeff", "\xad", "\U000e0041"):
-        for line in (f"{program} status {sign}", f"{program} {sign} status", f"/tmp/{sign}/../..{program} status", f"{program} status{sign}"):
-            assert {says(line, who) for who in (PLAYER, GUEST, FAR, NOBODY)} == {"no"}, repr(line)
+    plain = {c for c in range(32, 127) if chr(c) not in "&<>"}
+    line, codes = program + " status", (*range(0, 0x180), 0x200B, 0x2028, 0xFEFF)
+    asked = [dict(PLAYER, id=action, details={"program": program, "command_line": line[:n] + chr(c) + line[n:]}) for c in codes for n in (0, len(program) // 2, len(line))]
+    p = subprocess.run([shutil.which("node"), "-e", NODE_HARNESS], input=json.dumps({"files": rules(), "queries": asked}), capture_output=True, text=True, timeout=60)
+    said = json.loads(p.stdout)
+    assert {c for n, c in enumerate(codes) if said[3 * n:3 * n + 3] == [OPEN] * 3} == plain and said.count("no") == 3 * (len(codes) - len(plain))
+    assert {says(chr(9) + line, who) for who in (PLAYER, GUEST, FAR, NOBODY)} == {"no"}
+    assert says(line.ljust(400, "x")) == OPEN and says(line.ljust(401, "x")) == "no"
 
 
 @needs_node

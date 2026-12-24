@@ -23,21 +23,22 @@ RemainAfterExit=yes
 ExecStart=/usr/libexec/tgos/tgos-crash-report collect
 # The start of the PC waits for this unit, and the login for the start.
 TimeoutStartSec=20
-# It reads text that programs and other systems on this PC can have written, so it can write only its own four folders and the kernel's store. Not
+# It reads text that programs and other systems on this PC can have written, so it can write only its own folders and the kernel's store. Not
 # /run/tgos and not the rest of /var/lib/tgos: other parts of TGOS trust what root wrote there. No PrivateTmp=: this early it makes an ordering cycle.
+# The one capability is for /boot, which an installed TGOS has read-only: the program makes it writable among the mounts of this unit, only to delete a note there.
 UMask=0077
 StateDirectory=tgos/crash tgos/problems
 RuntimeDirectory=tgos-crash
 RuntimeDirectoryPreserve=yes
 # Root may give the text for administrators to this group without any capability.
 SupplementaryGroups=wheel
-CapabilityBoundingSet=
+CapabilityBoundingSet=CAP_SYS_ADMIN
 NoNewPrivileges=yes
 ProtectSystem=strict
 # strict leaves /run open beside ProtectKernelTunables= and ProtectControlGroups= (E-607). RuntimeDirectory= stays writable.
 ReadOnlyPaths=/run
 ProtectKernelTunables=yes
-ReadWritePaths=-/sys/module/efi_pstore/parameters -/sys/fs/pstore -/sys/firmware/efi/efivars -/boot/tgos
+ReadWritePaths=-/sys/module/efi_pstore/parameters -/sys/fs/pstore -/sys/firmware/efi/efivars
 InaccessiblePaths=-/var/lib/tgos/aks
 ProtectHome=yes
 ProtectKernelModules=yes
@@ -49,4 +50,4 @@ LockPersonality=yes
 MemoryDenyWriteExecute=yes
 MemoryMax=256M
 SystemCallArchitectures=native
-SystemCallFilter=@system-service
+SystemCallFilter=@system-service @mount

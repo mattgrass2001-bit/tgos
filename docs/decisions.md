@@ -8278,7 +8278,7 @@ does (2026-12-22)**
      `tgos-show-notice` now says so with its exit code, and it waits until two looks in a row find the screen free, as the dashboard's notices do.
   8. **A home folder that has gone read-only is told at once, over a game too.** btrfs stops writing when it can't keep its own lists in order. Whatever a player does from then on is lost, and only a restart helps. This is looked for while the ordinary notice waits, too.
   9. **The start after it tells it too** (added on 2026-12-24, E-982). Whoever saw no notice, or thought the PC had frozen and switched it off, had up to then a report about a freeze or a power cut with "there's nothing to fix". When `/var` or the home folders take no more writes, root leaves an empty file on `/boot`, which is a
-     file system of its own: `/boot/tgos/read-only-<boot id>`, from a look every two to three minutes (`tgos-disk-watch.timer`) and once more at the shutdown. The next start makes the report "The disk stopped saving files" of it, deletes the file, and shows one urgent notice that begins with the copy of the important files. An empty file needs
+     file system of its own: `/boot/tgos/read-only-<boot id>`, from a look every four to five minutes (`tgos-disk-watch.timer`) and once more at the shutdown. An installed TGOS has `/boot` read-only, so the program makes it writable for itself alone, among the mounts of its own unit. The next start makes the report "The disk stopped saving files" of it, deletes the file, and shows one urgent notice that begins with the copy of the important files. An empty file needs
      no free space, and nothing but a start's id and the time is read from it.
   10. **Only real disks count.** An encrypted device or a RAID is followed to the disks below it. A disk image, memory, and a disk that was unplugged while it was in use are left out. If a file system lies on several disks, all are named, because the kernel does not say which of them it means; of more than four, three and the number. One that is gone from under its encryption is named by the name that is left, so that the healthy disk beside it is not blamed alone.
 - **Rejected alternatives and why:**
@@ -9304,7 +9304,7 @@ does (2026-12-22)**
 
 - **Status:** accepted, for version 0.9 (E-983). UNIT, with the base's own Plasma and KWin 6.8.4 and two virtual screens. It adds to [D-386](#d-386).
 - **Context:** Plasma holds notices back only while the window in front fills the screen. With a game on the screen that has the taskbar and a chat in front on the other, the notice appeared below the game. Nobody could see it, and it counted as told.
-- **Decision:** whoever shows an ordinary notice also asks KWin for a window that fills its screen above the notices, and only if there is one, Plasma for the screen with the taskbar (`src/tgos/dashboard/covered.py`). After a yes the next look comes 15 seconds later. Urgent notices never wait for this. Without an answer the notice goes its way as before.
+- **Decision:** whoever shows an ordinary notice also asks KWin for a window that fills its screen above the notices, and only if there is one, Plasma for the screen with the taskbar (`src/tgos/dashboard/covered.py`). After a yes the next look comes 15 seconds later. The notices of programs without a window (`tgos-show-notice`) wait behind the locked screen too, as those of the dashboard do. Urgent notices never wait for this. Without an answer the notice goes its way as before.
 - **Rejected alternatives and why:**
   1. *A script inside KWin.* It costs the same time, needs a file and a name on the bus, and has to be taken out again.
   2. *To make such notices urgent.* They would cover the game.
@@ -9318,7 +9318,8 @@ does (2026-12-22)**
 - **Status:** accepted, for version 0.9 (E-984). UNIT.
 - **Context:** an installation with version 0.1.7, or a PC that was changed from Bazzite by hand, can have an administrator's account without a password ([KI-07](known-issues.md)). Nothing named it afterwards. A restart ends the programs of everybody who is logged in, and the question before it named only the reader's own work.
 - **Decision:**
-  1. **`tgos status` and the dashboard name such an account in one line, with the step that ends it.** It is no check: the verdict, the exit code, the notice at the login and the evidence for a verifier stay as they are, because no anti-cheat asks for it. The snapshot that every account can read says only yes, no or unknown, never a name.
+  1. **`tgos status` and the dashboard name such an account in one line, with the step that ends it.** It is no check: the verdict, the exit code, the notice at the login and the evidence for a verifier stay as they are, because no anti-cheat asks for it. The account `root` without a password is named the same way.
+     Only administrators are told: the results that every account and every program can read, `tgos status --json` among them, don't have it, and the dashboard reads it from a file for the group `wheel`.
   2. **Each question before a restart says if somebody else is still logged in.** Without an answer from logind nothing is said, and nobody waits for it.
   3. **The guide asks for a long password** at the installation.
   4. **No lock-out after wrong passwords.** Somebody who mistypes, or a child at the keyboard, would lock everybody out of the PC. A long password does the same work without that.

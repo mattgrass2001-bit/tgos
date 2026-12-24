@@ -31,7 +31,8 @@ truncate -s 1100M $D/var.img; truncate -s 60M $W/disk2/boot.img; mkfs.ext4 -q $W
 mount --bind $D $R/srv 2>/dev/null || { mkdir -p $R/disks; mount --bind $D $R/disks; }; P=$( [ -e $R/srv/var.img ] && echo /srv || echo /disks )
 case $VARFS in btrfs) chroot $R /usr/bin/mkfs.btrfs -q -f -M $P/var.img >/dev/null 2>&1 || chroot $R /usr/bin/mkfs.btrfs -q -f $P/var.img;; ext4) mkfs.ext4 -q -e remount-ro $D/var.img;; xfs) chroot $R /usr/bin/mkfs.xfs -q -f $P/var.img;; esac
 umount $R$P
-mount_disks() { mount -o loop $D/var.img $M/var && mount -o loop $W/disk2/boot.img $M/boot; LOOPS="$(findmnt -no SOURCE $M/var) $(findmnt -no SOURCE $M/boot)"; mkdir -p $M/var/{lib,log/journal,tmp,home/anna}; }
+mount_disks() { mount -o loop $D/var.img $M/var && mount -o loop $W/disk2/boot.img $M/boot && mount -o remount,ro $M/boot;                 # /boot is read-only, as `bootc install` and the installer write it into fstab
+  LOOPS="$(findmnt -no SOURCE $M/var) $(findmnt -no SOURCE $M/boot)"; mkdir -p $M/var/{lib,log/journal,tmp,home/anna}; }
 umount_disks() { umount -R $M/var; umount $M/boot; }
 start() {  # ID
   ID=$1; mount_disks; echo $ID > $W/boot_id; rm -f $W/pid

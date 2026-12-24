@@ -4,6 +4,7 @@ The journal is a stand-in that knows the matches, times and fields that the code
 the lab (lab/edge-cases.py). Nothing of the PC that runs the tests is read."""
 from __future__ import annotations
 
+import datetime as dt
 import fnmatch
 import json
 import os
@@ -194,6 +195,7 @@ def test_the_same_crash_is_not_told_again_and_again(firefox, monkeypatch):
     """Some programs crash whenever they are closed."""
     clock = [time.time()]
     monkeypatch.setattr(W.time, "time", lambda: clock[0])
+    NOW = dt.datetime.now().replace(hour=10).timestamp()                             # begun late in the evening these hours touch three days, and the third one is quiet
     got = []
     for hours in (0, 0.5, 1.1, 2.2, 3.3, 4.4, 23):
         clock[0] = NOW + 60 + hours * 3600

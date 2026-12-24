@@ -361,7 +361,7 @@ A click on the notice opens the dashboard's page **Updates**. It has the details
   3. As long as a damaged file is still there, the notice comes again, once a week at most. If it comes although you have repaired your games and replaced the files that don't open, have the memory tested.
      If the memory is fine, replace the disk.
 - **"TGOS can't save your files right now"** or, after the next start, **"The disk stopped saving files"** (from version 0.9 on): something went wrong while saving, and TGOS stopped writing to the disk to protect your files.
-  Restart the PC if you haven't yet, then copy your important files to another disk **now**. A disk with a cable: shut down and press the cable in firmly at both ends. If it
+  Copy your important files to another disk **now**, then restart the PC if you haven't yet. If the disk was almost full, delete something big. A disk with a cable: shut down and press the cable in firmly at both ends. If it
   comes again, turn off any overclock and memory profile (XMP or EXPO) in [the BIOS settings](#four-things-to-know-first). Mind the BitLocker key first. If it still comes, have the memory tested. If the memory is fine, replace the disk.
 - **"Two disks hold the same TGOS"**: one disk is a copy of the other, for example after you moved to a larger one. The PC cannot tell them apart, so files and updates may go to either one.
   Shut down and unplug the disk that you do not want to use. The notice names both by model and size.

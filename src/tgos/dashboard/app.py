@@ -1252,20 +1252,20 @@ class DashboardWindow(Adw.ApplicationWindow):
             return
         row = Adw.SwitchRow(title="Tell me at login", subtitle="While something here isn't met, a notice says so when you log in.")
         row.set_active(on)
-        row.connect("notify::active", lambda *_: self.on_login_notice(row))
+        said = row.connect("notify::active", lambda *_: self.on_login_notice(row, said))
         g = group("")
         g.add(row)
         box.append(g)
 
-    def on_login_notice(self, row: Gtk.Widget):
+    def on_login_notice(self, row: Gtk.Widget, said: int):
         on = row.get_active()
         try:
-            if on == notice.login_notice_on(Path.home()):              # the switch goes back after a failure
-                return
             notice.set_login_notice(Path.home(), on)
         except OSError as exc:
             self.toast(f"Couldn't save the setting: {exc.strerror or exc}")
+            row.handler_block(said)                                    # the switch goes back, and that is no press
             row.set_active(not on)
+            row.handler_unblock(said)
             return
         self.toast("You'll get the notice at login." if on else "No more notice at login.")
 

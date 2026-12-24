@@ -1329,7 +1329,47 @@ Last checked 20 s ago.
 What needs your attention
   ! An administrator account on this PC has no password
       Anyone at this PC, and any program, can change the whole system.
-      What to do: Log in to that account, open Konsole, run `passwd` and choose a password.
+      What to do: Log in to that account, open Konsole, run `passwd` and choose a password. Then press "Check now".
+
+How to do it
+  The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+
+What was checked
+  ✔ Secure Boot
+      It's on, and this PC booted using only properly signed software.
+  ✔ Security chip (TPM)
+      It's working, and it recorded how this PC started.
+  ✔ The system's core (kernel)
+      It's signed and locked against changes.
+  ✔ Memory protection
+      It's on, so devices can't freely read the PC's memory.
+  ✔ Protected Gaming Mode
+      It's on.
+
+Good to know
+  ✘ Proof of which system files were started (K-11)
+      TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
+  ! Security fixes of the boot loader (SB-5)
+      The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. From January 22, 2027 on, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
+  ? 3 more checks gave no answer
+      There's nothing for you to do. The Advanced view names them.
+  - Security fixes of the kernel (K-15)
+      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
+```
+
+## The account root has no password
+
+The Advanced view says: MET.
+
+```
+✔ This PC meets the security requirements
+It passed all 15 security checks that count. Whether a game lets you play is still up to its publisher. 1 thing needs your attention: see below.
+Last checked 20 s ago.
+
+What needs your attention
+  ! The account root on this PC has no password
+      Anyone at this PC, and any program, can change the whole system.
+      What to do: Open Konsole and run `sudo passwd -l root`. That locks the account, as TGOS comes; nothing needs it. Then press "Check now".
 
 How to do it
   The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
