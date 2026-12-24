@@ -22,7 +22,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from .bootfiles import DEFAULT_BOOT_FILES, boot_files_for, local_boot_files_sources
+from .bootfiles import DEFAULT_BOOT_FILES, boot_files_for, local_boot_files_sources, pinned_or
 
 FORMAT = "tgos-kernel-fixes-1"
 NAME = "kernel-fixes.json"
@@ -103,9 +103,7 @@ def kernel_fixes_for(wk, kernel: str = "") -> KernelFixes:
     explicit = getattr(wk, "kernelfixes", None)
     if isinstance(explicit, KernelFixes):
         return explicit
-    source = str(getattr(getattr(wk, "shims", None), "source", "") or "")
-    beside = Path(source).with_name(NAME) if source and not source.endswith(("(missing)", "(unreadable)")) else DEFAULT_LIST
-    path = beside if beside.exists() else DEFAULT_LIST
+    path = pinned_or(wk, NAME, DEFAULT_LIST)
     lists = [KernelFixes.load(path)]
     if path.resolve() == DEFAULT_LIST.resolve():
         lists += [KernelFixes.load(p.with_name(NAME)) for p in local_boot_files_sources()]

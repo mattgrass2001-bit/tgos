@@ -137,6 +137,8 @@ def _entry(raw: object) -> BootFiles:
     misplaced = misplaced_withdrawal(raw)
     if misplaced:
         raise ValueError(f"the key {misplaced[0]!r:.40} is not one of this format there; 'withdrawn' belongs into the entry itself")
+    if odd := refusal_keys({k: v for k, v in raw.items() if k != "report_refusal"}):
+        raise ValueError(f"the key {odd[0]!r:.40} is not one of this format there; 'report_refusal' belongs into the entry itself")
     refusal = parse_refusal(raw.get("report_refusal"))
     if refusal is not None and (records or pins):
         raise ValueError("'report_refusal' is only for an initrd that records no state")
@@ -148,8 +150,8 @@ def _entry(raw: object) -> BootFiles:
                      report_refusal=refusal)
 
 
-def withdrawal_keys(raw: object) -> list[str]:
-    """Every key in `raw`, at any depth, that is 'withdrawn' or looks like it. Only these: a list of a later version may have keys
+def withdrawal_keys(raw: object, word: str = "withdrawn", stem: str = "withdr") -> list[str]:
+    """Every key in `raw`, at any depth, that is `word` or looks like it. Only these: a list of a later version may have keys
     that this version does not know, and a PC that went back to this version reads it (see FORMAT)."""
     found, todo = [], [raw]
     while todo:
@@ -158,12 +160,17 @@ def withdrawal_keys(raw: object) -> list[str]:
             for k, v in x.items():
                 like = k.lower()
                 words = {like, *re.split("[^a-z]+", like)}                  # "withrawn_since" too
-                if "withdr" in like or any(len(w) < 20 and difflib.get_close_matches(w, ["withdrawn"], cutoff=0.8) for w in words):
+                if stem in like or any(len(w) < 20 and difflib.get_close_matches(w, [word], cutoff=0.8) for w in words):
                     found.append(k)
                 todo.append(v)
         elif isinstance(x, list):
             todo += x
     return found
+
+
+def refusal_keys(raw: object) -> list[str]:
+    """The same for a refusal from a day on (tgos.policy.refusal): misspelled, it would never come into force."""
+    return withdrawal_keys(raw, "refusal", "refus")
 
 
 def misplaced_withdrawal(entry: dict) -> list[str]:
@@ -243,10 +250,8 @@ class BootFilesList:
 
     @classmethod
     def union(cls, lists: list["BootFilesList"]) -> "BootFilesList":
-        seen, out, skipped, refused, unusable = set(), [], [], {}, []
+        seen, out, skipped, refused, unusable = set(), [], first_only(*(lst.skipped for lst in lists)), {}, first_only(*(lst.unusable for lst in lists))
         for lst in lists:
-            skipped += lst.skipped
-            unusable += lst.unusable
             refused = {**lst.refused, **refused}
             for e in lst.entries:
                 if e not in seen:
@@ -311,17 +316,22 @@ def is_there(path: Path) -> bool:
     return True
 
 
+def first_only(*parts: list[str]) -> list[str]:
+    """What the lists say of themselves, each thing once: the running version's own list is read twice, as the default copy and among those of all versions."""
+    return list(dict.fromkeys(p for part in parts for p in part))
+
+
 def _first(parts: list[str]) -> str:
     """The first two of the parts of a list that cannot be read, for a text."""
     return "; ".join(parts[:2]) + ("; ..." if len(parts) > 2 else "")
 
 
 def pinned_or(wk, name: str, default: Path) -> Path:
-    """The list `name` that stands next to the shim allowlist that `wk` was loaded with, whatever state either is in, else the default
-    copy: a verifier's own copy is never replaced without a word (D-466)."""
-    src = str(getattr(getattr(wk, "shims", None), "source", "") or "").removesuffix(" (missing)").removesuffix(" (unreadable)")
-    sibling = Path(src).parent / name
-    return sibling if src and is_there(sibling) else default
+    """The list `name` in the folder of lists that belongs to `wk`'s keys, or beside its shim allowlist, whatever state any of them is in, else the
+    default copy: a verifier's own copy is never replaced without a word (D-466)."""
+    shims = str(getattr(getattr(wk, "shims", None), "source", "") or "")          # " (missing)" may stand behind its name, not behind its folder's
+    folders = [getattr(wk, "reference", None), Path(shims).parent if shims else None]
+    return next((f / name for f in folders if f is not None and f / name != default and is_there(f / name)), default)
 
 
 def boot_files_for(wk) -> BootFilesList:
@@ -338,7 +348,7 @@ def boot_files_for(wk) -> BootFilesList:
     except OSError:
         is_default = False
     extras = local_boot_files_sources() if is_default else []
-    if extras and not is_there(base):           # the running version's own list is gone, and other versions' lists cannot speak for it
+    if extras and not is_there(base):           # the running version's own list is gone, and other versions' lists do not speak for it
         primary = BootFilesList._unreadable(base, "missing")
     return BootFilesList.union([primary] + [BootFilesList.load(p) for p in extras]) if extras else primary
 

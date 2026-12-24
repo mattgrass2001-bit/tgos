@@ -895,7 +895,7 @@ def pcr11_reading(cmd: kcmd.KernelCmdline, ctx: EvalContext, earlier: list[Check
     problems: list[str] = []
     matched = (k10.evidence.get("matched") or {}) if k10 is not None and k10.status == PASS else None
     if matched is None:
-        problems.append("K-10 does not pass, so the initrd is not a published release's and PCR 11 proves nothing: an "
+        problems.append("K-10 does not pass, so nothing shows that the initrd is a published release's, and PCR 11 proves nothing: an "
                         "initrd that measures nothing leaves PCR 11 to whoever gets root")
     elif matched.get("pins_deployment") is not True and not (state and matched.get("records_state") is True):
         problems.append(NO_STATE_RECORD if state else UNPROVEN_INITRD)
@@ -1246,7 +1246,7 @@ def kernel_modules_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None
     problems: list[str] = evidence["problems"]
     kernel, withdrawn = reference.for_kernel(kver) if isinstance(kver, str) else (None, "")
     if not isinstance(kver, str):
-        problems.append("K-10 does not pass, so the kernel is not a published release's and there is no list to "
+        problems.append("K-10 does not pass, so nothing shows that the kernel is a published release's, and there is no list to "
                         "compare its modules with")
     elif kernel is None:
         problems.append(f"{reference.label} has no list for the kernel {kver}")
@@ -1340,7 +1340,7 @@ def kernel_modules_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None
                  "recording itself (D-133)." + local + " Shown, not counted (D-133).", "", req, evidence)
 
 
-CALM = ("only_unproven", "only_unlisted", "seal_coming", "overdue")          # evidence that lets the dashboard say a row calmly (dashboard/plain.py, D-258, D-380, D-381, D-383)
+CALM = ("only_unproven", "only_unlisted", "seal_coming", "overdue", "list_unreadable")          # evidence that lets the dashboard say a row calmly (dashboard/plain.py, D-258, D-380, D-381, D-383)
 
 
 def take_back(checks, why: str) -> None:

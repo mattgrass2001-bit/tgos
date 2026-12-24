@@ -334,7 +334,7 @@ def _read(args) -> list[dict]:
 
 def _load_raw(path: Path) -> dict:
     data = strict_json_loads(path.read_text(encoding="utf-8"))          # of a key that stands twice, one value would be lost here (D-466)
-    if data.get("format") != FORMAT or not isinstance(data.get("entries"), list):
+    if not isinstance(data, dict) or data.get("format") != FORMAT or not isinstance(data.get("entries"), list):
         raise SystemExit(f"{path}: not a {FORMAT} file")
     return data
 

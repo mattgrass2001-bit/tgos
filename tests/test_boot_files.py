@@ -27,6 +27,7 @@ import struct
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -535,25 +536,90 @@ def test_without_the_running_versions_own_list_the_others_do_not_speak_for_it(tm
         assert k.status == FAIL and k.evidence["cause"] == "list unreadable" and "gone.json: missing" in k.detail and "exchanged" not in k.detail, k.detail
 
 
-@pytest.mark.parametrize("name", ["boot-files.json", "deployments.json", "kernel-modules.json"])
-def test_a_verifiers_own_list_is_never_replaced_by_the_default_one(tmp_path, name):
-    """Next to its shim allowlist, or where that one is missing: a link to nothing is a list that cannot be read, and a whole one counts."""
-    from tgos.policy import bootfiles, deployment, kernelmodules
-    from tgos.policy.wellknown import ShimAllowlist
-    read = {"boot-files.json": bootfiles.boot_files_for, "deployments.json": deployment.deployments_for, "kernel-modules.json": kernelmodules.kernel_modules_for}[name]
-    wk = WellKnownKeys.load()
-    for shims in (True, False):
-        folder = tmp_path / str(shims)
-        folder.mkdir()
-        if shims:
-            (folder / "shim-allowlist.json").write_bytes((ROOT / "data/reference/shim-allowlist.json").read_bytes())
-        wk.shims = ShimAllowlist.load(folder / "shim-allowlist.json")
-        assert read(wk).source.startswith(str(ROOT / "data/reference" / name)), "control: no list there"
-        (folder / name).write_bytes((ROOT / "data/reference" / name).read_bytes())
+def own_lists(tmp_path: Path, shims: str) -> tuple[Path, list[WellKnownKeys]]:
+    """A verifier's own folder of lists, with its shim allowlist whole, missing or a link to nothing, and its keys as each way of loading them gives them."""
+    folder = tmp_path / shims / "reference"
+    folder.mkdir(parents=True)
+    if shims == "whole":
+        (folder / "shim-allowlist.json").write_bytes((ROOT / "data/reference/shim-allowlist.json").read_bytes())
+    elif shims == "a link to nothing":
+        (folder / "shim-allowlist.json").symlink_to("nothing.json")
+    shutil.copytree(ROOT / "data/wellknown-keys", folder.parent / "wellknown-keys")
+    return folder, [WellKnownKeys.load(folder.parent / "wellknown-keys"), WellKnownKeys.load(shim_allowlist=folder / "shim-allowlist.json")]
+
+
+@pytest.mark.parametrize("shims", ["whole", "missing", "a link to nothing"])
+@pytest.mark.parametrize("name", ["boot-files.json", "deployments.json", "kernel-modules.json", "grub-allowlist.json", "kernel-fixes.json"])
+def test_a_verifiers_own_list_is_never_replaced_by_the_default_one(tmp_path, monkeypatch, name, shims):
+    """In its own folder of lists, whatever state its shim allowlist is in: a whole list counts, and a link to nothing lists nothing."""
+    from tgos.policy import bootfiles, deployment, kernelfixes, kernelmodules
+    monkeypatch.setattr(kernelfixes.KernelFixes, "load", classmethod(lambda cls, path: cls({}, problem=str(path) if path.exists() else f"{path} (missing)")))
+    read = {"boot-files.json": bootfiles.boot_files_for, "deployments.json": deployment.deployments_for, "kernel-modules.json": kernelmodules.kernel_modules_for,
+            "grub-allowlist.json": measured.grub_allowlist_for,
+            "kernel-fixes.json": lambda wk: SimpleNamespace(source=kernelfixes.kernel_fixes_for(wk).problem)}[name]
+    default, (folder, loaded) = ROOT / "data/reference" / name, own_lists(tmp_path, shims)
+    for wk in loaded:
+        assert read(wk).source.startswith(str(default)), "control: no list there"
+    (folder / name).write_bytes(default.read_bytes())
+    for wk in loaded:
         assert read(wk).source == str(folder / name)
-        (folder / name).unlink()
-        (folder / name).symlink_to("nothing.json")
-        assert read(wk).source == f"{folder / name} (unreadable)" and read(wk).skipped
+    (folder / name).unlink()
+    (folder / name).symlink_to("nothing.json")
+    for wk in loaded:
+        assert read(wk).source.startswith(str(folder / name) + " ("), read(wk).source
+
+
+@pytest.mark.parametrize("shims", ["whole", "missing", "a link to nothing"])
+def test_a_withdrawal_in_a_verifiers_own_list_counts(tmp_path, shims):
+    """The published list still names the version. The verifier's own one withdraws it, and its shim allowlist is not whole."""
+    folder, loaded = own_lists(tmp_path, shims)
+    for wk in loaded:
+        assert k10(raw(), wk=wk).status == PASS, "control: the published list"
+    d = json.loads(LIST.read_text())
+    for e in d["entries"]:
+        e["withdrawn"] = "a flaw (test)"
+    (folder / "boot-files.json").write_text(json.dumps(d))
+    for wk in loaded:
+        k = k10(raw(), wk=wk)
+        assert k.status == FAIL and k.evidence["cause"] == "withdrawn", k.detail
+
+
+def test_keys_without_a_folder_of_lists_use_the_shim_allowlists(tmp_path):
+    """A caller that puts `wk` together itself: the lists beside its shim allowlist count, as they always did."""
+    from tgos.policy.bootfiles import boot_files_for
+    from tgos.policy.wellknown import ShimAllowlist
+    folder, _ = own_lists(tmp_path, "whole")
+    (folder / "boot-files.json").write_bytes(LIST.read_bytes())
+    default = WellKnownKeys.load()
+    for wk in (WellKnownKeys(default.keys, ShimAllowlist.load(folder / "shim-allowlist.json")), default):
+        wk.shims = ShimAllowlist.load(folder / "shim-allowlist.json")
+        assert boot_files_for(wk).source == str(folder / "boot-files.json")
+
+
+@pytest.mark.parametrize("key", ["report_refusals", "reportrefusal", "refusal", "report_refussal"])
+def test_a_refusal_that_nobody_would_read_costs_the_entry(tmp_path, key):
+    """D-331's day from which on an entry is refused: under another key it would never come."""
+    from tgos.policy.bootfiles import BootFilesList
+    lst = list_with(tmp_path, lambda e: [x.update({key: x.pop("report_refusal")}) for x in e if x.get("report_refusal")])
+    assert lst.skipped and all(f"the key '{key}'" in s for s in lst.skipped) and len(lst.skipped) == sum(e.report_refusal is not None for e in BootFilesList.load(LIST).entries)
+    assert lst.entries and not any(e.report_refusal for e in lst.entries)
+
+
+@pytest.mark.parametrize("text", ["[]", "null", "7", '"boot files"'])
+def test_the_tool_says_that_a_file_is_no_list(tmp_path, text):
+    p = tmp_path / "boot-files.json"
+    p.write_text(text)
+    r = tool(ROOT / "tools" / "bootfiles.py", "--file", p, "verify")
+    assert r.returncode == 1 and "not a tgos-boot-files/1 file" in r.stderr and "Traceback" not in r.stderr, r.stderr
+
+
+def test_a_log_that_proves_nothing_says_nothing_about_the_list(tmp_path, wk_copy):
+    """The kernel's and GRUB's PCRs are not all bound to the TPM: that is what the row says, and no advice about a damaged list."""
+    wk_copy.bootfiles = list_with(tmp_path, lambda e: e.append({"withdrawn": 7}))
+    control = k10(raw(), wk=wk_copy)
+    assert control.evidence["cause"] == "list unreadable", control.detail
+    k = k10(raw(), wk=wk_copy, bound=set(REQUIRED_BOUND_PCRS) - {9})
+    assert k.status != PASS and not k.evidence.get("cause") and "list" not in k.remediation, (k.detail, k.remediation)
 
 
 def test_what_cannot_be_a_withdrawal_costs_no_other_entry_its_pass(tmp_path, wk_copy):
@@ -617,6 +683,10 @@ def test_the_verifier_says_at_its_start_what_it_cannot_read(tmp_path, monkeypatc
     assert "NO PC passes until the list is repaired" in start()
     (copy / "boot-files.json").write_text('{"format": "tgos-boot-files/1", "entries": []}')
     assert "that list names no start files, so NO PC passes until there is a whole one" in start()
+    assert f"list of GRUB builds: " in whole and f"read from {copy}/grub-allowlist.json" in whole and f"read from {copy}/shim-allowlist.json" in whole
+    (copy / "shim-allowlist.json").unlink()
+    (copy / "shim-allowlist.json").symlink_to("nothing.json")
+    assert f"list of first boot loaders (shim): 0, read from {copy}/shim-allowlist.json (missing), so NO PC passes" in start()
 
 
 # --- what K-10 says when the list does not name the start files, or withdraws them (D-467, E-912) ----------------------

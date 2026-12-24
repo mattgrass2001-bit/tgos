@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -218,8 +219,9 @@ def spki_sha256(cert: x509.Certificate) -> str:
 
 
 class WellKnownKeys:
-    def __init__(self, keys: list[WellKnownKey], shims: ShimAllowlist | None = None):
+    def __init__(self, keys: list[WellKnownKey], shims: ShimAllowlist | None = None, reference: Path | None = None):
         self.keys = keys
+        self.reference = reference          # the folder of other lists that belongs to these keys (bootfiles.pinned_or); None: the package's own
         self._by_spki = {k.spki_sha256: k for k in keys}
         # First-stage reference values travel with the key list so every evaluate() caller gets them (K-1, policy-5).
         self.shims = shims if shims is not None else ShimAllowlist.load()
@@ -228,9 +230,10 @@ class WellKnownKeys:
     def load(cls, directory: Path = DEFAULT_DIR, shim_allowlist: Path | None = None) -> "WellKnownKeys":
         """`shim_allowlist` defaults to <directory>/../reference/shim-allowlist.json, else the repository copy."""
         directory = Path(directory)
+        reference = directory.parent / "reference" if shim_allowlist is None else Path(shim_allowlist).parent
         if shim_allowlist is None:
-            sibling = directory.parent / "reference" / "shim-allowlist.json"
-            shim_allowlist = sibling if sibling.exists() else DEFAULT_SHIM_ALLOWLIST
+            sibling = reference / "shim-allowlist.json"
+            shim_allowlist = sibling if os.path.lexists(sibling) else DEFAULT_SHIM_ALLOWLIST          # a link to nothing lists nothing
         index = json.loads((directory / "index.json").read_text())
         keys = []
         for entry in index["keys"]:
@@ -244,7 +247,7 @@ class WellKnownKeys:
                 epic_list_entry=entry.get("epic_list_entry", ""), spki_sha256=fp,
                 cert_sha256=hashlib.sha256(cert.public_bytes(serialization.Encoding.DER)).hexdigest(),
                 subject=cert.subject.rfc4514_string(), source=entry.get("source", ""), roles=entry.get("roles", [])))
-        return cls(keys, ShimAllowlist.load(shim_allowlist))
+        return cls(keys, ShimAllowlist.load(shim_allowlist), reference if reference != DEFAULT_SHIM_ALLOWLIST.parent else None)
 
     def match(self, spki_fp: str) -> WellKnownKey | None:
         return self._by_spki.get(spki_fp)

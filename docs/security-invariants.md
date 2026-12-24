@@ -940,7 +940,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   allowed ([INV-10](#inv-10); since 0.1.9, [D-070](decisions.md#d-070): up to 0.1.8 any local user listening on the loopback
   port got them). Since 0.1.9, `ONLINE_EK_CERT` asks the TPM maker's service only while it is unset or a clear yes (audit L-5). A file that cannot be read, or that has any problem (a line that is not `KEY=VALUE`, an unknown or misspelt key) without a clear `ONLINE_EK_CERT=yes`, switches it off too (review RL-2); `tgos attest` prints each problem to stderr.
   Since version 0.9 ([D-468](decisions.md#d-468)) the agent keeps what the service gave in `/var/lib/tgos/aks/ek-certificate.der` (mode 0600), for this TPM's
-  EK only, and asks again after 30 days, no longer at each proof.
+  EK only, and asks again after 30 days, or after a verifier refused it and then at most once an hour, no longer at each proof.
   A signed result names the TPM by a pseudonym, an HMAC of the EK's public key with a secret of that verifier,
   never by the EK. Since 0.1.8 (version 2, [D-041](decisions.md#d-041)) the HMAC input is a label and the DER
   SubjectPublicKeyInfo of the key, so one TPM has one pseudonym whatever the encoding of its request, and every pseudonym

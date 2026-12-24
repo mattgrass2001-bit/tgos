@@ -18,6 +18,7 @@ What stays possible is in the page: above all, a clean PC whose administrator he
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import json
 import random
@@ -59,8 +60,14 @@ def answer_questions(questions, answers, make_attester: Callable) -> None:
 
     A question: {"nonce": base64, "exported": base64, "account": text, "sequence": number}. An answer: {"sequence": number, "answer": the
     signed result} or {"sequence": number, "error": why there is none}. Every question gets a line, whatever went wrong. `make_attester` gives an
-    agent.Attester. Its keys stay prepared from one question to the next, also while the verifier is away, and are prepared anew after any other error."""
+    agent.Attester. Its keys stay prepared from one question to the next, also while the verifier is away, and are prepared anew after any other error and
+    after the verifier refused the certificate of the TPM's maker: the maker's service is then asked for it again (D-468)."""
     from .agent.agent import VerifierAway, for_relying_party
+
+    def put_away(old) -> None:
+        if old is not None:
+            with contextlib.suppress(Exception):            # a folder that cannot be removed costs no answer
+                old.close()
 
     attester = None
     try:
@@ -76,24 +83,22 @@ def answer_questions(questions, answers, make_attester: Callable) -> None:
             except ValueError as exc:
                 reply = {"sequence": None, "error": str(exc)}
             else:
+                again = True
                 try:
                     attester = attester or make_attester()
                     reply = {"sequence": sequence, "answer": for_relying_party(attester.attest(binding=want))}
-                    if attester.stale:          # the verifier refused the kept certificate of the TPM's maker: ask for it again (D-468)
-                        attester.close()
-                        attester = None
                 except Exception as exc:  # noqa: BLE001 - the game waits for a line, and a traceback would be none
-                    if attester is not None and not isinstance(exc, VerifierAway):
-                        attester.close()
-                        attester = None
+                    again = isinstance(exc, VerifierAway)
                     reply = {"sequence": sequence, "error": str(exc) or type(exc).__name__}
+                if attester is not None and (not again or attester.stale):
+                    put_away(attester)
+                    attester = None
             answers.write(json.dumps(reply) + "\n")
             answers.flush()
             if len(line) > MAX_LINE:            # where the next question begins is not known
                 return
     finally:
-        if attester is not None:
-            attester.close()
+        put_away(attester)
 
 
 # --- the game server's part -------------------------------------------------------------------------------------------

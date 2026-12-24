@@ -137,7 +137,7 @@ needs a proxy with its own limits ([threat-model.md §4.5](threat-model.md#45-de
 - `ek_certificate` — read from TPM NV (`0x01c00002`, RSA). Some fTPMs store none. The agent then asks the TPM vendor's
   service (`tpm2_getekcertificate`), unless `ONLINE_EK_CERT=no` is set in `/etc/tgos/attestation.conf` (since 0.1.9 the
   lookup also stays off for a file the parser cannot read fully, unless it says `ONLINE_EK_CERT=yes`). Since version 0.9 the agent
-  keeps the answer for this TPM and asks again after 30 days; without an answer the kept one goes on being used, and after a verifier's refusal it asks at the next proof ([D-468](decisions.md#d-468))
+  keeps the answer for this TPM and asks again after 30 days; without an answer the kept one goes on being used, and after a verifier's refusal it asks at the next proof, at most once an hour ([D-468](decisions.md#d-468))
   ([agent.py](../src/tgos/agent/agent.py) `prepare_keys`).
 - `ek_chain` — certificates the TPM itself stores for its EK chain (NV `0x01c00100` to `0x01c001ff`; Intel On-Die CA
   platforms need them). They are untrusted: they only help to build a path to an anchor the verifier already trusts.

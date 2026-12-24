@@ -297,6 +297,27 @@ def test_k12_is_unknown_when_k10_does_not_pass():
     assert c["K-10"].status != PASS and c["K-12"].status == UNKNOWN and "K-10 does not pass" in c["K-12"].detail
 
 
+def test_k12_is_unknown_when_the_running_versions_own_list_is_missing(tmp_path, monkeypatch):
+    """D-466, point 7: another installed version's list names this kernel, and the running version's own list, which may withdraw it, is missing."""
+    own, other = tmp_path / "gone.json", tmp_path / "other" / "kernel-modules.json"
+    other.parent.mkdir()
+    other.write_bytes(km.DEFAULT_LIST.read_bytes())
+    monkeypatch.setattr(bootfiles, "local_boot_files_sources", lambda: [other.parent / "boot-files.json"])
+    monkeypatch.setattr(km, "DEFAULT_LIST", own)
+    monkeypatch.setattr(km, "pinned_or", lambda wk, name, default: default)             # as on a PC, where the default copy is the one beside the shim allowlist
+    k = run(entries())["K-12"]
+    assert k.status == UNKNOWN and "gone.json: missing" in k.detail, k.detail
+    own.write_bytes(other.read_bytes())
+    assert run(entries())["K-12"].status == WARN, "control: with its own list"
+
+
+def test_what_a_list_says_of_itself_is_said_once(tmp_path):
+    p = tmp_path / "kernel-modules.json"
+    p.write_text("no list")
+    lst = km.KernelModulesList.load(p)
+    assert len(lst.skipped) == 1 and km.KernelModulesList.union([lst, km.KernelModulesList.load(p)]).skipped == lst.skipped
+
+
 def test_k12_does_not_apply_to_a_general_start():
     assert run(entries(G018), vec=G018)["K-12"].status == NA
 
@@ -537,6 +558,11 @@ def test_a_module_list_with_a_key_twice_is_not_read(tmp_path):
     p.write_text('{"format": "%s", "kernels": [%s]}' % (km.FORMAT, kernel[:-1] + ', "withdrawn": null}'))
     lst = km.KernelModulesList.load(p)
     assert lst.kernels == [] and "(unreadable)" in lst.label and lst.skipped
+    p.unlink()
+    assert km.KernelModulesList.load(p).label == "kernel-modules.json (missing)" and km.KernelModulesList.load(p).skipped == []
+    p.symlink_to("nothing.json")                    # there, and not readable: no missing list
+    lst = km.KernelModulesList.load(p)
+    assert "(unreadable)" in lst.label and lst.skipped == ["kernel-modules.json: a link to nothing"]
 
 
 @pytest.mark.parametrize("outside", [{"withdrawn": ["a flaw"]}, {"notes": {"withdrawals": "a flaw"}}])

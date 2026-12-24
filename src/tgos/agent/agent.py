@@ -47,9 +47,14 @@ TOOL_TIMEOUTS = {"tpm2_getekcertificate": 30}
 NO_ONLINE_CERT = "no-online-certificate.txt"      # in the work directory: why the maker's service gave none
 KEPT_EK_CERT = "ek-certificate.der"               # in STATE/aks: the one that the maker's service gave for this TPM's EK (D-468)
 KEPT_FOR = 30 * 24 * 3600                         # seconds until the service is asked again; if it gives none then, the kept one counts on
+REFUSED_FOR = 3600                                # the same for one that a verifier refused: a maker that has no better one is not asked at every proof
 KEPT_MAX = 16 * 1024                              # bytes; a verifier takes no larger certificate
 TRY_AGAIN = "Check the internet connection and try again later: once TGOS has the certificate, it keeps it"
-NO_SERVICE = "No EK server address found"         # the tool knows the services of some makers only, and says so before it asks anybody
+ANSWERED = "The service answered, so the internet connection works. Either it is out of order at the moment, and trying again later helps, or it has no certificate for this TPM"
+# The makers' services, by the TPM's maker: tpm2_getekcertificate's letter for the way each one is asked, and its address, as the tool has them.
+SERVICES = {"INTC": ("i", "https://ekop.intel.com/ekcertservice/"), "AMD": ("a", "https://ftpm.amd.com/pki/aia/")}
+NO_SERVICE = "No EK server address found"         # the tool's word for any other maker, before it asks anybody
+SERVICE_ERROR = "HTTP response code said error"   # curl's word for an answer that is an error (404 for a certificate that is not there, 503, ...)
 
 
 class AgentError(RuntimeError):
@@ -143,6 +148,15 @@ def _sent_certificate(raw: bytes) -> bytes | None:
     return _first_der(raw)
 
 
+def _tpm_maker(w: Path) -> str:
+    """The TPM's maker as its four letters say ("INTC", "AMD", "IFX", ...), or "" if it cannot be read."""
+    try:
+        said = yaml.safe_load(_run(["tpm2_getcap", "properties-fixed"], w).decode())["TPM2_PT_MANUFACTURER"]["raw"]
+        return int(said).to_bytes(4, "big").rstrip(b"\0 ").decode("ascii")
+    except (AgentError, yaml.YAMLError, ValueError, TypeError, KeyError, OverflowError):       # a UnicodeDecodeError is a ValueError
+        return ""
+
+
 def _maker_ek_certificate(w: Path) -> bytes | None:
     """The certificate for w/ek.pub from the maker's service, or the copy kept of it (D-468): with the copy a proof does not need
     the service, which can be down or blocked, and the maker does not see each one. The copy counts only while it is for this
@@ -169,10 +183,12 @@ def _maker_ek_certificate(w: Path) -> bytes | None:
 
 
 def _refused_ek_certificate() -> bool:
-    """A verifier refused the certificate. The maker may have a better one by now, so a kept copy is old at once and the service is
-    asked at the next proof. Whether there is a copy."""
+    """A verifier refused the certificate. The maker may have a better one by now, so a kept copy that the service gave, or was last asked
+    about, more than an hour ago is old at once, and the service is asked at the next proof. Whether it will be."""
     kept = STATE / "aks" / KEPT_EK_CERT
     try:
+        if 0 <= time.time() - kept.stat().st_mtime < REFUSED_FOR:
+            return False
         os.utime(kept, (0, 0))
     except FileNotFoundError:
         return False
@@ -184,7 +200,9 @@ def _refused_ek_certificate() -> bool:
 
 def _online_ek_certificate(w: Path) -> bytes | None:
     """fTPMs (AMD, some Intel PTT) often keep the EK certificate on the vendor's service instead of in NV.
-    tpm2_getekcertificate derives the lookup key from the EK public key (the same thing Windows does).
+    tpm2_getekcertificate derives the lookup key from the EK public key (the same thing Windows does). It is told whom to ask and how, and to leave
+    the TPM alone (-x): version 5.8 otherwise reads the certificates in the TPM first, and after one for another key (an ECC one) it puts
+    as many bytes of its memory in front of the service's answer, or ends with an error (KI-542).
     Disable with ONLINE_EK_CERT=no in /etc/tgos/attestation.conf if contacting the vendor is unwanted; any value but
     1, yes, true or on, and a file that cannot be read, disables it too (tgos.attestconf, audit L-5)."""
     why = w / NO_ONLINE_CERT
@@ -192,10 +210,12 @@ def _online_ek_certificate(w: Path) -> bytes | None:
         why.write_text("the maker's service was not asked (ONLINE_EK_CERT in /etc/tgos/attestation.conf)")
         return None
     try:
-        _run(["tpm2_getekcertificate", "-u", "ek.pub", "-o", "ek-online.crt"], w)
+        letter, address = SERVICES.get(_tpm_maker(w), ("", ""))
+        _run(["tpm2_getekcertificate", *(("-x", "-E", letter) if address else ()), "-u", "ek.pub", "-o", "ek-online.crt", *((address,) if address else ())], w)
     except AgentError as exc:
-        why.write_text(f"TGOS knows no web service of its maker that has it: {_cut(str(exc))}" if NO_SERVICE in str(exc) else
-                       f"the maker's service gave none: {_cut(str(exc))}. {TRY_AGAIN}")
+        said = str(exc)
+        why.write_text(f"TGOS knows no web service of its maker that has it: {_cut(said)}" if NO_SERVICE in said else
+                       f"the maker's service gave none: {_cut(said)}. {ANSWERED if SERVICE_ERROR in said else TRY_AGAIN}")
         return None
     raw = b""
     with contextlib.suppress(OSError):

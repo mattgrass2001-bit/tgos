@@ -860,7 +860,8 @@ def test_a_refused_old_boot_program_is_named_as_that_and_not_as_an_unknown_key()
 
 
 @pytest.mark.parametrize("advice, name", [
-    ("files_withdrawn", "WITHDRAWN"), ("files_unreadable", "LIST_DAMAGED"), ("files_part_unreadable", "FILES_UNKNOWN"), ("files_not_listed", "FILES_UNKNOWN"), ("", "")])
+    ("files_withdrawn", "WITHDRAWN"), ("files_unreadable", "LIST_DAMAGED"), ("files_part_unreadable", "FILES_UNKNOWN"),
+    ("verifier_files_unreadable", "LIST_DAMAGED"), ("verifier_files_part_unreadable", "FILES_UNKNOWN"), ("files_not_listed", "FILES_UNKNOWN"), ("", "")])
 def test_a_start_file_check_that_fails_for_another_reason_is_named_by_it(advice, name):
     """D-466 and D-467: nobody exchanged a file when the version was withdrawn, or when the list is damaged or old. The dashboard's simple view uses the same names."""
     from tgos.dashboard import simple

@@ -2,17 +2,21 @@
 E-913). And a verifier whose list is older than the PC's release (D-467, E-912), from end to end.
 
 Run with the real programs and a software TPM (tests/softpc.py). Only `tpm2_getekcertificate` is a stand-in, which counts its calls:
-the real one asks AMD and Intel. The forms of its output are those of tpm2-tools 5.6 (evidence/fixes/honest-pcs/README.md)."""
+the real one asks AMD and Intel. The forms of its output are those of tpm2-tools 5.6 to 5.8 (evidence/fixes/honest-pcs/README.md). The tests
+of the real tool, whichever version this system has, let it ask a server of their own."""
 from __future__ import annotations
 
 import base64
 import errno
+import http.server
 import json
 import os
+import re
 import shutil
 import signal
 import stat
 import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -23,7 +27,7 @@ from tgos.agent import agent
 
 needs_tpm = pytest.mark.skipif(bool(softpc.missing_programs()), reason=f"not installed: {', '.join(softpc.missing_programs())}")
 ROOT = Path(__file__).resolve().parents[1]
-VIRTUAL, DAY = "met_on_virtual_tpm", 86400
+VIRTUAL, HOUR, DAY = "met_on_virtual_tpm", 3600, 86400
 WRONG = {"nothing": b"", "a web page": b"<html><body>Sign in to this network</body></html>", "cut off": b"\x30\x82\x04\x00\x30\x82",
          "a broken PEM": b"\n-----BEGIN CERTIFICATE-----\n!!\n-----END CERTIFICATE-----\n"}
 
@@ -130,21 +134,26 @@ def test_a_certificate_that_the_verifier_refused_is_asked_for_again_at_the_next_
     refused = bytearray(service.certificate)                            # for this TPM's key, and its signature is no maker's
     refused[-20] ^= 1
     service.up(bytes(refused))
-    assert state(pc.attest(verifier.url, verifier.key)) not in (VIRTUAL, "met") and service.calls == 1 and kept(pc).read_bytes() == refused
+    def two_hours_later():
+        os.utime(kept(pc), (time.time() - 2 * HOUR,) * 2)
+    for _ in range(3):                                                  # the maker has no better one: it is not asked at every proof
+        assert state(pc.attest(verifier.url, verifier.key)) not in (VIRTUAL, "met") and service.calls == 1 and kept(pc).read_bytes() == refused
+    two_hours_later()
     service.down()
-    assert state(pc.attest(verifier.url, verifier.key)) not in (VIRTUAL, "met") and service.calls == 2
+    for calls in (1, 2, 2):
+        assert state(pc.attest(verifier.url, verifier.key)) not in (VIRTUAL, "met") and service.calls == calls
+    two_hours_later()
     service.up()
-    assert state(pc.attest(verifier.url, verifier.key)) == VIRTUAL and service.calls == 3 and kept(pc).read_bytes() == service.certificate
-    assert state(pc.attest(verifier.url, verifier.key)) == VIRTUAL and service.calls == 3
-    kept(pc).write_bytes(refused)
-    assert state(pc.attest(verifier.url, verifier.key)) not in (VIRTUAL, "met") and service.calls == 3
-    assert state(pc.attest(verifier.url, verifier.key)) == VIRTUAL and service.calls == 4
+    assert state(pc.attest(verifier.url, verifier.key)) not in (VIRTUAL, "met") and service.calls == 2
+    for _ in range(2):
+        assert state(pc.attest(verifier.url, verifier.key)) == VIRTUAL and service.calls == 3 and kept(pc).read_bytes() == service.certificate
     kept(pc).write_bytes(refused)                                       # and while a game asks one question after the other (`tgos session`)
+    two_hours_later()
     value = base64.b64encode(bytes(32)).decode()
     questions = "".join(json.dumps({"nonce": value, "exported": value, "account": "x", "sequence": n}) + "\n" for n in (1, 2, 3))
     done = subprocess.run(pc.command("tgos", "session", "--verifier", verifier.url, "--verifier-key", verifier.key), input=questions, capture_output=True, text=True, timeout=120)
     states = [json.loads(line)["answer"]["result"]["verdicts"]["eac_linux_v2_platform_requirements"]["state"] for line in done.stdout.splitlines()]
-    assert states == ["not_met", VIRTUAL, VIRTUAL] and service.calls == 5, done.stderr[-600:]
+    assert states == ["not_met", VIRTUAL, VIRTUAL] and service.calls == 4, done.stderr[-600:]
 
 
 @needs_tpm
@@ -231,6 +240,8 @@ def alone(tmp_path, monkeypatch):
     monkeypatch.setattr(ekcert, "certifies", lambda der, ek: ek == b"EK" and der.startswith(b"mine-"))
 
     def run(cmd, cwd):
+        if cmd[0] == "tpm2_getcap":
+            return b""
         calls.append(cmd[0])
         if answer[0] is None:
             raise agent.AgentError("no answer")
@@ -242,8 +253,13 @@ def alone(tmp_path, monkeypatch):
     return w, tmp_path / "var" / "aks" / agent.KEPT_EK_CERT, answer, calls
 
 
-def make_old(kept: Path) -> None:
-    os.utime(kept, (time.time() - agent.KEPT_FOR - DAY,) * 2)
+def test_how_often_a_makers_service_is_asked():
+    """What docs/attestation-protocol.md, section 12, and the comments of attestation.conf promise."""
+    assert (agent.KEPT_FOR, agent.REFUSED_FOR) == (30 * 24 * 3600, 3600)
+
+
+def make_old(kept: Path, seconds: float = agent.KEPT_FOR + DAY if hasattr(agent, "KEPT_FOR") else 0) -> None:
+    os.utime(kept, (time.time() - seconds,) * 2)
 
 
 def test_it_is_kept_and_read(alone):
@@ -305,6 +321,10 @@ def test_a_refused_copy_is_old_at_once_whatever_the_disk_says(alone, monkeypatch
     w, kept, answer, calls = alone
     assert agent._refused_ek_certificate() is False                     # none is kept: nothing to do, and no error
     agent._maker_ek_certificate(w)
+    for age, old in ((0, False), (HOUR - 60, False), (HOUR + 60, True), (-DAY, True)):              # the last: the clock went back since
+        make_old(kept, age)
+        assert agent._refused_ek_certificate() is old and (kept.stat().st_mtime == 0) is old, age
+    make_old(kept, 2 * HOUR)
     if call:
         monkeypatch.setattr(agent.os, call, lambda *a, **k: (_ for _ in ()).throw(PermissionError(errno.EPERM, "no")))
     assert agent._refused_ek_certificate() is True and kept.exists() == there
@@ -318,6 +338,7 @@ def test_only_a_clear_refusal_makes_the_copy_old(alone, monkeypatch, said, old):
     """Whatever a verifier sends there: no answer of its ends the agent here."""
     w, kept, _, _ = alone
     agent._maker_ek_certificate(w)
+    make_old(kept, 2 * HOUR)
     one = agent.Attester.__new__(agent.Attester)
     one.w, one.verifier, one.ek_pub, one.ek_cert, one.ak_pub, one.chain, one.timeout, one.check_listener = w, "http://x", b"EK", b"mine-1", b"AK", [], 1, True
     monkeypatch.setattr(agent, "firmware_log_to_send", lambda: b"")
@@ -329,13 +350,63 @@ def test_only_a_clear_refusal_makes_the_copy_old(alone, monkeypatch, said, old):
 
 @pytest.mark.parametrize("tool_says, wanted, not_wanted", [
     ("ERROR: No EK server address found for manufacturer.\nERROR: Please specify an EK server address", "TGOS knows no web service of its maker that has it", "try again later"),
-    ("ERROR: curl_easy_perform() failed: Could not resolve host", "the maker's service gave none", "TGOS knows no")])
+    ("ERROR: curl_easy_perform() failed: Could not resolve host", "the maker's service gave none", "TGOS knows no"),
+    ("ERROR: curl_easy_perform() failed: HTTP response code said error", "it has no certificate for this TPM", "Check the internet connection")])
 def test_the_reason_fits_the_makers_that_the_tool_knows(tmp_path, monkeypatch, tool_says, wanted, not_wanted):
     monkeypatch.setattr(agent, "_run", lambda *a, **k: (_ for _ in ()).throw(agent.AgentError(f"tpm2_getekcertificate failed: {tool_says}")))
     monkeypatch.setattr(agent, "_config", lambda: agent.attestconf.parse(""))
     assert agent._online_ek_certificate(tmp_path) is None
     said = (tmp_path / agent.NO_ONLINE_CERT).read_text()
-    assert wanted in said and not_wanted not in said and ("Check the internet connection and try again later" in said) == (not_wanted != "try again later"), said
+    assert wanted in said and not_wanted not in said and ("Check the internet connection and try again later" in said) == (not_wanted == "TGOS knows no"), said
+
+
+class Web:
+    """The makers' web services, on this machine: `answers` by the first part of the path, and what was asked."""
+
+    def __init__(self):
+        self.answers: dict[str, bytes] = {}
+        self.asked: list[str] = []
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(handler):
+                self.asked.append(handler.path)
+                body = self.answers.get(handler.path.split("/")[1])
+                handler.send_response(200 if body else 404)
+                handler.send_header("Content-Length", str(len(body or b"")))
+                handler.end_headers()
+                handler.wfile.write(body or b"")
+
+            def log_message(handler, *a):
+                pass
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.url = f"http://127.0.0.1:{self.server.server_port}"
+
+
+@needs_tpm
+@pytest.mark.parametrize("who, asked", [("INTC", r"/INTC/[A-Za-z0-9_%-]{43,49}(=|%3D)?"), ("AMD", r"/AMD/[0-9a-f]{32}")])
+def test_the_real_tool_gets_the_certificate_although_the_tpm_stores_one_for_another_key(pc, tmp_path, monkeypatch, who, asked):
+    """Some chips store a certificate for an ECC key only. Version 5.8 of the tool, the one in the image, reads that one first and then spoils the service's answer."""
+    assert "0x1c00016" in pc._tool("tpm2_getcap", "handles-nv-index").lower(), "the software TPM stores one for its ECC key"
+    pc._tool("tpm2_nvread", "0x01c00002", "-o", str(tmp_path / "nv"))
+    certificate = agent._first_der((tmp_path / "nv").read_bytes())
+    pc._tool("tpm2_nvundefine", "-C", "p", "0x01c00002")
+    pc.state_file()                                                     # the wrappers that free the TPM's slots
+    web, w = Web(), tmp_path / "w"
+    w.mkdir()
+    for name, value in (("PATH", f"{pc.base}/tools:{os.environ['PATH']}"), ("TPM2TOOLS_TCTI", pc.tcti), ("no_proxy", "127.0.0.1")):
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr(agent, "STATE", tmp_path / "var")
+    monkeypatch.setattr(agent, "CONFIG", tmp_path / "attestation.conf")
+    assert agent._tpm_maker(w) == "IBM"
+    assert agent.prepare_keys(w)[1] is None and "TGOS knows no web service of its maker" in (w / agent.NO_ONLINE_CERT).read_text() and web.asked == []
+    monkeypatch.setattr(agent, "SERVICES", {name: (letter, f"{web.url}/{name}/") for name, (letter, _) in agent.SERVICES.items()})
+    monkeypatch.setattr(agent, "_tpm_maker", lambda w: who)
+    assert agent.prepare_keys(w)[1] is None and "it has no certificate for this TPM" in (w / agent.NO_ONLINE_CERT).read_text()
+    web.answers = {"INTC": json.dumps({"pubhash": "x", "certificate": base64.urlsafe_b64encode(certificate).decode().replace("=", "%3D")}, separators=(",", ":")).encode(),
+                   "AMD": certificate}
+    assert agent.prepare_keys(w)[1] == certificate, (w / agent.NO_ONLINE_CERT).read_text()
+    assert len(web.asked) == 2 and all(re.fullmatch(asked, path) for path in web.asked), web.asked
 
 
 def test_the_forms_of_an_answer():

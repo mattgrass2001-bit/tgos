@@ -136,6 +136,8 @@ def test_a_version_that_cannot_list_itself_is_no_question_mark():
     for also in ({}, {"only_unlisted": True}):
         r = row(model(check("K-11", "unknown", {"list_unreadable": True, **also})), "K-11")
         assert r.shown == "unknown" and r.plain == f"{plain.LIST_DAMAGED} {plain.NO_EFFECT}. {plain.LIST_TO_DO}"
+    [theirs] = check_rows([check("K-11", "unknown", {"list_unreadable": True})], "verifier")              # the list of the service: no update of this PC repairs it
+    assert theirs.plain == f"{plain.SERVICE_LIST_DAMAGED} {plain.NO_EFFECT}. {plain.SERVICE_LIST_TO_DO}" and "nothing to do on this PC" in theirs.plain
     for odd in ({}, {"only_unlisted": 1}, {"only_unlisted": "true"}, {"only_unlisted": False}):
         assert row(model(check("K-11", "unknown", odd)), "K-11").shown == "unknown", odd
     assert row(model(check("K-11", "fail", {"only_unlisted": True})), "K-11").shown == "fail"

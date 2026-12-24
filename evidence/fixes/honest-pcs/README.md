@@ -53,7 +53,7 @@ Not shown: that these are all. The addresses are known from other projects' file
 
 [D-466](../../../docs/decisions.md#d-466), [KI-545](../../../docs/known-issues.md). An entry of `boot-files.json` that cannot be read and may withdraw a kernel refuses that kernel, and every kernel where none can be told. K-10 and `tgos verifier` say that the list needs repair. `tests/test_boot_files.py` has the forms, and the
 control: an entry that cannot be read and says nothing about a withdrawal costs no other entry its pass. A key that stands twice makes a list unreadable, in `deployments.json` and `kernel-modules.json` too, and K-11 is unknown while its list has an unreadable part. A withdrawal counts at any place in the
-list, in each list of several, and for a kernel that it names with a wrong second digest or with its two digests exchanged. A verifier's own list that is damaged, a link to nothing, or beside a missing shim allowlist is not replaced by the package's. The tools refuse to write a list again that has a key twice, and
+list, in each list of several, and for a kernel that it names with a wrong second digest or with its two digests exchanged. A list in a verifier's own folder is not replaced by the package's, whether it is damaged, a link to nothing, or beside a shim allowlist that is missing or damaged; the lists of GRUB builds and of kernel repairs neither. A day of refusal under a misspelled key, twice in an entry or outside the entries is a mistake too. The tools refuse to write a list again that has a key twice, and
 `tools/bootfiles.py verify` stops on a key that the list does not have.
 
 The three published lists have no such entry, before and after.
@@ -65,14 +65,16 @@ this PC"; now it names the newest release in the list and both explanations, and
 
 ## 5. The chip maker's service (E-913)
 
-[D-468](../../../docs/decisions.md#d-468), [KI-542](../../../docs/known-issues.md), KI-543. The real agent ran against a software TPM without a stored certificate and a stand-in for `tpm2_getekcertificate` that writes what the real tool writes (read in the source of tpm2-tools 5.6 and 5.7, `tools/tpm2_getekcertificate.c`). No maker's service was asked.
+[D-468](../../../docs/decisions.md#d-468), [KI-542](../../../docs/known-issues.md), KI-543. The real agent ran against a software TPM without a stored certificate. For most tests a stand-in for `tpm2_getekcertificate` writes what the real tool writes (read in its source, tpm2-tools 5.6 to 5.8). The real tool ran too, in version 5.6 and in the image's 5.8, against a web server on the same machine. No maker's service was asked.
 
 - The second proof asks nobody and works while the service is away, also after a restart.
 - After 30 days it asks once. While the service is away the kept certificate goes on being used.
-- When a verifier refused the certificate, it asks again at the next proof; with `tgos session`, at the game's next question.
-- Where the tool knows no service of the TPM's maker, the result says that, and gives no advice to try again.
+- When a verifier refused the certificate, it asks again at the next proof; with `tgos session`, at the game's next question. A maker is asked at most once an hour in this way.
+- Where the tool knows no service of the TPM's maker, the error on the PC says that, and gives no advice to try again. Where the service answered, it does not send the player to the internet connection.
 - Another TPM, a damaged file, or another chip's certificate in its place: the service is asked at once, and nothing false is sent.
 - What Intel's service sends never arrived, because the tool writes an empty line in front of it. It does now.
+- Version 5.8 of the tool spoils the service's answer when the TPM stores a certificate for its ECC key only: it reads that one first and writes as many bytes of its memory in front of the answer. With `-x` it leaves the TPM alone, and the certificate arrives, Intel's and AMD's
+  ([program](certificate-tool.py), [output with 5.8 and 5.6](certificate-tool.txt)).
 
 ## 6. Processors without UMIP (E-914)
 

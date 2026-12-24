@@ -47,7 +47,7 @@ from pathlib import Path
 
 from tgos.eventlog.systemd_log import Pcr11Log
 from tgos.evidence import strict_json_loads
-from tgos.policy.bootfiles import is_there, misplaced_withdrawal, pinned_or, withdrawal_keys
+from tgos.policy.bootfiles import first_only, is_there, misplaced_withdrawal, pinned_or, withdrawal_keys
 
 FORMAT = "tgos-deployments/1"
 DEFAULT_LIST = Path(__file__).resolve().parents[3] / "data" / "reference" / "deployments.json"
@@ -138,9 +138,8 @@ class DeploymentList:
 
     @classmethod
     def union(cls, lists: list["DeploymentList"]) -> "DeploymentList":
-        seen, out, skipped = set(), [], []
+        seen, out, skipped = set(), [], first_only(*(lst.skipped for lst in lists))
         for lst in lists:
-            skipped += lst.skipped
             for e in lst.entries:
                 if e not in seen:
                     seen.add(e)
@@ -170,6 +169,8 @@ def deployments_for(wk) -> DeploymentList:
             q = p.parent / "deployments.json"
             if is_there(q):
                 extras.append(q)
+    if extras and not is_there(base):                    # as boot_files_for()
+        primary.skipped.append(f"{base.name}: missing")
     return DeploymentList.union([primary] + [DeploymentList.load(p) for p in extras]) if extras else primary
 
 

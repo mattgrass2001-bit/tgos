@@ -113,10 +113,12 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path, PureWindowsPath
 
 from ..eventlog import tcg, uefi
+from ..evidence import strict_json_loads
 from ..status import dbxlist, sbcerts
 from ..tpm.ekcert import load_certificate
 from . import cmdline as kcmd
 from . import virtual
+from .bootfiles import pinned_or, refusal_keys
 from .refusal import Refusal, parse_refusal
 
 
@@ -1174,13 +1176,15 @@ class GrubAllowlist:
         path = Path(path)
         if not path.exists():
             return cls([], source=f"{path} (missing)")
-        doc = json.loads(path.read_text(encoding="utf-8"))
+        doc = strict_json_loads(path.read_text(encoding="utf-8"))           # of a key that stands twice, one value would be lost (D-466)
         if not isinstance(doc, dict) or doc.get("format") != GRUB_ALLOWLIST_FORMAT:
             raise ValueError(f"{path}: format {doc.get('format') if isinstance(doc, dict) else None!r} is not "
                              f"{GRUB_ALLOWLIST_FORMAT}")
         entries = doc.get("entries", [])
         if not isinstance(entries, list):
             raise ValueError(f"{path}: 'entries' is not a list")
+        if refusal_keys({k: v for k, v in doc.items() if k != "entries"}):
+            raise ValueError(f"{path}: a refusal outside the entries")
         builds = []
         for e in entries:
             if not isinstance(e, dict):
@@ -1197,6 +1201,8 @@ class GrubAllowlist:
             unread: tuple[str, ...] = ()
             refused = None
             try:
+                if misplaced := refusal_keys({k: v for k, v in e.items() if k != "refusal"}):       # nobody would read it there (D-466)
+                    raise ValueError(f"the key {misplaced[0]!r:.60} is not 'refusal' of the entry")
                 flaws = grub_flaws(e)
                 refused = parse_refusal(e.get("refusal"))
                 if refused is not None and not flaws:
@@ -1303,12 +1309,7 @@ def grub_allowlist_for(wk) -> GrubAllowlist:
     explicit = getattr(wk, "grubs", None)
     if isinstance(explicit, GrubAllowlist):
         return explicit
-    base = DEFAULT_GRUB_ALLOWLIST
-    src = str(getattr(getattr(wk, "shims", None), "source", "") or "")
-    if src and not src.endswith(("(missing)", "(unreadable)")):
-        sibling = Path(src).parent / "grub-allowlist.json"
-        if sibling.exists():
-            base = sibling
+    base = pinned_or(wk, "grub-allowlist.json", DEFAULT_GRUB_ALLOWLIST)
     primary = grub_allowlist(base)
     try:
         is_default = Path(base).resolve() == DEFAULT_GRUB_ALLOWLIST.resolve()

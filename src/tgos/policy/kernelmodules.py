@@ -35,7 +35,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from tgos.evidence import strict_json_loads
-from tgos.policy.bootfiles import is_there, pinned_or, withdrawal_keys
+from tgos.policy.bootfiles import first_only, is_there, pinned_or, withdrawal_keys
 
 FORMAT = "tgos-kernel-modules/1"
 DEFAULT_LIST = Path(__file__).resolve().parents[3] / "data" / "reference" / "kernel-modules.json"
@@ -189,9 +189,8 @@ class KernelModulesList:
 
     @classmethod
     def union(cls, lists: list["KernelModulesList"]) -> "KernelModulesList":
-        out, skipped = [], []
+        out, skipped = [], first_only(*(lst.skipped for lst in lists))
         for lst in lists:
-            skipped += lst.skipped
             out += lst.kernels
         label = lists[0].label if len(lists) == 1 else (
             f"{lists[0].label} + {len(lists) - 1} installed kernel-module list(s)")
@@ -237,6 +236,8 @@ def kernel_modules_for(wk) -> KernelModulesList:
             q = p.parent / "kernel-modules.json"
             if is_there(q):
                 extras.append(q)
+    if extras and not is_there(base):                    # as boot_files_for()
+        primary.skipped.append(f"{base.name}: missing")
     return KernelModulesList.union([primary] + [KernelModulesList.load(p) for p in extras]) if extras else primary
 
 

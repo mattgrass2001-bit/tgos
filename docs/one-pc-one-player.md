@@ -76,7 +76,7 @@ tgos session --verifier https://verifier.example --verifier-key <the verifier's 
 ([attestation-protocol.md §7c](attestation-protocol.md#7c-tied-to-a-players-connection)). So an answer to `tgos attest --challenge` never counts for
 a connection, whatever version of TGOS gave it. The verifier learns neither the account nor anything about the connection.
 
-Each answer is a whole new proof: a new quote, new logs, a new judgement. The keys stay prepared between two questions, also while the verifier is away, so the TPM makes no new attestation key during play (it takes in three small keys of the verifier for each answer, and keeps none) unless the TPM or a tool for it failed.
+Each answer is a whole new proof: a new quote, new logs, a new judgement. The keys stay prepared between two questions, also while the verifier is away, so the TPM makes no new attestation key during play (it takes in three small keys of the verifier for each answer, and keeps none) unless the TPM or a tool for it failed, or the verifier refused the certificate of the TPM's maker.
 `tgos session` gives up a verifier that is silent for 20 seconds, so within 60 seconds there is time to try the same question again.
 
 ## What this stops, and what it does not

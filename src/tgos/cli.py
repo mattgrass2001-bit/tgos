@@ -276,6 +276,7 @@ def _answer_limit(text: str) -> int:
 
 def cmd_verifier(args) -> int:
     from .policy.bootfiles import boot_files_for
+    from .policy.measured import grub_allowlist_for
     from .policy.wellknown import WellKnownKeys
     from .tpm.ekcert import TrustStore
     from .verifier.service import Verifier, serve
@@ -310,6 +311,8 @@ def cmd_verifier(args) -> int:
         for item in store.dropped_anchors:
             print(f"[verifier]   trust anchor NOT used: {item[:300]}", flush=True)
     wk = WellKnownKeys.load(Path(args.wellknown)) if args.wellknown else WellKnownKeys.load()
+    for what, lst in (("first boot loaders (shim)", wk.shims), ("GRUB builds", grub_allowlist_for(wk))):          # one that cannot be read ends the start here
+        print(f"[verifier] list of {what}: {len(lst)}, read from {lst.source}" + ("" if len(lst) else ", so NO PC passes"), flush=True)
     files = boot_files_for(wk)
     print(f"[verifier] list of published start files {files.label}, newest release {files.newest_release or 'unknown'}, read from {files.source}", flush=True)
     for item in files.skipped:                   # D-466: never dropped without a word

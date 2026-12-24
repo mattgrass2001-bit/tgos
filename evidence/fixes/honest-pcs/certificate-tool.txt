@@ -1,0 +1,10 @@
+tool="/usr/bin/tpm2_getekcertificate" version="5.8" tctis="libtss2-tctildr" tcti-default=tcti-device
+INTC without -x  exit code 0, 2232 bytes, the agent reads the certificate: False
+INTC with -x     exit code 0, 1412 bytes, the agent reads the certificate: True
+AMD  without -x  exit code 0, 1858 bytes, the agent reads the certificate: False
+AMD  with -x     exit code 0, 1016 bytes, the agent reads the certificate: True
+tool="/usr/bin/tpm2_getekcertificate" version="5.6" tctis="libtss2-tctildr" tcti-default=tcti-device
+INTC without -x  exit code 0, 1412 bytes, the agent reads the certificate: True
+INTC with -x     exit code 0, 1412 bytes, the agent reads the certificate: True
+AMD  without -x  exit code 0, 1016 bytes, the agent reads the certificate: True
+AMD  with -x     exit code 0, 1016 bytes, the agent reads the certificate: True

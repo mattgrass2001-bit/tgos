@@ -165,6 +165,69 @@ def test_an_extra_list_with_a_day_that_cannot_be_read_keeps_its_builds_and_says_
     assert u.skipped == [] and u.match(GRUB_81).refusal is None and u.match(GRUB_81).fixes_unread == (str(x),)
 
 
+def text_with(change: str) -> str:
+    """The list with the build 2.12-81 refused from a day on, and one mistake that would lose the day."""
+    d = doc()
+    e = entry(GRUB_81, d)
+    if change == "outside the entries":
+        d["refusals"] = {GRUB_81: RAW}
+    elif change == "twice":
+        e["refusal"] = RAW
+        return json.dumps(d).replace(json.dumps(RAW), json.dumps(RAW) + ', "refusal": null', 1)
+    elif change == "one level too deep":
+        e["fixes"] = {"refusal": RAW}
+    else:
+        e[change] = RAW
+    return json.dumps(d)
+
+
+LOST = ["Refusal", "refusals", "refused", "refusal_from", "refusla", "one level too deep", "outside the entries", "twice"]
+
+
+@pytest.mark.parametrize("change", LOST)
+def test_a_refusal_that_nobody_would_read_costs_the_judges_own_list(tmp_path, change):
+    """D-466: as a day that cannot be read. Read past, the build would stay accepted for good, and nobody would know."""
+    p = tmp_path / "grub-allowlist.json"
+    p.write_text(text_with(change))
+    with pytest.raises(ValueError, match="refus"):
+        measured.GrubAllowlist.load(p)
+
+
+@pytest.mark.parametrize("change", LOST)
+def test_a_refusal_that_nobody_would_read_is_named_in_an_extra_list(tmp_path, change):
+    """The list of another installed version costs the PC nothing: its builds stay, without a day, and the mistake is named."""
+    x, plain = tmp_path / "x.json", write_list(tmp_path / "plain.json", doc())
+    x.write_text(text_with(change))
+    u = measured.GrubAllowlist.union(measured.GrubAllowlist.load(plain), [x], CAS)
+    assert u.match(GRUB_81) is not None and u.match(GRUB_81).refusal is None
+    assert str(x) in " ".join((*u.skipped, *u.match(GRUB_81).fixes_unread)), (u.skipped, u.match(GRUB_81))
+
+
+def test_control_the_published_list_has_no_such_mistake_and_a_later_versions_key_is_none(tmp_path):
+    from tgos.policy.bootfiles import refusal_keys
+    d = published()
+    assert sum(bool(e.get("refusal")) for e in d["entries"]) == len(refusal_keys(d)) > 0
+    entry(GRUB_81, d)["reviewed_by"] = d["about_the_reasons"] = "a later version's key"
+    assert measured.GrubAllowlist.load(write_list(tmp_path / "g.json", d)).match(GRUB_81).refusal is not None
+
+
+@pytest.mark.parametrize("change", ["refusals", "twice"])
+def test_the_verifier_does_not_start_with_a_list_that_loses_a_refusal(tmp_path, monkeypatch, change):
+    import shutil
+
+    from tgos import cli
+    from tgos.verifier import service
+    data = shutil.copytree(ROOT / "data", tmp_path / "data", ignore=shutil.ignore_patterns("tpm-roots"))
+    served = []
+    monkeypatch.setattr(service, "serve", lambda *a: served.append(a))
+    args = ["verifier", "--state", str(tmp_path / "state"), "--wellknown", str(data / "wellknown-keys")]
+    assert cli.main(args) == 0 and len(served) == 1, "control"
+    (data / "reference/grub-allowlist.json").write_text(text_with(change))
+    with pytest.raises((SystemExit, ValueError)) as stopped:
+        raise SystemExit(cli.main(args))
+    assert stopped.value.args[0] != 0 and len(served) == 1
+
+
 # --- the tool --------------------------------------------------------------------------------------------------------
 def run(monkeypatch, *args) -> None:
     import sys

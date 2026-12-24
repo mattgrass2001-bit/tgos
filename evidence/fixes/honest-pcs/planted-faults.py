@@ -1,16 +1,18 @@
 """Planted faults: each must make at least one test fail (E-910 to E-915). From the root of the repository:
 `python3 evidence/fixes/honest-pcs/planted-faults.py [words of one fault]`. About ten minutes with four processors."""
-import concurrent.futures as cf, os, shutil, subprocess, sys, tempfile
+import concurrent.futures as cf, os, queue, shutil, subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 EK, AG, BF, CH, DE, KM, CL = ("src/tgos/tpm/ekcert.py", "src/tgos/agent/agent.py", "src/tgos/policy/bootfiles.py", "src/tgos/policy/checks.py",
                               "src/tgos/policy/deployment.py", "src/tgos/policy/kernelmodules.py", "src/tgos/cli.py")
+ME, WK, KF = "src/tgos/policy/measured.py", "src/tgos/policy/wellknown.py", "src/tgos/policy/kernelfixes.py"
 WG, TB, TD, TK = "src/tgos/whygame.py", "tools/bootfiles.py", "tools/deployments.py", "tools/kernelmodules.py"
 PL, SE = "src/tgos/dashboard/plain.py", "src/tgos/session.py"
 TESTS = {EK: ("test_ek_not_strict_der", "test_audit_ekcert", "test_tpm_revocation", "test_maker_certificate_service"),
          AG: ("test_maker_certificate_service", "test_certificate_reading", "test_review_regressions"),
-         BF: ("test_boot_files", "test_maker_certificate_service"), CH: ("test_boot_files", "test_baseline", "test_maker_certificate_service"),
-         DE: ("test_deployment_pin",), KM: ("test_kernel_modules",), CL: ("test_boot_files", "test_maker_certificate_service"),
+         BF: ("test_boot_files", "test_maker_certificate_service"), CH: ("test_boot_files", "test_baseline", "test_maker_certificate_service", "test_deployment_pin"),
+         DE: ("test_deployment_pin", "test_boot_files"), KM: ("test_kernel_modules", "test_boot_files"),
+         CL: ("test_boot_files", "test_maker_certificate_service", "test_refusal_dates"), ME: ("test_refusal_dates", "test_boot_files"), WK: ("test_boot_files",), KF: ("test_boot_files",),
          WG: ("test_why_game",), TB: ("test_boot_files",), TD: ("test_boot_files",), TK: ("test_boot_files",),
          PL: ("test_dashboard_plain",), SE: ("test_player_session", "test_maker_certificate_service")}
 M = [
@@ -54,10 +56,20 @@ M = [
  ("a copy that cannot be made old stays for its month", AG, "        with contextlib.suppress(OSError):\n            kept.unlink()\n", "        pass\n"),
  ("without a kept copy a refusal stops the proof", AG, "    except FileNotFoundError:\n        return False\n    except OSError:\n        with contextlib.suppress(OSError):\n            kept.unlink()\n", "    except PermissionError:\n        kept.unlink()\n"),
  ("the next question uses the refused certificate", AG, "self.stale = _refused_ek_certificate()", "_refused_ek_certificate()"),
- ("the next question uses the refused certificate (session)", SE, "if attester.stale: ", "if False: "),
- ("a refused certificate's keys are left behind (session)", SE, ": ask for it again (D-468)\n                        attester.close()\n", ": ask for it again (D-468)\n"),
- ("a maker without a service is told to try again", AG, "if NO_SERVICE in str(exc) else", "if False else"),
- ("no advice to try again", AG, 'f"the maker\'s service gave none: {_cut(str(exc))}. {TRY_AGAIN}"', 'f"the maker\'s service gave none: {_cut(str(exc))}"'),
+ ("the next question uses the refused certificate (session)", SE, "(not again or attester.stale)", "not again"),
+ ("a certificate that was refused while the verifier went away is used again (session)", SE, "(not again or attester.stale)", "(not again or (attester.stale and \"answer\" in reply))"),
+ ("a refused certificate's keys are left behind (session)", SE, "                    put_away(attester)\n", ""),
+ ("a folder that cannot be removed costs the answer (session)", SE, "with contextlib.suppress(Exception):            # a folder", "with contextlib.suppress(KeyError):            # a folder"),
+ ("a maker without a service is told to try again", AG, "if NO_SERVICE in said else", "if False else"),
+ ("no advice to try again", AG, '. {ANSWERED if SERVICE_ERROR in said else TRY_AGAIN}")', '")'),
+ ("a service that answered is taken for one that cannot be reached", AG, "ANSWERED if SERVICE_ERROR in said else TRY_AGAIN", "TRY_AGAIN"),
+ ("the tool reads the TPM first", AG, '("-x", "-E", letter)', '("-E", letter)'),
+ ("the tool is not told how to ask", AG, '("-x", "-E", letter)', '("-x",)'),
+ ("a maker whose service is known is not asked there", AG, "*((address,) if address else ())], w)", "], w)"),
+ ("every TPM is Intel's", AG, 'SERVICES.get(_tpm_maker(w), ("", ""))', 'SERVICES["INTC"]'),
+ ("the maker's letters are read the wrong way round", AG, 'to_bytes(4, "big")', 'to_bytes(4, "little")'),
+ ("a maker is asked at every proof while a verifier refuses", AG, "if 0 <= time.time() - kept.stat().st_mtime < REFUSED_FOR:", "if False:"),
+ ("a clock that went back keeps a refused one", AG, "if 0 <= time.time() - kept.stat().st_mtime < REFUSED_FOR:", "if time.time() - kept.stat().st_mtime < REFUSED_FOR:"),
  ("a pipe is read", AG, "if stat.S_ISREG(found.st_mode) and found.st_size <= KEPT_MAX:", "if found.st_size <= KEPT_MAX:"),
  ("a file of any size is read", AG, "if stat.S_ISREG(found.st_mode) and found.st_size <= KEPT_MAX:", "if stat.S_ISREG(found.st_mode):"),
  ("a copy that cannot be kept stops the proof", AG, "    with contextlib.suppress(OSError):                      # a copy", "    with contextlib.suppress(KeyError):                      # a copy"),
@@ -79,15 +91,32 @@ M = [
  ("a withdrawal outside the kernels is dropped (kernel modules)", KM, 'if withdrawal_keys({k: v for k, v in data.items() if k != "kernels"}):', "if False:"),
  ("a withdrawal deeper in an object is not seen", BF, "                todo.append(v)\n", ""),
  ("a withdrawal deeper in a list is not seen", BF, "            todo += x\n", "            pass\n"),
- ("only one name of the key counts", BF, 'if "withdr" in like or any(len(w) < 20 and difflib.get_close_matches(w, ["withdrawn"], cutoff=0.8) for w in words):', 'if like == "withdrawn":'),
- ("a misspelling without withdr is not seen", BF, 'if "withdr" in like or any(len(w) < 20 and difflib.get_close_matches(w, ["withdrawn"], cutoff=0.8) for w in words):', 'if "withdr" in like:'),
+ ("only one name of the key counts", BF, 'if stem in like or any(len(w) < 20 and difflib.get_close_matches(w, [word], cutoff=0.8) for w in words):', 'if like == word:'),
+ ("a misspelling without withdr is not seen", BF, 'if stem in like or any(len(w) < 20 and difflib.get_close_matches(w, [word], cutoff=0.8) for w in words):', 'if stem in like:'),
  ("a misspelled word among others is not seen", BF, 'words = {like, *re.split("[^a-z]+", like)}', "words = {like}"),
  ("the kernel file's digest does not count for what cannot be read", BF, "                            refused.setdefault(file.strip().lower(), why)\n", "                            pass\n"),
  ("the kernel file's digest does not count for a withdrawal", BF, "(e.vmlinuz_authenticode_sha256 in same or e.vmlinuz_sha256 in same)), None)", "e.vmlinuz_authenticode_sha256 in same), None)"),
  ("a withdrawal with its two digests exchanged withdraws nothing", BF, "(e.vmlinuz_authenticode_sha256 in same or e.vmlinuz_sha256 in same)), None)", "(e.vmlinuz_authenticode_sha256 == authenticode_sha256 or e.vmlinuz_sha256 in same[1:])), None)"),
  ("a missing own list says nothing where other versions' lists are", BF, "    if extras and not is_there(base): ", "    if False: "),
- ("a verifier's own list in a bad state is replaced", BF, "    return sibling if src and is_there(sibling) else default\n", "    return sibling if src and sibling.exists() else default\n"),
- ("a verifier's own list is replaced when the shim allowlist is missing", BF, '.removesuffix(" (missing)").removesuffix(" (unreadable)")', ""),
+ ("a missing own list says nothing where other versions' lists are (deployments)", DE, "    if extras and not is_there(base): ", "    if False: "),
+ ("a missing own list says nothing where other versions' lists are (kernel modules)", KM, "    if extras and not is_there(base): ", "    if False: "),
+ ("a verifier's own list in a bad state is replaced", BF, "f / name != default and is_there(f / name)), default)", "f / name != default and (f / name).exists()), default)"),
+ ("a verifier's own folder of lists does not count", BF, 'folders = [getattr(wk, "reference", None), ', "folders = ["),
+ ("the lists beside the shim allowlist do not count", BF, "Path(shims).parent if shims else None]", "None]"),
+ ("the keys do not know their folder of lists", WK, "reference if reference != DEFAULT_SHIM_ALLOWLIST.parent else None)", "None)"),
+ ("a shim allowlist that is a link to nothing is replaced", WK, "if os.path.lexists(sibling) else", "if sibling.exists() else"),
+ ("a verifier's own list of GRUB builds is replaced", ME, 'pinned_or(wk, "grub-allowlist.json", DEFAULT_GRUB_ALLOWLIST)', "DEFAULT_GRUB_ALLOWLIST"),
+ ("a verifier's own list of kernel repairs is replaced", KF, "pinned_or(wk, NAME, DEFAULT_LIST)", "DEFAULT_LIST"),
+ ("a refusal under another key is dropped (boot files)", BF, '    if odd := refusal_keys({k: v for k, v in raw.items() if k != "report_refusal"}):', "    if odd := []:"),
+ ("a refusal under another key is dropped (GRUB)", ME, 'if misplaced := refusal_keys({k: v for k, v in e.items() if k != "refusal"}):', "if misplaced := []:"),
+ ("a refusal outside the entries is dropped (GRUB)", ME, 'if refusal_keys({k: v for k, v in doc.items() if k != "entries"}):', "if False:"),
+ ("the last of two refusals wins (GRUB)", ME, 'doc = strict_json_loads(path.read_text(encoding="utf-8"))', 'doc = json.loads(path.read_text(encoding="utf-8"))'),
+ ("a damaged list says the same twice (boot files)", BF, "return list(dict.fromkeys(p for part in parts for p in part))", "return [p for part in parts for p in part]"),
+ ("the tool takes any JSON for a list", TB, "if not isinstance(data, dict) or data.get", "if data.get"),
+ ("the log proves nothing and the row says that the list is damaged", CH, '"seal_coming", "overdue", "list_unreadable")', '"seal_coming", "overdue")'),
+ ("the player is told to repair a service's list", PL, 'if row.provenance == "verifier" else (LIST_DAMAGED, LIST_TO_DO)', "if False else (LIST_DAMAGED, LIST_TO_DO)"),
+ ("tgos verifier starts with a list of GRUB builds that loses a refusal", CL, '("GRUB builds", grub_allowlist_for(wk)))', '("GRUB builds", wk.shims))'),
+ ("tgos verifier does not say that an empty list lets nobody pass", CL, '("" if len(lst) else ", so NO PC passes")', '""'),
  ("a link to nothing is no list (deployments)", DE, "            if is_there(path):", "            if False:"),
  ("a link to nothing is no list (kernel modules)", KM, "            if is_there(path):", "            if False:"),
  ("a damaged part is not named where nothing names the deployment", DE, "        f.unlisted, f.list_unreadable = True, bool(reference.skipped)\n", "        f.unlisted = True\n"),
@@ -111,7 +140,8 @@ M = [
  ("the title blames the PC for a withdrawn version", WG, 'if REMEDIATION[advice] in fix:', "if False:"),
  ("a list that cannot be read counts as none", BF, '{}, [f"{path.name}: {why}"])', "{}, [])"),
  ("a union loses the refused kernels", BF, "            refused = {**lst.refused, **refused}\n", ""),
- ("a union loses the unreadable parts", BF, "            unusable += lst.unusable\n", ""),
+ ("a union loses the unreadable parts", BF, "first_only(*(lst.unusable for lst in lists))", "[]"),
+ ("a union loses what the lists say of themselves", BF, "first_only(*(lst.skipped for lst in lists))", "[]"),
  ("the last of two keys wins (boot files)", BF, 'data = strict_json_loads(blob.decode("utf-8"))', 'data = __import__("json").loads(blob.decode("utf-8"))'),
  ("the last of two keys wins (deployments)", DE, 'data = strict_json_loads(blob.decode("utf-8"))', 'data = __import__("json").loads(blob.decode("utf-8"))'),
  ("the last of two keys wins (kernel modules)", KM, 'data = strict_json_loads(blob.decode("utf-8"))', 'data = __import__("json").loads(blob.decode("utf-8"))'),
@@ -136,34 +166,38 @@ M = [
 ]
 
 
+def tests(d, path):
+    p = subprocess.run([sys.executable, "-B", "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", *(f"tests/{x}.py" for x in TESTS[path])],
+                       cwd=d, env=dict(os.environ, PYTHONPATH=str(d / "src")), capture_output=True, text=True, timeout=900)
+    return p.returncode, [ln.split(" - ")[0].split("::")[-1] for ln in p.stdout.splitlines() if ln.startswith("FAILED")][:1] or [p.stdout[-300:]]
+
+
 def run(m):
     name, path, old, new = m
-    d = Path(tempfile.mkdtemp(prefix="mut-"))
+    d = COPIES.get()
+    f = d / path
+    t = f.read_text()
     try:
-        shutil.copytree(ROOT / "src", d / "src", ignore=shutil.ignore_patterns("__pycache__"))
-        shutil.copytree(ROOT / "tests", d / "tests", ignore=shutil.ignore_patterns("__pycache__"))     # softpc.py starts the code beside it
-        shutil.copytree(ROOT / "tools", d / "tools", ignore=shutil.ignore_patterns("__pycache__"))
-        for x in ("data", "image", "packaging", "docs", "evidence", "lab", "bench", "examples", "pyproject.toml"):
-            if (ROOT / x).exists():
-                (d / x).symlink_to(ROOT / x)
-        f = d / path
-        assert f.resolve().is_relative_to(d.resolve()), f          # never through a link into the repository
-        t = f.read_text()
         assert t.count(old) == 1, (name, t.count(old))
         f.write_text(t.replace(old, new))
-        p = subprocess.run([sys.executable, "-B", "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", *(f"tests/{x}.py" for x in TESTS[path])],
-                           cwd=d, env=dict(os.environ, PYTHONPATH=str(d / "src")), capture_output=True, text=True, timeout=900)
-        failed = [ln.split(" - ")[0].split("::")[-1] for ln in p.stdout.splitlines() if ln.startswith("FAILED")]
-        return name, p.returncode, failed[:1] or [p.stdout[-300:]]
+        return name, *tests(d, path)
     finally:
-        shutil.rmtree(d)
+        f.write_text(t)
+        COPIES.put(d)
 
 
 if __name__ == "__main__":
     M = [m for m in M if len(sys.argv) < 2 or sys.argv[1] in m[0]]
-    caught = 0
-    with cf.ThreadPoolExecutor(int(os.environ.get("JOBS", "4"))) as ex:
-        for name, rc, failed in ex.map(run, M):
-            caught += rc == 1
-            print("CAUGHT" if rc == 1 else "NOT CAUGHT", "|", name, "|", *failed, flush=True)
-    print(caught, "of", len(M), "caught")
+    jobs, caught, COPIES = int(os.environ.get("JOBS", "4")), 0, queue.Queue()
+    with tempfile.TemporaryDirectory(prefix="faults-") as top, cf.ThreadPoolExecutor(jobs) as ex:
+        for n in range(jobs):               # whole copies, without a link into the repository
+            shutil.copytree(ROOT, Path(top) / str(n), symlinks=True, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+            COPIES.put(Path(top) / str(n))
+        for path in sorted({m[1] for m in M}):              # the control: without a fault these tests pass there, or a caught fault says nothing
+            code, out = tests(Path(top) / "0", path)
+            if code:
+                sys.exit(f"the tests of {path} fail without any fault: {out}")
+        for name, code, failed in ex.map(run, M):
+            caught += code == 1
+            print("CAUGHT" if code == 1 else "NOT CAUGHT", "|", name, "|", *failed, flush=True)
+    print(caught, "of", len(M), "caught; without a fault the same tests pass")

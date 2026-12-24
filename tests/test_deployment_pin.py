@@ -280,6 +280,38 @@ def test_a_damaged_deployment_list_is_unknown_and_no_failure_of_the_pc(tmp_path,
         assert k.status == UNKNOWN and k.evidence["list_unreadable"] is True and "1 part(s) that cannot be read (deployments.json" in k.detail, k.detail
 
 
+def test_without_the_running_versions_own_list_the_others_do_not_speak_for_it(tmp_path, monkeypatch):
+    """D-466, point 7: another installed version's list names this deployment, and the running version's own list, which may withdraw it, is missing."""
+    from tgos.policy import bootfiles
+    own, others = tmp_path / "gone.json", tmp_path / "other" / "deployments.json"
+    others.parent.mkdir()
+    others.write_text(json.dumps({"format": dp.FORMAT, "entries": [{"image": "tgos", "cfs_sha256": CFS, "releases": ["0.2.0"]}]}))
+    monkeypatch.setattr(bootfiles, "local_boot_files_sources", lambda: [others.parent / "boot-files.json"])
+    monkeypatch.setattr(dp, "DEFAULT_LIST", own)
+    monkeypatch.setattr(dp, "pinned_or", lambda wk, name, default: default)             # as on a PC, where the default copy is the one beside the shim allowlist
+    wk = keys(None)
+    assert wk.deployments is None and dp.deployments_for(wk).skipped == ["gone.json: missing"]
+    k = appraise(mode="local", reference=None)[0]["K-11"]
+    assert k.status == UNKNOWN and "gone.json: missing" in k.detail and k.evidence["list_unreadable"], k.detail
+    own.write_bytes(others.read_bytes())
+    assert appraise(mode="local", reference=None)[0]["K-11"].status == PASS, "control: with its own list"
+
+
+def test_what_a_list_says_of_itself_is_said_once(tmp_path):
+    p = tmp_path / "deployments.json"
+    p.write_text(json.dumps({"format": dp.FORMAT, "entries": [{"image": "tgos", "withdrawn": 1}]}))
+    lst = dp.DeploymentList.load(p)
+    assert len(lst.skipped) == 1 and dp.DeploymentList.union([lst, dp.DeploymentList.load(p)]).skipped == lst.skipped
+
+
+def test_a_log_that_proves_nothing_says_nothing_about_the_list(tmp_path):
+    """The advice about a damaged list stands only in a row that the record of the start speaks for (checks.take_back)."""
+    p = tmp_path / "deployments.json"
+    p.write_text("no list")
+    k = appraise(mode="local", reference=dp.DeploymentList.load(p), log_bound=False)[0]["K-11"]
+    assert k.status != PASS and "list_unreadable" not in k.evidence, (k.status, k.evidence)
+
+
 @pytest.mark.parametrize("outside", [{"withdrawn": ["0.2.0"]}, {"notes": {"withdrawals": "0.2.0"}}])
 def test_a_withdrawal_outside_the_deployment_lists_entries_is_named(tmp_path, outside):
     p = tmp_path / "deployments.json"

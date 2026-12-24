@@ -233,6 +233,8 @@ def test_two_threads_that_load_at_once_leave_the_warning_filters_as_they_were(mo
 def online_ek_certificate(tmp_path, monkeypatch, pem: bytes) -> bytes | None:
     """agent._online_ek_certificate() with a TPM vendor's service that sends `pem`."""
     def tools(args, cwd, input_=None):
+        if args[0] == "tpm2_getcap":                                          # whose TPM it is (D-468): not one with a service that TGOS names itself
+            return b"TPM2_PT_MANUFACTURER:\n  value: \"IBM\"\n"
         assert args[0] == "tpm2_getekcertificate"
         (Path(cwd) / "ek-online.crt").write_bytes(pem)
         return b""
