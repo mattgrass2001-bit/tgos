@@ -295,6 +295,18 @@ def test_nothing_is_changed_without_a_yes_in_a_dry_run_or_when_tgos_cannot_follo
     assert "Nothing was changed" in capsys.readouterr().out
 
 
+def test_the_menu_of_an_old_installation_is_told_before_the_question(tmp_path, root, capsys):
+    """MX-04: bootupd stops at the link, so an old GRUB stays, and no start of TGOS would meet the requirements."""
+    pc, asked = PC(tmp_path), []
+    (tmp_path / "boot/grub2").mkdir(parents=True)
+    (tmp_path / "boot/grub2/grub.cfg").write_text("# bootupd's own")
+    assert sw.main([], pc, lambda q: "n", tmp_path) == 3 and "boot menu" not in capsys.readouterr().out
+    (tmp_path / "boot/grub2/grub.cfg").unlink()
+    (tmp_path / "boot/grub2/grub.cfg").symlink_to("../loader/grub.cfg")
+    assert sw.main([], pc, lambda q: asked.append(capsys.readouterr().out) or "n", tmp_path) == 3
+    assert "sudo bootupctl migrate-static-grub-config && sudo bootupctl update. Restart, and run this again." in asked[0]
+
+
 def test_no_switch_when_the_rule_could_not_be_written(tmp_path, root, capsys):
     pc = PC(tmp_path)
     (tmp_path / "etc/pki").write_text("a file where the keys' folder belongs")

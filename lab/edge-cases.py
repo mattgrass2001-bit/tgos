@@ -5709,13 +5709,18 @@ def certificates_of_2011(v: Edge) -> None:
     v.r.say(v.out(f"mokutil --sb-state; mokutil --db | grep -oE 'Subject:.*CN ?=.*' | sort -u; {EFI_MOUNTED}"))
 
 
-def an_older_grub(v: Edge) -> None:
-    """Fedora's signed GRUB 2.12-81, from before any TGOS image, really on the EFI partition, and in bootupd's note as if bootupd had put it there."""
+# The GRUB with which Fedora 43 came out, signed by Fedora. It has the SBAT level that shim asks for, and TGOS's list does not have it: no TGOS image ever carried it.
+GRUB_OF_FEDORA_43 = ("https://kojipkgs.fedoraproject.org/packages/grub2/2.12/40.fc43/data/signed/6d9f90a6/x86_64/grub2-efi-x64-2.12-40.fc43.x86_64.rpm",
+                     "/boot/efi/EFI/fedora/grubx64.efi", "9ffce1cb77733c4a24ef1bbb20ac5af38d3ccb2934b9fc1aea6027dd7817c864", "2.12-40.fc43")
+
+
+def an_older_grub(v: Edge, grub: tuple[str, str, str, str] | None = None) -> None:
+    """Fedora's signed GRUB 2.12-81, from before any TGOS image, or GRUB (address, path, SHA-256, version), really on the EFI partition, and in bootupd's note as if bootupd had put it there."""
     v.restart()                                            # with the EFI partition mounted
     old = next(e for e in json.loads((REPO / "data/reference/grub-allowlist.json").read_text())["entries"] if e["version"] == "2.12-81.fc45")
-    file = old["files"][0]
+    url, path, sha256, version = grub or (old["package_url"], old["files"][0]["path"], old["files"][0]["sha256"], old["version"])
     code = base64.b64encode(OLDER_GRUB.encode()).decode()
-    v.r.say(v.out(f"{WRITABLE.format('/boot')}; echo {code} | base64 -d | sudo python3 -I - '{old['package_url']}' '{file['path']}' {file['sha256']} 1:{old['version']}; "
+    v.r.say(v.out(f"{WRITABLE.format('/boot')}; echo {code} | base64 -d | sudo python3 -I - '{url}' '{path}' {sha256} 1:{version}; "
                   f"sync; {AS_BEFORE.format('/boot')}"))
     v.r.check(not images_grub(v), "the GRUB on the EFI partition is an older one than the image's")
 
@@ -6071,6 +6076,40 @@ def an_old_boot_menu_and_the_2011_certificates(v: Edge):
         attest(v, ("K-10",))
     finally:
         end_verifier(v)
+
+
+@case("KI-607", 20)
+def a_grub_that_the_list_does_not_know(v: Edge):
+    """A PC that had an old Bazzite before TGOS: its boot menu is the old kind, bootupd stops at it, and a GRUB stays that TGOS's list does not have. No start meets the requirements then.
+    The command of the advice, copied from what the PC says itself, renews both in one go, and the next start meets them."""
+    an_older_grub(v, GRUB_OF_FEDORA_43)
+    menu_of_an_old_installation(v)
+    boot_loader(v, "before")
+    for n in (1, 2):
+        v.restart()
+        v.runs("older", f"start {n} with the old menu and Fedora 43's GRUB")
+        v.r.check(v.out(f"systemctl show -P Result {BOOT_LOADER}") == "exit-code" and not images_grub(v), "bootupd's update stops, and the old GRUB stays")
+    said = v.out("sudo tgos status --json")
+    rows = {r["id"]: r for r in json.loads(said[said.index("{"):])["checks"]} if "{" in said else {}
+    v.r.say("\n".join(f"{i}: {rows[i]['status']}: {rows[i]['detail'][:300]}" for i in ("MB-2", "K-1", "K-10", "SB-5") if i in rows))
+    v.r.check(all(rows.get(i, {}).get("status") == "fail" for i in ("MB-2", "K-1", "K-10")), "MB-2, K-1 and K-10 fail with this GRUB")
+    v.verdict(1)
+    command = {m[1] for i in ("MB-2", "K-1", "K-10") for m in [re.search(r"`(sudo bootupctl migrate[^`]*)`", rows.get(i, {}).get("remediation", ""))] if m}
+    if not v.r.check(len(command) == 1, f"the advice of all three names one command: {command}"):
+        return
+    v.r.say(v.out(f"{command.pop()}; echo exit $?", 300))
+    updated_boot_loader(v, "right after the command")
+    v.r.check((menu := v.out(MENU)) == "none file", f"the menu is bootupd's own now ({menu})")
+    boot_loader(v, "after")
+    for n in (1, 2):
+        v.restart()
+        v.runs("older", f"start {n} after it")
+        v.r.check(v.out(f"systemctl show -P Result {BOOT_LOADER}") == "success", "the update service has not failed")
+        v.verdict()
+    v.update("good")
+    v.restart()
+    v.runs("good", "an update's first start, from the new menu")
+    v.verdict()
 
 
 BOOTUPD_041 = ("https://kojipkgs.fedoraproject.org/packages/rust-bootupd/0.4.1/1.fc45/data/signed/f577861e/x86_64/bootupd-0.4.1-1.fc45.x86_64.rpm",
@@ -7293,6 +7332,79 @@ def another_person_at_the_screen(v: Edge):
     v.runs("older", "after it")
 
 
+def ends_early(v: Edge, times: int) -> None:
+    """TIMES starts in a row lose the power a few seconds after GRUB has begun them, long before the login. The one after them is under way when this returns."""
+    v.ssh("sync; sudo systemctl reboot --no-block", 30)
+    for _ in range(times):
+        for _ in range(900):
+            if "Booting `" in v.console(100000):
+                break
+            time.sleep(0.2)
+        else:
+            raise Failed("GRUB began no start")
+        wait(4)
+        v.cut()
+        v.console_from = v.console_length()
+        v.start(wait=False)
+
+
+@case("KI-600", 45)
+def four_bad_starts_after_a_lost_boot_memory(v: Edge):
+    """An update never starts, and the PC goes back. Then GRUB's memory file is damaged, as by a power cut, and TGOS writes it anew. Weeks later four starts of the good version end early. The PC has to stay
+    with it: up to 0.1.10 GRUB went to the version that never starts, at every start from then on."""
+    left = "sudo grub2-editenv - list | grep ^tgos_left="
+    v.update("hang")
+    v.ssh("sudo systemctl reboot --no-block", 30)
+    starts = v.until_login()
+    v.r.check(starts.count("stopped") == 4, f"the update stopped at each of its four starts ({starts})")
+    v.runs("older", "after the way back")
+    v.r.check(bool(was := v.out(left)), f"GRUB's memory names the version that does not start: {was}")
+    v.r.say(v.out(f"{WRITABLE.format('/boot')}; sudo dd if=/dev/zero of=$(sudo readlink -f /boot/grub2/grubenv) bs=1024 count=1 conv=fsync status=none; sync; {AS_BEFORE.format('/boot')}; sudo grub2-editenv - list"))
+    v.r.check(not v.out(left), "the memory file is damaged")
+    for n in (1, 2):
+        v.restart()
+        v.runs("older", f"start {n} after that")
+    v.r.check((now := v.out(left)) == was, f"TGOS wrote the memory anew, with the version that does not start in it: {now}")
+    ends_early(v, 4)
+    v.until_login()
+    v.runs("older", "after four starts of the good version that ended early")
+    v.r.say(v.out("sudo grub2-editenv - list; journalctl -b -o cat --no-pager -u 'tgos-count*' | tail -20"))
+    v.restart()
+    v.runs("older", "the next start")
+    v.update("good")
+    v.restart()
+    v.runs("good", "and the next update arrives")
+    v.verdict()
+
+
+@case("KI-601 KI-602", 45)
+def an_account_made_after_the_update_comes_along(v: Edge):
+    """After an update somebody makes an account, and then the person goes back. The older version's own list of accounts does not have it: the account has to come along, with its number, its password and its
+    folder, and the next new account must not get its number. Then the older version stops starting, and the PC goes to the newer one by itself: TGOS must not offer the way to the older one again."""
+    v.update("good")
+    v.restart()
+    v.runs("good", "the update")
+    v.out(f"sudo useradd -m -c 'Lab Kid' lab-kid; printf 'lab-kid:{PASSWORD}\\n' | sudo chpasswd; sudo -u lab-kid sh -c 'echo mine >/var/home/lab-kid/diary'; sync")
+    number = v.out("id -u lab-kid")
+    v.r.say(v.out("printf 'y\\ny\\n' | sudo timeout 300 ujust tgos-updates back 2>&1"))
+    v.restart()
+    v.runs("older", "after going back")
+    v.r.say(v.out("journalctl -b -o cat --no-pager -u 'tgos-*' | grep -iE 'account|lab-kid'; getent passwd lab-kid; stat -c '%U %u %A %n' /var/home/*"))
+    v.r.check(number.isdigit() and v.out("id -u lab-kid") == number and v.out("stat -c %U /var/home/lab-kid") == "lab-kid", f"the account came along with its number {number}, and its folder is its own")
+    v.r.check(at_the_text_login(v, "lab-kid", PASSWORD), "it logs in with its password")
+    v.out("sudo useradd -m lab-guest")
+    v.r.check(v.out("id -u lab-guest") not in ("", number) and v.answer("sudo -u lab-guest cat /var/home/lab-kid/diary; echo $?").endswith("1"), "a new account has another number, and cannot read the first one's files")
+    ends_early(v, 4)
+    v.until_login()
+    v.runs("good", "after four starts of the older version that ended early")
+    v.r.check(v.out("id -u lab-kid") == number, "the account is still there")
+    said = v.out("printf 'y\\ny\\n' | sudo timeout 300 ujust tgos-updates back 2>&1; ujust tgos-updates status 2>&1")
+    v.r.check("did not start properly here several times in a row" in said, f"TGOS does not offer the version that stopped starting:\n{said}")
+    v.restart()
+    v.runs("good", "the next start")
+    v.verdict()
+
+
 ALL_LABELED = "/etc/passwd passwd_file_t\n/etc/shadow shadow_t\n/etc/group passwd_file_t\n/etc/gshadow shadow_t"
 
 
@@ -7315,7 +7427,7 @@ def at_the_text_login(v: Edge, who: str, password: str) -> bool:
     return f"{who}@" in said and "incorrect" not in said
 
 
-@case("MX-06 KI-605", 35)
+@case("KI-605", 35)
 def selinux_off_a_new_password_and_on_again(v: Edge):
     """Somebody switches SELinux off, changes a password and makes an account, and switches it on again, as the advice of K-7 says. First without TGOS's repair: nobody gets in, and the way
     out that the help page names is gone through at the boot menu. Then with it: everybody gets in, at the first start."""

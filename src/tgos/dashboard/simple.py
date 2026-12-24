@@ -119,7 +119,8 @@ SENTENCES = {
     REMEDIATION["no_mark"]: RESTORE_IF,
     REMEDIATION["no_record"]: "Install TGOS updates and restart normally. Then have the PC checked again. If that doesn't help, report it to TGOS.",
     REMEDIATION["no_import_word"]: RESTORE,
-    REMEDIATION["old_grub"]: "In Konsole, `sudo bootupctl update` puts the newer boot program where the PC starts from, and `sudo bootupctl status` shows which one is there. Then restart.",
+    REMEDIATION["old_grub"]: "In Konsole, `sudo bootupctl update` puts the newer boot program where the PC starts from, and `sudo bootupctl status` shows which one is there. Then restart. "
+                             f"If the update ends with an error on a PC that ran Bazzite before TGOS, renew its boot menu first: run `{measured.OLD_MENU_COMMAND}`, then restart.",
     SB5_NO_UEFI_CA_2023.strip(): "If that changes nothing: this PC's firmware lacks a newer Secure Boot certificate, and the new boot program may need it. On many PCs that also run Windows, "
                                  "Windows Update installs it. In TGOS, `fwupdmgr refresh` and then `fwupdmgr update` in Konsole can install it, and a newer BIOS can include it.",
     REMEDIATION["mok"]: "Remove the key that TGOS doesn't know, and only that one: without the keys of Fedora and Universal Blue, TGOS won't start with Secure Boot on. You, or a program "
@@ -143,7 +144,9 @@ SENTENCES = {
     measured._R_PATH: START_FILES,
     measured._R_DIRECT: START_FILES,
     measured._R_NOT_GRUB: "Start TGOS through its own boot menu.",
-    measured._R_GRUB_UNLISTED: "This can happen after you go back to an older version. Start the newest installed version again, or install TGOS's updates.",
+    measured._R_GRUB_UNLISTED: "This can happen after you go back to an older version. Start the newest installed version again, or install TGOS's updates. "
+                               "If this PC ran Bazzite before TGOS, its boot menu can be of an older kind that keeps the old boot program. In Konsole, "
+                               f"`{measured.OLD_MENU_COMMAND}` renews both. Then restart.",
     measured._R_MOKMANAGER: "Restart once. If this comes back at every start, there's still a request waiting to change the Secure Boot keys. In Konsole, `sudo mokutil --revoke-import` and "
                             "`sudo mokutil --revoke-delete` cancel it.",
     measured._R_PRESHIM: "Restart once, without opening the BIOS settings or a boot menu. If this comes back at every start, another program starts before TGOS, for example from a USB "

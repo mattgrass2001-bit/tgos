@@ -271,7 +271,7 @@ REMEDIATION = {
     # D-332: K-1 on a start with a listed GRUB that the list refuses by now (grub_update_remedy)
     "old_grub": "Make sure the EFI partition holds that GRUB: `sudo bootupctl status` shows the build there, and `sudo bootupctl update` "
                 "copies the running version's GRUB to it. On another distribution, install its GRUB update and update the EFI "
-                "partition's copy the same way.",
+                "partition's copy the same way. " + measured.R_OLD_MENU,
     "mok": "Remove Machine Owner Keys that are not on the well-known list (mokutil --export writes the enrolled keys as files; sudo mokutil --delete FILE, restart, confirm on the blue screen), or move personal keys to the firmware db.",
     "mok_unread": "The list of the enrolled Machine Owner Keys could not be read or checked, so nothing shows that all of them are well-known. Delete no key because of this. "
                   "Restart once in the normal way; if this comes back, report it to TGOS with the output of sudo tgos status --json.",
@@ -818,7 +818,9 @@ def boot_files_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk
                      f"The kernel (PCR 4 Authenticode {f.kernel_authenticode[:16]}...) and its initrd (PCR 9, directly "
                      f"after the kernel file #{f.pcr9_kernel_index}, nothing after them) are those of {e.label}, as "
                      f"published in {reference.label}.", "", req, evidence)
-    return Check("K-10", title, FAIL, "measured", "; ".join(f.problems) + ".",
+    # Without a listed GRUB there is no way to the kernel, so nothing says that this PC has files of its own: the step is that of MB-2 and K-1 (MX-04).
+    unlisted = next((r for p in path.problems if (r := measured.boot_problem_remediation(p)) == measured._R_GRUB_UNLISTED), None)
+    return Check("K-10", title, FAIL, "measured", "; ".join(f.problems) + ".", unlisted or
                  "Boot an unchanged TGOS release in Protected Gaming Mode. An initramfs built on this PC is not the "
                  "release's: `rpm-ostree initramfs --disable` (and `rpm-ostree initramfs-etc --untrack-all`), then "
                  "reboot. An encrypted disk that opens with the TPM needs none (KI-135); have its passphrase ready all the "

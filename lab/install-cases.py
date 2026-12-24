@@ -419,7 +419,7 @@ def damaged(partition: Path | str) -> None:
         os.fsync(f.fileno())
 
 
-@case("MX-02 KI-606")
+@case("KI-606")
 def a_damaged_disk_and_the_stick(v: Pc):
     """TGOS does not start any more, because its file system is damaged. The person starts the stick, "Rescue a TGOS system" says that there is no Linux, and `tgos-files` still finds the files.
     One disk is encrypted, a second one is not. What the program prints is then typed word for word, to copy the files to another drive, and neither disk has changed by one byte."""

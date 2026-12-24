@@ -30,6 +30,7 @@ from test_ask_first import Net
 from test_failed_updates import NORMAL, dep, grub_says
 from test_failed_updates import module as failed_updates
 from tgos import cli, gamelogs, graphics
+from tgos.policy import measured
 from tgos.verifier.service import canonical
 
 REPO = Path(__file__).resolve().parents[1]
@@ -417,21 +418,106 @@ class SelinuxOff:
         return 0, ""
 
 
-@pytest.mark.parametrize("change, bad", [({}, None), ({"repairs": False}, "TGOS noted that it was off"), ({"locks_out": False}, "nobody can log in"), ({"once": False}, "")])
+@pytest.mark.parametrize("change, bad", [({}, ""), ({"repairs": False}, "TGOS noted that it was off"), ({"locks_out": False}, "nobody can log in"), ({"once": False}, "ended early: no new start")])
 def test_what_selinux_leaves_behind_is_told(change, bad, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)
     v.disks = SelinuxOff(v, monkeypatch, **change)
-    if bad == "":                                                                # nobody gets in: the case ends there and says so
-        with pytest.raises(ec.Failed):
-            ec.CASES["selinux-off-a-new-password-and-on-again"][0](v)
-        return
-    try:
-        ec.CASES["selinux-off-a-new-password-and-on-again"][0](v)
-    except ec.Failed:
-        assert change
-    said = [x for x in (tmp_path / "case.txt").read_text().splitlines() if x.startswith("+++ FAILED")]
-    assert any(bad in x for x in said) if bad else not said
+    found = failures(v, "selinux-off-a-new-password-and-on-again")
+    assert any(bad in x for x in found) if bad else not found, found
+
+
+class LostMemory:
+    """KI-600: GRUB's memory names the version that never starts; it is damaged once. KEEPS: whether TGOS writes that name anew; without it GRUB goes to that version after four starts that ended early."""
+
+    def __init__(self, v, monkeypatch, keeps=True):
+        self.v, self.keeps, self.left, self.new_start = v, keeps, "", False
+        monkeypatch.setattr(ec, "ends_early", lambda _v, times: self.left or monkeypatch.setattr(v, "until_login", self.never))
+        was = v.restart
+        monkeypatch.setattr(v, "restart", lambda: (was(), setattr(self, "left", "tgos_left=0.1.12" if self.keeps and v.hung else "")))
+
+    def never(self):
+        raise ec.Failed("more than 9 starts stopped")
+
+    def ssh(self, command):
+        if "of=$(sudo readlink -f /boot/grub2/grubenv)" in command:
+            self.left = ""
+        elif command.endswith("grep ^tgos_left="):
+            return 0, self.left
+        else:
+            return None
+        return 0, ""
+
+
+class LostAccount:
+    """KI-601, KI-602: a PC on which an account comes along to the older version, or (ALONG False) does not; REFUSES: whether TGOS says no to a version that stopped starting."""
+
+    def __init__(self, v, monkeypatch, along=True, refuses=True):
+        self.v, self.along, self.refuses, self.ended = v, along, refuses, False
+        monkeypatch.setattr(ec, "ends_early", lambda _v, times: (setattr(v, "next", "good"), setattr(self, "ended", True)))
+        monkeypatch.setattr(ec, "at_the_text_login", lambda _v, who, password: self.there())
+
+    def there(self):
+        return self.along or self.v.now == "good"
+
+    def ssh(self, command):
+        if command == "id -u lab-kid":
+            return (0, "1001") if self.there() else (1, "id: no such user")
+        if command == "stat -c %U /var/home/lab-kid":
+            return 0, "lab-kid" if self.there() else "UNKNOWN"
+        if command == "id -u lab-guest":
+            return 0, "1002" if self.there() else "1001"
+        if command.startswith("sudo -u lab-guest cat"):
+            return 0, "cat: Permission denied\n1" if self.there() else "mine\n0"
+        if "tgos-updates back" in command and self.ended:
+            return 0, "Version 0.1.10 did not start properly here several times in a row" if self.refuses else "Go back to 0.1.10?"
+        return None
+
+
+@pytest.mark.parametrize("name, state, change, bad", [
+    ("four-bad-starts-after-a-lost-boot-memory", LostMemory, {}, ()),
+    ("four-bad-starts-after-a-lost-boot-memory", LostMemory, {"keeps": False}, ("GRUB's memory names", "ended early: more than 9 starts stopped")),
+    ("an-account-made-after-the-update-comes-along", LostAccount, {}, ()),
+    ("an-account-made-after-the-update-comes-along", LostAccount, {"along": False}, ("came along with its number", "logs in with its password", "a new account has another number")),
+    ("an-account-made-after-the-update-comes-along", LostAccount, {"refuses": False}, ("does not offer the version",))])
+def test_what_the_way_back_loses_is_told(name, state, change, bad, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = state(v, monkeypatch, **change)
+    found = failures(v, name)
+    assert all(any(b in x for x in found) for b in bad) and bool(found) == bool(bad), found
+
+
+class StuckMenu:
+    """MX-04: a PC whose old menu keeps its old GRUB until the command of the advice has run. ADVICE False: the texts of 0.1.10, which name no command. HELPS False: the command changes nothing."""
+
+    def __init__(self, v, monkeypatch, advice=True, helps=True):
+        self.v, self.advice, self.helps, v.updates_its_boot_loader = v, advice, helps, False
+        monkeypatch.setattr(ec, "images_grub", lambda _v: not v.older_grub)
+        monkeypatch.setattr(ec, "boot_loader", lambda _v, when: None)
+
+    def ssh(self, command):
+        bad = self.v.older_grub
+        if command == "sudo tgos status --json":
+            fix = measured._R_GRUB_UNLISTED if self.advice else "boot the newest deployment"
+            return 0, json.dumps({"checks": [{"id": i, "status": "fail" if bad else "pass", "detail": "x", "remediation": fix if bad else ""} for i in ("MB-2", "K-1", "K-10", "SB-5")]})
+        if command == "sudo tgos status" and bad:
+            return 1, "NOT MET"
+        if command.startswith(measured.OLD_MENU_COMMAND + ";") and self.helps:
+            self.v.older_grub = self.v.old_menu = False
+            return 0, "exit 0"
+        if command == f"systemctl show -P Result {ec.BOOT_LOADER}":
+            return 0, "exit-code" if self.v.old_menu else "success"
+        return None
+
+
+@pytest.mark.parametrize("change, bad", [({}, ()), ({"advice": False}, ("names one command",)), ({"helps": False}, ("the update service has not failed", "not failed"))])
+def test_an_old_menu_that_keeps_an_old_grub_is_told(change, bad, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = StuckMenu(v, monkeypatch, **change)
+    found = failures(v, "a-grub-that-the-list-does-not-know")
+    assert all(any(b in x for x in found) for b in bad) and bool(found) == bool(bad), found
 
 
 class TwoGames:
@@ -2724,7 +2810,8 @@ def healthy(name, tmp_path, monkeypatch):
         v.now = v.next = v.last = "before"
     v.disks = {"settings-in-the-start-proof": Changes, "settings-in-the-start-proof-after-an-update": ChangesOfAnUpdate, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
-               "selinux-off-a-new-password-and-on-again": lambda: SelinuxOff(v, monkeypatch), "a-restart-past-a-lock": lambda: Lock(v), "a-restored-backup-is-older-than-the-withdrawal": lambda: Restored(v, monkeypatch),
+               "selinux-off-a-new-password-and-on-again": lambda: SelinuxOff(v, monkeypatch), "a-grub-that-the-list-does-not-know": lambda: StuckMenu(v, monkeypatch),
+               "four-bad-starts-after-a-lost-boot-memory": lambda: LostMemory(v, monkeypatch), "an-account-made-after-the-update-comes-along": lambda: LostAccount(v, monkeypatch), "a-restart-past-a-lock": lambda: Lock(v), "a-restored-backup-is-older-than-the-withdrawal": lambda: Restored(v, monkeypatch),
                OWN: lambda: OwnPackages(v, monkeypatch),
                "a-pc-that-goes-off-without-a-word": lambda: WentOff(v, monkeypatch), "a-notice-waits-for-a-full-screen-program": lambda: FullScreen(v, monkeypatch),
                "what-a-player-is-told-when-a-game-closes": lambda: ClosedGames(v, monkeypatch), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
