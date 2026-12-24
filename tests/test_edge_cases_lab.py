@@ -5915,10 +5915,10 @@ class Crashing(Told):
 
     def tool(self, how):
         if how == "crashes":
-            again = any(t.startswith("Lab Tool crashes") for t in self.reports)
-            self.crash("lab-tool", title="Lab Tool crashes crashed" + " again" * again, tells=not again or self.each_time)
+            again = any(t.startswith('"Lab Tool crashes"') for t in self.reports)
+            self.crash("lab-tool", title='"Lab Tool crashes" crashed' + " again" * again, tells=not again or self.each_time)
         elif how == "leaves":
-            self.crash("lab-tool", 6, -6, title="Lab Tool leaves crashed while closing", tells=self.tells_leaving)
+            self.crash("lab-tool", 6, -6, title='"Lab Tool leaves" crashed while closing', tells=self.tells_leaving)
         elif how == "part":
             self.crash("lab-tool", tells=self.tells_a_part)
         self.runs = how if how in ("part", "waits", "slow") else ""

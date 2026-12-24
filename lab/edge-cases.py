@@ -7275,6 +7275,7 @@ int main(int n, char **word) {
     if (n < 2) return 2;
     if (!strcmp(word[1], "slow")) signal(SIGTERM, SIG_IGN);            /* it does not close when it is asked to */
     if (!strcmp(word[1], "leaves")) atexit(abort);                     /* it has finished, and crashes while it cleans up */
+    signal(SIGCHLD, SIG_IGN);                                          /* nothing stays of a process of it that is gone */
     int part = !strcmp(word[1], "part") && fork();                     /* another process of it crashes, and this one goes on */
     sleep(!strcmp(word[1], "crashes") || !strcmp(word[1], "part") && !part || !strcmp(word[1], "leaves") ? 5 : 900);
     if (!strcmp(word[1], "leaves")) return 0;
@@ -7349,7 +7350,7 @@ def a_program_that_crashes(v: Edge):
     v.picture("a-program-crashed")
     v.r.say(record_of(v, "lab-tool", 1))
     titles = everybody_told(v)
-    v.r.check(titles == [*before, "TGOS: Lab Tool crashes crashed"] and high >= MESSAGE, f"one message on the screen tells of it, {high} points high: {titles}")
+    v.r.check(titles == [*before, 'TGOS: "Lab Tool crashes" crashed'] and high >= MESSAGE, f"one message on the screen tells of it, {high} points high: {titles}")
     from_the_menu(v, f"{menu}crashes.desktop")
     nothing_more(v, titles, "the same program crashes a second time")
     record_of(v, "lab-tool", 2)
@@ -7388,7 +7389,7 @@ def a_program_that_crashes(v: Edge):
 
     v.r.say("==> what the checks wrote <==\n" + v.answer(CHECKED))
     page = [p["title"] for p in page_problems(v, "crashed-programs-on-the-page-problems")]
-    v.r.check(page == ["Lab Tool leaves crashed while closing", "Kate crashed", "Lab Tool crashes crashed again", "Lab Tool crashes crashed"], f"the page Problems has the crashes of this person's programs, the newest first: {page}")
+    v.r.check(page == ['"Lab Tool leaves" crashed while closing', "Kate crashed", '"Lab Tool crashes" crashed again', '"Lab Tool crashes" crashed'], f"the page Problems has the crashes of this person's programs, the newest first: {page}")
     v.r.say("==> tgos why kate <==\n" + v.answer("tgos why kate"))
     kept = v.answer("grep -rlE 'COREDUMP|/home/tgos/Games/lab-tool crashes' ~/.local/state/tgos; true")
     v.r.check(not kept, f"no report holds a program's command line: {kept or 'none'}")
