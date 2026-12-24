@@ -371,7 +371,7 @@ class Welcome:
             self.heroic_end.add_named(part, name)
         self.heroic_row = self.row(self.heroic_picture(), "Heroic", self.HEROIC_LINE, self.heroic_end)
         self.steam = self.switch("Open Steam at sign-in", True)
-        return self.page("Where do you play", "Sign in to your stores when you open their launcher.", self.rows(
+        return self.page("Where do you play?", "Sign in to your stores when you open their launcher.", self.rows(
             self.row("steam", "Steam", "Your Steam library", ready()), self.row("net.lutris.Lutris", "Lutris", "EA, Ubisoft, and Battle.net games", ready()), self.heroic_row), self.rows(self.steam))
 
     HEROIC_LINE = "Epic, GOG, and Amazon games"

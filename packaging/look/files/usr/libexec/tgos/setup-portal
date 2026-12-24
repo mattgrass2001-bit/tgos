@@ -44,7 +44,7 @@ ON, OFF = {"install", "enable", "on", "add", "create"}, {"uninstall", "disable",
 LOSES = {"uninstall", "wipe", "reset"}                    # these ask first
 SAME = {"installed": "install", "not-installed": "uninstall", "enabled": "enable", "active": "enable", "disabled": "disable", "inactive": "disable", "added": "add", "removed": "remove"}
 STATES = {"install": "Installed", "enable": "On", "disable": "Off", "upgraded": "Up to date", "mismatch": "Out of date"}
-SPELLED = {"intalled": "installed", "naviagtion": "navigation", "model to us on": "model to use on"}
+SPELLED = {"intalled": "installed", "naviagtion": "navigation", "model to us on": "model to use on", "«": "“", "»": "”"}
 NO_ERROR = {"rollback-bazzite", "fix-proton-hang"}        # the first only explains and ends with 1, so that no restart follows. The second ends with the answer of its last `killall`
 
 # yad's boxes, which the list puts before some scripts: a tip with one button, or a question. Only this shape is taken out; with any other the script runs as it stands, box and all

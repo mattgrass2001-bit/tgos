@@ -223,7 +223,7 @@ def test_what_a_person_reads():
         if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef)) and ast.get_docstring(node):
             node.body[0].value.value = ""
     texts = [node.value for node in ast.walk(tree) if isinstance(node, ast.Constant) and isinstance(node.value, str) and re.match(r"[A-Z][a-z']+ ", node.value)]
-    assert {"Pick your look", "Where do you play", "You're set"} <= set(texts)
+    assert {"Pick your look", "Where do you play?", "You're set"} <= set(texts)
     assert [x for x in texts if "Bazzite" in x or "!" in x or len(x) > 60 or re.search(r"\b(is|are|do|does|was|can)(n't| not)\b.*\bsorry\b|please", x, re.I)] == []
 
 

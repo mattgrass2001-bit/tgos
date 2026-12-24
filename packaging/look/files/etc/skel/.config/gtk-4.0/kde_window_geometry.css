@@ -143,10 +143,11 @@ check:not(:checked):not(:indeterminate), radio:not(:checked):not(:indeterminate)
 
 /* Lists: at the side the chosen line is gray, in a table blue. A group of lines is a card without a shadow */
 .navigation-sidebar > row { min-height: 32px; padding: 0 10px; margin: 0 8px 2px; border-radius: 8px; box-shadow: none; }
-sidebar .navigation-sidebar > row > box { min-height: 24px; padding: 4px 10px; }
+sidebar .navigation-sidebar > row > box { min-height: 24px; padding: 4px 0; }
 .navigation-sidebar > row.activatable:selected { background-color: alpha(currentColor, 0.1); box-shadow: none; }
 list:not(.navigation-sidebar) > row:selected, listview.view > row:selected, columnview.view > listview > row:selected { background-color: alpha(@accent_bg_color, 0.22); box-shadow: none; }
-row > box.header { min-height: 40px; margin-left: 10px; margin-right: 10px; }
+list.boxed-list > row, list.content > row, list.boxed-list-separate > row, row.expander list.nested > row { padding: 0; }
+row > box.header { min-height: 39px; margin-left: 12px; margin-right: 12px; }                /* the line below it makes it 40, and 52 with a second row of text */
 row > box.header > box.title { margin-top: 8px; margin-bottom: 8px; }
 .card, list.boxed-list, list.content, list.boxed-list-separate > row { border-radius: 8px; box-shadow: 0 0 0 1px alpha(currentColor, 0.1); }
 list.boxed-list > row:first-child, list.content > row:first-child, list.boxed-list-separate > row.expander row.header { border-top-left-radius: 8px; border-top-right-radius: 8px; }
