@@ -29,6 +29,7 @@ import calendar
 import collections
 import functools
 import gzip
+import hashlib
 import http.server
 import importlib.util
 import io
@@ -3340,19 +3341,29 @@ def screen(v: Edge, command: str, wanted: str) -> None:
     v.r.check(now == wanted, f"`loginctl {command}`: {now} {said}")
 
 
-@case("12.4 KI-318", 25)
+_spec = importlib.util.spec_from_file_location("sleeping_windows", REPO / "lab/sleeping_windows.py")
+sleeping_windows = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(sleeping_windows)
+
+
+@case("12.4 KI-318 KI-505", 25)
 def a_card_waits_until_the_pc_is_unlocked(v: Edge):
     """An SD card that is in at the start, and a disk with the name "steamgames" that is plugged in while the PC runs: the base has root check and mount both at once, also at the login screen and while the screen is locked.
-    Now they wait until somebody has logged in or unlocked the screen (D-271), and are mounted then without a question. With the screen open nothing changes."""
+    Now they wait until somebody has logged in or unlocked the screen (D-271), and are mounted then without a question. With the screen open nothing changes.
+    A second card has NTFS and belongs to a Windows that is asleep: the base emptied its journal, now nothing is written on it (D-440). (An eMMC disk, which the lab's QEMU may not have: evidence/fixes/windows-on-a-built-in-disk.)"""
     v.off()
     disks = {}
+    asleep = v.dir / "edge-labasleep.raw"
+    sleeping_windows.volume(asleep, "labasleep", "data", 64)
+    as_left = hashlib.sha256(asleep.read_bytes()).hexdigest()
     for name in ("labcard", "steamgames"):
         disks[name] = v.dir / f"edge-{name}.raw"
         with disks[name].open("wb") as f:
             f.truncate(64 << 20)
         run("mkfs.ext4", "-q", "-F", "-L", name, disks[name], check=True)
     v.start(f"-device qemu-xhci,id=xhci -blockdev driver=raw,node-name=stick,file.driver=file,file.filename={disks['steamgames']} "
-            f"-device sdhci-pci -blockdev driver=raw,node-name=card,file.driver=file,file.filename={disks['labcard']} -device sd-card,drive=card")
+            f"-device sdhci-pci -blockdev driver=raw,node-name=card,file.driver=file,file.filename={disks['labcard']} -device sd-card,drive=card "
+            f"-device sdhci-pci -blockdev driver=raw,node-name=asleep,file.driver=file,file.filename={asleep} -device sd-card,drive=asleep")
     waits = lambda name: v.out(f"pgrep -af '[t]gos-wait-for-unlock {name}' | grep -v bash.-c; journalctl -b --no-pager -o cat | grep -F 'is mounted when somebody'").strip()
 
     def mounted(name: str, seconds: int) -> str:
@@ -3378,6 +3389,8 @@ def a_card_waits_until_the_pc_is_unlocked(v: Edge):
     v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")
     at = mounted("labcard", 60)
     v.r.check(at.endswith("ext4"), f"and the SD card is mounted: {at or 'no'}")
+    at = v.answer("for i in $(seq 60); do at=$(findmnt -nro TARGET,FSTYPE,OPTIONS -S LABEL=labasleep) && break; sleep 1; done; echo \"$at\"").strip()
+    v.r.check(" fuseblk ro," in at, f"the card of the Windows that is asleep is mounted read-only: {at or 'no'}")
 
     v.out("sudo systemctl stop tgos-devices-while-locked.service 2>/dev/null; true")      # it would keep the disk from the kernel altogether: this is about what comes after it
     plug()
@@ -3415,7 +3428,8 @@ def a_card_waits_until_the_pc_is_unlocked(v: Edge):
     v.r.check(after.endswith("ext4"), f"and it is mounted once the screen is unlocked: {after or 'no'}")
     v.verdict()
     v.off()
-    for disk in disks.values():
+    v.r.check(hashlib.sha256(asleep.read_bytes()).hexdigest() == as_left, "after two starts with a login nothing on that Windows' card has changed")
+    for disk in (asleep, *disks.values()):
         disk.unlink()
     v.start()
 

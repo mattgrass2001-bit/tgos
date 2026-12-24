@@ -4736,13 +4736,17 @@ class Cards:
 
     def __init__(self, v, **change):
         self.v, self.locked, self.login, self.stick, self.on, self.waits, self.starts = v, False, False, False, set(), set(), 0
-        self.card_at_once = self.stick_at_once = self.never = self.left = self.no_card = self.no_lock = self.only_logind = self.hint = self.remembers = self.deaf_after = False
+        self.card_at_once = self.stick_at_once = self.never = self.left = self.no_card = self.no_lock = self.only_logind = self.hint = self.remembers = self.deaf_after = self.writable = self.repaired = False
         self.__dict__.update(change)
         v.qmp = self.qmp
 
     def restarted(self):
         self.on, self.waits = set(), set()
         self.come("labcard", self.card_at_once)
+        self.come("labasleep", False)
+        if self.repaired and self.login:
+            with (self.v.dir / "edge-labasleep.raw").open("r+b") as f:
+                f.write(b"repaired")
 
     def come(self, name, at_once):
         (self.on if at_once or self.open() else self.waits).add(name)
@@ -4778,7 +4782,7 @@ class Cards:
             self.on -= {"steamgames"}
         if "findmnt" in command:
             name = re.search("LABEL=([a-z]+)", command)[1]
-            return 0, f"/run/media/tgos/{name} ext4" if name in self.on else ""
+            return 0, f"/run/media/tgos/{name} {'ext4' if name != 'labasleep' else 'fuseblk rw,nosuid' if self.writable else 'fuseblk ro,nosuid'}" if name in self.on else ""
         if command == "test -b /dev/disk/by-label/labcard":
             return int(self.no_card), ""
         if "systemctl list-units --failed" in command and "gos-wait-for-unlock" in command:
@@ -4793,11 +4797,14 @@ class Cards:
     ({"only_logind": True}, "a disk still waits, because Plasma's lock screen is there: /run/media"),
     ({"remembers": True}, "logind has started again and does not know that the screen is locked: Class=user LockedHint=yes"),
     ({"deaf_after": True}, "and it is mounted once the screen is unlocked: no"),
+    ({"writable": True}, "the card of the Windows that is asleep is mounted read-only: /run/media/tgos/labasleep fuseblk rw"),
+    ({"repaired": True}, "after two starts with a login nothing on that Windows' card has changed"),
 ], ids=["healthy", "a card at the login screen", "a disk while locked", "never mounted again", "the waiting goes on", "no card", "the screen does not lock",
-        "logind's word alone counts", "logind keeps the hint", "never mounted again after logind's new start"])
+        "logind's word alone counts", "logind keeps the hint", "never mounted again after logind's new start", "the sleeping Windows' card is writable", "the sleeping Windows' card is repaired"])
 def test_the_case_of_the_card_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))
+    monkeypatch.setattr(ec.sleeping_windows, "volume", lambda path, name, asleep, mib: path.write_text(f"{name} {asleep}"))
     v = Dry(tmp_path)
     v.disks = Cards(v, **change)
     ec.a_card_waits_until_the_pc_is_unlocked(v)
