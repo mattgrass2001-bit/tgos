@@ -6909,16 +6909,22 @@ def no_urgent_message(v: Edge, says: str) -> None:
     v.r.check(high < URGENT, f"{says}: {high} points")
 
 
-def notice_of_the_card(v: Edge, name: str, unit: str, title: str, told: int) -> None:
-    """The desktop has taken this message, the TOLD-th one about the card: TGOS notes each when the desktop answers. It stays on the screen for a minute. The desktop draws it a moment later, and after a login
-    only once its bar is there, so the picture is taken when the message is on it."""
-    v.r.check(v.ssh(f"for i in $(seq 120); do [ \"$(cat ~/.local/state/tgos/graphics-told 2>/dev/null | wc -l)\" = {told} ] && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop has taken the message about the graphics card")
-    for looks in range(46):
+def urgent_message_comes(v: Edge) -> tuple[int, int]:
+    """How many points high the urgent message is that the desktop has taken, and at which look: it draws it a moment later, and after a login only once its bar is there."""
+    for looks in range(1, 47):
         if (high := v.urgent_message()) >= URGENT:
             break
         wait(1)
+    return high, looks
+
+
+def notice_of_the_card(v: Edge, name: str, unit: str, title: str, told: int) -> None:
+    """The desktop has taken this message, the TOLD-th one about the card: TGOS notes each when the desktop answers. It stays on the screen for a minute. The picture is taken when the
+    message is on it."""
+    v.r.check(v.ssh(f"for i in $(seq 120); do [ \"$(cat ~/.local/state/tgos/graphics-told 2>/dev/null | wc -l)\" = {told} ] && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop has taken the message about the graphics card")
+    high, looks = urgent_message_comes(v)
     v.picture(name)
-    v.r.check(high >= URGENT, f"it is on the screen too, at look {looks + 1}, one each second: {high} points")
+    v.r.check(high >= URGENT, f"it is on the screen too, at look {looks}, one each second: {high} points")
     said = v.out(f"journalctl --user -b -o cat --no-pager -u 'tgos-game-check@graphics-{unit}-*' | tail -40")
     v.r.check(title in said, f"it says:\n{said}")
 
@@ -7228,7 +7234,7 @@ def a_disk_that_had_errors_is_told_of(v: Edge):
     now, titles = "".join(re.findall("^now: .*$", said, re.M)) or said, titles_in(said, of_a_program=True)
     v.r.check(bool(re.match(r"now: ro write_errs [1-9]", now)), f"the third disk takes no more data, and btrfs makes the home folder read-only: {now}")
     name = now.rpartition(" ")[2]
-    v.r.check(titles[:1] == ["TGOS can't save your files right now"] and v.urgent_message() >= URGENT, f"the desktop has taken the urgent message, and it is on the screen: {titles}")
+    v.r.check(titles[:1] == ["TGOS can't save your files right now"] and urgent_message_comes(v)[0] >= URGENT, f"the desktop has taken the urgent message, and it is on the screen: {titles}")
     v.r.check(len(titles) == 1, f"it is the only one, although btrfs has counted errors of the disk {name} (MX-01): {titles}")
     copied = "".join(re.findall("^copied now: .*$", said, re.M))
     v.r.check(copied == "copied now: a-picture-of-the-player", f"the player's file can still be copied to another disk: {copied}")

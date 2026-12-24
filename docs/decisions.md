@@ -9318,7 +9318,7 @@ does (2026-12-22)**
 
 **Each built-in drive is mounted for itself, and none that a hibernated Linux may still use (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-871). UNIT with the base's own script, and VIRTUAL in a small VM with the base's kernel, udev, systemd and service@@DRIVES-SHORT@@
+- **Status:** accepted, for version 0.9 (E-871). UNIT with the base's own script, and VIRTUAL in a small VM with the base's kernel, udev, systemd and service, and in the whole image against 0.1.10
 - **Context:** the base mounts every built-in ext4 and btrfs partition with a name at each start, as root, in `/run/media/system`. It mounted the drives of a second Linux that was hibernated, whose memory still held what it had open there. It ended at the first drive that could not be mounted, such as the second
   of two drives with one name ([KI-506](known-issues.md)). It left out partitions with a number above 9, and mounted the second disk of a system that lies on two disks once more ([KI-507](known-issues.md)).
 - **Decision:**

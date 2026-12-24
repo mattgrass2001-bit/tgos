@@ -6607,7 +6607,7 @@ class SickDisk(Told):
     """D-395: a second disk whose damaged file is counted at each reading, and a home folder on a third one, which takes no more data from one moment on."""
     ICON = ""                                              # notify-send's icon is among the hints
     FAULTS = "no_timer", "says_it_of_a_healthy_disk", "silent", "names_no_disk", "each_time", "again_after_the_login", "not_damaged", "forgets", "never_moves", "stays_writable", "no_word_of_it", "not_drawn", "two_orders", "twice", "lost", "not_copied", "opens_as_usual"
-    count, damaged, home, read_only, remembered = 0, False, "/dev/vda3[/home]", False, 0
+    count, damaged, home, read_only, remembered, looked = 0, False, "/dev/vda3[/home]", False, 0, 0
 
     def restarted(self):
         super().restarted()
@@ -6630,7 +6630,8 @@ class SickDisk(Told):
 
     def qmp(self, command, filename="", **more):
         super().qmp(command, filename=filename, **more)
-        if command == "screendump" and self.read_only and self.sent() and not self.not_drawn:
+        self.looked += command == "screendump" and self.read_only
+        if self.looked > 2 and command == "screendump" and self.sent() and not self.not_drawn:                                # Plasma draws it a moment after it has taken it
             head, _, pixels = Path(filename).read_bytes().partition(b"255\n")
             Path(filename).write_bytes(head + b"255\n" + b"\xf6\x74\x00" * (len(pixels) // 3))
 
