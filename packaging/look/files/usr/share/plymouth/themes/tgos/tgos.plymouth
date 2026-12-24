@@ -1,0 +1,72 @@
+[Plymouth Theme]
+Name=TGOS
+Description=The shield and one thin line, from the first moment to the desktop
+ModuleName=two-step
+
+# The pictures are drawn by packaging/look/draw/boot.py, which also says why they are as high as they are.
+# Not here on purpose: UseFirmwareBackground, which would put the logo of the mainboard's maker behind the shield.
+[two-step]
+ImageDir=/usr/share/plymouth/themes/tgos
+# only the size counts before the disk is open: Plymouth knows one font there, the file /usr/share/fonts/Plymouth.ttf
+Font=Adwaita Sans 10
+TitleFont=Adwaita Sans 18px
+BackgroundStartColor=0x000000
+BackgroundEndColor=0x000000
+WatermarkHorizontalAlignment=.5
+WatermarkVerticalAlignment=.5
+HorizontalAlignment=.5
+VerticalAlignment=.5
+DialogHorizontalAlignment=.5
+DialogVerticalAlignment=.5
+TitleHorizontalAlignment=.5
+TitleVerticalAlignment=.8
+MessageBelowAnimation=true
+Transition=none
+TransitionDuration=0.0
+ProgressBarWidth=162
+ProgressBarHeight=3
+ProgressBarHorizontalAlignment=.5
+ProgressBarVerticalAlignment=.593
+ProgressBarBackgroundColor=0x303031
+ProgressBarForegroundColor=0xf0f2f5
+
+[boot-up]
+UseEndAnimation=false
+
+[shutdown]
+UseEndAnimation=false
+
+[reboot]
+UseEndAnimation=false
+
+[updates]
+UseAnimation=false
+UseProgressBar=true
+ProgressBarShowPercentComplete=true
+SuppressMessages=true
+Title=Installing updates
+SubTitle=Keep your PC on
+
+[system-upgrade]
+UseAnimation=false
+UseProgressBar=true
+ProgressBarShowPercentComplete=true
+SuppressMessages=true
+Title=Installing a new version
+SubTitle=Keep your PC on
+
+[firmware-upgrade]
+UseAnimation=false
+UseProgressBar=true
+ProgressBarShowPercentComplete=true
+SuppressMessages=true
+Title=Updating your PC's firmware
+SubTitle=Keep your PC on
+
+[system-reset]
+UseAnimation=false
+UseProgressBar=true
+ProgressBarShowPercentComplete=true
+SuppressMessages=true
+Title=Resetting your PC
+SubTitle=Keep your PC on

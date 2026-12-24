@@ -28,6 +28,11 @@ rm -rf "$DESTDIR/usr/share/icons/TGOS" "$DESTDIR/usr/share/icons/TGOS-Dark"
 python3 -I -B "$HERE/draw/icons.py" "$DESTDIR/usr/share/icons"
 install -D -m 0644 "$HERE/draw/LICENSE.lucide" "$DESTDIR/usr/share/licenses/tgos/LICENSE.lucide"
 
+# the picture of the start and the question for a disk's password. The initramfs takes over what stands here (image/build/build-initramfs.sh runs later)
+python3 -I -B "$HERE/draw/boot.py" "$DESTDIR/usr/share/plymouth/themes/tgos"
+plymouth="$DESTDIR/usr/share/plymouth/plymouthd.defaults"
+[ ! -e "$plymouth" ] || sed -i 's/^Theme=.*/Theme=tgos/' "$plymouth"
+
 # light and dark are one look in two sets of colors. Plasma does not follow links that lead out of a look, so the light one gets copies
 for part in layouts plasmoidsetupscripts splash; do
   rm -rf "$LOOKS/org.tgos.light.desktop/contents/$part"
