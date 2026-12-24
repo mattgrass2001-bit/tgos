@@ -682,7 +682,8 @@ def _refused(f: Facts, said: Said, kind: str, use: list[str], lacks: str, genera
             why, do, todo = lacks, MODE_FIX if general else STEPS, [*_fixes(f), *todo]
         elif said.code in (206, 210):
             todo = [*todo, *again(s)]
-    return Why("refused", "said", closed(f, title), " ".join(x for x in (what.format(words=said.words.rstrip(".")), f"{why} {LIKELY}" if why else "", do) if x),
+    quote = said.words.rstrip(".") if len(said.words) <= 100 else said.words[:97].rstrip() + "..."       # then Details has them whole
+    return Why("refused", "said", closed(f, title), " ".join(x for x in (what.format(words=quote), f"{why} {LIKELY}" if why else "", do) if x),
                [f"The number of that message is {said.code}." if "{words}" in what else wrote,
                 *(["Epic doesn't publish what these numbers mean. This is from reports of other players."] if said.code in EAC_MEANS and "{words}" not in what else [])],
                [*_runtime(f), *todo], True, True)
