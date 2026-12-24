@@ -1,90 +1,168 @@
 /* TGOS's look for the installer (Anaconda's windows, GTK 3). The names of the colors are written above this by draw/installer.py, from draw/colors.py.
-   Sizes: corners 12 for the card, 8 for buttons, fields and entries; buttons and fields 36 high; text 10 points, a page's name 13.5; 32 from the card's edge. */
+   The measures are the desktop's: corners 12 for the card and its questions, 8 for what is pressed or typed into, 4 for check boxes; buttons and fields 36 high;
+   10 points, a page's name 13.5; two weights, 400 and 600; edges and dividing lines are the text's color at 10 %. */
 
 * { font-family: "Adwaita Sans", "Noto Sans", sans-serif; }
 window, dialog, messagedialog { color: @text; font-size: 10pt; background-color: @window; }
 
 @define-color warning_color @warn;
+@define-color line alpha(@text, .1);
 
-/* the wallpaper, and one card on it */
-window > overlay > stack { background: @window url('ground.jpg') center / cover no-repeat; }
+/* The wallpaper and the card are one picture, which look.py draws once for each size of the screen; the pages lie on it without a ground of their own */
 AnacondaStandaloneWindow, AnacondaHubWindow, AnacondaSpokeWindow { background: none; }
+AnacondaStandaloneWindow > box.background, AnacondaHubWindow > box.background, AnacondaSpokeWindow > box.background { background: none; padding: 32px; }
 .logo-sidebar, .logo, .product-logo { background: none; }
-AnacondaStandaloneWindow > box.background, AnacondaHubWindow > box.background, AnacondaSpokeWindow > box.background {
-  background: @window; border: 1px solid alpha(@text, .12); border-radius: 12px; box-shadow: 0 16px 48px alpha(@text, .24); padding: 32px; }
+#tgos-card { background: @window; border: 1px solid @line; border-radius: 12px; box-shadow: 0 8px 48px @shade; }
+
+/* a question: a window of its own over the card. Its ground is a hair short of solid, or GTK tells the screen that the round corners are solid too, and they turn black */
+dialog.tgos-question, messagedialog.tgos-question, window.tgos-question { background: alpha(@window, .996); border: 1px solid @line; border-radius: 12px; }
+.tgos-question > box { padding: 10px; }
+.tgos-question decoration { background: none; box-shadow: none; border: none; }
 
 /* the page's name */
 #nav-box, AnacondaSpokeWindow #nav-box { background: url('sign.svg') 0 0 / 40px 40px no-repeat; color: @text; }
+#nav-box:dir(rtl), AnacondaSpokeWindow #nav-box:dir(rtl) { background-position: 100% 0; }
 #nav-box > grid { padding: 0 0 0 56px; min-height: 40px; }
+#nav-box:dir(rtl) > grid { padding: 0 56px 0 0; }
 #tgos-buttons, AnacondaHubWindow > box > buttonbox, AnacondaStandaloneWindow > box > buttonbox { padding-top: 24px; }
-#tgos-buttons button { min-width: 64px; }
 #anaconda-name-label, .tgos-page { font-size: 13.5pt; font-weight: 600; }
 .tgos-head { font-weight: 600; }
-#tgos-line, .dim-label { color: @mute; }
+#tgos-line, .dim-label, label.dim-label { color: @mute; opacity: 1; }
 #layout-indicator, #layout-indicator box, #anaconda-layout-label { color: @mute; background: none; border: none; font-weight: 400; }
 #anaconda-layout-icon { color: @mute; }
+label { text-shadow: none; }
+label link, label link:hover, label link:visited { color: @link; }
+label selection { background: @select; color: #ffffff; }
+label:disabled { color: alpha(@text, .45); }
 
 /* the entries of the main page */
-AnacondaSpokeSelector { background-color: @view; border: 1px solid alpha(@text, .1); border-radius: 8px; box-shadow: none; }
-AnacondaSpokeSelector > grid { padding: 14px 14px 2px 14px; }
-AnacondaSpokeSelector:hover { background-color: @view2; color: @text; }
-AnacondaSpokeSelector:focus { background-color: @view; color: @text; box-shadow: inset 0 0 0 1px @focus; border-color: @focus; outline: none; }
+AnacondaSpokeSelector { background: @card; color: @text; border: 1px solid @line; border-radius: 8px; box-shadow: none; outline: none; }
+AnacondaSpokeSelector > grid { padding: 17px 14px 0 14px; }
+AnacondaSpokeSelector.tgos-two > grid { padding: 9px 14px 8px 14px; }
+AnacondaSpokeSelector:hover { background: mix(@card, @text, .04); color: @text; }
+AnacondaSpokeSelector:focus { background: @card; color: @text; }
+AnacondaSpokeSelector:focus:hover { background: mix(@card, @text, .04); }
+AnacondaSpokeSelector:active { background: mix(@card, @text, .12); }
+AnacondaSpokeSelector:disabled { background: none; }
+.tgos-keys AnacondaSpokeSelector:focus, .tgos-keys AnacondaDiskOverview:focus { box-shadow: inset 0 0 0 1px @focus; border-color: @focus; }
 #anaconda-spoke-selector-title { font-size: 10pt; font-weight: 600; }
 #anaconda-spoke-selector-status { font-size: 10pt; font-style: normal; color: @mute; }
 
 /* a disk */
-AnacondaDiskOverview { background: @view; color: @text; border: 1px solid alpha(@text, .1); border-radius: 8px; box-shadow: none; }
+AnacondaDiskOverview { background: @card; color: @text; border: 1px solid @line; border-radius: 8px; box-shadow: none; outline: none; }
 AnacondaDiskOverview > grid { padding: 8px; }
-AnacondaDiskOverview:hover { background: @view2; }
+AnacondaDiskOverview:hover { background: mix(@card, @text, .04); }
 AnacondaDiskOverview.tgos-chosen { border-color: @focus; box-shadow: inset 0 0 0 1px @focus; }
 AnacondaDiskOverview label { font-size: 10pt; font-weight: 400; color: @mute; }
 AnacondaDiskOverview #anaconda-disk-description { font-weight: 600; color: @text; }
 
 /* buttons: the one that goes on is blue */
-button { min-height: 36px; padding: 0 16px; border-radius: 8px; border: none; box-shadow: none; text-shadow: none; -gtk-icon-shadow: none; outline: none;
-  background: alpha(@text, .09); color: @text; font-weight: 500; transition: 100ms; }
-buttonbox button { min-width: 64px; }
+button { min-height: 36px; padding: 0 10px; border-radius: 8px; border: none; box-shadow: none; text-shadow: none; -gtk-icon-shadow: none;
+  background: alpha(@text, .09); color: @text; font-weight: 400; transition: background 100ms cubic-bezier(.33, 1, .68, 1);
+  outline: 2px solid @focus; outline-offset: -2px; -gtk-outline-radius: 8px; }
+button.text-button, buttonbox button { min-width: 64px; }
 button:hover { background: alpha(@text, .13); }
-button:active, button:checked { background: alpha(@text, .17); }
-button:focus { box-shadow: 0 0 0 2px @window, 0 0 0 4px @focus; }
-button.suggested-action { background: @select; color: #ffffff; }
-button.suggested-action:hover { background: shade(@select, .92); }
-button.suggested-action:active { background: shade(@select, .84); }
-button:disabled, button.suggested-action:disabled { background: alpha(@text, .05); color: alpha(@text, .45); }
+button:active, button:checked { background: alpha(@text, .17); color: @text; transition: none; }
+button.suggested-action { background: @select; color: #ffffff; outline-color: #ffffff; outline-offset: -4px; -gtk-outline-radius: 5px; }
+button.suggested-action:hover { background: shade(@select, .92); color: #ffffff; }
+button.suggested-action:active { background: shade(@select, .84); color: #ffffff; }
+button:disabled { background: alpha(@text, .05); color: alpha(@text, .45); }
+button.suggested-action:disabled { background: alpha(@select, .45); color: alpha(#ffffff, .6); }
+button label, button label.dim-label { color: inherit; }
+button:disabled label { color: inherit; }
+button.link, button.link:hover { background: none; color: @link; }
 
 /* fields */
-entry { min-height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid alpha(@text, .14); background: alpha(@text, .04); box-shadow: none; color: @text; }
-entry:focus { border-color: @focus; box-shadow: inset 0 0 0 1px @focus; background: @view; }
-entry:disabled { color: alpha(@text, .45); }
-entry image { color: @mute; }
+entry, spinbutton { min-height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid alpha(@text, .14); background: alpha(@text, .07); box-shadow: none; color: @text; caret-color: @text; }
+entry:focus, spinbutton:focus { border-color: @focus; box-shadow: inset 0 0 0 1px @focus; }
+entry:disabled { color: alpha(@text, .45); background: alpha(@text, .03); }
+entry image, entry image:hover { color: @mute; }
+entry selection, textview selection { background: @select; color: #ffffff; }
+entry > placeholder { color: @mute; }
+spinbutton { padding: 0; }
+spinbutton entry, spinbutton button { border: none; background: none; box-shadow: none; min-height: 34px; }
+
+/* a field with a list: one shape, with a thin line before the arrow */
+combobox button.combo { padding: 0 10px; }
+combobox arrow, expander arrow { -gtk-icon-source: -gtk-icontheme('go-down-symbolic'); min-width: 16px; min-height: 16px; color: @mute; }
+combobox .linked > button.combo:only-child { border-radius: 8px; -gtk-outline-radius: 8px; }
+combobox .linked > entry.combo:dir(ltr) { border-radius: 8px 0 0 8px; border-right: none; }
+combobox .linked > button.combo:not(:only-child):dir(ltr) { border-radius: 0 8px 8px 0; -gtk-outline-radius: 0 8px 8px 0; min-width: 16px; }
+combobox .linked > entry.combo:dir(rtl) { border-radius: 0 8px 8px 0; border-left: none; }
+combobox .linked > button.combo:not(:only-child):dir(rtl) { border-radius: 8px 0 0 8px; -gtk-outline-radius: 8px 0 0 8px; min-width: 16px; }
+expander arrow:not(:checked):dir(ltr) { -gtk-icon-transform: rotate(-90deg); }
+expander arrow:not(:checked):dir(rtl) { -gtk-icon-transform: rotate(90deg); }
+
+/* what opens over a page */
+menu, .menu, .context-menu, popover.background { background: @tooltip; color: @text; border: 1px solid @line; border-radius: 12px; padding: 8px; box-shadow: none; }
+menuitem, modelbutton { min-height: 20px; padding: 6px 10px; border-radius: 8px; color: @text; }
+menuitem:hover, modelbutton:hover { background: alpha(@text, .1); color: @text; box-shadow: none; }
+menuitem:disabled { color: alpha(@text, .45); }
+tooltip, tooltip.background { background: @tooltip; border-radius: 8px; border: 1px solid @line; box-shadow: none; padding: 4px 8px; }
+tooltip * { background: none; color: @text; font-size: 9pt; }
 
 /* lists */
-scrolledwindow { background: none; }
-scrolledwindow.frame, frame > border, viewport.frame { border: 1px solid alpha(@text, .12); border-radius: 8px; }
-treeview.view, list { background-color: @view; color: @text; }
-treeview.view:hover, list row:hover { background-color: @view2; }
-treeview.view:selected, list row:selected { background-color: @select2; color: @text; }
+scrolledwindow, viewport { background: none; }
+scrolledwindow.frame, frame > border, viewport.frame { border: 1px solid @line; border-radius: 8px; }
+treeview.view, list, textview, textview text, iconview { background-color: @view; color: @text; }
+treeview.view { border-left-color: @line; border-top-color: @line; }
+treeview.view:hover, list row:hover { background-color: mix(@view, @text, .05); }
+treeview.view:selected, treeview.view:selected:focus, list row:selected, iconview:selected { background-color: @select2; color: @text; }
+treeview.view:disabled { color: alpha(@text, .45); }
+treeview.view header button { min-height: 32px; padding: 0 10px; border: none; border-radius: 0; background: @view; color: @mute; font-size: 9pt; font-weight: 400; box-shadow: inset 0 -1px @line; }
+treeview.view.separator, treeview.view.separator:hover { color: @line; background: none; min-height: 1px; }
+treeview.view check, treeview.view radio { min-width: 16px; min-height: 16px; }
+textview { padding: 8px; }
+scrollbar { background: none; border: none; }
+scrollbar trough { background: none; border: none; }
+scrollbar slider { min-width: 4px; min-height: 24px; margin: 2px; border: none; border-radius: 4px; background: alpha(@text, .35); }
+scrollbar.horizontal slider { min-width: 24px; min-height: 4px; }
+scrollbar.vertical slider:hover, scrollbar.vertical slider:active { min-width: 8px; }
+scrollbar.horizontal slider:hover, scrollbar.horizontal slider:active { min-height: 8px; }
 
 toolbar, toolbar.inline-toolbar { background: none; border: none; padding: 8px 0 0 0; }
-toolbar button { min-width: 36px; padding: 0; margin-right: 4px; }
+toolbar button { min-width: 16px; margin-right: 6px; }
 
-#tgos-progress { margin: 16px 0; }
+notebook { background: none; }
+notebook > stack:not(:only-child) { background: none; }
+notebook > header { background: none; border: none; }
+notebook > header tab { min-height: 32px; padding: 0 10px; border: none; border-radius: 8px; color: @text; box-shadow: none; background: none; }
+notebook > header tab:checked { background: alpha(@text, .1); }
 
 /* messages */
+infobar > revealer > box { margin-left: -8px; margin-right: -8px; }
 infobar, infobar box, infobar.warning box, infobar.info box, infobar.question box, infobar.error box { background: none; border: none; }
-infobar label, infobar image { color: @warn; }
+infobar label, infobar image, infobar label link { color: @warn; }
 infobar.info label, infobar.info image, infobar.question label { color: @mute; }
-infobar.error label, infobar.error image { color: @bad; }
+infobar.error label, infobar.error image, infobar.error label link { color: @bad; }
 
-check, radio { min-width: 18px; min-height: 18px; border: 1px solid alpha(@text, .45); background: @view; box-shadow: none; color: #ffffff; -gtk-icon-shadow: none; }
+check, radio { margin: 0; min-width: 18px; min-height: 18px; border: 1px solid alpha(@text, .3); background: none; box-shadow: none; color: #ffffff; -gtk-icon-shadow: none; }
 check { border-radius: 4px; }
+check:hover, radio:hover { border-color: alpha(@text, .5); }
 check:checked, radio:checked, check:indeterminate { background: @select; border-color: @select; color: #ffffff; }
 check:disabled, radio:disabled { opacity: .45; }
-switch { background: alpha(@text, .2); border: none; border-radius: 14px; }
+checkbutton, radiobutton { padding: 0; outline: 2px solid @focus; outline-offset: 2px; -gtk-outline-radius: 6px; }
+checkbutton > label, radiobutton > label { padding: 0 8px; }
+checkbutton.tgos-two > check { margin-bottom: 18px; }
+switch { min-width: 34px; min-height: 20px; background: alpha(@text, .28); border: none; border-radius: 10px; box-shadow: none; outline-color: @focus; font-size: 1px; color: transparent; }
 switch:checked { background: @select; }
-switch slider { background: #ffffff; border: 3px solid transparent; background-clip: padding-box; border-radius: 14px; min-width: 26px; min-height: 26px; box-shadow: none; }
-tooltip { background: @tooltip; border-radius: 8px; border: 1px solid alpha(@text, .12); padding: 4px 8px; }
-tooltip * { color: @text; font-size: 9pt; }
-separator { background: alpha(@text, .12); }
-progressbar trough, levelbar trough { min-height: 4px; border: none; border-radius: 2px; background: alpha(@text, .2); }
-progressbar progress { min-height: 4px; border: none; border-radius: 2px; background: @select; }
+switch:disabled { opacity: .45; }
+switch slider { min-width: 16px; min-height: 16px; margin: 2px; background: #ffffff; border: none; border-radius: 8px; box-shadow: none; }
+separator { background: @line; min-width: 1px; min-height: 1px; }
+
+/* one thin line for how far it is and for how strong a password is */
+progressbar trough, progressbar progress { min-height: 4px; border: none; border-radius: 2px; }
+progressbar trough { background: alpha(@text, .2); }
+progressbar progress { background: @select; }
+levelbar trough { min-height: 4px; padding: 0; border: none; border-radius: 2px; background: alpha(@text, .2); }
+levelbar.discrete block { min-height: 4px; min-width: 24px; margin: 0; border: none; border-radius: 0; }
+levelbar.discrete block:first-child { border-radius: 2px 0 0 2px; }
+levelbar.discrete block:last-child { border-radius: 0 2px 2px 0; }
+levelbar.discrete trough block.empty { background: none; border: none; }
+levelbar.discrete trough block.filled.low { background: @bad; border: none; }
+levelbar.discrete trough block.filled.medium { background: @warn; border: none; }
+levelbar.discrete trough block.filled.full, levelbar.discrete trough block.filled.high { background: @good; border: none; }
+spinner { -gtk-icon-source: -gtk-icontheme('process-working-symbolic'); color: @text; min-width: 16px; min-height: 16px; }
+
+/* the way the disk is shown on the pages for people who divide it themselves */
+.logo-sidebar label { color: @text; }

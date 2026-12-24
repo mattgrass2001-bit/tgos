@@ -21,8 +21,30 @@ INSTALLATION PROGRESS	Installing TGOS
 %s is now successfully installed and ready for you to use!\nGo ahead and reboot your system to start using it!	%s is installed\nRestart the PC to start using it.
 GUI|Progress	_Reboot System	_Restart
 Preparing to install	Getting ready
-Select the device(s) you'd like to install to.  They will be left untouched until you click on the main menu's "Begin Installation" button.	Pick the disk for TGOS. Disks that you don't pick stay as they are.
+Select the device(s) you'd like to install to.  They will be left untouched until you click on the main menu's "Begin Installation" button.	Pick the disk for TGOS.
+Disks left unselected here will not be touched.	Disks that you don't pick aren't touched.
 Local Standard Disks	Disks in this PC
 Specialized & Network Disks	Network disks
 Storage Configuration	How the disk is divided
 GUI|Storage	Advanced Custom (_Blivet-GUI)	Advanced
+%s timezone	%s
+GUI|User	Add ad_ministrative privileges to this user account (wheel group membership)	Ad_ministrator\nCan change settings for the whole PC
+# what it does while it installs; what is not here keeps the installer's own words
+Setting up the installation environment	Getting ready
+Configuring storage	Dividing the disk
+Running pre-installation scripts	Getting ready
+Running pre-installation tasks	Getting ready
+Installing the software	Copying TGOS to the disk
+Deployment starting: {}	Copying TGOS to the disk. This takes a few minutes.
+Deployment complete: {}	TGOS is on the disk
+Installing boot loader	Making the PC start TGOS
+Performing post-installation setup tasks	Setting up TGOS
+Configuring installed system	Setting up TGOS
+Writing network configuration	Saving the network's settings
+Creating users	Creating your account
+Configuring addons	Setting up TGOS
+Generating initramfs	Preparing the first start
+Storing configuration files and kickstarts	Finishing up
+Running post-installation scripts	Finishing up
+Finalizing installation	Finishing up
+Complete!	Done

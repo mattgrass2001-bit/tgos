@@ -1,8 +1,9 @@
 #!/usr/bin/python3
-"""Writes what the installer's look needs into the folder of the installer's own files: python3 installer.py OUT_DIR   (only Python's own library)
+"""Writes what the installer's look needs into the folder of the installer's own files: python3 installer.py OUT_DIR [dark|light] [FONT.ttf]   (only Python's own library)
 
 lab/iso-interactive-finish.sh runs this. It copies ../installer/product, puts the names of the colors above ../installer/look.css, and turns ../installer/words.txt
-into the message file from which Anaconda takes its English words. The other languages keep Anaconda's own words.
+into the message file from which Anaconda takes its English words. The other languages keep Anaconda's own words. The desktop starts dark, so the installer is dark
+unless the second word says otherwise. FONT is the desktop's letters (Adwaita Sans); without it the installer keeps its own, Noto Sans.
 """
 import shutil
 import struct
@@ -10,10 +11,11 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from colors import LIGHT                                # noqa: E402
+from colors import DARK, LIGHT                          # noqa: E402
 from icons import DRAWN, line                           # noqa: E402
 
 HERE = Path(__file__).resolve().parent.parent / "installer"
+BUSY = '<path d="M21 12a9 9 0 1 1-6.219-8.56" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'       # Lucide's loader-circle: an open ring that turns
 
 # Anaconda's names for its signs that stand for no drawing on the desktop, and the ones that mean something else here
 SIGNS = {"avatar-default": "user", "network-transmit-receive": "globe", "accessories-character-map": "languages", "object-select": "check", "drive-removable-media": "usb", "drive-harddisk": "hard-drive", "view-conceal": "eye-off", "view-reveal": "eye"}
@@ -39,18 +41,21 @@ Type=Scalable
 """
 
 
-def signs(out):
+def signs(out, c):
     """The desktop's line drawings under the names that Anaconda asks for. On an entry of the main page a sign has a field of 32 and is 22 in it."""
     for_name = {name: drawing for drawing, names in DRAWN["names"].items() for name in names}
     for folder, box in ("small", "0 0 24 24"), ("entry", "-5.455 -5.455 34.91 34.91"):
         (out / folder).mkdir(parents=True, exist_ok=True)
         for name in [*ALSO.split(), *SIGNS]:
             if drawing := SIGNS.get(name) or for_name.get(name):
-                (out / folder / f"{name}-symbolic.svg").write_text(line(drawing, {"Text": "#" + LIGHT["text"]}).replace('viewBox="0 0 24 24"', f'width="16" height="16" viewBox="{box}"'))
+                (out / folder / f"{name}-symbolic.svg").write_text(line(drawing, {"Text": "#" + c["text"]}).replace('viewBox="0 0 24 24"', f'width="16" height="16" viewBox="{box}"'))
         for disk in "drive-harddisk", "drive-removable-media":
             (out / folder / f"{disk}.svg").write_text((out / folder / f"{disk}-symbolic.svg").read_text())
-    (out / "entry" / "tgos-chosen.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#{LIGHT["focus"]}"/>'
+    (out / "small" / "process-working-symbolic.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24">{BUSY.replace("currentColor", "#" + c["text"])}</svg>\n')
+    (out / "entry" / "tgos-chosen.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#{c["select"]}"/>'
                                                    '<path d="M5 8.2 7.2 10.4 11.2 5.9" fill="none" stroke="#fff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>\n')
+    (out / "entry" / "tgos-needed.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M8 2.200 14.200 13H1.800Z" fill="#{c["warn"]}" stroke="#{c["warn"]}" '
+                                                   f'stroke-width="2" stroke-linejoin="round"/><path d="M8 6v3.200M8 11.400v.1" stroke="#{c["window"]}" stroke-width="1.600" stroke-linecap="round"/></svg>\n')
     (out / "index.theme").write_text(THEME)
 
 
@@ -79,15 +84,24 @@ def message_file(pairs):
     return struct.pack("<7I", 0x950412DE, 0, len(rows), first, first + 8 * len(rows), 0, at) + tables[0] + tables[1] + texts
 
 
-def main(out: Path):
+def main(out: Path, mode="dark", font=None):
+    c = {"dark": DARK, "light": LIGHT}[mode]
     shutil.copytree(HERE / "product", out, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
-    names = "".join(f"@define-color {name} #{value};\n" for name, value in LIGHT.items() if name != "name")
-    (out / "usr/share/anaconda/pixmaps/tgos/look.css").write_text(names + (HERE / "look.css").read_text())
-    signs(out / "usr/share/icons/TGOS")
-    mo = out / "usr/share/locale/en/LC_MESSAGES/anaconda.mo"
-    mo.parent.mkdir(parents=True, exist_ok=True)
-    mo.write_bytes(message_file(words((HERE / "words.txt").read_text())))
+    ours = out / "usr/share/anaconda/pixmaps/tgos"
+    shutil.copyfile(HERE / "grounds" / f"{mode}.jpg", ours / "ground.jpg")
+    # a card on the page is lighter than the page in both; what floats throws a stronger shadow in dark
+    names = {**{k: "#" + v for k, v in c.items() if k != "name"}, "card": "#" + c["window2" if mode == "dark" else "view"], "shade": "rgba(0,0,0,%s)" % (".26" if mode == "dark" else ".18")}
+    (ours / "look.css").write_text(f"/* {mode} */\n" + "".join(f"@define-color {name} {value};\n" for name, value in names.items()) + (HERE / "look.css").read_text())
+    signs(out / "usr/share/icons/TGOS", c)
+    if font:
+        (out / "usr/share/fonts/tgos").mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(font, out / "usr/share/fonts/tgos/AdwaitaSans-Regular.ttf")
+    # British English has its own message file, which would win
+    for language in "en", "en_GB":
+        mo = out / "usr/share/locale" / language / "LC_MESSAGES/anaconda.mo"
+        mo.parent.mkdir(parents=True, exist_ok=True)
+        mo.write_bytes(message_file(words((HERE / "words.txt").read_text())))
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    main(Path(sys.argv[1]), *sys.argv[2:4])
