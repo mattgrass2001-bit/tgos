@@ -85,7 +85,8 @@ free program Python and changes nothing.
 
 1. **Save what you need,** to another disk or the cloud, not to the stick that becomes the installer. The installation erases
    the disk that you choose, unless you give TGOS an empty part of it. If Windows stays on the PC, have its
-   [BitLocker recovery key](docs/install-and-recovery.md#11-windows-recovery-key) ready. If Windows goes and you may want it back,
+   [BitLocker recovery key](docs/install-and-recovery.md#11-windows-recovery-key) ready. Another encrypted drive, such as `D:`, has
+   a key of its own: have it ready too, even if Windows goes. If Windows goes and you may want it back,
    first make a Windows installation stick on a second stick ([how](docs/install-and-recovery.md#77-getting-windows-back-after-tgos-got-its-disk)).
 2. **Download TGOS** from the [release page](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.10). It comes in four parts.
    The guide shows how to join them.
