@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Changes of the update keys on a whole PC (edge cases 9.4 to 9.8, docs/release-criteria-0.9.md; D-177, D-360), in a lab VM.
+"""Changes of the update keys on a whole PC (edge cases 9.4 to 9.8 and 9.15, docs/release-criteria-0.9.md; D-177, D-360, D-362), in a lab VM.
 
   lab/key-cases.py make STORE ROOT                    versions of the image "pc" of STORE (lab/cloud/images.py), unpacked at ROOT, with keys made here
   lab/key-cases.py run STORE [--from SNAPSHOT] CASE... | all
@@ -42,7 +42,7 @@ CONTROL = 8443
 #           ships (main, spare)  signed with
 VERSIONS = {"one": ("AB", "A"), "one-more": ("AB", "A"), "two": ("BC", "B"), "three": ("BC", "B"), "four": ("CD", "C"), "five": ("CD", "CB"), "six": ("CD", "C"),
             "thief": ("AB", "A"), "unsigned": ("CD", ""), "mixed-up": ("CD", ""),
-            "seven": ("EFG", "EA"), "eight": ("EFG", "E"), "old-thief": ("AB", "A"), "dev-thief": ("EFG", "G"), "dev-build": ("EFG", "G"), "nine": ("EFG", "F")}
+            "seven": ("EFG", "EA"), "take-back": ("EFG", "EA"), "eight": ("EFG", "E"), "old-thief": ("AB", "A"), "dev-thief": ("EFG", "G"), "dev-build": ("EFG", "G"), "nine": ("EFG", "F")}
 DEV = f"{OURS}-dev"                                        # where "dev-build" is
 DEV_KEY = "etc/pki/containers/tgos-dev.pub"
 RULE_FILES = ("etc/containers/policy.json", "usr/share/tgos/update-rules.json")
@@ -194,6 +194,22 @@ def no_key_for_tested_versions_on_github(v: Pc):
     v.restart()
     v.runs("nine", "the newest tested version")
     v.keys("nine")
+    v.verdict()
+
+
+@case("9.15")
+def the_version_with_new_keys_is_withdrawn(v: Pc):
+    """D-362: "seven" brought the new keys and is bad. The PC has no older version on its disk, like one that was installed with "seven"."""
+    v.takes("seven", ": the version with the new keys")
+    v.out("sudo rpm-ostree cleanup -r")
+    v.r.check(v.names() == "*seven", f"no other version is on the disk ({v.names()})")
+    v.refuses("one-more", "it is withdrawn, and the address gives the older version again", OLDER)
+    v.r.say("--- the commands of the guide")
+    v.r.say(v.out("sudo ujust tgos-updates back 2>&1 | tail -n 3"))
+    said = v.out("sudo bootc upgrade 2>&1 | tail -n 3", 1800)
+    v.r.check(re.search(OTHER_KEY, said) is not None and v.names() == "*seven", f"by hand it is refused for its signature, and nothing changes ({v.names()}): {said}")
+    v.takes("take-back", ": the older content with a higher number and the new keys")
+    v.refuses("old-thief", "a newer number, signed with A: the PC did not go back to the first keys", OTHER_KEY)
     v.verdict()
 
 
