@@ -542,6 +542,11 @@ EPIC_ITSELF = re.compile(r"(?i)epic.?games.?laun|webkit")     # the launcher's o
 AT_THE_END = 2 * 60                 # seconds: a crash that was recorded within this time before a game's end may be its end
 
 
+def named_like(s: Session, comm: str) -> bool:
+    """Epic's log has no process numbers, but some games are called there as their program is: Fortnite's is FortniteClient-Win64-Shipping.exe."""
+    return s.launcher == "epic" and len(s.app) >= 4 and comm.lower().startswith(s.app.lower()[:15])
+
+
 @dataclass
 class Crash:
     """What systemd's list of crashes says about one session."""
@@ -609,7 +614,7 @@ def crash_of(s: Session, run=run_bounded) -> Crash:
         if at is not None and at / 1e6 < s.start - BEFORE:
             continue                                      # of the start before this one
         unit, comm = (x if isinstance(x, str) else "" for x in (unit, comm))
-        named = s.launcher == "epic" and len(s.app) >= 4 and comm.lower().startswith(s.app.lower()[:15]) and not unit.startswith("app-steam-app")
+        named = named_like(s, comm) and not unit.startswith("app-steam-app")
         if not sig or not (pid in s.pids or named or (units.fullmatch(unit) and not EPIC_ITSELF.match(comm))):
             continue
         if at is None or s.end is None or at / 1e6 >= s.end - min(AT_THE_END, max(30.0, s.lasted / 2)):      # of a short start, only its second half

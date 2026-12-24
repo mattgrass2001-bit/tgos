@@ -586,7 +586,8 @@ def test_the_command(pc, monkeypatch, capsys):
     pc.ran("1938090")
     pc.ran("289070", start=T0 + 100, lasted=600)
     rc, out = why(monkeypatch, capsys, *base)
-    assert rc == 0 and out.out.startswith('"Civilization VI" closed after 10 minutes, at 20') and out.out.endswith("It left no error and no crash report: that was a normal end.\n")
+    assert rc == 0 and out.out.startswith('"Civilization VI" closed after 10 minutes, at 20') and out.out.endswith(
+        "It left no error and no crash report, so it looks like a normal end. If you didn't close it, it may have crashed without leaving a record: start it again and watch for a message in the game's own window.\n")
     for word in ("call of duty", "warzone", "CoD Warzone"):
         rc, out = why(monkeypatch, capsys, *base, word)
         assert rc == 0 and out.out.startswith("Call of Duty closed after 14 seconds"), word
@@ -1196,9 +1197,11 @@ def test_a_clock_that_was_set_back_makes_no_length():
 
 
 def test_the_word_about_a_normal_end_is_not_given_away():
-    say = lambda lasted, crash=0, said=(): (lambda f: W.in_a_line(f, W.explain(f)))(  # noqa: E731
-        W.Facts(L.Session("steam", "5", T0, T0 + lasted, 0), "X", said=list(said), signal=crash))
-    normal = "It left no error and no crash report: that was a normal end."
+    say = lambda lasted, crash=0, said=(), **k: (lambda f: W.in_a_line(f, W.explain(f)))(  # noqa: E731
+        W.Facts(L.Session("steam", "5", T0, T0 + lasted, 0, **k), "X", said=list(said), signal=crash))
+    normal = "It left no error and no crash report, so it looks like a normal end."
+    for lasted in (90, 4000):                                                          # Wine can catch the fault and end in order: whoever asks is told so
+        assert say(lasted, proton=True) == f"{normal} If you didn't close it, it may have crashed without leaving a record: start it again and watch for a message in the game's own window."
     assert say(4000) == normal and say(90) == f"{normal} If you didn't close it, start it again and watch for a message in the game's own window."
     assert "normal end" not in say(4000, crash=None) and "successfully loaded" in say(4000, said=[loaded()])
 
@@ -2488,14 +2491,110 @@ def test_a_memory_that_was_full_just_before_can_be_why(pc, kernel_log):
     assert (w.cause, w.save) == ("memory", True) and not w.notify                                                     # after an hour it was most likely closed by hand
 
 
-def test_a_limit_of_a_group_of_programs_is_not_the_pcs_memory(pc, kernel_log):
-    """The kernel ends a program also when a limit of its own is reached, with memory to spare: that line begins with "Memory cgroup"."""
+def limited(at, pid, group="app.slice/app-org.mozilla.firefox-1.scope", name="game.exe") -> list[tuple[float, str]]:
+    """The kernel's two lines about a program of a group that had reached a limit (as in evidence/fixes/memory-shortage)."""
+    me = f"/user.slice/user-{os.getuid()}.slice/user@{os.getuid()}.service"
+    return [(at, f"oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=/,mems_allowed=0,oom_memcg={me}/{group},task_memcg={me}/{group},task={name},pid={pid},uid={os.getuid()}"),
+            kill(at, pid, name, kind="Memory cgroup out of memory")]
+
+
+def test_the_app_that_tgos_itself_limited_filled_the_memory(pc, kernel_log):
+    """While a game runs and nothing is left, tgos-game-memory gives the app that fills the memory a limit (D-280), and the kernel ends it there: 35 of the 37 shortages in the lab ended so."""
+    pc.game("5", "War Thunder")
+    pc.ran("5", lasted=480, code=1)
+    f, w, _ = explained(pc, journal(kernel=limited(T0 + 430, 99, name="python3")))
+    assert (w.cause, w.source) == ("memory", "likely") and w.summary.startswith("50 seconds before that, the system had to close \"python3\"")
+
+
+def test_another_limit_of_a_group_of_programs_is_not_the_pcs_memory(pc, kernel_log):
+    """The kernel ends a program also when a limit that somebody set is reached, with memory to spare: that line begins with "Memory cgroup" too."""
     pc.ran("5", lasted=480, code=1)
     for pid in (99, 5001):
         assert explained(pc, journal(kernel=[kill(T0 + 470, pid, kind="Memory cgroup out of memory")]))[1].cause == "error"
+        for group in ("app.slice/app-steam-app5-1.scope", "app.slice/tgos-game-watch.service", "user.slice/libpod-1.scope", "app.slice/app-x.slice/y.service"):
+            assert explained(pc, journal(kernel=limited(T0 + 470, pid, group)))[1].cause == "error", group
+        assert explained(pc, journal(kernel=[limited(T0 + 470, 77)[0], limited(T0 + 470, pid)[1]]))[1].cause == "error"         # the first line is about another program
     said = "a program that says Out of memory: Killed process 5001 (game.exe) total-vm:1kB"
     assert explained(pc, journal(kernel=[(T0 + 470.0, said)]))[1].cause == "error"
     assert explained(pc, journal(kernel=[(T0 + 470.0, said.removeprefix("a program that says "))]))[1].cause == "memory"                              # the numbers behind it can be missing
+
+
+@pytest.mark.parametrize("more", ["", " exit_code=137", " signal=9", " exit_code=1"])
+def test_a_game_of_epics_launcher_that_the_system_closed(pc, kernel_log, more):
+    """Its log has no process numbers. The kernel cuts the name after 15 letters."""
+    pc.epic_ran(lasted=7200, more=more)
+    f, w, text = explained(pc, journal(kernel=[kill(T0 + 7199, 777, "FortniteClient-")]))
+    assert (w.cause, w.source, w.save, w.notify) == ("memory", "recorded", True, True) and w.title == "Fortnite closed after 2 hours: the PC ran out of memory"
+    f, w, text = explained(pc, journal(kernel=limited(T0 + 7192, 777, name="FortniteClient-")))                           # with its launcher in one group
+    assert f.memory.game and w.cause == "memory" and w.notify
+    for at, name, uid in ((T0 + 7199, "Epic Games Laun", None), (T0 + 7190, "firefox", None), (T0 + 7199, "firefox", os.getuid() + 1), (T0 + 7100, "FortniteClient-", None)):
+        assert not explained(pc, journal(kernel=[kill(at, 777, name, uid=uid)]))[0].memory.game, (at, name, uid)
+
+
+def test_a_game_of_epics_launcher_was_not_stopped_with_steams_button(pc, kernel_log):
+    pc.epic_ran(lasted=7200, more=" exit_code=143")
+    f, w, _ = explained(pc)
+    assert W.in_a_line(f, w).startswith("It was stopped from outside, for example with its launcher's Stop button.")
+
+
+@pytest.mark.parametrize("at, cause, source", [(8, "memory", "recorded"), (12, "memory", "likely"), (100, "memory", "likely")])
+def test_a_helper_that_was_closed_for_memory_is_not_the_game(pc, kernel_log, at, cause, source):
+    """TGOS sees to it that a game goes on without one (D-282)."""
+    pc.game("5", "Hollow Knight")
+    pc.ran("5", lasted=2400, code=1)
+    f, w, text = explained(pc, journal(kernel=[kill(T0 + 2400 - at, 5001, "crashhandler64")]))
+    assert (w.cause, w.source) == (cause, source) and ("the system closed the game" in w.summary) is (source == "recorded")
+
+
+def test_little_memory_is_not_told_as_none(pc, kernel_log):
+    pc.ran("5", lasted=480, code=1)
+    at, line = kill(T0 + 470, 99, "tail")
+    text = explained(pc, journal(kernel=[(at, line.replace("14000000", "300").replace("680064", "0"))]))[2]
+    assert "The system closed \"tail\"" in text and "GB of memory" not in text
+
+
+def test_a_card_that_hung_for_the_game_is_not_said_to_have_hit_another_program(pc, kernel_log):
+    """The memory is full, the card stops, and the driver names the game itself."""
+    pc.game("5", "Hollow Knight")
+    pc.ran("5", lasted=2400, code=137)
+    amd = "amdgpu 0000:03:00.0: amdgpu: "
+    stop = [(T0 + 2360, amd + "ring gfx_0.0.0 timeout, signaled seq=1, emitted seq=2"), (T0 + 2361, amd + "Process game.exe pid 5000 thread x pid 5001"), (T0 + 2370, amd + "GPU Recovery Failed: -110")]
+    f, w, text = explained(pc, journal(kernel=[*stop, kill(T0 + 2399, 5000)]))
+    assert w.cause == "memory" and "the graphics card stopped responding" in text and "That hit" not in text and "Restart the PC before you play again." in text
+    f, w, _ = explained(pc, journal(kernel=[kill(T0 + 2340, 5001, "crashhandler64"), *stop]))                            # only a helper was closed, and earlier
+    assert w.cause == "graphics" and "That hit" not in _
+
+
+def ends_so_each_time(pc, monkeypatch, starts, core=0, **how):
+    """The titles of the notices when a game or tool is opened and closed at these times, in seconds."""
+    told = []
+    for n, at in enumerate(starts):
+        pc.ran("5", start=T0 + at, pid=5000 + 10 * n, **how)
+        monkeypatch.setattr(W.time, "time", lambda at=at: T0 + at + 300.0)
+        s = W.sessions(pc.home)[-1]
+        W.check(W.instance(s), pc.home, ENTRIES, lambda p: told.append(p.title), journal(*([(s.start and 5000 + 10 * n, core, "", s.end - 1.0)] if core else [])))
+    return told
+
+
+@pytest.mark.parametrize("how", [{"code": 1, "lasted": 40}, {"code": 0, "lasted": 90, "core": 11}], ids=["an error", "a crash"])
+def test_what_ends_so_whenever_it_is_closed_is_told_once_a_day(pc, monkeypatch, how):
+    """A small tool that was added to Steam and always ends with an error, a game that crashes on the way out: ten notices in an evening teach people to ignore them. The reports are all saved."""
+    pc.game("5", "Tool")
+    assert len(ends_so_each_time(pc, monkeypatch, [600 * n for n in range(10)], **how)) == 1
+    assert len(list(P.user_dir(pc.home).glob("*.json"))) > 1
+    assert len(ends_so_each_time(pc, monkeypatch, [600 * 10 + 86400], **how)) == 1
+    pc.game("6", "Other")
+    assert ends_so_each_time(pc, monkeypatch, [200000], **{**how, "code": 127, "lasted": 1, "core": 0}) == ['"Tool" couldn\'t start']          # that is no way to close it
+
+
+def test_a_game_with_an_anti_cheat_is_told_each_time(pc, monkeypatch):
+    pc.game("252490", "Rust")
+    told = []
+    for n in range(3):
+        pc.ran("252490", start=T0 + 1000 * n, lasted=40, code=1)
+        s = W.sessions(pc.home)[-1]
+        W.check(W.instance(s), pc.home, ENTRIES, lambda p: told.append(p.title), journal())
+    assert len(told) == 3
 
 
 def test_a_game_that_was_stopped_with_the_button_is_not_said_to_have_lacked_memory(pc, kernel_log):
@@ -2509,8 +2608,8 @@ def test_a_game_that_dies_when_the_pc_wakes_up(pc, kernel_log, monkeypatch):
     pc.ran("5", lasted=n, code=139)
     f, w, text = explained(pc, journal((5001, 11, "", T0 + n - 1.0), kernel=[(T0 + n - 20.0, "PM: suspend exit")]))
     assert (w.cause, w.save, w.notify) == ("wake", True, True) and w.title == "Steam's game 5 crashed 20 seconds after the PC woke up"
-    assert "Next time, save and close the game before the PC sleeps." in w.summary and "The system recorded the crash" in text
-    assert explained(pc, journal(kernel=[(T0 + n - 500.0, "PM: suspend exit")]))[1].cause == "error"
+    assert w.summary.endswith("Next time, save and close the game before the PC sleeps. If you were just closing it, nothing's wrong.") and "The system recorded the crash" in text
+    assert all(explained(pc, journal(kernel=[(T0 + n - ago, "PM: suspend exit")]))[1].cause == "error" for ago in (150.0, 500.0))
     pc.ran("5", start=T0 + n + 100, lasted=600, pid=6000)
     assert explained(pc, journal(kernel=[(T0 + n + 690.0, "PM: suspend exit")]))[1].cause == "normal"                 # closed by hand, right after the PC woke up
 
@@ -2540,6 +2639,33 @@ def test_a_game_whose_drive_is_gone(pc, monkeypatch, code, crash):
     assert explained(pc, run)[1].cause != "drive"                                                                       # unplugged since then: that says nothing about the end
     pc.ran("77", start=T0 + 8990, lasted=5, code=6)
     assert explained(pc, run)[1].cause != "drive" and not drive.exists()                                                # a game that Steam's list does not have on that drive
+
+
+def test_a_drive_that_was_unplugged_after_an_ordinary_end_is_no_reason(pc, monkeypatch):
+    import shutil
+    on_a_drive(pc)
+    monkeypatch.setattr(W.time, "time", lambda: T0 + 6000.0)
+    pc.ran("1086940", lasted=5990)
+    shutil.rmtree(pc.home / "mnt/usb")
+    assert explained(pc)[1].cause == "normal"
+
+
+def test_a_game_that_is_here_is_not_gone_with_an_old_drive(pc, monkeypatch):
+    """Steam's list can still name it on a drive that it was moved away from."""
+    import shutil
+    on_a_drive(pc)
+    shutil.rmtree(pc.home / "mnt/usb")
+    pc.game("1086940", "Baldur's Gate 3")
+    monkeypatch.setattr(W.time, "time", lambda: T0 + 6000.0)
+    pc.ran("1086940", lasted=5990, code=6)
+    assert explained(pc)[1].cause == "error"
+
+
+def test_waking_the_pc_does_not_let_a_windows_game_in(pc, kernel_log):
+    pc.game("1938090", "Call of Duty")
+    pc.ran("1938090", lasted=20, code=1)
+    f, w, _ = explained(pc, journal(kernel=[(T0 + 5.0, "PM: suspend exit")]))
+    assert f.woke and w.cause != "wake" and "doesn't support Linux" in w.title + w.summary
 
 
 def test_the_advice_fits_a_game_that_was_added_by_hand_and_one_made_for_linux(pc):

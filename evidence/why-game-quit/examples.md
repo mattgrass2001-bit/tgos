@@ -614,7 +614,7 @@ Reason from: likely. Saved, with a notice.
 ================================================
 2026-12-16 13:06
 
-Some games can't go on after the PC has slept. That's most likely why the game closed. Start it again. Next time, save and close the game before the PC sleeps.
+Some games can't go on after the PC has slept. That's most likely why the game closed. Start it again. Next time, save and close the game before the PC sleeps. If you were just closing it, nothing's wrong.
 
 Details
 -------
