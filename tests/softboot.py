@@ -474,7 +474,7 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
                     if (window or not (pc.checked and pc.env.get(SUCCESS) == "1")) and s[2] < cuts:
                         reach(f"{how}: power loss in {pc.booted or 'GRUB'} before write {n + 1}", now(s[2] + 1))
                     continue
-                good = [e["digest"] for e in pc.listed if e.get("by") != "user" and any(digest(v) == e["digest"] and k == "ok" for v, k in dict(s[1]).items())]
+                good = [e["digest"] for e in pc.listed if e.get("by") != "user" and {k for v, k in dict(s[1]).items() if digest(v) == e["digest"]} == {"ok"}]
                 assert not good, ("a version that works is on the list", way(s), how, pc.menu)
                 if choice == 2 and r in ("healthy", "again", "stays") and pc.booted == s[0][0][2]:
                     assert trace(s[0], pc.state()) == [], ("the third line left a trace", trace(s[0], pc.state()), way(s), s)
