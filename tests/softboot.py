@@ -148,7 +148,7 @@ class PC:
         fu.tell = lambda kind, left, now, why="", lost="", late=None: self.told.append(kind)
         fu.unchecked_file = lambda: Mark()
         fu.GRUBENV, fu.kept_left, fu.keep_left = Environment(self), lambda: self.kept, self.keep
-        fu.take_along, fu.note_ends, fu.only_general = lambda left, now: None, lambda env: None, lambda now: False      # tests/test_after_going_back.py
+        fu.take_along, fu.note_ends, fu.only_general = lambda *a: None, lambda env: None, lambda now: False      # tests/test_after_going_back.py
         if notes is None:                                       # this machine's own /var/lib/tgos is not read
             fu.ran_before, fu.tries = lambda: "", lambda: {}
             fu.updated_from = lambda deps, now: None            # the notice after an update (E-311) writes nothing that a start reads
