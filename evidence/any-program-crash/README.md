@@ -1,4 +1,4 @@
-# Any program that crashes, and launchers that change their logs (E-810 to E-817)
+# Any program that crashes, and launchers that change their logs (E-810 to E-818)
 
 Levels: UNIT and VIRTUAL; the thirty days are PHYSICAL (read only). No notice of it was seen on a real PC yet **[UNTESTED]**.
 For version 0.9. Decisions: [D-405](../../docs/decisions.md#d-405) (the notice), [D-406](../../docs/decisions.md#d-406) (changed logs), [D-407](../../docs/decisions.md#d-407) (the weekly check).
@@ -142,6 +142,19 @@ The cases of E-814 that were left. Each has a test that fails on the code before
 
 Three reviewers tried to break these repairs, and three others tried to refute what they found: 21 finds, and all 21 held (1 high, 6 medium, 14 low). The worst: a game that crashed after more than two minutes with a full graphics card
 got no notice at all any more. All 21 are repaired.
+
+## A review of the second round (E-818, UNIT)
+
+Five reviewers ran the code of E-815 and E-817 beside the code before it, each with cases of their own, and five others tried to refute each find and every repair that was proposed for it. FINDS
+All of them are repaired, and TESTS of the CASES cases in `tests/test_why_review.py` fail on the code that was reviewed. The ones that mattered most:
+
+- A game that crashes whenever it is closed was to be told on three days and then not for two weeks. With gamescope around it, Wine's server or Easy Anti-Cheat the text had no room for the sentence that says so, and the notice came every evening for good. That sentence now takes the place of the one about closing.
+- `tgos why firefox` said that only a part of Firefox had crashed, because Firefox's own window about the crash keeps its unit for as long as it is open.
+- After its last notice a program stayed silent also when the graphics card hadn't come back, the disk was full or the memory was full. These are told now: there is something to do.
+- The desktop crashed and its record was written down after the game had been looked at: no notice at all. Now the game is looked at once more.
+- The graphics card stopped, stayed away and took the desktop and the game with it. The notice said "just start the game again". Now it says to restart the PC.
+
+The refuters found more in the repairs than in the finds: one as proposed would have stopped the check with an error when two processes of a game crashed inside gamescope, one brought back a second notice about the desktop, and one gave a Steam game whose log has no command the advice for another launcher. None of the three is in the code, and each has a case.
 
 ## An attack on the notices (E-817, UNIT)
 

@@ -1286,8 +1286,10 @@ class Watcher:
         return runs
 
     def steams(self) -> list[str]:
-        """The numbers of the games that Steam started since this watcher began, and that run by its log. Not those of Steam in a Flatpak, which makes no units."""
-        return [s.app for p, (_, log) in self.steam.items() if not in_flatpak(p, self.home) for s in log.running.values() if s.launched and not s.setup and self.turns.get(id(s), (0, s))[0] >= 1]
+        """The numbers of the games that Steam started since this watcher began, and that run by its log. Not those of Steam in a Flatpak, which makes no units, and
+        none with another program in its launch options: that one can leave out Steam's own, which makes the unit."""
+        return [s.app for p, (_, log) in self.steam.items() if not in_flatpak(p, self.home) for s in log.running.values()
+                if s.launched and not s.setup and not s.wrapped and self.turns.get(id(s), (0, s))[0] >= 1]
 
     def _hand_over(self) -> None:
         now = time.monotonic()
@@ -1375,6 +1377,9 @@ def watch(home: Path, ended=start_check, sleep=time.sleep, turns: int | None = N
         for app in programs.look(w.wrote):
             w.forget(app)
         if (known := programs.names_known(w.steams())) is not None and known != names:
+            if there := [app for app in w.steams() if not known and gamelogs.unit_runs(f"app-steam-app{app}-*.scope")]:         # the journal is silent, and Steam didn't change
+                programs.named.update(there)
+                known = True
             names = known
             names_are_known(home, known)
         turns = None if turns is None else turns - 1
@@ -1389,7 +1394,7 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
     if m:
         return check_card(m, home, entries, tell, run)
     if WAITED.fullmatch(name):
-        return kept(home)
+        return kept(home, int(name.partition("-")[2]) + 1)
     m = whyprogram.INSTANCE.fullmatch(name)
     if m:
         return whyprogram.check(m, home, tell, run, sleep=sleep)
@@ -1488,7 +1493,10 @@ def tell_or_keep(home: Path, p: Problem, still=lambda: True, earlier: bool = Fal
     with contextlib.suppress(OSError):
         mark.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         mark.touch(mode=0o600)
-        mark.write_text("".join(f"{x}\n" for x in ([f"check {name}"] if name else []) + ([f"card {card[0]} {card[1]} {card[2]}"] if card else []) + list(note)), "utf-8")
+        with mark.open("w", encoding="utf-8") as f:
+            f.write("".join(f"{x}\n" for x in ([f"check {name}"] if name else []) + ([f"card {card[0]} {card[1]} {card[2]}"] if card else []) + list(note)))
+            f.flush()
+            os.fdatasync(f.fileno())                             # the folder's name for it is another thing: after a reset the file would be there, and empty
         problems.sync_folder(mark.parent)
 
     def done() -> None:
@@ -1519,11 +1527,12 @@ def _left(file: Path) -> tuple[list[str], str, tuple[float, float, str] | None]:
     return [x for x in lines if not x.startswith(("card ", "check "))], name, (float(card[1]), float(card[2]), card[3]) if card else None
 
 
-def kept(home: Path, tell=tell_or_keep) -> int:
-    """`tgos why --check waiting-TIME`, once per login: the newest notice that nobody saw because the session ended first, if it is news. The page Problems has the others."""
+def kept(home: Path, login: float = float("inf"), tell=tell_or_keep) -> int:
+    """`tgos why --check waiting-TIME`, once per login: the newest notice that nobody saw because the session ended first, if it is news. The page Problems has the others. LOGIN: a file from after that is about
+    a notice of this session, which waits now or is on the screen."""
     from .dashboard import notice, sources
     try:
-        files = {x.name: x for x in list(_kept_in(home).iterdir())[:1000]}
+        files = {x.name: x for x in list(_kept_in(home).iterdir())[:1000] if x.stat().st_mtime <= login}
     except OSError:
         files = {}
     here = sources.local_boot_id() or ""
@@ -1646,7 +1655,7 @@ def check_card(m: re.Match, home: Path, entries: list[dict] | None, tell=None, r
             nonlocal waits
             with contextlib.suppress(OSError):
                 if waits and any(waits.iterdir()):
-                    start_check(f"waiting-{int(time.time())}")
+                    start_check(f"waiting-{m[5]}")
             waits = None
 
         def first(p: Problem, on_sent=None) -> None:

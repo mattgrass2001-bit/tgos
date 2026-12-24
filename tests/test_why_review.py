@@ -323,3 +323,76 @@ def test_a_flatpak_launcher_whose_menu_entry_was_edited_is_still_a_launcher(pc, 
     unit = f"app-flatpak-{app}-1.scope"
     p, = pc.check(dump(unit=unit, comm="Hades2.exe", exe="/home/a/.var/app/x/wine/bin/wine64-preloader"), units={unit: (state, 0, "")})
     assert p.title == '"Hades2.exe" crashed' and "had started it." in p.summary
+
+
+# --- what the login finds, and what is said about Steam's names ----------------------------------------------------------------------------------------------
+
+def test_a_login_with_a_slow_disk_and_a_program_that_crashes_at_once(pc, monkeypatch):  # noqa: F811
+    """0 s: login. 5 s: a program that starts with the desktop crashes. 12 s: its notice is on the screen. The login's look at a week of the kernel's log ends only then, and what it finds in the folder isn't left over."""
+    pc.menu("a", "Alpha")
+    login = time.time()
+    clock, shown = [login + 12], []
+    monkeypatch.setattr(W.time, "time", lambda: clock[0])
+    row = dump(pid=5, unit=f"app-a@{HEX}.service", comm="a", exe="/usr/bin/a", at=login + 5)
+
+    def slow(argv, **_k):
+        clock[0] += L.JOURNAL_SECONDS / 2
+        raise subprocess.TimeoutExpired(argv, L.JOURNAL_SECONDS)
+
+    def tell(p, on_sent, urgent=True, still=lambda: True, earlier=False, on_seen=lambda: None):
+        if not still():
+            return
+        shown.append((p.title, earlier))
+        on_sent()
+        if len(shown) == 1:
+            for x in W._kept_in(pc.home).iterdir():
+                os.utime(x, (login + 12, login + 12))
+            handed, clock[0] = [], login + 1
+            monkeypatch.setattr(W, "start_check", handed.append)
+            W.check(f"graphics-login-{int(login)}", pc.home, run=slow)
+            assert W.check(handed[0], pc.home) == 0
+        on_seen()
+    monkeypatch.setattr(W, "_tell_card", tell)
+    at = int(int(row["__REALTIME_TIMESTAMP"]) / 1e6)
+    assert X.check(X.INSTANCE.fullmatch(f"program-{at}-{at}"), pc.home, None, journalctl(row), systemd(), lambda _: None) == 0
+    assert shown == [('"Alpha" crashed', False)]
+
+
+def test_what_a_kept_notice_is_about_is_on_the_disk(pc, monkeypatch):  # noqa: F811
+    """After a reset the file would be there by its name, and empty: then the next login tells the same stop of the card twice."""
+    synced, real = [], os.fdatasync
+    monkeypatch.setattr(os, "fdatasync", lambda fd: (synced.append(open(f"/proc/self/fd/{fd}").read()), real(fd))[1])
+    monkeypatch.setattr(W, "_tell_card", lambda *_a, **_k: None)
+    W.tell_or_keep(pc.home, W.Problem("game_quit", "game-1", "2026-12-24T18:00:00Z", "t", "s"), note=["start-steam-5"], card=(1.0, 2.0, "game"), name="steam-5-100")
+    assert synced == ["check steam-5-100\ncard 1.0 2.0 game\nstart-steam-5\n"]
+
+
+@pytest.mark.parametrize("command,unit,unknown", [('"/home/a/zed.sh # %s"', False, False), ('"%s"', True, False), ('"%s"', False, True)], ids=["launch options that start something else", "the journal is silent", "a new name"])
+def test_steam_changed_its_names_only_if_nothing_else_explains_it(pc, monkeypatch, command, unit, unknown):  # noqa: F811
+    pc.game("5", "Zed")
+    clock = [1000.0]
+    monkeypatch.setattr(W.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(L, "unit_runs", lambda name, *_: unit and name == "app-steam-app5-*.scope")
+    monkeypatch.delenv("XDG_RUNTIME_DIR", raising=False)
+    silent = lambda: types.SimpleNamespace(rows=lambda: [], close=lambda: None, p=object())  # noqa: E731
+    pc.log.write_text("")
+
+    def sleep(s):
+        clock[0] += s
+        if clock[0] < 1004:
+            first = steam_lines("5", int(time.time()), 40)[0].partition(" as a tracked process")[0]
+            pc.log.write_text(f"{first} as a tracked process " + command % "/home/a/.local/share/Steam/ubuntu12_32/reaper SteamLaunch AppId=5 -- /home/a/zed" + "\n")
+    W.watch(pc.home, lambda _: None, sleep, 12, silent(), silent())
+    assert W.names_mark(pc.home).exists() == unknown
+
+
+@pytest.mark.parametrize("behind", [0, 60 * DAY])
+def test_reports_of_both_kinds_stand_by_their_time_while_the_clock_is_behind(tmp_path, monkeypatch, behind):
+    now, folder = time.time(), tmp_path / "system"
+    folder.mkdir(mode=0o700)
+    for days, kind in ((20, "unclean-end"), (2, "system-crash"), (9, "system-crash"), (5, "unclean-end")):
+        p = P.Problem("system_crash", P.make_id(kind, now - days * DAY), P.utc(now - days * DAY), f"{days} days ago", "s")
+        file = P.save(p, folder)
+        os.utime(file, (now - days * DAY,) * 2)
+    monkeypatch.setattr(P.time, "time", lambda: now - behind)
+    assert [p.title for p in P.read_all(tmp_path, {}, folder, os.getuid())[0]] == ["2 days ago", "5 days ago", "9 days ago", "20 days ago"]

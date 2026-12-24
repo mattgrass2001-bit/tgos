@@ -1,5 +1,5 @@
 """The limits in tgos.whyprogram, tgos.gamelogs and tgos.whygame: how near a cause must be to a crash, which start of a game a crash belongs to, and what one notice covers. A search planted 26 faults
-at these places, one at a time, and no test noticed (E-817). Each of them fails a case here."""
+at these places, one at a time, and no test noticed (E-817); a review found 31 more in the second round (E-818). Each of them fails a case here."""
 from __future__ import annotations
 
 import json
@@ -8,12 +8,14 @@ import time
 import types
 
 import pytest
+import test_graphics as cards
 import test_why_game as games
-from test_why_game import T0, at_once, epic_lines, explained, failing, zulu  # noqa: F401  (at_once is a fixture)
-from test_why_program import FULL, HANG, HEX, NOW, ZED, as_installed, dump, firefox, journalctl, kernel, pc, quiet, systemd, three, unit_ran, why  # noqa: F401  (four are fixtures)
+from test_why_game import T0, at_once, epic_lines, explained, failing, journal, left_over, next_login, steam_lines, zulu  # noqa: F401  (at_once is a fixture)
+from test_why_program import FIREFOX, FULL, HANG, HEX, NOW, ZED, as_installed, dump, firefox, journalctl, kernel, pc, quiet, systemd, three, unit_ran, why  # noqa: F401  (four are fixtures)
 
 from tgos import gamelogs as L
 from tgos import graphics
+from tgos import problems as P
 from tgos import whygame as W
 from tgos import whyprogram as X
 
@@ -206,3 +208,199 @@ def test_a_program_that_was_closed_in_kdes_window_leaves_no_report(firefox, monk
     note.write_text("{}")
     os.utime(note, (NOW - 1, NOW - 1))
     assert firefox.check(dump(sig=6, code=-6)) == [] and firefox.saved() == [] and "ended from outside" in capsys.readouterr().out
+
+
+# --- 31 more (E-818) ---------------------------------------------------------------------------------------------------------------------------------------
+
+def test_a_part_that_the_kernel_closed_long_before_is_not_kdes_message(firefox):
+    line = f"oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0,global_oom,task_memcg=/user.slice/user-1000.slice/user@1000.service/app.slice/{FIREFOX},task=Web,pid=101,uid=1000"
+    assert firefox.check(dump(), kernel(line, NOW - 5)) == [] and len(firefox.check(dump(at=NOW + 1), kernel(line, NOW - 90))) == 1
+
+
+def test_a_card_that_stopped_most_of_a_minute_before_is_the_reason(firefox):
+    assert "graphics card" in firefox.check(*[kernel(x, NOW - 45 + i / 10) for i, x in enumerate(HANG)], dump())[0].title
+
+
+def test_which_two_records_are_the_same_start():
+    s = L.Session("steam", "5", NOW, NOW + 60)
+    assert not L.same_start(NOW - 4000, NOW - 3940, s) and L.same_start(NOW - 400, NOW + 60, s)
+
+
+def test_each_program_of_a_group_counts_as_crashed_before(pc):
+    pc.check(*three(pc)[:2])
+    pc.check(dump(pid=12, unit=f"app-b@{HEX}.service", comm="b", exe="/usr/bin/b", at=NOW + 30))
+    assert '"Beta" crashed again' in [p.title for p in pc.saved()]
+
+
+# a notice that is kept for the next login
+def test_a_start_that_steam_wrote_without_its_command_is_no_new_start(pc, monkeypatch, tmp_path):
+    pc.game("5", "Zed")
+    start = int(time.time()) - 620
+    left_over(pc, monkeypatch, tmp_path, name=f"steam-5-{start}")
+    more = steam_lines("5", start + 300, 20, 0)
+    more[0] = more[0].partition(" as a tracked process")[0] + " as a tracked process"
+    pc.log.write_text("\n".join([*steam_lines("5", start, 20, 139), *more]) + "\n")
+    assert len(next_login(pc, monkeypatch)) == 1
+
+
+def test_a_kept_notice_from_a_day_that_is_still_to_come_is_no_news(pc, monkeypatch, tmp_path):
+    left_over(pc, monkeypatch, tmp_path, age=-7200)
+    assert next_login(pc, monkeypatch) == []
+
+
+def test_a_kept_notice_does_not_get_old_while_nobody_sits_there(pc, monkeypatch, tmp_path):
+    from tgos.dashboard import notice
+    left_over(pc, monkeypatch, tmp_path, "program", age=3000)
+    real, late = time.time, [0]
+    monkeypatch.setattr(W.time, "time", lambda: real() + late[0])
+    monkeypatch.setattr(notice, "away", [0.0])
+
+    def locked():
+        late[0], notice.away[0] = 2000, 2000.0
+    assert len(next_login(pc, monkeypatch, meanwhile=locked)) == 1
+
+
+def test_a_kept_notice_that_is_kept_once_more_still_knows_its_game(pc, monkeypatch, tmp_path):
+    pc.game("5", "Zed")
+    start = int(time.time()) - 620
+    pc.log.write_text("\n".join(steam_lines("5", start, 20, 139)) + "\n")
+    left_over(pc, monkeypatch, tmp_path, name=f"steam-5-{start}", card=(start + 1.0, start + 2.0, "game"), note=["start-steam-5"])
+    assert len(next_login(pc, monkeypatch, seen=False)) == 1
+    assert [x.read_text().splitlines() for x in W._kept_in(pc.home).iterdir()] == [[f"check steam-5-{start}", f"card {start + 1.0} {start + 2.0} game", "start-steam-5"]]
+    pc.log.write_text("\n".join([*steam_lines("5", start, 20, 139), *steam_lines("5", start + 300, 200, 0)]) + "\n")
+    assert next_login(pc, monkeypatch) == []
+
+
+@pytest.mark.parametrize("ago", [0, 5000])
+def test_the_kept_notice_is_handed_over_once_and_before_the_cards_own_waits(pc, monkeypatch, tmp_path, ago):
+    at, seen = time.time() - 600, []
+    left_over(pc, monkeypatch, tmp_path, card=(at - ago, at - ago + 2, "game"))
+    left_over(pc, monkeypatch, tmp_path, age=900)
+    monkeypatch.setattr(W, "start_check", lambda name: seen.append("kept"))
+    monkeypatch.setattr(graphics, "after_a_login", lambda home, boot, tell, now, run: tell(P.Problem("graphics", "x", P.utc(at), "t", "s"), lambda: None) or 0)
+    W.check(f"graphics-login-{int(time.time())}", pc.home, tell=lambda *_: seen.append("card"))
+    assert seen == ["kept", "card"] and len(list(W._kept_in(pc.home).iterdir())) == (2 if ago else 1)
+
+
+# vram
+@pytest.mark.parametrize("app,code,cause", [("5", 127, "error"), ("252490", 1, "pending"), ("5", 1, "vram")])
+def test_a_full_card_is_not_the_reason_of_a_game_that_could_not_start_anyway(pc, monkeypatch, app, code, cause):
+    monkeypatch.setattr(graphics, "can_read", lambda: True)
+    pc.game(app, "Zed")
+    pc.ran(app, lasted=8, code=code)
+    full = "amdgpu 0000:03:00.0: [drm] *ERROR* Not enough memory for command submission!"
+    assert games.explained(pc, journal(kernel=[(T0 + 7.5, full)]))[1].cause == cause
+
+
+# the names of Steam's units
+def test_a_game_must_run_for_a_while_without_a_unit_before_its_name_is_unknown(monkeypatch):
+    clock = [100.0]
+    monkeypatch.setattr(X.time, "monotonic", lambda: clock[0])
+    listens = X.Programs(lambda _: None, types.SimpleNamespace(rows=list, p=object()))
+    deaf = X.Programs(lambda _: None, types.SimpleNamespace(rows=list, p=None))
+    assert listens.names_known(["5"]) is None and deaf.names_known(["5"]) is None
+    clock[0] += X.LOG_LATE
+    assert listens.names_known([]) is None and listens.names_known(["5"]) is None                    # it was started again
+    clock[0] += X.LOG_LATE
+    assert listens.names_known(["5"]) is False and deaf.names_known(["5"]) is None
+
+
+def test_only_games_that_steam_starts_while_the_watcher_listens_need_a_unit(pc):
+    lines = steam_lines("5", int(time.time()) - 5000, 9)[:2]
+    pc.log.write_text("\n".join(lines) + "\n")
+    w = W.Watcher(pc.home, lambda _: None)
+    w.look()
+    assert w.steams() == []                                                                          # from before the login: its line about the unit was never heard
+    other = pc.home / ".var/app/com.valvesoftware.Steam/.local/share/Steam/logs/gameprocess_log.txt"
+    other.parent.mkdir(parents=True)
+    (other.parents[1] / "steamapps").mkdir()
+    other.write_text("")
+    w.look()
+    other.write_text("\n".join(steam_lines("6", int(time.time()), 9)[:2]) + "\n")
+    with pc.log.open("a") as f:
+        f.write("\n".join(steam_lines("7", int(time.time()), 9)[:2]) + "\n")
+    w.look()
+    assert w.runs().app in "67" and w.steams() == ["7"]
+
+
+def test_the_report_of_the_login_about_the_card_stays_when_a_later_start_fails_over_it(pc, monkeypatch):
+    start = int(time.time()) - 60
+    pc.game("5", "Zed")
+    pc.ran("5", start=start, lasted=20, code=1)
+    stop = graphics.Stop(start - 400.0, start - 398.0, "amdgpu", "0000:03:00.0", state="failed", card=True, seen=start - 398.0, begun=start - 400.0, words=["amdgpu: device lost from bus!"])
+    P.save(P.Problem("graphics", P.make_id("graphics", start - 400), P.utc(start - 400), "The graphics card stopped responding", "s"), P.user_dir(pc.home))
+    monkeypatch.setattr(W, "stopped_card", lambda *_: (stop, None, True))
+    assert W.check(f"steam-5-{start}", pc.home, games.ENTRIES, lambda *_: None, journal(), lambda _: None) == 0
+    assert sorted(p.kind for p in P.read_all(pc.home)[0]) == ["game_quit", "graphics"]
+
+
+# a program whose record came later than the desktop's
+@pytest.mark.parametrize("nested,at,told", [(False, 30, 1), (True, 0.4, 1), (False, 0.4, 0)])
+def test_only_what_went_with_the_desktop_itself_is_silent(pc, nested, at, told):
+    pc.menu("a", "Alpha")
+    pc.menu("b", "Beta")
+    pc.menu("org.test.nested", "Nested")
+    unit = f"app-org.test.nested@{HEX}.service" if nested else X.DESKTOP["kwin_wayland"]
+    desktop = dump(pid=9, unit=unit, comm="kwin_wayland", exe="/usr/bin/kwin_wayland")
+    alpha = dump(pid=10, unit=f"app-a@{HEX}.service", comm="a", exe="/usr/bin/a", at=NOW + 0.2, took=31)
+    beta = dump(pid=11, unit=f"app-b@{HEX}.service", comm="b", exe="/usr/bin/b", at=NOW + at, took=31.5 - at)
+    assert len(pc.check(desktop, alpha, beta, units={} if nested else {unit: ("active", 5, "")}, first=int(NOW) + 31, last=int(NOW) + 32)) == told
+
+
+def test_a_game_that_went_with_an_earlier_stop_of_the_card_says_nothing_about_this_one(firefox):
+    firefox.game("5", "Zed")
+    firefox.ran("5", start=int(NOW) - 4000, lasted=1000, code=1)
+    rows = [*(kernel(x, NOW - 3002 + i / 10) for i, x in enumerate(HANG)), *(kernel(x, NOW - 5 + i / 10) for i, x in enumerate(HANG)), dump()]
+    assert [p.title for p in firefox.check(*rows)] == ["Firefox crashed: the graphics card stopped responding"]
+
+
+def test_the_third_day_counts_whatever_the_signals_were(firefox):
+    file = P.user_dir(firefox.home).parent / "game-told"
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(f"{int(time.time()) - 2 * 86400} program-Firefox-6\n{int(time.time()) - 86400} program-Firefox-7\n")
+    assert X.LAST_TIME in firefox.check(dump(sig=11))[0].summary
+
+
+def test_a_launcher_whose_name_the_kernel_cut():
+    record = L.Record(1, 11, "", "averylonglaunch", "/usr/bin/python3.14")
+    assert X.is_itself(record, X.App("x", "X", command="/opt/averylonglauncher")) and not X.is_itself(L.Record(1, 11, "", "avery", "/usr/bin/python3.14"), X.App("x", "X", command="/opt/averylonglauncher"))
+
+
+def test_a_clock_that_was_put_right_makes_no_new_start_of_a_program():
+    at = time.time() - 60
+    answer = f"ActiveState=active\nExecMainPID=5\nSourcePath=\nActiveEnterTimestampMonotonic={int((time.monotonic() - 3000) * 1e6)}\nInactiveExitTimestamp=@{int(at) + 30}\n"
+    assert X.state("app-a@autostart.service", lambda *_a, **_k: types.SimpleNamespace(stdout=answer), at=at)[0]
+
+
+def test_a_flood_on_both_sides_of_the_line_that_says_so(monkeypatch):
+    monkeypatch.setattr(graphics, "can_read", lambda: True)
+    flood = [cards.NV.replace(": ", ":", 1).split("Xid")[0] + "nvAssertOkFailedNoLog: Assertion failed"] * 2500
+    gone = cards.NV + "79, GPU has fallen off the bus."
+    run = cards.kernel(cards.rows(flood, T0, step=0.01), cards.rows([gone], T0 + 30), cards.rows(flood, T0 + 31, step=0.01), cards.rows([gone], T0 + 57))
+    found = graphics.kernel_rows(T0 - 60, T0 + 200, run)
+    assert [x.at for x in found if "fallen" in x.text] == [T0 + 30, T0 + 57]
+
+
+def test_only_a_report_about_this_crash_says_that_the_program_did_not_go_on(pc, monkeypatch):
+    unit, at = f"app-chromium@{HEX}.service", NOW - 7200
+    x = X.Crashed(L.record(json.dumps(dump(unit=unit, comm="chromium", exe="/usr/bin/chromium", at=at))), "Chromium", X.App("chromium", "Chromium", "/usr/share/applications/chromium.desktop"))
+    run = journalctl(unit_ran(0, at + 3000, unit)[1])
+    for name, when in (("Firefox", at), ("Chromium", at + 5000)):
+        P.save(P.Problem("program", P.make_id(f"program/{name}", when), P.utc(when), f"{name} crashed", "s"), P.user_dir(pc.home))
+        assert X.went_on(x, pc.home, run)
+    P.save(P.Problem("program", P.make_id("program/Chromium", at), P.utc(at), "Chromium crashed", "s"), P.user_dir(pc.home))
+    assert not X.went_on(x, pc.home, run)
+
+
+@pytest.mark.parametrize("longest,said", [(W.LONGEST_BODY, True), (200, False)])
+def test_the_last_sentence_comes_only_if_there_is_room_for_it(pc, monkeypatch, longest, said):
+    pc.game("5", "Zed")
+    end = int(time.time()) - 20
+    pc.ran("5", start=end - 1000, lasted=1000, code=139)
+    file = P.user_dir(pc.home).parent / "game-told"
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text("".join(f"{int(time.time()) - n * 86400 - 60} steam-5-crash-139-11\n" for n in (2, 1)))
+    monkeypatch.setattr(W, "LONGEST_BODY", longest)
+    got = []
+    assert W.check(f"steam-5-{end - 1000}", pc.home, games.ENTRIES, got.append, games.recorded(games.crash(end - 0.5)), lambda _: None) == 0
+    assert [X.LAST_TIME in p.summary for p in got] == [said]
