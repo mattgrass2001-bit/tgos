@@ -1564,3 +1564,89 @@ def test_the_clock_is_put_right_right_after_the_login(monkeypatch):
         clock[0] += 2
         by[0] = NOW
     assert got == [f"program-{int(NOW - 8)}-{int(NOW - 8)}"]
+
+
+# --- one message, whatever comes late ----------------------------------------------------------------------------------------------------------------------------------------
+
+@pytest.fixture
+def by_the_clock(pc, monkeypatch):
+    """A clock that only a sleep moves, a journal that has only what was written by then, and what the watcher would do: (seconds after NOW, the check that begins then)."""
+    clock = [NOW]
+    monkeypatch.setattr(W.time, "time", lambda: clock[0])
+
+    def go(rows, *checks, units=None, then=lambda at: None):
+        whole, told = journalctl(*rows), []
+
+        def run(argv, **k):
+            return whole([a if not a.startswith("--until") else f"--until=@{min(clock[0], float(a.split('@')[1]))}" for a in argv], **k)
+
+        def sleep(seconds):
+            clock[0] += seconds
+            then(clock[0] - NOW)
+        for after, name in sorted(checks):
+            clock[0] = max(clock[0], NOW + after)
+            then(clock[0] - NOW)
+            if m := X.INSTANCE.fullmatch(name):
+                X.check(m, pc.home, lambda p, sent: (told.append(p.title), sent()), run, systemd(units=units or {}), sleep)
+            else:
+                W.check(name, pc.home, ENTRIES, lambda p, sent=lambda: None: (told.append(p.title), sent()), run, sleep)
+        return told
+    return go
+
+
+@pytest.mark.parametrize("comm", ["Xwayland", "kwin_wayland"])
+def test_a_game_that_went_with_the_desktop_and_with_steam_is_told_once(pc, by_the_clock, comm):
+    """Steam died too, so only systemd knows that the game has ended."""
+    pc.game("5", "Zed")
+    pc.log.write_text("\n".join(steam_lines("5", int(NOW) - 1000, 5)[:2]) + "\n")
+    rows = [dump(pid=9, unit=X.DESKTOP[comm], comm=comm, exe=f"/usr/bin/{comm}"), *unit_ran(NOW - 1000, NOW + 1)]
+    told = by_the_clock(rows, (7, f"program-{int(NOW + 1)}-{int(NOW + 1)}"), (21, f"steam-5-{int(NOW + 1)}"), units={X.DESKTOP[comm]: ("active", 5, "")})
+    assert told == [f'"Zed" closed after 17 minutes: {"a part of the desktop" if comm == "Xwayland" else "the desktop"} crashed']
+
+
+@pytest.mark.parametrize("end,told", [(2, ["Fortnite closed after 17 minutes: a part of the desktop crashed"]), (29, ["Fortnite closed after 17 minutes: a part of the desktop crashed"]),
+                                      (None, ["A part of the desktop crashed: Steam and games may have closed"])])
+def test_epics_launcher_writes_half_a_minute_later_that_the_game_went_with_the_desktop(pc, by_the_clock, end, told):
+    """Seen on a real PC: Xwayland crashed at 19:18:00, and the launcher wrote the game's end at 19:18:29 (KI-82)."""
+    lines = epic_lines(int(NOW) - 1000, 1000 + (end or 0))
+    (pc.epic / "logs").mkdir(parents=True)
+    log = pc.epic / "logs/EpicGamesLauncher_2026-12-14_05-00-00.log"
+    row = dump(pid=9, unit=X.DESKTOP["Xwayland"], comm="Xwayland", exe="/usr/bin/Xwayland")
+    checks = [(7, f"program-{int(NOW + 1)}-{int(NOW + 1)}"), *([(end + 7, f"epic-Fortnite-{int(NOW) - 1000}")] if end else [])]
+    assert by_the_clock([row], *checks, units={X.DESKTOP["Xwayland"]: ("active", 5, "")}, then=lambda at: log.write_text("\n".join(lines[:3 if end and at >= end else 2]) + "\n")) == told
+
+
+@pytest.mark.parametrize("took,at,told", [(3, 0.2, ["The desktop crashed and came back"]), (9, 0.2, ["The desktop crashed and came back"]), (31, 0.2, ["The desktop crashed and came back"]),
+                                          (1, 30, ["The desktop crashed and came back", "Kate crashed"])])
+def test_a_program_that_went_with_the_desktop_and_was_written_down_late_is_no_second_message(pc, monkeypatch, by_the_clock, took, at, told):
+    """Saving the memory of a large program takes longer than SETTLE. One that crashes by itself soon after is told."""
+    as_installed(monkeypatch, pc)
+    pc.menu("org.kde.kate", "Kate", "usr/applications", "", "kate")
+    unit = X.DESKTOP["kwin_wayland"]
+    rows = dump(pid=9, unit=unit, comm="kwin_wayland", exe="/usr/bin/kwin_wayland"), dump(pid=10, unit=f"app-org.kde.kate@{HEX}.service", comm="kate", exe="/usr/bin/kate", at=NOW + at, took=took)
+    first, second = (int(int(r["__REALTIME_TIMESTAMP"]) / 1e6) for r in rows)
+    checks = [(took + 7, f"program-{first}-{second}")] if took < X.SETTLE and at < 1 else [(7, f"program-{first}-{first}"), (took + at + 7, f"program-{second}-{second}")]
+    assert by_the_clock(rows, *checks, units={unit: ("active", 5, "")}) == told
+    assert len(pc.saved()) == len(told) and (len(told) == 2 or "Kate went with it." in pc.saved()[0].summary)
+
+
+@pytest.mark.parametrize("end,shut,told", [(3, 0, "Fortnite closed after 17 minutes: the graphics card stopped responding"), (5, 0, "Fortnite closed after 17 minutes: the graphics card stopped responding"),
+                                           (5, 4, "Firefox crashed: the graphics card stopped responding")])
+def test_a_game_and_a_program_that_went_with_the_graphics_card_are_one_message(firefox, by_the_clock, end, shut, told):
+    """The program left a record, and the game ended a moment later without one. If the game was closed in order, the card did nothing to it."""
+    start = int(NOW) - 1000
+    firefox.epic_ran(start, 1000 + end)
+    if shut:
+        games.fortnite_log(firefox, "x", at=NOW, start=start + 5)
+        own = next(firefox.home.glob(str(L.EPIC_HOMES[0] / "compat/compatdata/Fortnite/**/FortniteGame.log")))
+        own.write_text(own.read_text() + "\n" + games.unreal(NOW + shut, "LogExit: Game engine shut down"))
+    rows = [*(kernel(x, NOW - 3 + i) for i, x in enumerate(HANG)), dump()]
+    assert by_the_clock(rows, (7.5, f"program-{int(NOW + 1)}-{int(NOW + 1)}"), (end + 7, f"epic-Fortnite-{start}")) == [told]
+    assert "Firefox crashed: the graphics card stopped responding" in [p.title for p in firefox.saved()]
+
+
+def test_a_taskbar_that_stays_away(pc):
+    """After three crashes in a minute systemd starts it no more."""
+    unit = X.DESKTOP["plasmashell"]
+    p, = pc.check(dump(pid=9, unit=unit, comm="plasmashell", exe="/usr/bin/plasmashell"), units={unit: ("failed", 5, "")})
+    assert p.title == "The taskbar crashed" and "nothing you need to do" not in p.summary and p.summary.endswith("If it's still gone, save your work, then log out and in again.")
