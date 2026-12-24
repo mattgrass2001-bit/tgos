@@ -36,6 +36,9 @@ source, and the README or record next to it names that source.
   package ublue-os-media-automount-udev 0.21, unchanged, Apache-2.0
   (https://github.com/ublue-os/packages; tests/test_built_in_drives.py).
 - evidence/fetched/: files fetched from third parties as evidence.
+- packaging/look/draw/lines.json: outlines of line icons from Lucide 1.96.0
+  (https://lucide.dev), ISC license, some of them from Feather, MIT license
+  (packaging/look/draw/LICENSE.lucide).
 - docs/upstream/patches/: drafts of patches for other projects. A patch for
   the Linux kernel is under the kernel's licence, GPL-2.0-only, and so is the
   kernel test change evidence/upstream-iommu-2026-12-15/test-only-sleep.diff.
