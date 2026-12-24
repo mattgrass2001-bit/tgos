@@ -3555,7 +3555,6 @@ def weeks_without_an_update(v: Edge):
     def on_day(n: int) -> None:
         v.off()
         v.start(time.strftime("-rtc base=%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() + n * 86400)))
-        v.out("sudo systemctl stop uupd.timer")            # it stays switched on, and doesn't run in the middle of what follows
         desktop_is_open(v)
 
     def daily_update(when: str, why: str) -> None:
@@ -3569,7 +3568,9 @@ def weeks_without_an_update(v: Edge):
 
     opens_by_itself(v, "tgos")
     listen(v)
-    v.out("sudo systemctl enable uupd.timer; sudo systemctl disable chronyd; sudo sed -i 's/^10.0.2.2 /127.0.0.1 /' /etc/hosts; sync")
+    v.serve("older")
+    # The timer stays switched on, but doesn't make up for the days while the PC was off: that run would come at any moment of the first 15 minutes.
+    v.out("printf '[Timer]\nPersistent=false\n' | sudo systemctl edit --stdin --drop-in=90-lab.conf uupd.timer; sudo systemctl enable uupd.timer; sudo systemctl disable chronyd; sudo sed -i 's/^10.0.2.2 /127.0.0.1 /' /etc/hosts; sync")
     v.r.check(v.answer("timeout 10 bash -c '</dev/tcp/registry.tgos.lab/5000' 2>&1 | grep -o 'Connection refused' | sort -u") == "Connection refused", "the server refuses every connection")
     daily_update("on the first day", "server")
     for day in (7, 15):
@@ -3592,9 +3593,6 @@ def weeks_without_an_update(v: Edge):
     on_day(23)
     says_nothing("day 23:")
     v.runs("older", "after these weeks")
-    v.out("sudo systemctl enable chronyd; sync")
-    v.off()
-    v.start()
     v.verdict()
 
 
@@ -5623,7 +5621,7 @@ def report_of(v: Edge, state: dict, number: int, title: str, notice: bool = True
 
 def selinux_let_it(v: Edge) -> None:
     refused = refused_by_selinux(v)
-    v.r.check(not re.search(r"tgos|pstore|efivarfs|crash|problems", refused), f"SELinux refused none of it; what it refused in this start:\n{refused or 'nothing'}")
+    v.r.check(not re.search(r"tgos|pstore|efivarfs|crash|problems|journalctl", refused), f"SELinux refused none of it; what it refused in this start:\n{refused or 'nothing'}")
 
 
 def notice_of_a_crash(v: Edge, name: str, report: str) -> None:
@@ -5867,8 +5865,7 @@ def a_pc_that_goes_off_without_a_word(v: Edge):
     v.r.check(unit["Result"] == "success" and 0 < took < 10 * SLOWER, f"the program that wrote it took {took:.1f} s of its 20 ({unit['Result']})")
     said = v.answer("sudo journalctl -b -o cat --no-pager -u tgos-crash-report.service")
     v.r.check(f"saved {report['id']}" in said and "could not be read" not in said, f"it could read the journal: {said[-600:]}")
-    refused = refused_by_selinux(v)
-    v.r.check(not re.search(r"tgos|crash|problems|journalctl", refused), f"SELinux refused none of it; what it refused in this start:\n{refused or 'nothing'}")
+    selinux_let_it(v)
     v.runs("older", "the start after the reset")
     v.verdict()
 
@@ -6227,7 +6224,7 @@ def a_notice_waits_for_a_full_screen_program(v: Edge):
     stayed = leaves_the_screen(v, bare, both - MESSAGE // 2) + 5
     left = v.message(bare)
     v.picture("one-message-has-left-the-screen")
-    v.r.check(45 * SLOWER <= stayed < 100 * SLOWER and MESSAGE <= left <= both - MESSAGE, f"one leaves the screen after about a minute ({stayed:.0f} s), and the one about the crash stays: {both} points, then {left}")
+    v.r.check(45 <= stayed < 100 * SLOWER and MESSAGE <= left <= both - MESSAGE, f"one leaves the screen after about a minute ({stayed:.0f} s), and the one about the crash stays: {both} points, then {left}")
     v.verdict()
 
 

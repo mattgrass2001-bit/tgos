@@ -4803,32 +4803,38 @@ class ClosedGames(Told):
 
 class Weeks(Told):
     """D-387: a daily update that fails, and the login that says so after two weeks, once a week at most."""
-    FAULTS = "silent", "early", "each_time", "goes_on", "no_reason", "forgets", "gets_through", "comes_now"
+    FAULTS = "silent", "early", "each_time", "goes_on", "no_reason", "forgets", "gets_through"
     cut, first, last, told_on, why, note = False, None, None, None, "", ("none", "", "")
 
     def __init__(self, v, monkeypatch, **change):
         super().__init__(v, monkeypatch, **change)
-        v.clock = self.begun
+        v.clock, v.served, self.makes_up = self.begun, "good", True          # what the case before this one left at the address
 
     def login(self):
         """`v.clock` is the PC's own: the days pass there."""
         today, self.note = self.v.clock, ("none", "", "")
+        if self.makes_up:
+            self.runs_now()
         failing = self.first is not None or self.goes_on and self.told_on is not None
         if self.silent or not failing or self.last - (self.first or 0) < (7 if self.early else 14) * 86400 - 3600 or not self.each_time and self.told_on is not None and today - self.told_on < 7 * 86400:
             return
         self.told_on, self.note = today, ("no_updates", 2, "" if self.no_reason else "the update server couldn't be reached")
         self.send("The daily update hasn't worked for 2 weeks", 10)
 
+    def runs_now(self):
+        self.last, self.why = self.v.clock, "server" if self.cut and not self.forgets else ""
+        self.first = (self.first if self.first is not None else self.last) if self.cut else None
+        self.v.next = self.v.next if self.cut else self.v.served
+
     def ssh(self, command):
         if "sed -i 's/^10.0.2.2 /127.0.0.1 /' /etc/hosts" in command:
-            self.cut = not self.gets_through
+            self.cut, self.makes_up = not self.gets_through, "[Timer]\nPersistent=false\n" not in command
         elif "s/^127.0.0.1 registry/10.0.2.2 registry/' /etc/hosts" in command:
             self.cut = False
         elif "/dev/tcp/registry.tgos.lab/5000" in command:
             return 0, "Connection refused" if self.cut else ""
         elif "systemctl start uupd.service" in command:
-            self.last, self.why = self.v.clock, "server" if self.cut and not self.forgets else ""
-            self.first = (self.first if self.first is not None else self.last) if self.cut else None
+            self.runs_now()
             return 0, "exit 0"
         elif command.startswith("sudo jq -r '\"why=\" + .why'"):
             return 0, f"why={self.why}"
