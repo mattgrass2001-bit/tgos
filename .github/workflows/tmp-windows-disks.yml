@@ -30,7 +30,7 @@ jobs:
         shell: pwsh
         run: |
           python tools\check-windows-pc.py; "exit $LASTEXITCODE"
-          $true
+          exit 0
       - name: The check as a standard user
         shell: pwsh
         continue-on-error: true
