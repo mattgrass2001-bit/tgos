@@ -172,6 +172,8 @@ has each of them.
   and can lower performance, so little is lost. No library is loaded and no setting is changed. If a later base ships a
   `gamemoderun` of its own, the build leaves TGOS's file out and prints a note, so the stand-in never replaces the real
   program.
+- **Settings behind it** (0.9, KI-573). `gamemoderun MANGOHUD=1 %command%` works as with GameMode's own script: words of the form `NAME=value` in front of the program are set for it, and so is what the variable
+  `GAMEMODERUNEXEC` holds, such as `env DRI_PRIME=1`. In 0.1.8 to 0.1.10 such a line kept the game from starting.
 - **Risk.** If a person layers the real `gamemode` package with `rpm-ostree`, this file may collide with the package's own
   `/usr/bin/gamemoderun`; Bazzite does not support layering it. [UNTESTED]
 - **Seen in the base (E-291).** The base has no `gamemoderun`. With TGOS's file a program runs under the base's own bash and its exit status is kept.

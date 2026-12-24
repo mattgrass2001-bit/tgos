@@ -95,6 +95,38 @@ def test_a_program_that_does_not_exist_ends_like_the_shell_ends_it():
     assert done.returncode == 127
 
 
+# --- settings in front of the program, which GameMode's own script takes (KI-573) -----------------------------------------------------------------
+
+def test_settings_behind_gamemoderun_reach_the_program():
+    """`gamemoderun MANGOHUD=1 PROTON_USE_WINED3D=1 %command%`, a line from guides, tried to start a program called MANGOHUD=1."""
+    done = run("TGOS_A=1", "tgos_b=x y=z", "TGOS_C=", "sh", "-c", 'echo "$TGOS_A|$tgos_b|${TGOS_C-unset}|$1"', "game", "D=2")
+    assert (done.returncode, done.stdout) == (0, "1|x y=z||D=2\n"), done.stderr      # what stands behind the program is the program's
+    assert "starting sh without it" in done.stderr
+
+
+def test_a_program_whose_path_has_an_equals_sign_still_starts(tmp_path):
+    for name in ("a=b", "1=2"):
+        folder = tmp_path / name
+        folder.mkdir()
+        (folder / "game").write_text("#!/bin/sh\necho started $TGOS_A\n")
+        (folder / "game").chmod(0o755)
+        assert run(str(folder / "game")).stdout == "started\n"
+        assert run("TGOS_A=1", str(folder / "game")).stdout == "started 1\n"
+
+
+def test_settings_alone_are_no_program():
+    done = run("TGOS_A=1")
+    assert done.returncode == 2 and done.stdout == "" and "no program" in done.stderr
+
+
+def test_the_command_that_gamemode_puts_before_the_game_is_put_there():
+    probe = ("sh", "-c", 'echo "$TGOS_A|$TGOS_B"')
+    for before, printed in (("env TGOS_A=1", "1|\n"), ("TGOS_A=1 TGOS_B=2", "1|2\n"), ("", "|\n"), ("no-such-program-of-tgos -x", "|\n")):
+        done = run(*probe, env={**ENV, "GAMEMODERUNEXEC": before})
+        assert (done.returncode, done.stdout) == (0, printed), (before, done.stderr)
+    assert run("TGOS_B=3", *probe, env={**ENV, "GAMEMODERUNEXEC": "env TGOS_A=1"}).stdout == "1|3\n"
+
+
 # --- what the person is told ---------------------------------------------------------------------------------------------------------------
 
 def test_it_says_on_standard_error_that_gamemode_is_not_used():
