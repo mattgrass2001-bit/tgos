@@ -241,6 +241,10 @@ TGOS says why a game closed only for games of Steam and Epic's launcher ([KI-305
 seen a real log of it, and a wrong guess would blame an anti-cheat. In this order: real logs from a VM; Heroic in `tgos why` on request, without a notice; then notices for what was written down only, after an independent review.
 Done when `tgos why` names a Heroic game with the right start and end in a VM, for a normal end, the Stop button, a crash and a refused start, and blames no anti-cheat in any of them; or when a record says why not.
 
+### 18. Console mode, an update of its own after 0.9
+
+An optional full-screen interface for a television and a controller, with the look of the desktop. [The plan](console-mode.md) says how it runs, what must always hold, what is small and what is large, what has to be tried first on a real PC, and when its first version is done.
+
 ## What version 0.9 needs, and what is left for 1.0
 
 0.9 is the version after 0.1.10. A list of about 145 edge cases and ten release criteria was set on 2026-12-22 for 1.0, and divided on 2026-12-23
