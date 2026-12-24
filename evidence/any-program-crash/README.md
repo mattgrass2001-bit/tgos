@@ -31,10 +31,10 @@ What every sentence looks like: [examples](../why-game-quit/examples.md) (made u
 
 Of the 29 crashes below, at least 13 would have been a notice that helps nobody. So these are silent, or only on the page Problems:
 
-- a part of a program, when the program itself goes on (a browser's tab, also of a browser from Flathub, whose parts have units of their own), and a helper that the person never opened;
+- a part of a program, when the program itself goes on (a browser's tab, also of a browser from Flathub, whose parts have units of their own), and a helper that the person never opened, Wine's and the launchers' too;
 - what runs in the background, in a terminal or in a container: nobody saw it go;
-- what somebody or the system closed, and what had finished its work;
-- a second crash of the same program within an hour, a fourth in a day, and every one after three days with crashes: the third day's notice says so;
+- what somebody or the system closed, what had finished its work, and what lost its screen at a logout;
+- a second crash of the same program within an hour, a fourth in a day, and every one after a notice on the third day with crashes that says so. The desktop's own parts are told on every day;
 - a crash that belongs to a game: the game's own report has it;
 - a program closed for lack of memory: KDE tells that ("Memory Shortage Avoided", [D-282](../../docs/decisions.md#d-282)).
 
@@ -86,6 +86,15 @@ Four reviewers ran the change with cases of their own: notices that are wrong or
 - A program's last words went into the report with a password or a sign-in token, if the program had printed one.
 - Any program could write a line that looked like systemd's record of a crash. Now the journal's own word about the writer decides.
 - "Restart the PC" came while the driver was still at work on the graphics card.
+
+Then three others looked at the repairs in the same way, and three tried to refute what they found: 15 of 16 finds held, 1 high, 5 medium, 9 low. All 15 are repaired, and 48 test cases fail on the code before. The ones that mattered most:
+
+- A program from Flathub crashed and the person started it again at once, or had a second window of it open: no notice, because "it still runs". Now only programs on Chrome's base count that way, the ones that really have a unit for
+  each page, and only units that were there before the crash.
+- Epic's launcher writes the end of a game only when everything of it has closed. If that took longer than half a minute, one crash brought two notices. Now the crash waits up to two minutes for that line, and a report from before it is replaced.
+- Who logged out and in again within seconds read of the "crash" of a program that had only lost its screen at the logout.
+- A program fell silent after its third day also when that day's notice hadn't said so.
+- A game that crashed in the half minute in which systemd starts the watcher again was told by nobody.
 
 Two faults were seen only with the real programs. The base's own systemd 262.2, run in a namespace, doesn't undo the escapes in a pattern of `systemctl show`, so a crashed tab of a browser from Flathub would have brought a notice. And
 `journalctl --output=cat` prints nothing for a record without the field that is asked for, so a whole VM said "The system's log doesn't go back to that time." of a log that does (E-812). Both are repaired.
