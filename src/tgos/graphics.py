@@ -35,7 +35,7 @@ from .games import clean
 from .problems import Problem, Section
 
 LINES = 2000              # kernel lines that are read at once, the newest first
-PICK = "amdgpu|i915|xe [0-9a-f]{4}:|NVRM|nvidia|Killed process|oom-kill:constraint=CONSTRAINT_MEMCG|PM: suspend exit"       # ... of these only: a card that hangs can come with thousands of lines about its slot
+PICK = "amdgpu|i915|xe [0-9a-f]{4}:|NVRM|nvidia|Killed process|oom-kill:constraint=|PM: suspend exit"       # ... of these only: a card that hangs can come with thousands of lines about its slot
 GAP = 60                  # seconds: lines about one card that come closer than this belong to the same stop
 AROUND = 180              # what is read around a stop to know how it went on
 DAY = 24 * 3600
@@ -286,13 +286,15 @@ def touches(s: Stop, pids: set[int]) -> bool | None:
 
 
 class NewLines:
-    """The kernel's records as they come, while a game runs. journalctl waits for them, so nothing is read again and again."""
+    """The kernel's records as they come, while a game runs. journalctl waits for them, so nothing is read again and again. ARGV and PARSE: for other records (whyprogram.Programs)."""
 
     ARGV = ("journalctl", "--quiet", "--no-pager", "--follow", "--lines=0", "--output=json", "--output-fields=MESSAGE", "_TRANSPORT=kernel")
     MOST = 256 * 1024                                        # bytes at one look; more are read at the next
+    LONG = 600                                               # seconds: a journalctl that ran for so long is started again as often as the first one
 
-    def __init__(self, popen=subprocess.Popen, allowed=None):
+    def __init__(self, popen=subprocess.Popen, allowed=None, argv: tuple[str, ...] = (), parse=row):
         self.popen, self.allowed, self.p, self.rest, self.left = popen, allowed, None, b"", 3
+        self.argv, self.parse, self.began = argv or self.ARGV, parse, 0.0
 
     def close(self) -> None:
         if self.p is not None:
@@ -306,7 +308,7 @@ class NewLines:
             if self.left <= 0 or not (self.allowed or can_read)():
                 return []
             try:
-                self.p = self.popen(list(self.ARGV), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
+                self.p, self.began = self.popen(list(self.argv), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL), time.monotonic()
             except OSError:
                 self.left = 0
                 return []
@@ -318,13 +320,13 @@ class NewLines:
             except BlockingIOError:
                 break
             if not data:                                     # it ended by itself: it is started again a few times, not for ever
-                self.left -= 1
+                self.left = 2 if time.monotonic() - self.began > self.LONG else self.left - 1
                 self.close()
                 break
             got += data
         *whole, self.rest = (self.rest + got).split(b"\n")
         self.rest = self.rest[-4 * gamelogs.MAX_LINE:]
-        return [x for x in map(row, whole) if x]
+        return [x for x in map(self.parse, whole) if x]
 
 
 # --- what a player is told -----------------------------------------------------------------------------------------------------------------------
@@ -436,12 +438,12 @@ def told_path(home: Path) -> Path:
 
 
 def told(home: Path) -> list[tuple[float, float, str]]:
-    """(when, its last line then, where: "game" or "login") of the stops that a notice was about."""
+    """(when, its last line then, where: "game", "login" or "program") of the stops that a notice was about. One about a program that crashed with the card doesn't stand for the game that went too."""
     try:
         rows = [x.split() for x in told_path(home).read_text("ascii", "replace")[-4096:].splitlines()]
     except OSError:
         return []
-    return [(float(r[0]), float(r[1]), r[2]) for r in rows if len(r) == 3 and all(re.fullmatch(r"[0-9]{1,12}", x) for x in r[:2]) and r[2] in ("game", "login")]
+    return [(float(r[0]), float(r[1]), r[2]) for r in rows if len(r) == 3 and all(re.fullmatch(r"[0-9]{1,12}", x) for x in r[:2]) and r[2] in ("game", "login", "program")]
 
 
 def was_told(home: Path, s: Stop, where: tuple[str, ...] = ("game", "login")) -> bool:
@@ -495,7 +497,7 @@ def after_a_login(home: Path, boot: str, tell, now: float | None = None, run=gam
         if was_told(home, s, ("login",)):
             break                                            # what is older belongs to a login that had its message
         same = s.boot == here
-        if (was_told(home, s) and (s.fine or same)) or end - s.seen > SOON:
+        if (was_told(home, s, ("game", "login", "program")) and (s.fine or same)) or end - s.seen > SOON:
             continue
         p = at_the_login(s, same)
         save(p, home)
