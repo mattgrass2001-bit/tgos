@@ -414,6 +414,7 @@ def test_bazzites_rollback_and_rebase_helper_explains_the_tgos_way(tmp_path, arg
     r = subprocess.run(["bash", str(BRH), *args], stdin=subprocess.DEVNULL, capture_output=True, text=True)
     assert r.returncode == rc and "ujust tgos-updates hold" in r.stdout and "rpm-ostree" not in r.stderr, r.stdout + r.stderr
     assert "go back to the previous version:  run   ujust tgos-updates back   in a terminal, and restart;" in r.stdout    # E-170
+    assert "A rebase to another system's image would replace TGOS." in r.stdout and "also stays" not in r.stdout
 
 
 @linux

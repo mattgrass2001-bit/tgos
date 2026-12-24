@@ -1,10 +1,10 @@
 #!/usr/bin/bash
 # TGOS replaces Bazzite's rollback and rebase helper. Everything reaches this file: brh (a link), bruh, /usr/sbin (a link to /usr/bin),
-# and the button "Go back to the previous version" in Setup Portal (Bazzite's Portal), which runs "brh rollback -y && reboot". (Its two
+# and the button "How to go back to the previous version" in Setup Portal (Bazzite's Portal), which runs "brh rollback -y && reboot". (Its two
 # buttons for Bazzite's update tracks, which run "brh rebase stable -y && reboot", are taken out: image/build/own-name.py.) Bazzite's rollback lasts only until the daily updater installs the newer
 # version again, and its rebase replaces TGOS by stock Bazzite (third review of 0.1.6, F1 and F2). TGOS has its own way for both.
 cat <<'EOF'
-TGOS has its own commands for this, so nothing was changed. The version you choose with them also stays after the next daily update.
+TGOS has its own commands for this, so nothing was changed. A rebase to another system's image would replace TGOS.
 
   go back to the previous version:  run   ujust tgos-updates back   in a terminal, and restart;
                                     updates skip only the version you left

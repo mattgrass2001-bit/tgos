@@ -25,6 +25,11 @@ SEARCH, UPDATER = "usr/lib64/qt6/plugins/kf6/krunner/krunner-yafti.so", "usr/sha
 
 CHAT = "- **\U000f066f** [Discord](https://discord.bazzite.gg/)\n- **\ue28e** [Bluesky](https://bluesky.bazzite.gg/)\n"          # the end of the greeting: where people talk about Bazzite
 NVIDIA = "usr/libexec/ublue-nvidia-flatpak-runtime-notify"       # only the NVIDIA image has it
+FCITX = f"{NEWS}/fcitx5-flatpak.msg.json"
+GONE = f"{NEWS}/sunshine-brew.msg.json"                          # a notice that Sunshine will soon leave the image: no version of TGOS ever had it
+CHANGED = "usr/share/doc/tgos/changed-files.txt"
+NOTICE = ("The TGOS Authors changed texts in these files of Bazzite, Universal Blue and others, from 2026-12-24 on (image/build/own-name.py in\n"
+          f"{PROJECT}). Each file keeps its own licence.\n\n")
 
 
 def action(name: str, title: str, about: str, script: str) -> str:
@@ -58,6 +63,9 @@ EDITS = [
     (MENU, "Keywords=bazzite;setup;configuration;\n", "Keywords=bazzite;portal;setup;configuration;\n"),
     (AUTOSTART, "Name=Bazzite Portal\nName[pl]=Bazzite Portal\nComment=Helps you setup Bazzite\nComment[pl]=Pomaga skonfigurować system Bazzite\n",
      f"Name={APP}\nName[pl]=Portal konfiguracji\nComment=Helps you set up TGOS\nComment[pl]=Pomaga skonfigurować system TGOS\n"),
+    # Its licence, the GPL, asks for this line in a changed file. The files that cannot hold one are named in CHANGED
+    (PORTAL_PROGRAM, '#!/usr/bin/python3\n"""\nYafti GTK - ', '#!/usr/bin/python3\n# Changed by The TGOS Authors on 2026-12-24: the name that this program shows. The original: '
+     'https://github.com/ublue-os/yafti-gtk, GPL-3.0-only.\n"""\nYafti GTK - '),
     (PORTAL_PROGRAM, "APP_TITLE = 'Bazzite Portal'\n", f"APP_TITLE = '{APP}'\n"),
     (PORTAL_PROGRAM, "\nName=Bazzite Portal\nComment=Helps you setup Bazzite\n", f"\nName={APP}\nComment=Helps you set up TGOS\n"),
     (PORTAL_PROGRAM, 'description="Bazzite Portal"', f'description="{APP}"'),
@@ -90,7 +98,11 @@ EDITS = [
         '"@"', "'ujust verify-image; status=$?; echo; echo \"Press Enter to close...\"; read -r _; exit $status'"), ""),
     (PORTAL, 'description: "Use our built in tool to check your systems readiness to play EACv2 games on Bazzite."',
      'description: "Check with Bazzite\'s own tool whether this PC is ready for games with Easy Anti-Cheat for Linux (EACv2)."'),
-    (PORTAL, 'title: "Rollback to the prior Bazzite deployment"\n', 'title: "Go back to the previous version"\n'),
+    # This one only explains, too: Bazzite's rollback lasts until the next daily update. It says so before the click.
+    (PORTAL, action("rollback-bazzite", "Rollback to the prior Bazzite deployment", "Revert the ‘current deployment’ back to the former one. May be useful if the booted image has an issue.",
+                    "brh rollback -y && reboot"),
+     action("rollback-bazzite", "How to go back to the previous version", "For when a new version causes trouble. Shows the command that goes back and keeps updates from loading that version again.",
+            "brh rollback -y && reboot")),
     # KDE's search shows this name above what it finds in the Portal. It stands in a compiled file, where a text can only change to one of the same length.
     (SEARCH, "Bazzite Portal Actions", "Setup Portal's Actions"),
     (SEARCH, "Search for actions in Bazzite Portal", "Searches for actions in Setup Portal"),
@@ -121,13 +133,19 @@ EDITS = [
     (f"{JUST}/88-bazzite-webapps.just", "notify-send --app-name=Bazzite ", "notify-send --app-name=TGOS "),
     ("etc/xdg/autostart/bazzite-announcement.desktop", "Name=Bazzite Announcements\nName[sv]=Bazzite-meddelanden\nName[uk]=Оголошення Bazzite\n",
      "Name=TGOS Announcements\nName[sv]=TGOS-meddelanden\nName[uk]=Оголошення TGOS\n"),
-    (f"{NEWS}/sunshine-brew.msg.json", "Changes to Sunshine on Bazzite", "Changes to Sunshine on TGOS"),
-    (f"{NEWS}/sunshine-brew.msg.json", "\\nBazzite noticed you have used Sunshine in the past!", "\\nTGOS noticed you have used Sunshine in the past!"),
-    (f"{NEWS}/sunshine-brew.msg.json", "removed from the base Bazzite image, and you will need to reinstall it in <b>Bazzite Portal.\\n", f"removed from TGOS, and you will need to reinstall it in <b>{APP}</b>.\\n"),
-    ("usr/bin/switcherooctl", "Switcherooctl is deprecated on Bazzite and has been replaced by cardwire.", "Switcherooctl is deprecated and has been replaced by cardwire."),
+    # Bazzite took Fcitx5 out of its image. No version of TGOS ever had it.
+    (FCITX, "Changes to Fcitx5 on Bazzite", "Fcitx5 on TGOS"),
+    (FCITX, "Fcitx5 has been removed from the Bazzite image due to packaging issues upstream.", "Fcitx5 is not part of TGOS."),
+    (FCITX, "Bazzite 上的 Fcitx5 变更", "TGOS 上的 Fcitx5"),
+    (FCITX, "由于上游打包问题，Fcitx5 已从 Bazzite 系统镜像中移除。", "TGOS 不包含 Fcitx5。"),
+    (FCITX, "Bazzite の Fcitx5 に関する変更", "TGOS での Fcitx5"),
+    (FCITX, "上流のパッケージングの問題により、Fcitx5 は Bazzite のシステムイメージから削除されました。", "TGOS に Fcitx5 は含まれていません。"),
+    (FCITX, "Bazzite의 Fcitx5 변경 사항", "TGOS의 Fcitx5"),
+    (FCITX, "업스트림 패키징 문제로 인해 Bazzite 시스템 이미지에서 Fcitx5가 제거되었습니다.", "TGOS에는 Fcitx5가 포함되어 있지 않습니다."),
+    ("usr/bin/switcherooctl", "Switcherooctl is deprecated on Bazzite and has been replaced by cardwire.", "Switcherooctl is deprecated on TGOS and has been replaced by cardwire."),
     (NVIDIA, "Bazzite noticed that there is an Nvidia", "TGOS noticed that there is an Nvidia"),
     (NVIDIA, "Bazzite Nvidia Runtime Checker", "Nvidia Runtime Checker"),
-    # --- the names of two services, which the start shows and the log keeps
+    # --- the names of two services of Bazzite's, which the start shows and the log keeps
     ("usr/lib/systemd/system/bazzite-hardware-setup.service", "Description=Configure Bazzite for current hardware\n", "Description=Configure the system for current hardware\n"),
     ("usr/lib/systemd/user/bazzite-user-setup.service", "Description=Configure Bazzite for current user\n", "Description=Configure the system for current user\n"),
     ("usr/libexec/bazzite-user-setup", 'echo "Bazzite user setup ran', 'echo "User setup ran'),
@@ -144,8 +162,11 @@ EDITS = [
     (f"{UPDATER}/KAboutData_OS.json", '"otherText": "Bazzite makes gaming', '"otherText": "TGOS is built on Bazzite, and the people named here make Bazzite. Bazzite makes gaming'),
     # --- commands
     (f"{JUST}/10-update.just", "# Show the stable changelog\n", "# Show what the newest version of TGOS brings\n"),
-    (f"{JUST}/10-update.just", "https://api.github.com/repos/ublue-os/bazzite/releases/latest ", "https://api.github.com/repos/mattgrass2001-bit/tgos/releases/latest "),
+    # Not `releases/latest`: GitHub leaves out versions that are marked as a pre-release there, and TGOS's are.
+    (f"{JUST}/10-update.just", "https://api.github.com/repos/ublue-os/bazzite/releases/latest | jq -r '.body'",
+     "'https://api.github.com/repos/mattgrass2001-bit/tgos/releases?per_page=1' | jq -r '.[0].body'"),
     (f"{JUST}/10-update.just", "# Show the testing (pre-release) changelog\n", "# Show what Bazzite, which TGOS is built on, is testing for its next version\n"),
+    (f"{JUST}/93-bazzite-update.just", "# Add Bazzite Updater to Steam Big Picture", "# Add System Updater to Steam Big Picture"),
     (f"{JUST}/80-bazzite.just", "Use 'enable' to enable Bazzite CLI shell enhancements", "Use 'enable' to enable the shell enhancements"),
     (f"{JUST}/80-bazzite.just", "Use 'disable' to disable Bazzite CLI shell enhancements", "Use 'disable' to disable the shell enhancements"),
     (f"{JUST}/80-bazzite.just", "system information and logs for Bazzite Support...", "system information and logs..."),
@@ -178,8 +199,8 @@ EDITS = [
               pt_BR: "Saiba mais sobre o Bazzite DX"
 """, ""),
 ]
-# The same words in many languages: every "Bazzite" of the file is TGOS in the end. (file, how many)
-WORDS = ((SHOP, 27), (f"{NEWS}/fcitx5-flatpak.msg.json", 8))
+# The shop's warnings before three programs are installed, each in nine languages: every "Bazzite" of the file is TGOS in the end
+SHOP_NAMES = 27
 DX = re.compile(r"\n *\n((?: {12}.*\n)+)")                       # the last paragraph of a language's text in the shop: it offers a change of the system to Bazzite DX
 
 # Where people see a text of the base: programs and scripts that print something, menus, notices, settings.
@@ -215,7 +236,7 @@ KEEP = (
 
 def edit(root: Path) -> tuple[int, list[str]]:
     """Makes the edits below `root`. Returns how many, and a line for each text that the base has in another way."""
-    made, gone = 0, []
+    made, gone, changed = 0, [], set()
     system = dict(re.findall(r'^(TGOS_VERSION|VERSION_ID)="?([0-9.]+)"?$', (root / "usr/lib/os-release").read_text(), re.M))
     for name, old, new, *times in EDITS:
         path, old, new = root / name, old.encode(), re.sub("@([A-Z_]+)@", lambda m: system[m[1]], new).encode()
@@ -228,17 +249,20 @@ def edit(root: Path) -> tuple[int, list[str]]:
         if data.startswith(b"\x7fELF"):
             assert len(old) == len(new), (name, old, new)
         path.write_bytes(data.replace(old, new))
+        changed.add(name)
         made += 1
-    for name, times in WORDS:
-        path = root / name
-        text = path.read_text() if path.is_file() and not path.is_symlink() else ""
-        if name == SHOP:
-            text = DX.sub(lambda m: "\n" if re.search(r"Bazzite:? DX", m[1]) else m[0], text)
-        if len(NAME.findall(text)) != times or "Bazzite DX" in text:
-            gone.append(f"/{name} names Bazzite {len(NAME.findall(text))} times, not {times}")
-            continue
-        path.write_text(NAME.sub("TGOS", text))
+    shop = root / SHOP
+    text = shop.read_text() if shop.is_file() and not shop.is_symlink() else ""
+    text = DX.sub(lambda m: "\n" if re.search(r"Bazzite:? DX", m[1]) else m[0], text)
+    if len(NAME.findall(text)) != SHOP_NAMES or "Bazzite DX" in text:
+        gone.append(f"/{SHOP} names Bazzite {len(NAME.findall(text))} times, not {SHOP_NAMES}")
+    else:
+        shop.write_text(NAME.sub("TGOS", text))
+        changed.add(SHOP)
         made += 1
+    (root / GONE).unlink(missing_ok=True)
+    (root / CHANGED).parent.mkdir(parents=True, exist_ok=True)
+    (root / CHANGED).write_text(NOTICE + "".join(f"/{name}\n" for name in sorted(changed)))
     return made, gone
 
 
@@ -265,7 +289,8 @@ def remaining(root: Path) -> list[str]:
                 continue
             lines = data.decode(errors="replace").splitlines()
             for n, line in enumerate(lines, 1):
-                recipe = name.startswith(JUST) and line.startswith("#") and re.match(r"(\[|[a-z][\w-]*.*:)", (lines + [""])[n])
+                # `ujust` lists a recipe with the remark right above it, and `ujust pick` with the last one, also across empty lines
+                recipe = name.startswith(JUST) and line.startswith("#") and re.match(r"(\[|[a-z][\w-]*.*:(?!=))", next(filter(str.strip, lines[n:]), ""))
                 if NAME.search(line) and (shown(line) or recipe) and not any(re.search(w, line) for w in reasons):
                     found.append(f"/{name}:{n}: {line.strip()[:160]}")
     return found

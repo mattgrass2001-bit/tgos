@@ -30,11 +30,10 @@ def base(root, without=()):
         for _ in range((times or [1])[0] - have.count(old)):
             have += old + "\n"
         texts[name] = have
-    for name, times in own.WORDS:
-        text = texts.get(name, "") + (LANGUAGES if name == own.SHOP else "")
-        after = own.DX.sub("\n", text) if name == own.SHOP else text
-        dx = next((old for n, old, *_ in own.EDITS if n == name), "")
-        texts[name] = text + "x: Bazzite\n" * (times - len(own.NAME.findall(after.replace(dx, ""))))
+    dx = next(old for n, old, *_ in own.EDITS if n == own.SHOP)
+    texts[own.SHOP] += LANGUAGES
+    texts[own.SHOP] += "x: Bazzite\n" * (own.SHOP_NAMES - len(own.NAME.findall(own.DX.sub("\n", texts[own.SHOP]).replace(dx, ""))))
+    texts[own.GONE] = '{"body": "Sunshine will soon be removed from the base Bazzite image"}\n'
     texts["usr/lib/os-release"] = 'NAME="TGOS"\nVERSION_ID="45"\nTGOS_VERSION="0.9.0"\n'
     for name, text in texts.items():
         if name not in without:
@@ -47,7 +46,7 @@ def base(root, without=()):
 def test_every_text_gets_the_new_name_and_nothing_is_left(tmp_path):
     made, gone = own.edit(base(tmp_path))
     assert not gone, "\n".join(gone)
-    assert made == len(own.EDITS) + len(own.WORDS)
+    assert made == len(own.EDITS) + 1
     assert not own.remaining(tmp_path)
 
 
@@ -94,16 +93,51 @@ def test_a_base_without_a_file_or_with_other_words_is_named_and_the_build_goes_o
 
 def test_only_the_notice_of_the_nvidia_image_may_be_missing_without_a_word(tmp_path):
     made, gone = own.edit(base(tmp_path, without=[own.NVIDIA]))
-    assert not gone and made == len(own.EDITS) + len(own.WORDS) - 2
+    assert not gone and made == len(own.EDITS) + 1 - 2
 
 
-def test_a_link_is_not_written_through(tmp_path):
+@pytest.mark.parametrize("name", [own.PORTAL, own.SHOP])
+def test_a_link_is_not_written_through(tmp_path, name):
     base(tmp_path)
-    (tmp_path / "elsewhere").write_bytes((tmp_path / own.PORTAL).read_bytes())
-    (tmp_path / own.PORTAL).unlink()
-    (tmp_path / own.PORTAL).symlink_to(tmp_path / "elsewhere")
+    before = (tmp_path / name).read_bytes()
+    (tmp_path / "elsewhere").write_bytes(before)
+    (tmp_path / name).unlink()
+    (tmp_path / name).symlink_to(tmp_path / "elsewhere")
     own.edit(tmp_path)
-    assert "Bazzite Portal" in (tmp_path / "elsewhere").read_text()
+    assert (tmp_path / "elsewhere").read_bytes() == before
+
+
+def test_the_image_lists_the_files_that_were_changed(tmp_path):
+    """The licences of these files ask for it (GPL-3.0 section 5, Apache-2.0 section 4)."""
+    before = {p: p.read_bytes() for p in base(tmp_path).rglob("*") if p.is_file()}
+    own.edit(tmp_path)
+    changed = {f"/{p.relative_to(tmp_path)}" for p, data in before.items() if p.exists() and p.read_bytes() != data}
+    text = (tmp_path / "usr/share/doc/tgos/changed-files.txt").read_text()
+    assert "The TGOS Authors changed" in text and set(re.findall(r"^/.+$", text, re.M)) == changed
+    assert (tmp_path / own.PORTAL_PROGRAM).read_text().count("# Changed by The TGOS Authors on 2026-12-24") == 1
+    assert "changed-files.txt" in (REPO / "NOTICE").read_text()
+
+
+def test_no_notice_says_that_tgos_took_out_what_it_never_had(tmp_path):
+    own.edit(base(tmp_path))
+    assert not (tmp_path / own.GONE).exists()
+    text = (tmp_path / own.FCITX).read_text()
+    assert "Fcitx5 is not part of TGOS." in text and "removed" not in text
+
+
+def test_the_notes_of_a_version_come_from_the_list_of_releases(tmp_path):
+    """TGOS's versions are marked as pre-releases, and `releases/latest` answers "Not Found" then."""
+    own.edit(base(tmp_path))
+    text = (tmp_path / own.JUST / "10-update.just").read_text()
+    assert "'https://api.github.com/repos/mattgrass2001-bit/tgos/releases?per_page=1' | jq -r '.[0].body'" in text and "releases/latest" not in text
+
+
+def test_the_button_that_only_explains_says_so(tmp_path):
+    own.edit(base(tmp_path))
+    text = (tmp_path / own.PORTAL).read_text()
+    assert 'title: "How to go back to the previous version"' in text and "Shows the command that goes back" in text and "Revert the" not in text
+    helper = (REPO / "image/files/usr/bin/bazzite-rollback-helper").read_text()
+    assert "nothing was changed" in helper and "would replace TGOS" in helper and "also stays after" not in helper
 
 
 @pytest.mark.parametrize("name,text,left", [
@@ -113,7 +147,8 @@ def test_a_link_is_not_written_through(tmp_path):
     ("usr/share/applications/new.desktop", "[Desktop Entry]\nName[ko]=Bazzite의 도구\n", True),
     ("usr/share/ublue-os/just/99-new.just", "# Turn on something of Bazzite\n[group(\"x\")]\nnew-recipe:\n", True),       # `ujust` lists a recipe with the remark above it
     ("usr/share/ublue-os/just/99-new.just", "# Turn on something of Bazzite\nnew-recipe ACTION='':\n", True),
-    ("usr/share/ublue-os/just/99-new.just", "# Copied from Bazzite\n\nnew-recipe:\n", False),
+    ("usr/share/ublue-os/just/99-new.just", "# Turn on something of Bazzite\n\nnew-recipe:\n", True),                      # `ujust pick` lists it with this remark
+    ("usr/share/ublue-os/just/99-new.just", "# Copied from Bazzite\n\nx := 'y'\n", False),
     ("usr/share/ublue-os/motd/tips/20-bazzite.md", "Bazzite is great\n", True),
     ("usr/share/ublue-os/motd/tips/10-ublue.md", "*TGOS is built on Bazzite*, a custom image\n", False),
     ("usr/share/yafti/yafti.yml", "title: Bazzite's new page\n", True),
@@ -137,12 +172,13 @@ def test_the_credit_stays(tmp_path):
     own.edit(base(tmp_path))
     for name in ("etc/xdg/kcm-about-distrorc", "usr/share/bazzite-updater/KAboutData_OS.json", own.PORTAL, f"{own.MOTD}/template.md"):
         assert re.search("built on Bazzite|Bazzite, which TGOS is built on", (tmp_path / name).read_text()), name
-    assert '"task": "Maintainer of Bazzite"' in (tmp_path / "usr/share/bazzite-updater/KAboutData_OS.json").read_text()
+    makers = (tmp_path / "usr/share/bazzite-updater/KAboutData_OS.json").read_text()
+    assert makers.count('"task": "Maintainer of Bazzite"') == 23 and "Bazzite: © 2023-%CurrentYear" in makers
 
 
 def test_the_start_and_the_names_that_programs_use_are_not_touched():
     """os-release and /usr/lib/fedora-release reach the boot menu, the initramfs and the firmware's list; image-info.json is read by programs (D-420)."""
-    for name, *_ in own.EDITS + list(own.WORDS):
+    for name, *_ in own.EDITS:
         assert "os-release" not in name and "fedora-release" not in name and "system-release" not in name and "image-info" not in name and not name.startswith(("usr/lib/modules", "boot"))
     menu = [new for name, _old, new, *_ in own.EDITS if name == own.MENU]
     assert any(new.startswith("Keywords=bazzite;") for new in menu), "who follows a guide for Bazzite finds the Portal under that word"
@@ -150,10 +186,18 @@ def test_the_start_and_the_names_that_programs_use_are_not_touched():
 
 def test_the_build_runs_it_after_the_checks_that_read_the_bases_own_files():
     build = (REPO / "image/build/build.sh").read_text()
-    assert build.count("image/build/own-name.py") == 1
-    here = build.index("image/build/own-name.py")
+    line, = re.findall(r'^python3 "\$CTX/image/build/own-name\.py"$', build, re.M)
+    here = build.index(line)
     for name in ("branding.py", "update-source.py", "rollback-check.py", "homebrew-owner.py", "quiet-start.py", "root-programs.py", "virtual-monitor.py"):
         assert build.index(f"image/build/{name}") < here, name
+
+
+@pytest.mark.parametrize("name", ["lab/image-build.sh", ".github/scripts/build-in-container.sh"])
+def test_the_notes_can_be_read_after_a_build(name):
+    """They stand in the middle of a log that nobody keeps on GitHub, and the build goes on."""
+    pattern, = re.findall(r"'(\^\([^']*root-programs[^']*)'", (REPO / name).read_text())
+    for line in ("own-name: NOTE: Bazzite's name is left in /usr/bin/x:1", "own-name: 109 texts changed", "quiet-start: NOTE: x", "root-programs: x"):
+        assert re.match(pattern, line), line
 
 
 # --- TGOS's own programs: what they show names Bazzite only where it means Bazzite
