@@ -291,7 +291,7 @@ def test_a_program_that_starts_slowly_is_seen_starting(installed):
     """KDE's five seconds are over before Steam is there, and the bar looks as if nobody had pressed anything."""
     slow = configparser.ConfigParser()
     slow.read(installed / "etc/xdg/klaunchrc")
-    assert {name: dict(slow[name]) for name in slow.sections()} == {"TaskbarButtonSettings": {"timeout": "20"}, "BusyCursorSettings": {"timeout": "20"}}
+    assert {name: dict(slow[name]) for name in slow.sections()} == {"TaskbarButtonSettings": {"timeout": "20"}, "FeedbackStyle": {"busycursor": "false"}}
 
 
 def test_every_picture_is_there_for_a_wide_and_for_an_upright_screen():
@@ -333,17 +333,21 @@ def base(installed, tmp_path):
     text = "".join(p.read_text() for p in [*(LOOK / "files").rglob("*.qml"), NEW_BAR])
     runners = re.findall('"([^"]+)"', re.search(r"(?s)\brunners: \[(.*?)\]", (MENU / "contents/ui/main.qml").read_text())[1])
     for path in [*(root / f"usr/share/krunner/dbusplugins/{x}.desktop" if "-runner-" in x else root / f"usr/lib64/qt6/plugins/kf6/krunner/{x}.so" for x in runners), *(applets / f"{x}.so" for x in set(re.findall(r'addWidget\("([\w.]+)"', text)) | {f"org.kde.plasma.{n}" for n in check.REPLACED}),
-                 *(modules / x.replace(".", "/") / "qmldir" for x in re.findall(r"(?m)^import (org\.[\w.]+)", text) if x != "org.tgos.look"),
+                 *(modules / x.replace(".", "/") / "qmldir" for x in re.findall(r"(?m)^import (org\.[\w.]+)", text) if x not in ("org.tgos.look", "org.kde.kwin")),      # KWin brings its own itself
                  root / "usr/share/fonts/a/AdwaitaSans-Regular.ttf", root / "usr/share/fonts/fira-code/FiraCode-Regular.ttf", root / "usr/share/icons/breeze_cursors/cursors/x",
-                 root / "usr/share/kwin/tabbox/thumbnail_grid/x", root / check.LOOKS / "org.kde.breeze.desktop/x", root / "usr/lib64/qt6/plugins/org.kde.kdecoration3/org.tgos.frame.so"]:
+                 root / check.LOOKS / "org.kde.breeze.desktop/x", root / "usr/lib64/qt6/plugins/org.kde.kdecoration3/org.tgos.frame.so"]:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.touch()
     (root / "usr/bin").mkdir(parents=True, exist_ok=True)
     for program, words in check.WORDS.items():
         (root / "usr/bin" / program).write_bytes("\0".join(words[:2]).encode("utf-16le") + "\0".join(words[2:]).encode())
     (root / check.MODULES / "QtQuick").mkdir(exist_ok=True)
-    (root / check.MODULES / "QtQuick/plugins.qmltypes").write_text("\n".join(check.used(sorted((LOOK / "files").rglob("*.qml")))[0]))
+    (root / check.MODULES / "QtQuick/plugins.qmltypes").write_text("\n".join(check.used(sorted(p for p in (LOOK / "files").rglob("*.qml") if check.KWIN not in str(p)))[0]))
     (root / check.GTK / "gtk.css").write_text("@import 'colors.css';\n@import 'kde_window_geometry.css';\n")
+    windows = [p for p in (root / check.KWIN).rglob("*") if p.is_file()]
+    (root / check.KWINS).write_text("\n".join(['"kwin/tabbox/" "thumbnail_grid" "kwin/outline/plasma/outline.qml" "kwin/effects/" "contents/code/main.js"', *check.used([p for p in windows if p.suffix == ".qml"])[0], *(p.read_text() for p in windows)]))
+    for script in (root / check.KWIN / "effects").glob("*/contents/code/main.js"):
+        (script.parents[2] / "metadata.json").write_text(json.dumps({"KPlugin": {"Id": script.parents[2].name, "EnabledByDefault": True}, "X-Plasma-API": "javascript"}))
     (root / check.OSD / "plasmashell_osd.qmltypes").write_text('exports: ["org.kde.plasma.workspace.osd/OsdWindow 254.0"]')
     return root
 
@@ -435,7 +439,7 @@ def test_what_the_looks_defaults_say(installed):
     said.optionxform = str
     said.read(installed / "usr/share/plasma/look-and-feel" / NAMES[0] / "contents/defaults")
     assert {f"{group} {key}" for group in said.sections() for key in said[group]} == {
-        "kdeglobals][KDE widgetStyle", "kdeglobals][General ColorScheme", "kdeglobals][Icons Theme", "plasmarc][Theme name", "Wallpaper Image", "kwinrc][WindowSwitcher LayoutName",
+        "kdeglobals][KDE widgetStyle", "kdeglobals][General ColorScheme", "kdeglobals][Icons Theme", "plasmarc][Theme name", "Wallpaper Image",
         "kwinrc][DesktopSwitcher LayoutName", "kwinrc][org.kde.kdecoration2 library", "kwinrc][org.kde.kdecoration2 theme", "ksplashrc][KSplash Theme"}
 
 

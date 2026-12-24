@@ -462,7 +462,7 @@ QColor Frame::ground() const
 
 QColor Frame::text() const
 {
-    // the title bar has one ground with and without the keyboard, so the letters say which window has it: the others get the color of all secondary text
+    // KDE's color for the header of a window without the keyboard has the same letters, so the difference would be very small: they get the color of all secondary text
     return window()->isActive() ? window()->color(ColorGroup::Active, ColorRole::Foreground) : window()->palette().color(QPalette::PlaceholderText);
 }
 

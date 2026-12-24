@@ -5,6 +5,7 @@ The look names parts of KDE that are nobody's promise: modules of its panels, fo
 would give a desktop with a hole in it, and nothing would say so before somebody logs in. So install.sh asks here before it changes something and at its end, and the build stops.
 A folder without Plasma, as in the unit tests, has nothing to be asked for."""
 import hashlib
+import json
 import re
 import sys
 from pathlib import Path
@@ -17,6 +18,8 @@ WORDS = {"startplasma-wayland": ("plasma-workspace/env", "/kdedefaults", "/packa
          "plasmashell": ("org.kde.plasma.workspace.osd", "osdValue", "osdMaxValue", "osdAdditionalText", "showingProgress")}   # and plasmashell for our Osd.qml
 OSD = f"{MODULES}/org/kde/plasma/workspace/osd"
 GTK = "etc/skel/.config/gtk-4.0"
+KWIN, KWINS = "usr/share/kwin", "usr/lib64/libkwin.so.6"        # our files for windows, and the library that reads them
+MOTIONS = "scale", "squash", "maximize", "fullscreen", "fadingpopups"
 # the file of Bazzite that plasma-workspace/env/tgos-look.sh exchanges in accounts that have it as it came
 GEOMETRY = "37c0fd3a677ab26a28f68c9657120ea4f0ade6607e4fa51df1a84d0d489afe3b"
 
@@ -40,10 +43,10 @@ def used(files: list[Path]) -> tuple[set[str], set[str]]:
     return names - ours, {m for m in modules if not m.startswith("org.tgos.")}
 
 
-def unknown(root: Path, files: list[Path]) -> list[str]:
+def unknown(root: Path, files: list[Path], code: bytes = b"") -> list[str]:
     """What KDE has renamed or taken out: a file that names it is not loaded at all, and the bar has a hole where the start button was."""
     names, modules = used(files)
-    known, code = {"NormalVolume"}, b""                          # a number of PulseAudioQt's that stands in no list
+    known = {"NormalVolume"}                                     # a number of PulseAudioQt's that stands in no list
     for module in ("QtQml", "QtQuick", "org/kde/config", "org/kde/networkmanager", *(m.replace(".", "/") for m in modules)):
         for file in (root / MODULES / module).rglob("*"):
             if file.suffix == ".qmltypes":
@@ -53,6 +56,31 @@ def unknown(root: Path, files: list[Path]) -> list[str]:
             elif file.suffix == ".so":
                 code += file.read_bytes()                       # a few names are given to QML by the program alone
     return [f'"{name}", which our QML files use and no module of KDE has' for name in sorted(names - known) if name.encode() not in code]
+
+
+def windows(root: Path) -> list[str]:
+    """What moves windows, chooses between them and shows where one will land. KWin finds our files by their place alone: one that it no longer asks for does nothing, and
+    one that uses a name KWin no longer has is not loaded, so windows would jump, or Alt+Tab would show a message about a broken installation."""
+    folder, code = root / KWIN, (root / KWINS).read_bytes()
+
+    def has(word: str) -> bool:
+        return word.encode() in code or word.encode("utf-16le") in code
+
+    gone = [f'"{word}" in {KWINS}' for word in ("kwin/tabbox/", "thumbnail_grid", "kwin/outline/plasma/outline.qml", "kwin/effects/", "contents/code/main.js") if not has(word)]
+    pictures = sorted(f for part in ("tabbox/thumbnail_grid", "outline") for f in (folder / part).rglob("*.qml"))
+    gone += unknown(root, pictures + sorted((root / MODULES / "org/tgos/look").glob("*.qml")), code)
+    # what KWin hands over by a name of its own, which no import shows
+    gone += [f'"{word}" in {KWINS}, for our Alt+Tab or outline' for word in sorted({w for f in pictures for w in re.findall(r"\b(?:outline|switcher|tabBox)\.(\w+)", f.read_text())} - {"blurs", "qml"}) if not has(word)]
+    for name in MOTIONS:
+        text = re.sub(r"//[^\n]*", "", (folder / "effects" / name / "contents/code/main.js").read_text())
+        about = folder / "effects" / name / "metadata.json"
+        kdes = json.loads(about.read_text()) if about.is_file() else {}
+        if kdes.get("X-Plasma-API") != "javascript" or kdes["KPlugin"].get("Id") != name or not kdes["KPlugin"].get("EnabledByDefault"):
+            gone.append(f"KWin's own effect {name}, switched on and written in JavaScript: ours takes its place")
+        used = set(re.findall(r"\b(?:effects|effect|Effect|w|x)\.(\w+)", text)) - {"x", "y"}
+        used |= {call for call in ("animate", "retarget", "cancel", "animationTime") if f"{call}(" in text}
+        gone += [f'"{word}" in {KWINS}, which our effect {name} uses' for word in sorted(used) if not has(word)]
+    return gone
 
 
 def before(root: Path) -> list[str]:
@@ -85,7 +113,7 @@ def after(root: Path) -> list[str]:
     for module in sorted({m for f in ours for m in re.findall(r"(?m)^import (org\.[\w.]+)", f.read_text())}):
         need(f"the QML module {module}", f"{MODULES}/{module.replace('.', '/')}/qmldir")
 
-    gone += unknown(root, ours)
+    gone += unknown(root, ours) + windows(root)
     menu = (root / PACKAGES / "org.kde.plasma.kickoff/contents/ui/main.qml").read_text()
     for part in re.findall(r'"([^"]+)"', re.search(r"(?s)\brunners: \[(.*?)\]", menu)[1]):
         need(f"the part {part} of the search", f"usr/lib64/qt6/plugins/kf6/krunner/{part}.so", f"usr/share/krunner/dbusplugins/{part}.desktop")

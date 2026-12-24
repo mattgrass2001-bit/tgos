@@ -13,9 +13,6 @@ name=tgos
 [Wallpaper]
 Image=TGOS
 
-[kwinrc][WindowSwitcher]
-LayoutName=thumbnail_grid
-
 [kwinrc][DesktopSwitcher]
 LayoutName=org.kde.breeze.desktop
 
