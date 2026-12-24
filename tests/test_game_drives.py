@@ -6,6 +6,7 @@ from __future__ import annotations
 import importlib.machinery
 import importlib.util
 import os
+import pwd
 import re
 import shutil
 import subprocess
@@ -233,7 +234,7 @@ ME, SOMEONE, NOBODY_HERE = 1000, 1001, 4242
 
 
 def owned_by(m, monkeypatch, owners, modes):
-    """The folders in `owners` belong to these account numbers, and only their owner can write in them; `modes`: folders of ours that are write-protected."""
+    """The folders in `owners` belong to these account numbers, all others to us, and only their owner can write in them; `modes`: folders of ours that are write-protected."""
     owners = {str(k): v for k, v in owners.items()}
     real, link = os.stat, os.lstat
 
@@ -244,8 +245,8 @@ def owned_by(m, monkeypatch, owners, modes):
         def __getattr__(self, name):
             return getattr(self.st, name)
 
-    monkeypatch.setattr(m.os, "stat", lambda p, *a, **k: Owned(real(p, *a, **k), owners[str(p)]) if str(p) in owners else real(p, *a, **k))
-    monkeypatch.setattr(m.os, "lstat", lambda p, *a, **k: Owned(link(p, *a, **k), owners[str(p)]) if str(p) in owners else link(p, *a, **k))
+    monkeypatch.setattr(m.os, "stat", lambda p, *a, **k: Owned(real(p, *a, **k), owners.get(str(p), ME)))
+    monkeypatch.setattr(m.os, "lstat", lambda p, *a, **k: Owned(link(p, *a, **k), owners.get(str(p), ME)))
     monkeypatch.setattr(m.os, "getuid", lambda: ME)
     monkeypatch.setattr(m.os, "access", lambda p, mode: owners.get(str(p), ME) == ME and str(p) not in modes)
     monkeypatch.setattr(m, "account", {0: "root", ME: "me", SOMEONE: "alex"}.get)
@@ -256,16 +257,18 @@ def owned_by(m, monkeypatch, owners, modes):
     ({"": SOMEONE, "steamapps": SOMEONE, "steamapps/common": SOMEONE}, "ext4", ["It belongs to alex"], ["chown"]),
     ({"": 0, "steamapps/common": SOMEONE}, "ext4", ["It belongs to alex"], ["chown"]),                                   # not somebody else's games
     ({"": 0}, "ext4", ["It belongs to root", '`sudo chown "$USER" LIB`'], ["-R"]),
-    ({"": 0, "steamapps": 0}, "btrfs", ['`sudo chown "$USER" LIB && sudo chown -R "$USER" LIB/steamapps`'], []),
-    ({"steamapps": NOBODY_HERE}, "ext4", ["You cannot write in LIB/steamapps:", "account number 4242, which this PC does not have", '`sudo chown -R "$USER" LIB/steamapps`'], ["`sudo chown \"$USER\" LIB"]),
-    ({"steamapps/downloading": 0}, "ext4", ["You cannot write in LIB/steamapps/downloading:", '`sudo chown -R "$USER" LIB/steamapps`'], []),
+    ({"": 0, "steamapps": 0}, "btrfs", ['`sudo chown "$USER" LIB && sudo chown -R --from=root "$USER" LIB/steamapps`'], []),
+    ({"steamapps": NOBODY_HERE}, "ext4", ["You cannot write in LIB/steamapps:", "account number 4242, which this PC does not have", '`sudo chown -R --from=4242 "$USER" LIB/steamapps`'], ["`sudo chown \"$USER\" LIB"]),
+    ({"steamapps": NOBODY_HERE, "steamapps/common/Game": 0}, "ext4", ['`sudo chown -R --from=root "$USER" LIB/steamapps && sudo chown -R --from=4242 "$USER" LIB/steamapps`'], []),
+    ({"steamapps": 0, "steamapps/common/Game": SOMEONE}, "ext4", ['`sudo chown -R --from=root "$USER" LIB/steamapps`'], ["alex"]),
+    ({"steamapps/downloading": 0}, "ext4", ["You cannot write in LIB/steamapps/downloading:", '`sudo chown -R --from=root "$USER" LIB/steamapps`'], []),
     ({"steamapps/compatdata": 0}, "ext4", ["You cannot write in LIB/steamapps/compatdata:"], []),
     ({"": 0}, "exfat", ["add uid=1000,gid=1000 to its options"], ["chown"]), ({"": 0}, "vfat", ["uid=1000,gid=1000"], ["chown"]),
-    ({"": 0}, "cifs", ["uid=1000,gid=1000"], ["chown"]), ({"": 0}, "nfs4", ["the server decides"], ["chown", "uid="])])
+    ({"": 0}, "cifs", ["uid=1000,gid=1000"], ["chown"]), *(({"": 0}, fs, ["the server decides"], ["chown", "uid=", "formatted"]) for fs in ("nfs4", "fuse.sshfs", "fuse.rclone", "9p"))])
 def test_what_helps_when_a_folder_cannot_be_written_depends_on_whose_it_is(box, monkeypatch, owners, fstype, says, never):
     """KI-576: `sudo chown` was the answer also for another account's library, for FAT, and never for the folders inside, where "Nothing wrong found" stood."""
     m = load()
-    (box.lib / "steamapps/common").mkdir(parents=True)
+    (box.lib / "steamapps/common/Game").mkdir(parents=True)
     (box.lib / "steamapps/downloading").mkdir()
     (box.lib / "steamapps/compatdata").mkdir()
     owned_by(m, monkeypatch, {box.lib / k if k else box.lib: v for k, v in owners.items()}, {})
@@ -298,9 +301,10 @@ def test_a_library_that_can_be_written_everywhere_is_clean_with_or_without_steam
 
 @pytest.mark.parametrize("owners, fstype, level, says, never", [
     ({"10": SOMEONE}, "ext4", "note", ["The Windows folder of one game (its number in Steam's store is 10) belongs to alex, another account", "a library that only your account uses"], ["chown"]),
-    ({"10": 0}, "ext4", "problem", ["belongs to root", 'This makes it yours: `sudo chown -R "$USER" LIB/steamapps/compatdata/10`'], ["alex", "first"]),
+    ({"10": 0}, "ext4", "problem", ["belongs to root", 'This makes it yours: `sudo chown -R --from=root "$USER" LIB/steamapps/compatdata/10`'], ["alex", "first"]),
     ({"10": NOBODY_HERE, "20": NOBODY_HERE}, "btrfs", "problem", ["2 games (their numbers in Steam's store: 10, 20)", "belongs to account number 4242, which this PC does not have.", "This makes them yours", "/compatdata/10 LIB/steamapps/compatdata/20`"], ["to root"]),
-    ({"9": 0, "10": NOBODY_HERE}, "ext4", "problem", ["(their numbers in Steam's store: 9, 10) belongs to root or account number 4242, which this PC does not have."], []),
+    ({"9": 0, "10": NOBODY_HERE}, "ext4", "problem", ["(their numbers in Steam's store: 9, 10) belongs to root or account number 4242, which this PC does not have.",
+                                                              '`sudo chown -R --from=root "$USER" LIB/steamapps/compatdata/9 && sudo chown -R --from=4242 "$USER" LIB/steamapps/compatdata/10`'], []),
     ({"10": 0}, "ntfs3", "problem", ["belongs to root", "a drive with Btrfs or ext4"], ["chown"]), ({"10": 0}, "cifs", "problem", ["a drive with Btrfs or ext4"], ["chown"]),
     ({"10": 0}, "nfs4", "problem", ["a drive with Btrfs or ext4"], ["chown"]), ({"10": 0}, "fuse.sshfs", "problem", ["a drive with Btrfs or ext4"], ["chown"]),
     ({str(n): 0 for n in range(1, 24)}, "ext4", "problem", ["23 games (their numbers in Steam's store: 1, 2, 3, 4, 5 and more)", "/20` That's the first 20. Then run this check again."], ["compatdata/21"]),
@@ -328,7 +332,7 @@ def test_with_folders_of_two_owners_only_those_of_nobody_are_made_ones_own(box, 
     owned_by(m, monkeypatch, {base / "10/pfx": SOMEONE, base / "20/pfx": 0, base / "30/pfx": ME}, {})
     note, problem = [f for f in m.check(str(box.lib), str(box.home), m.read_mounts(ROOT_LINE))[1] if "Windows folder" in f.text]
     assert (note.level, problem.level) == ("note", "problem")
-    assert f'`sudo chown -R "$USER" {base}/20`' in problem.text and "alex" in note.text
+    assert f'`sudo chown -R --from=root "$USER" {base}/20`' in problem.text and "alex" in note.text
 
 
 def test_a_folder_that_another_account_keeps_closed_is_never_made_ones_own(box, monkeypatch):
@@ -339,11 +343,51 @@ def test_a_folder_that_another_account_keeps_closed_is_never_made_ones_own(box, 
         (base / n).mkdir(parents=True)
     owned_by(m, monkeypatch, {base / "10": SOMEONE, base / "20/pfx": 0, base / "30": SOMEONE, base / "alexs-saves": SOMEONE}, {})
     note, problem = [f.text for f in m.check(str(box.lib), str(box.home), m.read_mounts(ROOT_LINE))[1] if "Windows folder" in f.text]
-    assert "10, 30) belongs to alex" in note and f'`sudo chown -R "$USER" {base}/20`' in problem
-    # the same where Steam's folders themselves belong to root
-    owned_by(m, monkeypatch, {base / "10": SOMEONE, base.parent: 0, base: 0}, {})
-    text, = [f.text for f in m.check(str(box.lib), str(box.home), m.read_mounts(ROOT_LINE))[1] if "cannot write" in f.text]
-    assert f'`sudo chown "$USER" {base.parent} {base}`' in text and "-R" not in text
+    assert "10, 30) belongs to alex" in note and f'`sudo chown -R --from=root "$USER" {base}/20`' in problem
+    # also when only one thing in another account's folder is root's: with a command for it, the other person's game would not start any more
+    for part in ("20/pfx/drive_c", "20/version", "20"):
+        (base / "20/pfx/drive_c").mkdir(exist_ok=True)
+        (base / "20/version").touch()
+        owned_by(m, monkeypatch, {base / "20/pfx": 0, base / part: SOMEONE}, {})
+        found = [f for f in m.check(str(box.lib), str(box.home), m.read_mounts(ROOT_LINE))[1] if "Windows folder" in f.text]
+        assert [f.level for f in found] == ["note"] and "20) belongs to alex" in found[0].text and "chown" not in found[0].text, part
+
+
+@pytest.mark.skipif(os.getuid() != 0, reason="needs root: real files of several accounts")
+def test_the_commands_as_printed_never_reach_another_accounts_files(tmp_path):
+    """With real owners and the real chown. The first commands took over whole folders: also what another account keeps in a folder of root's that the check cannot look into."""
+    m = load()
+    me, other, gone = pwd.getpwnam("daemon"), pwd.getpwnam("bin"), 54321
+    top, home = tmp_path / "disk", tmp_path / "home"
+    apps, out = top / "steamapps", tmp_path / "mine"
+    whose = {"": 0, "steamapps": 0, "steamapps/common": 0, "steamapps/common/Hers": other.pw_uid, "steamapps/common/Hers/save": other.pw_uid, "steamapps/common/Old": gone, "steamapps/closed": 0,
+             "steamapps/closed/hers": other.pw_uid, "steamapps/compatdata": 0, "steamapps/compatdata/10": 0, "steamapps/compatdata/10/pfx": 0, "steamapps/compatdata/20": other.pw_uid,
+             "steamapps/compatdata/20/pfx": 0, "steamapps/compatdata/20/pfx/save": other.pw_uid}
+    for d in (home, out, *(top / k for k in whose)):
+        d.mkdir(parents=True, exist_ok=True)
+    (apps / "common/link").symlink_to(out)
+    for k, uid in whose.items():
+        os.chown(top / k, uid, uid)
+    (apps / "closed").chmod(0o700)
+    for d in (*tmp_path.parents, tmp_path):
+        if d.is_relative_to("/tmp/pytest-of-root"):
+            d.chmod(0o755)
+
+    def as_me() -> str:
+        """What the check says to `daemon`, who then runs the commands."""
+        script = f"import importlib.machinery, os, runpy; os.setgid({me.pw_gid}); os.setuid({me.pw_uid}); m = importlib.machinery.SourceFileLoader('g', {str(HELPER)!r}).load_module(); " \
+                 f"print('\\n'.join(f.text for f in m.check({str(top)!r}, {str(home)!r}, m.read_mounts({ROOT_LINE!r}))[1]))"
+        said = subprocess.run([sys.executable, "-W", "ignore", "-c", script], capture_output=True, text=True, check=True).stdout
+        for command in re.findall(r"This makes (?:it|them) yours: `([^`]+)`", said):
+            subprocess.run(["bash", "-c", 'sudo() { "$@"; }; ' + command], env={"PATH": "/usr/bin:/bin", "USER": "daemon"}, check=True)
+        return said
+    first = as_me()
+    assert "--from=root" in first and "--from=54321" in first
+    after = {k: (top / k).stat().st_uid for k in whose}
+    assert {k for k, uid in after.items() if uid == other.pw_uid} == {k for k, uid in whose.items() if uid == other.pw_uid}                          # hers stay hers
+    assert {uid for k, uid in after.items() if whose[k] != other.pw_uid} == {me.pw_uid} and out.stat().st_uid == 0                                   # and nothing behind a link changes hands
+    again = as_me()
+    assert "cannot write" not in again and "chown" not in again
 
 
 def test_links_get_a_command_that_reaches_what_they_lead_to_or_none(box, monkeypatch):
@@ -353,22 +397,48 @@ def test_links_get_a_command_that_reaches_what_they_lead_to_or_none(box, monkeyp
     (disk / "10/pfx").mkdir(parents=True)
     apps.mkdir()
     (apps / "compatdata").symlink_to(disk)
+    where = str(disk.parent)
     owned_by(m, monkeypatch, {apps / "compatdata/10/pfx": 0}, {})
-    found = lambda word: [f.text for f in m.check(str(box.lib), str(box.home), m.read_mounts(ROOT_LINE))[1] if word in f.text]      # noqa: E731
-    assert f"`sudo chown -R \"$USER\" '{disk}/10'`" in found("Windows folder")[0]                                                 # chown -R leaves alone what a link leads to
+    found = lambda word, *mounts: [f.text for f in m.check(str(box.lib), str(box.home), m.read_mounts("\n".join([ROOT_LINE, *mounts])))[1] if word in f.text]      # noqa: E731
+    command = f"`sudo chown -R --from=root \"$USER\" '{disk}/10'`"
+    assert command in found("Windows folder")[0]                                                                                # chown -R leaves alone what a link leads to
+    # the drive that counts is the one the link leads to: Valve's own advice for a library on NTFS is such a link
+    assert command in found("Windows folder", mount_line(str(box.lib), "ntfs3"), mount_line(where, "ext4", n=41))[0]
+    text, = found("Windows folder", mount_line(str(box.lib), "ext4"), mount_line(where, "ntfs3", n=41))
+    assert "chown" not in text and "On this drive that can't be changed from here." in text
     owned_by(m, monkeypatch, {apps / "compatdata": 0}, {})
     text, = found("cannot write")
-    assert f"`sudo chown \"$USER\" '{disk}' && sudo chown -R \"$USER\" {apps}`" in text
-    # a link that another account can have made: nothing outside the games is given away
+    assert f"`sudo chown \"$USER\" '{disk}'`" in text and "-R" not in text                                                       # the folder alone: what else is there may not be Steam's
+    assert "chown" not in found("cannot write", mount_line(where, "fuse.sshfs", n=41))[0]
+    # one game's folder on another disk
     (disk / "10/pfx").rmdir()
-    (disk / "10/pfx").symlink_to("/etc")
+    (disk.parent / "moved/drive_c").mkdir(parents=True)
+    (disk / "10/pfx").symlink_to(disk.parent / "moved")
     owned_by(m, monkeypatch, {apps / "compatdata/10/pfx": 0}, {})
-    text, = found("Windows folder")
-    assert "chown" not in text and "Where it's a link to another place, delete the link." in text
+    assert f'`sudo chown -R --from=root "$USER" {disk.parent}/moved`' in found("Windows folder")[0]
+    # a link that another account can have made: nothing outside the games is given away, and nobody is told to lose saved games
+    (disk.parent / "another system").mkdir()
+    for target in ("/etc", f"{disk.parent}/another system"):         # the second one is no Windows folder
+        (disk / "10/pfx").unlink()
+        (disk / "10/pfx").symlink_to(target)
+        text, = found("Windows folder")
+        assert "chown" not in text and f"{apps}/compatdata/10/pfx is a link to {target}, outside your games. Saved games can be in there: copy them before you delete the link." in text
     (apps / "downloading").symlink_to("/etc")
     owned_by(m, monkeypatch, {apps / "downloading": 0, apps: 0}, {})
     text, = found("cannot write")
-    assert f"{apps}/downloading is a link to /etc, outside your games" in text and '"$USER" /etc' not in text and f'`sudo chown -R "$USER" {apps}`' in text
+    assert f"{apps}/downloading is a link to /etc, outside your games" in text and '"$USER" /etc' not in text and f'`sudo chown -R --from=root "$USER" {apps}`' in text
+
+
+def test_a_library_that_leads_into_the_system_gets_no_command(box, monkeypatch):
+    m = load()
+    link = box.real.parent / "library"
+    link.symlink_to("/etc")
+    owned_by(m, monkeypatch, {link: 0, "/etc": 0, "/usr/share": 0, "/": 0, "/var": 0}, {})
+    for lib, says in ((str(link), f"It is a link to {os.path.realpath('/etc')}, outside your games. Put a folder of your own in its place."), ("/usr/share", "It is a folder of the system."),
+                      ("/", "It is a folder of the system."), ("/var", "It is a folder of the system.")):
+        text, = [f.text for f in m.check(lib, str(box.home), m.read_mounts(ROOT_LINE))[1] if "cannot write" in f.text]
+        assert says in text and "chown" not in text, lib
+    assert not any(d.startswith(m.INSIDE_SYSTEM) for d in ("/run/media/me/Games", "/var/mnt/games", "/var/home/me/x", "/srv/games", "/var/games", "/mnt/x", "/opt/games"))
 
 
 def test_a_path_in_a_command_is_quoted(box, monkeypatch):
@@ -455,6 +525,16 @@ def test_what_a_silent_drive_holds_keeps_nothing_of_the_program(box):
             "print(m.in_time(lambda: print('not seen') or 5), flush=True)\n")
     done = subprocess.run([sys.executable, "-W", "ignore", "-c", code], capture_output=True, text=True, timeout=15)
     assert done.stdout == "None\n9\n5\n" and not done.stderr
+
+
+def test_it_works_where_the_program_that_started_it_ignores_its_children(box):
+    """That is handed on, also through a shell. Then nobody can ask how a child ended, and every list was "damaged"."""
+    code = "import os, signal, sys; signal.signal(signal.SIGCHLD, signal.SIG_IGN); os.execv(sys.argv[1], sys.argv[1:])"
+    steam = box.home / ".local/share/Steam/config"
+    steam.mkdir(parents=True)
+    (steam / "libraryfolders.vdf").write_text(f'"libraryfolders" {{ "0" {{ "path" "{box.lib}" }} }}')
+    done = subprocess.run([sys.executable, "-c", code, sys.executable, "-I", str(HELPER), "--home", str(box.home)], capture_output=True, text=True, timeout=30)
+    assert done.stderr == "" and "1 library folder" in done.stdout and done.returncode in (0, 1)
 
 
 def test_ctrl_c_and_a_damaged_list_end_without_a_traceback(box):

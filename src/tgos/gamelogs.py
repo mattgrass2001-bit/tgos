@@ -107,6 +107,7 @@ class Session:
     ran_proton: str = ""             # the folder of the Proton version that ran it, as Steam wrote it: "Proton - Experimental"
     use_proton: str = ""             # the Proton version that Valve chose for the game, by the game list (tgos.whygame.gather fills it in)
     native: bool = False             # the game has a Linux version, and that is the one to play, by the game list (the same)
+    guessed: bool = False            # nothing says whether this start went through Proton: only a Windows folder is there, which can be of an earlier try (the same)
     by_system: bool = False          # Steam's log does not have it: the times are those of the unit that Steam made for the game, by systemd's records
     unseen_end: bool = False         # ... and these have no end, because the unit did next to nothing: it is taken as gone at once
 

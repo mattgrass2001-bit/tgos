@@ -600,6 +600,7 @@ Details
   Steam's list still has this game on a drive that isn't there.
   It ran from 05:03:44 to 05:43:44.
   Its launcher noted the code 135. A normal end is 0.
+  The system recorded the crash (signal 7: the program couldn't read its own data).
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
   Measured at 04:48 on 2026-12-16.
@@ -749,11 +750,10 @@ Counter-Strike 2 closed after 3 seconds with an error (code 1)
 ==============================================================
 2026-12-16 05:03
 
-Start its Linux version instead. If you closed it yourself, nothing's wrong.
+Play its Linux version: with Proton, Valve's anti-cheat may ban the account.
 
 What you can do
 ---------------
-  Play its Linux version: with Proton, Valve's anti-cheat may ban the account.
   This game has a Linux version. To play that one, open the game's Properties > Compatibility in Steam and turn off "Force the use of a specific Steam Play compatibility tool".
 
 Details

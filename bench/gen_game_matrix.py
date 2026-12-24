@@ -91,7 +91,8 @@ OPTIONAL = ("steam_appid", "valve", "linux_path", "trust_signals", "steamos_only
 WEB = re.compile(r"https?://[^\s|<>\"/]+\.[^\s|<>\"]+")       # an address that a table of the matrix can hold
 VALVES_PROTON = re.compile(r"Proton (Experimental|Hotfix|\d+\.\d+(-\d+)?)")          # D-150: no other maker's
 # Another maker's Proton, by its name or by a name that follows or stands before "Proton" ("Proton GE", "Proton-Sarek", "GE-Proton"), and what claims to be Valve's system
-OTHER_PROTON = re.compile(r"\w-Proton|\bGE ?Proton|\bProton[ -]?(?!Experimental|Hotfix|EasyAntiCheat|BattlEye)[A-Z]|\bProton-|Glorious|Eggroll|CachyOS|Sarek|(?i:SteamDeck ?=|SteamOS ?=|SteamOS mode)")
+OTHER_PROTON = re.compile(r"\bProton[ -]?(?!Experimental|Hotfix|EasyAntiCheat|BattlEye)[A-Z]|"
+                          r"(?i:\w-proton|\w+proton\b|\bge ?proton|\bproton-|\bproton[ \d.-]*ge\b|glorious|eggroll|cachyos|sarek|steamdeck ?=|steamos ?=|steamos mode|set steam(deck|os))")
 STEAM_APP = re.compile(r"^https://store\.steampowered\.com/(?:app/(\d+)|saleaction/ajaxgetdeckappcompatibilityreport\?nAppID=(\d+))")
 
 

@@ -118,13 +118,45 @@ def test_what_a_silent_drive_holds_is_left_behind_and_not_asked_again(three, mon
     assert not G._left and not lib.slow and len(lib.apps) == 3
 
 
+@pytest.mark.parametrize("needs", [0.5, 1.3])
+def test_a_slow_disk_with_steams_lists_and_a_silent_drive(three, monkeypatch, needs):
+    """The time of the folders began only after the lists were read. A disk that woke up and a server that was off took more than the page waits, and it then showed no game
+    until the dashboard was started again, because the process that the drive held counted as one that Steam's own folder held."""
+    home, silent, _wake = three
+    real, slow = G.read_vdf, []
+
+    def read(p):
+        if p.name == "libraryfolders.vdf" and not slow:
+            slow.append(time.sleep(needs))
+        return real(p)
+    monkeypatch.setattr(G, "read_vdf", read)
+    monkeypatch.setattr(G, "_left", {})
+    monkeypatch.setattr(G, "_ended", lambda pid, seconds=0.0: False)                       # the drive holds the process
+    lib, late, err = G.read_in_time(home, 1.4, 1.2)
+    if needs < 1:
+        assert [a.name for a in lib.apps] == ["Counter-Strike 2", "ELDEN RING"] and lib.slow == [str(silent)] and not late
+    assert not any(x.steam for x in G._left.values())
+    slow.append(1)                                                                         # the disk is awake now
+    for _ in range(2):
+        lib, late, err = G.read_in_time(home, 1.4, 1.2)
+        assert [a.name for a in lib.apps] == ["Counter-Strike 2", "ELDEN RING"] and lib.slow == [str(silent)] and not late
+
+
+def test_the_reading_process_leaves_what_the_program_threw_away(tmp_path, monkeypatch):
+    """Python would take it apart there: windows of GTK, without the connection that they need."""
+    import gc
+    monkeypatch.setattr(G, "read_library", lambda *a, **k: G.Library(folders=[str(gc.isenabled())]))
+    assert G.read_in_time(tmp_path, 10, 5)[0].folders == ["False"] and gc.isenabled()
+
+
 @pytest.mark.parametrize("steam_read_first", [True, False])
 def test_after_a_silent_launcher_or_steam_folder_the_next_look_does_not_wait(tmp_path, monkeypatch, steam_read_first):
     calls = []
 
-    def silent(home, steam_read, other_launchers, **_kw):
+    def silent(home, steam_read, other_launchers, lists_read, **_kw):
         lib = G.Library(folders=["~/.local/share/Steam"], apps=[G.SteamApp(730, "Counter-Strike 2", True, "~")])
         if steam_read_first:
+            lists_read()
             steam_read(lib)
         if other_launchers:
             time.sleep(30)
