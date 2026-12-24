@@ -813,7 +813,10 @@ def test_the_taskbar(pc):
     p, = pc.check(bar, units={unit: ("active", 5, "")})
     assert p.title == "The taskbar crashed and came back" and "Your open programs keep running, so there's nothing you need to do." in p.summary
     p, = pc.check(bar, three(pc)[0], units={unit: ("active", 5, "")})
-    assert p.title == '"Alpha" and the taskbar crashed'                              # it takes no other program with it
+    assert p.title == '"Alpha" crashed' and p.summary.endswith("nothing's wrong. The taskbar crashed too and came back by itself.")          # it takes no other program with it, and nobody has to start it again
+    assert "the crash of plasmashell" in P.as_text(p)
+    p, = pc.check(bar, *three(pc)[1:], units={unit: ("failed", 5, "")})
+    assert p.title == '"Beta" and "Gamma" crashed' and "Start them again. If it keeps happening, restart the PC. The taskbar crashed too." in p.summary
 
 
 def test_a_game_that_went_with_the_desktop_is_told_once(pc):
@@ -947,6 +950,13 @@ def test_the_command_tells_of_a_part_only_when_asked(firefox, monkeypatch, capsy
     assert rc == 0 and out.startswith('A part of Firefox ("firefox") crashed at ') and "The rest of the program went on." in out
 
 
+def test_the_command_tells_of_a_program_whose_own_window_is_open(firefox, monkeypatch, capsys):
+    """Firefox itself crashed. The window about that, or the Firefox that was started from it, keeps its unit."""
+    for argv in ((), ("firefox",)):
+        rc, out = why(monkeypatch, capsys, firefox, [dump()], *argv, units={FIREFOX: ("active", 0, "")})
+        assert rc == 0 and out.startswith("Firefox crashed\n") and "A part of" not in out
+
+
 # --- the texts ---------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 def every_text(name='"A program with a very long name that somebody gave it ..."'):
@@ -957,8 +967,9 @@ def every_text(name='"A program with a very long name that somebody gave it ..."
     lost = graphics.stops_in([graphics.Row(NOW - 5, HANG[1]), graphics.Row(NOW - 4, "amdgpu 0000:03:00.0: amdgpu: GPU reset(1) failed")])[0]
     arounds = [X.Around(), X.Around(card=fine), X.Around(card=lost), X.Around(memory=NOW - 5, memory_of="an-other-program"), X.Around(woke=NOW - 5), X.Around(disk_full=True), X.Around(library="libgallium-26.so")]
     groups = [[one()], [one(times=2)], [one(times=12)], [one(by="Heroic Games Launcher")], [one(), one("Beta")], [one(), *(one(f"Program {i}") for i in range(9))],
-              *([one("x", desktop=d, back=b), *more] for d in X.DESKTOP for b in (True, False) for more in ([], [one()], [one(), *(one(f"Program {i}") for i in range(9))]))]
-    return [(g, a, X.report(g, a)[0]) for g in groups for a in arounds]
+              *([one("x", desktop=d, back=b), *more] for d in X.DESKTOP for b in (True, False) for more in ([], [one()], [one(), *(one(f"Program {i}") for i in range(9))])),
+              *([*some, one("x", desktop="plasmashell", back=True)] for some in ([one()], [one(), one("Beta")]))]
+    return [(g, a, X.report(g, a, last_time=last)[0]) for g in groups for a in arounds for last in (False, True)]
 
 
 def test_every_notice_fits_on_the_screen():

@@ -258,7 +258,7 @@ GOES_ON, A_PART, ITS_OWN = "goes on", "it was only a part of the program, which 
 
 
 def crashed(r: Record, home: Path, ask=subprocess.run) -> tuple[Crashed | None, str]:
-    """(what a person is told about, why nothing). The second is GOES_ON where a part of a program crashed and the rest runs: that can change in the next seconds."""
+    """(what a person is told about, why nothing). The second is GOES_ON where a part of a program crashed and the rest runs: that can change in the next seconds. Both with ITS_OWN: only who asks is told."""
     if r.signal == SIGQUIT:
         return None, "it was ended with Ctrl+\\"
     if r.comm in DESKTOP and r.unit == DESKTOP[r.comm]:
@@ -287,7 +287,7 @@ def crashed(r: Record, home: Path, ask=subprocess.run) -> tuple[Crashed | None, 
     if PART.match(r.comm) or PART.match(name_of(r)):
         return None, GOES_ON if runs else A_PART
     if runs and name_of(r).lower().startswith(OWN_WINDOW):               # SETTLE seconds after the crash only that window still keeps the unit
-        return None, ITS_OWN
+        return Crashed(r, app.called, app), ITS_OWN
     if runs and r.pid != first:
         return None, GOES_ON
     return Crashed(r, app.called, app), ""
@@ -453,6 +453,7 @@ def explain(all_: list[Crashed], a: Around, leaving: bool = False, last_time: bo
     crashes of it get no notice, if this one can say so: one with a cause has other things to say."""
     from .whygame import CLOSE_SOME
     lead, others = all_[0], [x for x in all_[1:] if not x.desktop]
+    all_ = [lead, *others]
     at, who, one = graphics.clock(lead.record.at), names(all_), len({x.name for x in all_}) == 1
     it, them = ("it", "it") if one else ("they", "them")
     likely = LIKELY if one else "That's most likely why they crashed."
@@ -544,6 +545,9 @@ def details(all_: list[Crashed], a: Around, cause: str) -> list[str]:
 
 def report(all_: list[Crashed], a: Around, boot_id: str = "", leaving: bool = False, last_time: bool = False) -> tuple[Problem, str]:
     cause, title, summary, todo = explain(all_, a, leaving, last_time)
+    bar = next((x for x in all_[1:] if x.desktop), None) if not all_[0].desktop else None          # the taskbar, beside programs that didn't go because of it (together)
+    if bar:
+        summary += f" The taskbar crashed too{' and came back by itself' if bar.back else ''}."
     sections = [Section("What you can do", [clean(x, problems.MAX_LINE) for x in todo]), Section("Details", [clean(x, problems.MAX_LINE) for x in details(all_, a, cause)])]
     lead = all_[0]
     return Problem("program", problems.make_id(f"program/{'desktop' if lead.desktop else lead.mark}", lead.record.at), problems.utc(lead.record.at), clean(title, problems.MAX_TITLE),
@@ -621,7 +625,7 @@ def together(rows: list[Record], home: Path, ask=subprocess.run, sleep=time.slee
         going = []
         for r in rows:
             c, why = (None, closed[id(r)]) if id(r) in closed else (known[id(r)], "") if id(r) in known else crashed(r, home, ask)
-            if c:
+            if c and not why:
                 out.append(c)
             elif why == GOES_ON and turn + 1 < GOING[1]:
                 going.append(r)
@@ -634,7 +638,6 @@ def together(rows: list[Record], home: Path, ask=subprocess.run, sleep=time.slee
     order = list(DESKTOP)
     out.sort(key=lambda x: (order.index(x.desktop) if x.desktop else len(order), x.record.at))
     if out and out[0].desktop == "plasmashell" and any(not x.desktop for x in out):      # it takes no other program with it
-        out[0].desktop, out[0].name = "", "the taskbar"
         out.append(out.pop(0))
     return list({x.name: x for x in reversed(out)}.values())[::-1]
 
@@ -662,8 +665,6 @@ def leaves(all_: list[Crashed], run=gamelogs.run_bounded) -> tuple[list[Crashed]
     """(the programs without those that had finished their work and crashed while they cleaned up, or all of them if there is no other; is that so?; the first one's stack). The desktop's own are not asked."""
     calls = {id(x): gamelogs.stack(x.record, run) for x in all_[:AT_ONCE] if not x.desktop}
     rest = [x for x in all_ if not gamelogs.was_leaving(calls.get(id(x), ""))]
-    if len(rest) == 1 and rest[0].record.comm == "plasmashell":  # nothing else is left beside it (together)
-        rest[0].desktop = "plasmashell"
     return rest or all_, not rest, calls.get(id((rest or all_)[0]))
 
 
@@ -877,8 +878,8 @@ def last(home: Path, want: str = "", since: float = 0.0, run=gamelogs.run_bounde
             continue
         if c:
             near = [x for x in rows if abs(x.written - r.written) <= SETTLE]
-            all_ = together(sorted(near, key=lambda x: x.at), home, ask, lambda _: None, lambda _: None, run, known)
-            all_ = sorted(all_, key=lambda x: x.name != c.name) if want and not all_[0].desktop else all_
+            all_ = together(sorted(near, key=lambda x: x.at), home, ask, lambda _: None, lambda _: None, run, known | {id(r): c})
+            all_ = sorted(all_, key=lambda x: x.name != c.name) if want and not all_[0].desktop and not c.desktop else all_
             all_, leaving, calls = leaves(all_, run) if len(all_) == 1 else (all_, False, None)
             all_[0].times = count(all_[0], home)
             return all_, around(all_, home, run, calls), leaving
