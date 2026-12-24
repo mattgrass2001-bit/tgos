@@ -4320,6 +4320,147 @@ def a_wifi_network_without_a_password(v: Edge):
     v.verdict()
 
 
+# Knocks at the PC's ports 5000 and 22 from the other computer, and does not wait for an answer before the next one: a hundred times in a second at 5000 and five times at 22, while COMMAND runs on the PC and for
+# SECONDS after it. What it prints, times in milliseconds from COMMAND's end: how that ended, how many knocks went out before and after its end, and for each port when those went out that were let in.
+KNOCKS = r"""import errno, json, os, selectors, socket, subprocess, sys, time
+asked = subprocess.Popen(sys.argv[2:], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+os.setns(os.open('/run/netns/lab', os.O_RDONLY), os.CLONE_NEWNET)
+begun, end, sent, let_in, waiting = time.monotonic(), None, [], {22: [], 5000: []}, selectors.DefaultSelector()
+while end is None or time.monotonic() < end + float(sys.argv[1]):
+    now = time.monotonic()
+    end = now if end is None and asked.poll() is not None else end
+    for port in (5000, 22)[:1 + (len(sent) % 20 == 0)]:
+        s = socket.socket(); s.setblocking(False)
+        if s.connect_ex(('10.88.0.1', port)) in (0, errno.EINPROGRESS): waiting.register(s, selectors.EVENT_WRITE, (now, port))
+        else: s.close()
+    sent.append(now); time.sleep(0.01)
+    ready = {key.fd for key, _ in waiting.select(0)}
+    for key in list(waiting.get_map().values()):
+        at, port = key.data
+        if key.fd in ready and key.fileobj.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR) == 0: let_in[port].append(at)
+        if key.fd in ready or now - at > 0.5: waiting.unregister(key.fileobj); key.fileobj.close()
+print(json.dumps({'exit': asked.returncode, 'said': asked.stdout.read()[-300:], 'took': round(1000 * (end - begun)), 'knocks': [sum(at <= end for at in sent), sum(at > end for at in sent)], **{port: [round(1000 * (at - end)) for at in found] for port, found in let_in.items()}}))"""
+
+
+@case("13.8 KI-310 D-262", 15)
+def an_open_network_with_the_name_of_the_one_at_home(v: Edge):
+    """At home the PC joins its Wi-Fi network, which has a password, by itself. Then that one is gone, and an open one with the same name is there: for a minute the PC sees it and does not join it. The person
+    joins it, as another saved network of that name; the firewall loads its settings again, and the PC sleeps and wakes up there: other computers reach no program of the PC, and what is saved of the network at
+    home stays as it was. Back at home the PC joins that one by itself, and other computers reach the program again. The radios and the other computer are those of the case above; the cable stays plugged in."""
+    encoded = lambda text: f"echo {base64.b64encode(text.encode()).decode()} | base64 -d"
+    code, said = v.ssh(f"{encoded(RADIOS)} | sudo bash 2>&1")
+    if not v.r.check(code == 0 and "radios: " in said, f"two simulated radios: {said[-600:]}"):
+        return v.verdict()
+    own, other = said.split("radios: ")[1].split()[:2]
+    name, there, saved = "lab-home", "sudo ip netns exec lab", {"": "no saved network"}
+    usual, public = ("FedoraWorkstation", ["22 open", "5000 open"]), ("public", ["22 open", "5000 closed"])
+    v.r.say(v.out("rpm -q NetworkManager firewalld wpa_supplicant iw; sudo grep -E '^(DefaultZone|FlushAllOnReload|ReloadPolicy)=' /etc/firewalld/firewalld.conf; "
+                  "sudo systemd-run --quiet --unit=lab-game --uid=$USER python3 -m http.server 5000 --bind 0.0.0.0 2>&1"))
+
+    def goes() -> None:
+        v.out("[ ! -e /run/lab-ap.pid ] || sudo kill $(cat /run/lab-ap.pid); for i in $(seq 20); do [ -e /run/lab-ap.pid ] || break; sleep 0.5; done")
+
+    def comes(kind: str, card: str) -> None:
+        """An access point of that name, with an address of its own, and the one before is gone."""
+        goes()
+        about = ["network={", f'ssid="{name}"', "mode=2", "frequency=2412", *WIFI[kind][0].split(" "), "}", ""]
+        said = v.answer(f"{encoded(chr(10).join(about))} >/tmp/lab-ap.conf; sudo rm -f /run/lab-ap.log; for x in down 'address {card}' up; do {there} ip link set {other} $x; done; {there} ip addr replace 10.88.0.2/24 dev {other}; "
+                        f"{there} wpa_supplicant -B -D nl80211 -i {other} -c /tmp/lab-ap.conf -P /run/lab-ap.pid -f /run/lab-ap.log; for i in $(seq 20); do {there} iw dev {other} info | grep -q 'type AP' && echo it is there && break; sleep 1; done")
+        if "it is there" not in said:
+            raise Failed(f"the access point with {kind} does not start: {said[-600:]} {v.out('sudo tail -n 12 /run/lab-ap.log')[-900:]}")
+
+    def saves(kind: str, what: str) -> str:
+        """As Plasma does it: a network that is joined by itself from then on, with the network's name as its own."""
+        said = v.answer(f"sudo nmcli con add type wifi ifname {own} con-name {name} ssid {name} autoconnect yes ipv4.method manual ipv4.addresses 10.88.0.1/24 ipv6.method disabled {WIFI[kind][1]} 2>&1")
+        if not (found := re.search(r"\(([0-9a-f-]{36})\) successfully added", said)):
+            raise Failed(f"{what} is not saved: {said[-600:]}")
+        saved[found[1]] = what
+        return found[1]
+
+    def look() -> tuple[str, str, str, str, list[str]]:
+        """What NetworkManager says of the card: its state, the saved network in use, and the kinds of networks by that name that it sees; the card's address, and those in the access point's list. A scan comes first, as when
+        Plasma's list is open."""
+        said = v.answer(f"sudo nmcli dev wifi rescan ifname {own} ssid {name} >/dev/null 2>&1; sleep 3; echo \"$(sudo nmcli -g GENERAL.STATE dev show {own});$(sudo nmcli -g GENERAL.CON-UUID dev show {own});$(cat /sys/class/net/{own}/address);"
+                        f"$(s=$({there} iw dev {other} station dump) && awk '/^Station/ {{print $2}}' <<<\"$s\" | xargs || echo no answer);$(sudo nmcli -t -f SSID,SECURITY dev wifi list ifname {own} --rescan no | grep '^{name}:' | paste -sd,)\"")
+        if len(parts := said.split("\n")[-1].split(";")) != 5:
+            raise Failed(f"nobody says what the card does: {said[-600:]}")
+        return *parts[:4], [x.partition(":")[2] or "open" for x in parts[4].split(",") if x]
+
+    def joined(which: str, says: str) -> None:
+        """Both sides say it. Up to six minutes: NetworkManager tries a network that is gone a few times, and then leaves it alone for five."""
+        for _ in range(80):
+            state, uses, card, stations, _ = look()
+            if state.startswith("100 ") and uses == which:
+                break
+        if not v.r.check(state.startswith("100 ") and uses == which and stations == card, f"{says}: NetworkManager says \"{state}\", with {saved.get(uses, uses)}; the PC's card is {card}, and the access point's list has {stations or 'nobody'}"):
+            v.r.say(v.out("sudo tail -n 12 /run/lab-ap.log; sudo journalctl -b -o short-precise --no-hostname --no-pager -u NetworkManager -u wpa_supplicant | tail -40")[-6000:])
+
+    def reached(wanted: tuple[str, list[str]], says: str) -> None:
+        now = v.answer(f"sudo firewall-cmd --get-zone-of-interface={own} 2>&1").strip(), v.answer(f"{encoded(KNOCK)} | {there} python3 - 22 5000 2>&1").splitlines()
+        v.r.check(now == wanted, f"{says} the firewall's zone is \"{now[0]}\", and another computer there finds: {', '.join(now[1])}")
+
+    def knocks(command: str) -> dict:
+        said = v.answer(f"{encoded(KNOCKS)} | sudo python3 -I - 4 {command}")
+        v.r.say(f"knocks while `{command}` ran and for 4 s after it: {said[-3000:]}")
+        try:
+            return json.loads(said.split("\n")[-1])
+        except ValueError:
+            raise Failed(f"nobody knocked: {said[-600:]}") from None
+
+    comes("a password", "02:00:00:00:77:01")
+    home = saves("a password", "the network at home")
+    joined(home, "the PC joins the network at home by itself")
+    reached(usual, "there")
+    kept = f"sudo nmcli -s con show uuid {home} | grep -E '^(connection|802-11|ipv[46]|proxy)' | grep -v '^connection.timestamp:'"
+    before = v.answer(kept).splitlines()
+
+    goes()
+    for _ in range(60):
+        state, uses, _, _, sees = look()
+        if state.startswith("30 ") and not sees:
+            break
+    v.r.check(state.startswith("30 ") and not sees, f"the network at home is gone: NetworkManager says \"{state}\", with {saved.get(uses, uses)}, and sees by that name: {', '.join(sees) or 'nothing'}")
+    comes("no password", "02:00:00:00:77:02")
+    looks = [look() for _ in range(20)]                                          # three seconds and more each
+    seen = sum(sees == ["open"] for *_, sees in looks)
+    v.r.check(seen >= 10, f"an open network has its name now, and the PC sees that one alone: in {seen} of 20 looks in a minute")
+    more = [(state, saved.get(uses, uses), stations) for state, uses, _, stations, _ in looks if not state.startswith("30 ") or stations]
+    v.r.check(not more, "and does not join it: at each look NetworkManager says \"30 (disconnected)\", and the access point's list has nobody" + (f", but for {more}" if more else ""))
+
+    cafe = saves("no password", "the open one")
+    found = knocks(f"bash -c 'for i in 1 2 3; do nmcli --wait 40 con up uuid {cafe} && exit 0; sleep 3; done; exit 1'")
+    v.r.check(found["exit"] == 0, f"the person joins it: exit {found['exit']}, {found['said']}")
+    early, late = [at for at in found["5000"] if at <= 0], [at for at in found["5000"] if at > 0]
+    v.r.say(f"before NetworkManager called it ready {len(early)} knocks at port 5000 were let in{f', from {-early[0]} to {-early[-1]} ms before it' if early else ''} (D-262 names that time)")
+    v.r.check(not late and max(found["22"], default=0) > 0, f"from the moment it is ready {len(late)} of {found['knocks'][1]} knocks at port 5000 are let in{f', the last one after {late[-1]} ms' if late else ''}, and at port 22 {sum(at > 0 for at in found['22'])}")
+    joined(cafe, "the PC is in the open one")
+    reached(public, "there")
+    rounds = [knocks("firewall-cmd --reload") for _ in range(3)]
+    v.r.check(all(r["exit"] == 0 and "success" in r["said"] and r["knocks"][0] >= 5 and max(r["22"], default=0) > 0 for r in rounds),
+              f"the firewall loads its settings again, three times, and somebody knocks all the while; port 22 answers after each: {[(r['said'].strip(), r['knocks'], len(r['22'])) for r in rounds]}")
+    late = [r["5000"] for r in rounds]
+    v.r.check(not any(late), "and port 5000 is not open for a moment" + (f", but it was: {', '.join(f'{len(x)} knocks were let in, from {x[0]} to {x[-1]} ms after the end of `firewall-cmd --reload`' if x else 'no knock' for x in late)}" if any(late) else ""))
+    reached(public, "after that")
+
+    v.r.check(v.sleep(20), "the PC slept there")
+    comes("no password", "02:00:00:00:77:02")                                    # its card is one of this kernel's, and slept too
+    joined(cafe, "awake again, the PC joins the open one, which is saved now, by itself")
+    reached(public, "after the sleep")
+    now = v.answer(kept).splitlines()
+    v.r.check(any(x.split() == ["802-11-wireless-security.psk:", "lab-password"] for x in before) and now == before,
+              f"what is saved of the network at home is as it was before, {len(before)} lines" + (f", but for {sorted(set(before) ^ set(now))}" if now != before else ""))
+
+    comes("a password", "02:00:00:00:77:01")
+    joined(home, "the open one is gone and the one at home is back: the PC joins it by itself, with what was saved for it")
+    reached(usual, "there")
+    v.r.say(v.out("sudo journalctl -b -o short-precise --no-hostname --no-pager -u NetworkManager -u NetworkManager-dispatcher | grep -E 'Activation: starting|link timed out|-> (disconnected|failed|activated|unmanaged) |sleep: |no password|zone' | tail -70")[-9000:])
+    goes()
+    v.out(f"sudo nmcli con delete uuid {home}; sudo nmcli con delete uuid {cafe}; sudo systemctl stop lab-game; sudo ip netns del lab; sudo rm -f /run/lab-ap.log /tmp/lab-ap.conf")
+    refused = [x for x in refused_by_selinux(v).splitlines() if re.search(r"dispatcher|nmcli|busctl|firewalld", x)]
+    v.r.check(not refused, "SELinux refused nothing of it" + (": " + refused[0][:600] if refused else ""))
+    v.verdict()
+
+
 NETWORK_SERVICES = REPO / "evidence/fixes/network-services-sandbox/small-vm"
 
 

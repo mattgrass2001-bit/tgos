@@ -1673,7 +1673,7 @@ def healthy(name, tmp_path, monkeypatch):
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops,
-               "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
+               "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "an-open-network-with-the-name-of-the-one-at-home": lambda: SameName(v), "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
     return v
 
 
@@ -1712,6 +1712,8 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     ("two-installations-of-one-version", "ostree admin status --json"), ("two-installations-of-one-version", "readlink -f /sysroot"), ("two-installations-of-one-version", "failed-updates status --json"),
     ("two-installations-of-one-version", "failed-updates.json"), ("two-installations-of-one-version", "back-now"), ("a-check-beside-a-loaded-update-and-a-sleep", "/run/ostree/staged-deployment"),
     ("a-check-beside-a-loaded-update-and-a-sleep", "/run/tgos/status.json"), ("a-check-beside-a-loaded-update-and-a-sleep", "-P InvocationID"), ("a-check-beside-a-loaded-update-and-a-sleep", "PM: suspend exit"),
+    ("an-open-network-with-the-name-of-the-one-at-home", "type AP"), ("an-open-network-with-the-name-of-the-one-at-home", "nmcli con add"), ("an-open-network-with-the-name-of-the-one-at-home", "station dump"), ("an-open-network-with-the-name-of-the-one-at-home", "get-zone-of-interface"),
+    ("an-open-network-with-the-name-of-the-one-at-home", "exec lab python3 - 22"), ("an-open-network-with-the-name-of-the-one-at-home", "python3 -I - 4"), ("an-open-network-with-the-name-of-the-one-at-home", "nmcli -s con show"), ("an-open-network-with-the-name-of-the-one-at-home", "avc: +denied"),
     ("a-yes-is-for-one-change", "grep ^next_entry="), ("a-yes-is-for-one-change", "cat answer-"), ("a-yes-is-for-one-change", "gpasswd -d"), ("a-yes-is-for-one-change", "-u polkit.service"),
     ("a-yes-is-for-one-change", "cat /run/lab-offline.txt"), ("a-yes-is-for-one-change", "8089/healthz"), ("a-dock-comes-back-at-a-locked-pc", "cd /sys/bus/usb/devices"), ("a-dock-comes-back-at-a-locked-pc", "urbnum"),
     ("a-dock-comes-back-at-a-locked-pc", "-P MainPID"), ("a-dock-comes-back-at-a-locked-pc", "DOCK"), ("a-game-of-another-account", "fc2e22bc6ee647b6b90729ab34a250b1"), ("a-game-of-another-account", "-H tgos why"),
@@ -3203,6 +3205,158 @@ def test_the_case_of_the_wifi_network_sees_what_is_wrong(change, count, says, tm
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert len(failed) == count and any(says in line for line in failed or [""]), failed
+
+
+class SameName:
+    """A PC with saved Wi-Fi networks, and one access point at a time, all of one name (KI-310). A network that is gone is in the PC's list for one more look, and NetworkManager gives the link up at the third.
+    `opens_ready` and `opens_reload` (one list for each time): when port 5000 is open, in milliseconds from the end of what was asked for. `shut_after`: what closes port 22."""
+    HOME, OPEN = "11111111-1111-1111-1111-111111111111", "22222222-2222-2222-2222-222222222222"
+
+    def __init__(self, v, **change):
+        self.v, self.point, self.saved, self.on, self.by, self.zone, self.sees, self.lost, self.slept = v, "", [], "", "", "", {}, 0, False
+        self.settings = "connection.id: lab-home\n802-11-wireless-security.key-mgmt: wpa-psk\n802-11-wireless-security.psk: lab-password\nconnection.zone: --"
+        self.radios = self.starts = self.saves = self.home_joins = self.program = self.up = self.knocks = self.way = self.script = self.told = self.loads = self.wakes = self.reads = self.comes_back = True
+        self.speaks = True
+        self.no_way_back = self.takes_the_other = self.unheard = self.hangs = self.leaks = self.everywhere = self.stays = self.stays_listed = self.blind = self.both = self.trusts = self.says_so = self.is_there = self.few = self.no_sleep = self.forgets = False
+        self.changes = self.changes_asleep = self.with_the_open_one = self.sticks = False
+        self.opens_ready, self.opens_reload, self.exit_reload, self.refused, self.shut_after, self.usual = [-300, -40], [[], [], []], 0, "", "nothing", "FedoraWorkstation"
+        self.__dict__.update(change)
+
+    def joins(self, which):
+        """With the saved network WHICH, over the access point that is there."""
+        self.on, self.by, self.lost = which, self.point, 0
+        public = self.everywhere or self.script and which == self.OPEN and not (self.forgets and self.slept) or self.sticks and self.slept
+        self.zone = "public" if public else self.usual
+
+    def looks(self):
+        """What happens in the seconds of one look, and what is said then."""
+        self.sees = {x: n - 1 for x, n in self.sees.items() if n > 1 or self.stays_listed}
+        self.sees |= {x: 2 for x in (self.HOME, self.OPEN) if x == self.point and not (self.blind and x == self.OPEN) or self.both and self.point == self.OPEN}
+        if self.on and self.by != self.point and not self.stays:
+            self.lost += 1
+            if self.lost == 3:
+                self.on = self.zone = ""
+        waits = self.point == self.OPEN and self.OPEN not in self.saved                # the open one is there, and nobody has asked for it
+        if not self.on and self.point in self.saved and not {self.HOME: not self.comes_back if self.slept else not self.home_joins, self.OPEN: self.slept and not self.wakes}[self.point]:
+            self.joins(self.OPEN if self.with_the_open_one and self.slept else self.point)
+        elif not self.on and waits and self.trusts:
+            self.joins(self.HOME)
+        if not self.speaks:
+            return "Error: NetworkManager is not running."
+        state, station = "70 (connecting (getting IP configuration))" if self.on and self.hangs else "100 (connected)" if self.on or waits and self.says_so else "30 (disconnected)", self.on and self.by == self.point and not self.unheard or waits and self.is_there
+        return f"{state};{self.on};02:00:00:00:00:07;{'02:00:00:00:00:07' * bool(station)};" + ",".join("lab-home:" + {self.HOME: "WPA2", self.OPEN: ""}[x] for x in self.sees)
+
+    def knock(self, seconds, command):
+        if not self.knocks:
+            return "sudo: a password is required"
+        if command == "firewall-cmd --reload":
+            if not self.told:
+                self.zone = "FedoraWorkstation"
+            code, said, let_in = self.exit_reload, "success\n" if self.loads else "", self.opens_reload.pop(0)
+        else:
+            assert self.OPEN in command
+            if self.up:
+                self.joins(self.HOME if self.takes_the_other else self.OPEN)
+            code, said, let_in = 0 if self.up else 4, "Connection successfully activated", self.opens_ready
+        answers = [at for at in range(-800, 4000, 200) if self.way and (at <= 0 or self.shut_after not in command)]
+        return json.dumps({"exit": code, "said": said, "took": 900, "knocks": [3 if self.few else 85, 380], "22": answers, "5000": let_in})
+
+    def ssh(self, command):
+        if "| sudo bash 2>&1" in command:
+            return (0, "radios: wlan0 wlan1") if self.radios else (1, "modprobe: FATAL: Module mac80211_hwsim not found")
+        if "sudo kill $(cat /run/lab-ap.pid)" in command:
+            self.point = ""
+        if "wpa_supplicant -B" in command:
+            about = base64.b64decode(command.split()[1]).decode()
+            assert not self.point and 'ssid="lab-home"' in about and "mode=2" in about, "one access point at a time, of that name"
+            self.point = self.HOME if 'key_mgmt=WPA-PSK' in about and 'psk="lab-password"' in about else self.OPEN
+            assert ("02:00:00:00:77:01" if self.point == self.HOME else "02:00:00:00:77:02") in command, "each has an address of its own"
+            return 0, "it is there" if self.starts else "Failed to initialize driver 'nl80211'"
+        if "nmcli con add" in command:
+            assert "con-name lab-home ssid lab-home autoconnect yes" in command
+            which = self.HOME if "wpa-psk" in command else self.OPEN
+            if not self.saves:
+                return 0, "Error: Failed to add 'lab-home' connection: Insufficient privileges"
+            self.saved.append(which)
+            if which == self.OPEN and self.changes:
+                self.settings = self.settings.replace("zone: --", "zone: public")
+            return 0, ("Warning: There is another connection with the name 'lab-home'. Reference the connection by its uuid '" + which + "'\n") * (len(self.saved) - 1) + f"Connection 'lab-home' ({which}) successfully added."
+        if "nmcli dev wifi rescan" in command:
+            return 0, self.looks()
+        if "sudo python3 -I - 4 " in command:
+            return 0, self.knock(4, command.split("sudo python3 -I - 4 ")[1])
+        if "exec systemctl suspend" in command:
+            if self.no_sleep:
+                return 0, ""
+            self.slept, self.on, self.zone, self.sees = True, "", "", {}
+            if self.changes_asleep:
+                self.settings = self.settings.replace("lab-password", "")
+        if command.startswith("systemctl is-failed -q lab-sleep"):
+            return (0 if self.no_sleep else 1), ""
+        way = self.way and not (self.slept and self.no_way_back)
+        for words, answer in (("get-zone-of-interface", self.zone or "no zone"), ("netns exec lab python3", f"22 {'open' if way else 'closed'}\n5000 {'open' if (self.zone != 'public' or self.leaks) and way and self.program else 'closed'}"),
+                              ("nmcli -s con show", self.settings if self.reads else ""), ("ausearch --input-logs -m avc", self.refused)):
+            if words in command:
+                return 0, answer
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"radios": False}, "two simulated radios"), ({"starts": False}, "ended early: the access point with a password does not start"), ({"saves": False}, "ended early: the network at home is not saved"),
+    ({"speaks": False}, "ended early: nobody says what the card does"), ({"home_joins": False}, "the PC joins the network at home by itself"), ({"hangs": True}, "the PC joins the network at home by itself: NetworkManager says \"70"), ({"unheard": True}, "the PC joins the network at home by itself"), ({"everywhere": True}, 'there the firewall\'s zone is "public"'), ({"program": False}, "22 open, 5000 closed"), ({"way": False}, "22 closed, 5000 closed"), ({"usual": "trusted"}, 'there the firewall\'s zone is "trusted"'),
+    ({"stays": True}, "the network at home is gone"), ({"stays_listed": True}, "the network at home is gone"), ({"blind": True}, "the PC sees that one alone: in 0 of 20"), ({"both": True}, "the PC sees that one alone: in 0 of 20"),
+    ({"trusts": True}, "and does not join it"), ({"says_so": True}, "and does not join it"), ({"is_there": True}, "and does not join it"),
+    ({"up": False}, "the person joins it: exit 4"), ({"knocks": False}, "ended early: nobody knocked"), ({"opens_ready": [-300, -40, 60, 200]}, "2 of 380 knocks at port 5000 are let in, the last one after 200 ms"),
+    ({"shut_after": "con up"}, "and at port 22 0"), ({"takes_the_other": True}, "the PC is in the open one: NetworkManager says \"100 (connected)\", with the network at home"), ({"leaks": True}, 'there the firewall\'s zone is "public", and another computer there finds: 22 open, 5000 open'), ({"script": False}, 'there the firewall\'s zone is "FedoraWorkstation"'),
+    ({"exit_reload": 1}, "the firewall loads its settings again"), ({"loads": False}, "the firewall loads its settings again"), ({"few": True}, "the firewall loads its settings again"), ({"shut_after": "--reload"}, "the firewall loads its settings again"),
+    ({"opens_reload": [[], [], [-60, -10, 40]]}, "port 5000 is not open for a moment, but it was: no knock, no knock, 3 knocks were let in, from -60 to 40 ms"), ({"told": False}, 'after that the firewall\'s zone is "FedoraWorkstation"'),
+    ({"no_sleep": True}, "the PC slept there"), ({"wakes": False}, "awake again, the PC joins the open one"), ({"forgets": True}, 'after the sleep the firewall\'s zone is "FedoraWorkstation"'),
+    ({"no_way_back": True}, "after the sleep the firewall's zone is \"public\", and another computer there finds: 22 closed, 5000 closed"),
+    ({"changes": True}, "what is saved of the network at home"), ({"changes_asleep": True}, "what is saved of the network at home"), ({"reads": False}, "what is saved of the network at home is as it was before, 0 lines"),
+    ({"comes_back": False}, "the one at home is back"), ({"with_the_open_one": True}, "the one at home is back"), ({"sticks": True}, 'there the firewall\'s zone is "public"'),
+    ({"refused": 'avc:  denied  { send_msg } for comm="busctl" scontext=system_u:system_r:NetworkManager_dispatcher_custom_t:s0'}, "SELinux refused")],
+    ids=lambda x: "+".join(x) or "healthy" if isinstance(x, dict) else "")
+def test_the_lab_sees_a_pc_that_takes_an_open_network_for_the_one_at_home(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = SameName(v, **change)
+    bad = failures(v, "an-open-network-with-the-name-of-the-one-at-home")
+    assert not bad if says is None else says in bad[0], bad
+
+
+@pytest.mark.parametrize("station, listed, says", [
+    ("printf 'Station 02:00:00:00:00:07 (on wlan1)\\n\\tinactive time:\\t3 ms\\n'", "printf 'other:WPA2\\nlab-home:WPA2\\nlab-home:\\nlab-home-2:\\n'", "100 (connected);u-1;02:00:00:00:00:07;02:00:00:00:00:07;lab-home:WPA2,lab-home:"),
+    ("true", "true", "100 (connected);u-1;02:00:00:00:00:07;;"), ("exit 237", "true", "100 (connected);u-1;02:00:00:00:00:07;no answer;")], ids=["joined", "nobody", "iw does not answer"])
+def test_the_question_about_the_card_can_be_read_and_a_list_that_nobody_gave_is_not_an_empty_one(station, listed, says, tmp_path, monkeypatch):
+    """The real words for the shell, with stand-ins for the programs of the PC."""
+    name = "an-open-network-with-the-name-of-the-one-at-home"
+    v = healthy(name, tmp_path, monkeypatch)
+    ec.CASES[name][0](v)
+    asked = next(rest[0] for kind, *rest in v.asked if kind == "ssh" and "station dump" in rest[0])
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "address").write_text("02:00:00:00:00:07\n")
+    for program, text in {"sudo": 'exec "$@"', "sleep": "", "ip": f'[ "$*" = "netns exec lab iw dev wlan1 station dump" ] || exit 1\n{station}',
+                          "nmcli": f'case "$*" in "dev wifi rescan ifname wlan0 ssid lab-home") exit 1;; "-g GENERAL.STATE dev show wlan0") echo "100 (connected)";; "-g GENERAL.CON-UUID dev show wlan0") echo u-1;; "-t -f SSID,SECURITY dev wifi list ifname wlan0 --rescan no") {listed};; *) exit 2;; esac'}.items():
+        (tmp_path / "bin" / program).write_text(f"#!/bin/bash\n{text}\n")
+        (tmp_path / "bin" / program).chmod(0o755)
+    done = subprocess.run(["bash", "-c", asked.replace("/sys/class/net/wlan0/address", str(tmp_path / "address"))], capture_output=True, text=True, env={"PATH": f"{tmp_path}/bin:{os.environ['PATH']}"})
+    assert (done.returncode, done.stdout, done.stderr) == (0, says + "\n", "")
+
+
+def test_the_program_that_knocks_sees_a_port_that_is_open_for_a_moment():
+    """It runs here, against this machine alone: port 5000 opens for a moment while the command runs, and the other one is open all the time."""
+    with socket.create_server(("127.0.0.1", 0), backlog=100) as always, socket.create_server(("127.0.0.1", 0)) as free:
+        ports = always.getsockname()[1], free.getsockname()[1]
+        free.close()
+        threading.Thread(target=lambda: [always.accept()[0].close() for _ in iter(int, 1)], daemon=True).start()
+        code = ec.KNOCKS.replace("os.setns(os.open('/run/netns/lab', os.O_RDONLY), os.CLONE_NEWNET)", "").replace("10.88.0.1", "127.0.0.1").replace("(5000, 22)", str(ports[::-1])).replace("{22: [], 5000: []}", f"{{{ports[0]}: [], {ports[1]}: []}}")
+        assert "netns" not in code and "5000" not in code and "22" not in code.replace(str(ports), "").replace(str(ports[0]), "").replace(str(ports[1]), "")
+        opens = f"import socket, time; time.sleep(0.4); s = socket.create_server(('127.0.0.1', {ports[1]}), backlog=100); time.sleep(0.3); s.close(); time.sleep(0.4); print('success'); raise SystemExit(3)"
+        done = subprocess.run([sys.executable, "-I", "-", "0.5", sys.executable, "-c", opens], input=code, capture_output=True, text=True, timeout=60)
+    found = json.loads(done.stdout)
+    assert (found["exit"], found["said"]) == (3, "success\n") and found["took"] > 1000 and min(found["knocks"]) > 5
+    open_at, all_the_time = found[str(ports[1])], found[str(ports[0])]
+    assert open_at and -found["took"] + 400 < open_at[0] and open_at[-1] < -300 and all_the_time[0] < open_at[0] and all_the_time[-1] > 0
 
 
 class Containers:
