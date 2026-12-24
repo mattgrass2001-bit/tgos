@@ -407,6 +407,109 @@ def a_german_keyboard_and_an_encrypted_disk(v: Pc):
     v.healthy("the encrypted PC")
 
 
+def damaged(partition: Path | str) -> None:
+    """Both copies of the root of btrfs's list of what is in use become zeros. An ordinary mount fails then, also a read-only one, and the files are all there still (MX-02)."""
+    root = re.search(r"extent tree key .*? (\d+) level", run("btrfs", "inspect-internal", "dump-tree", "-r", partition, check=True).stdout)[1]
+    copies = [int(x) for x in re.findall(r"physical (\d+)", run("btrfs-map-logical", "-l", root, partition, check=True).stdout)]
+    with open(partition, "r+b") as f:
+        for at in copies:
+            f.seek(at)
+            f.write(bytes(16384))
+        f.flush()
+        os.fsync(f.fileno())
+
+
+@case("MX-02 KI-606")
+def a_damaged_disk_and_the_stick(v: Pc):
+    """TGOS does not start any more, because its file system is damaged. The person starts the stick, "Rescue a TGOS system" says that there is no Linux, and `tgos-files` still finds the files.
+    One disk is encrypted, a second one is not. What the program prints is then typed word for word, to copy the files to another drive, and neither disk has changed by one byte."""
+    password, mine = "1357924680", "3f1e2d4c lab: my only copy"
+    v.install("with an encrypted disk", WHOLE_DISK.format("vda") + f' --encrypted --passphrase="{password}"')
+    v.start(wait=False)
+    time.sleep(60)
+    v.hand("type", password, "key", "ret")
+    v.up()
+    me = v.out("echo $USER")
+    v.r.check(v.out(f"mkdir -p ~/Pictures; echo '{mine}' >~/Pictures/lab.txt; sync; cat ~/Pictures/lab.txt") == mine, "a file of the person's is on the encrypted disk")
+    v.off()
+
+    raw, second, usb = v.work / "disk.raw", v.work / "second.raw", v.work / "usb.raw"
+    run("qemu-img", "convert", "-O", "raw", v.dir / "disk.qcow2", raw, check=True)
+    loop = run("losetup", "-P", "-f", "--show", raw, check=True).stdout.strip()
+    try:
+        part = next(x for x in run("lsblk", "-rnpo", "NAME", loop, check=True).stdout.split()[1:] if run("cryptsetup", "isLuks", x).returncode == 0)
+        run("cryptsetup", "open", part, "lab-mx02", input=password, check=True)
+        try:
+            damaged("/dev/mapper/lab-mx02")
+            if not v.r.check(run("mount", "-o", "ro", "/dev/mapper/lab-mx02", "/mnt").returncode != 0, "the encrypted disk is damaged: an ordinary mount fails, also a read-only one"):
+                run("umount", "/mnt")
+        finally:
+            run("cryptsetup", "close", "lab-mx02")
+    finally:
+        run("losetup", "-d", loop)
+    (v.dir / "disk.qcow2").unlink()
+    run("qemu-img", "convert", "-O", "qcow2", raw, v.dir / "disk.qcow2", check=True)
+    # The second disk: a file system with the same parts and somebody else's file, not encrypted, damaged in the same way. And the drive that gets the files, as it comes from a shop: FAT.
+    tree = v.work / "tree"
+    (tree / "root").mkdir(parents=True)
+    (tree / "home/second").mkdir(parents=True)
+    (tree / "home/second/lab.txt").write_text(f"{mine}, too\n")
+    run("chown", "-R", "1000:1000", tree / "home/second", check=True)
+    run("truncate", "-s", "1G", second, check=True)
+    run("mkfs.btrfs", "-q", "--rootdir", tree, second, check=True)
+    damaged(second)
+    run("truncate", "-s", "2G", usb, check=True)
+    run("mkfs.vfat", "-F", "32", "-n", "LABUSB", usb, check=True)
+    was = sha256(second)
+
+    v.start(f"{v.stick()} -drive file={second},if=none,id=second,format=raw -device virtio-blk-pci,drive=second,serial=lab-second", wait=False)
+    time.sleep(20)
+    v.picture("rescue-1-the-menu")
+    v.hand("key", "home", "key", "down", "key", "down", "wait", "1", "key", "ret", "wait", "2")
+    v.picture("rescue-2-troubleshooting")
+    v.hand("key", "down", "key", "ret")
+    time.sleep(120)
+    v.picture("rescue-3-the-question")
+    v.hand("type", "1", "key", "ret", "wait", "15")
+    v.picture("rescue-4-the-passphrase")
+    v.hand("type", password, "key", "ret", "wait", "40")
+    v.picture("rescue-5-no-linux-systems-found")
+    v.hand("key", "ret", "wait", "5")
+    v.picture("rescue-6-the-command-line")
+
+    def typed(line: str, seconds: int = 20) -> str:
+        """LINE is typed; what it prints is on the screen and on the serial console."""
+        before = len(v.log())
+        v.hand("type", f"{{ {line}; echo lab-end $?; }} 2>&1 | tee /dev/ttyS0", "key", "ret")
+        for _ in range(seconds):
+            time.sleep(1)
+            if re.search(r"^lab-end \d+", v.log()[before:], re.M):
+                break
+        said = v.log()[before:].strip()
+        v.r.say(f"$ {line}\n{said}")
+        return said
+
+    typed("grep -iE 'mount of|roots found|existing' /tmp/anaconda.log /tmp/storage.log | tail -8")
+    said = typed("tgos-files", 120)
+    v.picture("rescue-7-tgos-files")
+    folders = re.findall(r"^  (/run/tgos-files/\S+)$", said, re.M)
+    v.r.check(len(folders) == 2 and any(x.endswith(f"/{me}") for x in folders) and any(x.endswith("/second") for x in folders), f"tgos-files finds the files on both damaged disks: {folders}")
+    v.r.check(said.count("is damaged, but it can still be read") == 2, "and says that both are damaged")
+    v.qmp("blockdev-add", **{"node-name": "usb", "driver": "raw", "file": {"driver": "file", "filename": str(usb)}})
+    v.qmp("device_add", driver="usb-storage", bus="usb.0", drive="usb", id="usbstick", removable=True)
+    time.sleep(8)
+    seen = typed("lsblk -po NAME,SIZE,FSTYPE,MODEL")
+    name = next((x.split()[0] for x in seen.splitlines() if " 2G vfat" in re.sub(" +", " ", x)), "/dev/not-there")
+    for line in [x.strip() for x in said.split("in place of NAME:")[-1].splitlines() if x.startswith("  ")]:
+        typed(line.replace("NAME", name), 60)
+    v.picture("rescue-8-copied")
+    v.hand("type", "exit", "key", "ret", "wait", "15")
+    v.cut()
+    copied = [run("mtype", "-i", usb, f"::/{x}").stdout.strip() for x in (f"{me}/Pictures/lab.txt", "second/lab.txt")]
+    v.r.check(copied == [mine, f"{mine}, too"], f"what the program says, typed word for word, copies the files to the other drive: {copied}")
+    v.r.check(sha256(second) == was and run("qemu-img", "compare", "-f", "raw", "-F", "qcow2", raw, v.dir / "disk.qcow2").returncode == 0, "neither damaged disk has changed")
+
+
 @case("5.12")
 def the_first_week_without_the_internet(v: Pc):
     """Installed without the internet, and switched on once a day for seven days without it. Then it is there for the first time. The PC's clock is its own: no server sets it back to today."""

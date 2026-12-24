@@ -1,0 +1,86 @@
+#!/usr/bin/bash
+# On the TGOS stick, "Rescue a TGOS system": opens the Linux disks of this PC for reading only and says where people's files are, also when a disk is so damaged that TGOS doesn't start
+# from it and the installer says "No Linux systems found" (KI-606, D-498).
+#
+# The installer tries an ordinary mount only. A btrfs whose lists are damaged can still be read with rescue=all. Nothing here writes to a disk of the PC: an encrypted one is opened with
+# --readonly, and no file system plays back its journal, which even an ordinary read-only mount would do.
+set -u
+AT=${TGOS_FILES_AT:-/run/tgos-files}
+RULE=----------------------------------------------------------------------
+
+disk_of() { lsblk -srndo MODEL,SIZE,TYPE "$1" 2>/dev/null | awk '$NF == "disk"' | sed 's/ disk$//; s/\\x20/ /g' | head -1; }
+
+open_locked() {                                             # each encrypted partition that nothing has opened yet
+  local dev n=0
+  while read -r dev; do
+    [[ -z $(lsblk -rnpo NAME "$dev" | sed 1d) ]] || continue
+    n=$((n + 1))
+    printf '\n%s (%s) is encrypted. Type its passphrase and press Enter. Nothing shows while you type, and the keyboard is a US one.\n' "$dev" "$(disk_of "$dev")"
+    cryptsetup open --readonly --tries 3 "$dev" "tgos-files-$n" </dev/tty || echo "It stays locked. To try again, type: tgos-files"
+  done < <(lsblk -rnpo NAME,FSTYPE | awk '$2 == "crypto_LUKS" {print $1}' | sort -u)
+}
+
+open_disk() {                                               # open_disk DEVICE TYPE FOLDER -> the folders in which it is open: the installer's, or FOLDER
+  local way ways=()
+  findmnt -rno TARGET -S "$1" && return 0
+  case $2 in
+  btrfs) ways=(ro,rescue=nologreplay ro,rescue=all ro,rescue=all,rescue=usebackuproot) ;;
+  ext4) ways=(ro,noload) ;;
+  xfs) ways=(ro,norecovery) ;;
+  esac
+  mkdir -p "$3"
+  for way in "${ways[@]}"; do
+    if mount -t "$2" -o "$way" "$1" "$3" 2>/dev/null; then
+      [[ $way != *rescue=all* ]] || echo "$1 is damaged, but it can still be read. Some files may be damaged too." >&2
+      echo "$3"
+      return 0
+    fi
+  done
+  rmdir "$3"
+  return 1
+}
+
+declare -A seen=()
+homes() {                                                   # homes FOLDER: adds the folders of people in it to `found`. TGOS's installer gives home a part of its own; else it is in the system's folder
+  local d id uid
+  for d in "$1"/{,var/,@}home/*/ "$1"/root/{,var/}home/*/ "$1"/{,root/}ostree/deploy/*/var/home/*/ "$1"/*/; do
+    [[ -d $d && ! -L ${d%/} && $d != */linuxbrew/ ]] && read -r id uid < <(stat -c '%d:%i %u' "$d") || continue
+    (( uid >= 1000 && uid < 60000 )) && [[ -z ${seen[$id]-} ]] || continue
+    seen[$id]=1
+    found+=("${d%/}")
+  done
+}
+
+[[ $EUID == 0 ]] || { echo "tgos-files needs root: sudo tgos-files" >&2; exit 1; }
+echo "Looking for your files. Nothing on the PC's disks gets changed."
+udevadm settle 2>/dev/null
+open_locked
+found=() closed=() n=0
+while read -r dev type; do
+  n=$((n + 1))
+  if folders=$(open_disk "$dev" "$type" "$AT/$n"); then
+    while read -r folder; do homes "$folder"; done <<<"$folders"
+  else
+    closed+=("$dev ($(disk_of "$dev"))")
+  fi
+done < <(lsblk -rnpo NAME,FSTYPE | awk '$2 == "btrfs" || $2 == "ext4" || $2 == "xfs"' | sort -u)
+
+echo "$RULE"
+for x in ${closed[@]+"${closed[@]}"}; do echo "$x can't be read, not even in this way. A repair shop that saves data may still help."; done
+if [[ ${#found[@]} == 0 ]]; then
+  echo "No folder with a person's files was found."
+  exit 1
+fi
+echo "Your files are here:"
+printf '  %s\n' "${found[@]}"
+cat <<END
+
+To copy them, plug in another drive, wait a few seconds and find its name (such as /dev/sdb1) by its size:
+  lsblk -po NAME,SIZE,FSTYPE,MODEL
+Then, with that name in place of NAME:
+  mkdir -p /run/copy
+  mount NAME /run/copy
+$(printf "  cp -r '%s' /run/copy/\n" "${found[@]}")
+  umount /run/copy
+If cp names files it can't read, it still copies all the others. Unplug the drive when umount is done. \`exit\` restarts the PC.
+END
