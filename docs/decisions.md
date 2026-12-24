@@ -310,7 +310,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-395](#d-395) | A disk that could not read, save or keep some data is told of, from btrfs's own counts; and a home folder that has gone read-only, at once | accepted, for version 0.9, adds to [D-056](#d-056); UNIT, VIRTUAL | 2026-12-24 |
 | [D-396](#d-396) | A newer version that is out and that the update server does not offer counts as an update that did not work; the month warning waits for 90 days on a PC with added packages too | accepted, for version 0.9, adds to [D-387](#d-387); UNIT | 2026-12-24 |
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
-| [D-430](#d-430) | While a version that somebody picked in the boot menu runs, updates wait for the one that starts next, for a week at most, and that one is never loaded once more | accepted, for version 0.9, adds to [D-305](#d-305); UNIT, VIRTUAL | 2026-12-24 |
+| [D-430](#d-430) | While a version that somebody picked in the boot menu runs, updates wait for the one that starts next, on seven days at most, and that one is never loaded once more | accepted, for version 0.9, adds to [D-305](#d-305); UNIT, VIRTUAL | 2026-12-24 |
 
 ## Records
 
@@ -8305,18 +8305,23 @@ does (2026-12-22)**
   and the version that had the settings since the last update was removed: a changed password was the old one again, and accounts and Wi-Fi networks that were made since were gone, without a word ([KI-490](known-issues.md)).
 - **Decision:**
   1. **An update waits** while another version starts next and that one was the last that ran without being picked. `tgos-failed-updates offered` answers "not wanted" then, before it asks the registry, for `bootc` and for `rpm-ostree`.
-     Which version ran last by itself is known since 0.1.9: `last-start.json` ([D-156](#d-156)).
-  2. **A week at most** from the first update that waited. Who stays in the picked version for so long uses that one's settings, and a PC must not go without repairs for ever. `ujust tgos-updates back` in the older version ends the wait at once: that version starts next then.
-  3. **The version that starts next is never loaded once more,** also after the week. It is on the PC already.
-  4. **The person is told:** the page Updates and `ujust tgos-updates status` say that updates wait for a restart, and why.
-  5. **`after` stays the second look.** Where the question had no answer (`rpm-ostree` did not say what is on the PC), an update that would take that place is removed again, as a version that failed here is.
-- **What does not wait:** before the restart that `ujust tgos-updates back` asks for, the version that runs is the one with the settings. The same when an update was written into the boot menu and never started. And what a person has loaded by hand in the picked version has taken the place already.
+     Which version ran last by itself is known since 0.1.9: `last-start.json` ([D-156](#d-156)). From 0.9 on it names the entry of the boot menu too, not the image alone: a kernel parameter puts the same image there once more. A version that is made the next start while it runs
+     (`back`, `ujust tgos-updates`) is noted at once, not at its next start.
+  2. **On seven days at most.** Who stays in the picked version for so long uses that one's settings, and a PC must not go without repairs for ever. Days on which an update waited count, so a PC that was off loses none. They begin anew when an update ran to its end in the version that starts
+     next, and after a week without one that waited; a start of that version alone changes nothing, or somebody who picks the older version at every start could stay without updates. `ujust tgos-updates back` in the older version ends the wait at once: that version starts next then.
+  3. **The version that starts next is never loaded once more,** also after the seven days. It is on the PC already.
+  4. **The person is told:** the page Updates and `ujust tgos-updates status` say that updates wait for a restart, why, and that the settings are lost after seven days.
+  5. **`after` stays the second look.** Where the question had no answer (`rpm-ostree` did not say what is on the PC), an update that would take that place is removed again, as a version that failed here is. It leaves what a person loaded meanwhile: `offered` notes its answer for this run, and without one
+     only another image at the address of one of the two versions passes for the update's. The look needs an answer to `before`, and it does not work when the PC shuts down during the update and `rpm-ostree`'s service has ended: nobody can say then what starts next, and the update stays.
+- **What does not wait:** before the restart that `ujust tgos-updates back` asks for, the version that runs is the one with the settings. The same when an update, a package or a kernel parameter was written into the boot menu and never started ([KI-417](known-issues.md)): the update takes that entry's place.
+  And what a person has loaded by hand in the picked version has taken the place already.
 - **Rejected alternatives and why:**
   1. To leave out only the version that starts next. The first draft. The same loss comes with the next version that is published, and on the developer builds that is nearly every day.
   2. To wait only if the other version's `/etc` has files that the running one lacks. A PC writes some of these files by itself, so the answer would nearly always be yes, and which files count would have to be kept up with each Bazzite.
   3. To pin the other version (`ostree admin pin`) and let the update come. The new version would still have the old settings, and the person would have to find the right line in the boot menu. Three versions need the room of three on `/boot` too.
   4. To carry the settings over. ostree merges by whole files; two versions that were both used have no order.
   5. To wait without an end. Somebody who picks the older version at every start would get no repair any more.
+  6. To count the week from the first update that waited. Of two short visits more than a week apart the second would lose the settings at once where the version in use has no such program (0.1.10) and leaves the note.
 - **Consequences:** the repair works when the version that was *picked* has it. 0.1.10 and earlier ones do not wait, also beside version 0.9; [the guide](install-and-recovery.md#61-an-older-version-for-one-start) says what to do there. What a person loads by hand in the picked version (`sudo bootc upgrade`,
   `sudo rpm-ostree install NAME`) still takes the other version's place, as the guide says.
 - **Evidence:** E-855, [record](../evidence/older-version-once/README.md), `tests/test_ask_first.py`, `lab/edge-cases.py the-older-version-once-and-the-daily-update`.

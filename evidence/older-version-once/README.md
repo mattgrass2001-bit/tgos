@@ -9,7 +9,7 @@ older version for one start, to look at something, and the daily update runs the
 ## What happened ([KI-490](../../docs/known-issues.md))
 
 The update loaded the newest version once more, with the settings of the *older* one, because that one ran. At the restart ostree removed the version that had the changed settings. The old password was back, and the account and the network
-were gone. TGOS said nothing about it. The same when the update brought a version that is newer still.
+were gone. TGOS said nothing about it. With a version that is newer still, that one took the place of the newer version in the same way. The settings were gone already by then, so their loss was not shown a second time.
 
 | Version | Boot menu after the daily update, the running version with a star, a loaded one with a plus | At the next start | File |
 |---|---|---|---|
@@ -17,8 +17,8 @@ were gone. TGOS said nothing about it. The same when the update brought a versio
 | the developer build of the same day, before the repair | `+good`, `good`, `*older` | the same | [with-the-developer-build](with-the-developer-build.txt): 10 of 32 checks failed |
 | that build with the repair | `good`, `*older`: nothing was loaded | the changed password, the account and the network | [with-the-repair](with-the-repair.txt): 36 of 36 checks passed |
 
-In the outputs `older`, `good` and `kernel` are three versions, from the oldest to the newest. The five words in brackets are what the PC has: the new account's number, the network's name, and the first twelve characters of a checksum of the password's
-hash. `no` means that it is not there.
+In the outputs `older`, `good`, `kernel` and `clash` are four versions, from the oldest to the newest. In brackets is what the PC has: the new account's number or `no account`, `network` or `no network`, and the first twelve characters of a checksum of
+the password's hash.
 
 It is no fault of ostree, `bootc` or `rpm-ostree`: an update always gets the `/etc` of the running version. The daily update didn't ask which version a person uses otherwise. Bazzite has the same programs and the same daily update, so we expect the same there; we have not tried it.
 
@@ -31,8 +31,11 @@ the repair shows the rest of the way too:
 2. Picked once more, with a newer version out: the update waits again, and nothing is lost.
 3. A person who wants to stay with the older version says so with `ujust tgos-updates back`: the next daily update comes at once.
 
-The rules around it are shown one by one with stand-ins (UNIT, `tests/test_ask_first.py`): the week after which updates go on, a version that never ran, an update that a person loaded, notes that are damaged or cannot be written, a clock that went
-back, and the second look after the update, for when the question had no answer. 35 of the 144 tests there fail with the program of before.
+The rules around it are shown one by one with stand-ins (UNIT, `tests/test_ask_first.py`): the seven days after which updates go on, a version or a kernel parameter that never ran, notes that are damaged or cannot be written, a clock that went
+back, and the second look after the update, for when the question had no answer. 55 of the 179 tests there fail with the program of before.
+
+A second review tried to break the first draft and found, among smaller things, three faults that are repaired: the second look removed what a person loaded while the update still ran (`ujust tgos-updates hold`, a package), updates waited for a
+kernel parameter with which the PC does not start, and the week was counted from an earlier visit. Each has tests of its own now.
 
 ## What was not shown
 
