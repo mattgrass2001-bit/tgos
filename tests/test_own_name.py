@@ -121,6 +121,23 @@ def test_a_link_is_not_written_through(tmp_path, name):
     assert (tmp_path / "elsewhere").read_bytes() == before
 
 
+def test_the_looks_own_portal_needs_no_edit_and_another_link_is_named(tmp_path):
+    """With the look, the Portal's name leads to a program of TGOS's own (packaging/look). Its page in the list still gets TGOS's words."""
+    program, ours = base(tmp_path) / own.PORTAL_PROGRAM, tmp_path / own.LOOKS_PORTAL
+    of_it = sum(name == own.PORTAL_PROGRAM for name, *_ in own.EDITS)
+    program.unlink()
+    program.symlink_to("../libexec/tgos/setup-portal")
+    ours.parent.mkdir(parents=True)
+    ours.write_text("ours\n")
+    made, gone = own.edit(tmp_path)
+    assert not gone and made == len(own.EDITS) + 1 - of_it and of_it == 4
+    assert ours.read_text() == "ours\n" and program.is_symlink() and "title: Setup Portal" in (tmp_path / own.PORTAL).read_text()
+    assert f"/{own.PORTAL_PROGRAM}\n" not in (tmp_path / own.CHANGED).read_text(), "the notice of a change stands only for a file that is there"
+    program.unlink()
+    program.symlink_to("elsewhere")
+    assert len([line for line in own.edit(tmp_path)[1] if line.startswith(f"/{own.PORTAL_PROGRAM} ")]) == of_it
+
+
 def test_the_image_lists_the_files_that_were_changed(tmp_path):
     """The licenses of these files ask for it (GPL-3.0 section 5, Apache-2.0 section 4)."""
     before = {p: p.read_bytes() for p in base(tmp_path).rglob("*") if p.is_file()}
