@@ -99,7 +99,7 @@ V1 = Baseline(1, (
 ), (
     Report("MB-3"),                                 # the running kernel's command line is not the measured one
     Report("K-7"),                                  # SELinux not enforcing
-    Report("CPU-1"),                                # SMEP, SMAP or UMIP missing
+    Report("CPU-1"),                                # SMEP or SMAP missing (a processor without UMIP only warns, D-469)
     Report("VIRT-1", (WARN, FAIL), REPORTED),       # the attester says it runs under a hypervisor
 ), "TGOS baseline 1 (D-215): on one start of the protected entry of a kernel and initrd that a TGOS release published "
    "(K-10, PM-1), each criterion passed on a basis the TPM binds (PM-2 is the attester's word), and the attester "

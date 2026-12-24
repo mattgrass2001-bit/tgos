@@ -275,6 +275,7 @@ def _answer_limit(text: str) -> int:
 
 
 def cmd_verifier(args) -> int:
+    from .policy.bootfiles import boot_files_for
     from .policy.wellknown import WellKnownKeys
     from .tpm.ekcert import TrustStore
     from .verifier.service import Verifier, serve
@@ -308,8 +309,18 @@ def cmd_verifier(args) -> int:
               "CRLs" + "".join(f"; {p}" for p in rv.problems), flush=True)
         for item in store.dropped_anchors:
             print(f"[verifier]   trust anchor NOT used: {item[:300]}", flush=True)
-    v = Verifier(store, WellKnownKeys.load(Path(args.wellknown)) if args.wellknown else WellKnownKeys.load(),
-                 Path(args.state), require_physical=args.require_physical,
+    wk = WellKnownKeys.load(Path(args.wellknown)) if args.wellknown else WellKnownKeys.load()
+    files = boot_files_for(wk)
+    print(f"[verifier] list of published start files {files.label}, newest release {files.newest_release or 'unknown'}, read from {files.source}", flush=True)
+    for item in files.skipped:                   # D-466: never dropped without a word
+        print(f"[verifier]   cannot be read: {item[:300]}", flush=True)
+    if not files.entries:
+        print("[verifier] that list names no start files, so NO PC passes until there is a whole one", flush=True)
+    elif files.unusable:
+        print("[verifier] a part of that list that cannot be read may withdraw a version, so NO PC passes until the list is repaired", flush=True)
+    elif files.refused:
+        print("[verifier] kernels of that list that an entry that cannot be read may withdraw are refused until it is repaired", flush=True)
+    v = Verifier(store, wk, Path(args.state), require_physical=args.require_physical,
                  qualified_signer=args.qualified_signer_check, key_proof=args.key_proof_check, answer_limit=args.answer_limit,
                  max_connections=args.max_connections,
                  max_appraisals=args.max_appraisals, max_open_sessions=args.max_open_sessions,

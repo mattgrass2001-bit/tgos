@@ -117,6 +117,15 @@ SENTENCES = {
     REMEDIATION["tpm"]: "Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.",
     REMEDIATION["no_mark_general"]: RESTART,
     REMEDIATION["no_mark"]: RESTORE_IF,
+    REMEDIATION["files_withdrawn"]: "Install TGOS updates, then restart. If you went back to this version from a newer one, `ujust tgos-updates status` in Konsole shows the command that loads the newer one again.",
+    REMEDIATION["files_unreadable"]: "This says nothing about the files on this PC: the list of TGOS versions that they're compared with is damaged. Install TGOS updates, then restart. "
+                                     "If this comes back, the next update after that one replaces the damaged list.",
+    REMEDIATION["verifier_files_unreadable"]: "This says nothing about the files on this PC: the service's list of TGOS versions is damaged. Whoever runs the service has to replace it. "
+                                              "Check again later.",
+    REMEDIATION["verifier_files_part_unreadable"]: "The service's list of TGOS versions is damaged in one place. Whoever runs the service has to replace it. If this comes back after that:",
+    REMEDIATION["files_part_unreadable"]: "The list of TGOS versions that this check compares with is damaged in one place. Install TGOS updates, then restart. If this comes back:",
+    REMEDIATION["files_not_listed"]: "The service that checked this PC doesn't know these start files. If your TGOS version is new, it may not know that version yet: have the PC checked again "
+                                     "later. If it does know your version:",
     REMEDIATION["no_record"]: "Install TGOS updates and restart normally. Then have the PC checked again. If that doesn't help, report it to TGOS.",
     REMEDIATION["no_import_word"]: RESTORE,
     REMEDIATION["old_grub"]: "In Konsole, `sudo bootupctl update` puts the newer boot program where the PC starts from, and `sudo bootupctl status` shows which one is there. Then restart.",
@@ -261,7 +270,9 @@ CHECKS = {
                       "If you added the start options nokaslr or norandmaps, or changed kernel.randomize_va_space, undo that. Then restart."),
     ("K-9", "warn"): ("Programs can see more of each other than they should", "A limit on what programs can read from each other and from the system isn't set.",
                       "Protected Gaming Mode sets these limits. If you're in it, restart."),
-    ("CPU-1", "fail"): ("A protection of the processor is missing", "The processor doesn't have it, or it's switched off.", "If you added the start options nosmep or nosmap, remove them."),
+    ("CPU-1", "fail"): ("A protection of the processor is missing", "The processor doesn't have it, or it's switched off.", "If you added the start options nosmep, nosmap or clearcpuid, remove them."),
+    ("CPU-1", "warn"): ("This processor doesn't have one newer protection", "It hides where a few of the system's tables are in memory, and many processors from before "
+                        "2020 don't have it. TGOS doesn't need it: the two protections that count are on.", ""),
     ("SB-2", "warn"): ("A device was checked with a different kind of key", "While starting up, the PC checked a device, for example a graphics card, with a key that isn't meant for operating systems. "
                        "TGOS itself started the right way. Epic hasn't said whether it accepts that key.", ""),
     ("K-6", "warn"): ("A start option was added to TGOS", "The Advanced view names it and says what it does.",
@@ -411,6 +422,12 @@ BY_ADVICE = {
     REMEDIATION["unsigned_module"]: "A driver without a valid signature was loaded",
     REMEDIATION["mok_unread"]: "The keys that were added to Secure Boot couldn't be read",
     REMEDIATION["old_grub"]: whygame.OLD_LOADER,
+    REMEDIATION["files_withdrawn"]: whygame.WITHDRAWN,
+    REMEDIATION["files_unreadable"]: whygame.LIST_DAMAGED,
+    REMEDIATION["files_part_unreadable"]: whygame.FILES_UNKNOWN,
+    REMEDIATION["verifier_files_unreadable"]: whygame.LIST_DAMAGED,
+    REMEDIATION["verifier_files_part_unreadable"]: whygame.FILES_UNKNOWN,
+    REMEDIATION["files_not_listed"]: whygame.FILES_UNKNOWN,
 }
 
 

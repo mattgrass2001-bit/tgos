@@ -239,6 +239,56 @@ def test_control_an_unchanged_boot_with_a_listed_deployment_passes():
     assert f.entry.releases == ("0.2.0",) and f.words == BOOT[:1] + [PIN[:dp.SHOWN] + "..."] + BOOT[2:]
 
 
+@pytest.mark.parametrize("broken", [
+    {"image": "tgos", "cfs_sha256": CFS, "releases": ["0.2.0"], "withdrawn": 1},                  # no reason that can be read
+    {"image": "tgos", "cfs_sha256": CFS.upper() + "0", "releases": ["0.2.0"], "withdrawn": "a flaw"},
+    {"image": "tgos", "cfs_sha256": CFS, "releases": ["0.2.0"], "Withdrawn": "a flaw"},
+], ids=["a-reason-that-is-no-text", "a-damaged-digest", "a-misspelled-key"])
+def test_a_list_with_a_part_that_cannot_be_read_refuses_and_says_so(tmp_path, broken):
+    """D-466: such a part may be the withdrawal of this very deployment."""
+    p = tmp_path / "deployments.json"
+    good = {"image": "tgos", "cfs_sha256": CFS, "releases": ["0.2.0"]}
+    for entries, ok in (([good], True), ([good, broken], False), ([broken, good], False)):
+        p.write_text(json.dumps({"format": dp.FORMAT, "entries": entries}))
+        f = judged(reference=dp.DeploymentList.load(p))
+        assert (not f.problems) == ok, f.problems
+        assert ok or ("cannot be read" in f.problems[0] and "deployments.json entry" in f.problems[0]), f.problems
+
+
+def test_a_deployment_list_with_a_key_twice_is_not_read(tmp_path):
+    """Two readers of the same file must not see two different lists (D-466)."""
+    p = tmp_path / "deployments.json"
+    entry = json.dumps({"image": "tgos", "cfs_sha256": CFS, "releases": ["0.2.0"], "withdrawn": "a flaw"})
+    p.write_text('{"format": "%s", "entries": [%s]}' % (dp.FORMAT, entry[:-1] + ', "withdrawn": null}'))
+    lst = dp.DeploymentList.load(p)
+    assert lst.entries == [] and "(unreadable)" in lst.label and lst.skipped
+
+
+@pytest.mark.parametrize("mode", ["local", "remote"])
+def test_a_damaged_deployment_list_is_unknown_and_no_failure_of_the_pc(tmp_path, mode):
+    """D-466, as K-12: the list is what is wrong. A deployment that is withdrawn stays refused beside a damaged entry."""
+    p = tmp_path / "deployments.json"
+    good, broken = {"image": "tgos", "cfs_sha256": CFS, "releases": ["0.2.0"]}, {"image": "tgos", "withdrawn": 1}
+    for entries, status in (([good, broken], UNKNOWN), ([good, {**good, "withdrawn": "a flaw"}, broken], FAIL)):
+        p.write_text(json.dumps({"format": dp.FORMAT, "entries": entries}))
+        k = appraise(mode=mode, reference=dp.DeploymentList.load(p))[0]["K-11"]
+        assert k.status == status, k.detail
+        assert (status == FAIL) == bool(k.remediation) and ("cannot be read" in k.detail) == (status == UNKNOWN), (k.detail, k.remediation)
+    for text in (json.dumps({"format": dp.FORMAT, "entries": [broken]}), "no list"):                      # the damaged part can be this deployment's own
+        p.write_text(text)
+        k = appraise(mode=mode, reference=dp.DeploymentList.load(p))[0]["K-11"]
+        assert k.status == UNKNOWN and k.evidence["list_unreadable"] is True and "1 part(s) that cannot be read (deployments.json" in k.detail, k.detail
+
+
+@pytest.mark.parametrize("outside", [{"withdrawn": ["0.2.0"]}, {"notes": {"withdrawals": "0.2.0"}}])
+def test_a_withdrawal_outside_the_deployment_lists_entries_is_named(tmp_path, outside):
+    p = tmp_path / "deployments.json"
+    p.write_text(json.dumps({"format": dp.FORMAT, "entries": [{"image": "tgos", "cfs_sha256": CFS, "releases": ["0.2.0"]}], **outside}))
+    lst = dp.DeploymentList.load(p)
+    assert len(lst.entries) == 1 and lst.skipped == ["deployments.json: a withdrawal outside the entries"]
+    assert judged(reference=lst).list_unreadable
+
+
 @pytest.mark.parametrize("n", [3, 4])
 def test_control_a_quote_before_the_boot_ends_passes(n):
     """The agent can run before `ready` (or `sysinit`) is measured."""

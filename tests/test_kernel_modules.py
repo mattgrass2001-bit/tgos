@@ -530,6 +530,25 @@ def test_rk3_a_list_with_an_unreadable_part_is_not_judged(tmp_path, entry):
     assert k.status == UNKNOWN and "could not read" in k.detail and k.evidence["skipped"], k.detail
 
 
+def test_a_module_list_with_a_key_twice_is_not_read(tmp_path):
+    """Two readers of the same file must not see two different lists (D-466)."""
+    p = tmp_path / "kernel-modules.json"
+    kernel = json.dumps({"kernel_version": K736, "modules": KERNEL.files, "withdrawn": "a flaw"})
+    p.write_text('{"format": "%s", "kernels": [%s]}' % (km.FORMAT, kernel[:-1] + ', "withdrawn": null}'))
+    lst = km.KernelModulesList.load(p)
+    assert lst.kernels == [] and "(unreadable)" in lst.label and lst.skipped
+
+
+@pytest.mark.parametrize("outside", [{"withdrawn": ["a flaw"]}, {"notes": {"withdrawals": "a flaw"}}])
+def test_a_withdrawal_outside_the_module_lists_kernels_is_named(tmp_path, outside):
+    p = tmp_path / "kernel-modules.json"
+    p.write_text(json.dumps({"format": km.FORMAT, "kernels": [{"kernel_version": K736, "modules": KERNEL.files}], **outside}))
+    wk = WellKnownKeys.load()
+    wk.kernel_modules = km.KernelModulesList.load(p)
+    assert wk.kernel_modules.skipped == ["kernel-modules.json: a withdrawal outside the kernels"]
+    assert run(entries(), wk=wk)["K-12"].status == UNKNOWN
+
+
 def test_a_withdrawal_in_an_installed_deployments_list_wins(tmp_path, monkeypatch):
     """`tgos status` on an ostree system reads every installed deployment's list too (a rollback boots an older one)."""
     ref = tmp_path / "deploy" / "usr/lib/tgos/data/reference"

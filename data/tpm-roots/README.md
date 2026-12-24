@@ -9,7 +9,7 @@ tgos verifier --trust-physical-dir data/tpm-roots/physical \
 
 - `physical/<vendor>/` — trust anchors (54 files: AMD fTPM, Atmel, Infineon, Intel PTT incl. On-Die CA, Microsoft,
   NationZ, Nuvoton, Qualcomm, STMicro; two of the AMD ones come from outside the package, see "Sources"). Everything here is a PHYSICAL anchor; lab/virtual CAs never belong here.
-- `intermediates/<vendor>/` — vendor intermediate CAs (371 files; 30 of them from outside the package, see "Sources") used only to build paths to an anchor.
+- `intermediates/<vendor>/` — vendor intermediate CAs (377 files; 36 of them from outside the package, see "Sources") used only to build paths to an anchor.
 - `index.json` — per-file SHA-256, subject, encoding notes, and the source package provenance.
 
 **Source:** Microsoft TrustedTpm package (https://go.microsoft.com/fwlink/?linkid=2097925), SHA-256
@@ -30,7 +30,7 @@ trust argument: a self-signature under a key that signed package intermediates c
 (The RSA root's key id is named publicly; that is corroboration only, as the key id is the authority key id of the
 intermediates.) As anchors, the roots admit every CA their keys signed, also one the TPM sends in its own chain, not only
 the 36 in the package, and revocation is not checked ([D-044](../../docs/decisions.md#d-044)). Their `index.json` entries carry their own `source` (URL, fetch date, check, the intermediates they verify). UNIT:
-no real AMD fTPM EK certificate has been checked.
+one genuine AMD fTPM EK certificate, which its owner published, reaches the RSA root (E-910, [record](../../evidence/fixes/honest-pcs/README.md)); no AMD chip was tried.
 
 **Refresh:** download the CAB, verify its Authenticode signature on a trusted system, then
 `python3 tools/tpm_roots.py import-trustedtpm TrustedTpm.cab --sha256 <hash> --signature-note "<what you checked>"`.
@@ -45,6 +45,9 @@ and the verifier fetches nothing, so without them such a TPM found no path. The 
 source lists (loicsikidi/tpm-ca-certificates v0.11.2). They add no trust: each is issued by an anchor stored from the
 package, which already admits any CA it signed when a TPM sends it. Their `index.json` entries carry their own `source`
 (URL, fetch date, check, `issued_by`, `listed_sha256`). UNIT: no real EK certificate under them has been checked.
+For version 0.9 six RSA issuing CAs of AMD's fTPMs came in the same way (E-915, [KI-548](../../docs/known-issues.md), raw files in
+[evidence/fetched/amd-ftpm-aia-2026-12-24/](../../evidence/fetched/amd-ftpm-aia-2026-12-24/README.md)): `ZP`, `CZ`, `ST` and `TPMINTRM`, which the
+package lacks, and a second key of `RV` and `SSP`. AMD's ECC issuing CAs of the same families are not stored, because the verifier takes RSA 2048 endorsement keys only.
 
 To store a new root from outside the package:
 `python3 tools/tpm_roots.py add-anchor FILE --vendor V --url URL --fetched YYYY-MM-DD [--note TEXT]`; it refuses a certificate
@@ -85,7 +88,9 @@ anchor that is byte-for-byte its issuer (same algorithm inside and outside the T
 checked per chain). Today that covers Intel's `OnDie_CA_CSME_Intermediate.cer` (the only issuer of the Tiger Lake,
 Emmitsburg and Mule Creek Canyon On-Die issuing CAs) and six STMicro intermediates that also have strict twins
 (review FF3-2, `tgos.tpm.ekcert.TrustStore.verify_lenient`). Any other non-strict intermediate, and every non-strict
-certificate a TPM supplies in its EK chain, is ignored and never trusted; chains that need it fail closed.
+certificate a TPM supplies in its EK chain, is ignored and never trusted; chains that need it fail closed. The *endorsement
+certificate itself* may have one of three known defects since version 0.9 ([D-465](../../docs/decisions.md#d-465)): a name in another order (Nuvoton),
+"critical: no" in writing (Intel) and times without seconds (AMD).
 
 **What the verifier checks on a path (since 0.1.8, UNIT; [D-042](../../docs/decisions.md#d-042), [record](../../evidence/audit-2026-12-15/fixes/ekcert.md)).**
 Every intermediate, strict or pinned non-strict, must be valid now, or must have expired after it issued the certificate
@@ -110,10 +115,10 @@ or Intel's DICE SubCA (there with a warning). A certificate that a TPM sends is 
 RSA with the exponent 65537 and at most 4096 bits, or EC on P-256, P-384 or P-521.
 
 **What the stored set does not cover.**
-- The 36 AMD fTPM intermediates in `intermediates/amd` name the issuer `CN=AMDTPM`. Since 0.1.9 their paths
-  reach the two AMD roots above, in copied paths only ([KI-68](../../docs/known-issues.md)): no real AMD fTPM chain has been
-  seen. The RSA root expires on 2039-10-23 and the ECC root on 2041-01-01, while all 36 intermediates run to 2042-2049: after
-  those dates these paths stop reaching an anchor unless AMD publishes renewed roots.
+- The 42 AMD fTPM intermediates in `intermediates/amd` name the issuer `CN=AMDTPM`. Since 0.1.9 their paths
+  reach the two AMD roots above ([KI-68](../../docs/known-issues.md)), in copied paths and, for the issuer `TPMINTRM`, with one genuine
+  certificate. The RSA root expires on 2039-10-23 and the ECC root on 2041-01-01, while the
+  42 intermediates run to 2042-2049: after those dates these paths stop reaching an anchor unless AMD publishes renewed roots.
 - `intermediates/` holds `IFX_TPM_EK_Intermediate_CA_01`, which expired on 2025-10-20 (`_CA_02` expires on 2026-12-21; it chains to the valid anchor `IFX_TPM_EK_Root_CA`). A
   certificate it issued while it was valid passes with a warning (D-043); one dated after it expired is refused, so the
   stored chain check's copied path (dated yesterday) is still refused. The anchor `IFX_TPM_RootCert_008` expired on
@@ -121,6 +126,8 @@ RSA with the exponent 65537 and at most 4096 bits, or EC on P-256, P-384 or P-52
 - The DICE hierarchy is anchored at both Intel's DICE SubCA and DCP's global root `DCP_DICE_Global_RootCA.cer`. Removing the
   root, so that only Intel's SubCA anchors it, would change no stored path but would refuse other DCP licensees' TPMs, and
   the next `tools/tpm_roots.py import-trustedtpm` would bring the root back; not done ([D-042](../../docs/decisions.md#d-042)).
-- Of the 433 stored certificates (54 anchors, 371 intermediates, 8 in the test vectors), all critical extensions are on the
-  known list, and the 224 CA certificates that carry an EKU all name the EK purpose. No real AMD fTPM or discrete TPM
-  (Infineon, STMicro, Nuvoton) chain has been seen with these checks: their intermediates pass in copied paths only.
+- Of the 439 stored certificates (54 anchors, 377 intermediates, 8 in the test vectors), all critical extensions are on the
+  known list, and the 224 CA certificates that carry an EKU all name the EK purpose. Genuine certificates that
+  their owners published reach the stored roots with these checks (E-910, UNIT): of an AMD fTPM, an Intel PTT, two Infineon models
+  (SLB 9665, SLB 9670) and two STMicro models (ST33HTPHAHB4, ST33HTPHAHD4). No genuine certificate of a Nuvoton TPM 2.0 was found; their paths pass in copies only.
+- AMD's Pluton factory CAs (`DFID0001`, `008A0F00`, `00A60F11`) are not issued by a stored root, so such a TPM has no path.

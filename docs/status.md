@@ -67,7 +67,7 @@ side). Independent reviewers then broke the first fixes in several places (E-095
 command-line fix. Everything found is fixed in 0.1.8, at level UNIT (E-091 to E-095, and E-104 for the
 dashboard's readers;
 [KI-60 to KI-69](known-issues.md); [D-040 to D-043](decisions.md)). Since 0.1.9 the 36 AMD fTPM
-intermediates reach two stored AMD roots (KI-68, D-044, E-096: UNIT, no real AMD fTPM chain seen). Still open: residuals of the EK
+intermediates reach two stored AMD roots (KI-68, D-044, E-096: UNIT; one genuine certificate since E-910). Still open: residuals of the EK
 checks (KI-62), an Infineon certificate dated after its expired intermediate's end (KI-68), and how other versions of systemd,
 dracut and kmod read the line; for 0.1.8's own, the KI-60 command-line boots in a VM confirmed CMD-1, CMD-2 and findings 1 to 4
 (VIRTUAL, E-143, [record](../evidence/audit-2026-12-15/fixes/cmdline-boots/README.md)). On the development PC's real Intel PTT, 0.1.8's stricter EK rules first gave `not_met` (E-140,
@@ -143,8 +143,8 @@ and MB-3 were `unknown`, as designed: an attester's claim cannot prove them.
 | Attacks on the attestation that need no restart | PHYSICAL: 13 passed, 0 failed | [record](../evidence/physical/security-2026-12-11.md), E-067 | - |
 | Tests that need a restart (Secure Boot off, a foreign MOK, General mode, changed kernel parameters, a refused module) | VIRTUAL: security suite 30 passed, 0 failed, 5 not executable | [security report](../evidence/M6/tgos-dev-0.1.7/security-report.md) | **Yes**, roadmap task 1 |
 | EK certificate chain, Intel PTT | PHYSICAL, by 0.1.7's code and by 0.1.8's (candidate `3e08846`) | [record](../evidence/physical/intel-ptt-ek-chain.md), E-015, E-064; [0.1.8](../evidence/physical/ek-rules-2026-12-15.md), E-140 to E-142 | Other Intel generations (KI-90) |
-| EK certificate chain, AMD fTPM and discrete TPMs | THEORETICAL: trust anchors only (D-005) | `data/tpm-roots` | **Yes** |
-| EK certificate fetched online when the TPM has none stored | UNIT | `tests/test_review_regressions.py` | Yes |
+| EK certificate chain, AMD fTPM and discrete TPMs | UNIT: genuine certificates that their owners published (AMD, Infineon, STMicro) reach the stored roots; no such chip was tried. For version 0.9 also certificates of Nuvoton, Intel and AMD that are not strict DER ([D-465](decisions.md#d-465)), and six more issuing CAs of AMD ([KI-548](known-issues.md)) | E-910, E-915, [record](../evidence/fixes/honest-pcs/README.md); `data/tpm-roots` | **Yes** |
+| EK certificate fetched online when the TPM has none stored; for version 0.9 kept for 30 days and longer while the maker's service is away ([D-468](decisions.md#d-468)) | UNIT | `tests/test_review_regressions.py`, `tests/test_maker_certificate_service.py`, E-913 | Yes |
 | Protected Gaming Mode as the default start | PHYSICAL, all 10 starts | [all starts](../evidence/physical/starts-2026-12-10-to-14.txt) | More PCs |
 | IOMMU lock: CAP_SYS_RAWIO dropped at every protected start; since 0.1.9, TGOS's initramfs already drops it, before udev and the boot splash ([D-129](decisions.md#d-129), UNIT) | Self-test PHYSICAL at every start; the attack (N-11) VIRTUAL | [self-test](../evidence/physical/first-start-2026-12-10/protected-selftest.txt) | The attack, on real hardware |
 | General mode, and switching modes (`tgos mode`, `ujust tgos-mode`, the dashboard) | VIRTUAL; never started on a real PC | [security report](../evidence/M6/tgos-dev-0.1.7/security-report.md) (N-05) | **Yes** |

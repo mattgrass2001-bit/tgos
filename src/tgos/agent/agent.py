@@ -5,6 +5,7 @@ to an independent verifier. TPM operations use tpm2-tools (the standard, package
 """
 from __future__ import annotations
 
+import base64
 import binascii
 import contextlib
 import fcntl
@@ -14,6 +15,7 @@ import ipaddress
 import json
 import os
 import re
+import stat
 import struct
 import subprocess
 import sys
@@ -39,10 +41,15 @@ EK_CERT_NV_ECC = "0x01c0000a"
 
 
 TOOL_TIMEOUT = 120
-# The TPM maker's certificate service is asked over the internet. If it does not answer, the attestation goes on without a
-# certificate, and that must end well before tgos-attest.service's TimeoutStartSec=180, which leaves no record (KI-203).
+# The TPM maker's certificate service is asked over the internet. If it does not answer, the attestation goes on with the
+# certificate kept from before (D-468) or without one, and that must end well before tgos-attest.service's TimeoutStartSec=180, which leaves no record (KI-203).
 TOOL_TIMEOUTS = {"tpm2_getekcertificate": 30}
 NO_ONLINE_CERT = "no-online-certificate.txt"      # in the work directory: why the maker's service gave none
+KEPT_EK_CERT = "ek-certificate.der"               # in STATE/aks: the one that the maker's service gave for this TPM's EK (D-468)
+KEPT_FOR = 30 * 24 * 3600                         # seconds until the service is asked again; if it gives none then, the kept one counts on
+KEPT_MAX = 16 * 1024                              # bytes; a verifier takes no larger certificate
+TRY_AGAIN = "Check the internet connection and try again later: once TGOS has the certificate, it keeps it"
+NO_SERVICE = "No EK server address found"         # the tool knows the services of some makers only, and says so before it asks anybody
 
 
 class AgentError(RuntimeError):
@@ -123,6 +130,58 @@ def _first_der(raw: bytes) -> bytes | None:
     return raw[:total] if total <= len(raw) else None
 
 
+def _sent_certificate(raw: bytes) -> bytes | None:
+    """What tpm2_getekcertificate wrote, as DER, or None. It writes AMD's answer as it came, and Intel's as PEM after an empty
+    line (KI-542). Whether a certificate is good is the verifier's question."""
+    text = raw.strip()
+    if text.startswith(b"-----BEGIN CERTIFICATE-----"):
+        body = b"".join(text.split(b"-----")[2].split())
+        try:
+            raw = base64.b64decode(body + b"=" * (-len(body) % 4), validate=True)
+        except binascii.Error:
+            return None
+    return _first_der(raw)
+
+
+def _maker_ek_certificate(w: Path) -> bytes | None:
+    """The certificate for w/ek.pub from the maker's service, or the copy kept of it (D-468): with the copy a proof does not need
+    the service, which can be down or blocked, and the maker does not see each one. The copy counts only while it is for this
+    TPM's EK, so another TPM asks again. A copy that a verifier refused is old at once (_refused_ek_certificate)."""
+    from ..tpm.ekcert import certifies
+    ek, kept, copy, age = (w / "ek.pub").read_bytes(), STATE / "aks" / KEPT_EK_CERT, None, 0.0
+    with contextlib.suppress(OSError):
+        found = kept.stat()
+        if stat.S_ISREG(found.st_mode) and found.st_size <= KEPT_MAX:
+            copy, age = kept.read_bytes(), time.time() - found.st_mtime
+    if copy is not None and not certifies(copy, ek):
+        copy = None
+    if copy is not None and 0 <= age < KEPT_FOR:
+        return copy
+    sent = _online_ek_certificate(w)
+    good = sent is not None and certifies(sent, ek)
+    with contextlib.suppress(OSError):                      # a copy that cannot be kept stops no attestation
+        if good:
+            _private_dir(kept.parent)
+            _write_atomic(kept, sent)
+        elif copy is not None:
+            os.utime(kept)                                  # do not wait for a service that is away at every attestation
+    return sent if good or copy is None else copy
+
+
+def _refused_ek_certificate() -> bool:
+    """A verifier refused the certificate. The maker may have a better one by now, so a kept copy is old at once and the service is
+    asked at the next proof. Whether there is a copy."""
+    kept = STATE / "aks" / KEPT_EK_CERT
+    try:
+        os.utime(kept, (0, 0))
+    except FileNotFoundError:
+        return False
+    except OSError:
+        with contextlib.suppress(OSError):
+            kept.unlink()
+    return True
+
+
 def _online_ek_certificate(w: Path) -> bytes | None:
     """fTPMs (AMD, some Intel PTT) often keep the EK certificate on the vendor's service instead of in NV.
     tpm2_getekcertificate derives the lookup key from the EK public key (the same thing Windows does).
@@ -135,22 +194,18 @@ def _online_ek_certificate(w: Path) -> bytes | None:
     try:
         _run(["tpm2_getekcertificate", "-u", "ek.pub", "-o", "ek-online.crt"], w)
     except AgentError as exc:
-        why.write_text(f"the maker's service gave none: {_cut(str(exc))}")
+        why.write_text(f"TGOS knows no web service of its maker that has it: {_cut(str(exc))}" if NO_SERVICE in str(exc) else
+                       f"the maker's service gave none: {_cut(str(exc))}. {TRY_AGAIN}")
         return None
-    raw = (w / "ek-online.crt").read_bytes()
-    if raw.startswith(b"-----BEGIN"):
-        from cryptography.hazmat.primitives.serialization import Encoding
-
-        from ..tpm.ekcert import load_certificate
-        try:
-            return load_certificate(raw, pem=True).public_bytes(Encoding.DER)
-        except ValueError as exc:
-            # As for a service that does not answer: attest without it, and the verifier says what is missing.
-            print(f"tgos attest: the EK certificate from the TPM vendor's service could not be read ({exc}); "
-                  "attesting without it", file=sys.stderr)
-            why.write_text(f"the one from the maker's service could not be read: {_cut(str(exc))}")
-            return None
-    return _first_der(raw)
+    raw = b""
+    with contextlib.suppress(OSError):
+        raw = (w / "ek-online.crt").read_bytes()
+    cert = _sent_certificate(raw)
+    if cert is None:
+        start = _cut(ascii(raw[:60].decode("latin-1")))
+        why.write_text((f"the maker's service answered with something that is no certificate: {start}" if raw.strip() else
+                        "the maker's service answered with nothing") + f". {TRY_AGAIN}")
+    return cert
 
 
 def _write_atomic(path: Path, data: bytes, mode: int = 0o600) -> None:
@@ -256,7 +311,7 @@ def prepare_keys(w: Path, home: Path | None = None) -> tuple[bytes, bytes | None
     except AgentError:
         cert = None
     if cert is None:
-        cert = _online_ek_certificate(w)
+        cert = _maker_ek_certificate(w)
     home = STATE if home is None else home
     _private_dir(home)
     akpub, akpriv = home / "ak.pub", home / "ak.priv"
@@ -673,7 +728,10 @@ def firmware_log_to_send(path: str | None = None) -> bytes:
 class Attester:
     """One verifier and the keys this PC uses with it, prepared once for one attestation, or for several in a row (tgos.session). Raises
     AgentError when the address or the key is refused; nothing has been sent then. Use close() when done: it removes the work directory.
-    `timeout`: the seconds that the verifier may be silent before a request is given up."""
+    `timeout`: the seconds that the verifier may be silent before a request is given up. `stale`: the verifier refused the certificate that was
+    kept of the maker's service (D-468); a new Attester asks the service."""
+
+    stale = False
 
     def __init__(self, verifier: str, pinned_key: str | None = None, allow_insecure_http: bool | None = None, timeout: int = 60):
         conf = _config()
@@ -721,6 +779,9 @@ class Attester:
                              + _cut(str(sess.get("error")) if isinstance(sess, dict) else repr(sess)))
         if not isinstance(sess.get("session_id"), str) or not isinstance(sess.get("credential"), str):
             raise AgentError("verifier answer has no session_id/credential")
+        said = sess.get("ek_certificate")
+        if isinstance(said, dict) and said.get("ok") is False:
+            self.stale = _refused_ek_certificate()
         try:
             cred = unb64(sess["credential"])
         except (binascii.Error, ValueError) as exc:

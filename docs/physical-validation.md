@@ -111,6 +111,7 @@ without explicit permission. For that first PC it was given.
      isolated test network, or put a TLS proxy in front and use `https://`.
    - Some firmware TPMs (AMD, some Intel) do not store their EK certificate. The agent then fetches it from the TPM vendor's
      service, so the test machine needs internet access. `ONLINE_EK_CERT=no` in `/etc/tgos/attestation.conf` stops that.
+     From 0.9 on the agent keeps the certificate and asks about once a month.
    - Stop the verifier after the test. It is a development tool without the limits a public service needs, and it keeps
      its private key and the evidence it received, with the TPM's certificate, in its state directory: keep that outside this
      repository.

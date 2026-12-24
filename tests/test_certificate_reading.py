@@ -241,8 +241,8 @@ def online_ek_certificate(tmp_path, monkeypatch, pem: bytes) -> bytes | None:
     return agent._online_ek_certificate(tmp_path)
 
 
-def test_the_agent_reads_such_an_ek_certificate_quietly_and_goes_on_without_it_if_the_library_refuses(
-        tmp_path, monkeypatch, capsys):
+def test_the_agent_passes_such_an_ek_certificate_on_quietly_also_if_the_library_refuses_it(tmp_path, monkeypatch, capsys):
+    """Whether a certificate is good is the verifier's question, and its answer names what is wrong (D-468)."""
     der = certificate(0)
     with warnings_seen():
         pem = x509.load_der_x509_certificate(der).public_bytes(serialization.Encoding.PEM)
@@ -250,10 +250,8 @@ def test_the_agent_reads_such_an_ek_certificate_quietly_and_goes_on_without_it_i
         assert online_ek_certificate(tmp_path, monkeypatch, pem) == der
     assert not seen, [str(w.message) for w in seen]
     with library_as_announced(), warnings_seen() as seen:
-        assert online_ek_certificate(tmp_path, monkeypatch, pem) is None   # as for a service that does not answer
-    assert not seen
-    said = capsys.readouterr().err
-    assert "EK certificate from the TPM vendor's service could not be read" in said and "serial number" in said
+        assert online_ek_certificate(tmp_path, monkeypatch, pem) == der
+    assert not seen and capsys.readouterr() == ("", "")
 
 
 def test_the_ek_certificate_checks_read_such_certificates_quietly(tmp_path):

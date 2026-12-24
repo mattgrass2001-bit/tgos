@@ -213,7 +213,7 @@ TILES = (
       "unknown": "Could not be determined"}),
     ("boot_files", "Kernel and initrd (K-10)", ("K-10",),
      {"pass": "The kernel and initrd of a published TGOS release",
-      "fail": "A kernel or initrd that no TGOS release published (an initramfs built on this PC, for example)",
+      "fail": "Not shown to be the kernel and initrd of a TGOS release that is accepted; the details say why",
       "unknown": "Not compared: not a TGOS Protected Gaming Mode boot, or the lists could not be used"}),
 )
 HARDWARE_TILES = {"secure_boot", "tpm", "measured_boot", "iommu"}

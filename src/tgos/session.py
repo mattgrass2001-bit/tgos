@@ -79,6 +79,9 @@ def answer_questions(questions, answers, make_attester: Callable) -> None:
                 try:
                     attester = attester or make_attester()
                     reply = {"sequence": sequence, "answer": for_relying_party(attester.attest(binding=want))}
+                    if attester.stale:          # the verifier refused the kept certificate of the TPM's maker: ask for it again (D-468)
+                        attester.close()
+                        attester = None
                 except Exception as exc:  # noqa: BLE001 - the game waits for a line, and a traceback would be none
                     if attester is not None and not isinstance(exc, VerifierAway):
                         attester.close()

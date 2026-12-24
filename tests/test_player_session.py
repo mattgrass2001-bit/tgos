@@ -71,6 +71,7 @@ def test_parts_that_are_not_as_described_are_refused(parts):
 # --- the PC's part ----------------------------------------------------------------------------------------------------
 class FakeAttester:
     made: list = []
+    stale = False
     fails: Exception = agent.AgentError("the TPM is gone")          # what the third question of an attester gets
 
     def __init__(self):
@@ -106,6 +107,14 @@ def test_the_keys_stay_prepared_until_an_error():
     first, second = FakeAttester.made
     assert len(first.asked) == 3 and len(second.asked) == 2 and first.closed and second.closed
     assert first.asked[1] == session.binding(bytes(32), bytes(32), "anna", 2)
+
+
+def test_after_a_refused_certificate_the_next_question_gets_a_new_one(monkeypatch):
+    """The agent asks the TPM maker's service when it prepares its keys (D-468)."""
+    monkeypatch.setattr(FakeAttester, "stale", True)
+    got = answers_to(ask_line(1) + ask_line(2))
+    assert ["answer" in a for a in got] == [True, True]
+    assert [(len(a.asked), a.closed) for a in FakeAttester.made] == [(1, True), (1, True)]
 
 
 @pytest.mark.parametrize("line", [b"{}\n", b"[]\n", b"no json\n", ask_line(nonce="AA=="), ask_line(nonce=7), ask_line(account=None), ask_line(sequence="1"),

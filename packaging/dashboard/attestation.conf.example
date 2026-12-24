@@ -24,7 +24,9 @@
 # `tgos attest --allow-insecure-http` allows it for a single run.
 #ALLOW_INSECURE_HTTP=no
 #
-# fTPMs often keep the EK certificate on the TPM vendor's service; set to no to never contact it. Any value but 1, yes,
+# fTPMs often keep the EK certificate on the TPM vendor's service. The answer is kept in /var/lib/tgos/aks/ek-certificate.der, and the
+# service is asked about once a month. Set to no to never contact it; a certificate that is kept already goes on being used until you
+# delete that file. Any value but 1, yes,
 # true or on (an empty one too) counts as no, and so does a file that cannot be read. A file with a line the parser
 # cannot read (a ':' for '=', a misspelt key) counts as no too, unless it says ONLINE_EK_CERT=yes; `tgos attest` prints
 # such lines to stderr.

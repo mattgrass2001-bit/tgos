@@ -192,7 +192,8 @@ def _from_sysroot(args) -> str:
 
 
 def _load_raw(path: Path, fmt: str) -> dict:
-    data = json.loads(path.read_text(encoding="utf-8"))
+    from tgos.evidence import strict_json_loads
+    data = strict_json_loads(path.read_text(encoding="utf-8"))          # of a key that stands twice, one value would be lost here (D-466)
     if not isinstance(data, dict) or data.get("format") != fmt or not isinstance(data.get("entries"), list):
         raise ValueError(f"{path}: not a {fmt} file")
     return data
