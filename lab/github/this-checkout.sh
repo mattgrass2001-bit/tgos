@@ -7,7 +7,7 @@
 #   lab/github/this-checkout.sh build BASE IMAGE REF   IMAGE = the whole of image/Containerfile on BASE, the image of a Bazzite base in this machine's storage, whose pinned
 #                                                 reference is REF. The build is GitHub's own except for the dates and the digest of the result.
 set -euo pipefail
-PARTS=(2 3 5 7 7c 8b)                                               # sections of build.sh; the others change the base or need its state before TGOS
+PARTS=(2 3 5 7 7c 7d 8b)                                               # sections of build.sh; the others change the base or need its state before TGOS
 
 parts() {  # the sections, as they stand in build.sh
   echo 'set -euxo pipefail; CTX=/ctx REPORT_DIR=/usr/share/tgos/build BOOT_BEFORE="" RECORDS_BEFORE="" TGOS_VARIANT=desktop BASE_IMAGE=tgos-dev TGOS_IMAGE_VERSION=this-checkout; boot_path_digest() { :; }; records_digest() { :; }'

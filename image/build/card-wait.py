@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Let an SD card, and a disk with the name "steamgames", wait until the PC is unlocked (KI-318, D-271), and keep ntfsfix away from Windows' disks (KI-505, D-440).
+"""Let an SD card, and a disk with the name "steamgames", wait until the PC is unlocked (KI-318, D-271), keep ntfsfix away from Windows' disks (KI-505, D-440), and repair no file away on a card with FAT or exFAT (KI-513, D-443).
 
 usage: card-wait.py [ROOT]
 
@@ -9,6 +9,8 @@ It has to stand after the check of the 30 seconds, or a disk that waited longer 
 start for an eMMC disk too, which has a name like an SD card's and may hold Windows.
 For a disk with NTFS the second script, steamos-automount.sh, runs ntfsfix. That empties the journal, which a Windows that is asleep (Fast Startup) still needs, and marks each NTFS volume as damaged, a sound one
 too. This takes that line out. The driver that mounts the disk next looks by itself: when Windows is asleep it mounts read-only and changes nothing.
+For FAT and exFAT it ran `fsck -y`, which deletes a file whose entry is damaged, or cuts it short. tgos-card-check looks in its place and writes nothing; with errors that harm a file the script mounts the
+card read-only, and a notice says so once it is known whether that worked. The Linux file systems (ext4, f2fs, btrfs) are checked as before.
 The build stops when one of the base's five files is no longer the one that was read (AS_READ), when another file starts one of its two scripts, or when another udev rule names a mount.
 Whoever stops here reads the new files, looks where the line belongs, and writes their new SHA-256 into AS_READ.
 """
@@ -22,7 +24,16 @@ EVENT = "usr/libexec/hwsupport/block-device-event.sh"
 MOUNTS = "usr/libexec/hwsupport/steamos-automount.sh"
 WAIT = '/usr/libexec/tgos/tgos-wait-for-unlock "$DEVBASE" || exit 0'
 REPAIR = '        ntfsfix "${DEVICE}" || ret=$?\n'
-NO_REPAIR = "        : # TGOS (D-440): no ntfsfix. It empties the journal that a sleeping Windows still needs; the driver mounts such a disk read-only.\n"
+NO_REPAIR = """        : # TGOS (D-440): no ntfsfix. It empties the journal that a sleeping Windows still needs; the driver mounts such a disk read-only.
+    elif [[ "${ID_FS_TYPE}" == "vfat" || "${ID_FS_TYPE}" == "exfat" ]]; then
+        # TGOS (D-443): a look that writes nothing, in the place of a repair that nobody was asked about
+        /usr/libexec/tgos/tgos-card-check look "${ID_FS_TYPE}" "${DEVICE}" || { TGOS_FOUND=$?; ret=4; }
+"""
+TELLS = [                                                                       # (a line of the base's, what comes in its place)
+    ("""        send_steam_url "system/devicemountresult" "${DEVBASE}/${FSCK_ERROR}"\n""", """        send_steam_url "system/devicemountresult" "${DEVBASE}/${FSCK_ERROR}" || true # TGOS: a card is opened also when Steam doesn't listen\n"""),
+    ("""                                 options s "$OPTS")\n""", """                                 options s "$OPTS") || { [[ -z "${TGOS_FOUND:-}" ]] || /usr/libexec/tgos/tgos-card-check closed "${TGOS_FOUND}" "${ID_FS_LABEL}" || true; exit 1; }
+    [[ -z "${TGOS_FOUND:-}" ]] || /usr/libexec/tgos/tgos-card-check open "${TGOS_FOUND}" "${ID_FS_LABEL}" || true\n"""),
+]
 PLACE = re.compile(r'^( +)(/usr/libexec/hwsupport/steamos-automount\.sh add "\$\{DEVBASE\}")$', re.M)
 AS_READ = {                                                                     # Bazzite 45.20261221
     EVENT: "a648cd3602665b0e1daa861d3942a4cca5d9d5b109fde3cc10a4e2b09247619d",
@@ -68,7 +79,11 @@ def main(root: Path) -> str | None:
     mounts = (root / MOUNTS).read_text()
     if mounts.count(REPAIR) != 1 or mounts.count("ntfsfix") != 1:
         return f"/{MOUNTS} does not start ntfsfix once: read how it treats NTFS now"
-    (root / MOUNTS).write_text(mounts.replace(REPAIR, NO_REPAIR))
+    for old, new in [(REPAIR, NO_REPAIR), *TELLS]:
+        if mounts.count(old) != 1:
+            return f"/{MOUNTS} does not have this line once: {old.strip()}"
+        mounts = mounts.replace(old, new)
+    (root / MOUNTS).write_text(mounts)
     (root / EVENT).write_text(PLACE.sub(lambda m: f"{m[1]}{WAIT}\n{m[0]}", text))
     return None
 
@@ -77,4 +92,4 @@ if __name__ == "__main__":
     why = main(Path(sys.argv[1] if len(sys.argv) > 1 else "/"))
     if why:
         sys.exit(why)
-    print("SD cards and disks named steamgames wait until the PC is unlocked, and nothing runs ntfsfix by itself")
+    print("SD cards and disks named steamgames wait until the PC is unlocked, and nothing repairs NTFS, FAT or exFAT by itself")

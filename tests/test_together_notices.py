@@ -73,14 +73,15 @@ def shown(monkeypatch):
     return got
 
 
-def by_notify_send(tmp_path, program, others: dict[str, str], *argv) -> tuple[str, str, int]:
+def by_notify_send(tmp_path, program, others: dict[str, str], *argv, code=0) -> tuple[str, str, int]:
     """The same for a program of the image that shows its notice with tgos-show-notice, which calls notify-send."""
     places = tmp_path / "bin"
     places.mkdir(exist_ok=True)
     for name, does in {**others, "notify-send": f'printf "%s\\n" "$@" >{tmp_path}/sent'}.items():
         (places / name).write_text(f"#!/bin/bash\n{does}\n")
         (places / name).chmod(0o755)
-    subprocess.run(["bash", str(program), *argv], env={"PATH": f"{places}:/usr/bin:/bin", "XDG_RUNTIME_DIR": str(tmp_path)}, check=True, timeout=30)
+    p = subprocess.run(["bash", str(program), *argv], env={"PATH": f"{places}:/usr/bin:/bin", "XDG_RUNTIME_DIR": str(tmp_path)}, timeout=30)
+    assert p.returncode == code
     *how, title, body = (tmp_path / "sent").read_text().splitlines()
     return title, body, URGENT if "--urgency=critical" in how else ORDINARY
 
@@ -168,10 +169,13 @@ def every_notice(tmp_path, monkeypatch, shown) -> dict[str, tuple[str, str, int]
     (tmp_path / "keyboards").write_text("Reference Keyboard 42\n")
     out["a keyboard, after the unlocking"] = by_notify_send(tmp_path, REPO / "image/files/usr/libexec/tgos/tgos-keyboard-notice",
                                                            {"loginctl": f"[[ $1 == show-seat ]] && echo c2 || echo {os.getuid()}"}, str(tmp_path / "keyboards"))
+    damaged = {"systemd-run": 'while [[ $1 != */tgos-show-notice ]]; do shift; done; exec bash "$@"', "fsck.exfat": f"echo 'ERROR: /{RECORD}: the checksum is wrong'; exit 4"}
+    out["a card with errors"] = by_notify_send(tmp_path, CARD, damaged, "exfat", "/dev/mmcblk0p1", "REFERENCE", code=4)
     return out
 
 
-REFERENCE = {"update: check_failed": "didn't pass its checks", "this PC doesn't meet the requirements": "Secure Boot", "the security check didn't finish": "Check now", "the graphics card, in a game": "Reference Racer", "the graphics card, at the login": "stopped responding", "a game that closed": "Reference Racer",
+CARD = REPO / "image/files/usr/libexec/tgos/tgos-card-check"
+REFERENCE = {"a card with errors": "The card REFERENCE has errors", "update: check_failed": "didn't pass its checks", "this PC doesn't meet the requirements": "Secure Boot", "the security check didn't finish": "Check now", "the graphics card, in a game": "Reference Racer", "the graphics card, at the login": "stopped responding", "a game that closed": "Reference Racer",
              "a disk that fails": "EXAMPLE HDD", "a disk with warning signs": "EXAMPLE SSD", "a disk that had errors": "EXAMPLE HDD", "a disk that takes no more data": "save your files", "two copies of the system's disk": "/dev/sda", "a keyboard, after the unlocking": "Reference Keyboard 42"}
 
 
@@ -189,7 +193,7 @@ def test_no_notice_holds_a_name_a_home_directory_or_a_number_of_this_pc(tmp_path
 def test_every_program_that_shows_a_notice_is_looked_at_here():
     told = re.compile(r"notify-send|tgos-show-notice|LoginNotice\(|org\.freedesktop\.Notifications|notice\.show\(")
     found = {str(p.relative_to(REPO)) for top in ("src", "image/files") for p in (REPO / top).rglob("*") if p.is_file() and not p.is_symlink() and p.suffix != ".pyc" and told.search(p.read_text("utf-8", "replace"))}
-    assert found == {"src/tgos/dashboard/notice.py", "src/tgos/whygame.py", *(f"image/files/usr/libexec/tgos/tgos-{x}" for x in ("disk-health", "keyboard-notice", "show-notice", "twin-disk"))}
+    assert found == {"src/tgos/dashboard/notice.py", "src/tgos/whygame.py", *(f"image/files/usr/libexec/tgos/tgos-{x}" for x in ("card-check", "disk-health", "keyboard-notice", "show-notice", "twin-disk"))}
 
 
 TITLE, BODY, BESIDE_AN_ICON = 95, 345, 280                       # characters that Plasma 6.8.4 shows: three lines of a title, eight of a body; measured on the image's own desktop (E-760)
@@ -259,6 +263,8 @@ def longest_notices(tmp_path, monkeypatch, shown):
     (tmp_path / "keyboards").write_text("".join(f"{x * 40}\n" for x in "WMNO"))                                                      # tgos-devices-while-locked cuts a name to 40 characters
     title, body, _ = by_notify_send(tmp_path, REPO / "image/files/usr/libexec/tgos/tgos-keyboard-notice", {"loginctl": f"[[ $1 == show-seat ]] && echo c2 || echo {os.getuid()}"}, str(tmp_path / "keyboards"))
     yield "a keyboard, after the unlocking", title, body, BESIDE_AN_ICON
+    damaged = {"systemd-run": 'while [[ $1 != */tgos-show-notice ]]; do shift; done; exec bash "$@"', "fsck.vfat": "exit 4"}
+    yield "a card with errors", *by_notify_send(tmp_path, CARD, damaged, "vfat", "/dev/mmcblk0p1", "ABCDEFGHIJK", code=4)[:2], BESIDE_AN_ICON
 
 
 def kept(p: P.Problem) -> P.Problem:
@@ -270,7 +276,7 @@ def kept(p: P.Problem) -> P.Problem:
 def test_every_notice_fits_on_the_screen(tmp_path, monkeypatch, shown):
     """What is longer is cut by the desktop, and the last sentence says what to do. A program that sends a new notice has to add its longest one to longest_notices() (D-386)."""
     all_of_them = list(longest_notices(tmp_path, monkeypatch, shown))
-    assert len({what.split(":")[0] for what, *_ in all_of_them}) == 10
+    assert len({what.split(":")[0] for what, *_ in all_of_them}) == 11
     too_long = {f"{what}: a title of {len(title)}, a body of {len(body)}: {title!r}: {body!r}" for what, title, body, most in all_of_them if len(title) > TITLE or len(body) > most}
     assert not too_long, f"{len(too_long)} are too long, for example:\n" + "\n".join(sorted(too_long)[:30])
 

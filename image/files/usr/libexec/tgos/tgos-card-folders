@@ -1,16 +1,18 @@
 #!/usr/bin/python3 -I
 """Steam's folders on an SD card, or on a disk with the name `steamgames`, made without following a link (KI-345, D-300).
 
-usage: tgos-card-folders make|join|part MOUNT_POINT
+usage: tgos-card-folders make|join|part|free MOUNT_POINT
 
 The base's script for such disks runs as root and calls this after the mount and before the disk goes. What lies on the disk was written by somebody else, or by any program of the
 person, so no name on it is trusted: each folder is opened by its name in the open folder before it, and a link is refused. Its owner, its flag and what is mounted there are then set on
 the open folder. What is made or deleted is named only inside an open folder of the disk, and no link is followed there.
 
     make    on btrfs: `steamapps/downloading` and `steamapps/temp` become subvolumes of their own without copy-on-write, and belong to the first account. Subvolumes that are there stay
-            as they are. Anything else with one of these names is deleted, as the base's script did
+            as they are. Anything else with one of these names is deleted, as the base's script did. On a disk with files of its own, which `free` says, nothing is made
     join    on FAT, exFAT and NTFS, when STEAMOS_BTRFS_SDCARD_COMPATDATA_BIND_MOUNT=1 in /etc/default/steamos-btrfs: Proton's folder in the person's home shows up on the disk
     part    ends that before the disk goes; without `join` it finds nothing to do
+    free    whether the disk is as good as empty, or has Steam's games: 0 yes, 1 no. Only then the base's script opens its top folder to every account. It did so with each disk, such as the
+            card of a Raspberry Pi, and that stays on the card (KI-514, D-443)
 
 Exit code 0: done, or nothing to do. 1: not done, with the reason; the disk itself stays mounted and can be used.
 """
@@ -70,7 +72,17 @@ def on_the_disk(disk: int, folder: int) -> int:
     return folder
 
 
+def free(disk: int) -> bool:
+    """Whether this disk is as good as empty, or one for games: Steam has more in its folder there than the two folders that earlier versions made on every card with btrfs."""
+    names = {name for name in os.listdir(disk) if not name.startswith(".")} - {"lost+found"}
+    if "steamapps" in names and set(os.listdir(inside(disk, "steamapps"))) - {"downloading", "temp"}:
+        return True
+    return "SteamLibrary" in names or not names - {"steamapps", "libraryfolder.vdf", "steam.dll"}
+
+
 def make(disk: int) -> None:
+    if not free(disk):
+        return
     steamapps = on_the_disk(disk, inside(disk, "steamapps", make=True))
     for name in ("downloading", "temp"):
         try:
@@ -129,7 +141,7 @@ def part(disk: int) -> None:
 
 
 def main(args: list[str]) -> int:
-    what = {"make": make, "join": join, "part": part}
+    what = {"make": make, "join": join, "part": part, "free": lambda disk: sys.exit(not free(disk))}
     if len(args) != 2 or args[0] not in what:
         print(__doc__, file=sys.stderr)
         return 2

@@ -9128,7 +9128,7 @@ does (2026-12-22)**
 - **Context:** the base's scripts for SD cards ([D-271](#d-271)) start for each disk with the name `mmcblk*`. A built-in eMMC disk has such a name too. So root ran `ntfsfix` on a Windows there at each start, also when it was asleep, `fsck -y` on the partitions of other systems,
   and mounted an EFI partition that was not in use so that every program could write to it ([KI-505](known-issues.md)). For a disk with NTFS `ntfsfix` is wrong in any case: it empties the journal of a sleeping Windows, and marks a sound disk as damaged.
 - **Decision:**
-  1. `tgos-wait-for-unlock` goes on only for an SD card (the kernel's type `SD`) and for a disk whose path in `/sys` goes through a USB port. No answer counts as "built in".
+  1. `tgos-wait-for-unlock` goes on only for an SD card (the kernel's type `SD`) and for a disk whose path in `/sys` goes through a USB port. No answer counts as "built in". ([D-443](#d-443) adds one kind of built-in disk.)
   2. `card-wait.py` takes `ntfsfix` out of the base's script. The driver `lowntfs-3g` looks for a sleeping Windows by itself and mounts read-only then.
   3. The build stops when the base's script does not have exactly that one `ntfsfix`.
 - **Rejected alternatives and why:**
@@ -9139,3 +9139,47 @@ does (2026-12-22)**
 - **Consequences:** a built-in eMMC disk opens with a click **[UNTESTED]**, as Windows' partition on an SSD does. A card with NTFS that a sleeping Windows still uses is read-only until Windows was shut down completely, and so is one that was pulled out of a running
   Windows without "Eject", until it was in Windows once more. The base's service for built-in drives still mounts the named ext4 and btrfs partitions of SSDs and hard disks at each start.
 - **Evidence:** E-870, [record](../evidence/fixes/windows-on-a-built-in-disk/README.md), `tests/test_card_wait.py`, `tests/test_sleeping_windows.py`, the VM case `a-card-waits-until-the-pc-is-unlocked`.
+
+### D-443
+
+**Nothing on a card is deleted, opened to everybody or taken from the person at the screen without a question (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-875). VIRTUAL: @@CARDS-SHORT@@
+- **Context:** the base's script for SD cards ([D-271](#d-271), [D-440](#d-440)) runs as root and asks nobody. Four things in it do harm. For a card with FAT or exFAT it ran `fsck -y`, which deletes a file whose entry is damaged, or cuts it short, and then mounted the card so that
+  it could be written to ([KI-513](known-issues.md)). It set the top folder of a card with another system on it, such as the one of a Raspberry Pi, to `777`, and that stays on the card. It opened every card for the first account of the PC, so a second person at the screen could
+  not read their own ([KI-514](known-issues.md)). And D-271 and D-440 had moved a built-in disk with the name `steamgames` away from the place that Steam's list has.
+- **Decision:**
+  1. `tgos-card-check` looks at a card with FAT or exFAT with `fsck -n`, which writes nothing. With errors that harm a file the card is opened read-only. So is one whose first of two file tables is damaged: the kernel reads only that one, and new files would go over the old ones. The same goes for a look that broke
+     off or was not done after five minutes. A notice comes once it is known whether the card could be mounted, and names the way: copy the files, then repair the card in the app Disks. A card that was pulled out while nothing was written to it is opened as usual.
+  2. The top folder is opened to everybody, and gets Steam's folders, only when the card is as good as empty or has Steam's games on it (`tgos-card-folders free`).
+  3. While another person than the first account is at the screen, a card stays closed. They open it in the file manager, without a password. It opens by itself when the first account is at the screen.
+  4. A built-in disk with the name `steamgames` and ext4 or btrfs is mounted at the start as in every version before. One that comes later waits for the unlocked screen like a USB disk.
+  5. Beside a hibernated Linux no card and no disk with that name is repaired or mounted by itself, because that Linux may still have it open. An ext4 that was closed properly is. The other built-in drives have the same rule ([D-441](#d-441)).
+- **Rejected alternatives and why:**
+  1. A question before the repair. The script runs before anybody can answer, and a player cannot weigh it without knowing which files are concerned. The notice comes when the files can be copied.
+  2. Read-only for every card that `fsck.fat -n` finds something on. Its exit code is the same for the mark "was pulled out" and for a damaged file. Many cards have that mark, and all of them would be read-only from then on. So the program goes by the words of dosfstools 4.2.
+     Words that it does not know count as harmless when the look came to its end: nothing is repaired in either case.
+  3. The same for ext4, f2fs and btrfs. Their checks stay as the base has them: an ext4 card that was pulled out needs its journal played back, and what is lost there goes to `lost+found`.
+  4. A list of the folders by which a system on a card is known. Too many are missed: a `/boot` partition, Debian's `@rootfs`, a separate `/home`.
+  5. A repair by itself where nothing can be lost, such as the second file table over the first. Which of the two is the newer one is a guess.
+  6. Mounting for whoever is at the screen. The base's options for FAT, exFAT and NTFS have the number 1000 in them, and so has its request to udisks; Steam's folders on the card belong to one account in any case.
+- **Consequences:** a damaged card with FAT or exFAT can be read and not written to until somebody repairs it. That includes a card that was pulled out while a file was being written to it. One whose start is damaged is not opened at all, although `fsck -y` would often have brought it back from the second copy; the
+  notice says that the app Disks can repair it. A card with ext4, btrfs or f2fs that has files on it and a top folder of root's stays read-only for the person there. A top folder that an earlier version has opened stays open.
+- **Evidence:** E-875, [record](../evidence/fixes/damaged-cards/README.md), `tests/test_card_check.py`, `tests/test_card_wait.py`, `tests/test_card_folders.py`, the VM case `cards-with-errors-and-cards-of-others`.
+
+### D-444
+
+**Nothing on TGOS's disk is taken into use because of its type in the partition table (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-874). VIRTUAL: @@VM-SHORT@@
+- **Context:** `systemd-gpt-auto-generator` looks at the partition table of the disk with the running system at each start. On an unencrypted TGOS it switched on the first swap partition there, and wrote mounts at `/home` and `/srv`
+  for partitions with the types "Linux home" and "Linux server data". TGOS makes no such partitions. They belong to another Linux on the same disk. When that one is hibernated, switching its swap on ends its session: unsaved work is lost. And both places are links in
+  this image, where systemd refuses to mount, so that the start of TGOS ends in emergency mode ([KI-512](known-issues.md)).
+- **Decision:** the build puts a link to `/dev/null` in the place of that program (`image/build/build.sh`, section 7d), after the initramfs is built, and stops when the program is not there. What stands in `/etc/fstab` is used as before: TGOS's own file systems, and a swap or a drive that a person adds.
+- **Rejected alternatives and why:**
+  1. `systemd.swap=no` on the kernel's command line. It also switches off a swap that a person wrote into `/etc/fstab`, and leaves the two mounts.
+  2. `systemd.gpt_auto=no` there. It does the same as the link, but changes the measured command line of every PC.
+  3. A condition for the one swap unit. Its name has the disk's number in it, and the mounts would stay.
+  4. Only a swap without a hibernated session. The swap of another Linux is not TGOS's to use in any case, and an encrypted TGOS never used it.
+- **Consequences:** a swap partition that a player made for TGOS and did not write into `/etc/fstab` is not used any more. TGOS has its swap in the PC's memory. A hibernated Linux on TGOS's disk keeps the mark in its swap, by which TGOS knows that its drives have to be left alone.
+- **Evidence:** E-874, [record](../evidence/fixes/another-linux-on-the-disk/README.md), `tests/test_nothing_by_partition_type.py`, the VM case `another-linux-on-the-disk-of-tgos`.

@@ -283,7 +283,51 @@ def test_the_script_calls_it_for_the_same_cards_as_before(base, fs, on, want):
     out = subprocess.run(["bash", "-euc", f'says() {{ echo "says $*"; return 1; }}; DEVICE=x DECK_UID=1000 DECK_GID=1000 BASE_IMAGE_NAME=kinoite ID_FS_TYPE={fs} mount_point=/m/x\n'
                           f'setpriv() {{ :; }}; findmnt() {{ echo /m/x; }}; STEAMOS_BTRFS_SDCARD_COMPATDATA_BIND_MOUNT={on}\n{text}\ndo_mount; do_unmount'], capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
-    assert out.stdout == (f"says {want} /m/x\n" if want else "") + "**** Mounted x at /m/x ****\nsays part /m/x\n"
+    assert out.stdout == "says free /m/x\n" + (f"says {want} /m/x\n" if want else "") + "**** Mounted x at /m/x ****\nsays part /m/x\n"
+
+
+@pytest.mark.parametrize("free, writable, opens", [(1, 1, ""), (0, 1, "chmod 777 /m/x\n"), (0, 0, "")])
+def test_the_top_folder_is_opened_to_everybody_only_on_a_free_card(base, free, writable, opens):
+    assert cb.main(base) is None
+    text = (base / cb.SCRIPT).read_text().replace("/usr/libexec/tgos/tgos-card-folders", "card")
+    out = subprocess.run(["bash", "-euc", f'card() {{ [[ $1 != free ]] || return {free}; }}; chmod() {{ echo "chmod $*"; }}; DEVICE=x DECK_UID=1000 DECK_GID=1000 BASE_IMAGE_NAME=kinoite ID_FS_TYPE=ext4 mount_point=/m/x\n'
+                          f'setpriv() {{ return {writable}; }}\n{text}\ndo_mount'], capture_output=True, text=True)
+    assert out.returncode == 0 and out.stdout == opens + "**** Mounted x at /m/x ****\n", out.stderr
+
+
+@pytest.mark.parametrize("names, free", [
+    ((), True), (("lost+found",), True), ((".Trash-1000", ".directory"), True), (("steamapps/common",), True), (("steamapps/common", "Music"), True), (("steamapps/downloading", "steamapps/temp"), True),
+    (("SteamLibrary", "Music"), True), (("steamapps", "libraryfolder.vdf", "steam.dll"), True),
+    (("etc",), False), (("usr",), False), (("bin", "home"), False), (("@", "@home"), False), (("@rootfs",), False), (("ostree", "boot"), False), (("vmlinuz-7.3", "grub2", "loader"), False), (("anna",), False), (("Music",), False),
+    (("etc", "usr", "steamapps/downloading", "steamapps/temp"), False)],
+    ids=lambda x: " ".join(x) if isinstance(x, tuple) else "")
+def test_a_card_with_files_of_its_own_stays_as_it_is(card, names, free):
+    """Such as the card of a Raspberry Pi, also when an earlier version has made Steam's two folders there. An empty card, and one with Steam's games, get them."""
+    for name in names:
+        (card.at / name).mkdir(parents=True, exist_ok=True)
+    with pytest.raises(SystemExit) as end:
+        card.main(["free", str(card.at)])
+    assert int(end.value.code) == (not free)
+    before = sorted(str(f) for f in card.at.rglob("*"))
+    assert card.main(["make", str(card.at)]) == 0
+    assert free or sorted(str(f) for f in card.at.rglob("*")) == before
+    assert not free or {"downloading", "temp"} <= set(os.listdir(card.at / "steamapps"))
+
+
+def test_a_link_in_the_place_of_steams_folder_makes_no_card_free(card, tmp_path):
+    (tmp_path / "home/common").mkdir(parents=True)
+    (card.at / "steamapps").symlink_to(tmp_path / "home")
+    assert card.main(["free", str(card.at)]) == 1
+
+
+def test_a_card_that_is_gone_is_not_free(card):
+    assert card.main(["free", str(card.at / "gone")]) == 1
+
+
+@pytest.mark.parametrize("old, new", [('test -w "${mount_point}"; then', 'test -w "${mount_point}" -a 1; then'), ('chmod 777 "${mount_point}" || true\n', 'chmod 777 "${mount_point}" || true\n        chmod 755 x\n')])
+def test_the_build_stops_when_the_card_is_opened_in_another_way(base, old, new):
+    (base / cb.SCRIPT).write_text(SCRIPT.replace(old, new))
+    assert "does not open the top folder" in cb.main(base) and (base / cb.SCRIPT).read_text() == SCRIPT.replace(old, new)
 
 
 @pytest.mark.parametrize("old, new", [("        # Workaround for for Steam", "        # Something for Steam"), ("if mountpoint -q", "if ismount -q"), ("    #### SteamOS Btrfs End ####\n\n", "\n")])

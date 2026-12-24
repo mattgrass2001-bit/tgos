@@ -2562,7 +2562,7 @@ def healthy(name, tmp_path, monkeypatch):
                "what-a-player-is-told-when-a-game-closes": lambda: ClosedGames(v, monkeypatch), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
-               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v),
+               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "another-linux-on-the-disk-of-tgos": lambda: second_linux(v, monkeypatch), "cards-with-errors-and-cards-of-others": lambda: cards_of_others(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops,
                "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "an-open-network-with-the-name-of-the-one-at-home": lambda: SameName(v), "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
@@ -2621,6 +2621,9 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     ("what-a-player-is-told-when-a-game-closes", "lab-notices.service; journalctl"), ("what-a-player-is-told-when-a-game-closes", "tgos why --list"), ("weeks-without-an-update", "lab-notices.service; journalctl"),
     ("weeks-without-an-update", "/run/tgos/update-notice.json"), ("weeks-without-an-update", "update-tries.json"), ("weeks-without-an-update", "/dev/tcp/registry"), ("a-damaged-signature-rule", "sudo cat /etc/containers/policy.json"),
     ("a-disk-that-had-errors-is-told-of", "/devinfo/1/error_stats"), ("a-disk-that-had-errors-is-told-of", "lab-notices.service; journalctl"), ("a-disk-that-had-errors-is-told-of", "findmnt -no SOURCE"), ("a-disk-that-had-errors-is-told-of", "sudo dmsetup load"),
+    ("cards-with-errors-and-cards-of-others", "findmnt -nro"), ("cards-with-errors-and-cards-of-others", "stat -c '%a %U'"), ("cards-with-errors-and-cards-of-others", "touch /run/media"), ("cards-with-errors-and-cards-of-others", "lab-notices.service; journalctl"),
+    ("cards-with-errors-and-cards-of-others", "sudo -u lab-second env"),
+    ("another-linux-on-the-disk-of-tgos", "S1SUSPEND"), ("another-linux-on-the-disk-of-tgos", "swapon --show"),
     ("a-damaged-signature-rule", "sudo truncate"), ("a-damaged-signature-rule", "policy.json.damaged"), ("a-damaged-signature-rule", "bootc switch --enforce"), ("a-damaged-signature-rule", "-u tgos-update-rule.service"),
     ("the-three-keys-on-a-second-keyboard", "base64 -d | sudo python3 -I -"), ("the-three-keys-on-a-second-keyboard", "is-system-running"), ("the-three-keys-on-a-second-keyboard", "journalctl -b -1"), ("the-three-keys-on-a-second-keyboard", "lab.keys=1 /proc/cmdline")])
 def test_a_lost_connection_is_not_the_answer_nothing(name, part, tmp_path, monkeypatch):
@@ -4814,6 +4817,58 @@ def test_the_case_of_the_card_sees_what_is_wrong(change, says, tmp_path, monkeyp
     assert not list(tmp_path.glob("edge-*"))
 
 
+class AnotherLinux:
+    """The partitions of a second, hibernated Linux on TGOS's disk, and what a start makes of them."""
+    FAULTS = "takes_the_swap", "stops_the_start", "mounts", "no_folders", "not_from_fstab"
+
+    def __init__(self, v, **change):
+        assert set(change) <= set(self.FAULTS), "a fault that this PC doesn't know"
+        self.v, self.theirs, self.folders, self.written = v, "", False, False
+        self.__dict__.update({fault: False for fault in self.FAULTS} | change)
+
+    def restarted(self):
+        if self.theirs and self.takes_the_swap:
+            self.theirs = "swap"
+
+    def watched(self):
+        """systemd refuses to mount at /home and /srv, which are links here, and the start ends."""
+        return ("You are in emergency mode" if self.folders and self.stops_the_start else "login") + " after 30 s; waited for: no device"
+
+    def ssh(self, command):
+        if command == ec.ITS_SWAP:
+            assert ("qemu-img", "resize") in self.v.on_the_host, "the disk has no room for them"
+            self.theirs = "swsuspend"
+            return 0, "swsuspend"
+        if command == ec.ITS_FOLDERS:
+            self.folders = not self.no_folders
+            return 0, "\n".join(f"{kind.lower()} ext4" for _, kind in list(ec.OTHERS.values())[1:]) if self.folders else ""
+        if command == ec.TAKEN:
+            on = self.takes_the_swap or self.written and not self.not_from_fstab
+            by = [name for name, here in (("dev-vda4.swap", self.takes_the_swap), ("srv.mount", self.folders and self.mounts)) if here]
+            return 0, "\n".join(["mark: " + self.theirs, "swap: " + ("/dev/vda4 " if on else "") + "/dev/zram0", "mounted:" + " /var/srv" * (self.folders and self.mounts), " ".join(["by-itself:", *by])])
+        if "tee -a /etc/fstab" in command:
+            self.theirs, self.written = "swap", True
+            return 0, ""
+        return None
+
+
+def second_linux(v, monkeypatch, **change):
+    v.on_the_host, runs = [], ec.run
+    monkeypatch.setattr(ec, "run", lambda *a, **kw: v.on_the_host.append(a[:2]) or runs(*a, **kw))
+    return AnotherLinux(v, **change)
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"takes_the_swap": True}, "its session is still there: ['swap']"), ({"takes_the_swap": True}, "no other: ['/dev/vda4"), ({"takes_the_swap": True}, "of the partitions: ['dev-vda4.swap"), ({"mounts": True}, "and mounts neither: ['/var/srv', 'srv.mount"),
+    ({"stops_the_start": True}, "TGOS starts beside them: You are in emergency mode"), ({"no_folders": True}, "its server data are there: []"),
+    ({"not_from_fstab": True}, "written into /etc/fstab is used")])
+def test_the_lab_sees_what_is_taken_from_another_linux(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = second_linux(v, monkeypatch, **change)
+    finds("another-linux-on-the-disk-of-tgos", v.disks, change, says)
+
+
 class Usb:
     """A PC with USB sockets, and the drivers that its devices get (KI-320)."""
     DRIVERS = {"usb-storage": "usb-storage", "usb-audio": "snd-usb-audio", "usb-kbd": "usbhid", "usb-ccid": "nobody"}                    # but a phone, which is "usb-ccid" too, has "usbfs" once its program has it
@@ -5758,6 +5813,59 @@ class Told:
         return 0, ""
 
     shows_over_it = False
+
+
+class CardsOfOthers(Told):
+    """D-443: a card with errors, one with a system on it, an empty one and a built-in disk with games."""
+    FAULTS = "repairs", "writable", "silent", "twice", "opened", "closed", "elsewhere", "early", "for_the_first", "asks"
+    ICON = "media-flash-sd-mmc"
+
+    def restarted(self):
+        super().restarted()
+        self.on = {"steamgames": "/run/media/system/steamgames" if self.elsewhere else "/run/media/tgos/steamgames"}
+        if self.who == "tgos" or self.early or self.who and self.for_the_first:
+            self.on |= {name: f"/run/media/tgos/{name}" for name in ("LABPHOTOS", "labsystem", "labempty")}
+            for _ in range(0 if self.silent else 2 if self.twice else 1):
+                self.send("The card LABPHOTOS has errors")
+            if self.repairs:
+                with (self.v.dir / "edge-photos.raw").open("r+b") as f:
+                    f.write(b"repaired")
+
+    who, on = "", {}
+
+    def ssh(self, command):
+        if who := re.search(r"User=([a-z-]+)\nSession=plasma.desktop", command):
+            self.who = who[1]
+        if "loginctl show-session" in command:
+            return 0, f"LockedHint=no\nClass={'user' if self.who else 'greeter'}"
+        if name := re.search(r"at=\$\(findmnt -nro TARGET,FSTYPE,OPTIONS -S LABEL=(\w+)\)", command):
+            kind = ("exfat rw," if self.writable else "exfat ro,") if name[1] == "LABPHOTOS" else "ext4 rw,"
+            return 0, f"{self.on[name[1]]} {kind}nosuid" if name[1] in self.on else ""
+        if command.startswith("stat -c '%a %U' "):
+            return 0, "755 root" if command.endswith("labempty") and self.closed or command.endswith("labsystem") and not self.opened else "777 root"
+        if command.startswith("touch /run/media/tgos/labempty"):
+            return int(self.closed), ""
+        if command.startswith("sudo -u lab-second env"):
+            return 0, "Error mounting: not authorized" if self.asks else "Mounted /dev/mmcblk2 at /run/media/lab-second/labempty\nnew"
+        return super().ssh(command)
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"repairs": True}, "nothing on the damaged card has changed"), ({"writable": True}, "is mounted read-only: /run/media/tgos/LABPHOTOS exfat rw"), ({"silent": True}, "told of it once: []"), ({"twice": True}, "told of it once"),
+    ({"opened": True}, "its top folder is as it was"), ({"closed": True}, "an empty card can be written to"), ({"elsewhere": True}, "where Steam's list has it: /run/media/system"), ({"early": True}, "the cards wait for the login: /run"),
+    ({"for_the_first": True}, "no card is opened for the first one meanwhile: /run"), ({"asks": True}, "without a password")])
+def test_the_lab_sees_what_is_wrong_with_cards_of_others(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = cards_of_others(v, monkeypatch, **change)
+    finds("cards-with-errors-and-cards-of-others", v.disks, change, says)
+
+
+def cards_of_others(v, monkeypatch, **change):
+    monkeypatch.setattr(ec.damaged_cards, "card", lambda path, *_: path.write_bytes(b"a card with a fault"))
+    runs = ec.run
+    monkeypatch.setattr(ec, "run", lambda *a, **kw: Path(a[a.index("-d") + 2]).touch() if a[0] == "mkfs.ext4" and "-d" in a else runs(*a, **kw))
+    return CardsOfOthers(v, monkeypatch, **change)
 
 
 class WentOff(Told):

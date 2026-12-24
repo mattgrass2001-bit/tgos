@@ -525,6 +525,30 @@ def test_no_user_without_a_password():
         assert re.fullmatch(r"quality \d+, length (\d+)", words) and int(words.rsplit(" ", 1)[1]) >= 6, words
 
 
+# --- a login name that the system uses itself -------------------------------------------------------------------------------------------------------------------------------
+
+TAKEN = PRODUCT / "usr/share/anaconda/tgos-taken-names.txt"
+
+
+def test_the_list_of_taken_names_can_be_made_into_folders():
+    """The defaults of the installer make a folder of each name, because Anaconda refuses a login name that is a folder in "/" of the installer (test_interactive_iso.py runs that part)."""
+    names = TAKEN.read_text().splitlines()
+    assert names == sorted(set(names)) and all(re.fullmatch(r"[a-z_][a-z0-9_-]*", name) for name in names)
+    assert {"power", "video", "users", "wheel", "games", "input", "root"} <= set(names)
+
+
+@pytest.mark.parametrize("new, says", [("", None), ("newgroup:x:980:\nnewer:x:981:\n", "newer newgroup"), ("newgroup:x:980:\n", "newgroup"), ("power2:x:980:\nvideo:x:39:\n", "power2")])
+def test_the_build_stops_when_the_system_uses_a_name_that_the_list_lacks(tmp_path, new, says):
+    part = re.search(r"\n# --- 8c\..*?exit 1; \}\n", (REPO / "image/build/build.sh").read_text(), re.S)[0]
+    files = {"/usr/lib/passwd": "power:x:900:900::/:/usr/sbin/nologin\n", "/usr/lib/group": "power:x:900:\nvideo:x:39:\n" + new, "/etc/passwd": "root:x:0:0::/root:/bin/bash\n", "/etc/group": "wheel:x:10:\n"}
+    for name, text in files.items():
+        assert part.count(name) == 1
+        (tmp_path / name.replace("/", "_")).write_text(text)
+        part = part.replace(name, str(tmp_path / name.replace("/", "_")))
+    r = subprocess.run(["bash", "-euo", "pipefail", "-c", part.replace("/ctx/", f"{REPO}/") + "echo goes on"], capture_output=True, text=True)
+    assert (r.returncode, r.stdout) == ((1, "") if says else (0, "goes on\n")) and r.stderr.rstrip().endswith(f"image: {says}" if says else "")
+
+
 # --- the pages that tell what the blue screen will ask ----------------------------------------------------------------------------------------------------------------------
 
 def load(path: Path, name: str):

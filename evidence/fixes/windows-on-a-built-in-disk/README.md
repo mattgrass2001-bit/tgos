@@ -25,7 +25,7 @@ SD cards and USB disks with NTFS were hit too, when Windows had been put to slee
 2. `image/build/card-wait.py` takes `ntfsfix` out of the base's second script. The driver that mounts NTFS next (`lowntfs-3g`) looks for a sleeping Windows by itself. When there is one it mounts the disk read-only and writes nothing.
    The build stops when the base's script no longer has exactly this one `ntfsfix`.
 
-For an SD card or a USB disk with ext4, btrfs, f2fs, FAT or exFAT nothing changes.
+For an SD card or a USB disk with ext4, btrfs or f2fs nothing changes. (For FAT and exFAT, and for a built-in disk with the name `steamgames`, [D-443](../damaged-cards/README.md) came right after this.)
 
 ## What changes for people
 
@@ -40,8 +40,8 @@ For an SD card or a USB disk with ext4, btrfs, f2fs, FAT or exFAT nothing change
 - It does not repair what an earlier version did. `ntfsfix`'s manual says that it schedules a check by Windows for its next start.
 - A disk that is opened by hand in the file manager was not looked at here. KDE's file manager mounts through `udisks`, without `ntfsfix`.
 - `ujust` recipes and programs that a person starts to repair a disk are left as they are.
-- A SATA disk with the name `steamgames` that is not at USB (built in, at eSATA, or in a Thunderbolt case) is not mounted by this script any more. With ext4 or btrfs the base's service for built-in drives (`ublue-os-media-automount.service`) mounts it at the
-  next start. With NTFS, exFAT, FAT or f2fs it opens with a click **[UNTESTED]**.
+- A SATA disk with the name `steamgames` that is not at USB (built in, at eSATA, or in a Thunderbolt case) and has NTFS, exFAT, FAT or f2fs is not mounted by this script any more. It opens with a click **[UNTESTED]**. With ext4 or btrfs it is mounted as before
+  ([D-443](../damaged-cards/README.md)).
 - That service still mounts the named ext4 and btrfs partitions of built-in SSDs and hard disks at each start. It touches neither NTFS nor FAT.
 - A system that is installed on an SD card is still treated as a card.
 - An old MMC card, the kind from before SD, counts as built in, because the kernel gives both the same type.

@@ -1,0 +1,59 @@
+# A card with errors is opened, and nothing on it is changed (E-875; D-443; KI-513, KI-514)
+
+2026-12-24, for version 0.9. It goes on from [Windows on a built-in eMMC disk](../windows-on-a-built-in-disk/README.md) and [a card waits for the unlocked screen](../card-when-unlocked/README.md), which say what the base's scripts for SD cards are.
+
+## What the base does
+
+The scripts run as root when an SD card is put into a built-in slot, or when a disk with the name `steamgames` comes. (A card in a USB reader with another name does not start them.) They ask nobody.
+
+- **A card with FAT or exFAT with an error is "repaired" with `fsck -y`,** which says yes to every question. Such a card comes from a camera, a phone or a console, and an error is there when it was pulled out, or the battery was empty, while a file was written.
+  On exFAT a file whose entry has a wrong checksum is deleted, and one whose list of blocks ends too early is cut at that place. FAT cuts such files too. The rest is still on the card before that, and a program that looks for lost files can find it. Then the card was mounted so that it could be written to.
+- **The top folder of a card with ext4, btrfs or f2fs is set to `777`** when the person cannot write in it, also when the card holds another system, such as the one of a Raspberry Pi. That stays on the card: from then on every account of that system can rename or replace its `etc` and `usr`. With btrfs, Steam's folders were made on it as well.
+- **A card is opened for the first account,** whoever is at the screen. A second person then found a card that is "mounted" and that they could not read, and could not open it another way.
+
+A fourth fault was new, from two changes of ours that are not released: [D-271](../../../docs/decisions.md#d-271) let a built-in disk with the name `steamgames` wait for the login, and [D-440](../../../docs/decisions.md#d-440) left it to the base's other service. Both ways the disk
+came to another folder than in version 0.1.10, and Steam's list of drives has the old one.
+
+## What was done
+
+1. **FAT and exFAT:** the base's script calls `tgos-card-check` in the place of `fsck -y`. It runs `fsck.exfat -n` or `fsck.fat -n`, which write nothing, for five minutes at most. When a repair would take something of a file away, the script mounts the card read-only, as it does by itself for the exit code "errors left".
+   A notice comes when it is known what became of the mount:
+
+   > **The card NAME has errors**
+   >
+   > You can read it, and nothing on it was changed. Copy what matters to you to another drive first. Then the app Disks can repair the card: choose it there, and "Repair Filesystem" in the menu of its partition. A repair can delete damaged files.
+
+   When the kernel refuses the card, it begins with "It cannot be opened, and nothing on it was changed. The app Disks can repair it".
+2. **What counts as harm.** `fsck.exfat -n` says it by its exit code. `fsck.fat -n` ends with 1 for every remark, so the program goes by its words (dosfstools 4.2), without the names of files in them. Harm is also:
+   - a damaged first file table with a sound second one. The kernel reads only the first, takes the room of the old files for free, and new files go over them;
+   - a look that broke off, for example because the card can't be read. The title is then the same; when the five minutes were over it is "The card NAME could not be checked".
+3. **A card that was pulled out while nothing was written to it** is opened as usual, for writing too. It has a mark for that, and sometimes room that belongs to no file. With a file that was just being written it is one with a harmed file: the part that is not in its entry yet would be given up.
+4. **ext4, btrfs and f2fs** are checked as before.
+5. **The top folder** is opened to everybody, and gets Steam's folders, only when the card is as good as empty or has Steam's games on it.
+6. **For another person than the first account** the card stays closed, and they open it in the file manager, without a password. When the first account is at the screen later, it opens by itself then.
+7. **Beside a hibernated Linux** nothing is repaired or mounted by itself but an ext4 that was closed properly: that Linux may still have the disk open.
+8. **A built-in disk with the name `steamgames`** and ext4 or btrfs is mounted during the start, at the same place as in 0.1.10. One that is plugged in later waits for the unlocked screen.
+
+The build stops when the base's scripts are not the ones that were read, or when one of the lines that are replaced is not there exactly once.
+
+## Seen
+
+| What | Level | How |
+|---|---|---|
+| **`fsck -y`:** on exFAT it cuts the photo of the card "short" to 4096 bytes and deletes that of the card "entry"; on FAT it cuts both to 512 bytes | UNIT, by hand with the base's programs on made-up cards; the tests run the same with the test PC's, as the control | `tests/test_card_check.py` |
+| `tgos-card-check` lets a sound card, one that was pulled out and one with lost room go on, and holds back one with a cut photo, a photo that was being written, a damaged entry, and a damaged first copy of the file table or the boot sectors, for FAT and exFAT. No byte of a card changes. The name of a card, or of a file on it, cannot bring words of its own into the notice | UNIT, the same programs (dosfstools 4.2, exfatprogs 1.2.2; the base has 1.4.5, whose exit codes were the same by hand) | `tests/test_card_check.py` |
+| The two build steps on the base's real scripts, and what the result does with each kind of card | UNIT | `tests/test_card_wait.py`, `tests/test_card_folders.py` |
+| **The base alone:** @@PUB@@ | VIRTUAL, a small VM with the base's own kernel, systemd, udev, udisks and scripts | [published](vm/published.txt), [the program](vm/run.py) |
+| **With the change:** @@NEW@@ | VIRTUAL, the same VM | [this version](vm/this-version.txt) |
+| In a whole PC with a desktop: @@WHOLE@@ | VIRTUAL, the whole image built from this change, with KVM | @@WHOLE-LINK@@ |
+
+## Limits
+
+- The cards are made up by [`lab/damaged_cards.py`](../../../lab/damaged_cards.py): a sound card with one photo, and one fault written into it. Real cards can have several faults at once, or a reader that gives errors itself. No real card was tried **[UNTESTED]**.
+- When dosfstools gets other words for a harmed file, a FAT card with it is opened for writing. Nothing is repaired then either.
+- A card that is opened by hand in the file manager is not checked by TGOS: `udisks` mounts it without a repair.
+- `ext4`, `btrfs` and `f2fs` keep the base's `fsck -y`. An ext4 card that was pulled out needs its journal played back, and what a repair cannot place goes to `lost+found`.
+- A top folder that an earlier version set to `777` stays so. `sudo chmod 755` on it, while the card is mounted, brings the usual rights back **[UNTESTED]**.
+- A card with ext4, btrfs or f2fs that has files on it, but none of Steam's, and whose top folder belongs to root, no longer becomes writable for the person at the top. Its folders have the rights that they were given.
+- A Linux that is hibernated into a swap file or an encrypted swap is not seen.
+- A card whose boot sectors or first file table are damaged is not opened, or shows no files, until it is repaired. `fsck -y` brought such a card back from the second copy without being asked.

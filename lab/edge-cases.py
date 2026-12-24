@@ -3341,9 +3341,15 @@ def screen(v: Edge, command: str, wanted: str) -> None:
     v.r.check(now == wanted, f"`loginctl {command}`: {now} {said}")
 
 
-_spec = importlib.util.spec_from_file_location("sleeping_windows", REPO / "lab/sleeping_windows.py")
-sleeping_windows = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(sleeping_windows)
+def beside(name: str):
+    """A program of the lab as a module."""
+    spec = importlib.util.spec_from_file_location(name, REPO / f"lab/{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+sleeping_windows, damaged_cards = beside("sleeping_windows"), beside("damaged_cards")
 
 
 @case("12.4 KI-318 KI-505", 25)
@@ -3434,6 +3440,122 @@ def a_card_waits_until_the_pc_is_unlocked(v: Edge):
         disk.unlink()
     v.start()
 
+
+
+WHERE = "findmnt -nro TARGET,FSTYPE,OPTIONS -S LABEL="
+
+
+@case("12.4 KI-513 KI-514", 30)
+def cards_with_errors_and_cards_of_others(v: Edge):
+    """A card with a photo that a repair would cut short opens read-only, nothing on it changes, and the person at the screen is told once (D-443). The card of another computer keeps the rights of its top folder, and an empty one can
+    be written to. A built-in disk with the name "steamgames" is, before anybody has logged in, at the place that Steam's list knows. For a second person the cards stay closed, and open with a click."""
+    v.off()
+    photos, system, empty = cards = [v.dir / f"edge-{name}.raw" for name in ("photos", "system", "empty")]
+    damaged_cards.card(photos, "exfat", "LABPHOTOS", "short", 64)
+    as_left = hashlib.sha256(photos.read_bytes()).hexdigest()
+    with tempfile.TemporaryDirectory() as top:
+        run("mkfs.ext4", "-q", "-F", "-L", "labempty", "-d", top, empty, "64M", check=True)
+        for name in ("etc", "usr", "home"):
+            (Path(top) / name).mkdir()
+        run("mkfs.ext4", "-q", "-F", "-L", "labsystem", "-d", top, system, "64M", check=True)
+    games = disk(v, "games", "1G")
+    v.start(" ".join(f"-device sdhci-pci -blockdev driver=raw,node-name=card{n},file.driver=file,file.filename={card} -device sd-card,drive=card{n}" for n, card in enumerate(cards))
+            + f" -drive file={games},if=none,id=games,format=qcow2 -device ide-hd,drive=games,bus=ide.2,serial=labgames")
+
+    def there(name: str, seconds: int = 60) -> str:
+        return v.answer(f"for i in $(seq {seconds}); do at=$({WHERE}{name}) && break; sleep 1; done; echo \"$at\"").strip()
+
+    v.out("d=$(readlink -f /dev/disk/by-id/ata-QEMU_HARDDISK_labgames); printf 'label: gpt\n,\n' | sudo sfdisk -q $d; sudo udevadm settle; sudo mkfs.ext4 -q -L steamgames ${d}1; sync; sudo systemctl unmask plasmalogin.service")
+    v.restart()
+    v.r.check(v.ssh(OPENS.format("plasmalogin", "plasma-login-greeter"))[0] == 0 and shown(v) == "Class=greeter LockedHint=no", f"the login screen is open: {shown(v)}")
+    v.r.check((at := there("steamgames")).startswith("/run/media/tgos/steamgames ext4 rw,"), f"the built-in disk with games is mounted before the login, where Steam's list has it: {at or 'no'}")
+    v.r.check(not (at := there("LABPHOTOS", 20)), f"the cards wait for the login{': ' + at if at else ''}")
+
+    opens_by_itself(v, "tgos")
+    listen(v)
+    v.restart()
+    desktop_is_open(v)
+    v.r.check(" exfat ro," in (at := there("LABPHOTOS")), f"the card with the damaged photo is mounted read-only: {at or 'no'}")
+    v.r.say(v.out("journalctl -b --no-pager -o cat | grep -E 'JPG|corrupted|running fsck|Mounted /dev|hibernated' | tail -20; stat -c '%s %n' /run/media/tgos/LABPHOTOS/*"))
+    for _ in range(30):                                                           # the notice looks twice whether the screen is free, and tries again while the desktop is not ready
+        if told(v, of_a_program=True):
+            break
+        wait(3)
+    wait(20)                                                                      # a second one would come right after it
+    v.r.check((said := told(v, of_a_program=True)) == ["The card LABPHOTOS has errors"], f"the person is told of it once: {said}")
+    v.picture("a-card-with-errors")
+    rights = "stat -c '%a %U' /run/media/tgos/"
+    v.r.check(" ext4 rw," in (at := there("labsystem")) and v.answer(rights + "labsystem") == "755 root", f"the card of another computer is mounted, and its top folder is as it was: {at or 'no'}, {v.answer(rights + 'labsystem')}")
+    v.r.check(" ext4 rw," in (at := there("labempty")) and v.yes("touch /run/media/tgos/labempty/new"), f"an empty card can be written to: {at or 'no'}, {v.answer(rights + 'labempty')}")
+
+    v.out("sudo useradd -m lab-second")
+    opens_by_itself(v, "lab-second")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u lab-second -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"a second person has logged in: {shown(v)}")
+    wait(20)
+    at = there("labempty", 1) + there("labsystem", 1) + there("LABPHOTOS", 1)
+    v.r.check(not at, f"no card is opened for the first one meanwhile{': ' + at if at else ''}")
+    v.r.say(v.out("journalctl -b --no-pager -o cat | grep -F 'only for the first account' | tail -3"))
+    said = v.answer(program_of("lab-second", "udisksctl mount --no-user-interaction -b /dev/disk/by-label/labempty; ls /run/media/lab-second/labempty"))
+    v.r.check("at /run/media/lab-second/labempty" in said and said.splitlines()[-1:] == ["new"], f"and they open a card without a password, and see what is on it: {said}")
+    v.verdict()
+    v.off()
+    v.r.check(hashlib.sha256(photos.read_bytes()).hexdigest() == as_left, "after four starts, one of them with the first person's login, nothing on the damaged card has changed")
+    for file in (*cards, games):
+        file.unlink()
+    v.start()
+
+
+OTHERS = {"swap": ("1ab00000-0000-4000-8000-000000000001", "0657FD6D-A4AB-43C4-84E5-0933C84B4F4F"),       # its id on the disk, and the type that says what it is for
+          "home": ("1ab00000-0000-4000-8000-000000000002", "933AC7E1-2EB4-4F13-B844-0E14E2AEF915"), "srv": ("1ab00000-0000-4000-8000-000000000003", "3B8F8425-20E0-4F3B-907F-1A25A76F98E8")}
+AT = "/dev/disk/by-partuuid/"
+THE_DISK = "d=/dev/$(lsblk -rsno NAME,TYPE $(findmnt -nvo SOURCE /sysroot) | awk '$2 == \"disk\" {print $1; exit}'); "
+
+
+def partitions_of_another_linux(*names: str) -> str:
+    return (THE_DISK + "printf '" + "".join(f"size=600M, type={OTHERS[name][1]}, uuid={OTHERS[name][0]}\\n" for name in names) + "' | sudo sfdisk -q --append --force --no-reread $d; sudo partx -u $d; sudo udevadm settle; ")
+
+
+ITS_SWAP = partitions_of_another_linux("swap") + f"s={AT}{OTHERS['swap'][0]}; sudo mkswap -q $s; printf 'S1SUSPEND\\0' | sudo dd of=$s bs=1 seek=4086 conv=notrunc status=none; sync; sudo blkid -p -o value -s TYPE $s"
+ITS_FOLDERS = (partitions_of_another_linux("home", "srv") + "".join(f"sudo mkfs.ext4 -q {AT}{OTHERS[name][0]}; " for name in ("home", "srv"))
+               + "sync; sudo udevadm settle; lsblk -nro PARTTYPE,FSTYPE " + " ".join(AT + OTHERS[name][0] for name in ("home", "srv")))
+TAKEN = ("echo mark: $(sudo blkid -p -o value -s TYPE " + AT + OTHERS["swap"][0] + "); echo swap: $(swapon --show=NAME --noheadings | sort); echo mounted: $(for u in " + " ".join(OTHERS[name][0] for name in ("home", "srv"))
+         + "; do findmnt -rno TARGET -S PARTUUID=$u; done); echo by-itself: $(grep -rl systemd-gpt-auto-generator /run/systemd/generator* | sed 's|.*/||' | sort)")
+
+
+@case("KI-512", 15)
+def another_linux_on_the_disk_of_tgos(v: Edge):
+    """Behind TGOS's own partitions lies the swap of another Linux that is hibernated: after a start of TGOS its session is still there (D-444). Then come its home folders and its server data, each in a partition with the type that says so:
+    TGOS starts, and mounts neither. At last the swap is written into TGOS's /etc/fstab, and is used."""
+    v.off()
+    run("qemu-img", "resize", "-q", "-f", "qcow2", v.dir / "disk.qcow2", "+2G", check=True)
+    v.start()
+    v.r.check((mark := v.answer(ITS_SWAP).splitlines()[-1:]) == ["swsuspend"], f"another Linux is hibernated on the disk of TGOS: {mark}")
+
+    def taken() -> dict:
+        v.r.say(said := v.answer(TAKEN))
+        return {name: of.split() for name, of in (line.split(":", 1) for line in said.splitlines())}
+
+    v.restart()
+    now = taken()
+    v.r.check(now["mark"] == ["swsuspend"], f"after a start of TGOS its session is still there: {now['mark']}")
+    v.r.check(now["swap"] == ["/dev/zram0"], f"TGOS uses the swap in its own memory and no other: {now['swap']}")
+    v.r.check(not now["by-itself"], f"systemd takes nothing by the types of the partitions: {now['by-itself']}")
+
+    there = v.answer(ITS_FOLDERS).split()
+    v.r.check(there == [x for name in ("home", "srv") for x in (OTHERS[name][1].lower(), "ext4")], f"its home folders and its server data are there: {there}")
+    said = v.restart_and_watch(330)
+    what_the_console_says_of_it(v, 60)
+    v.r.check(said.startswith("login"), f"TGOS starts beside them: {said}")
+    v.up()
+    now = taken()
+    v.r.check(not now["mounted"] and not now["by-itself"], f"and mounts neither: {now['mounted'] + now['by-itself']}")
+    v.r.check(now["mark"] == ["swsuspend"], f"its session is there after this start too: {now['mark']}")
+    v.verdict()
+    v.out(f"sudo mkswap -q {AT}{OTHERS['swap'][0]}; echo 'PARTUUID={OTHERS['swap'][0]} none swap nofail 0 0' | sudo tee -a /etc/fstab")
+    v.restart()
+    now = taken()
+    v.r.check(len(now["swap"]) == 2 and "/dev/zram0" in now["swap"], f"a swap that a person has written into /etc/fstab is used: {now['swap']}")
 
 
 @case("13.6 12.4 KI-320", 30)

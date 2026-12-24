@@ -1,0 +1,47 @@
+#!/usr/bin/bash
+# Looks for errors on a card with FAT or exFAT, writes nothing on it, and tells the person at the screen (KI-513, D-443). The base's script for SD cards calls it (image/build/card-wait.py).
+#
+#   tgos-card-check look TYPE DEVICE     TYPE is vfat or exfat. Exit code 0: nothing that harms a file. 4: there is something. 5: the look did not come to its end
+#   tgos-card-check open CODE NAME       the notice after a look that ended with CODE: the card is mounted read-only
+#   tgos-card-check closed CODE NAME     the same, when the card could not be mounted
+#
+# The base ran `fsck -y` there as root, without a question. For a file with a damaged entry that means: delete it, or cut it short. The photos were still on the card, and a program that looks for
+# lost files would have found them. With a code other than 0 the base's script mounts the card read-only.
+#
+# A card that was pulled out while nothing was written has marks of that, and maybe room that belongs to no file: no file is harmed by it, and such a card is opened as usual. For exFAT
+# `fsck.exfat -n` makes that difference itself. `fsck.fat -n` ends with 1 for both, so its words have to say it (dosfstools 4.2). HARM has the ones where a repair would cut or delete something, or where the
+# first of the two tables is damaged: the kernel reads only that one, and would write new files over the old ones. Without its last line it has given up, for example because the card can't be read.
+set -uo pipefail
+export LC_ALL=C
+HARM='[Tt]runcat|share clusters|Deleting (dir|entry)|Setting to EOF|Assuming EOF|large number of bad entries|Duplicate directory entry|unreadable|bytes instead of|Internal error|Bad FAT32 root|No root directory|Root directory has|using second FAT'
+END=': [0-9]+ files, [0-9]+/[0-9]+ clusters$'
+
+look() {
+  local kind=$1 device=$2 said ended
+  # A card with a made-up folder keeps fsck busy for hours. Meanwhile no other card is opened: the base has one lock for all.
+  said=$(timeout 300 "fsck.$kind" -n "$device" 2>&1); ended=$?
+  head -c 4000 <<<"$said"
+  ((ended != 0)) || return 0
+  ((ended != 124)) || { echo "The look at $device was ended after five minutes."; return 5; }
+  # What it quotes is chosen by the card, and the names of files stand in lines of their own.
+  [[ $kind != vfat || $ended != 1 ]] || ! grep -qE "$END" <<<"$said" || sed -E 's/"[^"]*"//g; /^\//d' <<<"$said" | grep -qE "$HARM" || return 0
+  return 4
+}
+
+tell() {
+  local how=$1 code=$2 name title body
+  # The card chooses its own name: letters, digits and a few signs of it are shown, so that it cannot speak in TGOS's words.
+  name=$(iconv -c -f UTF-8 -t UTF-8 <<<"$3" | LC_ALL=C.UTF-8 sed -E 's/[^[:alnum:] ._-]/_/g; s/^(.{32}).*/\1/')
+  title="The card${name:+ $name} has errors"
+  [[ $code == 4 ]] || title="The card${name:+ $name} could not be checked"
+  body='You can read it, and nothing on it was changed. Copy what matters to you to another drive first. Then the app Disks can repair the card: choose it there, and "Repair Filesystem" in the menu of its partition. A repair can delete damaged files.'
+  [[ $how == open ]] || body='It cannot be opened, and nothing on it was changed. The app Disks can repair it: choose the card there, and "Repair Filesystem" in the menu of its partition. A repair can delete damaged files.'
+  systemd-run --quiet --collect --no-block --uid=1000 --setenv=XDG_RUNTIME_DIR=/run/user/1000 --setenv=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
+    "${0%/*}/tgos-show-notice" --urgency=normal --expire-time=60000 --icon=media-flash-sd-mmc "$title" "$body"
+}
+
+case "$#${1-}" in
+  3look) look "$2" "$3" ;;
+  3open | 3closed) tell "$@" ;;
+  *) sed -n '4,6s/^#   //p' "$0" >&2; exit 2 ;;
+esac

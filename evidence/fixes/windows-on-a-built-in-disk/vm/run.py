@@ -72,7 +72,7 @@ def tree(work: Path) -> Path:
                 (root / "usr/libexec/tgos" / f.name).chmod(0o755)
         for step in ("card-wait.py", "card-folders.py"):
             sh(sys.executable, "-I", TREE / "image/build" / step, root)
-        (root / "usr/libexec/tgos/tgos-screen-open").write_text("#!/usr/bin/bash\nexit 0\n")
+        (root / "usr/libexec/tgos/tgos-screen-open").write_text("#!/usr/bin/bash\necho 1000\n")
     # Without KVM all of this takes minutes: more patience in the base's own waits, and nothing else
     for name, old, new in (("block-device-event.sh", "! udevadm settle;", "! udevadm settle -t 900;"), ("block-device-event.sh", "+ 30 <", "+ 1200 <"), ("steamos-automount.sh", "flock -e -w 20 ", "flock -e -w 900 ")):
         script = root / "usr/libexec/hwsupport" / name
@@ -135,7 +135,7 @@ def main() -> int:
                 devices += ["-device", f"{kind},drive={name},bus={'x.0' if kind == 'usb-storage' else 'sata.0'}"]
         kernel = next((BASE / "usr/lib/modules").glob("*/vmlinuz"))
         vm = subprocess.Popen([*shlex.split(os.environ.get("QEMU", "qemu-system-x86_64")), "-M", "q35", "-accel", "kvm", "-accel", "tcg,thread=multi", "-cpu", "max", "-smp", "4", "-m", "3000", "-nographic", "-no-reboot", "-nic", "none", "-monitor", "none",
-                               "-kernel", str(kernel), "-initrd", str(initrd(work)), "-append", "console=ttyS0 quiet loglevel=3 selinux=0 panic=-1 systemd.unit=lab.target systemd.show_status=0",
+                               "-kernel", str(kernel), "-initrd", str(initrd(work)), "-append", "console=ttyS0 quiet loglevel=3 selinux=0 panic=-1 systemd.unit=lab.target systemd.show_status=0 udev.event_timeout=900",
                                "-fsdev", f"local,id=host,path={root},security_model=passthrough,readonly=on", "-device", "virtio-9p-pci,fsdev=host,mount_tag=host", "-serial", "stdio", *devices],
                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         limit = threading.Timer(1800, vm.kill)

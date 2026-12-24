@@ -48,7 +48,7 @@ machine() {
   mkdir -p "$W/podman" /var/lib/containers/storage; mount --bind "$W/podman" /var/lib/containers/storage
   apt-get update -qq
   DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools podman netavark aardvark-dns skopeo gdisk mtools btrfs-progs \
-    xorriso isomd5sum squashfs-tools cpio dosfstools ntfs-3g socat openssl openssh-client zstd cryptsetup-bin >/dev/null
+    xorriso isomd5sum squashfs-tools cpio dosfstools exfatprogs ntfs-3g socat openssl openssh-client zstd cryptsetup-bin >/dev/null
   pip3 install -q --break-system-packages --ignore-installed "cryptography>=43" virt-firmware==26.12.1      # Ubuntu's own is too old for the verifier
   # Ubuntu's AppArmor profile keeps swtpm in libvirt's folders
   [[ ! -e /etc/apparmor.d/usr.bin.swtpm ]] || apparmor_parser -R /etc/apparmor.d/usr.bin.swtpm || true
