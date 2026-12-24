@@ -1,0 +1,67 @@
+/* TGOS's look for programs made with GTK 4 (the store, the security dashboard). TGOS writes this file again when its look changes: put rules of your own into gtk.css,
+   below the lines that are there. Written by packaging/look/draw/colors.py */
+@define-color theme_selected_bg_color_breeze #2468c8;
+/* the accent color that is chosen in the settings, which KDE writes there */
+@import 'colors.css';
+@define-color accent_bg_color @theme_selected_bg_color_breeze;
+
+/* Both sets stand in a query: a program with an older GTK, which knows no such query, keeps its own colors for light and for dark */
+@media (prefers-color-scheme: light) {
+  @define-color window_bg_color #f3f5f8;
+  @define-color window_fg_color #15181d;
+  @define-color view_bg_color #ffffff;
+  @define-color view_fg_color #15181d;
+  @define-color headerbar_bg_color #f3f5f8;
+  @define-color headerbar_fg_color #15181d;
+  @define-color sidebar_bg_color #e9ecf1;
+  @define-color sidebar_fg_color #15181d;
+  @define-color secondary_sidebar_bg_color #f3f5f8;
+  @define-color secondary_sidebar_fg_color #15181d;
+  @define-color card_bg_color #ffffff;
+  @define-color card_fg_color #15181d;
+  @define-color dialog_bg_color #ffffff;
+  @define-color dialog_fg_color #15181d;
+  @define-color popover_bg_color #ffffff;
+  @define-color popover_fg_color #15181d;
+  @define-color thumbnail_bg_color #ffffff;
+  @define-color thumbnail_fg_color #15181d;
+  @define-color headerbar_backdrop_color #f3f5f8;
+  @define-color sidebar_backdrop_color #e9ecf1;
+  @define-color secondary_sidebar_backdrop_color #f3f5f8;
+  :root { --success-color: #1b7440; --warning-color: #96560a; --error-color: #c02a36; --destructive-color: #c02a36; --accent-color: #1f5fba; }
+}
+@media (prefers-color-scheme: dark) {
+  @define-color window_bg_color #20232a;
+  @define-color window_fg_color #f0f2f5;
+  @define-color view_bg_color #1a1c21;
+  @define-color view_fg_color #f0f2f5;
+  @define-color headerbar_bg_color #20232a;
+  @define-color headerbar_fg_color #f0f2f5;
+  @define-color sidebar_bg_color #1a1c21;
+  @define-color sidebar_fg_color #f0f2f5;
+  @define-color secondary_sidebar_bg_color #20232a;
+  @define-color secondary_sidebar_fg_color #f0f2f5;
+  @define-color card_bg_color #2a2e37;
+  @define-color card_fg_color #f0f2f5;
+  @define-color dialog_bg_color #262a32;
+  @define-color dialog_fg_color #f0f2f5;
+  @define-color popover_bg_color #262a32;
+  @define-color popover_fg_color #f0f2f5;
+  @define-color thumbnail_bg_color #2a2e37;
+  @define-color thumbnail_fg_color #f0f2f5;
+  @define-color headerbar_backdrop_color #20232a;
+  @define-color sidebar_backdrop_color #1a1c21;
+  @define-color secondary_sidebar_backdrop_color #20232a;
+  :root { --success-color: #5cc792; --warning-color: #f0b35c; --error-color: #ff8a8a; --destructive-color: #ff8a8a; --accent-color: #79b0f7; }
+}
+
+:root { --window-radius: 5px; }
+window.csd { border-radius: 5px; }
+window.csd.maximized, window.csd.fullscreen, window.csd.tiled, window.csd.tiled-top, window.csd.tiled-left, window.csd.tiled-right, window.csd.tiled-bottom { border-radius: 0; }
+
+/* the three buttons of a window are plain signs until the pointer is on them, like those of every other window */
+windowcontrols > button > image { background: none; box-shadow: none; }
+windowcontrols > button:hover > image { background: alpha(currentColor, 0.12); }
+windowcontrols > button:active > image { background: alpha(currentColor, 0.24); }
+windowcontrols > button.close:hover > image { background: var(--error-color); color: var(--window-bg-color); }
+windowcontrols > button.close:active > image { background: alpha(var(--error-color), 0.75); color: var(--window-bg-color); }
