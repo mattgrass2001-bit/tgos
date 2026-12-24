@@ -121,7 +121,7 @@ case $name:$n in
   keys:4) console_off; say "keys 200 a"; sleep 3; echo 29,56,111 >/sys/module/sysrq/parameters/reset_seq; hold ;;      # a second write, after a key was pressed
   keys:5) console_off; say "keys 100 ctrl-alt-print"; sleep 2; say "keys 7000 ctrl-alt"; sleep 30; say "start 5: Ctrl and Alt did nothing"; systemctl reboot ;;      # a screen shot, with Ctrl let go first
   keys:6) console_off; say "keys 100 ctrl-alt-print"; sleep 2; say "keys 200 a"; sleep 2; hold ;;                                                                  # ... and then another key
-  keys:7) hold ;;                                           # the console reads the keyboard, as at a text login: the held keys repeat, and systemd counts them
+  keys:7) hold ;;                                           # the console reads the keyboard, as at a text login: systemd gets Ctrl+Alt+Del and starts an ordinary restart (this keyboard repeats nothing, E-738)
   *) say "start $n: power off"; systemctl poweroff ;;
 esac
 LAB
