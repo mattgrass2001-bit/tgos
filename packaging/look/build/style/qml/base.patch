@@ -738,10 +738,10 @@ index bfebc12..da42332 100644
      T.ToolTip.visible: (Kirigami.Settings.tabletMode ? down : hovered) && (contentItem.truncated ?? false)
      T.ToolTip.text: action instanceof Kirigami.Action ? action.tooltip : controlRoot.model.display
 diff --git a/org/kde/desktop/private/DefaultListItemBackground.qml b/org/kde/desktop/private/DefaultListItemBackground.qml
-index 812c310..f8478a1 100644
+index 812c310..f7c2a33 100644
 --- a/org/kde/desktop/private/DefaultListItemBackground.qml
 +++ b/org/kde/desktop/private/DefaultListItemBackground.qml
-@@ -10,14 +10,15 @@
+@@ -10,51 +10,31 @@
  import QtQuick
  import QtQuick.Templates as T
  import org.kde.kirigami as Kirigami
@@ -754,33 +754,37 @@ index 812c310..f8478a1 100644
      property T.ItemDelegate control
  
 -    readonly property bool highlight: control.highlighted || control.down
+-    readonly property bool useAlternatingColors: {
+-        if (control.TableView.view?.alternatingRows && row % 2) {
+-            return true
+-        } else if (control.Kirigami.StyleHints.useAlternateBackgroundColor && index % 2) {
+-            return true
+-        }
+-        return false
+-    }
 +    readonly property bool inTable: control.TableView.view !== null
 +    readonly property bool usable: control.enabled
-     readonly property bool useAlternatingColors: {
-         if (control.TableView.view?.alternatingRows && row % 2) {
-             return true
-@@ -27,34 +28,33 @@ Item {
-         return false
-     }
++    implicitHeight: inTable ? 0 : 32
  
 -    // Workaround for QTBUG-113304
 -    readonly property bool reallyFocus: control.visualFocus || (control.activeFocus && control.focusReason === Qt.OtherFocusReason)
-+    implicitHeight: inTable ? 0 : 32
- 
+-
 -    StylePrivate.StyleItem {
-+    // every second line of a table goes from edge to edge
-+    Rectangle {
-         anchors {
-             fill: parent
-             leftMargin: Math.min(0, -background.control.leftInset)
-             rightMargin: -background.control.rightInset
-         }
+-        anchors {
+-            fill: parent
+-            leftMargin: Math.min(0, -background.control.leftInset)
+-            rightMargin: -background.control.rightInset
+-        }
 -        visible: background.control.enabled
 -        control: background.control
 -        elementType: "itemrow"
 -        activeControl: background.useAlternatingColors ? "alternate" : ""
-+        visible: background.useAlternatingColors
-+        color: Kirigami.Theme.alternateBackgroundColor
++    // the chosen line: a file or a row of a table in the accent color, a line of a side list in the color of the words
++    Rectangle {
++        anchors.fill: parent
++        visible: background.control.highlighted && background.usable
++        radius: background.inTable ? 0 : 8
++        color: background.inTable ? Qt.alpha(Kirigami.Theme.highlightColor, 0.22) : Qt.alpha(Kirigami.Theme.textColor, 0.1)
      }
  
 -    StylePrivate.StyleItem {
@@ -797,14 +801,6 @@ index 812c310..f8478a1 100644
 -        properties: {
 -            "istable": background.control.TableView.view !== null
 -        }
-+    // the chosen line: a file or a row of a table in the accent color, a line of a side list in the color of the words
-+    Rectangle {
-+        anchors.fill: parent
-+        visible: background.control.highlighted && background.usable
-+        radius: background.inTable ? 0 : 8
-+        color: background.inTable ? Qt.alpha(Kirigami.Theme.highlightColor, 0.22) : Qt.alpha(Kirigami.Theme.textColor, 0.1)
-+    }
-+
 +    Look.Press {
 +        anchors.fill: parent
 +        radius: background.inTable ? 0 : 8

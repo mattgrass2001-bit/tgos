@@ -173,7 +173,7 @@ index a3d2b19..538742d 100644
 -{ "Keys": [ "Breeze" ] }
 +{ "Keys": [ "TGOS" ] }
 diff --git a/kstyle/breeze.kcfg b/kstyle/breeze.kcfg
-index 3488351..373c182 100644
+index 3488351..d2bf3ad 100644
 --- a/kstyle/breeze.kcfg
 +++ b/kstyle/breeze.kcfg
 @@ -3,7 +3,7 @@
@@ -185,6 +185,21 @@ index 3488351..373c182 100644
  
    <!-- common options -->
    <group name="Common">
+@@ -100,12 +100,12 @@
+ 
+     <!-- sliders -->
+     <entry name="SliderDrawTickMarks" type="Bool">
+-      <default>true</default>
++      <default>false</default>
+     </entry>
+ 
+     <!-- tree views -->
+     <entry name="ViewDrawTreeBranchLines" type="Bool">
+-      <default>true</default>
++      <default>false</default>
+     </entry>
+ 
+     <!-- Direction of sort order arrow in table view headers -->
 diff --git a/kstyle/breezehelper.cpp b/kstyle/breezehelper.cpp
 index 43c47ee..94034f9 100644
 --- a/kstyle/breezehelper.cpp
@@ -1398,7 +1413,7 @@ index 9ce055a..27a2bee 100644
      //* dial groove
      void renderDialGroove(QPainter *, const QRectF &, const QColor &fg, const QColor &bg, qreal first, qreal last) const;
 diff --git a/kstyle/breezemetrics.h b/kstyle/breezemetrics.h
-index 8811816..6ec9076 100644
+index 8811816..221c209 100644
 --- a/kstyle/breezemetrics.h
 +++ b/kstyle/breezemetrics.h
 @@ -31,6 +31,23 @@ struct PenWidth {
@@ -1425,7 +1440,7 @@ index 8811816..6ec9076 100644
  //* metrics
  struct Metrics {
      // general
-@@ -39,7 +56,13 @@ struct Metrics {
+@@ -39,10 +56,16 @@ struct Metrics {
  
      // frames
      static constexpr int Frame_FrameWidth = 2;
@@ -1439,7 +1454,11 @@ index 8811816..6ec9076 100644
 +    static constexpr int Control_Height = 32;
  
      // layout
-     static constexpr int Layout_TopLevelMarginWidth = 10;
+-    static constexpr int Layout_TopLevelMarginWidth = 10;
++    static constexpr int Layout_TopLevelMarginWidth = 16;
+     static constexpr int Layout_ChildMarginWidth = 6;
+     static constexpr int Layout_DefaultSpacing = 6;
+ 
 @@ -51,17 +74,17 @@ struct Metrics {
  
      // menu items
@@ -1747,7 +1766,7 @@ index 9209449..0c5757f 100644
  
  }
 diff --git a/kstyle/breezestyle.cpp b/kstyle/breezestyle.cpp
-index f0d4dfe..45e6e08 100644
+index f0d4dfe..0265286 100644
 --- a/kstyle/breezestyle.cpp
 +++ b/kstyle/breezestyle.cpp
 @@ -20,6 +20,10 @@
@@ -1851,10 +1870,13 @@ index f0d4dfe..45e6e08 100644
      // remove event filter
      if (qobject_cast<QAbstractScrollArea *>(widget) || qobject_cast<QDockWidget *>(widget) || qobject_cast<QMdiSubWindow *>(widget)
          || widget->inherits("QComboBoxPrivateContainer")) {
-@@ -651,7 +674,14 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
+@@ -651,7 +674,17 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
          return Metrics::MenuItem_HighlightGap;
  
      // small icon size
++    case PM_HeaderDefaultSectionSizeVertical:
++        return Metrics::Control_Height;
++
 +    // signs in bars are as big as those in lists. (KDE's own bars ask the setting "ToolbarIcons" instead)
 +    case PM_ToolBarIconSize:
 +        return pixelMetric(PM_SmallIconSize, option, widget);
@@ -1866,7 +1888,7 @@ index f0d4dfe..45e6e08 100644
          return ParentStyleClass::pixelMetric(metric, option, widget);
      }
  
-@@ -1205,6 +1235,14 @@ QStyle::SubControl Style::hitTestComplexControl(ComplexControl control, const QS
+@@ -1205,6 +1238,14 @@ QStyle::SubControl Style::hitTestComplexControl(ComplexControl control, const QS
  //______________________________________________________________
  void Style::drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const
  {
@@ -1881,7 +1903,15 @@ index f0d4dfe..45e6e08 100644
      StylePrimitive fcn;
      switch (element) {
      case PE_PanelButtonCommand:
-@@ -1273,6 +1311,9 @@ void Style::drawPrimitive(PrimitiveElement element, const QStyleOption *option,
+@@ -1265,6 +1306,7 @@ void Style::drawPrimitive(PrimitiveElement element, const QStyleOption *option,
+         fcn = &Style::drawIndicatorBranchPrimitive;
+         break;
+     case PE_FrameStatusBarItem:
++    case PE_PanelItemViewRow: // no stripes: the lines are high enough to follow with the eye
+         fcn = &Style::emptyPrimitive;
+         break;
+     case PE_Frame:
+@@ -1273,6 +1315,9 @@ void Style::drawPrimitive(PrimitiveElement element, const QStyleOption *option,
      case PE_FrameLineEdit:
          fcn = &Style::drawFrameLineEditPrimitive;
          break;
@@ -1891,7 +1921,7 @@ index f0d4dfe..45e6e08 100644
      case PE_FrameMenu:
          fcn = &Style::drawFrameMenuPrimitive;
          break;
-@@ -1496,6 +1537,9 @@ void Style::drawControl(ControlElement element, const QStyleOption *option, QPai
+@@ -1496,6 +1541,9 @@ void Style::drawControl(ControlElement element, const QStyleOption *option, QPai
          case CE_ShapedFrame:
              fcn = &Style::drawShapedFrameControl;
              break;
@@ -1901,7 +1931,7 @@ index f0d4dfe..45e6e08 100644
          case CE_FocusFrame:
              fcn = &Style::drawFocusFrame;
              break;
-@@ -1656,9 +1700,8 @@ bool Style::event(QEvent *e)
+@@ -1656,9 +1704,8 @@ bool Style::event(QEvent *e)
                      focusProxy = focusWidget->focusProxy();
                  }
                  // by default we want to draw a focus frame only for the following widgets
@@ -1913,7 +1943,7 @@ index f0d4dfe..45e6e08 100644
                      || focusWidget->inherits("QDial") || focusWidget->inherits("QGroupBox")) {
                      target = focusWidget;
                  }
-@@ -1683,6 +1726,20 @@ bool Style::event(QEvent *e)
+@@ -1683,6 +1730,20 @@ bool Style::event(QEvent *e)
  //_____________________________________________________________________
  bool Style::eventFilter(QObject *object, QEvent *event)
  {
@@ -1934,7 +1964,7 @@ index f0d4dfe..45e6e08 100644
      if (auto dockWidget = qobject_cast<QDockWidget *>(object)) {
          return eventFilterDockWidget(dockWidget, event);
      } else if (auto subWindow = qobject_cast<QMdiSubWindow *>(object)) {
-@@ -1693,6 +1750,7 @@ bool Style::eventFilter(QObject *object, QEvent *event)
+@@ -1693,6 +1754,7 @@ bool Style::eventFilter(QObject *object, QEvent *event)
  #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
      else if (object == qApp && event->type() == QEvent::ApplicationPaletteChange) {
          configurationChanged();
@@ -1942,7 +1972,7 @@ index f0d4dfe..45e6e08 100644
      }
  #endif
  
-@@ -2059,6 +2117,8 @@ bool Style::eventFilterCommandLinkButton(QCommandLinkButton *button, QEvent *eve
+@@ -2059,6 +2121,8 @@ bool Style::eventFilterCommandLinkButton(QCommandLinkButton *button, QEvent *eve
  //_____________________________________________________________________
  void Style::configurationChanged()
  {
@@ -1951,7 +1981,7 @@ index f0d4dfe..45e6e08 100644
      // reload
      StyleConfigData::self()->load();
  
-@@ -2155,6 +2215,7 @@ void Style::loadConfiguration()
+@@ -2155,6 +2219,7 @@ void Style::loadConfiguration()
      // reinitialize engines
      _animations->setupEngines();
      _windowManager->initialize();
@@ -1959,7 +1989,7 @@ index f0d4dfe..45e6e08 100644
  
      // mnemonics
      _mnemonics->setMode(StyleConfigData::mnemonicsMode());
-@@ -2670,8 +2731,8 @@ QRect Style::tabWidgetTabPaneRect(const QStyleOption *option, const QWidget *) c
+@@ -2670,8 +2735,8 @@ QRect Style::tabWidgetTabPaneRect(const QStyleOption *option, const QWidget *) c
          return option->rect;
      }
  
@@ -1970,7 +2000,7 @@ index f0d4dfe..45e6e08 100644
  
      auto rect(option->rect);
      switch (tabOption->shape) {
-@@ -2859,8 +2920,7 @@ QRect Style::groupBoxSubControlRect(const QStyleOptionComplex *option, SubContro
+@@ -2859,8 +2924,7 @@ QRect Style::groupBoxSubControlRect(const QStyleOptionComplex *option, SubContro
          QFont font = widget ? widget->font() : qApp->font("QGroupBox");
          if (groupBoxOption->features == QStyleOptionFrame::Flat && !(groupBoxOption->subControls & SC_GroupBoxCheckBox)
              && font.isCopyOf(qApp->font("QGroupBox"))) {
@@ -1980,7 +2010,7 @@ index f0d4dfe..45e6e08 100644
          }
          const QFontMetrics fontMetrics(font);
  
-@@ -3300,6 +3360,19 @@ QRect Style::sliderSubControlRect(const QStyleOptionComplex *option, SubControl
+@@ -3300,6 +3364,19 @@ QRect Style::sliderSubControlRect(const QStyleOptionComplex *option, SubControl
      }
  }
  
@@ -2000,7 +2030,7 @@ index f0d4dfe..45e6e08 100644
  //______________________________________________________________
  QSize Style::checkBoxSizeFromContents(const QStyleOption *option, const QSize &contentsSize, const QWidget *) const
  {
-@@ -3344,7 +3417,14 @@ QSize Style::lineEditSizeFromContents(const QStyleOption *option, const QSize &c
+@@ -3344,7 +3421,14 @@ QSize Style::lineEditSizeFromContents(const QStyleOption *option, const QSize &c
  
      const bool flat(frameOption->lineWidth == 0);
      const int frameWidth(pixelMetric(PM_DefaultFrameWidth, option, widget));
@@ -2016,7 +2046,7 @@ index f0d4dfe..45e6e08 100644
  }
  
  //______________________________________________________________
-@@ -3369,6 +3449,7 @@ QSize Style::comboBoxSizeFromContents(const QStyleOption *option, const QSize &c
+@@ -3369,6 +3453,7 @@ QSize Style::comboBoxSizeFromContents(const QStyleOption *option, const QSize &c
      // add button width and spacing
      size.rwidth() += Metrics::MenuButton_IndicatorWidth + 2;
      size.rwidth() += Metrics::Button_ItemSpacing;
@@ -2024,7 +2054,7 @@ index f0d4dfe..45e6e08 100644
  
      return size;
  }
-@@ -3401,6 +3482,9 @@ QSize Style::spinBoxSizeFromContents(const QStyleOption *option, const QSize &co
+@@ -3401,6 +3486,9 @@ QSize Style::spinBoxSizeFromContents(const QStyleOption *option, const QSize &co
      if (showButtons) {
          size.rwidth() += Metrics::SpinBox_ArrowButtonWidth;
      }
@@ -2034,7 +2064,7 @@ index f0d4dfe..45e6e08 100644
  
      return size;
  }
-@@ -3553,7 +3637,7 @@ QSize Style::pushButtonSizeFromContents(const QStyleOption *option, const QSize
+@@ -3553,7 +3641,7 @@ QSize Style::pushButtonSizeFromContents(const QStyleOption *option, const QSize
      }
  
      // expand with buttons margin
@@ -2043,7 +2073,7 @@ index f0d4dfe..45e6e08 100644
  
      // make sure buttons have a minimum width
      if (hasText) {
-@@ -3561,7 +3645,12 @@ QSize Style::pushButtonSizeFromContents(const QStyleOption *option, const QSize
+@@ -3561,7 +3649,12 @@ QSize Style::pushButtonSizeFromContents(const QStyleOption *option, const QSize
      }
  
      // finally add frame margins
@@ -2057,7 +2087,7 @@ index f0d4dfe..45e6e08 100644
  }
  
  //______________________________________________________________
-@@ -3587,7 +3676,8 @@ QSize Style::toolButtonSizeFromContents(const QStyleOption *option, const QSize
+@@ -3587,7 +3680,8 @@ QSize Style::toolButtonSizeFromContents(const QStyleOption *option, const QSize
  
      const int marginWidth(autoRaise ? Metrics::ToolButton_MarginWidth : Metrics::Button_MarginWidth + Metrics::Frame_FrameWidth);
  
@@ -2067,7 +2097,7 @@ index f0d4dfe..45e6e08 100644
  
      return size;
  }
-@@ -3663,8 +3753,9 @@ QSize Style::menuItemSizeFromContents(const QStyleOption *option, const QSize &c
+@@ -3663,8 +3757,9 @@ QSize Style::menuItemSizeFromContents(const QStyleOption *option, const QSize &c
          size.setHeight(qMax(size.height(), int(Metrics::MenuButton_IndicatorWidth)));
          size.setHeight(qMax(size.height(), int(Metrics::CheckBox_Size)));
          size.setHeight(qMax(size.height(), iconWidth));
@@ -2079,7 +2109,7 @@ index f0d4dfe..45e6e08 100644
      }
  
      case QStyleOptionMenuItem::Separator: {
-@@ -3678,7 +3769,7 @@ QSize Style::menuItemSizeFromContents(const QStyleOption *option, const QSize &c
+@@ -3678,7 +3773,7 @@ QSize Style::menuItemSizeFromContents(const QStyleOption *option, const QSize &c
          // and make height the same as other menu items, plus extra top padding.
          if (!menuItemOption->text.isEmpty()) {
              auto font = menuItemOption->font;
@@ -2088,7 +2118,7 @@ index f0d4dfe..45e6e08 100644
              QFontMetrics fm(font);
              QRect textRect = fm.boundingRect({}, Qt::TextSingleLine | Qt::TextHideMnemonic,
                                               menuItemOption->text);
-@@ -3701,7 +3792,7 @@ QSize Style::menuItemSizeFromContents(const QStyleOption *option, const QSize &c
+@@ -3701,7 +3796,7 @@ QSize Style::menuItemSizeFromContents(const QStyleOption *option, const QSize &c
              h += Metrics::MenuItem_MarginHeight; // extra top padding
          }
  
@@ -2097,7 +2127,7 @@ index f0d4dfe..45e6e08 100644
      }
  
      // for all other cases, return input
-@@ -3903,6 +3994,9 @@ QSize Style::itemViewItemSizeFromContents(const QStyleOption *option, const QSiz
+@@ -3903,12 +3998,16 @@ QSize Style::itemViewItemSizeFromContents(const QStyleOption *option, const QSiz
  {
      // call base class
      const QSize size(ParentStyleClass::sizeFromContents(CT_ItemViewItem, option, contentsSize, widget));
@@ -2107,7 +2137,15 @@ index f0d4dfe..45e6e08 100644
      if (!qobject_cast<const QTableView *>(widget)) {
          const QMargins margins = _helper->itemViewItemMargins(qstyleoption_cast<const QStyleOptionViewItem *>(option));
  
-@@ -3928,12 +4022,20 @@ bool Style::drawFramePrimitive(const QStyleOption *option, QPainter *painter, co
+-        return size
++        const QSize line = size
+             + QSize(margins.left() + margins.right() + Metrics::ItemView_ItemPaddingWidth * 2,
+                     margins.top() + margins.bottom() + Metrics::ItemView_ItemPaddingHeight * 2);
++        return line.expandedTo(QSize(0, Metrics::Control_Height));
+     }
+     return expandSize(size,
+                       Metrics::ItemView_ItemMarginLeft + Metrics::ItemView_ItemMarginRight,
+@@ -3928,12 +4027,20 @@ bool Style::drawFramePrimitive(const QStyleOption *option, QPainter *painter, co
          return true;
      }
  
@@ -2129,7 +2167,7 @@ index f0d4dfe..45e6e08 100644
  
      // focus takes precedence over mouse over
      _animations->inputWidgetEngine().updateState(widget, AnimationFocus, hasFocus);
-@@ -3973,7 +4075,32 @@ bool Style::drawFramePrimitive(const QStyleOption *option, QPainter *painter, co
+@@ -3973,7 +4080,32 @@ bool Style::drawFramePrimitive(const QStyleOption *option, QPainter *painter, co
      return true;
  }
  
@@ -2162,7 +2200,7 @@ index f0d4dfe..45e6e08 100644
  bool Style::drawFrameLineEditPrimitive(const QStyleOption *option, QPainter *painter, const QWidget *widget) const
  {
      // copy palette and rect
-@@ -4066,18 +4193,25 @@ bool Style::drawFrameLineEditPrimitive(const QStyleOption *option, QPainter *pai
+@@ -4066,18 +4198,25 @@ bool Style::drawFrameLineEditPrimitive(const QStyleOption *option, QPainter *pai
          const bool hasFocus(enabled && (state & State_HasFocus));
  
          // focus takes precedence over mouse over
@@ -2197,7 +2235,7 @@ index f0d4dfe..45e6e08 100644
      }
  
      return true;
-@@ -4086,6 +4220,11 @@ bool Style::drawFrameLineEditPrimitive(const QStyleOption *option, QPainter *pai
+@@ -4086,6 +4225,11 @@ bool Style::drawFrameLineEditPrimitive(const QStyleOption *option, QPainter *pai
  //___________________________________________________________________________________
  bool Style::drawFrameFocusRectPrimitive(const QStyleOption *option, QPainter *painter, const QWidget *widget) const
  {
@@ -2209,7 +2247,7 @@ index f0d4dfe..45e6e08 100644
      // no focus indicator on buttons / scrollbars, since it is rendered elsewhere
      if (qobject_cast<const QAbstractButton *>(widget) || qobject_cast<const QScrollBar *>(widget) || qobject_cast<const QGroupBox *>(widget)) {
          return true;
-@@ -4127,7 +4266,7 @@ bool Style::drawFrameFocusRectPrimitive(const QStyleOption *option, QPainter *pa
+@@ -4127,7 +4271,7 @@ bool Style::drawFrameFocusRectPrimitive(const QStyleOption *option, QPainter *pa
              return;
          }
  
@@ -2218,7 +2256,7 @@ index f0d4dfe..45e6e08 100644
      };
  
      // no focus indicator on selected list items
-@@ -4158,9 +4297,7 @@ bool Style::drawFrameFocusRectPrimitive(const QStyleOption *option, QPainter *pa
+@@ -4158,9 +4302,7 @@ bool Style::drawFrameFocusRectPrimitive(const QStyleOption *option, QPainter *pa
          return true;
      }
  
@@ -2229,7 +2267,7 @@ index f0d4dfe..45e6e08 100644
  
      return true;
  }
-@@ -4235,88 +4372,14 @@ bool Style::drawFrameTabWidgetPrimitive(const QStyleOption *option, QPainter *pa
+@@ -4235,88 +4377,14 @@ bool Style::drawFrameTabWidgetPrimitive(const QStyleOption *option, QPainter *pa
          return true;
      }
  
@@ -2320,7 +2358,7 @@ index f0d4dfe..45e6e08 100644
  
      _helper->renderTabWidgetFrame(painter, rect, background, outline, corners);
  
-@@ -4324,51 +4387,9 @@ bool Style::drawFrameTabWidgetPrimitive(const QStyleOption *option, QPainter *pa
+@@ -4324,51 +4392,9 @@ bool Style::drawFrameTabWidgetPrimitive(const QStyleOption *option, QPainter *pa
  }
  
  //___________________________________________________________________________________
@@ -2374,7 +2412,7 @@ index f0d4dfe..45e6e08 100644
      return true;
  }
  
-@@ -4543,12 +4564,12 @@ bool Style::drawPanelButtonCommandPrimitive(const QStyleOption *option, QPainter
+@@ -4543,12 +4569,12 @@ bool Style::drawPanelButtonCommandPrimitive(const QStyleOption *option, QPainter
          defaultButton = buttonOption->features & QStyleOptionButton::DefaultButton;
      }
  
@@ -2393,7 +2431,7 @@ index f0d4dfe..45e6e08 100644
  
      QHash<QByteArray, bool> stateProperties;
      stateProperties["enabled"] = enabled;
-@@ -4581,12 +4602,12 @@ bool Style::drawPanelButtonToolPrimitive(const QStyleOption *option, QPainter *p
+@@ -4581,12 +4607,12 @@ bool Style::drawPanelButtonToolPrimitive(const QStyleOption *option, QPainter *p
      bool flat = option->state & QStyle::State_AutoRaise;
      bool hasNeutralHighlight = hasHighlightNeutral(widget, option);
  
@@ -2412,7 +2450,7 @@ index f0d4dfe..45e6e08 100644
  
      QRect baseRect = option->rect;
      // adjust frame in case of menu
-@@ -4595,7 +4616,7 @@ bool Style::drawPanelButtonToolPrimitive(const QStyleOption *option, QPainter *p
+@@ -4595,7 +4621,7 @@ bool Style::drawPanelButtonToolPrimitive(const QStyleOption *option, QPainter *p
          // NOTE: working around weird issue with flat toolbuttons having unusually wide rects
          const auto clipRect = baseRect.adjusted(0, 0, flat ? -Metrics::ToolButton_InlineIndicatorWidth - Metrics::ToolButton_ItemSpacing * 2 : 0, 0);
          painter->setClipRect(visualRect(option, clipRect));
@@ -2421,7 +2459,7 @@ index f0d4dfe..45e6e08 100644
          baseRect = visualRect(option, baseRect);
      }
  
-@@ -4735,13 +4756,42 @@ bool Style::drawPanelTipLabelPrimitive(const QStyleOption *option, QPainter *pai
+@@ -4735,13 +4761,42 @@ bool Style::drawPanelTipLabelPrimitive(const QStyleOption *option, QPainter *pai
  
      const auto &palette(option->palette);
      const auto &background = palette.color(QPalette::ToolTipBase);
@@ -2466,7 +2504,43 @@ index f0d4dfe..45e6e08 100644
  //___________________________________________________________________________________
  bool Style::drawPanelItemViewItemPrimitive(const QStyleOption *option, QPainter *painter, const QWidget *widget) const
  {
-@@ -4860,37 +4910,23 @@ bool Style::drawPanelItemViewItemPrimitive(const QStyleOption *option, QPainter
+@@ -4821,10 +4876,9 @@ bool Style::drawPanelItemViewItemPrimitive(const QStyleOption *option, QPainter
+ 
+     const bool hasCustomBackground = viewItemOption->backgroundBrush.style() != Qt::NoBrush && !selected;
+     const bool hasSolidBackground = !hasCustomBackground || viewItemOption->backgroundBrush.style() == Qt::SolidPattern;
+-    const bool hasAlternateBackground(viewItemOption->features & QStyleOptionViewItem::Alternate);
+ 
+-    // do nothing if no background is to be rendered
+-    if (!(mouseOver || selected || hasCustomBackground || hasAlternateBackground)) {
++    // do nothing if no background is to be rendered. Lines are never striped
++    if (!(mouseOver || selected || hasCustomBackground)) {
+         return true;
+     }
+ 
+@@ -4836,22 +4890,6 @@ bool Style::drawPanelItemViewItemPrimitive(const QStyleOption *option, QPainter
+         colorGroup = QPalette::Disabled;
+     }
+ 
+-    // render alternate background
+-    if (hasAlternateBackground) {
+-        painter->setPen(Qt::NoPen);
+-        _helper->renderViewItemPosition(painter,
+-                                        viewItemPosition,
+-                                        viewItemOption->direction,
+-                                        option->rect,
+-                                        palette.color(colorGroup, QPalette::AlternateBase),
+-                                        QColor());
+-    }
+-
+-    // stop here if no highlight is needed
+-    if (!(mouseOver || selected || hasCustomBackground)) {
+-        return true;
+-    }
+-
+     // render custom background
+     if (hasCustomBackground && !hasSolidBackground) {
+         painter->setBrushOrigin(viewItemOption->rect.topLeft());
+@@ -4860,37 +4898,23 @@ bool Style::drawPanelItemViewItemPrimitive(const QStyleOption *option, QPainter
      }
  
      // render selection
@@ -2478,9 +2552,8 @@ index f0d4dfe..45e6e08 100644
 -        color = viewItemOption->backgroundBrush.color();
 -    } else {
 -        color = palette.color(colorGroup, QPalette::Highlight);
-+        _helper->renderViewItemPosition(painter, position, viewItemOption->direction, rect, viewItemOption->backgroundBrush.color(), QColor());
-     }
- 
+-    }
+-
 -    // change color to implement mouse over
 -    if (mouseOver && !hasCustomBackground) {
 -        if (!selected) {
@@ -2488,6 +2561,13 @@ index f0d4dfe..45e6e08 100644
 -        } else {
 -            color = color.lighter(Metrics::Focus_LightenColorValue);
 -        }
++        _helper->renderViewItemPosition(painter, position, viewItemOption->direction, rect, viewItemOption->backgroundBrush.color(), QColor());
+     }
+ 
+-    // Focus decoration
+-    QColor focusColor = color;
+-    if (!hasCustomBackground) {
+-        focusColor.setAlphaF(selected ? 1.0 : 0.8);
 +    // a place that one goes to is gray when it is chosen, a file or a row that something is done with has the accent
 +    const QColor text = palette.color(QPalette::Active, QPalette::Text);
 +    QColor color;
@@ -2497,12 +2577,6 @@ index f0d4dfe..45e6e08 100644
 +    } else if (mouseOver) {
 +        color = _helper->alphaColor(text, Tone::Hover);
      }
--
--    // Focus decoration
--    QColor focusColor = color;
--    if (!hasCustomBackground) {
--        focusColor.setAlphaF(selected ? 1.0 : 0.8);
--    }
 -
 -    // render
 -    painter->setBrush(color);
@@ -2517,7 +2591,7 @@ index f0d4dfe..45e6e08 100644
      }
  
      return true;
-@@ -5003,17 +5039,17 @@ bool Style::drawIndicatorButtonDropDownPrimitive(const QStyleOption *option, QPa
+@@ -5003,17 +5027,17 @@ bool Style::drawIndicatorButtonDropDownPrimitive(const QStyleOption *option, QPa
      bool hasNeutralHighlight = hasHighlightNeutral(widget, option);
  
      // update animation state
@@ -2542,7 +2616,7 @@ index f0d4dfe..45e6e08 100644
      baseRect = visualRect(option, baseRect);
  
      QHash<QByteArray, bool> stateProperties;
-@@ -5028,18 +5064,11 @@ bool Style::drawIndicatorButtonDropDownPrimitive(const QStyleOption *option, QPa
+@@ -5028,18 +5052,11 @@ bool Style::drawIndicatorButtonDropDownPrimitive(const QStyleOption *option, QPa
  
      _helper->renderButtonFrame(painter, baseRect, option->palette, stateProperties, bgAnimation, penAnimation);
  
@@ -2566,7 +2640,7 @@ index f0d4dfe..45e6e08 100644
      }
  
      if (painter->hasClipping()) {
-@@ -5089,6 +5118,14 @@ bool Style::drawIndicatorTabClosePrimitive(const QStyleOption *option, QPainter
+@@ -5089,6 +5106,14 @@ bool Style::drawIndicatorTabClosePrimitive(const QStyleOption *option, QPainter
      const qreal dpr = painter->device() ? painter->device()->devicePixelRatioF() : qApp->devicePixelRatio();
      const QPixmap pixmap(_helper->coloredIcon(icon, option->palette, iconSize, dpr, iconMode, iconState));
  
@@ -2581,7 +2655,7 @@ index f0d4dfe..45e6e08 100644
      // render
      drawItemPixmap(painter, option->rect, Qt::AlignCenter, pixmap);
      return true;
-@@ -5109,7 +5146,7 @@ bool Style::drawIndicatorTabTearPrimitive(const QStyleOption *option, QPainter *
+@@ -5109,7 +5134,7 @@ bool Style::drawIndicatorTabTearPrimitive(const QStyleOption *option, QPainter *
  
      const bool reverseLayout(option->direction == Qt::RightToLeft);
  
@@ -2590,7 +2664,7 @@ index f0d4dfe..45e6e08 100644
      painter->setRenderHint(QPainter::Antialiasing, false);
      painter->setPen(color);
      painter->setBrush(Qt::NoBrush);
-@@ -5318,6 +5355,42 @@ bool Style::drawPanelStatusBarPrimitive(const QStyleOption *option, QPainter *pa
+@@ -5318,6 +5343,42 @@ bool Style::drawPanelStatusBarPrimitive(const QStyleOption *option, QPainter *pa
      return true;
  }
  
@@ -2633,7 +2707,7 @@ index f0d4dfe..45e6e08 100644
  //___________________________________________________________________________________
  bool Style::drawPushButtonLabelControl(const QStyleOption *option, QPainter *painter, const QWidget *widget) const
  {
-@@ -5329,7 +5402,7 @@ bool Style::drawPushButtonLabelControl(const QStyleOption *option, QPainter *pai
+@@ -5329,7 +5390,7 @@ bool Style::drawPushButtonLabelControl(const QStyleOption *option, QPainter *pai
  
      // copy rect and palette
      const auto &rect(option->rect);
@@ -2642,7 +2716,7 @@ index f0d4dfe..45e6e08 100644
  
      // state
      const State &state(option->state);
-@@ -5339,6 +5412,15 @@ bool Style::drawPushButtonLabelControl(const QStyleOption *option, QPainter *pai
+@@ -5339,6 +5400,15 @@ bool Style::drawPushButtonLabelControl(const QStyleOption *option, QPainter *pai
      const bool hasFocus(enabled && !mouseOver && (option->state & State_HasFocus));
      const bool flat(buttonOption->features & QStyleOptionButton::Flat);
  
@@ -2658,7 +2732,7 @@ index f0d4dfe..45e6e08 100644
      // content
      const bool hasText(!buttonOption->text.isEmpty());
      const bool hasIcon((showIconsOnPushButtons() || flat || !hasText) && !buttonOption->icon.isNull());
-@@ -5434,7 +5516,7 @@ bool Style::drawPushButtonLabelControl(const QStyleOption *option, QPainter *pai
+@@ -5434,7 +5504,7 @@ bool Style::drawPushButtonLabelControl(const QStyleOption *option, QPainter *pai
          }
  
          const qreal dpr = painter->device() ? painter->device()->devicePixelRatioF() : qApp->devicePixelRatio();
@@ -2667,7 +2741,7 @@ index f0d4dfe..45e6e08 100644
          drawItemPixmap(painter, iconRect, Qt::AlignCenter, pixmap);
      }
  
-@@ -5530,9 +5612,10 @@ bool Style::drawToolButtonLabelControl(const QStyleOption *option, QPainter *pai
+@@ -5530,9 +5600,10 @@ bool Style::drawToolButtonLabelControl(const QStyleOption *option, QPainter *pai
      const State &state(option->state);
      const bool enabled(state & State_Enabled);
      const bool sunken(state & (State_On | State_Sunken));
@@ -2679,7 +2753,7 @@ index f0d4dfe..45e6e08 100644
      // contents
      auto contentsRect(rect);
  
-@@ -5649,8 +5732,6 @@ bool Style::drawToolButtonLabelControl(const QStyleOption *option, QPainter *pai
+@@ -5649,8 +5720,6 @@ bool Style::drawToolButtonLabelControl(const QStyleOption *option, QPainter *pai
              QIcon::Mode iconMode;
              if (!enabled) {
                  iconMode = QIcon::Disabled;
@@ -2688,7 +2762,7 @@ index f0d4dfe..45e6e08 100644
              } else {
                  iconMode = QIcon::Normal;
              }
-@@ -5846,100 +5927,33 @@ bool Style::drawMenuBarItemControl(const QStyleOption *option, QPainter *painter
+@@ -5846,100 +5915,33 @@ bool Style::drawMenuBarItemControl(const QStyleOption *option, QPainter *painter
          return true;
      }
  
@@ -2797,7 +2871,7 @@ index f0d4dfe..45e6e08 100644
      }
  
      painter->restore();
-@@ -5971,7 +5985,6 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+@@ -5971,7 +5973,6 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
      const bool selected = enabled && (state & State_Selected);
      const bool sunken = enabled && (state & (State_Sunken));
      const bool reverseLayout = option->direction == Qt::RightToLeft;
@@ -2805,7 +2879,7 @@ index f0d4dfe..45e6e08 100644
  
      // deal with separators
      if (menuItemOption->menuItemType == QStyleOptionMenuItem::Separator) {
-@@ -5989,7 +6002,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+@@ -5989,7 +5990,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
              int flags = visualAlignment(option->direction, Qt::AlignLeft) | Qt::AlignVCenter;
              flags |= Qt::TextSingleLine | Qt::TextHideMnemonic | Qt::TextDontClip;
              auto font = menuItemOption->font;
@@ -2814,7 +2888,7 @@ index f0d4dfe..45e6e08 100644
              QFontMetrics fm(font);
              auto textRect = fm.boundingRect(contentsRect, flags, menuItemOption->text);
              const auto &labelColor = palette.color(QPalette::Current, QPalette::WindowText);
-@@ -6017,36 +6030,12 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+@@ -6017,36 +6018,12 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
          return true;
      }
  
@@ -2857,7 +2931,7 @@ index f0d4dfe..45e6e08 100644
      }
  
      // get rect available for contents
-@@ -6064,22 +6053,11 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+@@ -6064,22 +6041,11 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
          contentsRect.setLeft(checkBoxRect.right() + (Metrics::MenuItem_TextLeftMargin));
      }
  
@@ -2885,7 +2959,7 @@ index f0d4dfe..45e6e08 100644
      }
  
      // icon
-@@ -6107,13 +6085,13 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+@@ -6107,13 +6073,13 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
          // icon mode
          QIcon::Mode mode;
          if (enabled) {
@@ -2901,7 +2975,7 @@ index f0d4dfe..45e6e08 100644
          const qreal dpr = painter->device() ? painter->device()->devicePixelRatioF() : qApp->devicePixelRatio();
          const QPixmap pixmap = _helper->coloredIcon(menuItemOption->icon, menuItemOption->palette, iconRect.size(), dpr, mode, iconState);
          drawItemPixmap(painter, iconRect, Qt::AlignCenter, pixmap);
-@@ -6134,7 +6112,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+@@ -6134,7 +6100,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
          const ArrowOrientation orientation(reverseLayout ? ArrowLeft : ArrowRight);
  
          // color
@@ -2910,7 +2984,7 @@ index f0d4dfe..45e6e08 100644
  
          // render
          _helper->renderArrow(painter, arrowRect, arrowColor, orientation);
-@@ -6152,7 +6130,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+@@ -6152,7 +6118,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
          painter->setFont(menuItemOption->font);
  
          // color role
@@ -2919,7 +2993,7 @@ index f0d4dfe..45e6e08 100644
  
          // locate accelerator and render
          const int tabPosition(text.indexOf(QLatin1Char('\t')));
-@@ -6160,28 +6138,17 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+@@ -6160,28 +6126,17 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
              const int textFlags(Qt::AlignVCenter | Qt::AlignRight);
              QString accelerator(text.mid(tabPosition + 1));
              text = text.left(tabPosition);
@@ -2953,7 +3027,7 @@ index f0d4dfe..45e6e08 100644
      }
  
      return true;
-@@ -6299,7 +6266,7 @@ bool Style::drawProgressBarContentsControl(const QStyleOption *option, QPainter
+@@ -6299,7 +6254,7 @@ bool Style::drawProgressBarContentsControl(const QStyleOption *option, QPainter
  bool Style::drawProgressBarGrooveControl(const QStyleOption *option, QPainter *painter, const QWidget *) const
  {
      const auto &palette(option->palette);
@@ -2962,7 +3036,7 @@ index f0d4dfe..45e6e08 100644
      _helper->renderProgressBarGroove(painter, option->rect, color, palette.color(QPalette::Window));
      return true;
  }
-@@ -6348,16 +6315,7 @@ bool Style::drawScrollBarSliderControl(const QStyleOption *option, QPainter *pai
+@@ -6348,16 +6303,7 @@ bool Style::drawScrollBarSliderControl(const QStyleOption *option, QPainter *pai
      // const auto& rect( option->rect );
      const auto &palette(option->palette);
  
@@ -2980,7 +3054,7 @@ index f0d4dfe..45e6e08 100644
  
      // try to understand if anywhere the widget is under mouse, not just the handle, use _animations in case of QWidget, option->styleObject in case of QML
      bool widgetMouseOver((option->state & State_MouseOver));
-@@ -6372,14 +6330,17 @@ bool Style::drawScrollBarSliderControl(const QStyleOption *option, QPainter *pai
+@@ -6372,14 +6318,17 @@ bool Style::drawScrollBarSliderControl(const QStyleOption *option, QPainter *pai
          grooveAnimationOpacity = (widgetMouseOver ? 1 : 0);
      }
  
@@ -3002,7 +3076,7 @@ index f0d4dfe..45e6e08 100644
      }
  
      const bool enabled(state & State_Enabled);
-@@ -6397,11 +6358,17 @@ bool Style::drawScrollBarSliderControl(const QStyleOption *option, QPainter *pai
+@@ -6397,10 +6346,16 @@ bool Style::drawScrollBarSliderControl(const QStyleOption *option, QPainter *pai
  
      const auto mode(_animations->scrollBarEngine().animationMode(widget, SC_ScrollBarSlider));
      const qreal opacity(_animations->scrollBarEngine().opacity(widget, SC_ScrollBarSlider));
@@ -3012,18 +3086,17 @@ index f0d4dfe..45e6e08 100644
 +    auto color = _helper->scrollBarHandleColor(palette, mouseOver && handleActive, hasFocus, opacity, mode);
 +    if (enabled && handleActive && (state & State_Sunken)) {
 +        color = _helper->alphaColor(palette.color(QPalette::WindowText), 0.65);
-     }
- 
++    }
++
 +    const qreal shown = _marks->shown(widget);
 +    if (shown <= 0.0) {
 +        return true;
-+    }
+     }
 +    color.setAlphaF(color.alphaF() * shown);
-+
+ 
      _helper->renderScrollBarHandle(painter, handleRect, color, palette.color(QPalette::Window));
      return true;
- }
-@@ -6665,8 +6632,10 @@ bool Style::drawFocusFrame(const QStyleOption *option, QPainter *painter, const
+@@ -6665,8 +6620,10 @@ bool Style::drawFocusFrame(const QStyleOption *option, QPainter *painter, const
          opt.text = checkBox->text();
          opt.icon = checkBox->icon();
          opt.iconSize = checkBox->iconSize();
@@ -3035,7 +3108,7 @@ index f0d4dfe..45e6e08 100644
          innerRect.translate(hmargin, vmargin);
          focusFramePath.addRoundedRect(innerRect, innerRadius, innerRadius);
          outerRect = innerRect.adjusted(-hmargin, -vmargin, hmargin, vmargin);
-@@ -6686,7 +6655,7 @@ bool Style::drawFocusFrame(const QStyleOption *option, QPainter *painter, const
+@@ -6686,7 +6643,7 @@ bool Style::drawFocusFrame(const QStyleOption *option, QPainter *painter, const
          opt.icon = radioButton->icon();
          opt.iconSize = radioButton->iconSize();
          innerRect = subElementRect(SE_RadioButtonIndicator, &opt, radioButton);
@@ -3044,7 +3117,7 @@ index f0d4dfe..45e6e08 100644
          innerRect.translate(hmargin, vmargin);
          innerRadius = innerRect.height() / 2.0;
          focusFramePath.addRoundedRect(innerRect, innerRadius, innerRadius);
-@@ -6761,8 +6730,10 @@ bool Style::drawFocusFrame(const QStyleOption *option, QPainter *painter, const
+@@ -6761,8 +6718,10 @@ bool Style::drawFocusFrame(const QStyleOption *option, QPainter *painter, const
          if (!opt.text.isEmpty()) {
              opt.subControls |= QStyle::SC_GroupBoxLabel;
          }
@@ -3056,7 +3129,7 @@ index f0d4dfe..45e6e08 100644
          innerRect.translate(hmargin, vmargin);
          innerRect = visualRect(option, innerRect);
          focusFramePath.addRoundedRect(innerRect, innerRadius, innerRadius);
-@@ -6773,7 +6744,7 @@ bool Style::drawFocusFrame(const QStyleOption *option, QPainter *painter, const
+@@ -6773,7 +6732,7 @@ bool Style::drawFocusFrame(const QStyleOption *option, QPainter *painter, const
          focusFramePath.addRoundedRect(outerRect, outerRadius, outerRadius);
      }
  
@@ -3065,7 +3138,7 @@ index f0d4dfe..45e6e08 100644
  
      painter->setRenderHint(QPainter::Antialiasing);
      painter->fillPath(focusFramePath, outerColor);
-@@ -6787,13 +6758,13 @@ bool Style::drawRubberBandControl(const QStyleOption *option, QPainter *painter,
+@@ -6787,13 +6746,13 @@ bool Style::drawRubberBandControl(const QStyleOption *option, QPainter *painter,
      painter->setRenderHints(QPainter::Antialiasing);
  
      const auto &palette(option->palette);
@@ -3082,7 +3155,7 @@ index f0d4dfe..45e6e08 100644
  
      painter->restore();
      return true;
-@@ -6823,30 +6794,17 @@ bool Style::drawHeaderSectionControl(const QStyleOption *option, QPainter *paint
+@@ -6823,30 +6782,17 @@ bool Style::drawHeaderSectionControl(const QStyleOption *option, QPainter *paint
      const bool animated(enabled && _animations->headerViewEngine().isAnimated(widget, rect.topLeft()));
      const qreal opacity(_animations->headerViewEngine().opacity(widget, rect.topLeft()));
  
@@ -3120,7 +3193,7 @@ index f0d4dfe..45e6e08 100644
  
      if (isCorner) {
          if (reverseLayout) {
-@@ -6875,9 +6833,9 @@ bool Style::drawHeaderSectionControl(const QStyleOption *option, QPainter *paint
+@@ -6875,9 +6821,9 @@ bool Style::drawHeaderSectionControl(const QStyleOption *option, QPainter *paint
      if (horizontal) {
          if (headerOption->position != QStyleOptionHeader::OnlyOneSection) {
              if (reverseLayout && headerOption->position != QStyleOptionHeader::Beginning) {
@@ -3132,7 +3205,7 @@ index f0d4dfe..45e6e08 100644
              }
          }
  
-@@ -6904,13 +6862,13 @@ bool Style::drawHeaderEmptyAreaControl(const QStyleOption *option, QPainter *pai
+@@ -6904,13 +6850,13 @@ bool Style::drawHeaderEmptyAreaControl(const QStyleOption *option, QPainter *pai
  
      // fill
      painter->setRenderHint(QPainter::Antialiasing, false);
@@ -3148,7 +3221,7 @@ index f0d4dfe..45e6e08 100644
  
      if (horizontal) {
          painter->drawLine(rect.bottomLeft(), rect.bottomRight());
-@@ -6929,9 +6887,9 @@ bool Style::drawHeaderEmptyAreaControl(const QStyleOption *option, QPainter *pai
+@@ -6929,9 +6875,9 @@ bool Style::drawHeaderEmptyAreaControl(const QStyleOption *option, QPainter *pai
      if (horizontal) {
          // 26aa20407d in qtbase introduced a 1px empty area in reversed horizontal headers. Ignore it.
          if (reverseLayout && rect.width() != 1) {
@@ -3160,7 +3233,7 @@ index f0d4dfe..45e6e08 100644
          }
  
      } else {
-@@ -7078,96 +7036,12 @@ bool Style::drawTabBarTabLabelControl(const QStyleOption *option, QPainter *pain
+@@ -7078,96 +7024,12 @@ bool Style::drawTabBarTabLabelControl(const QStyleOption *option, QPainter *pain
                                tab->text,
                                widget ? widget->foregroundRole() : QPalette::WindowText);
          pss.restore();
@@ -3258,7 +3331,7 @@ index f0d4dfe..45e6e08 100644
      return true;
  }
  
-@@ -7233,128 +7107,13 @@ bool Style::drawTabBarTabShapeControl(const QStyleOption *option, QPainter *pain
+@@ -7233,128 +7095,13 @@ bool Style::drawTabBarTabShapeControl(const QStyleOption *option, QPainter *pain
          qSwap(isLeftOfSelected, isRightOfSelected);
      }
  
@@ -3389,7 +3462,7 @@ index f0d4dfe..45e6e08 100644
      stateProperties["selected"] = selected;
      stateProperties["documentMode"] = true;
      stateProperties["north"] = north;
-@@ -7599,8 +7358,7 @@ bool Style::drawGroupBoxComplexControl(const QStyleOptionComplex *option, QPaint
+@@ -7599,8 +7346,7 @@ bool Style::drawGroupBoxComplexControl(const QStyleOptionComplex *option, QPaint
      // Text for label
      QFont font = widget ? widget->font() : qApp->font("QGroupBox");
      if (groupBoxOption->features == QStyleOptionFrame::Flat && !(groupBoxOption->subControls & SC_GroupBoxCheckBox)) {
@@ -3399,7 +3472,7 @@ index f0d4dfe..45e6e08 100644
      }
      QFontMetrics fontMetrics(font);
  
-@@ -7669,44 +7427,6 @@ bool Style::drawGroupBoxComplexControl(const QStyleOptionComplex *option, QPaint
+@@ -7669,44 +7415,6 @@ bool Style::drawGroupBoxComplexControl(const QStyleOptionComplex *option, QPaint
          drawPrimitive(PE_IndicatorCheckBox, &box, painter, widget);
      }
  
@@ -3444,7 +3517,7 @@ index f0d4dfe..45e6e08 100644
      return true;
  }
  
-@@ -7719,15 +7439,7 @@ bool Style::drawToolButtonComplexControl(const QStyleOptionComplex *option, QPai
+@@ -7719,15 +7427,7 @@ bool Style::drawToolButtonComplexControl(const QStyleOptionComplex *option, QPai
          return true;
      }
  
@@ -3461,7 +3534,7 @@ index f0d4dfe..45e6e08 100644
  
      // detect buttons in tabbar, for which special rendering is needed
      const bool inTabBar(widget && qobject_cast<const QTabBar *>(widget->parentWidget()));
-@@ -7768,9 +7480,8 @@ bool Style::drawToolButtonComplexControl(const QStyleOptionComplex *option, QPai
+@@ -7768,9 +7468,8 @@ bool Style::drawToolButtonComplexControl(const QStyleOptionComplex *option, QPai
          copy.state &= ~State_Sunken;
          copy.state &= ~State_On;
  
@@ -3473,7 +3546,7 @@ index f0d4dfe..45e6e08 100644
              if (option->direction == Qt::RightToLeft) {
                  copy.rect.translate(Metrics::Button_ItemSpacing, 0);
              } else {
-@@ -7845,12 +7556,12 @@ bool Style::drawComboBoxComplexControl(const QStyleOptionComplex *option, QPaint
+@@ -7845,12 +7544,12 @@ bool Style::drawComboBoxComplexControl(const QStyleOptionComplex *option, QPaint
                  drawPrimitive(PE_FrameLineEdit, option, painter, widget);
              }
          } else {
@@ -3492,7 +3565,7 @@ index f0d4dfe..45e6e08 100644
  
              QHash<QByteArray, bool> stateProperties;
              stateProperties["enabled"] = enabled;
-@@ -8039,12 +7750,9 @@ bool Style::drawSliderComplexControl(const QStyleOptionComplex *option, QPainter
+@@ -8039,12 +7738,9 @@ bool Style::drawSliderComplexControl(const QStyleOptionComplex *option, QPainter
  
              // colors
              const auto reverse(option->direction == Qt::RightToLeft);
@@ -3506,7 +3579,7 @@ index f0d4dfe..45e6e08 100644
                  painter->setPen(color);
  
                  // calculate positions and draw lines
-@@ -8066,7 +7774,7 @@ bool Style::drawSliderComplexControl(const QStyleOptionComplex *option, QPainter
+@@ -8066,7 +7762,7 @@ bool Style::drawSliderComplexControl(const QStyleOptionComplex *option, QPainter
      // groove
      if (sliderOption->subControls & SC_SliderGroove) {
          // base color
@@ -3515,7 +3588,7 @@ index f0d4dfe..45e6e08 100644
  
          if (!enabled) {
              _helper->renderSliderGroove(painter, grooveRect, grooveColor, palette.color(QPalette::Window));
-@@ -8113,23 +7821,22 @@ bool Style::drawSliderComplexControl(const QStyleOptionComplex *option, QPainter
+@@ -8113,23 +7809,22 @@ bool Style::drawSliderComplexControl(const QStyleOptionComplex *option, QPainter
          const bool sunken(state & (State_On | State_Sunken));
  
          // animation state
@@ -3552,7 +3625,7 @@ index f0d4dfe..45e6e08 100644
      }
  
      return true;
-@@ -8159,7 +7866,7 @@ bool Style::drawDialComplexControl(const QStyleOptionComplex *option, QPainter *
+@@ -8159,7 +7854,7 @@ bool Style::drawDialComplexControl(const QStyleOptionComplex *option, QPainter *
          auto grooveRect(subControlRect(CC_Dial, sliderOption, SC_SliderGroove, widget));
  
          // groove
@@ -3561,7 +3634,7 @@ index f0d4dfe..45e6e08 100644
  
          // angles
          const qreal first(dialAngle(sliderOption, sliderOption->minimum));
-@@ -8194,16 +7901,13 @@ bool Style::drawDialComplexControl(const QStyleOptionComplex *option, QPainter *
+@@ -8194,16 +7889,13 @@ bool Style::drawDialComplexControl(const QStyleOptionComplex *option, QPainter *
          _animations->dialEngine().setHandleRect(widget, handleRect);
          _animations->dialEngine().updateState(widget, AnimationHover, handleActive && mouseOver);
          _animations->dialEngine().updateState(widget, AnimationFocus, hasFocus);
@@ -3583,7 +3656,7 @@ index f0d4dfe..45e6e08 100644
      }
  
      return true;
-@@ -8217,15 +7921,6 @@ bool Style::drawScrollBarComplexControl(const QStyleOptionComplex *option, QPain
+@@ -8217,15 +7909,6 @@ bool Style::drawScrollBarComplexControl(const QStyleOptionComplex *option, QPain
          return true;
      }
  
@@ -3599,7 +3672,7 @@ index f0d4dfe..45e6e08 100644
      // call base class primitive
      ParentStyleClass::drawComplexControl(CC_ScrollBar, option, painter, widget);
  
-@@ -8692,6 +8387,7 @@ bool Style::isQtQuickControl(const QStyleOption *option, const QWidget *widget)
+@@ -8692,6 +8375,7 @@ bool Style::isQtQuickControl(const QStyleOption *option, const QWidget *widget)
          if (const auto item = qobject_cast<QQuickItem *>(option->styleObject)) {
              _windowManager->registerQuickItem(item);
              _animations->registerWidget(item);
@@ -3674,7 +3747,7 @@ index 0b9cd7d..b2bb6df 100644
  }
 diff --git a/kstyle/tgosadapt.cpp b/kstyle/tgosadapt.cpp
 new file mode 100644
-index 0000000..82640c0
+index 0000000..90711d6
 --- /dev/null
 +++ b/kstyle/tgosadapt.cpp
 @@ -0,0 +1,127 @@
@@ -3755,7 +3828,7 @@ index 0000000..82640c0
 +            }
 +        }
 +        own.group(QStringLiteral("General")).writeEntry("ColorScheme", now.group(QStringLiteral("General")).readEntry("ColorScheme"));
-+        if (!own.sync()) {
++        if (!own.syncNow()) {
 +            return;
 +        }
 +    }
