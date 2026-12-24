@@ -1,0 +1,15 @@
+control-before-deletion: ok
+a-partitions-deleted: ok
+b-exit: ok
+b-fwsetup: ok
+c-windows-first: ok
+d1-fedora-folder-deleted: ok
+d2-no-windows-entry: ok
+d2-key-pressed: ok
+d3-no-entries-at-all: ok
+d4-only-bootx64-shim: ok
+d5-only-bootx64-shim-no-entries: ok
+d6-bootx64-restored: ok
+e-no-entries-fedora-folder-left: ok
+sboff-a-and-exit: ok
+sboff-d2-no-windows-entry: ok

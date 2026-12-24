@@ -6753,3 +6753,16 @@ does (2026-12-22)**
   (a new unit, a container) has its own group and not this limit. A lab or a command that is running when a game starts goes on; the rule to stop it is still a sentence.
 - **Evidence:** E-560, [record](../evidence/physical/memory-shortage-2026-12-22.md); `tests/test_shared_pc_memory.py` (planted faults, all noticed). An independent reviewer broke the first version in eight places and the second in four: among them `systemd-run` replaced `$1`
   and `${d}` in the command's words, which would have made `rm -rf "${d}"/*` into `rm -rf /*`.
+
+### D-445
+
+**Removing TGOS is a written order of steps, Windows first; the boot files stay as they are (2026-12-24)**
+
+- **Status:** accepted.
+- **Context:** the guide asks to put TGOS first in the firmware's boot order. A person who wants only Windows again and deletes TGOS's partitions in Windows ends at `grub>`, and TGOS's boot menu cannot start Windows from there by itself
+  (E-880). Nothing on any page said how to remove TGOS.
+- **Decision:** the guide's section 7.5 and the help page give the order: start Windows first from the firmware, delete TGOS's two partitions, then on a shared EFI partition copy `bootmgfw.efi` to the fallback path before `EFI\fedora` is deleted.
+- **Rejected:** (1) A GRUB configuration that starts Windows when TGOS's `/boot` is missing: it changes the signed chain's configuration that bootupd writes, and a start through GRUB changes PCR 7, so BitLocker would ask for its key (E-880). (2) Telling
+  the person to type `exit` at `grub>`: the same change of PCR 7. (3) A program on Windows that does the removal: it would delete partitions and boot files without a person seeing each one.
+- **Consequences:** whoever deletes the partitions first still meets `grub>` (KI-515); the pages name it.
+- **Evidence:** E-880, [record](../evidence/remove-tgos/README.md).

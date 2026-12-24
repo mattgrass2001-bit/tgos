@@ -76,15 +76,18 @@ You need:
 - **64 GB** of free disk space or more, best on a disk of its own
 - **Secure Boot**, a **TPM 2.0** security chip, and **VT-d** (Intel) or **IOMMU** (AMD). PCs made for Windows 11 usually have all
   of these, but they may be switched off. The guide says where to find them
-- a **USB stick** with 8 GB or more, for the installation
+- a **USB stick** with 8 GB or more, with nothing on it that you need, for the installation
 
 Not sure? The guide has [a check that you can run on Windows](docs/install-and-recovery.md#1-what-the-pc-needs). It needs the
 free program Python and changes nothing.
 
 ## Install TGOS
 
-1. **Save what you need.** The installation erases the disk that you choose, unless you give TGOS an empty part of it. If Windows
-   stays on the PC, have its [BitLocker recovery key](https://aka.ms/myrecoverykey) ready.
+1. **Save what you need,** to another disk or the cloud, not to the stick that becomes the installer. The installation erases
+   the disk that you choose, unless you give TGOS an empty part of it. If Windows stays on the PC, have its
+   [BitLocker recovery key](docs/install-and-recovery.md#11-windows-recovery-key) ready. Another encrypted drive, such as `D:`, has
+   a key of its own: write it down too, even if Windows goes. Without Windows, that drive asks for it. If Windows goes and you may want it back,
+   first make a Windows installation stick on a second stick ([how](docs/install-and-recovery.md#77-getting-windows-back-after-tgos-got-its-disk)).
 2. **Download TGOS** from the [release page](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.10). It comes in four parts.
    The guide shows how to join them.
 3. **Put it on the USB stick.** This erases the stick. The guide names the free programs that do it.
@@ -100,8 +103,8 @@ you can [switch without a USB stick](docs/install-and-recovery.md#21-from-an-ins
 ## Questions
 
 **Can I keep Windows?**
-Yes. A second disk for TGOS is the easiest way. It can also go into empty space on the disk of Windows. Follow the guide closely
-then, because a wrong click can delete Windows.
+Yes. A second disk for TGOS is the easiest way. Check first that Windows does not start from that disk (the guide says how). TGOS
+can also go into empty space on the disk of Windows. Follow the guide closely then, because a wrong click can delete Windows.
 
 **What does it cost?**
 Nothing. TGOS is free and its source code is open.

@@ -2,10 +2,12 @@
 physical PC (evidence/physical/windows-precheck.md)."""
 from __future__ import annotations
 
+import ctypes
 import dataclasses
 import hashlib
 import importlib.util
 import struct
+import uuid
 from pathlib import Path
 
 import pytest
@@ -158,3 +160,155 @@ def test_it_does_not_say_that_all_is_well_above_a_firmware_that_refuses_tgos(mon
 def test_elsewhere_it_says_where_to_go(capsys):
     if pc.sys.platform != "win32":
         assert pc.main([]) == 2 and "sudo tgos status" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("change,notes,code", [({}, [], 0), ({"tables": {}}, [], 1), ({}, [{"id": "DBX-UEFI-CA", "level": "warn"}], 0)])
+def test_every_ending_names_the_key_of_another_encrypted_drive(monkeypatch, capsys, change, notes, code):
+    monkeypatch.setattr(pc.sys, "platform", "win32")
+    monkeypatch.setattr(pc, "collect", lambda: facts(**change))
+    assess = pc.assess
+    monkeypatch.setattr(pc, "assess", lambda f: (result := assess(f), f.update(sb_certs={"notes": notes}))[0])
+    assert pc.main(["--no-games"]) == code
+    assert "if Windows has encrypted another drive of this PC, such as D:, write down that drive's 48-digit recovery key" in capsys.readouterr().out
+
+
+# --- which disk Windows starts from (IN-07) ---------------------------------------------------------------------------------------------------------------
+
+SSD, OLD = (0, "Fast SSD 1TB", 1000204886016), (1, "OLD DISK 500", 500107862016)
+
+
+def test_windows_starting_from_another_disk_is_said_twice():
+    f = facts(disks={"system": [OLD], "windows": [SSD]})
+    (line,) = [text for kind, what, text in pc.assess(f) if what == "Disks"]
+    assert line == ("Windows is on Disk 0 (Fast SSD 1TB, 932 GB), but it starts from Disk 1 (OLD DISK 500, 466 GB). Windows needs all of these disks. Do not give TGOS any of these "
+                    "disks as a whole disk, unless Windows may go. Erasing Disk 1 (OLD DISK 500, 466 GB) would stop Windows from starting, and erasing Disk 0 (Fast SSD 1TB, 932 GB) "
+                    "would delete Windows.")
+    (again,) = [s for s in pc.closing(f) if "starts from" in s]
+    assert again.endswith("Do not give TGOS any of these as a whole disk: Disk 0 (Fast SSD 1TB, 932 GB) and Disk 1 (OLD DISK 500, 466 GB).")     # both
+    assert "Disks" not in fixes(f)                     # nothing to change: the exit status stays 0
+
+
+def test_windows_on_one_disk_is_told_without_promising_that_another_is_safe():
+    f = facts(disks={"system": [SSD], "windows": [SSD]})
+    (line,) = [text for kind, what, text in pc.assess(f) if what == "Disks"]
+    assert "Windows is on Disk 0 (Fast SSD 1TB, 932 GB) and starts from Disk 0" in line and "Do not give TGOS that whole disk, unless Windows may go." in line
+    assert "safe" not in line and [s for s in pc.closing(f) if "starts from" in s] == []
+
+
+@pytest.mark.parametrize("change", [{"tpm_version": None}, {"pcrs": {}}, {"log": b""}])
+def test_the_disk_line_is_there_when_the_check_ends_early(change):
+    f = facts(disks={"system": [OLD], "windows": [SSD]}, **change)     # seen on a Windows machine without a TPM
+    (line,) = [text for kind, what, text in pc.assess(f) if what == "Disks"]
+    assert "starts from Disk 1" in line
+
+
+@pytest.mark.parametrize("info", ["Windows does not name the partition it started from", {"system": [], "windows": []}, None])
+def test_an_unknown_start_disk_says_how_to_find_out(info):
+    ((kind, what, line),) = pc.assess_disks(info)
+    assert kind == pc.UNKNOWN and what == "Disks" and "could not be told" in line and "unplug it once and see that Windows still starts" in line
+
+
+class _Kernel32:
+    """The functions of kernel32 that collect_disks() calls, with disks that are made up. It tests the reading of Windows' answers, not Windows."""
+
+    def __init__(self, devices: dict):
+        self.devices, self.open, self.error = devices, {}, 0
+        for name, f in (("CreateFileW", self._create), ("DeviceIoControl", self._ioctl), ("CloseHandle", lambda handle: 1), ("GetSystemWindowsDirectoryW", self._windows)):
+            setattr(self, name, _Function(f))
+
+    def _create(self, path, access, share, security, disposition, flags, template):
+        assert (access, share, disposition) == (0, 3, 3)                  # no access rights, so no administrator is needed
+        if path not in self.devices:
+            self.error = 5
+            return ctypes.c_void_p(-1).value
+        self.open[len(self.open) + 100] = path
+        return len(self.open) + 99
+
+    def _ioctl(self, handle, code, inp, size_in, out, size, got, overlapped):
+        data = self.devices[self.open[handle]].get(code)
+        if data is None or len(data) > size:
+            self.error = 1 if data is None else 234
+            return 0
+        ctypes.memmove(out, data, len(data))
+        got._obj.value = len(data)
+        return 1
+
+    def _windows(self, buffer, size):
+        buffer.value = "C:\\Windows"
+        return 10
+
+
+class _Function:
+    def __init__(self, f):
+        self.f = f
+
+    def __call__(self, *args):
+        return self.f(*args)
+
+
+def _descriptor(vendor: str, product: str, bus: int) -> bytes:
+    text, offsets = b"", []
+    for s in (vendor, product, "SERIALNUMBER"):
+        offsets.append(40 + len(text) if s else 0)
+        text += s.encode() + b"\0" if s else b""
+    head = struct.pack("<IIBBBBIIIIII", 40, 40 + len(text), 0, 0, 0, 1, offsets[0], offsets[1], 0, offsets[2], bus, 0)
+    return head + bytes(40 - len(head)) + text
+
+
+def _disk(vendor, product, bus, size) -> dict:
+    return {0x002D1400: _descriptor(vendor, product, bus), 0x000700A0: struct.pack("<qIIIIq8x", 1, 12, 255, 63, 512, size)}
+
+
+def _extents(*disks) -> bytes:
+    return struct.pack("<I4x", len(disks)) + b"".join(struct.pack("<I4xqq", n, 1 << 20, 1 << 30) for n in disks)
+
+
+START, C = "\\\\?\\GLOBALROOT\\Device\\HarddiskVolume1", "\\\\.\\C:"
+ESP_PARTITION = struct.pack("<I4xqqIBB2x", 1, 0, 0, 1, 0, 0) + pc.ESP_TYPE + bytes(96)
+
+
+def _two_disks() -> dict:
+    return {START: {0x00070048: ESP_PARTITION, 0x00560000: _extents(1)}, C: {0x00560000: _extents(0)},
+            "\\\\.\\PhysicalDrive0": _disk("NVMe", "Fast SSD 1TB", 17, SSD[2]), "\\\\.\\PhysicalDrive1": _disk("", "OLD DISK 500  ", 11, OLD[2])}
+
+
+def _read(monkeypatch, devices: dict, start="\\Device\\HarddiskVolume1"):
+    k32 = _Kernel32(devices)
+    monkeypatch.setattr(ctypes, "WinDLL", lambda *a, **k: k32, raising=False)
+    monkeypatch.setattr(ctypes, "get_last_error", lambda: k32.error, raising=False)
+    monkeypatch.setattr(pc, "registry", lambda kind=str: lambda key, name: start)
+    return pc.collect_disks()
+
+
+def test_the_disks_are_read_from_windows_answers_without_a_serial_number(monkeypatch):
+    found = _read(monkeypatch, _two_disks())
+    assert found == {"system": [OLD], "windows": [SSD]} and "SERIAL" not in repr(found)
+
+
+@pytest.mark.parametrize("change", [
+    {"start": None},
+    {"devices": {START: None}},
+    {"devices": {"\\\\.\\PhysicalDrive1": None}},
+    {"devices": {START: {0x00070048: ESP_PARTITION[:32] + uuid.UUID("ebd0a0a2-b9e5-4433-87c0-68b6b72699c7").bytes_le + bytes(96), 0x00560000: _extents(1)}}},
+    {"devices": {"\\\\.\\PhysicalDrive0": _disk("Msft", "Virtual Disk", 15, 1)}},
+    {"devices": {C: {0x00560000: _extents()}}},
+    {"devices": {"\\\\.\\PhysicalDrive0": {0x002D1400: b"short"}}},
+])
+def test_an_answer_that_cannot_be_read_is_a_sentence(monkeypatch, change):
+    devices = {**_two_disks(), **change.get("devices", {})}
+    devices = {k: v for k, v in devices.items() if v is not None}
+    found = _read(monkeypatch, devices, change.get("start", "\\Device\\HarddiskVolume1"))
+    assert isinstance(found, str) and found
+
+
+def test_a_disk_that_looks_like_one_windows_needs_is_named(monkeypatch):
+    drive = "\\\\.\\PhysicalDrive"
+    devices = _two_disks() | {drive + "2": _disk("NVMe", "Fast SSD 1TB", 17, SSD[2]), drive + "3": _disk("", "Another disk", 11, SSD[2])}
+    found = _read(monkeypatch, devices)
+    assert found == {"system": [OLD], "windows": [SSD], "alike": [(2, *SSD[1:])]} and "SERIAL" not in repr(found)
+    ((_, _, line),) = pc.assess_disks(found)
+    closing = [s for s in pc.closing(facts(disks=found)) if "Take care" in s]
+    assert len(closing) == 1
+    for text in (line, *closing):
+        assert "Disk 2 (Fast SSD 1TB, 932 GB) looks the same" in text and "does not show Windows' disk numbers" in text and "serial numbers" in text
+

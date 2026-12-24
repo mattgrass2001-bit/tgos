@@ -1,0 +1,42 @@
+a-new-passphrase-with-the-pin: cases IN-14. VIRTUAL. 2026-12-24 22:02:58Z, seed 1798149730, 713c126dcfcfec0da90c841ac83a5b38d644f2b2, as installed
+the PC runs sha256:221fb451b233c1b4900556e849d68af84f3297f3976f57afcf1e1df5e10b4319: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 release on Bazzite Stable (F45.20261221)
+kernel's line, --append=rd.luks.uuid=luks-05d1db51-4f05-4feb-83b8-2b961d59a8aa: Staging deployment...done
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+the start asks: Please enter passphrase for disk luks-05d1db51-4f05-4feb-83b8-2b961d59a8aa::[    4.124683] dracut-initqueue[578]: Failed to start systemd-cryptsetup@luks\\x2d05d1db51\\x2d4f05\\x2d4feb\\x2d83b8\\x2d2b961d59a8aa.service: Unit systemd-cryptsetup@luks\\x2d05d1db51\\x2d4f05\\x2d4feb\\x2d83b8\\x2d2b961d5
++++ ok: the start asked for the passphrase, and it opens the disk
++++ ok: the chip has a key for the disk that asks for a PIN: [2,[true]]  CPU, you likely shouldn't use this!
+----------------------------------------------------------------------------
+This script uses systemd-cryptenroll to enable TPM2 auto-unlock.
+You can review systemd-cryptenroll's manpage for more information.
+This script will modify your system.
+It will enable TPM2 auto-unlock of your LUKS partition for your root device!
+It will bind to PCR 7 and 14 which is tied to your secureboot and moklist state.
+
+
+Enrolling TPM2 unlock requires your existing LUKS2 unlock password
+Argon2id benchmark: 2 iterations, 1414 MiB, 4 lanes, ~1904ms.
+New TPM2 token enrolled as key slot 1.
+TPM2 already present in initramfs.
+
+TPM2 LUKS auto-unlock configured. Reboot now.
+ended 0
+the start asks: Please enter LUKS2 token PIN::[    4.122937] dracut-initqueue[586]: Failed to start systemd-cryptsetup@luks\\x2d05d1db51\\x2d4f05\\x2d4feb\\x2d83b8\\x2d2b961d59a8aa.service: Unit systemd-cryptsetup@luks\\x2d05d1db51\\x2d4f05\\x2d4feb\\x2d83b8\\x2d2b961d59a8aa.service not found.
++++ ok: the start asks for the PIN, and it opens the disk
++++ ok: before: the passphrase opens the disk, the one that is to come does not
++++ ok: with no disk named, the disk behind /var gets a new passphrase that the PIN vouches for: No device specified, defaulting to '/dev/vdb' (backing /var).
+Automatically discovered security TPM2 token unlocks volume.
+New password enrolled as key slot 2.
+ended 0
++++ ok: the new passphrase opens the disk
++++ ok: the old passphrase still opens it
++++ ok: one key more, and the chip's key still asks for a PIN: [3,[true]]
++++ ok: with the disk's name at the end, as for a second disk: Automatically discovered security TPM2 token unlocks volume.
+New password enrolled as key slot 3.
+ended 0
++++ ok: one key more again: [4,[true]]
+the start asks: Please enter LUKS2 token PIN::[    4.071156] dracut-initqueue[582]: Failed to start systemd-cryptsetup@luks\\x2d05d1db51\\x2d4f05\\x2d4feb\\x2d83b8\\x2d2b961d59a8aa.service: Unit systemd-cryptsetup@luks\\x2d05d1db51\\x2d4f05\\x2d4feb\\x2d83b8\\x2d2b961d59a8aa.service not found.
++++ ok: at the next start the PIN still opens the disk
+the start asks: Please enter LUKS2 token PIN::[    4.067511] dracut-initqueue[582]: Failed to start systemd-cryptsetup@luks\\x2d05d1db51\\x2d4f05\\x2d4feb\\x2d83b8\\x2d2b961d59a8aa.service: Unit systemd-cryptsetup@luks\\x2d05d1db51\\x2d4f05\\x2d4feb\\x2d83b8\\x2d2b961d59a8aa.service not found.
+the start asks: Please enter passphrase for disk luks-05d1db51-4f05-4feb-83b8-2b961d59a8aa::
++++ ok: with Secure Boot off the PIN is not enough, and the new passphrase opens the disk at the start
+RESULT: PASS (12 checks passed, 0 failed)
