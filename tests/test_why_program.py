@@ -1046,6 +1046,9 @@ def test_a_new_form_of_epics_log_is_named(pc, monkeypatch, capsys):
     assert not unread(*plain, "... (last message repeated 3 times)", f"{at}  INFO {START}")                             # it runs
     assert unread(*(x.replace("T", " ").replace("Z", "") for x in plain))                                              # another form of the time
     assert unread(*plain, f"{at} INFO Spawning game process game=Fortnite")                                             # another field for the name
+    odd = f"{at} INFO launcher: EAC readiness checked: timed out"                                                       # one odd line beside a game that was read well says nothing about the form
+    assert not unread(*epic_lines(NOW - 60, 60), odd) and not unread(odd, *epic_lines(NOW - 60, 60)) and not unread(*plain, odd, f"{at}  INFO {START}")
+    assert not unread(*[f"{at} INFO Game session ended app_id=fn:1:Fortnite"] * 2, *epic_lines(NOW - 60, 60))
     assert unread(*plain, *[f"{at} INFO Game session ended app_id=fn:1:Fortnite"] * 2)                                  # another word for the start
     rc, out = why(monkeypatch, capsys, pc, [])
     assert rc == 1 and W.UNREAD in out and "app shows" not in out
@@ -1121,7 +1124,7 @@ def test_such_a_crash_waits_for_the_line_about_the_end(pc):
     row = dump(unit=EPIC, comm="GameThread", exe="/home/a/proton/files/bin/wine64-preloader")
     assert pc.check(row, sleep=lambda _: log.write_text(text)) == [] and pc.saved() == []                         # the watcher has the game itself looked into
     log.write_text("\n".join(text.splitlines()[:-1]) + "\n")
-    for comm, exe in (*((x, "/home/a/proton/files/bin/wine64-preloader") for x in ("wineserver", "EOSOverlayRende", "FortniteLaunche", "UnityCrashHandl")), ("python3", "/usr/bin/python3.15")):
+    for comm, exe in (*((x, "/home/a/proton/files/bin/wine64-preloader") for x in ("wineserver", "EOSOverlayRende", "FortniteLaunche", "UnityCrashHandl", "EpicWebHelper.e")), ("python3", "/usr/bin/python3.15")):
         assert pc.check(dump(unit=EPIC, comm=comm, exe=exe), units={EPIC: ("active", 7, "")}) == [], comm           # a helper: the game goes on
     assert pc.saved() == []
 
@@ -1614,6 +1617,25 @@ def test_epics_launcher_writes_half_a_minute_later_that_the_game_went_with_the_d
     row = dump(pid=9, unit=X.DESKTOP["Xwayland"], comm="Xwayland", exe="/usr/bin/Xwayland")
     checks = [(7, f"program-{int(NOW + 1)}-{int(NOW + 1)}"), *([(end + 7, f"epic-Fortnite-{int(NOW) - 1000}")] if end else [])]
     assert by_the_clock([row], *checks, units={X.DESKTOP["Xwayland"]: ("active", 5, "")}, then=lambda at: log.write_text("\n".join(lines[:3 if end and at >= end else 2]) + "\n")) == told
+
+
+@pytest.mark.parametrize("kib", [15, 25, 60])
+@pytest.mark.parametrize("ended", [True, False])
+def test_a_long_log_of_epics_launcher_hides_no_start(pc, monkeypatch, capsys, kib, ended):
+    """More than what is read at first lies between the game's start and its end (2 MiB, here 20 KiB). The launcher's own entry in the menu is of the kind Game."""
+    monkeypatch.setattr(W.read_logs, "__defaults__", (20 << 10,))
+    monkeypatch.setattr(W, "LONG_LOG", 160 << 10)
+    pc.menu("com.epicgames.launcher", "Epic Games Launcher", more="Categories=Game;", command="/home/a/EpicGamesLauncher.AppImage")
+    first, start, end = epic_lines(int(NOW) - 3000, 3000)
+    (pc.epic / "logs").mkdir(parents=True)
+    log = pc.epic / "logs/EpicGamesLauncher_2026-12-24_05-00-00.log"
+    log.write_text("\n".join([first, start, *[f"{zulu(NOW - 9)}  INFO other: " + "x" * 984] * kib, *[end] * ended]) + "\n")
+    row, units = dump(unit=EPIC, comm="FortniteClient-", exe="/home/a/proton/files/bin/wine64-preloader"), {EPIC: ("active", 7, "")}
+    assert [p.title for p in pc.check(row, units=units)] == ([] if ended else ["Fortnite crashed"])               # else its own report tells it
+    if ended:
+        assert [p.title for p in look(pc, f"epic-Fortnite-{int(NOW) - 3000}", row)[1]] == ["Fortnite crashed after 50 minutes"]
+        assert why(monkeypatch, capsys, pc, [row], units=units)[1].startswith("Fortnite closed after 50 minutes, at ")      # its own journal is empty here
+        monkeypatch.undo()
 
 
 @pytest.mark.parametrize("took,at,told", [(3, 0.2, ["The desktop crashed and came back"]), (9, 0.2, ["The desktop crashed and came back"]), (31, 0.2, ["The desktop crashed and came back"]),

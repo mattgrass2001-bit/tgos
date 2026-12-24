@@ -3124,12 +3124,13 @@ def test_the_last_end_in_old_logs_of_epics_launcher_is_no_news_at_a_login(pc, at
     assert seen == [3.0]
 
 
-def test_logs_with_a_date_that_is_still_to_come_do_not_make_the_watcher_deaf(pc, at_once):
-    """The PC's clock was wrong while the launcher ran three times."""
+@pytest.mark.parametrize("ahead", [0, 200 * 86400])
+def test_logs_with_a_date_that_is_still_to_come_do_not_make_the_watcher_deaf(pc, at_once, ahead):
+    """The PC's clock was wrong while the launcher ran three times. AHEAD: the times of the files themselves and those in them are still to come too."""
     seen = []
     for n in range(3):
-        pc.epic_ran(start=T0, lasted=9, name=f"EpicGamesLauncher_2027-07-0{n + 1}_05-00-00.log")
-        os.utime(pc.epic / f"logs/EpicGamesLauncher_2027-07-0{n + 1}_05-00-00.log", (T0, T0))
+        pc.epic_ran(start=time.time() + ahead + n if ahead else T0, lasted=9, name=f"EpicGamesLauncher_2027-07-0{n + 1}_05-00-00.log")
+        os.utime(pc.epic / f"logs/EpicGamesLauncher_2027-07-0{n + 1}_05-00-00.log", (T0, time.time() + ahead if ahead else T0))
     w = W.Watcher(pc.home, lambda s: seen.append(s.lasted))
     w.look()
     lines = epic_lines(T0 + 100, 4)
@@ -3139,7 +3140,39 @@ def test_logs_with_a_date_that_is_still_to_come_do_not_make_the_watcher_deaf(pc,
     with f.open("a") as g:
         g.write("\n".join(lines[2:]) + "\n")
     w.look()
-    assert seen == [4.0]
+    assert seen == [4.0] and W.sessions(pc.home)[-1].lasted == 4.0
+
+
+@pytest.mark.parametrize("day,told", [(19, []), (25, [2.0])])
+def test_an_old_log_in_place_of_all_known_ones_is_no_news(pc, at_once, day, told):
+    """Somebody empties the folder and puts a log of another day there, between two looks."""
+    log, seen = "EpicGamesLauncher_2026-12-{}_05-00-00.log".format, []
+    for n in (20, 21, 22):
+        pc.epic_ran(start=T0 + n, lasted=9, name=log(n))
+    w = W.Watcher(pc.home, lambda s: seen.append(s.lasted))
+    w.look()
+    for n in (20, 21, 22):
+        (pc.epic / "logs" / log(n)).unlink()
+    pc.epic_ran(start=T0 + 5000, lasted=2, name=log(day))
+    w.look()
+    w.look()
+    assert seen == told
+
+
+@pytest.mark.parametrize("kib", [200, 300, 1500])
+def test_a_watcher_that_was_started_again_knows_the_game_of_epics_launcher_that_runs(pc, at_once, kib):
+    lines, seen = epic_lines(int(time.time()) - 3000, 2900), []
+    (pc.epic / "logs").mkdir(parents=True)
+    f = pc.epic / "logs/EpicGamesLauncher_2026-12-24_05-00-00.log"
+    f.write_text("\n".join([*lines[:2], *[f"{lines[1][:27]}  INFO other: " + "x" * 984] * kib]) + "\n")
+    w = W.Watcher(pc.home, lambda s: seen.append(s.lasted))
+    w.look()
+    assert seen == []
+    with f.open("a") as g:
+        g.write(lines[2] + "\n")
+    w.look()
+    w.look()
+    assert seen == [2900.0]
 
 
 @pytest.mark.parametrize("line,code", [("exit code 139", 139), ("exit code 0", 0), ("exit code 0x0000008b", None), ("(exit code 139)", None), ("exit code 139 (SIGSEGV)", None), ("status 139", None), ("", None)])
@@ -3180,7 +3213,9 @@ def test_an_end_that_epics_launcher_cannot_see_is_not_called_without_error(pc, m
 
 
 @pytest.mark.parametrize("code,words,ok", [(301, "Easy Anti-Cheat successfully loaded in-game", True), (302, "Easy Anti-Cheat successfully loaded", True), (302, "Easy Anti-Cheat was not successfully loaded", False),
-                                           (302, "Something new", False), (206, "Could not load", False)])
+                                           (302, "Something new", False), (206, "Could not load", False), (302, "Easy Anti-Cheat couldn't be successfully loaded", False), (302, "Easy Anti-Cheat couldn\u2019t be successfully loaded", False),
+                                           (302, "Easy Anti-Cheat cannot be loaded successfully", False), (302, "Easy Anti-Cheat loaded without success", False), (302, "Easy Anti-Cheat was never successfully loaded", False),
+                                           (302, "Unable to load Easy Anti-Cheat successfully", False), (302, "Easy Anti-Cheat loaded successfully without a new download", True)])
 def test_a_number_that_nobody_knows_beside_words_of_success_is_no_refusal(pc, code, words, ok):
     pc.game("5", "Zed")
     pc.ran("5", lasted=200)
@@ -3206,6 +3241,43 @@ def test_nothing_is_guessed_where_easy_anti_cheats_log_cannot_be_read(pc):
     assert not got.eac_unclear and w.cause == "not_ready"
 
 
+def test_a_start_that_easy_anti_cheat_let_in_is_not_blamed_on_the_pc_if_its_result_reads_differently(pc):
+    """The next line of its log, right after the result (evidence/physical/games-2026-12-11/goose-goose-duck-eac.txt), still says that it went well."""
+    words = "Successfully initialized the Easy Anti-Cheat module"
+    def new(f, end=f"[06:09:21:653] [Windows] [EAC Bootstrapper] [Info] {words}, waiting for game window to become visible.\n"):
+        f.write_text(f.read_text().replace("Launcher finished with", "Launcher exited with").replace("[06:10:47:132]", end + "[06:10:47:132]"))
+        os.utime(f, (T0 + 10, T0 + 10))
+    pc.epic_ran(lasted=100)
+    f = pc.eac("Fortnite", prefix=pc.epic / "compat/compatdata/Fortnite/pfx")
+    new(f, "")
+    assert explained(pc, checks=failing("SB-3"))[1].cause == "not_ready"                      # nothing there says how it ended
+    new(f)
+    got, w, _ = explained(pc, checks=failing("SB-3"))
+    assert w.cause == "normal" and [(x.ok, W._wrote(x)) for x in got.said] == [(True, f'Easy Anti-Cheat wrote: "{words}".')]
+    app = str(next(e for e in ENTRIES if e.get("profile") == "proton-runtime" and e.get("anti_cheat") == ["easy-anti-cheat"] and G.advice(e).kind == "open")["steam_appid"])
+    pc.game(app, "Game E")                                                                    # Steam's tool for it isn't installed
+    pc.ran(app, start=T0 + 200, lasted=100)
+    f = pc.eac(app, opened=T0 + 202)
+    new(f, "")
+    os.utime(f, (T0 + 210, T0 + 210))
+    assert explained(pc)[1].cause == "runtime"
+    f = pc.eac(app, opened=T0 + 202)
+    new(f)
+    os.utime(f, (T0 + 210, T0 + 210))
+    assert explained(pc)[1].cause == "normal"
+
+
+def test_the_warning_that_a_player_went_past_does_not_undo_what_the_launcher_found(pc):
+    """The words stand in the launcher's program (evidence/M7/eac/epic-launcher-eac-strings.txt)."""
+    log = L.EpicLog()
+    first, start, end = epic_lines(T0, 14, failing="SecureBoot, SetupMode")
+    for line in (first, f"{zulu(T0 - 1)}  INFO launcher: EAC readiness warning acknowledged; continuing anyway", start):
+        log.feed(line)
+    assert log.running["Fortnite"].ready.failing == ["SecureBoot", "SetupMode"]
+    log.feed(f"{zulu(T0 + 20)}  INFO launcher: EAC readiness check did not finish: timed out")
+    assert log.ready is None
+
+
 def test_a_check_of_epics_launcher_that_cannot_be_read_replaces_the_one_before(pc):
     log = L.EpicLog()
     first, start, *_ = epic_lines(T0, 14)
@@ -3214,7 +3286,7 @@ def test_a_check_of_epics_launcher_that_cannot_be_read_replaces_the_one_before(p
     assert log.ready is not None
     log.feed(first.replace("0 failing ([])", '2 failing (["SecureBoot", "Tpm.2"])'))
     log.feed(start)
-    assert log.running["Fortnite"].ready is None and log.odd
+    assert log.running["Fortnite"].ready is None and not log.odd                               # the game itself can be read
 
 
 @pytest.mark.parametrize("unit,mine", [("app-Epic@autostart.service", True), ("app-com.epicgames.launcher-4242.scope", True), ("app-org.kde.konsole-4242.scope", False), ("app-org.other@autostart.service", False)])
