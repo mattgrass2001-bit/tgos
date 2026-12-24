@@ -662,8 +662,14 @@ def test_what_a_player_is_told_besides_the_status_names_its_source():
     for bad in ({"notes": []}, {"notes": [note]}, {"notes": [{**note, **by, "say": "no sentence"}]}, {"notes": [{**note, **by, "say": "Type `sudo x` in a terminal."}]}, {"notes": [{**note, **by, "store": "ea"}]},
                 {"notes": [{**note, **by, "date": "2026"}]}, {"notes": [{**note, **by, "text": "x"}]}, {"proton": {"use": "GE-Proton11-14", **by}}, {"proton": {"use": "Proton Experimental"}},
                 {"proton": {**good["proton"], "avoid": "Proton 10.0-4"}}, {"steam_appid": None}, {"status": "not_tested"}, {"profile": "native-linux"}, {"offline_play": "story mode"},
-                {"offline_play": "", "status": "pending_publisher_authorization"}):
+                {"offline_play": "", "status": "pending_publisher_authorization"},
+                {"offline_play": "story mode", "status": "pending_publisher_authorization", "steamos_only": {"seen": "x"}},
+                *({"notes": [{**note, **by, **x}]} for x in (
+                    {"on_crash": False}, {"on_crash": "yes"}, {"date": dt.date.today() + dt.timedelta(1)}, {"date": dt.date(2019, 12, 31)}, {"date": dt.datetime(2026, 12, 2, 1, 2)},
+                    {"source": "https://x.example/a)b"}, {"by": "a\x1b[2Jb"}, {"by": ""}, {"say": "Pick GE-Proton for this game."}, {"say": "Pick Proton-CachyOS for this game."},
+                    {"say": "Start it with SteamOS=1 to play."}))):
         assert ggm.validate_notes({**good, **bad}, "x"), bad
+    assert ggm.validate_notes({**good, "notes": [{**note, **by, "on_crash": True}]}, "x") == []
 
 
 def test_the_list_cites_only_announcements_whose_words_are_on_record():

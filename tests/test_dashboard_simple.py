@@ -799,9 +799,12 @@ GAMES = REPO / "data/games/games.yaml"
 
 
 @pytest.mark.parametrize("name, age, sentence", [
-    ("met", 20, ""), ("General mode", 20, "Right now this PC doesn't meet it: see the Overview page."), ("Secure Boot is off", 4000, "At the last check, this PC didn't meet it: see the Overview page."),
-    ("no marker of TGOS", 20, "This PC isn't in Protected Gaming Mode"), ("the record doesn't match the security chip", 20, "Right now this PC doesn't meet it"),
-    ("one check gave no answer", 20, "Whether this PC meets it isn't known right now: see the Overview page."), ("a virtual machine", 20, "This is a virtual machine, which its anti-cheat may refuse.")])
+    ("met", 20, ""), ("General mode", 20, "Right now this PC doesn't meet what its anti-cheat asks for: see the Overview page."),
+    ("Secure Boot is off", 4000, "At the last check, this PC didn't meet what its anti-cheat asks for: see the Overview page."),
+    ("no marker of TGOS", 20, "This PC isn't in Protected Gaming Mode"),
+    ("the record doesn't match the security chip", 20, "Right now this PC doesn't meet what its anti-cheat asks for"),
+    ("one check gave no answer", 20, "Whether this PC meets what its anti-cheat asks for isn't known right now: see the Overview page."),
+    ("a virtual machine", 20, "This is a virtual machine, which its anti-cheat may refuse.")])
 def test_the_page_games(cases, name, age, sentence):
     m = model(cases[name], age=age, games=load_games(str(GAMES))[0], games_path="games.yaml")
     v = S.build(m)

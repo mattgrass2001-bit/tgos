@@ -638,6 +638,11 @@ def test_what_is_known_about_single_games_is_said():
     for i in ("the-finals", "the-crew-motorfest"):
         assert "Valve chose Proton Experimental for it. If the game doesn't start, pick that version: in Steam, open the game's Properties > Compatibility." in G.advice(e[i], None, "steam").text
         assert "Proton Experimental" not in G.advice(e[i], None, "epic").text                                       # no other launcher has Steam's page
+    rocket = {store: G.advice(e["rocket-league"], None, store).text for store in ("epic", "steam")}
+    assert "GamingOnLinux played the copy from the Epic Games Store online on Linux" in rocket["epic"] and G.STEAM_VERSION not in rocket["epic"] and "Epic" not in rocket["steam"]
+    crash = {i: G.when_it_closes(e[i], "steam") for i in e}
+    assert {i for i, says in crash.items() if says} == {"fortnite", "counter-strike-2", "space-marine-2"} and "tournaments" not in crash["fortnite"][0]
+    assert G.when_it_closes({"notes": [{"say": "Only Epic's.", "store": "epic", "on_crash": True}]}, "steam") == [] == G.when_it_closes({"notes": "x"}, "steam")
     javelin = [x for x in e.values() if "javelin" in x["anti_cheat"]]
     assert len(javelin) >= 23 and all(G.advice(x).headline == "Needs Windows" for x in javelin)
     assert {1238840, 1238810, 2195250, 2669320, 4407750, 2140330, 2582560, 3230400, 2488620, 1849250, 1922560, 1262240, 1811260} <= {x["steam_appid"] for x in javelin}
@@ -1015,7 +1020,7 @@ def test_the_dashboard_names_the_steamos_only_titles():
     ("krafton", {"pubg-battlegrounds"}), ("riot vanguard", {"valorant", "league-of-legends", "teamfight-tactics"}), ("no such game", set()),
     ("nte", {"neverness-to-everness"}), ("ironshield", {"dark-and-darker"}), ("counterstrike", {"counter-strike-2", "counter-strike-2-faceit"}),
     ("faceit", {"counter-strike-2-faceit"}), ("ironmace", {"dark-and-darker"}), ("gta v", {"gta-online", "gta-v-legacy"}), ("CS:GO", {"counter-strike-2"}),
-    ("overwatch 2", {"overwatch"}), ("ea fc", {"ea-sports-fc-26", "ea-sports-fc-27"}), ("", set()), ("...", set()), ("\x1b[2J", set())])
+    ("overwatch 2", {"overwatch"}), ("ea fc", {f"ea-sports-fc-{x}" for x in ("24", "25", "26", "27", "27-lite")}), ("", set()), ("...", set()), ("\x1b[2J", set())])
 def test_find_looks_in_titles_publishers_and_anti_cheats(text, ids):
     assert {e["id"] for e in G.find_entries(real_entries(), text)} == ids
 
