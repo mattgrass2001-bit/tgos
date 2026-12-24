@@ -3,6 +3,7 @@ import QtQuick
 import org.kde.kwin as KWin
 
 Item {
+    id: glass
     property bool blurs: true
     function ask() {
         asks.call();
@@ -16,6 +17,6 @@ Item {
         dbusInterface: "org.kde.kwin.Effects"
         method: "isEffectLoaded"
         arguments: ["blur"]
-        onFinished: values => parent.blurs = values[0] === true
+        onFinished: values => glass.blurs = values[0] === true
     }
 }

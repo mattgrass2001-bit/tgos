@@ -272,6 +272,7 @@ RIGHT = "bootupd-record: bootupd's records are right: {'grub2': '1:2.12-84.fc45'
 REFCHECK = (f"# boot-path reference check\nOK      {'c' * 64}  efi/grub2/1:2.12-84.fc45/EFI/fedora/grubx64.efi  (grub-allowlist.json)\n"
             f"OK      {'d' * 64}  efi/shim/16.1-7/EFI/fedora/shimx64.efi  (shim-allowlist.json)\nmissing: 0\n")
 ALL_READ = "root-programs: 36 programs run with more rights than the person who starts them (14 with file capabilities), and all of them were read\n"
+WINDOWS, NOT_TRIED = rj.WINDOWS_WORK + "\n", "windows: not tried, because this machine has no /dev/udmabuf, and KWin cannot draw without a graphics card then\n"
 NAMED, PROGRAMS = "bootupd's records name the image's shim and GRUB (D-230)", "every program with root's rights was read (D-231)"
 
 
@@ -283,11 +284,11 @@ BUILD_LOG = "## build log\n" + LIST_STEP + LIST_COUNTED
 LISTED = "the list of published boot files names the image's kernel and initramfs (K-10)"
 
 
-def _finished_image(tmp_path, records: str | None = RIGHT, programs: str | None = ALL_READ, refcheck: str = REFCHECK):
+def _finished_image(tmp_path, records: str | None = RIGHT, programs: str | None = ALL_READ, refcheck: str = REFCHECK, windows: str | None = WINDOWS):
     (tmp_path / "bootc-lint.txt").write_text("lint exit code: 0\n")
     (tmp_path / "image-build.txt").write_text(BUILD_LOG)
     (tmp_path / "boot-path-refcheck.txt").write_text(refcheck)
-    for name, text in (("bootupd-record.txt", records), ("root-programs.txt", programs)):
+    for name, text in (("bootupd-record.txt", records), ("root-programs.txt", programs), ("windows.txt", windows)):
         if text is not None:
             (tmp_path / name).write_text(text)
 
@@ -328,6 +329,18 @@ def test_a_build_that_had_to_list_its_own_boot_files_is_no_release(tmp_path, log
     assert failed(rj.judge_build(tmp_path, repro=False)) == []           # a developer build: its initramfs may be newer than the last release's
     (tmp_path / "image-build.txt").write_text(BUILD_LOG)
     assert failed(rj.judge_build(tmp_path, repro=False, release=True)) == []
+
+
+@pytest.mark.parametrize("windows, fine, for_a_release", [
+    (WINDOWS, True, True), (NOT_TRIED, True, False), (None, False, False), ("", False, False), (WINDOWS + "Traceback (most recent call last):\n", False, False),
+    ("The windows of the look do not work in this image:\n  KWin has ended after this: the first window\n", False, False)])
+def test_a_release_is_an_image_that_has_opened_windows(tmp_path, windows, fine, for_a_release):
+    _finished_image(tmp_path, windows=windows)
+    (tmp_path / "image-diff-vs-bazzite.txt").write_text(DIFF)
+    for release, good in (False, fine), (True, for_a_release):
+        assert failed(rj.judge_build(tmp_path, repro=False, release=release)) == ([] if good else ["windows were opened in the image itself (D-505)"])
+    text = (REPO / "packaging/look/try-windows.py").read_text()
+    assert f'"{rj.WINDOWS_WORK}"' in text and f'"{NOT_TRIED.strip()}"' in text
 
 
 def test_the_release_build_asks_for_the_list():

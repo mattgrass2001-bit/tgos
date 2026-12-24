@@ -4,7 +4,7 @@
     podman run --rm --network=none -v ./packaging/look/try-windows.py:/try.py:ro IMAGE python3 -I /try.py
 
 A frame that KWin cannot use ends it with the first window, and a person is back at the login screen, each time. An effect or an Alt+Tab with one wrong name does nothing. Neither
-can be seen in the files. So the build does this with every image before anybody gets it. It takes about 20 seconds and needs no graphics card."""
+can be seen in the files. So the build does this with every image before anybody gets it. It takes about 40 seconds and needs no graphics card."""
 import os
 import re
 import socket
@@ -22,8 +22,14 @@ from gi.repository import Gtk
 for name in "One", "Two", "Three":
     w = Gtk.Window(title=name); w.set_default_size(500, 260); w.add(Gtk.Label(label=name)); w.show_all()
 Gtk.main()"""
-SAID = re.compile(r"(?i)unavailable|is not (a|installed|defined)|TypeError|ReferenceError|SyntaxError|cannot (load|read|assign)|unable to assign|failed to load|error loading|binding loop|symbol lookup|broken")
+SAID = re.compile(r"(?i)unavailable|is not (a|installed|defined)|TypeError|ReferenceError|SyntaxError|cannot (load|read|assign|create)|required property|not initialized|unable to assign|\.(qml|js): no such file|failed to load|error loading|binding loop|symbol lookup|broken")
 TAB, ALT, BUTTON = 15, 56, 0x110
+COLORS = Path("/usr/share/color-schemes/TGOSDark.colors")
+PLACE = "w.frameGeometry = {x: 100, y: 90, width: 500, height: 300}"
+BUTTONS = {"minimize": 512, "maximize": 546, "close": 580}      # their middles, at this place; all of them at the height 110
+# What moves the windows for each step. The motions take ten times as long here, so that a slow machine sees them too
+STEPS = [("w.setMaximize(true, true)", "maximize"), ("w.setMaximize(false, false)", "maximize"), ("w.minimized = true", "squash"), ("w.minimized = false", "squash"),
+         ("w.fullScreen = true", "fullscreen"), ("w.fullScreen = false", "fullscreen")]
 SHIM = os.environ.get("KWIN_PRELOAD", "")       # for a machine without /dev/udmabuf (evidence/edge-case-rounds/plasma-without-a-vm/shim.c answers for it)
 
 
@@ -69,6 +75,33 @@ def ask(*command):
     return subprocess.run(command, capture_output=True, text=True, timeout=20).stdout.strip()
 
 
+def moving() -> set[str]:
+    return set(ask("qdbus-qt6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects.activeEffects").split())
+
+
+def title_bar(folder: Path) -> list[str]:
+    """What is wrong with the picture of a title bar at PLACE. A frame can be loaded and count its places right, and paint nothing."""
+    from gi.repository import Gio, GLib
+    with (folder / "screen").open("w+b") as file:
+        area = GLib.Variant("(iiuua{sv}h)", (100, 90, 500, 40, {}, 0))
+        about, _ = Gio.bus_get_sync(Gio.BusType.SESSION).call_with_unix_fd_list_sync(
+            "org.kde.KWin", "/org/kde/KWin/ScreenShot2", "org.kde.KWin.ScreenShot2", "CaptureArea", area, None, 0, 9000, Gio.UnixFDList.new_from_array([os.dup(file.fileno())]), None)
+        line = about.unpack()[0]["stride"]
+        for _ in range(50):                      # KWin answers first and writes then
+            if os.fstat(file.fileno()).st_size >= line * 40:
+                break
+            time.sleep(0.1)
+        file.seek(0)
+        dots = file.read()
+
+    def colors(left, right):
+        return [dots[y * line + x * 4:y * line + x * 4 + 4] for y in range(8, 32) for x in range(left, right)]
+    ground, wanted = tuple(colors(250, 251)[0]), tuple(map(int, re.search(r"(?m)^activeBackground=(.*)$", COLORS.read_text())[1].split(",")))
+    bad = [] if ground == (*wanted, 255) else [f"the title bar has the color {ground} and not that of the look, {wanted}"]
+    return bad + [f"nothing is painted where the title bar has {what}" for what, x in ({"its name": 30} | {f"the button to {name}": x - 100 for name, x in BUTTONS.items()}).items()
+                  if sum(tuple(dot) != ground for dot in colors(x - 12, x + 12)) < 6]
+
+
 def session(folder: Path) -> list[str]:
     log, bad = folder / "kwin.log", []
     kwin = subprocess.Popen(["kwin_wayland", "--virtual", "--width", "1280", "--height", "720", "--no-lockscreen", "--socket", "try"],
@@ -98,8 +131,10 @@ def session(folder: Path) -> list[str]:
             time.sleep(0.2)
         time.sleep(1)
         windows = subprocess.Popen([sys.executable, "-I", "-c", WINDOWS], env=os.environ | {"WAYLAND_DISPLAY": "try", "GDK_BACKEND": "wayland"}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        moved = set()
         for _ in range(50):
             alive("the first window")
+            moved |= moving()
             if len(names := script("for (const w of workspace.stackingOrder) if (w.normalWindow) print('SAY|' + w.caption);")) == 3:
                 break
         if len(names) != 3:
@@ -111,10 +146,28 @@ def session(folder: Path) -> list[str]:
         bad += [f"KWin has not loaded the motion {name}" for name in MOTIONS if name not in loaded]
 
         one = "const w = workspace.stackingOrder.find(w => w.caption === 'One'); workspace.activeWindow = w; "
-        for what in ("w.setMaximize(true, true)", "w.setMaximize(false, false)", "w.minimized = true", "w.minimized = false", "w.fullScreen = true", "w.fullScreen = false", "w.frameGeometry = {x: 100, y: 90, width: 500, height: 300}"):
-            script(f"{one}{what};")
+        if "scale" not in moved:
+            bad.append("windows open without a motion")
+        for what, motion in STEPS:
+            script(f"{one}{what};", 0.2)
+            moved = moving()
             alive(what)
+            if motion not in moved:
+                bad.append(f"nothing moves with {what}, but {motion} should")
+            time.sleep(2)
+        script(f"{one}{PLACE};", 2.5)
+        alive(PLACE)
+        bad += title_bar(folder)
         hand = Hand(str(path))
+        for size, x, y in ("0 0 1280 720", BUTTONS["maximize"], 110), ("100 90 500 300", 1280 - 54, 20):       # the same button gives the window its size back
+            hand.move(x, y)
+            time.sleep(0.2)
+            hand.button(1)
+            hand.button(0)
+            time.sleep(0.6)
+            alive("the button to maximize")
+            if (now := script(f"{one}print('SAY|' + [w.frameGeometry.x, w.frameGeometry.y, w.frameGeometry.width, w.frameGeometry.height].join(' '));")) != [size]:
+                bad.append(f"after a press on the button to maximize, the window has {now} and not {size}")
         hand.key(ALT, 1)
         hand.key(TAB, 1)
         hand.key(TAB, 0)
@@ -143,7 +196,10 @@ def session(folder: Path) -> list[str]:
         if size != ["0 640"]:
             bad.append(f"a window that is dragged to the left edge does not take the left half: {size}")
         windows.terminate()
-        time.sleep(1)
+        time.sleep(0.2)
+        if "scale" not in moving():
+            bad.append("windows close without a motion")
+        time.sleep(1.2)
         alive("windows that closed")
         text = log.read_text(errors="replace")
         bad += [f"KWin says: {line[:300]}" for line in dict.fromkeys(text.splitlines()) if SAID.search(line)]
@@ -167,8 +223,9 @@ def main() -> int:
         run.mkdir(mode=0o700)
         settings.mkdir()
         (settings / "kwinrc").write_text("[Wayland]\nInputMethod=\n")
-        env = {"PATH": "/usr/bin:/usr/sbin", "HOME": home, "XDG_RUNTIME_DIR": str(run), "XDG_CURRENT_DESKTOP": "KDE", "XDG_SESSION_TYPE": "wayland", "LANG": "C.UTF-8", "XDG_CONFIG_DIRS": "/etc/xdg:/usr/share/kde-settings/kde-profile/default/xdg",
-               "LIBGL_ALWAYS_SOFTWARE": "1", "KWIN_COMPOSE": "O2", "KWIN_EFFECTS_FORCE_ANIMATIONS": "1", "KWIN_WAYLAND_NO_PERMISSION_CHECKS": "1", "QT_FORCE_STDERR_LOGGING": "1",
+        (settings / "kdeglobals").write_text(COLORS.read_text() + "\n[KDE]\nAnimationDurationFactor=10\n")
+        env = {"PATH": "/usr/bin:/usr/sbin", "HOME": home, "XDG_RUNTIME_DIR": str(run), "XDG_CURRENT_DESKTOP": "KDE", "XDG_SESSION_TYPE": "wayland", "KDE_FULL_SESSION": "true", "KDE_SESSION_VERSION": "6", "LANG": "C.UTF-8", "XDG_CONFIG_DIRS": "/etc/xdg:/usr/share/kde-settings/kde-profile/default/xdg",
+               "LIBGL_ALWAYS_SOFTWARE": "1", "KWIN_COMPOSE": "O2", "KWIN_RENDER_NODES": "", "KWIN_EFFECTS_FORCE_ANIMATIONS": "1", "KWIN_WAYLAND_NO_PERMISSION_CHECKS": "1", "KWIN_SCREENSHOT_NO_PERMISSION_CHECKS": "1", "QT_FORCE_STDERR_LOGGING": "1",
                "QT_LOGGING_RULES": "kwin_scripting.debug=true;js.debug=true", "GIO_USE_VFS": "local", "NO_AT_BRIDGE": "1", "KWIN_PRELOAD": SHIM}
         with (Path(home) / "errors.log").open("w+") as errors:          # the bus starts programs that nobody needs here, and each says why it cannot run
             done = subprocess.run(["dbus-run-session", sys.executable, "-I", __file__, "--inside"], env=env, timeout=150, stderr=errors).returncode
