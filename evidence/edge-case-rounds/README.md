@@ -40,3 +40,12 @@ The numbers count every case, also one that is left out of the files because [SE
 | [round-11-games-and-devices.md](round-11-games-and-devices.md) | The game list, the launchers, game drives and cards, controllers, keyboards, Wi-Fi, Bluetooth and sound | `dev` at ae80e48f | 69 | 65 | 63 (57 by a run) | 2 |
 | [round-12-releases-and-help.md](round-12-releases-and-help.md) | How TGOS is built, tested, signed and published, the update keys, the guide and the help page, the change of names | `dev` at ae80e48f and the open branches of 2026-12-24 | 69 | 70 | 66 (51 by a run) | 4 |
 | [round-13-several-things-together.md](round-13-several-things-together.md) | Several parts at the same time: faults that meet, rescues that are needed twice, a PC over a year, changes made by others | `dev` at ae80e48f, `v0.1.10` | 52 | 48 | 46 (41 by a run) | 2 |
+
+## Repairs, attacked
+
+A repair that holds a version back is attacked before it is merged, or right after. Several readers try to break it, each from its own side: they bring the old fault about again in every neighboring way, look for what the change broke,
+follow it through the other parts and older versions, and plant faults in its lines to see whether its tests notice. A second reader then tries to refute each find.
+
+| File | Repair | Read at | Different finds | Hold |
+|---|---|---|---|---|
+| [attack-1-built-in-disks.md](attack-1-built-in-disks.md) | A Windows on a built-in eMMC disk is left alone ([D-440](../../docs/decisions.md#d-440)) | pull request 364 at 0caef578 | 12 | 12 (12 by a run) |
