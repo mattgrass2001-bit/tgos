@@ -662,6 +662,17 @@ def test_the_lists_are_found_however_the_folder_of_keys_is_named(tmp_path, monke
     assert set(wk.own_lists) == set(NAMES)
 
 
+def test_the_lists_beside_a_link_to_the_folder_of_keys_come_first(tmp_path):
+    """The operator keeps the lists, and takes the keys from the installed package."""
+    from tgos.policy.bootfiles import boot_files_for
+    for folder in ("package", "op"):
+        shutil.copytree(ROOT / "data/reference", tmp_path / folder / "reference")
+    shutil.copytree(ROOT / "data/wellknown-keys", tmp_path / "package/wellknown-keys")
+    (tmp_path / "op/wellknown-keys").symlink_to("../package/wellknown-keys")
+    wk = WellKnownKeys.load(tmp_path / "op/wellknown-keys")
+    assert Path(boot_files_for(wk).source) == tmp_path / "op/reference/boot-files.json" and Path(wk.shims.source).parent == tmp_path / "op/reference"
+
+
 def test_the_earliest_day_of_any_installed_list_counts_for_an_initrd_too(tmp_path):
     """D-331's day, as the one of a GRUB build (D-332): the running version's own list, first in the union, had the last word."""
     from tgos.policy.bootfiles import BootFilesList

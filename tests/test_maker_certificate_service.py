@@ -195,7 +195,7 @@ def test_a_damaged_copy_is_replaced_and_what_is_no_certificate_for_this_tpm_is_n
         done = pc.attest(verifier.url, verifier.key)
         assert state(done) is None and not kept(pc).exists(), name
         assert "EK certificate required" in done.stderr and "the maker's service answered with " in done.stderr, (name, done.stderr[-600:])
-        assert "try again later" in done.stderr, name
+        assert ("trying again later helps" if name == "nothing" else "try again later") in done.stderr, name
     other = softpc.SoftPC(tmp_path / "other", maker)                   # the genuine certificate of another chip
     other.power_on()
     other._tool("tpm2_nvread", "0x01c00002", "-o", str(tmp_path / "other.der"))
@@ -319,17 +319,57 @@ def test_a_full_disk_costs_neither_the_proof_nor_the_old_copy(alone, monkeypatch
 @pytest.mark.parametrize("call, there", [(None, True), ("utime", False)])
 def test_a_refused_copy_is_old_at_once_whatever_the_disk_says(alone, monkeypatch, call, there):
     w, kept, answer, calls = alone
-    assert agent._refused_ek_certificate() is False                     # none is kept: nothing to do, and no error
+    now = time.monotonic()
     agent._maker_ek_certificate(w)
     for age, old in ((0, False), (HOUR - 60, False), (HOUR + 60, True), (-DAY, True)):              # the last: the clock went back since
         make_old(kept, age)
-        assert agent._refused_ek_certificate() is old and (kept.stat().st_mtime == 0) is old, age
+        assert agent._refused_ek_certificate(b"EK", b"mine-1", now) is old and (kept.stat().st_mtime == 0) is old, age
     make_old(kept, 2 * HOUR)
     if call:
         monkeypatch.setattr(agent.os, call, lambda *a, **k: (_ for _ in ()).throw(PermissionError(errno.EPERM, "no")))
-    assert agent._refused_ek_certificate() is True and kept.exists() == there
+    assert agent._refused_ek_certificate(b"EK", b"mine-1", now) is True and kept.exists() == there
     answer[0] = b"mine-2"
     assert agent._maker_ek_certificate(w) == b"mine-2" == kept.read_bytes() and len(calls) == 2
+
+
+def test_a_better_certificate_that_is_there_already_is_used_at_the_next_question(alone):
+    """A game asks one question after the other, and meanwhile `tgos attest` or the dashboard got a new certificate, or the first one was never kept."""
+    w, kept, answer, calls = alone
+    now = time.monotonic()
+    assert [agent._refused_ek_certificate(b"EK", b"other", since) for since in (now, now - HOUR + 60, now - HOUR - 60)] == [False, False, True], "none is kept"
+    answer[0] = b"mine-2"
+    agent._maker_ek_certificate(w)
+    before = kept.stat().st_mtime
+    assert agent._refused_ek_certificate(b"EK", b"mine-1", now) is True and kept.stat().st_mtime == before, "another one is kept: it is used, and nobody is asked"
+    assert agent._maker_ek_certificate(w) == b"mine-2" and len(calls) == 1
+    assert agent._refused_ek_certificate(b"EK", b"mine-2", now) is False
+    make_old(kept)                                                      # the disk was full when the newer one came: the old copy is none that would be used
+    assert agent._refused_ek_certificate(b"EK", b"mine-3", now) is False and agent._refused_ek_certificate(b"EK", b"mine-3", now - 2 * HOUR) is True
+    assert agent._refused_ek_certificate(b"another TPM", b"other", now) is False, "a copy for another TPM is none"
+
+
+@pytest.mark.parametrize("wrong", [None, b"no file", b""], ids=["no answer", "no file", "nothing"])
+def test_a_games_questions_do_not_each_wait_for_a_maker_that_has_none(alone, monkeypatch, wrong):
+    w, kept, answer, calls = alone
+    clock = [1000.0]
+    monkeypatch.setattr(agent.time, "monotonic", lambda: clock[0])
+    answer[0] = wrong
+    for _ in range(3):                                                  # `tgos attest`: each proof asks, so that trying again helps at once
+        assert agent._maker_ek_certificate(w) is None
+    assert len(calls) == 3
+    with agent.many_proofs():
+        for later, asked in ((0, 4), (1, 4), (agent.NONE_FOR - 2, 4), (2, 5), (1, 5)):
+            clock[0] += later
+            (w / agent.NO_ONLINE_CERT).unlink(missing_ok=True)
+            assert agent._maker_ek_certificate(w) is None and len(calls) == asked, (later, len(calls))
+            assert "the maker's service" in (w / agent.NO_ONLINE_CERT).read_text()
+        (w / "ek.pub").write_bytes(b"another TPM")
+        assert agent._maker_ek_certificate(w) is None and len(calls) == 6
+        (w / "ek.pub").write_bytes(b"EK")
+        clock[0] += agent.NONE_FOR
+        answer[0] = b"mine-1"
+        assert agent._maker_ek_certificate(w) == b"mine-1" and len(calls) == 7
+    assert agent._NONE is None
 
 
 @pytest.mark.parametrize("said, old", [
@@ -341,11 +381,17 @@ def test_only_a_clear_refusal_makes_the_copy_old(alone, monkeypatch, said, old):
     make_old(kept, 2 * HOUR)
     one = agent.Attester.__new__(agent.Attester)
     one.w, one.verifier, one.ek_pub, one.ek_cert, one.ak_pub, one.chain, one.timeout, one.check_listener = w, "http://x", b"EK", b"mine-1", b"AK", [], 1, True
+    one.since = time.monotonic()
     monkeypatch.setattr(agent, "firmware_log_to_send", lambda: b"")
     monkeypatch.setattr(agent, "_post", lambda *a, **k: {"session_id": "s", "credential": "not base64", "ek_certificate": said})
     with pytest.raises(agent.AgentError, match="credential is not base64"):
         one.attest()
     assert (kept.stat().st_mtime == 0, one.stale) == (old, old)
+    make_old(kept, 2 * HOUR)
+    (w / agent.STORED_CERT).write_bytes(b"mine-1")                      # the TPM stores this one itself, and the copy is left from before: no other one will come
+    with pytest.raises(agent.AgentError, match="credential is not base64"):
+        one.attest()
+    assert kept.stat().st_mtime > 0 and one.stale is False
 
 
 @pytest.mark.parametrize("tool_says, wanted, not_wanted", [
@@ -402,11 +448,82 @@ def test_the_real_tool_gets_the_certificate_although_the_tpm_stores_one_for_anot
     assert agent.prepare_keys(w)[1] is None and "TGOS knows no web service of its maker" in (w / agent.NO_ONLINE_CERT).read_text() and web.asked == []
     monkeypatch.setattr(agent, "SERVICES", {name: (letter, f"{web.url}/{name}/") for name, (letter, _) in agent.SERVICES.items()})
     monkeypatch.setattr(agent, "_tpm_maker", lambda w: who)
-    assert agent.prepare_keys(w)[1] is None and "it has no certificate for this TPM" in (w / agent.NO_ONLINE_CERT).read_text()
+    none = "it has no certificate for this TPM" if who == "AMD" else "made its key itself"             # as the software TPM says of its key
+    assert agent.prepare_keys(w)[1] is None and none in (w / agent.NO_ONLINE_CERT).read_text()
     web.answers = {"INTC": json.dumps({"pubhash": "x", "certificate": base64.urlsafe_b64encode(certificate).decode().replace("=", "%3D")}, separators=(",", ":")).encode(),
                    "AMD": certificate}
     assert agent.prepare_keys(w)[1] == certificate, (w / agent.NO_ONLINE_CERT).read_text()
     assert len(web.asked) == 2 and all(re.fullmatch(asked, path) for path in web.asked), web.asked
+
+
+@pytest.mark.parametrize("maker, wanted", [("INTC", ["-x", "-E", "i", "-u", "ek.pub", "-o", "ek-online.crt", "https://ekop.intel.com/ekcertservice/"]),
+                                           ("AMD", ["-x", "-E", "a", "-u", "ek.pub", "-o", "ek-online.crt", "https://ftpm.amd.com/pki/aia/"]),
+                                           ("IFX", ["-u", "ek.pub", "-o", "ek-online.crt"])])
+def test_how_the_tool_is_called(tmp_path, monkeypatch, maker, wanted):
+    """Whom it asks, over https with the server's certificate checked (no -X), and that it leaves the TPM alone (-x), whichever version is installed here: 5.6 and 5.7
+    need no -x, and 5.8, the image's, does. The addresses are those in the tool's source."""
+    ran = []
+    monkeypatch.setattr(agent, "_run", lambda cmd, cwd: ran.append(cmd) or b"")
+    monkeypatch.setattr(agent, "_tpm_maker", lambda w: maker)
+    monkeypatch.setattr(agent, "_config", lambda: agent.attestconf.parse(""))
+    agent._online_ek_certificate(tmp_path)
+    assert ran[0] == ["tpm2_getekcertificate", *wanted]
+
+
+@pytest.mark.parametrize("maker, own, said", [("INTC", 1, True), ("INTC", 0, False), ("INTC", None, False), ("AMD", 1, False)])
+@pytest.mark.parametrize("fails", ["HTTP response code said error", "Could not resolve host", ""])
+def test_an_intel_tpm_that_made_its_own_key_gets_intels_advice(tmp_path, monkeypatch, maker, own, said, fails):
+    """The tool gave it, and with -x it does not look."""
+    def run(cmd, cwd):
+        if cmd[0] == "tpm2_getcap":
+            if own is None:
+                raise agent.AgentError("no answer")
+            return f"TPM2_PT_PERMANENT:\n  ownerAuthSet:              0\n  tpmGeneratedEPS:           {own}\n  reserved2:                 0\nTPM2_PT_LOCKOUT_COUNTER: 0x0\n".encode()
+        if fails:
+            raise agent.AgentError(f"tpm2_getekcertificate failed: {fails}")
+        return b""
+    monkeypatch.setattr(agent, "_run", run)
+    monkeypatch.setattr(agent, "_tpm_maker", lambda w: maker)
+    monkeypatch.setattr(agent, "_config", lambda: agent.attestconf.parse(""))
+    assert agent._online_ek_certificate(tmp_path) is None
+    text = (tmp_path / agent.NO_ONLINE_CERT).read_text()
+    said = said and "resolve" not in fails                              # without a connection it is the connection first
+    assert ("intel-sa-00086" in text and "made its key itself" in text) == said and ("again later" in text) == (not said), text
+
+
+@needs_tpm
+def test_what_the_real_tool_says_of_the_seed_is_read(pc, tmp_path, monkeypatch):
+    for name, value in (("PATH", f"{pc.base}/tools:{os.environ['PATH']}"), ("TPM2TOOLS_TCTI", pc.tcti)):
+        monkeypatch.setenv(name, value)
+    pc.state_file()
+    line = next(x for x in pc._tool("tpm2_getcap", "properties-variable").splitlines() if "tpmGeneratedEPS" in x)
+    assert agent._made_its_own_seed(tmp_path) is (line.split()[-1] == "1")
+
+
+@needs_tpm
+def test_a_certificate_at_the_place_of_the_higher_range_counts_only_for_this_key(pc, tmp_path, monkeypatch):
+    """The tool of the image looked there too, when it still read the TPM. A TPM with another key's certificate there asks the service as before."""
+    out = tmp_path / "nv"
+    pc._tool("tpm2_nvread", "0x01c00002", "-o", str(out))
+    certificate = agent._first_der(out.read_bytes())
+    pc._tool("tpm2_nvundefine", "-C", "p", "0x01c00002")
+
+    def store(data: bytes) -> None:
+        out.write_bytes(data)
+        pc._tool("tpm2_nvdefine", "-C", "p", "-s", str(len(data)), "-a", "ppwrite|authread|ownerread|ppread|platformcreate|no_da", "0x01c00012")
+        pc._tool("tpm2_nvwrite", "-C", "p", "-i", str(out), "0x01c00012")
+    pc.state_file()
+    w, asked = tmp_path / "w", []
+    w.mkdir()
+    for name, value in (("PATH", f"{pc.base}/tools:{os.environ['PATH']}"), ("TPM2TOOLS_TCTI", pc.tcti)):
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr(agent, "STATE", tmp_path / "var")
+    monkeypatch.setattr(agent, "_online_ek_certificate", lambda w: asked.append(1))
+    store(certificate)
+    assert agent.prepare_keys(w)[1] == certificate and not asked and (w / agent.STORED_CERT).exists()
+    pc._tool("tpm2_nvundefine", "-C", "p", "0x01c00012")
+    store((ROOT / "tests/generated/ek-rsa-cert.der").read_bytes() if (ROOT / "tests/generated/ek-rsa-cert.der").exists() else certificate[:-300])
+    assert agent.prepare_keys(w)[1] is None and asked == [1] and not (w / agent.STORED_CERT).exists()
 
 
 def test_the_forms_of_an_answer():

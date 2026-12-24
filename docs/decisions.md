@@ -9210,7 +9210,7 @@ does (2026-12-22)**
      version, and on a key that the list does not have; `tools/deployments.py verify` on such a key too.
   3. K-10 then says that the list is what is wrong, and that its keeper has to repair it, not the player. `tgos verifier` says it when it starts.
   4. A list in which one object has a key twice is not read at all, because of two values one would win without a word. The same holds for the lists of deployments, of kernel modules and of kernel repairs (`deployments.json`, `kernel-modules.json`, `kernel-fixes.json`).
-     The tools that write these lists, and the one for `grub-allowlist.json`, read them in the same way, so none of them writes such a list again with one of the two values gone.
+     So it is for `shim-allowlist.json` and a verifier's own `grub-allowlist.json`. The tools that write these lists read them in the same way, so none of them writes such a list again with one of the two values gone.
   5. K-11 is unknown while a list has a part that cannot be read, whether or not another part names the deployment, as K-12 has been since 0.1.9. Neither counts in the verdict.
   6. An entry that cannot be read and says nothing about a withdrawal is left out, as before: its kernel is then not listed, which refuses it anyway.
   7. A list in a verifier's own folder of lists is never replaced by the one from the package, whatever state it or any other list there is in. That holds for each list that judges a start: `boot-files.json`, `deployments.json`, `kernel-modules.json`, `grub-allowlist.json`, `kernel-fixes.json` and `shim-allowlist.json`. `tgos verifier` prints
@@ -9219,9 +9219,11 @@ does (2026-12-22)**
   8. The same holds for the day from which on a build is refused ([D-331](#d-331), [D-332](#d-332)): under a misspelled key, twice in an entry, or outside the entries it would never come. In `boot-files.json` such an entry cannot be read. A verifier does not start with such a `grub-allowlist.json`. In the one of another
      installed version, SB-5 names the mistake, and what can be read still counts: the builds, the missing fixes and each day of refusal. A list with an entry that fails the checks accepts no build, and its days count too. We first put such a list aside as a whole, and a second review found that a build that
      it refuses passed K-1 then. Where several installed versions name a day for the same start or the same build, the earliest counts.
+     `shim-allowlist.json` and `grub-allowlist.json` know no withdrawal: a build that is no longer accepted is taken out, or gets a day. A key that looks like one was read past, and the build stayed accepted. Now a verifier does not start with such a list, and the list of another installed version does not
+     name the build that such a key stands beside.
   9. The list of revoked TPM certificates ([D-119](#d-119)) follows the same rules: with a key twice it cannot be read, which refuses every EK certificate, and it counts whatever state the index beside it is in.
 - **Why a misspelled key counts and an unknown one does not:** a PC that went back to an older version also reads the lists of the newer one, which may have keys that the older does not know. An unknown key alone must not refuse it.
-- **What follows for the list:** its format name never changes in this file, and no new key gets a name with `withdr` or `refus` in it, or an older version refuses its start; in `grub-allowlist.json` neither, or a verifier does not start with it ([building](build-and-test.md#changing-the-base)). A new format needs a new file name.
+- **What follows for the list:** its format name never changes in this file, and no new key gets a name with `withdr` or `refus` in it, or an older version refuses its start; in `grub-allowlist.json` and `shim-allowlist.json` neither, or a verifier does not start with it ([building](build-and-test.md#changing-the-base)). A new format needs a new file name.
 - **Consequence:** a mistake in the list stops every PC at that verifier, and it is seen at once. The image build and `tools/bootfiles.py verify` stop on such a list, so it does not reach a release.
 - **Evidence:** E-911, [record](../evidence/fixes/honest-pcs/README.md).
 
@@ -9251,13 +9253,15 @@ does (2026-12-22)**
 - **Decision:**
   1. The agent keeps the certificate as `ek-certificate.der` in `/var/lib/tgos/aks` (only root can read it) and uses it for 30 days before it asks again. If the service then gives nothing, the kept one goes on being used, and the service is asked again after another 30 days.
   2. The kept one counts only while it is a certificate for the key of the TPM that is there now. With another TPM, or after a damaged file, the service is asked at once. When a verifier refuses the certificate, the service is asked again at the next proof, because the maker may have a better one by then.
-     `tgos session` does so at the game's next question. A maker is asked at most once an hour in this way.
+     `tgos session` does so at the game's next question. A maker is asked at most once an hour in this way. When another certificate for this TPM has been kept meanwhile, that one is used, and nobody is asked.
+     A maker that has no certificate for the TPM is asked again at each proof, so that trying again helps as soon as it can. Only `tgos session`, where a question may come every few minutes and each answer can take half a minute, waits ten minutes.
   3. The agent does not judge the certificate; that is the verifier's work. It reads the forms in which the tool writes it. When a verifier refuses a PC that has none, the error on the PC says why there is none: the service could not be reached and the PC should try again; the service answered and has none; or TGOS
      knows no service of that maker, where trying again would not help.
   4. For the makers whose service `tpm2_getekcertificate` knows, Intel and AMD, the agent names the address and tells the tool not to read the TPM. Version 5.8, the one in the image, otherwise reads the certificates in the TPM first. After one for another key it writes bytes of its memory in front of the service's answer, which is then
-     no certificate ([KI-542](known-issues.md)).
+     no certificate ([KI-542](known-issues.md)). Called like this, the tool leaves out two things, and the agent does them itself: it reads the second place for an RSA certificate (`0x01c00012`), and takes what is there only when it is for this TPM's key; and it gives Intel's advice (INTEL-SA-00086) when an
+     Intel TPM says that it made its key itself and the service has no certificate for it.
 - **Why this weakens nothing:** the certificate is no secret and proves nothing alone. The verifier checks its signature, its chain and the revocation list at each proof, and the TPM must show each time that it holds the key.
-- **Side effect:** the maker's service hears from the PC about once a month, and at most once an hour while a verifier refuses its certificate, no longer at each proof ([threat model](threat-model.md#47-privacy-a6)). With `ONLINE_EK_CERT=no` the agent asks nobody; a copy from before goes on being used, because it needs no contact; deleting the file ends that.
+- **Side effect:** the maker's service hears from the PC about once a month, and at most once an hour while a verifier refuses its certificate, no longer at each proof. Only while it has no certificate for the TPM is it asked at each proof, as before ([threat model](threat-model.md#47-privacy-a6)). With `ONLINE_EK_CERT=no` the agent asks nobody; a copy from before goes on being used, because it needs no contact; deleting the file ends that.
 - **Rejected:** (1) To keep it at the verifier: each verifier would need its own first contact, and the PC would still ask. (2) To keep it for good: a maker that issues a new certificate would never be heard. (3) To store it in the TPM: Windows uses the same TPM, and TGOS writes nothing into it.
 - **Evidence:** E-913, [record](../evidence/fixes/honest-pcs/README.md).
 

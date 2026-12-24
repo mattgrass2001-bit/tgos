@@ -124,8 +124,9 @@ def test_a_certificate_that_was_refused_while_the_verifier_went_away_is_asked_fo
     first = FakeAttester()
     first.asked = [None, None]                                  # its next question is the third
     monkeypatch.setattr(FakeAttester, "made", [])
-    got = answers_to(ask_line(1) + ask_line(2), make=iter([first, FakeAttester()]).__next__)
-    assert ["error" in a for a in got] == [True, False] and first.closed
+    second = FakeAttester()
+    got = answers_to(ask_line(1) + ask_line(2), make=iter([first, second]).__next__)
+    assert ["error" in a for a in got] == [True, False] and first.closed and len(second.asked) == 1
 
 
 @pytest.mark.parametrize("stale", [True, False])
@@ -207,6 +208,7 @@ def test_a_request_is_given_up_early_enough_to_try_again(monkeypatch):
 
         def __init__(self, *how):
             made.append(how)
+            assert agent._NONE == {}, "a maker that has no certificate is not asked at each question (agent.many_proofs)"
 
         def attest(self, binding):
             return {"result": {}}
@@ -218,6 +220,7 @@ def test_a_request_is_given_up_early_enough_to_try_again(monkeypatch):
     monkeypatch.setattr(signal, "signal", lambda *how: None)
     assert cli.main(["session", "--verifier", "http://127.0.0.1:1", "--verifier-key", base64.b64encode(bytes(32)).decode()]) == 0
     [(_, _, _, patience)] = made
+    assert agent._NONE is None
     within = inspect.signature(session.PlayerSessions).parameters["answer_within"].default
     assert 3 * patience <= within
 

@@ -349,10 +349,20 @@ def microsoft_signed(info: dict) -> list[str]:
 
 # --- allowlist maintenance ----------------------------------------------------------------------------------------------
 
-def _read(path: Path) -> dict:
-    if path.exists():
-        return json.loads(path.read_text(encoding="utf-8"))
-    return {"format": FORMAT, "updated": "", "entries": []}
+def _read(path: Path, form: str = FORMAT) -> dict:
+    if not path.exists():
+        return {"format": form, "updated": "", "entries": []}
+    doc = strict_json_loads(path.read_text(encoding="utf-8"))               # of a key that stands twice, one value would be lost here (D-466)
+    if not isinstance(doc, dict):
+        raise ValueError("it is not an object")
+    return doc
+
+
+def _to_change(path: Path, form: str = FORMAT) -> dict:
+    try:
+        return _read(path, form)
+    except ValueError as exc:
+        sys.exit(f"{path}: {exc}. Repair the list by hand first; nothing was written")
 
 
 def _write(path: Path, doc: dict) -> None:
@@ -499,7 +509,7 @@ def cmd_add_pcr14(args) -> None:
     allowlist's own file path, file SHA-256 and Authenticode digest must all match. A build without such a copy keeps
     what it has (no field = the PCR 14 grammar accepts nothing optional for it: fail closed)."""
     path = Path(args.allowlist)
-    doc = _read(path)
+    doc = _to_change(path)
     changed = 0
     for e in doc["entries"]:
         orders = set()
@@ -533,7 +543,7 @@ def cmd_add_pcr14(args) -> None:
 def cmd_add_package(args) -> None:
     root = Path(args.root)
     path = Path(args.allowlist)
-    doc = _read(path)
+    doc = _to_change(path)
     found = scan_package(root)
     if not found:
         sys.exit(f"no x86-64 shim binaries under {root}")
@@ -665,21 +675,12 @@ def scan_grub(root: Path) -> dict[str, dict]:
 
 
 def _read_grub(path: Path) -> dict:
-    if path.exists():
-        return strict_json_loads(path.read_text(encoding="utf-8"))          # of a key that stands twice, one value would be lost here (D-466)
-    return {"format": GRUB_ALLOWLIST_FORMAT, "updated": "", "entries": []}
-
-
-def _grub_to_change(path: Path) -> dict:
-    try:
-        return _read_grub(path)
-    except ValueError as exc:
-        sys.exit(f"{path}: {exc}. Repair the list by hand first; nothing was written")
+    return _read(path, GRUB_ALLOWLIST_FORMAT)
 
 
 def cmd_add_grub(args) -> None:
     root, path = Path(args.root), Path(args.grub_allowlist)
-    doc = _grub_to_change(path)
+    doc = _to_change(path, GRUB_ALLOWLIST_FORMAT)
     found = scan_grub(root)
     if not found:
         sys.exit(f"no x86-64 GRUB images under {root}")
@@ -826,7 +827,7 @@ def scan_mokmanagers(root: Path, ca_ids: list[str]) -> dict[str, dict]:
 
 def cmd_add_mokmanager(args) -> None:
     root, path = Path(args.root), Path(args.allowlist)
-    doc = _read(path)
+    doc = _to_change(path)
     shims = scan_package(root)
     targets = [e for e in doc["entries"] if e.get("package_url") == args.package_url and e["authenticode_sha256"] in shims]
     if not targets:
@@ -864,7 +865,10 @@ def cmd_add_mokmanager(args) -> None:
 
 def verify_allowlist(path: Path, roots: list[Path] | None = None) -> list[str]:
     problems = []
-    doc = _read(path)
+    try:
+        doc = _read(path)
+    except ValueError as exc:
+        return [f"loader rejects the file: {exc}"]
     if doc.get("format") != FORMAT:
         problems.append(f"format is {doc.get('format')!r}, expected {FORMAT}")
     try:
@@ -971,8 +975,8 @@ def cmd_match_eventlog(args) -> None:
 
 def cmd_verify(args) -> None:
     problems = verify_allowlist(Path(args.allowlist), [Path(r) for r in args.root or []])
-    doc = _read(Path(args.allowlist))
-    print(f"{len(doc.get('entries', []))} allowlisted shim builds")
+    with contextlib.suppress(ValueError):               # a problem already
+        print(f"{len(_read(Path(args.allowlist)).get('entries', []))} allowlisted shim builds")
     for p in problems:
         print(f"PROBLEM: {p}")
     if problems:
@@ -1011,7 +1015,7 @@ def _flaws_or_none(entry: dict):
 
 def cmd_grub_lacks_fixes(args) -> None:
     path = Path(args.grub_allowlist)
-    doc = _grub_to_change(path)
+    doc = _to_change(path, GRUB_ALLOWLIST_FORMAT)
     digests = {d.lower() for d in args.digest}
     targets = [e for e in doc.get("entries", []) if e.get("authenticode_sha256") in digests]
     unknown = sorted(digests - {e.get("authenticode_sha256") for e in targets})
@@ -1037,7 +1041,7 @@ def cmd_grub_lacks_fixes(args) -> None:
 
 def cmd_grub_refuse(args) -> None:
     path = Path(args.grub_allowlist)
-    doc = _grub_to_change(path)
+    doc = _to_change(path, GRUB_ALLOWLIST_FORMAT)
     since = dt.date.fromisoformat(args.stable_since)
     first = dt.date.fromisoformat(args.first_day) if args.first_day else since + dt.timedelta(days=GRACE_DAYS)
     refused = parse_refusal({"from": first.isoformat(), "release": args.release, "stable_since": since.isoformat()}).as_dict()

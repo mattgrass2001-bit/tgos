@@ -118,7 +118,7 @@ from ..status import dbxlist, sbcerts
 from ..tpm.ekcert import load_certificate
 from . import cmdline as kcmd
 from . import virtual
-from .bootfiles import pinned_or, refusal_keys
+from .bootfiles import pinned_or, refusal_keys, withdrawal_keys
 from .refusal import Refusal, parse_refusal
 
 
@@ -1229,7 +1229,8 @@ class GrubAllowlist:
         """`vendor_cas`/`source_label` are for EXTRA local allowlists only: every entry must then also pass
         _extra_entry_problem(), and its builds are labelled with where they were listed. A mistake in the judge's own list raises. In an
         extra one (another deployment's, perhaps written by a newer TGOS with other bounds, or a drop-in) what can be read counts: with an
-        entry that fails the checks the file lists no build, but the missing fixes and the refusals that it names stay (D-466)."""
+        entry that fails the checks the file lists no build, but the missing fixes and the refusals that it names stay (D-466). Nor does it list
+        a build beside which it speaks of a withdrawal, which no version writes into this list."""
         path = Path(path)
         extra = vendor_cas is not None
         if not path.exists():
@@ -1242,7 +1243,10 @@ class GrubAllowlist:
                 raise ValueError(f"{path}: nested too deeply") from None
             refuse_unpaired_surrogates(doc)
         else:
-            doc = strict_json_loads(text)           # of a key that stands twice, one value would be lost (D-466)
+            try:
+                doc = strict_json_loads(text)       # of a key that stands twice, one value would be lost (D-466)
+            except ValueError as exc:
+                raise ValueError(f"{path}: {exc}") from None
         if not isinstance(doc, dict) or doc.get("format") != GRUB_ALLOWLIST_FORMAT:
             raise ValueError(f"{path}: format {doc.get('format') if isinstance(doc, dict) else None!r} is not "
                              f"{GRUB_ALLOWLIST_FORMAT}")
@@ -1259,6 +1263,8 @@ class GrubAllowlist:
             if not extra:
                 raise ValueError(f"{path}: {what}")
             problems.append(what)
+        if withdrawal_keys(about):
+            wrong("a withdrawal outside the entries, where nothing reads it")
         builds = []
         for e in (e for part in parts for e in part):
             if not isinstance(e, dict):
@@ -1274,9 +1280,12 @@ class GrubAllowlist:
             elif extra and (problem := _extra_entry_problem(e, vendor_cas)):
                 wrong(f"{d}: {problem}")
             unread: tuple[str, ...] = ()
+            withdrawn = withdrawal_keys(e)
+            if withdrawn and not extra:
+                raise ValueError(f"{path}: {d}: nothing in this list reads the key {withdrawn[0]!r:.60}. A build that is no longer accepted is taken out of it, or gets a refusal")
             if extra:
                 flaws, refused, whole = _readable_facts(e)
-                unread = () if whole and not odd else (source_label or str(path),)
+                unread = () if whole and not odd and not withdrawn else (source_label or str(path),)
             else:
                 try:
                     if misplaced := refusal_keys({k: v for k, v in e.items() if k != "refusal"}):       # nobody would read it there (D-466)
@@ -1289,7 +1298,7 @@ class GrubAllowlist:
                     raise ValueError(f"{path}: {d}: {exc}") from None
             builds.append(GrubBuild(d, str(e.get("distro", "")), str(e.get("release", "")), str(e.get("package", "")),
                                     str(e.get("version", "")), tuple(map(str, signed)) if isinstance(signed, list) else (), source_label,
-                                    flaws, unread, refused))
+                                    flaws, unread, refused, listed=not withdrawn))
             if extra:           # a digest that stands beside another one lists no build either
                 others = {str(v).lower() for v in e.all("authenticode_sha256")} - {d}
                 builds += [replace(builds[-1], authenticode_sha256=o, listed=False) for o in sorted(others) if _HEX64.fullmatch(o)]
@@ -1353,9 +1362,11 @@ def local_grub_allowlist_sources() -> list[Path]:
 _GRUB_CACHE: dict[tuple, GrubAllowlist] = {}
 
 
-def _mtime(path: Path) -> int | None:
+def _mtime(path: Path) -> tuple[int, int, int] | None:
+    """What changes with a file: two versions of it can have one time (a copy that keeps the time, an image whose files all have the same)."""
     try:
-        return Path(path).stat().st_mtime_ns
+        s = Path(path).stat()
+        return s.st_mtime_ns, s.st_size, s.st_ino
     except OSError:
         return None
 

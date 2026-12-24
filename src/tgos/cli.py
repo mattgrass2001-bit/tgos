@@ -234,7 +234,7 @@ def cmd_attest(args) -> int:
 
 def cmd_session(args) -> int:
     """The PC's part of docs/one-pc-one-player.md: questions of a game server in, signed answers out."""
-    from .agent.agent import AgentError, Attester, _config, check_pinned_key
+    from .agent.agent import AgentError, Attester, _config, check_pinned_key, many_proofs
     from .session import VERIFIER_PATIENCE, answer_questions
 
     for stop in (signal.SIGTERM, signal.SIGHUP):    # whoever stops the anti-cheat stops this too: the work folder goes with it
@@ -244,8 +244,9 @@ def cmd_session(args) -> int:
         print(f"attestation.conf: {problem}", file=sys.stderr)
     try:
         check_pinned_key(args.verifier_key or conf.verifier_public_key)
-        answer_questions(sys.stdin.buffer, sys.stdout, lambda: Attester(
-            args.verifier, args.verifier_key, True if args.allow_insecure_http else None, VERIFIER_PATIENCE))
+        with many_proofs():
+            answer_questions(sys.stdin.buffer, sys.stdout, lambda: Attester(
+                args.verifier, args.verifier_key, True if args.allow_insecure_http else None, VERIFIER_PATIENCE))
     except (AgentError, OSError) as exc:            # a wrong key, or nobody reads the answers any more
         print(f"tgos session: {exc}", file=sys.stderr)
         return EXIT_ERROR

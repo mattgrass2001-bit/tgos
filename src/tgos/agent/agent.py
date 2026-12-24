@@ -37,6 +37,8 @@ from ..tpm import keyproof
 
 STATE = Path(os.environ.get("TGOS_STATE", "/var/lib/tgos"))
 EK_CERT_NV_RSA = "0x01c00002"
+EK_CERT_NV_RSA_HIGH = "0x01c00012"                # the place of the certificate for the RSA key of the higher range (TCG EK Credential Profile)
+STORED_CERT = "ek.crt"                            # in the work directory: the TPM itself gave the certificate
 EK_CERT_NV_ECC = "0x01c0000a"
 
 
@@ -48,6 +50,7 @@ NO_ONLINE_CERT = "no-online-certificate.txt"      # in the work directory: why t
 KEPT_EK_CERT = "ek-certificate.der"               # in STATE/aks: the one that the maker's service gave for this TPM's EK (D-468)
 KEPT_FOR = 30 * 24 * 3600                         # seconds until the service is asked again; if it gives none then, the kept one counts on
 REFUSED_FOR = 3600                                # the same for one that a verifier refused: a maker that has no better one is not asked at every proof
+NONE_FOR = 600                                    # and in `tgos session` after the maker gave none (many_proofs): a game's questions do not each wait for it
 KEPT_MAX = 16 * 1024                              # bytes; a verifier takes no larger certificate
 TRY_AGAIN = "Check the internet connection and try again later: once TGOS has the certificate, it keeps it"
 ANSWERED = "The service answered, so the internet connection works. Either it is out of order at the moment, and trying again later helps, or it has no certificate for this TPM"
@@ -55,6 +58,9 @@ ANSWERED = "The service answered, so the internet connection works. Either it is
 SERVICES = {"INTC": ("i", "https://ekop.intel.com/ekcertservice/"), "AMD": ("a", "https://ftpm.amd.com/pki/aia/")}
 NO_SERVICE = "No EK server address found"         # the tool's word for any other maker, before it asks anybody
 SERVICE_ERROR = "HTTP response code said error"   # curl's word for an answer that is an error (404 for a certificate that is not there, 503, ...)
+OWN_SEED = ("This TPM says that it made its key itself (tpmGeneratedEPS), and Intel gives no certificate for such a key. Intel's advisory says what to do: "
+            "https://www.intel.com/content/www/us/en/security-center/advisory/intel-sa-00086.html (recovery tools: https://github.com/intel/INTEL-SA-00086-Linux-Recovery-Tools)")
+_NONE: dict[bytes, tuple[float, str]] | None = None       # in many_proofs(): a TPM's EK -> when the maker's service gave no certificate for it, and what is said of it
 
 
 class AgentError(RuntimeError):
@@ -157,18 +163,45 @@ def _tpm_maker(w: Path) -> str:
         return ""
 
 
+@contextlib.contextmanager
+def many_proofs():
+    """While one process makes many proofs in a row (`tgos session`): a maker's service that gave no certificate is not asked again for NONE_FOR seconds,
+    because an answer can take half a minute. A proof that somebody starts by hand always asks."""
+    global _NONE
+    _NONE = {}
+    try:
+        yield
+    finally:
+        _NONE = None
+
+
+def _made_its_own_seed(w: Path) -> bool:
+    """Whether the TPM says that it made its endorsement seed itself (TPMA_PERMANENT.tpmGeneratedEPS). tpm2_getekcertificate asks this of Intel's TPMs
+    and then stops with Intel's advisory (INTEL-SA-00086); with -x it does not ask."""
+    try:
+        return yaml.safe_load(_run(["tpm2_getcap", "properties-variable"], w).decode())["TPM2_PT_PERMANENT"]["tpmGeneratedEPS"] == 1
+    except (AgentError, yaml.YAMLError, ValueError, TypeError, KeyError):
+        return False
+
+
+def _kept_copy(ek: bytes) -> tuple[bytes | None, float]:
+    """The certificate kept of the maker's service and its age in seconds, or None: only a plain file with one for this TPM's EK."""
+    from ..tpm.ekcert import certifies
+    kept = STATE / "aks" / KEPT_EK_CERT
+    with contextlib.suppress(OSError):
+        found = kept.stat()
+        if stat.S_ISREG(found.st_mode) and found.st_size <= KEPT_MAX and certifies(copy := kept.read_bytes(), ek):
+            return copy, time.time() - found.st_mtime
+    return None, 0.0
+
+
 def _maker_ek_certificate(w: Path) -> bytes | None:
     """The certificate for w/ek.pub from the maker's service, or the copy kept of it (D-468): with the copy a proof does not need
     the service, which can be down or blocked, and the maker does not see each one. The copy counts only while it is for this
     TPM's EK, so another TPM asks again. A copy that a verifier refused is old at once (_refused_ek_certificate)."""
     from ..tpm.ekcert import certifies
-    ek, kept, copy, age = (w / "ek.pub").read_bytes(), STATE / "aks" / KEPT_EK_CERT, None, 0.0
-    with contextlib.suppress(OSError):
-        found = kept.stat()
-        if stat.S_ISREG(found.st_mode) and found.st_size <= KEPT_MAX:
-            copy, age = kept.read_bytes(), time.time() - found.st_mtime
-    if copy is not None and not certifies(copy, ek):
-        copy = None
+    ek, kept = (w / "ek.pub").read_bytes(), STATE / "aks" / KEPT_EK_CERT
+    copy, age = _kept_copy(ek)
     if copy is not None and 0 <= age < KEPT_FOR:
         return copy
     sent = _online_ek_certificate(w)
@@ -182,16 +215,20 @@ def _maker_ek_certificate(w: Path) -> bytes | None:
     return sent if good or copy is None else copy
 
 
-def _refused_ek_certificate() -> bool:
-    """A verifier refused the certificate. The maker may have a better one by now, so a kept copy that the service gave, or was last asked
-    about, more than an hour ago is old at once, and the service is asked at the next proof. Whether it will be."""
+def _refused_ek_certificate(ek: bytes, sent: bytes | None, since: float) -> bool:
+    """A verifier refused `sent`, which came from the maker's service at the monotonic time `since`. Whether the next proof can have another one: the
+    copy on the disk is another one by now (a second run on this PC got it), or the maker may have a better one. So a copy that the service gave,
+    or was last asked about, more than an hour ago is old at once, and the service is asked at the next proof."""
     kept = STATE / "aks" / KEPT_EK_CERT
-    try:
-        if 0 <= time.time() - kept.stat().st_mtime < REFUSED_FOR:
-            return False
-        os.utime(kept, (0, 0))
-    except FileNotFoundError:
+    copy, age = _kept_copy(ek)
+    if copy is None or copy != sent and not 0 <= age < KEPT_FOR:           # what was sent is not kept (a full disk, one for another TPM)
+        return time.monotonic() - since >= REFUSED_FOR
+    if copy != sent:
+        return True
+    if 0 <= age < REFUSED_FOR:
         return False
+    try:
+        os.utime(kept, (0, 0))
     except OSError:
         with contextlib.suppress(OSError):
             kept.unlink()
@@ -205,26 +242,38 @@ def _online_ek_certificate(w: Path) -> bytes | None:
     as many bytes of its memory in front of the service's answer, or ends with an error (KI-542).
     Disable with ONLINE_EK_CERT=no in /etc/tgos/attestation.conf if contacting the vendor is unwanted; any value but
     1, yes, true or on, and a file that cannot be read, disables it too (tgos.attestconf, audit L-5)."""
-    why = w / NO_ONLINE_CERT
+    why, ek = w / NO_ONLINE_CERT, b""
     if not _config().online_ek_cert:
         why.write_text("the maker's service was not asked (ONLINE_EK_CERT in /etc/tgos/attestation.conf)")
         return None
+    with contextlib.suppress(OSError):
+        ek = (w / "ek.pub").read_bytes()
+    when, before = (_NONE or {}).get(ek, (0.0, ""))
+    if before and time.monotonic() - when < NONE_FOR:
+        why.write_text(before)
+        return None
+
+    def none(text: str) -> None:
+        said = f"the maker's service gave none. {OWN_SEED}" if ANSWERED in text and maker == "INTC" and _made_its_own_seed(w) else text
+        if _NONE is not None:
+            _NONE[ek] = time.monotonic(), said
+        why.write_text(said)
+    maker = _tpm_maker(w)
     try:
-        letter, address = SERVICES.get(_tpm_maker(w), ("", ""))
+        letter, address = SERVICES.get(maker, ("", ""))
         _run(["tpm2_getekcertificate", *(("-x", "-E", letter) if address else ()), "-u", "ek.pub", "-o", "ek-online.crt", *((address,) if address else ())], w)
     except AgentError as exc:
         said = str(exc)
-        why.write_text(f"TGOS knows no web service of its maker that has it: {_cut(said)}" if NO_SERVICE in said else
-                       f"the maker's service gave none: {_cut(said)}. {ANSWERED if SERVICE_ERROR in said else TRY_AGAIN}")
-        return None
+        return none(f"TGOS knows no web service of its maker that has it: {_cut(said)}" if NO_SERVICE in said else
+                    f"the maker's service gave none: {_cut(said)}. {ANSWERED if SERVICE_ERROR in said else TRY_AGAIN}")
     raw = b""
     with contextlib.suppress(OSError):
         raw = (w / "ek-online.crt").read_bytes()
     cert = _sent_certificate(raw)
     if cert is None:
-        start = _cut(ascii(raw[:60].decode("latin-1")))
-        why.write_text((f"the maker's service answered with something that is no certificate: {start}" if raw.strip() else
-                        "the maker's service answered with nothing") + f". {TRY_AGAIN}")
+        start = _cut(ascii(raw[:60].decode("latin-1")))         # a page of a network that asks for a sign-in, for example
+        return none(f"the maker's service answered with something that is no certificate: {start}. {TRY_AGAIN}" if raw.strip() else
+                    f"the maker's service answered with nothing. {ANSWERED}")
     return cert
 
 
@@ -317,6 +366,23 @@ def _private_dir(path: Path) -> None:
             os.chmod(d, 0o700)
 
 
+def _stored_ek_certificate(w: Path) -> bytes | None:
+    """The certificate that the TPM stores for the EK of its lower range, which is the EK here. A certificate for the EK of the higher range has
+    another place; it counts only if it names this EK's key all the same."""
+    from ..tpm.ekcert import certifies
+    for place in (EK_CERT_NV_RSA, EK_CERT_NV_RSA_HIGH):
+        try:
+            _run(["tpm2_nvread", place, "-o", STORED_CERT], w)
+            cert = _first_der((w / STORED_CERT).read_bytes())
+        except (AgentError, OSError):
+            continue
+        if cert is not None and (place == EK_CERT_NV_RSA or certifies(cert, (w / "ek.pub").read_bytes())):
+            return cert
+    with contextlib.suppress(OSError):
+        (w / STORED_CERT).unlink()
+    return None
+
+
 def prepare_keys(w: Path, home: Path | None = None) -> tuple[bytes, bytes | None, bytes]:
     """Recreate the EK (deterministic from the TPM's endorsement seed) and load or create the AK kept in `home`.
 
@@ -324,12 +390,7 @@ def prepare_keys(w: Path, home: Path | None = None) -> tuple[bytes, bytes | None
     STATE itself, which `tgos attest` used for every verifier up to E-380; the lab's malicious agent
     (lab/suite/guest/tamper_agent.py) still uses that one."""
     _run(["tpm2_createek", "-c", "ek.ctx", "-G", "rsa", "-u", "ek.pub"], w)
-    cert = None
-    try:
-        _run(["tpm2_nvread", EK_CERT_NV_RSA, "-o", "ek.crt"], w)
-        cert = _first_der((w / "ek.crt").read_bytes())
-    except AgentError:
-        cert = None
+    cert = _stored_ek_certificate(w)
     if cert is None:
         cert = _maker_ek_certificate(w)
     home = STATE if home is None else home
@@ -748,8 +809,8 @@ def firmware_log_to_send(path: str | None = None) -> bytes:
 class Attester:
     """One verifier and the keys this PC uses with it, prepared once for one attestation, or for several in a row (tgos.session). Raises
     AgentError when the address or the key is refused; nothing has been sent then. Use close() when done: it removes the work directory.
-    `timeout`: the seconds that the verifier may be silent before a request is given up. `stale`: the verifier refused the certificate that was
-    kept of the maker's service (D-468); a new Attester asks the service."""
+    `timeout`: the seconds that the verifier may be silent before a request is given up. `stale`: the verifier refused the certificate of the
+    maker's service (D-468), and a new Attester may have another one."""
 
     stale = False
 
@@ -766,7 +827,7 @@ class Attester:
         self.pinned_key = check_pinned_key(pinned_key or conf.verifier_public_key)
         self._tmp = tempfile.TemporaryDirectory(prefix="tgos-attest-")
         try:
-            self.w = Path(self._tmp.name)
+            self.w, self.since = Path(self._tmp.name), time.monotonic()
             self.ek_pub, self.ek_cert, self.ak_pub = prepare_keys(self.w, ak_home(verifier))   # one AK per verifier (D-182)
             self.chain = read_ek_chain(self.w)
         except BaseException:
@@ -801,7 +862,8 @@ class Attester:
             raise AgentError("verifier answer has no session_id/credential")
         said = sess.get("ek_certificate")
         if isinstance(said, dict) and said.get("ok") is False:
-            self.stale = _refused_ek_certificate()
+            stored = (w / STORED_CERT).exists()             # by the TPM: no other one will come
+            self.stale = not stored and _refused_ek_certificate(self.ek_pub, self.ek_cert, self.since)
         try:
             cred = unb64(sess["credential"])
         except (binascii.Error, ValueError) as exc:

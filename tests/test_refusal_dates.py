@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -229,6 +230,9 @@ BESIDE = {
     "a note in the entry": (lambda: _doc_of(lambda d: entry(GRUB_81, d).update(refusal_note="see D-332")), True),
     "a fix that cannot be read": (lambda: _doc_of(lambda d: entry(GRUB_81, d)["lacks_fixes"].append({"advisory": 7})), True),
     "no fix that can be read": (lambda: _doc_of(lambda d: entry(GRUB_81, d).update(lacks_fixes="all")), True),
+    "another digest before its own": (lambda: _doc_of(lambda d: None).replace(f'"authenticode_sha256": "{GRUB_81}"', f'"authenticode_sha256": "{"ab" * 32}", "authenticode_sha256": "{GRUB_81}"'), True),
+    "a withdrawal outside the entries": (lambda: _doc_of(lambda d: d.update(withdrawn=[GRUB_84])), False),
+    "a withdrawal that this list does not know in another entry": (lambda: _doc_of(lambda d: entry(GRUB_83, d).update(withdrawn={"from": "2027-02-03"})), True),
     "an entry that is none": (lambda: _doc_of(lambda d: d["entries"].append(None)), False),
     "an entry signed by somebody else": (lambda: _doc_of(lambda d: entry(GRUB_84, d).update(signed_under=["my-own-ca"])), False),
     "an entry without a signature": (lambda: _doc_of(lambda d: entry(GRUB_84, d).pop("signed_under")), False),
@@ -252,11 +256,15 @@ def test_a_mistake_beside_a_refusal_does_not_undo_it(tmp_path, beside):
     assert text() != _doc_of(lambda d: None) and u.match(GRUB_81).refusal == control.match(GRUB_81).refusal == refusal.parse_refusal(RAW), u.skipped
     assert u.match(GRUB_81).lacks_fixes == control.match(GRUB_81).lacks_fixes != ()
     assert (u.match(GRUB_84) is not None) == names and control.match(GRUB_84) is not None and bool(u.skipped) == (not names)
-    assert u.match("ab" * 32) is None or names and beside.startswith("another digest")
+    assert u.match("ab" * 32) is None or beside == "another digest after its own"
     said = [u.match(d).fixes_unread for d in (GRUB_81, GRUB_83, GRUB_84) if u.match(d)]
     assert (str(x),) in said and set(said) <= {(), (str(x),)} and control.match(GRUB_81).fixes_unread == () == tuple(control.skipped)
     for day, status in ((FIRST - datetime.timedelta(days=1), PASS), (FIRST, FAIL)):
         assert checks("fc45-generic", day, u)["K-1"].status == checks("fc45-generic", day, control)["K-1"].status == status
+    for e in own["entries"]:                                                    # an older version's list, which knows no missing fix: what the other one names counts
+        e.pop("lacks_fixes", None)
+    older = measured.GrubAllowlist.union(measured.GrubAllowlist.load(write_list(tmp_path / "own.json", own)), [x], CAS).match(GRUB_81)
+    assert older.refusal == refusal.parse_refusal(RAW) and len(older.lacks_fixes) == (0 if beside == "no fix that can be read" else len(control.match(GRUB_81).lacks_fixes))
 
 
 def test_a_refusal_whose_fixes_no_list_names_still_has_an_advice(tmp_path):
@@ -279,6 +287,74 @@ def test_a_list_of_another_version_that_cannot_be_read_at_all_is_named_beside_a_
     assert len(u.skipped) == 1 and str(x) in u.skipped[0] and len(u) == len(measured.GrubAllowlist.load(LIST))
     c = checks("fc45-generic", FIRST - datetime.timedelta(days=30), u)
     assert c["K-1"].status == PASS and c["SB-5"].evidence["lacks_fixes_unread_in"] == [str(x)] and "cannot read" in c["SB-5"].detail
+
+
+WITHDRAWN = {"in the entry": lambda d: d["entries"][0].update(withdrawn=True), "with a day": lambda d: d["entries"][0].update(Withdrawal={"from": "2027-02-03"}),
+             "outside": lambda d: d.update(withdrawn=[d["entries"][0]["authenticode_sha256"]]), "deeper": lambda d: d["entries"][0]["files"][0].update(withdrawn_since="x")}
+
+
+@pytest.mark.parametrize("change", WITHDRAWN)
+@pytest.mark.parametrize("name", ["shim-allowlist.json", "grub-allowlist.json"])
+def test_a_withdrawal_written_into_a_loader_list_is_not_read_past(tmp_path, name, change):
+    """D-466: the boot-files list has the key `withdrawn`, these two have none. Read past, the build would stay accepted."""
+    from tgos.policy.wellknown import ShimAllowlist
+    load = {"shim-allowlist.json": ShimAllowlist.load, "grub-allowlist.json": measured.GrubAllowlist.load}[name]
+    path = tmp_path / name
+    path.write_text((ROOT / "data/reference" / name).read_text())
+    d, digest = json.loads(path.read_text()), json.loads(path.read_text())["entries"][0]["authenticode_sha256"]
+    assert load(path).match(digest) is not None, "control"
+    WITHDRAWN[change](d)
+    path.write_text(json.dumps(d))
+    with pytest.raises(ValueError, match="nothing in this list reads the key|a withdrawal outside the entries") as said:
+        load(path)
+    assert str(path) in str(said.value)
+    tool = _refvalues()
+    problems = (tool.verify_allowlist if name.startswith("shim") else tool.verify_grub_allowlist)(path)
+    assert any("ithdraw" in p or "outside the entries" in p for p in problems), problems
+
+
+def test_a_shim_list_that_loses_something_is_refused(tmp_path):
+    from tgos.policy.wellknown import ShimAllowlist
+    path = tmp_path / "shim-allowlist.json"
+    text = json.dumps(json.loads((ROOT / "data/reference/shim-allowlist.json").read_text()))
+    for wrong, why in ((text[:-1] + ', "entries": []}', "duplicate"), (text[:-1], "delimiter|Expecting"), ("[]", "format"), (text[:-1] + ', "refusal": {}}', "nothing in this list reads")):
+        path.write_text(text)
+        assert len(ShimAllowlist.load(path)) > 10
+        path.write_text(wrong)
+        with pytest.raises(ValueError, match=why) as said:
+            ShimAllowlist.load(path)
+        assert str(path) in str(said.value) and any(str(path) in p or "loader rejects" in p for p in _refvalues().verify_allowlist(path))
+
+
+@pytest.mark.parametrize("change", ["in the entry", "with a day", "outside", "deeper"])
+def test_a_withdrawal_in_the_list_of_another_version_is_named_and_lists_nothing(tmp_path, change):
+    d = dict(doc(), entries=[entry(GRUB_84)])
+    x = tmp_path / "x.json"
+    own = measured.GrubAllowlist.load(write_list(tmp_path / "own.json", dict(doc(), entries=[entry(GRUB_81), entry(GRUB_83)])))
+    write_list(x, d)
+    assert measured.GrubAllowlist.union(own, [x], CAS).match(GRUB_84) is not None, "control"
+    WITHDRAWN[change](d)
+    write_list(x, d)
+    u = measured.GrubAllowlist.union(own, [x], CAS)
+    both = measured.GrubAllowlist.union(measured.GrubAllowlist.load(write_list(tmp_path / "all.json", doc())), [x], CAS)
+    assert u.match(GRUB_84) is None and both.match(GRUB_84).fixes_unread == (str(x),), "the judge's own list still names it, and SB-5 says so"
+
+
+def test_a_list_that_changed_without_a_new_time_is_read_again(tmp_path, monkeypatch):
+    """A copy that keeps the time, or an image, whose files all have the same one."""
+    x = tmp_path / "x.json"
+    monkeypatch.setattr(measured, "local_grub_allowlist_sources", lambda: [x])
+    monkeypatch.setattr(measured, "_GRUB_CACHE", {})
+    wk = WellKnownKeys.load()
+    seen = []
+    d = doc()
+    for day in ("2027-01-10", "2027-01-05"):                            # both before the day in the published list, and the file keeps its size
+        entry(GRUB_81, d)["refusal"] = {**RAW, "from": day, "stable_since": "2026-12-01"}
+        write_list(tmp_path / "new.json", d)
+        os.utime(tmp_path / "new.json", (10**9, 10**9))
+        os.replace(tmp_path / "new.json", x)
+        seen.append(measured.grub_allowlist_for(wk).match(GRUB_81).refusal.first_day.isoformat())
+    assert seen == ["2027-01-10", "2027-01-05"]
 
 
 def test_control_the_published_list_has_no_such_mistake_and_a_later_versions_key_is_none(tmp_path):

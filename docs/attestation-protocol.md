@@ -134,7 +134,7 @@ needs a proxy with its own limits ([threat-model.md §4.5](threat-model.md#45-de
   keeps one AK for every verifier in `/var/lib/tgos`; since 0.1.9 one per verifier, in `/var/lib/tgos/aks/` under a digest
   of the verifier's URL ([D-182](decisions.md#d-182), E-380). A verifier is its URL's scheme, host, port and path, after
   normalisation; a URL with a query or a fragment is refused.
-- `ek_certificate` — read from TPM NV (`0x01c00002`, RSA). Some fTPMs store none. The agent then asks the TPM vendor's
+- `ek_certificate` — read from TPM NV (`0x01c00002`, RSA; since version 0.9 also `0x01c00012`, if it is for this key). Some fTPMs store none. The agent then asks the TPM vendor's
   service (`tpm2_getekcertificate`), unless `ONLINE_EK_CERT=no` is set in `/etc/tgos/attestation.conf` (since 0.1.9 the
   lookup also stays off for a file the parser cannot read fully, unless it says `ONLINE_EK_CERT=yes`). Since version 0.9 the agent
   keeps the answer for this TPM and asks again after 30 days; without an answer the kept one goes on being used, and after a verifier's refusal it asks at the next proof, at most once an hour ([D-468](decisions.md#d-468))
@@ -818,7 +818,7 @@ and the details name the word and the unit ([evidence/M5/0.1.7/runtime-checks.tx
   only at explicit attestation. The dev verifier requires no account, and its results name the TPM by a pseudonym, not by
   the EK (§5.2).
 - If the TPM stores no RSA EK certificate, `tgos attest` asks the TPM vendor's service for it, so the vendor sees a lookup
-  derived from the EK (up to 0.1.10 at every proof; since version 0.9 about once a month, [D-468](decisions.md#d-468)). `ONLINE_EK_CERT=no` in `/etc/tgos/attestation.conf` prevents that; without a kept
+  derived from the EK (up to 0.1.10 at every proof; since version 0.9 about once a month, and at every proof only while the vendor has none for this TPM, [D-468](decisions.md#d-468)). `ONLINE_EK_CERT=no` in `/etc/tgos/attestation.conf` prevents that; without a kept
   certificate the development verifier then refuses the session.
 - `tgos attest` refuses plain `http://` to non-loopback verifiers unless explicitly allowed (lab), so the EK
   certificate and the event log cross the network only over TLS by default. Since 0.1.9, to a loopback verifier it sends

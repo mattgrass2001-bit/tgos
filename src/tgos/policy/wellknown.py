@@ -43,7 +43,8 @@ from pathlib import Path
 from cryptography import x509
 from cryptography.hazmat.primitives import serialization
 
-from .bootfiles import LISTS, is_there, own_list, pinned_or
+from ..evidence import strict_json_loads
+from .bootfiles import LISTS, is_there, own_list, pinned_or, refusal_keys, withdrawal_keys
 
 DEFAULT_DIR = Path(__file__).resolve().parents[3] / "data" / "wellknown-keys"
 DEFAULT_SHIM_ALLOWLIST = Path(__file__).resolve().parents[3] / "data" / "reference" / "shim-allowlist.json"
@@ -127,9 +128,14 @@ class ShimAllowlist:
         path = Path(path)
         if not path.exists():
             return cls([], source=f"{path} (missing)")
-        doc = json.loads(path.read_text(encoding="utf-8"))
-        if doc.get("format") != SHIM_ALLOWLIST_FORMAT:
-            raise ValueError(f"{path}: format {doc.get('format')!r} is not {SHIM_ALLOWLIST_FORMAT}")
+        try:
+            doc = strict_json_loads(path.read_text(encoding="utf-8"))       # of a key that stands twice, one value would be lost (D-466)
+        except ValueError as exc:
+            raise ValueError(f"{path}: {exc}") from None
+        if not isinstance(doc, dict) or doc.get("format") != SHIM_ALLOWLIST_FORMAT:
+            raise ValueError(f"{path}: format {doc.get('format') if isinstance(doc, dict) else None!r} is not {SHIM_ALLOWLIST_FORMAT}")
+        if odd := withdrawal_keys(doc) + refusal_keys(doc):
+            raise ValueError(f"{path}: nothing in this list reads the key {odd[0]!r:.60}. A build that is no longer accepted is taken out of it")
         builds = []
         for e in doc.get("entries", []):
             d = str(e.get("authenticode_sha256", "")).lower()

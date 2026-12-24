@@ -54,7 +54,7 @@ Not shown: that these are all. The addresses are known from other projects' file
 [D-466](../../../docs/decisions.md#d-466), [KI-545](../../../docs/known-issues.md). An entry of `boot-files.json` that cannot be read and may withdraw a kernel refuses that kernel, and every kernel where none can be told. K-10 and `tgos verifier` say that the list needs repair. `tests/test_boot_files.py` has the forms, and the
 control: an entry that cannot be read and says nothing about a withdrawal costs no other entry its pass. A key that stands twice makes a list unreadable, in `deployments.json`, `kernel-modules.json` and `kernel-fixes.json` too, and K-11 is unknown while its list has an unreadable part. A withdrawal counts at any place in the
 list, in each list of several, and for a kernel that it names with a wrong second digest or with its two digests exchanged. A list in a verifier's own folder is not replaced by the package's, whether it is damaged, a link to nothing, or beside a shim allowlist that is missing or damaged; the lists of GRUB builds and of kernel repairs neither. When the list, its folder or the disk behind it goes away while the verifier runs, the list is missing, and nothing passes until it is back.
-A day of refusal under a misspelled key, twice in an entry or outside the entries is a mistake too. In the GRUB list of another installed version what can be read still counts: `tests/test_refusal_dates.py` has 17 mistakes beside a day of refusal, and with each of them K-1 refuses the build from that day on and not earlier. The tools refuse to write a list again that has a key twice, and
+A day of refusal under a misspelled key, twice in an entry or outside the entries is a mistake too. In the GRUB list of another installed version what can be read still counts: `tests/test_refusal_dates.py` has 20 mistakes beside a day of refusal, and with each of them K-1 refuses the build from that day on and not earlier. The lists of shim and GRUB builds have no key for a withdrawal, and one that was written there was read past: a verifier does not start with such a list now. The tools refuse to write a list again that has a key twice, and
 `tools/bootfiles.py verify` and `tools/deployments.py verify` stop on a key that the list does not have. The list of revoked TPM certificates follows the same rules (`tests/test_tpm_revocation.py`): it is not read with a key twice, and it counts whatever state the index beside it is in.
 
 The three published lists have no such entry, before and after.
@@ -71,11 +71,12 @@ Two more such starts: a release with a GRUB that the verifier does not know, whe
 
 - The second proof asks nobody and works while the service is away, also after a restart.
 - After 30 days it asks once. While the service is away the kept certificate goes on being used.
-- When a verifier refused the certificate, it asks again at the next proof; with `tgos session`, at the game's next question. A maker is asked at most once an hour in this way.
+- When a verifier refused the certificate, it asks again at the next proof; with `tgos session`, at the game's next question. A maker is asked at most once an hour in this way. When a better certificate is on the disk already, from another proof on the same PC, it is used.
+- A maker that has none is asked at each proof, and in a game at most every ten minutes, because a question would wait for it each time.
 - Where the tool knows no service of the TPM's maker, the error on the PC says that, and gives no advice to try again. Where the service answered, it does not send the player to the internet connection.
 - Another TPM, a damaged file, or another chip's certificate in its place: the service is asked at once, and nothing false is sent.
 - What Intel's service sends never arrived, because the tool writes an empty line in front of it. It does now.
-- Version 5.8 of the tool spoils the service's answer when the TPM stores a certificate for its ECC key only: it reads that one first and writes as many bytes of its memory in front of the answer. With `-x` it leaves the TPM alone, and the certificate arrives, Intel's and AMD's
+- Version 5.8 of the tool spoils the service's answer when the TPM stores a certificate for its ECC key only: it reads that one first and writes as many bytes of its memory in front of the answer. With `-x` it leaves the TPM alone, and the certificate arrives, Intel's and AMD's. What the tool then no longer does, the agent does: it reads the second place for an RSA certificate, and says so when an Intel TPM made its key itself
   ([program](certificate-tool.py), [output with 5.8 and 5.6](certificate-tool.txt)).
 
 ## 6. Processors without UMIP (E-914)

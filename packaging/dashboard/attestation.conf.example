@@ -25,8 +25,8 @@
 #ALLOW_INSECURE_HTTP=no
 #
 # fTPMs often keep the EK certificate on the TPM vendor's service. The answer is kept in /var/lib/tgos/aks/ek-certificate.der, and the
-# service is asked about once a month, or at most once an hour while a verifier refuses the certificate. Set to no to never contact it;
-# a certificate that is kept already goes on being used until you delete that file. Any value but 1, yes, true or on (an empty one too)
+# service is asked about once a month, or at most once an hour while a verifier refuses the certificate. While it has none for this TPM,
+# it is asked at each proof (`tgos session`: every ten minutes at most). Set to no to never contact it; a certificate that is kept already goes on being used until you delete that file. Any value but 1, yes, true or on (an empty one too)
 # counts as no, and so does a file that cannot be read. A file with a line the parser cannot read (a ':' for '=', a misspelled key)
 # counts as no too, unless it says ONLINE_EK_CERT=yes; `tgos attest` prints such lines to stderr.
 #ONLINE_EK_CERT=yes
