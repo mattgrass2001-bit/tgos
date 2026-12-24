@@ -6849,7 +6849,7 @@ def a_disk_that_had_errors_is_told_of(v: Edge):
     v.r.check((said := look()) == [] and counts()[1::2] == ["0"] * 5, f"healthy disks are not told of: {said} {counts()}")
     v.out(f"sudo umount /var/mnt/lab; n=$(sudo grep -abo -m1 tgos-lab-text {d} | head -1 | cut -d: -f1); printf DAMAGE | sudo dd of={d} bs=1 seek=$((n + 8192)) conv=notrunc,fsync status=none; "
           f"sudo mount {d} /var/mnt/lab; cat /var/mnt/lab/text >/dev/null")
-    v.r.check((said := look()) == ["There is damaged data on the disk " + v.answer(f"basename $(readlink -f {d})")], f"the damaged file is told of: {said} {counts()}")
+    v.r.check((said := look()) == [f"Some data from the disk {v.answer(f'basename $(readlink -f {d})')} came back damaged"], f"the damaged file is told of: {said} {counts()}")
     v.picture("a-disk-with-damaged-data")
     before = counts()
     v.out("cat /var/mnt/lab/text >/dev/null")

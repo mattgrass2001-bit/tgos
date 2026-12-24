@@ -74,7 +74,8 @@ SHOW = Path(__file__).with_name("tgos-show-notice")
 DISK = re.compile(r"sd[a-z]+$")
 # What btrfs counts for each of its disks (fs/btrfs/sysfs.c, error_stats), put together as a person needs it; the first that has grown is told.
 COUNTS = {"read": ("read_errs",), "write": ("write_errs", "flush_errs"), "damaged": ("corruption_errs", "generation_errs")}
-TELL_AGAIN = 7 * 86400               # s: a damaged file that is read every day counts every day. A kind that was not told yet does not wait
+TELL_AGAIN = 7 * 86400               # s: a damaged file that is read every day counts every day. What a kind counts in this time after its notice is taken as told: the check of a game's
+                                     # files, which repairs them, reads the damaged one once more. A kind that was not told yet does not wait
 KEPT = 50                            # disks that the note remembers
 CAP_SYS_RAWIO = 17
 
@@ -413,14 +414,16 @@ def error_counts(sys_root: Path = Path("/sys")) -> dict[str, tuple[list[str], di
 def about_errors(kind: str, disks: list[str], first: bool, sys_root: Path = Path("/sys")) -> tuple[str, str]:
     """(title, body) of the notice. FIRST: nobody has looked at this disk's counts before, so the errors can be old."""
     model = kernels_model(sys_root / "class/block" / disks[0])[:40].strip()
-    disk = f"one of the disks {', '.join(disks[:4])}" if len(disks) > 1 else f"the disk {model} ({disks[0]})" if model else f"the disk {disks[0]}"
-    failing = "It may be failing, or its cable is loose." if disks[0].startswith("sd") else "It may be failing."
+    disk = (f"one of {len(disks)} disks ({', '.join(disks[:3])}, ...)" if len(disks) > 4 else f"one of the disks {', '.join(disks)}" if len(disks) > 1 else
+            f"the disk {model} ({disks[0]})" if model else f"the disk {disks[0]}")
+    failing = "The disk may be failing, or its cable is loose." if disks[0].startswith("sd") else "The disk may be failing."
     title, why = {
         "read": (f"{disk[0].upper()}{disk[1:]} couldn't read some of its data", failing),
         "write": (f"{disk[0].upper()}{disk[1:]} couldn't save some data", failing),
-        "damaged": (f"There is damaged data on {disk}", "A file or a game may be broken. The disk can be the cause, and so can bad or overclocked memory (RAM)."),
+        "damaged": (f"Some data from {disk} came back damaged", "A file or a game may be broken. The disk can be the cause, and so can bad or overclocked memory (RAM)."),
     }[kind]
-    return title, f"{why}{' This may have happened a while ago.' if first else ''} Copy your important files to another disk now. The help page on the Updates page of the TGOS Security Dashboard says what to do."
+    return title, (f"Copy your important files to another disk now. {why}{' This may have happened a while ago.' if first else ''} "
+                   "The help page on the Updates page of the TGOS Security Dashboard says what to do.")
 
 
 def _note(place: Path) -> dict:
@@ -453,8 +456,8 @@ def tell_read_only(home: Path, session: Path, run=subprocess.run) -> None:
     if not os.statvfs(home).f_flag & os.ST_RDONLY or mark.exists():
         return
     if run([str(SHOW), "--urgency=critical", "--icon=drive-harddisk", "TGOS can't save your files right now",
-            "There was a problem with the disk, so TGOS stopped writing to it to protect what is there. Restart the PC now: what you do before that isn't saved. "
-            "If this comes again, copy your important files to another disk."]).returncode:
+            "Something went wrong while saving, so TGOS stopped writing to the disk to protect your files. What you do now isn't saved. Restart the PC now, then copy your "
+            "important files to another disk. The help page on the Updates page of the TGOS Security Dashboard says more."]).returncode:
         return
     session.mkdir(mode=0o700, parents=True, exist_ok=True)
     mark.touch()
@@ -484,14 +487,15 @@ def errors(sys_root: Path = Path("/sys"), env=os.environ, home: Path | None = No
         note |= {t: before[t] for k in counts if 0 < before.get(t := f"{k}_told", 0) <= at}
         grown = [k for k in counts if counts[k] > note[k]]
         due = [k for k in grown if at - note.get(f"{k}_told", 0) >= TELL_AGAIN]
+        taken = True
         if due:
             title, body = about_errors(due[0], disks, seen is None, sys_root)
             print(f"{NAME}: {title}: {counts}", file=sys.stderr)
             # It stays until it is closed, because the next login does not repeat it.
-            if show([str(SHOW), "--urgency=normal", "--expire-time=0", "--icon=drive-harddisk", title, body], lambda: read_only(home, session)):
-                lost = 1
-            else:
-                note |= {k: counts[k] for k in grown} | {f"{k}_told": int(now()) for k in grown}
+            taken = not show([str(SHOW), "--urgency=normal", "--expire-time=0", "--icon=drive-harddisk", title, body], lambda: read_only(home, session))
+            note |= {f"{k}_told": int(now()) for k in grown if taken}
+            lost |= not taken
+        note |= {k: counts[k] for k in grown if taken}
         if note != seen:
             known.pop(key, None)
             known[key] = note                               # the newest last: the oldest go first

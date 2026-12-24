@@ -417,7 +417,8 @@ def test_nothing_in_the_image_asks_for_an_attestation_by_itself():
     assert "\nType=oneshot\n" in unit and "[Install]" not in unit and "Restart=" not in unit and not re.search(r"\bdaemon|--retry", unit)
     assert [p.name for p, text in units.items() if p.name != "tgos-attest.service" and re.search(r"tgos-attest|\battest\b", text)] == []
     timers = {p.name for p in units if p.suffix == ".timer"}
-    assert timers == {"tgos-update-retry.timer", "tgos-verity-migrate.timer"}, "a new timer: does it send something?"
+    assert timers == {"tgos-update-retry.timer", "tgos-verity-migrate.timer", "tgos-disk-errors.timer"}, "a new timer: does it send something?"
+    assert "\nRestrictAddressFamilies=AF_UNIX\n" in next(text for p, text in units.items() if p.name == "tgos-disk-errors.service")               # it reaches no network
     online = re.compile(r"urlopen|build_opener|http\.client|create_connection|HTTPSConnection|(?m:^\s*(curl|wget)\s)")
     assert {str(p.relative_to(REPO)) for top in ("src", "image/files", "packaging") for p in (REPO / top).rglob("*") if p.is_file() and not p.is_symlink() and p.suffix != ".pyc"
             and online.search(p.read_text("utf-8", "replace"))} == {"src/tgos/agent/agent.py", "image/files/usr/share/ublue-os/just/60-custom.just"}      # the second only downloads, and only when asked

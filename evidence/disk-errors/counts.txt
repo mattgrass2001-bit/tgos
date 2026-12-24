@@ -5,7 +5,12 @@ the damaged file read, exit 1:         write_errs 0 read_errs 0 flush_errs 0 cor
 read once more, exit 1:                write_errs 0 read_errs 0 flush_errs 0 corruption_errs 5 generation_errs 0 
 unmounted and mounted again:           write_errs 0 read_errs 0 flush_errs 0 corruption_errs 5 generation_errs 0 
 read by an account without rights:     write_errs 0 read_errs 0 flush_errs 0 corruption_errs 5 generation_errs 0 
-btrfs device stats by that account:    ERROR: cannot check m: Permission denied
+btrfs device stats by that account:    ERROR: getting device info for m failed: Operation not permitted
 after a scrub:                         write_errs 0 read_errs 0 flush_errs 0 corruption_errs 6 generation_errs 0 
 the damaged file deleted:              write_errs 0 read_errs 0 flush_errs 0 corruption_errs 6 generation_errs 0 
 after btrfs device stats --reset:      write_errs 0 read_errs 0 flush_errs 0 corruption_errs 0 generation_errs 0 
+-- a file without checksums (attribute C)
+six bytes damaged, 1 line read with them: write_errs 0 read_errs 0 flush_errs 0 corruption_errs 0 generation_errs 0 
+-- btrfs's own lists (both copies of one block)
+all names listed, exit 1:              write_errs 0 read_errs 0 flush_errs 0 corruption_errs 0 generation_errs 0 
+a scrub, exit 3, verify=8:               write_errs 0 read_errs 0 flush_errs 0 corruption_errs 0 generation_errs 0 

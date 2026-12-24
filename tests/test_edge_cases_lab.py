@@ -5886,7 +5886,7 @@ class SickDisk(Told):
         self.count, self.remembered = 0 if self.forgets else self.count, -1 if self.again_after_the_login and self.count else self.remembered
 
     def looks(self):
-        title = "There is damaged data on the disk" + " vdb" * (not self.names_no_disk)
+        title = "Some data from the disk" + " vdb" * (not self.names_no_disk) + " came back damaged"
         if self.count > self.remembered and not self.silent and (not self.remembered or self.each_time or self.remembered < 0) or self.says_it_of_a_healthy_disk and not self.damaged:
             self.send(title, 0, 9999)
             self.remembered = self.count

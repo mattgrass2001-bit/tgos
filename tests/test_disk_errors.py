@@ -92,19 +92,18 @@ def pc(tmp_path):
 # --- what is told ------------------------------------------------------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("count, title, why", [
-    ("read_errs", "The disk EXAMPLE SSD 1TB (nvme0n1) couldn't read some of its data", "It may be failing."),
-    ("write_errs", "The disk EXAMPLE SSD 1TB (nvme0n1) couldn't save some data", "It may be failing."),
-    ("flush_errs", "The disk EXAMPLE SSD 1TB (nvme0n1) couldn't save some data", "It may be failing."),
-    ("corruption_errs", "There is damaged data on the disk EXAMPLE SSD 1TB (nvme0n1)", "A file or a game may be broken."),
-    ("generation_errs", "There is damaged data on the disk EXAMPLE SSD 1TB (nvme0n1)", "A file or a game may be broken."),
+    ("read_errs", "The disk EXAMPLE SSD 1TB (nvme0n1) couldn't read some of its data", "The disk may be failing."),
+    ("write_errs", "The disk EXAMPLE SSD 1TB (nvme0n1) couldn't save some data", "The disk may be failing."),
+    ("flush_errs", "The disk EXAMPLE SSD 1TB (nvme0n1) couldn't save some data", "The disk may be failing."),
+    ("corruption_errs", "Some data from the disk EXAMPLE SSD 1TB (nvme0n1) came back damaged", "A file or a game may be broken."),
+    ("generation_errs", "Some data from the disk EXAMPLE SSD 1TB (nvme0n1) came back damaged", "A file or a game may be broken."),
 ])
 def test_an_error_is_told_once_with_the_disk_and_what_to_do(pc, count, title, why):
     pc.counts()
     assert pc.look() == [] and pc.ended == 0
     pc.counts(**{count: 1})
     ((said, body),) = pc.look()
-    assert said == title and body.startswith(why)
-    assert "Copy your important files to another disk now." in body and "a while ago" not in body
+    assert said == title and body.startswith("Copy your important files to another disk now. " + why) and "a while ago" not in body
     assert pc.look() == [] and pc.look(later=30 * DAY) == []                                   # nothing new: nothing more
 
 
@@ -135,12 +134,14 @@ def test_the_same_kind_comes_once_a_week_and_another_kind_at_once(pc):
     assert "couldn't save" in title
 
 
-def test_an_error_in_the_quiet_week_is_told_after_it(pc):
-    pc.counts(read_errs=1)
+def test_errors_of_the_quiet_week_are_not_told_after_it(pc):
+    """The help page has Steam check the game's files. That reads the damaged one again, which counts, and repairs it. A second notice a week later would send somebody to buy a disk."""
+    pc.counts(corruption_errs=3)
     assert pc.look()
-    pc.counts(read_errs=9)
-    assert pc.look(DAY) == []
-    assert len(pc.look(6 * DAY)) == 1 and pc.look(8 * DAY) == []
+    pc.counts(corruption_errs=5)
+    assert pc.look(DAY / 24) == [] and pc.look(8 * DAY) == []
+    pc.counts(corruption_errs=6)
+    assert len(pc.look()) == 1
 
 
 def test_several_kinds_at_once_are_one_notice(pc):
@@ -197,6 +198,7 @@ def test_two_disks_of_one_file_system_are_both_named(pc):
     btrfs(pc.root, on=(), devid=2, write_errs=3)
     ((title, _),) = pc.look()
     assert title == "One of the disks nvme0n1, sda couldn't save some data"
+    assert dh.about_errors("read", [f"sd{x}" for x in "abcde"], False, pc.root)[0] == "One of 5 disks (sda, sdb, sdc, ...) couldn't read some of its data"
 
 
 def test_two_file_systems_are_told_of_each_for_itself(pc):
@@ -270,9 +272,10 @@ def test_the_note_does_not_grow_without_end(pc):
     assert len(note) == dh.KEPT and "00000059/1" in note and "00000009/1" not in note
 
 
-def test_where_the_note_lies_and_when_it_is_written(pc, tmp_path):
+def test_where_the_note_lies_and_when_it_is_written(pc, tmp_path, monkeypatch):
     """Nothing is written while nothing changes. XDG_STATE_HOME counts only as a whole path, as its rules say."""
     pc.counts(read_errs=1)
+    monkeypatch.chdir(tmp_path)
     pc.env = {"XDG_STATE_HOME": "relative"}
     pc.look()
     os.utime(pc.state, (1, 1))

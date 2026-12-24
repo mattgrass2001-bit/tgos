@@ -389,7 +389,7 @@ settings folder (D-050, E-110). UNIT; the base's own WirePlumber read its two fi
 | The dashboard test that failed on every PC that runs TGOS (KI-20) | UNIT | E-080 |
 | An AMD card that amdgpu would power down through ATPX on a desktop stays powered, so that the screen comes back (KI-80, D-055) | PHYSICAL on the development PC: the rule kept the card powered at the first start of 0.1.8 (E-280), and by a first-hand report without a log the monitor wakes after a long sleep (E-129); the rule UNIT on other PCs | E-120, E-280, E-129, [record](../evidence/fixes/real-pc/display-wake/README.md) |
 | The health of SATA disks is read once at each start of Protected Gaming Mode, before the capability lock, with a desktop warning (KI-34, D-056) | The read PHYSICAL on the development PC (a result at each of nine starts, E-340); the warning UNIT | E-124, E-340, [record](../evidence/physical/journal-starts-0.1.8-2026-12-22.md) |
-| A notice when a disk could not read, save or keep some data, from btrfs's own counts, and an urgent one when the home folder has gone read-only (KI-425, D-395; for version 0.9) | VIRTUAL, with data damaged on purpose; a real disk with errors **[UNTESTED]** | E-790, [record](../evidence/disk-errors/README.md) |
+| A notice when a disk could not read, save or keep some data, from btrfs's own counts, and an urgent one when the home folder has gone read-only (KI-425, D-395; for version 0.9) | VIRTUAL for data damaged on purpose, for read errors and for a home folder made read-only by hand; UNIT for a disk that couldn't save; a real disk with errors **[UNTESTED]** | E-790, [record](../evidence/disk-errors/README.md) |
 
 ## What 0.1.9 brought
 
