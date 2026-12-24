@@ -5694,8 +5694,8 @@ class Told:
     FAULTS, ICON = (), "org.tgos.Dashboard"
 
     def heard(self, command):
-        """What the journal has of the messages with the icon that is asked for."""
-        return "\n".join(["active" if self.listens else "inactive"] + [f'   string "{self.ICON}"\n   string "{title}"\n--' for title in self.sent() if f'string "{self.ICON}"' in command])
+        """What the journal has of TGOS's messages: the sender's name, a number, the icon and the title."""
+        return "\n".join(["active" if self.listens else "inactive"] + [f'   string "TGOS"\n   uint32 0\n   string "{self.ICON}"\n   string "{title}"\n--' for title in self.sent() if """grep -A3 '^ *string "TGOS"$'""" in command])
 
     def __getattr__(self, name):
         if name in type(self).FAULTS:
@@ -5882,7 +5882,7 @@ class ClosedGames(Told):
 
 class SickDisk(Told):
     """D-395: a second disk whose damaged file is counted at each reading, and a home folder on a third one, which takes no more data from one moment on."""
-    ICON = "drive-harddisk"
+    ICON = ""                                              # notify-send's icon is among the hints
     FAULTS = "no_timer", "says_it_of_a_healthy_disk", "silent", "names_no_disk", "each_time", "again_after_the_login", "not_damaged", "forgets", "never_moves", "stays_writable", "no_word_of_it", "not_drawn", "blames_another", "twice"
     count, damaged, home, read_only, remembered = 0, False, "/dev/vda3[/home]", False, 0
 
@@ -5904,7 +5904,7 @@ class SickDisk(Told):
                 self.send("TGOS can't save your files right now")
                 self.send(f"The disk {'vda' if self.blames_another else 'vdc'} couldn't save some data")
         errors = "write_errs 0 read_errs 0" if self.stays_writable else "write_errs 7 read_errs 0"
-        return f"now: {'rw' if self.stays_writable else 'ro'} {errors} flush_errs 0 corruption_errs 0 generation_errs 0 vdc\ndisk-errors.json read-only-told\n"
+        return f"bash: line 3: warning: something else came first\nnow: {'rw' if self.stays_writable else 'ro'} {errors} flush_errs 0 corruption_errs 0 generation_errs 0 vdc\ndisk-errors.json read-only-told\n"
 
     def qmp(self, command, filename="", **more):
         super().qmp(command, filename=filename, **more)
