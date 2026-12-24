@@ -30,6 +30,37 @@ every ground it stands on (at least 4.5 to 1), that every icon name leads to a f
 property and signal of KDE's and Qt's that our QML files name. What a role of a model is called stands in no list, so that is found only by looking. `install.sh`
 reads each setting back after it has written it. The lab case `the-look-on-the-desktop` then uses the desktop in a VM and takes the pictures.
 
+## The compiled parts
+
+A style for Qt's widgets and a frame for windows can only be compiled programs. Each is a folder in `build/`:
+
+| Part | What it makes | From |
+|---|---|---|
+| `build/style` | the widget style `styles/tgos6.so` | KDE's Breeze 6.8.4 (GPL-2.0-or-later and others, `LICENSES/` in its archive) and our `patches/*.patch` |
+
+The base has no C++ compiler and the image build has no network. So the work has three steps ([D-501](../../docs/decisions.md#d-501)):
+
+1. `build/fetch.sh DIR` runs before the image build. It fetches the packages of `build/packages.txt` and the archives of `build/*/sources.txt`, each with a checksum.
+   `lab/image-build.sh` and `lab/github/this-checkout.sh` call it.
+2. `build/run.sh` runs in the first stage of `image/Containerfile`, on the same base as the image. It installs the packages there, runs each part's `build.sh` and checks
+   the results: only the files that the parts' `makes.txt` name, no library or symbol that the base lacks, nothing exported but Qt's two names for a plugin, no name of a
+   build folder. Equal inputs give equal bytes.
+3. `install.sh` copies the results, and `check.py` asks for each of them by name. The stage is thrown away.
+
+**A new part** is a folder with a `build.sh`, a `makes.txt` (one path in each line, `usr/lib64/qt6/plugins/...`) and, if it needs an archive, a `sources.txt`. `build/lib.sh` says at its head
+what a `build.sh` can use. A header that is missing is one more line in `packages.txt`.
+
+**After a new base** `run.sh` may stop and name the lines of `packages.txt` that no longer fit. For each of them:
+
+1. Put the new version into the address: `https://kojipkgs.fedoraproject.org/packages/SOURCE/VERSION/RELEASE/x86_64/NAME-VERSION-RELEASE.x86_64.rpm`.
+2. Fetch that file and the signed one, whose address has `data/signed/KEY/` before `x86_64/`. Fedora 45's KEY is `f577861e`.
+3. In the new base, `rpm -Kv SIGNED-FILE` must say `OK` to the signature, and `rpm -qp --nosignature --qf '%{SHA256HEADER}\n'` must say the same for both files.
+4. Put the `sha256sum` of the first file into the line.
+
+When the base has a new Plasma, look whether `style/sources.txt` should follow it, and whether the patches still fit: `patch` takes them without any tolerance.
+
+To try it without an image build, the unpacked base (`tools/unpack-base.py`) under an overlay is enough: `run.sh` there, then `COMPILED=OUT packaging/look/install.sh ROOT`.
+
 ## The icons
 
 - **Programs of the system** (32) have a tile of our own. Steam, Lutris and every program of another maker keep their own logos.

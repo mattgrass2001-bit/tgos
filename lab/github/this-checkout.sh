@@ -17,19 +17,22 @@ parts() {  # the sections, as they stand in build.sh
 
 if [[ ${1:-} == parts ]]; then parts "$2"; exit; fi
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
+mkdir "$dir/ctx"; cp -r "$repo"/{image,src,data,packaging} "$dir/ctx/"
+[[ ! -e $dir/ctx/packaging/look/build/fetch.sh ]] || bash "$dir/ctx/packaging/look/build/fetch.sh" "$dir/ctx/packaging/look/build/fetched"      # for the compile step, which has no network
 if [[ ${1:-} == build ]]; then
   version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$repo/src/tgos/__init__.py")
   label() { podman image inspect "$2" --format "{{ index .Labels \"org.opencontainers.image.$1\" }}"; }
   podman build -q --network=none --pull=never --layers=false -f "$repo/image/Containerfile" --timestamp "$(podman image inspect "$2" --format '{{.Created.Unix}}')" \
     --build-arg BASE_IMAGE="$2" --build-arg BASE_NAME="${4%@*}" --build-arg BASE_DIGEST="${4#*@}" --build-arg BASE_VERSION="$(label version "$2")" --build-arg BASE_REVISION="$(label revision "$2")" \
-    --build-arg TGOS_VERSION="$version" --build-arg TGOS_IMAGE_VERSION="$(label version "$2")-tgos.$version" --build-arg TGOS_BUILD_ID=this-build -t "$3" "$repo"
+    --build-arg TGOS_VERSION="$version" --build-arg TGOS_IMAGE_VERSION="$(label version "$2")-tgos.$version" --build-arg TGOS_BUILD_ID=this-build -t "$3" "$dir/ctx"
   exit
 fi
-dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
-mkdir "$dir/ctx"; cp -r "$repo"/{image,src,data,packaging} "$dir/ctx/"
 parts "$repo" >"$dir/ctx/parts.sh"
 cat >"$dir/Containerfile" <<EOF
+FROM $1 AS compiled
+RUN --mount=type=bind,source=ctx,target=/ctx --mount=type=tmpfs,target=/tmp if [ -e /ctx/packaging/look/build/run.sh ]; then bash /ctx/packaging/look/build/run.sh /ctx/packaging/look/build/fetched /out; else mkdir /out; fi
 FROM $1
-RUN --mount=type=bind,source=ctx,target=/ctx --mount=type=tmpfs,target=/run --mount=type=tmpfs,target=/tmp --mount=type=tmpfs,target=/var/tmp bash /ctx/parts.sh
+RUN --mount=type=bind,source=ctx,target=/ctx --mount=type=bind,from=compiled,source=/out,target=/compiled --mount=type=tmpfs,target=/run --mount=type=tmpfs,target=/tmp --mount=type=tmpfs,target=/var/tmp bash /ctx/parts.sh
 EOF
 podman build -q --network=none --pull=never --timestamp "$(podman image inspect "$1" --format '{{.Created.Unix}}')" -t "$2" "$dir"
