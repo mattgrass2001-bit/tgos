@@ -93,6 +93,7 @@ class Session:
     flatpak: bool = False            # its launcher runs in a Flatpak: the process numbers in its log are the sandbox's own
     first: int = 0                   # Steam's log: the process whose exit code is the game's
     code_at: float = 0.0             # ... and when it ended: the others can live on for a while
+    ran_proton: str = ""             # the folder of the Proton version that ran it, as Steam wrote it: "Proton - Experimental"
     use_proton: str = ""             # the Proton version that Valve chose for the game, by the game list (tgos.whygame.gather fills it in)
     native: bool = False             # the game has a Linux version, and that is the one to play, by the game list (the same)
 
@@ -127,6 +128,7 @@ def utc_seconds(text: str) -> float | None:
 
 
 LEFT_OVER = 60                      # seconds after a game's end in which a process of it that Steam did not launch is a rest of that start, not a new one
+PROTON_FOLDER = re.compile(r"/([^/\"']{1,80})[\"']?/proton[\"']? ")
 ONE_LAUNCH = 5                      # seconds within which a second command belongs to the same start
 SETUP = "iscriptevaluator.exe"      # Steam's install step, started as a Proton program under the game's app (reports of others, not seen here)
 
@@ -156,6 +158,8 @@ class SteamLog:
                 s = self.running[app] = Session("steam", app, at, setup=SETUP in command.lower() if command else False, nth=self.count, launched=bool(command), guest=guest)
             if command and "/proton" in command:
                 s.proton = True
+                if v := PROTON_FOLDER.search(command):
+                    s.ran_proton = v[1]
             if len(s.pids) < MAX_PIDS:
                 s.pids.add(pid)
             return None
@@ -330,12 +334,23 @@ class Installed:
     """Where a Steam game lies: its name, its folder, and its Proton folder (compatdata/<app>/pfx), each None when not there."""
     name: str = ""
     folder: Path | None = None
-    prefix: Path | None = None
+    prefix: Path | None = None       # it can also be one that this person may not look into
+    in_place: bool = False           # the Proton folder is in the library that has the game, so this game uses it, and not one that another library kept
     gone: bool = False               # none of it is there, and Steam's list of its folders has the game in one that is gone: a drive that was unplugged or failed
 
 
 def steam_logs(home: Path) -> list[Path]:
     return [r / "logs" / "gameprocess_log.txt" for r in steam_roots(home)]
+
+
+def _prefix(apps: Path, app: str) -> Path | None:
+    p = apps / "compatdata" / app / "pfx"
+    try:
+        return p if stat.S_ISDIR(p.stat().st_mode) else None
+    except PermissionError:                                       # another account's, and closed: whygame.whose says so
+        return p
+    except OSError:
+        return None
 
 
 def installed(home: Path, app: str) -> Installed:
@@ -347,8 +362,9 @@ def installed(home: Path, app: str) -> Installed:
             apps = steamapps_dir(lib)
             if apps is None:
                 continue
-            if out.prefix is None and (apps / "compatdata" / app / "pfx").is_dir():
-                out.prefix = apps / "compatdata" / app / "pfx"
+            prefix = _prefix(apps, app)
+            if out.prefix is None:
+                out.prefix = prefix
             if out.folder is not None:
                 continue
             try:
@@ -359,6 +375,7 @@ def installed(home: Path, app: str) -> Installed:
                 continue
             name, folder = get_ci(state, "name"), get_ci(state, "installdir")
             out.name = clean(name, 120) if isinstance(name, str) else ""
+            out.prefix, out.in_place = prefix or out.prefix, prefix is not None
             if isinstance(folder, str) and folder and "/" not in folder and folder not in (".", "..") and (apps / "common" / folder).is_dir():
                 out.folder = apps / "common" / folder
     out.gone = not out.name and any(_on_a_lost_drive(root, app) for root in steam_roots(home))
@@ -394,6 +411,11 @@ MAX_NAMES = 4000
 
 def shipped_anti_cheats(folder: Path | None, depth: int = 5) -> list[str]:
     """The anti-cheats whose files lie in a game's folder, by name, a few folders deep. Files are not opened and links are not followed."""
+    return look_for_anti_cheats(folder, depth)[0]
+
+
+def look_for_anti_cheats(folder: Path | None, depth: int = 5) -> tuple[list[str], bool]:
+    """(the same, whether all of these folders were looked at: a game can have more names than MAX_NAMES)"""
     found: list[str] = []
     todo, seen = [(folder, 0)] if folder else [], 0
     while todo and seen < MAX_NAMES:
@@ -411,7 +433,7 @@ def shipped_anti_cheats(folder: Path | None, depth: int = 5) -> list[str]:
                         todo.append((Path(e.path), level + 1))
         except OSError:
             continue
-    return found
+    return found, folder is not None and seen < MAX_NAMES
 
 
 # --- what the anti-cheat said ----------------------------------------------------------------------------------------------------------------

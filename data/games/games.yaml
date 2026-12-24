@@ -118,7 +118,7 @@ games:
         by: "Epic Games: 'Tournaments have special integrity requirements that are not yet supported'"
         date: 2026-12-02
         source: "https://onlineservices.epicgames.com/news/eac-linux-v2-brings-fortnite-to-linux-in-beta"
-      - say: "Epic is looking into crashes and freezes of Performance Mode on Linux: if you use it, choose DirectX 12 as the rendering mode."
+      - say: "Epic is looking into crashes and freezes of Performance Mode on Linux. If you use it, try DirectX 12 as the rendering mode."
         on_crash: true
         by: "Epic Games' help page (no date, read on this day): 'We're investigating an issue with Performance Mode on Linux causing Fortnite to crash'"
         date: 2026-12-24

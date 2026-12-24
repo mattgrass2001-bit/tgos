@@ -40,8 +40,10 @@ def zulu(t: float) -> str:
 
 
 def steam_lines(app, start, lasted, code=0, pid=5000, command=True, proton=True) -> list[str]:
+    """`proton`: True, False for the game's Linux version, or the folder of Proton in the line."""
     end = start + lasted
-    return [f"[{stamp(start)}] AppID {app} adding PID {pid} as a tracked process {(GAME if proton else NATIVE_GAME) % app if command else ''}".rstrip(),
+    game = GAME.replace("/x/common/Proton 11.0", proton) if isinstance(proton, str) else GAME
+    return [f"[{stamp(start)}] AppID {app} adding PID {pid} as a tracked process {(game if proton else NATIVE_GAME) % app if command else ''}".rstrip(),
             f"[{stamp(start)}] AppID {app} adding PID {pid + 1} as a tracked process",
             f"[{stamp(end)}] AppID {app} no longer tracking PID {pid + 1}, exit code -1",
             f"[{stamp(end)}] AppID {app} no longer tracking PID {pid}, exit code {code}",
@@ -343,6 +345,18 @@ def test_the_proton_version_that_valve_chose_is_named(pc):
         assert f"Still no luck? Pick {e['proton']['use']}, the version that Valve chose for this game: in Steam, open the game's Properties > Compatibility." in text and "Try another" not in text
 
 
+@pytest.mark.parametrize("ran, named", [
+    ("/x/common/Proton - Experimental", False), ("'/x/common/Proton - Experimental'", False), ("/x/common/Proton 10.0", True), ("/x/common/Proton Hotfix", True), ("/x/compatibilitytools.d/GE-Proton10-4", True)])
+def test_the_proton_version_that_the_game_ran_with_is_not_advised(pc, ran, named):
+    """KI-578: for some of these games Steam takes Valve's choice by itself."""
+    e = next(e for e in ENTRIES if e["id"] == "the-crew-motorfest")
+    pc.game(str(e["steam_appid"]), e["title"])
+    pc.ran(str(e["steam_appid"]), lasted=9, proton=ran)
+    f, _w, text = explained(pc)
+    assert f.session.proton and ("Pick Proton Experimental, the version that Valve chose" in text) is named and ("Try another Proton version" in text) is not named
+    assert G.same_proton("Proton 11.0-3", "Proton 11.0") and G.same_proton("Proton 9.0-4", "Proton 9.0 (Beta)") and not G.same_proton("Proton 11.0-3", "Proton 10.0") and not G.same_proton("", "")
+
+
 @pytest.mark.parametrize("app", ["730", "570", "440", "550"])
 @pytest.mark.parametrize("proton, code", [(False, 127), (False, 126), (False, 1), (True, 127), (True, 1), (True, 0)])
 def test_a_game_with_a_linux_version_is_never_sent_to_proton(pc, app, proton, code):
@@ -352,7 +366,26 @@ def test_a_game_with_a_linux_version_is_never_sent_to_proton(pc, app, proton, co
     f, w, text = explained(pc)
     assert f.session.native and w.title and not re.search("(?i)(pick|choose|install|try) (a|another|one).{0,20}Proton", text) and "Legacy Runtime" not in text
     assert (W.NATIVE in text) is proton
-    assert ("Play its Linux version: with Proton, Valve's anti-cheat may ban the account." in w.todo) is (app == "730")
+    assert ("Play its Linux version: with Proton, Valve's anti-cheat may ban the account." in w.todo) is (app == "730" and proton)
+    if proton:                                                      # the first thing it says must not be what can cost the account
+        assert re.search("[Ss]tart its Linux version instead", w.summary) and "tart it again" not in text and "game's files" not in text and w.todo.count(W.NATIVE) == 1
+
+
+def test_a_linux_version_that_ran_through_proton_is_named_after_every_end(pc, monkeypatch):
+    monkeypatch.setattr(W.graphics, "can_read", lambda: True)
+    pc.game("730", "Counter-Strike 2")
+    for i, (kernel, cause, k) in enumerate((([(260, "NVRM: Xid (PCI:0000:01:00): 109, pid=5001, name=cs2.exe, Ch 0000001e")], "graphics", {}), ([(290, "PM: suspend exit")], "wake", {"code": 1}))):
+        pc.ran("730", start=T0 + i * 4000, lasted=300, **k)
+        w = explained(pc, journal(kernel=[(T0 + i * 4000 + at, line) for at, line in kernel]))[1]
+        assert w.cause == cause and "Start its Linux version instead" in w.summary and "tart it again" not in w.summary and w.todo[1] == W.NATIVE, w
+
+
+def test_a_note_about_long_play_is_not_the_answer_to_a_game_that_could_not_start(pc):
+    pc.game("2183900", "Space Marine 2")
+    pc.ran("2183900", lasted=1, code=127)
+    assert "missions" not in explained(pc)[2]
+    pc.ran("2183900", start=T0 + 5000, lasted=200, code=1)
+    assert explained(pc)[1].todo[0].startswith("Players report that it crashes during missions")
 
 
 def test_another_game_made_for_linux_gets_steams_old_runtime_first(pc):
@@ -393,6 +426,21 @@ def test_epics_launcher_from_the_app_store_needs_the_helper(pc, monkeypatch, tmp
     service.unlink()
     pc.epic_ran(start=T0 + 200, lasted=6, failing="SecureBoot")
     assert explained(pc)[1].cause == "not_ready"                                                               # first what Easy Anti-Cheat refuses for certain
+    own = example("x", "Fortnite", EPIC, launcher="epic", code=None, lasted=6, flatpak=True, no_helper=True, checks=a_pc(secure_boot=False))
+    assert "its anti-cheat needs Secure Boot" in own and "install-eac-helper" not in own                       # ... also by TGOS's own checks
+    for app, space, title in (("0a1b", "sundrop", "it doesn't support Linux"), ("Sugar", "9773aa1aa54f4f7b80e44bef04986cea", "")):       # FOR HONOR is blocked, Rocket League runs through Proton
+        pc.epic_ran(start=T0 + 400 + len(app), lasted=6, app=app, space=space)
+        assert "install-eac-helper" not in explained(pc)[2] and title in explained(pc)[1].title
+    pc.epic_ran(start=T0 + 1000, lasted=3000, more=more)
+    assert "install-eac-helper" not in explained(pc)[2]                                                        # it ran: it had what it needs
+    let_in = example("x", "Fortnite", EPIC, launcher="epic", lasted=30, code=1, flatpak=True, no_helper=True, said=[L.Said("Easy Anti-Cheat", True, "loaded", 301)])
+    assert "had already let it start" in let_in and "install-eac-helper" not in let_in
+
+
+def test_the_service_is_looked_for_where_epics_installer_puts_it():
+    """The lab's record has the path (E-031)."""
+    lab = (REPO / "evidence/M7/eac/eac-service-tgos-iso.txt").read_text(encoding="utf-8", errors="replace")
+    assert str(W.EAC_SERVICE[0]) == "/usr/lib/systemd/system/easyanticheat_eos.service" and str(W.EAC_SERVICE[0]) in lab
 
 
 @pytest.mark.parametrize("uid, whose", [(1, "another account on this PC"), (0, "root"), (54321987, "an account that this PC doesn't have")])
@@ -412,8 +460,52 @@ def test_a_windows_folder_of_another_account_is_named(pc, monkeypatch, uid, whos
     with monkeypatch.context() as here:
         here.setattr(W.gamelogs, "eac_said", lambda *_a, **_k: L.Said("Easy Anti-Cheat", False, "Unexpected error. (#1)", 210))
         assert explained(pc)[1].cause == "refused"                                         # an anti-cheat wrote a log for this start, so Wine did start it
-    pc.ran("377160", start=T0 + 5000, lasted=3000, code=1)                                 # it did start: then it's something else
-    assert explained(pc)[1].cause != "account"
+    for i, (lasted, code) in enumerate(((3000, 1), (290, 1), (290, 0), (30, 0), (1, 127), (3, 143))):          # it did start, or not even Wine did, or the player stopped it
+        pc.ran("377160", start=T0 + 5000 * (i + 1), lasted=lasted, code=code)
+        assert explained(pc)[1].cause != "account", (lasted, code)
+    pc.ran("377160", start=T0 + 50000, lasted=3, code=1, proton=False)                                         # its Linux version needs no such folder
+    assert explained(pc)[1].cause == "error"
+    # what is certain comes first
+    account = {"code": 1, "lasted": 3, "folder_of": "root"}
+    assert "belongs to root" in example("x", "Game X", [], **account)
+    for more, says in (({"crash": 11}, "crashed"), ({"graphics": hung(2, "game.exe")}, "graphics card"), ({"entries": [entry(anti_cheat=["javelin"], profile=None, status="blocked_proprietary_os_dependency")]}, "it doesn't support Linux")):
+        text = example("x", "Game X", more.pop("entries", []), **account | more)
+        assert says in text and "belongs to root" not in text, text
+    assert "belongs to root" in example("x", "Game X", [], missing_runtime="Proton BattlEye Runtime", **account)          # Wine comes before every anti-cheat
+
+
+def test_the_folder_of_another_library_is_not_blamed(pc, monkeypatch, tmp_path):
+    """The player did what the notice says: the game now lies in a library of their own, and the other account's folder is still in the shared one."""
+    mine = tmp_path / "mine"
+    (pc.root / "steamapps/compatdata/377160/pfx").mkdir(parents=True)
+    (mine / "steamapps/common/Fallout 4").mkdir(parents=True)
+    (mine / "steamapps/appmanifest_377160.acf").write_text('"AppState"\n{\n"appid" "377160"\n"name" "Fallout 4"\n"StateFlags" "4"\n"installdir" "Fallout 4"\n}\n')
+    (pc.root / "steamapps/libraryfolders.vdf").write_text(f'"libraryfolders"\n{{\n"0" {{ "path" "{pc.root}" }}\n"1" {{ "path" "{mine}" }}\n}}\n')
+    monkeypatch.setattr(W, "whose", lambda p: "another account on this PC" if str(p).startswith(str(pc.root)) else "")
+    pc.ran("377160", lasted=30, code=1)
+    assert L.installed(pc.home, "377160").prefix == pc.root / "steamapps/compatdata/377160/pfx" and explained(pc)[1].cause == "error"      # not started there yet
+    (mine / "steamapps/compatdata/377160/pfx").mkdir(parents=True)
+    assert L.installed(pc.home, "377160").prefix == mine / "steamapps/compatdata/377160/pfx" and explained(pc)[1].cause == "error"
+
+
+def test_a_windows_folder_that_is_closed_to_this_person(pc, monkeypatch):
+    """Another account's folder with the mode 700 stopped the whole explanation with an error (Python 3.13)."""
+    pc.game("377160", "Fallout 4")
+    outer = pc.root / "steamapps/compatdata/377160"
+    outer.mkdir(parents=True)
+    pc.ran("377160", lasted=3, code=1)
+    real = Path.stat
+
+    def stat(p, **k):
+        if p == outer / "pfx":
+            raise PermissionError(13, "Permission denied")
+        return types.SimpleNamespace(st_uid=1, st_mode=0o40700) if p == outer else real(p, **k)
+    monkeypatch.setattr(Path, "stat", stat)
+    monkeypatch.setattr(W.os, "getuid", lambda: 4711)
+    w = explained(pc)[1]
+    assert w.cause == "account" and "another account on this PC" in w.summary and W.TWO_ACCOUNTS in w.todo[0]
+    monkeypatch.setattr(W, "NOBODY", 1)
+    assert "an account that this PC doesn't have" in explained(pc)[1].summary
 
 
 def test_a_missing_runtime_of_steam_is_named(pc):
@@ -426,6 +518,32 @@ def test_a_missing_runtime_of_steam_is_named(pc):
     assert w.cause == "runtime" and "Proton BattlEye Runtime" in w.summary
     pc.game("1161040", "Proton BattlEye Runtime")
     assert "Proton BattlEye Runtime" not in explained(pc)[2]
+
+
+def test_a_missing_runtime_of_a_game_with_more_files_than_are_looked_at(pc, monkeypatch):
+    """KI-577's rule asks for a sign that the game still has the anti-cheat. A look that stopped early is none that it has not."""
+    listed = next(e for e in ENTRIES if e.get("profile") == "proton-runtime" and e.get("anti_cheat") == ["easy-anti-cheat"] and G.advice(e).kind == "open")
+    app = str(listed["steam_appid"])
+    pc.game(app, "Game B", *(f"bundle/{i}.dat" for i in range(60)), "launcher/EasyAntiCheat/x")
+    pc.ran(app, lasted=9)
+    assert explained(pc)[1].cause == "runtime"
+    monkeypatch.setattr(L, "MAX_NAMES", 50)
+    assert L.look_for_anti_cheats(pc.root / "steamapps/common/Game B") == ([], False) and explained(pc)[1].cause == "runtime"
+    # and the files count where the list no longer names the anti-cheat
+    finals = next(e for e in ENTRIES if e["id"] == "the-finals")
+    assert "easy-anti-cheat" not in finals["anti_cheat"]
+    folder = pc.game(str(finals["steam_appid"]), "THE FINALS")
+    pc.ran(str(finals["steam_appid"]), start=T0 + 4000, lasted=9)
+    assert explained(pc)[1].cause != "runtime"
+    (folder / "EasyAntiCheat").mkdir()
+    assert explained(pc)[1].cause == "runtime"
+
+
+def test_two_anti_cheats_in_a_folder_and_only_one_that_needs_windows(pc):
+    pc.game("4242424", "New Game", "EAAntiCheat.GameServiceLauncher.exe", "EasyAntiCheat/x")
+    pc.ran("4242424", lasted=9, code=1)
+    text = explained(pc)[2]
+    assert "Its anti-cheat, Javelin, only runs on Windows." in text and "Easy Anti-Cheat, only" not in text
 
 
 # --- Epic's launcher ------------------------------------------------------------------------------------------------------------------------

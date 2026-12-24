@@ -336,6 +336,7 @@ USE_WINDOWS = "To play it, use Windows."
 ONLY_WINDOWS = f"No setting on this PC changes that. {USE_WINDOWS}"
 MODE_FIX = "Restart the PC to get back to Protected Gaming Mode. Then start the game again."
 LOOK = "Start it again and watch for a message in the game's own window."
+AGAIN = re.compile(r"\b([Ss])tart it again(?:(?:\.|, and) [Ii]f (?:it keeps \w+|that doesn't help), [^.]*|(?: and watch|: this can)[^.]*)?")          # with what follows from it
 STEPS = "You can fix that yourself, step by step."
 OPEN_BIOS = "To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual."
 SILENT = "The game didn't say why it closed."
@@ -479,7 +480,11 @@ def switches(ids: list[str]) -> bool:
 def explain(f: Facts) -> Why:
     """The best explanation of one start, whether it is worth a saved report, and whether a notice (D-257, D-385)."""
     w = _explain(f)
-    if w.cause in ("graphics", "crash", "error", "unknown") and w.todo is not None and not w.summary.endswith((ONLY_WINDOWS, USE_WINDOWS)):
+    s = f.session
+    if s.native and s.proton and AGAIN.search(w.summary):                              # to start it again the same way is what can cost the account (KI-578)
+        w.summary = AGAIN.sub(r"\1tart its Linux version instead", w.summary)
+        w.todo = [*f.known, NATIVE, *(x for x in w.todo if x != NATIVE)]
+    elif w.cause in ("graphics", "crash", "error", "unknown") and not w.summary.endswith((ONLY_WINDOWS, USE_WINDOWS)) and not w.title.endswith(NOT_STARTED):
         w.todo = [*f.known, *w.todo]
     return w
 
@@ -490,7 +495,7 @@ def _explain(f: Facts) -> Why:
     if early and f.tries >= TRIES:
         soon = at_once = True
     acs = anti_cheats(f)
-    ac = words(acs) or "an anti-cheat"
+    ac = games.ANTI_CHEAT_NAMES["javelin"] if by_its_files(f) else words(acs) or "an anti-cheat"
     kind = "windows" if by_its_files(f) else one_kind(f.entries)
     shut_out = kind in ("windows", "pending")
     v2 = any(e.get("profile") == "eac-linux-v2" and games.advice(e).kind in ("open", "verified") for e in f.entries)
@@ -531,11 +536,13 @@ def _explain(f: Facts) -> Why:
                    f"The drive with this game isn't there any more. {LIKELY} Plug it in again, or restart the PC if it's a built-in drive. Then restart Steam and start the game.",
                    ["Steam's list still has this game on a drive that isn't there."],
                    ["If the drive disappears again, try another cable or USB port. A built-in drive that disappears may be failing: copy your saved games and files to another one."], True, True)
-    if f.folder_of and early and not (f.said or shut) and not f.signal and not f.graphics and not stopped:
+    # Wine refuses such a folder at once. A game that ran for a while, ended without an error or never got as far as Wine did not end because of it.
+    if f.folder_of and failed and f.timed and f.lasted <= AT_ONCE and not (f.said or shut or no_start) and not f.signal and not f.graphics and not stopped:
         return Why("account", "known", closed(f, f"its folder belongs to {f.folder_of.removesuffix(' on this PC')}"),
                    f"Proton gives each game a Windows folder, and this game's belongs to {f.folder_of}. Windows games only start from a folder of your own. " +
-                   ("`ujust check-game-drives` in a terminal says how to make it yours." if f.folder_of != "another account on this PC" else
-                    "In Steam, open Settings > Storage, add a drive or folder of your own and install the game there."), [], [], True, True)
+                   ("`ujust check-game-drives` in a terminal says what to do." if f.folder_of != "another account on this PC" else
+                    "Each account needs a Steam library of its own for this game."), [],
+                   [f"How two accounts can still share the game's files: {TWO_ACCOUNTS}"] if f.folder_of == "another account on this PC" else [], True, True)
     if (f.missing_runtime or f.no_helper and not (found or asked)) and early and not let_in and not f.signal and not f.graphics and not stopped and not no_start and (
             not refused or refused.code in (204, 206)):
         return Why("runtime", "likely", closed(f, "a part of its anti-cheat is missing"),
@@ -666,6 +673,8 @@ def _graphics(f: Facts, else_: str, more: list[str]) -> Why:
 
 
 def _runtime(f: Facts) -> list[str]:
+    if f.lasted > EARLY or any(x.ok for x in f.said):              # it ran, or its anti-cheat let it start: then nothing of that is missing
+        return []
     if f.no_helper:
         return ["Epic's launcher from the app store needs Epic's helper for Easy Anti-Cheat. Open a terminal and run `ujust install-eac-helper`. Then start the game again."]
     return [f"In your Steam Library, search for \"{f.missing_runtime}\" and install it. Then start the game again."] if f.missing_runtime else []
@@ -920,6 +929,9 @@ def later(x: Session, s: Session) -> bool:
     return x.nth > s.nth if x.log == s.log else (s.end or s.start) <= x.start <= time.time() + 60
 
 
+NOBODY = 65534                                                   # stands for an account that cannot be shown, on a server for example
+TWO_ACCOUNTS = "https://docs.bazzite.gg/Gaming/Common_gaming_issues/"          # there under "Multi-user WINE quirks"
+
 # Easy Anti-Cheat's service, as Epic's installer puts it on TGOS (E-031): the launcher's AppImage and `ujust install-eac-helper` bring it, the launcher in a Flatpak cannot
 EAC_SERVICE = [Path(d, "easyanticheat_eos.service") for d in ("/usr/lib/systemd/system", "/etc/systemd/system", "/run/systemd/system")]
 
@@ -928,6 +940,11 @@ def whose(prefix: Path) -> str:
     """Whose a game's Windows folder is, "" if it is this person's or nobody can tell. Wine starts nothing from another account's ("wineserver: ... is not owned by you")."""
     try:
         uid = prefix.stat().st_uid
+    except PermissionError:                                       # its folder is closed to this person
+        try:
+            uid = prefix.parent.stat().st_uid
+        except OSError:
+            return ""
     except OSError:
         return ""
     if uid == os.getuid():
@@ -935,6 +952,8 @@ def whose(prefix: Path) -> str:
     if not uid:
         return "root"
     try:
+        if uid == NOBODY:
+            raise KeyError
         pwd.getpwuid(uid)
     except KeyError:                                              # the drive was used in another PC
         return "an account that this PC doesn't have"
@@ -944,23 +963,30 @@ def whose(prefix: Path) -> str:
 def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=gamelogs.run_bounded) -> Facts:
     """Everything the logs and the game list say about one start."""
     name, own, there = identify(s, home, entries)
-    f = Facts(s, name, own, gamelogs.shipped_anti_cheats(there.folder), ready=s.ready)
+    shipped, whole = gamelogs.look_for_anti_cheats(there.folder)
+    f = Facts(s, name, own, shipped, ready=s.ready)
     f.known = list(dict.fromkeys(x for e in own for x in games.when_it_closes(e, s.launcher)))
     if s.launcher == "steam":
         prefix = there.prefix
         s.native = bool(own) and all(e.get("profile") == "native-linux" for e in own)
-        f.folder_of = whose(prefix) if s.proton and prefix else ""
+        f.folder_of = whose(prefix) if s.proton and prefix and there.in_place else ""
+        if s.native and not s.proton:
+            f.known = []                                      # they are about its Windows version
         if s.proton:
             s.use_proton = games.proton_choice(own[0]) if len(own) == 1 else ""
-            # The list can be older than the game: only an anti-cheat whose files the game brings, or that wrote a log for this start, can miss its tool (KI-577).
+            if games.same_proton(s.use_proton, s.ran_proton):
+                s.use_proton = ""
+            # The list can be older than the game: only an anti-cheat whose files the game brings, or that wrote a log for this start, can miss its tool (KI-577). Where a game has
+            # more files than are looked at, the list's word counts.
             here = {*f.shipped, *(["easy-anti-cheat"] if gamelogs.eac_said(prefix, s) else [])}
-            for ac in {str(a) for e in own if e.get("profile") == "proton-runtime" and games.advice(e).kind in ("open", "verified") for a in (e.get("anti_cheat") or [])} & set(RUNTIMES) & here:
+            opened = [e for e in own if e.get("profile") == "proton-runtime" and games.advice(e).kind in ("open", "verified")]
+            for ac in set(RUNTIMES) & ((here if opened else set()) | (set() if whole else {str(a) for e in opened for a in (e.get("anti_cheat") or [])})):
                 app, tool = RUNTIMES[ac]
                 if not gamelogs.installed(home, app).name:
                     f.missing_runtime = tool
     else:
         prefix = next((p for p in (home / base / "compat/compatdata" / s.app / "pfx" for base in gamelogs.EPIC_HOMES) if p.is_dir()), None)
-        f.no_helper = s.flatpak and any(e.get("profile") == "eac-linux-v2" for e in own) and not any(d.exists() for d in EAC_SERVICE)
+        f.no_helper = s.flatpak and any(e.get("profile") == "eac-linux-v2" and games.advice(e).kind in ("open", "verified") for e in own) and not any(d.exists() for d in EAC_SERVICE)
     own_log = gamelogs.fortnite_says(home, s) if s.app == "Fortnite" else gamelogs.OwnLog()
     f.said = [x for x in (own_log.said, gamelogs.eac_said(prefix, s)) if x]
     crash = gamelogs.crash_of(s, run)

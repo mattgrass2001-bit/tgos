@@ -749,7 +749,7 @@ Counter-Strike 2 closed after 3 seconds with an error (code 1)
 ==============================================================
 2026-12-16 05:03
 
-Start it again. If it keeps happening, check the game's files in Steam. If you closed it yourself, nothing's wrong.
+Start its Linux version instead. If you closed it yourself, nothing's wrong.
 
 What you can do
 ---------------
@@ -778,7 +778,6 @@ A file that it needs is most likely missing or damaged. Start it again. If that 
 
 What you can do
 ---------------
-  Play its Linux version: with Proton, Valve's anti-cheat may ban the account.
   How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
 
 Details
@@ -799,7 +798,11 @@ Reason from: known. Saved, with a notice.
 ======================================================================
 2026-12-16 05:03
 
-Proton gives each game a Windows folder, and this game's belongs to another account on this PC. Windows games only start from a folder of your own. In Steam, open Settings > Storage, add a drive or folder of your own and install the game there.
+Proton gives each game a Windows folder, and this game's belongs to another account on this PC. Windows games only start from a folder of your own. Each account needs a Steam library of its own for this game.
+
+What you can do
+---------------
+  How two accounts can still share the game's files: https://docs.bazzite.gg/Gaming/Common_gaming_issues/
 
 Details
 -------
@@ -819,7 +822,7 @@ Reason from: known. Saved, with a notice.
 ===========================================================
 2026-12-16 05:03
 
-Proton gives each game a Windows folder, and this game's belongs to root. Windows games only start from a folder of your own. `ujust check-game-drives` in a terminal says how to make it yours.
+Proton gives each game a Windows folder, and this game's belongs to root. Windows games only start from a folder of your own. `ujust check-game-drives` in a terminal says what to do.
 
 Details
 -------
@@ -862,7 +865,7 @@ Fortnite closed after 5 minutes: the graphics card stopped responding
 
 What you can do
 ---------------
-  Epic is looking into crashes and freezes of Performance Mode on Linux: if you use it, choose DirectX 12 as the rendering mode.
+  Epic is looking into crashes and freezes of Performance Mode on Linux. If you use it, try DirectX 12 as the rendering mode.
   If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
   If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
 

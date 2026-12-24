@@ -1156,6 +1156,12 @@ def when_it_closes(entry: dict, store: str) -> list[str]:
     return [clean(n["say"]) for n in raw if isinstance(n, dict) and n.get("on_crash") is True and isinstance(n.get("say"), str) and n.get("store") in (None, store)] if isinstance(raw, list) else []
 
 
+def same_proton(use: str, folder: str) -> bool:
+    """Is this one of Valve's Proton versions, as the game list names it ("Proton 11.0-3"), the one in this folder of Steam's ("Proton 11.0", "Proton - Experimental")?"""
+    plain = lambda x: re.sub(r"-\d+$| \(.*\)$", "", x.replace(" - ", " ")).casefold()      # noqa: E731
+    return bool(use) and plain(use) == plain(folder)
+
+
 def proton_choice(entry: dict) -> str:
     """The one of Valve's Proton versions that Valve itself chose for the title (`proton`), or ""."""
     raw = entry.get("proton")
