@@ -389,13 +389,14 @@ class Desk:
         self.now, self.sent, self.opened, self.seen, self.first = 0.0, [], [], [], first
         self.todo = [(at, len(signals) + n, "NameOwnerChanged", ("org.freedesktop.Notifications", "", x)) for n, (left, back) in enumerate(gone) for at, x in ((left, ""), (back, f":1.{n}")) if at is not None]
         self.todo += [(at, n, member, values) for n, (at, member, *values) in enumerate(signals)]
-        self.glib.timeout_add_seconds = lambda seconds, fn: self.todo.append((self.now + seconds, 1000 + len(self.todo), fn, ()))
+        self.glib.timeout_add_seconds = lambda seconds, fn: self.todo.append((self.now + seconds, 1000 + len(self.todo), fn, seconds))
         self.glib.MainLoop = lambda: self
         self.glib.bus.call_sync = lambda *a, real=self.glib.bus.call_sync: self.answer(real(*a), *a)
 
     def answer(self, got, *a):
         if a[3] == "Notify":
             self.sent.append((self.now, self.glib.bus.nid, a[4].value[1], a[4].value[7]))
+            self.body = a[4].value[4]
         return got
 
     def run(self):
@@ -404,8 +405,8 @@ class Desk:
             self.todo.sort(key=lambda x: x[:2])
             self.now, _n, what, values = self.todo.pop(0)
             if callable(what):
-                if what():
-                    raise AssertionError("a timer that never stops")
+                if what():                                  # until it says no, as in GLib
+                    self.glib.timeout_add_seconds(values, what)
                 continue
             if what == "NameOwnerChanged":
                 self.glib.bus.nid = self.first
@@ -428,6 +429,33 @@ def test_a_notice_that_nobody_could_read_yet_comes_once_more_with_the_next_taskb
     """The desktop's crash 45 seconds after another notice brought that one back, right beside the one about the desktop (E-819)."""
     desk = Desk(gone)
     assert (desk.shows(on_screen=on_screen), desk.seen, desk.now) == (sent, seen, ends)
+
+
+@pytest.mark.parametrize("which, sent", [("full", [0, 26]), ("locked", [0, 26]), ("away", [0, 26])])
+def test_the_next_taskbar_gets_it_only_when_somebody_sees_it(which, sent):
+    """A simulated evening had the taskbar back three minutes later, behind a game: the notice went there unseen and counted as seen."""
+    desk = Desk([(3, 6)])
+    setattr(desk.glib.bus, which, [False, True, True, True])
+    assert (desk.shows(), desk.seen) == (sent, [36])
+
+
+@pytest.mark.parametrize("looks, sent, body", [(119, 606, "late"), (110, 561, "b")])
+def test_a_notice_that_comes_once_more_much_later_says_when_it_was(looks, sent, body):
+    desk = Desk([(3, 6)])
+    desk.glib.bus.full = [False] + [True] * looks
+    assert desk.shows(late=lambda: "late") == [0, sent] and desk.body == body
+
+
+def test_a_taskbar_that_crashes_again_before_it_got_the_notice_gets_it_later():
+    desk = Desk([(3, 6), (9, 18)])
+    real = desk.answer
+
+    def answer(got, *a):
+        if a[3] == "Notify" and 9 <= desk.now < 18:
+            raise OSError("no such service")
+        return real(got, *a)
+    desk.answer = answer
+    assert (desk.shows(), desk.seen) == ([0, 21], [31])
 
 
 def test_after_a_crash_of_the_taskbar_another_programs_notice_is_not_taken_for_ours():
