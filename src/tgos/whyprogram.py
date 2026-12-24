@@ -39,6 +39,7 @@ from .problems import Problem, Section
 
 SETTLE = 6                # seconds after the last crash before the check begins: programs that crash together are one message
 LONGEST = 30              # ... but no longer than this after the first one
+EARLIER = 60              # seconds before the first one in which the desktop's own crash can have been written down: saving the memory of a large program takes longer
 LOG_LATE = 20             # seconds after the end of a game's unit in which Steam's log must have it too
 ASK = 300                 # seconds between two questions whether the unit of a game still runs; the first ones come sooner
 AT_LOGIN, ANEW = 15, 45   # so many seconds before its own start the watcher looks for crashes: at a login, and when systemd has started it again (RestartSec=30)
@@ -553,6 +554,7 @@ def upper_words(items: list[str], most: int = 4) -> str:
 
 
 KEEP_RUNNING = "Your open programs keep running, so there's nothing you need to do."
+STAYS_AWAY = "If it's still gone, save your work, then log out and in again."
 
 
 def _desktop(lead: Crashed, others: list[Crashed], a: Around, at: str) -> tuple[str, str, str, list[str]]:
@@ -566,7 +568,7 @@ def _desktop(lead: Crashed, others: list[Crashed], a: Around, at: str) -> tuple[
     restart = "Restart the PC before you go on." if g and not g.fine else ""
     if lead.desktop == "plasmashell":
         return ("desktop", f"The taskbar crashed{back}", f"The program behind the taskbar and the wallpaper crashed at {at}{again}. {why}{with_it}"
-                f"{restart or KEEP_RUNNING}", todo)
+                f"{restart or (KEEP_RUNNING if lead.back else STAYS_AWAY)}", todo)
     if lead.desktop == "Xwayland":
         return ("desktop", "A part of the desktop crashed: Steam and games may have closed", f"The part that shows Steam, most games and some other programs (Xwayland) crashed at {at}. {why}"
                 f"{with_it or 'Programs that use it close with it. '}{restart or 'Just start them again.'}", todo)
@@ -737,10 +739,10 @@ def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subp
     from . import whygame
     from .dashboard import sources
     first, last = int(m[1]), int(m[2])
-    found = gamelogs.crashes(first - 1, last + 2, run)
+    found = gamelogs.crashes(first - EARLIER, last + 2, run)
     if found is None:                                        # a PC that has just run out of something is slow to answer
         sleep(whygame.JOURNAL_AGAIN)
-        found = gamelogs.crashes(first - 1, last + 2, run)
+        found = gamelogs.crashes(first - EARLIER, last + 2, run)
     if found is None:
         print(f"tgos why: {gamelogs.NOT_READ}", file=sys.stderr)
         return 1
@@ -773,17 +775,21 @@ def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subp
             whygame.check(name, home, tell=tell and (lambda p, *_: tell(p, lambda: None)), run=run, sleep=sleep)       # saving a large game's memory took that long
         else:
             print(f'"{gamelogs.quoted(name_of(r) or r.comm, 60)}" crashed as a part of a game: the game\'s own report says it.')
-    all_ = together(mine, home, ask, sleep, run=run, known=known)
+    # The desktop's own program that took all of these with it, if its record was written before theirs: that was told then, and now the report also names them.
+    desk = next((d for d in found[0] if mine and int(d.written) < first and d.comm in gamelogs.DRAWS and d.unit == DESKTOP[d.comm] and all(-2 <= r.at - d.at <= 5 for r in mine)), None)
+    all_ = together([*mine, desk] if desk else mine, home, ask, sleep, run=run, known=known)
     if not all_:
         print("Nothing to tell.")
         return 0
     lead = all_[0]
-    if lead.desktop in gamelogs.DRAWS:                       # a game that went with it is told as that, if its launcher lived on to write the end down
-        for turn in range(GOING[1]):
-            if any(s.end is not None and lead.record.at - gamelogs.BEFORE <= s.end <= lead.record.at + gamelogs.WITH_THE_DESKTOP for s in ended):
+    if lead.desktop in gamelogs.DRAWS:                       # a game that went with it is told as that. Its end can be written down late, or only by systemd, if Steam went too
+        until = lead.record.at + gamelogs.WITH_THE_DESKTOP + 2 * whygame.STEP
+        for turn in range(OPEN // GOING[0]):
+            if any(s.end is not None and lead.record.at - gamelogs.BEFORE <= s.end <= lead.record.at + gamelogs.WITH_THE_DESKTOP
+                   for s in ended + gamelogs.unwritten(home, lead.record.at - graphics.DAY, time.time() + 1, run)):
                 print("A part of the desktop crashed, and a game ended with it: the game's own report says it.")
                 return 0
-            if not running or turn + 1 == GOING[1]:
+            if not running or turn + 1 >= GOING[1] and time.time() >= until:
                 break
             sleep(GOING[0])
             ended, running = whygame.read_logs(home)
@@ -813,6 +819,9 @@ def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subp
     except (OSError, ValueError) as exc:
         print(f"tgos why: the report couldn't be saved: {exc}", file=sys.stderr)
     if leaving or a.closed_for_memory or not whygame.notices_on(home) or cause == "graphics" and (a.card_told or whygame.tells_the_card(a.card, ended, running, lambda u: gamelogs.unit_gone(u, ask))):
+        return 0
+    if lead.record is desk or cause == "graphics" and any(s.end >= a.card.at - 1 and whygame.look_into(s, home, whygame.game_entries(), run, ended)[1].cause == "graphics" for s in ended[-3:]):
+        print(f"No notice: {'the crash of the desktop was looked at before' if lead.record is desk else 'a game ended with the graphics card too, and its own report says it'}.")
         return 0
     today = [(at, what) for at, what in was if now - at < graphics.DAY]
     per = Counter(what for _, what in today)

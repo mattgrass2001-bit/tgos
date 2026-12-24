@@ -625,7 +625,7 @@ def nothing_left(f: Facts) -> str:
 
 
 def _wrote(x: Said) -> str:
-    return f"{x.who} wrote: \"{x.words}\"" + (f" (number {x.code})." if x.who == "Easy Anti-Cheat" else ".")
+    return f"{x.who} wrote: \"{x.words}\"" + (f" (number {x.code})." if x.who == "Easy Anti-Cheat" and x.code is not None else ".")
 
 
 def _recorded(f: Facts) -> list[str]:
@@ -1084,10 +1084,12 @@ def epic_logs(home: Path) -> list[Path]:
 
 
 def _written(log: Path) -> float:
+    """When it was written last. 0 for one with a date that is still to come: the PC's clock was ahead then, and what is written now is newer."""
     try:
-        return os.lstat(log).st_mtime
+        at = os.lstat(log).st_mtime
     except OSError:
         return 0.0
+    return at if at <= time.time() + graphics.DAY else 0.0
 
 
 def in_flatpak(log: Path, home: Path) -> bool:
@@ -1098,7 +1100,7 @@ def in_flatpak(log: Path, home: Path) -> bool:
 
 
 def read_logs(home: Path, limit: int = gamelogs.MAX_TAIL) -> tuple[list[Session], list[Session]]:
-    """(the starts of games that have ended, the one that ended last at the end, as far back as the logs go; those without an end). `limit`: how many bytes of each log are read."""
+    """(the starts of games that have ended, the one that ended last at the end, as far back as the logs go; those without an end). `limit`: how many bytes of each log are read at first."""
     out: list[tuple[float, Session]] = []                        # (when it ended at the latest, the start)
     running: list[Session] = []
 
@@ -1115,10 +1117,17 @@ def read_logs(home: Path, limit: int = gamelogs.MAX_TAIL) -> tuple[list[Session]
         take(log, [s for q in (p.with_name("gameprocess_log.previous.txt"), p) for s in map(log.feed, gamelogs.tail(q, limit)) if s], p)
     count = 0
     for p in sorted(sorted(epic_logs(home), key=_written, reverse=True)[:EPIC_LOGS], key=lambda p: p.name):      # those written last: a game can end in an older one
-        log = gamelogs.EpicLog(count)
-        take(log, [s for s in map(log.feed, gamelogs.tail(p, limit)) if s], p)
+        def read(most: int, p=p, count=count):
+            log = gamelogs.EpicLog(count)
+            return log, [s for s in map(log.feed, gamelogs.tail(p, most)) if s]
+        log, ended = read(limit)
+        with contextlib.suppress(OSError):
+            if (log.lost or log.count == count) and p.stat().st_size > limit:      # a game ends in this part without a start, or none starts: its launcher wrote a lot since then
+                log, ended = read(LONG_LOG)
+        take(log, ended, p)
         count = log.count
-    return [s for _, s in sorted(out, key=lambda x: x[0])], running
+    now = time.time() + graphics.DAY                             # what ended later than that was written while the clock was ahead, so before all others
+    return [s for _, s in sorted(out, key=lambda x: (x[0] <= now, x[0]))], running
 
 
 def sessions(home: Path) -> list[Session]:
@@ -1209,14 +1218,14 @@ class Watcher:
             if p not in self.steam:
                 self.steam[p] = gamelogs.Follow(p, BEHIND), gamelogs.SteamLog()
         newest = sorted(sorted(epic_logs(self.home), key=_written, reverse=True)[:EPIC_LOGS], key=lambda p: p.name, reverse=True)      # by the last writing: a name can hold a time that is still to come
-        looked = bool(self.epic)
+        known = list(self.epic)
         for p in [p for p in self.epic if p not in newest and (not self.epic[p][1].running or len(self.epic) > 4 * EPIC_LOGS)]:      # not while a game runs in it
             self._read(*self.epic[p])
             self.epic.pop(p)[0].close()
         for p in reversed(newest):
             if p not in self.epic:                               # a log that was made after the first look is news from its first line, an older one is not
-                new = looked and all(p.name > q.name for q in self.epic)
-                self.epic[p] = gamelogs.Follow(p, BEHIND), gamelogs.EpicLog(), new
+                new = bool(known) and all(p.name > q.name for q in known)
+                self.epic[p] = gamelogs.Follow(p, gamelogs.MAX_TAIL), gamelogs.EpicLog(), new      # as far back as whoever explains a crash looks (read_logs)
         for follow, log in self.steam.values():
             self._read(follow, log, False)
         for follow, log, new in self.epic.values():
@@ -1395,9 +1404,6 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
 
     mine, running = of_this_game()
     s = the_start(mine, int(m[3]))
-    if s is None and m[1] == "epic":                             # its launcher wrote a lot since then
-        mine = [x for x in read_logs(home, LONG_LOG)[0] if x.launcher == m[1] and x.app == m[2]]
-        s = the_start(mine, int(m[3]))
     for n in range(2):
         if s is None and m[1] == "steam" and len(late) == n:     # once more only if the journal gave no answer: a PC that has just run out of something is slow
             if n:
