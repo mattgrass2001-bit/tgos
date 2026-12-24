@@ -253,7 +253,7 @@ def test_only_a_folder_may_be_without_the_compiled_parts(tmp_path, small_look):
     assert re.search(r'^  DESTDIR=/ .*bash "\$inst" /$', (REPO / "image/build/build.sh").read_text(), re.M)
 
 
-STAGE = r"if \[ -e /ctx/packaging/look/build/run\.sh \]; then bash /ctx/packaging/look/build/run\.sh /ctx/packaging/look/build/fetched /out; else mkdir /out && touch -d @0 /out; fi\n"
+STAGE = r"if \[ -e /ctx/packaging/look/build/run\.sh \]; then bash /ctx/packaging/look/build/run\.sh /ctx/packaging/look/build/fetched /out; else mkdir /out; fi\n"
 
 
 def test_the_containerfile_compiles_in_a_stage_of_its_own_without_a_network():

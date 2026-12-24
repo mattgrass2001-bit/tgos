@@ -316,7 +316,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-420](#d-420) | What the system says about itself says TGOS; Bazzite is named where it is the credit and where a program goes by the name; the names in the start wait until after 0.9 | accepted, for version 0.9; VIRTUAL (the first login), the rest UNIT | 2026-12-24 |
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
-| [D-501](#d-501) | What has to be compiled is compiled in a throwaway first stage of the image build, from packages pinned by checksum | accepted, for the look ([D-415](#d-415)); UNIT in the unpacked base, no image was built with it yet | 2026-12-24 |
+| [D-501](#d-501) | What has to be compiled is compiled in a throwaway first stage of the image build, from packages pinned by checksum | accepted, for the look ([D-415](#d-415)); UNIT, no TGOS image was built with it yet | 2026-12-24 |
 
 ## Records
 
@@ -9224,7 +9224,7 @@ does (2026-12-22)**
 
 **What has to be compiled is compiled in a throwaway first stage of the image build, from packages pinned by checksum (2026-12-24)**
 
-- **Status:** accepted, for the look ([D-415](#d-415)). The step ran in the unpacked base without a network (UNIT). No image was built with it yet.
+- **Status:** accepted, for the look ([D-415](#d-415)). The step ran in the unpacked base without a network, and the stages were tried with podman on a made-up base (UNIT). No TGOS image was built with it yet.
 - **Context:** the look gets a style for Qt's widgets and a frame for windows. Both can only be compiled programs, in C++ against the base's own versions of Qt and KDE. The base has no C++ compiler and no headers of Qt or KDE. The image build runs without a network everywhere, and two builds of the
   same inputs have to give the same image, also the one on GitHub and the one in the lab.
 - **Decision:**

@@ -1,7 +1,7 @@
 # E-1000: the compile step of the look (packaging/look/build), 2026-12-24
 #
 # Where: the unpacked base (Bazzite 45.20261221, tools/unpack-base.py) under an overlay that is thrown away after each run, as root, in a network namespace without a network,
-# in a cloud container with 4 processors that did other work at the same time. Level UNIT. No image was built with podman, and nothing was seen on a desktop.
+# in a cloud container with 4 processors that did other work at the same time. Level UNIT. No TGOS image was built, and nothing was seen on a desktop.
 # /src/fetchedN is what fetch.sh brought: 13 packages with 34,014,768 bytes and Breeze's archive with 41,436,980. No patch of our own was there yet.
 
 ## Run 1: JOBS=2, work folder in /tmp. "network:" is what this environment says about the network before it starts. A run on the quiet machine took 78 s
@@ -54,3 +54,37 @@ total 3064
 -rwxr-xr-x 1 root root 906856 Jan  1  1970 oxygen6.so
 -rwxr-xr-x 1 root root 737680 Dec 24 22:41 tgos6.so
 2d96f39f261830a1c4e4028ec1c9f7db2657e79b509ce1e41668f3e6c76f5d0f  /usr/lib64/qt6/plugins/styles/tgos6.so
+
+## image/Containerfile itself with the base's podman, on a made-up base of a few programs (chroot isolation, no network). run.sh, build.sh and bootc are stand-ins that say what
+## they see: "STAGE" is run.sh's, "BIG RUN" is build.sh's, what follows "lint ok" is what the finished image has of the stage. Then the image ids: each image was built twice, and the
+## two ids are the same (podman says some of them twice). Last: a version without packaging/look, where /compiled is an empty folder
+podman version 6.2.1
+STAGE: SOURCES=/ctx/packaging/look/build/fetched OUT=/out SDE=1796618635 DIG=d1
+BIG RUN: /compiled:
+/compiled 755 1796618635.0000000000
+/compiled/usr 755 1796618635.0000000000
+/compiled/usr/lib64 755 1796618635.0000000000
+/compiled/usr/lib64/tgos6.so 644 1796618635.0000000000
+touch: cannot touch '/compiled/x': Read-only file system
+lint ok
+ls: cannot access '/ctx': No such file or directory
+ls: cannot access '/compiled': No such file or directory
+ls: cannot access '/out': No such file or directory
+ls: cannot access '/usr/compiler': No such file or directory
+/usr/lib64/tgos6.so
+4410b415cb430a72d2ca11c5466a2f29a9309a7a161a1886987256a5460c1143
+4410b415cb430a72d2ca11c5466a2f29a9309a7a161a1886987256a5460c1143
+4410b415cb430a72d2ca11c5466a2f29a9309a7a161a1886987256a5460c1143
+4410b415cb430a72d2ca11c5466a2f29a9309a7a161a1886987256a5460c1143
+== a version without the folder
+BIG RUN: /compiled:
+/compiled 755 1796618635.0000000000
+touch: cannot touch '/compiled/x': Read-only file system
+lint ok
+ls: cannot access '/ctx': No such file or directory
+ls: cannot access '/compiled': No such file or directory
+ls: cannot access '/out': No such file or directory
+ls: cannot access '/usr/compiler': No such file or directory
+4e919f344f285a97908449378a112b4d2f5f95e499ca9a6334ff51d4dc12d7f8
+4e919f344f285a97908449378a112b4d2f5f95e499ca9a6334ff51d4dc12d7f8
+4e919f344f285a97908449378a112b4d2f5f95e499ca9a6334ff51d4dc12d7f8

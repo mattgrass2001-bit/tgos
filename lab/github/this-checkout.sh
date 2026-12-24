@@ -31,7 +31,7 @@ fi
 parts "$repo" >"$dir/ctx/parts.sh"
 cat >"$dir/Containerfile" <<EOF
 FROM $1 AS compiled
-RUN --mount=type=bind,source=ctx,target=/ctx --mount=type=tmpfs,target=/tmp if [ -e /ctx/packaging/look/build/run.sh ]; then bash /ctx/packaging/look/build/run.sh /ctx/packaging/look/build/fetched /out; else mkdir /out && touch -d @0 /out; fi
+RUN --mount=type=bind,source=ctx,target=/ctx --mount=type=tmpfs,target=/tmp if [ -e /ctx/packaging/look/build/run.sh ]; then bash /ctx/packaging/look/build/run.sh /ctx/packaging/look/build/fetched /out; else mkdir /out; fi
 FROM $1
 RUN --mount=type=bind,source=ctx,target=/ctx --mount=type=bind,from=compiled,source=/out,target=/compiled --mount=type=tmpfs,target=/run --mount=type=tmpfs,target=/tmp --mount=type=tmpfs,target=/var/tmp bash /ctx/parts.sh
 EOF
