@@ -34,6 +34,9 @@ a list of the versions that failed here, by the digest of their image:
                 changed there, an account or a Wi-Fi network made there would be gone. So the version that starts next is never loaded once more, and any other
                 update waits until it runs again, on seven days at most: who stays in the picked version for so long uses that one's settings. `after` removes such
                 an update again when the question had no answer (not at a shutdown without rpm-ostree's service: nobody can say then what starts next).
+  in-use        runs a quarter of an hour after a healthy start of the version that starts by itself, when updates have waited for it (tgos-in-use.timer, which `record`
+                starts; D-430): that one is in use again, so the seven days begin anew with the next wait. If the daily update has not run since the start, it runs now.
+                A shorter start does not count: who picks the older version every day and misses that once would otherwise get no update any more.
 
   unfinalized   runs right before greenboot's health check (a drop-in of greenboot-healthcheck.service; KI-116, D-089). At every
                 shutdown with a loaded update, greenboot 0.16.4 to 0.16.7 notes in GRUB's environment that this update starts next
@@ -51,6 +54,10 @@ a list of the versions that failed here, by the digest of their image:
                 write: greenboot's trigger names the version left, which makes greenboot go back in this start, and the running version's
                 own starts are counted at once. tgos_left names the version left until it passes a check, so that no later count ends in
                 it, and that it still has to be listed and told, when that start is cut short too (E-760). A damaged environment of GRUB, which nothing could ever write to again, is made anew first.
+                GRUB starts the boot menu's first or second line by itself. When the third line runs, or one below it, somebody picked it for this one start (KI-490, D-430),
+                and the next start goes on as if this one had not been: what greenboot counts is set aside in tgos_picked before the check (`set_aside`) and put back once it
+                has passed (`arm-next`), once it has failed (`rest`), or at the next start when the power went before that. greenboot would take such a start for its own way
+                back and make that line the first one for good, and the next update would take the place of the version with the settings.
   rest          runs after greenboot's health check has failed for good (the same drop-in; D-176): when the only other version is an update
                 that never passed the check here, GRUB stays with the running one instead of starting that one at every start.
                 `unfinalized` does the same before the check of each later start, and `arm` counts an update that is loaded meanwhile.
