@@ -26,8 +26,8 @@ const WORDS = {
 const KEYS = ["wrong", "power", "numbers", "finger", "slow"];
 
 function of(locale) {
-    const list = WORDS[locale] ?? WORDS[locale.split("_")[0]] ?? (locale.startsWith("zh") ? WORDS.zh_CN : locale.startsWith("no") || locale.startsWith("nn") ? WORDS.nb : WORDS.en);
-    const words = {};
+    const own = WORDS[locale] ?? WORDS[locale.split("_")[0]] ?? (locale.startsWith("zh") ? WORDS.zh_CN : locale.startsWith("no") || locale.startsWith("nn") ? WORDS.nb : locale === "C" ? WORDS.en : null);
+    const list = own ?? WORDS.en, words = { own: own !== null };
     KEYS.forEach((key, i) => words[key] = list[i]);
     return words;
 }

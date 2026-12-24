@@ -25,8 +25,6 @@ FocusScope {
     // Logout.qml takes KDE's page when this is not so for a second
     readonly property bool works: typeof turn === "function" && (list ? choices.count > 0 && choices.itemAt(0)?.height > 0 : now.text !== "" && now.height > 0 && cancel.text !== "")
 
-    function word(text: string): string { return text.replace("&", "") }
-
     focus: true
     Kirigami.Theme.inherit: false
     Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
@@ -35,6 +33,8 @@ FocusScope {
 
     Timer { running: !page.list && !Shared.held; interval: 1000; repeat: true; onTriggered: if (--page.seconds <= 0) { stop(); page.turn() } }
     Shortcut { sequences: ["Escape"]; onActivated: page.cancelRequested() }
+    // this page comes by keys: show where Enter would press. Only once the window has the keyboard, for before that Qt marks nothing
+    Window.onActiveChanged: if (Window.active && list) { page.forceActiveFocus(); choices.itemAt(0)?.forceActiveFocus(Qt.TabFocusReason) }
     HoverHandler { onHoveredChanged: if (hovered) { page.Window.window?.requestActivate() } }
     MouseArea { anchors.fill: parent; onClicked: page.cancelRequested() }
 
@@ -66,12 +66,12 @@ FocusScope {
         }
         Words {
             visible: !page.list
-            text: Shared.held ? page.word(page.restarts ? i18nd(page.domain, "&Restart") : page.halts ? i18nd(page.domain, "&Shut Down") : i18nd(page.domain, "&Log Out"))
-                : page.restarts ? softwareUpdatePending ? i18ndp(page.domain, "Installing software updates and restarting in 1 second", "Installing software updates and restarting in %1 seconds", page.seconds)
-                                                        : i18ndp(page.domain, "Restarting in 1 second", "Restarting in %1 seconds", page.seconds)
-                : page.halts ? softwareUpdatePending ? i18ndp(page.domain, "Installing software updates and shutting down in 1 second", "Installing software updates and shutting down in %1 seconds", page.seconds)
-                                                     : i18ndp(page.domain, "Shutting down in 1 second", "Shutting down in %1 seconds", page.seconds)
-                : i18ndp(page.domain, "Logging out in 1 second", "Logging out in %1 seconds", page.seconds)
+            text: Shared.held ? Gaps.word(page.restarts ? i18nd(page.domain, "&Restart") : page.halts ? i18nd(page.domain, "&Shut Down") : i18nd(page.domain, "&Log Out"))
+                : page.restarts ? softwareUpdatePending ? Gaps.it(i18ndp(page.domain, "Installing software updates and restarting in 1 second", "Installing software updates and restarting in %1 seconds", page.seconds), page.seconds)
+                                                        : Gaps.it(i18ndp(page.domain, "Restarting in 1 second", "Restarting in %1 seconds", page.seconds), page.seconds)
+                : page.halts ? softwareUpdatePending ? Gaps.it(i18ndp(page.domain, "Installing software updates and shutting down in 1 second", "Installing software updates and shutting down in %1 seconds", page.seconds), page.seconds)
+                                                     : Gaps.it(i18ndp(page.domain, "Shutting down in 1 second", "Shutting down in %1 seconds", page.seconds), page.seconds)
+                : Gaps.it(i18ndp(page.domain, "Logging out in 1 second", "Logging out in %1 seconds", page.seconds), page.seconds)
             font { family: Application.font.family; pointSize: Application.font.pointSize * 1.35; weight: Font.DemiBold; features: { "tnum": 1 } }
             Accessible.role: Accessible.AlertMessage
             Accessible.name: text
@@ -80,15 +80,15 @@ FocusScope {
         // what somebody should know before
         Words {
             visible: others.count > 0 && (page.list || page.restarts || page.halts)
-            text: i18ndp(page.domain, "One other user is currently logged in. If the computer is shut down or restarted, that user may lose work.",
-                                      "%1 other users are currently logged in. If the computer is shut down or restarted, those users may lose work.", others.count)
+            text: Gaps.it(i18ndp(page.domain, "One other user is currently logged in. If the computer is shut down or restarted, that user may lose work.",
+                                      "%1 other users are currently logged in. If the computer is shut down or restarted, those users may lose work.", others.count), others.count)
             color: Kirigami.Theme.neutralTextColor
         }
         Words {
             visible: text !== "" && (page.list || page.restarts)
-            text: rebootToFirmwareSetup ? isUefi ? i18nd(page.domain, "When restarted, the computer will enter UEFI firmware settings.") : i18nd(page.domain, "When restarted, the computer will enter the firmware setup screen.")
-                : rebootToBootLoaderMenu ? i18nd(page.domain, "When restarted, the computer will enter the boot loader menu.")
-                : rebootToBootLoaderEntry !== "" ? i18ndc(page.domain, "%1 is a boot loader entry", "When restarted, the computer will switch to %1.", rebootToBootLoaderEntry) : ""
+            text: rebootToFirmwareSetup ? isUefi ? Gaps.it(i18nd(page.domain, "When restarted, the computer will enter UEFI firmware settings.")) : Gaps.it(i18nd(page.domain, "When restarted, the computer will enter the firmware setup screen."))
+                : rebootToBootLoaderMenu ? Gaps.it(i18nd(page.domain, "When restarted, the computer will enter the boot loader menu."))
+                : rebootToBootLoaderEntry !== "" ? Gaps.it(i18ndc(page.domain, "%1 is a boot loader entry", "When restarted, the computer will switch to %1.", rebootToBootLoaderEntry), rebootToBootLoaderEntry) : ""
             color: Kirigami.Theme.disabledTextColor
         }
 
@@ -112,20 +112,20 @@ FocusScope {
                 Keys.onLeftPressed: go(false)
                 Keys.onRightPressed: go(true)
             }
-            Choice { id: cancel; text: page.word(i18nd(page.domain, "&Cancel")); onClicked: page.cancelRequested() }
+            Choice { id: cancel; text: Gaps.word(i18nd(page.domain, "&Cancel")); onClicked: page.cancelRequested() }
             Choice {
                 id: plain
                 visible: softwareUpdatePending && (page.restarts || page.halts)
-                text: page.restarts ? page.word(i18nd(page.domain, "&Restart Now")) : page.word(i18nd(page.domain, "&Shut Down Now"))
+                text: page.restarts ? Gaps.word(i18nd(page.domain, "&Restart Now")) : Gaps.word(i18nd(page.domain, "&Shut Down Now"))
                 onClicked: page.restarts ? page.rebootRequested() : page.haltRequested()
             }
             Choice {
                 id: now
                 focus: !page.list
                 filled: true
-                text: softwareUpdatePending && page.restarts ? i18ndc(page.domain, "@action:button Keep short", "Install Updates and Restart")
-                    : softwareUpdatePending && page.halts ? i18ndc(page.domain, "@action:button Keep short", "Install Updates and Shut Down")
-                    : page.word(page.restarts ? i18nd(page.domain, "&Restart Now") : page.halts ? i18nd(page.domain, "&Shut Down Now") : i18nd(page.domain, "&Log Out Now"))
+                text: softwareUpdatePending && page.restarts ? Gaps.it(i18ndc(page.domain, "@action:button Keep short", "Install Updates and Restart"))
+                    : softwareUpdatePending && page.halts ? Gaps.it(i18ndc(page.domain, "@action:button Keep short", "Install Updates and Shut Down"))
+                    : Gaps.word(page.restarts ? i18nd(page.domain, "&Restart Now") : page.halts ? i18nd(page.domain, "&Shut Down Now") : i18nd(page.domain, "&Log Out Now"))
                 onClicked: page.turn()
             }
         }
@@ -157,9 +157,8 @@ FocusScope {
                         required property var modelData
                         required property int index
                         width: lines.width
-                        Component.onCompleted: if (index === 0) { forceActiveFocus(Qt.TabFocusReason) }        // this page comes by keys: show where Enter would press
                         iconName: modelData.icon
-                        text: page.word(modelData.text)
+                        text: Gaps.word(modelData.text)
                         onClicked: modelData.go()
                         Keys.onDownPressed: choices.itemAt((index + 1) % choices.count).forceActiveFocus(Qt.TabFocusReason)
                         Keys.onUpPressed: choices.itemAt((index + choices.count - 1) % choices.count).forceActiveFocus(Qt.TabFocusReason)

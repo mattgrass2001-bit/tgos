@@ -94,7 +94,9 @@ def untranslated(root: Path, files: list[Path]) -> list[str]:
     """What KDE says in English to somebody who reads another of our languages. A text that KDE has changed is English for everybody, and nothing else would show it."""
     gone, texts = [], borrowed(files)
     named = {(context, text) for f in files if f.name == "words.js" for _, context, text in borrowed([f])}        # our own table has these languages
-    ours = {lang: set(re.findall(r'"([^"]+)": "', words)) for f in files if f.name == "Say.qml" for lang, words in re.findall(r'(?s)"(\w+)": \{(.*?)\}', f.read_text())}
+    ours = {}
+    for lang, words in (found for f in files if f.name in ("Say.qml", "Gaps.qml") for found in re.findall(r'(?s)"(\w+)": \{(.*?)\}', f.read_text())):
+        ours.setdefault(lang, set()).update(re.findall(r'"([^"]+)": "', words))
     for language in LANGUAGES:
         for catalog in sorted({c for c, _, _ in texts}):
             file = root / f"usr/share/locale/{language}/LC_MESSAGES/{catalog}.mo"

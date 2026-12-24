@@ -23,7 +23,12 @@ FocusScope {
     property string hint                 // another way to come in, for example a finger
     property string layout               // the name of the keyboard's language, if there is only one
     property alias wantedLayout: letters.wanted
-    readonly property var words: Words.of(Qt.locale().name)
+    property string failed               // what KDE says about a wrong password
+    // our own words, and for a language that words.js does not have the ones that KDE has
+    readonly property var words: {
+        const ours = Words.of(Qt.locale().name);
+        return ours.own ? ours : Object.assign(ours, { wrong: failed, finger: i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:usagetip", "(or scan your fingerprint on the reader)") });
+    }
 
     property alias secret: secret.text
     property alias secretShown: secret.shown
@@ -36,7 +41,8 @@ FocusScope {
     signal stepped(int by)               // left or right, with nothing typed yet
 
     readonly property int edge: height < 640 || width < 900 ? 16 : 32
-    readonly property bool roomForTime: clock.y + clock.height + edge <= middle.y
+    readonly property bool roomForTime: clock.y + clock.height + 16 <= middle.y
+    readonly property real roomForMore: height - 2 * edge - corner.height - 16 - more.y          // what stands below the field scrolls when it is higher
 
     Kirigami.Theme.inherit: false
     Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
@@ -102,7 +108,7 @@ FocusScope {
             enabled: !front.busy
             secret: false
             sends: false
-            placeholderText: i18nd("plasma_login", "Username")
+            placeholderText: Gaps.it(i18nd("plasma_login", "Username"))
             onAccepted: front.typing()
             onMoved: letters.numbersOff = !pad.locked
         }
@@ -115,8 +121,8 @@ FocusScope {
             busy: front.busy
             placeholderText: front.question
             sendText: front.buttonText
-            eyeText: shown ? i18ndc("libplasma6", "@action:button in text field, tooltip/accessible only, displays placeholders for characters", "Hide Password")
-                           : i18ndc("libplasma6", "@action:button in text field, tooltip/accessible only, reveals password chracters", "Show Password")
+            eyeText: Gaps.it(shown ? i18ndc("libplasma6", "@action:button in text field, tooltip/accessible only, displays placeholders for characters", "Hide Password")
+                           : i18ndc("libplasma6", "@action:button in text field, tooltip/accessible only, reveals password chracters", "Show Password"))
             onAccepted: front.send()
             onMoved: letters.numbersOff = !pad.locked
             onStepped: by => front.stepped(by)
@@ -145,7 +151,7 @@ FocusScope {
                 capsLock: caps.locked
                 numbersOffText: front.words.numbers
                 layout: front.layout
-                about: i18ndc("plasmashellprivateplugin", "Button to change keyboard layout", "Switch layout")
+                about: Gaps.it(i18ndc("plasmashellprivateplugin", "Button to change keyboard layout", "Switch layout"))
                 onChanged: front.typing()
             }
             Text {
@@ -177,7 +183,7 @@ FocusScope {
         anchors { right: parent.right; bottom: parent.bottom; margins: front.edge }
         opacity: middle.opacity
         powerText: front.words.power
-        keyboardText: i18ndc("plasmashellprivateplugin", "@action:button", "Show On-Screen Keyboard")
+        keyboardText: Gaps.it(i18ndc("plasmashellprivateplugin", "@action:button", "Show On-Screen Keyboard"))
         onTyping: front.typing()
     }
 

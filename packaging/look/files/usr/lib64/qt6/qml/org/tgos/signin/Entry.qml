@@ -21,6 +21,7 @@ T.TextField {
     implicitHeight: 36
     leftPadding: mirroredNow ? ends.width + 6 : 10
     rightPadding: mirroredNow ? 10 : ends.width + 6
+    horizontalAlignment: TextInput.AlignLeft     // said, so that it is the right one in Arabic
     verticalAlignment: TextInput.AlignVCenter
     font: Kirigami.Theme.defaultFont
     color: Kirigami.Theme.textColor
@@ -56,7 +57,7 @@ T.TextField {
     }
 
     Text {
-        anchors { fill: parent; leftMargin: field.leftPadding; rightMargin: field.rightPadding }
+        anchors { fill: parent; leftMargin: field.mirroredNow ? field.rightPadding : field.leftPadding; rightMargin: field.mirroredNow ? field.leftPadding : field.rightPadding }        // Qt turns margins round, and paddings not
         visible: field.text === "" && field.preeditText === ""
         text: field.placeholderText
         textFormat: Text.PlainText

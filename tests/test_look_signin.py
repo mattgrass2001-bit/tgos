@@ -90,6 +90,28 @@ def test_kdes_page_stays_beside_ours_also_when_the_look_is_put_in_twice(tmp_path
     assert text.count('endsWith("KDE.qml")') == 2, "a Loader gives the name back as it was written, without a folder: with one asked for, the page says that it is ours"
 
 
+@pytest.mark.parametrize("file, page, wait", [(HOLDER, LOCK, 5000), (FRAME, PARTS / "Power.qml", 2000)], ids=["lock", "power"])
+def test_a_page_that_is_there_and_does_not_work_goes_too(file, page, wait):
+    """A Loader notices a mistake in the file, and not that something the page needs is missing in KDE's program."""
+    timer = re.search(r'Timer \{ interval: (\d+); running: page\.item\?\.works === false; onTriggered: page\.source = "KDE\.qml" \}', file.read_text())
+    assert timer and int(timer[1]) <= wait and re.search(r"(?m)^    readonly property bool works: .*(?:typeof |!!)", page.read_text())
+
+
+def test_escape_takes_a_restart_back_whatever_the_page_does():
+    assert re.search(r"(?m)^    Keys\.onEscapePressed: root\.cancelRequested\(\)$", bare(FRAME))
+
+
+def test_the_list_for_ctrl_alt_del_marks_what_enter_would_press():
+    """The mark is given once the window has the keyboard: before that Qt takes it and shows nothing."""
+    text = (PARTS / "Power.qml").read_text()
+    assert re.search(r"Window\.onActiveChanged: if \(Window\.active && list\) \{.*forceActiveFocus\(Qt\.TabFocusReason\)", text) and "Component.onCompleted: if (index === 0)" not in text
+
+
+def test_a_sign_in_page_that_goes_gives_the_keyboard_to_kdes():
+    text = bare(SHIM)
+    assert re.search(r"enabled: stands\b", text) and re.search(r"if \(!stands\) \{ Qt\.callLater\(footer\.typing\) \}", text)
+
+
 def test_the_frame_for_restarting_passes_every_wish_on():
     frame, page = FRAME.read_text(), (PARTS / "Power.qml").read_text()
     wishes = set(re.findall(r"(?m)^    signal (\w+)\(", frame))
@@ -105,14 +127,29 @@ def run_start(tmp_path, env=None, note=False):
     program = tmp_path / "greeter"
     program.write_text('#!/bin/sh\necho "path=${QML_IMPORT_PATH:-}"\nfor one in "$@"; do echo "$one"; done\nexit 7\n')
     program.chmod(0o755)
-    done = subprocess.run(["sh", START, "--test"], capture_output=True, text=True, env={"PATH": os.environ["PATH"], "XDG_RUNTIME_DIR": str(runtime), "TGOS_GREETER": str(program), **(env or {})})
+    done = subprocess.run(["sh", START, "--test"], capture_output=True, text=True, env={"PATH": os.environ["PATH"], "XDG_RUNTIME_DIR": str(runtime), "TGOS_GREETER": str(program), "TGOS_SIGN_IN": str(SIGN_IN), **(env or {})})
     assert done.returncode == 7, "what the program says at its end is lost, and nothing starts it again"
     return done.stdout.splitlines()
 
 
 def test_after_an_error_the_sign_in_program_starts_as_kde_made_it(tmp_path):
-    assert run_start(tmp_path)[0] == "path=/usr/share/tgos/sign-in"
+    assert run_start(tmp_path)[0] == f"path={SIGN_IN}"
     assert run_start(tmp_path, note=True) == ["path=", "--test"]
+
+
+def test_without_our_page_the_sign_in_program_starts_as_kde_made_it(tmp_path):
+    assert run_start(tmp_path, env={"TGOS_SIGN_IN": str(tmp_path / "gone")}) == ["path=", "--test"]
+    line = re.findall(r"^ExecStart=(/bin/sh -c .*)$", (UNITS / "plasma-login.service.d/50-tgos-look.conf").read_text(), re.M)
+    assert len(line) == 1
+    text = re.fullmatch(r"/bin/sh -c '(.*)'", line[0])[1]
+    ours, kdes = tmp_path / "ours", tmp_path / "kdes"
+    kdes.write_text("#!/bin/sh\necho kde\n")
+    kdes.chmod(0o755)
+    text = text.replace("/usr/libexec/tgos/sign-in", str(ours)).replace("/usr/libexec/plasma-login-greeter", str(kdes))
+    assert subprocess.run(["sh", "-c", text], capture_output=True, text=True).stdout == "kde\n", "the script is missing"
+    ours.write_text("#!/bin/sh\necho ours\n")
+    ours.chmod(0o755)
+    assert subprocess.run(["sh", "-c", text], capture_output=True, text=True).stdout == "ours\n"
 
 
 def unit(name):
@@ -126,7 +163,7 @@ def test_an_error_in_the_sign_in_program_or_in_its_kwin_never_leaves_a_black_scr
     page = unit("plasma-login.service.d/50-tgos-look.conf")
     assert page["Service"]["Restart"] == "on-failure" and "tgos-sign-in-failed" in page["Service"]["ExecStopPost"] and page["Unit"]["OnFailure"] == "tgos-sign-in-again.service"
     assert 2 <= int(page["Unit"]["StartLimitBurst"]) <= 5, "KDE's own page has to get its turn, and the end has to come"
-    assert "ExecStart=\nExecStart=/usr/libexec/tgos/sign-in\n" in (UNITS / "plasma-login.service.d/50-tgos-look.conf").read_text()
+    assert "ExecStart=\nExecStart=/bin/sh -c " in (UNITS / "plasma-login.service.d/50-tgos-look.conf").read_text(), "without the empty line systemd would take neither"
     kwin = unit("plasma-login-kwin_wayland.service.d/50-tgos-look.conf")
     assert kwin["Unit"]["OnFailure"] == "tgos-sign-in-again.service"
     assert re.match(r"-/usr/bin/timeout \d /usr/libexec/tgos/letters collect %t/tgos-letters$", kwin["Service"]["ExecStartPre"]), "it may neither fail the start nor hold it up"
@@ -139,6 +176,103 @@ def test_a_password_check_that_never_answers_gets_words_and_an_end():
     page = (SIGN_IN / "SignIn.qml").read_text()
     waits = [(int(ms), what) for ms, what in re.findall(r"Timer \{ interval: (\d+); running: page\.busy && !page\.gone; onTriggered: (.*)", page)]
     assert [what for ms, what in waits if ms <= 15000 and "page.words.slow" in what] and [what for ms, what in waits if ms <= 90000 and ".again()" in what]
+
+
+# --- what the lock decides
+
+NODE = shutil.which("node")
+
+
+@pytest.mark.skipif(not NODE, reason="needs node, as GitHub's machines have it")
+@pytest.mark.parametrize("case, wanted", [
+    ("the right password, sent before the check asks", {"open": True, "got": ["right"]}),
+    ("a wrong one, and the right one at once", {"open": True, "got": ["wrong", "right"]}),
+    ("nothing typed", {"open": False, "got": [], "awake": True, "waiting": False}),
+    ("a code after the password", {"open": True, "got": ["right", "123"], "early": False, "field": "", "says": "Code: "}),
+    ("a check that does not ask at first", {"open": True, "got": ["right"]}),
+    ("a check that never decides", {"open": True, "got": ["right", "right"], "says": "SLOW", "field": ""}),
+    ("a screen that comes while the check waits", {"open": True, "got": ["right"]}),
+    ("letters typed on another screen", {"open": False, "got": [], "awake": [True, False], "field": "ri"}),
+], ids=lambda x: x if isinstance(x, str) else "")
+def test_the_lock_opens_with_the_right_password_and_only_then(case, wanted):
+    done = subprocess.run([NODE, Path(__file__).with_name("look_signin_logic.js"), LOCK, case], capture_output=True, text=True, timeout=30)
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout) == {**wanted, "lost": 0}
+
+
+def test_what_belongs_to_a_check_goes_with_it_and_not_with_a_screen():
+    """All screens share one check. A screen that comes while it runs must not forget where it stands: the password would then not be sent."""
+    text = LOCK.read_text()
+    assert "Shared.asked = Shared.sent" in re.search(r"function onAuthenticatorChanged\(\) \{.*", text)[0]
+    assert "Shared" not in re.search(r"function take\(\): void \{.*?\n {20}\}", text, re.S)[0]
+    assert "Shared.held = false" not in (PARTS / "Power.qml").read_text(), "a second screen would start the countdown again that somebody stopped"
+
+
+# --- the words that KDE lacks
+
+
+def gaps(run, language="da_DK"):
+    text = (PARTS / "Gaps.qml").read_text()
+    table = re.search(r"readonly property var gaps: (\(\{.*?\n    \}\))\n", text, re.S)[1]
+    own = re.search(r"readonly property var own: (.*)", text)[1].replace("Qt.locale().name", json.dumps(language))
+    said = [re.sub(r": (?:string|var)\b", "", one) for one in re.findall(r"(?s)    (function \w+\([^)]*\): string \{.*?\}(?=\n))", text)]
+    assert len(said) == 2
+    done = subprocess.run([NODE, "-e", f"const gaps = {table}, own = {own};\n" + "\n".join(said) + f"\nconsole.log(JSON.stringify({run}))"], capture_output=True, text=True, timeout=30)
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout)
+
+
+@pytest.mark.skipif(not NODE, reason="needs node, as GitHub's machines have it")
+def test_a_word_that_kde_lacks_comes_from_our_own_table():
+    assert gaps('[it("Restarting in 1 second", 1), it("Restarting in 30 seconds", 30), word("&Restart Now"), word("Annuller"), it("Password")]') == \
+        ["Genstarter om 1 sekund", "Genstarter om 30 sekunder", "Genstart nu", "Annuller", "Password"]
+    assert gaps('[it("Restarting in 30 seconds", 30), word("&Restart Now"), word("再起動(&R)")]', "ja_JP") == ["Restarting in 30 seconds", "Restart Now", "再起動"]
+    assert gaps('[word("&Cancel"), it("%1 is not a number", 1)]', "nn_NO") == ["Avbryt", "%1 is not a number"]
+    assert gaps('[word("&Cancel")]', "C") == ["Cancel"]
+    for language, words in gaps("gaps").items():
+        for text, own in words.items():
+            assert own and ("%1" in text) == ("%1" in own) and "&" not in own, (language, text)
+
+
+def test_the_words_for_a_wrong_password_are_kdes_where_we_have_none():
+    front, words = (PARTS / "Front.qml").read_text(), (PARTS / "words.js").read_text()
+    assert re.search(r"return ours\.own \? ours : Object\.assign\(ours, \{ wrong: failed", front) and re.search(r"\bown\b", words)
+    for page in LOCK, SIGN_IN / "SignIn.qml":
+        assert re.search(r"(?m)^ +failed: i18nd", page.read_text()), page.name
+
+
+# --- who may be told apart, and reached
+
+
+def test_two_accounts_of_one_name_show_the_name_of_the_account_too():
+    text = (SIGN_IN / "SignIn.qml").read_text()
+    assert "page.twice.includes(realName) ? `${realName} (${name})`" in text
+    assert not re.search(r"\bone\??\.realName|person\??\.realName", text), "every place shows the name that can be told apart"
+
+
+def test_every_account_can_be_reached_and_there_is_a_way_back_from_typing_a_name():
+    text = (SIGN_IN / "SignIn.qml").read_text()
+    limit = int(re.search(r"model: people\.count < (\d+) \? people\.count : 0", text)[1])
+    assert "visible: page.typed || index !== page.state.userListIndex" in text and f"visible: page.typed && people.count >= {limit}" in text
+    assert "if (people.count === 0) { state.loginState = 1 }" in text, "an account from elsewhere is in no list"
+    scroll = re.search(r"(?m)^    Flickable \{.*?^    \}", text, re.S)[0]
+    assert "page.roomForMore" in scroll and "onAtChanged" in scroll and "Repeater" in scroll, "on a small screen the last ones are below its edge"
+
+
+def test_enter_that_wakes_a_black_screen_sends_nothing():
+    assert re.search(r"onSent: \{\n        if \(night\.opacity > 0\.5\) \{ return \}", bare(SIGN_IN / "SignIn.qml"))
+
+
+def test_the_eye_closes_by_itself_and_where_the_administrator_says_so_there_is_none():
+    text = (PARTS / "Entry.qml").read_text()
+    assert int(re.search(r"Timer \{ id: hide; interval: (\d+); running: field\.shown; onTriggered: field\.shown = false \}", text)[1]) <= 30000
+    assert 'KAuthorized.authorize("lineedit_reveal_password")' in re.search(r"visible: field\.secret && .*", text)[0]
+
+
+def test_the_field_reads_from_the_right_side():
+    """Qt turns margins round for Arabic, and paddings not: what stands in the empty field was then 20 pixels off."""
+    text = (PARTS / "Entry.qml").read_text()
+    assert "horizontalAlignment: TextInput.AlignLeft" in text and "leftMargin: field.mirroredNow ? field.rightPadding : field.leftPadding" in text
 
 
 # --- the keyboard's letters at the sign-in

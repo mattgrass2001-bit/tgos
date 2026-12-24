@@ -79,7 +79,7 @@ Rectangle {
             Layout.preferredWidth: Math.ceil(widest.advanceWidth)
             Layout.rightMargin: 14
             horizontalAlignment: Text.AlignRight
-            text: i18nd("plasma_lookandfeel_org.kde.lookandfeel", "%1%", Math.round(told.value))
+            text: i18ndc("kcm_pulseaudio", "volume percentage", "%1%", Math.round(told.value))
             textFormat: Text.PlainText
             color: Kirigami.Theme.textColor
             font { family: Application.font.family; pointSize: Application.font.pointSize; features: { "tnum": 1 } }

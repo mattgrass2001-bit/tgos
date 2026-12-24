@@ -49,7 +49,7 @@ Row {
     Said {
         visible: letters.capsLock
         sign: "input-caps-on-symbolic"
-        text: i18nd("plasma_login", "Caps Lock is on")
+        text: Gaps.it(i18nd("plasma_login", "Caps Lock is on"))
         color: Kirigami.Theme.neutralTextColor
         Accessible.role: Accessible.AlertMessage
         Accessible.name: text

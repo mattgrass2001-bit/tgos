@@ -9,4 +9,5 @@ Ground 1.0 Ground.qml
 Letters 1.0 Letters.qml
 Person 1.0 Person.qml
 Veil 1.0 Veil.qml
+singleton Gaps 1.0 Gaps.qml
 singleton Shared 1.0 Shared.qml

@@ -170,8 +170,9 @@ Item {
         picture: kscreenlocker_userImage ? "file://" + kscreenlocker_userImage.split("/").map(encodeURIComponent).join("/") : ""
         asksSecret: root.way.passwordField && !root.open
         busy: Shared.sent || root.waiting
-        question: i18nd("plasma_login", "Password")
+        question: Gaps.it(i18nd("plasma_login", "Password"))
         buttonText: asksSecret || root.open ? i18ndc(root.domain, "@action:button no-password unlock", "Unlock") : ""
+        failed: i18ndc(root.domain, "@info:status", "Unlocking failed")
         hint: access.slowKeysEnabled ? i18ndc(root.domain, "@info:status", "Slow Keys are enabled")
             : authenticator.authenticatorTypes & ScreenLocker.Authenticator.Fingerprint ? words.finger : ""
 
@@ -198,9 +199,9 @@ Item {
         Keys.onPressed: event => { root.wake(); event.accepted = false }
 
         corner.choices: [
-            { text: i18ndc(root.domain, "@action:button", "Slee&p").replace("&", ""), icon: "system-suspend-symbolic", here: session.canSuspend, go: () => session.suspend() },
-            { text: i18ndc(root.domain, "@action:button", "&Hibernate").replace("&", ""), icon: "system-hibernate-symbolic", here: session.canHibernate, go: () => session.hibernate() },
-            { text: i18ndc(root.domain, "@action:button", "Switch &User").replace("&", ""), icon: "system-switch-user-symbolic", here: session.canSwitchUser, go: () => session.switchUser() },
+            { text: Gaps.word(i18ndc(root.domain, "@action:button", "Slee&p")), icon: "system-suspend-symbolic", here: session.canSuspend, go: () => session.suspend() },
+            { text: Gaps.word(i18ndc(root.domain, "@action:button", "&Hibernate")), icon: "system-hibernate-symbolic", here: session.canHibernate, go: () => session.hibernate() },
+            { text: Gaps.word(i18ndc(root.domain, "@action:button", "Switch &User")), icon: "system-switch-user-symbolic", here: session.canSwitchUser, go: () => session.switchUser() },
         ].filter(one => one.here)
 
         // the ways to open that were turned on, for example a finger or a card. With the password alone there is nothing to choose
@@ -241,7 +242,7 @@ Item {
     // nobody needs these two to come in: what is playing, and the short message for the volume and the brightness, which kscreenlocker finds by its name
     Loader {
         anchors { left: parent.left; bottom: parent.bottom; margins: front.edge }
-        width: Math.min(320, front.corner.x - 2 * front.edge)
+        width: Math.min(320, parent.width - front.corner.width - 3 * front.edge)
         active: config.showMediaControls
         opacity: front.corner.opacity
         enabled: root.awake
