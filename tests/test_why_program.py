@@ -839,6 +839,26 @@ def test_a_game_that_had_its_notice_gets_no_second_one_for_a_late_record(pc):
     assert [p.title for p in pc.saved()] == ["Call of Duty crashed after 20 seconds"]                                 # the page has what is known now
 
 
+def test_two_notices_about_one_end_that_wait_for_the_screen(pc, monkeypatch):
+    """The first one waits behind a program that fills the screen. Meanwhile the crash is written down, and the game is looked at again."""
+    from tgos.dashboard import notice
+    pc.game("5", "Zed")
+    pc.ran("5", start=int(NOW) - 40, lasted=40, code=1)
+    row, shown, waited = dump(pid=5000, unit="app-steam-app5-77.scope", comm="zed", exe="/home/a/zed", at=NOW - 0.5, took=12), [], []
+
+    def show(what, on_open=None, on_sent=None, still=None, since=None):
+        if not waited:
+            waited.append(what.title)
+            assert X.check(X.INSTANCE.fullmatch(f"program-{int(NOW + 11)}-{int(NOW + 11)}"), pc.home, None, journalctl(row), systemd(), lambda _: None) == 0
+        if still():
+            shown.append(what.title)
+            on_sent()
+        return True
+    monkeypatch.setattr(notice, "show", show)
+    assert W.check(f"steam-5-{int(NOW) - 40}", pc.home, ENTRIES, None, journalctl(), lambda _: None) == 0
+    assert waited == ['"Zed" closed after 40 seconds with an error (code 1)'] and shown == ['"Zed" crashed after 40 seconds'] and not list(W._kept_in(pc.home).iterdir())
+
+
 def test_epics_own_launcher_is_a_program_like_any_other(pc):
     pc.menu("com.epicgames.launcher", "Epic Games Launcher", more="Categories=Game;", command="/home/a/EpicGamesLauncher.AppImage")
     pc.epic_ran(start=int(NOW) - 100, lasted=100)
@@ -1318,6 +1338,10 @@ def test_an_earlier_start_does_not_hide_one_that_steams_log_does_not_have(pc, be
     pc.game("5", "Zed")
     pc.ran("5", start=int(NOW) - 20 - before, lasted=700)
     assert len(L.unwritten(pc.home, NOW - 100, NOW + 100, journalctl(*unit_ran(NOW - 20, NOW)))) == 1
+    pc.log.write_text("")                                                                       # the same, and it ran for as long as this time
+    pc.ran("5", start=int(NOW) - 20 - before, lasted=20)
+    both = journalctl(*unit_ran(NOW - 20 - before, NOW - before, "app-steam-app5-1.scope"), *unit_ran(NOW - 20, NOW))
+    assert [round(s.end) for s in L.unwritten(pc.home, NOW - 80000, NOW + 100, both)] == [round(NOW)]
 
 
 def test_steams_install_step_and_the_game_are_one_start(pc):
@@ -1559,7 +1583,7 @@ def test_steam_in_a_flatpak_without_a_readable_end(pc):
     assert p.title == '"hl2_linux" crashed'
 
 
-@pytest.mark.parametrize("old,new", [("adding PID", "started process"), ("from running list", "is no longer running")])
+@pytest.mark.parametrize("old,new", [("adding PID", "started process"), ("from running list", "is no longer running"), ("AppID", "[game] AppID")])
 def test_the_watcher_notices_that_steam_changed_only_one_of_its_lines(pc, monkeypatch, old, new):
     """The line about the end alone is no proof that the log has this start."""
     clock, got = [1000.0], []
@@ -1590,6 +1614,23 @@ def test_the_watcher_notices_that_steam_changed_only_one_of_its_lines(pc, monkey
     assert rc == 0 and [x.title for x in told] == ["Call of Duty closed after 20 seconds: it doesn't support Linux"]
 
 
+def test_the_card_is_not_listened_to_for_a_game_that_ended_by_the_systems_records(pc, monkeypatch):
+    clock, seen, rows = [1000.0], [], []
+    monkeypatch.setattr(W.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(W.Card, "look", lambda self, s: seen.append(s and s.app))
+    pc.log.write_text("")
+    begin, end = unit_ran(NOW - 20, NOW)
+
+    def sleep(_):
+        if clock[0] == 1000:                                                                    # Steam's log never gets the end
+            pc.log.write_text("\n".join(steam_lines("5", int(NOW) - 20, 20)[:2]) + "\n")
+        rows.extend({1000: [begin], 1010: [end]}.get(clock[0], []))
+        clock[0] += 5
+    got = []
+    W.watch(pc.home, got.append, sleep, 9, crashes=types.SimpleNamespace(p=object(), rows=lambda: [L.unit_line(json.dumps(rows.pop(0))) for _ in rows[:]]))
+    assert seen[1] == "5" and seen[-1] is None and got[-1] == f"steam-5-{int(NOW)}"
+
+
 def test_other_words_behind_the_line_about_a_further_process_start_no_game(pc):
     lines = steam_lines("5", int(NOW) - 7200, 7200)
     late = f"[{time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(NOW - 3))}] AppID 5 adding PID 5002 as a tracked process (parent 5001)"
@@ -1598,16 +1639,20 @@ def test_other_words_behind_the_line_about_a_further_process_start_no_game(pc):
     assert (round(s.lasted), s.launched, s.pids, s.exit_code) == (7200, True, {5000, 5001, 5002}, 0)
 
 
-def test_a_game_whose_start_has_no_command_any_more(pc):
+def test_a_game_whose_start_has_no_command_any_more(pc, monkeypatch, capsys):
     """The unit began with the first line about it, so that was the start."""
     pc.game("1938090", "Call of Duty")
     pc.ran("1938090", start=int(NOW) - 20, lasted=20, command=False)
     unit, name = "app-steam-app1938090-77.scope", f"steam-1938090-{int(NOW) - 20}"
     assert [p.title for p in look(pc, name, *unit_ran(NOW - 20, NOW, unit))[1]] == ["Call of Duty closed after 20 seconds: it doesn't support Linux"]
     assert look(pc, name, *unit_ran(NOW - 900, NOW, unit))[1] == []                                                 # it ran before Steam saw it
+    run = journalctl(*unit_ran(NOW - 20, NOW, unit))
+    monkeypatch.setattr(W.by_its_unit, "__defaults__", (run,))
+    monkeypatch.setattr(W.look_into, "__defaults__", (run, ()))
+    assert why(monkeypatch, capsys, pc, [])[1].startswith("Call of Duty closed after 20 seconds: it doesn't support Linux\n")
 
 
-@pytest.mark.parametrize("off", [3600, -3600, 6 * 3600, -6 * 3600])
+@pytest.mark.parametrize("off", [3600, -3600, 6 * 3600, -6 * 3600, 8 * 3600, -9 * 3600])
 def test_after_a_journey_a_crash_is_told_once_and_the_command_knows_it(pc, monkeypatch, capsys, off):
     pc.game("5", "Zed")
     pc.ran("5", start=int(NOW) - 1000 + off, lasted=1000)
@@ -1617,6 +1662,46 @@ def test_after_a_journey_a_crash_is_told_once_and_the_command_knows_it(pc, monke
     monkeypatch.setattr(W.by_its_unit, "__defaults__", (journalctl(*rows),))
     monkeypatch.setattr(W.look_into, "__defaults__", (journalctl(*rows), ()))
     assert why(monkeypatch, capsys, pc, rows)[1].startswith('"Zed" crashed after 17 minutes\n')
+
+
+@pytest.mark.parametrize("zone,then,lasted,says", [("America/Chicago", "America/Chicago", 3660, "61 minutes"), ("America/Chicago", "America/Chicago", 1200, "20 minutes"),
+                                                  ("America/New_York", "Europe/London", 1500, "25 minutes"), ("Europe/London", "America/New_York", 6 * 3600, "6 hours")])
+def test_how_long_a_game_ran_while_the_clocks_or_the_time_zone_changed(pc, monkeypatch, capsys, zone, then, lasted, says):
+    """The watcher read the start when it was written, and the unit has it too. By Steam's log alone the first one lasted for a minute."""
+    start, clock = 1793514600, [0.0]                                                 # 2026-11-01 at 1:30 in Chicago, for the first time that night
+    monkeypatch.setattr(W.time, "time", lambda: clock[0])
+    pc.game("5", "Zed")
+    try:
+        lines = []
+        for at, name, part in ((start, zone, slice(0, 2)), (start + lasted, then, slice(2, 5))):
+            monkeypatch.setenv("TZ", name)
+            time.tzset()
+            clock[0] = at + 9
+            lines += steam_lines("5", at, 0)[part]
+        pc.log.write_text("\n".join(lines) + "\n")
+        rows = [*unit_ran(start, start + lasted), dump(pid=5000, unit=ZED, comm="zed", exe="/home/a/zed", at=start + lasted - 0.5, took=0.2)]
+        assert [p.title for p in look(pc, f"steam-5-{start}", *rows)[1]] == [f'"Zed" crashed after {says}']
+        monkeypatch.setattr(W.by_its_unit, "__defaults__", (journalctl(*rows),))
+        monkeypatch.setattr(W.look_into, "__defaults__", (journalctl(*rows), ()))
+        assert why(monkeypatch, capsys, pc, rows)[1].startswith(f'"Zed" crashed after {says}\n')
+    finally:
+        monkeypatch.undo()
+        time.tzset()
+
+
+def test_a_crash_right_after_a_try_that_failed_at_once(monkeypatch):
+    """systemd wrote no line about the end of the first try, and nobody has asked about it yet."""
+    clock, got, rows, there = [1000.0], [], [], {ZED}
+    monkeypatch.setattr(X.time, "monotonic", lambda: clock[0])
+    p = X.Programs(got.append, types.SimpleNamespace(rows=lambda: [L.unit_line(json.dumps(rows.pop(0))) for _ in rows[:]]), gone=lambda unit: not any(fnmatch.fnmatchcase(x, unit) for x in there))
+    first, (second, end) = unit_ran(NOW - 20, None, "app-steam-app5-70.scope"), unit_ran(NOW - 15, NOW - 5)
+    for wait, some in ((0, first), (5, [second]), (10, [end]), *((5, []) for _ in range(12))):
+        clock[0] += wait
+        rows.extend(some)
+        if end in some:
+            there.clear()
+        p.look()
+    assert got == [f"steam-5-{int(NOW - 5)}"]
 
 
 def test_a_game_that_is_gone_at_once_has_no_line_about_its_end(pc, monkeypatch):
@@ -1864,6 +1949,23 @@ def test_an_old_start_without_an_end_does_not_silence_the_card(firefox):
     card = [kernel(x, NOW - 5 + i) for i, x in enumerate(HANG)]
     firefox.log.write_text("\n".join(steam_lines("5", int(NOW) - 5 * 86400, 5)[:2]) + "\n")
     assert [p.title for p in firefox.check(*card, dump(), units={ZED: ("active", 0, "")})] == ["Firefox crashed: the graphics card stopped responding"]
+
+
+def test_a_start_in_an_older_log_of_epics_launcher_does_not_silence_the_card(firefox):
+    """Fortnite was started with its icon on the desktop: two processes of the launcher wrote the start, and one of them the end."""
+    firefox.epic_ran(int(NOW) - 604, 600)
+    log, = (firefox.epic / "logs").iterdir()
+    log.write_text("\n".join(log.read_text().splitlines()[:-1]) + "\n")
+    firefox.epic_ran(int(NOW) - 600, 400, name="EpicGamesLauncher_2026-12-16_06-00-00.log")
+    card = [kernel(x, NOW - 5 + i) for i, x in enumerate(HANG)]
+    assert [p.title for p in firefox.check(*card, dump())] == ["Firefox crashed: the graphics card stopped responding"]
+
+
+def test_a_program_with_the_process_number_of_a_start_from_before_the_pc_went_off(firefox, monkeypatch):
+    monkeypatch.setattr(L, "pc_started", lambda: NOW - 3600)
+    firefox.log.write_text("\n".join(steam_lines("5", int(NOW) - 5 * 86400, 5)[:2]) + "\n")
+    p, = firefox.check(dump(pid=5001))
+    assert p.title == "Firefox crashed" and "Steam" not in p.summary
 
 
 def test_a_stop_that_is_not_the_games_is_told_while_it_runs(pc, monkeypatch):
