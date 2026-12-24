@@ -20,6 +20,19 @@ GTK = "etc/skel/.config/gtk-4.0"
 # the file of Bazzite that plasma-workspace/env/tgos-look.sh exchanges in accounts that have it as it came
 GEOMETRY = "37c0fd3a677ab26a28f68c9657120ea4f0ade6607e4fa51df1a84d0d489afe3b"
 
+# what the first sign-in relies on (usr/libexec/tgos/welcome, plasma-workspace/env/tgos-welcome.sh and tgos-graphics-cards.sh, and what install.sh changes for them):
+# a file of the base, and words in it. The first of several names that is there counts
+STEAM = "etc/skel/.config/autostart/steam.desktop usr/share/tgos/steam-at-sign-in.desktop"
+WELCOME = {
+    "usr/lib64/girepository-1.0/Gtk-4.0.typelib": (), "usr/lib64/girepository-1.0/Adw-1.typelib": (), "usr/bin/kreadconfig6": (), "usr/bin/kwriteconfig6": ("notify",), "usr/bin/kstart": ("application",),
+    "usr/bin/plasma-apply-lookandfeel": ("apply", "AutomaticLookAndFeel"), "usr/lib64/qt6/plugins/kf6/kded/lookandfeelautoswitcher.so": ("AutomaticLookAndFeel",),
+    "usr/bin/ksmserver": ("org.kde.KSMServerInterface", "isShuttingDown"), "usr/bin/plasmashell": ("activateLauncherMenu",),
+    "usr/lib/systemd/user-generators/systemd-xdg-autostart-generator": (), STEAM: ("\nExec=/usr/bin/bazzite-steam -silent",), "usr/bin/flatpak": (), "etc/flatpak/remotes.d/flathub.flatpakrepo": (),
+    "usr/share/applications/net.lutris.Lutris.desktop": (), "usr/share/applications/steam.desktop": (), "usr/share/applications/io.github.kolunmi.Bazaar.desktop": (),
+    "usr/share/applications/io.github.ublue_os.yafti_gtk.desktop": (), "usr/share/applications/cardwire-gui.desktop": ("\nExec=cardwire-gui\n",),
+    "usr/bin/kdialog": (), "usr/bin/notify-send": (), "usr/bin/bazzite-steam-firstrun": (), "usr/bin/bazzite-steam-bpm": (), "usr/libexec/bazzite-snapper-config": (),
+}
+
 
 def used(files: list[Path]) -> tuple[set[str], set[str]]:
     """Every type, property and signal that our QML files name and do not declare themselves, and the modules that they come from."""
@@ -120,7 +133,18 @@ def after(root: Path) -> list[str]:
     return list(dict.fromkeys(gone))
 
 
+def first_sign_in(root: Path) -> list[str]:
+    """What the welcome, Steam's start after it and the entry for the graphics cards need of the base."""
+    gone = []
+    for names, words in WELCOME.items():
+        file = next((root / name for name in names.split() if (root / name).is_file()), None)
+        code = file.read_bytes() if file else b""
+        gone += [f"{names.split()[0]}, for the first sign-in"] if not file else [f'"{word.strip()}" in {names.split()[0]}' for word in words if word.encode() not in code and word.encode("utf-16le") not in code]
+    gone += [f"{file.relative_to(root)}: Setup Portal would open by itself at every sign-in" for file in (root / "etc/xdg/autostart").glob("*.desktop") if "yafti" in file.read_text(errors="replace")]
+    return gone
+
+
 if __name__ == "__main__":
     when, root = sys.argv[1], Path(sys.argv[2])
-    if (root / "usr/bin/startplasma-wayland").is_file() and (gone := {"before": before, "after": after}[when](root)):
+    if (root / "usr/bin/startplasma-wayland").is_file() and (gone := {"before": lambda root: before(root) + first_sign_in(root), "after": after}[when](root)):
         sys.exit("The look needs what this base does not have:\n  " + "\n  ".join(gone))
