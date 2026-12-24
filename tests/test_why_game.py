@@ -626,6 +626,12 @@ def test_tgos_own_demands_are_never_a_reason():
         w, text = of([entry()], checks=c, **k)
         assert not any("initramfs" in t for t in w.todo) and "(K-10). What to do: rpm-ostree initramfs --disable" in text
     assert of([entry()], checks=failing("K-10", K_10="x"), said=[L.Said("Fortnite", False, "x", 2)])[0].todo[0].startswith("TGOS's own checks found nothing to repair that an anti-cheat is known to ask for.")
+    # K-1 is one of them while nothing but an old GRUB fails it (D-332): no reason for a game to close, and nothing to repair for it.
+    from tgos.policy.checks import REMEDIATION
+    for fix, own in ((REMEDIATION["old_grub"], True), ("Start the distribution's kernel.", False)):
+        assert (of([entry()], checks=failing("K-1", K_1=fix))[0].cause == "not_ready") is not own, fix
+        said = of([entry()], checks=failing("K-1", K_1=fix), said=[L.Said("Fortnite", False, "x", 2)])[0]
+        assert said.todo[0].startswith("TGOS's own checks found nothing to repair that an anti-cheat is known to ask for.") is own, said.todo
 
 
 @pytest.mark.parametrize("k,cause", [(dict(crash=11), "crash"), (dict(said=[loaded()]), "unknown"), (dict(ready=L.Readiness(T0, [])), "unknown"),
