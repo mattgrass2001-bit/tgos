@@ -352,7 +352,7 @@ def cli_main(args) -> int:
             except (OSError, subprocess.CalledProcessError):
                 after = undo_general(boot, before) if args.action == "general" else "The next start is Protected Gaming Mode."
                 print(f"{REFUSED}, probably because another program is in the middle of something, like a firmware update. Don't switch the PC off. "
-                      f"Wait until that's done, then try again. {after} (systemd-inhibit --list shows the program.)", file=sys.stderr)
+                      f"Wait until that's done, then try again (systemd-inhibit --list shows the program). {after}", file=sys.stderr)
                 return 1
         return 0
     except (ModeError, be.BootEntriesError, OSError, subprocess.CalledProcessError) as exc:
