@@ -34,6 +34,20 @@ SCRIPT = FILES / "usr/libexec/tgos/tgos-failed-updates"
 AFTER_CHECK = FILES / "usr/lib/systemd/system/tgos-count-after-check.service"             # `arm-next` once the check has passed (D-176)
 
 ID, FALLBACK, COUNT, SUCCESS = "greenboot_next_deployment_id", "fallback", "boot_counter", "boot_success"
+PICKED = "tgos_picked"                                      # what `set_aside` keeps while the third line runs (D-430)
+
+
+class Text:
+    """A file that is only read; TEXT is asked at that moment. None: it cannot be read."""
+
+    def __init__(self, text):
+        self.text = text
+
+    def read_text(self):
+        text = self.text()
+        if text is None:
+            raise FileNotFoundError(2, "No such file or directory")
+        return text
 
 
 class PowerLoss(BaseException):
@@ -96,6 +110,9 @@ class PC:
         self.names_updates = True                           # greenboot can ask rpm-ostree at a shutdown (not with layered packages: KI-186)
         self.bootc_silent = False                           # bootc does not answer while the PC shuts down
         self.bootc_misses = 0                               # nor on this many questions of the next start
+        self.entries_misses = False                         # ostree's files in the boot menu cannot be read
+        self.elsewhere = ()                                 # versions that belong to another system on this PC (another stateroot)
+        self.began = []                                     # units that were started
         self.rollback_fails = False                         # ostree cannot write the boot menu (/boot is full, for one)
         self.writes_left = None                             # the power goes before the write after this many; None: it stays on
         self.off()
@@ -105,6 +122,8 @@ class PC:
         fu.log = lambda prio, msg: self.logged.append((prio, msg))
         fu.OSTREE_BOOTED, fu.STAGED, fu.LOCKED = Mark(True), Mark(), Mark()
         fu.boot_writable = lambda: True
+        fu.CMDLINE = Text(lambda: f"BOOT_IMAGE=(hd0,gpt2)/ostree/x/vmlinuz rw {self.kernel(self.booted)} quiet\n")
+        fu.MENU = types.SimpleNamespace(glob=lambda which: [Text(lambda v=v: None if self.entries_misses else self.entry(v)) for v in reversed(self.menu)])
         fu.time = types.SimpleNamespace(**vars(fu.time) | {"sleep": lambda s: None})          # nothing here answers later
         fu.checked_now = lambda: self.checked
         fu.load = lambda quiet=False: [dict(e) for e in self.listed]
@@ -130,6 +149,16 @@ class PC:
             env[COUNT] = "-2"                                                             # a PC at rest: GRUB counts on downwards, and nothing reads how far
         return (tuple(self.menu), tuple(sorted(env.items())),
                 tuple(tuple(sorted(e.items())) for e in sorted(self.listed, key=lambda e: e["digest"])), self.rolled_back)
+
+    def kernel(self, v):
+        """By this the kernel finds its deployment (`ostree=`)."""
+        return f"ostree=/ostree/boot.1/{'another' if v in self.elsewhere else 'default'}/{'c' * 64}/{sorted(set(self.menu)).index(v)}"
+
+    def entry(self, v):
+        """ostree's file for V in the boot menu, in the form that a lab PC has (evidence/update-recovery-edges/out/bios-reset-the-start.txt)."""
+        where = f"{'another' if v in self.elsewhere else 'default'}:" if self.elsewhere else ""
+        return (f"title TGOS 45.1-tgos.0.1.{NUMBER.get(v[0], 0)} (ostree:{where}{self.menu.index(v)})\nversion {len(self.menu) - self.menu.index(v)}\n"
+                f"options rw {self.kernel(v)} quiet\nlinux /ostree/x/vmlinuz\n")
 
     # --- the disk -------------------------------------------------------------------------------------------------------------------
     def write(self):
@@ -166,9 +195,12 @@ class PC:
             if self.bootc_silent and self.stops or self.bootc_misses:
                 self.bootc_misses = max(0, self.bootc_misses - 1)
                 raise subprocess.TimeoutExpired(cmd, timeout)
-            other = next((v for v in self.menu if v != self.booted), None)
-            entry = lambda v: None if v is None else {"image": {"imageDigest": digest(v)}, "ostree": {"checksum": checksum(v), "stateroot": "default"}}
+            root = lambda v: "another" if v in self.elsewhere else "default"
+            others = [v for v in self.menu if v != self.booted]
+            other = next((v for v in others if root(v) == root(self.booted)), None)
+            entry = lambda v: None if v is None else {"image": {"imageDigest": digest(v)}, "ostree": {"checksum": checksum(v), "stateroot": root(v)}}
             return json.dumps({"status": {"staged": entry(self.staged), "booted": entry(self.booted), "rollback": entry(other),
+                                          "otherDeployments": [entry(v) for v in others if v != other],
                                           "rollbackQueued": other is not None and self.menu.index(other) < self.menu.index(self.booted)}})
         if cmd[:2] == ["bootc", "rollback"]:
             self.rollback()
@@ -176,7 +208,8 @@ class PC:
         if cmd[:2] == ["rpm-ostree", "status"]:
             row = lambda v, staged: {"booted": v == self.booted and not staged, "staged": staged, "checksum": checksum(v),
                                      "container-image-reference": "ostree-image-signed:docker://registry/tgos:stable",
-                                     "container-image-reference-digest": digest(v), "version": f"45.1-tgos.0.1.{NUMBER.get(v[0], 0)}"}
+                                     "container-image-reference-digest": digest(v), "version": f"45.1-tgos.0.1.{NUMBER.get(v[0], 0)}",
+                                     "osname": "another" if v in self.elsewhere else "default"}
             return json.dumps({"deployments": ([row(self.staged, True)] if self.staged else []) + [row(v, False) for v in self.menu],
                                "transaction": None})
         if cmd[:3] == ["ostree", "admin", "set-default"]:
@@ -188,6 +221,9 @@ class PC:
         if cmd[0] == "journalctl":
             return "\n".join(self.journal) if cmd[3] == "0" else self.last_said[cmd[3] != "-1"]
         if cmd[0] == "sync":
+            return ""
+        if cmd[:3] == ["systemctl", "--no-block", "start"]:
+            self.began.append(cmd[3])
             return ""
         raise AssertionError(f"unexpected command {cmd}")
 
@@ -368,6 +404,21 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
     def now(cut):
         return pc.state(), tuple(sorted(pc.kinds.items())), cut
 
+    def trace(was, now):
+        """What a start of the third line changed, apart from what any start does: where nothing is counted, `went_back` drops the name of an update that passed, and `arm-next` counts the first line's
+        starts when nothing speaks against it. greenboot's own way back in the start before is noted, and what it went back from is put on the list."""
+        a, b = (dict(x[1]) for x in (was, now))
+        if PICKED in a:                                     # the power went in an earlier start of the third line
+            a = {k: v for k, v in zip((COUNT, FALLBACK, ID), a[PICKED].split(",")) if v} | a
+        keep = {k: a.get(k) for k in (COUNT, ID, FALLBACK, "tgos_counted", "tgos_left")}
+        if a.get("tgos_counted") == "unnamed":
+            keep["tgos_counted"] = digest(was[0][0])        # `arm` could not name the update
+        may = [keep, keep | {COUNT: "-1"}] if a.get(COUNT) == "0" else [keep]                    # GRUB writes that; both mean the second line
+        if not a.get(COUNT):
+            may += [keep | {"tgos_counted": None}, keep | {COUNT: "4", ID: digest(was[0][0]), FALLBACK: None, "tgos_counted": "running:" + digest(was[0][0])}]
+        said = was[3] is not False or a.get(SUCCESS) == "1"  # there the power went between greenboot's two writes after a check that passed: what counts then says nothing
+        return [what for what, ok in (("the boot menu", was[0] == now[0]), ("the count", said or {k: b.get(k) for k in keep} in may), ("the list", said or was[2] == now[2])) if not ok]
+
     def finds_back(s):
         restore(s)
         said = []
@@ -423,8 +474,13 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
                     if (window or not (pc.checked and pc.env.get(SUCCESS) == "1")) and s[2] < cuts:
                         reach(f"{how}: power loss in {pc.booted or 'GRUB'} before write {n + 1}", now(s[2] + 1))
                     continue
-                rested = r == "healthy" or r == "stays" and nothing_better()
-                cut = 0 if rested else s[2] + (choice is not None)
+                good = [e["digest"] for e in pc.listed if e.get("by") != "user" and any(digest(v) == e["digest"] and k == "ok" for v, k in dict(s[1]).items())]
+                assert not good, ("a version that works is on the list", way(s), how, pc.menu)
+                if choice == 2 and r in ("healthy", "again", "stays") and pc.booted == s[0][0][2]:
+                    assert trace(s[0], pc.state()) == [], ("the third line left a trace", trace(s[0], pc.state()), way(s), s)
+                aside = choice == 2 and r in ("healthy", "again") and pc.menu.index(pc.booted) > 1    # the starts of the first line are counted on from where they were
+                rested = r == "healthy" and not aside or r == "stays" and nothing_better()
+                cut = 0 if rested else s[2] + (choice is not None and not aside)
                 if cut <= cuts:
                     reach(f"{how}: {pc.booted} {r}", now(cut))
                 break
@@ -449,10 +505,10 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
                 try:
                     if pc.back():
                         pc.shut_down()
-                        reach(f"{how}: {running} {r}; back; restart", now(0))
+                        reach(f"{how}: {running} {r}; back; restart", now(0 if rested else s[2]))
                     break
                 except PowerLoss:
-                    reach(f"{how}: {running} {r}; back; restart: power loss before write {n + 1}", now(0))
+                    reach(f"{how}: {running} {r}; back; restart: power loss before write {n + 1}", now(0 if rested else s[2]))
         env = dict(s[0][1])
         for v, kind in (turns or {}).items():
             # Only while GRUB counts: the moment without a count is the window above.

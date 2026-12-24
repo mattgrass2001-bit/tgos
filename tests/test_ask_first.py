@@ -29,9 +29,12 @@ class Net(PC):
 
     def __init__(self, *args, **more):
         super().__init__(*args, **more)
-        self.uupd = WORKED
+        self.uupd, self.began = WORKED, []
 
     def run(self, cmd, timeout=120):
+        if cmd[:3] == ["systemctl", "--no-block", "start"]:
+            self.began.append(cmd[3])
+            return ""
         if cmd[0] != "skopeo":
             return super().run(cmd, timeout)
         self.calls.append(cmd)
@@ -340,6 +343,12 @@ def picked(fu, first, running, tool_names, **more):
     return pc
 
 
+def quarter(fu, pc):
+    """A quarter of an hour later. `record` started the timer that waits for it (or `before`, without greenboot's check)."""
+    assert pc.began == ["tgos-in-use.timer"] and fu.main(["x", "in-use"]) == 0
+    pc.began.remove("tgos-in-use.timer")
+
+
 def lies_there(pc, digest):
     """The version that starts next is still the one it was, with its own /etc: no update is loaded, which would replace it at the shutdown."""
     return not any(d["staged"] for d in pc.deps) and pc.next_start() == digest
@@ -375,7 +384,9 @@ def test_the_update_comes_when_the_other_version_runs_again(desk):
     assert not day(desk, pc) and desk.waits_file().exists()
     pc.deps = [dep(NEW, BAD, booted=True), dep(OLD, GOOD)]
     assert desk.main(["x", "record"]) == 0
-    assert day(desk, pc) and pc.next_start() == NEXT and not desk.waits_file().exists()
+    assert day(desk, pc) and pc.next_start() == NEXT and desk.waits_file().exists()
+    quarter(desk, pc)
+    assert not desk.waits_file().exists()
 
 
 def test_who_stays_in_the_picked_version_gets_updates_after_a_week(fu, monkeypatch):
@@ -445,27 +456,14 @@ def test_the_eighth_day_brings_the_update_however_the_pc_is_used(desk, monkeypat
     assert n == 8
 
 
-def test_the_note_of_an_update_that_a_shutdown_ends_stays_with_a_list_too(fu, monkeypatch):
-    """With a failed version on the list `after` asks rpm-ostree at a shutdown as well."""
-    pc = picked(fu, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
-    assert not day(fu, pc)
-    pc = on(fu, Net([dep(NEW, BAD, booted=True), dep(OLD, GOOD)]))
-    fu.save([{"digest": "sha256:" + "9" * 64, "version": OLD, "failed_at": "2026-12-20T10:00:00Z"}])
-    assert fu.main(["x", "before", "uupd"]) == 0
-    pc.state, pc.uupd = "stopping", ""
-    monkeypatch.setenv("EXIT_STATUS", "TERM")
-    assert fu.main(["x", "after", "uupd"]) == 0 and fu.waits_file().exists()
-    pc.state, pc.uupd = "running", WORKED
-    monkeypatch.delenv("EXIT_STATUS")
-    assert fu.main(["x", "before", "uupd"]) == 0 and fu.main(["x", "after", "uupd"]) == 0 and not fu.waits_file().exists()
-
-
 OFFLINE = json.dumps({"level": "ERROR", "msg": "Hardware checks failed", "error": "network is not online"}) + "\n"
+CONFLICT = json.dumps({"level": "ERROR", "msg": "x", "module": "system", "exit_code": 1, "output": "error: Could not depsolve transaction; 1 problem detected"}) + "\n"
 
 
-@pytest.mark.parametrize("how", ["worked", "ended by a shutdown", "no network"])
-def test_an_update_that_worked_where_nothing_waits_begins_the_week_anew(desk, monkeypatch, how):
-    """0.1.10 is used again: its settings are the ones in use, and the next time that 0.1.9 is picked is a new one. A start that is left at once is no use."""
+@pytest.mark.parametrize("said", [WORKED, "", OFFLINE, CONFLICT], ids=["it works", "no update runs", "no network", "a package does not fit"])
+@pytest.mark.parametrize("used", [True, False], ids=["a quarter of an hour", "left at once"])
+def test_the_other_version_is_in_use_after_a_quarter_of_an_hour(desk, monkeypatch, said, used):
+    """0.1.10 is used again: its settings are the ones in use, and the next time that 0.1.9 is picked is a new one, whether updates work there or not. A start that is left at once is no use."""
     clock = [1766000000.0]
     monkeypatch.setattr(desk.time, "time", lambda: clock[0])
     pc = picked(desk, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
@@ -473,18 +471,40 @@ def test_an_update_that_worked_where_nothing_waits_begins_the_week_anew(desk, mo
         assert not day(desk, pc)
         clock[0] += 86400
     pc = on(desk, Net([dep(NEW, BAD, booted=True), dep(OLD, GOOD)]))
-    assert desk.main(["x", "record"]) == 0 and desk.main(["x", "before", "uupd"]) == 0
-    pc.uupd, pc.state = {"worked": WORKED, "no network": OFFLINE}.get(how, ""), "stopping" if "shutdown" in how else "running"
-    monkeypatch.setenv("EXIT_STATUS", "TERM" if "shutdown" in how else "0")
-    monkeypatch.setenv("SERVICE_RESULT", "exit-code" if how == "no network" else "success")
-    assert desk.main(["x", "after", "uupd"]) == 0
-    monkeypatch.setenv("EXIT_STATUS", "0")
+    assert desk.main(["x", "record"]) == 0
+    if said:
+        pc.uupd = said
+        monkeypatch.setenv("SERVICE_RESULT", "success" if said == WORKED else "exit-code")
+        assert desk.main(["x", "before", "uupd"]) == 0 and desk.main(["x", "after", "uupd"]) == 0
+        assert desk.tries().get("why", "") == {WORKED: "", OFFLINE: "offline", CONFLICT: "package"}[said]
+    if used:
+        quarter(desk, pc)
     pc = picked(desk, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
-    assert not day(desk, pc) and desk.waits_note()["days"] == (1 if how == "worked" else 7)
+    assert not day(desk, pc) and desk.waits_note()["days"] == (1 if used else 7)
+
+
+@pytest.mark.parametrize("weeks", [3])
+def test_a_newer_version_without_a_network_keeps_its_settings(desk, monkeypatch, weeks):
+    """Seven days in the older version, then three weeks in the newer one, without a connection. The first look at the older one after that is a first day."""
+    clock = [1766000000.0]
+    monkeypatch.setattr(desk.time, "time", lambda: clock[0])
+    for _ in range(7):
+        assert not day(desk, picked(desk, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER)))
+        clock[0] += 86400
+    for n in range(7 * weeks):
+        pc = on(desk, Net([dep(NEW, BAD, booted=True), dep(OLD, GOOD)]))
+        pc.uupd = OFFLINE
+        assert desk.main(["x", "record"]) == 0 and desk.main(["x", "before", "uupd"]) == 0 and desk.main(["x", "after", "uupd"]) == 0
+        if n == 0:
+            quarter(desk, pc)
+        assert pc.began == []
+        clock[0] += 86400
+    pc = picked(desk, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
+    assert not day(desk, pc) and lies_there(pc, BAD) and desk.waits_note()["days"] == 1
 
 
 def test_a_newer_version_without_a_network_does_not_keep_updates_away(desk, monkeypatch):
-    """Its Wi-Fi does not work. It starts by itself each day, its own update finds no network, and the older version is picked for the rest of the day."""
+    """Its Wi-Fi does not work. It starts by itself each day, its own update finds no network, and the older version is picked for the rest of the day, before a quarter of an hour is over."""
     clock = [1766000000.0]
     monkeypatch.setattr(desk.time, "time", lambda: clock[0])
     for n in range(1, 20):
@@ -599,6 +619,7 @@ def test_the_settings_are_in_the_second_line(desk, tool, never_ran):
     assert not day(desk, pc, tool=tool) and lies_there(pc, never_ran[0]) and len(pc.deps) == 3
     pc.deps = [d | {"booted": n == 0} for n, d in enumerate(pc.deps)]                       # the restart
     assert desk.main(["x", "record"]) == 0 and desk.ran_before() == never_ran[0]
+    quarter(desk, pc)
     assert day(desk, pc, tool=tool) and not desk.waits_file().exists()
 
 
@@ -611,35 +632,81 @@ def test_a_version_that_is_gone_holds_nothing_up(desk):
 
 
 # --- the one update of a day is spent where it had to wait -------------------------------------------------------------------------------------------------------------
-@pytest.mark.parametrize("on_", [True, False], ids=["automatic updates", "switched off"])
-def test_the_version_with_the_settings_gets_the_days_update_after_all(desk, monkeypatch, on_):
+@pytest.mark.parametrize("on_, ran, comes", [(True, "0", True), (True, "", True), (True, "61000000", False), (False, "0", False)], ids=["automatic updates", "no such unit", "it ran since the start", "switched off"])
+def test_the_version_with_the_settings_gets_the_days_update_after_all(desk, monkeypatch, on_, ran, comes):
     """0.1.9 is looked at for some minutes each morning, and uupd.timer has one update a day for both. 0.1.10 runs for the rest of the day."""
     monkeypatch.setattr(desk, "comes_by_itself", lambda: on_)
-    start = ["systemctl", "--no-block", "start", "uupd.service"]
+    real = desk.unit_says
+    monkeypatch.setattr(desk, "unit_says", lambda unit, *props: {"ExecMainStartTimestampMonotonic": ran} if props == ("ExecMainStartTimestampMonotonic",) and unit == "uupd.service" else real(unit, *props))
     pc = picked(desk, (NEW, BAD), (OLD, GOOD), (BAD, NEW))
-    real, began = pc.run, []
-    pc.run = lambda cmd, timeout=120: (began.append(cmd), "")[1] if cmd[0] == "systemctl" else real(cmd, timeout)
-    on(desk, pc)
-    assert desk.main(["x", "record"]) == 0 and began == [] and not day(desk, pc)
-    assert desk.main(["x", "record"]) == 0 and began == []                                  # still the picked one
+    assert not day(desk, pc) and pc.began == []
+    assert desk.main(["x", "record"]) == 0 and desk.main(["x", "in-use"]) == 0 and pc.began == [] and desk.waits_file().exists()          # still the picked one
     pc.deps = [dep(NEW, BAD, booted=True), dep(OLD, GOOD)]
-    assert desk.main(["x", "record"]) == 0 and began == ([start] if on_ else [])
+    assert desk.main(["x", "record"]) == 0
+    quarter(desk, pc)
+    assert pc.began == (["uupd.service"] if comes else [])
     assert day(desk, pc) and not desk.waits_file().exists()
-    assert desk.main(["x", "record"]) == 0 and began == ([start] if on_ else [])            # once
+    assert desk.main(["x", "record"]) == 0 and pc.began == (["uupd.service"] if comes else [])             # once
+
+
+def test_the_timer_cannot_be_started(desk, monkeypatch):
+    """Then the days go on. `record` has done everything else."""
+    pc = picked(desk, (NEW, BAD), (OLD, GOOD), (BAD, NEW))
+    assert not day(desk, pc)
+    pc = on(desk, Net([dep(NEW, BAD, booted=True), dep(OLD, GOOD)]))
+    real = pc.run
+    monkeypatch.setattr(desk, "run", lambda cmd, timeout=120: (_ for _ in ()).throw(subprocess.CalledProcessError(5, cmd, "", "no bus")) if cmd[0] == "systemctl" else real(cmd, timeout))
+    assert desk.main(["x", "record"]) == 0 and desk.waits_file().exists() and any("tgos-in-use.timer could not be started" in m for p, m in desk.logged if p == 4)
 
 
 @pytest.mark.parametrize("missed", [2, 6])
 def test_who_picks_the_older_version_at_every_start_gets_updates(desk, monkeypatch, missed):
-    """0.1.10 passes its check, but the screen stays black. Every MISSED days nobody is quick enough at the boot menu, and it starts once more before 0.1.9 is picked."""
+    """0.1.10 passes its check, but the screen stays black. Every MISSED days nobody is quick enough at the boot menu, and it starts once more, for some minutes, before 0.1.9 is picked. Its own update of the
+    day may run in them, also to its end."""
     clock = [1766000000.0]
     monkeypatch.setattr(desk.time, "time", lambda: clock[0])
     for n in range(1, 20):
         if n == 1 or n % missed == 0:
+            pc = on(desk, Net([dep(NEW, BAD, booted=True), dep(OLD, GOOD)]))
+            pc.names = BAD, NEW
+            assert desk.main(["x", "record"]) == 0 and (n == 1 or day(desk, pc))
             pc = picked(desk, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
         if day(desk, pc):
             break
         clock[0] += 86400
     assert n == 8
+
+
+def test_after_the_week_updates_come_every_day_also_beside_a_pinned_version(desk, monkeypatch):
+    """0.1.10 is pinned and starts by itself; 0.1.9 is picked at every start. Once an update came, 0.1.9 is the version in use, and the next one does not wait another week."""
+    clock = [1766000000.0]
+    monkeypatch.setattr(desk.time, "time", lambda: clock[0])
+    pc, came = picked(desk, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER)), []
+    pc.deps[0]["pinned"] = True
+    for n in range(20):
+        pc.names = "sha256:" + f"{n:064x}", NEWER                                            # a new one each day
+        assert desk.main(["x", "record"]) == 0
+        came.append(day(desk, pc))
+        if came[-1]:                                                                        # the restart, and 0.1.9 is picked again
+            pc.deps = [pc.deps[0] | {"staged": False}, *(d for d in pc.deps[1:] if d["booted"]), *(d for d in pc.deps[1:] if d.get("pinned"))]
+        clock[0] += 86400
+    assert came == [False] * 7 + [True] * 13 and [d["version"] for d in pc.deps] == [NEWER, OLD, NEW]
+
+
+@pytest.mark.parametrize("tool", PROGRAMS)
+def test_after_the_week_the_settings_are_in_the_version_that_updated(desk, monkeypatch, tool):
+    """0.1.10 was in use, 0.1.9 for the last eight days. Its update is written; before that one ran, the pinned 0.1.8 is picked. The settings are 0.1.9's, and the update has them."""
+    clock = [1766000000.0]
+    monkeypatch.setattr(desk.time, "time", lambda: clock[0])
+    pc = picked(desk, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
+    pinned = dep(v("0.1.8"), "sha256:" + "8" * 64) | {"pinned": True}
+    pc.deps.append(pinned)
+    while not day(desk, pc, tool=tool):
+        clock[0] += 86400
+    assert desk.ran_before() == GOOD
+    pc = on(desk, Net([dep(NEWER, NEXT), dep(OLD, GOOD), pinned | {"booted": True}]))
+    pc.names = "sha256:" + "7" * 64, v("0.1.12")
+    assert desk.main(["x", "record"]) == 0 and not day(desk, pc, tool=tool) and lies_there(pc, NEXT)
 
 
 @pytest.mark.parametrize("back", [True, False], ids=["back before the restart", "written and not started"])
@@ -846,14 +913,14 @@ def test_the_notes_that_cannot_be_written_or_removed_stop_nothing(fu, monkeypatc
     fu.waits_file().mkdir()
     assert fu.main(["x", "before", "uupd"]) == 0
     upgrade(pc, "bootc", BAD, NEW)
-    assert fu.main(["x", "after", "uupd"]) == 0 and pc.next_start() == GOOD and any("update-waits.json cannot be removed" in m for p, m in fu.logged if p == 4)
-    fu.waits_file().rmdir()
+    assert fu.main(["x", "after", "uupd"]) == 0 and pc.next_start() == GOOD
     fu.save([])
     pc = picked(fu, (NEW, BAD), (OLD, GOOD), (NEXT, NEWER))
     monkeypatch.setattr(fu, "updating", lambda: False)
     real = fu.write_json
     monkeypatch.setattr(fu, "write_json", lambda p, d: (_ for _ in ()).throw(OSError(28, "No space left on device")) if p == fu.last_file() else real(p, d))
-    assert fu.main(["x", "put-first"]) == 0 and pc.deps[0]["booted"] and any("is the version in use now could not be noted" in m for p, m in fu.logged if p == 4)
+    assert fu.main(["x", "put-first"]) == 0 and pc.deps[0]["booted"]
+    assert all(any(what in m for p, m in fu.logged if p == 4) for what in ("update-waits.json cannot be removed", "is the version in use now could not be noted"))
 
 
 def test_put_first_does_its_work_when_rpm_ostree_is_silent_afterwards(fu, monkeypatch):
