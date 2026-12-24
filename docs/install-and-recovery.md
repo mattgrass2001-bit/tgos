@@ -46,14 +46,17 @@ PC, and the names in it vary.
 **If Windows stays on the PC, have its recovery key ready before you change anything in the firmware setup.** Other settings
 for Secure Boot or the TPM change what Windows' TPM measures, so Windows may ask for the BitLocker recovery key on its next
 start. Many PCs have this encryption on without their owner knowing; Windows Home calls it "Device encryption". The key is
-usually in your Microsoft account: <https://aka.ms/myrecoverykey>.
+usually in your Microsoft account: <https://aka.ms/myrecoverykey>. Once TGOS is installed with an encrypted disk, have the
+disk's passphrase ready before such a change too: the start may ask for it.
 
 **If Windows is on the PC, check the PC first.** A program in the folder of this project reads the firmware and the TPM and
 says what has to be changed, for example Secure Boot, the TPM or the IOMMU. It needs no administrator rights, and it changes
 nothing.
 
 1. Install Python 3.11 or newer, for example from the Microsoft Store.
-2. Copy the project folder to the PC (for this check, `src`, `tools` and `data` in it are enough) and open it in File Explorer.
+2. Get the project folder: on [the project's page](https://github.com/mattgrass2001-bit/tgos) press the green **Code** button,
+   then **Download ZIP**, and unpack the file. Open the folder `tgos-main` in File Explorer. Only `src`, `tools` and `data` in
+   it are needed for this check.
 3. Click into the address bar at the top, type `powershell` and press Enter.
 4. In the window that opens, type `python tools\check-windows-pc.py` and press Enter.
 
@@ -68,8 +71,8 @@ list of revoked boot programs (dbx) holds Microsoft's revocations (E-106). None 
 TGOS. At the end it
 lists those of your games (from Steam, the Epic Games
 Launcher and the Riot Client) that TGOS's game list knows, and which of them to keep playing on Windows, for example VALORANT and
-League of Legends. For that part it needs PyYAML: type `python -m pip install pyyaml` first. The notes on the TPM, the board and the
-certificates and the list of games are **[UNTESTED]** on Windows.
+League of Legends. For that part it needs PyYAML: type `python -m pip install pyyaml` first. It also names the disk that Windows
+starts from, which you must not give to TGOS. The line about the disks, the notes on the TPM, the board and the certificates and the list of games are **[UNTESTED]** on Windows.
 
 | What the PC needs | Why | Firmware setting (names vary by vendor) |
 |---|---|---|
@@ -94,6 +97,14 @@ certificates and the list of games are **[UNTESTED]** on Windows.
 - **Windows:** a disk of its own for TGOS is the simplest. TGOS can also go into empty (unallocated) space on Windows' own disk,
   64 GB or more: §2 step 4, "Next to Windows on the same disk". If you unplug the disk with Windows for the installation, set
   the clock afterwards ([§3](#3-check-what-you-got), "The clock").
+- **Before you give TGOS a whole disk, check that Windows does not start from it.** Windows starts from a small partition, the EFI
+  System Partition, which can be on another disk than drive C:, often one that was in the PC while Windows was installed. If
+  that disk is erased, Windows no longer starts ([§7.6](#76-windows-no-longer-starts-after-a-disk-was-erased)). The check above
+  names the disk. Without the check, shut down, unplug the disk that you want for TGOS, and see that Windows still starts.
+  Unplugging the Windows disk during the installation does not protect a partition on the disk for TGOS.
+- **Windows' drives in TGOS:** after a shutdown with Fast Startup, which is on by default, or after hibernation, Windows keeps its
+  drives locked, and TGOS opens them read-only. To write to them, turn Fast Startup off in Windows (Control Panel, Power
+  Options, "Choose what the power buttons do", "Change settings that are currently unavailable") and shut Windows down.
 - **Starting Windows afterwards:** TGOS's boot menu does not list Windows. Make TGOS the first entry in the firmware's boot
   order (it is called "Bazzite" there) and start Windows the other way, once each time:
   - from TGOS, type `boot-windows` in a terminal (§3). It asks for your password and restarts straight into Windows; the
@@ -188,7 +199,8 @@ Set up the firmware (§1) first.
        PC has one disk, it is marked already. If it has several, none is marked at first: click the one for TGOS. A click on a
        marked disk takes the mark away again. Check the name and the size of the marked disk. Disks without a mark are not
        touched. Two disks of the same model and size differ here in their free space, and a disk's serial number shows when the pointer rests on
-       it ([picture](../evidence/edge-cases-1.0/vm/pictures/two-equal-disks-4-pointer-on-disk-1.png)).
+       it ([picture](../evidence/edge-cases-1.0/vm/pictures/two-equal-disks-4-pointer-on-disk-1.png)). **A disk that Windows starts
+       from must not be marked for erasing** (§1, "If another system stays on the PC").
      - **Next to Windows on the same disk:** only if the disk has 64 GB or more of unallocated space (in Windows: Disk Management,
        "Shrink Volume"; back up first). Mark that disk, leave "Automatic" and press **Done**: TGOS takes the empty space. **No window about
        missing space may come up. If one does, press Cancel: "Delete all" would delete Windows.** Done by hand on a real PC:
@@ -200,6 +212,12 @@ Set up the firmware (§1) first.
        not stop the installation, and TGOS starts from a partition of that size. TGOS's boot files need 14 MB on that partition,
        and as much again while an update replaces them. The installer looks for 30 MB before it changes a file there,
        and stops if they are missing ([D-179](decisions.md#d-179)). Boot files that an old Linux has left there may stay.
+     - **Installing TGOS again next to Windows** (same disk, no unallocated space left): delete only TGOS's own two partitions,
+       one of about 2 GB (ext4) and the large one (btrfs or encrypted). Either delete them in Windows' Disk Management before you
+       start the installer stick, or press **Delete** on these two lines in the window "Reclaim space", never **Delete all**. Never
+       delete the EFI System Partition, a Windows partition or Recovery. TGOS's files are erased with its partitions. Without them
+       the PC would stop at `grub>` until TGOS is installed again ([§7.5](#75-removing-tgos-and-keeping-windows)), so go straight on
+       to the stick. **[UNTESTED]**
      - Leave "Automatic" selected. "Custom" is for experts (end of this section).
      - **"Encrypt my data"** is optional and works. After **Done** you choose a passphrase
        ([picture](../evidence/M5/0.1.5/by-hand/10-passphrase.png)), and the PC asks for it at every start. The warning in that window means that only
@@ -290,10 +308,12 @@ Set up the firmware (§1) first.
      previous version started instead of the update ("TGOS started the previous version"), with both version numbers (§6). A click
      opens the dashboard's page Updates. It is switched off the same way, with the file name `org.tgos.UpdateNotice.desktop`.
 
-**Custom partitioning [UNTESTED]:** back up your files first. Create `/boot` as a partition of its own with ext4 (1 GB or more), also when `/` is
+**Custom partitioning [UNTESTED]:** back up your files first. With the installer's normal choice `/home` has no partition of its
+own: it lies on the system's partition, and installing again erases it. Copy your files off before you install again
+([§7](#7-recovery), "Nothing boots, and you want to save your files first"). Create `/boot` as a partition of its own with ext4 (1 GB or more), also when `/` is
 btrfs, and let the installer format `/` **and** `/boot`. GRUB does not find its files inside a btrfs subvolume, and with an
-old `/boot` the installation stops with an `ostree` error after the old system is gone. To keep an existing `/home`, do not
-tick "Reformat" for it or for `/boot/efi` (E-416 did so with an answer file, not by hand).
+old `/boot` the installation stops with an `ostree` error after the old system is gone. To keep a `/home` that has a partition of its
+own, do not tick "Reformat" for it or for `/boot/efi` (E-416 did so with an answer file, not by hand).
 Keep `/` on btrfs, the installer's default: since 0.1.9 TGOS needs a file system with fs-verity ([D-115](decisions.md#d-115)), and the
 installation can fail on xfs, or on ext4 without its `verity` feature.
 
@@ -387,8 +407,8 @@ Under each failed check, an arrow shows what to do; `[WARN]` is only a hint. All
 - Only PM-2 fails: part of the protection is not running. [§7](#7-recovery), row PM-2, says what to do.
 - The PC is in General mode, which never meets the requirements (§5).
 - A firmware setting (§1), or an extra Secure Boot key ([§7.3](#73-removing-an-extra-secure-boot-key-sb-3)). If Windows is
-  on this PC too, have its BitLocker recovery key ready before you change a firmware setting (§1). Since 0.1.9
-  every printed advice that sends you into firmware setup says so at its end (E-134).
+  on this PC too, have its BitLocker recovery key ready before you change a firmware setting (§1), and with an encrypted disk
+  its passphrase too. Since 0.1.9 every printed advice that sends you into firmware setup names the key at its end (E-134).
 - A kernel parameter that you added, for example from a tuning guide. Parameters such as `mitigations=off`, `nokaslr`,
   `iommu=pt` or a `memmap=` workaround fail on purpose. [protected-gaming-mode.md §3.3](protected-gaming-mode.md) has the
   groups and shows how to remove one.
@@ -729,6 +749,7 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 |---|---|
 | Protected Gaming Mode does not boot or misbehaves, for example the PC hangs or the screen stays black | **Choose General (developer) mode in the boot menu** (§5). It is the same signed system without the protected parameters, and it is there from the very first start on. You choose it anew at every start. If the PC hangs, hold the power button until it is off, and switch it on again. If you miss the five seconds, tap an arrow key while the PC starts. If the PC restarts by itself before the login screen appears (Bazzite's hardware setup can do that once), choose General again. Since 0.1.9 (E-258) a protected start also stops, with *Freezing execution* or a restart before the login, when it cannot check its system files or measure them; General starts as before ([KI-151](known-issues.md)). Since 0.1.9 (E-273) the PC counts such starts: after four starts in a row that stop before the system's start-up check, the fifth runs the previous version and keeps it, and a notice at the login says so ([D-135](decisions.md#d-135)). A frozen start counts once you switch the PC off and on. Since 0.1.9 a kernel panic between the initramfs and that check restarts the PC by itself after 30 seconds ([D-130](decisions.md#d-130)). Possible causes are firmware IOMMU bugs and devices that fail under strict IOMMU: report the hardware ([physical-validation.md](physical-validation.md)). |
 | *bad shim signature* and *you need to load the kernel first* after the boot menu ([picture](../evidence/M5/0.1.4/by-hand/09-key-missing-bad-shim-signature.png)) | **Enroll the missing key:** follow the steps that the PC shows (since 0.1.8), or [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing). General mode does not help, because it uses the same kernel. |
+| A black screen with `grub>` | **TGOS's partitions are gone, or their disk is not connected.** If you deleted them to get rid of TGOS, finish with [§7.5](#75-removing-tgos-and-keeping-windows). Otherwise check the disk's cable and see "Nothing boots" below. |
 | A blue screen about "MOK management" | **This is not a crash: do not switch the PC off.** After an installation, do §2 step 5 (the password is `universalblue`); after `mokutil --delete`, [§7.3](#73-removing-an-extra-secure-boot-key-sb-3) step 5. |
 | An update broke something | **Run `ujust tgos-updates back` and restart**, or press "Go back to TGOS ..." on the dashboard's page Updates (both since 0.1.9): the previous version starts, and updates skip only the version you left (§6). If the new version does not start properly, **choose the previous version** (the previous deployment, `ostree:1`) in the boot menu first and run `ujust tgos-updates back` there. In 0.1.8 and older: choose the previous version in the boot menu, run `ujust tgos-updates hold`, and restart (E-203); run `ujust tgos-updates` to follow new versions again only once a version newer than the bad one is published: run earlier, it would load the bad one again (§6). |
 | The firmware's settings open at every start instead of TGOS, on a PC with a single version (0.1.8 and older) | **Choose `TGOS (Bazzite-based) (ostree:0)` in the boot menu** (§5), at every start until TGOS's start-up check passes again. greenboot's check failed four starts in a row and ended its count in the boot menu's second entry, which is "UEFI Firmware Settings" when there is no previous version ([KI-227](known-issues.md)). `journalctl -b -u greenboot-healthcheck.service` names the check that fails. `sudo mount -o remount,rw /boot` and then `sudo grub2-editenv - set boot_counter=-2` make TGOS start by itself again **[UNTESTED]**. |
@@ -741,7 +762,7 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | The installer of 0.1.9 or later stops with *the boot partition (EFI) of this disk has only … MB free* | **Give TGOS a disk of its own** (§1). No file on that partition was changed, but TGOS's two new partitions are in the empty space already (2 GB and the rest): delete them before you install again. What may be deleted on a Windows EFI partition depends on the PC, so this guide names nothing. **Exit Installer** restarts the PC. |
 | You copied TGOS's disk to a larger one, and both are in the PC (since 0.1.9 a notice at the login says *Two disks hold the same TGOS*, and from 0.9 on it names both by model and size) | **Shut down and unplug the disk you do not want to use**, best before the first start after copying. Both have the same ids, so the PC takes parts from either one, and files or updates can go to the wrong disk ([KI-231](known-issues.md)). To use the old disk for something else, erase it while it is connected to another system |
 | Nothing boots, and you want to save your files first | **Use the repair console of the stick.** In its menu choose "Troubleshooting", "Rescue a TGOS system", then type `1` and press Enter. With an encrypted disk it asks for the passphrase; the keyboard layout is US. Press Enter again for a command line ([picture](../evidence/M5/0.1.5/by-hand/25-rescue-shell-with-the-encrypted-system.png)). Your files are in `/mnt/sysimage/home`; copying them to another disk needs some Linux knowledge. `exit` restarts the PC. |
-| Nothing boots | **Boot the installer USB and reinstall.** This erases the disk you choose, with your files. Custom partitioning can keep `/home` if it is a partition of its own and `/` and `/boot` are formatted: back up first, and see the end of §2. |
+| Nothing boots | **Save your files (row above), then boot the installer USB and reinstall.** Installing erases the disk you choose, with your files: the normal installation has no separate `/home`. Next to Windows on the same disk, delete only TGOS's two partitions (§2 step 4, "Installing TGOS again next to Windows"). Custom partitioning can keep a `/home` that has a partition of its own: see the end of §2. |
 
 **`tgos status` says NOT MET, or the dashboard says "This PC doesn't meet the security requirements"** (up to 0.1.10, and with **Advanced** on, it says
 NOT MET too). Look for the short names of the failed checks. In the simple view they stand small at the end of each line under "What needs your
@@ -750,7 +771,7 @@ attention". In General mode it names only what a restart does not repair. Where 
 | What fails | What to do |
 |---|---|
 | K-3, K-4 and IO-1, and the mode is General | **Restart.** General mode never meets the requirements (§5). |
-| SB-1, TPM-1 or IO-1, for example after a firmware update | **Re-enable Secure Boot with factory keys, the TPM and VT-d/AMD-Vi** (§1). If Windows is on this PC too, have its BitLocker recovery key ready first (§1). Firmware updates can reset settings. If Secure Boot was off when you installed TGOS, turn it on and follow the steps that the PC then shows ([§7.2](#72-bad-shim-signature-the-kernels-key-is-missing)). With 0.1.7 and older do the second part of §7.2 from its step 2 on first, or TGOS will not start. |
+| SB-1, TPM-1 or IO-1, for example after a firmware update | **Re-enable Secure Boot with factory keys, the TPM and VT-d/AMD-Vi** (§1). If Windows is on this PC too, have its BitLocker recovery key ready first (§1), and with an encrypted disk its passphrase. Firmware updates can reset settings. If Secure Boot was off when you installed TGOS, turn it on and follow the steps that the PC then shows ([§7.2](#72-bad-shim-signature-the-kernels-key-is-missing)). With 0.1.7 and older do the second part of §7.2 from its step 2 on first, or TGOS will not start. |
 | SB-2 and K-1, although Secure Boot is on | **Make the firmware enforce Secure Boot.** Some MSI boards show it as on and still start unsigned programs. On an MSI board, choose "Image Execution Policy: Deny Execute" or "Secure Boot Preset: Maximum Security" in the BIOS settings, whichever it has ([research R1, 2.4](../research/R1-eac-linux-v2.md)). |
 | K-10 names `gfxterm` | **Run `ujust regenerate-grub`, then restart.** The boot menu was written again by `ujust regenerate-grub` or `ujust grub-timeout` before TGOS 0.1.9, with GRUB's graphical screen, which the check refuses. Since 0.1.9 the menu that they write uses the plain text screen, which the check accepts (KI-185) **[UNTESTED]**. If you have written an `/etc/default/grub` of your own, it is kept: it needs the line `GRUB_TERMINAL_OUTPUT="console"` first. |
 | K-2 (a driver without a valid signature) | **Remove the driver, or the program that brings it, then restart.** Think of what you installed last that has a driver of its own. While it is loaded, `grep -l E /sys/module/*/taint` names it: the word after `/sys/module/`. |
@@ -786,6 +807,11 @@ attention". In General mode it names only what a restart does not repair. Where 
 | Windows shows a wrong time after TGOS was installed or used, often off by your distance from UTC | **See "The clock" in [§3](#3-check-what-you-got).** It names the cause and the step for each case. |
 | Windows starts instead of TGOS, for example after a firmware update | **Put TGOS first in the firmware's boot order again** (§1; the entry "Bazzite"). A firmware update can reset the boot order, as it can reset other settings, and a Windows update can put Windows first. Until then the firmware's one-time boot menu starts TGOS, but such a start can fail MB-2. |
 | Go back to stock Bazzite | See [§7.1](#71-going-back-to-stock-bazzite). |
+| You want only Windows again | **Do not just delete TGOS's partitions.** Follow [§7.5](#75-removing-tgos-and-keeping-windows). |
+| Windows no longer starts after TGOS was installed on another disk, or after a disk was erased | **Write Windows' start files again:** [§7.6](#76-windows-no-longer-starts-after-a-disk-was-erased). |
+| Your password is not accepted at the login, or you forgot it | **Set a new one from the boot menu:** [help](when-something-goes-wrong.md#my-password-is-not-accepted). |
+| You know the PIN of the disk but not its passphrase any more | **Make a new passphrase now, while the PIN works:** [help](when-something-goes-wrong.md#the-start-asks-for-a-pin-and-i-forgot-it-or-it-wants-the-disks-passphrase-again). |
+| A Windows drive is read-only in TGOS | **Turn off Fast Startup in Windows and shut Windows down** (§1, "If another system stays on the PC"). |
 
 ### 7.1 Going back to stock Bazzite
 
@@ -855,7 +881,7 @@ menu, if there is one.
 
 **With 0.1.7,** or if the entry is not there, the way out (E-051) turns Secure Boot off for a while. **Do
 not turn it on again before step 3 is done.** While it is off, TGOS reports `NOT_MET` (SB-1). If Windows is on the PC too, have
-its recovery key ready (§1).
+its recovery key ready (§1), and with an encrypted disk its passphrase.
 
 1. Press a key, choose **UEFI Firmware Settings** in the boot menu, turn Secure Boot **off** and save.
 2. Start TGOS, open a terminal (§3) and run `ujust enroll-secure-boot-key`. It asks for your password. The two lines "input
@@ -870,7 +896,8 @@ its recovery key ready (§1).
 
 An extra Machine Owner Key is enrolled, for example for a DKMS/akmods driver you signed yourself, or by an older installation
 or a Ventoy stick ([research R8](../research/R8-distro-evaluation.md)). As long as it is enrolled, SB-3 fails in both modes.
-**Never delete the Fedora or Universal Blue key.**
+**Never delete the Fedora or Universal Blue key.** With an encrypted disk, have its passphrase ready: after the change the start may
+ask for it instead of the PIN.
 
 1. `sudo tgos status` names the enrolled keys under SB-3
    ([picture](../evidence/M5/0.1.4/by-hand/25-own-key-enrolled-sb3-fails.png)). Note the name of the one that is neither
@@ -916,6 +943,67 @@ Then restart the PC (E-478). To check it, run `lsmod | grep -w tls` after the re
 - **Your PC uses a bond, and you update to 0.1.9 or later:** the bond stops working there too. `sudo rm -f /etc/modprobe.d/dirty-wrap.conf`, then `sudo touch /etc/modprobe.d/tgos-closed-tls.conf` and a restart bring it back. On 0.1.9 that leaves the flaw open; 0.1.10 has the repaired kernel.
 - **It does not help** when `lsmod | grep -w tls` prints a line that names `mlx5_core`, `cxgb4`, `csiostor`, `nfp` or `funeth`: the driver of your network card (Mellanox/NVIDIA, Chelsio, Netronome,
   Fungible) needs the module. The flaw then stays open until you update to 0.1.10, which has the repaired kernel. Until then, run only programs that you trust.
+
+### 7.5 Removing TGOS and keeping Windows
+
+**Do the steps in this order: Windows first, then delete.** TGOS's start program is on the EFI partition and reads the rest from
+TGOS's own partitions. If those are deleted while TGOS is still first in the boot order, the PC stops at a black screen with
+`grub>` ([record](../evidence/remove-tgos/README.md), E-880). Windows is not harmed by that; the end of this section says what
+to do then. The steps in Windows are **[UNTESTED]**.
+
+1. Get the BitLocker recovery key first ([aka.ms/myrecoverykey](https://aka.ms/myrecoverykey)): Windows may ask for it.
+2. Copy the files in TGOS that you want to keep to another disk or a stick. Step 4 erases them.
+3. Put **Windows Boot Manager** first in the boot order, in the firmware setup (§1), or in Windows: right-click **Command Prompt**
+   in the Start menu, choose **Run as administrator**, and type `bcdedit /set {fwbootmgr} displayorder {bootmgr} /addfirst`.
+   Restart and see that Windows starts by itself.
+4. In Disk Management (right-click the Start button), delete TGOS's two partitions: one of about 2 GB and a large one, both
+   without a drive letter. Delete nothing else, above all no EFI System Partition and no Recovery partition. A small EFI
+   partition that TGOS made on a disk of its own can stay.
+5. In the administrator Command Prompt, type:
+
+   ```bat
+   mountvol S: /S
+   dir S:\EFI
+   ```
+
+   If the list shows `fedora`, TGOS put its start program on Windows' partition. Put Windows' own file back where the firmware
+   looks when it has no entry, then delete TGOS's folder:
+
+   ```bat
+   copy /y S:\EFI\Microsoft\Boot\bootmgfw.efi S:\EFI\Boot\bootx64.efi
+   rmdir /s /q S:\EFI\fedora
+   ```
+
+   Do both, in this order: with `fedora` deleted and TGOS's file still in place, a PC whose firmware has no Windows entry
+   restarts without end. Leave `EFI\Microsoft` alone, and leave `fedora` if another Linux on this PC starts from it. End with
+   `mountvol S: /D`.
+6. Restart: Windows starts. The entry "Bazzite" can stay in the firmware's list; it does nothing now.
+
+**Already at `grub>`?** Windows is still there. Type `fwsetup`, press Enter and put Windows Boot Manager first, or restart and
+choose it in the one-time boot menu (§1). Then go on from step 3. If the firmware lists no Windows entry, follow
+[§7.6](#76-windows-no-longer-starts-after-a-disk-was-erased).
+
+### 7.6 Windows no longer starts after a disk was erased
+
+This happens when the partition that Windows starts from was on the erased disk (§1, "If another system stays on the PC").
+Windows and your files on drive C: are still there; only the small start files are gone. These steps are **[UNTESTED]**.
+
+1. Make a Windows installation stick on another PC with Microsoft's
+   [Media Creation Tool](https://www.microsoft.com/software-download/windows11), and have the BitLocker recovery key ready.
+2. Start the PC from it, choose the language, then **Repair your computer**, **Troubleshoot** and **Command Prompt**. Install
+   nothing.
+3. Type `diskpart`, then `list volume`. Note the letter of the Windows drive (NTFS, the large one) and the number of an EFI
+   partition: FAT32, a few hundred MB, often called `ESP` or `SYSTEM`. Type `select volume N` with that number, then
+   `assign letter=S`, then `exit`. Do not format anything.
+4. Type these two lines, with the letter of your Windows drive in place of `C:`:
+
+   ```bat
+   bcdboot C:\Windows /s S: /f UEFI
+   copy /y S:\EFI\Microsoft\Boot\bootmgfw.efi S:\EFI\Boot\bootx64.efi
+   ```
+
+5. Remove the stick and restart. In the one-time boot menu (§1) choose the disk that holds that EFI partition, and put it first
+   in the boot order if Windows starts. TGOS, if it is installed on the same disk, keeps its own entry "Bazzite".
 
 ## 8. How updates were tested, and issues of old versions
 

@@ -131,6 +131,8 @@ The folders of 0.1.7 and `fixes/sweep-real-line`, added after that on the same d
 Windows user's home folder; in the paths in its files, the name of that home folder was replaced by `user`. As for 0.1.6, the network name in
 `M6/tgos-dev-0.1.7` was replaced by `lab-pc`. Their other files contain neither name.
 In the files added after that the two names were replaced the same way, and the user name also in nine older file names in `fixes/prover2-reruns` (`DEVELOPMENT.md` E-061).
+On 2026-12-24 those nine names were cut to their first part: they ended in the path of the folder they were run in, and were too long for Windows to unpack (IN-27). Their
+contents are unchanged.
 In the real PC's results (`physical`) the stick's serial number was cut as above, and so were the names of the TPM's keys, the registers' values and the ids of the disk; the files say so.
 In the games' logs (`physical/games-2026-12-11`) names, ids, codes of rooms and servers, and network addresses are replaced by `<...>`.
 In `handoff/unit-tests-on-the-development-pc-2026-12-14.txt` the account name in a temporary path is replaced by `USER`; the file says so.

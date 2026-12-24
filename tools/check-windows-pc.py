@@ -4,8 +4,8 @@
     python tools\\check-windows-pc.py [--json FILE]
 
 It needs Python 3.11 or newer and this repository, no administrator rights and no network. It changes nothing on the PC, uses no key, and prints nothing that
-identifies the PC except the names of its graphics adapters, its board's maker and model, its BIOS's version and date, and, in a section of their own,
-your games that TGOS's list knows. It reads, through Windows' own functions:
+identifies the PC except the names of its graphics adapters, its board's maker and model, its BIOS's version and date, the models and sizes of the
+disks that Windows is on and starts from (no serial number), and, in a section of their own, your games that TGOS's list knows. It reads, through Windows' own functions:
 
   * the TPM's PCR values (TPM2_PCR_Read) and the measurement log of this start (Tbsi_Get_TCG_Log_Ex). TGOS's own parser (src/tgos/eventlog) must arrive at the
     TPM's values: this is what check MB-1 does on Linux, with the same log of the same firmware;
@@ -20,7 +20,9 @@ your games that TGOS's list knows. It reads, through Windows' own functions:
     date; Intel's version cannot be read here);
   * the board's maker and model, the BIOS's version and date, the chipset, and the firmware's Kernel DMA Protection flag, and whether the
     board's maker lists such boards as having the pre-boot DMA flaw (src/tgos/status/boardinfo.py).
-    These, and the certificates, never change the exit status.
+    These, and the certificates, never change the exit status;
+  * which disk has the partition that Windows starts from (the EFI system partition) and which disk has drive C:. They can differ, and then erasing the
+    first one for TGOS stops Windows from starting.
 
 "No setting has to be changed" means that no line above it starts with [FIX ]. docs/install-and-recovery.md, section 1, names the boards and graphics cards to
 avoid, and the first start of TGOS shows the rest.
@@ -176,7 +178,36 @@ def assess(facts: dict) -> list[tuple[str, str, str]]:
         add(INFO, "Graphics", "; ".join(gpus) + ". NVIDIA needs the NVIDIA image of TGOS (GTX 16 / RTX 20 or newer), which no real graphics card has run yet.")
     elif gpus:
         add(INFO, "Graphics", "; ".join(gpus) + ". TGOS has the drivers for AMD and Intel graphics. On a real PC, a Radeon RX 9070 XT has drawn its desktop.")      # evidence/physical/first-start-2026-12-10.md
+    if "disks" in facts:
+        out += assess_disks(facts["disks"])
     return out
+
+
+def disk_name(disk: tuple[int, str, int]) -> str:
+    """"Disk 0 (Samsung SSD 990, 931 GB)", with the number and the size as Windows' Disk Management shows them."""
+    number, model, size = disk
+    return f"Disk {number} ({model}, {round(size / 2**30)} GB)"
+
+
+def other_boot_disks(info) -> list[tuple[int, str, int]]:
+    """The disks that Windows starts from but is not on: TGOS must not get one of them."""
+    if not isinstance(info, dict):
+        return []
+    on = {d[0] for d in info.get("windows") or []}
+    return [d for d in info.get("system") or [] if d[0] not in on]
+
+
+def assess_disks(info: dict | str) -> list[tuple[str, str, str]]:
+    """Which disks Windows needs, for the choice of the disk for TGOS. `info`: what collect_disks() returned. It never changes the exit status."""
+    what = "Disks"
+    if not isinstance(info, dict) or not info.get("system") or not info.get("windows"):
+        why = info if isinstance(info, str) else "no disk was named"
+        return [(UNKNOWN, what, f"Which disk Windows starts from could not be told ({why}). Before you give TGOS a whole disk, unplug it once and see that Windows still starts.")]
+    start, on = [", ".join(disk_name(d) for d in info[k]) for k in ("system", "windows")]
+    other = ", ".join(disk_name(d) for d in other_boot_disks(info))
+    if other:
+        return [(INFO, what, f"Windows is on {on}, but it starts from {other}. Do not give {other} to TGOS: erasing it would stop Windows from starting.")]
+    return [(INFO, what, f"Windows is on {on} and starts from {start}. Do not give TGOS that whole disk, unless Windows may go.")]
 
 
 FIRMWARE_NOTES = ("AMD-FTPM-ATTEST", "AMD-FTPM-STUTTER", "INTC-302-303", "ST-TPM-FAIL")
@@ -249,6 +280,9 @@ def closing(facts: dict) -> list[str]:
         block = facts.get(key)
         return [n for n in (block.get("notes") or [] if isinstance(block, dict) else []) if isinstance(n, dict)]
     out = []
+    if other := other_boot_disks(facts.get("disks")):
+        names = ", ".join(disk_name(d) for d in other)
+        out.append(f"Windows starts from {names}, not only from the disk it is on. Do not give {names} to TGOS: Windows would no longer start.")
     tpm = notes("tpm_info")
     if any(n.get("id") in FIRMWARE_NOTES or (str(n.get("id")).startswith(("ROCA", "TPM-REF-CODE")) and n.get("level") == "warn") for n in tpm):
         out.append("The TPM's firmware or key is on a list of faulty ones (the INFO lines above). That does not stop TGOS, but a firmware update from the maker "
@@ -374,6 +408,7 @@ def collect() -> dict:
         tables[t] = buf.raw[:min(got, 64)] if got and got <= size else None
         facts["tables"][t] = bool(size)
     reg = registry()
+    facts["disks"] = collect_disks()
     facts["sb_update"] = {"status": reg(SERVICING, "UEFICA2023Status"), "error": registry(int)(SERVICING, "UEFICA2023Error")}
     cpu = cpu_id(reg(r"HARDWARE\DESCRIPTION\System\CentralProcessor\0", "VendorIdentifier"),
                  reg(r"HARDWARE\DESCRIPTION\System\CentralProcessor\0", "Identifier"))
@@ -430,6 +465,91 @@ def collect() -> dict:
     finally:
         tbs.Tbsip_Context_Close(ctx)
     return facts
+
+
+ESP_TYPE = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
+
+
+def extent_disks(data: bytes) -> list[int]:
+    """Disk numbers in a VOLUME_DISK_EXTENTS: a count, 4 bytes of padding, then 24 bytes per extent (number, padding, two 64-bit values)."""
+    count = struct.unpack_from("<I", data)[0]
+    return sorted({struct.unpack_from("<I", data, 8 + 24 * i)[0] for i in range(count)})
+
+
+def disk_model(data: bytes) -> tuple[str, int]:
+    """(model, bus type) from a STORAGE_DEVICE_DESCRIPTOR. The serial number in it is not looked at."""
+    def text(field: int) -> str:
+        at = struct.unpack_from("<I", data, field)[0]
+        raw = data[at:].split(b"\0", 1)[0] if 36 <= at < len(data) else b""
+        return "".join(c for c in raw.decode("ascii", "replace") if c.isprintable()).strip()
+    vendor, product = text(12), text(16)
+    if vendor.upper() in ("ATA", "NVME"):
+        vendor = ""
+    return f"{vendor} {product}".strip()[:60], struct.unpack_from("<I", data, 28)[0]
+
+
+def collect_disks() -> dict | str:
+    """{"system": [(disk, model, bytes)], "windows": [...]}: the disks with the partition that Windows started from (on a UEFI PC the EFI system
+    partition) and with the drive Windows is on. Or a sentence that says why that could not be read. No administrator rights, never raises."""
+    try:
+        import ctypes
+        import uuid
+        from ctypes import wintypes
+
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+        k32.CreateFileW.restype = wintypes.HANDLE
+        k32.DeviceIoControl.argtypes = [wintypes.HANDLE, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD,
+                                        ctypes.POINTER(wintypes.DWORD), ctypes.c_void_p]
+        k32.CloseHandle.argtypes = [wintypes.HANDLE]
+
+        def query(path: str, code: int, send: bytes = b"", size: int = 1024) -> bytes:
+            handle = k32.CreateFileW(path, 0, 3, None, 3, 0, None)          # no access rights (no administrator needed), shared, existing
+            if handle is None or handle == ctypes.c_void_p(-1).value:
+                raise OSError(f"Windows error {ctypes.get_last_error()}")
+            try:
+                while True:
+                    out, got = ctypes.create_string_buffer(size), wintypes.DWORD(0)
+                    inp = ctypes.create_string_buffer(send, len(send)) if send else None
+                    if k32.DeviceIoControl(handle, code, inp, len(send), out, size, ctypes.byref(got), None):
+                        return out.raw[:got.value]
+                    error = ctypes.get_last_error()
+                    if error != 234 or size >= 65536:          # ERROR_MORE_DATA: more extents than fit
+                        raise OSError(f"Windows error {error}")
+                    size *= 4
+            finally:
+                k32.CloseHandle(handle)
+
+        start = registry()(r"SYSTEM\Setup", "SystemPartition")           # \Device\HarddiskVolume1
+        if not start or not start.startswith("\\Device\\"):
+            return "Windows does not name the partition it started from"
+        windows = ctypes.create_unicode_buffer(261)
+        if not k32.GetSystemWindowsDirectoryW(windows, 260) or windows.value[1:2] != ":":
+            return "Windows does not name its own drive"
+        volumes = {"system": "\\\\?\\GLOBALROOT" + start, "windows": "\\\\.\\" + windows.value[:2]}
+        try:
+            part = query(volumes["system"], 0x00070048)                    # IOCTL_DISK_GET_PARTITION_INFO_EX
+        except OSError:
+            part = b""                                                     # only a cross-check
+        if len(part) >= 48 and struct.unpack_from("<I", part)[0] == 1 and str(uuid.UUID(bytes_le=part[32:48])) != ESP_TYPE:
+            return "the partition that Windows names is not an EFI system partition"
+        found: dict = {}
+        for role, path in volumes.items():
+            numbers = extent_disks(query(path, 0x00560000))                # IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS
+            if not numbers:
+                return "Windows names no disk for one of its partitions"
+            found[role] = []
+            for n in numbers:
+                drive = f"\\\\.\\PhysicalDrive{n}"
+                # IOCTL_STORAGE_QUERY_PROPERTY: StorageDeviceProperty, PropertyStandardQuery
+                model, bus = disk_model(query(drive, 0x002D1400, struct.pack("<IIB3x", 0, 0, 0)))
+                if bus in (15, 16):                                        # a VHD file, Storage Spaces
+                    return "Windows runs from a virtual disk or from Storage Spaces"
+                size = struct.unpack_from("<q", query(drive, 0x000700A0), 24)[0]     # IOCTL_DISK_GET_DRIVE_GEOMETRY_EX
+                found[role].append((n, model or "model not named", size))
+        return found
+    except Exception as exc:  # noqa: BLE001 - shown only; the rest of the check goes on
+        return f"{exc.__class__.__name__}: {exc}"
 
 
 def registry(kind: type = str):

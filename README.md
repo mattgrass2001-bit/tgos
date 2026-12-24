@@ -100,8 +100,8 @@ you can [switch without a USB stick](docs/install-and-recovery.md#21-from-an-ins
 ## Questions
 
 **Can I keep Windows?**
-Yes. A second disk for TGOS is the easiest way. It can also go into empty space on the disk of Windows. Follow the guide closely
-then, because a wrong click can delete Windows.
+Yes. A second disk for TGOS is the easiest way. Check first that Windows does not start from that disk (the guide says how). TGOS
+can also go into empty space on the disk of Windows. Follow the guide closely then, because a wrong click can delete Windows.
 
 **What does it cost?**
 Nothing. TGOS is free and its source code is open.
