@@ -46,6 +46,7 @@ SCREEN_OPEN = "/usr/libexec/tgos/tgos-screen-open"
 ALONE = {"03": "usbhid", "09": "hub"}                                           # these kinds go to these drivers, whatever else would take such a device by its numbers
 START = 60                                                                      # so many seconds after the start of the PC nothing is held back: slow devices of the PC itself still come
 LATE = 30                                                                       # so many seconds the kernel may need for a device: after the unlocking for a part that it had begun before, and before it lets a driver have one that came
+AGAIN = 5                                                                       # give a HID device the plain driver back so many times
 LOOK = 30                                                                       # look at the screen every so many seconds, also without news from logind
 
 
@@ -264,7 +265,7 @@ class Door:
     def __init__(self):
         self.closed, self.late_until = False, 0.0
         self.known = set()                                                      # descriptions of the devices that were here while the PC was unlocked
-        self.off = set()                                                        # whole devices that had no driver when the PC was locked, because the administrator wants it so
+        self.off = set()                                                        # whole devices, and HID devices, that had no driver when the PC was locked, because the administrator wants it so
         self.passed = set()                                                     # parts that may work. One that is off all the same was switched off by the administrator, or by a rule of udev's, and stays off
         self.back = set()                                                       # devices that waited and are let in, or that were known and came back while the PC was locked
         self.told = set()                                                       # those of them of which udev has heard again
@@ -273,6 +274,7 @@ class Door:
         self.before = None                                                      # the names of the HID devices that were there when the first of these came
         self.media = "2000"                                                     # what MEDIA is while the PC is unlocked
         self.buses = [Bus(name) for name in Bus.SAYS]
+        self.again = {}                                                         # how often a HID device without a driver was given the plain one
 
     def save(self) -> None:
         STATE.parent.mkdir(mode=0o755, exist_ok=True)
@@ -301,7 +303,7 @@ class Door:
     def close(self) -> None:
         """Hold back what comes from now on. What was there while the PC was unlocked stays as it is, also what its administrator switched off by hand. A PC that is locked and goes to sleep in the same moment
         gets here only when it wakes up again, so whatever is there now and was not there at the last remember() is new."""
-        self.off = {which(d) for d in devices() if not driver(d)}
+        self.off, self.again = {which(d) for d in (*devices(), *names(HID / "devices")) if not driver(d)}, {}
         self.closed, self.media = True, read(MEDIA)
         self.save()
         print("New devices wait until the PC is unlocked", flush=True)
@@ -423,6 +425,15 @@ class Door:
                 self.held.add(me)
                 print(f"{i.name} (kind {kind}, {read(device / 'idVendor')}:{read(device / 'idProduct')}) waits until the PC is unlocked", flush=True)
         self.save()
+        if read(PLAIN) == "1":                                                  # A rule of udev's may have taken a keyboard away from the plain driver for its own one, as openrazer's does, and the kernel refuses that one now
+            for h in names(HID / "devices"):
+                if not driver(h) and (me := which(h)) not in self.off:
+                    tell_systemd("WATCHDOG=1")
+                    if write(HID / "drivers/hid-generic/bind", h.name):
+                        print(f"{h.name} had lost its driver, and has the plain one again", flush=True)
+                    self.again[me] = self.again.get(me, 0) + 1
+                    if self.again[me] == AGAIN:                                 # or such a rule and this program could do and undo it without end
+                        self.off.add(me)
         self.readers()                                                          # last, because a reader that hangs can hold this up for a minute
 
     def readers(self) -> None:
@@ -517,13 +528,13 @@ def is_open() -> bool:
     return subprocess.run([SCREEN_OPEN], stdin=subprocess.DEVNULL).returncode == 0
 
 
-def news_of_devices(news: socket.socket) -> bool:
-    """Read what the kernel said, and whether it was about a device that this program looks at, or about a driver. News that got lost counts too."""
-    about = False
+def news_of_devices(news: socket.socket, closed: bool) -> bool:
+    """Read what the kernel said, and whether it was about a device that this program looks at, or about a driver. News that got lost counts too. HID devices matter at a locked PC only: they come and go as parts of others."""
+    about, kinds = False, (b"usb", b"drivers", *(name.encode() for name in Bus.SAYS), *[b"hid"] * closed)
     while True:
         try:
             said = news.recv(1 << 16)
-            about = about or b"\0DISK_MEDIA_CHANGE=1\0" in said or any(b"\0SUBSYSTEM=%s\0" % kind in said for kind in (b"usb", b"drivers", *(name.encode() for name in Bus.SAYS)))
+            about = about or b"\0DISK_MEDIA_CHANGE=1\0" in said or any(b"\0SUBSYSTEM=%s\0" % kind in said for kind in kinds)
         except BlockingIOError:
             return about
         except OSError:
@@ -582,7 +593,7 @@ def watch(door: Door) -> None:
             if not ready and pause < LOOK:                                      # a device may take a driver only some time after the news of it: look again after 1, 2, 4 ... seconds
                 pause *= 2
                 door.look() if door.closed else None
-            if news in ready and news_of_devices(news):
+            if news in ready and news_of_devices(news, door.closed):
                 if door.closed:
                     door.look()
                     pause = 1
