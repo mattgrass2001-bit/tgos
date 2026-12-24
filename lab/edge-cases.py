@@ -1805,6 +1805,9 @@ def a_disk_with_read_errors(v: Edge):
     v.r.check(errors.isdigit() and int(errors) > 0, f"the kernel saw read errors: {errors or 'the PC did not start'}")
     rc, text = v.ssh("sudo tgos status")
     v.r.check(rc == MET_IN_A_VM, f"tgos status with a disk that fails: exit {rc}" + ("" if rc == MET_IN_A_VM else f"\n{text[-1500:]}"))
+    # Nobody has logged in at the screen, so the last step to the desktop is a stand-in.
+    said = v.out("d=$(mktemp -d); printf '#!/bin/bash\nprintf \"%%s\\n\" \"$@\" >>%s/sent\n' $d >$d/notify-send; chmod +x $d/notify-send; PATH=$d:$PATH /usr/libexec/tgos/tgos-disk-health errors; tail -n 2 $d/sent; rm -r $d")
+    v.r.check(bool(re.search(r"^The disk .*couldn't read some of its data$", said, re.M)), f"the person is told of the disk (KI-425):\n{said}")
     v.r.say(v.out("sudo btrfs device stats /sysroot; sudo btrfs scrub start -B /var 2>&1 | tail -9; "
                   "for u in $(systemctl --failed --no-legend --plain | cut -d' ' -f1); do echo \"--- $u\"; sudo journalctl -b -u $u -o cat --no-pager | tail -20; done"))
     v.cut()
@@ -6795,12 +6798,20 @@ def listen(v: Edge) -> None:
           "sudo rm -f /etc/xdg/autostart/bazzite-announcement.desktop; sync")
 
 
-def told(v: Edge) -> list[str]:
-    """The titles of TGOS's messages that the desktop was asked to show in this start, in their order."""
-    state, _, said = v.answer("systemctl --user is-active lab-notices.service; journalctl --user -b -o cat --no-pager -u lab-notices.service | grep -A1 '^ *string \"org.tgos.Dashboard\"$'").partition("\n")
+HEARD = "systemctl --user is-active lab-notices.service; journalctl --user -b -o cat --no-pager -u lab-notices.service | grep -A3 '^ *string \"TGOS\"$'"
+
+
+def titles_in(said: str, of_a_program: bool = False) -> list[str]:
+    """The name of the sender is followed by a number, the icon and the title. The dashboard sends its own icon there. notify-send, which the helper programs use, sends none since libnotify 0.8.4: the icon it was given is among the hints."""
+    return [title for icon, title in re.findall(r'^ *string "TGOS"\n *uint32 \d+\n *string "(.*)"\n *string "(.*)"$', said, re.M) if (icon != "org.tgos.Dashboard") == of_a_program]
+
+
+def told(v: Edge, of_a_program: bool = False) -> list[str]:
+    """The titles of the messages of TGOS's dashboard, or else of its helper programs, that the desktop was asked to show in this start, in their order."""
+    state, _, said = v.answer(HEARD).partition("\n")
     if state != "active":
         raise Failed(f"nobody listens to what the desktop is asked to show: {state}")
-    return [title for title in re.findall(r'^ *string "(.*)"$', said, re.M) if title != "org.tgos.Dashboard"]
+    return titles_in(said, of_a_program)
 
 
 def on_the_screen(v: Edge, before: tuple[int, int, bytes], seconds: int = 60) -> int:
@@ -6826,6 +6837,63 @@ def page_problems(v: Edge, name: str) -> list[dict]:
     v.picture(name)
     v.r.check(v.yes("pgrep -u tgos -f '[t]gos-dashboard --page problems' >/dev/null"), "the dashboard is open on the page Problems")
     return json.loads(v.answer("tgos why --list --json"))["problems"]
+
+
+DIES = """dev=$(readlink -f /dev/disk/by-id/virtio-labdies); s=$(sudo blockdev --getsz $dev); u=$(findmnt -no UUID --mountpoint ~)
+printf '0 %s error\n%s 8 linear %s %s\n' $((s - 8)) $((s - 8)) $dev $((s - 8)) | sudo dmsetup load lab-dies && sudo dmsetup suspend --nolockfs lab-dies && sudo dmsetup resume lab-dies
+(head -c 5M /dev/urandom >~/lab-more; sync -f ~) 2>/dev/null; sleep 3
+echo "now: $(findmnt -no OPTIONS --mountpoint ~ | cut -d, -f1) $(cat /sys/fs/btrfs/$u/devinfo/1/error_stats | xargs) $(basename $dev)"
+for i in 1 2; do systemctl --user start tgos-disk-errors.service; done; ls $XDG_RUNTIME_DIR/tgos | xargs"""      # one command, because the next connection reads the keys in the home folder. Not frozen meanwhile: at the thaw btrfs reads its super block, and gives up without an error that it counts
+
+
+@case("KI-425 D-395", 20)
+def a_disk_that_had_errors_is_told_of(v: Edge):
+    """A file on a second disk is damaged by hand. Reading it is told once, and not again at the next login. Then the home folder lies on a third disk, which from one moment on takes no more data: btrfs itself makes it read-only. That is told
+    at once, and the errors that btrfs counted for this disk too."""
+    v.off()
+    more, dies = disk(v, "errors", "1G"), disk(v, "dies", "8G")
+    v.start(" ".join(f"-drive file={f},if=none,id={name},format=qcow2 -device virtio-blk-pci,drive={name},serial=lab{name}" for name, f in (("errors", more), ("dies", dies))))
+    d, mapped = "/dev/disk/by-id/virtio-laberrors", "/dev/mapper/lab-dies"
+    opens_by_itself(v, "tgos")
+    listen(v)
+    v.restart()
+    desktop_is_open(v)
+    v.out(f"sudo mkfs.btrfs -q {d}; sudo mkdir -p /var/mnt/lab; sudo mount {d} /var/mnt/lab; yes tgos-lab-text | head -c 20M | sudo tee /var/mnt/lab/text >/dev/null; sudo umount /var/mnt/lab; sudo mount {d} /var/mnt/lab")
+    v.r.check(v.yes("for i in $(seq 240); do [ -n \"$(systemctl --user show -P ExecMainExitTimestamp tgos-disk-errors.service)\" ] && exit 0; sleep 1; done; exit 1"), "the timer starts the check soon after the login")
+    about = lambda: told(v, of_a_program=True)
+    look = lambda: (v.out("systemctl --user start tgos-disk-errors.service"), wait(5), about())[-1]
+    counts = lambda: v.answer("cat /sys/fs/btrfs/$(lsblk -no UUID " + d + ")/devinfo/1/error_stats").split()
+    v.r.check((said := look()) == [] and counts()[1::2] == ["0"] * 5, f"healthy disks are not told of: {said} {counts()}")
+    v.out(f"sudo umount /var/mnt/lab; n=$(sudo grep -abo -m1 tgos-lab-text {d} | head -1 | cut -d: -f1); printf DAMAGE | sudo dd of={d} bs=1 seek=$((n + 8192)) conv=notrunc,fsync status=none; "
+          f"sudo mount {d} /var/mnt/lab; cat /var/mnt/lab/text >/dev/null")
+    v.r.check((said := look()) == [f"Some data from the disk {v.answer(f'basename $(readlink -f {d})')} came back damaged"], f"the damaged file is told of: {said} {counts()}")
+    v.picture("a-disk-with-damaged-data")
+    before = counts()
+    v.out("cat /var/mnt/lab/text >/dev/null")
+    v.r.check(len(said := look()) == 1 and counts() != before, f"reading it again counts again and is not told again: {counts()} {said}")
+    v.restart()
+    desktop_is_open(v)
+    v.out(f"sudo mount {d} /var/mnt/lab")
+    v.r.check((said := look()) == [] and counts()[1::2] != ["0"] * 5, f"after a restart the counts are still there, and nothing is said: {counts()} {said}")
+
+    v.out(f"echo \"0 $(sudo blockdev --getsz /dev/disk/by-id/virtio-labdies) linear /dev/disk/by-id/virtio-labdies 0\" | sudo dmsetup create lab-dies; sudo mkfs.btrfs -q {mapped}; sudo mkdir -p /var/mnt/dies; sudo mount {mapped} /var/mnt/dies; "
+          "sudo cp -a ~/. /var/mnt/dies; sync; sudo mount --bind /var/mnt/dies ~")
+    v.r.check((said := look()) == [] and (now := v.answer("findmnt -no SOURCE,OPTIONS --mountpoint ~")).startswith(f"{mapped} rw,"), f"the home folder lies on a third disk, and nothing is said: {now} {said}")
+    no_urgent_message(v, "no urgent message is on the screen before")
+    said = v.answer(DIES + "; " + HEARD)
+    now, titles = "".join(re.findall("^now: .*$", said, re.M)) or said, titles_in(said, of_a_program=True)
+    v.r.check(bool(re.match(r"now: ro write_errs [1-9]", now)), f"the third disk takes no more data, and btrfs makes the home folder read-only: {now}")
+    name = now.rpartition(" ")[2]
+    v.r.check(titles[:1] == ["TGOS can't save your files right now"] and v.urgent_message() >= URGENT, f"the desktop has taken the urgent message, and it is on the screen: {titles}")
+    v.r.check(len(titles) == 2 and bool(re.fullmatch(f"The disk {name} couldn't (save some data|read some of its data)", titles[1])), f"and one about this disk, both once: {titles}")
+    v.picture("a-disk-that-takes-no-more-data")
+    v.cut()
+    v.start()
+    v.runs("older", "the next start")
+    v.verdict()
+    v.off()
+    more.unlink()
+    dies.unlink()
 
 
 @case("12.1 D-386", 15)

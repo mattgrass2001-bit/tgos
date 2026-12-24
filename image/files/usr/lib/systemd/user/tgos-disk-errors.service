@@ -1,0 +1,15 @@
+[Unit]
+Description=TGOS: tell the person at the screen when a disk could not read, save or keep some data
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# KI-425, D-395. Reads what btrfs counts for each disk (/sys/fs/btrfs/*/devinfo/*/error_stats, readable by everybody) and shows a notice when a count has grown
+# since this person was last told; and when the file system of the home folder has gone read-only. Started by tgos-disk-errors.timer, in both modes.
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+# oneshot, so that the timer counts from its end: a notice that isn't urgent waits until no program fills the screen (D-386). Nothing is ordered after it.
+Type=oneshot
+ExecStart=/usr/libexec/tgos/tgos-disk-health errors
+Nice=19
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX

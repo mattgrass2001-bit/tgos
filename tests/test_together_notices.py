@@ -32,6 +32,7 @@ from test_crash_notice import HARDWARE, crash, read
 from test_crash_notice import pc as crashed_pc  # noqa: F401  (a fixture)
 from test_crash_report import FATAL, NOW, NULL, PRIVATE, REPO
 from test_dashboard_window import app, screen  # noqa: F401  (fixtures)
+from test_disk_errors import btrfs
 from test_graphics import AMD, PART, rows
 from test_graphics import CASES as STOPS
 from test_login_notice import fakes, status
@@ -153,6 +154,14 @@ def every_notice(tmp_path, monkeypatch, shown) -> dict[str, tuple[str, str, int]
     assert dh.notify(tmp_path / "disk-health.json", lambda argv, **k: calls.append(argv) or types.SimpleNamespace(returncode=0)) == 0 and len(calls) == 2
     for name, argv in zip(("a disk that fails", "a disk with warning signs"), calls):
         out[name] = (*argv[-2:], URGENT if "--urgency=critical" in argv else ORDINARY)
+    calls.clear()
+    (root / "devices" / disks.SATA / "model").write_text("EXAMPLE HDD\n")
+    btrfs(root, on=("sda",), fs="SERIAL0042", read_errs=1)
+    assert dh.errors(root, {"XDG_RUNTIME_DIR": str(tmp_path / "run")}, tmp_path / "anna", lambda argv, _: calls.append(argv) or 0, read_only=lambda *a: None) == 0
+    monkeypatch.setattr(dh.os, "statvfs", lambda _: types.SimpleNamespace(f_flag=os.ST_RDONLY))
+    dh.tell_read_only(tmp_path / "anna", tmp_path / "run/tgos", lambda argv: calls.append(argv) or types.SimpleNamespace(returncode=0))
+    for name, argv in zip(("a disk that had errors", "a disk that takes no more data"), calls, strict=True):
+        out[name] = (*argv[-2:], URGENT if "--urgency=critical" in argv else ORDINARY)
 
     listed = f"{ONE}{SYSTEM} sda part\n"
     out["two copies of the system's disk"] = by_notify_send(tmp_path, TWIN, {"findmnt": f"echo {SYSTEM}", "lsblk": f"cat <<'EOF'\n{listed}EOF"})
@@ -163,7 +172,7 @@ def every_notice(tmp_path, monkeypatch, shown) -> dict[str, tuple[str, str, int]
 
 
 REFERENCE = {"update: check_failed": "didn't pass its checks", "this PC doesn't meet the requirements": "Secure Boot", "the security check didn't finish": "Check now", "the graphics card, in a game": "Reference Racer", "the graphics card, at the login": "stopped responding", "a game that closed": "Reference Racer",
-             "a disk that fails": "EXAMPLE HDD", "a disk with warning signs": "EXAMPLE SSD", "two copies of the system's disk": "/dev/sda", "a keyboard, after the unlocking": "Reference Keyboard 42"}
+             "a disk that fails": "EXAMPLE HDD", "a disk with warning signs": "EXAMPLE SSD", "a disk that had errors": "EXAMPLE HDD", "a disk that takes no more data": "save your files", "two copies of the system's disk": "/dev/sda", "a keyboard, after the unlocking": "Reference Keyboard 42"}
 
 
 def test_no_notice_holds_a_name_a_home_directory_or_a_number_of_this_pc(tmp_path, monkeypatch, shown):
@@ -174,7 +183,7 @@ def test_no_notice_holds_a_name_a_home_directory_or_a_number_of_this_pc(tmp_path
     for name, (title, body, _) in out.items():
         assert REFERENCE.get(name, "0.1.1") in f"{title} {body}", name
     assert {name for name, (_, _, urgency) in out.items() if urgency == URGENT} == {
-        "the graphics card, in a game", "the graphics card, at the login", "a disk that fails", "two copies of the system's disk", "a keyboard, after the unlocking"}
+        "the graphics card, in a game", "the graphics card, at the login", "a disk that fails", "a disk that takes no more data", "two copies of the system's disk", "a keyboard, after the unlocking"}
 
 
 def test_every_program_that_shows_a_notice_is_looked_at_here():
@@ -240,6 +249,10 @@ def longest_notices(tmp_path, monkeypatch, shown):
         doc = {"schema": dh.SCHEMA, "boot_id": disks.BOOT, "disks": [{"disk": "sdaa", "model": "EXAMPLE " * 9, "verdict": verdict, "reasons": reasons}]}
         ((_, title, body),) = dh.messages(doc, disks.BOOT)
         yield f"a disk: {verdict}", title, body, BESIDE_AN_ICON
+    root = disks.sysfs(tmp_path / "sys", {"nvme0n10": "nvme0", "sdaa": disks.SATA})
+    (root / "devices/nvme0/model").write_text("EXAMPLE " * 9)
+    for kind, names, first in itertools.product(dh.COUNTS, (["nvme0n10"], ["sdaa"], [f"nvme1{i}n10" for i in range(9)]), (True, False)):
+        yield "a disk with errors", *dh.about_errors(kind, names, first, root), BESIDE_AN_ICON
     listed, about = ONE + "".join(f"{SYSTEM} nvme1{i}n1 part\n" for i in range(12)), "2000398934016 " + "EXAMPLE " * 9
     title, body, _ = by_notify_send(tmp_path, TWIN, {"findmnt": f"echo {SYSTEM}", "lsblk": f"[[ $1 == -bdno ]] && echo '{about}' || cat <<'EOF'\n{listed}EOF"})
     yield "copies of the system's disk", title, body, BESIDE_AN_ICON
@@ -257,7 +270,7 @@ def kept(p: P.Problem) -> P.Problem:
 def test_every_notice_fits_on_the_screen(tmp_path, monkeypatch, shown):
     """What is longer is cut by the desktop, and the last sentence says what to do. A program that sends a new notice has to add its longest one to longest_notices() (D-386)."""
     all_of_them = list(longest_notices(tmp_path, monkeypatch, shown))
-    assert len({what.split(":")[0] for what, *_ in all_of_them}) == 9
+    assert len({what.split(":")[0] for what, *_ in all_of_them}) == 10
     too_long = {f"{what}: a title of {len(title)}, a body of {len(body)}: {title!r}: {body!r}" for what, title, body, most in all_of_them if len(title) > TITLE or len(body) > most}
     assert not too_long, f"{len(too_long)} are too long, for example:\n" + "\n".join(sorted(too_long)[:30])
 

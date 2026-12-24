@@ -1,0 +1,12 @@
+[Unit]
+Description=TGOS: look every ten minutes whether a disk had errors
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# Two minutes after the login: the start is over, and the desktop can show a notice.
+# Static user unit: pulled in by /usr/lib/systemd/user/graphical-session.target.wants/ (part of the immutable image).
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Timer]
+OnActiveSec=2min
+OnUnitInactiveSec=10min
+AccuracySec=1min

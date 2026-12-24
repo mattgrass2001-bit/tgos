@@ -1,0 +1,53 @@
+# Errors that the file system counts on a disk (E-790)
+
+For version 0.9. Decision: [D-395](../../docs/decisions.md#d-395). Known issue: [KI-425](../../docs/known-issues.md#platform-limitations).
+
+btrfs checks what it reads and counts, for each disk, the errors that it met. Up to 0.1.10 nobody looked at the counts. Before a notice could go by them, three questions needed an answer.
+
+## 1. Do the counts rise on a PC whose disk is fine?
+
+[KI-279](../../docs/known-issues.md#platform-limitations) was a fault of Linux 7.2 to 7.3.7 (0.1.8 and 0.1.9) by which fs-verity called good files corrupt now and then. If it had raised the counts, the notice would send people to buy a disk that they don't need, because the counts of that time are still there.
+
+**It did not.** 24 recorded logs of VMs with those kernels have the line "FILE CORRUPTED!" of that fault, and none of them has a line of btrfs with its counts. The source says why. We read Linux 7.3.9, the kernel of 0.1.10. `btrfs_dev_stat_inc_and_print()` and `btrfs_dev_stat_inc()` are called for:
+
+| Where | What happened | Count |
+|---|---|---|
+| `fs/btrfs/bio.c` | the disk answered a read or a write with an error; reading ahead does not count | `read_errs`, `write_errs`, `flush_errs` |
+| `fs/btrfs/inode.c` | the checksum of a block of data does not fit | `corruption_errs` |
+| `fs/btrfs/scrub.c` | a scrub, which reads the whole disk, met a read error, a wrong checksum of data, or a block that is older or newer than it should be | all but `flush_errs` |
+| `fs/btrfs/disk-io.c` | the super block could not be written | `write_errs`, `flush_errs` |
+
+fs-verity's error is in `fs/verity/verify.c` and `fs/btrfs/verity.c`; neither touches a count.
+
+**Limits:**
+
+- Damage in btrfs's own lists (metadata) is written to the kernel's log, but it raises no count, neither when it is read nor in a scrub (section 2).
+- Files with the attribute C (no copy-on-write) have no checksums, so damage in them is neither noticed nor counted (section 2). TGOS gives this attribute to `~/.cache`, and to Steam's folders `downloading` and `temp` on a card with btrfs.
+- A program that reads past the cache and changes its buffer during the read, as some programs for virtual machines do, makes a checksum fail although the disk is fine. For writing btrfs prevents it with a copy.
+- A disk that disappears while the PC runs is not told of: Linux 7.3.9 shuts its file system down without making it read-only, no program can be loaded from it any more, and a disk that btrfs calls missing is skipped, also when a second disk still has a copy (read in the source).
+
+## 2. What do the numbers mean, and who may read them?
+
+[`counts.sh`](counts.sh) makes a file system in a file, damages six bytes and reads. [Its output](counts.txt), from a container with Linux 6.18:
+
+- Mounting and reading another file count nothing. Reading the damaged file counts 3, reading it again 2 more, a scrub 1. So the number says that there was an error, not how many files are damaged.
+- The counts stay after the file system is unmounted and mounted again, and also after the damaged file is deleted.
+- Every account can read them in `/sys`. The command `btrfs device stats` needs an administrator.
+- A damaged file with the attribute C is read without an error, and nothing is counted.
+- A damaged block of btrfs's own lists: some names cannot be listed any more, and a scrub reports it. Nothing is counted.
+
+## 3. Does the notice come?
+
+- **UNIT:** `tests/test_disk_errors.py`, with made-up `/sys` trees of the same layout: each kind once, once a week at most, what was counted in the quiet week not told after it, after a restart, with counts that somebody set back, with a wrong clock, a damaged note, a home folder that cannot be written, an encrypted disk, two disks in one file system, one of two encrypted disks that is gone, a disk image, a disk
+  that was unplugged. `tests/test_together_notices.py` holds the length, and that no notice names a person, a folder or a serial number.
+- **VIRTUAL:** a whole PC in QEMU/KVM with the image's own Plasma, on GitHub's machines, 2026-12-24. Each file is what its case said, one line for each check.
+
+| Case | What happens | File | Checks |
+|---|---|---|---|
+| `a-disk-that-had-errors-is-told-of` | A second disk is healthy, and nothing is said. Six bytes of a file on it are damaged by hand, and reading the file brings one notice. Reading it again counts again, and neither that nor a restart brings another. Then the home folder lies on a third disk, and that disk stops taking data (a device-mapper table that answers with errors). btrfs counts 17 errors and makes the folder read-only by itself; "TGOS can't save your files right now" and "The disk vdc couldn't save some data" come, each once | [checks](vm/a-disk-that-had-errors-is-told-of.txt), pictures: [damaged data](vm/a-disk-with-damaged-data.png), [no more data](vm/a-disk-that-takes-no-more-data.png) | 15 of 15 |
+| `a-disk-with-read-errors` (3.9) | 4,000 places of the system's disk fail once each. btrfs counts 96 read errors, and the program names the disk. Here the program was started by hand and `notify-send` was a stand-in, so this shows the detection and the words, not the desktop. It ran on the commit before the last repairs of the program's note | [checks](vm/a-disk-with-read-errors.txt) | 6 of 6 |
+
+Three runs before that failed because of the case itself, and each taught something. The kernel's emergency key that makes file systems read-only does nothing to btrfs. Since libnotify 0.8.4 `notify-send` hands its icon on among the hints, so the case, which looked for the titles by their icon, heard nothing although the notice was on the screen. And a file system that is frozen while its disk goes
+becomes read-only at the thaw without an error that it counts (`btrfs_unfreeze()` of Linux 7.3.9 reads the super block again): then only the urgent notice comes, and that is right.
+
+Not shown: a real disk with errors **[UNTESTED]**, and the notice behind a real game.

@@ -26,8 +26,14 @@ is "unknown". Without the capability and without the initramfs's answers (an ini
 lock) it leaves the file of this start as it is.
 
 `tgos-disk-health notify` runs in the desktop session (tgos-disk-health-notify.service, a user unit) and shows a desktop notification for
-each disk that is failing or shows warning signs. Nothing for a healthy disk. Between starts nothing watches the SATA disks; General mode
+each disk that is failing or shows warning signs. Nothing for a healthy disk. Between starts nothing asks the SATA disks for their health; General mode
 keeps the usual monitors.
+
+`tgos-disk-health errors` runs in the desktop session too, in both modes and for every kind of disk: two minutes after the login and then every ten minutes
+(tgos-disk-errors.timer, a user unit; KI-425, D-395). btrfs checks what it reads and counts, for each disk, what the disk could not read or save and what came
+back different. The counts are in /sys, readable by everybody, and stay over a restart. This remembers them for each person and shows a notice when one has
+grown, so a failing disk is told of also where its own health data say nothing. The counts say that there were errors, not how many files are damaged: reading
+one damaged place again counts again. Also a file system that has gone read-only to protect itself is told of, because then nothing is saved any more.
 
 The verdicts, from smartctl's exit status (smartctl(8), "EXIT STATUS") and the disk's own counters of bad sectors:
   failing  bit 3 (the disk's own SMART status says it is failing), the JSON's smart_status.passed false, or bit 4 (an attribute that
@@ -66,6 +72,11 @@ PARTLY = "Some of its health data couldn't be read"
 TEMPERATURES = (190, 194)            # the ids of these attributes
 SHOW = Path(__file__).with_name("tgos-show-notice")
 DISK = re.compile(r"sd[a-z]+$")
+# What btrfs counts for each of its disks (fs/btrfs/sysfs.c, error_stats), put together as a person needs it; the first that has grown is told.
+COUNTS = {"read": ("read_errs",), "write": ("write_errs", "flush_errs"), "damaged": ("corruption_errs", "generation_errs")}
+TELL_AGAIN = 7 * 86400               # s: a damaged file that is read every day counts every day. What a kind counts in this time after its notice is taken as told: the check of a game's
+                                     # files, which repairs them, reads the damaged one once more. A kind that was not told yet does not wait
+KEPT = 50                            # disks that the note remembers
 CAP_SYS_RAWIO = 17
 
 
@@ -370,12 +381,140 @@ def notify(path: Path = RESULT, run=subprocess.run) -> int:
     return lost
 
 
+# --- what the file system counted (KI-425, D-395) -------------------------------------------------------------------------------------------------------------
+
+def whole_disks(name: str, sys_root: Path = Path("/sys")) -> set[str]:
+    """The disks that block device NAME lies on: of a partition its disk, of an encrypted device or a RAID those below it. A disk that is unplugged, a disk
+    image and memory are none."""
+    blk = sys_root / "class/block" / name
+    if below := [d.name for d in blk.glob("slaves/*")]:
+        return set().union(*(whole_disks(d, sys_root) for d in below))
+    if (blk / "partition").exists():
+        blk = Path(os.path.realpath(blk)).parent
+    return {blk.name} if (blk / "device").exists() else set()
+
+
+def error_counts(sys_root: Path = Path("/sys")) -> dict[str, tuple[list[str], dict[str, int]]]:
+    """{file system and number of the disk in it: (the disks that it can be, {kind: errors})} for every mounted btrfs."""
+    found = {}
+    for stats in sorted((sys_root / "fs/btrfs").glob("*/devinfo/*/error_stats")):
+        try:
+            if (stats.parent / "missing").read_text().strip() == "1":
+                continue
+            said = dict(re.findall(r"^(\w+) (\d+)$", stats.read_text(), re.M))
+            names = [d.name for d in (stats.parents[2] / "devices").iterdir()]
+        except OSError:                                     # unmounted meanwhile
+            continue
+        on = {n: whole_disks(n, sys_root) for n in names}
+        disks = set().union(*(real or {n} for n, real in on.items()))                         # one that is gone keeps its own name: the healthy one beside it is not the only suspect
+        if any(on.values()) and said:                                  # "invalid": btrfs has none for this disk
+            found[f"{stats.parents[2].name}/{stats.parent.name}"] = (sorted(disks), {kind: sum(int(said.get(c, 0)) for c in counted) for kind, counted in COUNTS.items()})
+    return found
+
+
+def about_errors(kind: str, disks: list[str], first: bool, sys_root: Path = Path("/sys")) -> tuple[str, str]:
+    """(title, body) of the notice. FIRST: nobody has looked at this disk's counts before, so the errors can be old."""
+    model = kernels_model(sys_root / "class/block" / disks[0])[:40].strip()
+    disk = (f"one of {len(disks)} disks ({', '.join(disks[:3])}, ...)" if len(disks) > 4 else f"one of the disks {', '.join(disks)}" if len(disks) > 1 else
+            f"the disk {model} ({disks[0]})" if model else f"the disk {disks[0]}")
+    failing = "The disk may be failing, or its cable is loose." if disks[0].startswith("sd") else "The disk may be failing."
+    title, why = {
+        "read": (f"{disk[0].upper()}{disk[1:]} couldn't read some of its data", failing),
+        "write": (f"{disk[0].upper()}{disk[1:]} couldn't save some data", failing),
+        "damaged": (f"Some data from {disk} came back damaged", "A file or a game may be broken. The disk can be the cause, and so can bad or overclocked memory (RAM)."),
+    }[kind]
+    return title, (f"Copy your important files to another disk now. {why}{' This may have happened a while ago.' if first else ''} "
+                   "The help page on the Updates page of the TGOS Security Dashboard says what to do.")
+
+
+def _note(place: Path) -> dict:
+    try:
+        doc = json.loads(place.read_text())
+    except (OSError, ValueError, RecursionError):
+        return {}
+    return doc if isinstance(doc, dict) and all(isinstance(x, dict) and all(type(n) is int for n in x.values()) for x in doc.values()) else {}
+
+
+def _remember(places: list[Path], doc: dict) -> None:
+    """In the home folder, or for this session only when that cannot be written: the disk is full or read-only, perhaps because of these very errors."""
+    for i, place in enumerate(places):
+        new = place.with_name(f"{place.name}.new")
+        try:
+            place.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            new.write_text(json.dumps(doc, indent=1) + "\n")
+            os.replace(new, place)
+        except OSError as e:
+            print(f"{NAME}: {place.name} not written: {e.strerror or e}", file=sys.stderr)
+            continue
+        for later in places[i + 1:]:
+            later.unlink(missing_ok=True)                   # an older note must not count more than this one
+        return
+
+
+def tell_read_only(home: Path, session: Path, run=subprocess.run) -> None:
+    """The file system of the home folder has stopped writing: urgent, because whatever is saved from now on is lost. Once a session, for it stays so until the restart."""
+    mark = session / "read-only-told"
+    if not os.statvfs(home).f_flag & os.ST_RDONLY or mark.exists():
+        return
+    if run([str(SHOW), "--urgency=critical", "--icon=drive-harddisk", "TGOS can't save your files right now",
+            "Something went wrong while saving, so TGOS stopped writing to the disk to protect your files. What you do now isn't saved. Restart the PC now, then copy your "
+            "important files to another disk. The help page on the Updates page of the TGOS Security Dashboard says more."]).returncode:
+        return
+    session.mkdir(mode=0o700, parents=True, exist_ok=True)
+    mark.touch()
+
+
+def show_and_watch(argv: list[str], meanwhile, seconds: float = 60) -> int:
+    """Show an ordinary notice. It waits while a game fills the screen, perhaps for hours, and the disk that it is about can stop working before that ends."""
+    p = subprocess.Popen(argv)
+    while True:
+        try:
+            return p.wait(seconds)
+        except subprocess.TimeoutExpired:
+            meanwhile()
+
+
+def errors(sys_root: Path = Path("/sys"), env=os.environ, home: Path | None = None, show=show_and_watch, now=time.time, read_only=tell_read_only) -> int:
+    home = home or Path.home()
+    state, session = env.get("XDG_STATE_HOME", ""), Path(env.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}") / "tgos"
+    places = [(Path(state) if state.startswith("/") else home / ".local/state") / "tgos/disk-errors.json", session / "disk-errors.json"]
+    read_only(home, session)
+    known, found, shown, lost = _note(places[0]) | _note(places[1]), error_counts(sys_root), {}, 0
+    known = {k: n for k, n in known.items() if k not in found} | {k: n for k, n in known.items() if k in found}         # when the note gets too long, the disks that are not here go first
+    if places[1].exists():
+        _remember(places, known)                            # there may be room in the home folder again
+    for key, (disks, counts) in found.items():
+        seen, at = known.get(key), int(now())
+        before = seen or {}
+        note = {k: min(before.get(k, 0), n) for k, n in counts.items()}                 # fewer than before: a start without the last ones, which btrfs had not saved, or somebody set them back
+        note |= {t: before[t] for k in counts if counts[k] >= before.get(k, 0) and 0 < before.get(t := f"{k}_told", 0) <= at}      # the week is over then too
+        grown = [k for k in counts if counts[k] > note[k]]
+        due = [k for k in grown if at - note.get(f"{k}_told", 0) >= TELL_AGAIN]
+        taken = True
+        if due:
+            title, body = words = about_errors(due[0], disks, seen is None, sys_root)
+            print(f"{NAME}: {title}: {counts}", file=sys.stderr)
+            # It stays until it is closed, because the next login does not repeat it. A second file system or a second disk with the same words adds nothing.
+            if words not in shown:
+                shown[words] = not show([str(SHOW), "--urgency=normal", "--expire-time=0", "--icon=drive-harddisk", title, body], lambda: read_only(home, session))
+            taken = shown[words]
+            note |= {f"{k}_told": int(now()) for k in grown if taken}
+            lost |= not taken
+        note |= {k: counts[k] for k in grown if taken}
+        if note != seen and taken:                          # a first notice that nobody saw is still the first one the next time
+            known[key] = note
+            _remember(places, dict(list(known.items())[-KEPT:]))
+    return lost
+
+
 def main(argv: list[str]) -> int:
     if argv[1:] == ["check"]:
         return check()
     if argv[1:] == ["notify"]:
         return notify()
-    print(f"usage: {NAME} check|notify", file=sys.stderr)
+    if argv[1:] == ["errors"]:
+        return errors()
+    print(f"usage: {NAME} check|notify|errors", file=sys.stderr)
     return 2
 
 

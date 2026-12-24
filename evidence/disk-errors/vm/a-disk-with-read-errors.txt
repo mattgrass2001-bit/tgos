@@ -1,0 +1,27 @@
+a-disk-with-read-errors: cases 3.9. VIRTUAL. 2026-12-24 14:33:06Z, seed 1798122747, 8c04fb259bbbaf37c07cd974f8122573479f9178, as installed
+the PC runs sha256:d57f629c91cc175b70a2f0419a7987671a7fc111bdc6b8f1d16a66916ae6a7bb: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 this-build on Bazzite Stable (F45.20261221)
++++ ok: the kernel saw read errors: 28
++++ ok: tgos status with a disk that fails: exit 3
++++ ok: the person is told of the disk (KI-425):
+tgos-disk-health: The disk vda couldn't read some of its data: {'read': 96, 'write': 0, 'damaged': 0}
+The disk vda couldn't read some of its data
+Copy your important files to another disk now. The disk may be failing. This may have happened a while ago. The help page on the Updates page of the TGOS Security Dashboard says what to do.
+[/dev/vda3].write_io_errs    0
+[/dev/vda3].read_io_errs     96
+[/dev/vda3].flush_io_errs    0
+[/dev/vda3].corruption_errs  0
+[/dev/vda3].generation_errs  0
+Scrub started:    Thu Dec 24 14:35:12 2026
+Status:           finished
+Duration:         0:00:57
+Total to scrub:   11.54GiB
+Rate:             207.33MiB/s
+Error summary:    read=202272
+  Corrected:      197550
+  Uncorrectable:  4722
+  Unverified:     0
++++ ok: the next start, without errors: no service is started again and again
+the next start, without errors: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 150; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the next start, without errors (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: PASS (6 checks passed, 0 failed)
