@@ -542,14 +542,16 @@ def report(all_: list[Crashed], a: Around, boot_id: str = "", leaving: bool = Fa
 
 def of_a_game(r: Record, sessions: list[gamelogs.Session]) -> gamelogs.Session | None:
     """The start of a game that this crash belongs to: the game's own report tells it. A process that a game left behind can crash hours after its end.
-    A start without an end from before the PC started is over, and its process numbers belong to other programs now."""
+    The process numbers of a start without an end from before the PC started belong to other programs now."""
     began = gamelogs.pc_started() or 0.0
 
     def its(s: gamelogs.Session) -> bool:
         if not gamelogs.belongs(s, r) or r.at < s.start - gamelogs.BEFORE:
             return False
         named = gamelogs.named_like(s, r.comm) or r.unit.startswith("app-steam-app")
-        return not s.start < began <= r.at if s.end is None else r.at <= s.end + (LEFT_BEHIND if named else 60)
+        if s.end is None:
+            return not (s.pids and not s.flatpak and s.start < began <= r.at)
+        return r.at <= s.end + (LEFT_BEHIND if named else 60)
     return max((s for s in sessions if its(s)), key=lambda s: s.start, default=None)
 
 
