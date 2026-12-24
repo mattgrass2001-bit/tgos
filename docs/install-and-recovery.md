@@ -95,6 +95,9 @@ is on and starts from, which you must not give to TGOS as a whole disk. The note
 
 **If another system stays on the PC:**
 
+- **Restoring factory keys can leave Windows unable to start**, because they lack certificates that Windows Update may have
+  added. Have the BitLocker recovery key ready. If Windows then does not start, turn Secure Boot off to start it, or make the
+  recovery stick of [Microsoft's page](https://support.microsoft.com/en-us/topic/how-to-manage-the-windows-boot-manager-revocations-for-secure-boot-changes-associated-with-cve-2023-24932-41a975df-beb2-40c1-99a3-b3ff139f832d).
 - **Windows:** a disk of its own for TGOS is the simplest. TGOS can also go into empty (unallocated) space on Windows' own disk,
   64 GB or more: §2 step 4, "Next to Windows on the same disk". If you unplug the disk with Windows for the installation, set
   the clock afterwards ([§3](#3-check-what-you-got), "The clock").
@@ -128,6 +131,9 @@ these places:
 - your Microsoft account, <https://aka.ms/myrecoverykey>, or the account of the person who set the PC up;
 - a work or school account, <https://aka.ms/aadrecoverykey>, or the IT department that looks after the PC;
 - a printout, a text file or a USB stick.
+
+An account can also hold old keys and the keys of other PCs. Each key has an **ID**: take the key whose ID is the one that
+Windows shows, above the numerical password in the list below or on its recovery screen.
 
 While Windows still starts, it can show the key: right-click **Command Prompt** in the Start menu, choose **Run as
 administrator**, type `manage-bde -protectors -get C:` and write down the 48-digit **numerical password**. Keep the key
@@ -772,7 +778,8 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | What fails | What to do |
 |---|---|
 | K-3, K-4 and IO-1, and the mode is General | **Restart.** General mode never meets the requirements (§5). |
-| SB-1, TPM-1 or IO-1, for example after a firmware update | **Re-enable Secure Boot with factory keys, the TPM and VT-d/AMD-Vi** (§1). If Windows is on this PC too, have its BitLocker recovery key ready first (§1), and with an encrypted disk its passphrase. Firmware updates can reset settings. If Secure Boot was off when you installed TGOS, turn it on and follow the steps that the PC then shows ([§7.2](#72-bad-shim-signature-the-kernels-key-is-missing)). With 0.1.7 and older do the second part of §7.2 from its step 2 on first, or TGOS will not start. |
+| SB-1, MB-1 and others, and `ls /sys/firmware/efi` says that there is no such file or directory | **Leave Secure Boot and CSM as they are.** This PC started the old BIOS way, and a TGOS that was installed that way does not start with Secure Boot on. Save your files on another disk, then install TGOS again through the stick's entry with UEFI in its name. If a Windows on this PC was installed the old way too, change nothing and ask for help. **[UNTESTED]** |
+| SB-1, TPM-1 or IO-1, for example after a firmware update | **Re-enable Secure Boot with factory keys, the TPM and VT-d/AMD-Vi** (§1). If Windows is on this PC too, have its BitLocker recovery key ready first (§1), and with an encrypted disk its passphrase. Firmware updates can reset settings. Restoring factory keys can leave Windows unable to start ([§1](#1-what-the-pc-needs)). If Secure Boot was off when you installed TGOS and the PC starts by UEFI, turn it on and follow the steps that the PC then shows ([§7.2](#72-bad-shim-signature-the-kernels-key-is-missing)). With 0.1.7 and older do the second part of §7.2 from its step 2 on first, or TGOS will not start. |
 | SB-2 and K-1, although Secure Boot is on | **Make the firmware enforce Secure Boot.** Some MSI boards show it as on and still start unsigned programs. On an MSI board, choose "Image Execution Policy: Deny Execute" or "Secure Boot Preset: Maximum Security" in the BIOS settings, whichever it has ([research R1, 2.4](../research/R1-eac-linux-v2.md)). |
 | K-10 names `gfxterm` | **Run `ujust regenerate-grub`, then restart.** The boot menu was written again by `ujust regenerate-grub` or `ujust grub-timeout` before TGOS 0.1.9, with GRUB's graphical screen, which the check refuses. Since 0.1.9 the menu that they write uses the plain text screen, which the check accepts (KI-185) **[UNTESTED]**. If you have written an `/etc/default/grub` of your own, it is kept: it needs the line `GRUB_TERMINAL_OUTPUT="console"` first. |
 | SB-3 (an unknown key) | **Remove the extra key:** [§7.3](#73-removing-an-extra-secure-boot-key-sb-3). |
@@ -946,7 +953,9 @@ to do then. These steps are **[UNTESTED]** as a whole.
 1. Get the BitLocker recovery key first ([where it is](#11-windows-recovery-key)): Windows may ask for it.
 2. In TGOS, copy the files that you want to keep to another disk or a stick: step 4 erases them. Then open a terminal, type
    `lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINTS,MODEL` and take a photo. TGOS's two partitions are the one with `/boot` (about 2 GB)
-   and the large one with `/sysroot` (with an encrypted disk, the `crypto_LUKS` line above it).
+   and the large one with `/sysroot` (with an encrypted disk, the `crypto_LUKS` line above it). If TGOS no longer starts, type
+   the same line in the stick's repair console ([§7](#7-recovery), "Nothing boots, and you want to save your files first"),
+   where you can also copy your files.
 3. Put **Windows Boot Manager** first in the boot order, in the firmware setup (§1), or in Windows: right-click **Command Prompt**
    in the Start menu, choose **Run as administrator**, and type `bcdedit /set {fwbootmgr} displayorder {bootmgr} /addfirst`.
    Restart and see that Windows starts by itself. **If the firmware lists no Windows Boot Manager, delete nothing yet:** follow
@@ -973,7 +982,7 @@ to do then. These steps are **[UNTESTED]** as a whole.
    rmdir /s /q S:\EFI\fedora
    ```
 
-   Type the second line only when the first says `1 file(s) copied.`: with `fedora` deleted and TGOS's file still in place, a PC
+   Type the second line only when the first says that 1 file was copied (in English: `1 file(s) copied.`): with `fedora` deleted and TGOS's file still in place, a PC
    whose firmware has no Windows entry restarts without end. Leave `EFI\Microsoft` alone. End with `mountvol S: /D`.
 6. Restart: Windows starts. The entry "Bazzite" can stay in the firmware's list. If TGOS had a disk of its own, that entry still
    leads to `grub>`: leave Windows first.
@@ -1018,7 +1027,7 @@ drive C: was on another disk, Windows and your files are still there: only the s
    copy /y S:\EFI\Microsoft\Boot\bootmgfw.efi S:\EFI\Boot\bootx64.efi
    ```
 
-   Stop if the first line does not say `Boot files successfully created.`
+   Stop if the first line does not say that the boot files were created (in English: `Boot files successfully created.`).
 8. Switch the PC off, remove the stick, and choose in the one-time boot menu the disk that holds that partition, not "Bazzite".
    Windows starts; it may ask for the recovery key once.
 9. Give Windows its own start entry again: in Windows, open **Command Prompt** as administrator and type `bcdboot C:\Windows`.
@@ -1042,13 +1051,15 @@ From now on Windows starts from that partition: erasing its disk stops Windows a
 ### 7.7 Getting Windows back after TGOS got its disk
 
 Windows comes back by installing it again, as [Microsoft's page](https://support.microsoft.com/en-us/windows/deployment/install-upgrade/reinstall-windows-with-the-installation-media)
-describes. **This erases TGOS and every file on its disk.**
+describes. **Do not follow its step that deletes every partition on Disk 0:** delete only TGOS's partitions, as step 4 says,
+because Disk 0 can be the disk with your files. **This erases TGOS and every file on its disk.**
 
 1. Copy the files that you want to keep to another disk.
 2. On a PC with Windows, make a Windows installation stick with Microsoft's
    [Media Creation Tool](https://www.microsoft.com/software-download/windows11). It takes a stick of 8 GB or more and erases
    it.
-3. Start the PC from the stick with the one-time boot menu (§1), choose language and keyboard, then **Install Windows 11**
+3. If the PC has other disks, unplug them first: Windows can put its start files on one of them. Start the PC from the stick
+   with the one-time boot menu (§1), choose language and keyboard, then **Install Windows 11**
    (older sticks: **Custom**). If it asks for a product key, choose **I don't have a product key** and the edition that the PC
    had before, such as Home or Pro.
 4. In the list of partitions, delete the partitions of TGOS's disk until only unallocated space is left, select it and go on.

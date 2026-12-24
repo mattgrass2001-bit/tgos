@@ -108,7 +108,7 @@ step 1, and use only letters and digits. **[UNTESTED]**
    each wrong PIN counts against the security chip, which makes everybody wait after many of them.
 3. Check the new passphrase: type `lsblk -f`, find the line with `crypto_LUKS`, and type
    `sudo cryptsetup -v open --test-passphrase --disable-external-tokens /dev/NAME`, with the name from that line in place of NAME.
-   `Command successful.` means that the passphrase is right. The test changes nothing.
+   `Command successful.`, or the same in your language, means that the passphrase is right. The test changes nothing.
 
 Your old passphrase still works too. A second encrypted disk needs the command of step 1 with its name at the end, for example
 `/dev/sdb1`, and the test of step 3. **If nothing opens the disk any more, then nobody can open it.**
