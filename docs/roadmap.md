@@ -237,9 +237,12 @@ Look also whether Linux has the repair for `pci=noats` on such PCs. Done when IO
 
 ### 17. Games that Heroic starts
 
-TGOS says why a game closed only for games of Steam and Epic's launcher ([KI-305](known-issues.md)). [What the other launchers write down](../evidence/why-game-quit/other-launchers.md) was read for 0.9. Heroic keeps a log for each game, without an exit code. It waits for the version after 0.9, because nobody has
-seen a real log of it, and a wrong guess would blame an anti-cheat. In this order: real logs from a VM; Heroic in `tgos why` on request, without a notice; then notices for what was written down only, after an independent review.
-Done when `tgos why` names a Heroic game with the right start and end in a VM, for a normal end, the Stop button, a crash and a refused start, and blames no anti-cheat in any of them; or when a record says why not.
+`tgos why` and its notice explain the end of a game that Heroic started, from the log that Heroic keeps for each game ([D-400](decisions.md#d-400), [D-401](decisions.md#d-401), [record](../evidence/why-game-quit/heroic.md)). It is built and was tried
+in a VM with stand-ins for games (E-800, E-801), and comes with the version after 0.9. What it can't know is in [KI-445](known-issues.md). What is left:
+
+- **A game from a store, and one with an anti-cheat, on a real PC.** Done when `tgos why` names both with the right start and end, after a normal end and after the Stop button. It needs a player's own account.
+- **Heroic 3.0**, once it is final: run the lab's case `heroics-games-close` with it. Only 3.0.0-beta.3's source was read.
+- **Lutris and Bottles** only if players ask for them: Lutris logs only the end, and Bottles calls everything but a success "unknown" ([what they write](../evidence/why-game-quit/other-launchers.md)).
 
 ## What version 0.9 needs, and what is left for 1.0
 

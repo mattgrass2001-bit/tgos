@@ -10,10 +10,12 @@ that ends in the way it is told to, added in Heroic as a player adds a game of t
 
 @@TABLE@@
 
-- **The start** is not in the log as a date: `(10:55:01) [INFO]: Launching "..." (sideload)` has the time of day only. The file and its folder are made anew at each start, so the folder's own time is the start. It was the same second in every run.
-- **The end** is the line `============= End of log =============`. It is the last thing that Heroic writes, so the file's own time is the end.
+- **The start** is not in the log as a date: `(10:55:01) [INFO]: Launching "..." (sideload)` has the time of day only. The file is made anew in its folder at each start, so the folder's own time is the start. It was the same second in every run.
+- **The end** is the line `============= End of log =============`. It is the last thing that Heroic writes, so the file's own time is the end. If the player has set a script that runs after the game, that line comes only after the script;
+  the line `Running script after <game> (...)` comes before it, with no time.
 - **A crash** is in systemd's list also when the game ran inside the Flatpak: with the program's real path (`COREDUMP_EXE`) and the Flatpak's unit. The [first reading](other-launchers.md) had expected that it could not be matched.
 - **The shell's line** `./gamemoderun: line 46: 179 Segmentation fault (core dumped) ...` comes only if the game starts through `gamemoderun`, which Heroic's Flatpak switches on for a new game.
+  It is in the PC's language. The bash of Heroic's Flatpak wrote it in a container in German (`Zeile 46: ... Speicherzugriffsfehler`), French, Russian, Japanese, Spanish, Brazilian Portuguese, Chinese and four others, with the names of the signals from the C library's translations.
 - **The Stop button** leaves no trace in the game's log. Heroic's own log gets two lines: `Aborting not possible. Could not find a matching abort controller for <app>` and `Trying to kill <program>`.
 - **A refused start** has Heroic's words, `Launch aborted: ...`, and ends in the same second. Heroic shows them in a window as well.
 - **With the logs switched off** the file has two lines that say so, and no end.
@@ -30,12 +32,21 @@ The sentences themselves: [examples](examples.md), from "A game of Heroic's cras
 - **An error code.** A stand-in that ended with code 3 left the same log as one that ended well. `tgos why` says that Heroic doesn't note whether a game ended with an error.
 - **Three short starts in a row.** Heroic keeps the log of the last start only.
 - **A game that runs on when Heroic is closed**: the log then has no end.
+- **How long a script of the player's ran after a game.** The line that announces it has no time.
 - **A game from a store.** The first lines and the last one come from the same part of Heroic for every store, by its source. The refusals of legendary, its tool for Epic's games, are known from its source only.
 - **Another version of Heroic** ([KI-445](../../docs/known-issues.md)). 3.0.0-beta.3 has the same place and form, by its source.
 
 ## What the reviews found
 
-@@REVIEW@@
+Three independent reviews tried to break it, each with its own copy and Heroic's source beside it, and the search for edge cases of the whole system went over it too.
+
+- **The first** reported 43 points; a second reader confirmed 42. Most came from lines that Heroic writes only sometimes: a script before the game, a Wine version that is gone, a sign-in that has expired. The worst: a start that failed because the
+  player was signed out of Epic was told as "it doesn't support Linux", with a notice, if the game is on the list; and a game whose log began with a script's words was not seen at all.
+- **The edge cases** were six: a PC that is not in English, a store that Heroic adds later, other words for the Stop button, a script after the game, a copy of old logs that is put back, and one damaged log that stopped the reading of all.
+- **The second**, of the repairs, reported 14, and all held. The worst: `Launch aborted` often stands behind the last line, because Heroic writes both at the same time, and the time that Heroic needed to prepare a game counted as playing time.
+- **The third** read the last repairs only and reported 17 points, 12 different ones. The worst: with a script after the game, a helper that had crashed early was told as the game's crash, and a script that writes a lot made the ended game count as running again.
+
+All are repaired, each with a test that fails on the code before, or named in [KI-445](../../docs/known-issues.md).
 
 ## Run it
 
