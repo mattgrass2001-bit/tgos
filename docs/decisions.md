@@ -8118,6 +8118,7 @@ does (2026-12-22)**
   3. **New reasons:** the PC's memory was full and the system closed the game, or another program just before; the drive with the game is gone; the PC had just woken up. How each is recognised and how sure it is stands in [the record](../evidence/why-game-quit/README.md#what-a-report-looks-like-now).
   4. **A crash in the first two minutes gets a notice also for a game without an anti-cheat.** So do an error in the first minute, and, at any time, a full memory that closed the game, a drive that is gone, a wake-up just before, a program that could not be started, and a stop of the graphics card that no notice has told yet.
   5. **The message about the graphics card waits for the driver's last word:** ten seconds as before if the driver has written how the stop ended, and up to 70 if it has not. A game that ends meanwhile is told as closed, with the card as the reason, in one notice.
+     One start of a game gets at most two such messages, the second only if the card had come back at first and is lost later. The game is named only if it was its picture that stopped; another program's own error is no reason for the game's end.
   6. **At the login a stop of the last seven days is told,** not only of the last day, once, and not when the notice about a crash of the whole PC tells the same event.
   7. **The advice about the card begins with what costs nothing:** ray tracing and frame generation off, an overclock or undervolt undone. If it happens again: heat, and the memory profile (XMP or EXPO) in the BIOS settings, with the way there and the warning about BitLocker before it.
 - **Rejected alternatives and why:**
@@ -8140,7 +8141,7 @@ does (2026-12-22)**
   2. **It counts as told when it was on the screen.** Until then the next login tries again. After the wait TGOS asks once more whether the news is still true, for example whether the game runs again.
   3. **Urgent ones do not wait:** the graphics card that stops during a game, the failing disk, two equal disks, a keyboard that came while the PC was locked. That is as before.
   4. **How long:** a notice at the login or about an update stays for a minute, and one about a crash until it is closed.
-  5. **One helper for the programs without a window,** `tgos-show-notice`: it waits in the same way, tries seven times, ten seconds apart, and says with its exit code whether the desktop took the notice.
+  5. **One helper for the programs without a window,** `tgos-show-notice`: it waits in the same way (one look every five seconds), tries seven times, ten seconds apart, and says with its exit code whether the desktop took the notice.
   6. **A check that did not finish is told:** "This PC's security check didn't finish", with the button to press. Silence looked like "all is well".
   7. **What to do comes first** in the notices about disks and keyboards, because the end of a long text is cut. Disks are named by their model, and at most two keyboards are named.
 - **Rejected alternatives and why:**
@@ -8191,7 +8192,7 @@ does (2026-12-22)**
   2. To write only TGOS's rule. Then Bazzite's own images, and containers from other places, would be refused, unlike on a fresh PC.
   3. To tell the person and change nothing. The step would be to do by hand what the program does.
 - **Consequences:** rules that a person had added are gone from the active file, and have to be copied back from the damaged one. Other places that Bazzite's file accepts are accepted again, as on every fresh installation.
-- **Evidence:** E-760, `tests/test_update_rule.py` (`test_a_damaged_file_is_replaced_by_the_images_and_is_never_less_strict`, `test_a_damaged_file_stays_when_the_images_copy_cannot_be_read_either`).
+- **Evidence:** E-760, `tests/test_update_source.py` (`test_a_damaged_file_is_replaced_by_the_images_and_is_never_less_strict`, `test_a_damaged_file_stays_when_the_images_copy_cannot_be_read_either`).
 
 ### D-389
 
@@ -8209,7 +8210,7 @@ does (2026-12-22)**
   2. To read the kernel's log from the device `/dev/kmsg`. It needs a capability that the program does not have; the journal holds the same line.
   3. To use the kernel's other texts, for example for a reset by software. They also come after an ordinary restart.
   4. To guess where there is no line, for example from the last temperature. A wrong cause sends somebody to buy a cooler.
-- **Consequences:** nothing changes on Intel's processors and on older ones of AMD: there the kernel writes no such line.
+- **Consequences:** nothing changes on Intel's processors and on older ones of AMD: there the kernel writes no such line. The time in the report can be some minutes early, because the journal goes to the disk every five minutes.
 - **Evidence:** E-760, `tests/test_crash_report.py`, `tests/test_crash_notice.py`, [the run in a small system](../evidence/fixes/mid-game-crashes/README.md) (case `off`).
 
 ### D-335
