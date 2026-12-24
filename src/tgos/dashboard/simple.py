@@ -48,6 +48,7 @@ MODE_WORDS = {
     "general": "General mode is for working on the system itself. Games that check your PC's security may refuse to start in it. It only lasts until the next restart, which takes you back to "
                "Protected Gaming Mode.",
 }
+COMES_BACK = "If the security chip (TPM) still isn't answering, the PC says so and restarts in General mode again."       # beside the first one, when it isn't now (KI-535)
 ABOUT = ("It shows whether this PC meets the security requirements: what Epic publishes for Easy Anti-Cheat on Linux, plus a few things that only TGOS asks for. TGOS checks this itself. "
          "Whether a game lets you play is up to its publisher and its anti-cheat.")
 
@@ -115,6 +116,9 @@ SENTENCES = {
     REMEDIATION["pk_test_key"]: "The main key of this PC's Secure Boot is a test key that's publicly known. With it, someone who has administrator rights on this PC could add Secure Boot "
                                 "keys of their own. Install the newest BIOS from the board's maker, or ask the maker for one that replaces this key. Until then the result stays the same: TGOS would notice a start with a key like that.",
     REMEDIATION["tpm"]: "Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.",
+    REMEDIATION["tpm_silent"]: "The PC has a security chip (TPM), but it isn't answering. Shut the PC down completely, then start it again. If that doesn't help, make sure in the BIOS "
+                               "settings that the TPM 2.0 is on (it's also called Intel PTT or AMD fTPM), and install the newest BIOS. If the chip worked until the last TGOS update, "
+                               "go back to the version before it, on the Updates page.",
     REMEDIATION["no_mark_general"]: RESTART,
     REMEDIATION["no_mark"]: RESTORE_IF,
     REMEDIATION["no_record"]: "Install TGOS updates and restart normally. Then have the PC checked again. If that doesn't help, report it to TGOS.",
@@ -534,7 +538,8 @@ def parts(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
             good = "It's on."
         failed, unclear = [i for i in ids if i in c.failed and i not in unproven], [i for i in ids if i in c.open or i in unproven]
         if ids == ("PM-2",) and not failed and all(i in unproven for i in unclear) and c.mode != "protected":
-            out.append(Item("warn" if c.mode in MODE_OFF else "unknown", title, MODE_OFF.get(c.mode, "TGOS can't tell whether it's on.")))
+            off = "It's off: it can't start without the security chip (TPM)." if c.chip_silent else MODE_OFF.get(c.mode, "")
+            out.append(Item("warn" if off else "unknown", title, off or "TGOS can't tell whether it's on."))
         elif failed:
             off = all(_off(i, c) for i in failed)
             out.append(Item("fail", title, "It's not fully protected in General mode." if off else "It needs your attention: see above."))

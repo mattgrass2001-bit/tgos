@@ -22,7 +22,7 @@ from typing import BinaryIO, Callable
 
 MODULE = "usr/lib/dracut/modules.d/99tgos-pin"          # the module's own files, in the image
 UNITS = "usr/lib/systemd/system"
-_SCRIPTS = ("measure-deployment", "pin-config", "pcr-cap", "rawio-lock", "initrd-smart", "panic-restart", "read-settings")
+_SCRIPTS = ("measure-deployment", "pin-config", "pcr-cap", "rawio-lock", "initrd-smart", "panic-restart", "read-settings", "cannot-measure")
 _SERVICES = ("measure-deployment", "pin-config", "rawio-lock", "memory-guard", "initrd-smart", "panic-restart")
 
 # What module-setup.sh's install() puts into the initramfs: path in the initramfs -> (the module's file, mode or None).
@@ -34,6 +34,7 @@ FILES: dict[str, tuple[str, int | None]] = {
     "usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf": ("tgos-crash-reboot.conf", None),
     **{f"{UNITS}/{u}.service.d/tgos-pcr-cap.conf": ("tgos-pcr-cap.conf", None)
        for u in ("emergency", "rescue", "dracut-emergency")},
+    **{f"{UNITS}/{u}.device.d/tgos-wait.conf": ("tgos-tpm-wait.conf", None) for u in ("dev-tpm0", "dev-tpmrm0")},
     "usr/lib/ostree/prepare-root.conf": ("prepare-root-initrd.conf", 0o644),
     "etc/nsswitch.conf": ("tgos-nsswitch.conf", None),
 }
@@ -59,7 +60,7 @@ BASE_WANTS: tuple[tuple[str, str], ...] = (
 TARGETS = tuple(sorted({t for t, _ in WANTS + BASE_WANTS}))
 # The programs the module's scripts run (its check() and inst_multiple); their interpreters are read from the scripts.
 PROGRAMS = ("sha256sum", "readlink", "lsattr", "sleep", "systemctl", "smartctl", "find", "timeout", "mount", "umount",
-            "systemd-pcrextend", "tgos-memory-guard")
+            "plymouth", "systemd-pcrextend", "tgos-memory-guard")
 # Programs the scripts run that the module leaves to dracut's base modules (review RI8-6).
 BASE_PROGRAMS = ("mkdir", "cat", "mv", "rm")
 _PROGRAM_DIRS = ("usr/bin", "usr/sbin", "bin", "sbin", "usr/lib/systemd", "usr/libexec/tgos")

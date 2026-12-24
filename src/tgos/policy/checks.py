@@ -83,6 +83,7 @@ class RuntimeState:
     setup_mode_efivar: int | None = None
     tpm_present: bool | None = None
     tpm_version: int | None = None
+    tpm2_table_present: bool | None = None               # the firmware names a TPM 2.0 (ACPI table), whether or not Linux has a device for it
     eventlog_present: bool | None = None
     virtualization: str = "unknown"
     # D-355: signs of a virtual machine besides systemd-detect-virt's word (status/virtsigns.py), such as "pci-device:1b36:000d";
@@ -259,6 +260,10 @@ REMEDIATION = {
                     "(fwupd may offer one), or ask the maker for one. The verdict does not count this warning: a boot "
                     "component verified by a key enrolled that way fails SB-2 and K-1."),
     "tpm": "Enable the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) in firmware setup.",
+    # KI-535: the firmware names one, so "enable it" alone may send a person to a switch that is on
+    "tpm_silent": "The firmware names a TPM 2.0 that gives no answer. Shut the PC down completely and start it again. If that does not help, check in firmware "
+                  "setup that the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) is enabled, and install the newest firmware of the board or PC. If the TPM worked before "
+                  "the last update of TGOS, run ujust tgos-updates back, which goes back to the version before it.",
     # D-330: K-10 without TGOS's mark
     "no_mark_general": "Restart into Protected Gaming Mode, the default start of TGOS.",
     "no_mark": "Restart into Protected Gaming Mode, the default start of TGOS. If this was the default start of TGOS, its boot entry has lost "
@@ -1367,9 +1372,11 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
         st = (WARN if vm else PASS) if ok else FAIL  # a VM's TPM is not this PC's: never a full local pass (agent-4)
         add(Check("TPM-1", "TPM 2.0 present", st, "runtime",
                   f"/dev/tpm0 present={rt.tpm_present}, TPM major version={rt.tpm_version}"
+                  + ("; the firmware names a TPM 2.0 (ACPI table TPM2), but Linux has no device for it" if rt.tpm2_table_present and not rt.tpm_present else "")
                   + ("; there are signs of a virtual machine (VIRT-1), whose TPM is emulated or handed on to it" if vm else "")
                   + ". Genuineness is only established by remote attestation (EK certificate).",
-                  "" if st == PASS else ("Virtual TPM or virtual machine: validates the software path only." if ok else REMEDIATION["tpm"]), "EAC-2"))
+                  "" if st == PASS else ("Virtual TPM or virtual machine: validates the software path only." if ok else
+                                             REMEDIATION["tpm_silent" if rt.tpm2_table_present and not rt.tpm_present else "tpm"]), "EAC-2"))
 
     # --- Measured boot ---------------------------------------------------------------------------------------------
     if mb is None:  # no log, or one the parser rejected (review eventlog-2): say why

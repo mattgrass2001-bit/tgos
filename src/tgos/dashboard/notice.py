@@ -105,6 +105,10 @@ def notice_for(status: dict) -> LoginNotice | None:
         return LoginNotice("This PC is in General (developer) mode",
                            "Games that check your PC's security may refuse to start in it. To play them, restart the PC: that takes you back to Protected Gaming Mode.")
     from ..whygame import OLD_LOADER_SHORT, OWN, SHORT, old_loader, read_checks, words          # here: whygame reads the logs of games, which most logins do not need
+    if read_checks(status).chip_silent:                    # why the PC restarted at its last start (KI-535)
+        return LoginNotice("This PC's security chip (TPM) isn't answering",
+                           "Protected Gaming Mode can't start without it, so TGOS uses General mode until it works again. Games that check your PC's security may refuse to start. "
+                           "The TGOS Security Dashboard says what to do.")
     unproven = read_checks(status).unproven                # only because another check failed: with the TPM off, Secure Boot is not "not met" (E-760)
     names = [cid for cid in names if cid not in unproven] or names
     called = [OLD_LOADER_SHORT if old_loader(cid, by[cid].remediation if cid in by else "") else SHORT.get(cid, cid) for cid in names]

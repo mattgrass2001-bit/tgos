@@ -1324,6 +1324,8 @@ class DashboardWindow(Adw.ApplicationWindow):
         else:
             body += ("Any pending one-shot selection is cleared and the default entry, Protected Gaming Mode, boots. "
                      "After the restart the dashboard shows the mode that was actually measured.")
+        if target == "protected" and self.model and simple.checks_of(self.model).chip_silent:
+            body += f" {simple.COMES_BACK}"
 
         def respond(_d, response):
             if response == "restart" and self.busy:

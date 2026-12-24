@@ -8,7 +8,8 @@ Protected mode needs no menu entry of its own: it is the default ostree/BLS entr
 protected parameters from /usr/lib/bootc/kargs.d. General mode is the default deployment's TGOS-managed entry
 tgos-general-0 in /boot/grub2/custom.cfg (see tgos.bootentries: the n of tgos-general-<n> is the deployment index,
 and only TGOS deployments have an entry). The selection is one-shot by design (grub2-reboot semantics): after any
-General boot the machine returns to Protected Gaming Mode by default. If the default deployment is not a TGOS
+General boot the machine returns to Protected Gaming Mode by default, unless its security chip gives no answer
+(`stay_general`, D-460). If the default deployment is not a TGOS
 deployment (e.g. after `bootc switch` to stock Bazzite), there is no General entry at all (tgos.bootentries writes
 none then) and `tgos mode general` refuses.
 
@@ -36,6 +37,9 @@ REFUSED = "The PC can't restart right now"            # logind keeps the PC on, 
 STAYS = "stays selected for the next start"           # ... and General mode could not be taken back, or was chosen before already
 LOST = "TGOS's normal start has lost its protection settings"
 OTHER = "which isn't TGOS"                            # another system starts next
+TPM2_TABLE = Path("/sys/firmware/acpi/tables/TPM2")   # the firmware names a TPM 2.0
+TPM_DEVICES = Path("/sys/class/tpmrm")                # ... and here Linux lists the one that it can use (systemd looks here too)
+NO_ANSWER = "This PC's security chip (TPM) isn't answering"
 UNSURE = "What's loaded for the next start isn't Protected Gaming Mode"        # another system, or TGOS without its kernel parameters
 STAGED = Path("/run/ostree/staged-deployment")        # ostree's note of what is loaded for the next start: an update, or changed kernel parameters
 PKEXEC_HELPER = "/usr/libexec/tgos/tgos-mode"
@@ -158,6 +162,17 @@ def _read_cmdline(path: Path) -> str:
         return ""
 
 
+def chip_silent(table: Path = TPM2_TABLE, devices: Path = TPM_DEVICES) -> bool:
+    """Whether the firmware names a TPM 2.0 that Linux has no device for (KI-535). A Protected Gaming Mode start cannot be measured then, so it ends
+    with a restart into General mode (tgos-cannot-measure in the initramfs, D-460)."""
+    try:
+        return table.exists() and not any(devices.iterdir())
+    except FileNotFoundError:
+        return True                                     # no such class: the kernel has registered no TPM 2.0
+    except OSError:
+        return False
+
+
 GONE = "General mode was chosen, but its entry in the boot menu is gone, so the PC starts as usual"
 
 
@@ -190,7 +205,7 @@ def as_loaded(default: dict | None) -> dict | None:
 
 
 def status(boot: Path = be.BOOT, sysroot: Path = be.SYSROOT, cmdline_path: Path = Path("/proc/cmdline"),
-           running_root: Path = Path("/")) -> dict:
+           running_root: Path = Path("/"), silent=chip_silent) -> dict:
     cmdline = _read_cmdline(cmdline_path)
     entries = be.status(boot, sysroot, running_root)
     errors = list(entries.get("errors", []))
@@ -209,7 +224,7 @@ def status(boot: Path = be.BOOT, sysroot: Path = be.SYSROOT, cmdline_path: Path 
         next_boot = {"mode": "unknown", "entry": "?",
                      "note": "only shown to an administrator (sudo tgos mode status)"}
     elif nxt in general_ids:
-        next_boot = {"mode": "general", "entry": nxt, "note": ""}
+        next_boot = {"mode": "general", "entry": nxt, "note": f"{NO_ANSWER}, and Protected Gaming Mode needs it" if silent() else ""}
     elif nxt and not nxt.startswith(be.ENTRY_ID_PREFIX):
         next_boot = {"mode": "unknown", "entry": nxt, "note": "next_entry set by something other than TGOS"}
     elif default is None:
@@ -310,6 +325,17 @@ def boot_sync(boot: Path = be.BOOT, cmdline_path: Path = Path("/proc/cmdline"), 
     return []
 
 
+def stay_general(boot: Path = be.BOOT, sysroot: Path = be.SYSROOT, cmdline_path: Path = Path("/proc/cmdline"), remount=be.remount_rw_private,
+                 silent=chip_silent) -> list[str]:
+    """Once greenboot's check has passed: in a General start without an answer from the chip, choose General mode for the next start too. Without it every
+    start would try Protected Gaming Mode first, which waits for the chip, says so and restarts. A chip that answers again ends this: nothing is
+    chosen, and the next start is Protected Gaming Mode as usual. Only after the check (tgos-count-after-check.service): in GRUB a chosen entry goes before
+    its way back to the previous version, so a start that fails must find nothing chosen. A choice that is there already stays."""
+    if mode_from_cmdline(_read_cmdline(cmdline_path)) != "general" or not silent() or read_grubenv(grubenv_path(boot)).get("next_entry"):
+        return []
+    return [f"{NO_ANSWER}, so the next start is General mode again (KI-535)", *select("general", boot, sysroot, remount)["notes"]]
+
+
 # --------------------------------------------------------------------------------------------------------------
 # CLI (`tgos mode ...` and the pkexec helper /usr/libexec/tgos/tgos-mode)
 # --------------------------------------------------------------------------------------------------------------
@@ -321,16 +347,18 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--sysroot", default=str(be.SYSROOT), help=argparse.SUPPRESS)
     p.add_argument("--boot-sync", action="store_true",
                    help="(used by tgos-bootentries.service) clear a one-shot selection GRUB could not clear")
+    p.add_argument("--after-check", action="store_true",
+                   help="(used by tgos-count-after-check.service) stay in General mode while the security chip gives no answer")
 
 
 def cli_main(args) -> int:
     boot, sysroot = Path(args.boot), Path(args.sysroot)
     try:
-        if args.boot_sync:
+        if args.boot_sync or args.after_check:
             if os.geteuid() != 0:
-                print("error: --boot-sync must run as root", file=sys.stderr)
+                print(f"error: --{'boot-sync' if args.boot_sync else 'after-check'} must run as root", file=sys.stderr)
                 return 2
-            for n in boot_sync(boot):
+            for n in boot_sync(boot) if args.boot_sync else stay_general(boot, sysroot):
                 print(n)
             return 0
         if args.action == "status":

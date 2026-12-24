@@ -57,13 +57,13 @@ def test_an_advice_that_already_warns_is_not_warned_twice():
     assert checks.with_bitlocker_note("Have the bitlocker key. Open firmware setup.") == "Have the bitlocker key. Open firmware setup."
 
 
-def test_eleven_fixed_advices_name_firmware_setup_and_two_warned_before():
+def test_twelve_fixed_advices_name_firmware_setup_and_two_warned_before():
     """The counts of the record (E-134): if a text is added or changed, the record must be read again. E-213 (D-107)
-    added the eleventh, REMEDIATION[log_gap]; evaluate() gives it the warning like the others."""
+    added the eleventh, REMEDIATION[log_gap]; D-460 the twelfth, REMEDIATION[tpm_silent]. evaluate() gives them the warning like the others."""
     named = sorted(n for n, t in firmware_texts().items() if "firmware setup" in t.lower())
     assert named == ["REMEDIATION[fw_dma]", "REMEDIATION[iommu]", "REMEDIATION[iommu_fw]", "REMEDIATION[log_gap]", "REMEDIATION[no_log]",
                      "REMEDIATION[pcrs_unreadable]", "REMEDIATION[secureboot]", "REMEDIATION[sha256_bank]", "REMEDIATION[tpm]",
-                     "_R_DEBUG_MODE", "_R_PRESHIM"], named
+                     "REMEDIATION[tpm_silent]", "_R_DEBUG_MODE", "_R_PRESHIM"], named
     assert sorted(n for n in named if "BitLocker" in firmware_texts()[n]) == ["REMEDIATION[pcrs_unreadable]", "REMEDIATION[sha256_bank]"]
 
 
@@ -76,8 +76,8 @@ def test_no_check_of_any_kind_says_it_twice():
                 assert "BitLocker" in c.remediation, (c.id, c.remediation)
 
 
-@pytest.mark.parametrize("key", ["secureboot", "tpm", "iommu", "iommu_fw", "no_log", "fw_dma"])
+@pytest.mark.parametrize("key", ["secureboot", "tpm", "tpm_silent", "iommu", "iommu_fw", "no_log", "fw_dma"])
 def test_these_advices_lacked_the_warning(key):
-    """The fixed texts themselves stay short; evaluate() adds the warning. These six had none before E-134."""
+    """The fixed texts themselves stay short; evaluate() adds the warning. These had none before E-134, and the one of D-460 is as short."""
     assert "BitLocker" not in checks.REMEDIATION[key] and "firmware setup" in checks.REMEDIATION[key]
     assert checks.with_bitlocker_note(checks.REMEDIATION[key]).endswith(NOTE)

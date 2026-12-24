@@ -173,6 +173,13 @@ class Checks:
         return out | {i: out.get(root, NOT_PROVEN[root]) for i, root in self.rests.items() if i in self.open and i not in out and (root in self.failed or root in out)}
 
     @property
+    def chip_silent(self) -> bool:
+        """The firmware names a security chip that gives no answer. No start in Protected Gaming Mode is possible then (KI-535, D-460), and without the chip's
+        record of the start `mode` is not known."""
+        from .policy.checks import REMEDIATION
+        return "TPM-1" in self.failed and REMEDIATION["tpm_silent"] in str(self.fixes.get("TPM-1", ""))
+
+    @property
     def own(self) -> tuple[str, ...]:
         """The checks that only TGOS asks for. K-1 is one of them when it fails for nothing but an old GRUB: Epic asks for a kernel that is signed with a
         well-known key, and no anti-cheat is known to ask for a version of the boot program (D-332)."""
@@ -682,7 +689,7 @@ def _fixes(f: Facts) -> list[str]:
     for i in failed:
         if i in c.fixes and i not in unproven and (not general or i not in OF_THE_MODE or _more_than_a_restart(c, i)):
             steps.setdefault(plainly(c.fixes[i], "TPM-1" in c.failed), []).append(i)
-    todo = [f"{'How to turn on' if switches(ids) else 'About'} {words(['the boot program' if old_loader(i, c.fixes[i]) else SHORT[i] for i in ids])}: {fix}" for fix, ids in steps.items()]
+    todo = [f"{'How to turn on' if switches(ids) and not ('TPM-1' in ids and c.chip_silent) else 'About'} {words(['the boot program' if old_loader(i, c.fixes[i]) else SHORT[i] for i in ids])}: {fix}" for fix, ids in steps.items()]
     return [MODE_FIX, *todo] if general else todo or [f"{THE_DASHBOARD} says what to do about each failed check."]
 
 

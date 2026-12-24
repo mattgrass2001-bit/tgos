@@ -155,6 +155,7 @@ def collect_runtime(root: str = "/") -> RuntimeState:
         rt.setup_mode_efivar = _efivar_u8("SetupMode")
     rt.tpm_present = Path(r("/sys/class/tpm/tpm0")).exists()
     rt.tpm_version = _int(r("/sys/class/tpm/tpm0/tpm_version_major"))
+    rt.tpm2_table_present = Path(r("/sys/firmware/acpi/tables/TPM2")).exists()
     rt.eventlog_present = Path(r(EVENTLOG)).exists()
     rt.virtualization = detect_virtualization() if root == "/" else "unknown"
     rt.virtual_signs = virtsigns.look() if root == "/" else None

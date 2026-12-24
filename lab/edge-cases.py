@@ -5148,19 +5148,92 @@ def starts_until_it_stays(v: Edge, most: int, limit: float, picture: str = "") -
     return [round(t - began[0]) for t in began], False
 
 
-@case("KI-535", 25)
+def the_starts(v: Edge) -> None:
+    """What the console said of the TPM in each start since the last look."""
+    v.r.say("\n".join(f"--- start {n + 1}\n" + "\n".join(x for x in s.splitlines() if re.search(r"(?i)tpm|tgos|restart|Command line|Reached target|measure|Dependency|Timed out", x))
+                      for n, s in enumerate(v.starts(100000)[:4])))
+
+
+def in_general_mode(v: Edge, what: str, most: int, picture: str = "", restart: str = "") -> bool:
+    """After RESTART, or a start that has just begun: the PC comes to rest in General mode with its start number MOST at the latest, stays there for the next start too, says why, and names no chip."""
+    if restart:
+        v.console_from = v.console_length()
+        v.ssh(restart, 60)
+        wait(5)
+    began, stays = starts_until_it_stays(v, 6, 900, picture)
+    the_starts(v)
+    if not v.r.check(stays and len(began) <= most, f"{what}: the PC comes to rest at start {len(began)} (at most {most}); its starts began after {began} s"):
+        if not stays:
+            return False
+    env, mode = v.out("sudo grub2-editenv - list"), v.out("sudo tgos mode status")
+    v.r.say(v.out("cat /proc/cmdline; systemd-analyze; systemctl is-active greenboot-success.target; ls -d /sys/firmware/acpi/tables/TPM2 /sys/class/tpmrm/*") + f"\n{env}\n{mode}")
+    v.r.check("tgos.mode=general" in v.out("cat /proc/cmdline"), f"{what}: it runs in General mode")
+    v.r.check("next_entry=tgos-general-0" in env, f"{what}: the next start is General mode again")
+    v.r.check("security chip (TPM) isn't answering" in mode, f"{what}: `tgos mode status` says why")
+    rc, status = v.ssh("sudo tgos status")
+    v.r.say(status[:1500] + "\n...\n" + status[-700:])
+    v.r.check(rc == 1 and "The firmware names a TPM 2.0 that gives no answer" in status, f"{what}: tgos status says not met (exit {rc}) and what to do")
+    return True
+
+
+def protected_again(v: Edge, what: str) -> None:
+    """The chip answers: the General start that was chosen before is the last one, and the next is Protected Gaming Mode."""
+    began, stays = starts_until_it_stays(v, 4, 900)
+    if v.r.check(stays and len(began) == 1, f"{what}: the first start ends well; starts began after {began} s"):
+        v.r.say(v.out("cat /proc/cmdline; sudo grub2-editenv - list; sudo tgos mode status"))
+        v.r.check("next_entry=" not in v.out("sudo grub2-editenv - list | grep -v '^next_entry=$'"), f"{what}: nothing is chosen for the next start any more")
+        if "tgos.mode=general" in v.out("cat /proc/cmdline"):
+            v.restart()
+        v.r.check("tgos.mode=protected" in v.out("cat /proc/cmdline"), f"{what}: the PC is back in Protected Gaming Mode")
+        v.verdict()
+
+
+@case("KI-535", 40)
 def a_security_chip_that_linux_cannot_use(v: Edge):
-    """The firmware names a TPM 2.0, and Linux finds none. A PC with one version, as after an installation, where no count ends anything."""
+    """The firmware names a TPM 2.0, and Linux finds none. A PC with one version, as after an installation, where no count ends anything. Then: the next start, an update, a try of Protected Gaming Mode, and a chip
+    that answers again."""
     v.r.say(v.out("sudo grub2-editenv - list; ls -l /sys/firmware/acpi/tables/TPM2 /dev/tpm*"))
     v.off()
     v.console_from = v.console_length()
     v.start(wait=False, **chip_that_does_not_answer(v))
-    began, stays = starts_until_it_stays(v, 6, 900, "no-chip")
-    v.r.say("\n".join(f"--- start {n + 1}\n" + "\n".join(x for x in s.splitlines() if re.search(r"(?i)tpm|tgos|restart|Command line|Reached target|measure|Dependency|Timed out", x))
-                      for n, s in enumerate(v.starts(100000)[:3])))
-    v.r.check(stays, f"the PC comes to rest: its starts began after {began} s")
-    if stays:
-        v.r.say(v.out("cat /proc/cmdline; tgos mode status; sudo grub2-editenv - list; systemd-analyze; ls -l /sys/firmware/acpi/tables/TPM2 /dev/tpm*; sudo tgos status"))
+    if not in_general_mode(v, "without a chip that answers", 2, "no-chip"):
+        return
+    in_general_mode(v, "the next start", 1, "general", "sudo systemctl reboot")
+    if "good" in v.images:                                # not with --installed
+        v.update("good")
+        in_general_mode(v, "the start of an update", 1, restart="sudo systemctl reboot")
+        v.runs("good", "the update runs in General mode")
+    in_general_mode(v, "Protected Gaming Mode, chosen by hand", 2, restart="sudo tgos mode protected --reboot")
+    v.off()
+    v.console_from = v.console_length()
+    v.start(wait=False)
+    protected_again(v, "with a chip that answers again")
+
+
+@case("KI-535", 30)
+def a_security_chip_that_stops_answering(v: Edge):
+    """The same with the VM's usual TPM, whose program is ended while the PC starts: first before Linux looks for it, then right after Linux has found it, so that the chip is there and refuses every measurement (KI-151)."""
+    for when, what in (("Booting `", "a chip that has failed before Linux starts"), ("Run /init as init process", "a chip that fails after Linux has found it")):
+        v.off()
+        v.console_from = v.console_length()
+        v.start(wait=False)
+        end = time.time() + 120 * SLOWER
+        while when not in v.console(100000) and time.time() < end:
+            time.sleep(0.02)
+        os.kill(int((v.dir / "run/swtpm.pid").read_text()), 9)
+        v.r.say(f"{what}: the TPM's program was ended after the console said {when!r}")
+        began, stays = starts_until_it_stays(v, 6, 900, "stopped" if when.startswith("Run") else "failed")
+        the_starts(v)
+        v.r.check(stays and len(began) <= 2, f"{what}: the PC comes to rest; its starts began after {began} s")
+        if stays:
+            v.r.say(v.out("cat /proc/cmdline; sudo grub2-editenv - list; ls -d /sys/class/tpm*/*; sudo tgos mode status"))
+            v.r.check("tgos.mode=general" in v.out("cat /proc/cmdline"), f"{what}: it runs in General mode")
+            rc, status = v.ssh("sudo tgos status")
+            v.r.check(rc == 1, f"{what}: tgos status says not met (exit {rc})\n{status[-700:]}")
+        v.off()
+        v.console_from = v.console_length()
+        v.start(wait=False)
+        protected_again(v, f"after {what}")
 
 
 @case("7.12", 15)

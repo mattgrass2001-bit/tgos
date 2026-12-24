@@ -12,6 +12,9 @@ Documentation=file:///usr/share/doc/tgos/image-README.md
 # end it: GRUB would start the previous version, which cannot continue the session. hibernate.target and the others are reached when the
 # PC is awake again (as in KI-206).
 # PrivateMounts=yes: /boot is made writable for the write in a mount namespace of the command's own, as greenboot does it.
+# The second step is for a PC whose firmware names a security chip that gives no answer (KI-535, D-460): a Protected Gaming Mode start
+# cannot be measured there and restarts into General mode, so a General start that passed the check chooses General mode for the
+# next start too. It needs the passed check as well: in GRUB a chosen entry goes before the way back to the previous version.
 # "-": this never fails the unit.
 ConditionPathExists=/run/ostree-booted
 Requisite=greenboot-success.target
@@ -22,5 +25,6 @@ RequiresMountsFor=/sysroot /boot
 [Service]
 Type=oneshot
 ExecStart=-/usr/libexec/tgos/tgos-failed-updates arm-next
+ExecStart=-/usr/bin/tgos mode --after-check
 PrivateMounts=yes
 TimeoutStartSec=90
