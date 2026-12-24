@@ -466,8 +466,6 @@ banknote: money
 banknote-x: money-none
 at-sign: social-info
 gamepad-2: gamepad
-joystick: we-love-games
-luggage: on-the-go
 film: video-reel2
 video: meeting
 book-open: open-book

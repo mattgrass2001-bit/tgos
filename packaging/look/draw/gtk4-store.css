@@ -1,0 +1,58 @@
+/* ---- The Store (Bazaar 0.10.0). Its classes and nodes stand in its own style sheet and .ui files. Colors and sizes here are those of the rules above. */
+
+/* Words that can be selected get the place of the keyboard when a page opens, and then all of them stood in blue */
+curated-list-view label > selection, .app-title > selection { background: none; color: inherit; }
+
+/* Pictures of other makers keep their colors, the ground below them is ours */
+featured-tile { background: @card_bg_color; color: @card_fg_color; border-radius: 8px; box-shadow: 0 0 0 1px alpha(currentColor, 0.1); }
+.flathub-page-section > overlay > button, .featured-carousel button { color: @card_fg_color; }
+.rich-screenshot-box > box { background-color: @card_bg_color; box-shadow: 0 0 0 12px @card_bg_color; }
+.sp-section { background: none; background-color: alpha(currentColor, 0.04); }
+/* its picture of 256 leaves the place to its words */
+.sp-section-image { opacity: 0; margin-top: -128px; margin-bottom: -128px; }
+.sp-section .card { background-color: @card_bg_color; box-shadow: 0 0 0 1px alpha(currentColor, 0.1); }
+.screenshot-carousel.frame { border: none; }
+.carousel-box { background: none; }
+/* the program paints the color of the maker here by itself; the box on top of it covers it */
+.screenshot-carousel > overlay { background-color: @window_bg_color; }
+/* the sign of KDE is white, for the blue tile that it had */
+@media (prefers-color-scheme: light) { .category-tile.category-kde image { -gtk-icon-filter: brightness(0) opacity(0.65); } }
+.icon-dropshadow { -gtk-icon-shadow: none; }
+
+/* The row of facts about a program: one gray, a number at the size of a title, a sign in color only where it warns */
+.lozenge, .lozenge.small, .circular-lozenge, .circular-lozenge.large { min-height: 24px; padding: 4px 10px; font-size: 100%; color: inherit; background: none; background-color: alpha(currentColor, 0.07); }
+.circular-lozenge.large { min-height: 32px; font-size: 135%; }
+/* this one is asked for at 56, all others at 16 */
+.lozenge .wide-image, .wide-image { margin: -20px; -gtk-icon-transform: scale(0.2857); }
+button.context-tile { border-radius: 8px; }
+button.context-tile:hover .lozenge { background-color: alpha(currentColor, 0.12); }
+button.context-tile:active .lozenge { background-color: alpha(currentColor, 0.17); }
+.context-tile-text { font-size: 100%; font-weight: 400; }
+.green > .lozenge image, .circular-lozenge.green { color: var(--success-color); }
+.orange > .lozenge image, .circular-lozenge.yellow, .circular-lozenge.orange { color: var(--warning-color); }
+.red > .lozenge image, .circular-lozenge.red { color: var(--error-color); }
+.circular-lozenge.green, .circular-lozenge.yellow, .circular-lozenge.orange, .circular-lozenge.red { background-color: alpha(@window_fg_color, 0.07); }
+
+/* A page has one blue button, the one that installs or opens. To give money and to remember a program are buttons like others */
+.support, .favorite { --accent-bg-color: @accent_bg_color; --accent-fg-color: @accent_fg_color; --accent-color: @accent_color; }
+button.small-pill { min-height: 24px; padding: 4px 10px; border-radius: 8px; }
+button.suggested-action.support, button.suggested-action.favorite { color: inherit; background-color: alpha(currentColor, 0.09); font-weight: 400; }
+button.flat.suggested-action.support { background-color: transparent; }
+button.suggested-action.support:hover, button.suggested-action.favorite:hover { background-color: alpha(currentColor, 0.15); }
+button.suggested-action.support:active, button.suggested-action.favorite:active { background-color: alpha(currentColor, 0.22); }
+.app-developer link { color: inherit; }
+.installed-pill, .sp-section .installed-pill { color: var(--tgos-muted); background-color: alpha(currentColor, 0.1); }
+.small-pill.dimmed, .small-pill.error, .colored, .card.colored { background-color: alpha(currentColor, 0.07); color: inherit; }
+.search-pill, .installed-size, .transaction-tile-title { font-size: 100%; font-weight: 400; }
+.installed-size { font-size: 90%; }
+.origin-title, .origin-rounded-box label { text-transform: none; }
+
+/* Lists of programs stand in the same line as the words above them */
+.installed-list-view > row, .full-view-addons > row, .user-data-list-view > row, .transaction-list-view row { min-height: 0; margin: 0 4px 8px; padding: 0; }
+.full-view-addons > row { margin: 0 0 8px; }
+.operations { border-radius: 0 0 8px 8px; background-color: alpha(currentColor, 0.04); }
+
+/* What a page says when it has nothing to show, and the page that asks for a donation */
+statuspage > scrolledwindow > viewport > box > clamp > box > .icon { -gtk-icon-size: 48px; color: var(--tgos-muted); opacity: 1; }
+.bz-donations-dialog { background: @dialog_bg_color; color: @dialog_fg_color; }
+.bz-donations-dialog button:focus { outline-color: alpha(@accent_color, 0.5); }
