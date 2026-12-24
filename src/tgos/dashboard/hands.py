@@ -12,6 +12,7 @@ LONGEST = 30.0        # a release that never came (the window was moved with the
 class Hands:
     def __init__(self):
         self.last: float | None = None              # the last press, release, key or turn of the wheel; also when the window came forward
+        self.pressed = 0.0                          # the last press or move of a finger
         self.down = False                           # a mouse button or a finger is down
 
     def seen(self, now: float, down: bool | None = None):
@@ -19,6 +20,11 @@ class Hands:
         self.last = now
         if down is not None:
             self.down = down
+        if down:
+            self.pressed = now
 
     def at_work(self, now: float) -> bool:
-        return self.last is not None and 0 <= now - self.last < (LONGEST if self.down else REST)
+        return self.last is not None and (0 <= now - self.last < REST or self.down and 0 <= now - self.pressed < LONGEST)
+
+    def rested_since(self, then: float) -> bool:
+        return self.last is None or self.last <= then

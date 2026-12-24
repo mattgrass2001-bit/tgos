@@ -253,13 +253,13 @@ PLATFORM_LOCAL_OK = "Platform requirements satisfied (locally verified)"
 NOT_A_GAME_DECISION = ("Platform readiness is not game availability. Whether a game runs on Linux is decided by its "
                        "publisher and anti-cheat vendor (server-side); TGOS shows whether this machine meets "
                        "the published platform requirements.")
-TPM_NOTE = ("Read by `tgos status` (the TPM's maker and firmware version, the processor's family and model, and on an Infineon "
+TPM_NOTE = ("Read by tgos status (the TPM's maker and firmware version, the processor's family and model, and on an Infineon "
             "TPM the endorsement certificate, which is tested and never shown or kept) and shown for information: no check and no "
             "verdict depends on it. The lists of faulty TPM firmware come from AMD, Intel, Nuvoton, ST, Activision and the Linux kernel.")
-BOARD_NOTE = ("Read from the firmware by `tgos status` (the board's maker and model, the BIOS's version and date) and shown for "
+BOARD_NOTE = ("Read from the firmware by tgos status (the board's maker and model, the BIOS's version and date) and shown for "
               "information: no check and no verdict depends on it. A note about the pre-boot DMA "
               "flaw goes by the makers' lists of chipsets and the BIOS's date.")
-SB_CERTS_NOTE = ("Read from the firmware's KEK, db and dbx by `tgos status` and shown for information: no check and no verdict depends on "
+SB_CERTS_NOTE = ("Read from the firmware's KEK, db and dbx by tgos status and shown for information: no check and no verdict depends on "
                  "it. A certificate counts when its bytes are exactly Microsoft's, a revocation in dbx when its hash is on Microsoft's list "
                  "(the ones that Microsoft's list marks optional are counted apart and never warned about); other entries are counted, never "
                  "named.")
@@ -1218,7 +1218,7 @@ def trust_on_this_pc(signals: list[str], by: dict[str, CheckRow], att: Attestati
             parts.append(f"{cid} {row.title}: {row.status_label}")
             statuses.append(row.status if row.status in ("pass", "warn", "fail") else "unknown")
     head = ("As the status file shown says (not measured on this machine by the dashboard): " if untrusted_source
-            else "On this PC, as `tgos status` measured it here: ")
+            else "On this PC, as tgos status measured it here: ")
     text = head + "; ".join(parts) + "."
     if "attestation" in signals:
         if att.usable and att.current:

@@ -143,7 +143,10 @@ def load_games(explicit: str | None = None) -> tuple[dict | None, str, str]:
         st = os.stat(path) if path else None
     except OSError:
         st = None
-    return _load_games(explicit, str(path), st and (st.st_dev, st.st_ino, st.st_mtime_ns, st.st_size))
+    found = _load_games(explicit, str(path), st and (st.st_dev, st.st_ino, st.st_mtime_ns, st.st_size))
+    if found[0] is None:                           # a disk that failed once is asked again the next time
+        _load_games.cache_clear()
+    return found
 
 
 @functools.lru_cache(maxsize=1)
@@ -302,7 +305,7 @@ class LibraryRead:
         steam = self.steam if self.steam is not None and self.steam.folders else None       # without Steam it would say that no game was found
         if self.running() and steam:
             return steam, (f"Only Steam's games are shown: reading the lists of the other launchers took longer than {seconds:g} s "
-                           "(a disk that sleeps or is gone?). `ujust tgos-games` waits longer.")
+                           "(a disk that sleeps or is gone?). The command ujust tgos-games waits longer.")
         if self.running():
             return None, f"Your game libraries weren't read: reading them took longer than {seconds:g} s (a disk that sleeps or is gone?)."
         if self.err:

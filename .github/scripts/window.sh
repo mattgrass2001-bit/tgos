@@ -10,6 +10,6 @@ out=$(mktemp)
 box --privileged -v "$WORK/storage:/var/lib/containers" -v "$WORK/tmp:/var/tmp" -v "$REPO:/repo:ro" -v /tmp/.X11-unix:/tmp/.X11-unix -v "$REPO/.github/scripts/storage.conf:/etc/containers/storage.conf:ro" \
   --entrypoint podman "$TOOLS" run --rm --network none -v /repo:/repo:ro -v /tmp/.X11-unix:/tmp/.X11-unix -e DISPLAY=:7 -e GDK_BACKEND=x11 -e GSK_RENDERER=cairo -e LC_ALL=C.UTF-8 \
   -e XDG_RUNTIME_DIR=/tmp/run -e PYTHONDONTWRITEBYTECODE=1 --user 1000:1000 --entrypoint bash "localhost/$NAME:$VER" \
-  -c 'mkdir -m 700 /tmp/run && exec dbus-run-session -- python3 /repo/bench/dashboardperf.py' | tee "$out" && code=0 || code=$?
+  -c 'mkdir -m 700 /tmp/run && exec dbus-run-session -- python3 /repo/bench/dashboardperf.py --need-presses' | tee "$out" && code=0 || code=$?
 { echo "### The dashboard's window"; echo '```'; cat "$out"; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
 exit "$code"

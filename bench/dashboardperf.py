@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The dashboard's real window: how quickly it answers, whether it moves without a stop, and whether every press counts (E-981).
 
-    python3 bench/dashboardperf.py [--runs 3] [--limit 100] [--view simple|advanced] [--only speed|presses|disk] [--src FOLDER]
+    python3 bench/dashboardperf.py [--runs 3] [--limit 100] [--view simple|advanced] [--only speed|presses|disk] [--need-presses] [--src FOLDER]
 
 It opens the window of src/tgos/dashboard (or of another version: --src) with made-up results, uses it, and closes it again, in a new process for each run. It reads and
 changes nothing of the PC, runs no command and asks for no password. For each step one line of JSON goes to the output:
@@ -11,17 +11,18 @@ changes nothing of the PC, runs no command and asks for no password. For each st
 first_ms  from the press to the first new picture             gap_ms  the longest time between two pictures while something moves
 stall_ms  the longest time in which the window did nothing    late    pictures that came later than two refreshes of the screen
 
-The exit code is 1 when a step breaks a limit or a press was lost, and 2 when nothing could be measured. The limits are for drawing without a graphics card. On a slow or busy
-machine a plain window with a list, measured in the same run, sets them higher, and its line says so: never compare the numbers of two machines.
+The exit code is 1 when a step breaks a limit, a press was lost or did nothing, and 2 when nothing could be measured. The limits are for drawing without a graphics card. On a slow
+or busy machine a plain window with a list, measured in a process of its own, sets them higher, and its line says so: never compare the numbers of two machines. Above SLOWEST it says nothing at all.
 
 It needs GTK 4, libadwaita and a screen: a desktop, or Xvfb with a window manager (`Xvfb :7 & DISPLAY=:7 openbox &`). On X11 the presses are real ones (XTest). On Wayland no program
-can press for another one, so the buttons are pressed from inside, and `presses` is left out. tools/base-window.sh runs it with the image's own GTK, without a PC.
+can press for another one, so the buttons are pressed from inside, and `presses` is left out; with --need-presses the exit code is 2 then. tools/base-window.sh runs it with the image's own GTK, without a PC.
 """
 from __future__ import annotations
 
 import argparse
 import json
 import os
+import shutil
 import statistics
 import subprocess
 import sys
@@ -35,6 +36,8 @@ LIMIT = 100.0                  # milliseconds, for each of the three numbers
 OPEN = 3000.0                  # ... and from the start of the program to the first picture of its page
 BUILT = 1.5                    # so much more for a step that makes a page anew: the first look at it, and a new result
 SLOWER = 2.5                   # a step may take so many times what a plain window needs on the same machine
+SLOWEST = 3.0                  # ... but never more than so many times the limit: a machine that needs that can't judge anything
+PLAIN = "a plain window"
 KINDS = ("first_ms", "gap_ms", "stall_ms")
 
 
@@ -54,12 +57,17 @@ def judged(step: str, samples: list[dict], limit: float, plain: float) -> dict:
     return line | {"limit": limits, "ok": bool(limits) and not broken}
 
 
+def yardstick(raw: list[dict]) -> float:
+    """What a plain window needs here: the middle one of its samples, so that one bad moment doesn't raise every limit."""
+    return statistics.median([max((s[k] for k in KINDS if s.get(k) is not None), default=0.0) for s in raw if s["step"] == PLAIN] or [0.0])
+
+
 def table(raw: list[dict], limit: float) -> list[dict]:
     """The lines for what the runs measured: {"step": ..., first_ms: ...} for a number, {"step": ..., "press": True|False} for a press."""
     steps: dict[str, list[dict]] = {}
     for sample in raw:
         steps.setdefault(sample["step"], []).append(sample)
-    plain = max((s[k] for s in steps.pop("a plain window", []) for k in KINDS if s.get(k) is not None), default=0.0)
+    plain = yardstick(steps.pop(PLAIN, []))
     out = []
     for step, samples in steps.items():
         if "press" in samples[0]:
@@ -67,7 +75,7 @@ def table(raw: list[dict], limit: float) -> list[dict]:
         else:
             out.append(judged(step, samples, limit, plain))
     if SLOWER * plain > limit:
-        out.append({"step": "a plain window", "worst_ms": round(plain, 1), "ok": True, "note": f"slow machine: the limits are {round(SLOWER * plain, 1)} ms instead of {limit:g}"})
+        out.append({"step": PLAIN, "ms": round(plain, 1), "ok": True, "note": f"slow machine: the limits are {round(SLOWER * plain, 1)} ms instead of {limit:g}"})
     return out
 
 
@@ -101,9 +109,14 @@ class Mouse:
         self.x.XMoveWindow(self.d, win.get_surface().get_xid(), 2000, 2000)
         self.x.XFlush(self.d)
 
-    def button(self, down: bool):
-        self.xt.XTestFakeButtonEvent(self.d, 1, down, 0)
+    def button(self, down: bool, which: int = 1):
+        self.xt.XTestFakeButtonEvent(self.d, which, down, 0)
         self.x.XFlush(self.d)
+
+    def wheel(self):
+        """One step down."""
+        self.button(True, 5)
+        self.button(False, 5)
 
     def key(self, sym: int, down: bool):
         self.xt.XTestFakeKeyEvent(self.d, self.x.XKeysymToKeycode(self.d, sym), down, 0)
@@ -113,7 +126,7 @@ class Mouse:
 class Run:
     """One window with made-up results. What it measures goes to the output, one line of JSON for each step."""
     def __init__(self, src: str, view: str, started: float):
-        home = tempfile.mkdtemp(prefix="dashboardperf-")
+        self.home = home = tempfile.mkdtemp(prefix="dashboardperf-")
         os.environ.update(HOME=home, XDG_CONFIG_HOME=f"{home}/.config", XDG_STATE_HOME=f"{home}/.state", XDG_CACHE_HOME=f"{home}/.cache", GSK_RENDERER=os.environ.get("GSK_RENDERER", "cairo"))
         sys.path.insert(0, src)
         import gi
@@ -127,7 +140,7 @@ class Run:
         from tgos.dashboard.actions import CommandResult
         self.Adw, self.Gio, self.GLib, self.Gtk, self.app, self.sources, self.main = Adw, Gio, GLib, Gtk, app, sources, main
         self.view, self.started, self.moving, self.window, self.frames, self.beats = view, started, False, None, [], []
-        self.age, self.stamp, self.check_takes = 5.0, 0, 0.6
+        self.age, self.stamp, self.check_takes, self.commands = 5.0, 0, 0.6, []
         try:
             self.mouse = Mouse() if "X11" in type(Gdk.Display.get_default()).__name__ else None
         except OSError:
@@ -148,6 +161,8 @@ class Run:
             return inp
 
         def command(_win, argv, done):
+            self.commands.append(argv)
+
             def answer():
                 if argv != upd.STATUS_COMMAND:
                     self.new_result()
@@ -167,30 +182,36 @@ class Run:
         """`steps(window)` is a generator: it uses the window, and each `yield` says how many seconds pass before it goes on."""
         prog = self.app.DashboardApp(self.main.parse_args(["--size", size, "--view", self.view, *argv]))
         prog.set_flags(self.Gio.ApplicationFlags.NON_UNIQUE)              # never the window that somebody has open
-        self.program, failed = prog, []
-
-        def go_on(gen):
-            try:
-                wait = next(gen)
-            except StopIteration:
-                prog.quit()
-            except Exception:  # noqa: BLE001 - shown, and the run has failed
-                failed.append(True)
-                prog.quit()
-                raise
-            else:
-                self.later(wait, go_on, gen)
+        self.program = prog
 
         def there(*_a):
             self.window = win = prog.win
             clock = win.get_frame_clock()
             clock.connect("after-paint", self.painted)
             self.GLib.timeout_add(5, self.beat, priority=self.GLib.PRIORITY_HIGH)
-            go_on(steps(win))
+            self.go_on(steps(win))
         prog.connect_after("activate", there)
-        self.GLib.timeout_add_seconds(110, lambda: (failed.append(True), prog.quit()) and False)
+        self.GLib.timeout_add_seconds(110, self.fail)
         prog.run([])
-        return not failed
+        return not self.failed
+
+    failed = False
+
+    def fail(self) -> bool:
+        self.failed = True
+        self.program.quit()
+        return False
+
+    def go_on(self, gen):
+        try:
+            wait = next(gen)
+        except StopIteration:
+            self.program.quit()
+        except Exception:  # noqa: BLE001 - shown, and the run has failed
+            self.fail()
+            raise
+        else:
+            self.later(wait, self.go_on, gen)
 
     def later(self, seconds: float, then, *a):
         self.GLib.timeout_add(int(1000 * seconds), lambda: (then(*a), False)[1])
@@ -204,8 +225,8 @@ class Run:
         moves = self.moving or w.stack.get_transition_running() or any(h.get_transition_running() for h in getattr(w, "holders", {}).values())
         self.frames.append((time.monotonic(), moves))
 
-    def step(self, name: str, act, settle: float = 0.45, moves: bool = True, view: bool = True, built: bool = False):
-        """Do `act` and say what the window did until it stood still again."""
+    def step(self, name: str, act, settle: float = 0.45, moves: bool = True, view: bool = True, built: bool = False, done=lambda: True):
+        """Do `act` and say what the window did until it stood still again. done(): did it do what it was meant to? A picture alone can be the mouse that lies on a button now."""
         self.frames, self.beats = [], [time.monotonic()]
         t0 = time.monotonic()
         act()
@@ -217,8 +238,13 @@ class Run:
         if built:
             said["built"] = True
         if moves:
-            said |= {"first_ms": 1000 * (at[0] - t0) if at else None, "answered": bool(at), "gap_ms": max(gaps, default=0.0), "frames": len(at), "late": sum(g > 2000 / 60 for g in gaps)}
+            said |= {"first_ms": 1000 * (at[0] - t0) if at else None, "answered": bool(at) and bool(done()), "gap_ms": max(gaps, default=0.0), "frames": len(at), "late": sum(g > 2000 / 60 for g in gaps)}
         self.say(said)
+
+    def ends(self, ok: bool):
+        sys.stdout.flush()
+        shutil.rmtree(self.home, ignore_errors=True)
+        os._exit(0 if ok else 2)                                          # not through GTK's end with a thread that still reads
 
     @staticmethod
     def say(line: dict):
@@ -246,11 +272,19 @@ class Run:
         else:
             w.emit("clicked")
 
+    def tab(self, name: str):
+        title = {n: t for n, t, _i in self.app.PAGES}[name]
+        return next(w for w in self.all(self.window) if w.get_mapped() and isinstance(w, self.Gtk.Label) and w.get_text() == title)
+
+    def aim(self, w):
+        """The mouse is there before the press: its picture of a button that lights up is no answer to the press."""
+        if self.mouse:
+            self.mouse.go_to(w)
+
     def open(self, name: str):
         """A press on the page's name."""
-        title = {n: t for n, t, _i in self.app.PAGES}[name]
         if self.mouse:
-            self.press(next(w for w in self.all(self.window) if w.get_mapped() and isinstance(w, self.Gtk.Label) and w.get_text() == title))
+            self.press(self.tab(name))
         else:
             self.window.stack.set_visible_child_name(name)
 
@@ -260,11 +294,19 @@ class Run:
         while not self.frames or win.page_content["overview"].get_width() <= 0:
             yield 0.02
         self.say({"step": f"{self.view}: open the window", "first_ms": 1000 * (self.frames[0][0] - self.started)})
-        yield 1.0
+        for _ in range(8):                                           # the pages that nobody sees are built, and the scroll bars go: that ends. An animation doesn't
+            self.frames = []
+            yield 1.0
+            if len(self.frames) < 6:
+                break
+        self.say({"step": f"{self.view}: draws nothing while nobody does anything", "press": len(self.frames) < 6})          # it can stand behind a game for hours
         names = [n for n, _t, _i in self.app.PAGES if n in (win.shown() if hasattr(win, "shown") else ("overview",))]
         for again in ("the first time", "again"):
             for name in names[1:] + names[:1]:
-                yield from self.step(f"open {name.capitalize()} {again}" if name != "overview" else f"back to Overview {again}", lambda name=name: self.open(name), built=again != "again")
+                self.aim(self.tab(name))
+                yield 0.2
+                yield from self.step(f"open {name.capitalize()} {again}" if name != "overview" else f"back to Overview {again}", lambda name=name: self.open(name), built=again != "again",
+                                     done=lambda name=name: win.stack.get_visible_child_name() == name)
         self.open("games")
         yield 1.2
         place = win.pages["games"].get_vadjustment()
@@ -274,11 +316,14 @@ class Run:
             place.set_value(place.get_value() + 24)
             self.moving = turns[0] < 40
             return self.moving
-        yield from self.step("scroll Games", lambda: win.add_tick_callback(roll), 1.0)
+        yield from self.step("scroll Games", lambda: win.add_tick_callback(roll), 1.0, done=lambda: place.get_value() > 0 or place.get_upper() <= place.get_page_size())
         place.set_value(0)
         self.open("overview")
         yield 0.5
-        yield from self.step("press Check now", lambda: self.press(win.refresh_btn), 0.4)
+        self.aim(win.refresh_btn)
+        yield 0.2
+        ran = len(self.commands)
+        yield from self.step("press Check now", lambda: self.press(win.refresh_btn), 0.4, done=lambda: len(self.commands) > ran)
         yield self.check_takes + 0.4
         for name in ("overview", "games", "updates"):
             self.open(name)
@@ -288,13 +333,25 @@ class Run:
                 self.new_result()
                 win.reload()
             yield from self.step(f"a new result, with {name.capitalize()} in view", fresh, 0.7, built=True)
-        plain = self.plain_window()
-        yield 0.6
-        for i in range(4):
-            yield from self.step("a plain window", lambda i=i: plain.set_visible_child_name("ab"[(i + 1) % 2]), view=False)
+
+    def plain(self):
+        """What GTK itself needs on this machine: a page with a list fades into another one, in a program that has never seen the dashboard."""
+        prog = self.Adw.Application(flags=self.Gio.ApplicationFlags.NON_UNIQUE)
+
+        def steps(stack):
+            yield 1.0
+            for i in range(9):
+                yield from self.step(PLAIN, lambda i=i: stack.set_visible_child_name("ab"[(i + 1) % 2]), view=False)
+
+        def there(*_a):
+            self.program = prog
+            self.GLib.timeout_add(5, self.beat, priority=self.GLib.PRIORITY_HIGH)
+            self.go_on(steps(self.plain_window()))
+        prog.connect("activate", there)
+        prog.run([])
+        return not self.failed
 
     def plain_window(self):
-        """What GTK itself needs on this machine: a page with a list fades into another one."""
         Adw, Gtk = self.Adw, self.Gtk
         stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=180)
         for name in "ab":
@@ -369,6 +426,19 @@ class Run:
             self.later(held, self.mouse.button, False)
             yield held
             yield from counted(f"for {held} s while a new result arrives")
+        still = self.Gtk.Settings.get_default()
+        for moves in (True, False):                                  # "Animation speed: Instant" in the desktop's settings: no picture follows the new page
+            still.set_property("gtk-enable-animations", moves)
+            for after in (0.05, 0.15, 1.0):
+                self.mouse.go_to(button())
+                yield 0.5
+                self.new_result()
+                win.watch()
+                yield after
+                self.mouse.button(True)
+                self.later(0.25, self.mouse.button, False)
+                yield from counted(f"{after} s after a new result, with the mouse at rest{'' if moves else ' and no animations'}")
+        still.set_property("gtk-enable-animations", True)
         self.press(win.refresh_btn)
         yield self.check_takes - 0.1
         self.press(button(), 0.3)
@@ -394,6 +464,44 @@ class Run:
         place.disconnect(watching)
         self.say({"step": f"{self.view}: the page and the keyboard stay where they are when a new result arrives", "press": there > 0 and all(abs(v - there) < 2 for v in moved) and self.on(win, "overview")})
 
+        # what has the keyboard is no longer on the new page
+        names, win.said_on = win.said_on, lambda _w, n=iter(range(10 ** 9)): str(next(n))
+        self.new_result()
+        win.watch()
+        yield 1.0
+        win.said_on = names
+        self.say({"step": f"{self.view}: the keyboard goes to no other button of the page when its own is gone", "press": win.get_focus() in (None, win.refresh_btn)})
+        # the wheel turns in the moment in which the page is built again
+        self.mouse.go_to(win.pages["overview"])
+        place.set_value(0)
+        yield 0.5
+        for _ in range(3):
+            self.mouse.wheel()
+        yield 0.8
+        by_three = place.get_value()
+        lost = []
+        for after in (0.0, 0.03, 0.1):
+            place.set_value(min(40.0, by_three))
+            yield 0.8
+            before = place.get_value()
+            self.new_result()
+            win.watch()
+            self.later(after, lambda: [self.mouse.wheel() for _ in range(3)])
+            yield 1.5
+            lost.append(place.get_value() - before < min(by_three, place.get_upper() - place.get_page_size() - before) - 2)
+        self.say({"step": f"{self.view}: the wheel counts while a new result arrives", "press": by_three > 0 and not any(lost)})
+        # a part of a text is marked, to be copied
+        text = next(w for w in self.all(win.page_content["overview"]) if isinstance(w, self.Gtk.Label) and w.get_mapped() and w.get_selectable() and len(w.get_text()) > 12)
+        text.grab_focus()
+        text.select_region(3, 9)
+        yield 0.6
+        self.new_result()
+        win.watch()
+        yield 1.0
+        now = win.get_focus()
+        self.say({"step": f"{self.view}: marked words stay marked when a new result arrives",
+                  "press": isinstance(now, self.Gtk.Label) and now is not text and now.get_text() == text.get_text() and tuple(now.get_selection_bounds())[-2:] == (3, 9)})
+
     def on(self, win, page: str) -> bool:
         w = win.get_focus()
         return w is not None and w.is_ancestor(win.page_content[page])
@@ -401,6 +509,9 @@ class Run:
 
 def one_run(kind: str, src: str, view: str, started: float) -> int:
     run = Run(src, view, started)
+    if kind in ("plain", "warm"):
+        ok = run.plain() if kind == "plain" else run.play(lambda win: iter([1.0]), "--no-auto-refresh", "--no-library")
+        return run.ends(ok)
     argv = ["--no-auto-refresh"] if kind != "presses" else []
     if kind == "disk":
         run.sources._games.read_library = lambda *a, **k: threading.Event().wait(60)
@@ -411,9 +522,7 @@ def one_run(kind: str, src: str, view: str, started: float) -> int:
             print("dashboardperf: no real presses on this screen: left out", file=sys.stderr)
             return 0
         argv += ["--page", "updates"]
-    ok = run.play(getattr(run, kind), *argv, size="900x700" if kind == "presses" else "1300x900")
-    sys.stdout.flush()
-    os._exit(0 if ok else 2)                                              # not through GTK's end with a thread that still reads
+    return run.ends(run.play(getattr(run, kind), *argv, size="900x700" if kind == "presses" else "1300x900"))
 
 
 def main() -> int:
@@ -422,23 +531,30 @@ def main() -> int:
     ap.add_argument("--limit", type=float, default=LIMIT, help="milliseconds; 50 with a graphics card (default %(default)g)")
     ap.add_argument("--view", choices=("simple", "advanced"))
     ap.add_argument("--only", choices=("speed", "presses", "disk"))
+    ap.add_argument("--need-presses", action="store_true", help="fail where no real press is possible")
     ap.add_argument("--src", default=str(REPO / "src"), help="the src folder of another version")
     ap.add_argument("--one", nargs=3, help=argparse.SUPPRESS)
     a = ap.parse_args()
     if a.one:
         return one_run(a.one[0], a.src, a.one[1], float(a.one[2]))
     raw, failed = [], False
-    for view in (a.view,) if a.view else ("simple", "advanced"):
-        for kind, runs in (("speed", a.runs), ("presses", 1), ("disk", 1)):
-            for _ in range(runs if a.only in (None, kind) else 0):
-                p = subprocess.run([sys.executable, __file__, "--src", a.src, "--one", kind, view, str(time.monotonic())], stdout=subprocess.PIPE, text=True, timeout=180)
-                failed |= p.returncode != 0
-                raw += [json.loads(line) for line in p.stdout.splitlines() if line.startswith('{"step"')]
+    views = (a.view,) if a.view else ("simple", "advanced")
+    todo = [("warm", views[0]), ("plain", views[0])] + [(kind, view) for view in views for kind, runs in (("speed", a.runs), ("presses", 1), ("disk", 1)) if a.only in (None, kind) for _ in range(runs)]
+    for kind, view in todo:                                               # "warm": the first start reads everything from the disk, and counts for nothing
+        p = subprocess.run([sys.executable, __file__, "--src", a.src, "--one", kind, view, str(time.monotonic())], stdout=subprocess.PIPE, text=True, timeout=180)
+        failed |= p.returncode != 0
+        raw += [json.loads(line) for line in p.stdout.splitlines() if line.startswith('{"step"')]
     lines = table(raw, a.limit)
     for line in lines:
         print(json.dumps(line), flush=True)
     if failed or not lines:
         print("dashboardperf: a run did not come to its end", file=sys.stderr)
+        return 2
+    if SLOWER * yardstick(raw) > SLOWEST * a.limit:
+        print(f"dashboardperf: this machine is too slow or too busy to judge anything: a plain window takes {yardstick(raw):.0f} ms", file=sys.stderr)
+        return 2
+    if a.need_presses and a.only in (None, "presses") and any(not any(s["step"].startswith(f"{view}: press ") and "press" in s for s in raw) for view in views):
+        print("dashboardperf: no real press was tried (is libXtst missing?)", file=sys.stderr)
         return 2
     return int(not all(x["ok"] for x in lines))
 

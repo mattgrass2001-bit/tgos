@@ -88,7 +88,8 @@ CSS = """
 .tgos-read .subtitle { font-size: 1em; opacity: 1; }
 button.tgos-working:disabled { filter: none; opacity: 1; }
 @keyframes tgos-bone { from { opacity: 1; } to { opacity: 0.4; } }
-.tgos-bone { background-color: alpha(currentColor, 0.14); border-radius: 6px; animation: tgos-bone 0.8s ease-in-out infinite alternate; }
+.tgos-bone { background-color: alpha(currentColor, 0.14); border-radius: 6px; }
+.tgos-moves { animation: tgos-bone 0.8s ease-in-out infinite alternate; }
 .tgos-dark .tgos-basis-measured { color: #99c1f1; }
 .tgos-dark .tgos-basis-runtime { color: #f8e45c; }
 .tgos-dark .tgos-basis-tpm { color: #dc8add; }
@@ -315,6 +316,8 @@ def bone(width: int, height: int) -> Gtk.Box:
     b = Gtk.Box(valign=Gtk.Align.CENTER, halign=Gtk.Align.START)
     b.set_size_request(width, height)
     b.add_css_class("tgos-bone")
+    b.connect("map", lambda w: w.add_css_class("tgos-moves"))                  # on a page that nobody sees it would keep the window drawing 60 times a second, also behind a game
+    b.connect("unmap", lambda w: w.remove_css_class("tgos-moves"))
     return b
 
 
@@ -405,7 +408,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.library_waits = False                      # nobody has said yet what is in it: the page shows the shape of the list
         self.library_timer = 0
         self.built_at: float | None = None
-        self.looked_at: float | None = None             # when it was last made sure that the pages are true
+        self.looked_at: float | None = None             # when everything was last read for somebody who came to the window: also the updates and the games
         self.files: tuple = ()                          # what root's files looked like when the pages were built
         self.slept = 0.0                                # ... and how long the PC had slept
         self.asked_for: tuple | None = None             # the snapshot that this window has already asked root to replace by itself
@@ -646,7 +649,8 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.read_library()
         self.look_for_others()
         self.model = build_model(self.with_library(inp))
-        self.built_at = self.looked_at = time.time()
+        self.built_at = time.time()
+        self.looked_at = self.looked_at or self.built_at
         self.render()
 
     def auto_refresh_wanted(self) -> bool:
@@ -711,10 +715,16 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.when_quiet("return", self.back_again, alone=True)
 
     def back_again(self):
-        if look_again(self.is_active(), self.busy or self.checking, self.looked_at, time.time()):
-            self.make_true(returned=True)
-        else:
+        now = time.time()
+        if not look_again(self.is_active(), False, self.looked_at, now):
             self.look_for_reports()
+            return
+        self.looked_at = now
+        if self.busy or self.checking:             # that shows its own result, and says nothing of the updates and the games
+            self.read_updates()
+            self.read_library()
+        else:
+            self.make_true(returned=True)
 
     def watch(self) -> bool:
         """Every WATCH_SECONDS, for a window that stays open and in view (KI-205): nothing on it may go on reading as current when it is not."""
@@ -737,7 +747,6 @@ class DashboardWindow(Adw.ApplicationWindow):
         if old or (returned and self.args.status_file):
             self.reload()
         else:
-            self.looked_at = now
             self.tell_ages(now)
             self.look_for_reports()
             if returned:
@@ -771,8 +780,9 @@ class DashboardWindow(Adw.ApplicationWindow):
         view.set_scroll_to_focus(False)
         GLib.idle_add(lambda: view.set_scroll_to_focus(True) and False)
 
-    def go_back_to(self, places: dict[str, float]) -> bool:
-        for name, value in places.items():
+    def go_back_to(self, places: dict[str, float], since: float | None = None) -> bool:
+        """since: not if somebody has scrolled after this moment."""
+        for name, value in places.items() if since is None or self.hands.rested_since(since) else ():
             self.pages[name].get_vadjustment().set_value(value)
         return False
 
@@ -824,11 +834,14 @@ class DashboardWindow(Adw.ApplicationWindow):
                 self.read_updates()
                 return
             new = upd.view(res)
-            if new != self.updates:                # the same answer again: keep the keyboard's place on the page
-                self.updates = new
-                self.when_quiet("updates", lambda: self.render_page("updates"))
+            self.when_quiet("updates", lambda: show(new))
             if new.updating and not self.updates_timer:
                 self.updates_timer = GLib.timeout_add_seconds(UPDATES_AGAIN, look_again_soon)
+
+        def show(new):
+            if new != self.updates:                # the same answer again: keep the keyboard's place on the page
+                self.updates = new                 # only now: the buttons on the page work with the answer that the page shows
+                self.render_page("updates")
 
         def look_again_soon():
             self.updates_timer = 0
@@ -904,7 +917,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             if now and now == self.games_drawn and before is not None:
                 return
             self.games_drawn = now
-        way, place = self.way_to_focus(before), self.pages[name].get_vadjustment().get_value()
+        way, marks, place = self.way_to_focus(before), self.marked_text(), self.pages[name].get_vadjustment().get_value()
         self.whole = bool(way or place)
         content = vbox(18)
         content.set_margin_top(18)
@@ -929,16 +942,32 @@ class DashboardWindow(Adw.ApplicationWindow):
         if way:
             self.set_focus(None)                   # or the stack hands the keyboard to the first thing on the new page, and the page goes there
         holder.set_visible_child(clamp)
+        self.look_below_the_mouse()
         if not holder.get_transition_running():
             self.tidy(holder)
         if before is not None:
-            self.focus_again(clamp, way)
+            self.focus_again(clamp, way, marks)
             if place:
-                GLib.idle_add(self.go_back_to, {name: place})
+                GLib.idle_add(self.go_back_to, {name: place}, time.monotonic())
+
+    def look_below_the_mouse(self):
+        """A mouse that rests lies over the new page now. GTK finds that out only when the screen asks for the next picture, and if nothing moves, none comes: until then a press goes to the
+        button of the old page, which is no longer there. So it finds out right after this picture (E-985)."""
+        clock = self.get_frame_clock()
+        if not clock:                              # no window on the screen yet
+            return
+
+        def drawn(clock):
+            clock.disconnect(once)
+            clock.request_phase(Gdk.FrameClockPhase.FLUSH_EVENTS)
+        once = clock.connect("after-paint", drawn)
 
     def tidy(self, holder: Gtk.Stack):
-        """The old state of a page goes when the new one has taken its place."""
+        """The old state of a page goes when the new one has taken its place, and nobody still holds a button on it."""
         if holder.get_transition_running():
+            return
+        if self.hands.down and self.hands.at_work(time.monotonic()):
+            GLib.timeout_add(QUIET_AGAIN, lambda: self.tidy(holder) and False)
             return
         for old in children(holder):
             if old is not holder.get_visible_child():
@@ -955,7 +984,13 @@ class DashboardWindow(Adw.ApplicationWindow):
             at = up
         return way if at else None
 
-    def focus_again(self, page: Gtk.Widget, way: list[tuple[int, str]] | None):
+    def marked_text(self) -> tuple[str, int, int]:
+        """The text in which the keyboard is, and the part of it that is marked, for example a command that somebody is about to copy."""
+        at = self.get_focus()
+        marked, start, end = at.get_selection_bounds() if isinstance(at, Gtk.Label) else (False, 0, 0)
+        return (at.get_text(), start, end) if marked else ("", 0, 0)
+
+    def focus_again(self, page: Gtk.Widget, way: list[tuple[int, str]] | None, marks: tuple[str, int, int] = ("", 0, 0)):
         """The page was built again: the keyboard stays on the same row or button. If that is gone, it is on none, and never on another button."""
         at = page
         for i, says in way or []:
@@ -965,6 +1000,8 @@ class DashboardWindow(Adw.ApplicationWindow):
             at = below[i]
         if way:
             at.grab_focus()
+            if isinstance(at, Gtk.Label):          # GTK marks all of a text that gets the keyboard
+                at.select_region(*(marks[1:] if marks[0] == at.get_text() else (0, 0)))
 
     def focus_back(self):
         """A button that cannot be pressed for a while loses the keyboard. Afterwards it is back where it was, or at the button that every view has."""
@@ -1381,10 +1418,10 @@ class DashboardWindow(Adw.ApplicationWindow):
         """What stands in the row is made when somebody opens it: 124 games with all their lines took seconds to lay out."""
         filled = []
 
-        def opened(*_):
-            if row.get_expanded() and not filled:
+        def opened(r, *_):                         # not `row`: a row whose handler holds it goes only when Python looks for such circles, a hundred pages later
+            if r.get_expanded() and not filled:
                 filled.append(True)
-                fill(row)
+                fill(r)
         row.connect("notify::expanded", opened)
 
     def add_game(self, g: Adw.ExpanderRow, gm):
@@ -1564,7 +1601,7 @@ class DashboardWindow(Adw.ApplicationWindow):
     def keep_open(self, row: Gtk.Widget, key: str):
         """The page is built again while somebody reads it, for a new report or a new check: what the reader opened stays open."""
         row.set_expanded(key in self.opened)
-        row.connect("notify::expanded", lambda *_: (self.opened.add if row.get_expanded() else self.opened.discard)(key))
+        row.connect("notify::expanded", lambda r, *_: (self.opened.add if r.get_expanded() else self.opened.discard)(key))
 
     def on_copy(self, p: problems.Problem, b: Gtk.Button):
         """For a forum or a friend. Nothing in a report is opened or run (D-255)."""
@@ -1761,11 +1798,11 @@ class DashboardWindow(Adw.ApplicationWindow):
             self.checking = False
             if not units:                          # else another button may be at work by now
                 self.busy, self.doing = False, ""
+            self.show_state()                      # first: whatever happens to the new result, the buttons work again
             if out.ok:
                 self.reload(out.status and {**out.status, "meta": asked})
                 self.toast(out.message if self.advanced else "This PC was checked again.")
             else:
-                self.show_state()
                 self.focus_back()
             if interactive and not out.ok:
                 self.alert(*(("Refresh failed", out.message) if self.advanced else ("This PC couldn't be checked", simple.did_not_work("check", out.why, out.message))))
@@ -1791,6 +1828,7 @@ class DashboardWindow(Adw.ApplicationWindow):
 
         def ended(out):
             self.busy, self.doing = False, ""
+            self.show_state()
             self.reload()
             if out.ok:
                 self.toast(out.message)

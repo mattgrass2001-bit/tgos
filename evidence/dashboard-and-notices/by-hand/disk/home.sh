@@ -5,3 +5,4 @@ echo "journal: $(in_pc journalctl -b --no-pager -o cat -u tgos-disk-watch.servic
 echo "### a full /boot"; start $B; in_pc bash -c 'mount -o remount,rw /boot; dd if=/dev/zero of=/boot/f bs=64k; dd if=/dev/zero of=/boot/g bs=1k; echo x > /boot/h; df /boot; mount -o remount,ro /boot' 2>&1 | grep -v records; break_var; off; repair_var; reports
 echo "### made read-only by hand, and writable again"; start $X; said | tail -4; in_pc mount -t tmpfs h /var/home; in_pc mount -o remount,ro /var/home; sleep 5; in_pc ls /boot/tgos; in_pc mount -o remount,rw /var/home; sleep 5; echo "left: $(in_pc ls /boot/tgos)"
 off; reports; start $Y; said | tail -4; off; reports
+for f in "${OUT:-$W/o}"/*.txt; do echo "== $(basename "$f")"; head -4 "$f"; done

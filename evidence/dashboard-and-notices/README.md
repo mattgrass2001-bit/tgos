@@ -10,7 +10,7 @@ PC and no whole virtual PC was started with these changes.
 The window builds its pages again when a result gets old and when somebody comes back to it. GTK gives a click only to a button that was there from the press to the release. So the first click into a dashboard that had waited behind another window for more than a minute was always lost: the click brought the window to the front, and that rebuilt the page
 between the press and the release. The same happened to a press while a new result arrived, and to the keys Return and space.
 
-`bench/dashboardperf.py --only presses` does nine such presses on "Restart now..." and looks whether its question opens. A tenth line looks whether the page and the keyboard stay where they are while a new result arrives.
+`bench/dashboardperf.py --only presses` does fifteen such presses on "Restart now..." and looks whether its question opens. Four more lines look whether the page, the keyboard, a turn of the wheel and marked words stay as they are while a new result arrives.
 
 | Press | Before | After |
 |---|---|---|
@@ -54,7 +54,7 @@ What it found, and the repairs:
 
 btrfs and ext4 stop writing when they find a fault while saving. After that nothing about this start stays on the disk, not even that it was shut down. So the next start said "This PC stopped without being shut down" and "there's nothing to fix", without a notice.
 
-[`by-hand/disk/rig.sh`](by-hand/disk/rig.sh) starts the base's own systemd with TGOS's units, a real btrfs or ext4 as `/var` and a real ext4 as `/boot`, makes `/var`'s disk refuse to save, shuts down, and starts again.
+[`by-hand/disk/rig.sh`](by-hand/disk/rig.sh) starts the base's own systemd with TGOS's units, a real btrfs or ext4 as `/var` and a real ext4 as `/boot`, makes `/var`'s disk refuse to save, shuts down, and starts again. `/boot` is read-only there, as TGOS's installer leaves it: a first version of the repair missed that, and its note could not have been written on an installed PC (E-985). Now the program makes `/boot` writable for itself alone, and for everybody else it stays as it was.
 
 | Case | Before | After |
 |---|---|---|
@@ -100,4 +100,19 @@ KWin's order doesn't say so; a picture of the screen showed the notice. One look
 
 ## The attack on all of it (E-985)
 
-In work.
+Five reviews, each by somebody who had not written the change, tried to break it: the accounts, the disk, the notices, the hands (what waits for a press) and the pages with the speed test. They ran the base's programs and planted faults in the code to see whether a test notices. Together they made 45 finds. Each was repaired, or stands below. The ones that mattered most:
+
+| Found | Now |
+|---|---|
+| `/boot` is read-only on an installed PC, so the note about a disk that stopped saving could never have been written | the program makes `/boot` writable for itself alone (the disk's section above) |
+| the open window drew 60 pictures a second for as long as it was open, also behind a game, because a waiting shape moved on a page that nobody saw | a page that nobody sees doesn't move. The window draws nothing while nobody does anything, and the speed test looks for that |
+| after hours behind a game, the window no longer asked for new updates and games, because its own look every ten seconds counted as somebody's | only a person's look counts |
+| a press within a fifth of a second after a page was built again was lost. With the desktop's animations switched off, each press was lost until the mouse moved | it counts. GTK looks below the mouse only when the screen asks for the next picture, so the window now asks for it |
+| "Tell me at login" stopped the window for good if its file couldn't be read | the switch goes back and a message says so |
+| marked words lost their mark, a turn of the wheel was thrown back, and the buttons stayed gray after a result that couldn't be read | repaired, each with a test |
+| the notice about a disk that stopped saving never came if the PC stayed off for more than a week | it comes at the next login, whenever that is |
+| the speed test stayed green when a press on a page's name opened nothing, when no real press was possible, and in a window that was slow all the time | a step counts only when the press did what it is meant to do, the plain window is measured in a program of its own, and the build fails when no press was tried |
+
+**What stays:** with the animations switched off, a press in the very moment in which a page is built again (the same hundredth of a second) can still be lost. The next press counts.
+
+Planted faults: 54 in the window's code, 11 in the disk's. The tests now notice all but one, a waiting time of 0.26 instead of 0.4 seconds, which does no harm. At first they had missed at least 18.
