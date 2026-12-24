@@ -1,0 +1,42 @@
+--- start 11111111-1111-4111-8111-111111111111: running 
+/var now: ro,relatime,ssd,discard=async,space_cache=v2,subvolid=5,subvol=/; a write: touch: cannot touch '/srv/base/w.X/m/var/x': Input/output error
+Failed to connect to system scope bus via local transport: No such file or directory
+    stop: tgos-crash-report: the shutdown could not be noted: [Errno 5] Input/output error: '/var/lib/tgos/crash/stopping-11111111-1111-4111-8111-111111111111'
+    stop: tgos-crash-report: noted on /boot: read-only-11111111-1111-4111-8111-111111111111
+    stop: tgos-crash-report: noted on /boot: stopping-11111111-1111-4111-8111-111111111111
+after the end of the first start:
+    /srv/base/w.X/m/var/lib/tgos/crash:
+    session.json
+    
+    /srv/base/w.X/m/var/lib/tgos/problems:
+    /boot: total 0;-rw------- 1 root root 0 21:52:54 read-only-11111111-1111-4111-8111-111111111111;-rw------- 1 root root 0 21:52:54 stopping-11111111-1111-4111-8111-111111111111;
+--- start 22222222-2222-4222-8222-222222222222: running 
+tgos-crash-report: automatic restart after a crash of this start: no: the crash of an earlier start could not be read
+tgos-crash-report: saved system-crash-20261224T215254Z
+tgos-crash-report: automatic restart after a crash of this start: yes
+Failed to connect to system scope bus via local transport: No such file or directory
+    stop: tgos-crash-report: noted that a shutdown began
+after the second start:
+    /srv/base/w.X/m/var/lib/tgos/crash:
+    session.json
+    stopping-22222222-2222-4222-8222-222222222222
+    
+    /srv/base/w.X/m/var/lib/tgos/problems:
+    system-crash-20261224T215254Z.json
+    system-crash-20261224T215254Z.txt
+    /boot: total 0;
+== out/system-crash-20261224T215254Z.txt
+The disk stopped saving files
+2026-12-24 21:52
+
+Something went wrong while saving on December 24 at about 21:52, so TGOS stopped writing to the disk to protect your files. What you did after that isn't saved.
+
+What's known
+  The disk or its cable may be failing.
+  TGOS 0.1.11 was running.
+
+What you can do
+  Copy your important files to another disk now.
+  If the disk has a cable, shut the PC down and press the cable in firmly at both ends.
+  If it happens again, the memory (RAM) can be the cause too. Turn off any overclock and any memory profile (XMP or EXPO). Those are in the BIOS settings: restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards.
+  If it still happens, have the memory tested. If the memory is fine, replace the disk.

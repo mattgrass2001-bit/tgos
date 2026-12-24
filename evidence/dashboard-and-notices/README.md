@@ -1,0 +1,101 @@
+# The dashboard's window, the notices, and accounts (E-980 to E-985)
+
+For version 0.9. Decisions: [D-490](../../docs/decisions.md#d-490) to [D-494](../../docs/decisions.md#d-494), and item 9 of [D-395](../../docs/decisions.md#d-395). What is left: KI-590 to KI-594 in the [known issues](../../docs/known-issues.md).
+
+A search for edge cases in the dashboard, the notices and the accounts had found the faults that are repaired here. Each was looked for again before the repair. **Everything on this page is UNIT:** the programs of the pinned base (GTK 4.24.2, Plasma and KWin 6.8.4, systemd 262, polkit) ran in containers on a virtual screen, with real clicks and keys, but no
+PC and no whole virtual PC was started with these changes.
+
+## A press that did nothing (E-980)
+
+The window builds its pages again when a result gets old and when somebody comes back to it. GTK gives a click only to a button that was there from the press to the release. So the first click into a dashboard that had waited behind another window for more than a minute was always lost: the click brought the window to the front, and that rebuilt the page
+between the press and the release. The same happened to a press while a new result arrived, and to the keys Return and space.
+
+`bench/dashboardperf.py --only presses` does nine such presses on "Restart now..." and looks whether its question opens. A tenth line looks whether the page and the keyboard stay where they are while a new result arrives.
+
+| Press | Before | After |
+|---|---|---|
+| first click into a window that waited 5 seconds | counts | counts |
+| ... that waited a minute, or an hour | lost | counts |
+| a moment before the window comes forward | lost | counts |
+| held for 0.09 or for 0.8 seconds while a new result arrives | lost | counts |
+| while a check ends | lost | counts |
+| Return, or space, while a new result arrives | lost | counts |
+| the page and the keyboard stay in place | the page went to its top and back | they stay |
+
+Raw output: [before](speed/presses-before.txt), [after](speed/presses-after.txt).
+
+[`by-hand/window/window.py`](by-hand/window/window.py) looks at single cases, each with real clicks:
+
+- **A row that is opened while the window's own check still runs** stays open, and the keyboard stays on it. The refresh button took both before.
+- **"Turn these notices off" at the end of a long page Problems:** the page stays where it is, and a message says that it worked. While this was tried, the page still ran to its top and back in a quarter of a second, and now and then it stayed there: GTK's stack hands the keyboard to the first thing on a new page, and a
+  scrolled page follows the keyboard. That is repaired too, for each page.
+- **A new result while a question is open:** the age goes on behind the question, and the page is new as soon as the question is closed.
+- **KDE's text at 14, 15, 16 and 20 pt** in windows of 850 to 1280 pixels: every page fits, no name of a page is cut, and the pages' names go below when there is no room at the top.
+- **The first click after a minute** opens its question.
+
+## How quickly the window answers (E-981)
+
+`bench/dashboardperf.py` opens the real window with made-up results, uses it, and measures three things for each step: the time from the press to the next picture, the longest time between two pictures while something moves, and the longest time in which the window did nothing. The limit is 100 ms for each, drawn without a graphics card; 150 ms for a step that makes a
+page anew. A plain window with a list, measured in the same run, raises the limits on a slow machine. The program ends with an error when a step is over its limit or a press was lost.
+
+NUMBERS
+
+It runs in the built image on every pull request that changes the image (`.github/scripts/window.sh`, in `image-check.yml`), and by hand without a PC: `sudo bash tools/base-window.sh /srv/base bench/dashboardperf.py`.
+
+What it found, and the repairs:
+
+- The page Games was the longest stop: all 124 titles were drawn at once, also when somebody looked at another page. Now the page on the screen is drawn first, the others one by one while nothing else happens, and a long list in steps of ten rows. A page that says the same as before is not drawn again.
+- The list of games was read and parsed again for each result, which takes some tenths of a second. Now once, until the file changes, and by libyaml's own parser.
+- The window waited up to three seconds for a game disk that sleeps. Now it is drawn at once and says that the games are being read.
+
+**Not shown:** a real PC with a graphics card, Wayland (no program can press a button there for another one), and a touch screen.
+
+## A disk that stopped saving (E-982)
+
+btrfs and ext4 stop writing when they find a fault while saving. After that nothing about this start stays on the disk, not even that it was shut down. So the next start said "This PC stopped without being shut down" and "there's nothing to fix", without a notice.
+
+[`by-hand/disk/rig.sh`](by-hand/disk/rig.sh) starts the base's own systemd with TGOS's units, a real btrfs or ext4 as `/var` and a real ext4 as `/boot`, makes `/var`'s disk refuse to save, shuts down, and starts again.
+
+| Case | Before | After |
+|---|---|---|
+| btrfs, an ordinary shutdown | [the program ends with an error; a report about a freeze or a power loss](disk/before-btrfs.txt) | [the report "The disk stopped saving files", and an urgent notice](disk/after-btrfs.txt) |
+| ext4, an ordinary shutdown | the same as btrfs | [the same report](disk/after-ext4.txt) |
+| switched off with its button, a few minutes later | a report about a freeze or a power loss | [the same report](disk/switched-off-btrfs.txt) |
+| only the home folders, a `/boot` that is full, a start whose disk is read-only from its first moment | | [the same report, once](disk/home-folders-and-a-full-boot.txt) |
+
+**Not shown:** a disk that really fails, a whole virtual PC, SELinux in force (the base's rules allow it; read, not tried), and the notice on a desktop after a real restart. What is left stands in KI-591.
+
+## Warnings that stay (E-983)
+
+[`by-hand/notices/run.sh`](by-hand/notices/run.sh) starts the base's KWin with virtual screens and its Plasma, installs the dashboard's files and sends TGOS's real notices.
+
+**With the pop-ups of "TGOS Security Dashboard" switched off** in the desktop's settings ([before](notices/pop-ups-off-before.txt), [after](notices/pop-ups-off-after.txt)):
+
+| Notice | Before | After |
+|---|---|---|
+| this PC's check, at the login | not on the screen | not on the screen |
+| the PC crashed | **not on the screen** | on the screen |
+| a disk is failing (urgent) | **not on the screen** | on the screen |
+| a disk couldn't save some data | **not on the screen** | on the screen |
+
+**A game fills the screen with the taskbar, and the person writes in a chat on the other screen** ([before](notices/two-screens-before.txt), [after](notices/two-screens-after.txt)). Before, both notices appeared behind the game within six seconds and counted as told. After, nothing was sent while the game was there; it ended after 40 seconds, and both notices were
+on the screen 13 seconds later.
+
+[In fourteen situations](notices/when-a-notice-is-covered.txt) (another window on the same screen, the game minimized, another virtual desktop, no game any more, and so on) the answer was compared with KWin's own order of the windows. They agree in thirteen. The one marked "WRONG" is the desktop being shown ("Peek at Desktop"): the windows are moved away there and
+KWin's order doesn't say so; a picture of the screen showed the notice. One look takes KWin about two milliseconds with 13 windows, in pieces of half a millisecond.
+
+**Not shown:** a PC with two monitors, a real game, and a click on the switch in System Settings (the page lists "TGOS Warnings"; the setting itself was written into its file).
+
+## Accounts and passwords (E-984)
+
+- **An administrator's account without a password** is named in one line by `sudo tgos status` and on the page Overview. The base's own `useradd` and `passwd` made such an account in a container: found; with a password set: not named; a locked account: not named. The step in the text, `passwd`, was done as that account and works.
+- **Somebody else who is logged in** is named in the three questions of the dashboard before a restart and by `ujust tgos-mode`. The base's `loginctl` was asked with a made-up logind behind it: alone, a second desktop, a session that is ending, no answer.
+- **The password window shows the whole command.** The polkit rule takes only plain text in the command of `pkexec tgos` and `pkexec tgos-mode`, and `tgos` refuses other words itself.
+- **Two more things ask for an administrator's password,** with the base's own polkitd: an update of the PC's firmware by an account that is no administrator's, and starting or stopping Waydroid by an account that isn't at the screen.
+- **The guide** says that TGOS's own windows are in English, and asks for a long password.
+
+**Not shown:** two real desktops at once, KDE's whole password window, fwupd and Waydroid themselves, and the status helper reading the accounts under SELinux.
+
+## The attack on all of it (E-985)
+
+REVIEW
