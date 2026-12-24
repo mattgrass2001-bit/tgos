@@ -11,6 +11,8 @@ from pathlib import Path
 
 import pytest
 
+from fake_release_lab import PUBLISHED, nvidia_update_log
+
 REPO = Path(__file__).resolve().parents[1]
 FIX = Path(__file__).resolve().parent / "fixtures" / "release-judge"
 spec = importlib.util.spec_from_file_location("release_judge", REPO / "lab" / "release_judge.py")
@@ -652,21 +654,8 @@ def test_every_start_of_the_release_test_is_asked_for():
 
 
 # --- the NVIDIA edition of the version before, its update to this build and the way back (D-486, RL-17) ----------------------------------------------------------
-PUBLISHED = "sha256:" + "ab12" * 16
-
-
 def nvidia_update() -> str:
-    """Put together from 0.1.10's log of the stage nvidia: the same facts after each of three starts."""
-    one = recorded("nvidia")[0]
-    facts = one[one.index("new boot reached ssh"):].replace("=================== [", "# [")
-    before = facts.replace("0.1.10", "0.1.9").replace(re.search(r"^booted\s+\S+ \S+ (\S+)", facts, re.M)[1], PUBLISHED[:19])
-    out, times = "", 0
-    for title, body in (("bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-nvidia:0.1.9", "rc=0\n"), ("reboot into the NVIDIA image of 0.1.9", before),
-                        ("bootc switch --enforce-container-sigpolicy registry.tgos.lab:5000/tgos-nvidia:0.1.10", "rc=0\n"), ("reboot into the NVIDIA image of 0.1.10", facts),
-                        ("bootc rollback (the NVIDIA image of 0.1.9 becomes the default)", "Next boot: rollback deployment\nrc=0\n"), ("reboot: back on the NVIDIA image of 0.1.9", before)):
-        times += 1
-        out += f"\n=================== [10:0{times}:00Z] {title}\n{body}"
-    return out
+    return nvidia_update_log(recorded("nvidia")[0], PUBLISHED)
 
 
 def judged_nvidia_update(log: str, published: str = PUBLISHED):

@@ -30,7 +30,7 @@ def test_only_the_build_and_the_edition_that_passed_are_recorded(tmp_path):
     3. B's own runs are complete (the control): the release goes through and B's two images are recorded;
     4. build A passes everything too, under the same number: the record stays B's, and A needs a number of its own."""
     lab, start = FakeLab(REPO, tmp_path), ("--from", f"m6-protected-{OLD}")
-    others = ("fallback", "runtime", "suite", "leave", "nvidia")
+    others = ("fallback", "runtime", "suite", "leave", "nvidia", "nvidia-update")
 
     def said(r: subprocess.CompletedProcess) -> str:
         return r.stdout[-1500:] + r.stderr[-1500:]
@@ -58,7 +58,7 @@ def test_only_the_build_and_the_edition_that_passed_are_recorded(tmp_path):
     assert lab.script("release-build.sh", build="B").returncode == 0                     # 2.
     r = lab.script("release-all.sh", "--start-at", "2", "--stages", "update", *start)
     assert r.returncode != 0 and (lab.m5 / "summary.txt").read_text().count("RELEASE TEST: PASS") == 2, said(r)      # B's run itself had no failure
-    for f in ("fallback.txt", "judged-fallback.txt", "judged-suite.txt", "judged-leave.txt", "judged-nvidia.txt"):
+    for f in ("fallback.txt", "judged-fallback.txt", "judged-suite.txt", "judged-leave.txt", "judged-nvidia.txt", "judged-nvidia-update.txt"):
         assert (lab.m5 / f).exists(), f"{f} of the other build is not in the folder: this test shows nothing"
     assert lab.judged_stages() == (1, {"update": True} | dict.fromkeys(others, False))
     does_not_go_on()
@@ -101,6 +101,20 @@ tested() {{ python3 -I "$REPO/tools/tested-images.py" show "$VER" "$1"; }}
         code, said = publish(wrong)
         assert code == 1 and "is not the image that passed the release test: nothing is published" in said
     assert publish(want[edition])[0] == 0
+
+
+def test_a_service_that_fails_and_an_nvidia_edition_that_does_not_update_stop_the_release(tmp_path):
+    """RL-03 and RL-17 with the whole scripts: until 0.1.10 a version with a service that fails at each start went out, and nothing updated the published NVIDIA image."""
+    lab, start = FakeLab(REPO, tmp_path), ("--from", f"m6-protected-{OLD}")
+    r = lab.script("release-all.sh", *start, build="A", breaks="service nvidia-update")
+    assert r.returncode != 0 and "3. ISOs" not in r.stderr and lab.recorded() == {}, r.stdout[-1500:]
+    good = dict.fromkeys(("update", "fallback", "suite", "leave"), True)
+    assert lab.judged_stages() == (1, good | dict.fromkeys(("runtime", "nvidia", "nvidia-update"), False))
+    assert "after five minutes: no service failed: degraded, failed: some.service" in (lab.m5 / "judged-restarts.txt").read_text()
+    r = lab.script("release-all.sh", "--start-at", "2", "--stages", "runtime,nvidia,nvidia-update", *start, breaks="iso")
+    assert "3. ISOs" in r.stderr and lab.judged_stages()[0] == 0, r.stdout[-1500:]                         # the control
+    r = lab.script("release-all.sh", "--start-at", "3", breaks="service")
+    assert r.returncode != 0 and "5. " not in r.stderr and "its services NOT all started" in r.stdout and lab.recorded() == {}, r.stdout[-1500:]
 
 
 # --- case 24: a lab result beside one of a real PC ----------------------------------------------------------------------------------------------------------------------------------

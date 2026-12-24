@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 VER, OLD = "0.1.10", "0.1.9"
+PUBLISHED = "sha256:" + "ab12" * 16                              # OLD's images, as release/tested-images.json names them
 EDITIONS = ("tgos", "tgos-nvidia")
 SCRIPTS = ("image-update-test.sh", "vm-ssh.sh", "vm-snapshot.sh", "vm-start.sh", "vm-stop.sh", "image-runtime-checks.sh", "suite/run-suite.sh", "image-leave-test.sh", "image-nvidia-test.sh",
            "record-deployments.sh", "image-iso.sh", "image-install-test.sh", "proton-test.sh", "dashboard-shots.sh", "release-build.sh")
@@ -42,6 +43,16 @@ def published_digest(image_id: str) -> str:
     return sha("oci manifest", image_id)
 
 
+def nvidia_update_log(one: str, published: str) -> str:
+    """The log of the stage nvidia-update, put together from 0.1.10's log of the stage nvidia: the same facts after each of three starts. No release run has written one yet."""
+    facts = one[one.index("new boot reached ssh"):].replace("=================== [", "# [")
+    before = facts.replace(VER, OLD).replace(re.search(r"^booted\s+\S+ \S+ (\S+)", facts, re.M)[1], published[:19])
+    steps = ((f"bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-nvidia:{OLD}", "rc=0\n"), (f"reboot into the NVIDIA image of {OLD}", before),
+             (f"bootc switch --enforce-container-sigpolicy registry.tgos.lab:5000/tgos-nvidia:{VER}", "rc=0\n"), (f"reboot into the NVIDIA image of {VER}", facts),
+             (f"bootc rollback (the NVIDIA image of {OLD} becomes the default)", "Next boot: rollback deployment\nrc=0\n"), (f"reboot: back on the NVIDIA image of {OLD}", before))
+    return "".join(f"\n=================== [10:0{n}:00Z] {title}\n{body}" for n, (title, body) in enumerate(steps, 1))
+
+
 class FakeLab:
     def __init__(self, source: Path, tmp: Path):
         self.repo, self.root, self.bin = tmp / "repo", tmp / "lab", tmp / "bin"
@@ -55,6 +66,7 @@ class FakeLab:
         (self.repo / "src/tgos").mkdir(parents=True)
         (self.repo / "src/tgos/__init__.py").write_text(f'__version__ = "{VER}"\n')
         (self.repo / "release").mkdir()
+        (self.repo / "release/tested-images.json").write_text(json.dumps({OLD: {n: PUBLISHED for n in EDITIONS} | {"keys": ["/etc/pki/containers/tgos.pub"]}}))
         self.bin.mkdir()
         for name, path in [*((s, self.repo / "lab" / s) for s in SCRIPTS), *((c, self.bin / c) for c in ("podman", "skopeo", "curl", "date", "sleep"))]:
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -90,7 +102,7 @@ class FakeLab:
         """The judge asked again, on the records as they lie there: exit status, and each stage with whether all of its facts passed."""
         r = self.judge("stages", self.m5 / "summary.txt", "--to", VER, "--build", self.m4 / "release.txt")
         stages: dict[str, bool] = {}
-        for word, stage in re.findall(r"^(PASS|FAIL)  stage (\w+)", r.stdout, re.M):
+        for word, stage in re.findall(r"^(PASS|FAIL)  stage ([\w-]+)", r.stdout, re.M):
             stages[stage] = stages.get(stage, True) and word == "PASS"
         return r.returncode, stages
 
@@ -108,7 +120,7 @@ def digests(build: str) -> dict[str, str]:
 # --- the stand-ins ---------------------------------------------------------------------------------------------------------------------------------------------------------------
 def stand_in(name: str, a: list[str]) -> int:
     root, repo, source = (Path(os.environ[k]) for k in ("LAB_ROOT", "FAKE_REPO", "FAKE_SOURCE"))
-    world, breaks = root / "world", os.environ.get("FAKE_BREAKS", "")
+    world, breaks = root / "world", os.environ.get("FAKE_BREAKS", "").split()
     logs, built = source / "evidence/M5" / VER, (source / "evidence/M4" / VER / "release.txt").read_text()
     get = lambda n: (world / n).read_text() if (world / n).exists() else ""
     put = lambda n, text: (world / n).write_text(text)
@@ -165,7 +177,12 @@ def stand_in(name: str, a: list[str]) -> int:
         if "bootc status --format=json" in command:
             v = OLD if get(f"runs-{vm}").endswith(sha("image", OLD)) else VER
             out(json.dumps({"status": {"booted": {"image": {"version": f"45.20261221-tgos.{v}"}}}}))
-        elif "uptime:" in command:
+        elif "echo \"uptime:" in command:
+            out("uptime: 300")
+        elif "echo \"system state:" in command:
+            units = (["nvidia-cdi-refresh.path", "nvidia-cdi-refresh.service"] if "nvidia" in get(f"runs-{vm}") else []) + (["some.service"] if "service" in breaks else [])
+            out(f"system state: {'degraded' if units else 'running'}\n--- failed units: {' '.join(units) or 'none'}")
+        elif "end of the services:" in command:
             out((logs / "restarts.txt").read_text() + "end of the services: exit 0")
         elif "is-system-running" in command:
             out("running")
@@ -196,8 +213,10 @@ def stand_in(name: str, a: list[str]) -> int:
     elif name == "image-leave-test.sh":
         out(log((logs / "leave.txt").read_text()) if a[0] == "leave" else "")
     elif name == "image-nvidia-test.sh":
-        put(f"runs-{a[1]}", "tgos-nvidia " + get("registry-tgos-nvidia"))
-        out(log((logs / "nvidia-open.txt").read_text()) if "nvidia" not in breaks else "the switch failed")
+        update, vm = a[0] == "update", a[3 if a[0] == "update" else 1]
+        put(f"runs-{vm}", f"tgos {sha('image', OLD)}" if update else "tgos-nvidia " + get("registry-tgos-nvidia"))
+        one = (logs / "nvidia-open.txt").read_text() + "--- update rule: in force\n"
+        out("the switch failed" if ("nvidia-update" if update else "nvidia") in breaks else log(nvidia_update_log(one, PUBLISHED) if update else one))
     elif name == "record-deployments.sh":
         edition, i = get(f"runs-{a[0]}").split()
         Path(a[1]).parent.mkdir(parents=True, exist_ok=True)
@@ -212,7 +231,8 @@ def stand_in(name: str, a: list[str]) -> int:
         ev.mkdir(parents=True, exist_ok=True)
         inside, recorded = Path(a[0]).read_text(), json.loads((source / "release/tested-images.json").read_text())[VER]["tgos"].removeprefix("sha256:")
         for f in ("tgos-iso-status.json", "tgos-iso-attest.json", "tgos-iso-install.txt"):
-            (ev / f).write_text((logs / "iso" / f).read_text().replace(recorded, published_digest(inside)))
+            up = f"system state: {'degraded' if 'service' in breaks else 'running'}\n--- failed units: {'some.service' if 'service' in breaks else 'none'}\n" if f.endswith(".txt") else ""      # since D-485
+            (ev / f).write_text(up + (logs / "iso" / f).read_text().replace(recorded, published_digest(inside)))
         put("runs-tgos-iso", "tgos " + inside)
         put("boots-tgos-iso", "protected")
         return stand_in("record-deployments.sh", ["tgos-iso", str(ev / "deployments.json")])
