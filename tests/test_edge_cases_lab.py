@@ -2633,7 +2633,7 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     ("a-pc-that-goes-off-without-a-word", "lab-notices.service; journalctl"), ("a-pc-that-goes-off-without-a-word", "-u tgos-crash-report.service"), ("a-pc-that-goes-off-without-a-word", "avc: +denied"),
     ("a-pc-that-goes-off-without-a-word", "[t]gos-dashboard --page problems"), ("a-notice-waits-for-a-full-screen-program", "lab-notices.service; journalctl"), ("a-notice-waits-for-a-full-screen-program", "local/state/tgos/crash-told"),
     *(("the-older-version-once-and-the-daily-update", part) for part in ("id -u lab-anna", "chpasswd", "status --json")), *(("the-older-version-once-with-an-added-package", part) for part in ("rpm-ostree install cowsay", "chpasswd", "rpm -q --qf")), *(("the-older-version-once-after-the-days-update", part) for part in ("id -u lab-anna", "Finished uupd.service", "tomorrow 04:00")),
-    *(("the-older-version-from-the-third-line", part) for part in ("ostree admin pin", "rpm-ostree install cowsay", "chpasswd", "id -u lab-anna", "rpm -q --qf", "status --json", "btime")),
+    *(("the-older-version-from-the-third-line", part) for part in ("editenv - list | sort", "ostree admin pin", "rpm-ostree install cowsay", "chpasswd", "id -u lab-anna", "rpm -q --qf", "status --json", "btime")),
     ("a-notice-waits-for-a-full-screen-program", "Inhibited"), ("a-notice-waits-for-a-full-screen-program", "--(update|crash)-notice"), ("a-notice-waits-for-a-full-screen-program", "is-active tgos-crash-notice.service"),
     ("a-program-that-crashes", "member=Notify$"), ("a-program-that-crashes", "grep ' lab-tool '"), ("a-program-that-crashes", "tgos why --list"), ("a-program-that-crashes", "pgrep -c -u tgos"), ("a-part-of-the-desktop-crashes", "member=Notify$"),
     ("a-part-of-the-desktop-crashes", "-x plasmashell | xargs"), ("a-part-of-the-desktop-crashes", "grep ' Xwayland '"), ("a-launcher-that-writes-its-log-in-another-way", "member=Notify$"),
@@ -5203,7 +5203,10 @@ class PickedOnce:
         if "rpm -q --qf" in command:
             return 0, "cowsay"
         if "btime" in command:
-            return 0, "0\n0\nnot by the timer\nit still waits" if self.wrong == "not made up for" else "0\n1\nnot by the timer\nnothing waits"
+            return 0, {"not made up for": "0\n0\nnot by the timer\nsooner\nit still waits", "too soon": "0\n1\nnot by the timer\nsooner\nnothing waits"}.get(self.wrong, "0\n1\nnot by the timer\nafter a quarter of an hour\nnothing waits")
+        if command == "sudo grub2-editenv - list | sort":
+            return 0, {"the count is gone": "boot_success=1\ntgos_counted=sha256:1", "the third line is counted": "boot_counter=4\nboot_success=0\ngreenboot_next_deployment_id=sha256:3\ntgos_counted=running:sha256:3"}.get(
+                self.wrong, "boot_counter=4\nboot_success=0\nfallback=1\ngreenboot_next_deployment_id=sha256:1\ntgos_counted=sha256:1")
         if "touch -d '2 days ago'" in command and self.wrong != "the timer":
             self.update()
             self.ran = True
@@ -5232,7 +5235,8 @@ def test_the_case_of_the_older_version_once_sees_what_is_wrong(wrong, says, tmp_
 
 
 @pytest.mark.parametrize("wrong, says", [("", ()), ("the third line goes first", ("for this one start", "the update \"kernel\" is not loaded", "which had never run", "the network are there")),
-                                         ("every update", ("the update \"kernel\" is not loaded", "says why", "the network are there")), ("not made up for", ("is made up for",)), ("the menu is not used", ("for this one start",))])
+                                         ("every update", ("the update \"kernel\" is not loaded", "says why", "the network are there")), ("not made up for", ("is made up for",)), ("too soon", ("is made up for",)),
+                                         ("the count is gone", ("GRUB counts",)), ("the third line is counted", ("GRUB counts",)), ("the menu is not used", ("for this one start",))])
 def test_the_case_of_the_third_line_sees_what_is_wrong(wrong, says, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)

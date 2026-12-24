@@ -412,7 +412,7 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
             a = {k: v for k, v in zip((COUNT, FALLBACK, ID), a[PICKED].split(",")) if v} | a
         keep = {k: a.get(k) for k in (COUNT, ID, FALLBACK, "tgos_counted", "tgos_left")}
         if a.get("tgos_counted") == "unnamed":
-            keep["tgos_counted"] = digest(was[0][0])        # `arm` could not name the update
+            keep["tgos_counted"] = "running:" + digest(was[0][0])                                 # `arm` could not name the update
         may = [keep, keep | {COUNT: "-1"}] if a.get(COUNT) == "0" else [keep]                    # GRUB writes that; both mean the second line
         if not a.get(COUNT):
             may += [keep | {"tgos_counted": None}, keep | {COUNT: "4", ID: digest(was[0][0]), FALLBACK: None, "tgos_counted": "running:" + digest(was[0][0])}]

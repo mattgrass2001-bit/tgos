@@ -1627,7 +1627,8 @@ def set_aside(env: dict[str, str]) -> int:
     if not counting:
         went_back(env.get(COUNTED, ""), third=True)
     elif env.get(COUNTED) == UNNAMED and (now := booted_by_bootc()) is not None and now[2]:
-        edit_env("set", f"{COUNTED}={now[2]}")              # what `arm` could not name is the first line. Without a name another update's trigger beside that count would mean nothing
+        # What `arm` could not name is the first line, or the power went before the update was written there: then the first line works. As one of `arm-next`'s it is never listed for that.
+        edit_env("set", f"{COUNTED}={RUNNING}{now[2]}")
     return 0
 
 
@@ -1917,7 +1918,7 @@ def settle(expected: str, counting: str, counted: str, left: str) -> int:
             log(4, f"greenboot's trigger names {whose[:19]} as the next start, but the boot menu's first entry is {(first or 'unknown')[:19]}: "
                    f"the update was not written into the boot menu, and {ident[:19]}, which runs, was chosen there. The trigger "
                    f"({', '.join(TRIGGER)}) is cleared, and the starts of the first entry are counted from here on (D-089, D-176)")
-        elif left.removeprefix(ENDED) == counted or counted.startswith(RUNNING) or not expected:
+        elif left.removeprefix(ENDED) == counted or counted.startswith(RUNNING) or not expected or any(e["digest"] == whose and e.get("by") == "user" for e in load()):
             log(5, f"{ident[:19]} is the boot menu's first entry now, and not {whose[:19]}, whose starts were counted: the count is cleared "
                    "(D-176)")
         else:
@@ -2099,7 +2100,11 @@ def arm_next(turning_to: dict | None = None) -> int:
         return 0
     read_afresh(GRUBENV)
     env = grub_vars()
-    if PICKED in env and turning_to is None:                # after each wake-up too: GRUB has taken one off again
+    if PICKED in env and turning_to is not None:
+        env = put_back(env)                                 # `count_next` leaves the count of an update as it is: it holds until the menu is turned round, and the next start of this version ends it
+        edit_env("unset", PICKED)
+        del env[PICKED]
+    elif PICKED in env:                                     # after each wake-up too: GRUB has taken one off again
         env = put_back(env)
         if STAGED.exists():
             return 0

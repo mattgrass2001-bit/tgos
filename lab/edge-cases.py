@@ -3930,7 +3930,15 @@ def the_older_version_once_with_an_added_package(v: Edge):
 def the_older_version_from_the_third_line(v: Edge):
     """Three lines in the boot menu, because the older version is pinned. A person changes the settings in the newer version and adds a package there, and at the restart that this needs the older version is picked,
     the third line: the first one, with the package, has never run. The daily update runs in the older version. Then the same with an update that was loaded in the newer version. Each time the next start is
-    the first line, with all the settings. At last the daily timer is on: the update that had to wait is started there by itself, though the timer's one run of this day is over."""
+    the first line, with all the settings, and what GRUB counts for it is as it was before. At last the daily timer is on: a quarter of an hour after the start of the first line the update that had to wait is
+    started there by itself, though the timer's one run of this day is over."""
+    def as_before(what: str) -> None:
+        v.up()
+        env = dict(line.split("=", 1) for line in v.answer("sudo grub2-editenv - list | sort").splitlines() if "=" in line)
+        kept = {k: env.get(k, "") for k in ("boot_counter", "boot_success", "fallback", "tgos_picked")}
+        v.r.check(kept == {"boot_counter": "4", "boot_success": "0", "fallback": "1", "tgos_picked": ""} and env.get("greenboot_next_deployment_id", "none") == env.get("tgos_counted"),
+                  f"GRUB counts the starts of {what} as if the third line had not been picked: {env}")
+
     def still(what: str) -> None:
         now = a_persons_settings(v)
         v.r.check(now == mine, f"{what}: the password, the account and the network are there: {now.split()}")
@@ -3943,6 +3951,7 @@ def the_older_version_from_the_third_line(v: Edge):
     mine = settings_are_changed(v)
     v.r.say(v.answer("sudo rpm-ostree install cowsay 2>&1 | tail -3", 1800))
     the_second_line_is_picked(v, "older", 3)
+    as_before("the version with the package")
     an_update_waits(v, "kernel")
     v.restart()
     v.runs("good", "the first line, which had never run")
@@ -3952,15 +3961,17 @@ def the_older_version_from_the_third_line(v: Edge):
     v.update("kernel")
     v.out(f"sudo touch {STAMP}; sudo systemctl enable --now uupd.timer")
     the_second_line_is_picked(v, "older", 3)
+    as_before("the update")
     an_update_waits(v, "kernel")
     v.restart()
     v.runs("kernel", "the update that was loaded before the third line was picked")
     still("after that update")
-    ran = v.answer("for i in $(seq 180); do sudo journalctl -b -u uupd.service -o cat --no-pager | grep -q 'Finished uupd.service' && break; sleep 5; done; systemctl show -P ExecMainStatus uupd.service; "
+    ran = v.answer("for i in $(seq 300); do sudo journalctl -b -u uupd.service -o cat --no-pager | grep -q 'Finished uupd.service' && break; sleep 5; done; systemctl show -P ExecMainStatus uupd.service; "
                    "sudo journalctl -b -u uupd.service -o cat --no-pager | grep -c 'Finished uupd.service'; "
                    "[ $(date -d \"$(systemctl show -P LastTriggerUSec uupd.timer)\" +%s) -lt $(awk '/^btime/ {print $2}' /proc/stat) ] && echo not by the timer || echo by the timer; "
-                   "sudo test -e /var/lib/tgos/update-waits.json && echo it still waits || echo nothing waits", 1000)
-    v.r.check(ran.split("\n") == ["0", "1", "not by the timer", "nothing waits"], f"the update that had to wait is made up for: {', '.join(ran.split(chr(10)))}")
+                   "[ $(systemctl show -P ExecMainStartTimestampMonotonic uupd.service) -ge 900000000 ] && echo after a quarter of an hour || echo sooner; "
+                   "sudo test -e /var/lib/tgos/update-waits.json && echo it still waits || echo nothing waits", 1600)
+    v.r.check(ran.split("\n") == ["0", "1", "not by the timer", "after a quarter of an hour", "nothing waits"], f"the update that had to wait is made up for: {', '.join(ran.split(chr(10)))}")
     v.restart()
     v.runs("kernel", "the start after it")
     still("at the end")
