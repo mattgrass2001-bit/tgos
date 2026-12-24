@@ -21,7 +21,8 @@ T.ProgressBar {
                 radius: height / 2
                 color: Qt.alpha(Kirigami.Theme.textColor, 0.2)
                 Rectangle {
-                    anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                    anchors { top: parent.top; bottom: parent.bottom }
+                    x: control.mirrored ? parent.width - width : 0
                     width: Math.max(height, parent.width * control.position)
                     radius: height / 2
                     color: Kirigami.Theme.highlightColor

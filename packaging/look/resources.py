@@ -4,6 +4,11 @@ import struct
 import zlib
 from pathlib import Path
 
+try:
+    from compression import zstd                            # Python 3.14; the base has 3.15
+except ImportError:
+    zstd = None
+
 DIRECTORY, ZLIB, ZSTD = 2, 1, 4
 
 
@@ -20,7 +25,7 @@ def resources(program: Path, wanted: str) -> dict[str, bytes]:
                 found = walk(data, entries, names)
                 if found and any(p.endswith("/" + wanted) for p in found) and (files := contents(data, found)):
                     return files
-    raise LookupError(f"{program}: no resource with a file {wanted}")
+    raise LookupError(f"{program}: no resource with a file {wanted}" + ("" if zstd else ". This Python cannot read zstd, which most of KDE's are packed with: take 3.14 or later"))
 
 
 def walk(data: bytes, entries: list, names: int) -> dict[str, tuple[int, int]] | None:
@@ -64,7 +69,6 @@ def one(data: bytes, at: int, flags: int) -> bytes:
     if at < 0 or len(body) != length or not length:
         raise ValueError("no file here")
     if flags & ZSTD:
-        from compression import zstd
         return zstd.decompress(body)
     if flags & ZLIB:
         return zlib.decompress(body[4:])

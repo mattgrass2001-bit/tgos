@@ -9269,7 +9269,8 @@ does (2026-12-22)**
 - **Context:** the buttons of the bar, their pictures of open windows and their menus are QML files inside a compiled program of KDE's. Their distances, corners and motion cannot be set. They have about five thousand lines and get repairs with every version of KDE.
 - **Decision:** the build takes KDE's files out of the program, changes the places that matter by their exact text and installs the result under KDE's name, with KDE's compiled types behind it. It stops when a place is no longer there.
 - **Rejected:** (1) A copy of all files in this repository: it would miss KDE's repairs, silently. (2) Buttons of our own: groups, dragging, sound, touch and other desktops would have to be written again. (3) Leaving them: they are what somebody looks at most.
-- **Consequences:** a new KDE can stop the build here, and then somebody reads what changed. All screens share one set of measures, which a test holds ([the list](../packaging/look/README.md#one-set-of-measures)).
+- **What KDE's buttons have and these do not:** the preview does not name the virtual desktop or the activity of a window and shows no album cover; the number on a button ends with "99+", KDE's with 999; "Configure…" and "Enter Edit Mode" are in the menu of the bar only.
+- **Consequences:** a new KDE can stop the build here, and then somebody reads what changed. The build looks names up and does not load the files, so a base with a new KDE needs a run of the lab case too ([KI-475](known-issues.md#defects-in-tgos)). All screens share one set of measures, which a test holds ([the list](../packaging/look/README.md#one-set-of-measures)).
 - **Evidence:** `tests/test_look.py`, E-832, [record](../evidence/the-look/README.md).
 
 ### D-425

@@ -207,11 +207,14 @@ FocusScope {
                 pins.showNew();
                 search.forceActiveFocus();
                 appear.restart();
+                settle.restart();
             } else {
                 afterwards.restart();
             }
         }
     }
+    // Opened again right after another pop-up, the window has never stopped being the active one for Qt, and `active` doesn't change
+    Timer { id: settle; interval: 300; onTriggered: if (menu.active && menu.start.expanded) { menu.start.settled = true } }
     // when the closing window is gone from the screen
     Timer { id: afterwards; interval: Kirigami.Units.longDuration + 50; onTriggered: if (!menu.start.expanded) { menu.reset() } }
     // long enough to see that the press has worked
@@ -241,6 +244,7 @@ FocusScope {
             id: search
             anchors { left: glass.right; leftMargin: 10; right: clear.left; rightMargin: 6; verticalCenter: parent.verticalCenter }
             focus: true
+            activeFocusOnTab: true
             clip: true
             color: Kirigami.Theme.textColor
             selectionColor: Kirigami.Theme.highlightColor
@@ -272,7 +276,7 @@ FocusScope {
                 switch (event.key) {
                 case Qt.Key_Return:
                 case Qt.Key_Enter:
-                    menu.openChosen();
+                    if (!event.isAutoRepeat) { menu.openChosen() }
                     break;
                 case Qt.Key_Escape:
                     if (text !== "") { text = "" } else if (menu.wantsAll) { menu.wantsAll = false } else { menu.close() }
@@ -319,10 +323,11 @@ FocusScope {
 
     Item {
         id: pages
-        anchors { left: parent.left; right: parent.right; top: field.bottom; bottom: foot.top; leftMargin: 8; rightMargin: 8; topMargin: menu.gap }
-        clip: true
+        anchors { left: parent.left; right: parent.right; top: field.bottom; bottom: foot.top; leftMargin: 8; rightMargin: 8; topMargin: menu.gap - 6 }
+        clip: true                 // 6 above the pages, where the button of a page begins
 
         Page {
+            y: 6; height: pages.height - 6
             here: menu.page === "home"
 
             Title { id: playing; height: Math.ceil(letters.height); visible: menu.withGames; x: 4; width: parent.width - 8; text: menu.words.keepPlaying; horizontalAlignment: Text.AlignLeft }
@@ -342,7 +347,7 @@ FocusScope {
                         required property int index
                         width: games.card
                         height: games.height
-                        chosen: menu.zone === "games" && menu.place === index
+                        chosen: menu.zone === "games" && menu.place === index && search.activeFocus
                         starting: games.pressed === index || menu.start.starting === modelData.open
                         startingText: menu.words.starting.replace("%1", () => modelData.name)
                         onActivated: menu.openGame(index)
@@ -383,7 +388,7 @@ FocusScope {
                     tile: true
                     width: pins.cellWidth
                     height: pins.cellHeight
-                    chosen: menu.zone === "pinned" && menu.place === index
+                    chosen: menu.zone === "pinned" && menu.place === index && search.activeFocus
                     onActivated: menu.open(menu.pinned, index)
                     onMenuWanted: (x, y) => menu.openMenu(menu.pinned, this, x, y)
                     movable: true
@@ -436,6 +441,7 @@ FocusScope {
         }
 
         Page {
+            y: 6; height: pages.height - 6
             here: menu.page === "all"
 
             Title { anchors { left: parent.left; leftMargin: 4; verticalCenter: back.verticalCenter } text: menu.words.allApps }
@@ -483,6 +489,7 @@ FocusScope {
         }
 
         Page {
+            y: 6; height: pages.height - 6
             here: menu.page === "found"
 
             ListView {
@@ -577,8 +584,8 @@ FocusScope {
             Accessible.name: menu.words.account + ": " + who.text
             Accessible.onPressAction: go()
             function go(): void { Qt.openUrlExternally("systemsettings://kcm_users"); menu.close() }
-            Keys.onReturnPressed: go()
-            Keys.onSpacePressed: go()
+            Keys.onReturnPressed: event => { if (!event.isAutoRepeat) { go() } }
+            Keys.onSpacePressed: event => { if (!event.isAutoRepeat) { go() } }
             Press { anchors.fill: parent; hovered: hand.containsMouse; pressed: hand.pressed; chosen: account.activeFocus }
             Addons.Avatar { id: face; anchors { left: parent.left; leftMargin: 7; verticalCenter: parent.verticalCenter } width: 28; height: 28; color: Kirigami.Theme.textColor; name: who.text; source: person.faceIconUrl }
             Text {

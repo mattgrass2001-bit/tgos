@@ -54,6 +54,19 @@ A reviewer who had not written it went through the state `faeeecdc` and tried it
 
 Not tried: the line for a phone or a modem as the way into the internet.
 
+## The buttons of the bar (E-832)
+
+Tried in the container on the base's own Plasma 6.8.4 and KWin, in light and dark, with pictures looked at by eye:
+
+- One window, two, and up to 14 of one program: the previews stay 8 away from both edges of the screen, scroll, and a press brings the window forward. Closing windows while the preview is open leaves no gap.
+- Badges, a download's progress, a program with sound and a media player in the preview, long and empty titles, titles that look like HTML.
+- Arabic, letters of 14 points, scale 2, a bar at the left edge, Meta and a number.
+- Ten starts with one home folder, back and forth between 0.1.10, the developer build before this change and this one: bar, start menu, status panel and pinned programs were there each time. 18 kinds of damaged or locked settings files: only what is meant to change changed, and with a full disk nothing did.
+
+Two reviewers who had not written it found 16 points. The worst were a start menu that stayed open after start, status panel, start and a press on a window, and an account with KDE's network sign in a bar without a tray, which would have had no
+place left to choose a network. Repaired and tried again: these two, Enter that counted again and again while it was held, previews without a largest width when their pictures are turned off, a button that was cut off, two marks of the keyboard at once, and the missing notice in KDE's changed files.
+Repaired and read only: a Wi-Fi password that could be wiped while it is typed. What is left: [KI-475 and KI-476](../../docs/known-issues.md#defects-in-tgos).
+
 ## Programs made with GTK 4
 
 The dashboard ran with the base's GTK 4.24 and libadwaita 1.10 in the container, in dark, in light, and with a change between the two while it was open: background, text, accent and buttons are the look's. An older GTK, as an old Flatpak may bring it, was not tried.

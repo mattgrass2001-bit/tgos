@@ -9,7 +9,8 @@ Item {
     property int preferredTextWidth: 360
     readonly property bool named: name.text !== ""
 
-    implicitWidth: Math.ceil(Math.max(named ? Math.min(name.implicitWidth, preferredTextWidth) : 0, more.visible ? Math.min(more.implicitWidth, preferredTextWidth) : 0)) + 12
+    // Both widths are asked for at once, also that of a line without a word (0). Qt works one out when somebody first asks: asked for only when the line appears, the change is missed, and the first tooltip is empty
+    implicitWidth: Math.ceil(Math.min(preferredTextWidth, Math.max(name.implicitWidth, more.implicitWidth))) + 12
     implicitHeight: words.implicitHeight + 6
 
     LayoutMirroring.enabled: Application.layoutDirection === Qt.RightToLeft
