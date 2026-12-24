@@ -70,6 +70,7 @@ STAYS = -1                        # LoginNotice.on_screen: until it is closed
 BODY = 345                        # characters of a body that the image's desktop shows, whatever the letters: eight lines (E-760)
 CRASH = re.compile(r"system-crash-[0-9]{8}T[0-9]{6}Z")    # tgos-crash-report names its reports so
 CRASH_DAYS = 7                    # an older crash is not news any more; the page Problems still lists it
+DISK_DAYS = 30                    # ... but a disk that stopped saving files is still the disk that everybody uses. Not for an account that is made months later
 CRASH_WAIT = 12 * 60 * 60         # how long a click on that notice can open the dashboard
 CRASH_ANSWER = Path("/run/tgos-crash/allow")              # tgos-crash-report's answer for this start: does a crash restart this PC?
 KERNEL_PANIC = Path("/proc/sys/kernel/panic")              # seconds until the kernel restarts the PC after a crash; 0 means never
@@ -429,9 +430,9 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
 # A desktop file in the person's own autostart folder goes before the system's of the same name (/etc/xdg/autostart), and Hidden=true in it means that there is none. Plasma's own page about
 # autostart lists only what lies in that folder (kcms/autostart/autostartmodel.cpp in 6.8.4), so it has no switch for this one.
 
-ENTRY = re.compile(r"^\[Desktop Entry\][ \t]*\n(.*?)(?=^\[|\Z)", re.M | re.S)
-HIDDEN = re.compile(r"^Hidden[ \t]*=[ \t]*(.*?)[ \t]*(?:\n|\Z)", re.M)
-STARTS = re.compile(r"(?=.*^Exec[ \t]*=[ \t]*\S)(?=.*^Type[ \t]*=[ \t]*Application[ \t]*$)", re.M | re.S)
+ENTRY = re.compile(r"^[ \t]*\[Desktop Entry\][ \t]*\n(.*?)(?=^[ \t]*\[|\Z)", re.M | re.S)             # systemd, which starts these files, passes over blanks before a key and a byte-order mark
+HIDDEN = re.compile(r"^[ \t]*Hidden[ \t]*=[ \t]*(.*?)[ \t]*(?:\n|\Z)", re.M)
+STARTS = re.compile(r"(?=.*^[ \t]*Exec[ \t]*=[ \t]*\S)(?=.*^[ \t]*Type[ \t]*=[ \t]*Application[ \t]*$)", re.M | re.S)
 
 
 def _login_entry(home: Path, env) -> tuple[Path, str | None]:
@@ -439,7 +440,7 @@ def _login_entry(home: Path, env) -> tuple[Path, str | None]:
     config = env.get("XDG_CONFIG_HOME") or ""
     path = (Path(config) if config.startswith("/") else home / ".config") / "autostart/org.tgos.LoginNotice.desktop"
     try:
-        return path, path.read_text("utf-8", "surrogateescape") if path.is_file() else None        # systemd passes over what is no file, such as a link to /dev/null
+        return path, path.read_text("utf-8-sig", "surrogateescape") if path.is_file() else None        # systemd passes over what is no file, such as a link to /dev/null
     except FileNotFoundError:
         return path, None
 
@@ -559,7 +560,7 @@ def running_version(os_release: Path = Path("/etc/os-release")) -> str:
 
 
 def crashes(folder: Path = problems.SYSTEM_DIR, read=sources.read_root_json) -> list[dict]:
-    """The facts that tgos-crash-report saved about crashes of this PC, newest first: {"id", "when", "notice", "panic", "reason", "version", "last_restart", "home"}.
+    """The facts that tgos-crash-report saved about crashes of this PC, newest first: {"id", "when", "notice", "panic", "reason", "version", "last_restart", "home", "saved"}.
     Only from files that nobody but root can write, and only if the page Problems would show them too."""
     try:
         names = sorted((n[:-5] for n in os.listdir(folder) if n.endswith(".json") and CRASH.fullmatch(n[:-5])), reverse=True)
@@ -576,14 +577,17 @@ def crashes(folder: Path = problems.SYSTEM_DIR, read=sources.read_root_json) -> 
             continue
         crash = data.get("crash")
         if isinstance(crash, dict):
-            found.append({"id": name, "when": when, "version": _version(crash.get("version")), "reason": str(crash.get("reason")),
+            saved = crash.get("saved")
+            found.append({"id": name, "when": when, "version": _version(crash.get("version")), "reason": str(crash.get("reason")), "saved": max(when, saved) if type(saved) is int else when,
                           **{k: crash.get(k) is True for k in ("notice", "panic", "last_restart", "home")}})
     return sorted(found, key=lambda c: c["when"], reverse=True)
 
 
-def on_the_clock(when: float, day_only: bool = False) -> str:
+def on_the_clock(when: float, day_only: bool = False, now: float | None = None) -> str:
+    """`now`: with the year, if it is another one than today's. The PC can have been off for a year."""
     t = dt.datetime.fromtimestamp(when)
-    return f"{MONTHS[t.month - 1]} {t.day}" + ("" if day_only else f" at {t:%H:%M}")
+    year = "" if now is None or t.year == dt.datetime.fromtimestamp(now).year else f", {t.year}"
+    return f"{MONTHS[t.month - 1]} {t.day}{year}" + ("" if day_only else f" at {t:%H:%M}")
 
 
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
@@ -616,7 +620,8 @@ def crash_notice_for(found: list[dict], version: str, now: float, told: frozense
     """What to say about the crashes that are not in `told`, and the id of the report that it is about, or None. A disk that stopped saving files goes first: only
     there can waiting cost files that are still good. Then a fault of the hardware goes before a later crash: an unstable PC crashes in many ways, and only one of them says so. `version`: the
     TGOS that runs now. `stopped`: another crash in this start would stop the PC (stays_stopped)."""
-    news = [c for c in found if c["notice"] and c["id"] not in told and (now - c["when"] <= CRASH_DAYS * 86400 or c["reason"] == DISK)]        # a disk doesn't get well while the PC is off. One with a time ahead of now is news too: the clock was wrong
+    news = [c for c in found if c["notice"] and c["id"] not in told and (now - c["saved"] <= DISK_DAYS * 86400 if c["reason"] == DISK else now - c["when"] <= CRASH_DAYS * 86400)]
+    # A disk doesn't get well while the PC is off, so the time counts from the start that made the report. A report with a time ahead of now is news too: the clock was wrong.
     if not news:
         return None
     if disk := next((c for c in news if c["reason"] == DISK), None):
@@ -624,7 +629,7 @@ def crash_notice_for(found: list[dict], version: str, now: float, told: frozense
         often = f"It's happened {len(each)} times since {on_the_clock(each[-1]['when'], day_only=True)}. " if len(each) > 1 else ""
         return LoginNotice(f"The disk stopped saving files{' again' if often else ''}",
                            f"Copy your important files from {'the disk with your home folder' if disk['home'] else 'the disk that TGOS is on'} to another one now: it or its cable may be failing. "
-                           f"Something went wrong while saving on {on_the_clock(disk['when']).replace(' at ', ' at about ')}, so TGOS stopped writing to it to protect your files. What you did after that isn't saved. "
+                           f"Something went wrong while saving on {on_the_clock(disk['when'], now=now).replace(' at ', ' at about ')}, so TGOS stopped writing to it to protect your files. What you did after that isn't saved. "
                            f"{often}Click to see what to do.", page="problems", on_screen=STAYS, urgent=True), disk["id"]
     last = news[0]
     c = next((c for c in news if c["reason"] in FAULTS), last)

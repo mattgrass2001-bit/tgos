@@ -71,6 +71,10 @@ class Thing(metaclass=Meta):
                 self.sensitive = args[0]
             elif name in ("set_label", "set_text"):
                 self.props["label"] = args[0]
+            elif name == "set_can_target":
+                self.props["can_target"] = args[0]
+            elif name == "get_can_target":
+                return self.props.get("can_target", True)
             elif name.startswith("get_"):
                 return False
             elif name.startswith("lookup_"):
@@ -1745,8 +1749,8 @@ def clock(app, monkeypatch):
         c.now += seconds
         todo, c.later = c.later, []
         for ms, fn in todo:
-            if ms == app.QUIET_AGAIN:
-                fn()
+            if ms == app.QUIET_AGAIN and fn():
+                c.later.append((ms, fn))
     c.after = after
     return c
 
@@ -2409,6 +2413,102 @@ def test_the_mouse_that_rests_finds_the_new_page_after_its_first_picture(app, sc
     assert asked == ["after-paint"]
     c.fn(c)
     assert asked == ["after-paint", 7, "FrameClockPhase.FLUSH_EVENTS"]
+
+
+def test_a_press_in_the_moment_in_which_the_page_is_built_again_reaches_the_new_page(app, screen, monkeypatch):
+    """GTK goes on sending presses to the old page, until what lies below the mouse is taken off the screen."""
+    s = screen()
+    c = types.SimpleNamespace(connect=lambda name, fn: setattr(c, "fn", fn) or 7, disconnect=lambda n: None, request_phase=lambda p: None)
+    monkeypatch.setattr(s.win, "get_frame_clock", lambda: c, raising=False)
+    monkeypatch.setattr(s.win, "get_mapped", lambda: True, raising=False)
+    old, glass = s.win.page_content["updates"], s.win.glass
+    old.get_parent = old.get_mapped = lambda: True                                                         # it fades out
+    s.win.render_page("checks")
+    assert not glass.get_can_target()                                                                      # another page: what lies below the mouse stays
+    c.fn(c)
+    glass.calls.clear()
+    s.win.render_page("updates")
+    assert glass.get_can_target() and old.calls.count(("set_child_visible", (False,))) == 0                # the new page has no place yet
+    c.fn(c)
+    for w in (old, glass):
+        assert [a for n, a in w.calls if n == "set_child_visible"] == [(False,), (True,)]
+    assert not glass.get_can_target()
+    s.win.render_page("updates")
+    assert glass.get_can_target()
+    s.win.hears(Event(app, "MOTION_NOTIFY"))                                                               # no picture came: nothing may lie over the page for longer
+    assert not glass.get_can_target()
+
+
+def test_an_open_question_asks_for_no_pictures(app, screen, clock, monkeypatch):
+    """It can stay open for hours. What waits for its end asked for twenty pictures in each second."""
+    s, asked, done = screen(), [], []
+    monkeypatch.setattr(s.win, "get_mapped", lambda: True)
+    picture = s.win.add_tick_callback
+    monkeypatch.setattr(s.win, "add_tick_callback", lambda fn: asked.append(1) or picture(fn))
+    s.win.alert("Something", "is open")
+    s.win.when_quiet("another question", lambda: done.append("question"), alone=True)
+    asked.clear()
+    for _ in range(100):
+        clock.after(0.05)
+    assert not asked and not done
+    s.win.when_quiet("new", lambda: done.append("page"))                                                   # that can change behind the question
+    clock.after(0.05)
+    assert done == ["page"]
+    s.win.hears(Event(app, "BUTTON_PRESS"))
+    asked.clear()
+    s.dialog.answer("close")
+    for _ in range(100):
+        clock.after(0.05)
+    assert not asked and done == ["page"]                                                                  # nor a hand that holds a button
+    s.win.hears(Event(app, "BUTTON_RELEASE"))
+    clock.after(1)
+    clock.after(1)
+    assert done == ["page", "question"] and not s.win.looking and not [1 for ms, _fn in clock.later if ms == app.QUIET_AGAIN]
+
+
+@pytest.mark.parametrize("name", ["overview", "checks"])
+def test_a_check_that_was_opened_stays_open_when_a_new_result_comes(app, screen, measured, name):
+    s = screen("--page", name, "--view", "advanced")
+
+    def rows():
+        return [w for w in labels(s.win.page_content[name]) if type(w).__name__ == "ExpanderRow" and "Technical result: " in " ".join(w.text())]
+    assert len(rows()) > 1 and not any(w.expanded for w in rows())
+    rows()[1].set_expanded(True)
+    s.win.reload()
+    assert [w.expanded for w in rows()] == [n == 1 for n in range(len(rows()))]
+    other = "checks" if name == "overview" else "overview"
+    assert not any(w.expanded for w in labels(s.win.page_content[other]) if type(w).__name__ == "ExpanderRow")
+
+
+def test_the_page_problems_is_built_once_when_it_comes_into_view(app, one_by_one, monkeypatch, tmp_path):
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+    win, idle = one_by_one("--view", "advanced")
+    drawn, render = [], win.render_page
+    monkeypatch.setattr(win, "render_page", lambda n, *a: drawn.append(n) or render(n, *a))
+    idle.clear()
+    win.show_page("problems")
+    while idle:
+        idle.pop(0)()
+    assert drawn == ["problems"]
+    win.show_page("overview")
+    while idle:
+        idle.pop(0)()
+    win.show_page("problems")                                                                              # it is there already, and is read again
+    while idle:
+        idle.pop(0)()
+    assert drawn == ["problems", "problems"]
+
+
+def test_a_click_on_a_notice_draws_no_page_under_a_press(app, screen, home, clock):
+    save(home, 1, "Game 1 closed")
+    s = screen("--page", "problems")
+    save(home, 2, "Game 2 closed")
+    s.win.hears(Event(app, "BUTTON_PRESS"))
+    s.win.show_page("problems")
+    assert "Game 2 closed" not in problems_text(s)
+    s.win.hears(Event(app, "BUTTON_RELEASE"))
+    clock.after(1)
+    assert "Game 2 closed" in problems_text(s)
 
 
 @pytest.mark.parametrize("view", ["simple", "advanced"])

@@ -159,13 +159,35 @@ def test_with_two_disks_the_notice_says_which_one(pc):
     assert title == "The disk stopped saving files again" and body.startswith("Copy your important files from the disk with your home folder to another one now: it or its cable may be failing.")
     longest = body.replace("December 25", "September 25").replace("December 22", "September 22").replace("happened 2", "happened 10")
     assert len(longest) <= 345 and "happened 10 times since September 22" in longest
+    said = say(pc, now=NOW + 20 * DAY)[1]                                        # in the new year
+    assert "on December 25, 2026 at about " in said and "since December 22. " in said and len(said) + 3 <= 345                      # with September twice, and 10 times
 
 
 def test_a_disk_is_told_however_long_the_pc_was_off(pc, tmp_path):
     """An old crash is no news after a week. The disk still fails, and the person goes on using it."""
+    noted_on_boot(pc, OLD, at=NOW - 60)
+    sudden_end(pc, at=400 * DAY, last=NOW - 120)                                 # the next start, more than a year later
+    later = NOW + 400 * DAY
+    assert "on December 22, 2026 at about 15:37, so TGOS" in say(pc, now=later)[1]
+    assert run(pc, tmp_path / "anna", now=later) == ["The disk stopped saving files"] and run(pc, tmp_path / "anna", now=later) == []
+
+
+def test_an_account_that_is_new_hears_of_no_disk_of_months_ago(pc, tmp_path):
+    """It was told to copy its important files now, before it had any. The disk can have been replaced long ago."""
     disk_stopped(pc)
     crash(pc, at=600)
-    assert run(pc, tmp_path / "anna", now=NOW + 40 * DAY) == ["The disk stopped saving files"] and run(pc, tmp_path / "anna", now=NOW + 40 * DAY) == []
+    assert say(pc, now=NOW + 29 * DAY)[0] == "The disk stopped saving files" and say(pc, now=NOW + 31 * DAY) is None
+    assert run(pc, tmp_path / "new", now=NOW + 90 * DAY) == []
+
+
+def test_a_report_about_a_disk_from_before_that_note_counts_from_its_own_time(pc):
+    disk_stopped(pc)
+    for saved in (None, True, "x", -5, NOW - 90 * DAY):
+        for f in (pc.root / "var/lib/tgos/problems").glob("*.json"):
+            data = json.loads(f.read_text())
+            data["crash"].pop("saved", None)
+            f.write_text(json.dumps(data | {"crash": data["crash"] | ({} if saved is None else {"saved": saved})}))
+        assert say(pc, now=NOW + 29 * DAY)[0] == "The disk stopped saving files" and say(pc, now=NOW + 31 * DAY) is None, saved
 
 
 def test_a_disk_that_does_it_again_is_told_again_and_how_often(pc, tmp_path):
@@ -316,7 +338,7 @@ def test_every_notice_fits_on_the_screen(pc):
             for n in (1, 2, 10):
                 for theirs in ("0.1.10-dev.20261222", "0.1.9-dev.20261222", ""):
                     rows = [{"id": f"system-crash-202609{29 - x:02d}T213754Z", "when": NOW - 84 * DAY - x * 60 * (1 if n == 2 else 1440), "notice": True, "panic": panics, "reason": reason, "version": theirs,
-                             "last_restart": True} for x in range(n)]
+                             "last_restart": True, "saved": NOW - 84 * DAY} for x in range(n)]
                     for stopped in (True, False):
                         rows = [{**r, "home": stopped} for r in rows]                       # the longer name of the disk with one of them
                         got, _ = notice.crash_notice_for(rows, "0.1.10-dev.20261222", NOW - 84 * DAY, stopped=stopped)

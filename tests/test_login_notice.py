@@ -633,6 +633,17 @@ def test_whether_the_login_notice_is_on_says_the_persons_own_file(tmp_path, text
     assert notice.login_notice_on(tmp_path, {}) is not on
 
 
+@pytest.mark.parametrize("text, on", [("\ufeff" + COPY, True), ("\ufeff" + COPY + "Hidden=true\n", False), (COPY + "  Hidden=true\n", False), (COPY + "\tHidden = yes\n", False), (" " + COPY.replace("\n", "\n "), True)],
+                         ids=["a byte-order mark", "a byte-order mark, hidden", "blanks before the key", "a tab before the key", "blanks before each line"])
+def test_the_switch_reads_the_file_as_systemd_does(tmp_path, text, on):
+    """Some editors write such files. systemd passes over the mark and the blanks."""
+    path = of_this_person(tmp_path, text)
+    assert notice.login_notice_on(tmp_path, {}) is on
+    for then in (not on, on):
+        notice.set_login_notice(tmp_path, then, {})
+        assert notice.login_notice_on(tmp_path, {}) is then, path.read_text()
+
+
 def test_the_switch_leaves_the_rest_of_a_file_as_it_is(tmp_path):
     whole = "# mine \udcff\n" + COPY + "X-Mine=1\n\n[Desktop Action x]\nName=x\n"
     path = of_this_person(tmp_path)

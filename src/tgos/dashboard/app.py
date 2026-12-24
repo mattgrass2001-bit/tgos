@@ -497,7 +497,10 @@ class DashboardWindow(Adw.ApplicationWindow):
             sw.set_child(holder)
             self.pages[name], self.holders[name] = sw, holder
             self.stack_pages[name] = self.stack.add_titled_with_icon(sw, name, title, icon)
-        self.toolbar.set_content(self.stack)
+        over = Gtk.Overlay(child=self.stack)
+        self.glass = Gtk.Box(can_target=False)                      # over the pages, with nothing in it: look_below_the_mouse()
+        over.add_overlay(self.glass)
+        self.toolbar.set_content(over)
         bottom = Adw.ViewSwitcherBar()
         bottom.set_stack(self.stack)
         self.toolbar.add_bottom_bar(bottom)
@@ -670,6 +673,8 @@ class DashboardWindow(Adw.ApplicationWindow):
     def on_event(self, event) -> bool:
         """Every event of the mouse, the keyboard and a touch screen, on its way to whatever it is meant for."""
         kind, now = event.get_event_type(), time.monotonic()
+        if self.glass.get_can_target():            # no picture has come that took it away
+            self.take_glass_away()
         if kind in (Gdk.EventType.BUTTON_PRESS, Gdk.EventType.TOUCH_BEGIN, Gdk.EventType.TOUCH_UPDATE):
             self.hands.seen(now, True)
         elif kind in (Gdk.EventType.BUTTON_RELEASE, Gdk.EventType.TOUCH_END, Gdk.EventType.TOUCH_CANCEL):
@@ -710,8 +715,14 @@ class DashboardWindow(Adw.ApplicationWindow):
         finally:
             if self.waiting and not self.looking:
                 self.looking = True
-                GLib.timeout_add(QUIET_AGAIN, self.with_the_next_picture)
+                GLib.timeout_add(QUIET_AGAIN, self.look_again)
         return False
+
+    def look_again(self) -> bool:
+        """A picture is only asked for when something can change on it: a question can stay open for hours."""
+        if self.waiting and (self.hands.at_work(time.monotonic()) or self.dialog_open() and all(alone for _then, alone in self.waiting.values())):
+            return True
+        return self.with_the_next_picture()
 
     # ---- a window that stays true --------------------------------------------------------------------------------
     def on_return(self):
@@ -803,14 +814,17 @@ class DashboardWindow(Adw.ApplicationWindow):
             self.on_view(True, keep=False)
         if self.stack.get_visible_child_name() == name:
             self.read_updates()                    # a click on a notice, with the page on the screen already
-            self.read_problems()
+            self.when_quiet("problems", self.read_problems)
         self.stack.set_visible_child_name(name)
 
     def page_changed(self):
-        self.build_page(self.stack.get_visible_child_name())
+        name = self.stack.get_visible_child_name()
+        new = name in self.unbuilt
+        self.build_page(name)
         self.show_old_banner()
         self.read_updates()
-        GLib.idle_add(self.read_problems)          # not inside the stack's own signal: the bar above would go on marking the page before
+        if not new:
+            GLib.idle_add(self.read_problems)      # not inside the stack's own signal: the bar above would go on marking the page before
 
     def read_problems(self) -> bool:
         """The page Problems came into view: with the reports that are there now."""
@@ -948,8 +962,9 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.keep_still(name)
         if way:
             self.set_focus(None)                   # or the stack hands the keyboard to the first thing on the new page, and the page goes there
+        self.glass.set_can_target(self.get_mapped() and self.stack.get_visible_child_name() == name)
         holder.set_visible_child(clamp)
-        self.look_below_the_mouse()
+        self.look_below_the_mouse(before)
         if not holder.get_transition_running():
             self.tidy(holder)
         if before is not None:
@@ -957,17 +972,28 @@ class DashboardWindow(Adw.ApplicationWindow):
             if place:
                 GLib.idle_add(self.go_back_to, {name: place}, time.monotonic())
 
-    def look_below_the_mouse(self):
-        """A mouse that rests lies over the new page now. GTK finds that out only when the screen asks for the next picture, and if nothing moves, none comes: until then a press goes to the
-        button of the old page, which is no longer there. So it finds out right after this picture (E-985)."""
+    def look_below_the_mouse(self, before: Gtk.Widget | None = None):
+        """A mouse that rests lies over the new page now. GTK finds that out when the mouse moves, or when the screen asks for the next picture: until then a press goes to the button of the
+        old page, which is no longer there. GTK also looks when what lies below the mouse is taken off the screen. So as soon as the new page has its place, and before GTK hears of another
+        press, that is taken away for a moment: the old page if it still fades out, or the glass, on which the mouse lies when the old page went at once (E-985)."""
         clock = self.get_frame_clock()
         if not clock:                              # no window on the screen yet
+            self.take_glass_away()
             return
 
         def drawn(clock):
             clock.disconnect(once)
+            if before is not None and before.get_parent() and before.get_mapped():
+                before.set_child_visible(False)
+                before.set_child_visible(True)
+            self.take_glass_away()
             clock.request_phase(Gdk.FrameClockPhase.FLUSH_EVENTS)
         once = clock.connect("after-paint", drawn)
+
+    def take_glass_away(self):
+        self.glass.set_can_target(False)
+        self.glass.set_child_visible(False)
+        self.glass.set_child_visible(True)
 
     def tidy(self, holder: Gtk.Stack):
         """The old state of a page goes when the new one has taken its place, and nobody still holds a button on it."""
@@ -1270,7 +1296,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             g.add(action_row("No failed or warning checks" + (", apart from the notes below" if notes else ""), "" if m.groups else "No status data.",
                              not_green("pass", m.source.stale) if m.groups else "unknown"))
         for r in failed:
-            row = check_row(r)
+            row = self.check_row(r)
             if r.status != "pass" and not r.remediation:
                 row.set_subtitle(r.detail + "\nRemediation: none needed (informational).")
             g.add(row)
@@ -1278,7 +1304,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         if notes:
             g = group(plain.NOTES_TITLE, plain.NOTES_TEXT)
             for r in notes:
-                g.add(check_row(r))
+                g.add(self.check_row(r))
             box.append(g)
         self.add_login_switch(box)
         self.add_legend(box)
@@ -1340,7 +1366,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         for gr in m.groups:
             g = group(gr.title, f"Group status: {STATUS_LABEL[gr.status]}")
             for r in gr.rows:
-                g.add(check_row(r, m.source.stale))
+                g.add(self.check_row(r, m.source.stale))
             box.append(g)
         self.add_legend(box)
 
@@ -1605,6 +1631,12 @@ class DashboardWindow(Adw.ApplicationWindow):
         return [*parts, copy,
                 label(f"{problems.written_by(p)} {problems.where(p, home)}".strip(), "dim-label", "tgos-section-note", selectable=True)]
 
+    def check_row(self, r: CheckRow, stale: bool = False) -> Adw.ActionRow | Adw.ExpanderRow:
+        row = check_row(r, stale)
+        if r.plain:
+            self.keep_open(row, f"check {self.building} {r.id}")
+        return row
+
     def keep_open(self, row: Gtk.Widget, key: str):
         """The page is built again while somebody reads it, for a new report or a new check: what the reader opened stays open."""
         row.set_expanded(key in self.opened)
@@ -1698,7 +1730,7 @@ class DashboardWindow(Adw.ApplicationWindow):
                 desc = f"NOT CURRENT ({a.lifetime_text}): shown as history. " + desc
             g = group("Checks evaluated by the verifier", desc)
             for r in a.checks:
-                g.add(check_row(r, not a.current))
+                g.add(self.check_row(r, not a.current))
             box.append(g)
 
     def no_verifier_details(self, a, reason: str) -> Adw.PreferencesGroup:
@@ -1711,6 +1743,7 @@ class DashboardWindow(Adw.ApplicationWindow):
                                    + (f" Key fingerprint (SHA-256): {a.key_fingerprint}" if a.key_fingerprint else ""), a.signature_status))
             if a.path:
                 row.add_row(action_row("Result file", a.path))
+        self.keep_open(row, "verifier")
         g.add(row)
         return g
 

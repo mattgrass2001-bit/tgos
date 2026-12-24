@@ -1594,7 +1594,7 @@ def test_a_disk_that_stopped_saving_files_is_told_after_the_restart(pc, capsys, 
     pc.boot(THIRD)
     pc.collect()
     r = pc.report()
-    assert r["title"] == "The disk stopped saving files" and r["crash"] == {"notice": True, "panic": False, "reason": "disk", "version": "0.1.11", "last_restart": False}
+    assert r["title"] == "The disk stopped saving files" and r["crash"] == {"notice": True, "panic": False, "reason": "disk", "version": "0.1.11", "last_restart": False, "saved": NOW}
     assert "Copy your important files from the disk that TGOS is on to another one now." in said(r) and "The disk or its cable may be failing." in said(r) and not GUESSES.search(r["summary"] + said(r))
     assert json.loads(pc.session.read_text())["open_ends"] == 0 and pc.allow == "yes" and pc.on_boot() == [] and not pc.asked
     pc.boot(OLD)                                                                 # told once: the start after it finds nothing
@@ -1784,6 +1784,30 @@ def test_without_a_place_on_boot_the_shutdown_and_the_next_start_go_on(pc, tmp_p
     pc.boot(THIRD)
     assert pc.collect() == 0 and pc.allow == "yes" and pc.report("unclean-end")
     assert [f.name for f in other.iterdir()] == ([f"read-only-{OLD}"] if boot == "a link" else [])
+
+
+def test_the_first_look_makes_the_folder_while_boot_has_room(pc):
+    """A folder needs a block of its own, and a full /boot has none left. An empty file in a folder that is there needs none."""
+    pc.collect()
+    assert not (pc.root / "boot/tgos").exists()
+    assert pc.prog.main(["look"]) == 0 and pc.mounted and pc.on_boot() == [] and (pc.root / "boot/tgos").stat().st_mode & 0o777 == 0o700
+    assert pc.prog.main(["look"]) == 0 and not pc.mounted                                             # once for all
+    pc.mp.setattr(os, "mkdir", lambda path, *a: (_ for _ in ()).throw(FileExistsError() if os.path.exists(path) else OSError(errno.ENOSPC, "No space left on device")))
+    with pc.read_only():
+        assert pc.prog.main(["look"]) == 0
+    assert pc.on_boot() == [f"read-only-{NEW}"]
+
+
+def test_the_folder_is_not_made_by_a_shutdown_and_a_boot_without_room_says_nothing(pc, capsys):
+    pc.collect()
+    capsys.readouterr()
+    assert pc.prog.main(["last"]) == 0 and not (pc.root / "boot/tgos").exists() and not pc.mounted
+    for says in ("mount: /boot: not mounted.", None):
+        pc.mount_says = says
+        with pc.mp.context() as m:
+            m.setattr(os, "mkdir", lambda *a: (_ for _ in ()).throw(OSError(errno.ENOSPC, "No space left on device")))
+            assert pc.prog.main(["look"]) == 0
+    assert capsys.readouterr().out == "" and pc.on_boot() == []
 
 
 def test_what_is_no_note_of_this_program_on_boot_says_nothing(pc, tmp_path_factory, capsys):

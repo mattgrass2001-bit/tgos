@@ -9,10 +9,11 @@ import pytest
 HELPERS = Path(__file__).resolve().parents[1] / "image/files/usr/libexec/tgos"
 
 
-def ran(tmp_path, *argv, full=(), locked=(), refused=0, always=False, limits=False, covered=(), program=HELPERS / "tgos-show-notice") -> tuple[int, list[str]]:
+def ran(tmp_path, *argv, full=(), locked=(), refused=0, always=False, limits=False, covered=(), login=None, program=HELPERS / "tgos-show-notice") -> tuple[int, list[str]]:
     """The program's exit status and what it did, in order: "sleep N", "sent ..." and "refused". `full` holds the desktop's answers about a full-screen program, one for each look, and `covered` those of
     tgos.dashboard.covered (0: one fills the screen with the notices, 1: none does); then it says 1. "asked" is noted for each of them."""
-    (tmp_path / "bin").mkdir(parents=True)
+    (tmp_path / "bin").mkdir(parents=True, exist_ok=login is not None)                                              # `login`: the folder of a login that goes on
+    (tmp_path / "did").unlink(missing_ok=True)
     (tmp_path / "covers").write_text("".join(f"{x}\n" for x in covered))
     (tmp_path / "locks").write_text("".join(f"b {x}\n" for x in locked))
     (tmp_path / "looks").write_text("".join(f"{x}\n" for x in full))
@@ -29,9 +30,9 @@ read -r now <{tmp_path}/$from || exit 1; sed -i 1d {tmp_path}/$from; echo "$now\
     text = Path(program).read_text()
     assert ("/usr/bin/python3 -I" in text) is (program == HELPERS / "tgos-show-notice")                              # another Python on the person's PATH has no gi
     (tmp_path / "program").write_text(text.replace("/usr/bin/python3", "python3"))
-    r = subprocess.run(["bash", tmp_path / "program", *argv], env={"PATH": f"{tmp_path}/bin:/usr/bin:/bin"}, capture_output=True, text=True, timeout=60)
+    r = subprocess.run(["bash", tmp_path / "program", *argv], env={"PATH": f"{tmp_path}/bin:/usr/bin:/bin", "XDG_RUNTIME_DIR": str(login or tmp_path / "run")}, capture_output=True, text=True, timeout=60)
     assert r.stderr == ""
-    did = (tmp_path / "did").read_text().splitlines()
+    did = (tmp_path / "did").read_text().splitlines() if (tmp_path / "did").exists() else []
     return r.returncode, did if covered else [x for x in did if x != "asked"]
 
 
@@ -86,6 +87,28 @@ def test_an_urgent_one_does_not_wait(tmp_path):
 def test_it_waits_six_hours_at_most(tmp_path):
     """"Do Not Disturb" can be on for good: then the notice goes into the desktop's list, and the status says that nobody saw it."""
     assert ran(tmp_path, "--urgency=normal", "T", "B", always=True) == (1, ["sleep 5"] * 4320 + [SENT + "--urgency=normal T B"])
+
+
+def test_a_program_that_tries_again_puts_no_second_copy_into_the_list(tmp_path):
+    """tgos-disk-health tries again until somebody saw it. On a PC that stood locked for days, the same notice was in the list four times a day."""
+    (tmp_path / "run").mkdir()
+    notice, waits = ("--urgency=normal", "T", "B"), ["sleep 5"] * 4320
+
+    def again(*argv, **desktop):
+        return ran(tmp_path / "x", *argv, login=tmp_path / "run", **desktop)
+    assert again(*notice, always=True) == (1, [*waits, SENT + "--urgency=normal T B"])
+    assert (tmp_path / "run/tgos").stat().st_mode & 0o777 == 0o700
+    assert again(*notice, always=True) == (1, waits)                                                                # it is there, and still nobody saw it
+    assert again("--urgency=normal", "T", "B2", always=True)[1][-1] == SENT + "--urgency=normal T B2"               # another one is another one
+    seen = (0, ["sleep 5", SENT + "--urgency=normal T B"])
+    assert again(*notice) == seen == again(*notice)                                                                 # it is shown as soon as somebody can see it
+    assert again(*notice, always=True) == (1, [*waits, SENT + "--urgency=normal T B"])                              # and what is new after that goes into the list again
+
+
+def test_without_a_place_for_that_mark_it_goes_into_the_list_as_before(tmp_path):
+    (tmp_path / "file").touch()
+    for _ in range(2):
+        assert ran(tmp_path / "x", "--urgency=normal", "T", "B", login=tmp_path / "file", always=True)[1][-1] == SENT + "--urgency=normal T B"
 
 
 def test_a_desktop_that_does_not_answer_holds_nothing_up_for_long(tmp_path):

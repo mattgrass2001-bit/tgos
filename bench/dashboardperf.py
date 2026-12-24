@@ -438,6 +438,23 @@ class Run:
                 self.mouse.button(True)
                 self.later(0.25, self.mouse.button, False)
                 yield from counted(f"{after} s after a new result, with the mouse at rest{'' if moves else ' and no animations'}")
+            self.mouse.go_to(button())
+            yield 0.5
+            render, pressed = win.render_page, []
+
+            def pressed_now(name, *more):
+                if name == "updates" and not pressed:
+                    pressed.append(True)
+                    self.mouse.button(True)
+                    self.later(0.25, self.mouse.button, False)
+                return render(name, *more)
+            win.render_page = pressed_now
+            self.new_result()
+            win.watch()
+            yield from counted(f"in the moment in which the page is built again, with the mouse at rest{'' if moves else ' and no animations'}")
+            win.render_page = render
+            if not pressed:
+                self.say({"step": f"{self.view}: the page was not built again", "press": False})
         still.set_property("gtk-enable-animations", True)
         self.press(win.refresh_btn)
         yield self.check_takes - 0.1

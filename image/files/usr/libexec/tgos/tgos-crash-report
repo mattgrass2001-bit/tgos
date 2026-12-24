@@ -786,8 +786,8 @@ def another_systems(f: dict, when: float) -> dict:
                     crash={"notice": False, "panic": f["panic"], "reason": f["reason"], "version": "", "last_restart": False})
 
 
-def disk_report(when: float, version: str, ends: int, home: bool = False) -> dict:
-    """`when`: when it was noticed, some minutes after it happened at most. `home`: it is the home folders' own disk. Its name makes it one of those that get a notice."""
+def disk_report(when: float, version: str, ends: int, home: bool = False, now: float | None = None) -> dict:
+    """`when`: when it was noticed, some minutes after it happened at most. `now`: when the report is made, which can be weeks later. `home`: it is the home folders' own disk. Its name makes it one of those that get a notice."""
     which = "the disk with your home folder" if home else "the disk that TGOS is on"
     at_about = on_the_clock(when).replace(" at ", " at about ")
     return a_report(f"system-crash-{stamp(when)}", when, "The disk stopped saving files",
@@ -795,7 +795,7 @@ def disk_report(when: float, version: str, ends: int, home: bool = False) -> dic
                     ["The disk or its cable may be failing.", *([f"TGOS {version} was running."] if version else [])],
                     [f"Copy your important files from {which} to another one now.", "If the disk was almost full, make room: delete something big. A full disk can stop saving too.", "If the disk has a cable, shut the PC down and press the cable in firmly at both ends.",
                      f"If it happens again, the memory (RAM) can be the cause too. {OVERCLOCK}", "If it still happens, have the memory tested. If the memory is fine, replace the disk."],
-                    crash={"notice": True, "panic": False, "reason": "disk", "version": version, "last_restart": ends >= MAX_ENDS, **({"home": True} if home else {})})
+                    crash={"notice": True, "panic": False, "reason": "disk", "version": version, "last_restart": ends >= MAX_ENDS, "saved": int(when if now is None else now), **({"home": True} if home else {})})
 
 
 def time_of(words: str) -> float:
@@ -972,7 +972,7 @@ def collect() -> int:
     forget_shutdowns()
     if unsaved:                                              # more than one only if a start could not save its report. The newest says what the others would
         last = max(unsaved, key=unsaved.get)
-        report = disk_report(unsaved[last], before.get("version", "") if last == before.get("boot_id") else "", ends, home=f"read-only-{last}" not in left)
+        report = disk_report(unsaved[last], before.get("version", "") if last == before.get("boot_id") else "", ends, home=f"read-only-{last}" not in left, now=now)
         try:
             if not (at("/var/lib/tgos/problems") / f"{report['id']}.json").exists():       # else the note could not be deleted
                 save(report, [], None)
@@ -1063,6 +1063,9 @@ def look(again: bool = True) -> int:
     boot = text_of("/proc/sys/kernel/random/boot_id", 100)
     if not BOOT_ID.fullmatch(boot):
         return 0
+    if again and not os.path.lexists(at("/boot/tgos")):         # while there is room: a full /boot has no block left for a folder, and an empty file in one that is there needs none
+        with contextlib.suppress(OSError), boot_folder(write=True):
+            pass
     now, there = stopped_saving(), on_boot()
     if any(now.values()):
         note_on_boot(f"{first_of(now)}-{boot}")

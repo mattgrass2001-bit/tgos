@@ -2,7 +2,7 @@
 Description=TGOS: note on /boot that the disk stopped saving files, so that the next start can tell it
 Documentation=file:///usr/share/doc/tgos/image-README.md
 # Started by tgos-disk-watch.timer. A file system that protects itself becomes read-only without a word to any program. A shutdown notes that too (tgos-crash-shutdown.service), but a PC that is
-# switched off with its button has none. The program reads the list of mounted file systems and nothing else, and writes one empty file, once in a start. /boot stays unmounted if somebody unmounted it.
+# switched off with its button has none. The program reads the list of mounted file systems and nothing else, and writes one empty file, once in a start. The first look of all makes its folder, while /boot has room. /boot stays unmounted if somebody unmounted it.
 
 [Service]
 Type=oneshot
