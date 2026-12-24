@@ -5965,6 +5965,41 @@ class Monitor:
         self.size(0, 0)
 
 
+START_LINES = ("sudo journalctl -b -p warning -o json --no-pager --output-fields=PRIORITY,_TRANSPORT,SYSLOG_IDENTIFIER,_SYSTEMD_UNIT,_SYSTEMD_USER_UNIT,_COMM,MESSAGE,__MONOTONIC_TIMESTAMP"
+               " | gzip | base64 -w0")
+WHAT_THE_PAGE_SAYS = """
+import sys
+sys.path.insert(0, "/usr/lib/tgos/src")
+from tgos.dashboard import simple
+from tgos.dashboard.model import build_model
+from tgos.dashboard.sources import gather
+view = simple.build(build_model(gather(read_library=False)))
+print(view.title, view.text, sep="\\n")
+for name in ("attention", "parts", "notes"):
+    print(f"[{name}]")
+    for x in getattr(view, name):
+        print(f"  {x.look}: {x.title} | {x.said}")
+"""
+
+
+@case("KI-420", 15)
+def a_start_without_warnings(v: Edge):
+    """An untouched PC starts and a person logs in: what its journal holds of errors and warnings, and what the dashboard says."""
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service")
+    v.restart()
+    type_the_password(v)
+    v.r.check(len(desktops_of(v, "tgos")) == 1, "the desktop is open")
+    wait(60)
+    v.r.say(v.image())
+    v.r.say(v.out("systemctl --failed --no-pager; systemctl --user --failed --no-pager; systemd-analyze; cat /proc/cmdline; cat /proc/sys/kernel/printk"))
+    v.r.say("==> the journal of this start, warnings and worse, gzip and base64 <==\n" + v.answer(START_LINES))
+    v.r.say("==> tgos status --json, gzip and base64 <==\n" + v.answer("gzip -c /run/tgos/status.json | base64 -w0"))
+    v.r.say("==> the page Overview <==\n" + v.out(f"echo {base64.b64encode(WHAT_THE_PAGE_SAYS.encode()).decode()} | base64 -d | python3 -I - 2>&1"))
+    v.out("systemd-run --user --unit=lab-dashboard tgos-dashboard; sleep 20")
+    v.picture("start-without-warnings-the-dashboard")
+    v.verdict()
+
+
 @case("1.9", 20)
 def a_start_without_a_monitor(v: Edge):
     """The PC is switched on without a monitor. Five minutes later one is connected: the login screen is on it, and the desktop opens. Then its cable is pulled for a minute."""
