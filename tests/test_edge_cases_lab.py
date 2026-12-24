@@ -23,6 +23,9 @@ from pathlib import Path
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
+from test_ask_first import Net
+from test_failed_updates import NORMAL, dep, grub_says
+from test_failed_updates import module as failed_updates
 from tgos import cli, gamelogs, graphics
 from tgos.verifier.service import canonical
 
@@ -1428,6 +1431,220 @@ def test_a_case_that_ends_between_the_copy_and_the_restored_disk_leaves_no_copy(
     assert bad == ["ended early: the registry is gone"] and set(v.disks.copies) == {"edge-base"} and "--- the console since the last restart" in (tmp_path / "case.txt").read_text()
 
 
+class OwnPackages:
+    """A PC with packages of its own, on which the image's real tgos-failed-updates and notice.py run. Its rpm-ostree, ostree and registry are test_ask_first.py's; what a restart does is here. `after` is told that the PC
+    shuts down and that rpm-ostree's service is gone where SERVICE_GONE. A start is counted from 1; a number in a change is the start, or the added package, from which on something is wrong. WORDS: what TGOS says
+    differently in its lines with the first of them."""
+    NUMBERS = {"older": "0.1.10", "good": "0.1.11", "hang": "0.1.12"}
+
+    def __init__(self, v, monkeypatch, **change):
+        self.v, self.program, self.commits, self.adds, self.clock, self.at_work, self.journal = v, failed_updates(), 0, 0, 1000, False, [[]]
+        self.service_gone = self.in_the_image = self.old_list = self.silent = self.names_all = self.names_on = self.lists_twice = self.forgets = self.never_asks = self.makes_it_anew = self.takes_it_away = False
+        self.forgets_at_last = self.update_fails = self.never_again = self.gives_up = self.leaves_it = self.hangs_again = self.same_start = self.grows = self.goes_back = self.offers_it_too = False
+        self.rpm_lacks = self.drops = self.no_add = self.unhealthy = 99
+        self.tries, self.exit, self.rpm_says, self.lacks, self.loses, self.nothing_runs, self.words, self.notice = 4, 3, "", ("packages", 99), (99, ""), False, ("no such line", "", ""), lambda said: said
+        self.__dict__.update(change)
+        fu = self.program
+        fu.STATE, fu.BEFORE, fu.LOCKED, fu.BOOT_ID = v.dir / "lib/failed-updates.json", v.dir / "run/tgos", v.dir / "run/ostree/staged-deployment-locked", v.dir / "boot_id"
+        fu.BOOT_ID.write_text("6d1a7c58-0b7e-4f5e-9a35-2f1c0e8b9d41\n")
+        fu.log = self.logs
+        own = fu.own_changes
+        if self.silent:
+            fu.own_changes = lambda d, base: ""
+        if self.names_all:
+            fu.own_changes = lambda d, base: own(d, None)
+        self.pc = Net([self.made("older", [])])
+        self.pc.deps[0] |= {"booted": True, "staged": False}
+        self.pc.lock_file, fu.run, fu.ask = fu.LOCKED, self.pc.run, self.pc.ask
+        if self.old_list:
+            fu.save([{"digest": "sha256:" + "e" * 64}])
+        monkeypatch.setattr(v, "until_login", self.until_login)
+        monkeypatch.setattr(v, "another_start", self.another_start)
+
+    def logs(self, prio, msg):
+        line, was, now = self.words
+        self.journal[-1].append((self.clock, re.sub(was, now, msg) if line in msg else msg))
+
+    def made(self, name, packages, **more):
+        self.commits += 1
+        checksum = f"{self.commits:064x}"
+        return dep(f"45.20261221-tgos.{self.NUMBERS[name]}", IMAGES[name], staged=True, checksum=checksum) | {"id": f"default-{checksum}.0", "packages": list(packages), "requested-packages": list(packages)} | more
+
+    def loads(self, new):
+        self.pc.deps = [new, *(d for d in self.pc.deps if not d["staged"])]
+
+    def upgrade(self, **more):
+        """rpm-ostree goes on from what starts next, and takes its packages along."""
+        first = self.pc.deps[0]
+        if first["container-image-reference-digest"] != IMAGES[self.v.served]:
+            self.loads(self.made(self.v.served, first["requested-packages"][:0 if len(self.journal) >= self.drops else None], **more))
+
+    def updates(self):
+        """The daily update, to its end: then the lab's version has the parameter with which it hangs."""
+        fu, self.pc.names = self.program, (IMAGES[self.v.served], f"45.20261221-tgos.{self.NUMBERS[self.v.served]}")
+        fu.main(["x", "before", "uupd"])
+        if self.never_asks or fu.main(["x", "offered", "rpm-ostree"]) != 77:
+            self.upgrade(hangs=self.v.served == "hang")
+        elif self.makes_it_anew:
+            self.loads(self.made("older", self.pc.deps[0]["requested-packages"]))
+        elif self.takes_it_away:
+            self.pc.deps = self.pc.deps[1:]
+        elif self.grows:
+            self.program.save([*self.program.load(), *self.program.load()])
+        fu.main(["x", "after", "uupd"])
+
+    def ends(self):
+        """The updater, if it is still at work, and then the PC: ostree writes what is loaded into the boot menu, unless that is locked."""
+        fu, pc = self.program, self.pc
+        if self.at_work and not (self.leaves_it or self.hangs_again):
+            if self.service_gone:
+                pc.state, pc.service = "stopping", False
+            fu.main(["x", "after", "uupd"])
+            pc.state, pc.service = "running", True
+            if self.names_on and len(self.journal) > 4:
+                fu.log(4, "package hello: added on this PC and not in the running version, so it went with the update. Make it again (`sudo rpm-ostree install NAME` for a package), then restart.")
+            if self.lists_twice and len(self.journal) > 2:
+                fu.save([*fu.load(), *fu.load()])
+            if self.forgets:
+                fu.save([])
+        self.at_work, first = False, pc.deps[0]
+        running = next(d for d in pc.deps if d["booted"])
+        if first["staged"]:
+            pc.deps = pc.deps[1:] if first.get("finalization-locked") else [first | {"staged": False}, running]
+        pc.deps = [d | {"booted": n == 0} for n, d in enumerate(pc.deps)]
+
+    def begins(self):
+        """The start that reaches the login, and what it stopped at before: GRUB counts four starts of a new version, then takes the one before, and greenboot makes that one the first."""
+        fu, pc, self.clock, seen = self.program, self.pc, self.clock + 60, []
+        self.journal.append([])
+        if pc.deps[0].get("hangs"):
+            seen, (bad, good, *rest) = ["stopped"] * self.tries, pc.deps
+            pc.deps = [good | {"booted": True}, bad | {"booted": False}, *rest]
+            pc.journal, pc.grubenv = grub_says(bad["checksum"], good["checksum"]), {"boot_counter": "-1", "tgos_counted": bad["checksum"]}
+        if self.goes_back and len(self.journal) == 8:
+            pc.deps = [d | {"booted": n == 0} for n, d in enumerate(reversed(pc.deps))]
+        if self.forgets_at_last and len(self.journal) == 8:
+            fu.save([])
+        if len(self.journal) >= self.loses[0]:
+            pc.deps[0] |= {k: [p for p in pc.deps[0][k] if p != self.loses[1]] for k in ("packages", "requested-packages")}
+        fu.main(["x", "record"])
+        pc.journal, pc.grubenv = NORMAL, {"boot_success": "1"}
+        return [*seen, "login"]
+
+    def restarted(self):
+        self.ends()
+        self.begins()
+
+    def until_login(self):
+        if self.same_start and self.at_work:                                      # the prompt of the start that still runs
+            return ["login"]
+        self.ends()
+        return self.begins()
+
+    def another_start(self, old):
+        if old == self.ssh(ec.BOOT_ID)[1]:
+            raise ec.Failed("no new start within 360 s")
+
+    def reads(self, command, lines):
+        """What the case's own grep finds in these lines of the journal."""
+        return subprocess.run(["bash", "-c", command.split("--no-pager | ", 1)[1]], input="".join(f"{x}\n" for x in lines), capture_output=True, text=True).stdout.strip()
+
+    def ssh(self, command):
+        fu, pc, now = self.program, self.pc, len(self.journal)
+        self.clock += 1
+        if command == ec.BOOT_ID:
+            return 0, f"{now:08x}-0000-4000-8000-000000000000"
+        if command == "date +%s":
+            return 0, str(self.clock)
+        if command == "rpm-ostree status --json":
+            key, start = self.lacks
+            return 0, json.dumps({"deployments": [d | ({key: d[key][:-1]} if d["booted"] and now >= start else {}) | {"booted": d["booted"] and not self.nothing_runs} for d in pc.deps]})
+        if command == "systemctl is-active -q greenboot-success.target":
+            return (3 if now >= self.unhealthy else 0), ""
+        if command.startswith("rpm -q cowsay hello") and self.rpm_says:
+            return 0, self.rpm_says
+        if command.startswith("rpm -q cowsay hello"):
+            there = next(d for d in pc.deps if d["booted"])["packages"][:-1 if now >= self.rpm_lacks else None] + ["hello"] * self.in_the_image
+            return 0, "\n".join([{"cowsay": "cowsay-3.8.4-6.fc45.noarch", "hello": "hello-2.12.3-2.fc45.x86_64"}[p] if p in there else f"package {p} is not installed" for p in ("cowsay", "hello")] + ["end"])
+        if got := re.match(r"sudo rpm-ostree install (\w+) 2>&1", command):
+            self.adds += 1
+            if self.adds < self.no_add:
+                self.loads(self.made("older", [*pc.deps[0]["requested-packages"], got[1]]))
+            return 0, "Changes queued for next boot."
+        if "timeout 1800 systemctl start uupd.service" in command:
+            if self.update_fails and fu.load():
+                return 0, "Job for uupd.service failed because the control process exited with error code.\nexit 1"
+            self.updates()
+            return 0, "exit 0"
+        if "systemctl start --no-block uupd.service" in command:
+            assert "sleep 1500" in command and ec.DO_NOT_ASK in command and "/run/systemd/system/uupd.service.d/90-lab.conf" in command
+            fu.main(["x", "before", "uupd"])
+            self.at_work = not self.gives_up
+            if not self.never_again:
+                self.upgrade(hangs=self.hangs_again)
+            return 0, ""
+        if command == "systemctl is-active uupd.service":
+            return (3, "activating") if self.at_work else (3, "inactive")
+        if "/failed-updates.json; then" in command:
+            held = json.loads(fu.STATE.read_text()) if fu.STATE.exists() else {}
+            return 0, json.dumps(held | ({"offered": held["entries"]} if self.offers_it_too and held else {}))
+        if command == ec.LAST_ABOUT_AN_UPDATE:
+            return 0, self.reads(command, [x for _, x in self.journal[-1]])
+        if got := re.match(r"sudo journalctl (?:-b|_BOOT_ID=([0-9a-f]{8})0000400080{15} -S @(\d+)) -o cat --no-pager \| grep -E 'did not", command):
+            return 0, self.reads(command, [x for at, x in self.journal[int(got[1], 16) - 1 if got[1] else -1] if at >= int(got[2] or 0)])
+        if got := re.fullmatch(r"base64 -d <<<(\S+) \| python3 -I -", command):
+            text = base64.b64decode(got[1]).decode().replace("/usr/lib/tgos/src", str(REPO / "src")).replace("/run/tgos/update-notice.json", str(fu.note_file()))
+            return 0, self.notice(subprocess.run([sys.executable, "-I", "-"], input=text, capture_output=True, text=True, check=True).stdout.strip())
+        if command == "sudo tgos status":
+            return self.exit, "NOT_MET" if self.exit == 1 else ""
+        return None
+
+
+OWN = "a-failed-update-and-packages-of-ones-own"
+
+
+KEEPS, NAMES, SAYS = "what ran before has kept its packages", "gone: hello; TGOS names, with the command that adds it again: ", "TGOS says what it did with the version that failed"
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"service_gone": True}, None),                                    # the two ways in which TGOS keeps the version from starting
+    ({"in_the_image": True}, "at first neither package is there"), ({"old_list": True}, "at first neither package is there"), ({"rpm_says": "error: cannot open Packages database\nend"}, "ended early: it cannot be told"),
+    ({"nothing_runs": True}, "ended early: it cannot be told"), ({"no_add": 1}, "a package is added, and it is there"), ({"rpm_lacks": 2}, "a package is added, and it is there"),
+    ({"lacks": ("packages", 2)}, "a package is added, and it is there"), ({"lacks": ("requested-packages", 2)}, "a package is added, and it is there"), ({"unhealthy": 2}, "with a package (boot menu"),
+    # the update that never finishes a start
+    ({"no_add": 2}, "a second one waits for the restart"), ({"drops": 2}, "the update is loaded in its place, and has both packages"), ({"tries": 3}, "it stops at each of its four starts"),
+    ({"unhealthy": 3}, "after the failed update (boot menu"), ({"rpm_lacks": 3}, f"after the failed update: {KEEPS}"), ({"lacks": ("packages", 3)}, f"after the failed update: {KEEPS}"), ({"loses": (3, "cowsay")}, f"after the failed update: {KEEPS}"),
+    ({"words": ("Updates will not load it again", ".+", "")}, f"after the failed update: {SAYS}"), ({"words": ("Updates will not load it again", "will not load", "load")}, f"after the failed update: {SAYS}"),
+    ({"silent": True}, f"after the failed update: {NAMES}nothing"), ({"names_all": True}, f"after the failed update: {NAMES}cowsay, hello"),                                              # KI-416: 0.1.10 was silent
+    ({"words": ("package hello: added", "`.+?`", "it")}, f"after the failed update: {NAMES}nothing"), ({"offers_it_too": True}, "after the failed update: the version that failed is on the list"),
+    ({"notice": lambda said: said.replace("package hello", "something")}, "the notice at the login names it too"), ({"notice": lambda said: said.replace("rpm-ostree install", "")}, "the notice at the login names it too"),
+    ({"notice": lambda said: said.replace("package hello", "package cowsay, package hello")}, "the notice at the login names it too"),
+    # the next day
+    ({"no_add": 3}, "added again with that command, it waits"), ({"update_fails": True}, "the daily update ran to its end"), ({"never_asks": True}, "TGOS asked first"),                          # KI-351
+    ({"words": ("It was not loaded", "did not finish starting on this PC", "is older")}, "TGOS asked first"), ({"words": ("It was not loaded", "sha256:3+", "sha256:4")}, "TGOS asked first"),
+    ({"makes_it_anew": True}, "the very same as before the update"), ({"takes_it_away": True}, "the very same as before the update"), ({"grows": True}, "the version is on the list once"),
+    # it comes past the question
+    ({"never_again": True}, "round 1: the version that failed is loaded once more"), ({"drops": 3}, "round 1: the version that failed is loaded once more"), ({"gives_up": True}, "round 1: the version that failed is loaded once more"),
+    ({"leaves_it": True}, "round 1 (boot menu: *hang"), ({"hangs_again": True}, "round 1: the first start after it reaches the login"), ({"same_start": True}, "ended early: no new start"),
+    ({"unhealthy": 4}, "round 1 (boot menu"), ({"rpm_lacks": 4}, f"round 1: {KEEPS}"), ({"loses": (4, "cowsay")}, f"round 1: {KEEPS}"), ({"words": ("It was removed again", "was removed", "could not be removed")}, f"round 1: {SAYS}"),
+    ({"words": ("what was loaded for the next start", "`.+?`", "it")}, f"round 1: {NAMES}nothing"), ({"lists_twice": True}, "round 1: the version that failed is on the list"), ({"forgets": True}, "round 1: the version that failed is on the list"),
+    ({"no_add": 4}, "added once more and restarted at once"), ({"rpm_lacks": 5}, "added once more and restarted at once"), ({"unhealthy": 5}, "with both packages (boot menu"),
+    ({"unhealthy": 6}, "round 2 (boot menu"), ({"rpm_lacks": 6}, f"round 2: {KEEPS}"), ({"loses": (6, "hello"), "names_on": True}, f"round 2: {KEEPS}"), ({"names_on": True}, "round 2: gone: nothing; TGOS names, with the command that adds it again: hello"),
+    # the good version
+    ({"drops": 6}, "a good version is loaded, with both packages"), ({"unhealthy": 7}, "the good version starts (boot menu"), ({"rpm_lacks": 7}, "the good version starts: both packages are in it"),
+    ({"goes_back": True}, "and it stays (boot menu"), ({"rpm_lacks": 8}, "and it stays: both packages are in it"), ({"forgets_at_last": True}, "updates still skip the version that failed"), ({"exit": 1}, "tgos status: exit 1")])
+def test_the_lab_sees_a_package_that_goes_with_a_failed_update_without_a_word(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = OwnPackages(v, monkeypatch, **change)
+    bad = failures(v, OWN)
+    assert not bad if says is None else says in bad[0], bad
+    if says is None:
+        said = (tmp_path / "case.txt").read_text()
+        assert said.count("TGOS names, with the command that adds it again: hello") == 2 and said.count("gone: nothing; TGOS names, with the command that adds it again: nothing") == 1
+        assert "--- the list, rpm-ostree's status" not in said and ("It does not start: the PC shuts down" in said) is bool(change) and ("It was removed again;" in said) is not bool(change)
+
+
 class Checked:
     """A PC whose dashboard shows a check of the PC, with a loaded update beside it. A check takes a second, and one that is held stands still until somebody ends it."""
 
@@ -1955,6 +2172,7 @@ def healthy(name, tmp_path, monkeypatch):
     v.disks = {"settings-in-the-start-proof": Changes, "settings-in-the-start-proof-after-an-update": ChangesOfAnUpdate, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "a-restart-past-a-lock": lambda: Lock(v), "a-restored-backup-is-older-than-the-withdrawal": lambda: Restored(v, monkeypatch),
+               OWN: lambda: OwnPackages(v, monkeypatch),
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
@@ -1995,6 +2213,7 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     ("another-person-at-the-screen", "pgrep -u lab-second -x plasmashell"), ("another-person-at-the-screen", "systemctl --user --failed"), ("another-person-at-the-screen", "grep -c 'frames in'"), ("the-sound-devices-go", "pactl list short sources"), ("the-sound-devices-go", "systemctl --user --failed"),
     ("an-old-version-loads-one-that-hangs", "20-tgos-count-starts.conf"), ("a-report-that-hides-an-iommu-that-is-off", "def count_measured_state"),
     ("a-report-that-hides-an-iommu-that-is-off", "def prove_key"),
+    (OWN, "rpm-ostree status --json"), (OWN, "rpm -q cowsay hello"), (OWN, "failed-updates.json; then"), (OWN, "did not finish starting on this PC|sudo rpm-ostree"), (OWN, "base64 -d <<<"), (OWN, "is-active uupd.service"), (OWN, "date +%s"), (OWN, ec.BOOT_ID), (OWN, "2>&1 | tail -3"),
     ("two-installations-of-one-version", "ostree admin status --json"), ("two-installations-of-one-version", "readlink -f /sysroot"), ("two-installations-of-one-version", "failed-updates status --json"),
     ("two-installations-of-one-version", "failed-updates.json"), ("two-installations-of-one-version", "back-now"), ("a-check-beside-a-loaded-update-and-a-sleep", "/run/ostree/staged-deployment"),
     ("a-check-beside-a-loaded-update-and-a-sleep", "/run/tgos/status.json"), ("a-check-beside-a-loaded-update-and-a-sleep", "-P InvocationID"), ("a-check-beside-a-loaded-update-and-a-sleep", "PM: suspend exit"),

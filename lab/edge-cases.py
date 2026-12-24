@@ -1222,6 +1222,133 @@ def a_failed_version_comes_again_at_the_shutdown(v: Edge):
     v.r.check(locked > 0 or v.rounds < 2, f"in {locked} round(s) rpm-ostree's service was gone and ostree itself kept the version out of the boot menu")
 
 
+WHAT_THE_UPDATE_NOTICE_SAYS = """
+import json, sys
+sys.path.insert(0, "/usr/lib/tgos/src")
+from tgos.dashboard import notice
+said = notice.update_notice_for(json.load(open("/run/tgos/update-notice.json")))
+print(said.body if said else "no notice")
+"""
+
+
+@case("13.1 KI-92 KI-351 KI-416", 50)
+def a_failed_update_and_packages_of_ones_own(v: Edge):
+    """The package cowsay, from Fedora, is added and is there after the restart. A second one, hello, still waits for the restart when an update comes that never finishes a start: after four tries the PC comes back by
+    itself, with cowsay. hello was only in the version that was left, so TGOS names it, and the command that adds it again. The next daily update leaves the failed version out, and what waits alone. Then that version comes
+    past TGOS's question, twice, and the PC is restarted while the updater still runs: TGOS removes it at the shutdown (D-036). In the first round it had taken the place of hello, which TGOS names again (KI-92); in the
+    second nothing waited, so nothing is gone and nothing is named. After every round the version is on the list of those that updates skip, once. At last a good version comes, with both packages.
+    What is there is asked of rpm, for what runs, and of rpm-ostree, for that and for what starts next."""
+    both, listed = {"cowsay", "hello"}, "/var/lib/tgos/failed-updates.json"
+
+    def entries() -> list[tuple[str, str]]:
+        """rpm-ostree's list, what starts next first: + for one that waits for the restart, * for the one that runs, its version, the packages added to it; and ostree's own name of it."""
+        by = {digest: name for name, digest in v.images.items()}
+        try:
+            return [(("+" if d["staged"] else "*" if d["booted"] else "") + " ".join([by.get(d.get("container-image-reference-digest"), str(d.get("version"))), *sorted({*d["requested-packages"]} & {*d["packages"]})]), d["id"])
+                    for d in json.loads(v.answer("rpm-ostree status --json"))["deployments"]]
+        except (ValueError, KeyError, TypeError) as exc:
+            raise Failed(f"rpm-ostree's list cannot be read: {exc!r}") from exc
+
+    def there() -> tuple[str, str, str]:
+        """What starts next and what runs, by rpm-ostree, and which of the two packages rpm finds in what runs."""
+        found, rpm = [x for x, _ in entries()], v.answer("rpm -q cowsay hello; echo end").split("\n")
+        has, lacks = {p for p in both if any(re.fullmatch(rf"{p}-\d\S+", x) for x in rpm)}, {p for p in both if f"package {p} is not installed" in rpm}
+        running = [x for x in found if x.startswith("*")]
+        if len(running) != 1 or has | lacks != both:
+            raise Failed(f"it cannot be told what runs, or which packages it has: {found}, {rpm}")
+        return found[0], running[0], " ".join(sorted(has))
+
+    def skipped() -> list[str]:
+        """The versions on TGOS's list, each as often as it stands there."""
+        said, by = v.answer(f"if sudo test -e {listed}; then sudo cat {listed}; else echo '{{}}'; fi"), {digest: name for name, digest in v.images.items()}
+        try:
+            return [by.get(e["digest"], e["digest"]) for key in ("entries", "offered") for e in json.loads(said).get(key, [])]
+        except (ValueError, KeyError, TypeError, AttributeError) as exc:
+            raise Failed(f"TGOS's list of versions to skip cannot be read ({exc!r}): {said[-600:]}") from exc
+
+    def add(package: str) -> None:
+        v.r.say(v.out(f"sudo rpm-ostree install {package} 2>&1 | tail -3", 1800))
+
+    def after_the_way_back(says: str, had: set[str], journal: str, *words: str) -> None:
+        """HAD ran before and is all there, now and at the next start. Of the two packages TGOS names those that are not, each beside the command, and no other. It says one of WORDS of the version, and has it on its list once."""
+        wrong = v.r.bad
+        v.runs("older", says)
+        starts, running, rpm = there()
+        v.r.check(starts == f"*older {rpm}" and had <= {*rpm.split()}, f"{says}: what ran before has kept its packages ({', '.join(sorted(had))}): next {starts}; runs {running}; rpm finds {rpm or 'none'}")
+        lines = v.answer(f"sudo journalctl {journal} -o cat --no-pager | grep -E 'did not finish starting on this PC|sudo rpm-ostree install NAME'").split("\n")
+        of_it = [x for x in lines if v.images["hang"][:19] in x and "did not finish starting on this PC" in x]
+        v.r.check(bool(of_it) and all(any(w in x for w in words) for x in of_it), f"{says}: TGOS says what it did with the version that failed: {of_it}")
+        named, gone = {p for x in lines for p in re.findall(r"\bpackage ([\w.+-]+)(?=[:,])", x)}, both - {*rpm.split()}
+        v.r.check(named == gone, f"{says}: gone: {', '.join(sorted(gone)) or 'nothing'}; TGOS names, with the command that adds it again: {', '.join(sorted(named)) or 'nothing'}" + "".join(f"\n    {x}" for x in lines if x not in of_it))
+        v.r.check((skips := skipped()) == ["hang"], f"{says}: the version that failed is on the list of those that updates skip, once: {skips}")
+        if v.r.bad > wrong:
+            v.r.say("--- the list, rpm-ostree's status, and what TGOS, rpm-ostree and greenboot said:\n" + v.out(f"sudo cat {listed}; rpm-ostree status; sudo journalctl {journal} -o short-monotonic --no-hostname --no-pager "
+                                                                                                                "| grep -E 'tgos-failed-updates|rpm-ostree|greenboot|uupd' | cut -c1-600 | tail -120"))
+
+    def comes_again(says: str) -> str:
+        """The daily update loads the failed version without TGOS's question before, and the PC is restarted while the updater is still at work. Returns where the journal tells of that shutdown."""
+        v.out("sudo mkdir -p /run/systemd/system/uupd.service.d; printf '[Service]\\nExecStart=\\nExecStart=/bin/sh -c \"/usr/bin/uupd --hw-check=false --log-level=debug --json; exec /usr/bin/sleep 1500\"\\n"
+              f"{DO_NOT_ASK}\\n' | sudo tee /run/systemd/system/uupd.service.d/90-lab.conf; sudo systemctl daemon-reload; sudo systemctl reset-failed uupd.service; sudo systemctl start --no-block uupd.service")
+        for _ in range(180):
+            if (loaded := entries()[0][0]).startswith("+hang"):
+                break
+            wait(5)
+        state = v.answer("systemctl is-active uupd.service")
+        if not v.r.check(loaded == "+hang cowsay hello" and state == "activating", f"{says}: the version that failed is loaded once more, with both packages, and the updater is still at work: {loaded}, {state}"):
+            v.r.say(v.out("sudo journalctl -b -o cat --no-pager -u uupd.service | tail -40 | cut -c1-400"))
+            raise Failed("without that version the round shows nothing")
+        old, at = v.answer(BOOT_ID), v.answer("date +%s")
+        v.ssh("sudo systemctl reboot --no-block", 60)
+        seen = v.until_login()
+        v.another_start(old)                               # the console can show its prompt again while the PC still shuts down
+        v.r.check(seen == ["login"], f"{says}: the first start after it reaches the login: {seen}")
+        return f"_BOOT_ID={old.replace('-', '')} -S @{at}"
+
+    now, skips = there(), skipped()
+    v.r.check(now == ("*older", "*older", "") and not skips, f"at first neither package is there, and updates skip nothing: {now}, {skips}")
+    add("cowsay")
+    v.restart()
+    v.runs("older", "with a package")
+    v.r.check((now := there()) == ("*older cowsay", "*older cowsay", "cowsay"), f"a package is added, and it is there after the restart: {now}")
+
+    add("hello")
+    v.r.check((now := there()) == ("+older cowsay hello", "*older cowsay", "cowsay"), f"a second one waits for the restart: {now}")
+    v.update("hang")
+    v.r.check((now := there()) == ("+hang cowsay hello", "*older cowsay", "cowsay"), f"the update is loaded in its place, and has both packages: {now}")
+    v.ssh("sudo systemctl reboot --no-block", 60)
+    seen = v.until_login()
+    v.r.check(seen == ["stopped"] * 4 + ["login"], f"it stops at each of its four starts, and then the PC comes back by itself: {seen}")
+    after_the_way_back("after the failed update", {"cowsay"}, "-b", "Updates will not load it again")
+    said = v.answer(f"base64 -d <<<{base64.b64encode(WHAT_THE_UPDATE_NOTICE_SAYS.encode()).decode()} | python3 -I -")
+    v.r.check("package hello" in said and "sudo rpm-ostree install NAME" in said and "cowsay" not in said, f"the notice at the login names it too, with the command: {said}")
+
+    add("hello")
+    waits, now = entries()[0], there()
+    v.r.check(now == ("+older cowsay hello", "*older cowsay", "cowsay"), f"added again with that command, it waits for the restart: {now}")
+    v.update("hang", arrives=False, ends_well=True)
+    said = v.out(LAST_ABOUT_AN_UPDATE)
+    v.r.check(v.images["hang"][:19] in said and "did not finish starting on this PC" in said and "It was not loaded" in said, f"TGOS asked first, and left the version that failed out: {said}")
+    v.r.check((still := entries()[0]) == waits, f"what waits for the restart is the very same as before the update: {waits}, {still}")
+    v.r.check((skips := skipped()) == ["hang"], f"the version is on the list once: {skips}")
+
+    removed = "It was removed again;", "It does not start: the PC shuts down"
+    after_the_way_back("round 1", {"cowsay"}, comes_again("round 1"), *removed)
+    add("hello")
+    v.restart()
+    v.runs("older", "with both packages")
+    v.r.check((now := there()) == ("*older cowsay hello", "*older cowsay hello", "cowsay hello"), f"added once more and restarted at once, it is there: {now}")
+    after_the_way_back("round 2", both, comes_again("round 2"), *removed)
+
+    v.update("good")
+    v.r.check((now := there()) == ("+good cowsay hello", "*older cowsay hello", "cowsay hello"), f"a good version is loaded, with both packages: {now}")
+    for says in ("the good version starts", "and it stays"):
+        v.restart()
+        v.runs("good", says)
+        v.r.check((now := there()) == ("*good cowsay hello", "*good cowsay hello", "cowsay hello"), f"{says}: both packages are in it: {now}")
+    v.r.check((skips := skipped()) == ["hang"], f"updates still skip the version that failed, and no other: {skips}")
+    v.verdict()
+
+
 @case("2.6 11.1", 30, p0=True, before=True)
 def an_old_version_takes_the_newest(v: Edge):
     """A PC with an old version whose clock says 2001 takes the newest one directly, with its own programs. Then an update that never starts, and one that works."""
