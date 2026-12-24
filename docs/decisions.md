@@ -285,6 +285,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-356](#d-356) | No virtual machine is disguised in the lab; to test a machine that systemd does not report, the test changes systemd's answer |
 | [D-360](#d-360) | No key for tested versions stays on GitHub or on a PC: they are signed by hand from a USB stick, and the developer builds have a key of their own | accepted for the version after 0.1.10, changes [D-012](#d-012); UNIT, VIRTUAL with test keys; the real keys are unchanged so far | 2026-12-23 |
 | [D-361](#d-361) | With one USB stick, the safe copy of the keys for updates is a closed file in a cloud drive. Two sticks stay the better way | accepted, for the version after 0.1.10; UNIT with test keys | 2026-12-23 |
+| [D-362](#d-362) | The way back from the version with the new update keys is made and tested before that version goes to all PCs: 0.1.10 under a higher number, with the new keys. It is not signed ahead | accepted, for version 0.9; UNIT, VIRTUAL with test keys | 2026-12-24 |
 | [D-370](#d-370) | An attack of the security suite counts only when it was refused for its own reason; anything else is "not tested" and holds a release. The judge names the build by its image and digest | accepted, for the version after 0.1.10; UNIT, the suite also VIRTUAL | 2026-12-23 |
 | [D-376](#d-376) | Going back, and making the running version the next start, do what the person approved: the very entry, the loaded copy that goes, and no place in the boot menu from before the password | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-377](#d-377) | A version that was only offered stands apart in the list of skipped versions, because released programs skip everything under `entries` | accepted, for the version after 0.1.10; UNIT, with the released programs | 2026-12-23 |
@@ -8519,6 +8520,27 @@ does (2026-12-22)**
   4. *Only the printed page.* It is offline, but four keys have to be typed again without a mistake, and nobody has tried it. It stays the last resort.
   5. *Waiting for a second stick.* Better for the safe copy, worse for every PC if the freeze comes first. A version that shipped the old keys cannot be changed.
 - **Evidence:** E-703; [record](../evidence/update-keys/README.md#with-one-usb-stick-e-703); `tests/test_update_keys.py`.
+
+### D-362
+
+**The way back from the version with the new update keys is made before that version goes to all PCs (2026-12-24)**
+
+- **Status:** accepted, for version 0.9. The commands were tried with keys made for the test (UNIT), and a PC in a VM took a version with the new keys and a higher number (VIRTUAL, E-704). No real version was made this way yet **[UNTESTED]**. It completes [D-304](#d-304) for the one version that changes the keys ([D-360](#d-360)).
+- **Context:** D-304 takes a bad version back with the older content under a higher number, and lets a person go back sooner with `ujust tgos-updates back` or `sudo bootc upgrade`. The version with the new keys refuses 0.1.10, which only the first keys have signed. So the second command ends with an error about the signature, and on a
+  PC that was installed with that version there is no older one on the disk for the first command. Such a PC stays on the bad version until a higher number comes. Making one takes two builds and a release run, some hours, on a day on which every hour counts.
+- **Decision:**
+  1. Before `stable` moves to the first version with the new keys, its take-back exists on a branch: 0.1.10 with the next number, the new public keys and the part of D-360 that an image needs for them, with its boot files listed and its release run passed ([the commands](update-keys.md#before-the-first-version-with-the-new-keys-goes-to-all-pcs-its-way-back)).
+  2. It has no tag and no signature until the day on which it is needed. Then what is left is GitHub's build of the tag, the signature by hand, and the last steps of every release.
+  3. The journal and the guide say what an error about the signature means, and that the next version is the way on.
+- **Rejected alternatives and why:**
+  1. *Sign 0.1.10 with the new main key too.* Then `sudo bootc upgrade` would work. But a PC that goes back to 0.1.10 trusts the first keys again, and these count as possibly copied. Whoever has one of them and the GitHub login could offer 0.1.10 and wait for a person to follow the guide. That is the hole that the new keys close.
+  2. *Sign the take-back ahead, so that nobody has to be at the stick on that day.* A signature is good for ever. If it lies on GitHub, a thief needs only the GitHub login to give every PC the older content, without the repairs made since, under a number that every PC takes. If it is kept on the stick, that takes the file as well.
+     But then somebody has to be at the stick on that day all the same, and only typing the passphrase is saved.
+  3. *A small version before it that brings nothing but the new keys.* Then `stable` could go back to that one. It is the same work, needs a release and a restart of every PC for nothing when all goes well, and the PCs that already run the bad version still wait for a higher number (D-304).
+  4. *Only the commands, without a build and a release run ahead.* It saves some hours of GitHub's machines now and costs the same hours on the day, when they matter.
+- **Consequences:** one more release run for the first version with the new keys, and for no other: later versions have the same keys. The next ordinary version gets the number after it. The take-back has the update program of 0.1.10, which does not compare numbers (D-304 came later). So as long as PCs run it, whoever has the GitHub login can lead them to an
+  older version that their keys have signed, and that is the withdrawn one. PCs with 0.1.10 are in the same state today, with 0.1.6 to 0.1.9. D-304's part was left out to keep the content the one that was tested, and the next ordinary version should follow soon.
+- **Evidence:** E-704, [record](../evidence/update-keys/README.md#a-way-back-from-the-version-with-the-new-keys-e-704).
 
 ### D-370
 
