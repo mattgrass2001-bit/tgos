@@ -4711,18 +4711,20 @@ def an_encrypted_disk_and_the_security_chip(v: Edge):
 
 # What docs/when-something-goes-wrong.md is to say to whoever forgot a password: the word for the kernel's line, and the command for a new passphrase of an encrypted disk
 RESCUE_WORD = "rescue"
-NEW_PASSPHRASE = "systemd-cryptenroll --unlock-tpm2-device=auto --password"      # then the disk
+NEW_PASSPHRASE = "systemd-cryptenroll --unlock-tpm2-device=auto --password"      # for the system's disk as it is, for another one with the disk's name at the end
+TEST_PASSPHRASE = "cryptsetup -v open --test-passphrase --disable-external-tokens"      # then the disk; no key that the chip holds counts
 
 
 @case("IN-14", 20)
 def a_new_passphrase_with_the_pin(v: Edge):
     """The disk's passphrase is forgotten and the PIN is still known: the help page's command lets the chip, with the PIN, vouch for a new passphrase. The new one opens the disk, the old one still does,
     the start still asks for the PIN, and with Secure Boot off, where the PIN is not enough, the new passphrase opens the disk at the start. The disk is a second one, as in the case of the chip.
+    The command runs as the page has it for the system's disk, with no disk named, and as it has it for a second disk. With none named, systemd-cryptenroll takes the LUKS2 disk behind /var. The
+    lab's own /var is not encrypted: in a mount namespace of its own, which nothing outside sees, a btrfs on the test disk lies on /var (a PC's /var is on btrfs too).
     The PIN and the new passphrase are given in the variables that systemd-cryptenroll reads in place of its questions (PIN, NEWPASSWORD)."""
-    new = "8642097531"
+    new, named = "8642097531", "7531864209"
     d = SecondDisk(v, "new-passphrase-question")
-    # with a key file, cryptsetup asks no token: the answer is the passphrase's alone
-    opens = lambda word: v.yes(f"printf %s {word} | sudo cryptsetup open --test-passphrase --disable-external-tokens --key-file=- {d.path}")
+    opens = lambda word: v.yes(f"printf '%s\\n' {word} | sudo {TEST_PASSPHRASE} {d.path}")
     keys = lambda: v.answer(f"sudo cryptsetup luksDump --dump-json-metadata {d.path} | jq -c '[(.keyslots | length), [.tokens[].\"tpm2-pin\"]]'")
 
     d.make()
@@ -4733,11 +4735,21 @@ def a_new_passphrase_with_the_pin(v: Edge):
     v.r.check(d.is_open() and "token PIN" in d.questions[-1], "the start asks for the PIN, and it opens the disk")
     v.r.check(opens(d.passphrase) and not opens(new), "before: the passphrase opens the disk, the one that is to come does not")
 
-    said = v.answer(f"sudo env PIN={d.pin} NEWPASSWORD={new} {NEW_PASSPHRASE} {d.path} 2>&1; echo ended $?", 1800)
-    v.r.check("ended 0" in said.splitlines() and "New password enrolled as key slot" in said, f"with the PIN alone, systemd-cryptenroll makes a new passphrase: {said[-700:]}")
+    device = v.answer(f"readlink -f {d.path}")
+    mapped = v.answer(f"lsblk -nro PATH,TYPE {d.path} | awk '$2 == \"crypt\" {{print $1}}'")
+    if not re.fullmatch("/dev/mapper/luks-[0-9a-f-]{36}", mapped) or not v.yes(f"sudo mkfs.btrfs -q -f {mapped}"):
+        raise Failed(f"no file system on the test disk: {mapped!r}")
+    enrols = lambda word, command: v.answer(f"sudo env PIN={d.pin} NEWPASSWORD={word} {command} 2>&1; echo ended $?", 1800)
+    made = lambda said: "ended 0" in said.splitlines() and "New password enrolled as key slot" in said
+    said = enrols(new, f"unshare -m --propagation private sh -c {shlex.quote(f'mount {mapped} /var && {NEW_PASSPHRASE}')}")
+    v.r.check(made(said) and f"defaulting to '{device}' (backing /var)" in said, f"with no disk named, the disk behind /var gets a new passphrase that the PIN vouches for: {said[-700:]}")
     v.r.check(opens(new), "the new passphrase opens the disk")
     v.r.check(opens(d.passphrase), "the old passphrase still opens it")
     v.r.check(keys() == "[3,[true]]", f"one key more, and the chip's key still asks for a PIN: {keys()}")
+
+    said = enrols(named, f"{NEW_PASSPHRASE} {d.path}")
+    v.r.check(made(said) and opens(named), f"with the disk's name at the end, as for a second disk: {said[-700:]}")
+    v.r.check(keys() == "[4,[true]]", f"one key more again: {keys()}")
 
     d.again(d.pin)
     v.r.check(d.is_open() and "token PIN" in d.questions[-1], "at the next start the PIN still opens the disk")

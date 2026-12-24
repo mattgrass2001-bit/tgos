@@ -282,13 +282,19 @@ after some hours; until then a new one cannot be set.
 **You have the PIN, but you no longer know the passphrase.** Make a new passphrase now, while the PIN still works: after a change
 of Secure Boot or with another mainboard, only a passphrase opens the disk.
 
+**At the start, TGOS knows only one keyboard layout: the one that you chose at the installation.** If you use another one, switch
+to the installation's layout before step 1. `cat /proc/cmdline` names it after `vconsole.keymap=`.
+
 1. Start TGOS with your PIN, open a terminal and type `sudo systemd-cryptenroll --unlock-tpm2-device=auto --password`.
 2. It asks for your password, then for the PIN, then twice for a new passphrase. Write the passphrase down and keep it somewhere
-   else than on this PC. A wrong PIN counts against the security chip, which makes everybody wait after many of them.
-3. Your old passphrase still works too.
+   else than on this PC. If it asks for the PIN a second time, press Ctrl and C and check the keyboard layout: each wrong PIN
+   counts against the security chip, which makes everybody wait after many of them.
+3. Check the new passphrase: type `lsblk -f`, find the line with `crypto_LUKS`, and type
+   `sudo cryptsetup -v open --test-passphrase --disable-external-tokens /dev/NAME`, with the name from that line in place of NAME.
+   `Command successful.` means that the passphrase is right. The test changes nothing.
 
-A second encrypted disk needs the same command with its name at the end, for example `/dev/sdb1`; `lsblk -f` lists the encrypted
-partitions as `crypto_LUKS`.
+Your old passphrase still works too. A second encrypted disk needs the command of step 1 with its name at the end, for example
+`/dev/sdb1`, and the test of step 3.
 
 **You have neither the PIN nor the passphrase.** Then nobody can open the disk.
 
@@ -302,7 +308,7 @@ If you no longer know it, set a new one. Your files stay as they are.
 1. Restart. At the boot menu, tap an arrow key, choose the line `TGOS (Bazzite-based) (ostree:0)` that ends in
    `General (developer) mode`, and press `e`.
 2. Go to the line that begins with `linux`, press the End key, type a space and then `rescue`.
-3. Press Ctrl and X together. An encrypted disk asks for its passphrase. At "Press Enter for system maintenance (or press
+3. Press Ctrl and X together. An encrypted disk asks for its passphrase, or for the PIN if you set one. At "Press Enter for system maintenance (or press
    Control-D to continue):" press **Enter**.
 4. Type `ls /var/home` to see the user names, then `passwd NAME` with yours in place of NAME, and type the new password twice.
    The keyboard is the one that you chose at the installation.
@@ -313,15 +319,22 @@ Passwords that KDE Wallet saved stay locked with the old password. If your boot 
 
 ## "A black screen says grub>", or you want only Windows again
 
-**`grub>` means that TGOS's start program did not find TGOS's partitions:** they were deleted, or their disk is not connected.
-Windows is not harmed. Type `fwsetup` and press Enter, or restart and choose Windows in the one-time boot menu (often F8, F11 or
-F12). To remove TGOS, **do not only delete its partitions**: follow [Removing TGOS and keeping
-Windows](install-and-recovery.md#75-removing-tgos-and-keeping-windows), in that order.
+**`grub>` means that TGOS's start program found no boot menu.** Mostly TGOS's partitions were deleted, or their disk is not
+connected; a damaged TGOS boot partition shows the same screen. To start Windows, type `fwsetup` and press Enter, or restart and
+choose Windows in the one-time boot menu (often F8, F11 or F12).
+
+- **You want only Windows again:** do not only delete TGOS's partitions. Follow [Removing TGOS and keeping
+  Windows](install-and-recovery.md#75-removing-tgos-and-keeping-windows), in that order. If you already deleted them, Windows is
+  still there.
+- **You deleted nothing:** check the disk's cable. If `grub>` stays, save your files and install TGOS again
+  ([Recovery](install-and-recovery.md#7-recovery)).
 
 ## "Windows no longer starts" after installing TGOS or erasing a disk
 
-Windows starts from a small partition that can be on another disk than drive C:. If that disk was erased, Windows and your files
-are still there, and its start files can be written again: [the steps](install-and-recovery.md#76-windows-no-longer-starts-after-a-disk-was-erased).
+First choose **Windows Boot Manager** in the one-time boot menu (often F8, F11 or F12). If Windows starts, only the boot order
+changed. If it does not: Windows starts from a small partition that can be on another disk than drive C:. If that disk was erased,
+Windows and your files are still there, and its start files can be written again: [the
+steps](install-and-recovery.md#76-windows-no-longer-starts-after-a-disk-was-erased).
 
 ## "A Windows drive is read-only in TGOS"
 
@@ -334,7 +347,8 @@ damage files that Windows was still using.
 ## "Windows starts instead of TGOS"
 
 1. Get the BitLocker recovery key first ([here](#four-things-to-know-first)).
-2. In the firmware setup, put TGOS first in the boot order. The entry is called "Bazzite".
+2. In the firmware setup, put TGOS first in the boot order. The entry is called "Bazzite", or "Fedora" after the firmware lost its
+   entries. If there is neither, choose the disk that holds TGOS in the one-time boot menu.
 
 ## "A notice says TGOS was updated, went back, started the previous version, or that an update didn't work"
 

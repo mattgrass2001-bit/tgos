@@ -2622,7 +2622,7 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     ("weeks-without-an-update", "/run/tgos/update-notice.json"), ("weeks-without-an-update", "update-tries.json"), ("weeks-without-an-update", "/dev/tcp/registry"), ("a-damaged-signature-rule", "sudo cat /etc/containers/policy.json"),
     ("a-disk-that-had-errors-is-told-of", "/devinfo/1/error_stats"), ("a-disk-that-had-errors-is-told-of", "lab-notices.service; journalctl"), ("a-disk-that-had-errors-is-told-of", "findmnt -no SOURCE"), ("a-disk-that-had-errors-is-told-of", "sudo dmsetup load"),
     ("a-damaged-signature-rule", "sudo truncate"), ("a-damaged-signature-rule", "policy.json.damaged"), ("a-damaged-signature-rule", "bootc switch --enforce"), ("a-damaged-signature-rule", "-u tgos-update-rule.service"),
-    ("a-forgotten-login-password", "su -c true"), ("a-forgotten-login-password", "sudo stat -c"), ("a-forgotten-login-password", "journalctl -b -1"), ("a-new-passphrase-with-the-pin", "--test-passphrase"), ("a-new-passphrase-with-the-pin", "luksDump"),
+    ("a-forgotten-login-password", "su -c true"), ("a-forgotten-login-password", "sudo stat -c"), ("a-forgotten-login-password", "journalctl -b -1"), ("a-new-passphrase-with-the-pin", "--test-passphrase"), ("a-new-passphrase-with-the-pin", "luksDump"), ("a-new-passphrase-with-the-pin", "unshare -m"), ("a-new-passphrase-with-the-pin", "mkfs.btrfs"),
     ("the-three-keys-on-a-second-keyboard", "base64 -d | sudo python3 -I -"), ("the-three-keys-on-a-second-keyboard", "is-system-running"), ("the-three-keys-on-a-second-keyboard", "journalctl -b -1"), ("the-three-keys-on-a-second-keyboard", "lab.keys=1 /proc/cmdline")])
 def test_a_lost_connection_is_not_the_answer_nothing(name, part, tmp_path, monkeypatch):
     """KI-411: "no module is loaded" and "nobody answered" were the same to these checks. Each answer to the question is lost once, and the case must not pass then."""
@@ -5443,6 +5443,7 @@ class Secret:
         self.keyboard = self.counts = self.pin_kept = self.bound = self.goes = True
         self.builds = self.any_pin = self.bazzites = self.refuses = self.by_line = self.deaf = self.busy = False
         self.enrols, self.takes, self.old_stays, self.pin_stays = True, True, True, True        # of a new passphrase that the PIN vouches for
+        self.behind_var, self.formatted = True, False
         self.passphrases = {"1357924680"}
         self.__dict__.update(change)
         (v.dir / "run").mkdir(exist_ok=True)
@@ -5523,17 +5524,29 @@ class Secret:
             self.sealed = None if self.goes else self.sealed
             return 0, "Done.\nended 0"
         elif "(.keyslots | length)" in command:
-            return 0, f"[{1 + bool(self.sealed) + (len(self.passphrases) > 1)},[{'true' if self.sealed == 'pin' else 'false'}]]"
+            return 0, f"[{len(self.passphrases) + bool(self.sealed)},[{'true' if self.sealed == 'pin' else 'false'}]]"
         elif '"tpm2-pin"' in command:
             return 0, "[true]\n" if self.sealed == "pin" else "[false]\n"
-        elif word := re.match(r"printf %s (\d+) \| sudo cryptsetup open --test-passphrase --disable-external-tokens --key-file=- ", command):
-            return (0, "") if word[1] in self.passphrases else (2, "No key available with this passphrase.")
-        elif word := re.match(r"sudo env PIN=(\d+) NEWPASSWORD=(\d+) systemd-cryptenroll --unlock-tpm2-device=auto --password /dev/disk/by-id/virtio-labsecret ", command):
+        elif command == "readlink -f /dev/disk/by-id/virtio-labsecret":
+            return 0, "/dev/vdb"
+        elif command.startswith("lsblk -nro PATH,TYPE"):
+            return 0, "/dev/mapper/luks-0a1b2c3d-1111-2222-3333-444455556666" if self.asks and self.open else ""
+        elif command == "sudo mkfs.btrfs -q -f /dev/mapper/luks-0a1b2c3d-1111-2222-3333-444455556666":
+            self.formatted = True
+        elif word := re.match(r"printf '%s\\n' (\d+) \| sudo cryptsetup -v open --test-passphrase --disable-external-tokens /dev/disk/by-id/virtio-labsecret$", command):
+            return (0, "Command successful.") if word[1] in self.passphrases else (2, "No key available with this passphrase.")
+        elif word := re.match(r"sudo env PIN=(\d+) NEWPASSWORD=(\d+) (.*) 2>&1; echo ended \$\?$", command):
+            how, said = shlex.split(word[3]), ""
+            if how[:6] == ["unshare", "-m", "--propagation", "private", "sh", "-c"]:          # no disk named: the one behind /var in that namespace
+                assert self.formatted and how[6:] == ["mount /dev/mapper/luks-0a1b2c3d-1111-2222-3333-444455556666 /var && systemd-cryptenroll --unlock-tpm2-device=auto --password"]
+                said = f"No device specified, defaulting to '{'/dev/vdb' if self.behind_var else '/dev/vda3'}' (backing /var).\n"
+            else:
+                assert how == ["systemd-cryptenroll", "--unlock-tpm2-device=auto", "--password", "/dev/disk/by-id/virtio-labsecret"]
             if not self.enrols or word[1] != "246810" or self.sealed != "pin":
-                return 0, "TPM2 PIN unlock failed\nended 1"
-            self.passphrases = ({"1357924680"} if self.old_stays else set()) | ({word[2]} if self.takes else {"0"})
+                return 0, said + "TPM2 PIN unlock failed\nended 1"
+            self.passphrases = (self.passphrases if self.old_stays else set()) | ({word[2]} if self.takes else {"0" + word[2]})
             self.sealed = "pin" if self.pin_stays else None
-            return 0, "New password enrolled as key slot 2.\nended 0"
+            return 0, said + "New password enrolled as key slot 2.\nended 0"
         elif "LOCKOUT_COUNTER" in command:
             return 0, f"TPM2_PT_LOCKOUT_COUNTER: {self.wrong:#x}"
         elif "regenerate-initramfs" in command:
@@ -5568,9 +5581,9 @@ def test_the_case_of_the_encrypted_disk_sees_what_is_wrong(change, says, tmp_pat
 
 
 @pytest.mark.parametrize("change, says", [
-    ({}, None), ({"enrols": False}, "with the PIN alone, systemd-cryptenroll makes a new passphrase"), ({"takes": False}, "the new passphrase opens the disk"),
+    ({}, None), ({"enrols": False}, "with no disk named"), ({"behind_var": False}, "with no disk named"), ({"takes": False}, "the new passphrase opens the disk"),
     ({"old_stays": False}, "the old passphrase still opens it"), ({"pin_stays": False}, "the chip's key still asks for a PIN"), ({"pin_kept": False}, "the chip has a key for the disk that asks for a PIN"),
-], ids=["healthy", "the PIN is refused", "the new one opens nothing", "the old one is gone", "the chip's key is gone", "a key without a PIN"])
+], ids=["healthy", "the PIN is refused", "another disk behind /var", "the new one opens nothing", "the old one is gone", "the chip's key is gone", "a key without a PIN"])
 def test_the_case_of_the_new_passphrase_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))
