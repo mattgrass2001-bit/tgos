@@ -17,7 +17,7 @@ last lines are not those of the refusal before. The base's `skopeo` and `bootc` 
 
 **The program for the sticks** (`tools/update-keys.py`):
 
-- `tests/test_update_keys.py` tries it with folders in the place of sticks, and a made-up terminal and registry. 44 of 44 faults that were planted in the newer checks are noticed ([out/planted-faults.txt](out/planted-faults.txt), made by
+- `tests/test_update_keys.py` tries it with folders in the place of sticks, and a made-up terminal and registry. 56 of 56 faults that were planted in the newer checks are noticed ([out/planted-faults.txt](out/planted-faults.txt), made by
   [tools/planted_faults.py](tools/planted_faults.py)). An earlier round on the first version of the program noticed 33 of 34 (no output kept).
 - `make` and `check` ran on a real terminal with the base's Python 3.15.3 and `skopeo` 1.25.1, and with two loop-mounted file systems that were taken away and mounted again ([out/terminal.txt](out/terminal.txt), what was on the screen in
   [out/terminal-screen.txt](out/terminal-screen.txt), made by [tools/terminal.py](tools/terminal.py)). Two things were not as with a real stick: the cloud machine's kernel has no FAT, so they were ext4, and the program was told that a loop device is a stick.
@@ -27,15 +27,21 @@ last lines are not those of the refusal before. The base's `skopeo` and `bootc` 
 
 `make --one-stick` ([D-361](../../docs/decisions.md#d-361)) writes the safe copy into one closed file for a cloud drive, and `copy` makes a new stick from it. UNIT, with keys made for the test:
 
-- **On a real terminal** with the base's Python: `make --one-stick`, `check` of the stick and of the file, `check` of the file with the other paper (refused), and `copy` with a program that was not on the old stick. It is the second half of [out/terminal.txt](out/terminal.txt) and
+- **On a real terminal** with the base's Python: `make --one-stick`, `check` of the stick with a new download, `check` of the file with the other paper (refused), `copy` of the file onto a new working stick with a program that was not on the old one, `check` of that stick, and `copy` of it onto a third. It is the second half of [out/terminal.txt](out/terminal.txt) and
   [out/terminal-screen.txt](out/terminal-screen.txt). A folder stood for the cloud drive; the PC's own copy was gone before the file came back.
-- **In the unit tests**, what does not count as the file that came back: none, a copy that stayed on the PC, a download of last time (in `finish`), one on a stick, a link, an empty one, one that is no zip, one of an earlier run, a cut one, one with one changed bit, one with another page, and one whose spare was
+- **In the unit tests**, what does not count as the file that came back: none, a copy that stayed on the PC, a download of last time (in `check` and `finish`), one on a stick, a link, an empty one, one that is no zip, one of an earlier run, a cut one, one with one changed bit, one with another page, and one whose spare was
   replaced. All were refused before the passphrase was asked for. Ten ways in which somebody in the cloud drive could change it: with the stick each is seen; without it eight are seen, and two are not (a changed page of text, and a byte behind the end), because nothing on the PC knows the
   file then. A key file that asks for 2 GB of memory is refused.
-- A stick made with `copy` checks and signs like the lost one, and knows the file as that one did.
+- A working stick made with `copy` has the main keys only and a new passphrase, and checks, signs and finishes like the lost one. It says that it does not know the file, unless the program ran from the lost stick. `copy` from a stick takes the other stick for the new one, and never says to delete keys on
+  the only other one.
+- On the second version of the program (commit ada36dd8) 27 of the 104 tests fail. The program before this change does not know the names that the tests use, so they do not start on it.
 
 **Three independent reviews** of the first version, on the code, on what a person at the terminal would do wrong, and on the claims, found 22 points, and a second look at each confirmed them. The gravest: the program called a file good that had never left the PC, or that lay on the one stick; it then said to
 delete "the file that came back", which could be the only safe copy; and `finish` took an old download. The file could also carry a program that somebody added. All are repaired but one: the program cannot see where the file was.
+
+**Three more reviews** of the second version found 16 points. The gravest: with only one stick open, `copy` said to delete the keys on it, which is the last copy when the safe one is gone; and the yearly check of the file was content with a download of last year. The others: `copy` put the spare onto the stick
+that goes to every release, and named the wrong stick when it copied from one to another; a `copy` that stopped did not say which folder was unfinished; a changed file could be noted as the right one; the last text of `finish` could be read as "delete the new keys"; two runs gave the file one name; nothing
+asked for the safe copy between two yearly checks. All are repaired.
 
 **Not shown:** a real cloud drive, a real browser, a real stick, the real keys.
 

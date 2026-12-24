@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Plant one fault at a time in a copy of tools/update-keys.py and see whether tests/test_update_keys.py notices it (E-700, E-703).
 
-  planted_faults.py SCRATCH-FOLDER          # about a minute; needs pytest and cryptography
+  planted_faults.py SCRATCH-FOLDER          # a few minutes; needs pytest and cryptography
 
 These faults are in the checks that came after two reviews, and in the way with one stick."""
 import concurrent.futures, os, pathlib, shutil, subprocess, sys
@@ -40,16 +40,28 @@ FAULTS = [
     ('a safe file of any size is read', 'if path.stat().st_size > 1 << 16:', 'if False:'),
     ('a safe file with other things in it is taken', 'if sorted(i.filename for i in z.infolist()) != sorted(f"{FOLDER}/{n}" for n in IN_SAFE_FILE) or', 'if'),
     ('a damaged part of the safe file is not seen before the passphrase', 'if z.testzip():', 'if False:'),
-    ('a list of keys that this program does not write is taken', 'if self.kind not in ("safe", "working") or not set(SAFE) <= set(self.public):', 'if False:'),
+    ('a list of keys that this program does not write is taken', 'if self.kind not in ("safe", "working") or not isinstance(self.public, dict) or not set(SAFE) <= set(self.public):', 'if False:'),
     ('the safe file holds a program', '    return files\n\n\ndef write_stick', '    return files | ({"update-keys.py": b"x"} if as_file else {})\n\n\ndef write_stick'),
     ('a stop does not name the uploaded file', 'if it is in your cloud drive already"] if a.one_stick else [])', 'if it is in your cloud drive already"] if False else [])'),
-    ('make writes over a safe file that is there', 'if a.one_stick and (downloads() / SAFE_FILE).exists():', 'if False:'),
     ('a full disk leaves a part of the safe file', '    finally:\n        new.unlink(missing_ok=True)', '    finally:\n        pass'),
-    ('finish takes the download of make', 'digest, since = first.about.get("safe_file"), file_time()', 'digest, since = first.about.get("safe_file"), 0'),
     ('finish runs with keys that are on no stick', '        raise Stop("this runs from the working stick', '        0 and Stop("this runs from the working stick'),
-    ('copy does not read the new stick again', 'new = plugged_again(write_stick(top, "safe", keys, source.public, source.passphrase, source.about.get("safe_file")))', 'new = write_stick(top, "safe", keys, source.public, source.passphrase, source.about.get("safe_file"))'),
-    ('copy forgets which file belongs to the keys', 'source.passphrase, source.about.get("safe_file")', 'source.passphrase, None'),
-    ('copy makes a safe stick from the working one', '    if source.kind != "safe":', '    if False:'),
+    ('copy does not read the new stick again', '        ask_passphrase(plugged_again(new, f"NEW {kind} stick ({top.name})"))\n', ''),
+    ('copy forgets which file belongs to the keys', 'write_stick(top, kind, keys, source.public, phrase, source.about.get("safe_file"))', 'write_stick(top, kind, keys, source.public, phrase, None)'),
+    ('a working stick from the safe copy gets the spare', 'new = write_stick(top, kind, keys,', 'new = write_stick(top, source.kind, keys,'),
+    ('a working stick from the safe copy has the passphrase of that copy', 'phrase = give_passphrase("working", "working stick") if kind != source.kind else source.passphrase', 'phrase = source.passphrase'),
+    ('copy says to delete the keys on the only other stick', ' [source] if disk else [], [disk] if disk else []), None', ' [source] if disk else [], [disk] if disk else [], " If you have only one: delete the folder."), None'),
+    ('copy waits for the source to be taken out', 'if is_stick(d / FOLDER, stick.id)), None)', 'if is_stick(d / FOLDER, stick.id) or (d / FOLDER).exists()), None)'),
+    ('a copy that stops does not say which folder is unfinished', '        if new:\n            say(', '        if False:\n            say('),
+    ('a stick with keys is taken for a new one', '        elif (there := found[int(got) - 1] / FOLDER).exists():', '        elif (there := found[int(got) - 1] / FOLDER) and False:'),
+    ('a changed file is noted as the right one', '    stick.name, stick.about["safe_file"] = "safe copy", digest or ""', '    stick.name, stick.about["safe_file"] = "safe copy", hashlib.sha256(data).hexdigest()'),
+    ('check takes a file that was here before', '    since = file_time()\n    say(f"\\nNow the safe copy', '    since = 0\n    say(f"\\nNow the safe copy'),
+    ('finish takes a file that was here before', '.get("safe_file"), file_time()', '.get("safe_file"), 0'),
+    ('check calls the file good that it did not see', '    while input("Press Enter when it is downloaded, or type skip: ").strip().lower() != "skip":', '    seen(stick)\n    while input("Press Enter when it is downloaded, or type skip: ").strip().lower() != "skip":'),
+    ('check of the file does not open it', '            tried(file)\n            return seen(stick)', '            return seen(stick)'),
+    ('finish takes a file with other keys', '        if second and second.public == first.public:', '        if second:'),
+    ('sign does not ask for a safe copy that nobody has seen', '        day, old = "", True', '        day, old = "", False'),
+    ('sign does not ask for a safe copy after a long time', '> 60 * 86400', '> 60000 * 86400'),
+    ('two runs give the file one name', '{SAFE_FILE}-{digest[:6] or \'…\'}.zip', '{SAFE_FILE}.zip'),
     ('a changed key file may take all memory', '    resource.setrlimit(resource.RLIMIT_AS,', '    0 and resource.setrlimit(resource.RLIMIT_AS,'),
 ]
 
@@ -59,13 +71,15 @@ def tried(number, fault):
     d = S / f"fault-{number}"
     shutil.copytree(REPO, d, ignore=shutil.ignore_patterns(".git", "evidence", "__pycache__"), symlinks=True)
     text = (d / "tools/update-keys.py").read_text()
-    assert text.count(old) == 1, (what, text.count(old))
     (d / "tools/update-keys.py").write_text(text.replace(old, new))
-    p = subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", f"--basetemp={d}/tmp", "tests/test_update_keys.py"], cwd=d, env=os.environ | {"PYTHONPATH": "src"}, capture_output=True, text=True)
+    p = subprocess.run(["timeout", "150", sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", f"--basetemp={d}/tmp", "tests/test_update_keys.py"], cwd=d, env=os.environ | {"PYTHONPATH": "src"}, capture_output=True, text=True)
     shutil.rmtree(d)
-    return p.returncode == 1, next((x.split(" ")[1].split("::")[1] for x in p.stdout.splitlines() if x.startswith("FAILED")), "")
+    return p.returncode in (1, 124), "the tests do not end" if p.returncode == 124 else next((x.split(" ")[1].split("::")[1] for x in p.stdout.splitlines() if x.startswith("FAILED")), "")
 
 
+PROGRAM = (REPO / "tools/update-keys.py").read_text()
+if wrong := [(what, PROGRAM.count(old)) for what, old, _ in FAULTS if PROGRAM.count(old) != 1]:
+    sys.exit(f"these faults do not fit the program any more: {wrong}")
 with concurrent.futures.ThreadPoolExecutor(6) as pool:
     if any(noticed for noticed, _ in pool.map(tried, range(6), [("nothing", "from __future__", "from __future__")] * 6)):
         sys.exit("the tests fail on the program as it is, so this says nothing")

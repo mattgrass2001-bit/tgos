@@ -8214,14 +8214,17 @@ does (2026-12-22)**
 - **Status:** accepted, for the version after 0.1.10. UNIT with test keys (E-703); not done with the real keys **[UNTESTED]**. It adds a second way to point 4 of [D-360](#d-360), whose first way stays the better one.
 - **Context:** [D-360](#d-360) asks for two USB sticks. When only one is at hand, the new keys would not be made before the next version is frozen, and that version would ship the old keys, which one stolen GitHub login can read. The gap would stay for every PC.
 - **Decision:**
-  1. `make --one-stick` writes the working copy on the stick, and the safe copy into one file, `TGOS-safe-copy.zip`, for a cloud drive. The keys in it are closed one by one with the passphrase "safe" (100 bits, only on paper). The place learns what the file is for, its date and the public
+  1. `make --one-stick` writes the working copy on the stick, and the safe copy into one file, `TGOS-safe-copy-XXXXXX.zip` with the start of its SHA-256 in the name, for a cloud drive. The keys in it are closed one by one with the passphrase "safe" (100 bits, only on paper). The place learns what the file is for, its date and the public
      keys, and it holds the closed keys; without the passphrase it cannot open them.
   2. The program deletes the PC's own copy and wants the file back. It takes only a file that came to this PC after that and is the same, byte for byte, then opens it and tries every key. This is weaker than taking a stick out: the program cannot see where the file was.
-  3. The working stick keeps the file's SHA-256. So `check` and `finish` see every change, also in the pages that are no keys. `finish` wants the file downloaded once more, because a download of last month does not show that the cloud drive still has it.
-  4. The file has no program in it, and nothing in it is run or unpacked by hand: whoever gets into its place could change it. A new stick is made from it with `copy`, which writes the keys anew and reads the stick back. Without the old stick the file can only be compared with the
-     project's public keys. A changed key can then make the program refuse it, or hang; it cannot pass for a good one, and not take more than 1 GB of memory.
+  3. The working stick keeps the file's SHA-256. So `check` and `finish` see every change, also in the pages that are no keys. Both want the file downloaded once more, because a download of last month does not show that the cloud drive still has it. The stick notes the day on
+     which the file was last good. `sign` shows it at each release and asks for a check after 60 days, because a file can vanish from a cloud drive without a sign.
+  4. The file has no program in it, and nothing in it is run or unpacked by hand: whoever gets into its place could change it. A new stick is made from it with `copy`, which writes the keys anew and reads the stick back. A new working stick gets the main keys only, and a new passphrase, so that the
+     spare does not go to every release and a lost stick stays closed. `copy` also doubles a working stick, for the day on which the safe copy is gone. Without the old stick the file can only be compared with the
+     project's public keys. A changed key can then make the program refuse it, or hang; it cannot pass for a good one, and not take more than 1 GB of memory. A stick that was made
+     without the old one says that it does not know the file (an empty `safe_file` in its `keys.json`), and does not note what it could not compare.
   5. The passphrase "safe" goes on two papers, both tried at once, for two houses: after a fire the file is all that is left, and worth nothing without it.
-- **What it gives up:** the safe copy is not offline. A stolen login of the cloud drive gives a copy that nobody notices, and then the passphrase is all that protects it, for good. The copy also depends on an account and on the way into it. Two sticks from the start have neither weakness. A second
+- **What it gives up:** the safe copy is not offline. A stolen login of the cloud drive gives a copy that nobody notices, and then the passphrase is all that protects it, for good. The copy also depends on an account and on the way into it; a second cloud drive makes that less likely to matter. Two sticks from the start have neither weakness. A second
   stick that is made from the file later ends the dependence on the account, but not the first one.
 - **Rejected alternatives and why:**
   1. *Both copies on one stick.* One lost or broken stick would end the updates of every PC for good.
