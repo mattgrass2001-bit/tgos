@@ -29,6 +29,54 @@ Storage Configuration	How the disk is divided
 GUI|Storage	Advanced Custom (_Blivet-GUI)	Advanced
 %s timezone	%s
 GUI|User	Add ad_ministrative privileges to this user account (wheel group membership)	Ad_ministrator\nCan change settings for the whole PC
+GUI|Date and Time	Configure _NTP ...	Time _servers...
+This feature requires connecting to an NTP (Network Time Protocol) server.	Sets the clock over the network.
+You need to set up networking first if you want to use NTP	Connect to a network first to set the clock over it.
+You have no working NTP server configured	None of the time servers answers.
+Configure Network Time Servers	Time servers
+GUI|Date and Time	_Automatic date & time	_Automatic date and time
+GUI|Date and Time	_Manual date & time	_Manual date and time
+# buttons, names of fields and headings begin with a capital letter and go on in small ones
+GUI|Passphrase Dialog	_Save Passphrase	_Save passphrase
+GUI|Refresh Dialog|Rescan	_Rescan Disks	_Rescan disks
+You can remove or insert additional disks at this time and press 'Rescan Disks' below for the changes to take effect.	You can remove or insert additional disks at this time and press 'Rescan disks' below for the changes to take effect.
+<b>Warning:</b> All storage changes made using the installer will be lost when you press 'Rescan Disks'.	<b>Warning:</b> All storage changes made using the installer will be lost when you press 'Rescan disks'.
+GUI|Error Dialog	_Exit Installer	_Exit the installer
+GUI|Advanced User	_Save Changes	_Save changes
+User and Group IDs	User and group IDs
+Group Membership	Group membership
+GUI|Selected Disks Dialog	_Set as Boot Device	_Set as boot device
+File System	File system
+Reclaimable Space	Reclaimable space
+GUI|Network	_Host Name:	_Host name:
+GUI|Network	Airplane Mode	Airplane mode
+Wi-Fi Networks	Wi-Fi networks
+Default Route	Default route
+IPv6 Address	IPv6 address
+IPv4 Address	IPv4 address
+IP Address	IP address
+Hardware Address	Hardware address
+Network Name	Network name
+Security Key	Security key
+Host Name	Host name
+ADD iSCSI STORAGE TARGET	Add an iSCSI disk
+ADD zFCP STORAGE TARGET	Add a zFCP disk
+Selected Device	Selected device
+GUI|Custom Partitioning|Configure|Devices	Mount _Point:	Mount _point:
+GUI|Custom Partitioning|Configure|Devices	Desired _Capacity:	Desired _capacity:
+GUI|Custom Partitioning|Configure	Device _Type:	Device _type:
+GUI|Custom Partitioning|Configure	File S_ystem:	File s_ystem:
+GUI|Custom Partitioning|Configure	_Volume Group:	_Volume group:
+GUI|Custom Partitioning|Configure|Devices	_Update Settings	_Update settings
+GUI|Custom Partitioning|Add Dialog	Desired _Capacity:	Desired _capacity:
+GUI|Custom Partitioning|Add Dialog	Mount _Point:	Mount _point:
+GUI|Custom Partitioning	_Discard All Changes	_Discard all changes
+GUI|Custom Partitioning|Confirm Delete Dialog	_Delete It	_Delete it
+GUI|Blivet Gui Partitioning	_Reset All	_Reset all
+AVAILABLE SPACE	Available space
+TOTAL SPACE	Total space
+GUI|Summary Dialog	_Cancel & Return to Custom Partitioning	_Go back to the partitions
+GUI|Summary Dialog	_Accept Changes	_Accept changes
 # what it does while it installs; what is not here keeps the installer's own words
 Setting up the installation environment	Getting ready
 Configuring storage	Dividing the disk

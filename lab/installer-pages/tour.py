@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A walk through every page and question of the installer that run.py started: a picture of each, and what can be checked without eyes.
 
-  tour.py NAME OUT_DIR [STEP...]     STEP: only these (the ones before them are done without a picture where they are needed)
+  tour.py NAME OUT_DIR [STEP...]     STEP: only these (the others of the same page are done too, without a picture)
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from run import Installer
 HUB = "print(leave())"
 # name, what to do, how long until it stands, what closes it
 STEPS = [
-    ("welcome", "", .2, "print(press('Continue')); wait_for_hub()"),
+    ("welcome", "", 1.5, "print(press('Continue')); wait_for_hub()"),
     ("main", "", .8, ""),
     ("keyboard", "print(enter('KeyboardSpoke'))", .5, ""),
     ("keyboard-add", "ask(lambda: press('addLayoutButton'))", 1.2, "close()"),
@@ -29,6 +29,12 @@ STEPS = [
     ("disk-too-full", "print(pick('sda')); ask(lambda: press('Done'))", 1.2, "close()"),
     ("disk-reclaim", "part('reclaimCheckbox').set_active(True); ask(lambda: press('Done'))", 1.2, ""),
     ("disk-reclaim-all", "print(press('Delete all'))", .5, "close(); part('reclaimCheckbox').set_active(False); pick('nvme0n1'); " + HUB),
+    ("custom", "print(enter('StorageSpoke'), pick('nvme0n1')); part('customRadioButton').set_active(True); print(press('Done'))", 2.5, ""),
+    ("custom-made", "ask(lambda: press('Click here to create them automatically.'))", 2.5, ""),
+    ("custom-add", "ask(lambda: press('addButton'))", .6, "close()"),
+    ("custom-remove", "ask(lambda: press('removeButton'))", .6, "close()"),
+    ("custom-done", "ask(lambda: press('Done'))", 1.2, "close(); settle(.3); press('Done'); settle(1)"),
+    ("advanced", "print(enter('StorageSpoke'), pick('nvme0n1')); part('blivetguiRadioButton').set_active(True); print(press('Done'))", 3, "press('Done'); settle(1)"),
     ("network", "print(enter('NetworkSpoke'))", .6, ""),
     ("network-add", "ask(lambda: press('add_toolbutton'))", .6, "close(); " + HUB),
     ("root", "print(enter('PasswordSpoke'))", .5, ""),
@@ -50,7 +56,10 @@ def main(argv: list[str]) -> int:
     one, out, only = Installer(argv[0]), Path(argv[1]), argv[2:]
     out.mkdir(parents=True, exist_ok=True)
     one.do("", helpers=True)
+    pages = {"welcome", *(name.partition("-")[0] for name in only or [n for n, *_ in STEPS])}
     for name, code, settle, after in STEPS:
+        if name.partition("-")[0] not in pages:
+            continue
         said = one.do(code) if code else ""
         if not only or name in only:
             one.picture(out / f"{name}.png", settle)

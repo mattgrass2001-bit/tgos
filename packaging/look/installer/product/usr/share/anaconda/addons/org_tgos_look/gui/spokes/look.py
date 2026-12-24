@@ -260,7 +260,7 @@ class Look:
         window = what if isinstance(what, Gtk.Widget) else stack.get_visible_child()
         if not window:
             return
-        for part in (self.letters, self.top, self.hub, self.button, self.name, self.line, self.disks, self.account, self.progress):
+        for part in (self.letters, self.top, self.hub, self.button, self.name, self.line, self.disks, self.account, self.clock, self.progress):
             guarded(part)(window)
         self.seen.add(window)
 
@@ -274,6 +274,9 @@ class Look:
                 for column in widget.get_columns():
                     for cell in (c for c in column.get_cells() if isinstance(c, Gtk.CellRendererText)):
                         Look.cell(widget, column, cell)
+                first = next((c.get_cells()[0] for c in widget.get_columns() if c.get_visible() and c.get_cells()), None)
+                if first and not widget.get_headers_visible():
+                    first.set_property("xpad", 8)
             elif isinstance(widget, Gtk.Label):
                 Look.label(widget)
 
@@ -495,7 +498,8 @@ class Look:
             box.connect("draw", self.chosen)
             for card in box.get_children():
                 self.disk(box, card)
-        parts["other_options_grid"].set_properties(row_spacing=8, margin_top=10)
+        parts["specializedLabel"].set_margin_top(16)
+        parts["other_options_grid"].set_properties(row_spacing=8, margin_top=16)
         parts["refresh_button_revealer"].set_margin_start(6)
         parts["summary_button_revealer"].set_margin_start(0)
         add = parts["addSpecializedButton"]
@@ -541,6 +545,12 @@ class Look:
                 words.insert(quiet)
                 label.set_attributes(words)
                 looks(box, "tgos-two")
+
+    @staticmethod
+    def clock(window):
+        """The button for the time servers has a sign that says nothing."""
+        if button := parts_of(window).get("ntpConfigButton"):
+            button.set_always_show_image(False)
 
     def progress(self, window):
         """The page while it installs, in the middle of the card: TGOS's sign, the line, what is done, and what it does now. At the end everything stays where it is; only the line is gone."""

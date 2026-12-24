@@ -3,8 +3,9 @@
 No disk of this machine is visible in it; its disks are made up, and nothing can be installed. LAB ONLY, needs root, gcc and squashfs-tools; no KVM.
 
   run.py unpack ISO DIR                   the installer's system out of an ISO, once (3 GB)
-  run.py start NAME DIR [--over TREE]... [--size 1920x1080] [--lang de_DE.UTF-8] [--disks TEXT] [--args "..."]
+  run.py start NAME DIR [--over TREE]... [--size 1920x1080] [--lang de_DE.UTF-8] [--disks TEXT] [--args "..."] [--early]
                                           TREE: files that lie over the installer's own, as product.img does (the later ones win)
+                                          --early: a picture every half second from the first moment on, in NAME/share/early
   run.py do NAME [--picture FILE] <CODE   runs Python code in the installer's window program and prints what it says (helpers.py has what it can use)
   run.py stop NAME
 """
@@ -47,11 +48,13 @@ class Installer:
         self.dir = WORK / name
         self.share = self.dir / "share"
 
-    def start(self, root: Path, over: list[Path] = (), size: str = "1920x1080", lang: str = "en_US.UTF-8", disks: str = DISKS, args: str = "", limit: float = 60) -> None:
+    def start(self, root: Path, over: list[Path] = (), size: str = "1920x1080", lang: str = "en_US.UTF-8", disks: str = DISKS, args: str = "", early: bool = False, limit: float = 60) -> None:
         self.stop()
         shutil.rmtree(self.share, ignore_errors=True)
         (self.share / "logs").mkdir(parents=True)
         (self.dir / "box").mkdir(exist_ok=True)
+        if early:
+            (self.share / "early").mkdir()
         for f in ("inside.sh", "inside.py"):
             shutil.copy(HERE / f, self.share)
         subprocess.run(["gcc", "-shared", "-fPIC", "-O1", "-o", self.share / "open.so", HERE / "open.c", "-ldl"], check=True)
@@ -139,6 +142,7 @@ def main(argv: list[str]) -> int:
     p.add_argument("--lang", default="en_US.UTF-8")
     p.add_argument("--disks", default=DISKS)
     p.add_argument("--args", default="")
+    p.add_argument("--early", action="store_true")
     p = sub.add_parser("do")
     p.add_argument("name")
     p.add_argument("--picture", type=Path)
@@ -148,7 +152,7 @@ def main(argv: list[str]) -> int:
     if a.do == "unpack":
         unpack(a.iso, a.dir)
     elif a.do == "start":
-        Installer(a.name).start(a.dir, a.over, a.size, a.lang, a.disks, shlex.join(shlex.split(a.args)))
+        Installer(a.name).start(a.dir, a.over, a.size, a.lang, a.disks, shlex.join(shlex.split(a.args)), a.early)
     elif a.do == "stop":
         Installer(a.name).stop()
     else:

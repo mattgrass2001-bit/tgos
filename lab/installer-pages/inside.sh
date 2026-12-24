@@ -17,9 +17,15 @@ printf '[Localization]\nuse_geolocation = False\n' >/etc/anaconda/conf.d/99-cont
 sed -i -E 's/^(def do_startup_wl_actions\(.*\):)$/\1\n    return/' "$site64/pyanaconda/display.py"
 cp /share/inside.py "$site64/sitecustomize.py"
 
+dconf update              # anaconda.service does this first
 XDG_SESSION_TYPE=wayland LD_PRELOAD=/share/open.so gnome-kiosk --wayland --no-x11 --headless --virtual-monitor "$SIZE" --wayland-display wl-sysinstall-0 >/tmp/kiosk.log 2>&1 &
 for _ in $(seq 100); do [ ! -S /run/user/0/wl-sysinstall-0 ] || break; sleep .1; done
 export WAYLAND_DISPLAY=wl-sysinstall-0 XDG_SESSION_TYPE=wayland
+if [ -d /share/early ]; then
+  for n in $(seq 100 130); do
+    busctl --user call org.gnome.Shell.Screenshot /org/gnome/Shell/Screenshot org.gnome.Shell.Screenshot Screenshot bbs false false /share/early/$n.png; sleep .4
+  done >/tmp/early.log 2>&1 &
+fi
 anaconda --graphical --noselinux $ARGS >/tmp/out.log 2>&1 &
 installer=$!
 while kill -0 $installer 2>/dev/null && [ ! -e /share/stop ]; do cp /tmp/*.log /share/logs/ 2>/dev/null; sleep .5; done

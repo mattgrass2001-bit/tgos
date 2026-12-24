@@ -1,0 +1,3 @@
+# TGOS: what the screen shows before the installer's first window is there: the same wallpaper instead of a plain gray
+[org/gnome/desktop/background]
+picture-uri='file:///usr/share/anaconda/pixmaps/tgos/ground.jpg'
