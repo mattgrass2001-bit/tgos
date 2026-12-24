@@ -65,6 +65,24 @@ def test_a_third_version_chosen_in_the_boot_menu_is_not_called_this_one_without_
     assert "without that change" not in notice.update_notice_for(told(desk)).body and "lost" not in told(desk)
 
 
+def test_the_page_names_what_the_notice_has_no_room_for_until_something_is_loaded(desk):
+    """The notice has room for the first ones only (tell() keeps 300 characters)."""
+    many = [f"package-number-{n}" for n in range(8)]
+    left, runs = with_packages(dep(v("0.1.10"), BAD), *many), dep(v("0.1.9"), GOOD, booted=True)
+    came_back(desk, left, runs)
+    page = shown_by(desk)
+    assert len(page.news()) == 1 and page.lost.startswith("This start runs without what you changed with rpm-ostree: package package-number-0, ")
+    assert all(name in page.lost for name in many) and page.lost.endswith(". If you still need it, make the change again.")
+    on(desk, PC([with_packages(dep(v("0.1.9"), GOOD, staged=True, checksum="e" * 64), *many), runs, left]))              # made again
+    assert "without what you changed" not in " ".join(shown_by(desk).news())
+
+
+def shown_by(fu):
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        assert fu.main(["x", "status", "--json"]) == 0
+    return updates.view(CommandResult(updates.STATUS_COMMAND, 0, out.getvalue(), ""))
+
+
 @pytest.mark.parametrize("package", ["vlc", "x" * 400, None], ids=["a package", "a long list", "a kernel parameter"])
 def test_an_own_change_that_did_not_start_is_not_called_an_update(desk, package):
     """E-760: "instead of the update that was loaded ... The daily update can load it again". No update was loaded, and none brings the package back."""
@@ -91,21 +109,3 @@ def test_a_note_with_something_else_there_is_the_notice_without_it(bad):
 def test_a_long_list_of_packages_still_reaches_the_notice(desk):
     _log, body = came_back(desk, with_packages(dep(v("0.1.10"), BAD), *(f"package-number-{n}" for n in range(40))), dep(v("0.1.9"), GOOD, booted=True))
     assert "since: package package-number-0, " in body and "... If you still need it, make the change again" in body
-
-
-def test_the_page_names_what_the_notice_has_no_room_for_until_something_is_loaded(desk):
-    """The notice has room for the first ones only (tell() keeps 300 characters)."""
-    many = [f"package-number-{n}" for n in range(8)]
-    left, runs = with_packages(dep(v("0.1.10"), BAD), *many), dep(v("0.1.9"), GOOD, booted=True)
-    came_back(desk, left, runs)
-    page = shown_by(desk)
-    assert len(page.news()) == 1 and page.lost.startswith("This start runs without what you changed with rpm-ostree: package package-number-0, ")
-    assert all(name in page.lost for name in many) and page.lost.endswith(". If you still need it, make the change again.")
-    on(desk, PC([with_packages(dep(v("0.1.9"), GOOD, staged=True, checksum="e" * 64), *many), runs, left]))              # made again
-    assert "without what you changed" not in " ".join(shown_by(desk).news())
-
-
-def shown_by(fu):
-    with contextlib.redirect_stdout(io.StringIO()) as out:
-        assert fu.main(["x", "status", "--json"]) == 0
-    return updates.view(CommandResult(updates.STATUS_COMMAND, 0, out.getvalue(), ""))
