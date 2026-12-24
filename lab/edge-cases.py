@@ -8124,16 +8124,17 @@ def a_long_shortage_ends_an_app_and_not_the_desktop(v: Edge):
     v.out("mkdir -p ~/.config/systemd/user/slice.d; printf '[Slice]\\nManagedOOMMemoryPressureLimit=40%%\\n' >~/.config/systemd/user/slice.d/99-lab.conf")          # for each slice that is watched
     watched = v.out("systemctl --user daemon-reload; sleep 3; oomctl --no-pager | grep -A60 'Pressure Monitored' | grep -o 'Path: .*' | sed 's|.*/||'").split()
     v.r.check(sorted(watched) == ["app.slice", "system.slice"], f"systemd-oomd watches the system's services and a person's apps, and no other part of the session ({watched})")
+    marked = "sudo journalctl -b --no-pager -o cat -u systemd-oomd | grep '^Marked ' | sed 's|/user[^ ]*/||g' | cut -c1-200"
     for who, unit in (("an app", other), ("the game", GAME_UNIT)):
         sizes = {GAME_UNIT: 400, other: 1200} if unit == other else {GAME_UNIT: 1200}
-        before = v.out(f"rm -f {SHORT}/*.txt; {DESKTOP_PARTS}")
+        before, known = v.out(f"rm -f {SHORT}/*.txt; {DESKTOP_PARTS}"), len(v.out(marked).splitlines())
         for u, size in sizes.items():
             v.out(IN_A_SCOPE.format(u, f"{SCORE}{SHORT}/frames {u[:9]} 60 1800 {size} 100 100 -", u) + f"; for i in $(seq 90); do [ -e {SHORT}/{u}.txt ] && grep -q ready {SHORT}/{u}.txt && break; sleep 1; done")
         took = v.out(session + "for h in 1200 1000 800 600; do (sudo setsid bash -c \"echo ${h}M >$s/memory.high\" >/dev/null 2>&1 </dev/null &); "
                      f"for i in $(seq 75); do [ -d $s/app.slice/{unit} ] || {{ echo at ${{h}} MB; exit; }}; sleep 1; done; done")
         still = v.out(session + "grep -H full $s/memory.pressure $s/*.slice/memory.pressure | sed 's|.*service/||'; echo max | sudo tee $s/memory.high >/dev/null")
-        ended = v.out("sudo journalctl -b --no-pager -o cat -u systemd-oomd | grep '^Marked ' | sed 's|/user[^ ]*/||g' | cut -c1-200").splitlines()
-        v.r.check(bool(took) and bool(ended) and ended[-1].startswith(f"Marked {unit} for killing"), f"{who} that fills the memory is ended ({took or 'no'}); systemd-oomd said: {ended}\n{still}")
+        ended = v.out(marked).splitlines()[known:]
+        v.r.check(bool(took) and len(ended) == 1 and ended[0].startswith(f"Marked {unit} for killing"), f"{who} that fills the memory is ended, and nobody else ({took or 'no'}); systemd-oomd said: {ended}\n{still}")
         after = v.out(DESKTOP_PARTS)
         v.r.check(after == before and before.count(" 0 ") == 0 and len(before.splitlines()) == 8, f"{who} fills the memory: each part of the desktop is the same as before\n{before}\n{after if after != before else ''}")
         v.out("pkill -TERM -x frames; for i in $(seq 60); do pgrep -x frames >/dev/null || break; sleep 1; done; systemctl --user reset-failed")

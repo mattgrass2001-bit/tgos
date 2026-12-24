@@ -2627,7 +2627,7 @@ class Oomd:
     """A PC whose session stands still for lack of memory, with systemd-oomd (KI-561). CHANGE says what is wrong."""
 
     def __init__(self, **change):
-        self.watched, self.ends, self.marks, self.desktop_goes, self.missing = ["system.slice", "app.slice"], True, None, False, False
+        self.watched, self.ends, self.marks, self.desktop_goes, self.missing, self.more = ["system.slice", "app.slice"], True, None, False, False, []
         self.__dict__.update(change)
         self.unit, self.said, self.pid = "", [], 900
 
@@ -2637,7 +2637,7 @@ class Oomd:
         if "systemd-run" in command and "/frames" in command:
             self.unit = "app-org.example.Other-1.scope" if "Other" in command else "app-steam-app236390-4711.scope"
         if "for h in 1200 1000 800 600" in command and self.ends:
-            self.said.append(f"Marked {self.marks or self.unit} for killing due to memory pressure for app.slice being 92.92% > 80.00% for > 20s with reclaim activity")
+            self.said += [f"Marked {unit} for killing due to memory pressure for app.slice being 92.92% > 80.00% for > 20s with reclaim activity" for unit in (*self.more, self.marks or self.unit)]
             self.pid += self.desktop_goes
             return 0, "at 1000 MB"
         if "for h in 1200 1000 800 600" in command:
@@ -2650,7 +2650,7 @@ class Oomd:
 
 
 @pytest.mark.parametrize("change, says", [
-    ({}, None), ({"watched": ["system.slice", "user@1000.service", "app.slice", "session.slice"]}, "systemd-oomd watches"), ({"ends": False}, "an app that fills the memory is ended (no)"), ({"marks": "dconf.service"}, "an app that fills the memory"),
+    ({}, None), ({"watched": ["system.slice", "user@1000.service", "app.slice", "session.slice"]}, "systemd-oomd watches"), ({"ends": False}, "an app that fills the memory is ended, and nobody else (no)"), ({"marks": "dconf.service"}, "an app that fills the memory"), ({"more": ["app-steam-app236390-4711.scope"]}, "an app that fills the memory"),
     ({"desktop_goes": True}, "each part of the desktop is the same"), ({"missing": True}, "each part of the desktop is the same")])
 def test_the_case_of_systemd_oomd_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
