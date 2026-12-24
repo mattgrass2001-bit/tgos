@@ -21,6 +21,8 @@ rejected: [D-415 to D-418](../../docs/decisions.md#d-415). What was seen where: 
 | The message for volume, brightness and the like | `files/usr/lib64/qt6/qml/org/kde/plasma/workspace/osd/Osd.qml` | by hand |
 | Names after what a program does ("Files", "Terminal") | the programs' `.desktop` files | `names.py` |
 | Accounts from before the look | `files/usr/libexec/tgos/look-for-this-account`, `files/etc/xdg/plasma-workspace/env/tgos-look.sh` | by hand |
+| The picture of the start, the field for a disk's password, switching off | not kept here but for two pictures with letters: `install.sh` runs the program | `draw/boot.py`; the settings are in `files/usr/share/plymouth/themes/tgos/tgos.plymouth` |
+| The letters of that picture in the initramfs | `files/usr/lib/dracut/modules.d/46tgos-look` | by hand |
 | Terminal profile and colors | `files/usr/share/konsole` | by hand |
 
 Change the drawing program and run it again, never the drawn file: `tests/test_look.py` compares the two. It also checks that every text can be read on
@@ -82,3 +84,12 @@ They read their colors from the account's own folder and from nowhere else. Bazz
 account's `gtk.css` reads. Ours has its name and adds the colors. An account from before the look gets it at its next login if it has Bazzite's file as it came; a file
 that somebody has changed stays. The colors for light and dark stand in queries (`@media (prefers-color-scheme: ...)`), so an open window follows the switch between the
 two, and a program with an older GTK, which does not know them, keeps its own colors. The accent color is the one from the settings.
+
+## The picture of the start
+
+It is a theme for the base's Plymouth, and it is part of what the security chip records ([D-525](../../docs/decisions.md#d-525)). `install.sh` draws it and names it in `plymouthd.defaults`; the image build makes the initramfs after that and writes down its digest. The sizes
+are those of the loading picture (`Splash.qml`): change both together, the test compares them. To see it without a whole start: [`evidence/start-picture/vm/run.py`](../../evidence/start-picture/vm/run.py). What Plymouth can and cannot do is written down
+[in the record](../../evidence/start-picture/README.md#what-plymouth-does-two-step-26134222).
+
+Two pictures have letters in them and are drawn by hand, because the build has no program for letters: the names of the keyboard's layouts and the sign for Caps Lock. When the build says that the names are no longer as they were, take `ply-keymap-metadata.h` from the
+new Plymouth's source, run `draw/boot.py --letters`, and put the new checksum into `check.py`.

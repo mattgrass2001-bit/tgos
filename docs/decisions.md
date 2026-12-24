@@ -322,6 +322,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
 | [D-480](#d-480) | A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts; the first is the Xbox Elite Series 2 over Bluetooth | accepted, beside [D-077](#d-077); UNIT | 2026-12-24 |
 | [D-481](#d-481) | Pedals and handbrakes without buttons count as game controllers by what they have, not by a list of models | accepted; UNIT | 2026-12-24 |
+| [D-525](#d-525) | The picture of the start and the question for a disk's password have TGOS's look already in 0.9, although both are in the measured start | accepted for the developer builds of 0.9, changes what [D-420](#d-420) left for later; UNIT, the runs of whole starts are open | 2026-12-24 |
 
 ## Records
 
@@ -9361,3 +9362,24 @@ does (2026-12-22)**
   at 800 characters, and the longest one already had 749.
 - **Consequences:** every advice about the firmware is one sentence longer in the dashboard. The TPM's and one board's warning were shortened to stay below 800 characters.
 - **Evidence:** E-881, `tests/test_passphrase_advice.py`.
+
+### D-525
+
+**The picture of the start has TGOS's look already in 0.9, although it is in the measured start (2026-12-24)**
+
+- **Status:** accepted, for the developer builds of 0.9 (E-1050). Whether 0.9 itself has it is decided when its tests end, as with [D-415](#d-415). UNIT so far. It merges only when lab VMs have shown all of this with it: a PC starts, an encrypted disk
+  still opens, the start proof is accepted with the new expected values, an update from 0.1.10 works, and so does the way back to 0.1.10. If one of them cannot be shown, the base's picture stays.
+- **Context:** the start showed Fedora's logo and a spinner, and the question for a disk's password a gray field of another look. Both come from Plymouth, which is in the initramfs, and the security chip records that file (PCR 9). For this reason [D-420](#d-420)
+  left the names in the start for after 0.9. The look covers every other screen, so these two would be the last ones of another system. A picture is not a name that the verifier's lists, the guide or the dashboard go by: each image build makes its
+  initramfs and writes its digest into `boot-files.json`, so the expected value is new with every version anyway.
+- **Decision:**
+  1. A Plymouth theme `tgos` of settings and pictures for the base's own plug-in `two-step`. No program and no script of ours runs in the initramfs while it starts. The pictures are drawn at every build by `packaging/look/draw/boot.py`, byte for byte the same.
+  2. The shield, the line, their sizes and places are those of the loading picture after signing in, so the start is one picture until the desktop stands.
+  3. The initramfs gets Adwaita Sans in the place of the font that Plymouth would take (dracut's module `46tgos-look`). It grows by about 0.1 of 267 MB.
+  4. `check.py` stops the build when the base's Plymouth no longer knows a setting, a place or a picture that the theme relies on. A build without `packaging/look` has the base's picture again.
+  5. The boot menu's text and the names in the start stay as [D-420](#d-420) left them.
+- **Rejected:** (1) The logo of the PC's maker from the firmware, as many systems show it: another picture on every PC, and a jump to ours. (2) The plug-in `script`, which could place and cut words freely: it is not in the base, and a mistake in it
+  would stand at the question that opens the disk. (3) A program between systemd and Plymouth that shortens the question: the same place, the same reason ([KI-660](known-issues.md)). (4) A picture or colors in GRUB's menu: check K-10 of the
+  verifier refuses a start whose log names a graphical menu ([D-124](#d-124)), and Secure Boot's GRUB loads no font from the disk.
+- **Consequences:** a new Plymouth in the base can stop the build because of the look alone. A person who has chosen a picture of their own in `/etc/plymouth/plymouthd.conf` sees it when switching off only, as before: the initramfs of an image does not have it.
+- **Evidence:** E-1050, [record](../evidence/start-picture/README.md), `tests/test_look_boot.py`, the lab case `the-picture-of-the-start`.

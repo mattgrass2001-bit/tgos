@@ -1,0 +1,3 @@
+2.20 s of the processor until it stands (3 s), then 18.6 % of one; 28.7 MB of memory
+2.18 s of the processor until it stands (3 s), then 17.6 % of one; 28.8 MB of memory
+2.36 s of the processor until it stands (3 s), then 18.4 % of one; 28.7 MB of memory
