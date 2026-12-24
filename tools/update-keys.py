@@ -9,7 +9,7 @@
   python3 -I STICK/update-keys.py check           whether each key on this stick can be opened, signs, and is the right one. A safe copy that is a file is looked at too
   python3 -I tools/update-keys.py copy --keys COPY
                                                   a new stick from a copy that is left (a stick's folder, or the file), when a stick is lost or broken, or when a second one is there
-  python3 -I STICK/update-keys.py finish          once, when 0.1.10 is published: checks both copies and then takes the old key away from GitHub
+  python3 -I STICK/update-keys.py finish          once, when the developer builds have the new keys: checks both copies and then takes the old key away from GitHub
 
 Every PC with TGOS accepts an update only with a signature of a key that its version names. Whoever has such a key, and the project's address on GitHub, has every PC. So these keys are
 on no PC and not on GitHub (D-360, docs/decisions.md): the working stick has the main keys and is plugged in for the minutes of a release; the safe stick has all of them and stays in
@@ -569,7 +569,7 @@ def make(a) -> None:
            "  - One paper \"safe\" goes into another house, with what gets you into that cloud drive after a fire, without this PC and without your phone (at Google the backup codes, at Apple a\n"
            "    recovery key or a recovery contact).\n" if a.one_stick else
            "Done. Take both sticks out, and put the safe one and its paper in two other places.\n") +
-        "The old folder and GitHub's old key stay until 0.1.10 is published. Then run:   python3 -I update-keys.py finish   from the working stick.")
+        "The old folder and GitHub's old key stay until the newest developer builds have the new keys. Then run:   python3 -I update-keys.py finish   from the working stick.")
 
 
 def two_copies(keys: dict[str, ec.EllipticCurvePrivateKey], public: dict[str, str], phrases: dict[str, bytes], made: list[Stick], used: list[str], one_stick: bool) -> None:

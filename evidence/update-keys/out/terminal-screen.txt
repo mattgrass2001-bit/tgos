@@ -12,17 +12,17 @@ The folder with the present keys (you can drag it from the file manager into thi
 The passphrase of the SAFE stick. Write it on paper now, with the word "safe" and the day, 2026-12-24. Without it the safe stick is worth nothing, and nobody can help.
 Only on paper: no photo of it, and no note on a phone or online. Do not copy it with the mouse (the desktop remembers copied text), and never put the text of this window into a chat
 while it is there.
-      QXCA-R5J3-G25T-6T4A-1DAZ
+      8977-HQKZ-5ETQ-YR9G-96RG
 Press Enter when it is on paper. It then disappears from the screen: 
 Type it from the paper (safe stick): 
-  > qxca r5j3 g25t 6t4a 1daz
+  > 8977 hqkz 5etq yr9g 96rg
 The passphrase of the WORKING stick. Write it on paper now, with the word "working" and the day, 2026-12-24. Without it the working stick is worth nothing, and nobody can help.
 Only on paper: no photo of it, and no note on a phone or online. Do not copy it with the mouse (the desktop remembers copied text), and never put the text of this window into a chat
 while it is there.
-      XYBF-CTPV-TA7B-XNQS-Y621
+      QP9Y-D9W6-JSZD-3TB6-9DH1
 Press Enter when it is on paper. It then disappears from the screen: 
 Type it from the paper (working stick): 
-  > xybf ctpv ta7b xnqs y621
+  > qp9y d9w6 jszd 3tb6 9dh1
 3 of 5: the safe stick
 Plug in the SAFE stick, which will stay in another place. It needs a few kilobytes of room; the files on it stay.
 The desktop does not open a stick by itself: click it in the file manager (Dolphin, on the left), or "Mount and Open" in the message that appears.
@@ -34,7 +34,7 @@ Now take the safe stick out (in the file manager: Safely Remove) and plug it in 
   It is out. Plug it in again. The desktop does not open a stick by itself: click it in the file manager (Dolphin, on the left), or "Mount and Open" in the message that appears.
   It is back.
 Passphrase of the safe stick, from the paper: 
-  > QXCA-R5J3-G25T-6T4A-1DAZ
+  > 8977-HQKZ-5ETQ-YR9G-96RG
   The safe stick is good: every key on it was read back, opened with the paper's passphrase, and has signed.
 4 of 5: the working stick
 Plug in the WORKING stick, for the releases. It needs a few kilobytes of room; the files on it stay.
@@ -46,7 +46,7 @@ Now take the working stick out (in the file manager: Safely Remove) and plug it 
   It is out. Plug it in again. The desktop does not open a stick by itself: click it in the file manager (Dolphin, on the left), or "Mount and Open" in the message that appears.
   It is back.
 Passphrase of the working stick, from the paper: 
-  > XYBF-CTPV-TA7B-XNQS-Y621
+  > QP9Y-D9W6-JSZD-3TB6-9DH1
   The working stick is good: every key on it was read back, opened with the paper's passphrase, and has signed.
 5 of 5: GitHub, and the public halves
 The key for developer builds goes to GitHub, as the new secret TGOS_DEV_SIGNING_KEY. Nothing else changes there.
@@ -56,23 +56,23 @@ Send it now with the program gh? [Y/n]
   /tmp/keytest/home/update-keys.json
   They are not secret. The project puts them into the next version (tools/new-update-keys.py).
 Done. Take both sticks out, and put the safe one and its paper in two other places.
-The old folder and GitHub's old key stay until 0.1.10 is published. Then run:   python3 -I update-keys.py finish   from the working stick.
+The old folder and GitHub's old key stay until the newest developer builds have the new keys. Then run:   python3 -I update-keys.py finish   from the working stick.
 Passphrase of the safe stick, from the paper: 
-  > QXCA-R5J3-G25T-6T4A-1DAZ
+  > 8977-HQKZ-5ETQ-YR9G-96RG
 The safe stick can be read. Each of its keys opens and signs: main, spare, first-main, first-spare.
 NOT compared with the project's keys (URLError: <urlopen error [Errno -3] Temporary failure in name resolution>). Before the project has them, that is as it should be.
 Passphrase of the working stick, from the paper: 
-  > XYBF-CTPV-TA7B-XNQS-Y621
+  > QP9Y-D9W6-JSZD-3TB6-9DH1
 The working stick can be read. Each of its keys opens and signs: main, first-main.
 NOT compared with the project's keys (URLError: <urlopen error [Errno -3] Temporary failure in name resolution>). Before the project has them, that is as it should be.
 Passphrase of the working stick, from the paper: 
-  > QXCA-R5J3-G25T-6T4A-1DAZ
+  > 8977-HQKZ-5ETQ-YR9G-96RG
   the key main cannot be opened: the passphrase is not the one of the working stick, or the file is damaged
 Passphrase of the working stick, from the paper: 
-  > QXCA-R5J3-G25T-6T4A-1DAZ
+  > 8977-HQKZ-5ETQ-YR9G-96RG
   the key main cannot be opened: the passphrase is not the one of the working stick, or the file is damaged
 Passphrase of the working stick, from the paper: 
-  > QXCA-R5J3-G25T-6T4A-1DAZ
+  > 8977-HQKZ-5ETQ-YR9G-96RG
   the key main cannot be opened: the passphrase is not the one of the working stick, or the file is damaged
 STOP: three wrong tries. Nothing was changed.
 This makes the new keys for TGOS's updates and copies the present ones, on one USB stick and in one closed file. It takes about ten minutes.
@@ -88,19 +88,19 @@ The folder with the present keys (you can drag it from the file manager into thi
 The passphrase of the SAFE copy. Write it on TWO papers now, with the word "safe" and the day, 2026-12-24. Without it the safe copy is worth nothing, and nobody can help.
 Only on paper: no photo of it, and no note on a phone or online. Do not copy it with the mouse (the desktop remembers copied text), and never put the text of this window into a chat
 while it is there.
-      A2EY-GKER-J6DW-5MTV-W2EE
+      928H-7S6R-K67A-804G-FKSV
 Press Enter when it is on both papers. It then disappears from the screen: 
 Type it from the first paper (safe copy): 
-  > a2ey gker j6dw 5mtv w2ee
+  > 928h 7s6r k67a 804g fksv
 Type it from the second paper (safe copy): 
-  > a2ey gker j6dw 5mtv w2ee
+  > 928h 7s6r k67a 804g fksv
 The passphrase of the WORKING stick. Write it on paper now, with the word "working" and the day, 2026-12-24. Without it the working stick is worth nothing, and nobody can help.
 Only on paper: no photo of it, and no note on a phone or online. Do not copy it with the mouse (the desktop remembers copied text), and never put the text of this window into a chat
 while it is there.
-      A4N6-BZHB-G30J-8YJH-020Z
+      6XWH-PMXX-V856-R519-7RDG
 Press Enter when it is on paper. It then disappears from the screen: 
 Type it from the paper (working stick): 
-  > a4n6 bzhb g30j 8yjh 020z
+  > 6xwh pmxx v856 r519 7rdg
 3 of 5: the working stick
 Plug in the WORKING stick, for the releases. It needs a few kilobytes of room; the files on it stay.
 The desktop does not open a stick by itself: click it in the file manager (Dolphin, on the left), or "Mount and Open" in the message that appears.
@@ -111,18 +111,18 @@ Now take the working stick out (in the file manager: Safely Remove) and plug it 
   It is out. Plug it in again. The desktop does not open a stick by itself: click it in the file manager (Dolphin, on the left), or "Mount and Open" in the message that appears.
   It is back.
 Passphrase of the working stick, from the paper: 
-  > A4N6-BZHB-G30J-8YJH-020Z
+  > 6XWH-PMXX-V856-R519-7RDG
   The working stick is good: every key on it was read back, opened with the paper's passphrase, and has signed.
 4 of 5: the safe copy, as one file
 It is this file:
-      /tmp/keytest/home/Downloads/TGOS-safe-copy-b9a732.zip
+      /tmp/keytest/home/Downloads/TGOS-safe-copy-0a2ba3.zip
 Upload it in the browser to a cloud drive of yours. Not to GitHub, and not onto the stick or into a folder of this PC: one fire or one thief would then have both copies.
 The phone is not enough either, for the same reason. Every key in the file is closed with the passphrase on the two papers "safe". Never keep that passphrase in the cloud drive.
 Press Enter when the upload is complete. This PC then deletes its own copy: 
 Now download it from there again, into /tmp/keytest/home/Downloads. Do it in a private window of the browser: that shows that the file is really there, and that you can sign in. Only what comes back counts.
 Press Enter when it is downloaded. (Or type new, if the upload did not work: you then get the file once more.) 
 Passphrase of the safe copy, from the paper: 
-  > A2EY-GKER-J6DW-5MTV-W2EE
+  > 928H-7S6R-K67A-804G-FKSV
   The safe copy is good: it came back exactly as it was, every key in it was opened with the paper's passphrase, and has signed.
 5 of 5: GitHub, and the public halves
 The key for developer builds goes to GitHub, as the new secret TGOS_DEV_SIGNING_KEY. Nothing else changes there.
@@ -133,38 +133,38 @@ Send it now with the program gh? [Y/n]
   They are not secret. The project puts them into the next version (tools/new-update-keys.py).
 Done. Take the stick out. From now on:
   - The working stick is only for the releases. Move other files off it, plug it into no other PC, and never write an installer onto it: that erases it. Its paper "working" lies somewhere else.
-  - The file TGOS-safe-copy-b9a732.zip has to stay in the cloud drive. Do not delete it. The one that came back to /tmp/keytest/home/Downloads can
+  - The file TGOS-safe-copy-0a2ba3.zip has to stay in the cloud drive. Do not delete it. The one that came back to /tmp/keytest/home/Downloads can
     go into a second cloud drive (one closed account is then no loss). Then delete it here.
   - One paper "safe" goes into another house, with what gets you into that cloud drive after a fire, without this PC and without your phone (at Google the backup codes, at Apple a
     recovery key or a recovery contact).
-The old folder and GitHub's old key stay until 0.1.10 is published. Then run:   python3 -I update-keys.py finish   from the working stick.
+The old folder and GitHub's old key stay until the newest developer builds have the new keys. Then run:   python3 -I update-keys.py finish   from the working stick.
 Passphrase of the working stick, from the paper: 
-  > A4N6-BZHB-G30J-8YJH-020Z
+  > 6XWH-PMXX-V856-R519-7RDG
 The working stick can be read. Each of its keys opens and signs: main, first-main.
 NOT compared with the project's keys (URLError: <urlopen error [Errno -3] Temporary failure in name resolution>). Before the project has them, that is as it should be.
-Now the safe copy, TGOS-safe-copy-b9a732.zip. Download it from your cloud drive now, into /tmp/keytest/home/Downloads. Do it in a private window of the browser: that shows that the file is really there, and that you can sign in.
+Now the safe copy, TGOS-safe-copy-0a2ba3.zip. Download it from your cloud drive now, into /tmp/keytest/home/Downloads. Do it in a private window of the browser: that shows that the file is really there, and that you can sign in.
 Leave your phone aside for once: after a fire you have to get in without it.
 Press Enter when it is downloaded, or type skip: 
 Passphrase of the safe copy, from the paper: 
-  > A2EY-GKER-J6DW-5MTV-W2EE
+  > 928H-7S6R-K67A-804G-FKSV
 The safe copy can be read. Each of its keys opens and signs: main, spare, first-main, first-spare.
 NOT compared with the project's keys (URLError: <urlopen error [Errno -3] Temporary failure in name resolution>). Before the project has them, that is as it should be.
-/tmp/keytest/home/Downloads/TGOS-safe-copy-b9a732.zip is on this PC since 2026-12-24 00:44. It says nothing about the file that is in the cloud drive today.
+/tmp/keytest/home/Downloads/TGOS-safe-copy-0a2ba3.zip is on this PC since 2026-12-24 00:46. It says nothing about the file that is in the cloud drive today.
 This program is on the stick that was made with the file, and compares them.
 Passphrase of the safe copy, from the paper: 
-  > A4N6-BZHB-G30J-8YJH-020Z
+  > 6XWH-PMXX-V856-R519-7RDG
   the key main cannot be opened: the passphrase is not the one of the safe copy, or the file is damaged
 Passphrase of the safe copy, from the paper: 
-  > A4N6-BZHB-G30J-8YJH-020Z
+  > 6XWH-PMXX-V856-R519-7RDG
   the key main cannot be opened: the passphrase is not the one of the safe copy, or the file is damaged
 Passphrase of the safe copy, from the paper: 
-  > A4N6-BZHB-G30J-8YJH-020Z
+  > 6XWH-PMXX-V856-R519-7RDG
   the key main cannot be opened: the passphrase is not the one of the safe copy, or the file is damaged
 STOP: three wrong tries. Nothing was changed.
-/tmp/keytest/home/Downloads/TGOS-safe-copy-b9a732.zip is on this PC since 2026-12-24 00:44. It says nothing about the file that is in the cloud drive today.
+/tmp/keytest/home/Downloads/TGOS-safe-copy-0a2ba3.zip is on this PC since 2026-12-24 00:46. It says nothing about the file that is in the cloud drive today.
 This program is not on the stick that was made with the file, so it cannot see whether somebody has changed the file.
 Passphrase of the safe copy, from the paper: 
-  > A2EY-GKER-J6DW-5MTV-W2EE
+  > 928H-7S6R-K67A-804G-FKSV
 NOT compared with the project's keys (URLError: <urlopen error [Errno -3] Temporary failure in name resolution>). Before the project has them, that is as it should be.
 What is the new stick for?
   working   for the releases, because that stick is lost or broken. It gets the main keys only, and a new passphrase.
@@ -174,10 +174,10 @@ Type working or safe: working
 The passphrase of the WORKING stick. Write it on paper now, with the word "working" and the day, 2026-12-24. Without it the working stick is worth nothing, and nobody can help.
 Only on paper: no photo of it, and no note on a phone or online. Do not copy it with the mouse (the desktop remembers copied text), and never put the text of this window into a chat
 while it is there.
-      QTK9-6QVC-TC7M-28XV-55G3
+      2W6Z-GM1P-NTMT-235J-YZW4
 Press Enter when it is on paper. It then disappears from the screen: 
 Type it from the paper (working stick): 
-  > qtk9 6qvc tc7m 28xv 55g3
+  > 2w6z gm1p ntmt 235j yzw4
 Plug in the NEW working stick. It needs a few kilobytes of room; the files on it stay.
 The desktop does not open a stick by itself: click it in the file manager (Dolphin, on the left), or "Mount and Open" in the message that appears.
 Press Enter when it is plugged in and open: 
@@ -187,23 +187,23 @@ Now take the NEW working stick (SAFE) out (in the file manager: Safely Remove) a
   It is out. Plug it in again. The desktop does not open a stick by itself: click it in the file manager (Dolphin, on the left), or "Mount and Open" in the message that appears.
   It is back.
 Passphrase of the NEW working stick (SAFE), from the paper: 
-  > QTK9-6QVC-TC7M-28XV-55G3
+  > 2W6Z-GM1P-NTMT-235J-YZW4
 The new working stick is good. The copy that it was made from is as it was.
 Tear up the paper "working" with the earlier day: with it, the lost stick could still be opened.
 The working stick is only for the releases. Move other files off it, plug it into no other PC, and never write an installer onto it: that erases it. Its paper "working" lies somewhere else.
 Passphrase of the working stick, from the paper: 
-  > QTK9-6QVC-TC7M-28XV-55G3
+  > 2W6Z-GM1P-NTMT-235J-YZW4
 The working stick can be read. Each of its keys opens and signs: main, first-main.
 NOT compared with the project's keys (URLError: <urlopen error [Errno -3] Temporary failure in name resolution>). Before the project has them, that is as it should be.
 Now the safe copy, TGOS-safe-copy-….zip. Download it from your cloud drive now, into /tmp/keytest/home/Downloads. Do it in a private window of the browser: that shows that the file is really there, and that you can sign in.
 Leave your phone aside for once: after a fire you have to get in without it.
 Press Enter when it is downloaded, or type skip: 
 Passphrase of the safe copy, from the paper: 
-  > A2EY-GKER-J6DW-5MTV-W2EE
+  > 928H-7S6R-K67A-804G-FKSV
 The safe copy can be read. Each of its keys opens and signs: main, spare, first-main, first-spare.
 NOT compared with the project's keys (URLError: <urlopen error [Errno -3] Temporary failure in name resolution>). Before the project has them, that is as it should be.
 Passphrase of the working stick, from the paper: 
-  > QTK9-6QVC-TC7M-28XV-55G3
+  > 2W6Z-GM1P-NTMT-235J-YZW4
 NOT compared with the project's keys (URLError: <urlopen error [Errno -3] Temporary failure in name resolution>). Before the project has them, that is as it should be.
 Plug in the NEW working stick. It needs a few kilobytes of room; the files on it stay.
 The desktop does not open a stick by itself: click it in the file manager (Dolphin, on the left), or "Mount and Open" in the message that appears.
@@ -214,7 +214,7 @@ Now take the NEW working stick (WORK) out (in the file manager: Safely Remove) a
   It is out. Plug it in again. The desktop does not open a stick by itself: click it in the file manager (Dolphin, on the left), or "Mount and Open" in the message that appears.
   It is back.
 Passphrase of the NEW working stick (WORK), from the paper: 
-  > QTK9-6QVC-TC7M-28XV-55G3
+  > 2W6Z-GM1P-NTMT-235J-YZW4
 The new working stick is good. The copy that it was made from is as it was.
 It has no spare, because the copy that it was made from has none.
 The working stick is only for the releases. Move other files off it, plug it into no other PC, and never write an installer onto it: that erases it. Its paper "working" lies somewhere else.

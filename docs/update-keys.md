@@ -124,13 +124,13 @@ puts the signatures next to the images and judges them as a PC of every version 
 
 The program runs from the stick and not from a checkout, because whoever can push can change a checkout. A new program for the stick is copied there only after its change was reviewed.
 
-## Once, when 0.1.10 is on `stable`: take the old key off GitHub and off the PC
+## Once, when the developer builds have the new keys: take the old key off GitHub and off the PC
 
 ```
 python3 -I /run/media/$USER/STICK/TGOS-update-keys/update-keys.py finish
 ```
 
-It stops unless PCs get 0.1.10 or later and the newest developer builds have the new keys. It runs from the working stick. It checks both copies with their passphrases (a safe copy that is a file has to be downloaded again for it, which shows that the cloud drive still has it; a safe stick that was made from the file does as well), and only after that deletes the
+It stops unless PCs get 0.1.10 or later (they do since 2026-12-23) and the newest developer builds have the new keys. It runs from the working stick. It checks both copies with their passphrases (a safe copy that is a file has to be downloaded again for it, which shows that the cloud drive still has it; a safe stick that was made from the file does as well), and only after that deletes the
 secret `TGOS_SIGNING_KEY`. **GitHub cannot give a key back.** The last step is by hand: delete the **old** folder, the one that was given to `make`, on the PC, and every other copy of that folder (another system on the same PC, the bin, a backup, a cloud folder). `TGOS-safe-copy-….zip` in the cloud drive and `TGOS-update-keys` on a stick are the new keys. They stay.
 
 From then on a PC that runs a developer build from before the change, or 0.1.10 or an earlier version, cannot take a developer build: it does not know their key. It can follow the tested versions (`ujust tgos-updates`), and it can go to the developer
