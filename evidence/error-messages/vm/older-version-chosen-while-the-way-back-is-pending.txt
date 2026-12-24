@@ -1,0 +1,12 @@
+older-version-chosen-while-the-way-back-is-pending: cases 1.5. VIRTUAL. 2026-12-24 11:36:16Z, seed 1798108180, ee1deeb70cf38ea5a2452a9c09ce1eff01321014, localhost/tgos:pc (id fdd734838b23d715e53989bef67565427ea839fb2c91fa52cd7f11353be12fcd)
+the PC runs sha256:79a4bfe040bfe158ce918c9991c106be78fca725a6e27fd494dfbab38bdee075: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g1a9966f on Bazzite Stable (F45.20261221)
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older | 0.1.10)
++++ ok: the older version was chosen after two stopped starts (['stopped', 'stopped', 'second entry chosen', 'login'])
++++ ok: after two stopped starts the older version was chosen: no service is started again and again
+after two stopped starts the older version was chosen: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: after two stopped starts the older version was chosen (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_counted=sha256:75152347e1366d57c2d215213f5384b1d065bea51b5c15892984b9dc021ee7ea tgos_left=sha256:75152347e1366d57c2d215213f5384b1d065bea51b5c15892984b9dc021ee7ea)
++++ ok: and stays: no service is started again and again
+and stays: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: and stays (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_left=sha256:75152347e1366d57c2d215213f5384b1d065bea51b5c15892984b9dc021ee7ea)
+RESULT: PASS (6 checks passed, 0 failed)

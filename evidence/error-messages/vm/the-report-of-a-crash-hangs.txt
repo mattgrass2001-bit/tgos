@@ -1,0 +1,115 @@
+the-report-of-a-crash-hangs: cases 12.1, D-250. VIRTUAL. 2026-12-24 12:54:03Z, seed 1798116172, 39963d2bc2991decac44d0741135e911019d1aec, as installed
+the PC runs sha256:1a2b989c3afaaa5988996d0c79cdb4a1b49bbdf41e74c53280aa782f341eda71: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-gf3110c4 on Bazzite Stable (F45.20261221)
++++ ok: the panic restarted the PC after 10 seconds
++++ ok: while the program hangs: a panic stops the PC, and nothing is written into the firmware (kernel.panic 0, store (null), answer: No such file or directory, 199572 bytes free in the firmware)
++++ ok: the dump waits in the firmware: ['dump-type0-1-1-1798116879-C-cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0', 'dump-type0-2-1-1798116880-C-cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0', 'dump-type0-3-1-1798116880-C-cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0', 'dump-type0-4-1-1798116880-C-cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0', 'dump-type0-5-1-1798116880-C-cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0', 'dump-type0-6-1-1798116880-C-cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0', 'dump-type0-7-1-1798116880-C-cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0']
+Startup finished in 969ms (kernel) + 5.170s (initrd) + 27.372s (userspace) = 33.513s 
+graphical.target reached after 27.138s in userspace.
+× tgos-crash-report.service - TGOS: keep a report of a crash of the system, and count the starts that ended without a shutdown
+     Loaded: loaded (/usr/lib/systemd/system/tgos-crash-report.service; static)
+    Drop-In: /usr/lib/systemd/system/service.d
+             └─10-timeout-abort.conf
+             /etc/systemd/system/tgos-crash-report.service.d
+             └─90-lab.conf
+     Active: failed (Result: timeout) since Thu 2026-12-24 12:55:31 UTC; 7s ago
+ Invocation: 7eac0b84307944bc91a9ddbf1c59b1f8
+       Docs: file:///usr/share/doc/tgos/image-README.md
+   Main PID: 923 (code=killed, signal=TERM)
+   Mem peak: 7M
+        CPU: 54ms
++++ ok: the start in which it hangs: no service is started again and again
+the start in which it hangs: failed units: tgos-crash-report.service
+[    9.098112] systemd[1]: Starting tgos-crash-report.service - TGOS: keep a report of a crash of the system, and count the starts that ended without a shutdown...
+[   29.265598] systemd[1]: tgos-crash-report.service: start operation timed out. Terminating.
+[   29.267410] systemd[1]: tgos-crash-report.service: Main process exited, code=killed, status=15/TERM
+[   29.267535] systemd[1]: tgos-crash-report.service: Failed with result 'timeout'.
+[   29.267947] systemd[1]: Failed to start tgos-crash-report.service - TGOS: keep a report of a crash of the system, and count the starts that ended without a shutdown.
+[    2.259732] systemd[1]: Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+[    2.259738] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    2.938273] systemd[1]: Starting dracut-pre-udev.service - dracut pre-udev hook...
+[    3.007431] systemd[1]: Finished dracut-pre-udev.service - dracut pre-udev hook.
+[    3.008698] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    3.030787] systemd-udevd[459]: Using default interface naming scheme 'v261'.
+[    3.038306] systemd[1]: Started systemd-udevd.service - Rule-based Manager for Device Events and Files.
+[    3.081440] systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    3.207317] systemd[1]: Created slice system-modprobe.slice - Slice /system/modprobe.
+[    3.207359] systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[    3.228893] systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[    5.947690] systemd[1]: systemd-udev-trigger.service: Deactivated successfully.
+[    5.947751] systemd[1]: Stopped systemd-udev-trigger.service - Coldplug All udev Devices.
+[    5.948442] systemd[1]: Stopping systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    5.969197] systemd[1]: systemd-udevd.service: Deactivated successfully.
+[    5.969556] systemd[1]: Stopped systemd-udevd.service - Rule-based Manager for Device Events and Files.
+[    5.969928] systemd[1]: systemd-udevd-varlink.socket: Deactivated successfully.
+[    5.970039] systemd[1]: Closed systemd-udevd-varlink.socket - udev Varlink Socket.
+[    5.970296] systemd[1]: dracut-pre-udev.service: Deactivated successfully.
+[    5.970322] systemd[1]: Stopped dracut-pre-udev.service - dracut pre-udev hook.
+[    5.974406] systemd[1]: Starting initrd-udevadm-cleanup-db.service - Cleanup udev Database...
+[    6.007518] systemd[1]: initrd-udevadm-cleanup-db.service: Deactivated successfully.
+[    6.007735] systemd[1]: Finished initrd-udevadm-cleanup-db.service - Cleanup udev Database.
+[    8.136203] kernel: zram: Added device: zram0
+[    8.136286] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    8.136371] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[    8.136736] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    8.136833] systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[    8.136852] systemd[1]: modprobe@drm.service - Load Kernel Module drm skipped, unmet condition check ConditionKernelModuleLoaded=!drm
+[    8.136861] systemd[1]: modprobe@efi_pstore.service - Load Kernel Module efi_pstore skipped, unmet condition check ConditionKernelModuleLoaded=!efi_pstore
+[    8.136872] systemd[1]: modprobe@fuse.service - Load Kernel Module fuse skipped, unmet condition check ConditionKernelModuleLoaded=!fuse
+[    8.137101] systemd[1]: Starting systemd-udev-load-credentials.service - Load udev Rules from Credentials...
+[    8.137111] systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    8.137121] kernel: clocksource: Watchdog remote CPU 3 read timed out
+[    8.150409] systemd[1]: Finished systemd-udev-load-credentials.service - Load udev Rules from Credentials.
+[    8.150984] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-load-credentials comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    8.152278] kernel: audit: type=1130 audit(1798116910.225:10): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-load-credentials comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    8.320484] systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[    8.319984] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    8.545653] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+the start in which it hangs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the start in which it hangs (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: when it works again: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 195316 bytes free in the firmware)
++++ ok: 1 report(s): ['This PC crashed and had to restart']
+{
+ "format": "tgos-problem/1",
+ "kind": "system_crash",
+ "id": "system-crash-20261224T125440Z",
+ "time": "2026-12-24T12:54:40Z",
+ "boot_id": "",
+ "title": "This PC crashed and had to restart",
+ "summary": "The system hit an error and stopped. Anything you hadn't saved is gone.",
+ "sections": [
+  {
+   "heading": "What's known",
+   "lines": [
+    "Somebody asked for this crash, with a test function of the system.",
+    "The PC had been running for less than two minutes.",
+    "TGOS 0.1.10 was running."
+   ]
+  },
+  {
+   "heading": "What you can do",
+   "lines": [
+    "There's nothing to fix.",
+    "If you ask for help, send the technical log too. It isn't part of this report: the last line says where it is. Read it before you post it."
+   ]
+  }
+ ],
+ "crash": {
+  "notice": true,
+  "panic": true,
+  "reason": "asked_for",
+  "version": "0.1.10",
+  "last_restart": false
+ }
+}
++++ ok: the newest: "This PC crashed and had to restart", with a notice
++++ ok: who may read them: {'system-crash-20261224T125440Z.json': '644 root root', 'system-crash-20261224T125440Z.raw': '600 root root', 'system-crash-20261224T125440Z.txt': '640 root wheel'}
++++ ok: the panic restarted the PC after 10 seconds
++++ ok: while the program hangs with the store open: a panic stops the PC, and nothing is written into the firmware (kernel.panic 0, store (null), answer: no: the crash of an earlier start could not be read, 185880 bytes free in the firmware)
++++ ok: systemd-pstore kept the dump: ['1798116978', '1798116979']; no: the crash of an earlier start could not be read
++++ ok: when it works again: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 181624 bytes free in the firmware)
++++ ok: the ordinary restart after it is not called a sudden end: ['This PC crashed and had to restart']
++++ ok: an ordinary start after it: no service is started again and again
+an ordinary start after it: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: an ordinary start after it (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: PASS (17 checks passed, 0 failed)

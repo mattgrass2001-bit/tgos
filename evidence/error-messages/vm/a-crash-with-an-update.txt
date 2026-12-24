@@ -1,0 +1,101 @@
+a-crash-with-an-update: cases 12.1, D-250. VIRTUAL. 2026-12-24 11:57:13Z, seed 1798111306, f9bb159053fac810337a5f8000a32a63dc5495e9, localhost/tgos:pc (id 3cc29e5718d10c88c586cc17cf4f3e7b04877bbab3c5ad2f2e99d45b976abeec)
+the PC runs sha256:5f7f70c653b4797e36cddcb855b5bd0f993ebb25f469b381dd2fecfee893705b: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-gf3110c4 on Bazzite Stable (F45.20261221)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.10)
++++ ok: the panic restarted the PC after 10 seconds
++++ ok: after the crash: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 190600 bytes free in the firmware)
++++ ok: 1 report(s): ['This PC crashed and had to restart']
+{
+ "format": "tgos-problem/1",
+ "kind": "system_crash",
+ "id": "system-crash-20261224T120245Z",
+ "time": "2026-12-24T12:02:45Z",
+ "boot_id": "",
+ "title": "This PC crashed and had to restart",
+ "summary": "The system hit an error and stopped. Anything you hadn't saved is gone.",
+ "sections": [
+  {
+   "heading": "What's known",
+   "lines": [
+    "Somebody asked for this crash, with a test function of the system.",
+    "The PC had been running for about 5 minutes.",
+    "TGOS 0.1.10 was running."
+   ]
+  },
+  {
+   "heading": "What you can do",
+   "lines": [
+    "There's nothing to fix.",
+    "If you ask for help, send the technical log too. It isn't part of this report: the last line says where it is. Read it before you post it."
+   ]
+  }
+ ],
+ "crash": {
+  "notice": true,
+  "panic": true,
+  "reason": "asked_for",
+  "version": "0.1.10",
+  "last_restart": false
+ }
+}
++++ ok: the newest: "This PC crashed and had to restart", with a notice
++++ ok: who may read them: {'system-crash-20261224T120245Z.json': '644 root root', 'system-crash-20261224T120245Z.raw': '600 root root', 'system-crash-20261224T120245Z.txt': '640 root wheel'}
++++ ok: the version before the update after the crash: no service is started again and again
+the version before the update after the crash: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the version before the update after the crash (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:5f7f70c653b4797e36cddcb855b5bd0f993ebb25f469b381dd2fecfee893705b greenboot_next_deployment_id=sha256:5f7f70c653b4797e36cddcb855b5bd0f993ebb25f469b381dd2fecfee893705b boot_counter=4)
+What updates do on this PC. Nothing is changed.
+Running: TGOS 0.1.10
+Updates follow: registry.tgos.lab:5000/tgos:edge-cases, which isn't an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions.
+Nothing is loaded for the next start.
+Versions that updates skip: none.
+Daily update: switched off (uupd.timer is disabled); `sudo systemctl enable --now uupd.timer` turns it on again; no run since the PC started.
+To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide "Installing, updating and recovering TGOS" says; `ujust tgos-updates` alone follows the tested versions again.
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.10)
++++ ok: the update's first start: no service is started again and again
+the update's first start: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the update's first start (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:8225425923e5a85b754944646dc3e105ff01323cc81e22c7bd782ea7f0e7eb7a greenboot_next_deployment_id=sha256:8225425923e5a85b754944646dc3e105ff01323cc81e22c7bd782ea7f0e7eb7a boot_counter=4)
++++ ok: in the update's first start: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 186344 bytes free in the firmware)
++++ ok: the panic restarted the PC after 10 seconds
++++ ok: after the crash of the update: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 177060 bytes free in the firmware)
++++ ok: 2 report(s): ['This PC crashed and had to restart', 'This PC crashed and had to restart']
+{
+ "format": "tgos-problem/1",
+ "kind": "system_crash",
+ "id": "system-crash-20261224T120741Z",
+ "time": "2026-12-24T12:07:41Z",
+ "boot_id": "",
+ "title": "This PC crashed and had to restart",
+ "summary": "The system hit an error and stopped. Anything you hadn't saved is gone.",
+ "sections": [
+  {
+   "heading": "What's known",
+   "lines": [
+    "Somebody asked for this crash, with a test function of the system.",
+    "The PC had been running for less than two minutes.",
+    "TGOS 0.1.10 was running."
+   ]
+  },
+  {
+   "heading": "What you can do",
+   "lines": [
+    "There's nothing to fix.",
+    "If you ask for help, send the technical log too. It isn't part of this report: the last line says where it is. Read it before you post it."
+   ]
+  }
+ ],
+ "crash": {
+  "notice": true,
+  "panic": true,
+  "reason": "asked_for",
+  "version": "0.1.10",
+  "last_restart": false
+ }
+}
++++ ok: the newest: "This PC crashed and had to restart", with a notice
++++ ok: who may read them: {'system-crash-20261224T120245Z.json': '644 root root', 'system-crash-20261224T120245Z.raw': '600 root root', 'system-crash-20261224T120245Z.txt': '640 root wheel', 'system-crash-20261224T120741Z.json': '644 root root', 'system-crash-20261224T120741Z.raw': '600 root root', 'system-crash-20261224T120741Z.txt': '640 root wheel'}
++++ ok: the update after a crash in its first start: no service is started again and again
+the update after a crash in its first start: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the update after a crash in its first start (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:8225425923e5a85b754944646dc3e105ff01323cc81e22c7bd782ea7f0e7eb7a greenboot_next_deployment_id=sha256:8225425923e5a85b754944646dc3e105ff01323cc81e22c7bd782ea7f0e7eb7a boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (20 checks passed, 0 failed)

@@ -1,0 +1,41 @@
+weeks-without-an-update: cases 2.8, D-387. VIRTUAL. 2026-12-24 13:08:17Z, seed 1798116822, 002e03497698b8f75b924c72fa99fb242efea938, localhost/tgos:pc (id 15003f29bbe91cb5ff9a9f9c00946409246cf3da7ca9aa63c3db311a0940502e)
+the PC runs sha256:99a6cc03adfcd9c20c125a65f81a424ad29af120cba0e01277e5b0b66a23e6ab: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-gf3110c4 on Bazzite Stable (F45.20261221)
++++ ok: the server refuses every connection
++++ ok: on the first day the daily update fails, and TGOS notes that the server cannot be reached: why=server (Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1)
++++ ok: the desktop is open
++++ ok: the PC's clock is 7 days ahead of the real one: 7.0
++++ ok: day 7: the login says nothing: none |  | []
++++ ok: day 7: the daily update fails, and TGOS notes that the server cannot be reached: why=server (Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
+Stopping 'uupd.service', but its triggering units are still active:
+uupd.timer)
++++ ok: the desktop is open
++++ ok: the PC's clock is 15 days ahead of the real one: 15.0
++++ ok: day 15: the login says nothing: none |  | []
++++ ok: day 15: the daily update fails, and TGOS notes that the server cannot be reached: why=server (Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
+Stopping 'uupd.service', but its triggering units are still active:
+uupd.timer)
++++ ok: the desktop is open
++++ ok: the PC's clock is 15 days ahead of the real one: 15.0
+picture: no-update-for-two-weeks.png
++++ ok: the next login has something to say: no_updates | 2 | The last update didn't work, because the update server couldn't be reached. To try now, run `ujust update` in Konsole.
++++ ok: one message on the screen says so, 130 points high: ["The daily update hasn't worked for 2 weeks"]
++++ ok: the desktop is open
++++ ok: the PC's clock is 15 days ahead of the real one: 15.0
++++ ok: the login after that one: the login says nothing: none |  | []
++++ ok: the server is back: the daily update works again, and TGOS notes that: why= (exit 0
+Stopping 'uupd.service', but its triggering units are still active:
+uupd.timer)
++++ ok: the desktop is open
++++ ok: the PC's clock is 23 days ahead of the real one: 23.0
++++ ok: day 23: the login says nothing: none |  | []
++++ ok: after these weeks: no service is started again and again
+after these weeks: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: after these weeks (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:99a6cc03adfcd9c20c125a65f81a424ad29af120cba0e01277e5b0b66a23e6ab greenboot_next_deployment_id=sha256:99a6cc03adfcd9c20c125a65f81a424ad29af120cba0e01277e5b0b66a23e6ab boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (24 checks passed, 0 failed)

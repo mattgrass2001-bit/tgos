@@ -6,7 +6,7 @@ On 2026-12-24 we went through every message with which TGOS tells a player that 
 We looked for three things: does the message come, is it true, and does the reader know what to do afterwards.
 
 **Level.** UNIT for everything, if a line does not say otherwise. The programs ran in a container, with made-up logs, reports and notes, and with stand-ins for `rpm-ostree`, `bootc`, `pkexec` and the PC's hardware. Some parts were the image's own: `uupd`, `skopeo`, `just`, `bash`,
-and for the notices the whole desktop, Plasma 6.8.4 ([below](#on-the-images-own-desktop-e-762)). One case ran in a small system in QEMU (VIRTUAL). **Nothing of it has run on a real PC [UNTESTED].** The runs on a whole PC in a VM are E-761.
+and for the notices the whole desktop, Plasma 6.8.4 ([below](#on-the-images-own-desktop-e-762)). One case ran in a small system in QEMU (VIRTUAL). **Nothing of it has run on a real PC [UNTESTED].** [The runs on a whole PC in a VM](vm/README.md) are E-761.
 
 ## In numbers
 
@@ -218,7 +218,7 @@ All are repaired but the ones in the table above. A further reading for words th
 **A last look at these 21 repairs** by one more reviewer found no blocker and nine points, two of which had to be repaired: with the first form of the rule for Epic's games most of them would not have been told at all, because the launcher writes no code for their end,
 and after more than twenty freezes in a week old crashes would have been told again. The others were smaller, and are repaired too, but for a limit that the [record of closed games](../why-game-quit/README.md#limits-that-stay) names. The files with a damaged rule were tried with the image's own `skopeo` 1.25.1.
 
-Each repair has a test that fails without it, but for sentences that only `tests/test_player_texts.py` reads. After these repairs the pictures and the runs in a VM below show some older words.
+Each repair has a test that fails without it, but for sentences that only `tests/test_player_texts.py` reads. After these repairs the pictures below, and the runs in a VM from before them ([which ones](vm/README.md#which-files-ran)), show some older words.
 
 ## On the image's own desktop (E-762)
 
@@ -252,6 +252,6 @@ The page Problems, drawn with GTK 4.14 and libadwaita 1.5 in a container, not wi
 - A graphics card that hangs, and how long its driver takes to write how it ended.
 - The kernel's line about the last reset on a real Ryzen PC ([KI-428](../../docs/known-issues.md#platform-limitations)). In the small system the words were put there by hand ([case `off`](../fixes/mid-game-crashes/README.md#small-systems-e-520)).
 - A notice that waits for a real game, with Big Picture behind it, and "Do Not Disturb" switched on with a click.
-- Two real weeks without an update, "System Update Ready" beside a game, a damaged rule for signatures at a real start, and `sudo bootc upgrade` for a skipped version.
+- Two real weeks without an update (in a VM the clock was put forward), "System Update Ready" beside a game, and at a start a rule for signatures that is damaged in another way than emptied (an emptied one: [in a VM](vm/a-damaged-signature-rule.txt)).
 - "Copy this report" into another window on Wayland. A second hard disk that really sleeps.
 - The changed words in the scripts of the lab (`lab/helper-harness.sh`, `lab/updates-back-test.sh`): changed, not run.

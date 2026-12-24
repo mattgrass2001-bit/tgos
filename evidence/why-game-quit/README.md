@@ -8,8 +8,8 @@ and what was not seen. Decisions: [D-255](../../docs/decisions.md#d-255), [D-256
 **Level.** The formats of the logs were read on the development PC (PHYSICAL, 2026-12-22, read-only, without root; TGOS 0.1.8). The program itself ran
 in the unit tests, with such lines and with made-up ones (UNIT). Its second version also ran once, read-only, over all 83 starts in that PC's logs (PHYSICAL, TGOS 0.1.9, 2026-12-22; [below](#what-a-fifth-reviewer-and-a-real-pcs-logs-found-in-the-second-version)); what was
 changed after that has not run on a PC. In a container the notice went over a real D-Bus session to a stand-in for the desktop's
-notification service, a click on it opened the page, and the page was drawn with GTK 4.14 and libadwaita 1.5, all with made-up data. On a KDE desktop, under a real
-`systemd --user` and with a real game it has not run **[UNTESTED]**. No start of a game that an anti-cheat turned away was on that PC: all of its 11 Easy Anti-Cheat
+notification service, a click on it opened the page, and the page was drawn with GTK 4.14 and libadwaita 1.5, all with made-up data. On the KDE desktop of a VM, under a real
+`systemd --user`, it ran with stand-ins for three games (VIRTUAL, E-761, [output](../error-messages/vm/what-a-player-is-told-when-a-game-closes.txt)). With a real game, and on a real PC's desktop, it has not run **[UNTESTED]**. No start of a game that an anti-cheat turned away was on that PC: all of its 11 Easy Anti-Cheat
 starts had worked, and Call of Duty was never started there.
 
 ## What a real PC's logs look like

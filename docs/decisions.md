@@ -302,10 +302,10 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-383](#d-383) | A new installation whose files get their seal by themselves says so calmly; the warning is for a seal that does not come | accepted, for 0.9; UNIT | 2026-12-24 |
 | [D-384](#d-384) | The log of a start: what TGOS causes is repaired at its cause, no line is filtered away, and the lab judges the log | accepted, for 0.9; VIRTUAL | 2026-12-24 |
 | [D-390](#d-390) | What a player reads is confident: it says what TGOS does and what to do next. A limit stands there only when it is definite and the reader would otherwise decide wrongly; how something was tested belongs in the records | accepted, for 0.9 and the pages about 0.1.10 | 2026-12-24 |
-| [D-385](#d-385) | A report about a game or the graphics card gives the reason first and says everything once; new reasons (a full memory, a drive that is gone); a notice for every end that is worth one, after the driver's last word | accepted, for version 0.9, changes [D-257](#d-257) and [D-291](#d-291); UNIT | 2026-12-24 |
-| [D-386](#d-386) | A notice waits while a program fills the screen, stays long enough to be read, and counts as told only when it was on the screen | accepted, for version 0.9, changes [D-062](#d-062), [D-110](#d-110), [D-251](#d-251) and others; UNIT, and on the image's own desktop in a container | 2026-12-24 |
-| [D-387](#d-387) | Updates that don't come for two weeks are told, with the reason and the step; Bazzite's daily warning about an old version waits for 90 days | accepted, for version 0.9, changes [D-110](#d-110), [D-156](#d-156) and [D-305](#d-305); UNIT | 2026-12-24 |
-| [D-388](#d-388) | A damaged rule for signatures is replaced by the image's own, and never by a weaker one | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-385](#d-385) | A report about a game or the graphics card gives the reason first and says everything once; new reasons (a full memory, a drive that is gone); a notice for every end that is worth one, after the driver's last word | accepted, for version 0.9, changes [D-257](#d-257) and [D-291](#d-291); UNIT, VIRTUAL | 2026-12-24 |
+| [D-386](#d-386) | A notice waits while a program fills the screen, stays long enough to be read, and counts as told only when it was on the screen | accepted, for version 0.9, changes [D-062](#d-062), [D-110](#d-110), [D-251](#d-251) and others; UNIT, on the image's own desktop in a container, and VIRTUAL | 2026-12-24 |
+| [D-387](#d-387) | Updates that don't come for two weeks are told, with the reason and the step; Bazzite's daily warning about an old version waits for 90 days | accepted, for version 0.9, changes [D-110](#d-110), [D-156](#d-156) and [D-305](#d-305); UNIT, VIRTUAL | 2026-12-24 |
+| [D-388](#d-388) | A damaged rule for signatures is replaced by the image's own, and never by a weaker one | accepted, for version 0.9; UNIT, VIRTUAL | 2026-12-24 |
 | [D-389](#d-389) | When the PC went off by itself, TGOS says why where the processor has noted it; heat and a hardware error get a notice | accepted, for version 0.9, adds to [D-251](#d-251); UNIT | 2026-12-24 |
 
 ## Records
@@ -5081,7 +5081,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   - Developer builds of one version have one number and are not told. Nor is a change from stock Bazzite.
   - A full or read-only `/var`: the update is told at the first start that can note it.
   - A real first start after an update (0.1.8 to a lab-only 0.1.9) wrote the note `updated` with both versions, and the next start
-    `none` (VIRTUAL). KDE Plasma's notice is **[UNTESTED]**.
+    `none` (VIRTUAL). KDE Plasma's notice is **[UNTESTED]** on a PC; it was on the screen of the image's Plasma in a container (E-762) and in a VM, with a note written by hand (VIRTUAL, E-761).
 - **Evidence:** E-311; `image/files/usr/libexec/tgos/tgos-failed-updates` (`updated_from`), `src/tgos/dashboard/notice.py`,
   `tests/test_failed_updates.py`, `tests/test_login_notice.py`, [record](../evidence/fixes/updates-page/README.md).
 
@@ -8119,7 +8119,7 @@ does (2026-12-22)**
 
 **A report about a game or the graphics card gives the reason first and says everything once; a notice comes for every end that is worth one, and waits for the driver's last word (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-760). UNIT. It changes [D-257](#d-257) (items 3, 4 and 6, and the list of sources) and [D-291](#d-291) (items 1 to 4).
+- **Status:** accepted, for version 0.9 (E-760). UNIT; VIRTUAL with stand-ins for the games and the kernel's and the driver's lines written by hand (E-761), but for a drive that is gone, a PC that had just woken up and the wait for a silent driver. It changes [D-257](#d-257) (items 3, 4 and 6, and the list of sources) and [D-291](#d-291) (items 1 to 4).
 - **Context:** a review of every sentence, and of the ways in which a game can end, found three kinds of fault. The title said "closed right after it started" and left the reason to a text that said it up to four times. Two common reasons were missing: a full memory and a drive that is gone.
   And "restart the PC" could come over a game whose card was still restarting, because TGOS judged after ten seconds and the slowest restart in public reports took 58.
 - **Decision:**
@@ -8140,14 +8140,14 @@ does (2026-12-22)**
   4. To take any program of the person's that was closed right before the end for the game, where no log lists the game's processes. The first version did, and a browser tab that the kernel closed became "the system closed the game". Now such a program has to be named like the game, or it was closed
      in the last three seconds and is no browser, chat or part of the desktop. The code of the end cannot be asked for: Epic's launcher mostly writes none.
   5. The words of `systemd-oomd`. Its line was never seen on a PC of ours. `tgos why` names both possibilities for such an end: a Stop button, or the system because the memory was full ([KI-426](known-issues.md)).
-- **Consequences:** the message about a card whose driver stays silent comes up to a minute later than before. The new sentences and the new reasons have run in the unit tests only **[UNTESTED]**.
+- **Consequences:** the message about a card whose driver stays silent comes up to a minute later than before. In a VM the new sentences were on the desktop for a full memory, a crash, a game that doesn't run on Linux and the graphics card (VIRTUAL, E-761). A drive that is gone, a PC that had just woken up and the wait for a silent driver have run in the unit tests only. Nothing of it ran on a PC **[UNTESTED]**.
 - **Evidence:** E-760, [record](../evidence/error-messages/README.md), [examples of every report](../evidence/why-game-quit/examples.md), `tests/test_why_game.py`, `tests/test_graphics.py`.
 
 ### D-386
 
 **A notice waits while a program fills the screen, stays long enough to be read, and counts as told only when it was on the screen (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-760, E-762). UNIT; on the image's own Plasma 6.8.4 in a container, with a stand-in for the game. It changes [D-062](#d-062), [D-110](#d-110), [D-156](#d-156), [D-195](#d-195), [D-251](#d-251), [D-303](#d-303) and the notice of [D-056](#d-056).
+- **Status:** accepted, for version 0.9 (E-760, E-762). UNIT; on the image's own Plasma 6.8.4 in a container, and on a whole PC in a VM (VIRTUAL, E-761), with a stand-in for the game. It changes [D-062](#d-062), [D-110](#d-110), [D-156](#d-156), [D-195](#d-195), [D-251](#d-251), [D-303](#d-303) and the notice of [D-056](#d-056).
 - **Context:** while a program fills the screen, or "Do Not Disturb" is on, Plasma puts an ordinary notice into its list and never shows it later. TGOS had noted it as told. So the notice about a crash was lost for good when a game started by itself after the login. Three small programs used `notify-send` once,
   and at a login the desktop is often not ready yet.
 - **Decision:**
@@ -8171,7 +8171,7 @@ does (2026-12-22)**
 
 **Updates that don't come are told, with the reason and the step; Bazzite's daily warning about an old version waits (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-760). UNIT; `uupd`'s own part was tried with the image's `uupd` in a container. It changes [D-110](#d-110), [D-156](#d-156) and [D-305](#d-305).
+- **Status:** accepted, for version 0.9 (E-760). UNIT; VIRTUAL for the notice after two weeks with a server that refuses connections, the clock put forward (E-761); `uupd`'s own part was tried with the image's `uupd` in a container. It changes [D-110](#d-110), [D-156](#d-156) and [D-305](#d-305).
 - **Context:** an update can fail every day without a word on the desktop: a full disk, a network that is always metered, a signature that does not fit. At the same time `uupd` warned each day, as critical, "There hasn't been an update in over a month", on PCs where all was well,
   because TGOS had published nothing newer ([KI-350](known-issues.md)). The one notice was missing, and the other one was wrong.
 - **Decision:**
@@ -8194,7 +8194,7 @@ does (2026-12-22)**
 
 **A damaged rule for signatures is replaced by the image's own, and never by a weaker one (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-760). UNIT. It adds to [D-012](#d-012) and [INV-16](security-invariants.md#inv-16).
+- **Status:** accepted, for version 0.9 (E-760). UNIT; VIRTUAL for an emptied file (E-761). It adds to [D-012](#d-012) and [INV-16](security-invariants.md#inv-16).
 - **Context:** `/etc/containers/policy.json` says whose images the PC accepts. When a power cut or a slip in an editor left it unreadable, `tgos-update-rule` stopped with an error at every start. Then no update could be checked, so none came, and nothing told the person. A missing file was already written anew from the image.
 - **Decision:** a file that is no JSON, has the wrong shape or no default is handled like a missing one: TGOS writes the image's copy with its rule. The same holds for a file that is JSON and that the container tools refuse all the same, a word that is misspelled for example: `skopeo` is asked, and only its own words "invalid policy in" count.
   It has to take TGOS's rule alone at the same time: one that refuses that too, because it is too old for it, does not show that the PC's file is damaged, and nothing is replaced.
@@ -8215,7 +8215,7 @@ does (2026-12-22)**
 
 **When the PC went off by itself, TGOS says why where the processor has noted it (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-760). UNIT; the reading of the journal in the collector's own unit also in a small system in QEMU (VIRTUAL). The kernel's line itself was never seen by TGOS on a real PC **[UNTESTED]** ([KI-428](known-issues.md)). It adds to [D-251](#d-251).
+- **Status:** accepted, for version 0.9 (E-760). UNIT; the reading of the journal in the collector's own unit also in a small system in QEMU, and the report without a noted reason (item 4) on a whole PC in a VM (VIRTUAL, E-761). The kernel's line itself was never seen by TGOS on a real PC **[UNTESTED]** ([KI-428](known-issues.md)). It adds to [D-251](#d-251).
 - **Context:** a PC that overheats or whose processor reports an error goes off without a crash report. TGOS could only list "This PC stopped without being shut down". On AMD's Ryzen the chipset keeps the reason of the last reset, and the kernel writes it into its log at the next start ("x86/amd: Previous system reset reason").
 - **Decision:**
   1. After a start that ended without a shutdown, `tgos-crash-report` reads that one line from the journal. Six of the kernel's texts have a clear meaning: heat (two), a hardware error (two), a system that stood still, and a power button held for four seconds.

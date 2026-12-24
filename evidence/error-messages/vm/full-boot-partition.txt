@@ -1,0 +1,62 @@
+full-boot-partition: cases 2.3. VIRTUAL. 2026-12-24 11:11:21Z, seed 1798108226, ee1deeb70cf38ea5a2452a9c09ce1eff01321014, localhost/tgos:pc (id 47edccd07ea31614567f08395823c613f7ebd0d1f7b45ecacbfa04f8feb22e54)
+the PC runs sha256:1b60f465e16ebca459d7085f09d88151d8734e153a77748c606cfafbe323032c: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g1a9966f on Bazzite Stable (F45.20261221)
++++ ok: /boot is full but for 0 bytes
+uupd exit 0
++++ ok: the update could not be written into the boot menu: no service is started again and again
+the update could not be written into the boot menu: failed units: ostree-boot-complete.service
+[   15.742733] systemd[1]: Starting ostree-boot-complete.service - OSTree Complete Boot...
+[   16.826504] ostree[1065]: error: ostree-finalize-staged.service failed on previous boot: Installing kernel: regfile copy: No space left on device
+[   17.685055] systemd[1]: ostree-boot-complete.service: Main process exited, code=exited, status=1/FAILURE
+[   17.685425] systemd[1]: ostree-boot-complete.service: Failed with result 'exit-code'.
+[   17.685732] systemd[1]: Failed to start ostree-boot-complete.service - OSTree Complete Boot.
+[    2.417066] systemd[1]: Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+[    2.417071] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    3.087126] systemd[1]: Starting dracut-pre-udev.service - dracut pre-udev hook...
+[    3.163073] systemd[1]: Finished dracut-pre-udev.service - dracut pre-udev hook.
+[    3.164716] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    3.188804] systemd-udevd[462]: Using default interface naming scheme 'v261'.
+[    3.190939] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:13 Failed to resolve group 'clock', ignoring: Unknown group
+[    3.191311] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:34 Failed to resolve group 'clock', ignoring: Unknown group
+[    3.191602] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:43 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.191863] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:44 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.192184] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:45 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.192439] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:46 Failed to resolve group 'tty', ignoring: Unknown group
+[    3.192927] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:49 Failed to resolve group 'kmem', ignoring: Unknown group
+[    3.193322] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:51 Failed to resolve group 'input', ignoring: Unknown group
+[    3.193651] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:54 Failed to resolve group 'video', ignoring: Unknown group
+[    3.193969] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:55 Failed to resolve group 'video', ignoring: Unknown group
+[    3.194383] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:56 Failed to resolve group 'video', ignoring: Unknown group
+[    3.194704] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:57 Failed to resolve group 'video', ignoring: Unknown group
+[    3.195064] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:58 Failed to resolve group 'video', ignoring: Unknown group
+[    3.195375] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:59 Failed to resolve group 'video', ignoring: Unknown group
+[    3.195697] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:61 Failed to resolve group 'render', ignoring: Unknown group
+[    3.196067] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:62 Failed to resolve group 'render', ignoring: Unknown group
+[    3.196378] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:63 Failed to resolve group 'render', ignoring: Unknown group
+[    3.196689] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:65 Failed to resolve group 'sgx', ignoring: Unknown group
+[    3.197093] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:66 Failed to resolve group 'sgx', ignoring: Unknown group
+[    3.197417] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:71 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.197750] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:82 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.198105] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:83 Failed to resolve group 'audio', ignoring: Unknown group
+[    3.198421] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:84 Failed to resolve group 'video', ignoring: Unknown group
+[    3.198722] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:86 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.198974] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:87 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.199304] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:88 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.199550] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:89 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.199797] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:90 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.200117] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:91 Failed to resolve group 'lp', ignoring: Unknown group
+[    3.200383] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:93 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.201206] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:101 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.201457] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:102 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.201702] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:103 Failed to resolve group 'disk', ignoring: Unknown group
+[    3.201947] systemd-udevd[462]: /usr/lib/udev/rules.d/50-udev-default.rules:104 Failed to resolve group 'disk', ignoring: Unknown group
+the update could not be written into the boot menu: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the update could not be written into the boot menu (boot menu: *older | 0.1.10; check passed: True; grubenv: boot_success=0 greenboot_next_deployment_id=sha256:1b60f465e16ebca459d7085f09d88151d8734e153a77748c606cfafbe323032c boot_counter=4 tgos_counted=running:sha256:1b60f465e16ebca459d7085f09d88151d8734e153a77748c606cfafbe323032c)
++++ ok: and the full partition was the reason: bootfs requires additional space: 289.2 MB
+Disabling auto-prune optimization; insufficient space left in bootfs
+error: Installing kernel: regfile copy: No space left on device
+uupd.service: exit 0
++++ ok: the update "kernel" is loaded (+kernel | *older | 0.1.10)
++++ ok: with room again the update arrives: no service is started again and again
+with room again the update arrives: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: with room again the update arrives (boot menu: *kernel | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:884077e1e7b4b1945461736e4d083abac33edf1191f751702c679b13af4c0697 greenboot_next_deployment_id=sha256:884077e1e7b4b1945461736e4d083abac33edf1191f751702c679b13af4c0697 boot_counter=4)
+RESULT: PASS (7 checks passed, 0 failed)

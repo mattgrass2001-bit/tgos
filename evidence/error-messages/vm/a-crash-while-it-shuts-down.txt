@@ -1,0 +1,46 @@
+a-crash-while-it-shuts-down: cases 12.1, D-250. VIRTUAL. 2026-12-24 12:03:31Z, seed 1798113075, f7ab9aed5ca512ce57b09c54aa6f178d54066d1e, as installed
+the PC runs sha256:5e30b2ecde6d5706c926b0b49553b450fe722cd25d2da9f8641a4fdfc450a99a: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-gf3110c4 on Bazzite Stable (F45.20261221)
++++ ok: the panic stopped the PC, and it stays so for a minute
++++ ok: after the crash: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 195056 bytes free in the firmware)
++++ ok: 1 report(s): ['This PC crashed while it was shutting down']
+{
+ "format": "tgos-problem/1",
+ "kind": "system_crash",
+ "id": "system-crash-20261224T120410Z",
+ "time": "2026-12-24T12:04:10Z",
+ "boot_id": "",
+ "title": "This PC crashed while it was shutting down",
+ "summary": "The system hit an error during the shutdown and stopped.",
+ "sections": [
+  {
+   "heading": "What's known",
+   "lines": [
+    "Somebody asked for this crash, with a test function of the system.",
+    "The PC had been running for less than two minutes.",
+    "TGOS 0.1.10 was running."
+   ]
+  },
+  {
+   "heading": "What you can do",
+   "lines": [
+    "There's nothing to fix.",
+    "If an update was being installed, the daily update loads it again.",
+    "If you ask for help, send the technical log too. It isn't part of this report: the last line says where it is. Read it before you post it."
+   ]
+  }
+ ],
+ "crash": {
+  "notice": false,
+  "panic": true,
+  "reason": "asked_for",
+  "version": "0.1.10",
+  "last_restart": false
+ }
+}
++++ ok: the newest: "This PC crashed while it was shutting down", without a notice
++++ ok: who may read them: {'system-crash-20261224T120410Z.json': '644 root root', 'system-crash-20261224T120410Z.raw': '600 root root', 'system-crash-20261224T120410Z.txt': '640 root wheel'}
++++ ok: the start after the crash: no service is started again and again
+the start after the crash: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the start after the crash (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: PASS (8 checks passed, 0 failed)

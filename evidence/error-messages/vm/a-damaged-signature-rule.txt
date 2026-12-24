@@ -1,0 +1,21 @@
+a-damaged-signature-rule: cases 9.8, D-388. VIRTUAL. 2026-12-24 12:58:31Z, seed 1798116217, 39963d2bc2991decac44d0741135e911019d1aec, localhost/tgos:pc (id 72a8f0bd1e1c5a99fe7d4535b7572890c24242b8ede8a9567fad9dec702e3be5)
+the PC runs sha256:fc06cdbdf06a60844b3224b97e413539248ab212d84dbe89278dc91d757b0734: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-gf3110c4 on Bazzite Stable (F45.20261221)
++++ ok: with the empty file nothing can be loaded: Error: loading trust policy: invalid policy in "/etc/containers/policy.json": unexpected end of JSON input
++++ ok: TGOS's rule is back for ghcr.io/mattgrass2001-bit, and what no rule names is refused ([{'type': 'reject'}])
++++ ok: the empty file is kept beside it: 600 root root 0
++++ ok: the journal says so: Starting tgos-update-rule.service - TGOS: updates are accepted only with the project's signature...
+/etc/containers/policy.json is damaged (invalid policy in "/etc/containers/policy.json": unexpected end of JSON input), and nothing can be loaded with it: the image's copy with TGOS's rule goes in its place
+the damaged file is kept as /etc/containers/policy.json.damaged; a rule that was added on this PC is only in that one
+/etc/containers/policy.json: put back the rule that updates must be signed (the file was damaged)
+tgos-update-rule.service: Deactivated successfully.
+Finished tgos-update-rule.service - TGOS: updates are accepted only with the project's signature.
++++ ok: a version without a signature is refused (*older | 0.1.10): error: Switching: Switching (ostree): Preparing import: Fetching manifest: failed to invoke method OpenImage: A signature was required, but no signature exists
++++ ok: a version with another key's is refused (*older | 0.1.10): error: Switching: Switching (ostree): Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.10)
++++ ok: a right update after it: no service is started again and again
+a right update after it: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: a right update after it (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:dca5027ba3ef1892803934aa3d70d762eaab8df8e740a0daa275093089b6c83e greenboot_next_deployment_id=sha256:dca5027ba3ef1892803934aa3d70d762eaab8df8e740a0daa275093089b6c83e boot_counter=4)
++++ ok: the rule is still there
++++ ok: tgos status: exit 3
+RESULT: PASS (11 checks passed, 0 failed)

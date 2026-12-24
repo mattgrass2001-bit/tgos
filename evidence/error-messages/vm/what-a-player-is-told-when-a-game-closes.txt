@@ -1,0 +1,19 @@
+what-a-player-is-told-when-a-game-closes: cases 12.7, D-385. VIRTUAL. 2026-12-24 12:49:31Z, seed 1798115879, 15cba5bd6424082111005ca84d5785b2bb43057c, as installed
+the PC runs sha256:55e4a875fc76888f842d53d12dacfd6ec7ce58b77ad8564e3f82f8217122abe4: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-gf3110c4 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
+the kernel's line, written by root, about process 2520
+picture: a-game-closed-1.png
++++ ok: the system closed it, for the memory was full: one message on the screen says so, 199 points high: ['Counter-Strike 2 (Valve matchmaking) closed: the PC ran out of memory']
++++ ok: it leaves the screen by itself, 55 s later
+picture: a-game-closed-2.png
++++ ok: it crashed at once, and no anti-cheat is known of it: one message on the screen says so, 142 points high: ["Steam's game 480 crashed after 16 seconds"]
++++ ok: it leaves the screen by itself, 55 s later
+picture: a-game-closed-3.png
++++ ok: its anti-cheat runs on Windows only: one message on the screen says so, 199 points high: ["Battlefield 6 closed after 15 seconds: it doesn't support Linux"]
++++ ok: it leaves the screen by itself, 55 s later
++++ ok: and none came a second time: ['Counter-Strike 2 (Valve matchmaking) closed: the PC ran out of memory', "Steam's game 480 crashed after 16 seconds", "Battlefield 6 closed after 15 seconds: it doesn't support Linux"]
+picture: closed-games-on-the-page-problems.png
++++ ok: the dashboard is open on the page Problems
++++ ok: the page Problems shows the same, the newest first: ["Battlefield 6 closed after 15 seconds: it doesn't support Linux", "Steam's game 480 crashed after 16 seconds", 'Counter-Strike 2 (Valve matchmaking) closed: the PC ran out of memory']
++++ ok: tgos status: exit 3
+RESULT: PASS (11 checks passed, 0 failed)
