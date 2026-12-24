@@ -126,7 +126,7 @@ decisions, never for an exception. Please report a weakness in private ([SECURIT
 |---|---|
 | [src/tgos/](../src/tgos) | Agent, verifier, policy, TPM and event-log parsers, collectors, dashboard, tools for modes and boot entries, the games check |
 | [data/](../data) | Protected kernel parameters, well-known Secure Boot keys, reference digests of shim, GRUB, kernel and initrd, TPM manufacturers' roots, revoked TPM certificates, the update source, the game list |
-| [image/](../image), [packaging/](../packaging) | The bootc Containerfile, build and installer configuration; packaging of the dashboard |
+| [image/](../image), [packaging/](../packaging) | The bootc Containerfile, build and installer configuration; packaging of the dashboard, and TGOS's own look ([packaging/look](../packaging/look/README.md)) |
 | [lab/](../lab) | The test lab in one container: QEMU/KVM with OVMF Secure Boot and software TPMs, VM lifecycle, image and ISO builds, release build and test, tests with real games |
 | [tools/](../tools) | Tools for a user's PC (`check-windows-pc.py`, `switch-from-bazzite.py`, `write-usb.ps1`, `first-start-report.py` and others), for maintenance (reference values, TPM roots, key lists, the link check, `stall.py` that finds unit tests which depend on a quiet machine), and for other verifiers (`evidence-files.py`, `check-evidence-files.py`: TGOS's evidence as files for tpm2-tools, checked without TGOS's code) |
 | [.github/](../.github) | The workflows that build both images again, compare their digests with `release/tested-images.json`, sign them and move `stable` |

@@ -1,0 +1,53 @@
+# TGOS's own look: what was seen where (E-830, E-831, 2026-12-24)
+
+What it is and how it is built: [packaging/look](../../packaging/look/README.md). Why: [D-415 to D-418](../../docs/decisions.md#d-415).
+
+**In short:** the desktop with the look runs on a real start in a VM (VIRTUAL): login, loading picture, floating bar, start menu, status panel, windows, light and dark, lock screen, four sizes of screen, and an account that had KDE's own bar. No real PC has shown it yet.
+KWin drew with the processor there, so nothing is known about how smooth it is on a graphics card.
+
+## How it was tried
+
+| Where | What runs | Level |
+|---|---|---|
+| Unit tests, `tests/test_look.py` | the drawing programs, contrast of every text, every icon's link, the build on made-up bases, the programs that change an old account | UNIT |
+| A container | Plasma 6.8.4 of the pinned base, on another compositor (sway) without a graphics card: pictures of the bar and the menus, clicks, typing, a screen reader's view, a made-up laptop with Wi-Fi, Bluetooth and battery. No glass, no window frames, no window animations | UNIT: nothing started |
+| The lab case `the-look-on-the-desktop` (`lab/edge-cases.py`) | a VM with today's developer build and this branch's files over it, on one of GitHub's machines: a real start, a login by keyboard, KWin, and a screen reader that reads and presses | VIRTUAL |
+
+## The runs in the VM
+
+| Run | State | What it found |
+|---|---|---|
+| [1](https://github.com/mattgrass2001-bit/tgos/actions/runs/51641649881) | `bc4bb939` | Two checks failed, for one reason: the case started the program that applies a look outside the desktop's session, and there it crashed. It starts it inside now. |
+| [2](https://github.com/mattgrass2001-bit/tgos/actions/runs/51647234707) | `ec6067af` | KWin leaves the glass out on a PC that it takes for one without a graphics card. The case switches it on. The start menu's upper corners were drawn wrong. |
+| [3](https://github.com/mattgrass2001-bit/tgos/actions/runs/51654079160) | `1572832c` | The corners again, and this time the cause (below). The way back from a page of the status panel has the name "Back", the case still pressed the page's name; five checks after it failed for the same reason. The order of an old account's bar was right on the picture and wrong in the check, which read the parts in the order in which they were made. |
+
+### The start menu's corners
+
+The corners were 3 points wide and 37 high instead of 16 by 16, and the line above them 2.3 points thick. 148 / 64 is 2.31 and 148 / 904 of 16 is 2.6: the pieces of the pop-up's picture (904 by 64) were scaled to the size of another one that is 148 by 148, KDE's `widgets/background`. Every pop-up is made with that
+picture and gets `dialogs/background` right after (`DialogBackground.qml` in libplasma). The start menu is made before KWin says that it blurs, the status panel after it, and only the start menu was wrong. At which step the old size stays is not known; it did not happen in the container.
+The style has a `widgets/background` of its own now, as large as the other, so there is no wrong size left to keep.
+
+## The two lists of edge cases
+
+A second line of work read the first two states and tried to break them: 40 findings for the look's files, 68 for the interface as it was planned. What was repaired, with a test wherever one can see it:
+
+- **A person's own choices.** Fonts, pointer and window border that somebody had chosen were lost at each change between light and dark: Plasma deletes a person's value for every key that a look's defaults name. Colors that somebody had chosen were lost with an update of the look. An arranged bar was changed.
+- **A disk that is full, a file that is a link, a power cut:** the files of an old account are written beside the old ones and put in place in one step, the arrangement last.
+- **Another version.** In a version without the look the account has a look, a picture and a start button; back again, it has TGOS's picture again.
+- **The start menu.** Enter right after typing started the first program of an unfinished list: "kate" and Enter opened the updater. The choice moved because better results came in above it. A game hidden in Steam was shown. A picture that was cut off was shown half.
+- **Another KDE.** A later base that lacks a module, a font, an icon or a part of the bar would have given a desktop with holes. The build stops now.
+- **Movement.** Animations that run on the clock of the first screen were too fast on a second, slower one. None of that kind is left, and a test refuses them.
+
+## Tried on the real Plasma in the container
+
+- Font 16, another pointer and a large window border, chosen by a person, stay through light and dark.
+- Colors that a person chose stay through three updates of the look, with the base's own `startplasma`.
+- KDE's own desktop comes back with Settings, Global Theme, Breeze Dark, "Desktop and window layout", and TGOS's the same way.
+- A bar that was removed comes back with a right-click on the desktop, Enter Edit Mode, Add Panel, TGOS Bar.
+- `konsol`, `kate` (twice), `archives` and `dolphin`, each typed in under a second with Enter right behind it, started the right program.
+
+## What is not shown
+
+- A real PC, a graphics card, several screens with different scales, a touch screen, a real battery, Wi-Fi or Bluetooth device.
+- The list of games with a real Steam, Heroic or Lutris: the files were made up after the readers of `tgos games`. The mark for a game that is hidden in Steam is known from descriptions only.
+- Window frames, the terminal, the store and TGOS's own programs still have their old shapes, in the new colors and icons.
