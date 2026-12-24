@@ -263,7 +263,7 @@ def longest_notices(tmp_path, monkeypatch, shown):
     title, body, _ = by_notify_send(tmp_path, REPO / "image/files/usr/libexec/tgos/tgos-keyboard-notice", {"loginctl": f"[[ $1 == show-seat ]] && echo c2 || echo {os.getuid()}"}, str(tmp_path / "keyboards"))
     yield "a keyboard, after the unlocking", title, body, BESIDE_AN_ICON
     damaged = {"systemd-run": 'while [[ $1 != */tgos-show-notice ]]; do shift; done; exec bash "$@"'}
-    for how, code in itertools.product(("open", "closed"), "45"):
+    for how, code in (*itertools.product(("open", "closed"), "45"), ("closed", "ntfs")):
         yield "a card with errors", *by_notify_send(tmp_path, CARD, damaged, how, code, "W" * 64)[:2], BESIDE_AN_ICON                 # tgos-card-check cuts a name to 32 letters
 
 

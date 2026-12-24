@@ -5,6 +5,7 @@ import importlib.util
 import os
 import re
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -65,7 +66,7 @@ def pc(tmp_path):
     (tmp_path / "bin").mkdir()
     (tmp_path / "dev").mkdir()
     (tmp_path / "dev/mmcblk0p1").touch()
-    for disk, kind in (("mmcblk0", "SD"), ("mmcblk1", "MMC"), ("mmcblk2", "SDcombo"), ("mmcblk3", "")):
+    for disk, kind in (("mmcblk0", "SD"), ("mmcblk1", "MMC"), ("mmcblk2", "SDcombo"), ("mmcblk3", ""), ("mmcblk10", "SD"), ("mmcblk11", "MMC"), ("mmcblk12", "NEW")):
         (tmp_path / f"class/block/{disk}/device").mkdir(parents=True)
         (tmp_path / f"class/block/{disk}/device/type").write_text(kind and kind + "\n")
     for disk, at in (("sda1", "ata1/host0/target0:0:0/0:0:0:0"), ("sdb1", "usb2/2-1/2-1:1.0/host6/target6:0:0/6:0:0:0"),
@@ -154,13 +155,13 @@ def test_it_ends_when_the_disk_goes(pc):
     assert p.wait(10) == 1 and p.stdout.read() == WAITING + "/dev/mmcblk0p1 is gone\n"
 
 
-@pytest.mark.parametrize("name", ["mmcblk0", "mmcblk0p12", "mmcblk2p1", "sdb1", "sdc1"])
+@pytest.mark.parametrize("name", ["mmcblk0", "mmcblk0p12", "mmcblk2p1", "mmcblk10p1", "sdb1", "sdc1"])
 def test_a_disk_that_a_person_can_take_out_goes_on(pc, name):
     p = pc(session(), name=name)
     assert p.wait(10) == 0 and p.stdout.read() == ""
 
 
-@pytest.mark.parametrize("name", ["mmcblk1p3", "mmcblk1", "mmcblk3p1", "mmcblk9p1", "sda1", "sdd1", "sdz1"], ids=["eMMC", "a whole eMMC disk", "no kind", "no such card", "SATA", "SATA behind USB4", "no such disk"])
+@pytest.mark.parametrize("name", ["mmcblk1p3", "mmcblk1", "mmcblk11p10", "mmcblk3p1", "mmcblk12p1", "mmcblk9p1", "sda1", "sdd1", "sdz1"], ids=["eMMC", "a whole eMMC disk", "eMMC with a higher number", "no kind", "another kind", "no such card", "SATA", "SATA behind USB4", "no such disk"])
 @pytest.mark.parametrize("locked", ["no", "yes"])
 def test_a_disk_that_is_built_in_is_left_alone(pc, name, locked):
     """Windows on an eMMC disk was `repaired` at each start (KI-505): neither with the screen open nor after a wait does the base's script go on."""
@@ -254,6 +255,7 @@ def base(tmp_path, monkeypatch):
     put(tmp_path, cw.EVENT, EVENT)
     put(tmp_path, cw.MOUNTS, MOUNTS)
     put(tmp_path, "usr/libexec/hwsupport/common-functions", "create_lock_file() { :; }\n")
+    put(tmp_path, "etc/default/steamos-btrfs", 'STEAMOS_BTRFS_SDCARD_NTFS_MOUNT_OPTS="rw"\n')
     for name in cw.AS_READ:
         if name.endswith(".rules"):
             put(tmp_path, name, 'ACTION=="add", RUN+="/usr/bin/systemd-run --no-block --collect /usr/libexec/hwsupport/block-device-event.sh add %k"\n')
@@ -314,6 +316,12 @@ def test_a_card_with_errors_is_mounted_read_only_and_the_notice_says_what_became
     assert mounts(base, kind, mount=1) == (1, looked)                                                             # no errors were found, so it says none
 
 
+def test_a_card_with_ntfs_that_does_not_open_is_told_of(base):
+    """One that was pulled out during a copy can have two first entries that differ. ntfsfix made it open again, but nobody may run that by itself (KI-505), so the notice says who can repair it."""
+    assert cw.main(base) is None
+    assert mounts(base, "ntfs", mount=1) == (1, ["tgos-card-check closed ntfs A B"]) and mounts(base, "ext4", mount=1)[1][-1].startswith("Steam:")
+
+
 @pytest.mark.parametrize("old, new", [('send_steam_url "system', 'send_steam "system'), ('options s "$OPTS")', 'options s "$OPTIONS")')])
 def test_the_build_stops_when_the_mount_is_another(base, monkeypatch, old, new):
     put(base, cw.MOUNTS, changed := MOUNTS.replace(old, new))
@@ -345,6 +353,24 @@ def test_the_build_stops_when_a_file_of_the_base_changed_or_is_gone(base, name):
 def test_the_build_stops_when_something_else_starts_one_of_the_scripts(base, name, script):
     put(base, name, f"ExecStart=/{script} add %i\n")
     assert name in cw.main(base) and (base / cw.EVENT).read_text() == EVENT
+
+
+@pytest.mark.parametrize("name", ["usr/libexec/hwsupport/format-device.sh", "usr/lib/systemd/system/x@.service", "usr/bin/x", "etc/udev/rules.d/99-x.rules"])
+@pytest.mark.parametrize("line", ["/usr/bin/ntfsfix /dev/sda1", "mount -t ntfs-3g -o rw,remove_hiberfile /dev/sda1 /mnt"])
+def test_the_build_stops_when_something_else_may_harm_a_sleeping_windows(base, name, line):
+    """The programs of ntfs-3g themselves are no reason to stop."""
+    for program in ("ntfsfix", "lowntfs-3g"):
+        put(base, f"usr/bin/{program}", "\x7fELF ntfsfix remove_hiberfile")
+    put(base, name, line + "\n")
+    assert f"ntfsfix or remove_hiberfile: {name}" in cw.main(base) and (base / cw.MOUNTS).read_text() == MOUNTS
+    (base / name).unlink()
+    assert cw.main(base) is None
+
+
+def test_as_a_program_it_ends_with_an_error_when_the_build_has_to_stop(base):
+    """The build goes by the exit code."""
+    p = subprocess.run([sys.executable, "-I", REPO / "image/build/card-wait.py", base], capture_output=True, text=True)
+    assert p.returncode == 1 and "has changed" in p.stderr and not p.stdout and (base / cw.EVENT).read_text() == EVENT
 
 
 def test_a_link_to_one_of_the_scripts_counts_and_other_links_do_not(base):

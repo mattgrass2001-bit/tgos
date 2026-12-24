@@ -4739,7 +4739,7 @@ class Cards:
 
     def __init__(self, v, **change):
         self.v, self.locked, self.login, self.stick, self.on, self.waits, self.starts = v, False, False, False, set(), set(), 0
-        self.card_at_once = self.stick_at_once = self.never = self.left = self.no_card = self.no_lock = self.only_logind = self.hint = self.remembers = self.deaf_after = self.writable = self.repaired = False
+        self.card_at_once = self.stick_at_once = self.never = self.left = self.no_card = self.no_lock = self.only_logind = self.hint = self.remembers = self.deaf_after = self.writable = self.repaired = self.built_in_too = self.built_in_repaired = False
         self.__dict__.update(change)
         v.qmp = self.qmp
 
@@ -4781,6 +4781,10 @@ class Cards:
             self.never = self.deaf_after
         if "loginctl show-session" in command:
             return 0, f"LockedHint={'yes' if self.hint else 'no'}\nClass={'user' if self.login else 'greeter'}"
+        if "is not an SD card or a USB disk" in command and (disk := self.v.dir / "edge-builtin.raw").exists():
+            if self.built_in_repaired:
+                disk.write_bytes(b"repaired")
+            return 0, "/run/media/tgos/steamgames fuseblk rw" if self.built_in_too else "/dev/sda1 is not an SD card or a USB disk, so it is neither repaired nor mounted by itself"
         if "sudo umount" in command:
             self.on -= {"steamgames"}
         if "findmnt" in command:
@@ -4802,8 +4806,10 @@ class Cards:
     ({"deaf_after": True}, "and it is mounted once the screen is unlocked: no"),
     ({"writable": True}, "the card of the Windows that is asleep is mounted read-only: /run/media/tgos/labasleep fuseblk rw"),
     ({"repaired": True}, "after three starts, one of them with a login, nothing on that Windows' card has changed"),
+    ({"built_in_too": True}, "with the name that the base looks for, is left alone: /run/media"), ({"built_in_repaired": True}, "and nothing on it has changed"),
 ], ids=["healthy", "a card at the login screen", "a disk while locked", "never mounted again", "the waiting goes on", "no card", "the screen does not lock",
-        "logind's word alone counts", "logind keeps the hint", "never mounted again after logind's new start", "the sleeping Windows' card is writable", "the sleeping Windows' card is repaired"])
+        "logind's word alone counts", "logind keeps the hint", "never mounted again after logind's new start", "the sleeping Windows' card is writable", "the sleeping Windows' card is repaired",
+        "a built-in disk is mounted", "a built-in disk is repaired"])
 def test_the_case_of_the_card_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))

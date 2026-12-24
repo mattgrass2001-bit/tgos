@@ -3,7 +3,7 @@
 #
 #   tgos-card-check look TYPE DEVICE     TYPE is vfat or exfat. Exit code 0: nothing that harms a file. 4: there is something. 5: the look did not come to its end
 #   tgos-card-check open CODE NAME       the notice after a look that ended with CODE: the card is mounted read-only
-#   tgos-card-check closed CODE NAME     the same, when the card could not be mounted
+#   tgos-card-check closed CODE NAME     the same, when the card could not be mounted. CODE is "ntfs" for a card with NTFS, which nobody looks at before
 #
 # The base ran `fsck -y` there as root, without a question. For a file with a damaged entry that means: delete it, or cut it short. The photos were still on the card, and a program that looks for
 # lost files would have found them. With a code other than 0 the base's script mounts the card read-only.
@@ -36,6 +36,10 @@ tell() {
   [[ $code == 4 ]] || title="The card${name:+ $name} could not be checked"
   body='You can read it, and nothing on it was changed. Copy what matters to you to another drive first. Then the app Disks can repair the card: choose it there, and "Repair Filesystem" in the menu of its partition. A repair can delete damaged files.'
   [[ $how == open ]] || body='It cannot be opened, and nothing on it was changed. The app Disks can repair it: choose the card there, and "Repair Filesystem" in the menu of its partition. A repair can delete damaged files.'
+  if [[ $code == ntfs ]]; then
+    title="The card${name:+ $name} cannot be opened"
+    body='Nothing on it was changed. Windows can check the card for errors: right-click it there, "Properties", "Tools", "Check". Without Windows the app Disks can repair it: choose the card there, and "Repair Filesystem" in the menu of its partition.'
+  fi
   systemd-run --quiet --collect --no-block --uid=1000 --setenv=XDG_RUNTIME_DIR=/run/user/1000 --setenv=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
     "${0%/*}/tgos-show-notice" --urgency=normal --expire-time=60000 --icon=media-flash-sd-mmc "$title" "$body"
 }

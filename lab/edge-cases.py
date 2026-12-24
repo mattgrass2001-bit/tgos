@@ -3356,7 +3356,8 @@ sleeping_windows, damaged_cards = beside("sleeping_windows"), beside("damaged_ca
 def a_card_waits_until_the_pc_is_unlocked(v: Edge):
     """An SD card that is in at the start, and a disk with the name "steamgames" that is plugged in while the PC runs: the base has root check and mount both at once, also at the login screen and while the screen is locked.
     Now they wait until somebody has logged in or unlocked the screen (D-271), and are mounted then without a question. With the screen open nothing changes.
-    A second card has NTFS and belongs to a Windows that is asleep: the base emptied its journal, now nothing is written on it (D-440). (An eMMC disk, which the lab's QEMU may not have: evidence/fixes/windows-on-a-built-in-disk.)"""
+    A second card has NTFS and belongs to a Windows that is asleep: the base emptied its journal, now nothing is written on it (D-440). In a last start a built-in SATA disk has that name and belongs to such a Windows: it is left alone.
+    (An eMMC disk, which the lab's QEMU may not have: evidence/fixes/windows-on-a-built-in-disk.)"""
     v.off()
     disks = {}
     asleep = v.dir / "edge-labasleep.raw"
@@ -3433,10 +3434,19 @@ def a_card_waits_until_the_pc_is_unlocked(v: Edge):
     screen(v, "unlock-sessions", "Class=user LockedHint=no")
     after = mounted("steamgames", 30)
     v.r.check(after.endswith("ext4"), f"and it is mounted once the screen is unlocked: {after or 'no'}")
-    v.verdict()
     v.off()
     v.r.check(hashlib.sha256(asleep.read_bytes()).hexdigest() == as_left, "after three starts, one of them with a login, nothing on that Windows' card has changed")
-    for disk in (asleep, *disks.values()):
+
+    built_in = v.dir / "edge-builtin.raw"
+    sleeping_windows.volume(built_in, "steamgames", "data", 64)
+    as_left = hashlib.sha256(built_in.read_bytes()).hexdigest()
+    v.start(f"-blockdev driver=raw,node-name=builtin,file.driver=file,file.filename={built_in} -device ide-hd,drive=builtin,bus=ide.3")
+    said = v.answer("for i in $(seq 180); do journalctl -b --no-pager -o cat | grep -F 'is not an SD card or a USB disk' && break; sleep 1; done; sleep 10; findmnt -nro TARGET,FSTYPE,OPTIONS -S LABEL=steamgames; true")
+    v.r.check("neither repaired nor mounted" in said and "/run/media" not in said, f"a built-in disk of a Windows that is asleep, with the name that the base looks for, is left alone: {said or 'no word of it'}")
+    v.verdict()
+    v.off()
+    v.r.check(hashlib.sha256(built_in.read_bytes()).hexdigest() == as_left, "and nothing on it has changed")
+    for disk in (asleep, built_in, *disks.values()):
         disk.unlink()
     v.start()
 
