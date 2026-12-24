@@ -51,6 +51,7 @@ UPDATE_WAIT = 600     # seconds: greenboot's checks can take minutes, and its no
 SHOWN = 30 * 60       # how long a click on the notice can open the dashboard
 HELD = 6 * 60 * 60    # how long a notice waits for a program that fills the screen; tgos-game-check@.service has the time for it
 LOOK = 2              # seconds between two looks at that
+ANEW = 5               # seconds that a desktop which has just come back needs until it shows a notice
 LATE = 10 * 60        # after so long nobody knows any more what "crashed" is about
 TRIES = 7             # attempts to reach the desktop's notification service, STEP * 2 seconds apart
 OPEN = ("default", "open")
@@ -260,7 +261,7 @@ def open_dashboard(page: str = "overview") -> None:
 
 
 def wait_for_the_desktop(held, sleep=time.sleep) -> bool:
-    """Wait while `held()` is true: a program fills the screen, or "Do Not Disturb" is on. False if it still is after HELD seconds."""
+    """Wait while `held()` is true: a program fills the screen, "Do Not Disturb" is on, or nobody sees this desktop. False if it still is after HELD seconds."""
     if held() is not True:
         return True
     free = 0
@@ -276,7 +277,8 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
     """Send the notice over the desktop's notification service (org.freedesktop.Notifications) and open the dashboard if it is
     clicked, or its button pressed, within `seconds`, on the notice's page. False if it could not be sent (no PyGObject, no service yet).
     One that isn't urgent first waits until the desktop shows it. Then `still()`, if given, says whether it is still news. `on_sent()` is called as soon as it
-    is on the screen; not after a wait of HELD seconds in vain, for then it goes only into the desktop's list ("Do Not Disturb" may be on for good)."""
+    is on the screen; not after a wait of HELD seconds in vain, for then it goes only into the desktop's list ("Do Not Disturb" may be on for good). If the service ends while
+    it should still be on the screen, the one that takes its place gets it once more: the desktop's taskbar, which shows it, had crashed."""
     on_open = on_open or (lambda: open_dashboard(notice.page))
     name, path = "org.freedesktop.Notifications", "/org/freedesktop/Notifications"
     try:
@@ -288,10 +290,18 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
             Gio, GLib = gi_modules
         bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
 
-        def held() -> bool | None:
+        def ask(where, *what):
             with contextlib.suppress(Exception):            # no such property: another desktop than Plasma, or none yet
-                return bus.call_sync(name, path, "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", (name, "Inhibited")), GLib.VariantType("(v)"),
-                                     Gio.DBusCallFlags.NONE, 10000, None).unpack()[0]
+                return where().call_sync(*what, Gio.DBusCallFlags.NONE, 10000, None).unpack()[0]
+
+        def held() -> bool | None:
+            get = "org.freedesktop.DBus.Properties", "Get"
+            if ask(lambda: bus, "org.freedesktop.ScreenSaver", "/org/freedesktop/ScreenSaver", "org.freedesktop.ScreenSaver", "GetActive", None, GLib.VariantType("(b)")) is True:
+                return True                                 # the screen is locked
+            if ask(lambda: Gio.bus_get_sync(Gio.BusType.SYSTEM, None), "org.freedesktop.login1", f"/org/freedesktop/login1/user/_{os.getuid()}", *get,
+                   GLib.Variant("(ss)", ("org.freedesktop.login1.User", "State")), GLib.VariantType("(v)")) == "online":
+                return True                                 # another person's session is in front
+            return ask(lambda: bus, name, path, *get, GLib.Variant("(ss)", (name, "Inhibited")), GLib.VariantType("(v)"))
         began = clock()
         seen = notice.urgent or wait_for_the_desktop(held, sleep)
         if notice.late and clock() - began > LATE:
@@ -321,8 +331,21 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
         actions = ["default", "Open the dashboard", "open", "Open the dashboard"]
         args = GLib.Variant("(susssasa{sv}i)", (APP, 0, ICON, notice.title, body, actions, hints,
                                                   0 if notice.on_screen == STAYS else notice.on_screen * 1000))
-        sent.append(bus.call_sync(name, path, name, "Notify", args, GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, 10000,
-                                  None).unpack()[0])
+        send = lambda: bus.call_sync(name, path, name, "Notify", args, GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, 10000, None).unpack()[0]  # noqa: E731
+        sent.append(send())
+        shown, again = clock(), []
+
+        def once_more() -> bool:
+            with contextlib.suppress(Exception):
+                sent[0] = send()
+            return False
+
+        def owner(_conn, _sender, _path, _iface, _member, params, *_user):
+            if params.unpack()[2] and not again and (notice.on_screen == STAYS or clock() - shown <= notice.on_screen):
+                again.append(True)
+                GLib.timeout_add_seconds(ANEW, once_more)
+        with contextlib.suppress(Exception):
+            bus.signal_subscribe("org.freedesktop.DBus", "org.freedesktop.DBus", "NameOwnerChanged", "/org/freedesktop/DBus", name, Gio.DBusSignalFlags.NONE, owner)
     except Exception as exc:  # noqa: BLE001 - no PyGObject or no notification service: nothing to show, nothing to break
         print(f"tgos login notice: couldn't show the notice ({exc})", file=sys.stderr)
         return False
@@ -561,7 +584,9 @@ def crash_main(home: Path | None = None, env=os.environ, sleep=time.sleep, now=t
         ids = [*told, *(c["id"] for c in reversed(reports) if c["id"] not in told)]
         try:
             path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-            path.write_text("\n".join(ids[-TOLD_KEPT:]) + "\n", "ascii")
+            new = path.with_name(".crash-told.new")            # a full disk must not take the old list
+            new.write_text("\n".join(ids[-TOLD_KEPT:]) + "\n", "ascii")
+            os.replace(new, path)
         except OSError as exc:
             print(f"tgos crash notice: not noted, so the next login says it again ({exc})", file=sys.stderr)
 

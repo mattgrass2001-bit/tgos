@@ -54,7 +54,7 @@ CLOSED = "the folder with "      # how the line about a folder that can't be rea
 NEW = ".new-"                 # how the name of a file begins until it is written whole
 ABOUT = ("When a program crashes, TGOS reads what the system recorded about it. When a game from Steam or Epic's launcher closes, it also looks at what the launcher, the anti-cheat and the graphics driver "
          "wrote down, and at its own security checks. It only reads records and never touches a program or a game. A game from another launcher, like Heroic or Lutris, shows up here when the system recorded a crash: "
-         "else look for a log in the launcher itself. TGOS says so when it's a guess, and when it doesn't know.")
+         "else look for a log in the launcher itself. Crashes of the system's own services, like Bluetooth or the network, aren't listed. TGOS says so when it's a guess, and when it doesn't know.")
 
 
 @dataclass
@@ -77,10 +77,11 @@ class Problem:
     text_file: str = ""              # where the text beside it lies
     text_readable: bool = True       # False: an administrator can read it (a kernel log)
     by_root: bool = False
+    written: float = 0.0             # when the file was written
 
     def to_json(self) -> dict:
         d = asdict(self)
-        for k in ("text_file", "text_readable", "by_root"):
+        for k in ("text_file", "text_readable", "by_root", "written"):
             d.pop(k)
         return d
 
@@ -222,7 +223,7 @@ def read_folder(folder: Path, owner: int, by_root: bool = False) -> tuple[list[P
             except (OSError, ValueError) as exc:
                 bad.append(f"{clean(name)}: {clean(getattr(exc, 'strerror', None) or str(exc), 120)}")
                 continue
-            p.by_root = by_root
+            p.by_root, p.written = by_root, st.st_mtime
             if f"{p.id}.txt" in names:
                 p.text_file = str(folder / f"{p.id}.txt")
                 p.text_readable = os.access(f"{p.id}.txt", os.R_OK, dir_fd=fd)
@@ -244,7 +245,12 @@ def read_all(home: Path, env=os.environ, system: Path = SYSTEM_DIR, root: int = 
     """The player's own reports and root's, newest first."""
     mine, bad = read_folder(user_dir(home, env), os.geteuid())
     theirs, more = read_folder(system, root, by_root=True)
-    return sorted(mine + theirs, key=lambda p: (p.time, p.id), reverse=True), bad + more
+    now = utc(time.time() + AHEAD)
+
+    def order(p: Problem) -> tuple[str, str]:
+        """By its time. One from a day when the clock was years ahead would be the newest for years: it stands where its file was written, or last if that was no better."""
+        return next((at for at in (p.time, utc(p.written)) if at <= now), ""), p.id
+    return sorted(mine + theirs, key=order, reverse=True), bad + more
 
 
 def files(home: Path, env=os.environ) -> list[tuple[str, int]]:
