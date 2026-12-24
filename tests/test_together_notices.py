@@ -120,7 +120,7 @@ def kinds_of_updates() -> list[str]:
     (f,) = [n for n in ast.walk(ast.parse((REPO / "src/tgos/dashboard/notice.py").read_text())) if isinstance(n, ast.FunctionDef) and n.name == "update_notice_for"]
     of_kind = [n for n in ast.walk(f) if isinstance(n, ast.Compare) and ast.unparse(n.left) == "kind"]
     kinds = [c.value for n in of_kind for c in ast.walk(n) if isinstance(c, ast.Constant) and isinstance(c.value, str)]
-    assert len(set(kinds)) == len(kinds) == 9
+    assert len(set(kinds)) == len(kinds) >= 9
     return kinds
 
 

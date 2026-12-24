@@ -84,12 +84,13 @@ def test_what_only_could_not_be_proven_is_not_called_not_met():
     """With the TPM off, the record of the start was "not met" too, and after a reset of the BIOS settings the IOMMU was hidden behind "and more" (E-760)."""
     import test_dashboard_simple as whole
     import test_why_game as games
+    words = lambda *ids: whygame.words([whygame.SHORT[i] for i in ids])  # noqa: E731
     told = lambda st: re.match(r"(?:Not met: (.*?)[.] )?", notice.notice_for(st | {"meta": {"boot_id": BOOT}}).body)[1]  # noqa: E731
     off = dict(tpm_present=False, tpm_version=None)
     assert {what: told(st) for what, st in {
         "TPM off": games.status_by_tgos(**off), "Secure Boot off": whole.pc(secure_boot=False), "after a reset": games.status_by_tgos(secure_boot_efivar=0, **off, **whole.NO_IOMMU),
         "the TPM doesn't answer": whole.pc(context={"log_bound": False, "log_detail": "The TPM gave no PCR value at all"})}.items()} == {
-        "TPM off": "the TPM security chip", "Secure Boot off": "Secure Boot", "after a reset": "the TPM security chip, Secure Boot and the memory protection IOMMU", "the TPM doesn't answer": "the record of the start"}
+        "TPM off": words("TPM-1"), "Secure Boot off": words("SB-1"), "after a reset": words("TPM-1", "SB-1", "IO-1"), "the TPM doesn't answer": words("MB-1")}
     for name, make in whole.CASES.items():
         st = make() | {"meta": {"boot_id": BOOT}}
         checks = whygame.read_checks(st)
