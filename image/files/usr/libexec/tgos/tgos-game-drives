@@ -175,7 +175,9 @@ def check(raw: str, home: str, mounts: list[Mount]) -> tuple[str, list[Finding]]
         try:
             use = shutil.disk_usage(raw)
             look += f"; {gib(use.free)} free of {gib(use.total)}"
-            if use.free < LOW_SPACE:
+            if use.free < GIB:
+                out.append(Finding("problem", "This drive is full. Steam can't update games here. Delete a game that you don't play, or move it to another drive in Steam's Storage settings."))
+            elif use.free < LOW_SPACE:
                 out.append(Finding("note", f"Less than {gib(LOW_SPACE)} free: a new game may not fit."))
         except OSError:
             pass
