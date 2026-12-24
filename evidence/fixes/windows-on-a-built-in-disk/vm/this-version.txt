@@ -1,0 +1,95 @@
+=== the disks, what the kernel calls them, and where they are mounted
+NAME        HOTPLUG FSTYPE LABEL       FSVER MOUNTPOINTS
+sda               0                          
+└─sda1            0 ntfs   steamgames        
+sdb               0                          
+└─sdb1            0 ntfs   steamgames        /run/media/player/steamgames
+mmcblk3           1                          
+└─mmcblk3p1       1 ntfs   CARD-ASLEEP       /run/media/player/CARD-ASLEEP
+mmcblk0           1                          
+└─mmcblk0p1       1 ntfs   CARD-OLD          /run/media/player/CARD-OLD
+mmcblk2           1                          
+└─mmcblk2p1       1 ntfs   CARD-SOUND        /run/media/player/CARD-SOUND
+mmcblk4           1                          
+└─mmcblk4p1       1 ext4   CARD-EXT4   1.0   /run/media/player/CARD-EXT4
+mmcblk1           1                          
+├─mmcblk1p1       1 vfat   EFI         FAT16 
+├─mmcblk1p2       1 ext4   boot        1.0   
+└─mmcblk1p3       1 ntfs   Windows           
+zram0             0                          
+/sys/block/mmcblk0/device/type:SD
+/sys/block/mmcblk1/device/type:MMC
+/sys/block/mmcblk2/device/type:SD
+/sys/block/mmcblk3/device/type:SD
+/sys/block/mmcblk4/device/type:SD
+/sys/block/sda: /sys/devices/pci0000:00/0000:00:04.0/ata1/host0/target0:0:0/0:0:0:0/block/sda
+sda 0 0 sata   block:scsi:pci
+/sys/block/sdb: /sys/devices/pci0000:00/0000:00:03.0/usb2/2-1/2-1:1.0/host12/target12:0:0/12:0:0:0/block/sdb
+sdb 0 0 usb    block:scsi:usb:pci
+=== mounts
+/dev/mmcblk4p1 /run/media/player/CARD-EXT4 ext4 rw: any program of the person writes there
+/dev/mmcblk2p1 /run/media/player/CARD-SOUND fuseblk rw: any program of the person writes there
+/dev/mmcblk0p1 /run/media/player/CARD-OLD fuseblk rw: any program of the person writes there
+/dev/sdb1 /run/media/player/steamgames fuseblk rw: any program of the person writes there
+/dev/mmcblk3p1 /run/media/player/CARD-ASLEEP fuseblk ro: read-only for the person
+not mounted: sda1 steamgames, mmcblk1p1 EFI, mmcblk1p2 boot, mmcblk1p3 Windows, 
+=== the scripts' words
+calibrate_delay_direct() failed to get a good estimate for loops_per_jiffy.
+gcadapter_oc: module verification failed: signature and/or required key missing - tainting kernel
+Failed to insert module 'nct6687': No such device
+Failed to insert module 'system76': No such device
+Failed to open path '/root', ignoring: No such file or directory
+Failed to open path '/root': No such file or directory
+Failed to open path '/root': No such file or directory
+Failed to open path '/root': No such file or directory
+Failed to open path '/root': No such file or directory
+Failed to open path '/root': No such file or directory
+vtcon0: Process '/usr/bin/systemctl --no-block restart systemd-vconsole-setup.service' failed with exit code 1.
+vtcon1: Process '/usr/bin/systemctl --no-block restart systemd-vconsole-setup.service' failed with exit code 1.
+vtcon0: Process '/usr/bin/systemctl --no-block restart systemd-vconsole-setup.service' failed with exit code 1.
+event0: Failed to wait for spawned command '/bin/input-remapper-control --command autoload --device /dev/input/event0': Input/output error
+event0: Failed to execute '/bin/input-remapper-control --command autoload --device /dev/input/event0', ignoring: Input/output error
+event1: Failed to wait for spawned command '/bin/input-remapper-control --command autoload --device /dev/input/event1': Input/output error
+event1: Failed to execute '/bin/input-remapper-control --command autoload --device /dev/input/event1', ignoring: Input/output error
+event2: Failed to wait for spawned command '/bin/input-remapper-control --command autoload --device /dev/input/event2': Input/output error
+event2: Failed to execute '/bin/input-remapper-control --command autoload --device /dev/input/event2', ignoring: Input/output error
+event3: Process '/bin/input-remapper-control --command autoload --device /dev/input/event3' failed with exit code 5.
+Error performing housekeeping for drive /org/freedesktop/UDisks2/drives/QEMU_HARDDISK_QM00013: Error updating SMART data: Error reading SMART data from device: Operation not supported (udisks-error-quark, 0)
+/dev/mmcblk1p1 is not an SD card or a USB disk, so it is neither repaired nor mounted by itself
+/dev/mmcblk1p3 is not an SD card or a USB disk, so it is neither repaired nor mounted by itself
+/dev/sda1 is not an SD card or a USB disk, so it is neither repaired nor mounted by itself
+/dev/mmcblk1p2 is not an SD card or a USB disk, so it is neither repaired nor mounted by itself
+e2fsck 1.47.4 (6-Mar-2025)
+CARD-EXT4: clean, 11/15360 files, 2001/15360 blocks
+Using overridden mount options: errors=remount-ro
+EXT4-fs (mmcblk4p1): mounted filesystem 576e39dd-acf5-4461-898d-b6b037958539 r/w with ordered data mode. Quota mode: none.
+**** Mounted /dev/mmcblk4p1 at /run/media/player/CARD-EXT4 ****
+Mounted /dev/mmcblk2p1 (Read-Write, label "CARD-SOUND", NTFS 3.1)
+Mount options: nodev,nosuid,uhelper=udisks2,lazytime,allow_other,nonempty,noatime,rw,default_permissions,fsname=/dev/mmcblk2p1,blkdev,blksize=4096
+**** Mounted /dev/mmcblk2p1 at /run/media/player/CARD-SOUND ****
+Mounted /dev/mmcblk0p1 (Read-Write, label "CARD-OLD", NTFS 3.1)
+Mount options: nodev,nosuid,uhelper=udisks2,lazytime,allow_other,nonempty,noatime,rw,default_permissions,fsname=/dev/mmcblk0p1,blkdev,blksize=4096
+**** Mounted /dev/mmcblk0p1 at /run/media/player/CARD-OLD ****
+Mounted /dev/sdb1 (Read-Write, label "steamgames", NTFS 3.1)
+Mount options: nodev,nosuid,uhelper=udisks2,lazytime,allow_other,nonempty,noatime,rw,default_permissions,fsname=/dev/sdb1,blkdev,blksize=4096
+**** Mounted /dev/sdb1 at /run/media/player/steamgames ****
+Metadata kept in Windows cache, refused to mount.
+Falling back to read-only mount because the NTFS partition is in an
+unsafe state. Please resume and shutdown Windows fully (no hibernation
+Mounted /dev/mmcblk3p1 (Read-Only, label "CARD-ASLEEP", NTFS 3.1)
+Mount options: nodev,nosuid,uhelper=udisks2,lazytime,allow_other,nonempty,noatime,ro,default_permissions,fsname=/dev/mmcblk3p1,blkdev,blksize=4096
+**** Mounted /dev/mmcblk3p1 at /run/media/player/CARD-ASLEEP ****
+Powering off.
+[  395.338211] reboot: Power down
+qemu-system-x86_64: -accel kvm: Could not access KVM kernel module: No such file or directory
+qemu-system-x86_64: -accel kvm: failed to initialize kvm: No such file or directory
+qemu-system-x86_64: falling back to tcg
+
+The disks after it, against before:
+  emmc       the same
+  sd-cached  the same
+  sd-old     CHANGED
+  sd-sound   the same
+  sd-ext4    CHANGED
+  sata       the same
+  usb        the same
