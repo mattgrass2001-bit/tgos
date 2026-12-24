@@ -48,8 +48,12 @@ reboot_wait() {
   gssh 'timeout 300 systemctl is-system-running --wait' 2>&1 | tail -1 || true
 }
 healthy() { expect "$1" "greenboot: active$" "the start passed its check"; expect "$1" "failed units: $" "no unit failed"; expect "$1" "this start lacks: $" "it has every protected kernel parameter of its version"; expect "$1" "tgos status: exit 3" "the verdict: met on a virtual TPM"; }
-IFS=$'\t' read -r DIGEST VERSION BUILD < <(skopeo inspect --no-creds --no-tags "docker://$DEV" | python3 -I -c 'import json, sys
+for _ in $(seq 1 90); do          # a merge to dev is published about 45 minutes later: the machine may be ready before
+  IFS=$'\t' read -r DIGEST VERSION BUILD < <(skopeo inspect --no-creds --no-tags "docker://$DEV" | python3 -I -c 'import json, sys
 d = json.load(sys.stdin); print(d["Digest"], d["Labels"]["org.opencontainers.image.version"], d["Labels"]["org.opencontainers.image.revision"], sep="\t")')
+  [[ "$VERSION" != *-tgos."$VER" ]] || break
+  echo "$DEV is still $VERSION: waiting for $VER"; sleep 60
+done
 [[ "$BUILD" =~ ^dev-g[0-9a-f]{7}$ ]] || die "$DEV is no developer build: '$BUILD'"
 OUT="$REPO/evidence/developer-builds/$BUILD${PKG:+-$PKG}.txt"
 mkdir -p "${OUT%/*}"
@@ -74,6 +78,9 @@ load_build() {  # the PC with the package
 step "the developer build"
 if [[ -n "$PKG" ]]; then
   gssh 'cat > /var/tmp/load-dev-build.py' < "$REPO/tools/load-dev-build.py"
+  gssh "sudo rpm-ostree rebase ostree-image-signed:docker://${TESTED%:*}:stable 2>&1 | tail -1"        # a copy that follows "stable" waits for the restart, as after a release (D-140)
+  o=$(gssh "timeout -s TERM 20 python3 -I /var/tmp/load-dev-build.py --digest $DIGEST 2>&1; echo rc=\$?; echo \"builds that would start next: \$(sudo rpm-ostree status --json | grep -c tgos-dev:latest)\"")
+  echo "$o"; expect "$o" "^Taken back: " "stopped while rpm-ostree loads, the program takes the build back"; expect "$o" "start next: 0\$" "and it does not start next"
   load_build
 else
   gssh 'sudo ostree admin pin 0'
