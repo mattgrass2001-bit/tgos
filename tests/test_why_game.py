@@ -2991,7 +2991,10 @@ def examples() -> str:
         example("Only a browser's work was stopped", "Game X", OPEN, code=1, graphics_other=hung(4000, "firefox", at=T0 + 3)),
         example("Fortnite closed in order after half a minute", "Fortnite", EPIC, launcher="epic", code=None, lasted=3000, shut=T0 + 30.0, crashed_after=T0 + 2990.0),
         example("A game of Heroic's crashed", '"Game X"', [], launcher="heroic", code=None, proton=False, lasted=40, by_signal=11, heroic=L.Heroic("Game X", "gog", "1")),
-        example("The same for a Windows game that was added by hand", '"Game X"', [], launcher="heroic", code=None, lasted=40, crash=11, heroic=L.Heroic("Game X", "heroic", "a1b2")),
+        *(example(what, '"Game X"', [], launcher="heroic", code=None, lasted=lasted, by_signal=11 if last else None, heroic=L.Heroic("Game X", store, "a1b2", by_wine=last, wine=L.WineCrash(
+            0, 0, words="Unhandled page fault on read access to 0000000000000008 at address 0000000140001534", program=program, own=True, last=last)))
+          for what, store, lasted, program, last in (("The same for a Windows game that was added by hand: Wine wrote it down", "heroic", 40, "Quail.exe", True), ("The same after two hours", "gog", 7200, "Quail.exe", True),
+                                                     ("A helper of a Windows game crashed, and the game went on", "gog", 100, "helper.exe", False))),
         example("Heroic didn't start the game, and showed that in a window", '"Game X"', [], launcher="heroic", code=None, lasted=0, heroic=L.Heroic("Game X", "gog", "1", told=True, refused=(
             "Mangohud is enabled, but `mangohud` executable could not be found on $PATH. Make sure to install Mangohud's flatpak package with runtime 26.08 and restart Heroic."))),
         example("Heroic's tool for Epic's games didn't start the game", '"Game X"', [], launcher="heroic", code=None, lasted=3, heroic=L.Heroic("Game X", "epic", "Quail", refused=(

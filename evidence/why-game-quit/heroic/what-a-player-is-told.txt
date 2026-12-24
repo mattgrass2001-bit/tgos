@@ -1,0 +1,283 @@
+heroics-games-close: cases 12.7, KI-431. VIRTUAL. 2026-12-24 20:43:41Z, seed 1798144976, 0ae2a210af433d12c493457769e8b1e2f2d25a8d, as installed
+the PC runs sha256:b31f11e263f02b67ee5844f144f8273229f4bb6cd9f62c3c7d7004f31deab309: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-gae80e48 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
+Installing runtime/org.freedesktop.Platform.Compat.i386/x86_64/26.08
+Installing runtime/org.freedesktop.Platform.GL.default/x86_64/26.08
+Installing runtime/org.freedesktop.Platform.GL.default/x86_64/26.08-extra
+Installing runtime/org.freedesktop.Platform.GL32.default/x86_64/26.08
+Installing runtime/org.freedesktop.Platform.Locale/x86_64/26.08
+Installing runtime/org.freedesktop.Platform.codecs-extra/x86_64/26.08-extra
+Installing runtime/org.freedesktop.Platform/x86_64/26.08
+Installing app/com.heroicgameslauncher.hgl/x86_64/stable
+       Version: v2.22.4
+       Runtime: org.freedesktop.Platform/x86_64/26.08
+        Commit: 4e2136d05cd56307e652e5ed7ec3befd0789c81e20cd1a4ecfc8ebdd75cbf3e6
+None
++++ ok: Heroic is open
++++ ok: Heroic has loaded its Proton
++++ ok: the button "Play Now (Fortnite)" in Heroic's window is pressed
++++ ok: lin-normal runs
++++ ok: lin-normal: it closes by itself after 20 s, and Heroic notes the end
+Fortnite closed after 20 seconds without saying why
+===================================================
+2026-12-24 14:48
+
+It left no crash report. Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.
+
+What you can do
+---------------
+  If there's no message, install the game again.
+
+Details
+-------
+  It ran from 14:48:10 to 14:48:30.
+  Easy Anti-Cheat left no message for this start.
+  These are TGOS's own security checks of this PC, not the game's.
+  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
+  ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
+  ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: Secure Boot is on (SB-1)
+  ✔ Passed: Only software signed with well-known keys started the PC (SB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
+  ✔ Passed: The system's kernel is signed with a well-known key (K-1)
+  ✔ Passed: Only signed drivers can be loaded (K-2)
+  ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
+  ✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)
+  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)
+  ✔ Passed: No start option weakens the protection (K-6)
+  ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 14:45 on 2026-12-24.
+--- the end of the game's log
+(14:48:10) [INFO]:    Backend: HEROIC_APP_NAME=lin-normal HEROIC_APP_RUNNER=sideload GAMEID=umu-0 HEROIC_APP_SOURCE=sideload LD_PRELOAD= /app/bin/gamemoderun /var/home/tgos/Games/Heroic/Stand/standin-game normal 20 
+
+gamemodeauto: 
+stand-in game: normal
+stand-in game: bye
+============= End of log =============
++++ ok: `tgos why` names it, with the cause "unknown", the start 1 s after the button and the end 0 s after the game's process was last seen: Fortnite
++++ ok: and it blames no anti-cheat and no check of this PC
++++ ok: no notice comes: []
+picture: lin-normal.png
++++ ok: the button "Play Now (lin-stop)" in Heroic's window is pressed
++++ ok: lin-stop runs
++++ ok: the button "Playing (Stop) (lin-stop)" in Heroic's window is pressed
++++ ok: lin-stop: somebody presses Stop in Heroic, and Heroic notes the end
+"lin-stop" closed after 11 seconds, at 2026-12-24 14:49. It was stopped in Heroic: with the Stop button, or because Heroic was closed.
+--- the end of the game's log
+(14:48:49) [INFO]:    Backend: HEROIC_APP_NAME=lin-stop HEROIC_APP_RUNNER=sideload GAMEID=umu-0 HEROIC_APP_SOURCE=sideload LD_PRELOAD= /app/bin/gamemoderun /var/home/tgos/Games/Heroic/Stand/standin-game normal 600 
+
+gamemodeauto: 
+stand-in game: normal
+============= End of log =============
++++ ok: `tgos why` names it, with the cause "stopped", the start 0 s after the button and the end 0 s after the game's process was last seen: lin-stop
++++ ok: and it blames no anti-cheat and no check of this PC
++++ ok: no notice comes: []
+picture: lin-stop.png
++++ ok: the button "Play Now (lin-crash)" in Heroic's window is pressed
++++ ok: lin-crash runs
++++ ok: lin-crash: it crashes, and Heroic notes the end
+"lin-crash" crashed after 20 seconds
+====================================
+2026-12-24 14:49
+
+Start it again. If it keeps crashing, install the game again.
+
+Details
+-------
+  The system recorded the crash (signal 11: the program used a wrong memory address).
+  It ran from 14:49:20 to 14:49:40.
+  These are TGOS's own security checks of this PC, not the game's.
+  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
+  ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
+  ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: Secure Boot is on (SB-1)
+  ✔ Passed: Only software signed with well-known keys started the PC (SB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
+  ✔ Passed: The system's kernel is signed with a well-known key (K-1)
+  ✔ Passed: Only signed drivers can be loaded (K-2)
+  ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
+  ✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)
+  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)
+  ✔ Passed: No start option weakens the protection (K-6)
+  ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 14:45 on 2026-12-24.
+--- the end of the game's log
+(14:49:20) [INFO]:    Backend: HEROIC_APP_NAME=lin-crash HEROIC_APP_RUNNER=sideload GAMEID=umu-0 HEROIC_APP_SOURCE=sideload LD_PRELOAD= /app/bin/gamemoderun /var/home/tgos/Games/Heroic/Stand/standin-game crash 20 
+
+gamemodeauto: 
+stand-in game: crash
+./gamemoderun: line 46:   182 Segmentation fault         (core dumped) /usr/bin/gamemoderun "$@"
+============= End of log =============
++++ ok: `tgos why` names it, with the cause "crash", the start 1 s after the button and the end 0 s after the game's process was last seen: lin-crash
++++ ok: and it blames no anti-cheat and no check of this PC
++++ ok: one notice says so: ['"lin-crash" crashed after 20 seconds']
+picture: lin-crash.png
++++ ok: the button "Play Now (lin-refused)" in Heroic's window is pressed
++++ ok: lin-refused: Heroic refuses to start it, and says so in its own window, and Heroic notes the end
+"lin-refused" couldn't start
+============================
+2026-12-24 14:50
+
+Heroic didn't start the game. It wrote: "Mangohud is enabled, but `mangohud` executable could not be found on $PATH. Make sure to install Mangohud's flatpak package with runtime 26.08 and restart Heroic". Fix that in Heroic, then start the game again.
+
+Details
+-------
+  That was at 14:50:00.
+  These are TGOS's own security checks of this PC, not the game's.
+  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
+  ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
+  ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: Secure Boot is on (SB-1)
+  ✔ Passed: Only software signed with well-known keys started the PC (SB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
+  ✔ Passed: The system's kernel is signed with a well-known key (K-1)
+  ✔ Passed: Only signed drivers can be loaded (K-2)
+  ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
+  ✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)
+  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)
+  ✔ Passed: No start option weakens the protection (K-6)
+  ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 14:45 on 2026-12-24.
+--- the end of the game's log
+"steamRuntime": false
+} 
+ Stored at: /var/home/tgos/.var/app/com.heroicgameslauncher.hgl/config/heroic/GamesConfig/lin-refused.json 
+
+(14:50:00) [ERROR]:   Launch aborted: Mangohud is enabled, but `mangohud` executable could not be found on $PATH. Make sure to install Mangohud's flatpak package with runtime 26.08 and restart Heroic.
+============= End of log =============
++++ ok: `tgos why` names it, with the cause "not_started", the start 0 s after the button and the end 0 s after the game's process was last seen: lin-refused
++++ ok: and it blames no anti-cheat and no check of this PC
++++ ok: no notice comes: []
+picture: lin-refused.png
++++ ok: the button "Play Now (lin-script)" in Heroic's window is pressed
++++ ok: lin-script runs
++++ ok: lin-script: it crashes, and a script of the player's runs for half a minute after that, and Heroic notes the end
+"lin-script" crashed after 20 seconds
+=====================================
+2026-12-24 14:50
+
+Start it again. If it keeps crashing, install the game again.
+
+Details
+-------
+  The system recorded the crash (signal 11: the program used a wrong memory address).
+  It ran from 14:50:24 to 14:50:44.
+  These are TGOS's own security checks of this PC, not the game's.
+  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
+  ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
+  ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: Secure Boot is on (SB-1)
+  ✔ Passed: Only software signed with well-known keys started the PC (SB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
+  ✔ Passed: The system's kernel is signed with a well-known key (K-1)
+  ✔ Passed: Only signed drivers can be loaded (K-2)
+  ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
+  ✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)
+  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)
+  ✔ Passed: No start option weakens the protection (K-6)
+  ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 14:45 on 2026-12-24.
+--- the end of the game's log
+after.sh: 1
+after.sh: 2
+after.sh: 3
+after.sh: 4
+after.sh: 5
+============= End of log =============
++++ ok: `tgos why` names it, with the cause "crash", the start 0 s after the button and the end 0 s after the game's process was last seen: lin-script
++++ ok: and it blames no anti-cheat and no check of this PC
++++ ok: one notice says so: ['"lin-script" crashed after 20 seconds']
+picture: lin-script.png
++++ ok: the button "Play Now (Rocket League)" in Heroic's window is pressed
++++ ok: win-normal runs
++++ ok: win-normal: it closes by itself after more than a minute, and Heroic notes the end
+Rocket League closed after 2 minutes, at 2026-12-24 14:53. Heroic doesn't note whether a game ended with an error. There's no crash report, so it looks like a normal end. If you didn't close it, it may have crashed without leaving a record: start it again and watch for a message in the game's own window.
+--- the end of the game's log
+gamemodeauto: dlopen failed - libgamemode.so: cannot open shared object file: No such file or directory
+gamemodeauto: dlopen failed - libgamemode.so: cannot open shared object file: No such file or directory
+gamemodeauto: dlopen failed - libgamemode.so: cannot open shared object file: No such file or directory
+gamemodeauto: dlopen failed - libgamemode.so: cannot open shared object file: No such file or directory
+gamemodeauto: 
+============= End of log =============
++++ ok: `tgos why` names it, with the cause "normal", the start 0 s after the button and the end 0 s after the game's process was last seen: Rocket League
++++ ok: and it blames no anti-cheat and no check of this PC
++++ ok: no notice comes: []
+picture: win-normal.png
++++ ok: the button "Play Now (win-stop)" in Heroic's window is pressed
++++ ok: win-stop runs
++++ ok: the button "Playing (Stop) (win-stop)" in Heroic's window is pressed
++++ ok: win-stop: somebody presses Stop in Heroic, and Heroic notes the end
+"win-stop" closed after 22 seconds, at 2026-12-24 14:54. It was stopped in Heroic: with the Stop button, or because Heroic was closed.
+--- the end of the game's log
+0150:fixme:imm:ImeSetCompositionString himc 0000000000010070, index 9, comp 00006FFFFD172A54, comp_len 2, read 00006FFFFD172A54, read_len 2 semi-stub!
+0150:fixme:imm:ImeSetCompositionString Read string unimplemented
+0150:fixme:imm:NotifyIME himc 0000000000010070, action 0x11, index 0, value 0 stub!
+gamemodeauto: 
+gamemodeauto: dlopen failed - libgamemode.so: cannot open shared object file: No such file or directory
+============= End of log =============
++++ ok: `tgos why` names it, with the cause "stopped", the start 0 s after the button and the end 2 s after the game's process was last seen: win-stop
++++ ok: and it blames no anti-cheat and no check of this PC
++++ ok: no notice comes: []
+picture: win-stop.png
++++ ok: the button "Play Now (win-crash)" in Heroic's window is pressed
++++ ok: win-crash runs
++++ ok: win-crash: it crashes, and Heroic notes the end
+"win-crash" crashed after 29 seconds
+====================================
+2026-12-24 14:55
+
+Start it again. If it keeps crashing, install the game again.
+
+What you can do
+---------------
+  Still no luck? Try another Proton version: in Heroic, open the game's Settings and pick another Wine Version.
+
+Details
+-------
+  Wine, which runs Windows games here, wrote about standin-game.exe: "Unhandled page fault on write access to 0000000000000000 at address 0000000140001534".
+  It was started at 14:54:41 and ended at 14:55:10. That includes the time that Heroic needed to get it ready.
+  These are TGOS's own security checks of this PC, not the game's.
+  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
+  ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
+  ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: Secure Boot is on (SB-1)
+  ✔ Passed: Only software signed with well-known keys started the PC (SB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
+  ✔ Passed: The system's kernel is signed with a well-known key (K-1)
+  ✔ Passed: Only signed drivers can be loaded (K-2)
+  ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
+  ✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)
+  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)
+  ✔ Passed: No start option weakens the protection (K-6)
+  ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 14:45 on 2026-12-24.
+--- the end of the game's log
+gamemodeauto: dlopen failed - libgamemode.so: cannot open shared object file: No such file or directory
+gamemodeauto: dlopen failed - libgamemode.so: cannot open shared object file: No such file or directory
+gamemodeauto: dlopen failed - libgamemode.so: cannot open shared object file: No such file or directory
+gamemodeauto: dlopen failed - libgamemode.so: cannot open shared object file: No such file or directory
+gamemodeauto: 
+============= End of log =============
++++ ok: `tgos why` names it, with the cause "crash", the start 0 s after the button and the end 1 s after the game's process was last seen: win-crash
++++ ok: and it blames no anti-cheat and no check of this PC
++++ ok: one notice says so: ['"win-crash" crashed after 29 seconds']
+picture: win-crash.png
++++ ok: and none came a second time: ['"lin-crash" crashed after 20 seconds', '"lin-script" crashed after 20 seconds', '"win-crash" crashed after 29 seconds']
++++ ok: on a PC in German the shell's word for a crash is known too: Segmentation fault, Speicherzugriffsfehler
+RESULT: PASS (54 checks passed, 0 failed)
+

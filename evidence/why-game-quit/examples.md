@@ -1373,7 +1373,7 @@ Details
   Measured at 04:48 on 2026-12-16.
 ```
 
-## The same for a Windows game that was added by hand
+## The same for a Windows game that was added by hand: Wine wrote it down
 
 Reason from: recorded. Saved, with a notice.
 
@@ -1390,8 +1390,58 @@ What you can do
 
 Details
 -------
-  The system recorded the crash (signal 11: the program used a wrong memory address).
+  Wine, which runs Windows games here, wrote about Quail.exe: "Unhandled page fault on read access to 0000000000000008 at address 0000000140001534".
   It was started at 05:03:44 and ended at 05:04:24. That includes the time that Heroic needed to get it ready.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## The same after two hours
+
+Reason from: recorded. Saved, no notice.
+
+```
+"Game X" closed after 2 hours: Quail.exe had crashed
+====================================================
+2026-12-16 07:03
+
+If you were just closing it, nothing's wrong: some games crash on the way out. If not, start it again, and if it keeps crashing, check the game's files in Heroic.
+
+What you can do
+---------------
+  How to check the game's files: in Heroic, open the game's page, then the menu with the three dots, and pick Verify and Repair.
+  Still no luck? Try another Proton version: in Heroic, open the game's Settings and pick another Wine Version.
+
+Details
+-------
+  Wine, which runs Windows games here, wrote about Quail.exe: "Unhandled page fault on read access to 0000000000000008 at address 0000000140001534".
+  It was started at 05:03:44 and ended at 07:03:44. That includes the time that Heroic needed to get it ready.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## A helper of a Windows game crashed, and the game went on
+
+Reason from: unknown. Saved, no notice.
+
+```
+"Game X" closed after 100 seconds: a part of it had crashed
+===========================================================
+2026-12-16 05:05
+
+That can be why the game closed. Start it again. If it keeps happening, check the game's files in Heroic. If you closed it yourself, ignore this.
+
+What you can do
+---------------
+  How to check the game's files: in Heroic, open the game's page, then the menu with the three dots, and pick Verify and Repair.
+  Still no luck? Try another Proton version: in Heroic, open the game's Settings and pick another Wine Version.
+
+Details
+-------
+  It was started at 05:03:44 and ended at 05:05:24. That includes the time that Heroic needed to get it ready.
+  Wine, which runs Windows games here, wrote about helper.exe: "Unhandled page fault on read access to 0000000000000008 at address 0000000140001534". That can also have been a helper that the game doesn't need.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
   Measured at 04:48 on 2026-12-16.

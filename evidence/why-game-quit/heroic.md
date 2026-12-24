@@ -38,7 +38,24 @@ that ends in the way it is told to, written by the lab into Heroic's list of gam
 
 ## What a player is told
 
-@@TOLD@@
+The lab's case `heroics-games-close` started eight stand-ins in Heroic's window, one after the other, and compared what `tgos why` says with what had happened (E-801, code of commit `0ae2a210`): 54 of 54 checks passed. Two of them had the names of games
+with an anti-cheat, so that a wrong word about one would show. The start was within a second of the button, and the end within two seconds of the last sight of the game's process.
+
+| The game | What `tgos why` says | Notice |
+|---|---|---|
+| Linux, named "Fortnite", ends by itself after 20 s | "closed after 20 seconds without saying why", and to look for a message in the game's window | none |
+| Linux, Stop button | "It was stopped in Heroic: with the Stop button, or because Heroic was closed." | none |
+| Linux, crashes | "crashed after 20 seconds" | one |
+| Linux, Heroic refuses the start | "couldn't start", with Heroic's words | none, Heroic has its own window |
+| Linux, crashes, and a script of the player's runs for 30 s behind it | "crashed after 20 seconds" | one |
+| Windows, named "Rocket League", ends by itself after 80 s | "closed after 2 minutes ... Heroic doesn't note whether a game ended with an error. There's no crash report, so it looks like a normal end." | none |
+| Windows, Stop button | as above | none |
+| Windows, crashes | "crashed after 29 seconds", with Wine's words | one, a minute later |
+
+None named an anti-cheat or a check of the PC as the reason, and no notice came twice. The last notice came a minute later than the others, because it was the seventh short start within ten minutes: from the sixth on TGOS waits until the game has stayed closed for a minute.
+For a Windows game that was added by hand the length includes the time that Heroic needed to get it ready, and the report says so.
+
+![The notice about the Windows game that crashed](heroic/the-notice.png)
 
 The sentences themselves: [examples](examples.md), from "A game of Heroic's crashed" on.
 
@@ -74,4 +91,5 @@ All are repaired, each with a test that fails on the code before, or named in [K
 
 - Unit tests: `PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_why_heroic.py`
 - In a VM: the lab's cases `what-heroic-writes-when-a-game-closes` (for reading) and `heroics-games-close` ([how](../../docs/build-and-test.md)).
-- Output: @@OUTPUT@@
+- Output, both from the VM: [what-a-player-is-told.txt](heroic/what-a-player-is-told.txt) (E-801), and [what-the-lab-saw.txt](heroic/what-the-lab-saw.txt) with the games' logs beside it (E-800). The second one is from before TGOS read Wine's words: there
+  `tgos why` still says of `win-crash` and `win-plain` that they closed "without saying why". The unit test `test_the_real_logs_of_the_lab` reads the same logs with the code of now.
