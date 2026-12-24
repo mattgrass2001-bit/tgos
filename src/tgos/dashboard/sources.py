@@ -281,8 +281,8 @@ def read_library_in_time(library_home: str | None = None, seconds: float = LIBRA
         return steam, (f"Only Steam's games are shown: reading the lists of the other launchers took longer than {seconds:g} s "
                               "(a disk that sleeps or is gone?). `ujust tgos-games` waits longer.")
     if t.is_alive():
-        return None, f"Your game libraries were not read: reading them took longer than {seconds:g} s (a disk that sleeps or is gone?)."
+        return None, f"Your game libraries weren't read: reading them took longer than {seconds:g} s (a disk that sleeps or is gone?)."
     if "err" in box:
-        return (steam, f"Only Steam's games are shown: the lists of the other launchers could not be read: {box['err']}") if steam else (
-            None, f"Your game libraries could not be read: {box['err']}")
+        return (steam, f"Only Steam's games are shown: the lists of the other launchers couldn't be read: {box['err']}") if steam else (
+            None, f"Your game libraries couldn't be read: {box['err']}")
     return box.get("lib"), ""

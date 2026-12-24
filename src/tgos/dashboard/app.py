@@ -377,7 +377,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             try:
                 simple.set_advanced(Path.home(), advanced)
             except OSError as exc:
-                self.toast(f"The choice could not be saved for the next start: {exc.strerror or exc}")
+                self.toast(f"The choice couldn't be saved for next time: {exc.strerror or exc}")
         self.apply_view()
         if self.model:
             self.render()
@@ -490,7 +490,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             return
         a = self.args
         if a.status_file or getattr(a, "testing_env_run_dir", False):
-            self.updates = upd.unavailable("Showing a status file, not this machine: what updates do here is not read.")
+            self.updates = upd.unavailable("Showing a status file, not this machine: what updates do here isn't read.")
             self.render_page("updates")
             return
         self.updates_reading = True
@@ -569,7 +569,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             if name != "problems":
                 raise
             print(f"tgos-dashboard: the page Problems could not be shown: {type(exc).__name__}: {exc}", file=sys.stderr)
-            content = vbox(18, card(hbox(10, status_icon("unknown", 22), label("The saved reports could not be shown. The other pages are not affected.")), css="tgos-tile"))
+            content = vbox(18, card(hbox(10, status_icon("unknown", 22), label("The saved reports couldn't be shown. The other pages still work.")), css="tgos-tile"))
         clamp = Adw.Clamp()
         clamp.set_maximum_size(1160 if self.advanced else 860)
         clamp.set_tightening_threshold(900 if self.advanced else 700)
@@ -657,11 +657,11 @@ class DashboardWindow(Adw.ApplicationWindow):
                 g.add(self.item_row(x))
             box.append(g)
         if s.notes:
-            g = group(plain.NOTES_TITLE, "This does not change the result at the top of this page. The details are in the Advanced view.")
+            g = group(plain.NOTES_TITLE, simple.about_notes(s.notes))
             for x in s.notes:
                 g.add(self.item_row(x))
             box.append(g)
-        box.append(label("Every check and its technical details are in the Advanced view: use the switch at the top right.", "dim-label", "tgos-section-note"))
+        box.append(label("Want every check and all the technical details? Turn on Advanced at the top right.", "dim-label", "tgos-section-note"))
 
     def build_simple_games(self, box: Gtk.Box):
         gv = self.model.games
@@ -670,7 +670,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             box.append(card(hbox(10, status_icon("unknown", 20), label(gv.message)), css="tgos-tile"))
             return
         if gv.untrusted:                           # KI-106: any program of this user can choose the list
-            box.append(card(hbox(10, status_icon("fail", 20), label(f"This list of games is not TGOS's own: it was chosen with {gv.untrusted}. Do not rely on this page.")), css="tgos-tile"))
+            box.append(card(hbox(10, status_icon("fail", 20), label(f"This isn't TGOS's own list of games: it was chosen with {gv.untrusted}. Don't rely on this page.")), css="tgos-tile"))
         lib = gv.library
         if lib.read:
             yours = group("Your games on this PC", lib.message)
@@ -680,9 +680,9 @@ class DashboardWindow(Adw.ApplicationWindow):
             if lib.unsure:
                 yours.add(action_row(_games.UNSURE, _games.in_quotes(lib.unsure), "unknown"))
             if lib.not_listed:
-                yours.add(action_row("Not on TGOS's list", "TGOS knows nothing about these: " + _games.in_quotes(lib.not_listed)))
+                yours.add(action_row("Not on TGOS's list", "TGOS doesn't know anything about these: " + _games.in_quotes(lib.not_listed)))
             for p in lib.problems:
-                yours.add(action_row("Could not read", p, "unknown"))
+                yours.add(action_row("Couldn't read", p, "unknown"))
             box.append(yours)
         g = group("All games on this list" if gv.untrusted else "All games on TGOS's list", "Click a line to see the games.")
         for head, games in simple.all_games(gv.items, self.simple):
@@ -693,7 +693,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         box.append(g)
         for p in gv.problems:
             box.append(label(f"Game list problem: {p}", "warning"))
-        box.append(label("What each publisher said, the sources and the dates are in the Advanced view.", "dim-label", "tgos-section-note"))
+        box.append(label("The Advanced view shows what each publisher said, with sources and dates.", "dim-label", "tgos-section-note"))
 
     # the Advanced view
     def build_overview(self, box: Gtk.Box):
@@ -860,7 +860,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             if lib.not_listed:
                 yours.add(action_row("Not on TGOS's list", "TGOS has no information about these: " + _games.in_quotes(lib.not_listed)))
             for p in lib.problems:
-                yours.add(action_row("Could not read", p, "unknown"))
+                yours.add(action_row("Couldn't read", p, "unknown"))
             yours.add(action_row("What this means", lib.note))
             box.append(yours)
         pub_status = {"verified": "pass", "platform": "warn", "pending": "warn", "blocked": "fail", "untested": "unknown",
@@ -934,7 +934,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         if u.daily:
             parts.append(label(u.daily, "dim-label", "tgos-section-note"))
         if u.release_url:
-            news = Gtk.LinkButton.new_with_label(u.release_url, "What is new in this version")
+            news = Gtk.LinkButton.new_with_label(u.release_url, "What's new in this version")
             news.set_halign(Gtk.Align.START)
             parts.append(news)
         box.append(card(*parts, spacing=8, css="tgos-verdict"))
@@ -948,9 +948,9 @@ class DashboardWindow(Adw.ApplicationWindow):
             parts += [label(upd.KEPT.format(keep=u.keep), "dim-label"), b]
         box.append(card(*parts, spacing=8, css="tgos-tile"))
 
-        box.append(card(label("If the PC does not reach the desktop after an update", "title-4"), label(upd.NOT_STARTING), help_link,
+        box.append(card(label("If the PC doesn't reach the desktop after an update", "title-4"), label(upd.NOT_STARTING), help_link,
                         spacing=8, css="tgos-tile"))
-        g = group("Versions that updates skip on this PC", "Versions that failed to start here, that you left, or that are older than the one that ran. A newer version comes as usual.")
+        g = group("Versions that updates skip on this PC", "Versions that failed to start here, that you left, or that are older than the one that ran. Newer versions aren't skipped.")
         for text in u.skipped:
             g.add(action_row(text))
         if u.skipped_note or not u.skipped:
@@ -962,7 +962,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         Always about this machine, so not with test data on the other pages. Every text in a report is data and is shown as it is, never read as markup."""
         a = self.args
         if a.status_file or getattr(a, "testing_env_run_dir", False):
-            box.append(card(hbox(10, status_icon("unknown", 22), label("Showing a status file, not this machine: the reports about this PC are not read.")),
+            box.append(card(hbox(10, status_icon("unknown", 22), label("Showing a status file, not this machine: the reports about this PC aren't read.")),
                             css="tgos-tile"))
             return
         home = Path.home()
@@ -1003,9 +1003,9 @@ class DashboardWindow(Adw.ApplicationWindow):
             row.add_row(action_row(problems.written_by(p), problems.where(p, home)))
             earlier.add(row)
         if not found:
-            box.append(card(hbox(10, status_icon("pass", 22), label("Nothing to show: TGOS has saved no report about a game or a crash of this PC.")), css="tgos-tile"))
+            box.append(card(hbox(10, status_icon("pass", 22), label("Nothing here: TGOS hasn't saved any reports about a game or a crash on this PC.")), css="tgos-tile"))
         if bad:
-            g = group("Could not be read")
+            g = group("Couldn't be read")
             for text in bad[:10]:
                 g.add(action_row(text))
             box.append(g)
@@ -1014,14 +1014,14 @@ class DashboardWindow(Adw.ApplicationWindow):
         b = Gtk.Button(label="Turn these notices off" if on else "Turn these notices on")
         b.connect("clicked", lambda *_: self.on_game_notices(not on))
         b.set_halign(Gtk.Align.START)
-        box.append(card(label("When a game closes and nobody says why", "title-4"), label(problems.ABOUT),
+        box.append(card(label("When a game closes without saying why", "title-4"), label(problems.ABOUT),
                         label("TGOS shows a notice when that happens." if on else "The notices are off. The reports are still saved here."), b, spacing=8, css="tgos-tile"))
 
     def on_game_notices(self, on: bool):
         try:
             whygame.set_notices(Path.home(), on)
         except OSError as exc:
-            self.toast(f"Could not save the setting: {exc.strerror or exc}")
+            self.toast(f"Couldn't save the setting: {exc.strerror or exc}")
             return
         self.render_page("problems")
 
@@ -1188,7 +1188,7 @@ class DashboardWindow(Adw.ApplicationWindow):
                 self.reload(out.status and {**out.status, "meta": asked})
                 self.toast(out.message if self.advanced else "This PC was checked again.")
             elif interactive:
-                self.alert(*(("Refresh failed", out.message) if self.advanced else ("This PC could not be checked", simple.did_not_work("check", out.why, out.message))))
+                self.alert(*(("Refresh failed", out.message) if self.advanced else ("This PC couldn't be checked", simple.did_not_work("check", out.why, out.message))))
             if then:
                 GLib.timeout_add(800, then)
         self.run_command(argv, done)
@@ -1220,7 +1220,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         if self.busy or self.dialog_open() or not st or not st.enabled:
             return
         name = "Protected Gaming Mode" if target == "protected" else "General (developer) mode"
-        body = "The computer restarts immediately. Save your work first.\n\n"
+        body = "The PC restarts right away. Save your work first.\n\n"
         if not self.advanced:
             name = simple.MODE_NAMES[target]
             body += simple.MODE_WORDS[target]
@@ -1289,7 +1289,7 @@ class DashboardWindow(Adw.ApplicationWindow):
                 self.set_busy(False)
                 self.read_updates()
                 if not out.ok:
-                    self.alert("Nothing was changed" if res.returncode in (126, 127) else "Going back did not finish", out.message)
+                    self.alert("Nothing was changed" if res.returncode in (126, 127) else "Going back didn't finish", out.message if self.advanced else simple.WHY_NOT.get(out.why, out.message))
                 elif u.back_restart:
                     self.ask("Restart now?", f"{out.message} {upd.SOON.format(keep=u.keep)}\n\nSave your work first.", "Restart now",
                              self._restart, no="Later")
@@ -1300,7 +1300,7 @@ class DashboardWindow(Adw.ApplicationWindow):
 
     def on_restart(self):
         if not self.busy:
-            self.ask("Restart the PC?", f"{self.updates.restart} The PC restarts right away: save your work first.", "Restart now",
+            self.ask("Restart the PC?", f"The PC restarts right away. Save your work first.\n\n{self.updates.restart}", "Restart now",
                      self._restart)
 
     def _restart(self):
@@ -1328,7 +1328,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             if out.ok:
                 self.toast(out.message if self.advanced else simple.RESTARTS)
             else:
-                self.alert(*(("Boot mode not changed", out.message) if self.advanced else ("The mode was not changed", simple.did_not_work(target, out.why, out.message))))
+                self.alert(*(("Boot mode not changed", out.message) if self.advanced else ("The mode wasn't changed", simple.did_not_work(target, out.why, out.message))))
         self.run_command(argv, done)
 
     def on_about(self):

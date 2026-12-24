@@ -110,10 +110,10 @@ def test_a_tpm_that_could_not_be_read_gets_no_note():
     assert tpminfo.with_reference_code(tpminfo.TpmInfo(error="needs root"), "2020-01-01").notes == []
 
 
-@pytest.mark.parametrize("kind, there, not_there", [("", "newest BIOS", "firmware"), ("-ME", "\"Intel ME\"", "TPM's"), ("-CHIP", "update of the TPM's firmware", "BIOS")])
+@pytest.mark.parametrize("kind, there, not_there", [("", "newest BIOS", "firmware"), ("-ME", "\"Intel ME\"", "TPM's"), ("-CHIP", "TPM's firmware update", "BIOS")])
 def test_the_simple_view_names_the_update_that_the_maker_has(kind, there, not_there):
     title, what, do = simple.NOTES["TPM-REF-CODE" + kind]
-    assert there in do and not_there not in do and "look again later" in do and simple.needs_the_key(do) and "CVE" not in title + what + do
+    assert there in do and not_there not in do and "check again later" in do and simple.needs_the_key(do) and "CVE" not in title + what + do
     assert "2026" not in do                                                   # AMD's first repairs are from May, before the flaws were public
 
 

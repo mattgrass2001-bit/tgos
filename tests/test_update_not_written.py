@@ -66,9 +66,9 @@ def test_a_full_partition_that_keeps_the_update_out_is_told_at_the_login(desk, r
     assert told(desk) == {"format": "tgos-update-notice/1", "boot_id": DESK_BOOT, "kind": "not_written", "left": "", "now": "0.1.8", "why": why}
     assert any(p == 4 and "No space left on device" in m and "could not be written into the boot menu" in m for p, m in desk.logged)
     n = notice.update_notice_for(told(desk))
-    assert n.title == "TGOS could not install the last update" and n.page == "updates"
+    assert n.title == "TGOS couldn't install the last update" and n.page == "updates"
     assert "Updates try it again every day" not in n.body                      # not with the daily update off, and not a change made by hand
-    assert n.body.startswith(f"This PC still runs 0.1.8, and the update that was loaded at the last shutdown did not get into the boot menu: {why}. ")
+    assert n.body.startswith(f"This PC still runs 0.1.8, and the update that was loaded at the last shutdown didn't get into the boot menu: {why}. ")
 
 
 def test_a_boot_folder_on_the_disk_is_no_partition(desk, room):  # noqa: F811
@@ -144,7 +144,7 @@ def test_a_way_back_is_told_before_it(desk, room, journal, kind):  # noqa: F811
     assert told(desk)["kind"] == kind and told(desk)["why"] == "there was no room for it"
 
 
-@pytest.mark.parametrize("again, then", [(False, "This PC stays on its version until that works."), (True, "The next restart tries it with what is loaded now.")])
+@pytest.mark.parametrize("again, then", [(False, "This PC stays on its version until that works."), (True, "The next restart tries it with what's loaded now.")])
 def test_status_and_the_page_say_it_for_the_rest_of_this_start(desk, room, capsys, again, then):  # noqa: F811
     room["/boot"] = 0
     pc = on(desk, Lost(ONE))
@@ -154,7 +154,7 @@ def test_status_and_the_page_say_it_for_the_rest_of_this_start(desk, room, capsy
         pc.deps = [dep("0.1.9", BAD) | {"staged": True}, *ONE]
     desk.SOURCE = desk.SOURCE.parent / "none"
     assert desk.main(["x", "status"]) == 0
-    words = "The update that was loaded at the last shutdown did not get into the boot menu: the boot partition (/boot) was full. " + then
+    words = "The update that was loaded at the last shutdown didn't get into the boot menu: the boot partition (/boot) was full. " + then
     assert words in capsys.readouterr().out
     assert desk.main(["x", "status", "--json"]) == 0
     out = capsys.readouterr().out
@@ -174,7 +174,7 @@ def test_a_note_that_says_something_else_says_nothing(desk, bad):  # noqa: F811
 @pytest.mark.parametrize("why", [None, 3, "", "a\nb", "x" * 301])
 def test_a_reason_that_is_no_short_line_of_text_is_not_shown(why):
     n = notice.update_notice_for(json.loads(json.dumps({"format": notice.UPDATE_FORMAT, "kind": "not_written", "now": "0.1.8", "why": why})))
-    assert "did not get into the boot menu: the journal says why. " in n.body
+    assert "didn't get into the boot menu: the journal says why. " in n.body
 
 
 def test_nothing_is_waiting_is_said_only_when_nothing_is():

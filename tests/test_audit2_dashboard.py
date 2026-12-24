@@ -482,7 +482,7 @@ def test_h3_the_answers_of_pkexec_at_its_absolute_path_are_still_recognised():
     assert argv[0] == PKEXEC
     assert "cancelled" in actions.interpret_mode("general", CommandResult(argv, 126)).message
     spawn = actions.interpret_mode("general", CommandResult(argv, None, spawn_error="No such file or directory"))
-    assert "pkexec (polkit) is not available" in spawn.message and f"sudo {TGOS} mode general --reboot" in spawn.message
+    assert "pkexec (polkit) isn't available" in spawn.message and f"sudo {TGOS} mode general --reboot" in spawn.message
 
 
 # === Review of round 1 (RD-1 to RD-4, TG-1, TG-2); the reviewer's tests are in

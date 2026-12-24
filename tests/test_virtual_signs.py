@@ -401,4 +401,4 @@ def test_the_pages_and_tgos_why_call_a_sign_a_sign(pc, facts, sure):
     signs = [n for n in page.notes if n.code == "VIRT-1"]
     assert model.platform.is_virtual is True and (page.virtual == whygame.VIRTUAL) == sure and ("This virtual machine" in page.title) == sure
     assert whygame.checks_in_short(why).startswith("This is a virtual machine" if sure else "TGOS sees signs of a virtual machine")
-    assert bool(signs) != sure and (sure or rows["VIRT-1"].evidence["signs"][0] in signs[0].said)
+    assert bool(signs) != sure and (sure or rows["VIRT-1"].evidence["signs"][0] in signs[0].said and signs[0].said.endswith(".") and "Results validate" not in signs[0].said)

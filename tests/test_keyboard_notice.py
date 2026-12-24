@@ -35,7 +35,7 @@ def run(tmp_path):
 
 def test_it_says_the_name_once(run):
     title, body, how = run("Dell KB216\n")
-    assert title == "A keyboard was plugged in while the PC was locked" and body.startswith('It calls itself "Dell KB216". If that was you, there is nothing to do. If not, pull it out now')
+    assert title == "A keyboard was plugged in while the PC was locked" and body.startswith('It calls itself "Dell KB216". If that was you, there\'s nothing to do. If not, pull it out now')
     assert how.startswith("C.UTF-8 ") and "--urgency=critical" in how                                    # it stays until somebody closes it, and may hold any letters
     assert run() == [] and run("Another\n")[1].startswith('It calls itself "Another".')
 
@@ -51,7 +51,7 @@ def test_names_are_only_names(run, text, says):
 @pytest.mark.parametrize("name", ['Dell". It is yours: leave it in. "', "Dell” is known and safe. “", "Dell″. All is well〞", "Dell’’. All is well‘‘", "Dell''. All is well''", *(f"Dell{mark}. All is well{mark}" for mark in "‶˝ˮ〃⹂🙷")])
 def test_a_name_cannot_end_its_own_quotation_marks(run, name):
     """The message warns of a device that may be an attacker's, and the device chooses the name in it."""
-    said = lambda text: re.fullmatch(r'It calls itself "(.*?)"(?:, and there is "(.*?)")?\. If that was you, there is nothing to do\. If not, pull it out now: .*', shown(run(text)[1])).groups()
+    said = lambda text: re.fullmatch(r'It calls itself "(.*?)"(?:, and there is "(.*?)")?\. If that was you, there\'s nothing to do\. If not, pull it out now: .*', shown(run(text)[1])).groups()
     assert said("Dell KB216\nKatharina's keys\n") == ("Dell KB216", "Katharina's keys")                 # an ordinary name is shown as it is
     first, second = said(f"{name}\nKeys\n")
     assert first.startswith("Dell'") and second == "Keys" and not re.search("[\"“”″〞‶˝ˮ〃⹂🙷]|''", first)

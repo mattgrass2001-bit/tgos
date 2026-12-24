@@ -2295,7 +2295,7 @@ def grub_fixes_check(mb, boot_path, day: _dt.date) -> Check:
     if later is None:
         counts, first = "Shown, not counted (D-183).", "Nothing is needed for the verdict: SB-5 is not counted. "
     else:
-        evidence["refusal"] = later.as_dict()
+        evidence["refusal"], evidence["refused_now"] = later.as_dict(), later.in_force(day)
         when = f"Since {later.first_day} K-1 refuses" if later.in_force(day) else f"From {later.first_day} on K-1 will refuse"
         counts = f"{when} this build (D-332): {later.why_then}."
         first = "" if later.in_force(day) else f"Update before {later.first_day}: from then on the verdict is not met. "

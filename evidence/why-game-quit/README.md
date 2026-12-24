@@ -64,7 +64,7 @@ Denuvo Anti-Cheat's log is encoded.
 
 ## What the numbers of Easy Anti-Cheat's launcher mean
 
-Epic publishes no list of them. TGOS explains four, from reports of players and developers; any other number is shown with "TGOS does not know what this number means".
+Epic publishes no list of them. TGOS explains four, from reports of players and developers; any other number is shown with "TGOS doesn't know what this number means" (up to 0.1.10 "does not").
 
 | Number | Its words | Meaning in TGOS | Source |
 |---|---|---|---|

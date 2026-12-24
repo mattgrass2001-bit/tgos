@@ -274,6 +274,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-347](#d-347) | Only a debugger writes to read-only memory through `/proc/PID/mem` in Protected Gaming Mode | accepted for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-348](#d-348) | Nobody mounts debugfs in Protected Gaming Mode, where AMD's graphics driver shows root the card's memory | accepted for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-325](#d-325) | The dashboard opens in a simple view in everyday words; the switch "Advanced" shows every check and its proof, and is remembered. The simple view is never milder than the result, and it cuts no advice | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
+| [D-326](#d-326) | What a player reads in the dashboard, its notices and `tgos why` is short and casual ("It's on"); the top of the simple view has at most four short sentences | accepted, for the version after 0.1.10 | 2026-12-23 |
 | [D-330](#d-330) | A start without TGOS's mark on the measured line is no longer `met`: nothing then says which kernel and initrd ran, so K-10 is unknown there, on every system | accepted, for the version after 0.1.10; amends D-009 and D-106; UNIT | 2026-12-23 |
 | [D-331](#d-331) | A PC's own report of its IOMMU and BPF LSM no longer makes a pass: the record that the initrd of 0.1.9 and later writes decides, and 0.1.6 to 0.1.8 are believed until 2027-01-21 | accepted, for the version after 0.1.10; amends D-219 and D-121; UNIT | 2026-12-23 |
 | [D-332](#d-332) | A listed GRUB with published flaws can be refused from a day on, at the earliest 30 days after a stable version that brings a repaired one; the day is 2027-01-22 | accepted, for the version after 0.1.10; amends D-183; UNIT | 2026-12-23 |
@@ -8037,6 +8038,27 @@ does (2026-12-22)**
 - **Rejected:** a second program for beginners (two programs can disagree). Asking at the first start which view a person wants (somebody who does not know the terms cannot answer that). Keeping the Advanced view for people who used the
   dashboard before (one click brings it back, and stays). Hiding the notes that do not count (SB-5 is a real gap). A click on each line for its details (the page would be the Advanced view again).
 - **Evidence:** E-630, [record](../evidence/simple-dashboard/README.md), `tests/test_dashboard_simple.py`, `tests/test_dashboard_window.py`.
+- **Continued by** [D-326](#d-326): shorter, and in the language that people talk.
+
+### D-326
+
+**What a player reads is short and casual: "It's on", not "It is on" (2026-12-23)**
+
+- **Status:** accepted, for the version after 0.1.10 (E-631). UNIT.
+- **Context:** the first pictures of the simple view ([D-325](#d-325)) had a paragraph of four sentences under the headline: how many checks count, who published them, that three more are TGOS's own, whose result this is, and which page
+  says more. A player needs none of that to know how it stands. And sentences such as "It is on." are correct, but nobody talks like that.
+- **Decision:**
+  1. The top of the page says how it stands and what that means for games, in at most four short sentences and 260 characters. When all is well: "It passed all 15 security checks that count. Whether a game lets you play is still up to its publisher."
+     Where the checks come from, and that the result is TGOS's own, is in the Advanced view and in "About".
+  2. What holds for every line of a list is said once, in its heading. Under "Good to know" that is: nothing here changes the result, and a note with something to do says so. Checks that do not count, gave no answer and leave nothing to do
+     are counted in one line ("3 more checks gave no answer") when there are two or more; the Advanced view names them. A failed check, a warning, and an unclear one with something to do keep a line of their own.
+  3. Everything that the program itself says to a player uses the short forms ("it's", "isn't", "can't") and everyday words: the four pages of the simple view, the questions and the notices, `tgos why` and `tgos games`, the reports about crashes,
+     and the messages about a failing disk, a copied disk and a keyboard at the locked PC. A test reads the texts in the code and names each long form.
+  4. A technical name is left out where a plain one says the same. The notice at the login names "Secure Boot and the memory protection IOMMU", not "SB-1 (UEFI Secure Boot enabled), IO-1 (IOMMU enabled and strict (DMA protection))".
+- **What does not change:** what is said about this PC. No problem, no command, no warning and no "likely, not proven" went away, and the page is as strict as before (the tests of D-325). One sentence is no longer said where it was wrong: that games may refuse to start, when all that fails is a demand of TGOS's own. Words of the policy engine and of other programs stay as they
+  are where they are searched for or quoted. `tgos status` and the Advanced view keep their exact language. The documents do too.
+- **Rejected:** a program that shortens every text when it is drawn (it would also change quoted words). Short forms in the policy engine's own texts (other programs, the lab and the evidence compare them).
+- **Evidence:** E-631, [record](../evidence/simple-dashboard/README.md), `tests/test_dashboard_simple.py`.
 
 ### D-335
 
@@ -8645,7 +8667,7 @@ does (2026-12-22)**
 - **Decision:**
   1. An entry of `grub-allowlist.json` that names missing fixes can carry `refusal`: the first day, the release that brings the repaired GRUB, and the day on which that release became stable. A first day that is less than 30 days
      after that is an error, so the list cannot be written too early by mistake (`src/tgos/policy/refusal.py`; D-331 uses the same rule).
-  2. From that day on K-1 fails such a start and says why and what to do. Before it, SB-5 names the day.
+  2. From that day on K-1 fails such a start and says why and what to do. Before it, SB-5 names the day. The dashboard's plain words for SB-5 name it too (E-631); once the day has come, the simple view tells it with K-1, and no longer as a note.
   3. The day is the verifier's, in UTC. A PC that judges itself uses its own clock. That is no weakness beyond the known one: a local result convinces nobody else.
   4. Where several lists are installed, the earliest day counts. A refusal in the judge's own list that cannot be read stops the judge; in an additional list it makes SB-5 `unknown`.
   5. `tools/refvalues.py grub-refuse --release VERSION --stable-since DAY` writes the field for every listed build that lacks fixes. It is a task of the [roadmap](roadmap.md) for the day on which 0.1.10 becomes stable, and the
