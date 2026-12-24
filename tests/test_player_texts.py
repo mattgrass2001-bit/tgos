@@ -16,6 +16,7 @@ EMPTY = re.compile(r"as far as (?:TGOS|we) (?:can|know)|as far as it can (?:tell
                    r"|(?:has|have)(?:n't| not) recorded a (?:start|whole match)|\bnot tried (?:on|by|either)\b|\[UNTESTED\]", re.I)
 PROGRAMS = sorted([p for d in ("dashboard", "policy", "status") for p in (REPO / "src/tgos" / d).glob("*.py")] + list((REPO / "src/tgos").glob("*.py"))
                   + [p for p in (REPO / "image/files/usr/libexec/tgos").iterdir() if p.is_file()] + list((REPO / "image/installer/product").rglob("*.py"))
+                  + [REPO / "image/installer/product/usr/bin/tgos-files"]
                   + [REPO / "image/files/usr/share/ublue-os/just/60-custom.just", REPO / "tools/check-windows-pc.py", REPO / "tools/switch-from-bazzite.py"])
 PAGES = [REPO / x for x in ("README.md", "SECURITY.md", "docs/when-something-goes-wrong.md", "docs/install-and-recovery.md")]
 MARK = "[UNTESTED]"                         # on a page it is allowed: a step that nobody has tried keeps it (rule 2)

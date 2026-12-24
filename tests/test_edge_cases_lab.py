@@ -29,6 +29,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from test_ask_first import Net
 from test_failed_updates import NORMAL, dep, grub_says
 from test_failed_updates import module as failed_updates
+from test_tgos_files import KEEPS_SUMS, Pc as StickPc
 from tgos import bootentries, cli, gamelogs, graphics
 from tgos.policy import measured
 from tgos.verifier.service import canonical
@@ -2994,28 +2995,26 @@ def test_the_first_week_without_the_internet_is_one(wrong, bad, tmp_path, monkey
     assert "${LAB_NET:+,$LAB_NET}" in (REPO / "lab/vm-start.sh").read_text()
 
 
-def of_tgos_files(*folders):
-    """What the program prints, as it stands in it."""
-    text = (REPO / "image/installer/product/usr/bin/tgos-files").read_text()
-    end = re.search(r"cat <<END\n(.*?)^END$", text, re.S | re.M)[1].replace("\\`", "`")
-    end = re.sub(r"^\$\(printf .*$", "\n".join(f"  cp -rT {x} /run/copy/{x.rsplit('/', 1)[1]}" for x in folders), end, flags=re.M)
-    return "/dev/x is damaged, but it can still be read. Some files may be damaged too.\n" * len(folders) + "Your files are here:\n" + "".join(f"  {x}\n" for x in folders) + end
-
-
-@pytest.mark.parametrize("wrong, bad", [("", 0), ("finds one", 3), ("copies nothing", 1), ("writes to the disk", 1), ("still mounts", 1)])
-def test_the_files_of_a_damaged_disk_are_saved_from_the_stick(wrong, bad, tmp_path, monkeypatch):
-    """MX-02: what the program says is typed word for word, with the name of the drive in it."""
+@pytest.mark.parametrize("wrong, bad", [("", 0), ("one disk stays closed", 5), ("the passphrase is wrong", 6), ("copies nothing", 2), ("copies to the PC's disk", 2), ("loses the odd name", 1), ("writes to the disk", 1), ("still mounts", 1),
+                                         ("choice 3 opens the disks", 1)])
+def test_the_files_of_a_damaged_disk_are_saved_from_the_stick(wrong, bad, tmp_path, monkeypatch, capsys):
+    """MX-02: the real program with the PC of its own tests. It asks for the passphrase, and the line that it shows is typed word for word."""
     monkeypatch.setattr(ic.time, "sleep", lambda s: None)
     monkeypatch.setattr(ic, "damaged", lambda where: None)
-    v, typed, ran, on = ic.Pc(ec.Report(tmp_path / "case.txt"), tmp_path / "x.iso"), [], [], []
+    v, typed, on, waits, stick = ic.Pc(ec.Report(tmp_path / "case.txt"), tmp_path / "x.iso"), [], [], [], StickPc(tmp_path / "pc", capsys)
     v.dir = v.work = tmp_path
     (tmp_path / "logs").mkdir()
     (tmp_path / "disk.qcow2").touch()
-    folders = ["/run/tgos-files/1/home/tgos", "/run/tgos-files/2/home/second"][:1 if wrong == "finds one" else 2]
-    copied = []
+    secret = stick.device("vda3", "crypto_LUKS")
+    stick.disk("vda", stick.device("vda1", "vfat"), secret)
+    second = stick.disk("vdb", fstype="btrfs")
+    stick.disk("sda", fstype="iso9660", outside=True)
+    for name in "home/second/lab.txt", "root/":
+        stick.put("/dev/vdb", name, "3f1e2d4c lab: my only copy, too\n")
+    stick.opens["/dev/vdb"], stick.fat = None if wrong == "one disk stays closed" else KEEPS_SUMS, True
 
     def run(*cmd, **kw):
-        ran.append(cmd := [str(c) for c in cmd])
+        cmd = [str(c) for c in cmd]
         out, code = "", 0
         match cmd[0]:
             case "truncate": Path(cmd[-1]).touch()
@@ -3023,29 +3022,61 @@ def test_the_files_of_a_damaged_disk_are_saved_from_the_stick(wrong, bad, tmp_pa
             case "lsblk": out = "/dev/loop7\n/dev/loop7p1\n/dev/loop7p3\n"
             case "cryptsetup" if "isLuks" in cmd: code = int(cmd[2] != "/dev/loop7p3")
             case "mount": code = 0 if wrong == "still mounts" else 32
-            case "mtype": out = {"tgos/Pictures/lab.txt": "3f1e2d4c lab: my only copy\n", "second/lab.txt": "3f1e2d4c lab: my only copy, too\n"}[cmd[-1][3:]] if cmd[-1][3:].split("/")[0] in copied else "not found"
+            case "mtype": out = there.read_text() if (there := stick.there("/dev/sdb") / cmd[-1][3:]).exists() and wrong != "copies nothing" else "not found"
+            case "mdir": out = "".join(f"{x}\n" for x in (stick.there("/dev/sdb") / cmd[-1][3:]).glob("*") if wrong not in ("loses the odd name", "copies nothing"))
             case "qemu-img" if "compare" in cmd: code = int(wrong == "writes to the disk")
         return subprocess.CompletedProcess(cmd, code, out)
 
+    def says(text):
+        with (tmp_path / "logs/serial.log").open("a") as f:
+            f.write(text.replace(stick.program.AT, "/run/tgos-files").replace("\n", "\r\n"))
+
+    def program(*words):
+        code, text = stick.typed(*words)
+        if wrong == "copies to the PC's disk" and code and words:
+            code, text = 0, "You can unplug it now.\n"
+        says(f"{text}lab-end {code}\n")
+
     def hand(*words):
+        if words[:2] == ("type", "1357924680") and waits:
+            if wrong != "the passphrase is wrong":
+                stick.passphrases["/dev/vda3"] = "btrfs", [], KEEPS_SUMS
+                for name in "home/tgos/Pictures/lab.txt", "home/tgos/Pictures/größe: 1.txt":
+                    stick.put("/dev/mapper/tgos-files-vda3", name, "3f1e2d4c lab: my only copy\n")
+            waits.clear()
+            program()
         if words[0] != "type" or "/dev/ttyS0" not in words[1]:
             return
+        assert not waits, "a line is typed while it asks for the passphrase"
         line = re.fullmatch(r"\{ (.*); echo lab-end \$\?; \} 2>&1 \| tee /dev/ttyS0", words[1])[1]
         typed.append(line)
-        if m := re.fullmatch(r"cp -rT (\S+) /run/copy/\S+", line):
-            copied.extend([] if wrong == "copies nothing" else [m[1].rsplit("/", 1)[1]])
-        said = {"tgos-files": of_tgos_files(*folders), "lsblk -po NAME,SIZE,FSTYPE,MODEL": "NAME SIZE FSTYPE MODEL\n/dev/vda 44G\n/dev/sdb    2G vfat   QEMU HARDDISK"}.get(line, "")
-        with (tmp_path / "logs/serial.log").open("a") as f:
-            f.write(f"{said}\r\nlab-end 0\r\n")
+        if line == "tgos-files" and not secret["children"]:
+            waits.append(line)
+            says("vda3 (Disk, 47 GB) is encrypted. Type its passphrase and press Enter.\n")
+        elif line.startswith("tgos-files"):
+            program(*line.split()[1:])
+        else:
+            says(f"lab-end {int(line.startswith('grep /mnt') and wrong != 'choice 3 opens the disks')}\n")
+
+    def starts(*a, **kw):
+        on.append(a)
+        for folder in list(stick.mounts):                                                             # the rescue system is a new one
+            stick.run("umount", folder)
+        secret["children"] = []
+
+    def plugged_in(command, **kw):
+        if command == "device_add":
+            stick.disk("sdb", fstype="vfat", outside=True)
+        return {}
 
     monkeypatch.setattr(ic, "run", run)
-    v.start, v.up, v.off, v.cut, v.picture, v.running = (lambda *a, **kw: on.append(a)), lambda *a: "", on.clear, on.clear, lambda name: None, lambda: bool(on)
-    v.install, v.hand, v.qmp = lambda *a, **kw: (True, ""), hand, lambda *a, **kw: {}
+    v.start, v.up, v.off, v.cut, v.picture, v.running = starts, lambda *a: "", on.clear, on.clear, lambda name: None, lambda: bool(on)
+    v.install, v.hand, v.qmp = lambda *a, **kw: (True, ""), hand, plugged_in
     v.ssh = lambda command, timeout=900: (0, "tgos" if "USER" in command else "3f1e2d4c lab: my only copy")
     ic.CASES["a-damaged-disk-and-the-stick"][0](v)
     assert v.r.bad == bad, (tmp_path / "case.txt").read_text()
     if not wrong:
-        assert typed[2:] == ["lsblk -po NAME,SIZE,FSTYPE,MODEL", "mkdir -p /run/copy", "mount /dev/sdb /run/copy", *(f"cp -rT {x} /run/copy/{x.rsplit('/', 1)[1]}" for x in folders), "umount /run/copy"]
+        assert typed[1:] == ["tgos-files", "tgos-files", "tgos-files vda3", "tgos-files vdb", "tgos-files sdb", "grep /mnt/sys /proc/mounts", "tgos-files"]
 
 
 class Look:

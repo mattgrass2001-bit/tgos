@@ -422,15 +422,16 @@ def damaged(partition: Path | str) -> None:
 @case("KI-606")
 def a_damaged_disk_and_the_stick(v: Pc):
     """TGOS does not start any more, because its file system is damaged. The person starts the stick, "Rescue a TGOS system" says that there is no Linux, and `tgos-files` still finds the files.
-    One disk is encrypted, a second one is not. What the program prints is then typed word for word, to copy the files to another drive, and neither disk has changed by one byte."""
-    password, mine = "1357924680", "3f1e2d4c lab: my only copy"
+    One disk is encrypted, a second one is not. The line that the program shows is then typed word for word, to copy the files to another drive, and neither disk has changed by one byte.
+    With choice 1 of the installer's menu first, which looks for a Linux itself, and with choice 3 in a second start."""
+    password, mine, odd = "1357924680", "3f1e2d4c lab: my only copy", "größe: 1.txt"                      # FAT can't keep the colon, and needs an option for the other letters
     v.install("with an encrypted disk", WHOLE_DISK.format("vda") + f' --encrypted --passphrase="{password}"')
     v.start(wait=False)
     time.sleep(60)
     v.hand("type", password, "key", "ret")
     v.up()
     me = v.out("echo $USER")
-    v.r.check(v.out(f"mkdir -p ~/Pictures; echo '{mine}' >~/Pictures/lab.txt; sync; cat ~/Pictures/lab.txt") == mine, "a file of the person's is on the encrypted disk")
+    v.r.check(v.out(f"mkdir -p ~/Pictures; echo '{mine}' >~/Pictures/lab.txt; echo x >~/Pictures/'{odd}'; sync; cat ~/Pictures/lab.txt") == mine, "a file of the person's is on the encrypted disk")
     v.off()
 
     raw, second, usb = v.work / "disk.raw", v.work / "second.raw", v.work / "usb.raw"
@@ -462,51 +463,75 @@ def a_damaged_disk_and_the_stick(v: Pc):
     run("mkfs.vfat", "-F", "32", "-n", "LABUSB", usb, check=True)
     was = sha256(second)
 
-    v.start(f"{v.stick()} -drive file={second},if=none,id=second,format=raw -device virtio-blk-pci,drive=second,serial=lab-second", wait=False)
-    time.sleep(20)
-    v.picture("rescue-1-the-menu")
-    v.hand("key", "home", "key", "down", "key", "down", "wait", "1", "key", "ret", "wait", "2")
-    v.picture("rescue-2-troubleshooting")
-    v.hand("key", "down", "key", "ret")
-    time.sleep(120)
-    v.picture("rescue-3-the-question")
-    v.hand("type", "1", "key", "ret", "wait", "15")
-    v.picture("rescue-4-the-passphrase")
-    v.hand("type", password, "key", "ret", "wait", "40")
-    v.picture("rescue-5-no-linux-systems-found")
-    v.hand("key", "ret", "wait", "5")
-    v.picture("rescue-6-the-command-line")
+    def rescue(choice: str) -> None:
+        """The stick's menu, down to the command line."""
+        v.start(f"{v.stick()} -drive file={second},if=none,id=second,format=raw -device virtio-blk-pci,drive=second,serial=lab-second", wait=False)
+        time.sleep(20)
+        v.picture(f"rescue-{choice}-1-the-menu")
+        v.hand("key", "home", "key", "down", "key", "down", "wait", "1", "key", "ret", "wait", "2")
+        v.picture(f"rescue-{choice}-2-troubleshooting")
+        v.hand("key", "down", "key", "ret")
+        time.sleep(120)
+        v.picture(f"rescue-{choice}-3-the-question")
+        v.hand("type", choice, "key", "ret", "wait", "15")
+        if choice == "1":
+            v.picture("rescue-1-4-the-passphrase")
+            v.hand("type", password, "key", "ret", "wait", "40")
+        v.picture(f"rescue-{choice}-5-the-answer")                                    # with 1: "No Linux systems found"
+        v.hand("key", "ret", "wait", "5")
+        v.picture(f"rescue-{choice}-6-the-command-line")
 
-    def typed(line: str, seconds: int = 20) -> str:
-        """LINE is typed; what it prints is on the screen and on the serial console."""
+    def typed(line: str, seconds: int = 20, passphrase: str = "") -> str:
+        """LINE is typed, and PASSPHRASE when it is asked for; what it prints is on the screen and on the serial console."""
         before = len(v.log())
+        v.r.say(f"$ {line}")
         v.hand("type", f"{{ {line}; echo lab-end $?; }} 2>&1 | tee /dev/ttyS0", "key", "ret")
         for _ in range(seconds):
             time.sleep(1)
+            if passphrase and "is encrypted" in v.log()[before:]:
+                time.sleep(3)                                                         # what is typed before cryptsetup asks is thrown away
+                v.r.say("(the passphrase is typed)")
+                v.hand("type", passphrase, "key", "ret")
+                passphrase = ""
             if re.search(r"^lab-end \d+", v.log()[before:], re.M):
                 break
-        said = v.log()[before:].strip()
-        v.r.say(f"$ {line}\n{said}")
+        v.r.say(said := v.log()[before:].strip())
         return said
 
+    def finds_both(said: str, what: str) -> None:
+        folders = re.findall(r"^  \d  \S+  \(.*\)  (/run/tgos-files/\S+)$", said, re.M)
+        v.r.check(len(folders) == 2 and any(x.endswith(f"/{me}") for x in folders) and any(x.endswith("/second") for x in folders), f"{what}: tgos-files finds the files on both damaged disks: {folders}")
+        v.r.check(said.count("It is damaged, but it can be read.") == 2, f"{what}: and says that both are damaged")
+
+    rescue("1")
     typed("grep -iE 'mount of|roots found|existing' /tmp/anaconda.log /tmp/storage.log | tail -8")
-    said = typed("tgos-files", 120)
-    v.picture("rescue-7-tgos-files")
-    folders = re.findall(r"^  (/run/tgos-files/\S+)$", said, re.M)
-    v.r.check(len(folders) == 2 and any(x.endswith(f"/{me}") for x in folders) and any(x.endswith("/second") for x in folders), f"tgos-files finds the files on both damaged disks: {folders}")
-    v.r.check(said.count("is damaged, but it can still be read") == 2, "and says that both are damaged")
+    said = typed("tgos-files", 120, password)
+    v.picture("rescue-1-7-tgos-files")
+    finds_both(said, "after choice 1")
+    v.r.check("plug in a USB stick or a USB disk" in said, "and says to plug in a drive")
     v.qmp("blockdev-add", **{"node-name": "usb", "driver": "raw", "file": {"driver": "file", "filename": str(usb)}})
     v.qmp("device_add", driver="usb-storage", bus="usb.0", drive="usb", id="usbstick", removable=True)
     time.sleep(8)
-    seen = typed("lsblk -po NAME,SIZE,FSTYPE,MODEL")
-    name = next((x.split()[0] for x in seen.splitlines() if " 2G vfat" in re.sub(" +", " ", x)), "/dev/not-there")
-    for line in [x.strip() for x in said.split("in place of NAME:")[-1].splitlines() if x.startswith("  ")]:
-        typed(line.replace("NAME", name), 60)
-    v.picture("rescue-8-copied")
+    said = typed("tgos-files", 120, password)
+    line = re.search(r"^  (tgos-files \S+)  ", said, re.M)
+    v.picture("rescue-1-8-with-a-drive")
+    for own in ("vda3", "vdb"):
+        v.r.check("is on a disk that holds your files" in (no := typed(f"tgos-files {own}")) and "lab-end 1" in no, f"it copies nothing to the PC's own disk {own}")
+    said = typed(line[1], 300) if line else "it shows no line for the copy"
+    v.picture("rescue-1-9-copied")
+    v.r.check("You can unplug" in said and "lab-end 0" in said, "the line that it shows, typed word for word, copies the files")
     v.hand("type", "exit", "key", "ret", "wait", "15")
     v.cut()
-    copied = [run("mtype", "-i", usb, f"::/{x}").stdout.strip() for x in (f"{me}/Pictures/lab.txt", "second/lab.txt")]
-    v.r.check(copied == [mine, f"{mine}, too"], f"what the program says, typed word for word, copies the files to the other drive: {copied}")
+    copied = [run("mtype", "-i", usb, f"::/tgos-files-1/{x}").stdout.strip() for x in (f"{me}/Pictures/lab.txt", "second/lab.txt")]
+    v.r.check(copied == [mine, f"{mine}, too"], f"they are on the other drive: {copied}")
+    names = run("mdir", "-b", "-i", usb, f"::/tgos-files-1/{me}/Pictures", env={**os.environ, "LC_ALL": "C.UTF-8"}).stdout
+    v.r.check(odd.replace(":", "_") in names, f"also the one with a name that FAT can't keep: {names.split(chr(10))}")
+
+    rescue("3")
+    v.r.check("lab-end 1" in typed("grep /mnt/sys /proc/mounts"), "after choice 3 the installer has opened no disk")
+    finds_both(typed("tgos-files", 120, password), "after choice 3")
+    v.picture("rescue-3-7-tgos-files")
+    v.cut()
     v.r.check(sha256(second) == was and run("qemu-img", "compare", "-f", "raw", "-F", "qcow2", raw, v.dir / "disk.qcow2").returncode == 0, "neither damaged disk has changed")
 
 

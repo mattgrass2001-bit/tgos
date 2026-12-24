@@ -11,7 +11,7 @@
 # images/product.img, which Anaconda's start program unpacks into the running installer. The files in image/installer/product go the same way, each to the place that it has there:
 #   * etc/anaconda/conf.d/90-tgos.conf: a user needs a password; usr/share/anaconda/addons/org_tgos_user_password: the same in text mode;
 #   * usr/share/anaconda/addons/org_tgos_kernel_key: says before the restart what the blue screen will ask, and the password for it.
-#   * usr/bin/tgos-files: for "Rescue a TGOS system", finds people's files also on a damaged disk, and only reads (KI-606).
+#   * usr/bin/tgos-files: for "Rescue a TGOS system", finds people's files, also on a damaged disk, and copies them to another drive (KI-606, D-498).
 # Nothing else on the medium changes: the kernel, shim, GRUB, the installer system (install.img) and the container are the ones that bootc-image-builder wrote. OUT.iso appears only when
 # every check at the end has passed.
 set -euo pipefail

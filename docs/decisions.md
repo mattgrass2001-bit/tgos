@@ -327,7 +327,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-495](#d-495) | The version that a finished count of starts left is also noted in a file, and used when GRUB's memory was lost | accepted, for version 0.9, adds to [D-135](#d-135); VIRTUAL | 2026-12-24 |
 | [D-496](#d-496) | After going back, accounts that were made in the newer version are made in the older one too | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
 | [D-497](#d-497) | The first start with SELinux after one without gives the files their labels | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
-| [D-498](#d-498) | The stick has a program that finds people's files, also on a damaged disk, and never writes to it | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
+| [D-498](#d-498) | The stick has a program that finds people's files, also on a damaged disk, copies them to another drive, and never writes to the PC's disks | accepted, for version 0.9; UNIT | 2026-12-24 |
 | [D-499](#d-499) | The advice for an old installation's boot menu is one command that a person runs | accepted, for version 0.9, adds to [D-196](#d-196); VIRTUAL | 2026-12-24 |
 
 ## Records
@@ -9527,14 +9527,23 @@ does (2026-12-22)**
 
 ### D-498
 
-**The stick has a program that finds people's files, also on a damaged disk, and never writes to it (2026-12-24)**
+**The stick has a program that finds people's files, also on a damaged disk, copies them to another drive, and never writes to the PC's disks (2026-12-24)**
 
-- **Status:** accepted, for version 0.9. VIRTUAL.
-- **Context:** the installer's rescue mode mounts a disk only in the ordinary way. For a btrfs disk with a damaged list it says "No Linux systems found", although the kernel can still read the files with `rescue=all`. The help page's next paragraph was the reinstallation, which erases them (KI-606).
-- **Decision:** `tgos-files` is in the stick's rescue system. It takes each disk with a file system of TGOS's kind, asks for the passphrase of an encrypted one and opens it for reading only, and mounts it for reading only: btrfs without its log, then with `rescue=all`, then with the older roots; ext4 and xfs without their logs. It names each person's folder and
-  the commands that copy it to another disk. It copies nothing itself.
-- **Rejected:** (1) `btrfs check --repair` or `btrfs rescue`: they write, and can make it worse. (2) To copy by itself: which disk is the target is a choice that can cost files. (3) To change the installer's own rescue mode: it is Fedora's, and the menu's text "No Linux systems found" comes from there. The help page names the command instead.
-- **Consequences:** the person types one word at the stick's command line. A disk that can't be read in this way needs a specialist, and the program says so.
+- **Status:** accepted, for version 0.9. UNIT, and real file systems in a container.
+- **Context:** the installer's rescue mode mounts a disk only in the ordinary way. For a btrfs disk with a damaged list it says "No Linux systems found", although the kernel can still read the files. The help page's next paragraph was the
+  reinstallation, which erases them (KI-606). The first form of the program only printed the commands for the copy. A review of it found four ways to lose files with them: a drive that did not open, so that `cp` filled the installer's memory; a second
+  person of the same name, or an older copy on the drive, whose files were replaced; a second run that opened one disk over another; and "no files" when the installer had opened only the system's part of the disk.
+- **Decision:** `tgos-files` lists people's folders, and `tgos-files DRIVE` copies them.
+  - It opens every disk for reading only and without playing back its log. For btrfs it takes the gentlest way that works. `rescue=all` comes last, because it gives up the checksums, and the program says so then. The kernel's word counts, not the option:
+    with a damaged list of the checksums it gives them up by itself.
+  - It writes to the other drive only after it has seen it open there, into a folder that is new for each copy. It refuses the PC's own disks, also below encryption or as the second disk of a btrfs, and the stick itself. It compares the space first.
+  - It names each file that could not be read, and each partition that it could not look into.
+  - Steam's installed games are left out, unless asked for. `steamapps/compatdata` is copied: it holds what Windows games have saved.
+  - The guide says to choose `3` ("Skip to shell") in the installer's menu. With `1` the installer opens the disk for writing and plays back its log before the program looks at it.
+- **Rejected:** (1) `btrfs check --repair` or `btrfs rescue`: they write, and can make it worse. (2) Commands for a person to type, which was the first form: each depends on the one before, and nothing stops a tired person whose `mount` failed. The choice of
+  the drive stays the person's: the program never picks one, and never formats one. (3) `cp`: on a FAT drive it writes `save` over `Save` without a word and refuses names with a colon, and on a Linux drive the copy of a private folder belongs to root, so
+  that its owner can't open it. (4) To change the installer's own rescue mode: it is Fedora's.
+- **Consequences:** the person types two short lines. The program needs Python, which the installer needs too. A saved file from the last moments before the PC stopped can be missing, and the program says so.
 - **Evidence:** E-992, [output](../evidence/recovery-round-13/a-damaged-disk-in-the-container.txt), `tests/test_tgos_files.py`, the VM case `a-damaged-disk-and-the-stick`.
 
 ### D-499
