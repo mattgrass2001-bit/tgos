@@ -3,7 +3,7 @@
 Level: **VIRTUAL**. QEMU without KVM, OVMF 2024.02 (Secure Boot on, Microsoft's keys), swtpm, one disk with an EFI partition that two systems share, as the installer
 leaves it next to Windows. Made on 2026-12-24 with the boot files of the pinned desktop base: shim 16.1-7, GRUB 2.12-84.fc45 and bootupd's static GRUB configuration.
 **Windows is a stand-in:** a small EFI program signed with a throwaway key, put where `bootmgfw.efi` lies, which prints a marker and the values of PCR 4 and 7
-(`standin.c`). No Windows ran, and no command of Windows was tried.
+(`standin.c`). In these runs no Windows ran, and no command of Windows was tried.
 
 `build.sh` makes the disks, `run-all.sh` runs every case, `drive.py` types on the serial console and records it (`logs/NAME.txt` and `.serial.raw`, pictures of the
 screen as `.png`). The list of the disks and the sums of the files that came from the base image: `disks.txt`. All runs passed (`run-all.out`).
@@ -27,7 +27,7 @@ screen as `.png`). The list of the disks and the sums of the files that came fro
 
 What the guide takes from it ([section 7.5](../../docs/install-and-recovery.md#75-removing-tgos-and-keeping-windows)): put Windows first and start it before anything is
 deleted; then TGOS's two partitions; then, on a shared EFI partition, put `bootmgfw.efi` into the fallback path `EFI\Boot\bootx64.efi` **before** `EFI\fedora` is
-deleted. Not shown: the commands in Windows (`bcdedit`, Disk Management, `mountvol`), a real firmware, and real Windows. Section 7.6 (writing Windows' start files again
+deleted. Not shown in these runs: the commands in Windows (`bcdedit`, Disk Management, `mountvol`), a real firmware, and real Windows. Section 7.6 (writing Windows' start files again
 with `bcdboot`) was not tried in this run; what ran of it on a Windows machine is [below](#the-guides-windows-steps-on-a-windows-machine).
 
 ## What happens with Windows' boot manager at the fallback path, and when the start stops at `grub>` (E-882)
