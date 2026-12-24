@@ -6991,7 +6991,8 @@ HEROICS_LOGS = f"{HEROICS}/.local/state/Heroic/logs"
 
 
 def heroic(v: Edge, games: dict[str, tuple[str, str, dict]]) -> None:
-    """Heroic from Flathub, open on the desktop, with stand-ins for games that a player added by hand. GAMES: by name, the platform, the words for lab/guest/standin-game.c, and settings of Heroic's own."""
+    """Heroic from Flathub, open on the desktop, with stand-ins for games that a player added by hand. GAMES: by name, the platform, the words for lab/guest/standin-game.c, and settings of Heroic's own, with the
+    title among them if it isn't the name."""
     if not shutil.which("x86_64-w64-mingw32-gcc"):
         run("apt-get", "install", "-y", "-qq", "--no-install-recommends", "gcc-mingw-w64-x86-64", timeout=900)
     v.r.say(v.out(f"sudo flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo; sudo flatpak install --system -y --noninteractive flathub {HEROIC} 2>&1 | tail -n 15; "
@@ -7004,8 +7005,8 @@ def heroic(v: Edge, games: dict[str, tuple[str, str, dict]]) -> None:
     run("gcc", "-O1", "-w", "-static", "-o", folder / "Games/Heroic/Stand" / exe["linux"], REPO / "lab/guest/standin-game.c", check=True)
     run("x86_64-w64-mingw32-gcc", "-O1", "-w", "-o", folder / "Games/Heroic/Stand" / exe["Windows"], REPO / "lab/guest/standin-game.c", check=True)
     (config / "sideload_apps/library.json").write_text(json.dumps({"games": [
-        {"runner": "sideload", "app_name": name, "title": name, "install": {"executable": f"{stand}/{exe[platform]}", "platform": platform, "is_dlc": False}, "folder_name": stand,
-         "art_cover": "fallback", "art_square": "fallback", "is_installed": True, "canRunOffline": True} for name, (platform, _, _) in games.items()]}))
+        {"runner": "sideload", "app_name": name, "title": more.get("title", name), "install": {"executable": f"{stand}/{exe[platform]}", "platform": platform, "is_dlc": False}, "folder_name": stand,
+         "art_cover": "fallback", "art_square": "fallback", "is_installed": True, "canRunOffline": True} for name, (platform, _, more) in games.items()]}))
     for name, (_, words, more) in games.items():
         (config / f"GamesConfig/{name}.json").write_text(json.dumps({name: {"launcherArgs": words, "winePrefix": f"{at}/Games/Heroic/Prefixes/lab"} | more, "version": "v0", "explicit": True}))
     shutil.copy(REPO / "lab/guest/heroic-press.py", folder)
@@ -7026,26 +7027,42 @@ def heroic_ended(v: Edge, name: str, seconds: int) -> bool:
     return v.yes(f"for i in $(seq {seconds}); do tail -n 1 {HEROICS_LOGS}/games/{name}_sideload/launch.log 2>/dev/null | grep -q 'End of log' && exit 0; sleep 1; done; exit 1")
 
 
+def plays_in_heroic(v: Edge, name: str) -> bool:
+    """Has the stand-in said its first words? Heroic fetches umu and the Steam runtime when the first Windows game starts, and makes the game's Windows folder."""
+    for n in range(1, 9 if name.startswith("win-") else 2):
+        if v.yes(f"for i in $(seq 180); do grep -qs 'stand-in game' {HEROICS_LOGS}/games/{name}_sideload/launch.log && exit 0; sleep 1; done; exit 1"):
+            return True
+        v.picture(f"{name}-after-{3 * n}-minutes")
+        v.r.say(v.out(f"tail -n 5 {HEROICS_LOGS}/games/{name}_sideload/launch.log | cut -c1-300; du -sh ~/.local/share/umu {HEROICS}/data/umu {HEROICS}/.local/share/umu 2>/dev/null"))
+    return False
+
+
+def what_the_shell_calls_it(name: str) -> str:
+    return "standin-game.ex" if name.startswith("win-") else "standin-game"               # the kernel keeps 15 bytes of a name
+
+
 @case("12.7 KI-431", 60)
 def what_heroic_writes_when_a_game_closes(v: Edge):
-    """For reading: what is in Heroic's logs, and in the system's, after a game has ended in each of the ways there are."""
+    """For reading: what is in Heroic's logs, in the system's, and in the words of `tgos why`, after a game has ended in each of the ways there are."""
     v.out("sudo timedatectl set-timezone America/Chicago")
     opens_by_itself(v, "tgos")
     v.restart()
     desktop_is_open(v)
-    heroic(v, {"lin-normal": ("linux", "normal 20", {}), "lin-crash": ("linux", "crash 20", {}), "lin-error": ("linux", "error 20", {}), "lin-stop": ("linux", "normal 600", {}),
-               "lin-refused": ("linux", "normal 20", {"showMangohud": True}), "lin-quiet": ("linux", "crash 20", {"verboseLogs": False}), "lin-plain": ("linux", "crash 20", {"useGameMode": False}),
-               "win-normal": ("Windows", "normal 20", {}), "win-crash": ("Windows", "crash 20", {}), "win-abort": ("Windows", "abort 20", {}), "win-error": ("Windows", "error 20", {}),
-               "win-stop": ("Windows", "normal 600", {}), "win-killed": ("Windows", "normal 600", {}), "lin-killed": ("linux", "normal 600", {}), "win-quit": ("Windows", "normal 600", {})})
+    games = {"win-normal": ("Windows", "normal 20", {}), "win-crash": ("Windows", "crash 20", {}), "win-abort": ("Windows", "abort 20", {}), "win-error": ("Windows", "error 20", {}),
+             "win-stop": ("Windows", "normal 600", {}), "win-killed": ("Windows", "normal 600", {}), "win-plain": ("Windows", "crash 20", {"useGameMode": False}),
+             "lin-normal": ("linux", "normal 20", {}), "lin-crash": ("linux", "crash 20", {}), "lin-error": ("linux", "error 20", {}), "lin-stop": ("linux", "normal 600", {}),
+             "lin-refused": ("linux", "normal 20", {"showMangohud": True}), "lin-quiet": ("linux", "crash 20", {"verboseLogs": False}), "lin-plain": ("linux", "crash 20", {"useGameMode": False}),
+             "lin-killed": ("linux", "normal 600", {}), "win-quit": ("Windows", "normal 600", {})}
+    heroic(v, games)
     keys(v, 0.2, "shift")
     v.picture("heroic")
     cores = "journalctl -b -o json --no-pager MESSAGE_ID=fc2e22bc6ee647b6b90729ab34a250b1 | jq -c 'with_entries(select(.key | test(\"^(COREDUMP_(PID|UID|COMM|EXE|CMDLINE|UNIT|USER_UNIT|CGROUP|SIGNAL|TIMESTAMP)|_SOURCE_REALTIME.*)$\")))'"
-    for name in ("lin-normal", "lin-crash", "lin-error", "lin-stop", "lin-refused", "lin-quiet", "lin-plain", "lin-killed", "win-normal", "win-crash", "win-abort", "win-error", "win-stop", "win-killed", "win-quit"):
+    for name in games:
         keys(v, 0.2, "shift")
         marks = v.answer(f"wc -l <{HEROICS_LOGS}/heroic.log; date '+%F %T'").split("\n")
         press(v, f"Play Now ({name})")
         log = f"{HEROICS_LOGS}/games/{name}_sideload/launch.log"
-        started = v.yes(f"for i in $(seq {900 if name == 'win-normal' else 120}); do grep -qs 'stand-in game' {log} && exit 0; sleep 1; done; exit 1") if name not in ("lin-refused", "lin-quiet") else wait(5)
+        started = plays_in_heroic(v, name) if name not in ("lin-refused", "lin-quiet") else wait(5)
         v.r.say(f"##### {name}: pressed at {marks[1]}, the game's own words are there: {started}")
         if name in ("lin-normal", "win-normal"):
             v.r.say("--- the programs\n" + v.out("ps -eo pid,ppid,user,lstart,comm,args --forest | cut -c1-260 | grep -A60 '[h]eroic' | head -80; systemctl --user list-units --type=scope,service --no-pager --plain | grep -iE 'heroic|umu|steam|proton|run-'"))
@@ -7055,17 +7072,68 @@ def what_heroic_writes_when_a_game_closes(v: Edge):
             press(v, f"Playing (Stop) ({name})")
         elif started and name.endswith("-killed"):
             wait(10)
-            v.r.say(v.out("pid=$(pgrep -n -f '[s]tandin-game.*normal 600'); ps -o pid,comm,args -p $pid; kill -KILL $pid"))
+            v.r.say(v.out(f"pid=$(pgrep -n -x '{what_the_shell_calls_it(name)}'); ps -o pid,comm,args -p $pid; kill -KILL $pid"))
         elif started and name.endswith("-quit"):
             wait(10)
             v.out(f"flatpak kill {HEROIC}")
         v.r.say(f"the log's last line has come: {heroic_ended(v, name, 60)}")
         wait(5)
         v.r.say(f"--- the log of {name}\n" + v.out(f"date '+%F %T'; ls -l --full-time {log}*; cut -c1-400 {log}"))
-        v.r.say("--- heroic.log meanwhile\n" + v.out(f"tail -n +{int(marks[0]) + 1} {HEROICS_LOGS}/heroic.log | cut -c1-300 | head -60; ls -l --full-time {HEROICS_LOGS} {HEROICS_LOGS}/games"))
+        v.r.say("--- heroic.log meanwhile\n" + v.out(f"tail -n +{int(marks[0]) + 1} {HEROICS_LOGS}/heroic.log | cut -c1-300 | head -60; ls -ld --full-time {log.rpartition('/')[0]}"))
         v.r.say("--- crash records\n" + v.out(f"journalctl -b --since '{marks[1]}' -o short-iso --no-pager | grep -iE 'coredump|dumped core|segfault|standin' | cut -c1-300 | head -20; {cores} | tail -n 2"))
+        v.r.say("--- tgos why\n" + v.out("tgos why; tgos why --json"))
     v.r.say(v.out(f"find {HEROICS}/config/heroic -maxdepth 2 | head -60; cat {HEROICS}/config/heroic/store/timestamp.json; cat {HEROICS}/config/heroic/config.json | head -80; free -m; df -h /var; ls ~/Games/Heroic ~/Games/Heroic/Prefixes/lab"))
     v.r.check(True, "the logs are above")
+
+
+# By their names in Heroic: the platform, the words for the stand-in, Heroic's settings; how it ends, the cause that TGOS has for it, and the title of the notice. Fortnite is in TGOS's list, with requirements that this PC does not meet.
+HEROICS_GAMES = {"lin-normal": ("linux", "normal 20", {"title": "Fortnite"}, "it closes by itself after 20 s", "unknown", None),
+                 "lin-stop": ("linux", "normal 600", {}, "somebody presses Stop in Heroic", "stopped", None),
+                 "lin-crash": ("linux", "crash 20", {}, "it crashes", "crash", r"lin-crash crashed after \d+ seconds"),
+                 "lin-refused": ("linux", "normal 20", {"showMangohud": True}, "Heroic refuses to start it, and says so in its own window", "not_started", None),
+                 "win-normal": ("Windows", "normal 80", {"title": "Rocket League"}, "it closes by itself after more than a minute", "normal", None),
+                 "win-stop": ("Windows", "normal 600", {}, "somebody presses Stop in Heroic", "stopped", None),
+                 "win-crash": ("Windows", "crash 20", {}, "it crashes", "crash", r"win-crash crashed after \d+ (?:seconds|minutes?)")}
+BLAMES = r"(?i)anti-?cheat|security check|protected gaming|secure boot|TPM"
+
+
+@case("12.7 KI-431", 60)
+def heroics_games_close(v: Edge):
+    """Stand-ins for games are started and end in Heroic itself, in each of the ways that its logs tell apart. `tgos why` names the game, its start and its end, and the cause as far as it is written down somewhere. A notice comes for a
+    crash only, and no anti-cheat and no check of the PC is blamed for any of them. The PC's zone is not the one of its hardware clock."""
+    v.out("sudo timedatectl set-timezone America/Chicago")
+    opens_by_itself(v, "tgos")
+    listen(v)
+    v.restart()
+    desktop_is_open(v)
+    heroic(v, {name: row[:3] for name, row in HEROICS_GAMES.items()})
+    seconds = lambda at: calendar.timegm(time.strptime(at, "%Y-%m-%dT%H:%M:%SZ"))
+    before = told(v)
+    for name, (_, _, more, how, cause, title) in HEROICS_GAMES.items():
+        keys(v, 0.2, "shift")                              # so that the desktop doesn't lock the screen meanwhile
+        name_there, shell = more.get("title", name), what_the_shell_calls_it(name)
+        pressed = int(v.answer(f"rm -f ~/lab-alive; systemd-run --user --quiet --unit=lab-alive-{name} bash -c 'while sleep 0.5; do pgrep -x {shell} >/dev/null && touch ~/lab-alive; done'; date +%s"))
+        press(v, f"Play Now ({name_there})")
+        if name != "lin-refused":
+            v.r.check(plays_in_heroic(v, name), f"{name} runs")
+        if cause == "stopped":
+            wait(10)
+            press(v, f"Playing (Stop) ({name_there})")
+        v.r.check(heroic_ended(v, name, 180), f"{name}: {how}, and Heroic notes the end")
+        wait(15)                                           # the watcher looks every few seconds, and the check waits for the crash's record
+        alive = int(v.out(f"systemctl --user stop lab-alive-{name}.service; stat -c %Y ~/lab-alive 2>/dev/null") or pressed)
+        found, said = json.loads(v.answer("tgos why --json")), v.answer("tgos why")
+        v.r.say(said)
+        began, ended = (seconds(found[x]) - at for x, at in (("started", pressed), ("ended", alive)))
+        v.r.check(found["name"] == name_there and found["cause"] == cause and 0 <= began <= 10 and -2 <= ended <= 20,
+                  f"`tgos why` names it, with the cause \"{found['cause']}\", the start {began:.0f} s after the button and the end {ended:.0f} s after the game's process was last seen: {found['name']}")
+        v.r.check(not re.search(BLAMES, said), "and it blames no anti-cheat and no check of this PC")
+        titles = told(v)
+        new = titles[len(before):]
+        v.r.check(len(new) == 1 and re.fullmatch(title, new[0]) is not None if title else new == [], f"{'one notice says so' if title else 'no notice comes'}: {new}")
+        before = titles
+        v.picture(name)
+    v.r.check((titles := told(v)) == before, f"and none came a second time: {titles}")
 
 
 # --- a monitor, sound devices, a second person, two Protons ------------------------------------------------------------------------------

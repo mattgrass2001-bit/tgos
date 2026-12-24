@@ -1,7 +1,8 @@
 """Presses buttons in Heroic's own window, as a player does: heroic-press.py TITLE...   LAB ONLY.
 
 Heroic is made of web pages. Started with --remote-debugging-port=9333 it takes orders over a websocket (Chrome's DevTools protocol), and a button is found by the title that Heroic
-gives it, for example "Play Now (My game)" or "Playing (Stop) (My game)". Waits 30 s for each, at most."""
+gives it, for example "Play Now (My game)" or "Playing (Stop) (My game)". A game that was never in the window's visible part has no button yet, so the list is scrolled
+until it is there. Waits 30 s for each, at most."""
 import base64
 import json
 import os
@@ -11,7 +12,7 @@ import sys
 import time
 import urllib.request
 
-PRESS = "(t => { const b = [...document.querySelectorAll('button, [role=button]')].find(x => [x.title, x.ariaLabel, x.textContent.trim()].includes(t)); b?.click(); return Boolean(b) })(%s)"
+PRESS = "(t => { const b = [...document.querySelectorAll('button, [role=button]')].find(x => [x.title, x.ariaLabel, x.textContent.trim()].includes(t)); b?.click(); if (!b) document.querySelector('[data-invisible]')?.scrollIntoView(); return Boolean(b) })(%s)"
 
 
 class Page:
