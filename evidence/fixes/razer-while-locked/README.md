@@ -14,7 +14,7 @@ during the same lock. A keyboard that stayed plugged in was never touched.
 
 Two layers, and each is enough by itself for these devices:
 
-1. **`tgos-devices-while-locked` gives a keyboard or mouse without a driver its plain one back** while the switch is on. It does so up to five times for each device, or such a rule and the program could do and undo it without end, and it says so in the journal. What had no driver before the locking stays without one. This also covers a rule or program that nobody here has read, such
+1. **`tgos-devices-while-locked` gives a keyboard or mouse without a driver its plain one back** while the switch is on. It does so up to five times for each device at each locking, or such a rule and the program could do and undo it without end, and it says so in the journal. What had no driver before the locking stays without one. This also covers a rule or program that nobody here has read, such
    as an openrazer that a person installs.
 2. **The build changes `razer_mount`** (`image/build/quiet-start.py`): while the switch is on it ends at once for a device that does not have openrazer's driver. So the device is not taken away in the first place, not even for a moment. A keyboard that was there before, and has openrazer's driver, goes through the program as ever, which gives the files for its lights to the person. A base whose program has other words there stops the build. After the unlocking the device comes anew, the program runs again, and openrazer's driver has it.
 
@@ -54,11 +54,12 @@ An independent reviewer repeated the runs, planted 38 faults and found no way to
 - A device that no driver can read was tried again at every look until the unlocking, with an error of the kernel each time. These tries count now too.
 - The changed `razer_mount` also ended for a known keyboard that came back in the same moment as a new one. It typed, but openrazer could not set its lights until it was plugged in again. A second reviewer found this.
 - With the screen open the program looked at the screen at each piece of news about a HID device. It listens to these only at a locked PC now.
-- Five of the planted faults showed gaps in the tests: a keyboard with several parts, the kernel's switch being off, the name of that switch in the two places, and two checks of the lab that could pass without testing anything. They have tests now.
+- The limit of five held for the first locking only. A keyboard that was there before, and had reached it once, got its driver back 25 of 25 times at the next locking. The count begins anew at each locking now, and a test locks three times.
+- 11 of the first 38 planted faults were not noticed. The important ones have tests now: a keyboard with several parts, the kernel's switch being off, and the name of that switch in the two places. In a second round 25 of 32 were noticed, and tests for four of the other seven came after it. Not covered by a unit test: the lab rule itself, which only a run on a whole PC shows, and three words that change no driver.
 
 ## What this does not do
 
 - **No real Razer device was tried [UNTESTED]**, and no wheel.
 - A wheel G923 at a PC that is *not* locked was not looked at. Its rule could run in circles there too if the driver refuses one of the wheel's parts.
-- A program that takes the same keyboard away more than five times wins. The keyboard is then dead until it is plugged in again or the PC is restarted.
+- A program that takes the same keyboard away more than five times at one locking wins. A new keyboard starts again at the unlocking. One that was there before stays dead until it is plugged in again or the PC is restarted.
 - Somebody who takes a keyboard's driver away on purpose *after* the locking gets it back too, while a new keyboard or mouse has come. The program cannot tell the two apart ([D-471](../../../docs/decisions.md#d-471)).

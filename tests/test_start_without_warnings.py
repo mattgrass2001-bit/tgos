@@ -99,6 +99,10 @@ def test_a_program_of_the_base_leaves_a_new_keyboard_its_plain_driver_while_the_
     done = subprocess.run(["sh", "-s", "razerkbd", "0003:1532:0203.0001"], input=script, capture_output=True, text=True)
     whole = "Driver razerkbd\nDevice_ID 0003:1532:0203.0001\n"
     assert (done.returncode, done.stdout) == (0, whole if goes_on else "")
+    (base / "hid/drivers/hid-generic/0003:1532:0203.0001").mkdir(parents=True)        # as a new one has it: only openrazer's own driver counts
+    if not goes_on:
+        assert subprocess.run(["sh", "-s", "razerkbd", "0003:1532:0203.0001"], input=script, capture_output=True, text=True).stdout == ""
+    (base / "hid/drivers/hid-generic/0003:1532:0203.0001").rmdir()
     (base / "hid/drivers/razerkbd/0003:1532:0203.0001").mkdir(parents=True)           # one that was here before has openrazer's driver also at a locked PC, and the program gives its files to the group
     assert subprocess.run(["sh", "-s", "razerkbd", "0003:1532:0203.0001"], input=script, capture_output=True, text=True).stdout == whole
     rule, changed = here((base / "usr/lib/udev/rules.d/72-logitech-g923-rebind.rules").read_text())

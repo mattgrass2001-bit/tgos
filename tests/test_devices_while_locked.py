@@ -359,7 +359,7 @@ def test_a_keyboard_that_a_rule_takes_away_from_the_plain_driver_gets_it_back(pc
     assert hid_drivers(pc) == {"1-1:1.0": "special", "1-2:1.0": "", "1-3:1.0": "special", "1-3:1.1": "special", "1-3:1.2": "special"}
 
 
-def test_a_rule_and_the_program_do_not_take_turns_without_end(pc):
+def test_a_rule_and_the_program_do_not_take_turns_without_end(pc, capsys):
     """A rule that takes a keyboard away each time that it gets a driver, and a keyboard that no driver can read: the kernel says an error for each try."""
     pc.door.close()
     pc.plug("1-1", KEYS)
@@ -375,6 +375,25 @@ def test_a_rule_and_the_program_do_not_take_turns_without_end(pc):
         assert uw.driver(pc.hid / "devices" / taken) == ("hid-generic" if n < uw.AGAIN else ""), n
     tries = [name for w, name in pc.log if w == "hid/drivers/hid-generic/bind"]
     assert tries.count(taken) == tries.count(broken) == uw.AGAIN and 3 <= uw.AGAIN <= 10
+    said = capsys.readouterr().out
+    assert said.count(f"{taken} had lost its driver") == uw.AGAIN and broken not in said                    # it says what it did, not what it tried
+
+
+def test_the_limit_holds_at_each_locking(pc):
+    """A keyboard that was there before does not start again at the unlocking, so it is the same one at the next locking."""
+    pc.plug("1-1", KEYS, says=b"of the house")
+    keyboard = parts_for_hid(pc, "1-1")[0]
+    for lock in range(3):
+        pc.write(pc.hid / "drivers/hid-generic/bind", keyboard.name)
+        pc.log.clear()
+        pc.door.close()
+        pc.plug(f"1-{lock + 2}", KEYS)                                            # a new one: from now on the plain driver alone
+        for _ in range(12):
+            if uw.driver(keyboard):
+                pc.write(pc.hid / "drivers/hid-generic/unbind", keyboard.name)
+            pc.door.look()
+        assert pc.log.count(("hid/drivers/hid-generic/bind", keyboard.name)) == uw.AGAIN and not uw.driver(keyboard), lock
+        pc.door.open()
 
 
 def test_with_the_switch_off_no_keyboard_is_given_a_driver(pc):
@@ -909,10 +928,12 @@ def test_when_it_closes_and_opens(pc, monkeypatch):
     did = []
     monkeypatch.setattr(uw.Door, "remember", lambda self: did.append(("remembers", clock[0] - 1000)))
     monkeypatch.setattr(uw.Door, "look", lambda self: did.append(("looks", clock[0] - 1000)) or (len(did) > 5 and next(iter(()))))
-    monkeypatch.setattr(uw, "news_of_devices", lambda news, closed: True)
+    told = []
+    monkeypatch.setattr(uw, "news_of_devices", lambda news, closed: told.append(closed) or True)
     # News of USB: remembered while the screen is open. With the screen locked it closes first, and what came is new.
     assert run([(0, True), (3, True), (5, False), (6, False)], ready=lambda r: [r[0]]) == [("closed", 6)]
     assert did == [("remembers", 0), ("remembers", 3), ("looks", 6), ("looks", 6), ("looks", 6), ("looks", 6)]
+    assert told == [False] * 2 + [True] * (len(told) - 2) and len(told) > 3        # with the screen locked it wants to hear of HID devices too
     assert said[:4] == [(0, 1), "READY=1", ["gdbus", "monitor", "--system", "--dest", "org.freedesktop.login1"], "WATCHDOG=1"]
 
 

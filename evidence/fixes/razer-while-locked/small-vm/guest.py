@@ -130,6 +130,7 @@ try:
         os.killpg(rules, 9)
     rules = udev("image")                                                       # one that was here before, and a new one: the switch is on for the new one, and the other has openrazer's driver
     known = keyboard(9)
+    time.sleep(6)                                                               # until the program has noted it
     h, = next((USB / "devices").glob("*-9:1.0")).glob("0003:*")
     screen(False)
     host("device_add", driver="usb-kbd", id="new", bus="x.0", port="10")

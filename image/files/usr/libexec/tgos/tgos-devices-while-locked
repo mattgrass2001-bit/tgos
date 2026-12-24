@@ -303,7 +303,7 @@ class Door:
     def close(self) -> None:
         """Hold back what comes from now on. What was there while the PC was unlocked stays as it is, also what its administrator switched off by hand. A PC that is locked and goes to sleep in the same moment
         gets here only when it wakes up again, so whatever is there now and was not there at the last remember() is new."""
-        self.off = {which(d) for d in (*devices(), *names(HID / "devices")) if not driver(d)}
+        self.off, self.again = {which(d) for d in (*devices(), *names(HID / "devices")) if not driver(d)}, {}
         self.closed, self.media = True, read(MEDIA)
         self.save()
         print("New devices wait until the PC is unlocked", flush=True)
