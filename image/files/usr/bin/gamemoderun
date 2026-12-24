@@ -6,9 +6,24 @@
 # It starts the program in its place with `exec`: same process, same arguments, same environment, signals and working directory. GameMode's own work is not done:
 # no library is loaded and no setting is changed. Bazzite's page says that GameMode usually does nothing on modern hardware and can lower performance.
 # (Like any bash script, bash adds PWD, SHLVL and _ to the environment of the program.)
+# GameMode's own script starts the program through `env`, so guides also write settings behind it, "gamemoderun MANGOHUD=1 %command%", and its README names the variable
+# GAMEMODERUNEXEC for a command to put before the game, such as "env DRI_PRIME=1". Both work here too (KI-573).
 # image/build/build.sh does not install this file if the base ships a gamemoderun of its own.
 if (($# == 0)); then
     echo "usage: gamemoderun PROGRAM [ARGUMENTS...]" >&2
+    exit 2
+fi
+_tgos_setting='^[A-Za-z_][A-Za-z0-9_]*='                                                 # names that no game has: bash would not hand on a variable that is an array here
+_tgos_before=(${GAMEMODERUNEXEC-})
+if [[ ${_tgos_before[0]-} =~ $_tgos_setting || -n $(type -P -- "${_tgos_before[0]-}") ]]; then     # a command that is not there would only keep the game from starting
+    set -- "${_tgos_before[@]}" "$@"
+fi
+while [[ ${1-} =~ $_tgos_setting ]]; do
+    export "$1" 2>/dev/null                                                               # bash complains about a language that is not installed, which is not the game's business
+    shift
+done
+if (($# == 0)); then
+    echo "gamemoderun: there is no program after the settings" >&2
     exit 2
 fi
 # The message is a courtesy: if standard error is a closed pipe the subshell dies of SIGPIPE and the game still starts.
