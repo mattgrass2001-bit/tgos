@@ -1992,14 +1992,14 @@ def follows(d: dict, source: dict) -> str:
             if not kinds.get(key) or repo != kinds.get(key):
                 continue
             if DIGEST.fullmatch(pin):                       # a digest names one build, whatever the tag says
-                kind = "developer build" if channel == "dev" else "build"
-                return f"{HELD}held on one {kind} of the {image} image, {pin[7:19]}{signed}"
+                kind, end = ("developer build", "ujust tgos-updates dev") if channel == "dev" else ("build", "ujust tgos-updates")
+                return f"{HELD}held on one {kind} of the {image} image, {pin[7:19]} (`{end}` ends that){signed}"
             if pin:
                 break
             if channel == "tested" and tag == kinds.get("tag"):
                 return f"the tested versions of the {image} image{signed}"
             if channel == "tested" and re.fullmatch(r"\d+\.\d+\.\d+", tag):
-                return f"{HELD}held on version {tag} of the {image} image (`ujust tgos-updates hold`){signed}"
+                return f"{HELD}held on version {tag} of the {image} image (`ujust tgos-updates` ends that){signed}"
             if channel == "dev" and tag == kinds.get("tag"):
                 return f"the developer builds of the {image} image, made before any test has run on them (`ujust tgos-updates dev`){signed}"
     return (f"{at or 'no container image'}, which isn't an address that TGOS publishes to; `ujust tgos-updates` brings the PC "
@@ -2060,6 +2060,16 @@ def what_failed(e: dict) -> str:
            "left with `ujust tgos-updates back`" if e.get("by") == "user" else
            "didn't finish starting here" if e.get("why") == "count" else "failed its start-up checks here")
     return f"{short(e) if e.get('version') else 'an unknown version'} ({e['digest'][7:19]}), {why}{' on ' + when if when else ''}"
+
+
+def take_anyway(entries: list[dict], running: dict) -> str:
+    """The command that loads the version which the address names, also one that updates skip; "" when none is skipped. bootc refuses with changes made by
+    rpm-ostree, and rpm-ostree takes an older version only with a word more (D-304)."""
+    if not entries:
+        return ""
+    if not own_changes(running, None):
+        return "sudo bootc upgrade"
+    return "sudo rpm-ostree upgrade" + (" --allow-downgrade" if any(e.get("by") == OLDER for e in entries) else "")
 
 
 def words(d: dict) -> str:
@@ -2153,7 +2163,7 @@ def facts() -> dict:
         entries, state = [], "unreadable"
     except ValueError:
         entries, state = [], "damaged"
-    out |= {"skipped_list": state, "skipped": [what_failed(e) for e in entries]}
+    out |= {"skipped_list": state, "skipped": [what_failed(e) for e in entries], "take": take_anyway(entries, running)}
     out["daily"], trouble = daily()
     out["trouble"] = "" if out["updating"] or staged is not None else trouble                # what is loaded came after it, or matters more
     entries = failed_here(entries)
@@ -2204,6 +2214,7 @@ def show_status() -> int:
         print("Versions that updates skip:")
         for e in f["skipped"]:
             print(f"  - {e}")
+        print(f"To take the newest version all the same: `{f['take']}`, then restart.")
     else:
         print("Versions that updates skip: none.")
     print(f["daily"])

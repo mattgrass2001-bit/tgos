@@ -955,6 +955,8 @@ class DashboardWindow(Adw.ApplicationWindow):
             g.add(action_row(text))
         if u.skipped_note or not u.skipped:
             g.add(action_row(u.skipped_note or "None"))
+        if u.skipped_do:
+            g.add(action_row(u.skipped_do))
         box.append(g)
 
     def build_problems(self, box: Gtk.Box):

@@ -937,23 +937,23 @@ def test_status_says_what_updates_do_and_changes_nothing(fu, capsys):
 @pytest.mark.parametrize("at, says", [
     (ref("tgos:stable"), "the tested versions of the desktop image"),
     (ref("tgos-nvidia:stable"), "the tested versions of the NVIDIA image"),
-    (ref("tgos:0.1.8"), "nothing newer: held on version 0.1.8 of the desktop image (`ujust tgos-updates hold`)"),
-    (ref("tgos-nvidia:0.1.8"), "nothing newer: held on version 0.1.8 of the NVIDIA image (`ujust tgos-updates hold`)"),
+    (ref("tgos:0.1.8"), "nothing newer: held on version 0.1.8 of the desktop image (`ujust tgos-updates` ends that)"),
+    (ref("tgos-nvidia:0.1.8"), "nothing newer: held on version 0.1.8 of the NVIDIA image (`ujust tgos-updates` ends that)"),
     (ref("tgos-dev:latest"), "the developer builds of the desktop image, made before any test has run on them (`ujust tgos-updates dev`)"),
     (ref("tgos-nvidia-dev:latest"), "the developer builds of the NVIDIA image, made before any test has run on them (`ujust tgos-updates dev`)"),
     # a digest names one build, with or without a tag (review L1): nothing newer comes
-    (ref("tgos-dev@" + GOOD), f"nothing newer: held on one developer build of the desktop image, {GOOD[7:19]}"),
-    (ref("tgos-dev:latest@" + GOOD), f"nothing newer: held on one developer build of the desktop image, {GOOD[7:19]}"),
-    (ref("tgos@" + GOOD), f"nothing newer: held on one build of the desktop image, {GOOD[7:19]}"),
-    (ref("tgos:stable@" + GOOD), f"nothing newer: held on one build of the desktop image, {GOOD[7:19]}"),
-    (ref("tgos-nvidia-dev@" + GOOD), f"nothing newer: held on one developer build of the NVIDIA image, {GOOD[7:19]}"),
+    (ref("tgos-dev@" + GOOD), f"nothing newer: held on one developer build of the desktop image, {GOOD[7:19]} (`ujust tgos-updates dev` ends that)"),
+    (ref("tgos-dev:latest@" + GOOD), f"nothing newer: held on one developer build of the desktop image, {GOOD[7:19]} (`ujust tgos-updates dev` ends that)"),
+    (ref("tgos@" + GOOD), f"nothing newer: held on one build of the desktop image, {GOOD[7:19]} (`ujust tgos-updates` ends that)"),
+    (ref("tgos:stable@" + GOOD), f"nothing newer: held on one build of the desktop image, {GOOD[7:19]} (`ujust tgos-updates` ends that)"),
+    (ref("tgos-nvidia-dev@" + GOOD), f"nothing newer: held on one developer build of the NVIDIA image, {GOOD[7:19]} (`ujust tgos-updates dev` ends that)"),
     # an address without the signature check (review L1): rpm-ostree's own transports
     (ref("tgos:stable", "ostree-unverified-registry:"), "the tested versions of the desktop image" + UNSIGNED),
     (ref("tgos:stable", "ostree-unverified-image:docker://"), "the tested versions of the desktop image" + UNSIGNED),
     (ref("tgos-dev:latest", "ostree-unverified-registry:"),
      "the developer builds of the desktop image, made before any test has run on them (`ujust tgos-updates dev`)" + UNSIGNED),
-    (ref("tgos:0.1.8", "ostree-unverified-registry:"), "nothing newer: held on version 0.1.8 of the desktop image (`ujust tgos-updates hold`)" + UNSIGNED),
-    (ref("tgos@" + GOOD, "ostree-unverified-registry:"), f"nothing newer: held on one build of the desktop image, {GOOD[7:19]}" + UNSIGNED),
+    (ref("tgos:0.1.8", "ostree-unverified-registry:"), "nothing newer: held on version 0.1.8 of the desktop image (`ujust tgos-updates` ends that)" + UNSIGNED),
+    (ref("tgos@" + GOOD, "ostree-unverified-registry:"), f"nothing newer: held on one build of the desktop image, {GOOD[7:19]} (`ujust tgos-updates` ends that)" + UNSIGNED),
     # addresses that the recipe never writes
     (ref("tgos:latest"), "ghcr.io/mattgrass2001-bit/tgos:latest" + NOT_OURS),
     (ref("tgos:0.1.8-rc1"), "ghcr.io/mattgrass2001-bit/tgos:0.1.8-rc1" + NOT_OURS),
@@ -976,7 +976,7 @@ def test_status_reads_a_registry_with_a_port(fu, capsys, tmp_path):
     fu.SOURCE = tmp_path / "update-source.json"
     fu.SOURCE.write_text(json.dumps({"desktop": "localhost:5000/tgos", "nvidia-open": "localhost:5000/tgos-nvidia", "tag": "stable"}))
     for at, says in (("localhost:5000/tgos:stable", "the tested versions of the desktop image"),
-                     ("localhost:5000/tgos@" + GOOD, f"nothing newer: held on one build of the desktop image, {GOOD[7:19]}"),
+                     ("localhost:5000/tgos@" + GOOD, f"nothing newer: held on one build of the desktop image, {GOOD[7:19]} (`ujust tgos-updates` ends that)"),
                      ("localhost:5000/tgos", "localhost:5000/tgos" + NOT_OURS)):
         d = dep("45.20261214-tgos.0.1.8", GOOD, booted=True) | {"container-image-reference": "ostree-image-signed:docker://" + at}
         assert fu.follows(d, json.loads(fu.SOURCE.read_text())) == says
@@ -996,7 +996,7 @@ def test_status_names_a_loaded_update_and_another_next_start(fu, capsys):
     held = {"container-image-reference": ref("tgos:0.1.9")}
     lines = looked(fu, capsys, [dep("45.20261215-tgos.0.1.9", NEXT, staged=True) | held, dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
     assert lines[3] == ("Loaded for the next start: TGOS 0.1.9. A restart starts it. Updates then follow: nothing newer: held on version 0.1.9 "
-                        "of the desktop image (`ujust tgos-updates hold`).")
+                        "of the desktop image (`ujust tgos-updates` ends that).")
     lines = looked(fu, capsys, [dep("45.20261207-tgos.0.1.7", BAD), dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
     assert lines[3] == "The next start runs TGOS 0.1.7, not the version that runs now. Updates then follow: the tested versions of the desktop image."
 
@@ -1018,7 +1018,7 @@ def test_status_says_when_the_next_start_is_the_same_build(fu, capsys):
     lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, staged=True) | {"container-image-reference": ref("tgos:0.1.8")},
                                 dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
     assert lines[3] == ("Loaded for the next start: the same build as now, with other packages, another address or other kernel parameters. A restart starts it. "
-                        "Updates then follow: nothing newer: held on version 0.1.8 of the desktop image (`ujust tgos-updates hold`).")
+                        "Updates then follow: nothing newer: held on version 0.1.8 of the desktop image (`ujust tgos-updates` ends that).")
     lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, checksum="d" * 64), dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
     assert lines[3] == ("The next start runs the same build as now, with other packages, another address or other kernel parameters. Updates then follow: "
                         "the tested versions of the desktop image.")
@@ -1087,12 +1087,22 @@ def test_status_lists_the_skipped_versions_and_why(fu, capsys):
         {"digest": GOOD}, {"digest": "md5:x"}, "not an entry"]}))
     before = fu.STATE.read_text()
     lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
-    assert lines[4:8] == ["Versions that updates skip:",
+    assert lines[4:9] == ["Versions that updates skip:",
                           f"  - 0.1.9 ({BAD[7:19]}), failed its start-up checks here on 2026-12-14",
                           f"  - 0.1.10 ({NEXT[7:19]}), left with `ujust tgos-updates back` on 2026-12-15",
-                          f"  - an unknown version ({GOOD[7:19]}), failed its start-up checks here"]
-    assert lines[8].startswith("Daily update:")
+                          f"  - an unknown version ({GOOD[7:19]}), failed its start-up checks here",
+                          "To take the newest version all the same: `sudo bootc upgrade`, then restart."]
+    assert lines[9].startswith("Daily update:")
     assert fu.STATE.read_text() == before
+
+
+def test_the_command_that_takes_a_skipped_version_fits_the_pc(fu):
+    """bootc refuses with local rpm-ostree changes, and rpm-ostree refuses an older version without a word more."""
+    plain = dep(v("0.1.9"), GOOD, booted=True)
+    package, older = plain | {"requested-packages": ["vlc"]}, {"digest": BAD, "by": "older"}
+    left = {"digest": NEXT, "by": "user"}
+    assert [fu.take_anyway(*x) for x in (([], package), ([left, older], plain), ([left], package), ([left, older], package))] == [
+        "", "sudo bootc upgrade", "sudo rpm-ostree upgrade", "sudo rpm-ostree upgrade --allow-downgrade"]
 
 
 def test_status_says_how_to_see_a_list_it_cannot_read(fu, capsys):
@@ -1189,7 +1199,7 @@ def test_the_page_gets_what_status_says_and_what_back_would_do(fu, capsys, monke
     assert doc == {
         "format": "tgos-updates-status/1", "source_error": "", "error": "", "running": "TGOS 0.1.9",
         "follows": "the tested versions of the desktop image", "loaded": None, "next": None, "updating": False, "not_written": "",
-        "skipped_list": "read", "skipped": [], "daily": "Daily update: on, next run Wed 2026-12-16 04:00:00 CST; last run ended Tue 2026-12-15 04:03:12 CST, without an error.",
+        "skipped_list": "read", "skipped": [], "take": "", "daily": "Daily update: on, next run Wed 2026-12-16 04:00:00 CST; last run ended Tue 2026-12-15 04:03:12 CST, without an error.",
         "trouble": "", "back": {"possible": True, "leave": "0.1.9", "keep": "0.1.8", "restart": True, "drop": False, "missing": "", "instead": "", "done": False, "failed": False,
                  "digest": BAD, "checksum": "e" * 64 + ".0", "drop_checksum": ""}}
     assert not fu.STATE.exists() and fu.logged == []
