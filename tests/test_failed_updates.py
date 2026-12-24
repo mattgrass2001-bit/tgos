@@ -1524,7 +1524,10 @@ def test_weeks_without_an_update_are_told_once_a_week_with_the_reason(days):
      "a package that you added", "rpm-ostree status"),
     (gave_up('error: Get "https://ghcr.io/v2/": tls: failed to verify certificate: x509: invalid signature: parent certificate cannot sign this kind of certificate'), "exit-code",
      "couldn't be reached", "`ujust update`"),
-    (gave_up('error: loading trust policy: invalid policy in "/etc/containers/policy.json": Unknown key "comment"'), "exit-code", "rules for signed updates are damaged", "Restart the PC"),
+    (gave_up('error: loading trust policy: invalid policy in "/etc/containers/policy.json": Unknown key "comment"'), "exit-code", "rules for signed updates are damaged", "Restart the PC, then run `ujust update` in Konsole."),
+    # the proxy's own words, through which bootc and rpm-ostree load images; `skopeo copy` alone puts "Source image rejected" before them
+    (gave_up('error: Pulling: Creating importer: failed to invoke method OpenImage: Signature for identity "ghcr.io/mattgrass2001-bit/tgos-dev:latest" is not accepted\n'), "exit-code", "couldn't be verified", "Restart the PC."),
+    (gave_up("error: Pulling: None of the signatures were accepted, reasons: Signature for identity x is not accepted; y\n"), "exit-code", "couldn't be verified", "Restart the PC."),
     (gave_up("error: something that nobody has seen yet"), "exit-code", "The last update didn't work.", "To see why, run `ujust update`"),
     ("", "exit-code", "The last update didn't work.", "To see why, run `ujust update`"),                                        # uupd did not even begin
 ])

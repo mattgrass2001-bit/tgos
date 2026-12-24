@@ -122,7 +122,7 @@ Hold the power button to turn it off. One normal restart sets that back.
 
 ## "The PC froze, or it switched itself off"
 
-A PC that freezes without an error text does not restart by itself: try the [three keys](#the-pc-hangs-or-the-screen-stays-black-no-update-before), else hold the power button.
+A PC that freezes without an error text usually doesn't restart by itself: try the [three keys](#the-pc-hangs-or-the-screen-stays-black-no-update-before), else hold the power button.
 From version 0.9 on, the page **Problems** of the TGOS Security Dashboard has an entry afterwards, "This PC stopped without being shut down", with the time and with what to do.
 Some PCs with an AMD Ryzen processor also note why they went off. Then the entry names the reason, and for heat, a hardware error and a freeze a notice comes at the next login.
 

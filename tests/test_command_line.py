@@ -6,6 +6,7 @@ more ([no-exit-message]), so each way out has a sentence of its own."""
 from __future__ import annotations
 
 import http.server
+import io
 import json
 import os
 import re
@@ -299,9 +300,29 @@ def test_what_is_loaded_for_the_next_start_counts_and_not_the_entry_that_it_repl
 
 
 def test_a_loaded_start_without_the_parameters_is_not_called_protected(switch):
+    """It can be another system, loaded with `bootc switch`: "TGOS has lost its protection settings" was a guess, and the command it gave would have changed that system."""
     mode.STAGED.write_bytes(b"kargs\0\0\0root=UUID=1\0rw\0quiet\0")
     rc, _, err = switch("protected", "--reboot")
-    assert rc == 1 and err.startswith(mode.LOST) and switch.restarts == []
+    assert rc == 1 and mode.LOST not in err and switch.restarts == []
+    assert err == f"{mode.UNSURE}. To see what it is, run: ujust tgos-updates status. If it's TGOS, run: ujust tgos-restore-parameters, then restart.\n"
+    assert mode.UNSURE in switch("status")[1] and mode.LOST not in switch("status")[1]
+    shown = actions.interpret_mode("protected", actions.CommandResult(["tgos"], rc, "", err))
+    says = simple.did_not_work("protected", shown.why, shown.message)
+    assert shown.why == "loaded" and says.startswith("What's loaded for the next start isn't Protected Gaming Mode. The Updates page shows what it is.")
+
+
+@pytest.mark.parametrize("words", [[], ["--json"]])
+def test_general_mode_does_not_stay_chosen_where_the_answer_could_not_be_written(switch, monkeypatch, words):
+    """`tgos mode general --reboot > file` on a full disk: it said that it didn't work, and some later restart went to General mode."""
+    be.regenerate(switch.boot, switch.sysroot, switch.boot.parent / "root")
+
+    class Full(io.StringIO):
+        def flush(self):
+            raise OSError(28, "No space left on device")
+    with monkeypatch.context() as m:
+        m.setattr(sys, "stdout", Full())
+        rc, _, err = switch("general", "--reboot", *words)
+    assert rc != 0 and "No space left" in err and switch.restarts == [] and "next_entry" not in switch.env()
 
 
 def test_ctrl_c_at_the_restart_leaves_no_general_mode_for_later(switch):
@@ -517,6 +538,7 @@ def test_a_download_that_failed(ujust, tmp_path, recipe):
     assert code == 1 and out.endswith("The download didn't work, so nothing was installed. The message above says why. Most often it's the internet connection. Check it and run this again.\n")
     code, out = ujust(recipe, input="y\n", CURL="23")                              # curl's number for a file that couldn't be written
     assert code == 1 and "There wasn't enough room to save the file" in out and "internet" not in out
+    assert ("Restart the PC, then run this again." if recipe == "install-eac-helper" else "Delete something big, a game for example, then run this again.") in out      # the first goes to /tmp, which is memory
     code, out = ujust(recipe, input="y\n", CURL="22")
     assert code == 1 and out.endswith("Epic's server didn't hand out the file, so nothing was installed. Try again later.\n") and "SUDO" not in out
     assert [p for p in (tmp_path / "home").rglob("*") if p.is_file()] == []

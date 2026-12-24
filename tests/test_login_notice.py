@@ -679,6 +679,23 @@ def test_a_kept_notice_gives_way_to_news_and_to_another_version(monkeypatch, tmp
         assert update_login(monkeypatch, tmp_path, "e" * 36, "none", left="") == []
 
 
+@pytest.mark.parametrize("kind", ["not_started", "change_not_started", "check_failed", "no_updates"])
+def test_a_kept_notice_waits_until_what_is_about_one_start_only_was_told(monkeypatch, tmp_path, kind):
+    """"The daily update hasn't worked for 3 weeks", once seen, deleted the news that TGOS had gone back."""
+    update_login(monkeypatch, tmp_path, "a" * 36, "went_back", [True], off)
+    assert len(update_login(monkeypatch, tmp_path, "b" * 36, kind, weeks=3)) == 1
+    assert update_login(monkeypatch, tmp_path, "c" * 36, "none", left="") == ["TGOS went back to the previous version"]
+    assert update_login(monkeypatch, tmp_path, "d" * 36, "none", left="") == []
+
+
+def test_a_notice_of_an_earlier_start_does_not_speak_of_the_last_shutdown(monkeypatch, tmp_path):
+    said, real = [], notice.update_notice_for
+    monkeypatch.setattr(notice, "update_notice_for", lambda note: said.append(real(note)) or said[-1])
+    update_login(monkeypatch, tmp_path, "a" * 36, "not_written", [True], off, why="the disk was full")
+    update_login(monkeypatch, tmp_path, "b" * 36, "none", left="")
+    assert [re.search(r"couldn't be saved at (.*?):", n.body)[1] for n in said if n] == ["the last shutdown", "an earlier shutdown"]
+
+
 def test_two_logins_at_the_same_time_show_it_once(monkeypatch, tmp_path):
     env = {"XDG_RUNTIME_DIR": str(tmp_path / "run")}
     mark = notice.mark_path("a" * 36, env, "update-notice")

@@ -56,12 +56,16 @@ QUIET = 60                # ... its game has stayed closed for this long: a rest
 EPIC_LOGS = 3             # the newest logs of Epic's launcher that are read: each start of the launcher has its own
 KILLED = re.compile(r"[Oo]ut of memory: Killed process (\d{1,10}) ")
 # The kernel's own line when the memory of the whole PC was full. One that begins with "Memory cgroup" is about a group of programs at a limit. On TGOS that is nearly always the same thing: while a game
-# runs and nothing is left, tgos-game-memory gives the app that fills the memory such a limit (D-280). The kernel's line before it names the group; a game of Steam's never gets one from there.
+# runs and nothing is left, tgos-game-memory gives the app that fills the memory such a limit (D-280). The kernel's line before it names the group: only an app of the desktop's counts. A service or a
+# container can have a limit of its own with memory to spare, and a game of Steam's never gets one from there.
 FULL = re.compile(r"(?P<limit>Memory cgroup o|O)ut of memory(?: \([^)]{1,40}\))?: Killed process (?P<pid>\d{1,10}) \((?P<name>.{0,40}?)\) total-vm:\d+kB"
                   r"(?:, anon-rss:(?P<anon>\d{1,12})kB, file-rss:\d+kB, shmem-rss:(?P<shmem>\d{1,12})kB, UID:(?P<uid>\d{1,10})\b)?")
-FULL_APP = re.compile(r"oom-kill:constraint=CONSTRAINT_MEMCG,.*,oom_memcg=/[^,]*/app\.slice/(?!app-steam-app|tgos-)[^/,]+,task_memcg=.*,pid=(\d{1,10}),uid=\d+$")
+FULL_APP = re.compile(r"oom-kill:constraint=CONSTRAINT_MEMCG,.*,oom_memcg=/[^,]*/app\.slice/(?!app-steam-app)app-[^/,]+,task_memcg=.*,pid=(\d{1,10}),uid=\d+$")
 FULL_ITSELF = 10          # seconds: a game of which the kernel closed a process this long before its end was closed by that (D-385). It can live on without a helper (D-282)
-FULL_UNLISTED = 3         # ... and this long where no log lists the game's processes (Epic's launcher, a launcher in a Flatpak)
+FULL_FIRST = 60           # ... and this long if that was the process whose exit code is the game's: the others can live on for a while
+FULL_KILLED = 30          # ... or this long if the code says that the game was killed
+FULL_UNLISTED = 3         # ... and this long where no log lists the game's processes (Epic's launcher, a launcher in a Flatpak), the game was killed, and the program can have been the game
+AFTER = 2                 # the launcher's log has whole seconds, the kernel's lines have not: what came later than this is not why the game closed
 LAUNCHERS = re.compile(r"(?i)epic.?games.?laun|webkit|steam|bwrap")                # what is none of their games
 FULL_BEFORE = 3 * 60      # ... and so long before it, a full memory can be why it closed, whichever program the kernel had taken
 WOKE = "PM: suspend exit" # the kernel's line when the PC wakes up
@@ -903,6 +907,8 @@ def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=game
     f.checks, f.signal, f.crashed_before, f.shut = checks, crash.signal, crash.earlier, own_log.closed
     f.graphics, f.graphics_other, f.graphics_read = stopped_card(s, f.shut or s.end, bool(f.signal), run)
     f.memory, f.woke = just_before(s, f.shut or s.end, run)
+    if f.memory and f.shut:
+        f.memory.game = False                                # whatever was closed: the game itself came to its orderly end
     f.drive_gone = there.gone and s.end is not None and 0 <= time.time() - s.end <= JUST_NOW
     f.graphics_told = f.graphics is not None and graphics.was_told(home, f.graphics)
     f.graphics_before = max((at for at, _last, where in graphics.told(home) if where == "game" and s.start <= at <= (f.shut or s.end or 0.0) - GRAPHICS), default=0.0)
@@ -911,20 +917,33 @@ def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=game
     return f
 
 
+def its_own(s: Session, pid: int, name: str, at: float, end: float) -> bool:
+    """Whether the program that the kernel closed at AT was the game. NAME: "" for another account's. Where no log lists the game's processes, only a program that is named like the game is it for certain; another
+    one is if the game was killed in the same moment, and the program is none that a player has open beside a game."""
+    killed = s.exit_code == 137 or s.signal == 9
+    if s.pids and not s.flatpak:
+        return pid in s.pids and at >= end - (FULL_FIRST if pid == s.first else FULL_KILLED if killed else FULL_ITSELF)
+    if not name or LAUNCHERS.search(name):
+        return False
+    return gamelogs.named_like(s, name) and at >= end - FULL_ITSELF or killed and at >= end - FULL_UNLISTED and not graphics.beside_a_game(name)
+
+
 def just_before(s: Session, end: float | None, run=gamelogs.run_bounded) -> tuple[Full | None, float]:
     """(the program that the kernel closed because the PC's memory was full, when the PC woke up), each if that was shortly before this end of a game. By the kernel's own lines."""
     if s.clock_moved or end is None:
         return None, 0.0
     full, woke, limited = None, 0.0, set()
-    for x in graphics.kernel_rows(max(s.start, end - FULL_BEFORE), end + 5, run) or []:
+    for x in graphics.kernel_rows(max(s.start, end - FULL_BEFORE), end + AFTER, run) or []:
+        if x.at > end + AFTER:
+            break
         if x.text.startswith(WOKE) and end - WOKE_BEFORE <= x.at <= end + 1:
             woke = x.at
         if m := FULL_APP.match(x.text):
             limited.add(m[1])
         if (m := FULL.match(x.text)) and (m["limit"] == "O" or m["pid"] in limited) and not (full and full.game):
             own = m["uid"] == str(os.getuid())
-            mine = int(m["pid"]) in s.pids if s.pids and not s.flatpak else own and not LAUNCHERS.search(m["name"]) and (x.at >= end - FULL_UNLISTED or gamelogs.named_like(s, m["name"]))
-            full = Full(x.at, gamelogs.quoted(m["name"], 40) if mine or own else "", int(m["anon"] or 0) + int(m["shmem"] or 0), mine and x.at >= end - FULL_ITSELF)
+            mine = its_own(s, int(m["pid"]), m["name"] if own else "", x.at, end)
+            full = Full(x.at, gamelogs.quoted(m["name"], 40) if own or int(m["pid"]) in s.pids and not s.flatpak else "", int(m["anon"] or 0) + int(m["shmem"] or 0), mine)
     return full, woke
 
 
@@ -937,7 +956,7 @@ def stopped_card(s: Session, end: float | None, crashed: bool, run=gamelogs.run_
     rows = graphics.kernel_rows(since - graphics.GAP, end + graphics.AROUND, run)      # beyond the end: a game can be gone before the driver has restarted the card. And before: no stop is cut in two
     clean_end = not crashed and s.exit_code in (None, 0) and not s.signal and s.lasted > EARLY
     mine = [g for g in graphics.stops_in(rows or []) if g.at < end + 1 and g.last >= since]      # the launcher's log has whole seconds
-    if any(m and int(m[1]) in s.pids for m in (KILLED.search(x.text) for x in rows or [] if x.at >= end - FULL_ITSELF)) and not s.flatpak:
+    if s.pids and not s.flatpak and any(m and its_own(s, int(m[1]), "", x.at, end) for x in rows or [] for m in [KILLED.search(x.text)]):
         return None, mine[-1] if mine else None, True            # the kernel ended the game because the memory was full
     for g in reversed(mine):
         hit = graphics.touches(g, set() if s.flatpak else s.pids)
@@ -1242,7 +1261,8 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
     except (OSError, ValueError) as exc:
         print(f"tgos why: the report couldn't be saved: {exc}", file=sys.stderr)
     lately = problems.user_dir(home).parent / "game-told"
-    often = f"{s.launcher}-{s.app}-{w.cause}" if w.cause in ("error", "crash") and not w.title.endswith(NOT_STARTED) and not anti_cheats(f) else ""
+    # once a day: a small tool that always ends with an error, a game that crashes on the way out. Another error is news, and one that keeps the game from starting is told each time.
+    often = f"{s.launcher}-{s.app}-{w.cause}-{s.exit_code}-{f.signal or s.signal}" if w.cause in ("error", "crash") and s.lasted > AT_START and f.tries < TRIES and not anti_cheats(f) else ""
     if w.notify and notices_on(home) and not (often and often in _lately(lately)):
         if w.cause == "graphics":
             (tell or functools.partial(_tell_card, urgent=False, still=lambda: not started_again()))(p, lambda: graphics.note(home, f.graphics, "game"))     # so that the next login does not tell it again

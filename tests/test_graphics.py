@@ -1022,7 +1022,8 @@ def test_a_stop_that_was_told_is_not_news_after_a_week_of_others(pc, readable):
 
 @pytest.mark.parametrize("change,told", [({}, []), ({"when": 3 * 3600}, [BEFORE_RESTART]), ({"when": -3600}, [BEFORE_RESTART]),
                                          ({"notice": False}, [BEFORE_RESTART]), ({"panic": False}, [BEFORE_RESTART]),
-                                         ({"panic": False, "reason": "too_hot"}, []), ({"panic": False, "reason": "machine_check"}, [])])           # nobody is told of the first, and after the second the PC went on, so the keys do help
+                                         ({"panic": False, "reason": "too_hot"}, []), ({"panic": False, "reason": "machine_check"}, []),
+                                         ({"panic": False, "reason": "unread"}, []), ({"panic": False, "reason": "watchdog"}, [])])           # nobody is told of the first, and after the second the PC went on, so the keys do help
 def test_a_crash_of_the_whole_pc_is_told_once(crashed_pc, tmp_path, monkeypatch, readable, change, told):  # noqa: F811
     """The card stops, and a minute later the kernel crashes: one event, and the notice about the crash is the one. The report about the card is kept. The crash is one that tgos-crash-report wrote."""
     crash(crashed_pc)

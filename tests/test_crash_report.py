@@ -886,7 +886,7 @@ def test_the_newest_ten_of_each_kind_stay_for_ninety_days(pc):
     folder = pc.root / "var/lib/tgos/problems"
     for day in range(1, 13):
         for kind in ("system-crash", "unclean-end"):
-            for end in ("json", "txt"):
+            for end in ("json", "txt", *(["raw"] if kind == "system-crash" else [])):
                 (folder / f"{kind}-202612{day:02d}T000000Z.{end}").write_text("x")
     for name in ("system-crash-20260901T000000Z.json", "system-crash-20260901T000000Z.raw", "half.json.new", "somebody.json"):
         (folder / name).write_text("x")
@@ -1135,6 +1135,17 @@ def test_a_crash_of_another_linux_is_not_told_as_one_of_tgos(pc, state, ends):
     assert r["title"] == "Another system on this PC crashed" and "There's nothing to do in TGOS." in said(r) and "was running" not in said(r) and "6.14" not in said(r)
     assert not r["crash"]["notice"] and r["crash"]["version"] == "" and pc.firmware == {} and pc.allow == "yes"
     assert [f for f in pc.files() if f.startswith("unclean-end") and f.endswith(".json")] == ["unclean-end-20261222T200000Z.json"] * ends
+
+
+@pytest.mark.parametrize("bit", [HOT, FLOOD, WATCHDOG, BUTTON])
+def test_what_the_pc_noted_about_another_linux_is_not_told_as_tgos_own(pc, bit):
+    """TGOS lost its power, another Linux ran and crashed: the note is about that one's end, and brought a notice about heat, a hardware error or a freeze under TGOS."""
+    pc.before("open")
+    pc.crashed(panic(*UBUNTU))
+    pc.kernel_said = [NOTED.format(1, bit)]
+    pc.collect()
+    ours, = [f for f in pc.files() if f.startswith("unclean-end") and f.endswith(".json")]
+    assert "crash" not in json.loads((pc.root / "var/lib/tgos/problems" / ours).read_text()) and len([f for f in pc.files() if f.startswith("system-crash") and f.endswith(".json")]) == 1
 
 
 def test_a_dump_that_does_not_name_its_kernel_is_taken_for_tgos_own(pc):

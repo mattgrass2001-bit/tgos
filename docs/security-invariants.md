@@ -761,7 +761,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   without blocking and reads them only if they are regular files of a sane size; anything else is replaced, the rule is
   repaired before the keys are looked at, and the unit has a start timeout (the review of E-152, RU-2).
   In version 0.9 a `policy.json` that is no JSON, has the wrong shape or no default, or that `skopeo` itself calls invalid, is replaced by the image's copy with TGOS's rule, as a missing one already was ([D-388](decisions.md#d-388)): the damaged
-  file accepted nothing, nothing of it is taken over, and if the image's copy cannot be read either, no file is written and the program ends with an error. A link, a second name, another owner or a mode that group or others may write at `policy.json` or at a key makes it write the file again as root's own 0644 file (RU2-1). Since 0.1.9 the image also makes uupd's lock file `/run/uupd.lock` root-only (`tmpfiles.d`, RU2-2, **[UNTESTED]** on a running system). TGOS's polkit rule
+  file accepted nothing, nothing of it is taken over, and if `skopeo` doesn't take the image's copy with the rule either, or that cannot be read, no file is written and the program ends with an error. A link, a second name, another owner or a mode that group or others may write at `policy.json` or at a key makes it write the file again as root's own 0644 file (RU2-1). Since 0.1.9 the image also makes uupd's lock file `/run/uupd.lock` root-only (`tmpfiles.d`, RU2-2, **[UNTESTED]** on a running system). TGOS's polkit rule
   `49-tgos-rpm-ostree.rules` (since 0.1.9), read before the base's, gives rpm-ostree's actions that change what the next start runs
   (rollback, cleanup, cancel, package changes, deploy, rebase, boot configuration), and those that can keep root's update
   from it (`upgrade`, whose `--lock-finalization` stages a version that never applies, and the downloads of
@@ -789,6 +789,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_update_source.py::test_a_rule_that_would_win_is_named_in_the_journal`,
   `tests/test_update_source.py::test_a_damaged_file_is_replaced_by_the_images_and_is_never_less_strict`,
   `tests/test_update_source.py::test_a_damaged_file_stays_when_the_images_copy_cannot_be_read_either`,
+  `tests/test_update_source.py::test_where_nothing_can_take_the_damaged_files_place_the_program_ends_with_an_error`,
   `tests/test_update_source.py::test_the_service_runs_at_every_start_before_the_updater`,
   `tests/test_update_source.py::test_the_updater_follows_the_systems_rule_and_not_one_in_roots_home`,
   `tests/test_update_source.py::test_the_signing_step_signs_the_tested_digest_and_moves_nothing`,

@@ -545,7 +545,7 @@ WENT_OFF = {"thermal pin BP_THERMTRIP_L was tripped": "too_hot", "internal CPU t
             "hardware watchdog timer expired": "watchdog", "power button was pressed for 4 seconds": "power_button"}
 OFF = {"too_hot": "The PC got too hot and switched itself off to protect its parts.", "machine_check": "The hardware hit an error, and the PC stopped because of it.",
        "watchdog": "The system stood still, so the PC restarted itself.", "power_button": "The power button was held down until the PC went off."}
-TITLES = {"too_hot": "This PC switched itself off because it got too hot", "machine_check": "This PC stopped because of a hardware error"}      # a notice comes for these two
+TITLES = {"too_hot": "This PC switched itself off because it got too hot", "machine_check": "This PC stopped because of a hardware error"}      # like for a freeze and for a log that the BIOS keeps, a notice comes for these
 
 BITLOCKER = "If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards."
 OVERCLOCK = ("Turn off any overclock and any memory profile (XMP or EXPO). Those are in the BIOS settings: restart the PC and keep tapping Del or F2 as soon as it starts. "
@@ -674,14 +674,14 @@ def time_of(words: str) -> float:
     return dt.datetime.strptime(words, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc).timestamp()
 
 
-def unclean_end(before: dict, watched: bool, unread: bool, ends: int, now: float) -> dict | None:
+def unclean_end(before: dict, watched: bool, unread: bool, ends: int, now: float, another: bool = False) -> dict | None:
     """The start before this one ended without a shutdown and without a dump. `watched`: a crash of the kernel would have left one. `unread`: it did, and the firmware does not
-    give it away."""
+    give it away. `another`: another Linux ran and crashed after it, so the PC's note about its last end is not about this one."""
     try:
         began = time_of(before.get("started", ""))
     except ValueError:
         return None
-    end, off = last_record(before["boot_id"]), went_off()
+    end, off = last_record(before["boot_id"]), [] if another else went_off()
     if end:
         summary = f"It was running until {on_the_clock(end).replace(' at ', ' at about ')}, then it stopped without shutting down."
     elif possible(began) and began <= now:
@@ -747,8 +747,10 @@ def tidy(now: float, new: dict) -> None:
     for kind in ("system-crash", "unclean-end"):
         ids = sorted({m[1] for n in names if (m := re.fullmatch(rf"({kind}-[0-9]{{8}}T[0-9]{{6}}Z)\.(json|txt|raw)", n))}, reverse=True)
         oldest = f"{kind}-{stamp(max(now - KEEP_DAYS * 86400, 0))}"
-        for i, name in enumerate(ids):
-            if name != new and (i >= KEEP or name < oldest):
+        logs = {n[:-4] for n in names if n.endswith(".raw")}       # counted for themselves: a PC that freezes each day must not lose the logs of its crashes
+        extra = {*[x for x in ids if x in logs][KEEP:], *[x for x in ids if x not in logs][KEEP:]}
+        for name in ids:
+            if name != new and (name in extra or name < oldest):
                 for end in (".json", ".txt", ".raw"):
                     (folder / f"{name}{end}").unlink(missing_ok=True)
 
@@ -855,7 +857,7 @@ def collect() -> int:
     if ends >= MAX_ENDS:
         why = why or f"no: {ends} starts in a row ended without a shutdown"
     answer(why or "yes")
-    if ended and (another or not (dump and watched)) and (report := unclean_end(before, watched, unread, ends, now)):       # last: it waits for the journal
+    if ended and (another or not (dump and watched)) and (report := unclean_end(before, watched, unread, ends, now, another)):       # last: it waits for the journal
         try:
             save(report, [], None)
             print(f"tgos-crash-report: saved {report['id']}", flush=True)

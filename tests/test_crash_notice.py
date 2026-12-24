@@ -51,8 +51,8 @@ def found(pc):
     return notice.crashes(pc.root / "var/lib/tgos/problems", read)
 
 
-def say(pc, version="0.1.10", now=NOW, stopped=False):
-    got = notice.crash_notice_for(found(pc), version, now, stopped=stopped)
+def say(pc, version="0.1.10", now=NOW, stopped=False, told=()):
+    got = notice.crash_notice_for(found(pc), version, now, frozenset(told), stopped)
     return got and (got[0].title, got[0].body)
 
 
@@ -73,7 +73,7 @@ def test_an_error_and_then_no_shutdown(pc):
 def test_crashes_of_one_version_are_counted_and_name_the_way_back(pc):
     crash(pc)
     crash(pc, at=DAY)
-    crash(pc, at=2 * DAY, version="0.1.9")
+    crash(pc, at=-9 * DAY, version="0.1.9")                                      # long before it
     crash(pc, at=3 * DAY)
     title, body = say(pc, now=NOW + 3 * DAY)
     assert title == "This PC has crashed 3 times since December 22"
@@ -125,7 +125,7 @@ def sudden_end(pc, *bits, at=0, last=None):
 @pytest.mark.parametrize("bits, title, body", [
     ((HOT, BUTTON), "This PC switched itself off because it got too hot", "Anything you hadn't saved is gone. Check that all fans turn, that no dust blocks the air and that the PC has room around it. Click to see what to do."),
     ((FLOOD,), "This PC stopped because of a hardware error", "That's usually an overclock, a memory profile (XMP or EXPO), heat, the power supply or a failing part. Click to see what to do."),
-    ((WATCHDOG, BUTTON), "This PC froze and restarted itself", "It was on December 22 at 15:37. Anything you hadn't saved is gone. Click to see what to do."), ((BUTTON,), None, None)])
+    ((WATCHDOG, BUTTON), "This PC froze and restarted itself", "Anything you hadn't saved is gone. Click to see what to do."), ((BUTTON,), None, None)])
 def test_a_pc_that_went_off_because_of_its_hardware_is_told(pc, tmp_path, bits, title, body):
     """E-760, D-389: nobody saw a crash screen, and the page Problems is not where a player looks first. A freeze, a power cut and the power button need no notice (D-251)."""
     sudden_end(pc, *bits)
@@ -138,7 +138,7 @@ def test_a_crash_whose_log_the_bios_keeps_is_told(pc):
     pc.crashed(panic(*NULL, *FATAL))
     pc.firmware, pc.last_line = {}, {OLD: NOW - 60}
     pc.collect()
-    assert say(pc) == ("This PC stopped without being shut down", "The system hit an error on December 22 at 15:37, and the PC stopped. Anything you hadn't saved is gone. Click to see what to do.")
+    assert say(pc) == ("This PC stopped without being shut down", "The system hit an error, and the PC stopped. Anything you hadn't saved is gone. Click to see what to do.")
 
 
 def test_crashes_with_an_older_version_too_are_no_single_one(pc):
@@ -146,12 +146,35 @@ def test_crashes_with_an_older_version_too_are_no_single_one(pc):
     for n in range(5):
         crash(pc, at=n * DAY, version="0.1.11")
     title, body = say(pc, now=NOW + 4 * DAY)
-    assert title == "This PC crashed and had to restart" and "TGOS 0.1.11 was running then, and this PC runs 0.1.10 now. The PC has crashed 5 times since December 22. Click to see what to do." in body
+    assert title == "This PC crashed and had to restart" and "This PC was running TGOS 0.1.11, and runs 0.1.10 now. The PC has crashed 5 times since December 22. Click to see what to do." in body
     crash(pc, at=5 * DAY)
     title, body = say(pc, now=NOW + 5 * DAY)
     assert "The PC has crashed 6 times since December 22." in body and "just this once" not in body
     crash(pc, at=30 * DAY)
     assert "just this once" not in say(pc, now=NOW + 30 * DAY)[1] and say(pc, version="0.1.12", now=NOW + 30 * DAY)[1].count("just this once") == 1      # the others are long ago
+
+
+def test_the_count_does_not_begin_again_with_the_version_that_the_person_went_back_to(pc):
+    """With one more crash it said "has crashed 2 times" after "6 times" the day before, and asked whether it began with the version that the person had gone back to."""
+    for n in range(7):
+        crash(pc, at=n * DAY, version="0.1.11" if n < 5 else "0.1.10")
+    title, body = say(pc, now=NOW + 6 * DAY)
+    assert title == "This PC crashed and had to restart" and "The PC has crashed 7 times since December 22. Click to see what to do." in body and "began with the update" not in body
+    crash(pc, at=20 * DAY)
+    assert say(pc, now=NOW + 20 * DAY)[0] == "This PC has crashed 3 times since December 27"      # the others are long ago
+
+
+@pytest.mark.parametrize("bits", [(HOT,), (FLOOD,), (WATCHDOG,)])
+def test_a_crash_after_another_sudden_end_is_not_just_this_once(pc, tmp_path, bits):
+    """Yesterday the person read to check the fans; today "you don't need to do anything" would be wrong."""
+    sudden_end(pc, *bits)
+    assert len(run(pc, tmp_path / "anna")) == 1
+    pc.kernel_said = []
+    crash(pc, at=DAY)
+    title, body = say(pc, now=NOW + DAY, told={c["id"] for c in found(pc)[1:]})
+    assert title == "This PC crashed and had to restart" and "just this once" not in body and body.endswith("Anything you hadn't saved is gone. Click to see what to do.")
+    crash(pc, at=30 * DAY)
+    assert "just this once" in say(pc, version="0.1.12", now=NOW + 30 * DAY)[1]
 
 
 def test_after_a_hardware_error_and_another_crash_the_next_one_can_stop_the_pc(pc):
@@ -168,6 +191,21 @@ def test_crashes_of_one_day_are_not_since_a_day(pc):
     assert title == "This PC crashed 2 times on December 22" and body.startswith("The last time was at 15:47. ")
 
 
+def test_freezes_push_no_crash_log_out_and_the_count_says_that_it_can_be_too_low(pc):
+    """Nine crashes and as many freezes: five of the logs were gone, and "crashed 5 times since December 24" was wrong in both."""
+    for n in range(9):
+        crash(pc, at=2 * n * 600)
+        sudden_end(pc, WATCHDOG, at=(2 * n + 1) * 600)
+    folder = pc.root / "var/lib/tgos/problems"
+    assert len(list(folder.glob("*.raw"))) == 9 and len(found(pc)) == 18
+    pc.kernel_said = []
+    crash(pc, at=18 * 600)
+    assert say(pc, now=NOW + 11000)[0] == "This PC crashed at least 10 times on December 22"
+    for n in range(19, 25):
+        sudden_end(pc, WATCHDOG, at=n * 600)
+    assert len(list(folder.glob("*.raw"))) == 10 and len(found(pc)) == 20
+
+
 def test_ten_kept_reports_are_at_least_ten_crashes(pc):
     for n in range(12):
         crash(pc, at=600 * n)
@@ -177,7 +215,7 @@ def test_ten_kept_reports_are_at_least_ten_crashes(pc):
 def test_another_version_than_the_one_that_crashed_is_named(pc):
     """An update crashes at each start, and GRUB takes the older version: that is when the player has to know which one it was."""
     crash(pc, version="0.1.11")
-    assert " TGOS 0.1.11 was running then, and this PC runs 0.1.10 now. " in say(pc)[1] and "was running then" not in say(pc, version="0.1.11")[1] and "was running then" not in say(pc, version="")[1]
+    assert " This PC was running TGOS 0.1.11, and runs 0.1.10 now. " in say(pc)[1] and "was running" not in say(pc, version="0.1.11")[1] and "was running" not in say(pc, version="")[1]
 
 
 def test_where_the_memory_ran_out_each_time_the_advice_is_about_that(pc):
@@ -293,10 +331,10 @@ def test_the_whole_way_from_the_reports_to_the_words(pc, tmp_path, monkeypatch, 
     assert notice.crash_main(tmp_path, {}, now=lambda: pc.clock, show=lambda n, **k: sent.append(n) or True) == 0
     assert [(n.title, n.page) for n in sent] == [("This PC crashed and had to restart", "problems")]
     assert sent[0].body.endswith(STAYS_OFF) is (ends == 2)
-    crash(pc, at=DAY, version="0.1.11")
-    crash(pc, at=2 * DAY, version="0.1.11")
+    crash(pc, at=9 * DAY, version="0.1.11")
+    crash(pc, at=10 * DAY, version="0.1.11")
     notice.crash_main(tmp_path, {}, now=lambda: pc.clock, show=lambda n, **k: sent.append(n) or True)
-    assert sent[1].title == "This PC has crashed 2 times since December 23" and "update to TGOS 0.1.11" in sent[1].body
+    assert sent[1].title == "This PC has crashed 2 times since December 31" and "update to TGOS 0.1.11" in sent[1].body
     # and the program with which lab/edge-cases.py asks for the words on a whole PC
     of_the_lab = re.search(r'^WHAT_THE_NOTICE_SAYS = """(.+?)^"""', (REPO / "lab/edge-cases.py").read_text(encoding="utf-8"), re.M | re.S)[1]
     monkeypatch.setattr(notice, "crash_main", lambda home, env, show, real=notice.crash_main: real(home, env, now=lambda: pc.clock, show=show))

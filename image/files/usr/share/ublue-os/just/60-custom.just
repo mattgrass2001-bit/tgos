@@ -365,7 +365,7 @@ install-eac-helper:
     curl --fail --location --proto '=https' --proto-redir '=https' --tlsv1.2 --output "$dir/easyanticheat_eos_setup" "$URL" || {
         case $? in
             22) echo "Epic's server didn't hand out the file, so nothing was installed. Try again later." ;;
-            23) echo "There wasn't enough room to save the file, so nothing was installed. Delete something big, a game for example, then run this again." ;;
+            23) echo "There wasn't enough room to save the file, so nothing was installed. Restart the PC, then run this again." ;;
             *) echo "The download didn't work, so nothing was installed. The message above says why. Most often it's the internet connection. Check it and run this again." ;;
         esac
         exit 1

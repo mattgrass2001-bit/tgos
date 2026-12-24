@@ -253,8 +253,25 @@ def test_a_slip_that_only_the_container_tools_see_is_repaired_too(tmp_path, monk
         out = capsys.readouterr().out
         assert rc == 0 and written and json.loads(now) == good and "is damaged (invalid policy in " in out, out
         assert (tmp_path / str(n) / "etc/policy.json.damaged").read_text() == text
-    first, second = (tmp_path / "asked").read_text().splitlines()
-    assert first == f"--policy {tmp_path}/0/etc/policy.json copy dir:/nonexistent dir:/nonexistent" and not Path(second.split()[1]).exists()
+    copy = "copy dir:/nonexistent dir:/nonexistent"
+    assert (tmp_path / "asked").read_text().splitlines() == [f"--policy {tmp_path}/0/etc/policy.json {copy}", *[f"--policy /dev/stdin {copy}"] * 2]
+
+
+@pytest.mark.parametrize("image", [None, "{", "[]", "{}", "a slip of its own"])
+def test_where_nothing_can_take_the_damaged_files_place_the_program_ends_with_an_error(tmp_path, monkeypatch, capsys, image):
+    """It said that updates are accepted only with TGOS's signature, and ended with 0, while no update could be loaded."""
+    good = us.with_rules(BAZZITE, SRC)
+    text = SLIPS["a comment"](good)
+    if image is not None:
+        (tmp_path / "default.json").write_text(json.dumps(good | {"x": 1}) if image.startswith("a") else image)
+    f = tmp_path / "skopeo"                                    # it knows the rule, and no key but those of a policy
+    f.write_text("#!/usr/bin/env python3\nimport json, sys\np = json.load(open(sys.argv[2]))\n"
+                 "sys.exit(f'Error: loading trust policy: invalid policy in \"{sys.argv[2]}\": Unknown key' if set(p) - {'default', 'transports'} else 'Error: no manifest')\n")
+    f.chmod(0o755)
+    rc, now, written = rule(tmp_path, text, monkeypatch, skopeo=f)
+    out = capsys.readouterr().out
+    assert rc == 1 and now == text and not written and "Unknown key; and the image's copy is no better: " in out and "<3>" in out and "accepted only with" not in out
+    assert not list((tmp_path / "etc").glob("policy.json.damaged*"))
 
 
 def test_a_skopeo_that_refuses_the_images_copy_too_shows_no_damage(tmp_path, monkeypatch, capsys):
@@ -272,6 +289,22 @@ def test_a_file_that_the_container_tools_take_or_do_not_judge_stays(tmp_path, mo
     policy["transports"]["docker"] |= OWN
     rc, now, written = rule(tmp_path, policy, monkeypatch, default=us.with_rules(BAZZITE, SRC), skopeo=a_skopeo(tmp_path, says))
     assert rc == 0 and not written and json.loads(now) == policy and (tmp_path / "asked").exists() and not (tmp_path / "etc/policy.json.damaged").exists()
+
+
+def test_no_kept_file_is_written_over_or_kept_twice(tmp_path, monkeypatch, capsys):
+    """The third slip of one day took the place of the second, which was the only one with the person's own registry."""
+    good, texts = us.with_rules(BAZZITE, SRC), ["", "{ my own registry", "{", "{ my own registry", ""]
+    rule(tmp_path, good, monkeypatch, default=good)
+    m = module("update_rule_again", FILES / "usr/libexec/tgos/tgos-update-rule")
+    for name in ("RULES", "POLICY", "FROM_IMAGE", "ROOTS_OWN", "ETC", "IMAGE_ETC"):
+        monkeypatch.setattr(m, name, tmp_path / {"RULES": "rules.json", "POLICY": "etc/policy.json", "FROM_IMAGE": "default.json", "ROOTS_OWN": "none", "ETC": "etc", "IMAGE_ETC": "usr-etc"}[name])
+    monkeypatch.setattr(m, "ROOT_UID", os.geteuid())
+    monkeypatch.setattr(m.time, "strftime", lambda _: "2026-12-24")
+    for text in texts:
+        m.POLICY.write_text(text)
+        assert m.main() == 0 and json.loads(m.POLICY.read_text()) == good
+    kept = {f.name.removeprefix("policy.json.damaged"): f.read_text() for f in (tmp_path / "etc").glob("policy.json.damaged*")}
+    assert kept == {"": "", "-2026-12-24": "{ my own registry", "-2026-12-24-2": "{"}
 
 
 def test_the_images_own_file_costs_no_question(tmp_path, monkeypatch):

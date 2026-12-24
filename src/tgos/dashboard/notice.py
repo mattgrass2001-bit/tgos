@@ -175,7 +175,7 @@ def update_notice_for(note: dict) -> LoginNotice | None:
         why = _version(note.get("why"), 300)
         do = "Delete a game that you don't play, or something else that's large." if why == "the disk was full" else f"The help page on {page} says what to do."
         return LoginNotice("TGOS couldn't install the last update",
-                           _fit(f"This PC still runs {now or 'the version before'}. The update couldn't be saved at the last shutdown{f': {textwrap.shorten(why, 90, placeholder='...')}' if why else ''}.", do,
+                           _fit(f"This PC still runs {now or 'the version before'}. The update couldn't be saved at {'an earlier' if note.get('kept') else 'the last'} shutdown{f': {textwrap.shorten(why, 90, placeholder='...')}' if why else ''}.", do,
                                 "The daily update tries again, if it's on.", "A change that you made yourself has to be made again."), page="updates")
     if kind in ("went_back", "went_back_unlisted", "count_ended", "count_ended_unlisted"):
         # greenboot took it back after failed checks, or GRUB started the previous version when the count of starts ended (D-112). "unlisted": it could not be put on the list of versions that updates skip.
@@ -386,7 +386,7 @@ def update_main(env=os.environ, sleep=time.sleep, home: Path | None = None) -> i
         with contextlib.suppress(OSError):
             waiting.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             waiting.write_text(json.dumps(note), "utf-8")
-    return tell(notice, mark, sleep, on_sent=lambda: waiting.unlink(missing_ok=True))
+    return tell(notice, mark, sleep, on_sent=lambda: waiting.unlink(missing_ok=True) if note.get("kind") in LASTS else None)      # what is still unseen stays for the next start
 
 
 LASTS = ("updated", "older_offered", "not_written", "went_back", "went_back_unlisted", "count_ended", "count_ended_unlisted", "start_count_ended")      # still true at the next start
@@ -399,7 +399,7 @@ def _kept(waiting: Path, note: dict) -> dict | None:
     except (OSError, ValueError):
         return None
     if isinstance(old, dict) and old.get("kind") in LASTS and str(old.get("now")).partition(" ")[0] == str(note.get("now")).partition(" ")[0] != "":
-        return old
+        return old | {"kept": True}
     with contextlib.suppress(OSError):
         waiting.unlink()
     return None
@@ -462,11 +462,11 @@ def stays_stopped(answer: Path = CRASH_ANSWER, setting: Path = KERNEL_PANIC, ear
         return False
 
 
-def _times(crashes: list[dict]) -> tuple[str, bool]:
-    """How often the PC crashed, from the reports about it, newest first; and whether all of it was on one day."""
+def _times(crashes: list[dict], more: bool) -> tuple[str, bool]:
+    """How often the PC crashed, from the reports about it, newest first; and whether all of it was on one day. `more`: older reports can be deleted already."""
     first, n = on_the_clock(crashes[-1]["when"], day_only=True), len(crashes)
     one_day = first == on_the_clock(crashes[0]["when"], day_only=True)
-    return f"{'crashed' if one_day else 'has crashed'} {'at least ' if n >= REPORTS_KEPT else ''}{n} times {'on' if one_day else 'since'} {first}", one_day
+    return f"{'crashed' if one_day else 'has crashed'} {'at least ' if more else ''}{n} times {'on' if one_day else 'since'} {first}", one_day
 
 
 def crash_notice_for(found: list[dict], version: str, now: float, told: frozenset = frozenset(), stopped: bool = False) -> tuple[LoginNotice, str] | None:
@@ -477,11 +477,12 @@ def crash_notice_for(found: list[dict], version: str, now: float, told: frozense
         return None
     last = news[0]
     c = next((c for c in news if c["reason"] in FAULTS), last)
-    until_now = [x for x in found if x["notice"] and x["panic"] and x["when"] <= last["when"]]
+    until_now, more = [x for x in found if x["notice"] and x["panic"] and x["when"] <= last["when"]], len(found) >= REPORTS_KEPT
+    lately = [x for x in until_now if last["when"] - x["when"] <= CRASH_DAYS * 86400]
     of_version = [x for x in until_now if version and x["version"] == version]
     at, often, one_day = on_the_clock(c["when"]), "", False
-    if last["panic"] and last["version"] == version and len(of_version) > 1:
-        often, one_day = _times(of_version)
+    if last["panic"] and len(of_version) > 1 and all(x["version"] == version for x in lately):       # a PC that also crashes with another version has another fault
+        often, one_day = _times(of_version, more)
     see = "Click to see what to do."
     if c["reason"] == "too_hot":                            # the PC noted that it happened, and not when
         title, say = FAULTS["too_hot"], ["Anything you hadn't saved is gone. Check that all fans turn, that no dust blocks the air and that the PC has room around it."]
@@ -499,20 +500,21 @@ def crash_notice_for(found: list[dict], version: str, now: float, told: frozense
         title, say = "This PC stopped without being shut down", [f"The system hit an internal error on {at}, and after that the PC stopped. That error can be why."]
         if last["panic"]:
             title, say = "This PC crashed and had to restart", [f"The system hit an error on {at} and stopped."]
-            lately = [x for x in until_now if last["when"] - x["when"] <= CRASH_DAYS * 86400]
             if not stopped or len(lately) == 1:             # else there is no room for it, and after so many crashes nobody needs to read it
                 say.append("Anything you hadn't saved is gone.")
             if version and last["version"] not in ("", version):
-                say.append(f"TGOS {last['version']} was running then, and this PC runs {version} now.")
-            if len(lately) > 1:                             # with whatever version: a PC that also crashes with the older one has another fault
+                say.append(f"This PC was running TGOS {last['version']}, and runs {version} now.")
+            if len(lately) > 1:
                 see = "Click to see what to do."
-                say.append(f"The PC {_times(lately)[0]}.")
+                say.append(f"The PC {_times(lately, more)[0]}.")
+            elif any(x["notice"] and x is not last and abs(last["when"] - x["when"]) <= CRASH_DAYS * 86400 for x in found):       # it got too hot yesterday, for example
+                see = "Click to see what to do."
             elif not stopped:
                 say.append("If it was just this once, you don't need to do anything.")
         elif last["reason"] in RESTARTED:
             see = "Click to see what to do."
-            title, say = RESTARTED[last["reason"]], [f"It was on {at}. Anything you hadn't saved is gone." if last["reason"] == "watchdog" else
-                                                     f"The system hit an error on {at}, and the PC stopped. Anything you hadn't saved is gone."]
+            title, say = RESTARTED[last["reason"]], ["Anything you hadn't saved is gone." if last["reason"] == "watchdog" else      # when it was, nobody noted
+                                                     "The system hit an error, and the PC stopped. Anything you hadn't saved is gone."]
     if stopped and last["reason"] not in FAULTS:            # after a hardware error the kernel restarts the PC in any case; what comes next may be a crash of another kind
         say.append("If it crashes again, it won't restart by itself: hold the power button to turn it off. One normal restart sets that back.")
     return LoginNotice(title, " ".join(x for x in (*say, see) if x), page="problems", on_screen=STAYS), c["id"]

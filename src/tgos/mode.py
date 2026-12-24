@@ -36,6 +36,7 @@ REFUSED = "The PC can't restart right now"            # logind keeps the PC on, 
 STAYS = "stays selected for the next start"           # ... and General mode could not be taken back, or was chosen before already
 LOST = "TGOS's normal start has lost its protection settings"
 OTHER = "which isn't TGOS"                            # another system starts next
+UNSURE = "What's loaded for the next start isn't Protected Gaming Mode"        # another system, or TGOS without its kernel parameters
 STAGED = Path("/run/ostree/staged-deployment")        # ostree's note of what is loaded for the next start: an update, or changed kernel parameters
 PKEXEC_HELPER = "/usr/libexec/tgos/tgos-mode"
 POLKIT_ACTION = "org.tgos.mode.switch"
@@ -166,12 +167,15 @@ def not_protected(default: dict) -> str:
         return ""
     if default.get("tgos_deployment") is False:         # as after `bootc switch` to another system: TGOS's parameters don't belong there
         return f"The next start is {default['title']}, {OTHER}. To go back to TGOS, run: sudo bootc rollback, then restart."
+    if default.get("loaded_other"):
+        return f"{UNSURE}. To see what it is, run: ujust tgos-updates status. If it's TGOS, run: ujust tgos-restore-parameters, then restart."
     return f"{LOST}, so a restart wouldn't turn on Protected Gaming Mode. Run: ujust tgos-restore-parameters, then restart."
 
 
 def as_loaded(default: dict | None) -> dict | None:
     """The boot menu's first entry as the next start finds it. What is loaded now (an update, or `ujust tgos-restore-parameters`) gets its entry only while the PC shuts down, so
-    /boot still shows the one before. ostree's note names the kernel parameters that the entry will get, each ended by a zero byte."""
+    /boot still shows the one before. ostree's note names the kernel parameters that the entry will get, each ended by a zero byte.
+    It does not say whether that is TGOS at all: `loaded_other` stands there when the entry of now is protected and that one won't be."""
     try:
         words = STAGED.read_bytes().split(b"\0")
     except OSError:
@@ -179,7 +183,9 @@ def as_loaded(default: dict | None) -> dict | None:
     kargs = [w.decode("utf-8", "replace") for w in words if w.startswith((f"{be.MODE_KEY}=".encode(), b"root="))]
     if default is None or not kargs:                    # it names none: then it takes over those of the start before it
         return default
-    return default | {"title": "what's loaded now", "tgos_mode": mode_from_cmdline(" ".join(kargs)), "tgos_deployment": True}
+    new = mode_from_cmdline(" ".join(kargs))
+    return default | {"title": "what's loaded now", "tgos_mode": new, "tgos_deployment": default.get("tgos_deployment") if new == "unmarked" else True,
+                      "loaded_other": new == "unmarked" and default.get("tgos_mode") == "protected"}
 
 
 def status(boot: Path = be.BOOT, sysroot: Path = be.SYSROOT, cmdline_path: Path = Path("/proc/cmdline"),
@@ -354,16 +360,18 @@ def cli_main(args) -> int:
             return 2
         before = read_grubenv(grubenv_path(boot)).get("next_entry") if args.reboot and args.action == "general" else None
         out = select(args.action, boot, sysroot)
-        if args.json:
-            print(json.dumps(out, indent=2))
-        else:
-            for n in out["notes"]:
-                print(n)
+        try:
+            if args.json or out["notes"]:
+                print(json.dumps(out, indent=2) if args.json else "\n".join(out["notes"]))
+            sys.stdout.flush()                          # before anything that systemctl writes
+        except OSError:                                 # a full disk, for example: an error, so nothing of it may stay for a later restart
+            if args.reboot and args.action == "general":
+                undo_general(boot, before)
+            raise
         if out["warning"]:                              # no restart into a start without the protection: it would look like this one, again and again
             print(out["warning"], file=sys.stderr)
             return 1
         if args.reboot:
-            sys.stdout.flush()                          # before anything that systemctl writes
             try:
                 subprocess.run(["systemctl", "reboot"], check=True)
             except KeyboardInterrupt:                   # changed their mind at the last moment: then no later restart goes to General mode by itself

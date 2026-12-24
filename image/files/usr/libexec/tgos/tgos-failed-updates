@@ -236,14 +236,15 @@ TROUBLE = {
                   "Restart the PC. If this comes again, section 6 of TGOS's guide \"Installing, updating and recovering TGOS\" says what to do."),
     "package": ("The last update didn't work, because a package that you added doesn't fit it.", False,
                 "In Konsole, `rpm-ostree status` lists what you added (LayeredPackages). Remove it with `sudo rpm-ostree uninstall NAME`, then run `ujust update`."),
-    "policy": ("The last update didn't work, because this PC's rules for signed updates are damaged.", False, "Restart the PC: that repairs them."),
+    "policy": ("The last update didn't work, because this PC's rules for signed updates are damaged.", False, "Restart the PC, then run `ujust update` in Konsole."),
     "failed": ("The last update didn't work.", True, "To see why, run `ujust update` in Konsole."),
 }
 # What bootc, rpm-ostree and ostree print when they give up, as uupd 1.5.10 passes it on.
 GAVE_UP = (("full", re.compile(r"no space left|min-free-space|not enough (free|disk) space|disk is full", re.I)),
-           ("policy", re.compile(r"invalid policy in", re.I)),                              # tgos-update-rule repairs it at the next start (D-388)
+           ("policy", re.compile(r"invalid policy in", re.I)),                              # tgos-update-rule repairs it at the next start (D-388), and only another run ends the message
            ("package", re.compile(r"depsolve|packages not found|forbidden base package|cannot be verified and repo", re.I)),      # the last: another maker's key, not TGOS's
-           ("signature", re.compile(r"signature was required|signature verification failed|rejected by policy|image rejected", re.I)),
+           ("signature", re.compile(r"signature was required|signature verification failed|rejected by policy|image rejected|signature for identity .* is not accepted|"
+                                    r"none of the signatures were accepted", re.I)),      # containers/image; `skopeo copy` alone puts "Source image rejected" before it
            ("server", re.compile(r"x509:|failed to verify certificate|dial tcp|no such host|connection (refused|reset|timed out)|i/o timeout|handshake timeout|deadline exceeded|network is "
                                  r"unreachable|no route to host|unexpected eof|toomanyrequests|bad gateway|service unavailable|unexpected http status: 5", re.I)))
 BOOT_ID = Path("/proc/sys/kernel/random/boot_id")

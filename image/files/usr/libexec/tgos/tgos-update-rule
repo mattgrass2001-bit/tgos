@@ -26,6 +26,7 @@ The content is not all (the review of E-152, RU2-1). A file that a desktop progr
 read that. So a `policy.json` that is a link, has more than one name, is not root's or is writable by group or others is rewritten as a root-owned 0644 regular file (its content read
 through the link, so the administrator's other rules stay), and a key file with one of these marks is put back like a different one.
 """
+import contextlib
 import errno
 import json
 import os
@@ -173,49 +174,53 @@ def repair(policy: dict, rules: dict) -> tuple[list[str], list[str]]:
     return wrong, removed
 
 
-def skopeo_says(policy: Path) -> str:
-    """Why the container tools load nothing with the file POLICY, in skopeo's words. "" when they take it, and when skopeo doesn't answer. The copy that it is asked for does not exist: it reads the
-    policy first."""
+def skopeo_says(policy: Path | dict) -> str:
+    """Why the container tools load nothing with POLICY, a file or what one would hold, in skopeo's words. "" when they take it, and when skopeo doesn't answer. The copy that it is asked for does
+    not exist: it reads the policy first."""
+    there, text = ("/dev/stdin", json.dumps(policy)) if isinstance(policy, dict) else (str(policy), "")
     try:
-        p = subprocess.run([SKOPEO, "--policy", str(policy), "copy", "dir:/nonexistent", "dir:/nonexistent"], stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                           errors="replace", timeout=10)
+        p = subprocess.run([SKOPEO, "--policy", there, "copy", "dir:/nonexistent", "dir:/nonexistent"], input=text, capture_output=True, text=True, errors="replace", timeout=10)
     except (OSError, subprocess.SubprocessError):
         return ""
     why = re.search(r"invalid policy in [^\n]*", p.stderr) if p.returncode else None
-    return why[0].rstrip('"')[:300] if why else ""
+    return (why[0][:-1] if why[0].count('"') % 2 else why[0])[:300] if why else ""      # an older skopeo puts all of its words in quotes
 
 
 def refused(data: str, rules: dict) -> str:
-    """Why the container tools load nothing with POLICY, whose text is DATA. "" also when that isn't sure: a file that may be right stays. The image's own file needs no question. And skopeo has to take
-    what would go in its place, the image's copy with RULES: a skopeo that refuses that one too, one that is too old for the rule for example, doesn't show that this file is damaged."""
-    why = ""
+    """Why the container tools load nothing with POLICY, whose text is DATA; OSError when that is so and the image's copy cannot take its place. "" also when it isn't sure: a file that may be right
+    stays. The image's own file needs no question. And a skopeo that refuses TGOS's rule alone too, one that is too old for it for example, doesn't show that this file is damaged."""
+    image: str | OSError
     try:
         image = text_of(FROM_IMAGE)
-        if data == image or not (why := skopeo_says(POLICY)):
-            return ""
+    except OSError as e:
+        image = e
+    if data == image or not (why := skopeo_says(POLICY)) or skopeo_says({"default": [{"type": "reject"}], "transports": {"docker": rules}}):
+        return ""
+    try:
+        if isinstance(image, OSError):
+            raise image
         better = json.loads(image)
         repair(better, rules)
-        with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
-            json.dump(better, f)
-            f.flush()
-            return "" if skopeo_says(Path(f.name)) else why
-    except (ValueError, AttributeError, TypeError):                 # the image's copy is no good either: fix_policy says so
-        return why
-    except OSError:                                                 # nothing that could go in its place
-        return ""
+        no = skopeo_says(better)
+    except (OSError, ValueError, AttributeError, TypeError) as e:
+        no = str(e)
+    if no:
+        raise OSError(f"{why}; and the image's copy is no better: {no}")
+    return why
 
 
 def keep(data: bytes) -> Path:
-    """DATA, a damaged policy.json, in a file beside POLICY that no program reads. An earlier one stays: a person's own rules may be only in there."""
-    there = POLICY.with_name(DAMAGED)
-    try:
-        free = not os.path.lexists(there) or read_file(there, MAX_POLICY) == data
-    except OSError:
-        free = False
-    if not free:
-        there = POLICY.with_name(f"{DAMAGED}-{time.strftime('%Y-%m-%d')}")
-    write(there, data, 0o600)
-    return there
+    """DATA, a damaged policy.json, in a file beside POLICY that no program reads. One that is kept already stays as it is: a person's own rules may be only in there."""
+    for old in sorted(POLICY.parent.glob(f"{DAMAGED}*")):
+        with contextlib.suppress(OSError):
+            if read_file(old, MAX_POLICY) == data:
+                return old
+    today = f"{DAMAGED}-{time.strftime('%Y-%m-%d')}"
+    for name in (DAMAGED, today, *(f"{today}-{n}" for n in range(2, 100))):
+        if not os.path.lexists(there := POLICY.with_name(name)):
+            write(there, data, 0o600)
+            return there
+    raise OSError("too many of today")
 
 
 def roots_own() -> None:
