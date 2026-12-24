@@ -1,8 +1,7 @@
 # When something goes wrong
 
 This page is for a PC with TGOS that does not work as it should. Find your problem below and follow the steps in order.
-TGOS has run on one physical PC so far, and most steps here were tried only in virtual PCs. **[UNTESTED]** marks a step that
-nobody has tried on a real PC.
+Most steps were tested in virtual PCs; the [records](status.md) say how.
 The page is for version 0.1.10. If your PC has 0.1.8, read [Still on 0.1.8?](#still-on-018) first.
 
 ## Three things to know first
@@ -26,12 +25,12 @@ update (a new password, a Wi-Fi network saved for all users) go back to how they
 ## "A game (or something else) stopped working after an update"
 
 1. Open the **TGOS Security Dashboard** (click the first icon in the bottom bar and type `TGOS`) and choose **Updates** at the top.
-2. Press **Go back to TGOS ...** **[UNTESTED]**. It names both versions and asks before it changes anything, then asks for your
+2. Press **Go back to TGOS ...**. It names both versions and asks before it changes anything, then asks for your
    password. The previous version is then the one that starts, and updates skip only the version you left.
 3. Restart. Later updates arrive as usual, starting with the next version that is published. If one is loaded before you restart, that
    newer version starts instead.
 
-The same in a terminal: `ujust tgos-updates back` **[UNTESTED]**, then restart.
+The same in a terminal: `ujust tgos-updates back`, then restart.
 
 If there is no such button, the page says why. For example, another update is waiting for a restart: restart, then try again. Other
 reasons: [Updates](install-and-recovery.md#6-updates).
@@ -41,13 +40,13 @@ reasons: [Updates](install-and-recovery.md#6-updates).
 1. Restart the PC. If it hangs, hold the power button until it is off, then switch it on.
    In the boot menu, pick `TGOS (Bazzite-based) (ostree:1)`. If that has the same trouble and the menu has a line with
    `(ostree:2)`, do it again with that one.
-2. There, open the dashboard's page **Updates** (as above) and press **Keep TGOS ...** **[UNTESTED]**, or run
-   `ujust tgos-updates back` in a terminal **[UNTESTED]**. It keeps this version. No second restart is needed.
+2. There, open the dashboard's page **Updates** (as above) and press **Keep TGOS ...**, or run
+   `ujust tgos-updates back` in a terminal. It keeps this version. No second restart is needed.
    If that version is 0.1.8, it has neither: follow [Still on 0.1.8?](#still-on-018).
    **If 0.1.10 stops with a dark screen right after the boot menu and the PC has an ASUS board for AMD Ryzen (AM4),** run `ujust tgos-updates hold` instead and restart:
    the next version may have the same kernel ([KI-276](known-issues.md)).
 
-By itself, after four starts that do not finish, the fifth runs the previous version **[UNTESTED]** (not after the update from
+By itself, after four starts that do not finish, the fifth runs the previous version (not after the update from
 0.1.8, which does not start this count). A black screen on a system
 that otherwise runs is not noticed, so do not wait for this.
 
@@ -101,16 +100,16 @@ Other failed checks: [the table of checks](install-and-recovery.md#7-recovery).
 A click on the notice opens the dashboard's page **Updates**.
 
 - **"TGOS was updated to ..."**: nothing to do. If something stopped working since then, go back as described above.
-  After an update from 0.1.8, and after a new installation, the PC can be slow for some minutes, once (measured on 0.1.9: 35 seconds on a PC with an NVMe SSD, 2 to 13 minutes in VMs). Wait with
+  After an update from 0.1.8, and after a new installation, the PC can be slow for some minutes, once. Wait with
   a game until `systemctl status tgos-verity-migrate` says "inactive (dead)" ([KI-270](known-issues.md)).
-- **"TGOS went back to the previous version"** and it says **"Updates skip"**: nothing to do **[UNTESTED]**.
-- The same without "Updates skip": press **Keep TGOS ...** on that page **[UNTESTED]**.
+- **"TGOS went back to the previous version"** and it says **"Updates skip"**: nothing to do.
+- The same without "Updates skip": press **Keep TGOS ...** on that page.
 - **"TGOS started the previous version"**: if you chose it in the boot menu, nothing is wrong. Otherwise the newer version did
-  not start, and updates may load it again. To skip it, press **Keep TGOS ...** on that page **[UNTESTED]**. If it says the version
+  not start, and updates may load it again. To skip it, press **Keep TGOS ...** on that page. If it says the version
   failed to start several times in a row and this happens again, see [Recovery](install-and-recovery.md#7-recovery).
 - **"TGOS could not install the last update"**: TGOS works as before, but newer versions do not arrive. If it says that something is
   full, make room: for "the disk", delete a game you no longer play; for "the boot partition", see
-  [Recovery](install-and-recovery.md#7-recovery). The daily update then tries again **[UNTESTED]**.
+  [Recovery](install-and-recovery.md#7-recovery). The daily update then tries again.
 
 ## "Nothing starts at all"
 
@@ -133,17 +132,16 @@ Windows. Read [Install from the ISO](install-and-recovery.md#2-install-from-the-
 >
 > 1. In the boot menu, pick `TGOS (Bazzite-based) (ostree:1)`.
 > 2. Run `ujust tgos-updates hold` and answer yes. Then restart.
-> 3. The PC now gets no updates. Once a version newer than the bad one is out, run `ujust tgos-updates` **[UNTESTED]**.
+> 3. The PC now gets no updates. Once a version newer than the bad one is out, run `ujust tgos-updates`.
 >    Running it earlier would load the bad version again.
 >
 > If you installed extra packages with `rpm-ostree install`, read [Updates](install-and-recovery.md#6-updates) first: both lines of the
 > boot menu can then be the same version, and that section says how to keep an older one.
 >
-> **The screen stays black instead of the login screen, or after the login:** the disk may be full (KI-229; 0.1.9 has a fix, but in about one of
-> fifteen starts with a completely full disk the login screen still stays away, KI-235, fixed in 0.1.10: then restart once). Press
+> **The screen stays black instead of the login screen, or after the login:** the disk may be full (KI-229 and KI-235, both fixed since 0.1.10). Press
 > `Ctrl`+`Alt`+`F3`, log in with your name and password, and type `df -h /var/home`. If it says 100 %, delete something large, for example a
 > game's folder below `~/.local/share/Steam/steamapps/common`, and KDE's picture cache with `rm ~/.cache/*.kcache`. Then type
-> `systemctl reboot`. **[UNTESTED]** on a PC.
+> `systemctl reboot`.
 
 ## What to send when you ask for help
 

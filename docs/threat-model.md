@@ -535,8 +535,7 @@ Runtime enforcement (PM-2, protected boots):
   start of 0.1.7 came 0.2 s before the splash ended, and failed (R2, E-064); since 0.1.8 it waits (R2, VIRTUAL, E-073; PHYSICAL, one start, E-280).
 
 New in 0.1.9:
-- **K-10** (protected boots). An initramfs built on the PC gives `not_met`, so a TPM disk unlock and Protected Gaming
-  Mode exclude each other ([KI-135](known-issues.md)).
+- **K-10** (protected boots). An initramfs built on the PC gives `not_met` ([KI-135](known-issues.md)).
 - **A protected start that cannot check or measure its system files** does not go on once they have fs-verity: the
   initramfs restarts the PC, or stops in its emergency shell if the system cannot be mounted
   ([D-115](decisions.md#d-115)). Without a TPM 2.0 in the firmware nothing is measured and the start goes on. After four starts that stop before greenboot's check, GRUB starts the previous version

@@ -141,6 +141,20 @@ def test_whoever_has_to_change_the_firmware_is_warned_about_bitlocker(monkeypatc
     assert pc.main([]) == 0 and "Device encryption" not in capsys.readouterr().out
 
 
+@pytest.mark.parametrize("notes,first", [
+    ([], "No setting has to be changed for TGOS. "),
+    ([{"id": "DBX-OLD", "level": "info"}], "No setting has to be changed for TGOS. "),
+    ([{"id": "DBX-UEFI-CA", "level": "warn"}], "One thing to settle before you install TGOS: "),
+])
+def test_it_does_not_say_that_all_is_well_above_a_firmware_that_refuses_tgos(monkeypatch, capsys, notes, first):
+    monkeypatch.setattr(pc.sys, "platform", "win32")
+    monkeypatch.setattr(pc, "collect", lambda: facts())
+    monkeypatch.setattr(pc, "assess", lambda f: f.update(sb_certs={"notes": notes}) or [(pc.OK, "Secure Boot", "on")])
+    assert pc.main(["--no-games"]) == 0
+    said = capsys.readouterr().out
+    assert first in said and ("likely refuses TGOS" in said) is first.startswith("One")
+
+
 def test_elsewhere_it_says_where_to_go(capsys):
     if pc.sys.platform != "win32":
         assert pc.main([]) == 2 and "sudo tgos status" in capsys.readouterr().err
