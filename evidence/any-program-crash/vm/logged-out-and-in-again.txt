@@ -1,0 +1,22 @@
+logged-out-and-in-again: cases D-405. VIRTUAL. 2026-12-24 20:11:53Z, seed 1798143074, e7df8823510139372d44c0afb5e5aa7162bfdedf, as installed
+the PC runs sha256:74432d1b2170c2799c6988fcabe1afef6ac348515d2bf7058485f7913f48e1e6: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-gae80e48 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: the program runs
++++ ok: the person has logged out and in again: the desktop was 1795 and is 3002
++++ ok: the system has 1 record of a crash of lab-tool: ['1000 lab-tool signal 6 code -6 app-lab\\x2dtool\\x2dscreen@c1090bc838f3471e949bf63e481bee03.service']
++++ ok: the program aborted when its screen went: 1000 lab-tool signal 6 code -6 app-lab\x2dtool\x2dscreen@c1090bc838f3471e949bf63e481bee03.service
+==> KWin was asked to stop, the crash, and the start of the new watcher <==
+1798143237.406508 tgos-lab systemd[1526]: Stopping plasma-kwin_wayland.service - KDE Wayland Compositor...
+1798143237.575895 tgos-lab systemd-coredump[2798]: Process 2526 (lab-tool) of user 1000 dumped core.
+1798070400
+picture: logged-in-again.png
++++ ok: after the login nothing tells of a crash: []
+==> what the checks wrote <==
+"lab-tool" crashed (signal 6), and nobody is told: the session was ending.
+Nothing to tell.
++++ ok: a program that crashes in the new session is told: ['TGOS: "Lab Tool crashes" crashed']
+picture: logged-in-again-on-the-page-problems.png
++++ ok: the dashboard is open on the page Problems
++++ ok: the page Problems has that one alone: ['"Lab Tool crashes" crashed']
++++ ok: tgos status: exit 3
+RESULT: PASS (10 checks passed, 0 failed)

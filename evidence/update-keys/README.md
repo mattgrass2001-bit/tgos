@@ -1,4 +1,4 @@
-# The keys for updates: off GitHub, off the PC (E-700 to E-703)
+# The keys for updates: off GitHub, off the PC (E-700 to E-704)
 
 The question: can the keys that PCs trust for tested versions leave GitHub and the development PC, and be replaced, without cutting any PC with 0.1.6 to 0.1.10 off from updates? The decision is
 [D-360](../../docs/decisions.md#d-360), the guide [docs/update-keys.md](../../docs/update-keys.md).
@@ -7,7 +7,7 @@ The question: can the keys that PCs trust for tested versions leave GitHub and t
 
 | What | Level | Result | Output |
 |---|---|---|---|
-| E-700: the base's own `skopeo` 1.25.1 and `bootc` 1.17.1 judge versions signed with the first keys, the new ones, the developer key, and stolen ones. The rule for each PC comes from `image/build/update-source.py` | UNIT | 38 of 38 as expected | [out/skopeo-and-bootc.txt](out/skopeo-and-bootc.txt), made by [key_changes.py](../edge-cases-1.0/tools/key_changes.py), section "D-360" |
+| E-700: the base's own `skopeo` 1.25.1 and `bootc` 1.17.1 judge versions signed with the first keys, the new ones, the developer key, and stolen ones. The rule for each PC comes from `image/build/update-source.py` | UNIT | 42 of 42 as expected (38 on 2026-12-23, four more with E-704) | [out/skopeo-and-bootc.txt](out/skopeo-and-bootc.txt), made by [key_changes.py](../edge-cases-1.0/tools/key_changes.py), section "D-360" |
 | E-701: GitHub's own scripts against a throw-away registry | UNIT | 70 of 70 facts | [out/github-scripts.txt](out/github-scripts.txt), made by [lab/github-scripts-test.sh](../../lab/github-scripts-test.sh) |
 | E-702: a whole TGOS in a VM goes over the change of keys by its daily update, refuses the first key and the developer key afterwards, goes to a developer build and back. The older case "the main key is lost" once more | VIRTUAL | 25 of 25 and 11 of 11 checks | [out/vm-no-key-on-github.txt](out/vm-no-key-on-github.txt), [out/vm-the-main-key-is-lost.txt](out/vm-the-main-key-is-lost.txt), the images in [out/vm-images.txt](out/vm-images.txt), made by [lab/key-cases.py](../../lab/key-cases.py) |
 
@@ -48,6 +48,24 @@ passphrase on the screen, because the question and the answer took two lines and
 copied text on the disk. The others: `finish` took a folder on a disk of the PC for the second copy, Ctrl and C left half a folder on a new stick, and a day in the future silenced the reminder. All are repaired, and the screen is tried on a real pseudo-terminal in six widths.
 
 **Not shown:** a real cloud drive, a real browser, a real stick, the real keys.
+
+## A way back from the version with the new keys (E-704)
+
+That version refuses 0.1.10, which only the first keys have signed. On a day when it has to be withdrawn, a PC without an older version on its disk can only go forward ([D-362](../../docs/decisions.md#d-362)). With keys made for the test:
+
+- **The base's own programs** (UNIT): a PC with the new version cannot take the older one. A PC with 0.1.10 can. Both take the older content with a higher number and the new keys. These are the four lines of [out/skopeo-and-bootc.txt](out/skopeo-and-bootc.txt) from "version 20 is withdrawn" on.
+- **The commands of the guide** (UNIT), run as they stand there by [tools/take_back.py](tools/take_back.py) ([out/take-back.txt](out/take-back.txt)): what goes into the image differs from `v0.1.10` in the number, the keys, D-360's part and the lists of known boot files only. `image/build/update-source.py` of that source builds the rule for both editions into copies of the
+  base's files, and `update-keys.py` finds in it what it wants to see before it signs: the new keys and nothing else.
+  With made-up boot files for BAD and NEW, and the versions and counts in one test file raised as for every version, all 11,246 unit tests that ran on that source pass (248 were skipped).
+- **What trying them found:** the first list of commands gave NEW GitHub's scripts with D-360's part only. The job that moves `stable` then called a function that was not there. It would have gone on without its check whether today's PCs accept the version. The scripts come from BAD now, where they have just published a version.
+- **A whole TGOS in a VM** (VIRTUAL, 17 of 17 checks, [out/vm-the-version-is-withdrawn.txt](out/vm-the-version-is-withdrawn.txt), made by [lab/key-cases.py](../../lab/key-cases.py), case 9.15): it goes over the change of keys by its daily update, and its older version is taken off the disk. Then the address for updates gives an older version with the first keys.
+  The daily update does not load it, `ujust tgos-updates back` says that there is nothing to go back to, and `sudo bootc upgrade` ends with the error about the signature. Nothing changes on the PC. The daily update then takes a version with a higher number and the new keys, and afterwards the PC still refuses a version that only the first key has signed.
+  The versions of this test differ in the number and the keys only, not in their content.
+
+**An independent review** found twelve points in the first version. The gravest: nothing brought NEW's entry in the list of tested versions back to `dev`, so the job for the version after it would have stopped; two lists were missing (GRUB, shim), without which a PC that had BAD's newer GRUB would fail a check; and the links on the project's front page would
+have gone on offering BAD. The review also corrected this record, which had said that `stable` could not have been moved without the missing function.
+
+**Not shown:** an image of the take-back version, its release run, a PC that goes from 0.9's content to that of 0.1.10, a BAD with a newer Bazzite base, the real keys, and any step on GitHub.
 
 ## The reviews
 

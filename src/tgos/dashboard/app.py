@@ -1098,7 +1098,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         if len(there) < len(found):
             box.append(label(f"Only the newest {len(there)} reports are shown.", "dim-label", "tgos-section-note"))
         if not found and not bad and not full:
-            box.append(note_card("pass", "Nothing here: TGOS hasn't saved any reports about a game or a crash on this PC."))
+            box.append(note_card("pass", "Nothing here: TGOS hasn't saved any reports about a game, a program or a crash on this PC."))
         if bad and self.advanced:
             g = group("Couldn't be read")
             for text in bad[:10]:
@@ -1108,12 +1108,14 @@ class DashboardWindow(Adw.ApplicationWindow):
             box.append(note_card("unknown", f"{simple.counted(len(damaged), 'saved report is', 'saved reports are')} damaged and can't be shown. That can happen when the PC goes off while one is being saved. "
                                             "There's nothing for you to do."))
 
+        if whygame.gamelogs.unread(whygame.epic_logs(home)):
+            box.append(note_card("unknown", whygame.UNREAD))
         on = whygame.notices_on(home)
         b = Gtk.Button(label="Turn these notices off" if on else "Turn these notices on")
         b.connect("clicked", lambda *_: self.on_game_notices(not on))
         b.set_halign(Gtk.Align.START)
-        box.append(card(label("When a game closes by itself", "title-4"), label(problems.ABOUT),
-                        label("TGOS shows a notice when a game crashes soon after its start, when it can't start, and when the PC's memory or the graphics card is why it closed. Later crashes are only saved here." if on else "The notices are off, also the ones about the graphics card. The reports are still saved here."), b, spacing=8, css="tgos-tile"))
+        box.append(card(label("When a game or program closes by itself", "title-4"), label(problems.ABOUT),
+                        label("TGOS shows a notice when a program or a game crashes, when a game can't start, and when the PC's memory or the graphics card is why it closed. If the same one keeps crashing, the later reports are only saved here." if on else "The notices are off, also the ones about the graphics card. The reports are still saved here."), b, spacing=8, css="tgos-tile"))
 
     def report_text(self, lines: list[str], ours: bool = False) -> list[str]:
         """Markup for lines of a report; an address in one is no link (D-255). `ours`: lines that quote no log, so `a command` in them is one. In the simple view the advice of the policy engine, which a report quotes, is in its words."""
