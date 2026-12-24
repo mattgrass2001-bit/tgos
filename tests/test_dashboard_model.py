@@ -169,6 +169,12 @@ def test_mode_switch_actions():
     assert g.enabled and g.command == ["/usr/bin/pkexec", "/usr/bin/tgos", "mode", "general", "--reboot"]
     m = make(status("fc45-generic-general"), source="helper")
     assert action(m, "mode_protected").enabled and action(m, "mode_general").enabled   # unmarked boot
+    assert "ONCE" in g.reason and "later boots return to Protected Gaming Mode" in g.reason
+    from tgos.policy.checks import REMEDIATION
+    silent = status("dash-fc45-protected-attested")                                    # KI-535: later boots do not, while the chip gives no answer
+    next(c for c in silent["checks"] if c["id"] == "TPM-1").update(status="fail", remediation=REMEDIATION["tpm_silent"])
+    g = action(make(silent, source="helper"), "mode_general")
+    assert g.enabled and "until the security chip (TPM) answers" in g.reason and "ONCE" not in g.reason and "return" not in g.reason
     m = make(status("fc45-generic-general"), source="file")                           # never act on a file
     assert [a.id for a in m.actions if a.enabled] == ["refresh"]
 

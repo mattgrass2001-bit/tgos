@@ -41,6 +41,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from .. import problems
+from ..policy.checks import REMEDIATION
 from . import sources
 from .model import _by_id, _id_list, build_mode, check_rows
 from .updates import UNTIL_THEN
@@ -103,6 +104,14 @@ def notice_for(status: dict) -> LoginNotice | None:
         for cid in _id_list(verdict.get(key)) or []:      # a list of another shape names nothing; the notice still comes (KI-69)
             if cid not in names:
                 names.append(cid)
+    if REMEDIATION["tpm_silent"] in (by["TPM-1"].remediation if "TPM-1" in by else ""):     # why the PC restarted at its last start (KI-535); a restart would not end General mode
+        return LoginNotice("No answer from the security chip (TPM)",
+                           "The BIOS says this PC has one. Protected Gaming Mode can't start without it, so TGOS uses General mode until the chip answers. Games that check your PC's "
+                           "security may refuse to start. The TGOS Security Dashboard says what to do.")
+    if build_mode(by).current == "general" and isinstance(meta := status.get("meta"), dict) and meta.get("last_protected_start_not_recorded") is True:       # the chip is there and refused (D-460)
+        return LoginNotice("The security chip (TPM) didn't record the last start",
+                           "Protected Gaming Mode can't start without that, so this PC runs in General mode. Games that check your PC's security may refuse to start. To try again, shut the PC down "
+                           "completely, then switch it on. If it happens each time, see the help page: the dashboard's page Updates leads to it.")
     if build_mode(by).current == "general":
         return LoginNotice("This PC is in General (developer) mode",
                            "Games that check your PC's security may refuse to start in it. To play them, restart the PC: that takes you back to Protected Gaming Mode.")

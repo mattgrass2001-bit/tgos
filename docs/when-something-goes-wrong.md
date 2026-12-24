@@ -219,7 +219,7 @@ do stands under "Failed and warning checks".
 
 The three usual causes of a check that is not met:
 
-1. **It says General mode.** Restart. General mode never meets the requirements.
+1. **It says General mode.** Restart. General mode never meets the requirements. If TGOS starts in General mode again, it's because of the PC's security chip: [the section below](#the-pc-says-that-its-security-chip-tpm-isnt-answering-or-that-it-didnt-record-the-start).
 2. **A firmware update switched something off:** Secure Boot, the TPM (the PC's security chip) or the IOMMU (VT-d or AMD-Vi).
    Switch it on again in the firmware setup (BIOS). **If Windows is on this PC, first get its BitLocker recovery key**, usually at
    <https://aka.ms/myrecoverykey>, and have an encrypted disk's passphrase ready. How to get in: [What the PC needs](install-and-recovery.md#1-what-the-pc-needs).
@@ -227,6 +227,30 @@ The three usual causes of a check that is not met:
    says a parameter was lost, run `ujust tgos-restore-parameters` and restart.
 
 Other failed checks: [the table of checks](install-and-recovery.md#7-recovery).
+
+## The PC says that its security chip (TPM) isn't answering, or that it didn't record the start
+
+Protected Gaming Mode can't start without the PC's security chip. When the chip doesn't work, the PC says so for 30 seconds and restarts in General mode by itself (from version 0.9 on). Your files and programs are all there. Games that check your PC's security may refuse to start.
+
+- **"The BIOS says this PC has a security chip (TPM), but it isn't answering."** TGOS stays in General mode until the chip answers.
+- **"This PC's security chip (TPM) didn't record this start."** Every start tries Protected Gaming Mode first, then goes to General mode.
+- **"TGOS tries this version again."** This comes right after an update. Let the PC restart by itself: after four tries, it starts the version before the update, in Protected Gaming Mode.
+- **"TGOS goes back to the version that it normally starts."** You picked another version in the boot menu, and the chip didn't record its start. Nothing is lost.
+
+What to do when TGOS stays in General mode, or goes back to it at every start:
+
+1. Shut the PC down completely (not a restart), then switch it on again.
+2. If TGOS still says it: in [the BIOS settings](#four-things-to-know-first), make sure that the TPM 2.0 is on. It's also called Intel PTT or AMD fTPM. Mind the BitLocker key first.
+3. Install the newest BIOS from the maker of the PC or board.
+4. If it began with a TGOS update, and the PC is still on that version, go back a version ([above](#a-game-or-something-else-stopped-working-after-an-update)).
+
+If your PC has no TPM 2.0 chip, or it can't be repaired, General mode is the way to use TGOS on it.
+
+When the chip answers again, restart once more: that takes you back to Protected Gaming Mode. To try it right away, open the TGOS Security Dashboard, click the button with
+the three lines at the top right and choose **Restart into Protected Gaming Mode**.
+
+**Versions 0.1.9 and 0.1.10 don't say it.** There the PC restarts again and again and never reaches the login. In the boot menu, pick the line ending in `General (developer) mode`, at every start,
+then follow the steps above.
 
 ## "The security chip is missing a security fix"
 

@@ -15,28 +15,30 @@ from tgos import mode as md
 from test_bootentries import system  # noqa: F401
 
 
-@pytest.mark.parametrize("full", [False, True], ids=["control-it-is-written", "the-disk-is-full"])
+@pytest.mark.parametrize("refused", [None, errno.EIO, errno.ENOSPC], ids=["control-it-is-written", "the-disk-does-not-write", "the-disk-is-full"])
 @pytest.mark.parametrize("target, before, after, says", [
     ("protected", {"next_entry": "tgos-general-0", "boot_success": "1"}, {"boot_success": "1"}, "pending one-shot selection cleared"),
     ("general", {"boot_success": "1"}, {"boot_success": "1", "next_entry": "tgos-general-0"}, "next boot (once): tgos-general-0")])
-def test_a_choice_that_was_not_written_is_an_error(system, monkeypatch, capsys, target, before, after, says, full):  # noqa: F811
+def test_a_choice_that_was_not_written_is_an_error(system, monkeypatch, capsys, target, before, after, says, refused):  # noqa: F811
+    """A full /boot has no room for a new file; the block that is there still takes the choice, since it keeps its size (D-460). Any other error is one."""
     boot, sysroot, _ = system
     block = boot / "grub2" / "grubenv"
     block.write_bytes(md.render_grubenv(before))
     replace, stopped = os.replace, []
 
     def replace_or_not(src, dst, **kwargs):
-        if full and Path(dst) == block:                                         # only GRUB's block: the entries of General mode are written as ever
+        if refused and Path(dst) == block:                                      # only GRUB's block: the entries of General mode are written as ever
             stopped.append(dst)
-            raise OSError(errno.ENOSPC, "No space left on device")
+            raise OSError(refused, os.strerror(refused))
         return replace(src, dst, **kwargs)
     monkeypatch.setattr(md.os, "replace", replace_or_not)
     monkeypatch.setattr(md.os, "geteuid", lambda: 0)
     rc = md.main([target, "--boot", str(boot), "--sysroot", str(sysroot)])
     out, err = capsys.readouterr()
-    assert len(stopped) == full                                                  # the write was tried, and nothing earlier refused
-    assert md.read_grubenv(block) == (before if full else after)
-    assert (rc, says in out, "No space left on device" in err) == ((1, False, True) if full else (0, True, False)), out + err
+    fails = refused == errno.EIO
+    assert len(stopped) == bool(refused)                                         # the write was tried, and nothing earlier refused
+    assert md.read_grubenv(block) == (before if fails else after) and block.stat().st_size == 1024
+    assert (rc, says in out, "Input/output error" in err) == ((1, False, True) if fails else (0, True, False)), out + err
     assert [p.name for p in block.parent.glob(".grubenv.tgos-*")] == []
 
 

@@ -44,11 +44,12 @@ REPORT_HELP = ("Reporting it", f"Go to {PROJECT}/issues and press \"New issue\".
 
 
 MODE_NAMES = {"protected": "Protected Gaming Mode", "general": "General mode"}
+UNTIL_NEXT = "It only lasts until the next restart, which takes you back to Protected Gaming Mode."
 MODE_WORDS = {
     "protected": "Your PC will start in Protected Gaming Mode, the mode for games that check its security.",
-    "general": "General mode is for working on the system itself. Games that check your PC's security may refuse to start in it. It only lasts until the next restart, which takes you back to "
-               "Protected Gaming Mode.",
+    "general": f"General mode is for working on the system itself. Games that check your PC's security may refuse to start in it. {UNTIL_NEXT}",
 }
+STAYS_GENERAL = "TGOS stays in it until the security chip (TPM) answers."          # instead of that, when it isn't answering now (KI-535)
 ABOUT = ("It shows whether this PC meets the security requirements: what Epic publishes for Easy Anti-Cheat on Linux, plus a few things that only TGOS asks for. TGOS checks this itself. "
          "Whether a game lets you play is up to its publisher and its anti-cheat.")
 
@@ -116,6 +117,9 @@ SENTENCES = {
     REMEDIATION["pk_test_key"]: "The main key of this PC's Secure Boot is a test key that's publicly known. With it, someone who has administrator rights on this PC could add Secure Boot "
                                 "keys of their own. Install the newest BIOS from the board's maker, or ask the maker for one that replaces this key. Until then the result stays the same: TGOS would notice a start with a key like that.",
     REMEDIATION["tpm"]: "Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.",
+    REMEDIATION["tpm_silent"]: "The BIOS says this PC has a security chip (TPM), but it isn't answering. Shut the PC down completely, then start it again. If that doesn't help, make sure in the BIOS "
+                               "settings that the TPM 2.0 is on (it's also called Intel PTT or AMD fTPM), and install the newest BIOS. If the chip worked until the last TGOS update, "
+                               "go back to the version before it, on the Updates page. If the PC has no TPM 2.0 chip, General mode is the way to use TGOS on it.",
     REMEDIATION["no_mark_general"]: RESTART,
     REMEDIATION["no_mark"]: RESTORE_IF,
     REMEDIATION["no_record"]: "Install TGOS updates and restart normally. Then have the PC checked again. If that doesn't help, report it to TGOS.",
@@ -299,6 +303,7 @@ NOTES = {
 NOT_OUT_YET = "was not out yet"                                                       # boardinfo.flaw_note: no update for this board when the maker was last asked
 ADD_STRICT = "Add iommu.strict=1 (Protected Gaming Mode sets it)."                 # the policy engine's advice for IO-2; what it means depends on the mode
 STRICT_IN_GENERAL = "Restart into Protected Gaming Mode: it uses the strictest setting."
+STRICT_LATER = "Protected Gaming Mode uses the strictest setting."
 DETAILS = re.compile(r"\b([Tt])he details\b")                                          # plain.py stands above the Advanced view's own details; here they are one switch away
 SEE_DETAILS = re.compile(r" The details (?:say (?:why|what was missing)|name it)\.")
 CODES = re.compile(r" \((?:[A-Z]+-\d+(?:, | and |))+\)")                              # " (K-3, K-5 and IO-1)"
@@ -365,6 +370,7 @@ def checks_of(m: DashboardModel) -> whygame.Checks:
         if r is not None and i in c.open and (rests := whygame.RESTS_ON.match(r.detail)):
             c.rests[i] = rests[1]
     c.mode, c.virtual, c.by_signs = mode_of(m), bool(v.virtual or v.state == "met_on_virtual_tpm"), m.platform.by_signs
+    c.refused = m.mode.not_recorded
     return c
 
 
@@ -536,7 +542,8 @@ def parts(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
             good = "It's on."
         failed, unclear = [i for i in ids if i in c.failed and i not in unproven], [i for i in ids if i in c.open or i in unproven]
         if ids == ("PM-2",) and not failed and all(i in unproven for i in unclear) and c.mode != "protected":
-            out.append(Item("warn" if c.mode in MODE_OFF else "unknown", title, MODE_OFF.get(c.mode, "TGOS can't tell whether it's on.")))
+            off = "It's off: it can't start without the security chip (TPM)." if c.chip_silent else MODE_OFF.get(c.mode, "")
+            out.append(Item("warn" if off else "unknown", title, off or "TGOS can't tell whether it's on."))
         elif failed:
             off = all(_off(i, c) for i in failed)
             out.append(Item("fail", title, "It's not fully protected in General mode." if off else "It needs your attention: see above."))
@@ -590,7 +597,9 @@ def notes(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
         elif (r.id, r.status) == ("IO-2", "warn"):
             title, text, _ = CHECKS["IO-2", "warn"]
             fix = r.remediation if r.remediation != ADD_STRICT else ""
-            out.append(Item(look, title, text, todo(fix) if fix else f"What to do: {STRICT_IN_GENERAL if c.mode == 'general' else RESTORE_IF}", r.id))
+            waits = c.mode == "general" and (c.chip_silent or c.refused)         # no advice to restart then: it would come back here (D-460)
+            out.append(Item(look, title, f"{text} {STRICT_LATER}" if waits and not fix else text,
+                            todo(fix) if fix else "" if waits else f"What to do: {STRICT_IN_GENERAL if c.mode == 'general' else RESTORE_IF}", r.id))
         elif (r.id, r.status) in CHECKS:
             out.append(_known(CHECKS[r.id, r.status], look, r.id))
         else:
@@ -697,8 +706,11 @@ def build(m: DashboardModel) -> SimpleView:
             out.text = f"It didn't meet the security requirements: {some} {verb} off in that mode. {needs}".strip() + now
         else:
             first = f"{needs} Fix {'that' if count == 1 else 'those'}, then restart" if count else "Restart"
-            out.text = f"It doesn't meet the security requirements: {some} {verb} off in this mode, so some games may refuse to start. {first} into Protected Gaming Mode to play them."
-        out.button = "refresh" if old else "protected"
+            out.text = f"It doesn't meet the security requirements: {some} {verb} off in this mode, so some games may refuse to start. " + (
+                needs if c.chip_silent else                                       # no restart ends General mode then (KI-535, D-460)
+                f"The security chip (TPM) didn't record the last start in Protected Gaming Mode. Shut the PC down completely, then switch it on to try again. {needs}".strip() if c.refused else
+                f"{first} into Protected Gaming Mode to play them.")
+        out.button = "refresh" if old or c.chip_silent or c.refused else "protected"
     elif c.failed:
         out.title = f"{this} {'did' if old else 'does'}n't meet the security requirements{last}"
         out.text, out.button = f"{needs} {refuse}".strip(), "refresh"

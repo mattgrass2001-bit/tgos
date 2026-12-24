@@ -97,6 +97,7 @@ def os_name() -> str:
 
 
 def collect_meta(rc: int | None, error: str = "") -> dict:
+    from ..mode import not_recorded
     from ..status.collectors import detect_virtualization
     clock, clock_err = read_tpm_clock()
     return {
@@ -112,6 +113,7 @@ def collect_meta(rc: int | None, error: str = "") -> dict:
         "kernel_release": os.uname().release,
         "os": os_name(),
         "virtualization": detect_virtualization(),
+        "last_protected_start_not_recorded": not_recorded(),            # why this start is General mode, where the chip refused (D-460)
         "error": error,
     }
 

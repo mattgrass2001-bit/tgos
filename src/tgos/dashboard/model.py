@@ -345,6 +345,7 @@ class ModeView:
     explanation: str
     basis_label: str = "MEASURED"
     source_check: str = "PM-1"
+    not_recorded: bool = False          # General mode, because a chip that is there did not record the last try of Protected Gaming Mode (D-460)
 
 
 @dataclass
@@ -1377,7 +1378,7 @@ def build_source(inp: Inputs, meta: dict, now: float) -> SourceView:
                       fmt_time(gen), age, stale, reason, inp.status_error, host)
 
 
-def build_actions(inp: Inputs, mode: ModeView) -> list[ActionState]:
+def build_actions(inp: Inputs, mode: ModeView, silent: bool = False) -> list[ActionState]:
     cfg = inp.config
     tg = inp.tgos_command
     if inp.status_source in UNTRUSTED_SOURCES:
@@ -1416,6 +1417,8 @@ def build_actions(inp: Inputs, mode: ModeView) -> list[ActionState]:
         label = "Restart into Protected Gaming Mode" if target == "protected" else "Restart into General (developer) mode"
         enabled = mode.current != target
         reason = (f"Already running in {MODE_LABEL[target]} (measured)." if not enabled else
+                  "Boots the General (developer) entry and restarts now; later boots do the same until the security chip (TPM) answers."
+                  if target == "general" and silent else                            # KI-535
                   "Boots the General (developer) entry ONCE and restarts now; later boots return to Protected Gaming Mode."
                   if target == "general" else
                   "Clears any one-shot selection so the default entry (Protected Gaming Mode) boots, and restarts now.")
@@ -1574,6 +1577,7 @@ def build_model(inp: Inputs) -> DashboardModel:
     platform = build_platform(by, meta)
     mode = build_mode(by) if status else ModeView("unknown", MODE_LABEL["unknown"], "unknown", "No status data.",
                                                   MODE_EXPLANATION["unknown"])
+    mode.not_recorded = mode.current == "general" and meta.get("last_protected_start_not_recorded") is True
     source = build_source(inp, meta, now)
     verdict = build_verdict(status, by, platform, gating, untrusted_source=inp.status_source == "testing", stale=source.stale)
     if source.stale:
@@ -1597,5 +1601,5 @@ def build_model(inp: Inputs) -> DashboardModel:
     return DashboardModel(
         format=MODEL_FORMAT, generated_at=now, source=source, platform=platform, verdict=verdict, mode=mode,
         summary=summary, groups=build_groups(rows), problems=build_problems(rows), attestation=att, games=games,
-        actions=build_actions(inp, mode), notices=notices, legend=legend(gating), tpm=build_tpm(status),
+        actions=build_actions(inp, mode, "TPM-1" in by and policy_checks.REMEDIATION["tpm_silent"] in by["TPM-1"].remediation), notices=notices, legend=legend(gating), tpm=build_tpm(status),
         board=build_board(status), secure_boot_certs=build_secure_boot_certs(status))

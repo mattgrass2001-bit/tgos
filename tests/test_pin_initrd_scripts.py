@@ -383,8 +383,9 @@ def test_each_barrier_runs_on_protected_starts_only_and_forces_measuring(path, o
     """An empty Condition...= drops every condition of the unit (systemd.unit(5)); the drop-in must then name the unit's
     own one again, and add the protected mark. SYSTEMD_FORCE_MEASURE=1: efi_measured_os() reads it first."""
     s = _settings(path)
+    after = ["ExecStopPost=-/usr/libexec/tgos-cannot-measure", "TimeoutStopSec=90"] if path.parent == PIN else []         # only the initrd has it (D-460)
     assert s == ["[Unit]", "ConditionSecurity=", own, "ConditionKernelCommandLine=tgos.mode=protected",
-                 "[Service]", "Environment=SYSTEMD_FORCE_MEASURE=1"], s
+                 "[Service]", "Environment=SYSTEMD_FORCE_MEASURE=1", *after], s
 
 
 def test_the_initrd_carries_its_barriers_drop_in():
@@ -647,7 +648,9 @@ def test_no_pin_script_reads_a_changing_file_line_by_line():
         for no, line in enumerate(script.read_text().splitlines(), 1):
             code = line.split("#", 1)[0]
             if re.match(r"\s*done\b", code) and "<" in code:
-                still = r"<\s*(/proc/cmdline|tree\.(was|is)|\"\$SYSROOT/etc/(passwd|fstab)\"( \|\|.*)?)\s*$"      # E-650: files at rest
+                if script.name == "tgos-cannot-measure.sh" and re.search(r'< "\$(f|file)"$', code):       # its names for a file of /boot's menu (entry_with, goes_on_with)
+                    continue
+                still = r"<\s*(/proc/cmdline|tree\.(was|is)|\"\$SYSROOT/etc/(passwd|fstab)\"( \|\|.*)?|\"\$(FSTAB|BOOT/grub2/custom\.cfg|conf)\")\s*$"      # E-650, KI-535: files at rest
                 assert "<<<" in code or re.search(still, code), f"{script.name}:{no}: {line}"
 
 
