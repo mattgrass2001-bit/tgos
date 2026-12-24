@@ -6985,6 +6985,89 @@ def what_a_player_is_told_when_a_game_closes(v: Edge):
     v.verdict()
 
 
+HEROIC = "com.heroicgameslauncher.hgl"
+HEROICS = f"~/.var/app/{HEROIC}"
+HEROICS_LOGS = f"{HEROICS}/.local/state/Heroic/logs"
+
+
+def heroic(v: Edge, games: dict[str, tuple[str, str, dict]]) -> None:
+    """Heroic from Flathub, open on the desktop, with stand-ins for games that a player added by hand. GAMES: by name, the platform, the words for lab/guest/standin-game.c, and settings of Heroic's own."""
+    if not shutil.which("x86_64-w64-mingw32-gcc"):
+        run("apt-get", "install", "-y", "-qq", "--no-install-recommends", "gcc-mingw-w64-x86-64", timeout=900)
+    v.r.say(v.out(f"sudo flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo; sudo flatpak install --system -y --noninteractive flathub {HEROIC} 2>&1 | tail -n 15; "
+                  f"flatpak info {HEROIC} | grep -E 'Version|Runtime|Commit'", 1500))
+    at, folder = v.answer("echo ~"), v.dir / "heroic"
+    stand, config = f"{at}/Games/Heroic/Stand", folder / f".var/app/{HEROIC}/config/heroic"
+    for x in (folder / "Games/Heroic/Stand", config / "sideload_apps", config / "GamesConfig"):
+        x.mkdir(parents=True, exist_ok=True)
+    exe = {"linux": "standin-game", "Windows": "standin-game.exe"}
+    run("gcc", "-O1", "-w", "-static", "-o", folder / "Games/Heroic/Stand" / exe["linux"], REPO / "lab/guest/standin-game.c", check=True)
+    run("x86_64-w64-mingw32-gcc", "-O1", "-w", "-o", folder / "Games/Heroic/Stand" / exe["Windows"], REPO / "lab/guest/standin-game.c", check=True)
+    (config / "sideload_apps/library.json").write_text(json.dumps({"games": [
+        {"runner": "sideload", "app_name": name, "title": name, "install": {"executable": f"{stand}/{exe[platform]}", "platform": platform, "is_dlc": False}, "folder_name": stand,
+         "art_cover": "fallback", "art_square": "fallback", "is_installed": True, "canRunOffline": True} for name, (platform, _, _) in games.items()]}))
+    for name, (_, words, more) in games.items():
+        (config / f"GamesConfig/{name}.json").write_text(json.dumps({name: {"launcherArgs": words, "winePrefix": f"{at}/Games/Heroic/Prefixes/lab"} | more, "version": "v0", "explicit": True}))
+    shutil.copy(REPO / "lab/guest/heroic-press.py", folder)
+    v.r.say(run("bash", "-c", f"tar -C {folder} --owner=0 --group=0 -c . | {REPO}/lab/vm-ssh.sh {v.name} 'tar -C ~ --no-same-owner --no-overwrite-dir -x'").stderr)
+    opens_heroic(v)
+
+
+def opens_heroic(v: Edge) -> None:
+    v.out(f"systemd-run --user --quiet --collect flatpak run {HEROIC} --remote-debugging-port=9333")
+    v.r.check(v.yes(f"for i in $(seq 90); do grep -qs 'Frontend Ready' {HEROICS_LOGS}/heroic.log && exit 0; sleep 1; done; exit 1"), "Heroic is open")
+
+
+def press(v: Edge, title: str) -> bool:
+    return v.r.check(v.yes(f"python3 -I ~/heroic-press.py '{title}'"), f"the button \"{title}\" in Heroic's window is pressed")
+
+
+def heroic_ended(v: Edge, name: str, seconds: int) -> bool:
+    return v.yes(f"for i in $(seq {seconds}); do tail -n 1 {HEROICS_LOGS}/games/{name}_sideload/launch.log 2>/dev/null | grep -q 'End of log' && exit 0; sleep 1; done; exit 1")
+
+
+@case("12.7 KI-431", 60)
+def what_heroic_writes_when_a_game_closes(v: Edge):
+    """For reading: what is in Heroic's logs, and in the system's, after a game has ended in each of the ways there are."""
+    v.out("sudo timedatectl set-timezone America/Chicago")
+    opens_by_itself(v, "tgos")
+    v.restart()
+    desktop_is_open(v)
+    heroic(v, {"lin-normal": ("linux", "normal 20", {}), "lin-crash": ("linux", "crash 20", {}), "lin-error": ("linux", "error 20", {}), "lin-stop": ("linux", "normal 600", {}),
+               "lin-refused": ("linux", "normal 20", {"showMangohud": True}), "lin-quiet": ("linux", "crash 20", {"verboseLogs": False}), "lin-plain": ("linux", "crash 20", {"useGameMode": False}),
+               "win-normal": ("Windows", "normal 20", {}), "win-crash": ("Windows", "crash 20", {}), "win-abort": ("Windows", "abort 20", {}), "win-error": ("Windows", "error 20", {}),
+               "win-stop": ("Windows", "normal 600", {}), "win-killed": ("Windows", "normal 600", {}), "lin-killed": ("linux", "normal 600", {}), "win-quit": ("Windows", "normal 600", {})})
+    keys(v, 0.2, "shift")
+    v.picture("heroic")
+    cores = "journalctl -b -o json --no-pager MESSAGE_ID=fc2e22bc6ee647b6b90729ab34a250b1 | jq -c 'with_entries(select(.key | test(\"^(COREDUMP_(PID|UID|COMM|EXE|CMDLINE|UNIT|USER_UNIT|CGROUP|SIGNAL|TIMESTAMP)|_SOURCE_REALTIME.*)$\")))'"
+    for name in ("lin-normal", "lin-crash", "lin-error", "lin-stop", "lin-refused", "lin-quiet", "lin-plain", "lin-killed", "win-normal", "win-crash", "win-abort", "win-error", "win-stop", "win-killed", "win-quit"):
+        keys(v, 0.2, "shift")
+        marks = v.answer(f"wc -l <{HEROICS_LOGS}/heroic.log; date '+%F %T'").split("\n")
+        press(v, f"Play Now ({name})")
+        log = f"{HEROICS_LOGS}/games/{name}_sideload/launch.log"
+        started = v.yes(f"for i in $(seq {900 if name == 'win-normal' else 120}); do grep -qs 'stand-in game' {log} && exit 0; sleep 1; done; exit 1") if name not in ("lin-refused", "lin-quiet") else wait(5)
+        v.r.say(f"##### {name}: pressed at {marks[1]}, the game's own words are there: {started}")
+        if name in ("lin-normal", "win-normal"):
+            v.r.say("--- the programs\n" + v.out("ps -eo pid,ppid,user,lstart,comm,args --forest | cut -c1-260 | grep -A60 '[h]eroic' | head -80; systemctl --user list-units --type=scope,service --no-pager --plain | grep -iE 'heroic|umu|steam|proton|run-'"))
+            v.picture(name)
+        if started and name.endswith("-stop"):
+            wait(10)
+            press(v, f"Playing (Stop) ({name})")
+        elif started and name.endswith("-killed"):
+            wait(10)
+            v.r.say(v.out("pid=$(pgrep -n -f '[s]tandin-game.*normal 600'); ps -o pid,comm,args -p $pid; kill -KILL $pid"))
+        elif started and name.endswith("-quit"):
+            wait(10)
+            v.out(f"flatpak kill {HEROIC}")
+        v.r.say(f"the log's last line has come: {heroic_ended(v, name, 60)}")
+        wait(5)
+        v.r.say(f"--- the log of {name}\n" + v.out(f"date '+%F %T'; ls -l --full-time {log}*; cut -c1-400 {log}"))
+        v.r.say("--- heroic.log meanwhile\n" + v.out(f"tail -n +{int(marks[0]) + 1} {HEROICS_LOGS}/heroic.log | cut -c1-300 | head -60; ls -l --full-time {HEROICS_LOGS} {HEROICS_LOGS}/games"))
+        v.r.say("--- crash records\n" + v.out(f"journalctl -b --since '{marks[1]}' -o short-iso --no-pager | grep -iE 'coredump|dumped core|segfault|standin' | cut -c1-300 | head -20; {cores} | tail -n 2"))
+    v.r.say(v.out(f"find {HEROICS}/config/heroic -maxdepth 2 | head -60; cat {HEROICS}/config/heroic/store/timestamp.json; cat {HEROICS}/config/heroic/config.json | head -80; free -m; df -h /var; ls ~/Games/Heroic ~/Games/Heroic/Prefixes/lab"))
+    v.r.check(True, "the logs are above")
+
+
 # --- a monitor, sound devices, a second person, two Protons ------------------------------------------------------------------------------
 PASSWORD = "1357924680"                                    # digits have the same keys on every keyboard
 
