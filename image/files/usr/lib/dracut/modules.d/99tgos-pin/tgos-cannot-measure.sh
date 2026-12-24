@@ -35,7 +35,7 @@ PARTITIONS=/sys/class/block
 NODES=/dev
 BOOT=/run/tgos-boot
 SCREEN=/dev/tty1
-DEVICE_WAIT=10               # seconds for the disk with /boot: systemd's barrier can fail before udev has found it
+DEVICE_WAIT=30               # seconds for the disk with /boot: systemd's barrier can fail before udev has found it, and a hard disk may have to spin up
 SHOWN=30                     # seconds for the message
 SIGNATURE="# GRUB Environment Block"
 

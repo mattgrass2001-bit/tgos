@@ -7,7 +7,7 @@
 # - tgos-measure-deployment.service: measures the mounted deployment's composefs image into PCR 11 between systemd's
 #   enter-initrd and leave-initrd barriers (systemd-pcrphase-initrd.service), on tgos.mode=protected boots.
 # - tgos-cannot-measure (KI-535, D-460): what both of them run when a measurement failed, before the PC restarts: it chooses General
-#   mode for the next start and says why on the screen.
+#   mode for the next start and says why on the screen. An update's first starts it leaves to GRUB's count.
 # - tgos-tpm-wait.conf (KI-535): a start waits 10 s for a security chip that gives no answer, not 90.
 # - tgos-read-settings (E-650): counts the local settings that differ from the ones the system came with, for a word that
 #   tgos-measure-deployment measures before the deployment's.

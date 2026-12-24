@@ -685,6 +685,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 - **Rule:** nothing in TGOS switches a running protected boot to General mode or lifts a protection without a restart.
   General mode is a separate boot entry that `tgos mode general` selects once, for the next start only; kexec is off on
   protected boots; General mode is refused while the default deployment is not TGOS.
+  From 0.9 on TGOS selects it by itself in two cases, also for one start: in the initramfs of a protected start that could not be measured, which then restarts, and in a General boot whose security chip gives no answer ([D-460](decisions.md#d-460)).
 - **Details:** a General boot measures `tgos.mode=general` into PCR 8, so it cannot pass for a protected one. A kexec from
   General into the protected command line still measures General. A protection that root lowers at runtime, such as a
   sysctl, makes PM-2 fail instead ([INV-13](#inv-13)). If the restart is refused, a General selection is undone.
@@ -692,14 +693,15 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   [protected-gaming-mode.md §4](protected-gaming-mode.md#4-switching-modes);
   [SECURITY.md](../SECURITY.md) (switching a protection off without a restart is a weakness to report); requirements
   EAC-7, TGOS-PM-1.
-- **Enforced in:** `src/tgos/mode.py` `select`, `boot_sync`; `image/files/usr/libexec/tgos/tgos-mode`;
+- **Enforced in:** `src/tgos/mode.py` `select`, `boot_sync`, `after_check`; `image/files/usr/libexec/tgos/tgos-mode`;
+  the initramfs's `tgos-cannot-measure`, which runs only after a unit that measures has failed;
   `sysctl.kernel.kexec_load_disabled=1` in `data/protected-kargs.conf`, judged by K-4.
 - **Tests:** `tests/test_mode.py::test_select_general_sets_one_shot_and_creates_entries`,
   `tests/test_mode.py::test_boot_sync_clears_consumed_one_shot`,
   `tests/test_mode.py::test_select_protected_clears_pending_selection`,
   `tests/test_mode.py::test_general_refused_when_the_default_deployment_is_not_tgos`,
   `tests/test_honest_machines.py::test_a_refused_restart_changes_nothing`,
-  `tests/test_mode_switch_that_was_not_written.py` (E-733).
+  `tests/test_mode_switch_that_was_not_written.py` (E-733), `tests/test_cannot_measure.py`.
 - **Level:** VIRTUAL: the General boot, chosen once with `tgos mode general`
   ([selection](../evidence/M6/tgos-dev-0.1.7/phases/general/precondition.txt)), ends `not_met` (N-05); the kexec
   transition is caught (N-06); `kexec_load` and `kexec_file_load` are refused on the protected boot (N-08a)

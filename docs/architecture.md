@@ -216,7 +216,8 @@ Switching modes is **reboot-only**. There is no in-place transition into a prote
 - **The default entry is the protected one.** It is the normal ostree/BLS entry of the default deployment, so it needs no
   entry of its own. `tgos mode general [--reboot]` selects General mode for the next boot only, through GRUB's
   `next_entry` (as `grub2-reboot` does). `tgos mode protected [--reboot]` clears such a selection. The boot after a
-  General boot is protected again.
+  General boot is protected again, except while the firmware names a TPM 2.0 that Linux has no device for: TGOS then chooses General mode again after each
+  passed check, and a protected start that cannot be measured chooses it from the initramfs ([D-460](decisions.md#d-460), for version 0.9).
 - Switching needs root. The dashboard uses `pkexec /usr/libexec/tgos/tgos-mode`. `tgos mode status [--json]` shows the
   current mode and the next boot; run it with sudo where `/boot/grub2` is readable by root only.
 - **General entries** are written by [bootentries.py](../src/tgos/bootentries.py) into a marked block of
@@ -227,7 +228,7 @@ Switching modes is **reboot-only**. There is no in-place transition into a prote
   deployment. GRUB shows an entry only while its kernel file exists. If the default deployment is not TGOS, for example
   after `bootc switch` to stock Bazzite, TGOS removes the block and `tgos mode general` refuses.
 - `tgos-bootentries.service` refreshes the block at every boot, and `tgos-bootentries-finalize.service` does so at shutdown,
-  after a staged update has been written. `tgos bootentries status | regenerate | remove` does it by hand; on a TGOS
+  after a staged update has been written. From 0.9 on `tgos-count-after-check.service` looks once more after a passed check. `tgos bootentries status | regenerate | remove` does it by hand; on a TGOS
   system the services write a removed block again.
 - **The way back to the key screen (since 0.1.8).** The same block ends with the entry `tgos-enroll-key`. It is not a
   system: it says what to do when the PC does not trust the kernel's key ("bad shim signature") and starts shim's

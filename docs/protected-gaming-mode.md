@@ -277,7 +277,7 @@ Protected is the default; you only act to leave it.
   Protected Gaming Mode. Since 0.1.5 the menu stays for five seconds; press an arrow key to stop the countdown. (Bazzite's own setting is one second. TGOS replaces
   only exactly that value, so a menu time or a hidden menu that you set yourself stays.)
 
-General mode is always for one boot: the next start is protected again.
+General mode is always for one boot: the next start is protected again. One exception, from 0.9 on: where the firmware names a TPM 2.0 that Linux has no device for, TGOS chooses General mode for the next start each time a start has passed its check, until the TPM answers ([D-460](decisions.md#d-460)).
 
 **There is one General entry per installed TGOS version** (deployment): `tgos-general-0` belongs to the default one,
 `tgos-general-1` to the previous one. They are in `/boot/grub2/custom.cfg`, which TGOS updates at every boot and shutdown.
@@ -349,7 +349,7 @@ session then ends with a power cut. After four starts that stop before the check
 after 30 s until the check has passed ([D-130](decisions.md#d-130)), and after 10 s from then on, at most three times without a shutdown in between
 ([D-250](decisions.md#d-250), for version 0.9; not counted). A protected start
 that cannot check or measure the system's files restarts too ([D-115](decisions.md#d-115)), so these starts are
-counted.
+counted. From 0.9 on, a start that the TPM did not record chooses General mode for the next one and says why, except in an update's first starts, where the count goes on ([D-460](decisions.md#d-460)).
 
 **Lab/maintainer note:** the lab scripts answer the GRUB and MokManager menus through the serial console socket, e.g.
 `printf '\033[A\r' | socat - UNIX-CONNECT:/srv/tgos-lab/vms/<vm>/run/serial.sock` (DEVELOPMENT.md E-012). Key presses for the virtual screen
