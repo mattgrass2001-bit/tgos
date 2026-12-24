@@ -1,0 +1,28 @@
+# Every package that the compile step installs into its throwaway stage (run.sh). One line each: the sha256 of the file, then its address. A second address may follow if the
+# same bytes are there. Only packages whose files are really used stand here, not what they ask for: they are installed with --nodeps.
+#
+# Fedora's mirrors drop a version as soon as there is a newer one. Its build server Koji keeps it, without a signature, so the checksum is what counts. We took each checksum
+# on 2026-12-24 from Koji's file, after a comparison: its header has the same sha256 as the header of the signed file, and `rpm -Kv` in the base (Bazzite 45.20261221) said
+# "OK" to Fedora 45's signature on that one (key 4f50a6114cd5c6976a7f1179655a4b02f577861e). Koji deletes the signed files after a while.
+#
+# A package whose sister is in the base must have the base's version: run.sh compares them and stops. README.md, "The compiled parts", says how to renew a line.
+
+# the compiler, and the program that applies our patches
+b0796f400ca513f02823fbe89975735bc61b1339cd977ad995574a9b931c7681  https://kojipkgs.fedoraproject.org/packages/gcc/16.2.1/3.fc45/x86_64/gcc-c++-16.2.1-3.fc45.x86_64.rpm
+c4cd4c8bbba24c2f005361478bad5377c47e26f5cbbbe6998f4fce91542b8cf4  https://kojipkgs.fedoraproject.org/packages/gcc/16.2.1/3.fc45/x86_64/libstdc++-devel-16.2.1-3.fc45.x86_64.rpm
+b55237367a4bf5392a1362571f7496bbffb2b6d82ef4975169dca2b00a1da001  https://kojipkgs.fedoraproject.org/packages/patch/2.8.1/1.fc45/x86_64/patch-2.8.1-1.fc45.x86_64.rpm
+
+# Qt, and the OpenGL headers that Qt's own read
+afe7ecc40abbfe25faa73d98796e20f79e6ed5eeb516bfb83c1926e301858e1e  https://kojipkgs.fedoraproject.org/packages/qt6-qtbase/6.12.1/1.fc45/x86_64/qt6-qtbase-devel-6.12.1-1.fc45.x86_64.rpm
+b7d590d655578a8c9987fdcb137d077361745b324965dee78f37110c679ab3bc  https://kojipkgs.fedoraproject.org/packages/qt6-qtdeclarative/6.12.1/1.fc45/x86_64/qt6-qtdeclarative-devel-6.12.1-1.fc45.x86_64.rpm
+9c364f8aeaf5bdf9089bb30e97b77057b18237c411ddb6dbecc51dbf49f24267  https://kojipkgs.fedoraproject.org/packages/libglvnd/1.7.0/10.fc45/x86_64/libglvnd-devel-1.7.0-10.fc45.x86_64.rpm
+
+# KDE
+f2a16b16fe909a41faf4435cca2257db251e43be23f652ae18b8995599d2120b  https://kojipkgs.fedoraproject.org/packages/kdecoration/6.8.4/1.fc45/x86_64/kdecoration-devel-6.8.4-1.fc45.x86_64.rpm
+73a449ddcacd565248c43435a21124e59d8e918b3f7de6dc3888af8a755535cd  https://kojipkgs.fedoraproject.org/packages/kf6-kcolorscheme/6.33.0/2.fc45/x86_64/kf6-kcolorscheme-devel-6.33.0-2.fc45.x86_64.rpm
+ddfbc177f9fae9425a90b873945b99503b6d057e81a24065c1cc15194cdbe034  https://kojipkgs.fedoraproject.org/packages/kf6-kconfig/6.33.0/1.fc45/x86_64/kf6-kconfig-devel-6.33.0-1.fc45.x86_64.rpm
+b7273da51ccec87f6528f77c904da67a0752192d1fe9b8042b023b7ca9d9bdf9  https://kojipkgs.fedoraproject.org/packages/kf6-kcoreaddons/6.33.0/2.fc45/x86_64/kf6-kcoreaddons-devel-6.33.0-2.fc45.x86_64.rpm
+ca46655961ae80ceb7ba352d7429a40790c86fc37a37f451e5ba80ce6e66531e  https://kojipkgs.fedoraproject.org/packages/kf6-kguiaddons/6.33.0/2.fc45/x86_64/kf6-kguiaddons-devel-6.33.0-2.fc45.x86_64.rpm
+ee235a79c42e8325c089a8fee400be2570f7a30097e91eb40ce7375fc5761efc  https://kojipkgs.fedoraproject.org/packages/kf6-kiconthemes/6.33.0/2.fc45/x86_64/kf6-kiconthemes-devel-6.33.0-2.fc45.x86_64.rpm
+84379bcae5c8d93d4033ea272e5983f6f70597d1dfb92f97af998683623dcf7f  https://kojipkgs.fedoraproject.org/packages/kf6-kwindowsystem/6.33.0/2.fc45/x86_64/kf6-kwindowsystem-devel-6.33.0-2.fc45.x86_64.rpm
+b7de9d7752db45cbc9c80adbe913466a8ae1d5f821b0f6ae9cc5aec3445b3d93  https://kojipkgs.fedoraproject.org/packages/kf6-frameworkintegration/6.33.0/1.fc45/x86_64/kf6-frameworkintegration-devel-6.33.0-1.fc45.x86_64.rpm
