@@ -1,0 +1,103 @@
+// The menu of the center button: over our own screens and, when a game runs, over the game. Nearly solid, so that it can be read over anything.
+import QtQuick
+import QtQuick.Effects
+
+Item {
+    id: menu
+    property bool open: false
+    property bool calm: false
+    property bool held: false
+    property string clock
+    property string battery
+    property var game: null              // the running game
+    property int minutes: 0              // how long it has been running
+    property var sound: null
+    property string row: "top"
+    property int column: 0
+    readonly property var blocks: game ? [{ text: qsTr("Keep playing"), icon: "play", what: "close" }, { text: qsTr("Home"), icon: "house", what: "home" }, { text: qsTr("Quit game"), icon: "x", what: "quit", letter: "X" }]
+        : [{ text: qsTr("Home"), icon: "house", what: "home" }, { text: qsTr("Library"), icon: "layout-grid", what: "library" }, { text: qsTr("Desktop"), icon: "monitor", what: "desktop" }]
+    readonly property var rows: ["top"].concat(sound?.there ? ["volume", "output"] : [], ["power"])
+    signal chosen(string what)
+
+    function move(x: int, y: int): bool {
+        const next = rows.indexOf(row) + y;
+        if (y && next >= 0 && next < rows.length) { row = rows[next]; return true }
+        if (x && row === "volume") { return sound.louder(0.05 * x) || nudge.go(x, 0) }
+        if (x && row === "top" && column + x >= 0 && column + x < blocks.length) { column += x; return true }
+        return nudge.go(x, y);
+    }
+    function act(): void {
+        if (row === "top") { chosen(blocks[column].what) }
+        else if (row === "power") { chosen("power") }
+        else if (row === "output") { if (!sound.next()) { nudge.go(1, 0) } }
+        else { nudge.go(1, 0) }
+    }
+    onOpenChanged: if (open) { row = "top"; column = 0 }
+    onRowsChanged: if (!rows.includes(row)) { row = "top" }
+
+    visible: show.value > 0
+    enabled: open
+    Spring { id: show; target: menu.open ? 1 : 0; response: 0.3; calm: menu.calm }
+
+    Rectangle {
+        anchors.fill: parent
+        opacity: show.value
+        gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.4; color: "#33030509" } GradientStop { position: 1; color: "#b8030509" } }
+        MouseArea { anchors.fill: parent; onClicked: menu.chosen("close") }
+    }
+    Item {
+        id: panel
+        anchors { right: parent.right; top: parent.top; bottom: parent.bottom; margins: 54 }
+        width: 680
+        opacity: show.value
+        transform: Translate { x: 90 * (1 - show.value) + nudge.x; y: nudge.y }
+        Accessible.role: Accessible.PopupMenu
+        Accessible.name: qsTr("Menu")
+        Rectangle { anchors { fill: parent; topMargin: 30 } radius: 44; color: "black"; opacity: 0.55; layer.enabled: true; layer.effect: MultiEffect { blurEnabled: true; blur: 1; blurMax: 64; autoPaddingEnabled: true } }
+        Rectangle { anchors.fill: parent; radius: 44; color: "#f514171d"; border { width: 1.5; color: "#24ffffff" } MouseArea { anchors.fill: parent } }
+
+        Column {
+            x: 26; y: 30
+            width: parent.width - 52
+            spacing: 14
+            Item {
+                width: parent.width; height: 124
+                Plate { id: art; visible: !!menu.game; x: 10; width: 116; height: 116; radius: 24; image: menu.game ? menu.game.tall || menu.game.wide || "" : ""; word: menu.game ? menu.game.name.charAt(0) : ""; wordSize: 52 }
+                Column {
+                    anchors { left: menu.game ? art.right : parent.left; leftMargin: 24; right: time.left; rightMargin: 20; verticalCenter: art.verticalCenter }
+                    spacing: 2
+                    Text { width: parent.width; text: menu.game ? menu.game.name : qsTr("Menu"); textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; lineHeight: 0.95; color: "white"; font { pixelSize: menu.game ? 35 : 44; weight: Font.DemiBold; letterSpacing: -0.4 } }
+                    Text { visible: !!menu.game; text: menu.minutes < 1 ? qsTr("Just started") : menu.minutes < 60 ? qsTr("Playing for %1 min").arg(menu.minutes) : qsTr("Playing for %1 h %2 min").arg(Math.floor(menu.minutes / 60)).arg(menu.minutes % 60); color: "#b3f0f2f5"; font.pixelSize: 28 }
+                }
+                Text { id: time; anchors { right: parent.right; rightMargin: 14; verticalCenter: art.verticalCenter } text: menu.clock; color: "#f0f2f5"; font { pixelSize: 32; features: { "tnum": 1 } } }
+            }
+            Row {
+                spacing: 12
+                Repeater {
+                    model: menu.blocks
+                    Key {
+                        required property var modelData
+                        required property int index
+                        tall: true
+                        width: menu.game ? (index ? 186 : 232) : 201
+                        text: modelData.text; icon: modelData.icon; letter: modelData.letter ?? ""
+                        here: menu.row === "top" && menu.column === index
+                        pressed: here && menu.held
+                        calm: menu.calm
+                        onClicked: { menu.row = "top"; menu.column = index; menu.act() }
+                    }
+                }
+            }
+            Key { visible: !!menu.sound?.there; width: parent.width; icon: menu.sound?.muted ? "volume-x" : "volume-2"; text: qsTr("Volume"); level: menu.sound?.level ?? 0; here: menu.row === "volume"; pressed: here && menu.held; calm: menu.calm; onClicked: menu.row = "volume" }
+            Key { visible: !!menu.sound?.there; width: parent.width; icon: "headphones"; text: qsTr("Play sound on"); value: menu.sound?.output ?? ""; here: menu.row === "output"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "output"; menu.act() } }
+            Item {
+                visible: menu.battery !== ""
+                width: parent.width; height: 76
+                Row { x: 24; anchors.verticalCenter: parent.verticalCenter; spacing: 24; Line { name: "gamepad-2" } Text { text: qsTr("Controller"); color: "#f0f2f5"; font { pixelSize: 32; weight: Font.Medium } } }
+                Text { anchors { right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter } text: menu.battery; color: "#b3f0f2f5"; font { pixelSize: 30; features: { "tnum": 1 } } }
+            }
+        }
+        Key { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 26 } icon: "power"; text: qsTr("Power"); here: menu.row === "power"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "power"; menu.act() } }
+    }
+    Nudge { id: nudge; calm: menu.calm }
+}

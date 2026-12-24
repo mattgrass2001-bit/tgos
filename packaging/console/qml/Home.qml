@@ -18,12 +18,13 @@ Item {
     readonly property var game: here && !here.page ? here : null
     signal chosen(var entry)
 
-    function move(by: int): bool {
-        const next = index + by;
-        if (!ready || next < 0 || next >= row.length) { bump.by = by; bump.restart(); return false }
+    function move(x: int, y: int): bool {
+        const next = index + x;
+        if (!ready || !x || next < 0 || next >= row.length) { return nudge.go(x, y) }
         index = next;
         return true;
     }
+    function act(): void { if (here) { chosen(here) } }
     onRowChanged: index = Math.max(0, Math.min(index, row.length - 1))
 
     Backdrop { id: back; anchors.fill: parent; calm: home.calm; image: whose ? whose.hero || whose.wide || "" : ""; readonly property var whose: home.game ?? home.games[Math.min(7, home.games.length) - 1] ?? null }
@@ -51,27 +52,7 @@ Item {
             function onHereChanged(): void { swap.restart() }
         }
         Timer { id: swap; interval: 70; running: true; onTriggered: words.shown = home.here }
-        Image {
-            id: logo
-            visible: status === Image.Ready
-            source: words.shown?.logo ?? ""
-            width: Math.min(760, implicitWidth); height: Math.min(260, implicitHeight)
-            fillMode: Image.PreserveAspectFit
-            horizontalAlignment: Image.AlignLeft
-            asynchronous: true
-        }
-        Text {
-            visible: !logo.visible
-            width: parent.width
-            text: words.shown ? words.shown.name : ""
-            textFormat: Text.PlainText
-            wrapMode: Text.Wrap
-            maximumLineCount: 2
-            elide: Text.ElideRight
-            lineHeight: 0.95
-            color: "white"
-            font { pixelSize: 112; weight: Font.Bold; letterSpacing: -3 }
-        }
+        Name { game: words.shown; width: parent.width }
         Text {
             text: !words.shown ? "" : words.shown.page ? words.shown.about : home.facts(words.shown)
             textFormat: Text.PlainText
@@ -84,20 +65,13 @@ Item {
             Hint { visible: !words.shown?.page; letter: "Y"; text: qsTr("More") }
         }
     }
-    function facts(game): string {
-        const days = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(game.last * 1000).setHours(0, 0, 0, 0)) / 864e5 + 0.5);
-        const last = !game.last ? qsTr("Not played yet") : days <= 0 ? qsTr("Played today") : days === 1 ? qsTr("Played yesterday")
-            : days < 7 ? qsTr("Played %1").arg(new Date(game.last * 1000).toLocaleDateString(Qt.locale(), "dddd"))
-            : qsTr("Played %1").arg(new Date(game.last * 1000).toLocaleDateString(Qt.locale(), Locale.ShortFormat));
-        const hours = Math.round(game.minutes / 60);
-        return [game.store, last].concat(game.minutes < 1 ? [] : hours < 1 ? [game.minutes === 1 ? qsTr("1 minute") : qsTr("%1 minutes").arg(game.minutes)] : [hours === 1 ? qsTr("1 hour") : qsTr("%1 hours").arg(hours)]).join(" · ");
-    }
+    function facts(game): string { return [game.store, When.played(game.last), When.long(game.minutes)].filter(f => f).join(" · ") }
 
     Item {
         id: bar
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 96; rightMargin: 96; bottomMargin: 54 }
         height: 150
-        transform: Translate { x: bump.value }
+        transform: Translate { x: nudge.x; y: nudge.y }
 
         Rectangle { anchors { fill: parent; topMargin: 26 } radius: 44; color: "black"; opacity: 0.5; layer.enabled: true; layer.effect: MultiEffect { blurEnabled: true; blur: 1; blurMax: 64; autoPaddingEnabled: true } }
         ShaderEffectSource { id: under; sourceItem: back; sourceRect: Qt.rect(bar.x, bar.y, bar.width, bar.height); anchors.fill: parent; visible: false; textureSize: Qt.size(bar.width / 4, bar.height / 4) }
@@ -125,7 +99,7 @@ Item {
                         pressed: here && home.held
                         running: home.running !== "" && place.modelData.id === home.running
                         calm: home.calm
-                        MouseArea { anchors.fill: parent; hoverEnabled: true; onClicked: home.index === place.index ? home.chosen(place.modelData) : home.index = place.index }
+                        MouseArea { anchors.fill: parent; hoverEnabled: true; onClicked: if (home.index === place.index) { home.act() } else { home.index = place.index } }
                     }
                 }
             }
@@ -145,11 +119,5 @@ Item {
             Text { text: home.clock; color: "#f0f2f5"; font { pixelSize: 30; weight: Font.Medium; features: { "tnum": 1 } } }
         }
     }
-    SequentialAnimation {                // the end of the row: the press was seen, there is nothing further
-        id: bump
-        property real by: 0
-        property real value: 0
-        NumberAnimation { target: bump; property: "value"; to: -9 * bump.by; duration: 70; easing.type: Easing.OutQuad }
-        NumberAnimation { target: bump; property: "value"; to: 0; duration: 180; easing.type: Easing.OutCubic }
-    }
+    Nudge { id: nudge; calm: home.calm }
 }

@@ -5,6 +5,7 @@ Item {
     id: back
     property string image
     property bool calm: false
+    property bool now: false             // do not wait: the picture belongs to the page
     property Image shown: one
 
     onImageChanged: rest.restart()
@@ -12,7 +13,7 @@ Item {
 
     Timer {
         id: rest
-        interval: 250
+        interval: back.now ? 0 : 250
         onTriggered: {
             const next = back.shown === one ? two : one;
             if (back.shown.source.toString() !== back.image) { next.source = back.image; back.shown = next }

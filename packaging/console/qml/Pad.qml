@@ -1,0 +1,32 @@
+// The buttons of the controller, from tgos.pad on the session bus. It hears all of them only while one of our windows is in front.
+import QtQuick
+import org.kde.plasma.workspace.dbus as DBus
+
+Item {
+    id: pad
+    property bool all: false
+    readonly property bool there: there_.registered
+    property int charge: -1
+    signal go(int x, int y)
+    signal press(bool down)
+    signal key(string what)
+
+    function listen(): void {
+        if (there) { DBus.SessionBus.asyncCall({ service: "org.tgos.Pad", path: "/org/tgos/Pad", iface: "org.tgos.Pad1", member: "Listen", arguments: [new DBus.string(all ? "all" : "center")], signature: "(s)" }) }
+    }
+    onAllChanged: listen()
+    onThereChanged: { charge = -1; listen() }
+    Component.onCompleted: listen()
+
+    DBus.DBusServiceWatcher { id: there_; busType: DBus.BusType.Session; watchedService: "org.tgos.Pad" }
+    DBus.SignalWatcher {
+        busType: DBus.BusType.Session
+        service: "org.tgos.Pad"
+        path: "/org/tgos/Pad"
+        iface: "org.tgos.Pad1"
+        function dbusGo(x, y): void { pad.go(x, y) }
+        function dbusPress(down): void { pad.press(down) }
+        function dbusKey(what): void { pad.key(what) }
+        function dbusBattery(percent): void { pad.charge = percent }
+    }
+}

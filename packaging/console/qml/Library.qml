@@ -18,29 +18,29 @@ Item {
     property int column: 0               // where the controller goes back to after a short last row
     signal chosen(var entry)
 
-    function wall(x: int, y: int): bool { bump.x = x; bump.y = y; bump.restart(); return false }
     function move(x: int, y: int): bool {
-        if (!ready) { return wall(x, y) }
+        if (!ready) { return nudge.go(x, y) }
         if (index < 0) {
             if (y > 0 && row.length) { index = Math.min(column, row.length - 1); return true }
             const next = stores.indexOf(store) + x;
-            if (y || next < 0 || next >= stores.length) { return wall(x, y) }
+            if (y || next < 0 || next >= stores.length) { return nudge.go(x, y) }
             store = stores[next];
             return true;
         }
         if (x) {
             const to = index + x;
-            if (to < 0 || to >= row.length || Math.floor(to / across) !== Math.floor(index / across)) { return wall(x, 0) }
+            if (to < 0 || to >= row.length || Math.floor(to / across) !== Math.floor(index / across)) { return nudge.go(x, 0) }
             index = to;
             column = to % across;
             return true;
         }
         const line = Math.floor(index / across) + y;
         if (line < 0) { index = -1; return true }
-        if (line > Math.floor((row.length - 1) / across)) { return wall(0, y) }
+        if (line > Math.floor((row.length - 1) / across)) { return nudge.go(0, y) }
         index = Math.min(line * across + column, row.length - 1);
         return true;
     }
+    function act(): void { if (game) { chosen(game) } else { nudge.go(0, 1) } }
     function find(id: string): void { store = ""; index = Math.max(0, games.findIndex(g => g.id === id)); column = index % across; slide.jump() }
     onRowChanged: { if (index >= row.length) { index = row.length - 1 } if (index < 0) { column = 0; slide.jump() } }
     onReadyChanged: if (ready && row.length) { index = 0 }
@@ -52,7 +52,7 @@ Item {
         id: port
         anchors { fill: parent; topMargin: 152 }
         clip: true
-        transform: Translate { x: bump.value * bump.x; y: bump.value * bump.y }
+        transform: Translate { x: nudge.x; y: nudge.y }
         Spring { id: slide; calm: library.calm; response: 0.34; target: -Math.max(0, Math.min(Math.floor(Math.max(0, library.index) / library.across) * sheet.cellHeight, sheet.contentHeight - port.height + 40)) }
         GridView {
             id: sheet
@@ -77,7 +77,7 @@ Item {
                 here: library.index === index
                 pressed: here && library.held
                 calm: library.calm
-                MouseArea { anchors.fill: parent; onClicked: library.index === parent.index ? library.chosen(parent.game) : (library.index = parent.index, library.column = parent.index % library.across) }
+                MouseArea { anchors.fill: parent; onClicked: if (library.index === parent.index) { library.act() } else { library.index = parent.index; library.column = parent.index % library.across } }
             }
         }
         Grid {                           // the shapes of the covers while the list is being read
@@ -126,12 +126,5 @@ Item {
     }
     Text { anchors { right: parent.right; rightMargin: 96 } y: 76; text: library.clock; color: "#f0f2f5"; font { pixelSize: 30; weight: Font.Medium; features: { "tnum": 1 } } }
 
-    SequentialAnimation {
-        id: bump
-        property int x: 0
-        property int y: 0
-        property real value: 0
-        NumberAnimation { target: bump; property: "value"; to: -9; duration: 70; easing.type: Easing.OutQuad }
-        NumberAnimation { target: bump; property: "value"; to: 0; duration: 180; easing.type: Easing.OutCubic }
-    }
+    Nudge { id: nudge; calm: library.calm }
 }
