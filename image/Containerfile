@@ -12,9 +12,13 @@
 # image/build/build-initramfs.sh); bootupd's two records of the shim's and GRUB's versions are written again where the base has them
 # wrong (D-230, image/build/bootupd-record.py). No new signing keys.
 #
+# The first stage, "compiled", starts from the same base and makes the few plugins that have to be compiled (packaging/look/build, D-501). It
+# installs a compiler and headers for itself, and the image gets its results alone. Without that folder it makes nothing.
+#
 # Build: lab/image-build.sh (syncs the repo subset into a clean context and records digest + lint output).
-# The build needs no network: the base already ships every runtime dependency (build.sh would dnf-install only
-# packages a future base dropped).
+# The build itself needs no network: the base already ships every runtime dependency (build.sh would dnf-install only
+# packages a future base dropped), and packaging/look/build/fetch.sh has put what the first stage needs into the context
+# before, each file with the checksum in its list.
 
 # The base has no default here: its digest stands only in lab/bases.sh, and lab/image-build.sh checks its signature before it starts this build. Without BASE_IMAGE the build stops.
 ARG BASE_IMAGE
@@ -26,6 +30,15 @@ COPY image /image
 COPY src /src
 COPY data /data
 COPY packaging /packaging
+
+FROM ${BASE_IMAGE} AS compiled
+# The first makes a change of the context count here too, as below. The second is empty unless the build was given a date; run.sh has one of its own. The
+# files of /out all get that date: buildah writes a digest of what is mounted into the history of the image, file times included.
+ARG TGOS_CTX_DIGEST=unknown
+ARG SOURCE_DATE_EPOCH
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx,ro \
+    --mount=type=tmpfs,target=/tmp \
+    if [ -e /ctx/packaging/look/build/run.sh ]; then bash /ctx/packaging/look/build/run.sh /ctx/packaging/look/build/fetched /out; else mkdir /out && touch -d @0 /out; fi
 
 FROM ${BASE_IMAGE}
 ARG BASE_IMAGE
@@ -48,6 +61,7 @@ ARG TGOS_CTX_DIGEST=unknown
 # tmpfs on /run, /tmp, /var/tmp, /var/cache: nothing the build tools leave there (systemd-analyze state, dnf caches)
 # can reach the image (bootc container lint: nonempty-run-tmp, var content without tmpfiles.d entries).
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx,ro \
+    --mount=type=bind,from=compiled,source=/out,target=/compiled,ro \
     --mount=type=tmpfs,target=/run \
     --mount=type=tmpfs,target=/tmp \
     --mount=type=tmpfs,target=/var/tmp \

@@ -12,10 +12,9 @@ b0796f400ca513f02823fbe89975735bc61b1339cd977ad995574a9b931c7681  https://kojipk
 c4cd4c8bbba24c2f005361478bad5377c47e26f5cbbbe6998f4fce91542b8cf4  https://kojipkgs.fedoraproject.org/packages/gcc/16.2.1/3.fc45/x86_64/libstdc++-devel-16.2.1-3.fc45.x86_64.rpm
 b55237367a4bf5392a1362571f7496bbffb2b6d82ef4975169dca2b00a1da001  https://kojipkgs.fedoraproject.org/packages/patch/2.8.1/1.fc45/x86_64/patch-2.8.1-1.fc45.x86_64.rpm
 
-# Qt, and the OpenGL headers that Qt's own read
+# Qt
 afe7ecc40abbfe25faa73d98796e20f79e6ed5eeb516bfb83c1926e301858e1e  https://kojipkgs.fedoraproject.org/packages/qt6-qtbase/6.12.1/1.fc45/x86_64/qt6-qtbase-devel-6.12.1-1.fc45.x86_64.rpm
 b7d590d655578a8c9987fdcb137d077361745b324965dee78f37110c679ab3bc  https://kojipkgs.fedoraproject.org/packages/qt6-qtdeclarative/6.12.1/1.fc45/x86_64/qt6-qtdeclarative-devel-6.12.1-1.fc45.x86_64.rpm
-9c364f8aeaf5bdf9089bb30e97b77057b18237c411ddb6dbecc51dbf49f24267  https://kojipkgs.fedoraproject.org/packages/libglvnd/1.7.0/10.fc45/x86_64/libglvnd-devel-1.7.0-10.fc45.x86_64.rpm
 
 # KDE
 f2a16b16fe909a41faf4435cca2257db251e43be23f652ae18b8995599d2120b  https://kojipkgs.fedoraproject.org/packages/kdecoration/6.8.4/1.fc45/x86_64/kdecoration-devel-6.8.4-1.fc45.x86_64.rpm

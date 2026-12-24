@@ -1,9 +1,9 @@
 #!/usr/bin/python3
-"""Says what the look relies on and the image does not have: python3 check.py before|after ROOT   (only Python's own library)
+"""Says what the look relies on and the image does not have: python3 check.py before|after ROOT [compiled]   (only Python's own library)
 
 The look names parts of KDE that are nobody's promise: modules of its panels, fonts, a window switcher, and the file that Plasma reads before a login. A new base that has renamed one
 would give a desktop with a hole in it, and nothing would say so before somebody logs in. So install.sh asks here before it changes something and at its end, and the build stops.
-A folder without Plasma, as in the unit tests, has nothing to be asked for."""
+A folder without Plasma, as in the unit tests, has nothing to be asked for. With "compiled" the compiled parts have to be there too, wherever it is."""
 import hashlib
 import json
 import re
@@ -148,7 +148,16 @@ def after(root: Path) -> list[str]:
     return list(dict.fromkeys(gone))
 
 
+def not_compiled(root: Path) -> list[str]:
+    """What the parts in build/ promise in their makes.txt, by name: a style or a frame that is not there shows as KDE's own, and nobody would be told."""
+    return [f"{path}, from the compiled part {makes.parent.name}" for makes in sorted((Path(__file__).parent / "build").glob("*/makes.txt"))
+            for path in makes.read_text().splitlines() if not (root / path).is_file()]
+
+
 if __name__ == "__main__":
     when, root = sys.argv[1], Path(sys.argv[2])
-    if (root / "usr/bin/startplasma-wayland").is_file() and (gone := {"before": before, "after": after}[when](root)):
+    gone = {"before": before, "after": after}[when](root) if (root / "usr/bin/startplasma-wayland").is_file() else []
+    if "compiled" in sys.argv[3:]:
+        gone += not_compiled(root)
+    if gone:
         sys.exit("The look needs what this base does not have:\n  " + "\n  ".join(gone))

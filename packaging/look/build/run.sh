@@ -12,8 +12,8 @@ SOURCES=$(cd "${1:?usage: run.sh SOURCES OUT}" && pwd)
 mkdir -p "${2:?usage: run.sh SOURCES OUT}"
 OUT=$(cd "$2" && pwd)
 : "${SOURCE_DATE_EPOCH:=1796083200}"
-[[ -n ${JOBS:-} ]] || { JOBS=$(nproc); (( JOBS <= 4 )) || JOBS=4; }          # up to 1 GB each
-die() { printf 'packaging/look/build/run.sh: %s\n' "$@" >&2; exit 1; }
+[[ -n ${JOBS:-} ]] || { JOBS=$(nproc); (( JOBS <= 4 )) || JOBS=4; }          # up to 0.9 GB each
+die() { printf '%s\n' "packaging/look/build/run.sh: $1" "${@:2}" >&2; exit 1; }
 [[ -z $(ls -A "$OUT") ]] || die "$OUT is not empty"
 
 # --- 1. the files, once more by their checksums -----------------------------------------------------------------------------------------
@@ -49,17 +49,18 @@ for part in "${parts[@]}"; do
   mkdir "$work/$name"
   # what Fedora builds its own programs with, C++20, no debug information, and no name of this folder in the result
   ( cd "$work/$name" && env -i PATH=/usr/bin:/usr/sbin HOME="$work" LC_ALL=C.UTF-8 TZ=UTC SOURCES="$SOURCES" DESTDIR="$OUT" JOBS="$JOBS" SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" \
-      CXXFLAGS="-std=gnu++20 -O2 -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -Wall -Werror=return-type -Werror=format-security -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3 -D_GLIBCXX_ASSERTIONS -fstack-protector-strong -fstack-clash-protection -fcf-protection -ffile-prefix-map=$work/$name=." \
+      CXXFLAGS="-std=gnu++20 -O2 -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -Wall -Werror=return-type -Werror=format-security -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3 -D_GLIBCXX_ASSERTIONS -fstack-protector-strong -fstack-clash-protection -fcf-protection -ffile-prefix-map=$work/$name=. -ffile-prefix-map=$HERE=." \
       LDFLAGS="-Wl,-z,relro,-z,now -Wl,--as-needed -Wl,--no-undefined -Wl,-s" bash "$part" ) || die "the part $name could not be built, see above"
   echo "$name: $((SECONDS - start)) s"
 done
 
 # --- 4. what came out: the files that the parts promise and no others, and each of them fit for the image ------------------------------------
-promised=$(cat "$HERE"/*/makes.txt | LC_ALL=C sort)
+promised=$(cat /dev/null "$HERE"/*/makes.txt | LC_ALL=C sort)
 made=$(cd "$OUT" && find . ! -type d -printf '%P\n' | LC_ALL=C sort)
 [[ "$made" == "$promised" ]] || die "The compiled files are not those of */makes.txt (< promised, > made):" "$(diff <(echo "$promised") <(echo "$made") || true)"
 bad=()
 while read -r path; do
+  [[ -n $path ]] || continue                         # no part at all
   file=$OUT/$path
   [[ $path == usr/* ]] || bad+=("$path is outside of /usr")
   head=$(readelf -hW "$file" 2>&1 || true) parts_of=$(readelf -lW "$file" 2>&1 || true) dynamic=$(readelf -dW "$file" 2>&1 || true)
