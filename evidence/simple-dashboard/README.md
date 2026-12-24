@@ -4,7 +4,7 @@ What the TGOS Security Dashboard shows first in the version after 0.1.10, and ho
 Decisions: [D-325](../../docs/decisions.md#d-325), and [D-326](../../docs/decisions.md#d-326) for the shorter and more casual words. Code: [`simple.py`](../../src/tgos/dashboard/simple.py) (the words) and [`app.py`](../../src/tgos/dashboard/app.py) (the window).
 
 **Level: UNIT.** The statuses were made by TGOS's real policy engine: from captures of lab VMs (`tests/fixtures`), from the event logs of TGOS 0.1.8 in `tests/vectors`, and from start options that were changed on purpose. The
-pictures were drawn with real GTK 4.14.5 and libadwaita 1.5 in a container, without a desktop. TGOS has GTK 4.24. The window was seen once on the KDE desktop of a virtual PC ([picture](../start-without-warnings/dashboard-before.png), VIRTUAL, E-750). Nobody has used it there yet, and it was not on a real PC **[UNTESTED]**.
+pictures were drawn with real GTK 4.14.5 and libadwaita 1.5 in a container, without a desktop. TGOS has GTK 4.24. The window was seen on the KDE desktop of a virtual PC ([before](../start-without-warnings/dashboard-before.png) and [after](../start-without-warnings/dashboard-after.png) the warnings went, VIRTUAL, E-750, E-752). Nobody has used it there yet, and it was not on a real PC **[UNTESTED]**.
 
 ## Pictures
 

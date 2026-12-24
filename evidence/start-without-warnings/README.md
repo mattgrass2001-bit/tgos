@@ -25,7 +25,9 @@ We read every line with the level "warning" or worse, for two PCs on which nothi
 |---|---|---|---|
 | The development PC with 0.1.10, the first ten minutes, 2026-12-23 | PHYSICAL (the log itself is private and not kept here) | 531, with 57 causes | 3, 194, 334 |
 | A virtual PC with the developer build `dev-g2f6bb7a`, freshly installed, until a minute after the login, 2026-12-24 ([list](vm-before.txt)) | VIRTUAL, run 51538909902 | 211 | 1, 58, 152 |
-| The same with the repairs below | VIRTUAL | AFTER | AFTER |
+| The same with the repairs below, an image built from the branch (commit `248b1ddb`), 2026-12-24 ([list](vm-after.txt)) | VIRTUAL, run 51554350198 | 129 | 0, 2, 127 |
+
+Of the 211 lines of the virtual PC the repairs ended all 75 that they can end there; the two about the language `"C"` need a new installer (below). The number of the others changes a little from start to start (an earlier start with the repairs wrote 128).
 
 Whose the 531 lines of the development PC were: 233 came from programs and a theme that were installed there by hand, 126 from TGOS or from something in its base that TGOS could repair, and 172 from KDE, the kernel, the BIOS, or a protection at work (58 of them from `sudo` calls, mostly our own while we looked).
 Of the 126 the repairs below end 104, two more only on a new installation, and one was repaired on `dev` before ([D-244](../../docs/decisions.md#d-244)).
@@ -45,7 +47,7 @@ Of the 126 the repairs below end 104, two more only on a new installation, and o
 | 2 | 2 | `No limit for Set-Printer-Attributes` | CUPS's settings lack a word, and CUPS then takes the limits that we wrote down now | `cupsd.conf` |
 | 2 | 2 | `Detected locale "C"` | KDE's login screen reads the quotes in `/etc/locale.conf` as a part of the language's name (plasma-login-manager 6.8.4, `src/auth/Auth.cpp`) | The installer writes the line without them **[UNTESTED]**. An installed PC keeps the line until the quotes are taken out ([KI-420](../../docs/known-issues.md) has the command); to set the same language again does not do it. The lab's own installation has the quotes, too |
 
-At the login of the virtual PC a notice of Bazzite's stood on the desktop ([picture](dashboard-before.png)): it had taken Fcitx5 out of its image, for people who write Chinese, Japanese or Korean with it. It came at every login of everybody until they pressed a button. Now it comes only to a person whose folder holds settings of Fcitx5.
+At the login of the virtual PC a notice of Bazzite's stood on the desktop ([picture](dashboard-before.png)): it had taken Fcitx5 out of its image, for people who write Chinese, Japanese or Korean with it. It came at every login of everybody until they pressed a button. Now it comes only to a person whose folder holds settings of Fcitx5, and the virtual PC with the repairs shows none ([picture](dashboard-after.png)).
 
 ### What stays, and why
 

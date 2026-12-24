@@ -300,7 +300,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-381](#d-381) | A repair of the kernel that is out for up to 30 days is a calm line on the dashboard, after that a warning | accepted, for 0.9; UNIT | 2026-12-24 |
 | [D-382](#d-382) | How a PC could learn the record of its own system files: from the signed image, not from a list in the network; not in 0.9 | proposed; THEORETICAL | 2026-12-24 |
 | [D-383](#d-383) | A new installation whose files get their seal by themselves says so calmly; the warning is for a seal that does not come | accepted, for 0.9; UNIT | 2026-12-24 |
-| [D-384](#d-384) | The log of a start: what TGOS causes is repaired at its cause, no line is filtered away, and the lab judges the log | accepted, for 0.9; @LEVEL@ | 2026-12-24 |
+| [D-384](#d-384) | The log of a start: what TGOS causes is repaired at its cause, no line is filtered away, and the lab judges the log | accepted, for 0.9; VIRTUAL | 2026-12-24 |
 | [D-390](#d-390) | What a player reads is confident: it says what TGOS does and what to do next. A limit stands there only when it is definite and the reader would otherwise decide wrongly; how something was tested belongs in the records | accepted, for 0.9 and the pages about 0.1.10 | 2026-12-24 |
 
 ## Records
@@ -8659,7 +8659,7 @@ does (2026-12-22)**
 
 **The log of a start: what TGOS causes is repaired at its cause, and the lab judges the log (2026-12-24)**
 
-- **Status:** accepted, for 0.9 (E-750, E-752). @LEVEL@.
+- **Status:** accepted, for 0.9 (E-750, E-752). VIRTUAL; not on a real PC yet. The installer's line without quotes is **[UNTESTED]**.
 - **Context:** the first ten minutes of a start of 0.1.10 on the development PC hold 531 errors and warnings although nothing is wrong ([record](../evidence/start-without-warnings/README.md)). Of these 126 came from something in the image that TGOS can change ([KI-420](known-issues.md)). An error that is always there hides the one that matters.
 - **Decision:**
   1. A line goes when its cause goes. No filter, no lower log level and no `quiet` hides one: `LogFilterPatterns=` would hide the same words on the day when they are true.
