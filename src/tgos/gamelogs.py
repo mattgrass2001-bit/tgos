@@ -870,8 +870,13 @@ def same_start(start: float, end: float, s: Session) -> bool:
 def unwritten(home: Path, since: float, until: float, run=run_bounded) -> list[Session]:
     """The starts of Steam's games that have ended, and that Steam's log does not have: its lines or its name have changed, or Steam itself was gone before the game."""
     seen = seen_by_systemd(since, until, run)
-    logged = starts_in_steams_log(home) if seen else []
-    return [s for s in seen if not any(app == s.app and same_start(start, end, s) for app, start, end in logged)]
+    left = list(seen)
+    for app, start, end in starts_in_steams_log(home) if seen else []:           # each stands for one of them: the same game can have been started again within WRITTEN seconds
+        fits = [s for s in left if s.app == app and same_start(start, end, s)]
+        if fits:
+            its = min(fits, key=lambda s: abs(s.start - start) + abs(s.end - end))
+            left = [s for s in left if s is not its and not (s in fits and s.start < its.start)]      # and for the install step right before it
+    return left
 
 
 def unread(logs: list[Path]) -> bool:
@@ -886,7 +891,7 @@ def unread(logs: list[Path]) -> bool:
 
 LEAVING = re.compile(r"#\d+\s+0x[0-9a-f]+ (?:exit|__run_exit_handlers|__cxa_finalize|_dl_fini) \(")     # the C library's own work after a program has said that it's done
 # Programs that run beside a game in its unit: a crash of theirs is not the game's, and without it the game goes on.
-BESIDE = re.compile(r"(?i)gameoverlayui|steamwebhelper|crashpad_handle|crashhandler|crashreport|unitycrashhand|mangoapp|vkbasalt|wineserver|explorer\.exe|services\.exe|winedevice\.exe")
+BESIDE = re.compile(r"(?i)gameoverlayui|eosoverlay|steamwebhelper|crashpad_handle|crashhandler|crashreport|unitycrashhand|mangoapp|vkbasalt|wineserver|explorer\.exe|services\.exe|winedevice\.exe")
 AROUND_IT = re.compile(r"(?i)gamescope")   # ... and the one that a player can put around it: it takes the game with it
 
 

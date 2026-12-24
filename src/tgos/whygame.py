@@ -1156,6 +1156,7 @@ class Watcher:
         self.waiting: dict[tuple[str, str], tuple[float, Session, object]] = {}      # by game: (when seen, its last end, the log it is in)
         self.recent: list[tuple[float, str]] = []                # (when, game) of the last short starts that were handed over
         self.born = time.time()
+        self.missed = float("inf")                               # this program was started again: the games that ended from then on count as well. One that was told already isn't told twice (check)
         self.wrote: dict[str, float] = {}                        # by Steam's number of a game: when its log said last that the game has ended
         self.turns: dict[int, tuple[float, Session]] = {}          # by id(): the starts that run, each with its number among those that this watcher saw; 0 for one from before the login
         self.count = self.over = 0                               # the last number that was given, and the highest one of a start that has ended
@@ -1194,7 +1195,7 @@ class Watcher:
                     self.turns[id(x)] = (self.count if fresh else x.start / 1e11 if x.start >= self.born - 5 else 0), x
             if s:
                 self.over = max(self.over, self.turns.pop(id(s), (0, s))[0])
-            if s and (new or not follow.old):
+            if s and (new or not follow.old or s.end >= self.missed):
                 self.waiting[s.launcher, s.app] = time.monotonic(), s, log
 
     def forget(self, app: str) -> None:
@@ -1283,10 +1284,11 @@ def watch(home: Path, ended=start_check, sleep=time.sleep, turns: int | None = N
     login = "".join(c for c in os.environ.get("XDG_SESSION_ID", "")[:20] if c.isalnum())
     mark = notice.mark_path(sources.local_boot_id(), kind=f"graphics-login-{login}")
     first = notice.first_time(mark)
-    programs = whyprogram.Programs(ended, crashes, w.born - (whyprogram.AT_LOGIN if first else whyprogram.ANEW))
+    programs = whyprogram.Programs(ended, crashes, whyprogram.AT_LOGIN if first else whyprogram.ANEW)
     if first:
         ended(graphics.UNIT[1].format(at=int(time.time())))
     elif mark is not None:
+        w.missed = w.born - whyprogram.ANEW
         w.born = min(w.born, _written(mark) or w.born)          # this program was started again: a game that began since the login still runs
     while turns is None or turns > 0:
         w.look()
@@ -1298,9 +1300,9 @@ def watch(home: Path, ended=start_check, sleep=time.sleep, turns: int | None = N
     return 0
 
 
-def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, run=gamelogs.run_bounded, sleep=time.sleep, late: bool = False) -> int:
+def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, run=gamelogs.run_bounded, sleep=time.sleep) -> int:
     """`tgos why --check steam-1938090-1797397424`: explain this start, save the explanation, and show it if that helps. `tell(problem)` shows a notice; for a stop of
-    the graphics card and for a program that is no game it gets a second argument, which it calls when the desktop has taken the notice. `late`: this start was looked at before, and there is a record of a crash now."""
+    the graphics card and for a program that is no game it gets a second argument, which it calls when the desktop has taken the notice."""
     m = graphics.INSTANCE.fullmatch(name)
     if m:
         return check_card(m, home, entries, tell, run)
@@ -1359,10 +1361,12 @@ def check(name: str, home: Path, entries: list[dict] | None = None, tell=None, r
     except (OSError, ValueError) as exc:
         print(f"tgos why: the report couldn't be saved: {exc}", file=sys.stderr)
     lately = problems.user_dir(home).parent / "game-told"
+    before = _lately(lately)
+    for i in {x.partition(" ")[2] for x in before if x.startswith(f"report-{name} ")}:           # the crash was told before the launcher had written the end down
+        problems.remove(problems.user_dir(home), lambda x: x.id == i)
     # once a day: a small tool that always ends with an error, a game that crashes on the way out. Another error is news. One that keeps the game from starting is told each time, and the third short start in a row once.
     often = f"{s.launcher}-{s.app}-{w.cause}-{s.exit_code}-{f.signal or s.signal}" if w.cause in ("error", "crash") and s.lasted > AT_START and f.tries != TRIES and not (anti_cheats(f) and s.lasted <= SOON) else ""
-    before = _lately(lately)
-    if w.notify and notices_on(home) and not (often and often in before) and not (late and f"start-{name}" in before):
+    if w.notify and notices_on(home) and not (often and often in before) and f"start-{name}" not in before:
         if w.cause == "graphics":
             (tell or functools.partial(_tell_card, urgent=False, still=lambda: not started_again()))(p, lambda: graphics.note(home, f.graphics, "game"))     # so that the next login does not tell it again
         else:
@@ -1412,11 +1416,19 @@ def tells_the_card(card: graphics.Stop, ended: list[Session], running: list[Sess
 def told_lately(path: Path, days: int = 1) -> list[tuple[float, str]]:
     """(when, what) was told in the last day, or in so many: about games that may end so whenever they are closed, a small tool that always ends with an error, a game that crashes on the way out (E-760), and about programs
     (tgos.whyprogram)."""
-    try:
-        rows = [x.split(" ", 1) for x in path.read_text("utf-8").splitlines()]
-        return [(float(x[0]), x[1]) for x in rows if 0 <= time.time() - float(x[0]) < days * graphics.DAY]
-    except (OSError, ValueError, IndexError):
-        return []
+    for file in filter(None, (_spare(path), path)):
+        try:
+            rows = [x.split(" ", 1) for x in file.read_text("utf-8").splitlines()]
+            return [(float(x[0]), x[1]) for x in rows if 0 <= time.time() - float(x[0]) < days * graphics.DAY]
+        except (OSError, ValueError, IndexError):
+            continue
+    return []
+
+
+def _spare(path: Path) -> Path | None:
+    """Where such a list is kept while the disk is full, in memory until the logout: many programs crash then, and each would be told again and again. While it is there, it holds the other one's lines too."""
+    run = os.environ.get("XDG_RUNTIME_DIR", "")
+    return Path(run) / "tgos" / path.name if run.startswith("/") else None
 
 
 def _lately(path: Path) -> list[str]:
@@ -1424,13 +1436,22 @@ def _lately(path: Path) -> list[str]:
 
 
 def _note(path: Path, what: str) -> None:
-    try:
-        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        new = path.with_name(f".{path.name}.{os.getpid()}")           # two checks can write at the same time
-        new.write_text("".join(f"{int(at)} {x}\n" for at, x in [*told_lately(path, whyprogram.DAYS), (time.time(), what)][-300:]), "utf-8")
-        os.replace(new, path)
-    except OSError as exc:
-        print(f"tgos why: not noted, so the next time it is told again: {exc}", file=sys.stderr)
+    text = "".join(f"{int(at)} {x}\n" for at, x in [*told_lately(path, whyprogram.DAYS), (time.time(), what)][-300:])
+    spare, exc = _spare(path), None
+    for file in filter(None, (path, spare)):
+        new = file.with_name(f".{file.name}.{os.getpid()}")           # two checks can write at the same time
+        try:
+            file.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            new.write_text(text, "utf-8")
+            os.replace(new, file)
+            if file == path and spare:
+                spare.unlink(missing_ok=True)
+            return
+        except OSError as e:
+            exc = e
+            with contextlib.suppress(OSError):
+                new.unlink(missing_ok=True)
+    print(f"tgos why: not noted, so the next time it is told again: {exc}", file=sys.stderr)
 
 
 def check_card(m: re.Match, home: Path, entries: list[dict] | None, tell=None, run=gamelogs.run_bounded) -> int:

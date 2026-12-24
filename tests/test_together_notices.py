@@ -483,6 +483,7 @@ def test_a_report_that_may_not_be_written_whole_leaves_no_half_file(pc, monkeypa
     soft, hard = resource.getrlimit(resource.RLIMIT_FSIZE)
     for limit in (0, 1, 700, soft):
         shown.clear()
+        P.user_dir(pc.home, {}).parent.joinpath("game-told").unlink(missing_ok=True)        # a start that was told is not told twice
         capsys.readouterr()
         resource.setrlimit(resource.RLIMIT_FSIZE, (limit, hard))
         try:

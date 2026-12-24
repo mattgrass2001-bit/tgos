@@ -45,7 +45,8 @@ GOING = 5, 4              # seconds between two looks at a program that seems to
 AGAIN = 3600              # seconds in which a second crash of the same program is only saved: some crash whenever they are closed
 A_DAY = 3                 # ... and so many of its crashes are told in a day
 AT_ONCE = 4               # messages about programs in ten minutes
-ON_DAYS, DAYS = 3, 14     # a program that was told on so many different days of so many is only saved from then on: whoever can't do without it knows it by now
+ON_DAYS, DAYS = 3, 14     # on the third day of so many that a program is told, the notice says that it is the last: whoever can't do without the program knows it by now
+OPEN = 120                # seconds in which Epic's launcher can still write down that a game has ended: it waits until everything of the game has closed
 STALE = 3600              # a notice that waited behind a full screen for longer than this is not shown any more
 CLOSING_TIME = 150        # seconds after systemd was asked to stop a unit in which a crash in it belongs to that
 WOKE = 60                 # seconds after the PC woke up
@@ -62,10 +63,11 @@ OWN_WINDOW = ("firefox", "thunderbird", "librewolf", "zen", "floorp", "waterfox"
 WINDOWS, GAME, PROGRAM = "A Windows program", "A game", "A program"                  # what a program is called whose name nobody wrote down
 HOLDS_OTHERS = re.compile(r"(?:python|java|node|electron|mono|dotnet|ruby|perl|bash|dash|zsh|fish|sh|wine|bwrap|AppRun|ld-linux)[0-9.]*(?:[-.].*)?")      # what runs another program: then the kernel's name says more
 OF_PLAYER = re.compile(r"/(?:var/)?home/|/run/media/|/media/|/(?:var/)?mnt/")                          # where a player's own programs lie, and what a launcher installs
-OF_STEAM = re.compile(r"/(?:ubuntu12_\d\d|steamrt[^/]*|linux(?:32|64)|legacycompat|package)/", re.I)     # ... and there, what is Steam's own
+OF_STEAM = re.compile(r"/steam/(?!steamapps/common/)(?:.*/)?(?:ubuntu12_\d\d|steamrt[^/]*|linux(?:32|64)|legacycompat|package)/", re.I)     # ... and there, what is Steam's own
 OF_WINE = ("explorer.exe", "services.exe", "winedevice.exe", "plugplay.exe", "svchost.exe", "rpcss.exe", "wineboot.exe", "winemenubuilder", "conhost.exe", "start.exe", "tabtip.exe", "wineserver",
            "winedbg.exe", "cmd.exe", "steam.exe", "iscriptevaluato", "unitycrashhandl", "crashreportclie", "crashpad_handle")      # helpers beside a Windows game (15 characters)
 
+UNREAL = re.compile(r"(?i)-win(?:64|32|gdk)\b")            # the main program of a game that is made with Unreal: Game-Win64-Shipping.exe
 # What a program says about its own crash, in forms that everybody uses. Nothing else of its output is read into a report.
 LAST_WORDS = re.compile(r"terminate called after throwing an instance of '[^']{1,120}'|\bwhat\(\):\s+(?=\S).{1,200}|.{0,120}\bAssertion [`'\"].{1,200}['\"] failed\.?|\bFatal Python error: .{1,160}|thread '.{1,40}' .{0,16}panicked at .{1,200}"
                         r"|\bpanic: .{1,200}|\*\*\* .{1,60} \*\*\*: terminated|\b(?:double free or corruption|free\(\): invalid|malloc\(\): |corrupted (?:size|double)|munmap_chunk\(\)).{0,60}"
@@ -76,11 +78,12 @@ OF_THE_CARD = re.compile(r"libgallium|.*_dri\.so|libvulkan_|libnvidia|libGLX_|li
 FOR_ANYBODY = re.compile(r"libLLVM")      # the driver uses it, and so do editors and compilers
 # Processes that a program starts for one page or one task, by the kernel's names for them. If one crashes while the program goes on or is being closed, the program did not crash.
 PART = re.compile(r"(?i)isolated |web ?content|file:// cont|webextensions|privileged|preallocated|(?:rdd|utility|gpu|socket) proc|forkserver|webkit(?:web|network|gpu)|steamwebhelper|qtwebengine|kioworker|kioslave|kio_|"
-                  r".*crash(?:pad|handler|report)")
+                  r".*crash(?:pad|handl|report)")
 # What a program's last words can hold that nobody else may see.
 SECRETS = (re.compile(r"(?<=://)[^/\s@'\"]{1,300}@"), re.compile(r"(?<=[?#])[^\s'\"]{3,}"), re.compile(r"\b[\w.+-]{1,64}@[\w-]{1,64}\.[\w.-]{2,64}"), re.compile(r"\beyJ[\w.-]{8,}"),
-           re.compile(r"(?i)(?<=bearer )[^\s'\"]+|(?<=basic )[^\s'\"]{8,}"), re.compile(r"\b(?![_]?[ZR]\w)(?=[\w+-]*\d)(?=[\w+-]*[A-Za-z])[\w+-]{32,}={0,2}"))
-NAMED_SECRET = re.compile(r"(?i)((?:token|key|passw(?:or)?d|passphrase|pwd|secret|auth|authorization|session(?:_?id)?|cookie|credentials?|signature)[\"']?(?:\s?[:=](?!=)\s?|\s(?=\S*\d))[\"']?)(?!bearer |basic )[^\s'\",;&]+")
+           re.compile(r"(?i)(?<=bearer )[^\s'\"]+|(?<=basic )[^\s'\"]{8,}"), re.compile(r"\b(?!_Z|_R|ZN?K?\d+[a-z]\w*\d+[a-z])(?=[\w+-]*\d)(?=[\w+-]*[A-Za-z])[\w+-]{32,}={0,2}"))
+NAMED_SECRET = re.compile(r"(?i)((?:token|key|passw(?:or)?d|passphrase|pwd|\bpass|secret|auth|authorization|session(?:_?id)?|cookie|credentials?|signature)[\"']?(?:\s?[:=](?!=)\s?|\s(?=[\"']|\S*\d|\S{12})))"
+                          r"(?:\"[^\"]*(?:\"|$)|'[^']*(?:'|$)|(?!bearer |basic )[^\s'\",;&]+)")
 
 
 # --- which program it was -------------------------------------------------------------------------------------------------------------------------
@@ -194,7 +197,12 @@ def was_started_by(r: Record, app: App) -> bool:
     """A program that a launcher had started, as one of the launcher's own unit: a game. Any launcher that the menu lists under Games counts, and none is named here."""
     if "Game" not in app.kinds or is_itself(r, app) or r.comm.lower().startswith(OF_WINE) or gamelogs.EPIC_ITSELF.match(r.comm):
         return False
-    return is_wine(r) or is_java(r) or bool(OF_PLAYER.match(r.exe)) and not OF_STEAM.search(r.exe)
+    return by_a_player(r) and not OF_STEAM.search(r.exe)
+
+
+def by_a_player(r: Record) -> bool:
+    """Is it a program that came with a launcher or from a player, and not one of the system's?"""
+    return is_wine(r) or is_java(r) or bool(OF_PLAYER.match(r.exe))
 
 
 @dataclass
@@ -213,17 +221,29 @@ class Crashed:
         return f"program-{re.sub(r'[^A-Za-z0-9._-]+', '-', self.name.strip(chr(34)))[:60]}-{self.record.signal}"
 
 
-def state(unit: str, run=subprocess.run) -> tuple[bool, int, str]:
-    """(does it run, its first process, its entry in the app menu), as systemd knows the unit. A program from Flathub runs as long as one of its units does: a browser can have one for each page."""
+def pages_apart(app: str, home: Path) -> bool:
+    """Does this program from Flathub have a unit for each page or task? Those on Chrome's base do, with the help of Zypak. Others have one for each time that they were opened."""
+    return any((base / app / "current/active/files/bin/zypak-wrapper").exists() for base in (FLATPAKS, home / ".local/share/flatpak/app"))
+
+
+FLATPAKS = Path("/var/lib/flatpak/app")
+
+
+def state(unit: str, run=subprocess.run, home: Path | None = None, at: float = 0.0) -> tuple[bool, int, str]:
+    """(does it run, its first process, its entry in the app menu), as systemd knows the unit. With HOME: a program from Flathub that has a unit for each page runs as long as one of its units does. One that began
+    after AT, the time of the crash, doesn't count: somebody has started the program again."""
     m = UNIT.fullmatch(unit)
-    others = [f"app-flatpak-{m['flatpak']}-*.scope"] if m and m["flatpak"] else []      # systemd takes a backslash in a pattern as it is
+    others = [f"app-flatpak-{m['flatpak']}-*.scope"] if m and m["flatpak"] and home and pages_apart(gamelogs.unescaped(m["flatpak"]), home) else []      # systemd takes a backslash in a pattern as it is
     try:
-        r = run(["systemctl", "--user", "show", "--property=ActiveState,ExecMainPID,SourcePath", "--", unit, *others], capture_output=True, text=True, timeout=20, stdin=subprocess.DEVNULL, check=False)
+        r = run(["systemctl", "--user", "show", "--property=ActiveState,ExecMainPID,SourcePath,ActiveEnterTimestampMonotonic", "--", unit, *others], capture_output=True, text=True, timeout=20, stdin=subprocess.DEVNULL,
+                check=False)
         each = [dict(x.split("=", 1) for x in one.splitlines() if "=" in x) for one in (r.stdout or "")[:32768].split("\n\n")]
     except (OSError, ValueError, subprocess.SubprocessError):
         return False, 0, ""
     pid = each[0].get("ExecMainPID", "")
-    return any(x.get("ActiveState") in ("active", "activating", "reloading", "refreshing") for x in each), int(pid) if pid.isdigit() else 0, each[0].get("SourcePath", "")
+    since = time.monotonic() - (time.time() - at) if at else float("inf")                      # the crash, by the clock that systemd counts these times with
+    began = lambda x: int(t) / 1e6 if (t := x.get("ActiveEnterTimestampMonotonic", "")).isdigit() else 0.0  # noqa: E731
+    return any(x.get("ActiveState") in ("active", "activating", "reloading", "refreshing") and (n == 0 or began(x) <= since) for n, x in enumerate(each)), int(pid) if pid.isdigit() else 0, each[0].get("SourcePath", "")
 
 
 GOES_ON, A_PART, ITS_OWN = "goes on", "it was only a part of the program, which had ended by then", "it has a window of its own about that"
@@ -237,7 +257,7 @@ def crashed(r: Record, home: Path, ask=subprocess.run) -> tuple[Crashed | None, 
         return Crashed(r, r.comm, desktop=r.comm, back=state(r.unit, ask)[0]), ""
     if not UNIT.fullmatch(r.unit):
         return None, "it ran in the background, in a terminal or in a container"
-    runs, first, source = state(r.unit, ask)
+    runs, first, source = state(r.unit, ask, home, r.at)
     app = app_of(r.unit, home, source)
     own = own_name(r)
     if steam := gamelogs.STEAM_UNIT.fullmatch(r.unit):                   # neither Steam's log nor systemd's records say more about it (steams)
@@ -249,6 +269,8 @@ def crashed(r: Record, home: Path, ask=subprocess.run) -> tuple[Crashed | None, 
         return None, "it was started in a terminal"
     if "steam://" in app.command and OF_STEAM.search(r.exe):             # Steam, started with a game's icon: the unit has the game's name
         app = App("steam", "Steam", "/usr/share/applications/steam.desktop", "steam", app.kinds)
+    if r.comm.lower().startswith(OF_WINE):
+        return None, GOES_ON if runs else A_PART
     if was_started_by(r, app):
         if is_java(r) and (not runs or r.pid == first):                  # a game in Java that the menu starts itself. A launcher in Java, or one that starts such games, goes on
             return Crashed(r, app.called, app), ""
@@ -286,16 +308,21 @@ def ended_from_outside(rows: list[Record], home: Path, run=gamelogs.run_bounded)
     out = {id(r): "it was ended from outside: it did not respond, or was slow to close" for r in rows if r.was_ended or _by_kde(r, home)}
     try:
         got = run(["journalctl", "--quiet", "--no-pager", "--reverse", f"--lines={gamelogs.JOURNAL_RECORDS}", "--output=json", f"--output-fields={gamelogs.UNIT_FIELDS}",
-                   f"--since=@{int(min(r.at for r in rows)) - CLOSING_TIME}", f"--until=@{int(max(r.at for r in rows)) + 1}", f"_UID={os.getuid()}", gamelogs.UNIT_STOPPING]) if rows else None
+                   f"--since=@{int(min(r.at for r in rows)) - CLOSING_TIME}", f"--until=@{int(max(r.at for r in rows)) + 1}", f"_UID={os.getuid()}", gamelogs.UNIT_STOPPING, gamelogs.UNIT_STARTED]) if rows else None
         asked = [x for x in map(json.loads, got.stdout.splitlines()) if isinstance(x, dict)] if got else []
     except (OSError, ValueError, RecursionError, subprocess.SubprocessError):
         asked = []
-    for x in asked:
-        at = x.get("__REALTIME_TIMESTAMP")
-        for r in rows:
-            if x.get("USER_UNIT") == r.unit != "" and x.get("_UID") == str(os.getuid()) and isinstance(at, str) and at.isdigit() and 0 <= r.at - int(at) / 1e6 <= CLOSING_TIME:
-                out.setdefault(id(r), "the system was closing it")
+    asked = [x for x in asked if x.get("_UID") == str(os.getuid()) and isinstance(x.get("__REALTIME_TIMESTAMP"), str) and x["__REALTIME_TIMESTAMP"].isdigit()]
+    for r in rows:
+        before = [(x.get("USER_UNIT"), x.get("MESSAGE_ID") == gamelogs.UNIT_STOPPING.partition("=")[2]) for x in asked if 0 <= r.at - int(x["__REALTIME_TIMESTAMP"]) / 1e6 <= CLOSING_TIME]
+        if r.unit and (r.unit, True) in before:
+            out.setdefault(id(r), "the system was closing it")
+        elif next((stops for unit, stops in before if unit == KWIN), False):       # the newest line about it. A program that loses its screen at a logout often aborts, and its own unit is stopped only after that
+            out.setdefault(id(r), "the session was ending")
     return out
+
+
+KWIN = "plasma-kwin_wayland.service"
 
 
 def _by_kde(r: Record, home: Path) -> bool:
@@ -411,7 +438,7 @@ def cut(name: str, end: str) -> str:
 
 def explain(all_: list[Crashed], a: Around, leaving: bool = False, last_time: bool = False) -> tuple[str, str, str, list[str]]:
     """(the cause, the title, one paragraph, what to do beyond that) about programs that crashed together: the title and the paragraph are the notice. `leaving`: it had finished its work. `last_time`: the next
-    crashes of it get no notice."""
+    crashes of it get no notice, if this one can say so: one with a cause has other things to say."""
     from .whygame import CLOSE_SOME
     lead, others = all_[0], [x for x in all_[1:] if not x.desktop]
     at, who, one = graphics.clock(lead.record.at), names(all_), len({x.name for x in all_}) == 1
@@ -549,14 +576,28 @@ def logs(home: Path, rows: list[Record], run=gamelogs.run_bounded) -> tuple[list
     return ended, running
 
 
-def open_start(r: Record, s: gamelogs.Session, home: Path) -> Crashed | None:
-    """A program that crashed in a start whose end its launcher's log doesn't have: the launcher writes it in a new form, or was gone first. None for a helper beside the game. It is called by the game's name where it is
-    the game itself for certain."""
+def open_start(r: Record, s: gamelogs.Session, home: Path, ask=subprocess.run, sleep=None) -> tuple[gamelogs.Session | None, Crashed | None]:
+    """A program crashed in a start whose end its launcher's log doesn't have. (the start, once the log has its end: its own report tells the crash; what is told if the end doesn't come). Where the launcher is gone too,
+    or writes its log in a form that is known to be new, nobody has to wait for long. Else the end comes when everything of the game has closed, so that is awaited for OPEN seconds. If it doesn't come, a tool of the
+    launcher's or of the system's isn't told: the game goes on without it. SLEEP: None for one look."""
     from . import whygame
-    if gamelogs.BESIDE.match(r.comm) or r.comm.lower().startswith(OF_WINE):
-        return None
-    itself = gamelogs.named_like(s, r.comm) or gamelogs.THREADS.fullmatch(r.comm)
-    return Crashed(r, whygame.identify(s, home, whygame.game_entries())[0] if itself else own_name(r, GAME), by="Epic's launcher" if s.launcher == "epic" else "Steam")
+    if gamelogs.BESIDE.match(r.comm) or r.comm.lower().startswith(OF_WINE) or PART.match(r.comm) or OF_STEAM.search(r.exe) or "launch" in r.comm.lower():
+        return None, None
+    if s.app == "Fortnite" and 0 < gamelogs.fortnite_says(home, s).closed <= r.at:           # what was left of it crashed after it had shut down
+        return None, None
+    itself = gamelogs.named_like(s, r.comm) or gamelogs.THREADS.fullmatch(r.comm) or UNREAL.search(r.comm)
+    for turn in range(OPEN // GOING[0] if sleep else 1):
+        if sleep and turn:
+            sleep(GOING[0])
+            now = of_a_game(r, sum(whygame.read_logs(home), []))
+            if now is None or now.end is not None:
+                return now, None
+        if (not sleep or turn + 1 >= GOING[1]) and (not state(r.unit, ask)[0] or s.launcher == "epic" and gamelogs.unread([Path(s.log)])):
+            break
+    else:
+        if sleep and not itself and not by_a_player(r):
+            return None, None
+    return s, Crashed(r, whygame.identify(s, home, whygame.game_entries())[0] if itself else own_name(r, GAME), by="Epic's launcher" if s.launcher == "epic" else "Steam")
 
 
 def together(rows: list[Record], home: Path, ask=subprocess.run, sleep=time.sleep, say=print, run=gamelogs.run_bounded, known: dict[int, Crashed] = {}) -> list[Crashed]:  # noqa: B006
@@ -586,16 +627,16 @@ def together(rows: list[Record], home: Path, ask=subprocess.run, sleep=time.slee
     return list({x.name: x for x in reversed(out)}.values())[::-1]
 
 
-def reported(x: Crashed, home: Path) -> list[float]:
-    """When this program crashed in the day before, by the saved reports. The system's list doesn't say it: that also has each page of a browser that crashed while the browser went on."""
-    tail = lambda i: i.split("-", 2)[2:]  # noqa: E731
-    found, mine = problems.read_folder(problems.user_dir(home), os.geteuid())[0], tail(problems.make_id(f"program/{x.name}", x.record.at))
-    return sorted(at for p in found if p.kind == "program" and tail(p.id) == mine and not p.title.endswith(CLOSED) and 0 <= x.record.at - (at := problems.seconds(p.time)) < graphics.DAY)
+def crash_times(home: Path) -> Path:
+    """When each program crashed. The system's list doesn't say it: that also has each page of a browser that crashed while the browser went on. And of one program only a few reports are kept."""
+    return problems.user_dir(home).parent / "program-crashes"
 
 
 def count(x: Crashed, home: Path) -> int:
     """How often this program crashed in the day up to now. Several of its processes within ten seconds are one crash."""
-    times = [*(at for at in reported(x, home) if at < x.record.at - 10), x.record.at]
+    from . import whygame
+    at = x.record.at
+    times = sorted({*(float(t) for _, what in whygame.told_lately(crash_times(home), 2) for t, _, name in [what.partition(" ")] if name == x.name and t.isdigit() and int(at) - graphics.DAY < int(t) < int(at) - 10), at})
     return sum(b - a > 10 for a, b in zip([0.0, *times], times))
 
 
@@ -603,6 +644,8 @@ def leaves(all_: list[Crashed], run=gamelogs.run_bounded) -> tuple[list[Crashed]
     """(the programs without those that had finished their work and crashed while they cleaned up, or all of them if there is no other; is that so?; the first one's stack). The desktop's own are not asked."""
     calls = {id(x): gamelogs.stack(x.record, run) for x in all_[:AT_ONCE] if not x.desktop}
     rest = [x for x in all_ if not gamelogs.was_leaving(calls.get(id(x), ""))]
+    if len(rest) == 1 and rest[0].record.comm == "plasmashell":  # nothing else is left beside it (together)
+        rest[0].desktop = "plasmashell"
     return rest or all_, not rest, calls.get(id((rest or all_)[0]))
 
 
@@ -620,18 +663,18 @@ def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subp
         return 1
     rows = sorted((r for r in found[0] if first <= int(r.written) <= last), key=lambda r: r.at)
     ended, running = logs(home, rows, run)
-    mine, known = [], {}
+    mine, known, starts = [], {}, []
     for r in rows:
         s = of_a_game(r, ended + running)
-        for _ in range(GOING[1] - 1 if s and s.end is None and not gamelogs.STEAM_UNIT.fullmatch(r.unit) else 0):      # the end can still be on its way into the launcher's log
-            sleep(GOING[0])
-            s = of_a_game(r, sum(whygame.read_logs(home), []))
-            if s is None or s.end is not None:
-                break
-        else:
-            if s and s.end is None and not gamelogs.STEAM_UNIT.fullmatch(r.unit) and (c := open_start(r, s, home)):
+        if s and s.end is None and not gamelogs.STEAM_UNIT.fullmatch(r.unit):
+            s, c = open_start(r, s, home, ask, sleep)
+            if c:
                 known[id(r)] = c
                 mine.append(r)
+                starts.append(whygame.instance(s))
+                continue
+            if s is None:
+                print(f'"{gamelogs.quoted(name_of(r) or r.comm, 60)}" crashed beside a game or after it, and nobody is told.')
                 continue
         if (s is None or s.end is None) and gamelogs.STEAM_UNIT.fullmatch(r.unit):
             s, gone = steams(r, home, run, ask, sleep)
@@ -644,7 +687,7 @@ def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subp
             print(f'"{gamelogs.quoted(name_of(r) or r.comm, 60)}" crashed as a part of a game of Steam\'s: {"the game goes on" if s is None else "the game has a report of its own"}.')
         elif s.end is not None and r.written > s.end + whygame.SETTLE - whygame.STEP and r.at <= s.end + 1 and (name := whygame.instance(s)):
             print("The crash of a game was written down only after the game had been looked at, so that's done again.")
-            whygame.check(name, home, tell=tell and (lambda p, *_: tell(p, lambda: None)), run=run, sleep=sleep, late=True)       # saving a large game's memory took that long
+            whygame.check(name, home, tell=tell and (lambda p, *_: tell(p, lambda: None)), run=run, sleep=sleep)       # saving a large game's memory took that long
         else:
             print(f'"{gamelogs.quoted(name_of(r) or r.comm, 60)}" crashed as a part of a game: the game\'s own report says it.')
     all_ = together(mine, home, ask, sleep, run=run, known=known)
@@ -664,6 +707,9 @@ def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subp
     all_, leaving, calls = leaves(all_, run)
     lead = all_[0]
     lead.times = count(lead, home)
+    if not leaving:
+        for x in all_:
+            whygame._note(crash_times(home), f"{int(x.record.at)} {x.name}")
     a = around(all_, home, run, calls)
     for _ in range(graphics.LAST_WORD // graphics.SETTLE):
         if a.card is None or a.card.state != "open" or not 0 <= time.time() - a.card.at < graphics.LAST_WORD:
@@ -673,21 +719,24 @@ def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subp
     path, now = problems.user_dir(home).parent / "game-told", time.time()
     was = whygame.told_lately(path, DAYS)
     days = {x.key: {time.localtime(at)[:3] for at, what in was if what == x.key} | {time.localtime(now)[:3]} for x in all_}
-    p, cause = report(all_, a, sources.local_boot_id() or "", leaving, len(all_) == 1 and len(days[lead.key]) == ON_DAYS)
+    p, cause = report(all_, a, sources.local_boot_id() or "", leaving, len(all_) == 1 and len(days[lead.key]) >= ON_DAYS)
     print(problems.as_text(p), flush=True)
     try:
         problems.save(p, problems.user_dir(home))
+        for name in filter(None, starts):                    # if the game's end is written down after all, its report takes the place of this one
+            whygame._note(path, f"report-{name} {p.id}")
     except (OSError, ValueError) as exc:
         print(f"tgos why: the report couldn't be saved: {exc}", file=sys.stderr)
     if leaving or a.closed_for_memory or not whygame.notices_on(home) or cause == "graphics" and (a.card_told or whygame.tells_the_card(a.card, ended, running, lambda u: gamelogs.unit_gone(u, ask))):
         return 0
     today = [(at, what) for at, what in was if now - at < graphics.DAY]
     per = Counter(what for _, what in today)
-    fresh = [x.key for x in all_ if len(days[x.key]) <= ON_DAYS and per[x.key] < (1 if len(days[x.key]) == ON_DAYS else A_DAY) and not any(what == x.key and now - at < AGAIN for at, what in today)]
+    over = {what for _, what in was if what.startswith("last-")}
+    fresh = [x.key for x in all_ if f"last-{x.key}" not in over and per[x.key] < A_DAY and not any(what == x.key and now - at < AGAIN for at, what in today)]
     if not fresh or sum(what == "program" and now - at < MANY_SECONDS for at, what in today) >= AT_ONCE:
         print("Such a crash was told not long ago, so there's no notice this time.")
         return 0
-    for what in ("program", *(x.key for x in all_)):           # noted first: the next crash can come while this notice waits for a game to end
+    for what in ("program", *(x.key for x in all_), *(f"start-{x}" for x in starts if x), *([f"last-{lead.key}"] if LAST_TIME in p.summary else [])):           # noted first: the next crash can come while this notice waits for a game to end
         whygame._note(path, what)
     mine_ = [at for at, what in whygame.told_lately(path) if what == "program"][-1:]
 
@@ -701,16 +750,16 @@ def check(m: re.Match, home: Path, tell=None, run=gamelogs.run_bounded, ask=subp
 class Programs:
     """Listens to systemd's records of this account's crashes, and hands over those that come together: SETTLE seconds after the last one, LONGEST after the first. It works nothing out.
     It also hears of the start and the end of each unit that Steam makes for a game. A game whose unit has ended and whose end Steam's log does not have LOG_LATE seconds later is handed over too:
-    the log is then in a new form or in another place, and nobody else would notice that the game closed (D-406). SINCE: crashes from then on count too, for what crashed before this program listened: at the login
-    both start together."""
+    the log is then in a new form or in another place, and nobody else would notice that the game closed (D-406). BACK: the crashes of so many seconds before now count too, because nobody listened then: at the
+    login the watcher starts together with the desktop."""
 
-    def __init__(self, ended, log: graphics.NewLines | None = None, since: float | None = None, run=gamelogs.run_bounded, gone=gamelogs.unit_gone):
+    def __init__(self, ended, log: graphics.NewLines | None = None, back: float | None = None, run=gamelogs.run_bounded, gone=gamelogs.unit_gone):
         argv = ("journalctl", "--quiet", "--no-pager", "--follow", "--lines=0", "--output=json", f"--output-fields={gamelogs.CRASH_FIELDS},{gamelogs.UNIT_FIELDS}", *gamelogs.of_mine(),
                 "+", f"_UID={os.getuid()}", gamelogs.UNIT_STARTED, gamelogs.UNIT_USED)
         self.ended, self.log = ended, log or graphics.NewLines(allowed=lambda: True, argv=argv, parse=lambda line: gamelogs.unit_line(line) or gamelogs.record(line))
         self.seen: tuple[float, float, float, float] | None = None              # (when the first was seen, when the last, and what their records say)
         self.handed: list[float] = []
-        self.since, self.run, self.gone, self.known = since, run, gone, set()
+        self.back, self.born, self.run, self.gone, self.known = back, time.monotonic(), run, gone, set()
         self.lost: list[float] = []                              # when games were handed over whose end Steam's log didn't have
         self.began: dict[str, tuple[float, float, float]] = {}   # by unit: when its start was seen, when that was by its record, and when systemd is asked next whether it still runs
         self.over: dict[str, tuple[float, float, float]] = {}    # by Steam's number of a game: when the end of its unit was seen, when its start (0: before this watcher), and when it ended
@@ -729,10 +778,11 @@ class Programs:
         """WROTE: when Steam's log said last that a game has ended (whygame.Watcher). Returns the games that have ended and whose end that log doesn't have."""
         now, lost = time.monotonic(), []
         rows = self.log.rows()
-        if self.since is not None and self.known:                # the second look: by now journalctl listens
-            missed, self.since = gamelogs.crashes(self.since, time.time() + 1, self.run), None
+        if self.back is not None and self.known:                 # the second look: by now journalctl listens
+            missed = gamelogs.crashes(time.time() - self.back - (now - self.born), time.time() + 1, self.run)      # by the time that has passed: the clock may have been put right since
+            self.back = None
             rows += [r for r in reversed((missed or ([], True))[0]) if (r.pid, r.at) not in self.known | {(x.pid, x.at) for x in rows if isinstance(x, Record)}]
-        if self.since is not None:
+        if self.back is not None:
             self.known |= {(0, 0.0), *((x.pid, x.at) for x in rows if isinstance(x, Record))}
         for unit, (seen, at, ask) in list(self.began.items()):
             if now >= ask:                                       # systemd writes no line about the end of a unit that did next to nothing (gamelogs.seen_by_systemd)
@@ -746,13 +796,17 @@ class Programs:
                 begun, _, first, last = self.seen or (now, now, r.written, r.written)
                 self.seen = begun, now, min(first, r.written), max(last, r.written)
         for app, (over, seen, at) in list(self.over.items()):
-            if now - over >= LOG_LATE:
+            self.lost = [x for x in self.lost if now - x < MANY_SECONDS]
+            if now - over < LOG_LATE:
+                continue
+            if app in wrote and wrote[app] >= seen - gamelogs.BEFORE:
                 del self.over[app]
-                self.lost = [x for x in self.lost if now - x < MANY_SECONDS]
-                if (app not in wrote or wrote[app] < seen - gamelogs.BEFORE) and len(self.lost) < MANY:
+            elif now - over > MANY_SECONDS or len(self.lost) < MANY or now - self.lost[-1] >= QUIET:      # else it waits for its turn: another game can be the one that crashed
+                del self.over[app]
+                lost.append(app)
+                if now - over <= MANY_SECONDS:
                     self.lost.append(now)
                     self.ended(f"steam-{app}-{int(at)}")
-                    lost.append(app)
         if self.seen is None:
             return lost
         begun, latest, first, last = self.seen
@@ -773,7 +827,7 @@ def last(home: Path, want: str = "", since: float = 0.0, run=gamelogs.run_bounde
     starts, rows, known = sum(logs(home, found, run), []), [], {}
     for r in found:
         s = of_a_game(r, starts)
-        c = open_start(r, s, home) if s and s.end is None and not gamelogs.STEAM_UNIT.fullmatch(r.unit) else None
+        c = open_start(r, s, home, ask)[1] if s and s.end is None and not gamelogs.STEAM_UNIT.fullmatch(r.unit) else None
         if s is None or c:
             rows.append(r)
             known.update({id(r): c} if c else {})

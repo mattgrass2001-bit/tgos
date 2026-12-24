@@ -75,13 +75,14 @@ def journalctl(*rows):
 
 
 def systemd(**units):
-    """What systemctl --user show says: unit -> (ActiveState, ExecMainPID, SourcePath). A unit that is gone is inactive. For a pattern it tells of each unit that is there."""
+    """What systemctl --user show says: unit -> (ActiveState, ExecMainPID, SourcePath, when it began). A unit that is gone is inactive. For a pattern it tells of each unit that is there."""
     def run(argv, **_k):
         assert argv[:3] == ["systemctl", "--user", "show"] and argv[4] == "--"
         has = units.get("units", {})
         asked = [u for x in argv[5:] for u in ([y for y in has if fnmatch.fnmatchcase(y, x)] if "*" in x else [x])]
-        each = [has.get(u, ("inactive", 0, "")) for u in asked]
-        return types.SimpleNamespace(returncode=0, stdout="\n".join(f"ActiveState={state}\nExecMainPID={pid}\nSourcePath={source}\n" for state, pid, source in each), stderr="")
+        each = [(*has.get(u, ("inactive", 0, "")), 0.0)[:4] for u in asked]
+        by = lambda at: int(1e6 * (time.monotonic() - time.time() + at)) if at else 0  # noqa: E731
+        return types.SimpleNamespace(returncode=0, stdout="\n".join(f"ActiveState={state}\nExecMainPID={pid}\nSourcePath={source}\nActiveEnterTimestampMonotonic={by(at)}\n" for state, pid, source, at in each), stderr="")
     return run
 
 
@@ -150,8 +151,7 @@ def test_a_program_that_no_launcher_knows_gets_one_notice(firefox):
 
 
 @pytest.mark.parametrize("n,title,times", [(2, "Firefox crashed again", "the second time in a day"), (3, "Firefox crashed again", "the third time in a day"), (7, "Firefox crashed again", "7 times in a day")])
-def test_a_program_that_crashes_again_is_counted(firefox, monkeypatch, n, title, times):
-    monkeypatch.setattr(P, "KEEP_OF_ONE_PROGRAM", 100)
+def test_a_program_that_crashes_again_is_counted(firefox, n, title, times):
     for i in (*range(n - 1), 24):                                                                                             # the last one is older than a day
         firefox.check(dump(pid=200 + i, at=NOW - 3600 * (i + 1)))
     firefox.home.joinpath(".local/state/tgos/game-told").unlink()
@@ -274,6 +274,14 @@ def test_a_crash_window_that_is_closed_soon_brings_no_second_message(firefox):
     assert one_after_another(firefox, dump(), "active", "active", "inactive") == [] and firefox.saved() == []
 
 
+@pytest.mark.parametrize("comm", ["winedevice.exe", "explorer.exe", "UnityCrashHandl", "services.exe"])
+@pytest.mark.parametrize("app,name", [("net.lutris.witcher\\x2d1", "The Witcher"), ("net.lutris.Lutris", "Lutris")])
+def test_a_helper_of_wine_that_crashes_while_a_game_is_closed(pc, comm, app, name):
+    pc.menu(X.gamelogs.unescaped(app), name, "Desktop" if name != "Lutris" else "usr/applications", "Categories=Game;", "lutris lutris:rungameid/3")
+    row = dump(unit=f"app-{app}@{HEX}.service", comm=comm, exe="/home/a/.local/share/lutris/runners/wine/x/bin/wine64-preloader")
+    assert one_after_another(pc, row, "active", "inactive") == [] and one_after_another(pc, row, "inactive") == [] and pc.saved() == []
+
+
 @pytest.mark.parametrize("app,name,comm,exe", [
     ("steam", "Steam", "steamwebhelper", "/home/a/.local/share/Steam/ubuntu12_64/steamwebhelper"), ("org.kde.dolphin", "Dolphin", "kioworker", "/usr/libexec/kf6/kioworker"),
     ("org.mozilla.firefox", "Firefox", "Isolated Web Co", "/app/lib/firefox/firefox")])
@@ -284,13 +292,40 @@ def test_a_helper_that_crashes_while_its_program_is_closed_is_not_the_program(fi
     assert one_after_another(firefox, row, "active", "inactive") == [] and one_after_another(firefox, row, "inactive") == [] and firefox.saved() == []
 
 
-def test_a_page_in_a_unit_of_its_own_is_a_part_of_its_browser(firefox):
+def on_chromes_base(pc, monkeypatch, app):
+    monkeypatch.setattr(X, "FLATPAKS", pc.home / "flatpaks")
+    (pc.home / "flatpaks" / app / "current/active/files/bin").mkdir(parents=True)
+    (pc.home / "flatpaks" / app / "current/active/files/bin/zypak-wrapper").touch()
+
+
+@pytest.mark.parametrize("base", [True, False])
+def test_a_program_from_flathub_that_somebody_started_again_at_once(firefox, monkeypatch, base):
+    firefox.menu("com.discordapp.Discord", "Discord", "flatpak/exports/share/applications", "Categories=Network;", "discord")
+    if base:
+        on_chromes_base(firefox, monkeypatch, "com.discordapp.Discord")
+    old, new = (f"app-flatpak-com.discordapp.Discord-{n}.scope" for n in (111, 222))
+    row = dump(unit=old, comm="Discord", exe="/app/discord/Discord")
+    assert [p.title for p in firefox.check(row, units={new: ("active", 0, "", NOW + 3)})] == ["Discord crashed"]
+    row = dump(unit="app-flatpak-org.mozilla.firefox-1.scope")
+    assert [p.title for p in firefox.check(row, units={"app-flatpak-org.mozilla.firefox-2.scope": ("active", 0, "", NOW + 3)})] == ["Firefox crashed"]
+
+
+def test_one_of_two_windows_of_a_player_from_flathub(firefox):
+    firefox.menu("io.mpv.Mpv", "mpv", "flatpak/exports/share/applications", "Categories=Video;", "mpv")
+    one, two = (f"app-flatpak-io.mpv.Mpv-{n}.scope" for n in (111, 222))
+    assert [p.title for p in firefox.check(dump(unit=two, comm="mpv", exe="/app/bin/mpv"), units={one: ("active", 0, "", NOW - 900)})] == ["mpv crashed"]
+
+
+def test_a_page_in_a_unit_of_its_own_is_a_part_of_its_browser(firefox, monkeypatch):
     """A browser from Flathub can start each page as an instance of its own, which has a unit of its own."""
+    for app in ("com.discordapp.Discord", "org.a-b.Web"):
+        on_chromes_base(firefox, monkeypatch, app)
     firefox.menu("com.discordapp.Discord", "Discord", "flatpak/exports/share/applications", "Categories=Network;", "discord")
     page, main = (f"app-flatpak-com.discordapp.Discord-{n}.scope" for n in (222, 111))
     row = dump(unit=page, comm="Discord", exe="/app/discord/Discord")
     odd = "app-flatpak-org.a\\x2db.Web-{}.scope"                                      # as systemd writes "-" in a name
-    assert X.state(odd.format(2), systemd(units={odd.format(1): ("active", 0, "")}))[0] and not X.state("app-flatpak-org.a-1.scope", systemd(units={odd.format(1): ("active", 0, "")}))[0]
+    has = systemd(units={odd.format(1): ("active", 0, "")})
+    assert X.state(odd.format(2), has, firefox.home)[0] and not X.state("app-flatpak-org.a-1.scope", has, firefox.home)[0]
     assert firefox.check(row, units={main: ("active", 0, "")}) == [] and firefox.saved() == []
     assert firefox.check(row, units={main: ("inactive", 0, ""), "app-flatpak-com.discordapp.Other-1.scope": ("active", 0, "")})[0].title == "Discord crashed"
 
@@ -334,6 +369,13 @@ def test_what_crashes_while_systemd_closes_it_is_not_told(firefox, before, told)
 
 def test_that_another_program_was_closed_says_nothing(firefox):
     assert len(firefox.check(dump(), stopping("app-flatpak-org.other-1.scope"))) == 1
+
+
+@pytest.mark.parametrize("ago,since,told", [(3, None, 0), (100, None, 0), (200, None, 1), (-2, None, 1), (12, 5, 1), (5, 12, 0)])
+def test_a_program_that_lost_its_screen_at_the_logout_did_not_crash(firefox, ago, since, told):
+    """Its own unit is stopped only ten seconds after KWin. Who logs in again at once would read of it. AGO: seconds before the crash in which KWin was asked to stop; SINCE: ... in which it began."""
+    began = [{**stopping(X.KWIN, NOW - since), "MESSAGE_ID": L.UNIT_STARTED.partition("=")[2], "MESSAGE": "Started KDE Wayland Compositor."}] if since else []
+    assert len(firefox.check(dump(sig=6, code=-6), stopping(X.KWIN, NOW - ago), *began)) == told == len(firefox.saved())
 
 
 def test_a_program_that_kde_ended_and_that_catches_the_signal(firefox, monkeypatch):
@@ -843,6 +885,19 @@ def unit_ran(start, end, unit=ZED):
     return rows + ([{**own, "MESSAGE_ID": L.UNIT_USED.partition("=")[2], "__REALTIME_TIMESTAMP": str(int(end * 1e6)), "MESSAGE": f"{unit}: Consumed 5min 3.123s CPU time over 6min wall clock time, 2G memory peak."}] if end else [])
 
 
+@pytest.mark.parametrize("first,gap,second", [(60, 40, 30), (10, 25, 60)])
+def test_the_same_game_right_after_a_start_that_steam_wrote_down(pc, first, gap, second):
+    """It was closed, started again at once, and crashed; Steam died with it, so its log has only the start before."""
+    pc.game("5", "Zed")
+    again = int(NOW) - second
+    pc.log.write_text("\n".join([*steam_lines("5", again - gap - first, first), *steam_lines("5", again, second)[:2]]) + "\n")
+    units = [*unit_ran(again - gap - first, again - gap, "app-steam-app5-1.scope"), *unit_ran(again, NOW, "app-steam-app5-2.scope")]
+    row = dump(unit="app-steam-app5-2.scope", comm="zed", exe="/home/a/zed", at=NOW)
+    p, = look(pc, f"steam-5-{int(NOW)}", row, *units)[1]
+    assert p.title.startswith('"Zed" crashed after ') and len(pc.saved()) == 1
+    assert L.unwritten(pc.home, NOW - 400, NOW + 100, journalctl(*unit_ran(again - gap - first - 20, again - gap - first - 2, "app-steam-app5-0.scope"), *units[:2])) == []        # its install step
+
+
 def changed(pc):
     """Steam's log in a form that nobody knows yet."""
     text = pc.log.read_text() if pc.log.exists() else ""
@@ -1044,7 +1099,7 @@ END = "Game session ended category=Launch.SessionEnded"
 
 
 @pytest.mark.parametrize("end", ["The game is over category=Launch.Finished", None])
-@pytest.mark.parametrize("app,comm,title", [("Fortnite", "GameThread", "Fortnite crashed"), ("Sugar", "Game-Win64-Ship", '"Game-Win64-Ship" crashed')])
+@pytest.mark.parametrize("app,comm,title", [("Fortnite", "GameThread", "Fortnite crashed"), ("Sugar", "Game-Win64-Ship", "Rocket League crashed"), ("Heron", "Alan.exe", '"Alan.exe" crashed')])
 def test_a_crash_of_a_game_whose_end_epics_log_never_gets(pc, monkeypatch, capsys, end, app, comm, title):
     """Its launcher writes the end in a new form, or was closed before the game. On a real PC 2 of 9 starts had no end."""
     pc.epic_ran(int(NOW) - 600, 600, app=app)
@@ -1053,7 +1108,7 @@ def test_a_crash_of_a_game_whose_end_epics_log_never_gets(pc, monkeypatch, capsy
     log.write_text("\n".join([*lines[:-1], *([lines[-1].replace(END, end)] if end else [])]) + "\n")
     row, units, waited = dump(unit=EPIC, comm=comm, exe="/home/a/proton/files/bin/wine64-preloader"), {EPIC: ("active", 7, "")}, []
     p, = pc.check(row, units=units, sleep=waited.append)
-    assert p.title == title and "Epic's launcher had started it." in p.summary and len(waited) == X.GOING[1] - 1 and len(pc.saved()) == 1
+    assert p.title == title and "Epic's launcher had started it." in p.summary and X.OPEN - 10 <= sum(waited) <= X.OPEN and len(pc.saved()) == 1
     assert why(monkeypatch, capsys, pc, [row], units=units)[1].startswith(title + "\n")
     monkeypatch.undo()
 
@@ -1066,7 +1121,50 @@ def test_such_a_crash_waits_for_the_line_about_the_end(pc):
     row = dump(unit=EPIC, comm="GameThread", exe="/home/a/proton/files/bin/wine64-preloader")
     assert pc.check(row, sleep=lambda _: log.write_text(text)) == [] and pc.saved() == []                         # the watcher has the game itself looked into
     log.write_text("\n".join(text.splitlines()[:-1]) + "\n")
-    assert pc.check(dump(unit=EPIC, comm="wineserver", exe="/home/a/proton/files/bin/wineserver")) == []           # a helper: the game goes on
+    for comm, exe in (*((x, "/home/a/proton/files/bin/wine64-preloader") for x in ("wineserver", "EOSOverlayRende", "FortniteLaunche", "UnityCrashHandl")), ("python3", "/usr/bin/python3.15")):
+        assert pc.check(dump(unit=EPIC, comm=comm, exe=exe), units={EPIC: ("active", 7, "")}) == [], comm           # a helper: the game goes on
+    assert pc.saved() == []
+
+
+@pytest.mark.parametrize("seconds,told", [(40, []), (300, ["Fortnite crashed"])])
+def test_one_crash_is_one_notice_and_one_report_whenever_its_end_is_written_down(pc, seconds, told):
+    """Epic's launcher writes that Fortnite has ended when everything of it is gone (seen on a real PC)."""
+    pc.epic_ran(int(NOW) - 600, 600 + seconds)
+    log, = (pc.epic / "logs").iterdir()
+    text, waited, units = log.read_text(), [], {EPIC: ("active", 7, "")}
+    log.write_text("\n".join(text.splitlines()[:-1]) + "\n")
+    row = dump(unit=EPIC, comm="GameThread", exe="/home/a/proton/files/bin/wine64-preloader")
+
+    def sleep(for_):
+        waited.append(for_)
+        if sum(waited) >= seconds:
+            log.write_text(text)
+    assert [p.title for p in pc.check(row, units=units, sleep=sleep)] == told and len(pc.saved()) == len(told)
+    log.write_text(text)
+    more = []
+    assert W.check(f"epic-Fortnite-{int(NOW) - 600}", pc.home, ENTRIES, lambda p, *_: more.append(p.title), journalctl(row), lambda _: None) == 0
+    assert len(told + more) == 1 and len(pc.saved()) == 1, (told, more, [p.title for p in pc.saved()])
+
+
+def test_what_was_left_of_fortnite_crashed_after_it_had_shut_down(pc):
+    pc.epic_ran(int(NOW) - 600, 600)
+    log, = (pc.epic / "logs").iterdir()
+    log.write_text("\n".join(log.read_text().splitlines()[:-1]) + "\n")
+    games.fortnite_log(pc, "x", at=NOW, start=NOW - 580)
+    own = next(pc.home.glob(str(L.EPIC_HOMES[0] / "compat/compatdata/Fortnite/**/FortniteGame.log")))
+    own.write_text(own.read_text() + games.unreal(NOW - 60, "LogExit: Game engine shut down"))
+    row = dump(unit=EPIC, comm="GameThread", exe="/home/a/proton/files/bin/wine64-preloader")
+    assert pc.check(row, units={EPIC: ("active", 7, "")}) == [] and pc.saved() == []
+
+
+def test_a_game_is_told_once_whoever_looks_at_it_first(pc):
+    """The crash's record came late: the program's check had the game looked into, and then the watcher does."""
+    pc.game("5", "Zed")
+    pc.ran("5", start=int(NOW) - 6, lasted=6, code=0)
+    row, got = dump(pid=5000, unit=ZED, comm="zed", exe="/home/a/zed", at=NOW, took=7), []
+    for _ in range(2):
+        assert W.check(f"steam-5-{int(NOW) - 6}", pc.home, ENTRIES, lambda p, *_: got.append(p.title), journalctl(row), lambda _: None) == 0
+    assert got == ['"Zed" crashed after 6 seconds']
 
 
 def test_steam_in_a_flatpak_without_a_readable_end(pc):
@@ -1077,6 +1175,11 @@ def test_steam_in_a_flatpak_without_a_readable_end(pc):
     unit = "app-flatpak-com.valvesoftware.Steam-1.scope"
     p, = pc.check(dump(unit=unit, comm="zed.x86_64", exe="/home/a/zed.x86_64"), units={unit: ("active", 0, "")})
     assert p.title == '"zed.x86_64" crashed' and p.summary.startswith("Steam had started it.")
+    for comm, exe in (("fossilize_repla", "/home/a/.local/share/Steam/ubuntu12_64/fossilize_replay"), ("gldriverquery", "/home/a/.local/share/Steam/ubuntu12_64/gldriverquery"), ("gst-plugin-scan", "/usr/libexec/gst-plugin-scanner")):
+        assert pc.check(dump(unit=unit, comm=comm, exe=exe, pid=77), units={unit: ("active", 0, "")}) == [], comm
+    assert len(pc.saved()) == 1
+    p, = pc.check(dump(unit=unit, comm="hl2_linux", exe="/home/a/.local/share/Steam/steamapps/common/Half-Life/linux64/hl2_linux", pid=78), units={unit: ("active", 0, "")})
+    assert p.title == '"hl2_linux" crashed'
 
 
 @pytest.mark.parametrize("old,new", [("adding PID", "started process"), ("from running list", "is no longer running")])
@@ -1201,7 +1304,28 @@ def test_a_flood_of_ended_games_starts_few_checks(monkeypatch):
     for _ in range(20):
         p.look()
         clock[0] += 5
-    assert len(got) == X.MANY
+    assert len(got) == X.MANY + 1                                                    # one more after a minute
+    for _ in range(200):
+        p.look()
+        clock[0] += 5
+    assert X.MANY + 5 < len(got) <= X.MANY + X.MANY_SECONDS // X.QUIET and not p.over
+
+
+def test_the_seventh_game_in_ten_minutes_whose_end_steams_log_lacks_is_looked_into_too(monkeypatch):
+    """Six tries of a game that doesn't start, and then another game crashes."""
+    clock, got, rows = [1000.0], [], []
+    monkeypatch.setattr(X.time, "monotonic", lambda: clock[0])
+    p = X.Programs(got.append, types.SimpleNamespace(rows=lambda: [rows.pop(0) for _ in rows[:]]))
+    lost = []
+    for n in range(7):
+        rows.append(L.UnitLine(f"app-steam-app{5 if n < 6 else 6}-{n}.scope", "5" if n < 6 else "6", NOW + 30 * n, True))
+        for _ in range(10):
+            lost += p.look()
+            clock[0] += 3
+    for _ in range(20):
+        lost += p.look()
+        clock[0] += 3
+    assert got[-1] == f"steam-6-{int(NOW + 180)}" and lost == [*["5"] * 6, "6"]
 
 
 @pytest.mark.parametrize("line,left,gone", [
@@ -1213,6 +1337,12 @@ def test_a_flood_of_ended_games_starts_few_checks(monkeypatch):
     ("what():  sent 0123456789abcdef0123456789abcdefSECRET", "sent ...", ("SECRET", "0123456789abcdef")),
     (f"{'x' * 60} /home/alice/{'s' * 110}.cpp:4: main: Assertion `a == 0' failed.", "Assertion `a == 0' failed.", ("alice",)),
     ("what():  key == 0, no such file: /usr/share/x", "what():  key == 0, no such file: /usr/share/x", ()),
+    ("what():  login failed for a: password 'correct horse battery'", "password ...", ("horse", "battery")),
+    ('what():  password: "correct horse battery"', "password: ...", ("horse", "battery")),
+    ("what():  HTTP 401: token abcdefghijklmnop", "token ...", ("abcdefg",)),
+    ("what():  401 for ZXlKaGJHY2lPaUpJVXpJMU5pSXNJblI1Y0NJ", "401 for ...", ("ZXlK",)),
+    ("what():  user=a pass=hunter2", "pass=...", ("hunter2",)),
+    ("what():  unexpected token near line 5 and a key that is missing", "unexpected token near line 5 and a key that is missing", ()),
     ("terminate called after throwing an instance of '_ZN5boost10wrapexceptINS_16bad_any_castEEE12345'", "_ZN5boost10wrapexceptINS_16bad_any_castEEE12345", ()),
 ])
 def test_no_password_gets_into_a_report(firefox, line, left, gone):
@@ -1251,6 +1381,80 @@ def test_the_last_notice_is_the_last_one(firefox, monkeypatch):
             clock[0] = noon + day * 86400 + hours * 3600
             got += [(day, X.LAST_TIME in p.summary) for p in firefox.check(dump(at=clock[0] - 30))]
     assert got == [(0, False)] * 3 + [(1, False)] * 3 + [(2, True)]
+
+
+def test_a_full_disk_doesnt_make_every_crash_a_notice(firefox, monkeypatch, tmp_path):
+    """Many programs crash then. What was told is kept in memory until the disk takes it again."""
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "run"))
+    file, real, full = P.user_dir(firefox.home).parent / "game-told", Path.write_text, [True]
+
+    def write(self, *a, **k):
+        if full[0] and self.is_relative_to(firefox.home / ".local/state"):
+            self.touch()
+            raise OSError(28, "No space left on device")
+        return real(self, *a, **k)
+    firefox.check(dump(pid=1, comm="kate", exe="/usr/bin/kate", unit=f"app-org.kde.kate@{HEX}.service"))
+    kept = file.read_text()
+    monkeypatch.setattr(Path, "write_text", write)
+    assert [len(firefox.check(dump(pid=100 + n, at=NOW - 60 * n))) for n in range(4)] == [1, 0, 0, 0]
+    assert file.read_text() == kept and [x.name for x in file.parent.iterdir() if x.name.startswith(".")] == []
+    spare = tmp_path / "run/tgos/game-told"
+    assert spare.read_text().startswith(kept)
+    full[0] = False
+    W._note(file, "x")
+    assert not spare.exists() and file.read_text().startswith(kept) and [what for _, what in W.told_lately(file)][-1] == "x" and sum("Firefox" in what for _, what in W.told_lately(file)) == 1
+
+
+@pytest.mark.parametrize("again,noted,told", [(True, False, 1), (True, True, 0), (False, False, 0)])
+def test_a_game_that_crashed_while_the_watcher_was_away(pc, monkeypatch, tmp_path, again, noted, told):
+    """systemd starts the watcher again after 30 seconds. The game's end is in Steam's log by then. NOTED: the watcher before had it told."""
+    clock, got = [100.0], []
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "run"))
+    monkeypatch.setattr(W.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(W.time, "time", lambda: NOW + clock[0] - 100)
+    pc.game("5", "Zed")
+    pc.ran("5", start=int(NOW) - 920, lasted=900, code=139)
+    nothing = lambda: types.SimpleNamespace(rows=lambda: [], close=lambda: None)  # noqa: E731
+    if again:
+        W.watch(pc.home, lambda s: None, lambda _: None, 1, nothing(), nothing())
+    if noted:
+        W._note(P.user_dir(pc.home).parent / "game-told", f"start-steam-5-{int(NOW) - 920}")
+    W.watch(pc.home, got.append, lambda s: clock.__setitem__(0, clock[0] + s), 12, nothing(), nothing())
+    starts = [W.instance(s) for s in got if not isinstance(s, str)]
+    assert starts == ([f"steam-5-{int(NOW) - 920}"] if again else [])
+    shown = []
+    for name in starts:
+        W.check(name, pc.home, ENTRIES, shown.append, journalctl(dump(pid=5000, unit=ZED, comm="zed", exe="/home/a/zed", at=NOW - 20)), lambda _: None)
+    assert len(shown) == told
+
+
+def test_no_program_falls_silent_without_a_word_about_it(firefox, monkeypatch):
+    """A notice about the third day's crash that names a cause has no room for "that's the last one": so it isn't."""
+    clock, got = [0.0], []
+    monkeypatch.setattr(W.time, "time", lambda: clock[0])
+    for day in range(5):
+        clock[0] = NOW + day * 86400
+        rows = [kernel("PM: suspend exit", clock[0] - 40)] if day == 2 else []
+        got += [(day, p.title.endswith("woke up"), X.LAST_TIME in p.summary) for p in firefox.check(dump(at=clock[0] - 30), *rows)]
+    assert got == [(0, False, False), (1, False, False), (2, True, False), (3, False, True)]
+
+
+def test_the_desktops_own_crashes_never_fall_silent(pc, monkeypatch):
+    """KWin's own message about Xwayland is switched off."""
+    clock, got = [0.0], 0
+    monkeypatch.setattr(W.time, "time", lambda: clock[0])
+    for day in range(6):
+        clock[0] = NOW + day * 86400
+        got += len(pc.check(dump(unit=X.DESKTOP["Xwayland"], comm="Xwayland", exe="/usr/bin/Xwayland", at=clock[0] - 30)))
+    assert got == 6
+
+
+def test_the_taskbar_beside_a_program_that_was_closing(pc):
+    pc.menu("discord", "Discord", "usr/applications", "Categories=Network;", "discord")
+    bar = X.DESKTOP["plasmashell"]
+    rows = dump(unit=f"app-discord@{HEX}.service", comm="Discord", exe="/usr/bin/discord", pid=5, trace=()), dump(unit=bar, comm="plasmashell", exe="/usr/bin/plasmashell", pid=6, at=NOW + 1)
+    rows[0]["MESSAGE"] = "Process 5 (Discord) dumped core.\n\nStack trace of thread 5:\n#0  0x00007f0000000000 raise (libc.so.6 + 0x1)\n#1  0x00007f0000000000 __run_exit_handlers (libc.so.6 + 0x1)\n"
+    assert [p.title for p in pc.check(*rows, units={bar: ("active", 7, "")})] == ["The taskbar crashed and came back"]
 
 
 @pytest.mark.parametrize("takes", [14, 58])
@@ -1341,8 +1545,22 @@ def test_what_crashed_before_the_watcher_listened_is_handed_over_once(monkeypatc
     early, late = dump(pid=1, at=NOW - 9), dump(pid=2, at=NOW - 7)
     lines.next = [late]                                                              # this one comes by itself, and stands in the journal too
     run = journalctl(dump(pid=9, at=NOW - 60), early, late)
-    p = X.Programs(got.append, lines, NOW - X.AT_LOGIN, run)
+    monkeypatch.setattr(X.time, "time", lambda: NOW + clock[0] - 100)
+    p = X.Programs(got.append, lines, X.AT_LOGIN, run)
     for _ in range(12):
         p.look()
         clock[0] += 2
     assert got == [f"program-{int(NOW - 8)}-{int(NOW - 6)}"] and len(run.asked) == 1
+
+
+def test_the_clock_is_put_right_right_after_the_login(monkeypatch):
+    """Windows leaves local time in the PC's clock, so it can be hours behind until the network says what time it is. Kate's crash of four hours ago was told then."""
+    clock, by, got = [100.0], [NOW - 5 * 3600], []
+    monkeypatch.setattr(X.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(X.time, "time", lambda: by[0] + clock[0] - 100)
+    p = X.Programs(got.append, Lines(), X.AT_LOGIN, journalctl(dump(pid=1, at=NOW - 4 * 3600), dump(pid=2, at=NOW - 9)))
+    for _ in range(12):
+        p.look()
+        clock[0] += 2
+        by[0] = NOW
+    assert got == [f"program-{int(NOW - 8)}-{int(NOW - 8)}"]
