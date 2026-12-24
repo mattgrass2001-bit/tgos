@@ -49,6 +49,7 @@ def checkout(tmp_path: Path, floor: str | None) -> Path:
     for part in ("lab", "image", "src/tgos", "data", "packaging"):
         if (REPO / part).is_dir():
             shutil.copytree(REPO / part, repo / part, ignore=skip)
+    shutil.rmtree(repo / "packaging/look/build", ignore_errors=True)            # its packages would come from the network (tests/test_look_build.py has that step)
     if floor is not None:
         bases = repo / "lab/bases.sh"
         text, n = FLOOR_LINE.subn(f'IMAGE_DATE_FLOOR="{floor}"', bases.read_text())

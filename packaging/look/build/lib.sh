@@ -28,9 +28,13 @@ moc_all() {
   g++ $CXXFLAGS -dM -E -x c++ /dev/null >gen/predefined.h
   for file; do
     base=${file##*/}; base=${base%.*}
-    grep -qE '^\s*Q_(OBJECT|GADGET|NAMESPACE)(_EXPORT)?\b' "$file" || continue
-    # a header's gets an #include of the header by its bare name; a source reads its .moc itself
-    if [[ $file == *.h ]]; then set -- "-f${file##*/}" -o "gen/moc_$base.cpp"; else set -- -i -o "gen/$base.moc"; fi
+    if [[ $file == *.h ]]; then
+      grep -qE '\bQ_(OBJECT|GADGET|NAMESPACE)(_EXPORT)?\b' "$file" || continue
+      set -- "-f${file##*/}" -o "gen/moc_$base.cpp"          # it includes the header by its bare name
+    else
+      grep -qF "#include \"$base.moc\"" "$file" || continue
+      set -- -i -o "gen/$base.moc"
+    fi
     /usr/lib64/qt6/libexec/moc "${DEFINES[@]}" "${INCLUDES[@]/#-isystem/-I}" --include gen/predefined.h "$@" "$file"
   done
 }

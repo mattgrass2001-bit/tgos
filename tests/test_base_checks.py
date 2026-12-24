@@ -189,8 +189,11 @@ def test_nothing_is_built_on_a_base_that_was_not_checked(tmp_path, skopeo_says, 
     for name in ("podman", "skopeo"):
         (tmp_path / "bin" / name).write_text(STAND_IN)
         (tmp_path / "bin" / name).chmod(0o755)
+    for part in ("lab", "image", "src/tgos", "data", "packaging"):
+        shutil.copytree(REPO / part, tmp_path / "repo" / part, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.rmtree(tmp_path / "repo/packaging/look/build", ignore_errors=True)   # its packages would come from the network (tests/test_look_build.py has that step)
     env = os.environ | {"PATH": f"{tmp_path}/bin:{os.environ['PATH']}", "ASKED": str(tmp_path / "log"), "SKOPEO": str(skopeo_says), "LAB_ROOT": str(tmp_path)}
-    r = subprocess.run(["bash", str(REPO / "lab/image-build.sh"), "--evidence", str(tmp_path / "ev"), *args], env=env, capture_output=True, text=True)
+    r = subprocess.run(["bash", str(tmp_path / "repo/lab/image-build.sh"), "--evidence", str(tmp_path / "ev"), *args], env=env, capture_output=True, text=True)
     log = (tmp_path / "log").read_text() if (tmp_path / "log").exists() else ""
     assert r.returncode != 0 and ("nothing is built" in r.stderr) == (not builds), r.stderr
     if builds:

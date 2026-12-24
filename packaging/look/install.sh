@@ -2,7 +2,7 @@
 # Puts TGOS's own look into DESTDIR: colors, icons, the floating bar, wallpapers, the pictures of signing in and of the lock screen.
 # The image build runs every packaging/*/install.sh. A version without the look is a build without this folder; nothing else refers to it.
 #
-# usage: packaging/look/install.sh DESTDIR
+# usage: packaging/look/install.sh DESTDIR        COMPILED=FOLDER is where build/run.sh has put the compiled parts, /compiled in the image build
 set -euo pipefail
 
 DESTDIR="${1:?usage: install.sh DESTDIR}"
@@ -22,6 +22,18 @@ while IFS= read -r -d '' link; do
   mkdir -p "$DESTDIR/${link%/*}"
   cp -P --remove-destination "$link" "$DESTDIR/$link"
 done < <(find . -type l -print0)
+
+# the compiled parts (build/, and the first stage of image/Containerfile). The image itself, which is "/", must have them. A folder may be without: the unit tests have no
+# compiler, and neither has somebody who only looks at the rest
+with=
+if [ -d "${COMPILED:-/compiled}/usr" ]; then
+  cp -rT "${COMPILED:-/compiled}/usr" "$DESTDIR/usr"
+  with=compiled
+elif [ -z "$DESTDIR" ] || [ -n "${COMPILED:-}" ]; then
+  [ ! -e "$HERE/build/run.sh" ] || { echo "the look's compiled parts are missing: there is nothing in ${COMPILED:-/compiled} (packaging/look/README.md, \"The compiled parts\")" >&2; exit 1; }
+else
+  echo "the compiled parts are left out: there is no /compiled"
+fi
 
 # the icons are drawn here: about 700 pictures under 5,000 names, twice
 rm -rf "$DESTDIR/usr/share/icons/TGOS" "$DESTDIR/usr/share/icons/TGOS-Dark"
@@ -131,4 +143,4 @@ if command -v gtk-update-icon-cache >/dev/null; then
   for theme in TGOS TGOS-Dark hicolor; do [ ! -e "$DESTDIR/usr/share/icons/$theme/index.theme" ] || gtk-update-icon-cache --force --quiet "$DESTDIR/usr/share/icons/$theme"; done
 fi
 
-python3 -I -B "$HERE/check.py" after "${DESTDIR:-/}"
+python3 -I -B "$HERE/check.py" after "${DESTDIR:-/}" $with
