@@ -3446,6 +3446,26 @@ def test_the_step_that_checks_a_games_files_warns_whoever_uses_mods():
     assert W.MODS not in " ".join(W.again(L.Session("epic", "x", T0), "If there's no message, "))
 
 
+@pytest.mark.parametrize("how", [dict(crash=11), dict(crash=11, leaving=True), dict(code=1), dict(code=127, lasted=1), {}], ids=["a crash", "while closing", "an error", "no start", "no reason"])
+def test_whoever_is_told_to_install_a_game_again_reads_about_mods(how):
+    _, p = notice_of(OPEN, "Game X", launcher="epic", **how)
+    text = " ".join(P.as_text(p).split())
+    assert "install the game again" in text and "If you use mods, switch them off first" in text and "this check" not in text
+
+
+@pytest.mark.parametrize("launched,lasted,comm,stack,says,told", [
+    (True, 90, "gamescope-wl", "", W.whyprogram.CLOSING, 1), (False, 90, "zed", "", W.CLOSING_IT, 1), (False, 7200, "zed", "", W.CLOSING_IT, 1),
+    (False, 90, "zed", "#1  0x00007f __run_exit_handlers (libc.so.6 + 0x1)\n", "already finished", 0), (False, 7200, "gamescope-wl", "#1  0x00007f __run_exit_handlers (libc.so.6 + 0x1)\n", "already finished", 0)])
+def test_whoever_was_just_closing_the_game_reads_that_nothing_is_wrong(pc, launched, lasted, comm, stack, says, told):
+    """A program around the game that crashes while both close, and a game that Steam found running: nobody knows since when."""
+    pc.game("5", "Zed")
+    pc.ran("5", lasted=lasted)
+    s = W.sessions(pc.home)[-1]
+    s.launched = launched
+    f, w, p = W.look_into(s, pc.home, ENTRIES, recorded(crash(T0 + lasted, comm=comm, stack=stack)))
+    assert (w.cause, w.notify) == ("crash", bool(told)) and says in p.summary and f.timed is launched
+
+
 # --- launch options, programs added by hand, a full graphics card, new names of Steam's units (E-815) ------------------------------------------------------
 
 REAPER = "/home/a/.local/share/Steam/ubuntu12_32/reaper"

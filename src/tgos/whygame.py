@@ -435,6 +435,7 @@ def files(s: Session) -> str:
     return "open it without Steam and watch for a message" if by_hand(s) else "check the game's files in Steam" if s.launcher == "steam" else "install the game again"
 
 
+MODS_TOO = "If you use mods, switch them off first: they're often the reason, and installing the game again can remove them."
 OPTIONS = "Take them out and start it again: in Steam, open the game's Properties > General."
 MODS = "If you use mods, switch them off first: they're often the reason, and this check can remove them."
 
@@ -443,6 +444,7 @@ def again(s: Session, when: str = "") -> list[str]:
     """How to do what a summary asks for after a crash or an end without a reason, and what to try after that. `when`: only then."""
     has_files = s.launcher == "steam" and not by_hand(s)
     return [*([f"{when or 'How to '}check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. {MODS}"] if has_files else [f"{when}{files(s)}."] if when else []),
+            *([MODS_TOO] if s.launcher != "steam" else []),
             *(["Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility."] if s.launcher == "steam" and s.proton else [])]
 
 
@@ -569,11 +571,11 @@ def explain(f: Facts) -> Why:
                        f"If it keeps happening, {files(s)}.", _recorded(f), [*_runtime(f), *again(s)], True, False)
         if f.around_it and not shut:
             return Why("crash", "recorded", titled(f, f" closed{when}: \"{f.around_it}\" crashed", " closed: a program around it crashed"),
-                       told(f"\"{f.around_it}\", which runs around the game, crashed and took the game with it. Start it again. If it keeps happening, try it without that: in Steam, open the game's Properties > General and look at "
+                       told(f"\"{f.around_it}\", which runs around the game, crashed and took the game with it. {whyprogram.CLOSING} If not, start it again. If it keeps happening, try it without that: in Steam, open the game's Properties > General and look at "
                             "its launch options.", else_), _recorded(f), [*_runtime(f), *(_fixes(f) if else_ else [])], True, soon)
         fine = "" if not acs or shut else "Easy Anti-Cheat had already let it start, so this looks like an ordinary crash." if loaded else (
             "This looks like an ordinary crash, not like a failed security check." if early and not else_ else "")
-        do = (f"Start it again. If it keeps crashing, {files(s)}." if f.timed and f.lasted <= AT_START * 3 or not f.timed else f"Start it again. If it keeps crashing, {files(s)}. {CLOSING_IT}" if early else
+        do = (f"Start it again. If it keeps crashing, {files(s)}." if f.timed and f.lasted <= AT_START * 3 else f"Start it again. If it keeps crashing, {files(s)}. {CLOSING_IT}" if early else
               f"{CLOSING_IT} If not, start it again, and if it keeps crashing, {files(s)}.")
         return Why("crash", "recorded", titled(f, f" crashed{when}"), told(else_, use[0]) if shut else told(fine, do, else_), _recorded(f),
                    use or [*_runtime(f), *again(s), *(_fixes(f) if else_ else [])], True, soon or bool(f.signal))
@@ -987,7 +989,7 @@ def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=game
     if crash.record:
         f.stopping = s.end is not None and crash.at >= s.end - AFTER
         f.around_it = gamelogs.quoted(crash.record.comm, 40) if gamelogs.AROUND_IT.match(crash.record.comm) else ""
-        f.leaving = f.timed and s.lasted > AT_START and gamelogs.was_leaving(gamelogs.stack(crash.record, run))
+        f.leaving = (s.lasted > AT_START or not f.timed) and gamelogs.was_leaving(gamelogs.stack(crash.record, run))
     f.graphics, f.graphics_other, f.graphics_read = stopped_card(s, f.shut or s.end, bool(f.signal), run)
     f.memory, f.woke, f.card_full = just_before(s, f.shut or s.end, run)
     if f.memory and f.shut:
