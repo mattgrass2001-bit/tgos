@@ -1,20 +1,23 @@
-two-games-ask-the-chip-at-once: cases 13.4, D-374, KI-414. VIRTUAL. 2026-12-24 00:06:06Z, seed 1798070724, 6fd1797323802792ea57b47c2f138344ed55dd79, as installed
-the PC runs sha256:87941f47abc90b94620b25a5b15a0adffe291c7a107a673f50cc61b9396a7bc3: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-gb578cfa on Bazzite Stable (F45.20261221)
+two-games-ask-the-chip-at-once: cases 13.4, D-374, KI-414. VIRTUAL. 2026-12-24 04:48:12Z, seed 1798087649, 641644763c3b08aacf2b3d373cf5917d80db5268, as installed
+the PC runs sha256:beac1692f24b76ef89c8fe49aac7dfa3687990da4e761344000382f6ae306736: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g9207ab8 on Bazzite Stable (F45.20261221)
 +++ ok: tgos-dev: tgos attest: exit 3
 +++ ok: tgos-dev: the key proof is certified
 +++ ok: the keys that the TPM keeps: - 0x81010001
 - 0x81010016
 end
-+++ ok: round 1: two attestations and a check at once all end well: ['3', '3', 'success']
-+++ ok: round 1: each result answers its own game's question and not the other's: [0, 0], [(1, "signature valid (pinned key) but relying-party challenge mismatch (result carries 'KawwVVjFipQmnb26mOIE1ROLllB/7ci0c/VIpuAn9lo='); signed verdict: met_on_virtual_tpm, hardware_trust: virtual"), (1, "signature valid (pinned key) but relying-party challenge mismatch (result carries 'SVTDmHPtxPwdfMDWL4ohQ+M+8iKuLlp+SDlx2KD6QOU='); signed verdict: met_on_virtual_tpm, hardware_trust: virtual")]
++++ ok: round 1: two attestations and a check at once all end well: ['1798087733', '3', '3', 'success', '1798087738']
++++ ok: round 1: the check began in these seconds, and the TPM answered it: [1798087734,true,"",""], 1798087733 to 1798087738
++++ ok: round 1: each result answers its own game's question and not the other's: [0, 0], [(1, "signature valid (pinned key) but relying-party challenge mismatch (result carries '6TOLJ3/bu1nvR4z3diib3YBmK1i8wpi+jeHQQJWlfkM='); signed verdict: met_on_virtual_tpm, hardware_trust: virtual"), (1, "signature valid (pinned key) but relying-party challenge mismatch (result carries 'gTFYYk63mSFnTuFFIv/5ufdk6+0HT8aA55ZiU4E06vA='); signed verdict: met_on_virtual_tpm, hardware_trust: virtual")]
 +++ ok: round 1: a game that wants a real security chip refuses the result that the other one takes: exit 1, signature valid (pinned key) but --require-met asks for the verdict 'met' on a 'physical' TPM, and the result says 'met_on_virtual_tpm' on 'virtual'; signed verdict: met_on_virtual_tpm, hardware_trust: virtual
 +++ ok: round 1: the verifier was asked for two decisions: ['begins', 'begins', 'evidence', 'evidence']
-+++ ok: round 2: two attestations and a check at once all end well: ['3', '3', 'success']
-+++ ok: round 2: each result answers its own game's question and not the other's: [0, 0], [(1, "signature valid (pinned key) but relying-party challenge mismatch (result carries 'bEb3xBqc7hRUdR4QGOcfaU65MVQiM+Ywur4mtbwjIzU='); signed verdict: met_on_virtual_tpm, hardware_trust: virtual"), (1, "signature valid (pinned key) but relying-party challenge mismatch (result carries '46uM8oaWq9kbZxBn3/X2KFvdyWp5zmx2KiRp7AdcXN4='); signed verdict: met_on_virtual_tpm, hardware_trust: virtual")]
++++ ok: round 2: two attestations and a check at once all end well: ['1798087739', '3', '3', 'success', '1798087744']
++++ ok: round 2: the check began in these seconds, and the TPM answered it: [1798087740,true,"",""], 1798087739 to 1798087744
++++ ok: round 2: each result answers its own game's question and not the other's: [0, 0], [(1, "signature valid (pinned key) but relying-party challenge mismatch (result carries 'dYEuSinhv5KfWFSVaGUbinvvG/y/tWBH6OOxqGP8uCE='); signed verdict: met_on_virtual_tpm, hardware_trust: virtual"), (1, "signature valid (pinned key) but relying-party challenge mismatch (result carries 'qo+BX8rXdxbtfn7GoSu7e5716CLurZtLygRep/fDn98='); signed verdict: met_on_virtual_tpm, hardware_trust: virtual")]
 +++ ok: round 2: a game that wants a real security chip refuses the result that the other one takes: exit 1, signature valid (pinned key) but --require-met asks for the verdict 'met' on a 'physical' TPM, and the result says 'met_on_virtual_tpm' on 'virtual'; signed verdict: met_on_virtual_tpm, hardware_trust: virtual
 +++ ok: round 2: the verifier was asked for two decisions: ['begins', 'begins', 'evidence', 'evidence']
-+++ ok: round 3: two attestations and a check at once all end well: ['3', '3', 'success']
-+++ ok: round 3: each result answers its own game's question and not the other's: [0, 0], [(1, "signature valid (pinned key) but relying-party challenge mismatch (result carries 'H48bE+IVIT8CxswRbuD4628Go7BJRTEeUJ7K/wLJTjA='); signed verdict: met_on_virtual_tpm, hardware_trust: virtual"), (1, "signature valid (pinned key) but relying-party challenge mismatch (result carries 'J1zpMm+U83zM1sxojpj0OQsnJ4nZa9UeX7LS/19Y8WU='); signed verdict: met_on_virtual_tpm, hardware_trust: virtual")]
++++ ok: round 3: two attestations and a check at once all end well: ['1798087745', '3', '3', 'success', '1798087750']
++++ ok: round 3: the check began in these seconds, and the TPM answered it: [1798087746,true,"",""], 1798087745 to 1798087750
++++ ok: round 3: each result answers its own game's question and not the other's: [0, 0], [(1, "signature valid (pinned key) but relying-party challenge mismatch (result carries 'U1nFlhlqfRftD1JgLIWRAAxC/dwTjOf7/9Ix+gIG054='); signed verdict: met_on_virtual_tpm, hardware_trust: virtual"), (1, "signature valid (pinned key) but relying-party challenge mismatch (result carries 'usYHMoCy0/LB0BVmt1idoBE0TQtd4NUfl7e2oJFsAEI='); signed verdict: met_on_virtual_tpm, hardware_trust: virtual")]
 +++ ok: round 3: a game that wants a real security chip refuses the result that the other one takes: exit 1, signature valid (pinned key) but --require-met asks for the verdict 'met' on a 'physical' TPM, and the result says 'met_on_virtual_tpm' on 'virtual'; signed verdict: met_on_virtual_tpm, hardware_trust: virtual
 +++ ok: round 3: the verifier was asked for two decisions: ['begins', 'begins', 'evidence', 'evidence']
 +++ ok: in 3 of 3 rounds the second attestation began before the first had handed in its evidence
@@ -24,4 +27,4 @@ end
 +++ ok: tgos-dev: tgos attest: exit 3
 +++ ok: tgos-dev: the key proof is certified
 +++ ok: tgos status: exit 3
-RESULT: PASS (20 checks passed, 0 failed)
+RESULT: PASS (23 checks passed, 0 failed)

@@ -1,9 +1,10 @@
 # The older cases with stricter checks, in whole VMs (E-736)
 
 Level: **VIRTUAL**. 2026-12-24, on GitHub's machines with KVM ([how](../../../../docs/build-and-test.md#the-lab-on-githubs-machines)): OVMF, Secure Boot and a TPM in software. The cases ran with the lab's programs of `dev` after
-[E-723](../README.md). The PCs ran published developer builds of `dev`, `dev-g8096f33` and `dev-g774cac9`; four of them began with the released 0.1.9 and took the newer one as an update. The second line of each file names the image.
+[E-723](../README.md). The PCs ran published developer builds of `dev`: `dev-g8096f33`, `dev-g774cac9` and `dev-g9207ab8`. Four of them began with the released 0.1.9 and took `dev-gd4db2a8` as an update. The line "the PC runs" names the image; it is the second line,
+and a later one in the case of the first week. The first line names the image that the lab's own updates were made from.
 
-**52 of 53 cases passed, with 932 of 933 checks.** Together with the five below, all 51 cases that E-723 changed have run, and seven more. The one that failed is [what-programs-get-of-virtual-machines](what-programs-get-of-virtual-machines.txt):
+**54 of 55 cases passed, with 977 of 978 checks.** Together with the five below, all 46 cases whose own text E-723 changed have run. Fourteen others ran too, among them all that ask the stricter question what SELinux refused. The one that failed is [what-programs-get-of-virtual-machines](what-programs-get-of-virtual-machines.txt):
 the instruction on the help page to open the closed sockets again was too short (E-739). After the repair it passed: [20 of 20](../../virtual-machine-devices/vm/the-way-back.txt). The fault was in TGOS's own text, not in the check.
 
 Each file is what its case said: the image, one line for each check, and `RESULT` at the end. The requirement is the number in [release-criteria-0.9.md](../../../../docs/release-criteria-0.9.md) or a [known issue](../../../../docs/known-issues.md).
@@ -12,6 +13,7 @@ Each file is what its case said: the image, one line for each check, and `RESULT
 |---|---|---|---|
 | 2.1 | [network-goes-at-99-percent](network-goes-at-99-percent.txt) | 6 of 6 | 0.1.10 dev-g774cac9 |
 | 2.2, 1.1 | [an-update-while-the-files-get-fs-verity](an-update-while-the-files-get-fs-verity.txt) | 17 of 17 | 0.1.10 dev-g8096f33 |
+| 2.2, 5.8 | [full-disk](full-disk.txt) | 23 of 23 | 0.1.10 dev-g9207ab8 |
 | 2.6, 1.1 | [an-old-version-loads-one-that-hangs](an-old-version-loads-one-that-hangs.txt) | 10 of 10 | 0.1.9 release |
 | 2.8, 5.12 | [a-month-without-the-internet](a-month-without-the-internet.txt) | 10 of 10 | 0.1.10 dev-g8096f33 |
 | 3.2 | [a-new-boot-loader-on-a-full-efi-partition](a-new-boot-loader-on-a-full-efi-partition.txt) | 10 of 10 | 0.1.10 dev-g8096f33 |
@@ -33,6 +35,7 @@ Each file is what its case said: the image, one line for each check, and `RESULT
 | 11.8 | [a-firmware-update-that-loses-the-settings](a-firmware-update-that-loses-the-settings.txt) | 6 of 6 | 0.1.10 dev-g8096f33 |
 | 12.1, D-250, D-251 | [a-crash-is-kept-and-told](a-crash-is-kept-and-told.txt) | 43 of 43 | 0.1.10 dev-g8096f33 |
 | 12.1, D-250 | [a-crash-on-a-full-disk](a-crash-on-a-full-disk.txt) | 17 of 17 | 0.1.10 dev-g8096f33 |
+| 12.1, D-250 | [an-error-that-the-kernel-survives](an-error-that-the-kernel-survives.txt) | 22 of 22 | 0.1.10 dev-g9207ab8 |
 | 12.2, D-290, D-291 | [a-dead-screen-and-three-keys](a-dead-screen-and-three-keys.txt) | 25 of 25 | 0.1.10 dev-g8096f33 |
 | 12.4, KI-323 | [a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked](a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked.txt) | 25 of 25 | 0.1.10 dev-g774cac9 |
 | 12.4, KI-318 | [a-card-waits-until-the-pc-is-unlocked](a-card-waits-until-the-pc-is-unlocked.txt) | 17 of 17 | 0.1.10 dev-g774cac9 |
