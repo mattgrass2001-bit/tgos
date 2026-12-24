@@ -149,8 +149,9 @@ that ISO, §6). The published ISO of 0.1.8 was installed by hand on an empty dis
 the key of step 5, `tgos status` and the first update passed ([record](../evidence/M5/0.1.8/iso-by-hand/README.md), E-208,
 VIRTUAL). No real PC has been installed from it. The ISO of 0.1.9 was joined from its four parts and
 installed by hand on an empty disk in a VM in the same way ([record](../evidence/M5/0.1.9/iso-by-hand/README.md), E-286, VIRTUAL). The one of
-0.1.10, which step 1 downloads, was installed in VMs by automated input, on the second of two equal disks and next to Windows' files
-([outputs](../evidence/M4/0.1.10/cases/README.md#the-installer-of-the-release-run-itself), VIRTUAL; its first update was not tried); on a real PC it is **[UNTESTED]**. Set up the firmware (§1) first.
+0.1.10, which step 1 downloads, was installed in VMs on the second of two equal disks and next to Windows' files. There a file answered
+the installer's questions, and the key of step 5 was enrolled already; nobody went through the steps below with this ISO
+([outputs](../evidence/M4/0.1.10/cases/README.md#the-installer-of-the-release-run-itself), VIRTUAL; its first update was not tried). On a real PC it is **[UNTESTED]**. Set up the firmware (§1) first.
 
 1. **Download, join and check the file.** The ISO of 0.1.10 is `tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso` (6.91 GB;
    build record [artifacts.txt](../evidence/M4/0.1.10/iso/artifacts.txt)). GitHub takes no file of 2 GiB or more, so the
