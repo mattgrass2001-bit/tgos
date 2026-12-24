@@ -199,6 +199,22 @@ The three usual causes of a check that is not met:
 
 Other failed checks: [the table of checks](install-and-recovery.md#7-recovery).
 
+## "This PC's security chip (TPM) isn't answering", or it "didn't record this start"
+
+The BIOS says the PC has a security chip, and TGOS gets no answer from it. Protected Gaming Mode can't start without the chip. From version 0.9 on, the PC says so for 30 seconds, restarts in General mode by itself
+and stays in it until the chip answers. Your files and programs are all there. Games that check your PC's security may refuse to start.
+
+1. Shut the PC down completely (not a restart), then switch it on again.
+2. If TGOS still says it: in [the BIOS settings](#four-things-to-know-first), make sure that the TPM 2.0 is on. It's also called Intel PTT or AMD fTPM. Mind the BitLocker key first.
+3. Install the newest BIOS from the maker of the PC or board.
+4. If it began with a TGOS update, go back a version ([above](#a-game-or-something-else-stopped-working-after-an-update)).
+
+When the chip answers again, restart once more: that takes you back to Protected Gaming Mode. To try it right away, open the TGOS Security Dashboard, click the button with
+the three lines at the top right and choose **Restart into Protected Gaming Mode**.
+
+**Version 0.1.10 and older don't say it.** There the PC restarts again and again, about every two minutes, and never reaches the login. In the boot menu, pick the line ending in `General (developer) mode`, at every start,
+then follow the steps above.
+
 ## "The security chip is missing a security fix"
 
 From version 0.9 on, TGOS can say this in the dashboard or in `sudo tgos status`. In August 2026 two flaws in the program of many security chips (TPMs) became public. Your PC and your games

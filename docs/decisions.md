@@ -310,6 +310,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-395](#d-395) | A disk that could not read, save or keep some data is told of, from btrfs's own counts; and a home folder that has gone read-only, at once | accepted, for version 0.9, adds to [D-056](#d-056); UNIT, VIRTUAL | 2026-12-24 |
 | [D-396](#d-396) | A newer version that is out and that the update server does not offer counts as an update that did not work; the month warning waits for 90 days on a PC with added packages too | accepted, for version 0.9, adds to [D-387](#d-387); UNIT | 2026-12-24 |
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
+| [D-460](#d-460) | A Protected Gaming Mode start that cannot be measured says why and leads to General mode, and General mode stays while the security chip gives no answer | accepted, for version 0.9, adds to [D-115](#d-115) and [D-135](#d-135); VIRTUAL, UNIT | 2026-12-24 |
 
 ## Records
 
@@ -3773,6 +3774,8 @@ Open decisions that only the maintainer can take are not recorded here until the
     image on the bootc path (an update of kernel parameters). GRUB shows its menu at each restart, so a person can choose
     General; an unattended PC loops ([KI-151](known-issues.md)). UNIT; the lab repeats E-231 C with counting
     **[UNTESTED]**.
+  - *Changed for 0.9 ([D-460](#d-460)):* a start that ends because it could not be measured chooses General mode for the next start by itself and says why, so a TPM that gives no answer or refuses no longer
+    makes a PC loop.
   - Not taken: `rd.shell=0` or `rd.emergency=reboot`. The cap makes every value extended from an initrd shell one that K-11
     refuses, and the initrd's shell without a password is the base's on every entry.
 - **Consequences:**
@@ -9118,3 +9121,29 @@ does (2026-12-22)**
 - **Consequences:** `ujust tgos-updates back` and the button on the page Updates choose between two version numbers, so they do not go from a pre-release to the tested version, which follows another address, nor from one build to the other. There the boot menu and `ujust tgos-updates` are the way back
   ([guide](install-and-recovery.md#6-updates)).
 - **Evidence:** E-845, `tests/test_pre_release.py`, `tests/test_load_dev_build.py`, a second review of the way back.
+
+### D-460
+
+**A Protected Gaming Mode start that cannot be measured says why and leads to General mode, and General mode stays while the security chip gives no answer (2026-12-24)**
+
+- **Status:** accepted, for version 0.9. Shown in VMs (VIRTUAL, E-901, E-902) and in unit tests. No PC with such a chip was at hand.
+- **Context:** since [D-115](#d-115) a Protected Gaming Mode start goes on only when its system was measured into the TPM; the unit that measures restarts the PC when it fails. "No TPM 2.0" was read from the firmware's own table (ACPI `TPM2`): without that table nothing is measured and the start goes on, with it a
+  measurement that fails ends the start. A firmware can name a TPM that Linux finds no device for: a chip that has failed or was taken out, or one that the board only lists. Then every default start waited 90 seconds and restarted the PC, without end on a PC with one version, such as after an installation
+  ([KI-535](known-issues.md), E-900). GRUB's count ([D-135](#d-135)) does not help there, and with two versions it ends in the older one, which has the same trouble. The only way out was General mode in GRUB's menu, which is shown for five seconds and which nothing pointed to.
+- **Decision:**
+  1. The start still ends. Nothing about the measurement, its `FailureAction=reboot-force` or the verdict changes, and nothing is measured in place of what could not be.
+  2. Between the failure and the restart the initramfs runs `tgos-cannot-measure` (`ExecStopPost=` of the two units that measure there). It chooses this version's General mode entry for the next start, once, as `tgos mode general` does: `next_entry` in GRUB's environment. It says so for 30 seconds on the start
+     picture, on the text screen and in the kernel's log. Where it finds no such entry, it asks for General mode in the boot menu instead.
+  3. With a chip that is there but refuses, GRUB's count goes first while one runs: the version could be the reason. Without a device the count is not waited for, because the version before would meet the same silence.
+  4. In a General mode start whose firmware names a TPM 2.0 that Linux has no device for, `tgos mode --after-check` chooses General mode for the next start too, once greenboot's check has passed. So the PC does not try Protected Gaming Mode, wait and restart each time it is switched on. When the chip answers again,
+     nothing is chosen, and the start after is Protected Gaming Mode as always. `tgos mode protected --reboot` and the dashboard's button try it at once.
+  5. A start waits 10 seconds for a chip without a device, not 90 (`JobRunningTimeoutSec=` for `dev-tpm0.device` and `dev-tpmrm0.device`, in the initramfs and in the system). The drivers of a PC's usual TPMs are built into the kernel, so their devices are there before systemd starts.
+  6. `tgos status`, the dashboard, the notice at the login and `tgos mode status` say that the chip gives no answer and what to do. TPM-1 fails as before.
+- **Rejected:** (1) To go on in Protected Gaming Mode without the measurement: PCR 11 would be open to whoever gets root, and the mode would claim what it does not hold. (2) `OnFailure=` for the message: systemd starts such a unit beside the restart, not before it. (3) To count such starts in GRUB: GRUB cannot tell
+  why a start ended, and greenboot's count is in the same file. (4) Only the message, with the choice left to the person: a PC without a monitor, or one whose person is not there, would go on restarting. (5) To look through all disks for `/boot`: it would touch file systems that belong to other systems; the program takes the one that the
+  kernel's line or the system's own `/etc/fstab` names, or none. (6) To make General mode the default entry: the default entry is what an update, greenboot and the way back work with, and the PC would not find back by itself.
+- **Consequences:**
+  - The initramfs writes to `/boot` for the first time: one file of a fixed size, in place, only after a measurement has failed. Whoever can write to `/boot` could choose that entry before too, and General mode is offered in the boot menu to anybody at the PC. It meets no requirement and says so.
+  - A chip that is there and refuses every time costs up to 30 seconds and a restart at each start, and with two versions the counted starts before it. It is not kept in General mode, because the refusal can end at the next start.
+  - An installation with `bootc install` has no General entry until its first good start. There the message can only name the boot menu, which does not have it yet. TGOS's installer writes the entry itself.
+- **Evidence:** E-900 to E-902, [record](../evidence/no-security-chip/README.md), `tests/test_cannot_measure.py`, the cases `a-security-chip-that-linux-cannot-use` and `a-security-chip-that-stops-answering` of `lab/edge-cases.py`.
