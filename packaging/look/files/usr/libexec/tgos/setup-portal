@@ -34,7 +34,7 @@ SECTIONS = {
     "Manage Bazzite": ("System", "preferences-system-symbolic"),
     "Manage your system": ("System", "preferences-system-symbolic"),          # what image/build/own-name.py makes of it
     "Tweak Systems": ("Tweaks", "configure-symbolic"),
-    "Troubleshoot": ("Troubleshooting", "tools-report-bug-symbolic"),
+    "Troubleshoot": ("Repair", "tools-report-bug-symbolic"),
 }
 OTHER, HELP = "applications-all-symbolic", ("Help", "help-contextual-symbolic")
 KEYS = {"the list": {"title", "screens"}, "a page": {"title", "description", "hidden", "actions"}, "a choice": {"id", "label", "script"},
@@ -52,7 +52,7 @@ BOX = re.compile(r'yad --(info|question) --title="[^"\\$`]*" --image=[\w-]+ --te
 TAIL = '; status=$?; echo; echo "Press Enter to close..."; read -r _; exit $status'                 # the end of many scripts. RUNNER has one for all of them
 LINK = re.compile(r"""xdg-open (https://[^\s"'`$\\;&|<>()]+)""")
 OPENS = re.compile(r"(?:nohup setsid|setsid -f) [\w./ -]+?(?: ?(?:>&|>) ?/dev/null(?: 2>&1)?)?")     # a program with a window of its own
-QUIET = re.compile(r"""([\w./ "'-]+?) ?(?:>& ?/dev/null|> ?/dev/null 2>&1)""")                       # it says nothing, so there is nothing to see in a terminal
+QUIET = re.compile(r"""[\w./ "'-]+? ?(?:>& ?/dev/null|> ?/dev/null 2>&1)""")                       # it says nothing, so there is nothing to see in a terminal
 GETS = re.compile(r"\bujust (get-media-app)\b|\bbrew install\b")                                     # the first puts a service into Steam's library
 RESTART = re.compile(r"systemctl reboot(?: --firmware-setup)?")
 
@@ -128,6 +128,11 @@ def steps(script: str) -> tuple[str, str, str, tuple | None]:
         if shape.fullmatch(script):
             return how, script, ends, box
     return "terminal", script, ends, box
+
+
+def aloud(command: str) -> str:
+    """The same script, with what it says and without leaving the terminal."""
+    return re.sub(r"^(?:nohup setsid|setsid -f) | ?(?:>&|>) ?/dev/null(?: 2>&1)?$", "", command)
 
 
 def plain_lines(text: str) -> str:
@@ -280,6 +285,7 @@ if __name__ == "__main__":
 BASH = ["bash", "--noprofile", "--norc", "-lc"]
 LIMIT, FRESH = 10, 60                                     # seconds: for the answer of a status script, and before it is asked again
 WAIT_FOR_TERMINAL = 30
+IN_TERMINAL, AGAIN = "Running in the terminal", "It didn't work. Press again to see why in the terminal."
 RUNNER = r"""
 exec 9<>"$3" || exit
 echo started >&9
@@ -359,10 +365,10 @@ class Row:
             self.control.connect("state-set", self.switched)
             named(self.control, thing.name, thing.about)
         elif thing.kind != "page":
-            self.word, self.spinner = Gtk.Label(), Adw.Spinner()
-            self.inside = Gtk.Stack()
-            self.inside.add_child(self.word)
-            self.inside.add_child(self.spinner)
+            self.inside = Gtk.Stack()                      # every word that it can have, so that it keeps its size
+            self.inside.add_named(Adw.Spinner(), "busy")
+            for word in {verb(thing, choice) for choice in thing.choices}:
+                self.inside.add_named(Gtk.Label(label=word), word)
             self.control = Gtk.Button(child=self.inside)
             self.control.connect("clicked", self.pressed)
             portal.buttons.add_widget(self.control)
@@ -421,8 +427,7 @@ class Row:
         elif self.control:
             self.next = thing.last if thing.busy else thing.off if thing.on and now is thing.on else thing.on or thing.choices[0]
             word = verb(thing, self.next)
-            self.word.set_label(word)
-            self.inside.set_visible_child(self.spinner if thing.busy else self.word)
+            self.inside.set_visible_child_name("busy" if thing.busy else word)
             self.control.set_can_target(not thing.busy)
             (self.control.add_css_class if word == "Remove" else self.control.remove_css_class)("flat")
             named(self.control, f"{word} {thing.name}" if thing.kind == "install" else f"{word}: {thing.name}", thing.about)
@@ -517,6 +522,9 @@ class Portal:
         find.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("<Control>f"), Gtk.CallbackAction.new(lambda *_: self.search.grab_focus())))
         find.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("<Control>w"), Gtk.CallbackAction.new(lambda *_: self.window.close() or True)))
         self.window.add_controller(find)
+        escape = Gtk.EventControllerKey()
+        escape.connect("key-pressed", lambda _, key, *__: key == Gdk.KEY_Escape and bool(self.text) and not self.choices and not self.search.set_text(""))
+        self.window.add_controller(escape)
         self.show(0)
 
     # ---- pages
@@ -528,7 +536,7 @@ class Portal:
         else:
             back.connect("clicked", lambda _: self.split.set_show_content(False))
             self.split.bind_property("collapsed", back, "visible", 2)                  # 2: also now
-        title = box(margin_start=24, margin_end=24, height_request=48, children=[back, label(name, "title-2", hexpand=True, ellipsize=3, margin_end=88)])
+        title = box(margin_start=16 if motion == "from-the-side" else 24, margin_end=24, height_request=48, children=[back, label(name, "title-2", hexpand=True, ellipsize=3, margin_end=88)])
         back.set_valign(Gtk.Align.CENTER)
         bar = Gtk.Overlay(child=Adw.Clamp(maximum_size=928, tightening_threshold=928, child=title))
         bar.add_overlay(window_buttons(Gtk.PackType.END, halign=Gtk.Align.END, valign=Gtk.Align.CENTER, margin_end=8))
@@ -554,7 +562,7 @@ class Portal:
                 card.append(self.rows[-1].row)
             parts.append(box(vertical=True, spacing=8, children=[label(heading, "heading"), card]) if heading else card)
         if not parts:
-            parts = [label("Nothing here has these words. Programs are in the Store.", "dimmed", wrap=True)]
+            parts = [label("Nothing here has these words. The Store has more apps.", "dimmed", wrap=True)]
         self.pages.replace([self.page(name, parts, motion)])
         self.ask([row.thing for row in self.rows])
 
@@ -576,6 +584,7 @@ class Portal:
         if text == self.text:
             return
         before, self.text = self.text, text
+        self.search.get_delegate().grab_focus_without_selecting()                     # typing goes there from everywhere, and now it stands there too
         if not text:
             self.show(self.shown)
             return
@@ -632,7 +641,9 @@ class Portal:
         self.ask_next()
 
     def ask_next(self):
-        while self.queue and len(self.asking) < 2:
+        """Two at a time. One that takes longer than a second makes place for the next, but four are the most."""
+        now = time.monotonic()
+        while self.queue and len(self.asking) < 4 and sum(now - since < 1 for _, _, since in self.asking.values()) < 2:
             thing = self.queue.pop(0)
             out = tempfile.TemporaryFile()
             try:
@@ -641,7 +652,8 @@ class Portal:
                 self.answered(thing, 1, out)
                 continue
             late = GLib.timeout_add_seconds(LIMIT, self.stop, process.pid)
-            self.asking[thing] = process.pid, late
+            self.asking[thing] = process.pid, late, now
+            GLib.timeout_add(1050, self.ask_next)
             watch(process, lambda code, thing=thing, out=out: self.answered(thing, code, out))
 
     def stop(self, group):
@@ -653,7 +665,7 @@ class Portal:
         return GLib.SOURCE_CONTINUE                       # answered() takes the clock away
 
     def answered(self, thing, code, out):
-        _, late = self.asking.pop(thing, (0, 0))
+        _, late, _ = self.asking.pop(thing, (0, 0, 0))
         if late:
             GLib.source_remove(late)
         with out:
@@ -681,13 +693,13 @@ class Portal:
 
     def start(self, thing, choice):
         how, command, ends, _ = steps(choice.script)
-        if how == "quiet" and thing.last is choice and thing.said.startswith("It didn't work"):
-            how, command = "terminal", QUIET.fullmatch(command)[1]                    # it is asked for a second time: now with what it says
+        if how != "terminal" and thing.last is choice and thing.said == AGAIN:
+            how, command = "terminal", aloud(command)
         thing.last, thing.said = choice, ""
         if how == "link":
             Gio.AppInfo.launch_default_for_uri_async(command, Gdk.Display.get_default().get_app_launch_context(), None, self.link_opened, (thing, command))
             return
-        thing.busy = {"open": "Opening", "restart": "Restarting", "terminal": "Running in the terminal"}.get(how, "Working")
+        thing.busy = {"open": "Opening", "restart": "Restarting", "terminal": IN_TERMINAL}.get(how, "Working")
         self.update(thing)
         if how == "terminal":
             self.in_terminal(thing, command, "never" if thing.id in NO_ERROR else ends)
@@ -765,12 +777,11 @@ class Portal:
         """The result stands in the line until the page is left. What is on now is asked again."""
         if not thing.busy:
             return False                                  # a program that was opened has been closed again
-        quiet = thing.busy == "Working"
-        thing.busy = ""
+        in_terminal, thing.busy = thing.busy == IN_TERMINAL, ""
         if code in ("stopped", 130, -signal.SIGINT):
             thing.said = "Stopped before it was done"
         elif code and thing.id not in NO_ERROR:
-            thing.said = "It didn't work. Press again to see why in the terminal." if quiet else "It didn't work. The terminal says why."
+            thing.said = "It didn't work. The terminal says why." if in_terminal else AGAIN
         else:
             thing.said = "" if thing.id in NO_ERROR else "Done"
         self.update(thing)
@@ -790,7 +801,7 @@ class Portal:
         if self.busy():
             self.window.set_visible(False)
             return True
-        for process, _ in self.asking.values():
+        for process, _, _ in self.asking.values():
             self.stop(process)
         self.queue = []
         return False
