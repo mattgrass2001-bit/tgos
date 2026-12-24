@@ -340,3 +340,17 @@ def test_logs_that_are_no_logs_are_passed_over(heroic, tmp_path):
     (games / "h_gog").mkdir()
     W.sessions(heroic.home)
     W.Watcher(heroic.home, print).look()
+
+
+def test_a_log_in_another_form_is_known_as_one(heroic):
+    """A new version of Heroic can write other lines. TGOS then has nothing to say about these games, and knows that (KI-445)."""
+    known, other = heroic.ran(app="Known"), heroic.ran(app="Other")
+    other.write_text('{"time": "2027-01-01T10:00:00Z", "event": "launch", "title": "Other"}\n{"event": "end"}\n')
+    logs = L.HeroicLogs()
+    assert [s.app for s in logs.look(heroic.home)] == ["Known_legendary"] and logs.unknown == {other}
+    assert logs.look(heroic.home) == [] and logs.unknown == {other}
+    begun = heroic.ran(app="Begun")
+    begun.write_text("")                                         # Heroic has just made the file
+    assert logs.look(heroic.home) == [] and logs.unknown == {other}
+    heroic.ran(app="Other")
+    assert [s.app for s in logs.look(heroic.home)] == ["Other_legendary"] and not logs.unknown and known.exists()

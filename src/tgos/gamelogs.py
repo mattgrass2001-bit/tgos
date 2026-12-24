@@ -483,11 +483,18 @@ def heroic_stopped(s: Session) -> bool:
     return stopped
 
 
+def heroic_unknown(log: Path) -> bool:
+    """Does this log begin in a form that TGOS doesn't know, as after a change in Heroic? An empty one, or half a line, is one that Heroic has just begun."""
+    read = both_ends(log, 4096)
+    return read is not None and len(read[0]) > 1 and heroic_start(log) is None
+
+
 class HeroicLogs:
-    """Follows the logs of all games of Heroic's. `running` has the starts without an end, by the game."""
+    """Follows the logs of all games of Heroic's. `running` has the starts without an end, by the game, and `unknown` the logs that begin in a form that TGOS doesn't know."""
 
     def __init__(self) -> None:
         self.running: dict[str, Session] = {}
+        self.unknown: set[Path] = set()
         self.known: dict[Path, tuple[int, int, int]] = {}
 
     def look(self, home: Path) -> list[Session]:
@@ -499,7 +506,10 @@ class HeroicLogs:
             except OSError:
                 continue
             known[log] = st.st_ino, st.st_mtime_ns, st.st_size
-            s = heroic_start(log) if self.known.get(log) != known[log] else None
+            if self.known.get(log) == known[log]:
+                continue
+            s = heroic_start(log)
+            (self.unknown.add if s is None and heroic_unknown(log) else self.unknown.discard)(log)
             if s is None:
                 continue
             old = self.running.get(s.app)
@@ -512,6 +522,7 @@ class HeroicLogs:
             elif not s.heroic.quiet:
                 self.running[s.app] = s
         self.known = known
+        self.unknown &= set(known)
         return ended
 
 
