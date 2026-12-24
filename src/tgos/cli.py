@@ -634,7 +634,7 @@ def main(argv: list[str] | None = None) -> int:
     except BrokenPipeError:                             # `tgos status | head`: whoever read has seen enough
         code, says = 128 + signal.SIGPIPE, None
     except Exception as exc:  # noqa: BLE001
-        why = f"{exc.strerror}{f': {exc.filename}' if exc.filename else ''}" if isinstance(exc, OSError) and exc.strerror else f"{type(exc).__name__}: {exc}"
+        why = f"{exc.strerror}{f': {exc.filename}' if exc.filename else ''}" if isinstance(exc, OSError) and exc.strerror else f"{type(exc).__name__}: {exc}".removesuffix(": ")
         code, says = EXIT_ERROR, f"tgos: that didn't work. The reason: {_for_terminal(why)}"
     _nothing_more_to_write()
     if says is not None:
