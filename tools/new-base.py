@@ -173,7 +173,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"\nLeft to do (docs/build-and-test.md, \"Changing the base\"):\n\n1. On a wip/ branch, in lab/github/request.txt ({datetime.date.today()}):\n")
     last, note = last_published(tested)
     print("\n".join([*(f"   {line}" for line in requests(last, today)[:1 if swept else None]), *[note] * bool(note)]))
-    left = ["Read what the comparison names, and the kernel's change log.", *["tools/kernel-fixes.py, with a clone of the CVE records."] * (not a.records), "The unit tests, then a pull request into dev."]
+    left = ["Read what the comparison names, and the kernel's change log.", *["tools/kernel-fixes.py, with a clone of the CVE records."] * (not a.records), "The unit tests, then a pull request into dev.", "In the lines of the build: each `own-name: NOTE` and `quiet-start: NOTE`."]
     print("\n" + "\n".join(f"{n}. {what}" for n, what in enumerate(left, 2)))
     return 0
 
