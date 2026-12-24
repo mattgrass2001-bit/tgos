@@ -6992,7 +6992,7 @@ HEROICS_LOGS = f"{HEROICS}/.local/state/Heroic/logs"
 
 def heroic(v: Edge, games: dict[str, tuple[str, str, dict]]) -> None:
     """Heroic from Flathub, open on the desktop, with stand-ins for games that a player added by hand. GAMES: by name, the platform, the words for lab/guest/standin-game.c, and settings of Heroic's own, with the
-    title among them if it isn't the name."""
+    title among them if it isn't the name. STAND in a setting is the folder of the stand-ins, with two scripts for before and after a game."""
     if not shutil.which("x86_64-w64-mingw32-gcc"):
         run("apt-get", "install", "-y", "-qq", "--no-install-recommends", "gcc-mingw-w64-x86-64", timeout=900)
     v.r.say(v.out(f"sudo flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo; sudo flatpak install --system -y --noninteractive flathub {HEROIC} 2>&1 | tail -n 15; "
@@ -7007,8 +7007,11 @@ def heroic(v: Edge, games: dict[str, tuple[str, str, dict]]) -> None:
     (config / "sideload_apps/library.json").write_text(json.dumps({"games": [
         {"runner": "sideload", "app_name": name, "title": more.get("title", name), "install": {"executable": f"{stand}/{exe[platform]}", "platform": platform, "is_dlc": False}, "folder_name": stand,
          "art_cover": "fallback", "art_square": "fallback", "is_installed": True, "canRunOffline": True} for name, (platform, _, more) in games.items()]}))
+    for script, seconds in (("before.sh", 5), ("after.sh", 30)):
+        (folder / "Games/Heroic/Stand" / script).write_text(f"#!/bin/bash\nfor i in 1 2 3 4 5; do echo \"{script}: $i\"; sleep {seconds // 5}; done\n")
+        (folder / "Games/Heroic/Stand" / script).chmod(0o755)
     for name, (_, words, more) in games.items():
-        (config / f"GamesConfig/{name}.json").write_text(json.dumps({name: {"launcherArgs": words, "winePrefix": f"{at}/Games/Heroic/Prefixes/lab"} | more, "version": "v0", "explicit": True}))
+        (config / f"GamesConfig/{name}.json").write_text(json.dumps({name: {"launcherArgs": words, "winePrefix": f"{at}/Games/Heroic/Prefixes/lab"} | more, "version": "v0", "explicit": True}).replace("STAND", stand))
     shutil.copy(REPO / "lab/guest/heroic-press.py", folder)
     v.r.say(run("bash", "-c", f"tar -C {folder} --owner=0 --group=0 -c . | {REPO}/lab/vm-ssh.sh {v.name} 'tar -C ~ --no-same-owner --no-overwrite-dir -x'").stderr)
     opens_heroic(v)
@@ -7041,6 +7044,9 @@ def what_the_shell_calls_it(name: str) -> str:
     return "standin-game.ex" if name.startswith("win-") else "standin-game"               # the kernel keeps 15 bytes of a name
 
 
+SCRIPTS = {"beforeLaunchScriptPath": "STAND/before.sh", "afterLaunchScriptPath": "STAND/after.sh"}
+
+
 @case("12.7 KI-431", 60)
 def what_heroic_writes_when_a_game_closes(v: Edge):
     """For reading: what is in Heroic's logs, in the system's, and in the words of `tgos why`, after a game has ended in each of the ways there are."""
@@ -7052,7 +7058,7 @@ def what_heroic_writes_when_a_game_closes(v: Edge):
              "win-stop": ("Windows", "normal 600", {}), "win-killed": ("Windows", "normal 600", {}), "win-plain": ("Windows", "crash 20", {"useGameMode": False}),
              "lin-normal": ("linux", "normal 20", {}), "lin-crash": ("linux", "crash 20", {}), "lin-error": ("linux", "error 20", {}), "lin-stop": ("linux", "normal 600", {}),
              "lin-refused": ("linux", "normal 20", {"showMangohud": True}), "lin-quiet": ("linux", "crash 20", {"verboseLogs": False}), "lin-plain": ("linux", "crash 20", {"useGameMode": False}),
-             "lin-killed": ("linux", "normal 600", {}), "win-quit": ("Windows", "normal 600", {})}
+             "lin-script": ("linux", "crash 20", SCRIPTS), "lin-killed": ("linux", "normal 600", {}), "win-quit": ("Windows", "normal 600", {})}
     heroic(v, games)
     keys(v, 0.2, "shift")
     v.picture("heroic")
@@ -7091,6 +7097,7 @@ HEROICS_GAMES = {"lin-normal": ("linux", "normal 20", {"title": "Fortnite"}, "it
                  "lin-stop": ("linux", "normal 600", {}, "somebody presses Stop in Heroic", "stopped", None),
                  "lin-crash": ("linux", "crash 20", {}, "it crashes", "crash", r"lin-crash crashed after \d+ seconds"),
                  "lin-refused": ("linux", "normal 20", {"showMangohud": True}, "Heroic refuses to start it, and says so in its own window", "not_started", None),
+                 "lin-script": ("linux", "crash 20", SCRIPTS, "it crashes, and a script of the player's runs for half a minute after that", "crash", r"lin-script crashed after \d+ seconds"),
                  "win-normal": ("Windows", "normal 80", {"title": "Rocket League"}, "it closes by itself after more than a minute", "normal", None),
                  "win-stop": ("Windows", "normal 600", {}, "somebody presses Stop in Heroic", "stopped", None),
                  "win-crash": ("Windows", "crash 20", {}, "it crashes", "crash", r"win-crash crashed after \d+ (?:seconds|minutes?)")}
@@ -7100,7 +7107,7 @@ BLAMES = r"(?i)anti-?cheat|security check|protected gaming|secure boot|TPM"
 @case("12.7 KI-431", 60)
 def heroics_games_close(v: Edge):
     """Stand-ins for games are started and end in Heroic itself, in each of the ways that its logs tell apart. `tgos why` names the game, its start and its end, and the cause as far as it is written down somewhere. A notice comes for a
-    crash only, and no anti-cheat and no check of the PC is blamed for any of them. The PC's zone is not the one of its hardware clock."""
+    crash only, and no anti-cheat and no check of the PC is blamed for any of them. The PC's zone is not the one of its hardware clock. The names of the signals are known in the languages of the system too."""
     v.out("sudo timedatectl set-timezone America/Chicago")
     opens_by_itself(v, "tgos")
     listen(v)
@@ -7135,6 +7142,8 @@ def heroics_games_close(v: Edge):
         v.picture(name)
     wait(20)
     v.r.check((titles := told(v)) == before, f"and none came a second time: {titles}")
+    names = v.answer("LC_ALL=de_DE.UTF-8 LANGUAGE=de PYTHONPATH=/usr/lib/tgos/src python3 -B -c 'from tgos import gamelogs; print(*sorted(x for x, n in gamelogs.shell_words() if n == 11), sep=\", \")'")
+    v.r.check("Speicherzugriffsfehler" in names, f"on a PC in German the shell's word for a crash is known too: {names}")
 
 
 # --- a monitor, sound devices, a second person, two Protons ------------------------------------------------------------------------------

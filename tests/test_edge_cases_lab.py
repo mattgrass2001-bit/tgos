@@ -5882,7 +5882,7 @@ class ClosedGames(Told):
 
 class Heroic(Told):
     """D-400: games that Heroic starts, and what `tgos why` and the notices say of their ends."""
-    FAULTS = "no_heroic", "does_not_start", "no_button", "blames", "no_cause", "other_name", "wrong_zone", "late", "silent", "tells_of_each_end", "again_later"
+    FAULTS = "no_heroic", "does_not_start", "no_button", "blames", "no_cause", "other_name", "wrong_zone", "late", "silent", "tells_of_each_end", "again_later", "english_only"
     title = None
 
     def tells(self, title, cause):
@@ -5917,6 +5917,8 @@ class Heroic(Told):
             at = lambda t: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
             began, end = self.started + 6 * 3600 * self.wrong_zone, self.started if self.title == "lin-refused" else self.ended + 60 * self.late
             return 0, json.dumps({"name": "A game from Heroic" if self.other_name else self.title, "started": at(began), "ended": at(end), "cause": "unknown" if self.no_cause else cause})
+        if "gamelogs.shell_words()" in command:
+            return 0, "Segmentation fault" + ", Speicherzugriffsfehler" * (not self.english_only)
         if command == "tgos why":
             return 0, "Its anti-cheat needs Secure Boot." if self.blames else f"{self.title} closed."
         return super().ssh(command)
@@ -6127,7 +6129,7 @@ def test_the_lab_sees_what_a_player_is_not_told(change, says, tmp_path, monkeypa
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"no_heroic": True}, "Heroic is open"), ({"no_button": True}, "in Heroic's window is pressed"), ({"does_not_start": True}, "win-normal runs"), ({"blames": True}, "it blames no anti-cheat"), ({"no_cause": True}, "`tgos why` names it"),
     ({"other_name": True}, "`tgos why` names it"), ({"wrong_zone": True}, "`tgos why` names it"), ({"late": True}, "`tgos why` names it"), ({"silent": True}, "one notice says so"), ({"tells_of_each_end": True}, "no notice comes"),
-    ({"again_later": True}, "none came a second time")])
+    ({"again_later": True}, "none came a second time"), ({"english_only": True}, "on a PC in German")])
 def test_the_lab_sees_a_wrong_word_about_a_game_of_heroics(change, says, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)
