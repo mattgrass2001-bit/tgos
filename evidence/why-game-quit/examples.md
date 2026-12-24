@@ -1840,7 +1840,7 @@ The graphics card stopped responding before the PC was restarted
 ================================================================
 2026-12-16 05:08
 
-That was on December 16 at 05:08. The restart gave the card a fresh start, so you can play as usual. If the screen ever stays black, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once. The PC should restart within two minutes.
+That was on December 16 at 05:08. The restart gave the card a fresh start, so just play on. If the screen ever stays black, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once. The PC should restart within two minutes.
 
 What happened
 -------------

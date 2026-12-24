@@ -421,7 +421,7 @@ def at_the_login(s: Stop, same_start: bool) -> Problem:
                        [f"At {clock(s.at)} the graphics card stopped responding, and {how(s)}. {effect(s)}",
                         "The desktop needs the card too. If it can't go on after that, it ends, and the login screen comes back."], [*([AFTER_THAT] if s.fine else []), *advice(s)], s.boot, more)
     return _report(s, "The graphics card stopped responding before the PC was restarted",
-                   f"That was on {on_the_clock(s.at)}. The restart gave the card a fresh start, so you can play as usual. If the screen ever stays black, {KEYS}, once. The PC should restart within two minutes.",
+                   f"That was on {on_the_clock(s.at)}. The restart gave the card a fresh start, so just play on. If the screen ever stays black, {KEYS}, once. The PC should restart within two minutes.",
                    [f"On {on_the_clock(s.at)} the graphics card stopped responding, and {how(s)}. Soon after that the PC was restarted or switched off.",
                     "After a stop like that, the screen can stay black even though the rest of the PC still works. The next start begins from scratch, so the problem doesn't carry over."],
                    [f"If the screen ever stays black, {ONCE} {OR_ELSE}", AGAIN, AFTER_AN_UPDATE], more=more)

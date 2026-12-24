@@ -15,6 +15,7 @@ import time
 import types
 
 import pytest
+from test_crash_notice import crash, found, pc as crashed_pc  # noqa: F401 - a fixture
 from test_why_game import ALL, ENTRIES, OPEN, REPO, T0, Pc, epic_lines, hung, pc, stamp  # noqa: F401 - pc is a fixture
 
 from tgos import gamelogs as L
@@ -673,7 +674,7 @@ def looked(monkeypatch, *stops, turns=30):
     """What Card hands over when these lines come, each group at its own second, while one game runs and the watcher looks every STEP seconds."""
     told, log, now = [], Lines(), types.SimpleNamespace(t=0.0)
     monkeypatch.setattr(W.time, "monotonic", lambda: now.t)
-    c, lines = W.Card(lambda name: told.append((now.t, name)), log), sorted((r for at, x in stops for r in rows(x, T0 + at)), key=lambda r: r.at)
+    c, lines = W.Card(lambda name: told.append((now.t, name)), log), sorted((r for at, x in stops for r in rows(x, T0 + at, step=min(0.1, 1 / len(x)))), key=lambda r: r.at)
     while now.t < (lines[-1].at - T0) + turns * W.STEP:
         log.next = [r for r in lines if now.t - W.STEP < r.at - T0 <= now.t]
         c.look(game())
@@ -693,11 +694,12 @@ def test_the_message_waits_for_the_drivers_last_word(monkeypatch, back):
     assert max(back, C.SETTLE) <= when <= max(back, C.SETTLE) + 2 * W.STEP
 
 
-@pytest.mark.parametrize("first,then,many", [(PART, DEAD, 2), ([NV + "31, pid=5000, name=game.exe, channel 0x1"], [NV + "79, GPU has fallen off the bus."], 2), (PART, WHOLE, 1), (DEAD, DEAD, 1), (DEAD, PART, 1)])
-def test_a_card_that_is_lost_is_told_also_after_a_small_stop(monkeypatch, first, then, many):
-    """The one that matters: only then does the PC need a restart."""
-    told = looked(monkeypatch, (0, first), (3600, then), (7200, DEAD))
-    assert len(told) == (2 if first is not DEAD else 1) and [C.INSTANCE.fullmatch(name)[2] for _, name in told] == [str(T0), str(T0 + (3600 if many == 2 else 7200))][:len(told)]
+@pytest.mark.parametrize("stops,want", [((PART, DEAD), [0, 1]), (([NV + "31, pid=5000, name=game.exe, channel 0x1"], [NV + "79, GPU has fallen off the bus."]), [0, 1]), ((PART, WHOLE), [0]),
+                                        ((DEAD, PART, DEAD), [0]), ((PART, WHOLE, DEAD, DEAD), [0, 2])])
+def test_a_card_that_is_lost_is_told_also_after_a_small_stop(monkeypatch, stops, want):
+    """One an hour. The first one is told, and after that the one that matters: only then does the PC need a restart."""
+    told = looked(monkeypatch, *((3600 * i, x) for i, x in enumerate(stops)))
+    assert [int(C.INSTANCE.fullmatch(name)[2]) for _, name in told] == [T0 + 3600 * i for i in want]
 
 
 @pytest.mark.parametrize("second", [20, 200])
@@ -870,7 +872,7 @@ def test_every_message_fits_on_the_screen_and_says_what_to_do(name, lines, want,
         assert len(W._body(p)) <= 345 and len(p.title) <= 95 and "TGOS" not in p.title + p.summary, (len(W._body(p)), p.summary)
         assert "How sure" not in text and all(len(x) < P.MAX_LINE for q in p.sections for x in q.lines)
         assert [q.heading for q in p.sections] == ["What happened", "What you can do", "Details"]
-        assert re.search("start it again|restart the PC|Restart the PC|open your programs again|you can play as usual", p.summary)
+        assert re.search("start it again|restart the PC|Restart the PC|open your programs again|just play on", p.summary)
     assert "BIOS settings" in C.AGAIN and "Del or F2" in C.AGAIN and C.AGAIN.endswith(BITLOCKER_NOTE)
 
 
@@ -933,7 +935,7 @@ def test_the_login_after_a_black_screen_says_why(pc, readable):
     run = kernel(rows(DEAD, boot=OLD), last={OLD: T0 + 90})
     assert login(pc, run) == [BEFORE_RESTART] and login(pc, run) == []                                 # once
     (p,) = P.read_all(pc.home)[0]
-    assert p.kind == "graphics" and C.KEYS in p.summary and "couldn't restart it" in P.as_text(p) and len(p.summary) < 260
+    assert p.kind == "graphics" and C.KEYS in p.summary and "couldn't restart it" in P.as_text(p) and len(p.summary) <= 250
     assert any("--boot=" + OLD in a for a in run.asked)
 
 
@@ -1017,18 +1019,18 @@ def test_a_stop_that_was_told_is_not_news_after_a_week_of_others(pc, readable):
     assert login(pc, kernel(rows(DEAD, T0 - 3 * C.DAY, OLD), last={OLD: T0 - 3 * C.DAY + 60})) == []
 
 
-CRASHED = dict(id="system-crash-20261216T050400Z", when=T0 + 60, version="0.1.10", reason="other", notice=True, panic=True, last_restart=False)
-
-
-@pytest.mark.parametrize("change,told", [({}, []), ({"when": T0 + 3 * 3600}, [BEFORE_RESTART]), ({"when": T0 - 3600}, [BEFORE_RESTART]),
+@pytest.mark.parametrize("change,told", [({}, []), ({"when": 3 * 3600}, [BEFORE_RESTART]), ({"when": -3600}, [BEFORE_RESTART]),
                                          ({"notice": False}, [BEFORE_RESTART]), ({"panic": False}, [BEFORE_RESTART])])           # nobody is told of the first, and after the second the PC went on, so the keys do help
-def test_a_crash_of_the_whole_pc_is_told_once(pc, monkeypatch, readable, change, told):
-    """The card stops, and a minute later the kernel crashes: one event, and the notice about the crash is the one. The report about the card is kept."""
-    monkeypatch.setattr(notice, "crashes", lambda: [CRASHED | change])
-    run = kernel(rows(DEAD, boot=OLD), last={OLD: T0 + 90})
-    assert login(pc, run) == told and [p.title for p in P.read_all(pc.home)[0]] == [BEFORE_RESTART]
+def test_a_crash_of_the_whole_pc_is_told_once(crashed_pc, tmp_path, monkeypatch, readable, change, told):  # noqa: F811
+    """The card stops, and a minute later the kernel crashes: one event, and the notice about the crash is the one. The report about the card is kept. The crash is one that tgos-crash-report wrote."""
+    crash(crashed_pc)
+    (c,) = found(crashed_pc)
+    at, b = c["when"] - 60, Pc(tmp_path / "b")
+    monkeypatch.setattr(notice, "crashes", lambda: [c | change | {"when": at + change.get("when", 60)}])
+    run = kernel(rows(DEAD, at, OLD), last={OLD: at + 90})
+    assert login(b, run, now=int(at) + 300) == told and [p.title for p in P.read_all(b.home)[0]] == [BEFORE_RESTART]
     monkeypatch.setattr(notice, "crashes", lambda: [])
-    assert login(pc, run) == []                                # and later it is no news either
+    assert login(b, run, now=int(at) + 300) == []              # and later it is no news either
 
 
 def test_the_next_login_does_not_go_back_to_an_older_stop(pc, readable):
