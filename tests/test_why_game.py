@@ -3258,6 +3258,7 @@ def test_why_an_empty_list_of_crashes_can_say_nothing(tmp_path, monkeypatch):
 
     def run(argv, **_k):
         asked.append(argv)
+        assert "--output=json" in argv                                            # with "cat" and one field, a record that lacks the field prints nothing: seen in the lab
         return types.SimpleNamespace(returncode=0, stdout=lines[0], stderr="")
     monkeypatch.setattr(L, "CORE_PATTERN", pattern)
     monkeypatch.setattr(L, "blind_spot", BLIND)

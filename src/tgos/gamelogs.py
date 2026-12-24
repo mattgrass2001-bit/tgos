@@ -728,7 +728,7 @@ def blind_spot(until: float, run=run_bounded) -> str:
     except OSError:
         pass
     try:
-        r = run(["journalctl", "--quiet", "--no-pager", "--lines=1", "--output=cat", "--output-fields=PRIORITY", f"--until=@{int(until)}"])
+        r = run(["journalctl", "--quiet", "--no-pager", "--lines=1", "--output=json", "--output-fields=_BOOT_ID", f"--until=@{int(until)}"])        # as JSON: that prints something of every record
     except (OSError, ValueError, subprocess.SubprocessError):
         return NOT_READ
     return "" if r.stdout else TOO_OLD

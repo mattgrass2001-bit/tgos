@@ -216,7 +216,7 @@ class Crashed:
 def state(unit: str, run=subprocess.run) -> tuple[bool, int, str]:
     """(does it run, its first process, its entry in the app menu), as systemd knows the unit. A program from Flathub runs as long as one of its units does: a browser can have one for each page."""
     m = UNIT.fullmatch(unit)
-    others = [re.sub(r"([\\*?\[\]])", r"\\\1", f"app-flatpak-{m['flatpak']}-") + "*.scope"] if m and m["flatpak"] else []
+    others = [f"app-flatpak-{m['flatpak']}-*.scope"] if m and m["flatpak"] else []      # systemd takes a backslash in a pattern as it is
     try:
         r = run(["systemctl", "--user", "show", "--property=ActiveState,ExecMainPID,SourcePath", "--", unit, *others], capture_output=True, text=True, timeout=20, stdin=subprocess.DEVNULL, check=False)
         each = [dict(x.split("=", 1) for x in one.splitlines() if "=" in x) for one in (r.stdout or "")[:32768].split("\n\n")]

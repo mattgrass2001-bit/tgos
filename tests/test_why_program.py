@@ -79,7 +79,7 @@ def systemd(**units):
     def run(argv, **_k):
         assert argv[:3] == ["systemctl", "--user", "show"] and argv[4] == "--"
         has = units.get("units", {})
-        asked = [u for x in argv[5:] for u in ([y for y in has if fnmatch.fnmatchcase(y, x.replace("\\\\", "[\\]"))] if "*" in x else [x])]
+        asked = [u for x in argv[5:] for u in ([y for y in has if fnmatch.fnmatchcase(y, x)] if "*" in x else [x])]
         each = [has.get(u, ("inactive", 0, "")) for u in asked]
         return types.SimpleNamespace(returncode=0, stdout="\n".join(f"ActiveState={state}\nExecMainPID={pid}\nSourcePath={source}\n" for state, pid, source in each), stderr="")
     return run
@@ -289,6 +289,8 @@ def test_a_page_in_a_unit_of_its_own_is_a_part_of_its_browser(firefox):
     firefox.menu("com.discordapp.Discord", "Discord", "flatpak/exports/share/applications", "Categories=Network;", "discord")
     page, main = (f"app-flatpak-com.discordapp.Discord-{n}.scope" for n in (222, 111))
     row = dump(unit=page, comm="Discord", exe="/app/discord/Discord")
+    odd = "app-flatpak-org.a\\x2db.Web-{}.scope"                                      # as systemd writes "-" in a name
+    assert X.state(odd.format(2), systemd(units={odd.format(1): ("active", 0, "")}))[0] and not X.state("app-flatpak-org.a-1.scope", systemd(units={odd.format(1): ("active", 0, "")}))[0]
     assert firefox.check(row, units={main: ("active", 0, "")}) == [] and firefox.saved() == []
     assert firefox.check(row, units={main: ("inactive", 0, ""), "app-flatpak-com.discordapp.Other-1.scope": ("active", 0, "")})[0].title == "Discord crashed"
 
