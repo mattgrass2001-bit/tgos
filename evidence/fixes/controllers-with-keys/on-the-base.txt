@@ -1,0 +1,20 @@
+udev 262 of the base 45.20261221; E: the event node, H: the hidraw node; yes: the player's programs get it, no: they don't, -: the base does not give it either
+                                          base alone              older TGOS              this TGOS               udev calls it (last column); tgos-hid-keyboard
+Elite 2, Bluetooth LE, firmware 5.23      E yes  H yes            E no  H no              E yes  H yes            joystick,keyboard,key; known-controller
+Elite 2, 5.23, after the base's HID-BPF   E yes  H yes            E no  H no              E yes  H yes            joystick,keyboard,key; known-controller
+Elite 2, Bluetooth LE, firmware 5.13      E yes  H yes            E no  H no              E yes  H yes            joystick,keyboard,key; known-controller
+Elite 2, Bluetooth LE, firmware 5.17      E yes  H yes            E yes  H no             E yes  H yes            joystick,keyboard,key; known-controller
+Elite 2, old firmware, 045E:0B05          E no  H -               E no  H -               E yes  H -              joystick,keyboard,key; keyboard
+Xbox One S/X pad, 045E:02FD               E yes  H -              E yes  H -              E yes  H -              joystick; none
+Microsoft keyboard, Bluetooth             E no  H -               E no  H -               E no  H -               keyboard,key; keyboard
+keyboard under a base rule's name         E yes  H -              E no  H -               E no  H -               keyboard,key; keyboard
+keyboard that says it is 045E:0B22        E yes  H yes            E no  H no              E no  H no              keyboard,key; keyboard
+keyboard that says it is 045E:0B05        E no  H -               E no  H -               E no  H -               keyboard,key; keyboard
+RGB keyboard, cable (OpenRGB's rule)      E yes  H yes            E no  H no              E no  H no              keyboard,key; keyboard
+T.Flight pedals 044f:b679, X Y Z          E no  H yes             E no  H yes             E yes  H yes            joystick; none
+T.Pendular 044f:b68f, X Y Z               E yes  H -              E yes  H -              E yes  H -              joystick; none
+pedals nobody lists, X Y Z                E no  H -               E no  H -               E yes  H -              joystick; none
+handbrake nobody lists, Z alone           E no  H -               E no  H -               E yes  H -              joystick; none
+handbrake with one button                 E no  H -               E no  H -               E yes  H -              joystick; none
+joystick with buttons                     E yes  H -              E yes  H -              E yes  H -              joystick; none
+a controller's motion sensors, X Y Z      E no  H -               E no  H -               E no  H -               accelerometer; none
