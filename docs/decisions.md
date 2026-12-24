@@ -8440,7 +8440,7 @@ does (2026-12-22)**
   2. A setting that shows KWin's message over games. It does not name the game, and says "was reset" for a small and for a large restart alike.
   3. A message at once. A restart of the whole card mostly took up to seven seconds in public reports, and a message that is sent to a desktop in that moment is lost.
 - **Consequences:** while a game runs, one `journalctl` waits for new lines. Limits: [KI-338](known-issues.md).
-- **Evidence:** E-580, E-582, [record](../evidence/fixes/graphics-hangs/README.md), `tests/test_graphics.py`, `tests/test_why_game.py`.
+- **Evidence:** E-580, E-582, E-741, [record](../evidence/fixes/graphics-hangs/README.md), `tests/test_graphics.py`, `tests/test_why_game.py`.
 
 ### D-292
 

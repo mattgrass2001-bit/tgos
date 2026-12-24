@@ -441,17 +441,24 @@ def test_the_lab_sees_keys_that_count_across_keyboards(change, says, tmp_path, m
 
 
 class DeadScreen:
-    """D-290 and D-291 on a PC as it should be. Each of the first ones below is False for a PC that lacks it: the keys, the messages, the second message only, a restart in order, a program that is really stopped, a lock that holds, a message that stays in the list."""
+    """D-290 and D-291 on a PC as it should be. Each of the first ones below is False for a PC that lacks it: the keys, the messages, the second message only, a restart in order, a program that is really stopped, a lock that holds, a message that stays in the list,
+    messages that the desktop draws and not only takes, that leave the screen after a minute, and one after the login."""
     BOOT = "cat /proc/sys/kernel/random/boot_id"
 
     def __init__(self, v, monkeypatch):
-        self.set = self.told = self.second = self.ordered = self.frozen = self.locks = self.kept = True
+        self.set = self.told = self.second = self.ordered = self.frozen = self.locks = self.kept = self.drawn = self.leaves = self.at_the_login = True
+        self.message = None                                   # since when an urgent message is there
         self.v, self.starts, self.lock, self.stops, self.leave, self.clock, self.since, self.requested = v, 1, False, [], "0", 0.0, None, False
         monkeypatch.setattr(ec.time, "sleep", lambda s: setattr(self, "clock", self.clock + s))
         (v.dir / "logs/serial.log").touch()
 
-    def qmp(self, command, events=()):
-        """The keyboard and the power button. The kernel takes no second request: it restarts the PC at the next press."""
+    def qmp(self, command, events=(), filename=""):
+        """The keyboard, the power button and the screen. The kernel takes no second request: it restarts the PC at the next press. The desktop draws a message three seconds after it has taken it, and for a minute."""
+        if command == "screendump":
+            age = self.clock - self.message if self.message is not None else -1
+            bar = 100 if self.drawn and 3 <= age and (age < 60 or not self.leaves) else 8          # 8: a small orange thing, as Bazzite's own bar has one
+            Path(filename).write_bytes(b"P6\n64 200\n255\n" + b"".join(b"\x10\x10\x20" * 40 + (b"\xc7\x82\x3d" if 20 <= y < 20 + bar else b"\x10\x10\x20") * 4 + b"\xc7\x82\x3d" + b"\x10\x10\x20" * 19 for y in range(200)))
+            return
         which, down = tuple(e["data"]["key"]["data"] for e in events), any(e["data"]["down"] for e in events)
         self.leave = "1" if command == "system_powerdown" else "0" if which == ("esc",) else self.leave
         if which != ec.LEFT_KEYS:
@@ -468,6 +475,7 @@ class DeadScreen:
             self.requested = True
             return
         self.starts, self.since, self.requested, self.lock = self.starts + 1, None, False, False
+        self.message = self.clock + 9 if self.told and self.at_the_login else None          # after a login the desktop's bar comes first
 
     def ssh(self, command):
         if command == self.BOOT:
@@ -478,6 +486,7 @@ class DeadScreen:
             lines = base64.b64decode(re.search(r"base64 -d <<<(\S+)", command)[1]).decode().split("\n")
             assert all(x.startswith("<3>") for x in lines)
             self.stops += graphics.stops_in([graphics.Row(float(n), x[3:], "1" * 32) for n, x in enumerate(lines)])
+            self.message = self.clock if self.told and (len(self.stops) == 1 or self.second) else None
         elif "graphics-told" in command:                      # one line for each message: in the game, in the game, at the login
             there = 0 if not self.told else len(self.stops) + (self.starts > 1) - (len(self.stops) == 2 and not self.second)
             return (0 if f'" = {there} ]' in command else 1), ""
@@ -1833,7 +1842,7 @@ def test_all_leaves_out_the_cases_that_take_as_long_as_they_are_told():
     assert {n for n, c in ec.CASES.items() if not c[3]} == {"days-without-a-restart", "starts-until-one-waits", "hours-at-the-boot-menu", "hours-at-the-login-screen", "hours-at-the-screen-for-the-key"}
 
 
-@pytest.mark.parametrize("without, bad", [("set", 1), ("told", 7), ("second", 2), ("ordered", 1), ("frozen", 1), ("locks", 2), ("kept", 1)])
+@pytest.mark.parametrize("without, bad", [("set", 1), ("told", 10), ("second", 3), ("ordered", 1), ("frozen", 1), ("locks", 2), ("kept", 1), ("drawn", 3), ("leaves", 2), ("at_the_login", 1)])
 def test_a_pc_without_the_keys_or_the_messages_does_not_pass(without, bad, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)
