@@ -647,6 +647,12 @@ def test_who_comes_back_to_a_locked_pc_hears_of_a_crash_after_more_than_an_hour(
     assert [round(t / 10) for t, _ in desk.shown] == ([round(at / 10)] if at else []) and (at is None) == (not list(W._kept_in(firefox.home).iterdir()) and not desk.shown)
 
 
+def test_the_report_about_a_program_is_on_the_disk_with_its_name(firefox, monkeypatch):
+    synced, real = [], os.fsync
+    monkeypatch.setattr(os, "fsync", lambda fd: (synced.append(os.path.basename(os.readlink(f"/proc/self/fd/{fd}"))), real(fd))[1])
+    assert len(firefox.check(dump())) == 1 and synced[-1] == "problems" and len(synced) == 3
+
+
 def test_a_notice_that_nobody_saw_makes_no_program_fall_silent(firefox, monkeypatch):
     """Three evenings behind a game that goes on for two hours, then two days without one."""
     day = 86400

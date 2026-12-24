@@ -3994,6 +3994,23 @@ def test_a_game_that_closed_with_the_graphics_card_has_its_notice_kept_too(pc, m
     assert graphics.was_told(pc.home, stop, ("game",)) and "start-steam-5-" in " ".join(W._lately(P.user_dir(pc.home).parent / "game-told"))
 
 
+def test_the_report_and_the_notice_that_waits_are_on_the_disk_with_their_names(pc, monkeypatch):
+    """Whatever ended the game can take the whole PC with it a moment later, and a notice that was seen must not come again after that."""
+    pc.game("5", "Zed")
+    pc.ran("5", start=time.time() - 30, lasted=20, code=139)
+    synced, real = [], os.fsync
+    monkeypatch.setattr(os, "fsync", lambda fd: (synced.append(os.path.basename(os.readlink(f"/proc/self/fd/{fd}"))), real(fd))[1])
+    before = []
+
+    def tell(p, on_sent, urgent, still, on_seen):
+        before.append(list(synced))
+        synced.clear()
+        on_seen()
+    monkeypatch.setattr(W, "_tell_card", tell)
+    assert W.check(W.instance(W.sessions(pc.home)[-1]), pc.home, ENTRIES, None, journal(), lambda _: None) == 0
+    assert before[0][-2:] == ["problems", "waiting"] and len(before[0]) == 4 and synced == ["waiting"]
+
+
 def test_a_notice_that_is_no_news_any_more_is_not_kept(pc, monkeypatch):
     p = P.Problem("game_quit", P.make_id("game/Zed", int(time.time())), P.utc(time.time()), "t", "s")
     monkeypatch.setattr(W, "_tell_card", lambda p, sent, urgent, still, on_seen: still())
