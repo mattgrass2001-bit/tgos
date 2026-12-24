@@ -194,7 +194,7 @@ def test_every_program_that_shows_a_notice_is_looked_at_here():
 
 TITLE, BODY, BESIDE_AN_ICON = 95, 345, 280                       # characters that Plasma 6.8.4 shows: three lines of a title, eight of a body; measured on the image's own desktop (E-760)
 LONG_NAME = "Reference Racer: The Long Road Home - Anniversary Edition"
-LONG_VERSION = "0.1.10 (build a1b2c3d4e5f6)"
+LONG_VERSION = "0.1.10 pre-release (build a1b2c3d4e5f6)"
 
 
 def longest_notices(tmp_path, monkeypatch, shown):
