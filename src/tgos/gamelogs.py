@@ -93,6 +93,7 @@ class Heroic:
     perhaps: bool = False            # ... or it may have: Heroic's own log has words about that which TGOS doesn't know, or nothing of this start
     script: bool = False             # a script of the player's ran when it was over, and the log's own time is later than the end, unless that is known (`exact`)
     exact: bool = False
+    busy: bool = False               # ... and it still runs
     more: bool = False               # something was written behind the end
     by_force: bool = False           # a signal ended it, by a word of the shell's that TGOS doesn't know: a crash, or somebody ended it
 
@@ -406,8 +407,8 @@ RECENT = 10 * 60                    # ... and a log that turns up with an older 
 
 
 # What the shell says when the program that a script started was ended by a signal: `./gamemoderun: line 46:   179 Segmentation fault         (core dumped) ...`. The words are in the PC's language, the shape is the
-# same in all. Heroic starts most games through that script, and some games have one of their own: such a one may end its helpers itself, so there only a crash counts.
-SHELL_SAYS = re.compile(r"(\S[^:,\uff1a]{0,300}?) ?[:,] ?[^\d:\uff1a]{0,20}\d{1,5}[^\d:\uff1a]{0,6}[:\uff1a] *\d{1,10} (\S.*)")
+# same in all; the letter in front of the second colon tells it from a time of day. Heroic starts most games through that script, and some games have one of their own: such a one may end its helpers itself, so there only a crash counts.
+SHELL_SAYS = re.compile(r"(\S[^:\uff1a]{0,300}?) ?[:,] ?(?=[^:\uff1a]{0,30}[^\W\d_])[^\d:\uff1a]{0,20}\d{1,5}[^\d:\uff1a]{0,6}[:\uff1a] *\d{1,10} (\S.*)")
 SHELLS = {"Illegal instruction": 4, "Trace/breakpoint trap": 5, "Aborted": 6, "Bus error": 7, "Floating point exception": 8, "Killed": 9, "Segmentation fault": 11, "Terminated": 15}
 
 
@@ -436,7 +437,8 @@ def shell_said(line: str) -> int | None:
 
 
 def both_ends(path: Path, most: int = HEROIC_HEAD) -> tuple[list[str], list[str], os.stat_result] | None:
-    """(the first lines of a log, its last lines, its state), at most `most` bytes of each. The same lines if the log is short."""
+    """(the first lines of a log, its last lines, its state), at most `most` bytes of each. The same lines if the log is short. If a script of the player's wrote a lot behind the game, the lines around that script's
+    start stand before the last ones."""
     fd = open_log(path)
     if fd is None:
         return None
@@ -444,12 +446,14 @@ def both_ends(path: Path, most: int = HEROIC_HEAD) -> tuple[list[str], list[str]
         with os.fdopen(fd, "rb") as f:
             state = os.fstat(f.fileno())
             first = f.read(most)
-            f.seek(max(0, state.st_size - most))
-            last = f.read(most)
+            f.seek(max(0, state.st_size - MAX_TAIL))
+            last, cut = f.read(MAX_TAIL), state.st_size > most
     except OSError:
         return None
+    script = last.rfind(b"\n" + HEROIC_AFTER.encode())
+    last = (last[max(0, script - most):last.find(b"\n", script + 1) + 1] if 0 <= script < len(last) - most else b"") + last[-most:]
     first, last = ([line[:MAX_LINE] for line in x.decode("utf-8", "replace").split("\n")] for x in (first, last))
-    return first, last[1:] if state.st_size > most else last, state
+    return first, last[1:] if cut else last, state
 
 
 def of_day(m: re.Match) -> int:
@@ -494,7 +498,7 @@ PLAYERS = ("Games", "Applications", "Apps", "AppImages", "Programs", "bin")
 def broad(folder: Path) -> bool:
     """Is this a folder that holds much else than one game?"""
     m = IN_A_HOME.fullmatch(str(folder))
-    return m[1].startswith(".") or m[1] in (*PLAYERS, *in_this_language("xdg-user-dirs", DESKTOPS)) if m else BROAD.fullmatch(str(folder)) is not None
+    return m[1].startswith(".") or m[1].lower() in {x.lower() for x in (*PLAYERS, *in_this_language("xdg-user-dirs", DESKTOPS))} if m else BROAD.fullmatch(str(folder)) is not None
 
 
 def why_not_started(lines: list[str], runner: str, managed: bool, lasted: float) -> tuple[str, bool]:
@@ -564,20 +568,21 @@ def _heroic_start(log: Path) -> Session | None:
         return None
     start = started_at(clock, made, state.st_mtime, begins is not None, made > state.st_mtime + BEFORE and others_beside(log, made))
     s = Session("heroic", log.parent.name, start, proton=h.prefix is not None, log=str(log), nth=int(start), flatpak=".var" in log.parts, heroic=h)
-    ends = next((n for n in range(len(last) - 1, -1, -1) if last[n].strip() == HEROIC_END), after)      # the player's script runs only once the game is over, and if it can't be started, Heroic writes no end
+    ends = max((n for n in (next((n for n in range(len(last) - 1, -1, -1) if last[n].strip() == HEROIC_END), None), after) if n is not None), default=None)
+    # The player's script runs only once the game is over. While it runs, and if it can't be started, there is no end of Heroic's
     if ends is not None:                                         # mostly the last line; but what a program wrote as its very last act can come behind it, a whole piece at once
         s.end, s.clock_moved, s.wrote_end = max(state.st_mtime, start), state.st_mtime < start - BEFORE, state.st_mtime
-        h.script = after is not None
+        h.script, h.busy = after is not None, ends == after
         behind_it = [x for x in last[ends + 1:] if x.strip()] if ends != after else []
         said = [n for x in ([x for x in last[:after if h.script else ends] if x.strip()][-3:], behind_it[-3:]) for n in map(shell_said, x) if n is not None]
         s.signal, h.by_force = (said[-1] or None, not said[-1]) if said else (None, False)
         h.more = bool(behind_it)
-        runs = next(filter(None, map(HEROIC_STARTS.fullmatch, behind)), None)
+        runs = next(filter(None, map(HEROIC_STARTS.fullmatch, behind)), None) or (None if begins or quiet else HEROIC_FIRST.fullmatch(first[at]))      # a script of the player's ran before Heroic's first line
         day = time.localtime(start)
         since = clock if begins else day.tm_hour * 3600 + day.tm_min * 60 + day.tm_sec      # a script's words have no time
         if runs and not s.clock_moved and 0 <= (wait := on_the_way(since, of_day(runs))) <= s.end - s.start:
             h.began = start + wait
-        h.refused, h.told = why_not_started(behind, m[2], h.managed, s.lasted)
+        h.refused, h.told = why_not_started(behind, m[2], h.managed, 0.0 if h.script else s.lasted)      # nobody knows how much of that was the script's
     return s
 
 
@@ -662,7 +667,7 @@ class HeroicLogs:
         self.unknown: set[Path] = set()
         self.known: dict[Path, tuple[int, int, int]] = {}
         self.over: dict[str, Session] = {}
-        self.closed: dict[str, tuple[float, float, float]] = {}  # of each game the start that has ended, when that was written, and the end
+        self.closed: dict[str, tuple[float, float, float, bool]] = {}      # of each game the start that has ended, when that was written, the end, and whether a script of the player's still ran then
         self.of: dict[str, tuple[str, int]] = {}                 # which log Heroic itself was writing when a start was seen first
         self.looked = False
 
@@ -685,17 +690,18 @@ class HeroicLogs:
             if old is not None:                                  # the same start, with more in its log: it stays the same object
                 vars(old).update(vars(s))
                 s = old
-            start, written, end = self.closed.get(s.app, (0.0, 0.0, 0.0))
-            again = s.end is not None and abs(start - s.start) < 1      # its end was told already: a program's last words can come a moment later
-            if again and s.heroic.script:                        # ... and what the player's script writes, as long as it runs
-                s.end, s.wrote_end = end, written
+            start, written, end, busy = self.closed.get(s.app, (0.0, 0.0, 0.0, False))
+            again = (s.end is not None or busy) and abs(start - s.start) < 1      # its end was told already: a program's last words can come a moment later
+            if again and busy:                                   # ... and what the player's script writes, as long as it runs
+                self.closed[s.app] = start, s.wrote_end or written, end, s.end is None or s.heroic.busy
+                s.end, s.wrote_end, s.heroic.script = end, written, True
             elif again and s.wrote_end > written + LAST_WORDS:   # ... but this late it is a game that was started twice, and both write into one log
                 s.end, again = None if s.heroic.more else s.end, False
             if s.end is not None:
                 self.running.pop(s.app, None)
                 self.over[s.app] = s
                 if not again:
-                    self.closed[s.app] = s.start, s.wrote_end, s.end
+                    self.closed[s.app] = s.start, s.wrote_end, s.end, s.heroic.busy
                     ended.append(s)
             elif not s.heroic.quiet and (not self.looked or old is not None or time.time() - s.start < RECENT):
                 self.over.pop(s.app, None)
@@ -1025,7 +1031,8 @@ def crash_of(s: Session, run=run_bounded) -> Crash:
         named = heroics_crash(s, unit, comm, exe, at / 1e6 if at is not None else None) if s.heroic else named_like(s, comm) and not unit.startswith("app-steam-app")
         if not sig or not (pid in s.pids or named or (not s.heroic and units.fullmatch(unit) and not EPIC_ITSELF.match(comm))):
             continue
-        if at is None or s.end is None or at / 1e6 >= s.end - (AT_THE_END if s.heroic and s.heroic.script else min(AT_THE_END, max(30.0, s.lasted / 2))):      # of a short start, only its second half
+        if at is None or s.end is None or at / 1e6 >= s.end - (JOURNAL_BACK if s.heroic and s.heroic.script and s.signal in SIGNALS else min(AT_THE_END, max(30.0, s.lasted / 2))):
+            # of a short start, only its second half. If the shell wrote that the game crashed and a script of the player's ran after it, this is that crash, however long the script took
             return Crash(sig, 0.0, at / 1e6 if at else 0.0)
         earlier = earlier or at / 1e6
     if r.returncode is None or len(lines) >= JOURNAL_RECORDS:

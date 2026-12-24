@@ -298,7 +298,7 @@ def test_a_crash_of_another_program_is_not_the_games(heroic, tmp_path):
 
 def test_a_folder_that_holds_much_else_counts_only_itself(heroic):
     """A game that the player added by hand can lie in the Downloads. Heroic then names that folder as the game's."""
-    for folder, much in (("/home/u", True), ("/var/home/u/Downloads", True), ("/home/u/Games", True), ("/home/u/.local", True), ("/home/u/Quail", False), ("/var/home/u/Quail", False), ("/run/media/u/Disk", True), ("/mnt/games", True), ("/opt/x/y", True), ("/usr/bin", True), ("/", True),
+    for folder, much in (("/home/u", True), ("/var/home/u/Downloads", True), ("/home/u/Games", True), ("/home/u/games", True), ("/home/u/downloads", True), ("/home/u/.local", True), ("/home/u/Quail", False), ("/var/home/u/Quail", False), ("/run/media/u/Disk", True), ("/mnt/games", True), ("/opt/x/y", True), ("/usr/bin", True), ("/", True),
                          ("/home/u/Games/Quail", False), ("/run/media/u/Disk/Quail", False), ("/mnt/games/Quail", False), ("/app/x", False)):
         for store in ("heroic", "epic"):
             assert L.Heroic(store=store, folder=L.Path(folder)).much_else == (much and store == "heroic"), folder
@@ -497,23 +497,84 @@ def test_the_names_of_the_signals_come_from_the_c_library(monkeypatch, tmp_path)
         forget()
 
 
-@pytest.mark.parametrize("line", ("main.cpp: line 12: warning: Aborted", "12:30:15 Killed 4 enemies", "level: 3, score: 77 points", "[12:30] player 5: 100 Terminated Company", "x: line 5: 100 Killedeer", ""))
+@pytest.mark.parametrize("line", ("main.cpp: line 12: warning: Aborted", "12:30:15 Killed 4 enemies", "level: 3, score: 77 points", "[12:30] player 5: 100 Terminated Company", "x: line 5: 100 Killedeer", "",
+                                  "12:30:15 Aborted loading of the next level", "2026-12-24 12:30:15 Aborted async save", "12:30:15 Bus error", "18:22:07 Illegal instruction in script foo"))
 def test_a_games_own_words_are_no_signal(line):
     assert L.shell_said(line) is None
+
+
+@pytest.mark.parametrize("title", ("Rust", "Apex Legends"))
+def test_a_signal_in_other_words_blames_no_anti_cheat(heroic, title):
+    heroic.ran(title=title, lasted=40, output=["./gamemoderun: Zeile 46:     6 Xyz                   \"$@\""])
+    f, w, text = why(heroic.home)
+    assert w.title.endswith(": it crashed, or something ended it") and w.save and not w.notify and "likely why" not in text and "support Linux" in w.summary
+
+
+def test_the_shells_line_is_read_in_a_folder_with_a_comma():
+    for folder in ("Papers, Please", "Warhammer 40,000 Gladius"):
+        assert L.shell_said(f"/x/Games/{folder}/start.sh: line 3:  4711 Segmentation fault         (core dumped) ./Game") == 11
 
 
 def test_the_length_is_without_the_script_that_ran_after_the_game(heroic, monkeypatch):
     monkeypatch.setattr(W.graphics, "can_read", lambda: True)
     folder = heroic.home / "Games/Heroic/Quail"
-    heroic.ran(prefix=False, lasted=90, after=["saving", "1", "2", "3", "4", "saved"])
-    (folder / "game.x86_64").write_text("")
-    f, w, text = why(heroic.home, crash(5, 11, T0 + 40, "game.x86_64", str(folder / "game.x86_64")))
-    assert w.cause == "crash" and w.title.endswith(" crashed after 40 seconds") and f"It ran from {W.clock(T0)} to {W.clock(T0 + 40)}." in text
+    for took in (50, 900):
+        heroic.ran(prefix=False, lasted=40 + took, output=[CRASH], after=["saving", "1", "2", "3", "4", "saved"])
+        (folder / "game.x86_64").write_text("")
+        f, w, text = why(heroic.home, crash(5, 11, T0 + 40, "game.x86_64", str(folder / "game.x86_64")))
+        assert w.cause == "crash" and w.title.endswith(" crashed after 40 seconds") and f"It ran from {W.clock(T0)} to {W.clock(T0 + 40)}." in text
     heroic.ran(prefix=False, lasted=90, output=[CRASH], after=["saved"])
     assert f"It was started at {W.clock(T0)} and ended at {W.clock(T0 + 90)}. That includes your script that ran after it." in why(heroic.home)[2]
     line = "Out of memory: Killed process 991 (game.x86_64) total-vm:20971520kB, anon-rss:12582912kB, file-rss:0kB, shmem-rss:0kB, UID:%d pgtables:30000kB oom_score_adj:200" % os.getuid()
+    heroic.ran(prefix=False, lasted=40 + 8, after=["saved"])
     f, w, text = why(heroic.home, journal(kernel=[(T0 + 40, line)]))
     assert w.cause == "memory" and w.source == "recorded" and f.lasted == 40
+
+
+@pytest.mark.parametrize("after", ((), ("saved",)))
+def test_a_script_after_the_game_makes_no_helper_the_game(heroic, monkeypatch, after):
+    """Nobody knows when the script began. A helper that crashed or was closed long before the log's end is one all the same, as without a script."""
+    monkeypatch.setattr(W.graphics, "can_read", lambda: True)
+    folder = heroic.home / "Games/Heroic/Quail"
+    heroic.ran(title="Rust", lasted=101, after=after)
+    helper = crash(5, 11, T0 + 5, "Helper", str(folder / "Helper"))
+    f, w, text = why(heroic.home, helper)
+    assert f.signal == 0 and f.crashed_before == T0 + 5 and f.lasted == 101 and w.cause != "crash"
+    heroic.stop(at=T0 + 99)
+    f, w, text = why(heroic.home, helper)
+    assert w.cause == "stopped" and not w.notify and "One of its processes had crashed at" in text
+    heroic.ran(prefix=False, lasted=4001, after=after)
+    (folder / "helper").write_text("")
+    line = "Out of memory: Killed process 991 (helper) total-vm:20971520kB, anon-rss:12582912kB, file-rss:0kB, shmem-rss:0kB, UID:%d pgtables:30000kB oom_score_adj:200" % os.getuid()
+    f, w, text = why(heroic.home, journal(kernel=[(T0 + 3850, line)]))
+    assert w.cause == "memory" and w.source == "likely" and not w.notify and f.lasted == 4001
+
+
+@pytest.mark.parametrize("after", ((), ("saved",)))
+def test_a_stop_that_did_not_end_the_game_hides_no_later_crash(heroic, after):
+    heroic.ran(prefix=False, lasted=7205, after=after)
+    heroic.stop(at=T0 + 600)
+    f, w, text = why(heroic.home, crash(5, 11, T0 + 7200, "Game.x86_64", str(heroic.home / "Games/Heroic/Quail/Game.x86_64")))
+    assert w.cause == "crash" and w.title.endswith(" crashed after 2 hours")
+
+
+def test_a_script_before_a_game_that_was_added_by_hand_is_no_playing_time(heroic):
+    def ran(before, **more):                                      # Heroic runs that script before it writes its own first line
+        log = heroic.ran("a1b2", "sideload", start=T0 + before, before=["Running script before Game X (/x/b.sh)", "syncing"], **more)
+        os.utime(log.parent, (T0, T0))
+        return why(heroic.home)
+    f, w, text = ran(180, prefix=False, lasted=5, output=[CRASH])
+    assert w.title.endswith(" crashed after 5 seconds") and w.notify and f"It ran from {W.clock(T0 + 180)} to {W.clock(T0 + 185)}." in text
+    f, w, text = ran(180, lasted=5, output=[CRASH])
+    assert w.title.endswith(" crashed after 5 seconds") and f"It was started at {W.clock(T0 + 180)} and ended at {W.clock(T0 + 185)}. That includes the time that Heroic needed" in text
+    f, w, text = ran(100, title="Rust", lasted=1, output=[], error="An exception occurred when launching the game:")
+    assert w.cause == "not_started"
+
+
+def test_a_refused_start_before_a_long_script_is_one(heroic):
+    heroic.ran(title="Battlefield 6", managed=True, prepared=5, lasted=99, output=["[cli] INFO: Logging in...", "[cli] ERROR: Login failed, cannot continue!"], after=["saved"])
+    f, w, text = why(heroic.home)
+    assert w.cause == "not_started" and "Login failed, cannot continue!" in text and "anti-cheat" not in text.lower()
 
 
 @pytest.mark.parametrize("runner, store", (("humble-bundle", "humble"), ("itchio", "itch"), ("steam", "steam"), ("newstore", "newstore")))
@@ -710,7 +771,26 @@ def test_the_game_is_over_when_the_players_script_begins(heroic, watcher):
         assert [s.end for s in told] == [T0 + 40] * (at >= 40) and (w.runs() is None) == (at >= 40), at
 
 
-def test_a_game_that_was_started_twice_still_runs_after_the_first_end(heroic, watcher):
+@pytest.mark.parametrize("size", (100_000, 3_000_000))
+def test_a_script_that_writes_a_lot_does_not_start_the_game_again(heroic, watcher, size):
+    """A script that copies saved games can list every file, and Heroic writes that into the game's log."""
+    w, told = watcher
+    w.look()
+    log = heroic.ran(prefix=False, lasted=None)
+    w.look()
+    for at, text in ((40, CRASH + "\nRunning script after Game X (/x/after.sh)\n"), (50, "saves/slot-00001.sav\n" * (size // 21)), (60, "done\n"), (70, END + "\n")):
+        with log.open("a") as f:
+            f.write(text)
+        os.utime(log, (T0 + at, T0 + at))
+        w.look()
+        w.look()
+        assert [s.end for s in told] == [T0 + 40] and w.runs() is None, at
+    s, = W.sessions(heroic.home)
+    assert s.heroic.script is (size < L.MAX_TAIL) and s.signal == (11 if size < L.MAX_TAIL else None)
+
+
+@pytest.mark.parametrize("script", ((), ("Running script after Game X (/x/after.sh)",)))
+def test_a_game_that_was_started_twice_still_runs_after_the_first_end(heroic, watcher, script):
     """Heroic doesn't keep a player from pressing Play twice for a game that was added by hand, and both starts write into one log."""
     w, told = watcher
     w.look()
@@ -725,12 +805,13 @@ def test_a_game_that_was_started_twice_still_runs_after_the_first_end(heroic, wa
         return [s.end and s.end - T0 for s in told], w.runs() is not None
     w.look()
     assert w.runs() is not None
-    assert writes(5, "game 2: already running", END) == ([5], False)
+    assert writes(5, "game 2: already running", *script, END) == ([5], False)
     told.clear()                                                  # the same object stands for the start
     assert writes(9, "game 2: bye") == ([], False)
     assert writes(60, "game 1: still goes on") == ([], True)
     assert writes(64, "game 1: still goes on") == ([], True)
-    assert writes(90, CRASH, END) == ([90], False) and told[0].signal == 11
+    assert writes(90, CRASH, *script) == ([90] if script else [], not script) and (not script or told[0].signal == 11)
+    assert writes(95, "saved", END) == ([90 if script else 95], False) and told[0].signal == 11
 
 
 def test_a_game_that_outlived_heroic_is_not_the_running_one_for_ever(heroic, watcher):

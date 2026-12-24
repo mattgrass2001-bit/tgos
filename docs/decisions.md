@@ -8313,8 +8313,10 @@ does (2026-12-22)**
   3. **A crash:** systemd's list of crashes. A record belongs to the game if its program lies in the game's own folder, by its real path, or by its name where the program is Wine. The list has that path also for a Flatpak; only the process
      numbers there are the sandbox's own. If the player added a program by hand that lies in a folder with much else (a home, the Downloads, a drive), only what lies directly in it counts. A program that Steam started, and one that crashed after the end, never count.
      Besides, the shell that starts the game (`gamemoderun`) writes one line when the game was ended by a signal. Its words are in the PC's language, so TGOS asks the C library's translations for the names of the signals. If the words are still unknown,
-     TGOS says that the game crashed or that something ended it. If a script of the player's ran after the game, the crash's own time is the end.
-  4. **The Stop button:** the lines that Heroic's own log gets when somebody presses it, after the last start of the same game and not more than a minute before its end. A crash that systemd recorded before that wins.
+     TGOS says that the game crashed or that something ended it. If a script of the player's ran after the game and the shell wrote that the game crashed, the crash's own time is the end. Without the shell's line nobody can tell a crash of the game
+     before a long script from one of a helper during the game, so it is told as a part of the game that had crashed.
+  4. **The Stop button:** the lines that Heroic's own log gets when somebody presses it, after the last start of the same game and not more than a minute before its end, or earlier if a script of the player's ran after the game. A crash that systemd recorded
+     before that wins, and so does one that came more than a minute later: then the button had not ended the game.
      If Heroic's log has other words about an end of this game, or nothing of its start, a crash gets a report and no notice: some games crash because they are ended.
   5. **A refused start:** `Launch aborted: ...` from Heroic as its last word, `[cli] ERROR: ...` or a Python error from legendary, its tool for Epic's games, before legendary writes that it starts the game, or `An exception occurred when launching the game`
      before a game was started. The order of the lines decides, not the time. The words are quoted, but not those of an error that can hold an address or a command.

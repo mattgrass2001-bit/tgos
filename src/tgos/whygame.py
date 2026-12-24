@@ -556,6 +556,10 @@ def explain(f: Facts) -> Why:
         why = "A file that it needs is most likely missing or damaged" + (", or Proton isn't installed." if s.proton and s.launcher == "steam" else ".")
         return Why("error", "recorded", titled(f, NOT_STARTED), told(why, else_, use[0]) if shut else told(why, f"Start it again. If that doesn't help, {files(s)}.", else_), [],
                    use or [*_not_there(s, bool(acs)), *again(s), *(_fixes(f) if else_ else [])], True, True)
+    if s.heroic and s.heroic.by_force and not f.memory:
+        which = "Heroic's log of the game doesn't say which."
+        return Why("unknown", "recorded", titled(f, f" closed{when}: it crashed, or something ended it"),
+                   told(which, apart(), use[0]) if shut else f"{which} Start it again. If it keeps happening, {files(s)}. If you closed it yourself, nothing's wrong.", [], use or again(s), True, False)
     if early and not let_in and (found or asked or (v2 and c.virtual)):
         return _not_ready(f, found, asked, missing, lacks, general, soon, ifyou)
     if shut:
@@ -573,9 +577,6 @@ def explain(f: Facts) -> Why:
                    told(f"That can be why the game closed. Start it again. If it keeps happening, {files(s)}.", "" if at_once else IF_YOU, only), [], [*_runtime(f), *again(s)], True, bool(acs) and soon)
     if f.memory and not f.shut:
         return _memory(f, False, at_once, only)
-    if s.heroic and s.heroic.by_force:
-        return Why("unknown", "recorded", titled(f, f" closed{when}: it crashed, or something ended it"),
-                   f"Heroic's log of the game doesn't say which. Start it again. If it keeps happening, {files(s)}. If you closed it yourself, nothing's wrong.", [], again(s), True, False)
     if at_once:
         return Why("unknown", "unknown", titled(f, f" closed{when}" + ("" if f.shut else " without saying why")),
                    told(f"That's {f.tries} times in a row." if f.tries >= TRIES else "", "It shut down normally, by its own log." if f.shut else ("It left no crash report." if s.heroic else "It left no error and no crash report.") if f.signal == 0 else
@@ -796,9 +797,9 @@ def details(f: Facts, w: Why) -> list[str]:
     """The facts behind the explanation, each once: what the summary and the title say already is not repeated."""
     s, said = f.session, f"{w.title} {w.summary}"
     no_reason = w.cause in ("unknown", "error", "crash")
-    more = [*(["the time that Heroic needed to get it ready"] if s.proton and s.heroic.began is None else []), *(["your script that ran after it"] if s.heroic.script and not s.heroic.exact else [])] if s.heroic else []
+    more = [*(["the time that Heroic needed to get it ready"] if s.proton and (s.heroic.began is None or s.heroic.store in ("heroic", "zoom")) else []), *(["your script that ran after it"] if s.heroic.script and not s.heroic.exact else [])] if s.heroic else []
     out = [*w.reason, f"That was at {clock(s.start)}." if w.cause == "not_started" else
-           f"It was started at {clock(s.start)} and ended at {clock(s.end or s.start)}. That includes {words(more)}." if f.timed and more else
+           f"It was started at {clock(s.opened)} and ended at {clock(s.end or s.start)}. That includes {words(more)}." if f.timed and more else
            f"It ran from {clock(s.opened)} to {clock(f.shut or s.end or s.start)}{'' if for_how_long(f.lasted) in w.title else f' ({for_how_long(f.lasted)})'}." if f.timed else
            f"It started at {clock(s.start)}. The PC's clock changed while it ran, so there's no telling how long it ran{'' if f.signal or s.signal in gamelogs.SIGNALS else ' or whether it crashed'}." if s.clock_moved else
            f"Steam found it already running at {clock(s.start)}, and it ended at {clock(s.end or s.start)}."]
@@ -935,8 +936,8 @@ def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=game
     own_log = gamelogs.fortnite_says(home, s) if s.app == "Fortnite" else gamelogs.OwnLog()
     f.said = [x for x in (own_log.said, gamelogs.eac_said(prefix, s)) if x]
     crash = gamelogs.crash_of(s, run)
-    if s.heroic and s.heroic.stopped and crash.signal and 0 < crash.at < s.heroic.stopped - AFTER:
-        s.heroic.stopped = None                              # it had crashed before somebody pressed Stop to get rid of what was left
+    if s.heroic and s.heroic.stopped and crash.signal and crash.at and not -AFTER <= crash.at - s.heroic.stopped <= gamelogs.STOPPING:
+        s.heroic.stopped = None                              # it had crashed before somebody pressed Stop to get rid of what was left, or long after a Stop that did not end it
     if s.heroic and s.heroic.script and crash.signal and 0 < crash.at < s.end:
         s.end, s.heroic.exact = crash.at, True               # the log's end came only when the player's own script was through
     f.checks, f.signal, f.crashed_before, f.shut = checks, crash.signal, crash.earlier, own_log.closed
@@ -963,7 +964,7 @@ def its_own(s: Session, pid: int, name: str, at: float, end: float) -> bool:
     if not name or LAUNCHERS.search(name):
         return False
     if s.heroic:                                                  # its log names no process either, but the game's folder
-        return at >= end - (FULL_BEFORE if s.heroic.script else FULL_ITSELF) and s.heroic.has(name)
+        return at >= end - FULL_ITSELF and s.heroic.has(name)
     if gamelogs.named_like(s, name):
         return at >= end - FULL_ITSELF
     return at >= end - FULL_UNLISTED and not graphics.beside_a_game(name) and not (s.launcher == "epic" and s.exit_code == 0)
