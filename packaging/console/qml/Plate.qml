@@ -8,7 +8,7 @@ Item {
     property string word                 // what stands there without a picture
     property real wordSize: 40
     property real grown: 0
-    property real radius: 24
+    property real radius: Look.key
     property size sharp: Qt.size(320, 320)
     readonly property bool there: picture.status === Image.Ready
 
@@ -30,7 +30,7 @@ Item {
             anchors.centerIn: parent
             visible: picture.status !== Image.Ready
             text: plate.word
-            color: "#e6e9ee"
+            color: Look.text
             width: parent.width - 32
             horizontalAlignment: Text.AlignHCenter
             textFormat: Text.PlainText

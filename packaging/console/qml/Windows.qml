@@ -6,14 +6,15 @@ Item {
     id: windows
     property string me                   // the console's own name among them
     property var before: []              // the windows that were there before the start
+    property var tool: null              // or a store was opened instead: the names of its windows
     property bool playing: false         // a window of the game is open
     readonly property bool there: { all.count; return look(w => w.AppId === me).length > 0 }
     // The launchers' own windows, and the small questions that scripts of theirs ask
     readonly property var launchers: ["steam", "steamwebhelper", "heroic", "com.heroicgameslauncher.hgl", "lutris", "net.lutris.lutris", "com.epicgames.launcher", "epicgameslauncher", "epicgameslauncher.exe", "zenity", "yad"]
 
     function look(test): var { const found = []; for (let i = 0; i < list.count; i++) { const w = list.itemAt(i)?.model; if (w?.IsWindow && test(w)) { found.push(i) } } return found }
-    function game(w): bool { return w.AppId !== me && !launchers.includes(w.AppId.toLowerCase()) && !before.includes(String(w.WinIdList)) }
-    function expect(): void { gone.interval = 6000; before = look(w => true).map(i => String(list.itemAt(i).model.WinIdList)); playing = false }
+    function game(w): bool { return tool ? tool.includes(w.AppId.toLowerCase()) : w.AppId !== me && !launchers.includes(w.AppId.toLowerCase()) && !before.includes(String(w.WinIdList)) }
+    function expect(names: var): void { gone.interval = 6000; tool = names; before = look(w => true).map(i => String(list.itemAt(i).model.WinIdList)); playing = false; Qt.callLater(count) }
     function count(): void { if (look(game).length) { gone.stop(); playing = true } else if (playing) { gone.start() } }
     function front(mine: bool): void { for (const i of look(mine ? w => w.AppId === me : game)) { all.requestActivate(all.makeModelIndex(i)) } }
     function quit(): void { gone.interval = 1500; for (const i of look(game)) { all.requestClose(all.makeModelIndex(i)) } }

@@ -1,0 +1,109 @@
+// What you'd want to change from the couch. The sections stand on the left, and moving there opens them at once.
+import QtQuick
+
+Item {
+    id: settings
+    property var host
+    property bool open: false
+    property bool calm: false
+    property bool held: false
+    property string clock
+    property int index: 0
+    property bool inside: false          // the controller is on the right side
+    readonly property var game: null
+    readonly property var sections: [
+        { text: qsTr("Wi-Fi"), icon: "wifi", page: "NetworkPage.qml" }, { text: qsTr("Bluetooth"), icon: "bluetooth", page: "BluetoothPage.qml" }, { text: qsTr("Sound"), icon: "volume-2", page: "SoundPage.qml" },
+        { text: qsTr("TV and picture"), icon: "tv", page: "PicturePage.qml" }, { text: qsTr("Updates"), icon: "refresh-cw", page: "UpdatesPage.qml" }, { text: qsTr("Security"), icon: "shield-check", page: "SecurityPage.qml" },
+        { text: qsTr("Console mode"), icon: "gamepad-2", page: "ConsolePage.qml" }]
+    readonly property var page: view.item
+    property bool eager: false           // right was pressed before the lines were there
+
+
+    function move(x: int, y: int): bool {
+        if (eager && y) { return nudge.go(0, y) }
+        eager = false;
+        if (!inside) {
+            if (y && index + y >= 0 && index + y < sections.length) { index += y; return true }
+            if (x > 0 && list.enter()) { inside = true; return true }
+            if (x > 0 && page?.wait) { eager = true; return true }
+            return nudge.go(x, y);
+        }
+        if (x < 0 && !list.rows[list.index]?.turn) { inside = false; return true }
+        return list.move(x, y) || nudge.go(x, y);
+    }
+    function act(): void { if (!inside) { move(1, 0) } else if (!list.act()) { nudge.go(1, 0) } }
+    function back(): bool { if (inside) { inside = false; return true } return false }
+    onOpenChanged: { inside = false; if (open) { index = 0 } }
+    onIndexChanged: { list.at = ""; eager = false }
+
+    Rectangle { anchors.fill: parent; gradient: Gradient { GradientStop { position: 0; color: "#10141c" } GradientStop { position: 1; color: "#07090d" } } }
+    Text { x: 96; y: 60; text: qsTr("Settings"); color: Look.text; font { pixelSize: 56; weight: Font.DemiBold } }
+    Text { anchors { right: parent.right; rightMargin: 96 } y: 76; text: settings.clock; color: Look.text; font { pixelSize: 30; features: { "tnum": 1 } } }
+    Item {
+        anchors { fill: parent; topMargin: 184; leftMargin: 96; rightMargin: 96; bottomMargin: 60 }
+        transform: Translate { x: nudge.x; y: nudge.y }
+        Column {
+            x: -24
+            width: 470
+            spacing: 6
+            Repeater {
+                model: settings.sections
+                Key {
+                    required property var modelData
+                    required property int index
+                    width: 470
+                    text: modelData.text; icon: modelData.icon
+                    here: !settings.inside && settings.index === index
+                    current: settings.inside && settings.index === index
+                    pressed: here && settings.held
+                    calm: settings.calm
+                    onClicked: { settings.inside = false; settings.index = index }
+                }
+            }
+        }
+        Item {
+            id: right
+            anchors { left: parent.left; leftMargin: 540; right: parent.right; top: parent.top; bottom: parent.bottom }
+            opacity: come.value
+            transform: Translate { y: 28 * (1 - come.value) }
+            Spring { id: come; target: 1; response: 0.26; calm: settings.calm }
+            Loader {
+                id: view
+                readonly property string wanted: settings.open ? settings.sections[settings.index].page : ""
+                onWantedChanged: { if (wanted) { setSource(wanted, { host: settings.host }) } else { source = "" } if (!settings.calm) { come.value = 0; come.running = true } }
+            }
+            Column {                     // the shapes of the lines while they are being read
+                visible: settings.page?.wait ?? false
+                width: parent.width
+                spacing: 6
+                Repeater { model: 3; Rectangle { width: parent.width; height: 76; radius: Look.key; color: "white"; opacity: 0.07 } }
+            }
+            Rows {
+                id: list
+                anchors { left: parent.left; right: parent.right; top: parent.top }
+                height: Math.min(implicitHeight, parent.height - (words.visible ? words.height + 28 : 0))
+                rows: settings.page?.rows ?? []
+                here: settings.inside
+                held: settings.held
+                calm: settings.calm
+                onRowsChanged: if (settings.inside && index < 0) { settings.inside = false } else if (settings.eager) { settle.restart() }
+                Timer { id: settle; interval: 100; onTriggered: if (settings.eager && list.enter()) { settings.eager = false; settings.inside = true } }      // the lines come in twos and threes
+            }
+            Text {
+                id: words
+                visible: text !== ""
+                x: 24
+                anchors { top: list.bottom; topMargin: list.rows.length ? 28 : 12 }
+                width: parent.width - 48
+                text: settings.page?.note ?? ""
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                lineHeight: 1.15
+                color: Look.mute
+                font.pixelSize: 30
+            }
+        }
+    }
+    function refuse(): void { nudge.go(1, 0) }
+    Nudge { id: nudge; calm: settings.calm }
+}

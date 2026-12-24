@@ -10,7 +10,7 @@ A trial of the couch interface that [the plan](../../docs/console-mode.md) descr
 | `qml/Tile.qml`, `qml/Backdrop.qml`, `qml/Plate.qml`, `qml/Hint.qml` | A game in the bar, the picture behind everything, a picture with round corners and a ring, a button of the controller with its meaning |
 | `qml/Spring.qml` | The movement: it can turn around at any moment and keeps its speed at every refresh rate |
 
-The list of games comes from [`tgos.library`](../../src/tgos/library.py): `PYTHONPATH=src python3 -m tgos.library > games.json`.
+The list of games comes from [`tgos.console.library`](../../src/tgos/console/library.py): `PYTHONPATH=src python3 -m tgos.console.library > games.json`.
 
 To look at it, with Qt 6.12 and its `qml` program (Fedora: `qt6-qtdeclarative-devel`; the TGOS image doesn't have it):
 

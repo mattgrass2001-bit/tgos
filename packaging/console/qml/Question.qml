@@ -30,9 +30,9 @@ Item {
         anchors.centerIn: parent
         width: Math.max(880, keys.width + 100)
         height: words.height + 100
-        radius: 44
-        color: "#f51a1d24"
-        border { width: 1.5; color: "#24ffffff" }
+        radius: Look.big
+        color: Look.panel
+        border { width: 2; color: Look.edge }
         scale: 0.96 + 0.04 * show.value
         transform: Translate { x: nudge.x; y: nudge.y }
         Accessible.role: Accessible.AlertMessage
@@ -45,8 +45,8 @@ Item {
             Column {
                 width: parent.width
                 spacing: 12
-                Text { id: heading; width: parent.width; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight; color: "white"; font { pixelSize: 42; weight: Font.DemiBold; letterSpacing: -0.6 } }
-                Text { id: detail; visible: text !== ""; width: parent.width; textFormat: Text.PlainText; wrapMode: Text.Wrap; color: "#b3f0f2f5"; font.pixelSize: 32 }
+                Text { id: heading; width: parent.width; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight; color: "white"; font { pixelSize: 42; weight: Font.DemiBold } }
+                Text { id: detail; visible: text !== ""; width: parent.width; textFormat: Text.PlainText; wrapMode: Text.Wrap; color: Look.mute; font.pixelSize: 32 }
             }
             Row {
                 id: keys
@@ -69,6 +69,7 @@ Item {
             }
         }
     }
+    function refuse(): void { nudge.go(1, 0) }
     Nudge { id: nudge; calm: question.calm }
     // while it fades out it keeps its words, also when what they were about is gone
     Binding { target: heading; property: "text"; value: question.title; when: question.open; restoreMode: Binding.RestoreNone }

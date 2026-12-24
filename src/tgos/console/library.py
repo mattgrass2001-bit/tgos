@@ -22,8 +22,8 @@ from hashlib import sha256
 from pathlib import Path
 from urllib.parse import quote
 
-from . import games as G
-from . import launchers as L
+from .. import games as G
+from .. import launchers as L
 
 SECONDS = 3.0
 PLAIN = re.compile(r"[A-Za-z0-9._-]{1,100}")

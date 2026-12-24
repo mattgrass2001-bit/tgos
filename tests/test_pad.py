@@ -1,4 +1,4 @@
-"""The console mode's controller (tgos.pad): what the events of a controller mean, and what is heard while a game is in front or the PC is locked."""
+"""The console mode's controller (tgos.console.pad): what the events of a controller mean, and what is heard while a game is in front or the PC is locked."""
 import os
 import random
 import struct
@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from tgos import pad as P
+from tgos.console import pad as P
 
 ABOUT = P.helper(Path(__file__).resolve().parents[1] / "image/files/usr/libexec/tgos/tgos-controller-activity")
 KEY, ABS = P.EV_KEY, P.EV_ABS

@@ -56,7 +56,7 @@ Item {
         Text {
             text: !words.shown ? "" : words.shown.page ? words.shown.about : home.facts(words.shown)
             textFormat: Text.PlainText
-            color: "#dbf0f2f5"
+            color: Look.text
             font.pixelSize: 32
         }
         Row {
@@ -73,11 +73,11 @@ Item {
         height: 150
         transform: Translate { x: nudge.x; y: nudge.y }
 
-        Rectangle { anchors { fill: parent; topMargin: 26 } radius: 44; color: "black"; opacity: 0.5; layer.enabled: true; layer.effect: MultiEffect { blurEnabled: true; blur: 1; blurMax: 64; autoPaddingEnabled: true } }
+        Rectangle { anchors { fill: parent; topMargin: 26 } radius: Look.big; color: "black"; opacity: 0.5; layer.enabled: true; layer.effect: MultiEffect { blurEnabled: true; blur: 1; blurMax: 64; autoPaddingEnabled: true } }
         ShaderEffectSource { id: under; sourceItem: back; sourceRect: Qt.rect(bar.x, bar.y, bar.width, bar.height); anchors.fill: parent; visible: false; textureSize: Qt.size(bar.width / 4, bar.height / 4) }
-        Rectangle { id: shape; anchors.fill: parent; radius: 44; visible: false; layer.enabled: true }
+        Rectangle { id: shape; anchors.fill: parent; radius: Look.big; visible: false; layer.enabled: true }
         MultiEffect { anchors.fill: parent; source: under; autoPaddingEnabled: false; blurEnabled: true; blur: 1; blurMax: 48; saturation: 0.35; maskEnabled: true; maskSource: shape; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
-        Rectangle { anchors.fill: parent; radius: 44; color: "#9e14181f"; border { width: 1.5; color: "#24ffffff" } }
+        Rectangle { anchors.fill: parent; radius: Look.big; color: "#9e14181f"; border { width: 2; color: Look.edge } }
 
         Image { x: 48; anchors.verticalCenter: parent.verticalCenter; width: 56; height: 56; sourceSize: Qt.size(112, 112); source: "shield.svg" }
         Row {
@@ -91,7 +91,7 @@ Item {
                     required property var modelData
                     required property int index
                     spacing: 16
-                    Item { visible: place.index === Math.min(7, home.games.length) && place.index > 0; width: 2; height: 96; Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 2; height: 64; color: "#24ffffff" } }
+                    Item { visible: place.index === Math.min(7, home.games.length) && place.index > 0; width: 2; height: 96; Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 2; height: 64; color: Look.edge } }
                     Tile {
                         name: place.modelData.name
                         image: place.modelData.image ?? (place.modelData.tall || place.modelData.wide || "")
@@ -107,7 +107,7 @@ Item {
                 model: home.ready ? 0 : 7
                 Rectangle {
                     id: bone
-                    width: 96; height: 96; radius: 24; color: "white"; opacity: 0.1
+                    width: 96; height: 96; radius: Look.key; color: "white"; opacity: 0.1
                     SequentialAnimation on opacity { running: !home.calm; loops: Animation.Infinite; NumberAnimation { to: 0.05; duration: 700; easing.type: Easing.InOutSine } NumberAnimation { to: 0.1; duration: 700; easing.type: Easing.InOutSine } }
                 }
             }
@@ -115,9 +115,10 @@ Item {
         Row {
             anchors { right: parent.right; rightMargin: 34; verticalCenter: parent.verticalCenter }
             spacing: 24
-            Text { visible: text !== ""; text: home.battery; color: "#f0f2f5"; font { pixelSize: 30; weight: Font.Medium; features: { "tnum": 1 } } }
-            Text { text: home.clock; color: "#f0f2f5"; font { pixelSize: 30; weight: Font.Medium; features: { "tnum": 1 } } }
+            Text { visible: text !== ""; text: home.battery; color: Look.text; font { pixelSize: 30; features: { "tnum": 1 } } }
+            Text { text: home.clock; color: Look.text; font { pixelSize: 30; features: { "tnum": 1 } } }
         }
     }
+    function refuse(): void { nudge.go(1, 0) }
     Nudge { id: nudge; calm: home.calm }
 }

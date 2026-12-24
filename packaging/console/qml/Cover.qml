@@ -23,7 +23,7 @@ Item {
         width: cover.width
         height: Math.round(width * 4 / 3)
         scale: (1 + 0.08 * cover.grown) * (1 - 0.05 * push.value)
-        radius: 26
+        radius: Look.tile
         grown: cover.grown
         image: cover.image
         sharp: Qt.size(520, 694)
@@ -36,6 +36,6 @@ Item {
         width: cover.width - 8
         spacing: 2
         Text { width: parent.width; text: cover.name; textFormat: Text.PlainText; elide: Text.ElideRight; color: Qt.rgba(1, 1, 1, 0.86 + 0.14 * cover.grown); font { pixelSize: 30; weight: Font.DemiBold } }
-        Text { width: parent.width; text: cover.below; textFormat: Text.PlainText; elide: Text.ElideRight; color: "#b3f0f2f5"; font.pixelSize: 28 }
+        Text { width: parent.width; text: cover.below; textFormat: Text.PlainText; elide: Text.ElideRight; color: Look.mute; font.pixelSize: 28 }
     }
 }

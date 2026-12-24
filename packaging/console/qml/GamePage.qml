@@ -36,9 +36,9 @@ Item {
         Key { icon: "play"; text: page.running ? qsTr("Keep playing") : qsTr("Play"); here: true; pressed: page.held; calm: page.calm; onClicked: page.act() }
         Rectangle {
             width: strip.width; height: strip.height
-            radius: 30
+            radius: Look.tile
             color: "#d914181f"
-            border { width: 1.5; color: "#24ffffff" }
+            border { width: 2; color: Look.edge }
             Row {
                 id: strip
                 Repeater {
@@ -53,15 +53,16 @@ Item {
                             id: pair
                             x: 40; y: 24
                             spacing: 4
-                            Text { text: fact.modelData.name; color: "#b3f0f2f5"; font.pixelSize: 28 }
-                            Text { text: fact.modelData.value; textFormat: Text.PlainText; color: "#f0f2f5"; font { pixelSize: 32; weight: Font.DemiBold } }
+                            Text { text: fact.modelData.name; color: Look.mute; font.pixelSize: 28 }
+                            Text { text: fact.modelData.value; textFormat: Text.PlainText; color: Look.text; font { pixelSize: 32; weight: Font.DemiBold } }
                         }
                     }
                 }
             }
         }
     }
-    Text { anchors { right: parent.right; rightMargin: 96 } y: 76; text: page.clock; color: "#f0f2f5"; font { pixelSize: 30; weight: Font.Medium; features: { "tnum": 1 } } }
+    Text { anchors { right: parent.right; rightMargin: 96 } y: 76; text: page.clock; color: Look.text; font { pixelSize: 30; features: { "tnum": 1 } } }
     Hint { anchors { right: parent.right; rightMargin: 96; bottom: parent.bottom; bottomMargin: 60 } letter: "B"; text: qsTr("Back") }
+    function refuse(): void { nudge.go(1, 0) }
     Nudge { id: nudge; calm: page.calm }
 }

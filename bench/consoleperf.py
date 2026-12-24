@@ -161,7 +161,7 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--refresh", type=float, default=60, help="refreshes of the screen in a second")
     a.add_argument("--first-ms", type=float)
     a.add_argument("--gap-ms", type=float)
-    a.add_argument("--list", help="a list of games from tgos.library; without it a made-up library of 300")
+    a.add_argument("--list", help="a list of games from tgos.console.library; without it a made-up library of 300")
     a.add_argument("--qml", default="qml", help="the program that shows the screens")
     a.add_argument("--json", help="write the numbers to this file, one step on a line")
     a.add_argument("--keep", help="write the logs into this folder")

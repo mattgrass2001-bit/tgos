@@ -1,6 +1,6 @@
 # Console mode: the plan
 
-**State on 2026-12-24: a proposal. No version of TGOS contains any of it.** A concept with three home screens exists, a list of games ([`src/tgos/library.py`](../src/tgos/library.py)), and a home
+**State on 2026-12-24: a proposal. No version of TGOS contains any of it.** A concept with three home screens exists, a list of games ([`src/tgos/console/library.py`](../src/tgos/console/library.py)), and a home
 screen and a library in Qt Quick ([`packaging/console`](../packaging/console/README.md)). It is meant as an update of its own after version 0.9, and it borrows the desktop's new look, which is in no version yet either.
 
 Console mode is a full-screen interface for a television and a controller. It is optional: a person turns it on, or lets the PC start in it. It has the look of the desktop, the same games, and its own words are as short as the dashboard's.

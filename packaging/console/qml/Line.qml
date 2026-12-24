@@ -6,7 +6,7 @@ import "lines.js" as Lines
 Item {
     id: line
     property string name
-    property color color: "#f0f2f5"
+    property color color: Look.text
     property real size: 36
     width: size
     height: size
@@ -15,6 +15,6 @@ Item {
         scale: line.size / 24
         transformOrigin: Item.TopLeft
         preferredRendererType: Shape.CurveRenderer
-        ShapePath { strokeColor: line.color; strokeWidth: 1.9; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin; PathSvg { path: Lines.of[line.name] ?? "" } }
+        ShapePath { strokeColor: line.color; strokeWidth: 1.75; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin; PathSvg { path: Lines.of[line.name] ?? "" } }
     }
 }

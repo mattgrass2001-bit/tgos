@@ -1,6 +1,5 @@
 // Between the press of Play and the picture of the game.
 import QtQuick
-import QtQuick.Shapes
 
 Item {
     id: starting
@@ -24,17 +23,10 @@ Item {
     Row {
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 100 }
         spacing: 20
-        Shape {
-            id: ring
-            visible: !starting.failed && !starting.opened
-            width: 36; height: 36
-            anchors.verticalCenter: parent.verticalCenter
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath { strokeColor: "#ccffffff"; strokeWidth: 4; fillColor: "transparent"; capStyle: ShapePath.RoundCap; PathAngleArc { centerX: 18; centerY: 18; radiusX: 16; radiusY: 16; startAngle: 0; sweepAngle: 270 } }
-            RotationAnimator on rotation { running: ring.visible && starting.visible; from: 0; to: 360; duration: starting.calm ? 2400 : 800; loops: Animation.Infinite }
-        }
-        Text { text: starting.failed ? qsTr("It didn’t start. Try it from %1 on the desktop.").arg(starting.game?.store ?? "") : starting.opened ? qsTr("Running") : starting.waited < 20 ? qsTr("Starting…") : qsTr("Still starting. The first time takes longer."); textFormat: Text.PlainText; color: "#f0f2f5"; font.pixelSize: 32 }
+        Ring { visible: !starting.failed && !starting.opened; anchors.verticalCenter: parent.verticalCenter; calm: starting.calm }
+        Text { text: starting.failed ? starting.game?.tool ? qsTr("It didn’t start. Try it on the desktop.") : qsTr("It didn’t start. Try it from %1 on the desktop.").arg(starting.game?.store ?? "") : starting.opened ? qsTr("Running") : starting.waited < 20 ? qsTr("Starting…") : qsTr("Still starting. The first time takes longer."); textFormat: Text.PlainText; color: Look.text; font.pixelSize: 32 }
     }
     Hint { anchors { right: parent.right; rightMargin: 96; bottom: parent.bottom; bottomMargin: 60 } letter: "B"; text: qsTr("Back") }
+    function refuse(): void { nudge.go(1, 0) }
     Nudge { id: nudge; calm: starting.calm }
 }

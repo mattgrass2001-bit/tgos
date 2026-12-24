@@ -25,7 +25,7 @@ Item {
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 6 * tile.grown }
         width: tile.side * (1 + 0.46 * tile.grown) * (1 - 0.07 * push.value)
         height: width
-        radius: 24 + 10 * tile.grown
+        radius: Look.key + (Look.tile - Look.key) * tile.grown
         grown: tile.grown
         image: tile.image
         word: tile.name.charAt(0)
@@ -34,7 +34,7 @@ Item {
     Rectangle {                          // it is running
         anchors { horizontalCenter: parent.horizontalCenter; top: parent.bottom; topMargin: 9 }
         width: 9; height: 9; radius: 5
-        color: "#5cc792"
+        color: Look.good
         visible: tile.running
     }
 }

@@ -88,7 +88,7 @@ Item {
             Repeater {
                 model: 14
                 Rectangle {
-                    width: 221; height: 295; radius: 26; color: "white"; opacity: 0.09
+                    width: 221; height: 295; radius: Look.tile; color: "white"; opacity: 0.09
                     SequentialAnimation on opacity { running: !library.calm && !library.ready; loops: Animation.Infinite; NumberAnimation { to: 0.045; duration: 700; easing.type: Easing.InOutSine } NumberAnimation { to: 0.09; duration: 700; easing.type: Easing.InOutSine } }
                 }
             }
@@ -98,14 +98,14 @@ Item {
             visible: library.ready && library.games.length === 0
             spacing: 14
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: library.unread ? qsTr("Your games couldn’t be read") : qsTr("No games yet"); color: "white"; font { pixelSize: 44; weight: Font.DemiBold } }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: library.unread ? qsTr("Open the library again in a moment.") : qsTr("Games you install show up here."); color: "#dbf0f2f5"; font.pixelSize: 32 }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: library.unread ? qsTr("Open the library again in a moment.") : qsTr("Games you install show up here."); color: Look.text; font.pixelSize: 32 }
         }
     }
 
     Row {
         x: 96; y: 60
         spacing: 12
-        Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Library"); color: "white"; rightPadding: 28; font { pixelSize: 56; weight: Font.Bold; letterSpacing: -1 } }
+        Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Library"); color: "white"; rightPadding: 28; font { pixelSize: 56; weight: Font.DemiBold } }
         Repeater {
             model: library.ready && library.stores.length > 2 ? library.stores : []
             Rectangle {
@@ -114,17 +114,18 @@ Item {
                 readonly property bool on: library.store === modelData
                 readonly property bool here: on && library.index < 0
                 anchors.verticalCenter: parent.verticalCenter
-                width: label.implicitWidth + 48; height: 64; radius: 18
+                width: label.implicitWidth + 48; height: 64; radius: Look.key
                 color: here ? "white" : on ? "#2effffff" : "transparent"
                 Behavior on color { ColorAnimation { duration: library.calm ? 0 : 120 } }
                 Accessible.role: Accessible.PageTab
                 Accessible.name: label.text
-                Text { id: label; anchors.centerIn: parent; text: tab.modelData || qsTr("All"); textFormat: Text.PlainText; color: tab.here ? "#0b0e13" : "#f0f2f5"; font { pixelSize: 30; weight: Font.Medium } }
+                Text { id: label; anchors.centerIn: parent; text: tab.modelData || qsTr("All"); textFormat: Text.PlainText; color: tab.here ? Look.ink : Look.text; font { pixelSize: 30 } }
                 MouseArea { anchors.fill: parent; onClicked: { library.store = tab.modelData; library.index = -1 } }
             }
         }
     }
-    Text { anchors { right: parent.right; rightMargin: 96 } y: 76; text: library.clock; color: "#f0f2f5"; font { pixelSize: 30; weight: Font.Medium; features: { "tnum": 1 } } }
+    Text { anchors { right: parent.right; rightMargin: 96 } y: 76; text: library.clock; color: Look.text; font { pixelSize: 30; features: { "tnum": 1 } } }
 
+    function refuse(): void { nudge.go(1, 0) }
     Nudge { id: nudge; calm: library.calm }
 }

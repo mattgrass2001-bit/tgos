@@ -1,4 +1,4 @@
-// The buttons of the controller, from tgos.pad on the session bus. It hears all of them only while one of our windows is in front.
+// The buttons of the controller, from tgos.console.pad on the session bus. It hears all of them only while one of our windows is in front.
 import QtQuick
 import org.kde.plasma.workspace.dbus as DBus
 
@@ -12,16 +12,16 @@ Item {
     signal key(string what)
 
     function listen(): void {
-        if (there) { DBus.SessionBus.asyncCall({ service: "org.tgos.Pad", path: "/org/tgos/Pad", iface: "org.tgos.Pad1", member: "Listen", arguments: [new DBus.string(all ? "all" : "center")], signature: "(s)" }) }
+        if (there) { DBus.SessionBus.asyncCall({ service: "org.tgos.ConsoleService", path: "/org/tgos/Pad", iface: "org.tgos.Pad1", member: "Listen", arguments: [new DBus.string(all ? "all" : "center")], signature: "(s)" }) }
     }
     onAllChanged: listen()
     onThereChanged: { charge = -1; listen() }
     Component.onCompleted: listen()
 
-    DBus.DBusServiceWatcher { id: there_; busType: DBus.BusType.Session; watchedService: "org.tgos.Pad" }
+    DBus.DBusServiceWatcher { id: there_; busType: DBus.BusType.Session; watchedService: "org.tgos.ConsoleService" }
     DBus.SignalWatcher {
         busType: DBus.BusType.Session
-        service: "org.tgos.Pad"
+        service: "org.tgos.ConsoleService"
         path: "/org/tgos/Pad"
         iface: "org.tgos.Pad1"
         function dbusGo(x, y): void { pad.go(x, y) }

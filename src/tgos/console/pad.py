@@ -8,7 +8,7 @@ Nothing is made up: no key, no pointer, no second controller. How much it listen
             program, and a stick that moves does not even wake it up.
   none      the PC is locked, or nobody can say whether it is: the devices are closed.
 
-The screens hear of it on the session bus (`org.tgos.Pad`), where every program of the same person could listen too. That is why nothing of a game goes there.
+The screens hear of it on the session bus (service.py), where every program of the same person could listen too. That is why nothing of a game goes there.
 """
 from __future__ import annotations
 
@@ -18,12 +18,11 @@ import importlib.machinery
 import importlib.util
 import os
 import struct
-import sys
 import time
 from pathlib import Path
 
 HELPER = Path("/usr/libexec/tgos/tgos-controller-activity")
-NAME, PATH, FACE = "org.tgos.Pad", "/org/tgos/Pad", "org.tgos.Pad1"
+PATH, FACE = "/org/tgos/Pad", "org.tgos.Pad1"
 LOCK = ("org.freedesktop.ScreenSaver", "/org/freedesktop/ScreenSaver", "org.freedesktop.ScreenSaver")
 
 EV_KEY, EV_ABS = 1, 3
@@ -258,12 +257,11 @@ ABOUT = """<node><interface name="org.tgos.Pad1">
 </interface></node>"""
 
 
-def main() -> int:
+def serve(bus) -> None:
+    """Read the controllers for as long as GLib's main loop runs, and tell on this bus."""
     from gi.repository import Gio, GLib, GLibUnix
 
     about = helper(Path(os.environ.get("TGOS_PAD_HELPER") or HELPER))
-    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
-    loop = GLib.MainLoop()
     kinds = {"go": ("Go", "(ii)"), "press": ("Press", "(b)"), "key": ("Key", "(s)"), "battery": ("Battery", "(i)")}
 
     def tell(what, *values):
@@ -355,11 +353,4 @@ def main() -> int:
     folder = Gio.File.new_for_path("/dev/input").monitor_directory(Gio.FileMonitorFlags.NONE, None)
     folder.connect("changed", soon)
     GLib.timeout_add_seconds(15, look)
-    Gio.bus_own_name_on_connection(bus, NAME, Gio.BusNameOwnerFlags.DO_NOT_QUEUE, None, lambda *_: loop.quit())
     look()
-    loop.run()
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

@@ -1,11 +1,11 @@
-"""The library screen's list (tgos.library): Steam, Heroic, Lutris and Epic's launcher as they lie on the disk, with invented games."""
+"""The library screen's list (tgos.console.library): Steam, Heroic, Lutris and Epic's launcher as they lie on the disk, with invented games."""
 import json
 import sqlite3
 from hashlib import sha256
 
 import pytest
 
-from tgos import library as Y
+from tgos.console import library as Y
 
 JPG = b"\xff\xd8\xff" + b"0" * 100
 ROOT, HEROIC, LUTRIS = ".local/share/Steam", ".config/heroic", ".local/share/lutris"
