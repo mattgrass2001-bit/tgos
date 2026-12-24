@@ -55,8 +55,8 @@
   :root { --success-color: #5cc792; --warning-color: #f0b35c; --error-color: #ff8a8a; --destructive-color: #ff8a8a; --accent-color: #79b0f7; }
 }
 
-:root { --window-radius: 5px; }
-window.csd { border-radius: 5px; }
+:root { --window-radius: 12px; }
+window.csd { border-radius: 12px; }
 window.csd.maximized, window.csd.fullscreen, window.csd.tiled, window.csd.tiled-top, window.csd.tiled-left, window.csd.tiled-right, window.csd.tiled-bottom { border-radius: 0; }
 
 /* the three buttons of a window are plain signs until the pointer is on them, like those of every other window */

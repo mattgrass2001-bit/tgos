@@ -335,7 +335,7 @@ def base(installed, tmp_path):
     for path in [*(root / f"usr/share/krunner/dbusplugins/{x}.desktop" if "-runner-" in x else root / f"usr/lib64/qt6/plugins/kf6/krunner/{x}.so" for x in runners), *(applets / f"{x}.so" for x in set(re.findall(r'addWidget\("([\w.]+)"', text)) | {f"org.kde.plasma.{n}" for n in check.REPLACED}),
                  *(modules / x.replace(".", "/") / "qmldir" for x in re.findall(r"(?m)^import (org\.[\w.]+)", text) if x != "org.tgos.look"),
                  root / "usr/share/fonts/a/AdwaitaSans-Regular.ttf", root / "usr/share/fonts/fira-code/FiraCode-Regular.ttf", root / "usr/share/icons/breeze_cursors/cursors/x",
-                 root / "usr/share/kwin/tabbox/thumbnail_grid/x", root / check.LOOKS / "org.kde.breeze.desktop/x", root / "usr/lib64/qt6/plugins/org.kde.kdecoration3/org.kde.breeze.so"]:
+                 root / "usr/share/kwin/tabbox/thumbnail_grid/x", root / check.LOOKS / "org.kde.breeze.desktop/x", root / "usr/lib64/qt6/plugins/org.kde.kdecoration3/org.tgos.frame.so"]:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.touch()
     (root / "usr/bin").mkdir(parents=True, exist_ok=True)

@@ -20,8 +20,8 @@ LayoutName=thumbnail_grid
 LayoutName=org.kde.breeze.desktop
 
 [kwinrc][org.kde.kdecoration2]
-library=org.kde.breeze
-theme=Breeze
+library=org.tgos.frame
+theme=
 
 [ksplashrc][KSplash]
 Theme=org.tgos.dark.desktop

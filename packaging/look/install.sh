@@ -99,6 +99,8 @@ put("etc/xdg/kdeglobals", "KDE", {"LookAndFeelPackage": "org.tgos.dark.desktop",
 put("etc/xdg/kdeglobals", "General", {"font": sans.format(10, 400), "menuFont": sans.format(10, 400), "toolBarFont": sans.format(10, 400), "smallestReadableFont": sans.format(9, 400),
                                       "fixed": "Fira Code,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"})
 put("etc/xdg/kdeglobals", "WM", {"activeFont": sans.format(10, 600)})
+# minimize, maximize, close at the end and nothing at the start. E and H show themselves only where they mean something: a window that is hidden from recordings, one with help
+put("etc/xdg/kwinrc", "org.kde.kdecoration2", {"ButtonsOnLeft": "", "ButtonsOnRight": "EHIAX"})
 put("etc/xdg/kcminputrc", "Mouse", {"cursorTheme": "breeze_cursors"})
 put("etc/xdg/kdeglobals", "Desktop Entry", {"DefaultProfile": "TGOS.profile"})
 dark = "/usr/share/wallpapers/TGOS/contents/images_dark/3840x2160.jxl"

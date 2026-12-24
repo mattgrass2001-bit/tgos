@@ -187,8 +187,7 @@ Button::Button(DecorationButtonType type, Frame *frame)
         connect(window, &DecoratedWindow::closeableChanged, this, &Button::setVisible);
         break;
     case DecorationButtonType::Shade:
-        setVisible(window->isShadeable());
-        connect(window, &DecoratedWindow::shadeableChanged, this, &Button::setVisible);
+        setVisible(false); // KWin 6.8 no longer rolls windows up
         break;
     case DecorationButtonType::Menu:
         connect(window, &DecoratedWindow::iconChanged, this, [this] { update(); });
@@ -372,12 +371,6 @@ void Button::drawSign(QPainter *painter, const QRectF &box, qreal line) const
         painter->drawPolyline(QPolygonF({P(-3.2, 1.8 * s), P(0, -1.4 * s), P(3.2, 1.8 * s)}));
         break;
     }
-    case DecorationButtonType::Shade: {
-        const qreal s = isChecked() ? -1 : 1;
-        painter->drawLine(P(-5, -4), P(5, -4));
-        painter->drawPolyline(QPolygonF({P(-3.5, 2 + 1.75 * s), P(0, 2 - 1.75 * s), P(3.5, 2 + 1.75 * s)}));
-        break;
-    }
     case DecorationButtonType::ExcludeFromCapture: { // an eye, crossed out when the window is hidden
         QPainterPath eye(P(-6, 0));
         eye.cubicTo(P(-3, -5), P(3, -5), P(6, 0));
@@ -435,7 +428,6 @@ bool Frame::init()
     connect(w, &DecoratedWindow::maximizedChanged, this, &Frame::recalculate);
     connect(w, &DecoratedWindow::maximizedHorizontallyChanged, this, &Frame::recalculate);
     connect(w, &DecoratedWindow::maximizedVerticallyChanged, this, &Frame::recalculate);
-    connect(w, &DecoratedWindow::shadedChanged, this, &Frame::recalculate);
     connect(w, &DecoratedWindow::nextScaleChanged, this, &Frame::recalculate);
     connect(w, &DecoratedWindow::paletteChanged, this, [this] {
         recalculate();
@@ -470,7 +462,8 @@ QColor Frame::ground() const
 
 QColor Frame::text() const
 {
-    return window()->color(window()->isActive() ? ColorGroup::Active : ColorGroup::Inactive, ColorRole::Foreground);
+    // the title bar has one ground with and without the keyboard, so the letters say which window has it: the others get the color of all secondary text
+    return window()->isActive() ? window()->color(ColorGroup::Active, ColorRole::Foreground) : window()->palette().color(QPalette::PlaceholderText);
 }
 
 QColor Frame::warning() const
@@ -483,10 +476,10 @@ qreal Frame::unit() const
     return std::max(1.0, QFontInfo(settings()->font()).pixelSize() / StandardLetters);
 }
 
-// A window that touches an edge of the screen or another one of a pair has square corners: between two round ones the desktop would shine through.
+// A window that touches an edge of the screen or another one of a pair has square corners: beside a round one the desktop would shine through.
 bool Frame::square() const
 {
-    return window()->isMaximized() || window()->adjacentScreenEdges() != Qt::Edges();
+    return window()->isMaximizedHorizontally() || window()->isMaximizedVertically() || window()->adjacentScreenEdges() != Qt::Edges();
 }
 
 // No border is the normal case: the window's content goes to the edge. A person can choose one in KDE's settings, for more room to take it.
@@ -524,7 +517,7 @@ void Frame::recalculate()
     const bool across = window()->isMaximizedHorizontally(), upright = window()->isMaximizedVertically();
     const qreal left = across || edges & Qt::LeftEdge ? 0 : borderSize(false);
     const qreal right = across || edges & Qt::RightEdge ? 0 : borderSize(false);
-    const qreal bottom = upright || window()->isShaded() || edges & Qt::BottomEdge ? 0 : borderSize(true);
+    const qreal bottom = upright || edges & Qt::BottomEdge ? 0 : borderSize(true);
     qreal top = 0;
     if (style() == Style::Titled) {
         const qreal letters = QFontMetricsF(settings()->font()).height();
