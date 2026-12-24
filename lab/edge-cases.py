@@ -4815,13 +4815,16 @@ def proves_its_key(v: Edge) -> bool:
     return v.yes("grep -q '^def prove_key(' /usr/lib/tgos/src/tgos/agent/agent.py")
 
 
-def own_verifier(v: Edge, measures: bool = False, whole: bool = False, of_the_version: bool = False, deployment: bool = False):
+def own_verifier(v: Edge, measures: bool = False, whole: bool = False, of_the_version: bool = False, deployment: bool = False, released: str = "", older: bool = False):
     """A verifier for this case alone, with the lists of the version that runs, as it gets them with each release. What comes back attests a PC to it and gives the
     subject of the signed result, or the WHOLE result; with SHOW the report gets those checks too. K-11 judges nothing until boot-files.json says that a lab run showed the
     initrd measuring it (`pins_deployment`, set by hand). MEASURES says so in this verifier's copy, for the build's own initrd, in a case that shows it.
     DEPLOYMENT: this copy names the digests of the PC's deployments too, as the release steps do for a release (K-11, K-14).
     OF_THE_VERSION: the verifier's code is the installed version's too, not this checkout's. Another call puts its verifier in the place of the one before.
-    This checkout's verifier takes a PC from before 0.9 too, which has no key proof (D-365), and each answer must then say what the PC's version can do."""
+    This checkout's verifier takes a PC from before 0.9 too, which has no key proof (D-365), and each answer must then say what the PC's version can do. OLDER: also when the version
+    that runs now has one, for a case in which an older version attests to the same verifier later.
+    RELEASED: this copy gives the build's own initrd this version number, as the release steps do for a version that is published (tools/bootfiles.py add --release). In a developer build's
+    own list it is "image build ...", which is no release for a game that asks for one (D-131)."""
     data = v.dir / "edge-verifier-data"
     with tarfile.open(fileobj=io.BytesIO(base64.b64decode(v.out("tar -C /usr/lib/tgos/data -c . | base64 -w0")))) as t:
         t.extractall(data, filter="data")
@@ -4831,13 +4834,16 @@ def own_verifier(v: Edge, measures: bool = False, whole: bool = False, of_the_ve
         known = {i["sha256"]: e for e in json.loads((REPO / "data/reference/boot-files.json").read_text())["entries"] for i in e["initrd"]}
         listed["entries"] = [next((known[i["sha256"]] for i in e["initrd"] if i["sha256"] in known), e) for e in listed["entries"]]
         path.write_text(json.dumps(listed))
-    if measures:
+    if measures or released:
         # A developer build adds an entry for its initrd ("image build ..."), unless a release's entry has the same file already.
         initrd = v.out("sudo sha256sum /usr/lib/modules/$(uname -r)/initramfs.img").split()[0]
         own = [e for e in listed["entries"] if any(i["sha256"] == initrd for i in e["initrd"])]
         v.r.check(bool(own), f"the version's own list names its initrd ({', '.join(sorted({r for e in own for r in e['releases']}))})")
         for e in own:
-            e["pins_deployment"] = True
+            if measures:
+                e["pins_deployment"] = True
+            if released:
+                e["releases"] = [*dict.fromkeys([*e["releases"], released])]
         path.write_text(json.dumps(listed))
     if deployment:
         path = data / "reference/deployments.json"
@@ -4851,7 +4857,7 @@ def own_verifier(v: Edge, measures: bool = False, whole: bool = False, of_the_ve
         with tarfile.open(fileobj=io.BytesIO(base64.b64decode(v.out("tar -C /usr/lib/tgos --exclude=__pycache__ -c src | base64 -w0")))) as t:
             t.extractall(v.dir / "edge-verifier-src", filter="data")
         source = {"VERIFIER_SRC": str(v.dir / "edge-verifier-src/src")}
-    elif not proves_its_key(v):
+    elif older or not proves_its_key(v):
         source = {"VERIFIER_KEY_PROOF": "report"}
     said = v.lab("verifier-start.sh", "8089", VERIFIER_UNIT="tgos-verifier-edge", VERIFIER_STATE=str(v.dir / "edge-verifier"), VERIFIER_DATA=str(data), **source).splitlines()
     key = json.loads([line for line in said if line.startswith("{")][-1])["public_key"]
@@ -4931,6 +4937,85 @@ def two_games_ask_the_chip_at_once(v: Edge):
         attest(v)
         v.verdict()
     finally:
+        end_verifier(v)
+
+
+@case("13.1 D-131 D-176", 20, before=True)
+def the_way_back_and_a_game_that_asks_for_more(v: Edge):
+    """The PC takes a newer version as its update and attests. A game that asks for that version's kernel and initrd or later ones says yes, and so does one that is content with the older version's. The person
+    goes back with `ujust tgos-updates back`, which says before the question that a game may turn the PC away. The older version runs and meets every requirement; the first game refuses it for its
+    release and for nothing else, and the second one takes the same signed result. Then the PC goes forward again as `back` says, with `sudo bootc upgrade`, and the first game says yes again.
+    The older version has to be a published one with a lower number (0.1.9): its kernel and initrd are in the list of every verifier. A developer build is no release, and no minimum lets it in; the lab's
+    verifier gets a list in which it has its number, as after its release. 0.1.9 sends no key proof, and this verifier is told to accept that (D-365)."""
+    game, skipped = v.dir / "game-result.json", "sudo jq -c '[.entries[].digest]' /var/lib/tgos/failed-updates.json"
+    pcs: set[str] = set()
+
+    def system() -> tuple[str, str]:
+        """The number of the version that runs, and its kernel, as the system itself says."""
+        said = v.answer(r"sed -nE 's/^OSTREE_VERSION=.*-tgos\.([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' /usr/lib/os-release; uname -r").split()
+        if len(said) != 2:
+            raise Failed(f"the system does not say which version it is: {said}")
+        return said[0], said[1]
+
+    def play(what: str, runs: tuple[str, str], turned_away: bool = False) -> None:
+        """The PC attests with the question of a game, and what two games with a minimum of their own say of the one signed result."""
+        v.r.check((now := system()) == runs, f"{what}: the system says that it is TGOS {now[0]} with the kernel {now[1]}")
+        question = os.urandom(32).hex()
+        code = v.answer(f"sudo tgos attest --verifier http://10.0.2.2:8089 --verifier-key {key} --allow-insecure-http --json --challenge {question} >/tmp/lab-game.json 2>/tmp/lab-game.txt; echo $?")
+        signed = v.answer("cat /tmp/lab-game.json")
+        if not signed.startswith("{"):
+            raise Failed(f"{what}: the PC has no signed result: exit {code}, {v.out('tail -n 5 /tmp/lab-game.txt')}")
+        game.write_text(signed)
+        result = json.loads(signed)["result"]
+        verdict, proof, k10 = result["verdicts"]["eac_linux_v2_platform_requirements"], result["attestation_key"]["proof"], next(c for c in result["checks"] if c["id"] == "K-10")
+        v.r.say("\n".join(f"{c['id']} {c['status']} ({c['basis']}): {c['detail']}" for c in result["checks"] if c is k10 or c["id"] in verdict["failing"]))
+        v.r.check(code == str(MET_IN_A_VM) and verdict["state"] == "met_on_virtual_tpm", f"{what}: the PC meets every requirement: exit {code}, {verdict['state']}, failing: {verdict['failing']}")
+        v.r.check(proof == ("certified" if proves_its_key(v) else "missing"), f"{what}: the key proof is {proof}")
+        matched = k10["evidence"].get("matched") or {}
+        v.r.check(matched.get("kernel_version") == now[1] and now[0] in matched.get("releases", []), f"{what}: the signed result names the kernel that runs and its release: {matched.get('kernel_version')}, {matched.get('releases')}")
+        pcs.add(result["subject"]["ek_pseudonym"])
+        v.r.check(len(pcs) == 1, f"{what}: for the verifier it is the same PC as at first: {pcs}")
+        for minimum in (new, old):
+            done = run(sys.executable, "-B", "-m", "tgos", "verify-result", game, "--public-key", key, "--challenge", question, "--require-min-release", minimum, env={**os.environ, "PYTHONPATH": str(REPO / "src")})
+            words = done.stdout.strip()
+            if turned_away and minimum == new:
+                why = f"signature valid (pinned key) but K-10 matched the kernel and initrd of {old}, older than the required {new}; signed verdict: met_on_virtual_tpm, hardware_trust: virtual"
+                v.r.check(done.returncode == 1 and words == why, f"{what}: the game that asks for {new} refuses, for the release and for nothing else: exit {done.returncode}, {words}")
+            else:
+                v.r.check(done.returncode == 0 and f"; challenge as expected; required: the kernel and initrd of {minimum} or later (K-10); " in words, f"{what}: the game that asks for {minimum} says yes: exit {done.returncode}, {words}")
+
+    before = system()
+    v.update("older")
+    v.restart()
+    v.runs("older", "the newer version")
+    after = system()
+    old, new = before[0], after[0]
+    if [int(x) for x in new.split(".")] <= [int(x) for x in old.split(".")]:
+        raise Failed(f"a game cannot tell TGOS {new} from TGOS {old} by a minimum release: this case needs a --before with a lower number")
+    key = own_verifier(v, released=new, older=True).key
+    try:
+        play("with the newer version", after)
+
+        code, said = v.ssh("printf 'y\\ny\\n' | sudo timeout 300 ujust tgos-updates back 2>&1")
+        v.r.say(said)
+        v.r.check("a game that asks for a newer version may turn this PC away" in said.split("[y/N]")[0], "the question whether to go back says before it that a game may turn the PC away")
+        v.r.check(code == 0 and v.names().split(" | ")[:2] == ["before", "*older"], f"the older version is the next start: exit {code}, {v.names()}")
+        v.r.check((left := v.answer(skipped)) == json.dumps([v.images["older"]]), f"and updates skip the one that was left on purpose: {left}")
+        v.restart()
+        v.runs("before", "after the way back")
+        v.r.say(v.out("ujust tgos-updates status 2>&1"))
+        play("after the way back", before, turned_away=True)
+        v.verdict()
+
+        code, said = v.ssh("sudo bootc upgrade 2>&1", 1800)
+        v.r.check(code == 0 and v.names().split(" | ")[:2] == ["+older", "*before"], f"the person has the version loaded that was left: exit {code}, {v.names()}, {said[-300:]}")
+        v.restart()
+        v.runs("older", "forward again")
+        v.r.check((left := v.answer(skipped)) == "[]", f"updates skip it no more: {left}")
+        play("forward again", after)
+        v.verdict()
+    finally:
+        game.unlink(missing_ok=True)
         end_verifier(v)
 
 

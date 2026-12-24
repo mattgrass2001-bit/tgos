@@ -23,7 +23,7 @@ from pathlib import Path
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-from tgos import gamelogs, graphics
+from tgos import cli, gamelogs, graphics
 from tgos.verifier.service import canonical
 
 REPO = Path(__file__).resolve().parents[1]
@@ -334,10 +334,10 @@ class TwoGames:
             return subprocess.run([str(x) for x in a], text=True, capture_output=True, **k) if "verify-result" in a else was(*a, **k)
         monkeypatch.setattr(ec, "run", run)
 
-    def signed(self, question):
+    def signed(self, question, **more):
         result = {"schema": 1, "issued_at": time.time() - 1, "expires_at": time.time() + 299, "relying_party_challenge": base64.b64encode(bytes.fromhex(question)).decode(),
                   "attestation_key": {"proof": "certified"}, "subject": {"ak_name": "00", "ek_pseudonym": "00"},
-                  "verdicts": {"hardware_trust": "physical" if self.physical else "virtual", "eac_linux_v2_platform_requirements": {"state": "met" if self.physical else "met_on_virtual_tpm", "failing": []}}, "checks": []}
+                  "verdicts": {"hardware_trust": "physical" if self.physical else "virtual", "eac_linux_v2_platform_requirements": {"state": "met" if self.physical else "met_on_virtual_tpm", "failing": []}}, "checks": [], **more}
         signature = (Ed25519PrivateKey.generate() if self.unsigned else self.signs).sign(canonical(result))
         return json.dumps({"result": result, "signature": base64.b64encode(signature).decode(), "verifier_public_key": self.key})
 
@@ -374,6 +374,127 @@ def test_the_lab_sees_two_games_that_get_each_others_answer(change, says, tmp_pa
     v.disks = TwoGames(v, monkeypatch, **change)
     found = failures(v, "two-games-ask-the-chip-at-once")
     assert not found if says is None else any(says in x for x in found), found
+
+
+class WayBack(TwoGames):
+    """A PC with 0.1.9 that takes a newer version, goes back and goes forward again, and a verifier that judges it by the list that the case has written and signs with a real key. `tgos verify-result` is the
+    real one. AT: the start in which something is wrong."""
+    NUMBER, KERNEL = {"before": "0.1.9", "older": "0.1.10"}, {"before": "7.3.6-ogc4.1.fc45.x86_64", "older": "7.3.9-ogc1.1.fc45.x86_64"}
+    INITRD, STARTS = {"before": "aa", "older": "bb"}, ("first", "newer", "back", "again")
+
+    def __init__(self, v, monkeypatch, at="back", **change):
+        super().__init__(v, monkeypatch)
+        self.at, self.start, self.turned, self.skips, self.answer = at, 0, False, [], ""
+        self.one_number = self.other_number = self.no_number = self.no_update = self.unlisted = self.other_system = self.other_starts = self.no_answer = self.not_met = self.other_kernel = self.other_pc = self.other_question = False
+        self.menu_stays = self.not_skipped = self.unsaid = self.says_it_late = self.broken = self.not_loaded = self.still_skipped = self.remembers = False
+        self.attest_exit = self.proof = self.releases = self.program = None                                    # PROGRAM: for which minimum verify-result answers something else, its exit code and its words
+        self.back_exit = self.upgrade_exit = 0
+        assert set(change) <= set(self.__dict__), change
+        self.__dict__.update(change)
+        v.initrd, v.listed = "bb", {"0.1.8": "cc", "0.1.9": "aa", **({} if self.unlisted else {"image build 45.20261221-tgos.0.1.10": "bb"})}
+        was = ec.run
+
+        def run(*a, **k):
+            if "verify-result" not in a:
+                return was(*a, **k)
+            with contextlib.redirect_stdout(io.StringIO()) as said:
+                code = cli.main([str(x) for x in a[a.index("verify-result"):]])
+            minimum, other_code, other_words = self.program if self.program and self.now() else (None, None, None)
+            if minimum == a[-1]:
+                return subprocess.CompletedProcess(a, code if other_code is None else other_code, said.getvalue() if other_words is None else other_words)
+            return subprocess.CompletedProcess(a, code, said.getvalue())
+        monkeypatch.setattr(ec, "run", run)
+
+    def now(self):
+        return self.STARTS[self.start] == self.at
+
+    def restarted(self):
+        self.start, self.turned = self.start + 1, False
+        if self.other_starts and self.now():
+            self.v.now, self.v.last = self.v.last, self.v.now
+            self.v.next = self.v.now
+        if self.start == 3 and not self.still_skipped:
+            self.skips = []
+
+    def judged(self, question):
+        """What the verifier signs about the version that runs."""
+        runs = "before" if self.remembers and self.now() else self.v.now
+        listed = json.loads((self.v.dir / "edge-verifier-data/reference/boot-files.json").read_text())["entries"]
+        entry = next((e for e in listed if e["initrd"][0]["sha256"] == self.INITRD[runs]), None)
+        proof = self.proof if self.proof and self.now() else "missing" if self.v.now == "before" else "certified"
+        met = (proof == "certified" or self.v.takes_no_proof) and not (self.not_met and self.now())
+        kernel = self.KERNEL["older" if self.other_kernel and self.now() else runs]
+        matched = entry and {"kernel_version": kernel, "releases": self.releases if self.releases and self.now() else entry["releases"]}
+        return met, self.signed("00" * 32 if self.other_question and self.now() else question, subject={"ak_name": "00", "ek_pseudonym": "11" if self.other_pc and self.now() else "00"}, attestation_key={"proof": proof},
+                                verdicts={"hardware_trust": "virtual", "eac_linux_v2_platform_requirements": {"state": "met_on_virtual_tpm" if met else "not_met", "failing": [] if met else ["TPM-1"]}},
+                                checks=[{"id": "TPM-1", "status": "warn" if met else "fail", "basis": "tpm", "detail": "a virtual TPM"},
+                                        {"id": "K-10", "status": "pass" if entry else "fail", "basis": "measured", "detail": "the kernel and its initrd", "evidence": {"matched": matched}}])
+
+    def ssh(self, command):
+        v = self.v
+        if "/usr/lib/os-release" in command:                                                                    # the real sed, on lines as the images have them
+            number = self.NUMBER["before" if self.one_number else v.last if self.other_number and self.now() else v.now]
+            (v.dir / "os-release").write_text('NAME="Bazzite"\nOSTREE_VERSION="45.20261221' + ("" if self.no_number else f"-tgos.{number}") + '"\nBUILD_ID="TGOS 0.1.0 release on Bazzite"\n')
+            kernel = self.KERNEL[v.last if self.other_system and self.now() else v.now]
+            return 0, subprocess.run(["bash", "-c", command.replace("/usr/lib/os-release", str(v.dir / "os-release")).replace("uname -r", f"echo {kernel}")], capture_output=True, text=True).stdout.strip()
+        if command == "rpm-ostree status --json":
+            return 0, json.dumps({"deployments": [{"version": "45-tgos." + self.NUMBER[n], "container-image-reference-digest": IMAGES[n], "booted": n == v.now, "staged": n == v.next != v.now and not self.turned}
+                                                  for n in dict.fromkeys((v.next, v.now, v.last))]})
+        if command.startswith("grep -q '^def prove_key("):
+            return int(v.now == "before"), ""
+        if "start uupd.service" in command and self.no_update:
+            return 0, "exit 0"
+        if " attest --verifier " in command:
+            question = re.search(r" --json --challenge ([0-9a-f]{64}) >/tmp/lab-game\.json 2>", command)[1]
+            met, self.answer = self.judged(question)
+            if self.no_answer and self.now():
+                self.answer = ""
+                return 0, "2"
+            return 0, str(self.attest_exit if self.attest_exit and self.now() else 3 if met else 1)
+        if command == "cat /tmp/lab-game.json":
+            return 0, self.answer
+        if command.startswith("tail -n 5 /tmp/lab-game.txt"):
+            return 0, "attestation failed: verifier unreachable"
+        if "tgos-updates back" in command:
+            if not self.menu_stays:
+                v.next, self.turned = "before", True
+            self.skips = [] if self.not_skipped else [IMAGES["older"]]
+            words = "Until then this PC doesn't have the fixes in 0.1.10, and a game that asks for a newer version may turn this PC away."
+            return self.back_exit, "\n".join([words * (not self.unsaid and not self.says_it_late), "Keep 0.1.9 and skip 0.1.10? [y/N] y", words * self.says_it_late, "Done. Restart the computer now: 45.20261207-tgos.0.1.9 starts."])
+        if "/var/lib/tgos/failed-updates.json" in command:
+            return 0, json.dumps(self.skips)
+        if command == "sudo tgos status":
+            return (1, "NOT_MET") if self.broken and self.now() else (3, "")
+        if "bootc upgrade" in command:
+            v.next = v.now if self.not_loaded else v.served
+            return self.upgrade_exit, "Added layers:     0     Size: 0 bytes"
+        return None
+
+
+ONE_REASON = "refuses, for the release and for nothing else"
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"no_number": True}, "the system does not say which version it is"), ({"one_number": True}, "a game cannot tell TGOS 0.1.9 from TGOS 0.1.9"), ({"no_update": True}, 'the update "older" is loaded'), ({"unlisted": True}, "own list names its initrd"),
+    ({"other_starts": True, "at": "newer"}, "the newer version (boot menu: *before"), ({"other_starts": True}, "after the way back (boot menu: *older"), ({"other_system": True}, "after the way back: the system says"), ({"other_number": True}, "after the way back: the system says"), ({"no_answer": True}, "after the way back: the PC has no signed result: exit 2, attestation failed: verifier unreachable"),
+    ({"not_met": True}, "after the way back: the PC meets every requirement"), ({"not_met": True, "attest_exit": 3}, "after the way back: the PC meets every requirement"), ({"attest_exit": 5}, "after the way back: the PC meets every requirement"),
+    ({"proof": "certified"}, "after the way back: the key proof is certified"), ({"proof": "missing", "at": "newer"}, "with the newer version: the key proof is missing"),
+    ({"other_kernel": True}, "after the way back: the signed result names the kernel that runs"), ({"releases": ["0.1.8"]}, "after the way back: the signed result names the kernel that runs"), ({"other_pc": True}, "after the way back: for the verifier it is the same PC"),
+    ({"releases": ["0.1.9", "0.1.10"]}, ONE_REASON), ({"other_question": True}, ONE_REASON), ({"program": ("0.1.10", 1, "Traceback (most recent call last):")}, ONE_REASON), ({"program": ("0.1.10", 0, None)}, ONE_REASON),
+    ({"other_question": True, "at": "newer"}, "with the newer version: the game that asks for 0.1.10 says yes"), ({"program": ("0.1.9", 1, None)}, "after the way back: the game that asks for 0.1.9 says yes"),
+    ({"program": ("0.1.10", 0, "signature valid (pinned verifier key); challenge as expected"), "at": "newer"}, "with the newer version: the game that asks for 0.1.10 says yes"), ({"program": ("0.1.10", 0, "signature valid (pinned verifier key); required: the kernel and initrd of 0.1.10 or later (K-10); valid until"), "at": "newer"}, "with the newer version: the game that asks for 0.1.10 says yes"), ({"program": ("0.1.10", 1, None), "at": "again"}, "forward again: the game that asks for 0.1.10 says yes"),
+    ({"unsaid": True}, "the question whether to go back says before it"), ({"says_it_late": True}, "the question whether to go back says before it"), ({"back_exit": 1}, "the older version is the next start: exit 1"), ({"menu_stays": True}, "the older version is the next start: exit 0"),
+    ({"not_skipped": True}, "updates skip the one that was left on purpose"), ({"broken": True}, "tgos status: exit 1"),
+    ({"upgrade_exit": 1}, "the person has the version loaded that was left: exit 1"), ({"not_loaded": True}, "the person has the version loaded that was left: exit 0"), ({"still_skipped": True}, "updates skip it no more"),
+    ({"remembers": True, "at": "again"}, "forward again: the signed result names the kernel that runs"), ({"other_starts": True, "at": "again"}, "forward again (boot menu: *before"), ({"other_system": True, "at": "again"}, "forward again: the system says"), ({"broken": True, "at": "again"}, "tgos status: exit 1")])
+def test_the_lab_sees_a_game_that_does_not_go_by_the_release(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.now = v.next = v.last = "before"
+    v.disks = WayBack(v, monkeypatch, **change)
+    bad = failures(v, "the-way-back-and-a-game-that-asks-for-more")
+    assert not bad if says is None else says in bad[0], bad
+    assert not [x.name for x in tmp_path.iterdir() if x.name == "game-result.json" or x.name.startswith("edge-verifier")]
 
 
 class TwoKeyboards:
@@ -1835,7 +1956,7 @@ def healthy(name, tmp_path, monkeypatch):
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "a-restart-past-a-lock": lambda: Lock(v), "a-restored-backup-is-older-than-the-withdrawal": lambda: Restored(v, monkeypatch),
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
-               "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
+               "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops,
                "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "an-open-network-with-the-name-of-the-one-at-home": lambda: SameName(v), "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
@@ -1884,6 +2005,8 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     ("a-dock-comes-back-at-a-locked-pc", "-P MainPID"), ("a-dock-comes-back-at-a-locked-pc", "DOCK"), ("a-game-of-another-account", "fc2e22bc6ee647b6b90729ab34a250b1"), ("a-game-of-another-account", "-H tgos why"),
     *(("a-restored-backup-is-older-than-the-withdrawal", part) for part in ("cat ~/lab-backup", "/dev/tcp/registry", "failed-updates status --json", "ostree admin status", "names version", "echo exit $?; sudo systemctl stop", "/run/tgos/update-notice.json")),
     ("two-games-ask-the-chip-at-once", "tpm2_getcap"), ("two-games-ask-the-chip-at-once", "mkdir /tmp/lab-games"), ("two-games-ask-the-chip-at-once", "cat /tmp/lab-games/"),
+    ("the-way-back-and-a-game-that-asks-for-more", "/usr/lib/os-release"), ("the-way-back-and-a-game-that-asks-for-more", "tgos attest"), ("the-way-back-and-a-game-that-asks-for-more", "cat /tmp/lab-game.json"), ("the-way-back-and-a-game-that-asks-for-more", "def prove_key"),
+    ("the-way-back-and-a-game-that-asks-for-more", "tgos-updates back"), ("the-way-back-and-a-game-that-asks-for-more", "failed-updates.json"), ("the-way-back-and-a-game-that-asks-for-more", "bootc upgrade"),
     ("the-three-keys-on-a-second-keyboard", "base64 -d | sudo python3 -I -"), ("the-three-keys-on-a-second-keyboard", "is-system-running"), ("the-three-keys-on-a-second-keyboard", "journalctl -b -1"), ("the-three-keys-on-a-second-keyboard", "lab.keys=1 /proc/cmdline")])
 def test_a_lost_connection_is_not_the_answer_nothing(name, part, tmp_path, monkeypatch):
     """KI-411: "no module is loaded" and "nobody answered" were the same to these checks. Each answer to the question is lost once, and the case must not pass then."""
@@ -1989,6 +2112,7 @@ def test_a_run_in_which_rpm_ostrees_service_never_ended_does_not_show_the_other_
 def test_the_lab_looks_for_words_that_the_program_says():
     said = (REPO / "image/files/usr/libexec/tgos/tgos-failed-updates").read_text()
     assert '"It was removed again;"' in said and '"It does not start: the PC shuts down' in said
+    assert '"game that asks for a newer version may turn this PC away.' in said
 
 
 @pytest.mark.parametrize("said, status, wrong", [
@@ -2263,6 +2387,21 @@ def test_only_the_case_that_shows_what_the_initrd_measures_marks_it_and_only_its
     v.initrd = "aa"                                                                     # a build whose initrd a release has already adds no entry of its own
     ec.own_verifier(v, measures=True)
     assert v.pinned == [["0.1.8"]]
+
+
+def test_a_developer_build_gets_its_number_only_where_a_case_asks_for_it(tmp_path, monkeypatch):
+    """D-131: in its own list a developer build's initrd is no release's."""
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+
+    def releases(**how):
+        ec.own_verifier(v, **how)
+        return [e["releases"] for e in json.loads((tmp_path / "edge-verifier-data/reference/boot-files.json").read_text())["entries"]]
+    assert releases() == releases(older=True) == [["0.1.8"], ["image build 45-tgos.0.1.9"]] and v.takes_no_proof
+    assert releases(released="0.1.10") == [["0.1.8"], ["image build 45-tgos.0.1.9", "0.1.10"]] and v.pinned == [] and not v.takes_no_proof
+    v.initrd = "aa"                                                                     # its files are a release's already, as 0.1.7's were 0.1.6's
+    assert releases(released="0.1.8") == [["0.1.8"], ["image build 45-tgos.0.1.9"]]
+    assert releases(released="0.1.9") == [["0.1.8", "0.1.9"], ["image build 45-tgos.0.1.9"]]
 
 
 class Idle(Dry):
