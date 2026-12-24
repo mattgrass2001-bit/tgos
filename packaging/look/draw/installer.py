@@ -1,0 +1,93 @@
+#!/usr/bin/python3
+"""Writes what the installer's look needs into the folder of the installer's own files: python3 installer.py OUT_DIR   (only Python's own library)
+
+lab/iso-interactive-finish.sh runs this. It copies ../installer/product, puts the names of the colors above ../installer/look.css, and turns ../installer/words.txt
+into the message file from which Anaconda takes its English words. The other languages keep Anaconda's own words.
+"""
+import shutil
+import struct
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from colors import LIGHT                                # noqa: E402
+from icons import DRAWN, line                           # noqa: E402
+
+HERE = Path(__file__).resolve().parent.parent / "installer"
+
+# Anaconda's names for its signs that stand for no drawing on the desktop, and the ones that mean something else here
+SIGNS = {"avatar-default": "user", "network-transmit-receive": "globe", "accessories-character-map": "languages", "object-select": "check", "drive-removable-media": "usb", "drive-harddisk": "hard-drive", "view-conceal": "eye-off", "view-reveal": "eye"}
+ALSO = """application-exit dialog-error dialog-information dialog-password dialog-question dialog-warning document-edit edit-clear go-down go-up go-next go-previous input-keyboard list-add list-remove
+ media-optical network-vpn network-wired network-wired-disconnected network-wireless network-wireless-signal-excellent network-wireless-signal-good network-wireless-signal-ok network-wireless-signal-weak
+ network-wireless-signal-none preferences-system-network preferences-system-time system-run view-refresh system-search"""
+THEME = """[Icon Theme]
+Name=TGOS
+Inherits=Adwaita,hicolor
+Directories=small,entry
+
+[small]
+Size=16
+MinSize=8
+MaxSize=24
+Type=Scalable
+
+[entry]
+Size=32
+MinSize=25
+MaxSize=512
+Type=Scalable
+"""
+
+
+def signs(out):
+    """The desktop's line drawings under the names that Anaconda asks for. On an entry of the main page a sign has a field of 32 and is 22 in it."""
+    for_name = {name: drawing for drawing, names in DRAWN["names"].items() for name in names}
+    for folder, box in ("small", "0 0 24 24"), ("entry", "-5.455 -5.455 34.91 34.91"):
+        (out / folder).mkdir(parents=True, exist_ok=True)
+        for name in [*ALSO.split(), *SIGNS]:
+            if drawing := SIGNS.get(name) or for_name.get(name):
+                (out / folder / f"{name}-symbolic.svg").write_text(line(drawing, {"Text": "#" + LIGHT["text"]}).replace('viewBox="0 0 24 24"', f'width="16" height="16" viewBox="{box}"'))
+        for disk in "drive-harddisk", "drive-removable-media":
+            (out / folder / f"{disk}.svg").write_text((out / folder / f"{disk}-symbolic.svg").read_text())
+    (out / "entry" / "tgos-chosen.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#{LIGHT["focus"]}"/>'
+                                                   '<path d="M5 8.2 7.2 10.4 11.2 5.9" fill="none" stroke="#fff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>\n')
+    (out / "index.theme").write_text(THEME)
+
+
+def words(text):
+    """One line for each: [where <tab>] Anaconda's words <tab> ours. A line with # is a remark."""
+    out = {}
+    for line in text.splitlines():
+        if line and not line.startswith("#"):
+            *where, old, new = line.split("\t")
+            out[(where[0] + "\x04" if where else "") + old.replace("\\n", "\n")] = new.replace("\\n", "\n")
+    return out
+
+
+def message_file(pairs):
+    """gettext's .mo format."""
+    pairs = {"": "Content-Type: text/plain; charset=UTF-8\nPlural-Forms: nplurals=2; plural=(n != 1);\n", **pairs}
+    rows = sorted((k.encode(), v.encode()) for k, v in pairs.items())
+    first = 28
+    at = first + 16 * len(rows)
+    tables = [b"", b""]
+    texts = b""
+    for i in (0, 1):
+        for row in rows:
+            tables[i] += struct.pack("<2I", len(row[i]), at + len(texts))
+            texts += row[i] + b"\0"
+    return struct.pack("<7I", 0x950412DE, 0, len(rows), first, first + 8 * len(rows), 0, at) + tables[0] + tables[1] + texts
+
+
+def main(out: Path):
+    shutil.copytree(HERE / "product", out, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
+    names = "".join(f"@define-color {name} #{value};\n" for name, value in LIGHT.items() if name != "name")
+    (out / "usr/share/anaconda/pixmaps/tgos/look.css").write_text(names + (HERE / "look.css").read_text())
+    signs(out / "usr/share/icons/TGOS")
+    mo = out / "usr/share/locale/en/LC_MESSAGES/anaconda.mo"
+    mo.parent.mkdir(parents=True, exist_ok=True)
+    mo.write_bytes(message_file(words((HERE / "words.txt").read_text())))
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]))

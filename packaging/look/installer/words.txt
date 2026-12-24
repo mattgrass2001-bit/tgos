@@ -1,0 +1,28 @@
+INSTALLATION SUMMARY	Set up TGOS
+LOCALIZATION	Language and time
+SYSTEM	This PC
+USER SETTINGS	Accounts
+GUI|Spoke	_Language Support	_Languages
+GUI|Spoke	_Time & Date	_Time and date
+GUI|Spoke	Installation _Destination	_Disk
+GUI|Spoke	_Network & Host Name	_Network
+GUI|Spoke	_Root Account	_Root account
+GUI|Spoke	_User Creation	Your _account
+GUI|Summary	_Begin Installation	_Install TGOS
+No disks selected	Choose a disk
+Root account is disabled	Off
+No user will be created	Not set up yet
+CREATE USER	Your account
+We won't touch your disks until you click 'Begin Installation'.	Nothing is written to your disks until you press Install TGOS.
+Please complete items marked with this icon before continuing to the next step.	The entries with an orange sign still need you.
+WELCOME TO %(name)s %(version)s.	Welcome to %(name)s
+What language would you like to use during the installation process?	Pick your language
+INSTALLATION PROGRESS	Installing TGOS
+%s is now successfully installed and ready for you to use!\nGo ahead and reboot your system to start using it!	%s is installed\nRestart the PC to start using it.
+GUI|Progress	_Reboot System	_Restart
+Preparing to install	Getting ready
+Select the device(s) you'd like to install to.  They will be left untouched until you click on the main menu's "Begin Installation" button.	Pick the disk for TGOS. Disks that you don't pick stay as they are.
+Local Standard Disks	Disks in this PC
+Specialized & Network Disks	Network disks
+Storage Configuration	How the disk is divided
+GUI|Storage	Advanced Custom (_Blivet-GUI)	Advanced

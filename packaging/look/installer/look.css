@@ -1,0 +1,90 @@
+/* TGOS's look for the installer (Anaconda's windows, GTK 3). The names of the colors are written above this by draw/installer.py, from draw/colors.py.
+   Sizes: corners 12 for the card, 8 for buttons, fields and entries; buttons and fields 36 high; text 10 points, a page's name 13.5; 32 from the card's edge. */
+
+* { font-family: "Adwaita Sans", "Noto Sans", sans-serif; }
+window, dialog, messagedialog { color: @text; font-size: 10pt; background-color: @window; }
+
+@define-color warning_color @warn;
+
+/* the wallpaper, and one card on it */
+window > overlay > stack { background: @window url('ground.jpg') center / cover no-repeat; }
+AnacondaStandaloneWindow, AnacondaHubWindow, AnacondaSpokeWindow { background: none; }
+.logo-sidebar, .logo, .product-logo { background: none; }
+AnacondaStandaloneWindow > box.background, AnacondaHubWindow > box.background, AnacondaSpokeWindow > box.background {
+  background: @window; border: 1px solid alpha(@text, .12); border-radius: 12px; box-shadow: 0 16px 48px alpha(@text, .24); padding: 32px; }
+
+/* the page's name */
+#nav-box, AnacondaSpokeWindow #nav-box { background: url('sign.svg') 0 0 / 40px 40px no-repeat; color: @text; }
+#nav-box > grid { padding: 0 0 0 56px; min-height: 40px; }
+#tgos-buttons, AnacondaHubWindow > box > buttonbox, AnacondaStandaloneWindow > box > buttonbox { padding-top: 24px; }
+#tgos-buttons button { min-width: 64px; }
+#anaconda-name-label, .tgos-page { font-size: 13.5pt; font-weight: 600; }
+.tgos-head { font-weight: 600; }
+#tgos-line, .dim-label { color: @mute; }
+#layout-indicator, #layout-indicator box, #anaconda-layout-label { color: @mute; background: none; border: none; font-weight: 400; }
+#anaconda-layout-icon { color: @mute; }
+
+/* the entries of the main page */
+AnacondaSpokeSelector { background-color: @view; border: 1px solid alpha(@text, .1); border-radius: 8px; box-shadow: none; }
+AnacondaSpokeSelector > grid { padding: 14px 14px 2px 14px; }
+AnacondaSpokeSelector:hover { background-color: @view2; color: @text; }
+AnacondaSpokeSelector:focus { background-color: @view; color: @text; box-shadow: inset 0 0 0 1px @focus; border-color: @focus; outline: none; }
+#anaconda-spoke-selector-title { font-size: 10pt; font-weight: 600; }
+#anaconda-spoke-selector-status { font-size: 10pt; font-style: normal; color: @mute; }
+
+/* a disk */
+AnacondaDiskOverview { background: @view; color: @text; border: 1px solid alpha(@text, .1); border-radius: 8px; box-shadow: none; }
+AnacondaDiskOverview > grid { padding: 8px; }
+AnacondaDiskOverview:hover { background: @view2; }
+AnacondaDiskOverview.tgos-chosen { border-color: @focus; box-shadow: inset 0 0 0 1px @focus; }
+AnacondaDiskOverview label { font-size: 10pt; font-weight: 400; color: @mute; }
+AnacondaDiskOverview #anaconda-disk-description { font-weight: 600; color: @text; }
+
+/* buttons: the one that goes on is blue */
+button { min-height: 36px; padding: 0 16px; border-radius: 8px; border: none; box-shadow: none; text-shadow: none; -gtk-icon-shadow: none; outline: none;
+  background: alpha(@text, .09); color: @text; font-weight: 500; transition: 100ms; }
+buttonbox button { min-width: 64px; }
+button:hover { background: alpha(@text, .13); }
+button:active, button:checked { background: alpha(@text, .17); }
+button:focus { box-shadow: 0 0 0 2px @window, 0 0 0 4px @focus; }
+button.suggested-action { background: @select; color: #ffffff; }
+button.suggested-action:hover { background: shade(@select, .92); }
+button.suggested-action:active { background: shade(@select, .84); }
+button:disabled, button.suggested-action:disabled { background: alpha(@text, .05); color: alpha(@text, .45); }
+
+/* fields */
+entry { min-height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid alpha(@text, .14); background: alpha(@text, .04); box-shadow: none; color: @text; }
+entry:focus { border-color: @focus; box-shadow: inset 0 0 0 1px @focus; background: @view; }
+entry:disabled { color: alpha(@text, .45); }
+entry image { color: @mute; }
+
+/* lists */
+scrolledwindow { background: none; }
+scrolledwindow.frame, frame > border, viewport.frame { border: 1px solid alpha(@text, .12); border-radius: 8px; }
+treeview.view, list { background-color: @view; color: @text; }
+treeview.view:hover, list row:hover { background-color: @view2; }
+treeview.view:selected, list row:selected { background-color: @select2; color: @text; }
+
+toolbar, toolbar.inline-toolbar { background: none; border: none; padding: 8px 0 0 0; }
+toolbar button { min-width: 36px; padding: 0; margin-right: 4px; }
+
+#tgos-progress { margin: 16px 0; }
+
+/* messages */
+infobar, infobar box, infobar.warning box, infobar.info box, infobar.question box, infobar.error box { background: none; border: none; }
+infobar label, infobar image { color: @warn; }
+infobar.info label, infobar.info image, infobar.question label { color: @mute; }
+infobar.error label, infobar.error image { color: @bad; }
+
+check, radio { min-width: 18px; min-height: 18px; border: 1px solid alpha(@text, .45); background: @view; box-shadow: none; color: #ffffff; -gtk-icon-shadow: none; }
+check { border-radius: 4px; }
+check:checked, radio:checked, check:indeterminate { background: @select; border-color: @select; color: #ffffff; }
+check:disabled, radio:disabled { opacity: .45; }
+switch { background: alpha(@text, .2); border: none; border-radius: 14px; }
+switch:checked { background: @select; }
+switch slider { background: #ffffff; border: 3px solid transparent; background-clip: padding-box; border-radius: 14px; min-width: 26px; min-height: 26px; box-shadow: none; }
+tooltip { background: @tooltip; border-radius: 8px; border: 1px solid alpha(@text, .12); padding: 4px 8px; }
+tooltip * { color: @text; font-size: 9pt; }
+separator { background: alpha(@text, .12); }
+progressbar trough, levelbar trough { min-height: 4px; border: none; border-radius: 2px; background: alpha(@text, .2); }
+progressbar progress { min-height: 4px; border: none; border-radius: 2px; background: @select; }
