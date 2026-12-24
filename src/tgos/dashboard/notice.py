@@ -299,9 +299,9 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
     """Send the notice over the desktop's notification service (org.freedesktop.Notifications) and open the dashboard if it is
     clicked, or its button pressed, within `seconds`, on the notice's page. False if it could not be sent (no PyGObject, no service yet).
     It first waits until the desktop shows it and somebody sees this desktop; an urgent one waits only for the second. Then `still()`, if given, says whether it is still news. `on_sent()` is called as soon as it
-    is on the screen; not after a wait of HELD seconds in vain, for then it goes only into the desktop's list ("Do Not Disturb" may be on for good). If the service ends while
-    it should still be on the screen, the one that takes its place gets it once more: the desktop's taskbar, which shows it, had crashed. SINCE: when the wait began, by CLOCK, if this isn't the first try.
-    `on_seen()` is called once somebody can have read it: after SEEN seconds, or when it's clicked or closed."""
+    is on the screen; not after a wait of HELD seconds in vain, for then it goes only into the desktop's list ("Do Not Disturb" may be on for good). If the service ends within
+    SEEN seconds, the one that takes its place gets it once more: the desktop's taskbar, which shows it, had crashed. Later than that somebody has seen it, and only a notice that STAYS comes again.
+    SINCE: when the wait began, by CLOCK, if this isn't the first try. `on_seen()` is called once somebody can have read it: after SEEN seconds, or when it's clicked or closed."""
     on_open = on_open or (lambda: open_dashboard(notice.page))
     name, path = "org.freedesktop.Notifications", "/org/freedesktop/Notifications"
     try:
@@ -351,7 +351,7 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
         def signal(_conn, _sender, _path, _iface, member, params, *_user):
             values = params.unpack()
             if not sent or not values or values[0] != sent[0]:
-                return                                      # another program's notice
+                return                                      # another program's notice. The numbers begin anew with each start of the service: after its end this one has none
             if member == "ActionInvoked" or values[1] == CLOSED:
                 was_seen()
             if member == "ActionInvoked" and values[1] in OPEN:
@@ -371,20 +371,47 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
         actions = ["default", "Open the dashboard", "open", "Open the dashboard"]
         args = GLib.Variant("(susssasa{sv}i)", (APP, 0, ICON, notice.title, body, actions, hints,
                                                   0 if notice.on_screen == STAYS else notice.on_screen * 1000))
-        send = lambda: bus.call_sync(name, path, name, "Notify", args, GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, 10000, None).unpack()[0]  # noqa: E731
-        sent.append(send())
-        shown, again, calmed = clock(), [], []
+        turn, shown, again = 0, 0.0, False
+
+        def send() -> None:
+            nonlocal turn, shown
+            sent[:] = [bus.call_sync(name, path, name, "Notify", args, GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, 10000, None).unpack()[0]]
+            turn, shown = turn + 1, clock()
+
+        def calm() -> bool:
+            """Plasma 6.8.4 shows an urgent one until it is closed, whatever time was asked for (libnotificationmanager), and one that a program closes is gone from its history too. So the same notice takes its place as an
+            ordinary one: that is hidden behind a full screen, leaves the screen by itself, and stays in the history, where its button still works."""
+            with contextlib.suppress(Exception):
+                bus.call_sync(name, path, name, "Notify", GLib.Variant("(susssasa{sv}i)", (APP, sent[0], ICON, notice.title, body, actions, hints | {"urgency": GLib.Variant("y", 1)}, 1000)), None,
+                              Gio.DBusCallFlags.NONE, 10000, None)
+            return False
+
+        def times() -> None:
+            """What happens after some seconds on the screen, if it's still there then."""
+            mine = turn
+            for after, what in ((SEEN, was_seen if on_seen else None), (notice.on_screen, calm if notice.urgent and notice.on_screen > 0 else None)):
+                if what:
+                    GLib.timeout_add_seconds(after, lambda what=what: bool(sent) and mine == turn and what())
 
         def once_more() -> bool:
             with contextlib.suppress(Exception):
-                if not calmed:                              # else the new one has the ordinary notice already, and nothing would take the urgent one away
-                    sent[0] = send()
+                send()
+                times()
             return False
 
         def owner(_conn, _sender, _path, _iface, _member, params, *_user):
-            if params.unpack()[2] and not again and (notice.on_screen == STAYS or clock() - shown <= notice.on_screen):
-                again.append(True)
+            """The service has ended (no new owner of its name), or another one is there."""
+            nonlocal again
+            if sent:
+                sent.clear()                                # it went with the service
+                if notice.on_screen != STAYS and clock() - shown >= SEEN:
+                    was_seen()
+                    loop.quit()                             # nothing is left that could be clicked
+                    return
+            if params.unpack()[2] and not again:
+                again = True
                 GLib.timeout_add_seconds(ANEW, once_more)
+        send()
         with contextlib.suppress(Exception):
             bus.signal_subscribe("org.freedesktop.DBus", "org.freedesktop.DBus", "NameOwnerChanged", "/org/freedesktop/DBus", name, Gio.DBusSignalFlags.NONE, owner)
     except Exception as exc:  # noqa: BLE001 - no PyGObject or no notification service: nothing to show, nothing to break
@@ -392,18 +419,7 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
         return False
     if on_sent and seen:
         on_sent()
-    if on_seen:
-        GLib.timeout_add_seconds(SEEN, was_seen)
-    if notice.urgent and notice.on_screen > 0:
-        # Plasma 6.8.4 shows an urgent one until it is closed, whatever time was asked for (libnotificationmanager), and one that a program closes is gone from its history too. So the same
-        # notice takes its place as an ordinary one: that is hidden behind a full screen, leaves the screen by itself, and stays in the history, where its button still works.
-        def calm():
-            calmed.append(True)
-            hints["urgency"] = GLib.Variant("y", 1)
-            with contextlib.suppress(Exception):
-                bus.call_sync(name, path, name, "Notify", GLib.Variant("(susssasa{sv}i)", (APP, sent[0], ICON, notice.title, body, actions, hints, 1000)), None, Gio.DBusCallFlags.NONE, 10000, None)
-            return False
-        GLib.timeout_add_seconds(notice.on_screen, calm)
+    times()
     GLib.timeout_add_seconds(seconds, lambda: (loop.quit(), False)[1])
     loop.run()
     return True

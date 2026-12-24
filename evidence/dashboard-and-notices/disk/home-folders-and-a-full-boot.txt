@@ -1,6 +1,6 @@
---- start 11111111-1111-4111-8111-111111111111: starting 
+--- start 11111111-1111-4111-8111-111111111111: running 
 touch: cannot touch '/var/home/x': Read-only file system
-journal: tgos-crash-report: noted on /boot: read-only-11111111-1111-4111-8111-111111111111
+journal: tgos-crash-report: noted on /boot: home-read-only-11111111-1111-4111-8111-111111111111
 /boot for everybody else: ro,relatime
 Failed to connect to system scope bus via local transport: No such file or directory
     stop: tgos-crash-report: noted that a shutdown began
@@ -9,16 +9,16 @@ Failed to connect to system scope bus via local transport: No such file or direc
     stopping-11111111-1111-4111-8111-111111111111
     
     /srv/base/w.X/m/var/lib/tgos/problems:
-    /boot: total 0;-rw------- 1 root root 0 22:21:52 read-only-11111111-1111-4111-8111-111111111111;
+    /boot: total 0;-rw------- 1 root root 0 23:20:54 home-read-only-11111111-1111-4111-8111-111111111111;
 ### a full /boot
---- start 22222222-2222-4222-8222-222222222222: running 
+--- start 22222222-2222-4222-8222-222222222222: starting 
 dd: error writing '/boot/f': No space left on device
-53411840 bytes (53 MB, 51 MiB) copied, 0.0388276 s, 1.4 GB/s
+53411840 bytes (53 MB, 51 MiB) copied, 0.0325966 s, 1.6 GB/s
 dd: error writing '/boot/g': No space left on device
-40960 bytes (41 kB, 40 KiB) copied, 0.000459641 s, 89.1 MB/s
+40960 bytes (41 kB, 40 KiB) copied, 0.000363366 s, 113 MB/s
 bash: line 1: echo: write error: No space left on device
 Filesystem     1K-blocks  Used Available Use% Mounted on
-/dev/loop1         53460 52232         0 100% /boot
+/dev/loop2         53460 52232         0 100% /boot
 /var now: ro,relatime,ssd,discard=async,space_cache=v2,subvolid=5,subvol=/; a write: touch: cannot touch '/srv/base/w.X/m/var/x': Input/output error
 Failed to connect to system scope bus via local transport: No such file or directory
     stop: tgos-crash-report: the shutdown could not be noted: [Errno 5] Input/output error: '/var/lib/tgos/crash/stopping-22222222-2222-4222-8222-222222222222'
@@ -29,15 +29,15 @@ Failed to connect to system scope bus via local transport: No such file or direc
     stopping-11111111-1111-4111-8111-111111111111
     
     /srv/base/w.X/m/var/lib/tgos/problems:
-    system-crash-20261224T222152Z.json
-    system-crash-20261224T222152Z.txt
-    /boot: total 0;-rw------- 1 root root 0 22:21:59 read-only-22222222-2222-4222-8222-222222222222;-rw------- 1 root root 0 22:21:59 stopping-22222222-2222-4222-8222-222222222222;
+    system-crash-20261224T232054Z.json
+    system-crash-20261224T232054Z.txt
+    /boot: total 0;-rw------- 1 root root 0 23:21:00 read-only-22222222-2222-4222-8222-222222222222;-rw------- 1 root root 0 23:21:00 stopping-22222222-2222-4222-8222-222222222222;
 ### made read-only by hand, and writable again
 --- start 44444444-4444-4444-8444-444444444444: running 
 tgos-crash-report: automatic restart after a crash of this start: no: the crash of an earlier start could not be read
-tgos-crash-report: saved system-crash-20261224T222159Z
+tgos-crash-report: saved system-crash-20261224T232100Z
 tgos-crash-report: automatic restart after a crash of this start: yes
-read-only-44444444-4444-4444-8444-444444444444
+home-read-only-44444444-4444-4444-8444-444444444444
 left: 
 Failed to connect to system scope bus via local transport: No such file or directory
     stop: tgos-crash-report: noted that a shutdown began
@@ -46,10 +46,10 @@ Failed to connect to system scope bus via local transport: No such file or direc
     stopping-44444444-4444-4444-8444-444444444444
     
     /srv/base/w.X/m/var/lib/tgos/problems:
-    system-crash-20261224T222152Z.json
-    system-crash-20261224T222152Z.txt
-    system-crash-20261224T222159Z.json
-    system-crash-20261224T222159Z.txt
+    system-crash-20261224T232054Z.json
+    system-crash-20261224T232054Z.txt
+    system-crash-20261224T232100Z.json
+    system-crash-20261224T232100Z.txt
     /boot: total 0;
 --- start 55555555-5555-4555-8555-555555555555: running 
 tgos-crash-report: automatic restart after a crash of this start: no: the crash of an earlier start could not be read
@@ -61,18 +61,18 @@ Failed to connect to system scope bus via local transport: No such file or direc
     stopping-55555555-5555-4555-8555-555555555555
     
     /srv/base/w.X/m/var/lib/tgos/problems:
-    system-crash-20261224T222152Z.json
-    system-crash-20261224T222152Z.txt
-    system-crash-20261224T222159Z.json
-    system-crash-20261224T222159Z.txt
+    system-crash-20261224T232054Z.json
+    system-crash-20261224T232054Z.txt
+    system-crash-20261224T232100Z.json
+    system-crash-20261224T232100Z.txt
     /boot: total 0;
-== system-crash-20261224T222152Z.txt
+== system-crash-20261224T232054Z.txt
 The disk stopped saving files
-2026-12-24 22:21
+2026-12-24 23:20
 
-Something went wrong while saving on December 24 at about 22:21, so TGOS stopped writing to the disk to protect your files. What you did after that isn't saved.
-== system-crash-20261224T222159Z.txt
+Something went wrong while saving on December 24 at about 23:20, so TGOS stopped writing to the disk with your home folder to protect your files. What you did after that isn't saved.
+== system-crash-20261224T232100Z.txt
 The disk stopped saving files
-2026-12-24 22:21
+2026-12-24 23:21
 
-Something went wrong while saving on December 24 at about 22:21, so TGOS stopped writing to the disk to protect your files. What you did after that isn't saved.
+Something went wrong while saving on December 24 at about 23:21, so TGOS stopped writing to its own disk to protect your files. What you did after that isn't saved.

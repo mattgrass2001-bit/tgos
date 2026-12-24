@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 import test_why_game as games
 from test_why_game import ENTRIES, T0, explained, journal, kernel_log, kill, left_over, next_login, shortcuts_of, steam_lines, zulu  # noqa: F401  (kernel_log is a fixture)
-from test_why_program import (Desktop, FULL, HANG, HEX, LUTRIS, NOW, X, as_installed, by_the_clock, dump, firefox, journalctl, kernel, on_chromes_base, pc, quiet, systemd, three, unit_ran,  # noqa: F401  (four are fixtures)
+from test_why_program import (Desktop, FULL, HANG, HEX, LUTRIS, NOW, X, as_installed, by_the_clock, dump, firefox, journalctl, kernel, on_chromes_base, pc, quiet, systemd, three, unit_ran, said,  # noqa: F401  (four are fixtures)
                               why)
 
 from tgos import gamelogs as L
@@ -480,6 +480,27 @@ def test_a_notice_that_waited_says_only_once_when_it_was(pc, monkeypatch, own, l
     monkeypatch.setattr(W.time, "time", lambda: at + later)
     W._tell_card(P.Problem("graphics", "x", P.utc(at), "t", own.replace("%s", clock)))
     assert got[0].startswith(says.replace("%s", clock)) and got[0].count("That was") == 1
+
+
+@pytest.mark.parametrize("text,later,says", [("It hit an error at %s and had to stop.", 1200, "It hit"), ("It hit an error at %s and had to stop.", 2 * DAY, "That was on December"), ("It hit an error at 25:00.", 1200, "That was at %s. It hit")])
+def test_a_notice_that_names_the_time_needs_no_second_sentence_for_it_on_the_same_day(pc, monkeypatch, text, later, says):  # noqa: F811
+    """After the restart of a lab PC: "That was at 23:09. It hit an error at 23:09 and had to stop." (E-819)"""
+    from tgos.dashboard import notice
+    got, clock = [], graphics.clock(T0)
+    monkeypatch.setattr(notice, "show", lambda n, **_k: got.append(n.body) or True)
+    monkeypatch.setattr(W.time, "time", lambda: T0 + later)
+    W._tell_card(P.Problem("program", "x", P.utc(T0), "t", text.replace("%s", clock)), urgent=False, earlier=True)
+    assert got[0].startswith(says.replace("%s", clock))
+
+
+@pytest.mark.parametrize("unit,comm,told", [(KWIN, "kwin_wayland", False), (f"app-a@{HEX}.service", "a", True)])
+def test_that_kwin_is_gone_is_not_among_kwins_own_last_words(pc, unit, comm, told):  # noqa: F811
+    """A helper in KWin's unit writes it, and three runs in the lab had it in KWin's report. For any other program it's the reason."""
+    pc.menu("a", "Alpha")
+    words = "The Wayland connection broke. Did the Wayland compositor die?"
+    pc.check(said(unit, words), said(unit, "double free or corruption (out)"), dump(pid=9, unit=unit, comm=comm, exe=f"/usr/bin/{comm}"), units={KWIN: ("active", 9, "")})
+    text = " ".join(P.as_text(pc.saved()[0]).split())
+    assert "double free" in text and (words in text) == told
 
 
 @pytest.mark.parametrize("command,unit,unknown", [('"/home/a/zed.sh # %s"', False, False), ('"/home/a/zed.sh"', False, False), ('"%s"', True, False), ('"%s"', False, True), ('"mangohud %s"', False, True)],

@@ -2,8 +2,8 @@
 
 For version 0.9. Decisions: [D-490](../../docs/decisions.md#d-490) to [D-494](../../docs/decisions.md#d-494), and item 9 of [D-395](../../docs/decisions.md#d-395). What is left: KI-590 to KI-595 in the [known issues](../../docs/known-issues.md).
 
-A search for edge cases in the dashboard, the notices and the accounts had found the faults that are repaired here. Each was looked for again before the repair. **Everything on this page is UNIT:** the programs of the pinned base (GTK 4.24.2, Plasma and KWin 6.8.4, systemd 262, polkit) ran in containers on a virtual screen, with real clicks and keys, but no
-PC and no whole virtual PC was started with these changes.
+A search for edge cases in the dashboard, the notices and the accounts had found the faults that are repaired here. Each was looked for again before the repair. **What has no other mark on this page is UNIT:** the programs of the pinned base (GTK 4.24.2, Plasma and KWin 6.8.4, systemd 262, polkit) ran in containers on a virtual screen, with real clicks and keys. The last section is VIRTUAL.
+Nothing here was seen on a real PC.
 
 ## A press that did nothing (E-980)
 
@@ -36,7 +36,7 @@ Raw output: [before](speed/presses-before.txt), [after](speed/presses-after.txt)
 ## How quickly the window answers (E-981)
 
 `bench/dashboardperf.py` opens the real window with made-up results, uses it, and measures three things for each step: the time from the press to the next picture, the longest time between two pictures while something moves, and the longest time in which the window did nothing. The limit is 100 ms for each, drawn without a graphics card; 150 ms for a step that makes a
-page anew. A plain window with a list, measured in the same run, raises the limits on a slow machine. The program ends with an error when a step is over its limit or a press was lost.
+page anew. A plain window with a list, measured in a program of its own, raises the limits on a slow machine. The program ends with an error when a step is over its limit or a press was lost.
 
 The table with the numbers follows.
 
@@ -61,9 +61,12 @@ btrfs and ext4 stop writing when they find a fault while saving. After that noth
 | btrfs, an ordinary shutdown | [the program ends with an error; a report about a freeze or a power loss](disk/before-btrfs.txt) | [the report "The disk stopped saving files", and an urgent notice](disk/after-btrfs.txt) |
 | ext4, an ordinary shutdown | the same as btrfs | [the same report](disk/after-ext4.txt) |
 | switched off with its button, a few minutes later | a report about a freeze or a power loss | [the same report](disk/switched-off-btrfs.txt) |
-| only the home folders, a `/boot` that is full, a start whose disk is read-only from its first moment | | [the same report, once](disk/home-folders-and-a-full-boot.txt) |
+| only the home folders, on a disk of their own | | [the report names that disk](disk/home-folders-and-a-full-boot.txt), so that nobody copies the files of the good disk onto the failing one |
+| a `/boot` that is full, a disk that is made read-only by hand and then writable again | | the same report, once, and none for the second (same file) |
+| the disk stops while the shutdown saves the last files | no report | [the report](disk/during-the-shutdown.txt): the program looks once more when everything has ended |
+| the disk gives no answer at all during the shutdown | [the program that notes the shutdown holds it up for more than 85 seconds](disk/no-answer-before.txt), until the disk answers again | [after 12 seconds nobody waits for it](disk/no-answer-after.txt) |
 
-**Not shown:** a disk that really fails, a whole virtual PC, SELinux in force (the base's rules allow it; read, not tried), and the notice on a desktop after a real restart. What is left stands in KI-591.
+**Not shown:** a disk that really fails. What is left stands in KI-591. The whole way on a virtual PC, with the notice on the desktop after the restart, is in the section on [virtual PCs](#whole-virtual-pcs-virtual).
 
 ## Warnings that stay (E-983)
 
@@ -116,3 +119,23 @@ Five reviews, each by somebody who had not written the change, tried to break it
 **What stays:** with the animations switched off, a press in the very moment in which a page is built again (the same hundredth of a second) can still be lost. The next press counts.
 
 Planted faults: 54 in the window's code, 11 in the disk's. The tests now notice all but one, a waiting time of 0.26 instead of 0.4 seconds, which does no harm. At first they had missed at least 18.
+
+A search for edge cases then attacked the repaired version. Its first ten finds: three had been repaired by the reviews' finds already, one was no fault (the program that reads changed answers does say so in the log), and one, a report that a full disk holds back for more than a week, was tried and is told. The other five:
+
+| Found | Now |
+|---|---|
+| "Restart now?" opens by itself after going back a version, and could open under a press that was meant for the page. A second click of a double click could be its yes | it waits until nobody presses or types, and the yes of every question takes no press for the first 0.8 seconds |
+| the message about the disk didn't say which one when the home folders have a disk of their own | it does |
+| a disk that stops while the shutdown saves the last files was told by nobody, and one that gives no answer held up the shutdown | the disk's section above |
+| "No games are installed yet" beside "couldn't be read" | "No games were found, but not everything could be read" |
+| four faults that no test would have noticed: a page that is built again under a press, the keyboard on another button, another read-only disk below `/var`, the home folders at the shutdown | a test for each |
+
+31 more planted faults, in these repairs: the tests noticed 30, and the last one has a test now. While they were made, the speed test found one step over its limit: games that came late from a sleeping disk stopped the window for 166 ms, because two pages were built at once. Now only the page in view is built at once (112 ms).
+
+## Whole virtual PCs (VIRTUAL)
+
+Two virtual PCs with an image built from this work, SELinux on, and the lab's cases (`lab/edge-cases.py`):
+
+| Case | Seen |
+|---|---|
+| [`a-disk-that-stopped-saving-is-told-after-the-restart`](vm/a-disk-that-stopped-saving-is-told-after-the-restart.txt) | The disk takes no more data and btrfs makes the home folders read-only. TGOS notes it on `/boot` before anybody restarts the PC. After the restart there is one report, the urgent notice is on the screen, the page Problems shows the report, and the note is gone. The start after that says nothing more |
