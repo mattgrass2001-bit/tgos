@@ -14,7 +14,8 @@ AI tools did all three steps ([the method](../../docs/overview.md#method)). It i
 ## What the words mean
 
 - **Shown by a run:** a program of TGOS or of its base was run on made-up input and did what the case says. The programs ran in a cloud container, some in a namespace of the unpacked base: level UNIT. No virtual PC and
-  no real PC took part unless the case says so.
+  no real PC took part unless the case says so. The scripts that start the base's real desktop this way are in
+  [plasma-without-a-vm](plasma-without-a-vm/README.md).
 - **Read in the code:** it follows from the text of the program, and nobody ran it: THEORETICAL.
 - **The claim** in a record is the case as it was first written down, before the second check. Where the check found it overdrawn, the record says so, and the title and "What happens" are the corrected ones.
 - **Smallest repair** is a proposal. It is not built and, unless the case says so, not tried.
