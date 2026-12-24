@@ -13,6 +13,8 @@ Item {
 
     Accessible.role: Accessible.Button
     Accessible.name: name
+    Accessible.focusable: true
+    Accessible.focused: here
     z: here ? 2 : grown > 0.01 ? 1 : 0
 
     Spring { id: focus_; target: cover.here ? 1 : 0; calm: cover.calm }

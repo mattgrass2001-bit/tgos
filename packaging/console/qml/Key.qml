@@ -30,6 +30,8 @@ Item {
     Accessible.role: toggled >= 0 ? Accessible.Switch : level < 0 ? Accessible.Button : Accessible.Slider
     Accessible.checked: toggled === 1 || marked
     Accessible.name: value ? text + ", " + value : text
+    Accessible.focusable: true
+    Accessible.focused: here
 
     Text { visible: key.head !== ""; anchors { left: parent.left; leftMargin: 24; bottom: parent.bottom; bottomMargin: 10 } text: key.head; color: Look.mute; font { pixelSize: 28; weight: Font.DemiBold } }
     Spring { id: focus_; target: key.here ? 1 : 0; calm: key.calm }
@@ -120,7 +122,7 @@ Item {
             width: 34; height: 34; radius: 17
             color: key.here ? "#1a15181d" : "#2effffff"
             border { width: 2; color: key.here ? Look.inkMute : "#73ffffff" }
-            Text { anchors.centerIn: parent; text: key.letter; color: key.ink; font { pixelSize: 19; weight: Font.DemiBold } }
+            Text { anchors.centerIn: parent; text: key.letter; color: key.ink; font { pixelSize: 22; weight: Font.DemiBold } }
         }
     }
     MouseArea { anchors.fill: parent; onClicked: key.clicked() }

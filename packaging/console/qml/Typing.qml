@@ -128,7 +128,7 @@ Item {
                                 Line { visible: !!place.key.icon; anchors.centerIn: parent; name: place.key.icon ?? ""; color: place.here ? Look.ink : Look.text }
                                 Text { visible: !place.key.icon; anchors.centerIn: parent; text: place.key.text ?? ""; textFormat: Text.PlainText; color: place.here ? Look.ink : Look.text; font { pixelSize: place.key.what ? 30 : 36 } }
                                 Rectangle { visible: typing.shift === 2 && place.key.what === "shift"; anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 10 } width: 26; height: 4; radius: 2; color: place.here ? Look.ink : "white" }
-                                Text { visible: !!place.key.letter; anchors { right: parent.right; top: parent.top; rightMargin: 12; topMargin: 8 } text: place.key.letter ?? ""; color: place.here ? Look.inkMute : Look.mute; font { pixelSize: 19; weight: Font.DemiBold } }
+                                Text { visible: !!place.key.letter; anchors { right: parent.right; top: parent.top; rightMargin: 12; topMargin: 8 } text: place.key.letter ?? ""; color: place.here ? Look.inkMute : Look.mute; font { pixelSize: 22; weight: Font.DemiBold } }
                             }
                             MouseArea { anchors.fill: parent; onClicked: { typing.line = strip.index; typing.column = place.index; typing.act() } }
                         }

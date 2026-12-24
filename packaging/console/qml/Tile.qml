@@ -16,6 +16,8 @@ Item {
     height: side
     Accessible.role: Accessible.Button
     Accessible.name: name
+    Accessible.focusable: true
+    Accessible.focused: here
 
     Spring { id: focus_; target: tile.here ? 1 : 0; calm: tile.calm }
     Spring { id: push; target: tile.pressed ? 1 : 0; response: tile.pressed ? 0.09 : 0.26; calm: tile.calm }

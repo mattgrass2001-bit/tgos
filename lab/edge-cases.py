@@ -7373,6 +7373,269 @@ def the_sound_devices_go(v: Edge):
 
 
 
+# --- the console mode ------------------------------------------------------------------------------------------------------------------------
+ITS_FILES = "reader.py", "controller.py", "game.py", "game.qml", "launcher.sh"          # lab/console/
+A_STEAM_GAME = '"AppState"\n{\n "appid" "%d"\n "name" "%s"\n "StateFlags" "4"\n "LastPlayed" "%d"\n "SizeOnDisk" "5000000000"\n}\n'
+STEAMS_FOLDER = '"libraryfolders"\n{\n "0"\n {\n  "path" "~/.local/share/Steam"\n }\n}\n'
+THE_GAMES = (1145360, "Hades"), (400, "Portal"), (504230, "Celeste")                     # the last one played first
+A_ROUTER = """
+modprobe mac80211_hwsim radios=2
+sleep 3
+phy=$(basename "$(readlink /sys/class/net/wlan1/phy80211)")
+nmcli device set wlan1 managed no
+ip netns add router
+iw phy "$phy" set netns name router
+printf 'network={\n ssid="Lab Wi-Fi"\n mode=2\n frequency=2412\n key_mgmt=WPA-PSK\n psk="%s"\n}\n' "$1" >/run/router.conf
+ip netns exec router ip addr add 10.77.0.1/24 dev wlan1
+ip netns exec router ip link set wlan1 up
+systemd-run -q --unit=lab-router ip netns exec router wpa_supplicant -i wlan1 -c /run/router.conf
+systemd-run -q --unit=lab-router-addresses ip netns exec router dnsmasq -k --interface=wlan1 --bind-interfaces --port=0 --dhcp-range=10.77.0.10,10.77.0.50,1h --dhcp-leasefile=/run/router.leases --conf-file=/dev/null
+sleep 3
+iw dev; systemctl is-active lab-router lab-router-addresses
+"""
+THE_CONSOLE = "pgrep -f '[/]tgos-console$' | head -1"
+
+
+class Couch:
+    """A person with a controller in front of the console mode. What is on the screen comes from the names that a screen reader gets."""
+
+    def __init__(self, v: Edge):
+        self.v = v
+        for name in ITS_FILES:
+            text = base64.b64encode((REPO / "lab/console" / name).read_bytes()).decode()
+            v.answer(f"mkdir -p ~/lab-console; echo {text} | base64 -d > ~/lab-console/{name}; chmod +x ~/lab-console/{name}")
+
+    def plug_in(self) -> None:
+        self.v.answer("sudo modprobe uinput; sudo rm -f /run/lab-controller; sudo touch /run/lab-controller; "
+                      f"echo {base64.b64encode((REPO / 'lab/console/controller.py').read_bytes()).decode()} | base64 -d | sudo tee /var/lab-controller.py >/dev/null; "
+                      "sudo systemd-run --quiet --collect --unit=lab-controller sh -c 'tail -n +1 -f /run/lab-controller | python3 -I /var/lab-controller.py'")
+        wait(6)
+
+    def press(self, words: str, after: float = 1.5) -> None:
+        """A B X Y center, l r u d, or seconds to wait, one after the other."""
+        self.v.answer(f"echo '{words}' | sudo tee -a /run/lab-controller >/dev/null")
+        time.sleep(0.35 * len(words.split()))
+        wait(after)
+
+    def sees(self) -> list[list[str]]:
+        """What it says, one line for each thing: what it is, its name, whether the controller is on it, whether it is on."""
+        for _ in range(4):                                  # the first question only makes the program start to answer
+            if seen := [x.split("|") for x in self.v.answer("timeout 60 python3 ~/lab-console/reader.py").splitlines() if x.count("|") == 3]:
+                return seen
+            wait(1)
+        return []
+
+    def names(self) -> list[str]:
+        return [x[1] for x in self.sees()]
+
+    def at(self) -> str:
+        """What the controller is on. The lists lie over one another, and the last one is on top."""
+        return next((x[1] for x in reversed(self.sees()) if x[2]), "")
+
+    def to(self, name: str, way: str) -> bool:
+        for _ in range(16):
+            if self.at().startswith(name):
+                return True
+            self.press(way, 0.6)
+        self.v.r.check(False, f"the controller gets to {name!r}: it is on {self.at()!r}")
+        return False
+
+    def choose(self, name: str, way: str, after: float = 2) -> bool:
+        there = self.to(name, way)
+        if there:
+            self.press("A", after)
+        return there
+
+
+def the_games_life(v: Edge) -> tuple[int, bool]:
+    """How many pictures the made-up game has drawn, and whether it is in front."""
+    said = v.answer("journalctl --user -b -o cat --no-pager | grep 'lab game drawn' | tail -1").split()
+    return (int(said[-3]), said[-1] == "front") if len(said) > 4 else (0, False)
+
+
+def not_ours(v: Edge, pattern: str, what: str) -> None:
+    """INV-22: the console and its service are not among the parents of a game or a launcher, it runs in no unit of theirs, and they put nothing into it."""
+    chain = v.answer(f"p=$(pgrep -f '{pattern}' | head -1); echo \"unit $(cut -d: -f3 /proc/$p/cgroup | sed 's|.*/||')\"; tr '\\0' '\\n' </proc/$p/environ | grep -E '^(LD_PRELOAD|LD_AUDIT|VK_|SDL_GAMECONTROLLER|SteamDeck)'; "
+                     "while [ \"${p:-0}\" -gt 0 ]; do echo \"$p $(tr '\\0' ' ' </proc/$p/cmdline | cut -c1-100)\"; p=$(awk '/^PPid/{print $2}' /proc/$p/status); done")
+    v.r.say(chain)
+    v.r.check(len(chain.splitlines()) > 2 and not re.search(r"tgos-console|LD_|VK_|SDL_|SteamDeck", chain), f"{what} belongs to the person's own systemd, and nothing of the console mode is in it")
+
+
+@case("D-450", 45)
+def the_console_mode_with_a_controller(v: Edge):
+    """The console mode on the installed system, from the start menu to the way back to the desktop: a made-up controller, made-up Steam games that a stand-in for Steam opens, the menu over a running game, every page of the
+    settings with the system's own services behind it, a Wi-Fi network with a wrong and a right password, a resolution that nobody confirms, the lock screen, and opening after signing in. KWin draws with the processor here,
+    so this says nothing about speed. No real controller, TV, launcher or game takes part."""
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
+          "mkdir -p ~/.config/environment.d ~/.local/share/applications; printf 'KWIN_COMPOSE=O2\\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\\nQT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\\n' > ~/.config/environment.d/lab.conf; "
+          "mkdir -p ~/.local/share/Steam/steamapps; "
+          + "".join(f"echo {base64.b64encode(text.encode()).decode()} | base64 -d > ~/.local/share/Steam/steamapps/{file}; " for file, text in
+                    [("libraryfolders.vdf", STEAMS_FOLDER)] + [(f"appmanifest_{app}.acf", A_STEAM_GAME % (app, name, 1797000000 - at * 86400)) for at, (app, name) in enumerate(THE_GAMES)])
+          + "sed -i \"s|~|$HOME|\" ~/.local/share/Steam/steamapps/libraryfolders.vdf; printf '[Desktop Entry]\\nType=Application\\nName=Lab launcher\\nExec=%s/lab-console/launcher.sh %%u\\nMimeType=x-scheme-handler/steam;\\nNoDisplay=true\\n' \"$HOME\" > ~/.local/share/applications/lab-launcher.desktop; "
+          "printf '[Default Applications]\\nx-scheme-handler/steam=lab-launcher.desktop\\n' > ~/.config/mimeapps.list")
+    couch = Couch(v)
+    v.off()
+    hardware = f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE} -audiodev none,id=snd -device usb-audio,audiodev=snd"
+    v.start(hardware)
+    monitor = Monitor(v.dir / "run/vnc.sock")
+    monitor.size(1920, 1080)
+    wait(20)
+    type_the_password(v)
+    v.r.check(len(desktops_of(v, "tgos")) == 1, "the desktop is open")
+    wait(20)
+    couch.plug_in()
+    router = v.answer(f"echo {base64.b64encode(A_ROUTER.encode()).decode()} | base64 -d | sudo bash -s {PASSWORD} 2>&1 | tail -30")
+    has_wifi = router.endswith("active\nactive")
+    v.r.check(has_wifi, "a made-up router is in the air" + ("" if has_wifi else f":\n{router}"))
+
+    keys(v, 0.1, "meta_l")
+    wait(4)
+    for letter in "console mode":
+        keys(v, 0.05, letter.replace(" ", "spc"))
+    wait(4)
+    v.picture("console-01-start-menu")
+    keys(v, 0.1, "ret")
+    wait(12)
+    v.picture("console-02-home")
+    me = v.answer(THE_CONSOLE)
+    v.r.check(bool(me), "the start menu opens the console mode")
+    names = couch.names()
+    v.r.check([x for x in names if x in dict(map(reversed, THE_GAMES))] == [name for _, name in THE_GAMES], f"the home screen has the games of this PC, the last one played first: {names}")
+    v.r.check(couch.at() == "Hades", f"the controller is on the first game: {couch.at()!r}")
+
+    couch.press("r r")
+    v.r.check(couch.at() == "Celeste", f"right, right: the controller of the PC moves it to the third: {couch.at()!r}")
+    couch.press("Y", 2)
+    v.picture("console-03-game-page")
+    couch.press("B")
+    couch.press("l l")
+    couch.press("A", 1)
+    v.picture("console-04-starting")
+    wait(12)
+    v.picture("console-05-game")
+    drawn, front = the_games_life(v)
+    v.r.check(front, f"the game has opened and is in front ({drawn} pictures)")
+    v.r.check(v.answer("cat ~/lab-console/asked") == "steam://rungameid/1145360", "its launcher was asked by the address, once: " + v.answer("cat ~/lab-console/asked"))
+    not_ours(v, "[g]ame.py steam_app_", "the game")
+
+    couch.press("center", 3)
+    v.picture("console-06-menu-over-the-game")
+    names, before = couch.names(), the_games_life(v)[0]
+    v.r.check("Keep playing" in names, f"the center button brings the menu over the game: {names[-14:]}")
+    wait(4)
+    v.r.check(the_games_life(v)[0] > before, "the game goes on behind it")
+    couch.press("B", 3)
+    v.r.check(the_games_life(v)[1], "B leads back to the game")
+    couch.press("l r A u d B", 3)
+    v.r.check(the_games_life(v)[1] and v.answer("wc -l < ~/lab-console/asked") == "1", "while the game is in front, the console mode does nothing with the buttons")
+    couch.press("center", 3)
+    couch.press("X", 2)
+    v.picture("console-07-quit-question")
+    couch.choose("Quit game", "r", 5)
+    v.r.check(not v.answer("pgrep -f '[g]ame.py steam_app_' || true"), "the game was asked to close, and it did")
+    v.r.check(couch.at() == "Hades", f"the home screen is back on the game: {couch.at()!r}")
+    v.picture("console-08-home-again")
+
+    if couch.choose("Get games", "r", 4):
+        v.picture("console-09-stores")
+        if couch.choose("Lutris", "d", 25):
+            v.picture("console-10-lutris")
+            v.r.check(v.yes("pgrep -f '[/]usr/bin/lutris'"), "Get games opens Lutris")
+            not_ours(v, "[/]usr/bin/lutris", "Lutris")
+            couch.press("center", 3)
+            couch.press("X", 2)
+            couch.choose("Quit", "r", 10)
+            v.r.check(not v.answer("pgrep -f '[/]usr/bin/lutris' || true"), "and closes it")
+
+    the_settings_of_the_console_mode(v, couch, has_wifi)
+
+    before = couch.at()
+    screen(v, "lock-sessions", "Class=user LockedHint=yes")
+    wait(4)
+    v.picture("console-20-locked")
+    couch.press("r A center A", 2)
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    wait(4)
+    v.picture("console-21-unlocked")
+    v.r.check(couch.at() == before and v.answer(THE_CONSOLE) == me, f"a locked PC takes nothing from the controller: {before!r}, and {couch.at()!r} after it")
+    v.r.check(v.yes("systemd-run --user -q --wait --collect tgos-console") and v.answer(THE_CONSOLE) == me, "a second start brings the first one to the front, and there is still one")
+
+    v.r.say(v.answer(f"for p in {me} $(systemctl --user show -P MainPID tgos-console); do grep -hE '^(Name|VmRSS|Threads)' /proc/$p/status | xargs; done; systemctl --user status tgos-console --no-pager | head -12"))
+    said = v.answer("journalctl --user -b --no-pager -o cat | grep -E 'tgos/console|tgos-console|org.tgos.Console' | grep -vE 'Started|Stopped|Starting|Stopping|Consumed' | sort | uniq -c | sort -rn | head -30")
+    v.r.check(not re.search(r"(?i)error|traceback|undefined|cannot|unable|invalid|binding loop|not a type", said), "the console mode's log has no error" + (f":\n{said}" if said else ""))
+    couch.press("center", 2)
+    couch.choose("Desktop", "r", 5)
+    v.picture("console-22-desktop")
+    v.r.check(not v.answer(THE_CONSOLE) and v.answer("systemctl --user is-active tgos-console || true") == "inactive", "the way to the desktop ends the console mode and its other half")
+
+    v.r.check(v.answer("cat ~/.config/autostart/org.tgos.Console.desktop | grep -c ^Exec=tgos-console$") == "1", "it is to open after signing in")
+    v.off()
+    v.start(hardware)
+    monitor = Monitor(v.dir / "run/vnc.sock")
+    monitor.size(3840, 2160)
+    wait(20)
+    type_the_password(v)
+    desktops_of(v, "tgos")
+    wait(25)
+    v.picture("console-23-after-signing-in")
+    v.r.check(bool(v.answer(THE_CONSOLE)) and couch.at() == "Hades", f"after signing in the console mode is there, on a screen of 3840x2160: {couch.at()!r}")
+    fell = v.answer("coredumpctl -q --no-pager list 2>/dev/null | grep -E 'console|python|kwin|plasma' || true")
+    v.r.check(not fell, "nothing has crashed" + (f":\n{fell}" if fell else ""))
+    v.verdict()
+
+
+def the_settings_of_the_console_mode(v: Edge, couch: Couch, has_wifi: bool) -> None:
+    couch.choose("Settings", "r", 4)
+    pages = ("Wi-Fi", "Bluetooth", "Sound", "TV and picture", "Updates", "Security", "Console mode")
+    for i, name in enumerate(pages):
+        wait(6 if name in ("Updates", "Security") else 3)
+        v.picture(f"console-11-settings-{i + 1}")
+        v.r.check(couch.at() == name, f"the page {name}: " + ", ".join(couch.names()[-8:]))
+        couch.press("d", 1)
+    couch.press("u u u u u u u", 3)
+    if has_wifi:
+        for password, good in (("1234567890", False), (PASSWORD, True)):
+            couch.press("r", 2)
+            if not couch.choose("Lab Wi-Fi", "d", 2):
+                break
+            for letter in password:
+                keys(v, 0.05, letter)
+            v.picture(f"console-12-password-{'right' if good else 'wrong'}")
+            keys(v, 0.05, "ret")
+            wait(4)
+            v.picture(f"console-13-connecting-{'right' if good else 'wrong'}")
+            wait(30)
+            v.picture(f"console-14-after-the-{'right' if good else 'wrong'}-password")
+            state = v.answer("nmcli -t -f NAME,DEVICE connection show | grep 'Lab Wi-Fi' || true")
+            v.r.check(state == ("Lab Wi-Fi:wlan0" if good else ""), f"the {'right' if good else 'wrong'} password: {state or 'no such network is kept'}")
+            v.r.check(v.answer(THE_CONSOLE) != "" and couch.at().startswith("Lab Wi-Fi"), f"the console mode is in front, and no window of the desktop asks for anything: {couch.at()!r}")
+            couch.press("B", 1)
+    now = "kscreen-doctor -o | sed 's/\\x1b\\[[0-9;]*m//g' | grep -oE '[0-9]+x[0-9]+@[0-9.]+\\*' | head -1"
+    couch.to("TV and picture", "d")
+    wait(2)
+    size = v.answer(now)
+    for kept in (False, True):
+        couch.press("r", 1.5)
+        if not (couch.choose("Resolution", "u", 2) and couch.choose("1280 × 720", "d", 5)):
+            break
+        v.picture(f"console-15-can-you-see-this-{'kept' if kept else 'left alone'}".replace(" ", "-"))
+        v.r.check(v.answer(now).startswith("1280x720"), f"the picture is 1280 by 720: {v.answer(now)}")
+        if kept:
+            couch.choose("Keep it", "r", 3)
+        wait(18)
+        after = v.answer(now)
+        v.r.check(after.startswith("1280x720") if kept else after == size, f"{'it was confirmed and stays' if kept else 'nobody answered, and the old one is back'}: {after}")
+        couch.press("B", 1)
+    v.answer(f"kscreen-doctor output.1.mode.{size.rstrip('*').split('@')[0]}@60 >/dev/null 2>&1 || true")
+    wait(4)
+    couch.to("Console mode", "d")
+    couch.press("r", 2)
+    couch.choose("Open console mode after signing in", "u", 3)
+    v.picture("console-16-after-signing-in")
+    v.r.check(any(x[1].startswith("Open console mode") and x[3] for x in couch.sees()), "the switch is on")
+    couch.press("B B", 2)
+
+
 # --- the release criteria --------------------------------------------------------------------------------------------------------------
 
 @case("", 60)

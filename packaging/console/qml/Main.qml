@@ -67,7 +67,8 @@ Window {
         if (running && !running.tool) { wanted = entry; over = "change"; return }
         const list = windows.item;
         list?.expect(entry.windows ?? null);
-        starting.begin(entry, !!entry.open && Qt.openUrlExternally(entry.open));
+        starting.begin(entry, entry.open ? Qt.openUrlExternally(entry.open) : !!entry.tool);
+        if (entry.tool && !entry.open) { host.ask("launch", { id: entry.id }, answer => { if (answer.error && starting.game === entry && !starting.opened) { starting.begin(entry, false); running = null } }) }
         page = "starting";
         if (list?.there && !starting.failed) { running = entry; since = Date.now() }
     }
@@ -134,6 +135,11 @@ Window {
             else if (window.running) { window.ended() }
         }
     }
+    Connections {                        // a new window of the game belongs in front. KWin does that itself when the start carried the press of the button along, and not every launcher hands it on
+        target: windows.item
+        function onOpened(): void { if (window.page === "starting" && !window.over) { ahead.restart() } }
+    }
+    Timer { id: ahead; interval: 500; onTriggered: if (window.active && window.page === "starting" && !window.over) { windows.item.front(false) } }
     readonly property alias windowsItem: windows.item
     Loader { id: windows; source: "Windows.qml"; onLoaded: item.me = window.me }
     Loader { id: calm_; source: "Calm.qml" }

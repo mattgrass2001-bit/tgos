@@ -257,8 +257,8 @@ ABOUT = """<node><interface name="org.tgos.Pad1">
 </interface></node>"""
 
 
-def serve(bus) -> None:
-    """Read the controllers for as long as GLib's main loop runs, and tell on this bus."""
+def serve(bus, known=lambda who: None) -> None:
+    """Read the controllers for as long as GLib's main loop runs, and tell on this bus. KNOWN hears who listens."""
     from gi.repository import Gio, GLib, GLibUnix
 
     about = helper(Path(os.environ.get("TGOS_PAD_HELPER") or HELPER))
@@ -338,6 +338,7 @@ def serve(bus) -> None:
         hold()
 
     def call(_bus, sender, _path, _face, _method, values, answer):
+        known(sender)
         if later["asker"]:
             Gio.bus_unwatch_name(later["asker"])
         later["asker"] = Gio.bus_watch_name_on_connection(bus, sender, Gio.BusNameWatcherFlags.NONE, None, left)

@@ -119,6 +119,8 @@ Item {
                 Behavior on color { ColorAnimation { duration: library.calm ? 0 : 120 } }
                 Accessible.role: Accessible.PageTab
                 Accessible.name: label.text
+                Accessible.focusable: true
+                Accessible.focused: tab.here
                 Text { id: label; anchors.centerIn: parent; text: tab.modelData || qsTr("All"); textFormat: Text.PlainText; color: tab.here ? Look.ink : Look.text; font { pixelSize: 30 } }
                 MouseArea { anchors.fill: parent; onClicked: { library.store = tab.modelData; library.index = -1 } }
             }

@@ -139,9 +139,10 @@ def security() -> dict:
 
 # --- the launchers, and starting straight into console mode ---------------------------------------------------------------------------------------------------------
 
-LAUNCHERS = (("Steam", "steam", ("steam.desktop", "com.valvesoftware.Steam.desktop"), "steam://open/bigpicture"),
-             ("Heroic", "heroic", ("com.heroicgameslauncher.hgl.desktop", "heroic.desktop"), ""),
-             ("Lutris", "lutris", ("net.lutris.Lutris.desktop",), ""))
+# name, picture, its start menu entries, the address that opens it, and the names its windows have
+LAUNCHERS = (("Steam", "steam", ("steam.desktop", "com.valvesoftware.Steam.desktop"), "steam://open/bigpicture", ("steam", "steamwebhelper")),
+             ("Heroic", "heroic", ("com.heroicgameslauncher.hgl.desktop", "heroic.desktop"), "", ("heroic", "com.heroicgameslauncher.hgl")),
+             ("Lutris", "lutris", ("net.lutris.Lutris.desktop",), "", ("lutris", "net.lutris.lutris")))
 
 
 def data_folders(env=os.environ) -> list[Path]:
@@ -150,13 +151,22 @@ def data_folders(env=os.environ) -> list[Path]:
 
 
 def launchers(folders: list[Path] | None = None) -> list[dict]:
-    """The programs to get games with that are on this PC, and the address that opens each. Steam's opens its own full-screen interface."""
+    """The programs to get games with that are on this PC. Steam has an address that opens its own full-screen interface; the others open by their start menu entry (`launch`)."""
     out = []
-    for name, picture, files, address in LAUNCHERS:
-        found = next((d / "applications" / f for f in files for d in (folders if folders is not None else data_folders()) if (d / "applications" / f).is_file()), None)
-        if found:
-            out.append({"id": picture, "name": name, "open": address or found.as_uri()})
+    for name, picture, files, address, windows in LAUNCHERS:
+        if found := next((f for f in files for d in (folders if folders is not None else data_folders()) if (d / "applications" / f).is_file()), None):
+            out.append({"id": picture, "name": name, "open": address, "entry": found, "windows": list(windows)})
     return out
+
+
+def launch(value: dict) -> dict:
+    """Opens a launcher by its start menu entry, as the start menu does. (`kde-open` would show the entry in a text editor.) The person's systemd starts it, never this service or the
+    console, so that a game that it starts is no child of ours (INV-22). ExitType=cgroup: without KDE's own unit for the program, the unit lives as long as the program."""
+    entry = next((x["entry"] for x in launchers() if x["id"] == value.get("id")), None)
+    if not entry:
+        raise Failed("no such launcher here")
+    run(["systemd-run", "--user", "--quiet", "--collect", "--property=ExitType=cgroup", "--slice=app.slice", "--", "kstart", "--application", entry.removesuffix(".desktop")])
+    return {}
 
 
 def autostart(env=os.environ) -> Path:
@@ -183,7 +193,7 @@ def games() -> dict:
 
 PICTURE = Picture()
 ANSWERS = {
-    "games": lambda v: games(), "launchers": lambda v: {"launchers": launchers()}, "start": start, "updates": lambda v: updates(), "security": lambda v: security(),
+    "games": lambda v: games(), "launchers": lambda v: {"launchers": launchers()}, "launch": launch, "start": start, "updates": lambda v: updates(), "security": lambda v: security(),
     "screen": lambda v: PICTURE.change(v) if len(v) > 1 else PICTURE.screen(str(v.get("name", ""))), "keep": lambda v: PICTURE.keep() or {}, "back": lambda v: PICTURE.restore() or {},
 }
 
