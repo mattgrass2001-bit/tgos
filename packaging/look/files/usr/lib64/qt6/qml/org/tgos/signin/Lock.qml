@@ -170,7 +170,7 @@ Item {
         picture: kscreenlocker_userImage ? "file://" + kscreenlocker_userImage.split("/").map(encodeURIComponent).join("/") : ""
         asksSecret: root.way.passwordField && !root.open
         busy: Shared.sent || root.waiting
-        question: Gaps.it(i18nd("plasma_login", "Password"))
+        question: Gaps.it(Gaps.other(i18nd("plasma_login", "Password"), "Password", i18ndc(root.domain, "@info:placeholder in text field", "Password")))
         buttonText: asksSecret || root.open ? i18ndc(root.domain, "@action:button no-password unlock", "Unlock") : ""
         failed: i18ndc(root.domain, "@info:status", "Unlocking failed")
         hint: access.slowKeysEnabled ? i18ndc(root.domain, "@info:status", "Slow Keys are enabled")

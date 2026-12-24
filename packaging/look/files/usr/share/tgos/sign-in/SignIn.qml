@@ -26,8 +26,8 @@ Front {
     name: typed ? "" : person?.shownName ?? ""
     picture: typed ? "" : pictureOf(person)
     asksSecret: typed || (person?.needsPassword ?? true)
-    failed: i18nd("plasma_login", "Login Failed")
-    question: Gaps.it(i18nd("plasma_login", "Password"))
+    failed: Gaps.other(i18nd("plasma_login", "Login Failed"), "Login Failed", i18nd("Linux-PAM", "Authentication failure"))
+    question: Gaps.it(Gaps.other(i18nd("plasma_login", "Password"), "Password", i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:placeholder in text field", "Password")))
     buttonText: Gaps.it(i18nd("plasma_login", "Log In"))
     Instantiator {
         id: people
@@ -131,8 +131,10 @@ Front {
     // the others who have an account here, and a name that is not in the list. A few stand in one row, many in columns
     Flickable {
         id: scroll
-        width: parent.width
-        height: Math.min(contentHeight, Math.max(42, page.roomForMore))
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.max(parent.width, list.width)
+        // when not all of them have room, half a row shows that it goes on
+        height: contentHeight <= page.roomForMore ? contentHeight : Math.max(1, Math.floor(page.roomForMore / 42 - 0.5)) * 42 + 18
         contentHeight: list.height
         clip: contentHeight > height
         interactive: clip

@@ -216,7 +216,7 @@ def gaps(run, language="da_DK"):
     table = re.search(r"readonly property var gaps: (\(\{.*?\n    \}\))\n", text, re.S)[1]
     own = re.search(r"readonly property var own: (.*)", text)[1].replace("Qt.locale().name", json.dumps(language))
     said = [re.sub(r": (?:string|var)\b", "", one) for one in re.findall(r"(?s)    (function \w+\([^)]*\): string \{.*?\}(?=\n))", text)]
-    assert len(said) == 2
+    assert len(said) == 3
     done = subprocess.run([NODE, "-e", f"const gaps = {table}, own = {own};\n" + "\n".join(said) + f"\nconsole.log(JSON.stringify({run}))"], capture_output=True, text=True, timeout=30)
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout)
@@ -229,6 +229,7 @@ def test_a_word_that_kde_lacks_comes_from_our_own_table():
     assert gaps('[it("Restarting in 30 seconds", 30), word("&Restart Now"), word("再起動(&R)")]', "ja_JP") == ["Restarting in 30 seconds", "Restart Now", "再起動"]
     assert gaps('[word("&Cancel"), it("%1 is not a number", 1)]', "nn_NO") == ["Avbryt", "%1 is not a number"]
     assert gaps('[word("&Cancel")]', "C") == ["Cancel"]
+    assert gaps('[other("Password", "Password", "Κωδικός"), other("Passwort", "Password", "Password")]', "el_GR") == ["Κωδικός", "Passwort"]
     for language, words in gaps("gaps").items():
         for text, own in words.items():
             assert own and ("%1" in text) == ("%1" in own) and "&" not in own, (language, text)
@@ -238,7 +239,7 @@ def test_the_words_for_a_wrong_password_are_kdes_where_we_have_none():
     front, words = (PARTS / "Front.qml").read_text(), (PARTS / "words.js").read_text()
     assert re.search(r"return ours\.own \? ours : Object\.assign\(ours, \{ wrong: failed", front) and re.search(r"\bown\b", words)
     for page in LOCK, SIGN_IN / "SignIn.qml":
-        assert re.search(r"(?m)^ +failed: i18nd", page.read_text()), page.name
+        assert re.search(r"(?m)^ +failed: (?:Gaps\.other\()?i18nd", page.read_text()), page.name
 
 
 # --- who may be told apart, and reached
@@ -257,6 +258,7 @@ def test_every_account_can_be_reached_and_there_is_a_way_back_from_typing_a_name
     assert "if (people.count === 0) { state.loginState = 1 }" in text, "an account from elsewhere is in no list"
     scroll = re.search(r"(?m)^    Flickable \{.*?^    \}", text, re.S)[0]
     assert "page.roomForMore" in scroll and "onAtChanged" in scroll and "Repeater" in scroll, "on a small screen the last ones are below its edge"
+    assert "width: Math.max(parent.width, list.width)" in scroll, "it cuts off what is wider than itself"
 
 
 def test_enter_that_wakes_a_black_screen_sends_nothing():

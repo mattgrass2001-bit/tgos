@@ -67,6 +67,8 @@ QtObject {
     function it(text: string, value: var): string {
         return own?.[text] ?? (value === undefined ? text : own?.[text.replace(String(value), "%1")]?.replace("%1", String(value)) ?? text)
     }
+    // KDE has some of its words in one of its programs and not in the other
+    function other(text: string, english: string, also: string): string { return text === english ? also : text }
     // for a button: without the letter that KDE underlines, "&Restart", or "再起動(&R)" where the words have no such letter
     function word(text: string): string { return it(text, undefined).replace(/\s*\(&.\)/, "").replace("&", "") }
 }
