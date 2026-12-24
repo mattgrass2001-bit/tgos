@@ -337,10 +337,8 @@ cloud-lightning: weather-storm weather-storm-day weather-storm-night weather-sho
 
 # the rest that the programs of the base ask for
 minus: window-minimize
-square: window-maximize
-copy: window-restore
 arrow-down-from-line: window-keep-below
-layers-2: window-unmaximize object group-objects
+layers-2: object group-objects
 text-select: edit-select-all edit-select-invert edit-select-none selection selection-end region
 circle-dashed: rating-unrated non-starred contrast
 folder-sync: folder-sync dirsync view-refresh-folder
@@ -562,6 +560,14 @@ class Outlines:
 
     def states(self, known):
         """Name of a drawing -> its layers, and the names it stands for."""
+        # the buttons of a window, as build/frame/frame.cpp draws them: Lucide's square is half as large again as its cross
+        for name, d, names_ in (("one-window", ("M8.25 5.25h7.5a3 3 0 0 1 3 3v7.5a3 3 0 0 1-3 3h-7.5a3 3 0 0 1-3-3v-7.5a3 3 0 0 1 3-3z",), ["window-maximize"]),
+                                ("two-windows", ("M8.25 8.25h4.5a3 3 0 0 1 3 3v4.5a3 3 0 0 1-3 3h-4.5a3 3 0 0 1-3-3v-4.5a3 3 0 0 1 3-3z", "M9.750 5.250h6a3 3 0 0 1 3 3v6"),
+                                 ["window-restore", "window-unmaximize"])):
+            parts = [self.path(x) for x in d]
+            for p in parts:
+                p.stroke(WEIGHT, self.ops.LineCap.ROUND_CAP, self.ops.LineJoin.ROUND_JOIN, 4)
+            yield name, [[TEXT, 1, self.one(parts)]], names_
         lit = {0: 0, 20: 1, 25: 1, 40: 2, 50: 2, 60: 3, 75: 3, 80: 4, 100: 4}
         words = {0: "none", 1: "weak", 2: "ok", 3: "good", 4: "excellent"}
         for n in range(5):

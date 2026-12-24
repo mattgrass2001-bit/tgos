@@ -17,6 +17,8 @@ WORDS = {"startplasma-wayland": ("plasma-workspace/env", "/kdedefaults", "/packa
          "plasmashell": ("org.kde.plasma.workspace.osd", "osdValue", "osdMaxValue", "osdAdditionalText", "showingProgress")}   # and plasmashell for our Osd.qml
 OSD = f"{MODULES}/org/kde/plasma/workspace/osd"
 GTK = "etc/skel/.config/gtk-4.0"
+GTK3 = "usr/share/themes/Breeze/gtk-3.0/gtk.css"
+GTKCONFIG = "usr/lib64/qt6/plugins/kf6/kded/gtkconfig.so"               # the part of KDE that writes its colors and window buttons for programs made with GTK
 # the file of Bazzite that plasma-workspace/env/tgos-look.sh exchanges in accounts that have it as it came
 GEOMETRY = "37c0fd3a677ab26a28f68c9657120ea4f0ade6607e4fa51df1a84d0d489afe3b"
 
@@ -61,6 +63,8 @@ def before(root: Path) -> list[str]:
     if ours.is_file() and "TGOS" in ours.read_text():
         return []                                    # the look is there already
     gone = [f"{APPLETS}/org.kde.plasma.{name}.so, which the look replaces" for name in REPLACED if not (root / f"{APPLETS}/org.kde.plasma.{name}.so").is_file()]
+    if not (root / GTK3).is_file():
+        gone.append(f"{GTK3}: draw/gtk3.py takes its place, because KDE gives its colors to a theme of this name only")
     css = root / GTK / "kde_window_geometry.css"
     if not css.is_file() or hashlib.sha256(css.read_bytes()).hexdigest() != GEOMETRY:
         gone.append(f"{GTK}/{css.name} as it was: with another one, add its checksum in tgos-look.sh, or accounts with it keep it")
@@ -94,6 +98,11 @@ def after(root: Path) -> list[str]:
     for name in sorted({n for f in ours for n in re.findall(r'"([a-z0-9]+(?:-[a-z0-9]+)+)"', f.read_text())}):
         if any((root / f"usr/share/icons/TGOS/{part}/{name}.svg").exists() for part in ("lines/22", "places/22", "places/scalable", "apps/scalable", "types/22")):
             need(f"the icon {name} outside TGOS's own icons", *(f"usr/share/icons/{theme}/**/{name}.*" for theme in ("breeze", "hicolor")))
+
+    theme, code = (root / GTK3).read_text(), (root / GTKCONFIG).read_bytes() if (root / GTKCONFIG).is_file() else b""
+    gone += [f"KDE's color {name} for programs made with GTK 3" for name in sorted(set(re.findall(r"@define-color (\w+_breeze) #", theme))) if name.encode() not in code and name.encode("utf-16le") not in code]
+    if "/themes/Breeze/window_decorations.css".encode("utf-16le") not in code:
+        gone.append("the window buttons that KDE hands to the GTK 3 theme Breeze")
 
     if "@import 'kde_window_geometry.css';" not in (root / GTK / "gtk.css").read_text():
         gone.append(f"the line in {GTK}/gtk.css that reads the colors for programs made with GTK 4")

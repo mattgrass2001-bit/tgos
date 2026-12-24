@@ -48,13 +48,13 @@ def scheme(id_, c):
             f"inactiveBackground={rgb(c['view'])}\ninactiveBlend={rgb(c['mute'])}\ninactiveForeground={rgb(c['mute'])}\n")
 
 
-def gtk(c, side, card, popup):
+def gtk(c, side, card, popup, shadow):
     """libadwaita's names for the same grounds and texts."""
     grounds = {"window": "window", "view": "view", "headerbar": "window", "sidebar": side, "secondary_sidebar": "window", "card": card, "dialog": popup, "popover": popup, "thumbnail": card}
     colors = [f"@define-color {name}_{part}_color #{c[key]};" for name, ground in grounds.items() for part, key in (("bg", ground), ("fg", "text"))]
     colors += [f"@define-color {name}_backdrop_color #{c[grounds[name]]};" for name in ("headerbar", "sidebar", "secondary_sidebar")]
     words = {"success": "good", "warning": "warn", "error": "bad", "destructive": "bad", "accent": "link"}
-    return "\n".join("  " + x for x in colors + [":root { " + " ".join(f"--{name}-color: #{c[key]};" for name, key in words.items()) + f" --tgos-muted: #{c['mute']};" + " }"])
+    return "\n".join("  " + x for x in colors + [":root { " + " ".join(f"--{name}-color: #{c[key]};" for name, key in words.items()) + f" --tgos-muted: #{c['mute']}; --tgos-shadow: {shadow[0]}%; --tgos-shadow-behind: {shadow[1]}%;" + " }"])
 
 
 GTK = """/* TGOS's look for programs made with GTK 4 (the store, the security dashboard). TGOS writes this file again when its look changes: put rules of your own into gtk.css,
@@ -73,15 +73,6 @@ GTK = """/* TGOS's look for programs made with GTK 4 (the store, the security da
 }
 
 :root { --window-radius: 12px; }
-window.csd { border-radius: 12px; }
-window.csd.maximized, window.csd.fullscreen, window.csd.tiled, window.csd.tiled-top, window.csd.tiled-left, window.csd.tiled-right, window.csd.tiled-bottom { border-radius: 0; }
-
-/* the three buttons of a window are plain signs until the pointer is on them, like those of every other window */
-windowcontrols > button > image { background: none; box-shadow: none; }
-windowcontrols > button:hover > image { background: alpha(currentColor, 0.12); }
-windowcontrols > button:active > image { background: alpha(currentColor, 0.24); }
-windowcontrols > button.close:hover > image { background: var(--error-color); color: var(--window-bg-color); }
-windowcontrols > button.close:active > image { background: alpha(var(--error-color), 0.75); color: var(--window-bg-color); }
 """
 
 
@@ -93,7 +84,7 @@ def main(root: Path):
     # the name is that of Bazzite's file, which the gtk.css of every account reads already
     css = root / "etc/skel/.config/gtk-4.0/kde_window_geometry.css"
     css.parent.mkdir(parents=True, exist_ok=True)
-    css.write_text(GTK % {"light": gtk(LIGHT, "window2", "view", "tooltip"), "dark": gtk(DARK, "view", "window2", "tooltip"), "select": LIGHT["select"]} + (Path(__file__).parent / "gtk4.css").read_text())
+    css.write_text(GTK % {"light": gtk(LIGHT, "window2", "view", "tooltip", (36, 20)), "dark": gtk(DARK, "view", "window2", "tooltip", (52, 28)), "select": LIGHT["select"]} + (Path(__file__).parent / "gtk4.css").read_text())
 
 
 if __name__ == "__main__":

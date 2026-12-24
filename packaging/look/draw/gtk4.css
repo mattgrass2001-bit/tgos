@@ -6,12 +6,29 @@
   :root { --border-opacity: 10%; --disabled-opacity: 45%; }
 }
 
-/* Windows, questions and menus: 12, one soft shadow straight down */
-window.csd { box-shadow: 0 16px 48px alpha(black, 0.26), 0 0 0 1px alpha(currentColor, 0.1); transition: box-shadow 100ms; }
-window.csd:backdrop { box-shadow: 0 16px 48px alpha(black, 0.14), 0 0 0 1px alpha(currentColor, 0.1); }
-window.csd.maximized, window.csd.fullscreen { box-shadow: none; }
+/* Windows, questions and menus: 12, one soft shadow straight down, an edge of 1 in the text's color. The same numbers as in the frame of every other window
+   (build/frame/frame.cpp); this file counts more than libadwaita's whatever the selector is, so every state stands here */
+window.csd { border-radius: 12px; outline: none; box-shadow: 0 8px 36px color-mix(in srgb, black var(--tgos-shadow), transparent), 0 0 0 1px alpha(currentColor, 0.1); transition: box-shadow 100ms; }
+window.csd:backdrop { box-shadow: 0 8px 36px color-mix(in srgb, black var(--tgos-shadow-behind), transparent), 0 0 0 1px alpha(currentColor, 0.1); }
+window.csd.tiled, window.csd.tiled-top, window.csd.tiled-left, window.csd.tiled-right, window.csd.tiled-bottom,
+window.csd.tiled:backdrop, window.csd.tiled-top:backdrop, window.csd.tiled-left:backdrop, window.csd.tiled-right:backdrop, window.csd.tiled-bottom:backdrop { border-radius: 0; box-shadow: 0 0 0 1px alpha(currentColor, 0.1); }
+window.csd.maximized, window.csd.fullscreen, window.csd.maximized:backdrop, window.csd.fullscreen:backdrop { border-radius: 0; box-shadow: none; }
+
+/* The bar of a window is 40 high, its buttons 32 and 4 from the edge: plain signs until the pointer is on them. Without the keyboard signs and title are gray */
+headerbar, window:not(.ssd-frame) > headerbar.titlebar, window:not(.ssd-frame) > .titlebar headerbar { min-height: 40px; }
+headerbar > windowhandle > box { padding: 4px; }
+headerbar:backdrop > windowhandle { filter: none; }
+headerbar:backdrop .title, headerbar:backdrop windowcontrols { color: var(--tgos-muted); }
+windowcontrols { border-spacing: 2px; }
+windowcontrols > button { min-width: 32px; min-height: 32px; padding: 0; border-radius: 8px; }
+windowcontrols > button > image { min-width: 16px; min-height: 16px; padding: 8px; border-radius: 8px; background: none; box-shadow: none; transition: background 100ms cubic-bezier(0.33, 1, 0.68, 1); }
+windowcontrols > button:hover > image { background: alpha(currentColor, 0.075); }
+windowcontrols > button:active > image { background: alpha(currentColor, 0.17); transition: none; }
+windowcontrols > button.close:hover > image { background: var(--error-color); color: var(--window-bg-color); }
+windowcontrols > button.close:active > image { background: alpha(var(--error-color), 0.75); color: var(--window-bg-color); }
+
 floating-sheet > sheet, dialog-host > dialog.alert sheet, window.messagedialog.csd, window.dialog-window.alert.csd { border-radius: 12px; }
-floating-sheet > sheet { box-shadow: 0 16px 48px alpha(black, 0.26), 0 0 0 1px alpha(currentColor, 0.1); }
+floating-sheet > sheet { box-shadow: 0 8px 36px color-mix(in srgb, black var(--tgos-shadow), transparent), 0 0 0 1px alpha(currentColor, 0.1); }
 popover > contents, popover.menu popover.menu > contents { border-radius: 12px; box-shadow: 0 8px 24px alpha(black, 0.18), 0 0 0 1px alpha(currentColor, 0.1); }
 popover.menu > contents > stack > box, popover.menu > contents > scrolledwindow > viewport > stack > box { padding: 4px; }
 popover.menu separator { margin: 4px 6px; }
@@ -39,7 +56,6 @@ splitbutton > button:dir(rtl), splitbutton > menubutton > button:dir(ltr) { bord
 .linked:not(.vertical) > button:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 window.messagedialog .response-area, dialog.alert .response-area { padding: 8px 16px 16px; border-spacing: 6px; }
 window.messagedialog .response-area > button, dialog.alert .response-area > button { min-height: 28px; padding: 4px 16px; border-radius: 8px; }
-windowcontrols > button { border-radius: 8px; }
 
 /* A choice of a few: one ground with 8, the chosen one 4 inside it */
 toggle-group, toggle-group.round { border-radius: 8px; padding: 4px; background: alpha(currentColor, 0.07); box-shadow: none; }
@@ -106,3 +122,8 @@ banner > revealer > widget label { font-weight: 400; }
 .category-tile, .category-tile:hover, .category-tile:active { font-size: 100%; font-weight: 600; text-shadow: none; padding: 0 16px; color: @card_fg_color; background: none; background-color: @card_bg_color; }
 .category-tile:hover { background-image: image(alpha(currentColor, 0.075)); }
 .category-tile:active { background-image: image(alpha(currentColor, 0.17)); }
+
+/* Words of the security dashboard, whose own sizes and weights are from before the look */
+.tgos-hero-title, .tgos-verdict-label { font-size: 135%; font-weight: 600; }
+.tgos-tile-title { font-weight: 600; }
+.tgos-badge, .tgos-prov { border-radius: 4px; font-size: 90%; font-weight: 600; letter-spacing: 0; }
