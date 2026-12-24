@@ -115,6 +115,15 @@ put("etc/xdg/kdeglobals", "WM", {"activeFont": sans.format(11, 600)})
 put("etc/xdg/kdeglobals", "KDE", {"ShowIconsInMenuItems": "false", "ShowIconsOnPushButtons": "false", "frameContrast": "0.1"})
 put("etc/xdg/kdeglobals", "KFileDialog Settings", {"Places Icons Auto-resize": "false", "Places Icons Static Size": "16"})
 put("etc/xdg/dolphinrc", "PlacesPanel", {"IconSize": "16"})
+# the menu of a right click in Files without what few need. All of it stays in Files' settings, "Context Menu"
+put("etc/xdg/dolphinrc", "ContextMenu", {"ShowOpenInSplitView": "false", "ShowCopyLocation": "false", "ShowDuplicateHere": "false"})
+put("etc/xdg/kservicemenurc", "Show", {"filelight": "false", "kactivitymanagerd_fileitem_linking_plugin": "false"})
+# the menu behind one button at the right instead of a menu bar. Ctrl+M shows the bar
+for editor in ("katerc", "kwriterc"):
+    put(f"etc/xdg/{editor}", "General", {"Show Menu Bar": "false"})
+    put(f"etc/xdg/{editor}", "MainWindow", {"MenuBar": "Disabled"})
+put("etc/xdg/katerc", "General", {"Icon size for left and right sidebar buttons": "22"})
+put("etc/xdg/arkrc", "MainWindow", {"MenuBar": "Disabled"})
 put("etc/xdg/kcminputrc", "Mouse", {"cursorTheme": "breeze_cursors"})
 put("etc/xdg/kdeglobals", "Desktop Entry", {"DefaultProfile": "TGOS.profile"})
 dark = "/usr/share/wallpapers/TGOS/contents/images_dark/3840x2160.jxl"
