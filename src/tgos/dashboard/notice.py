@@ -37,7 +37,7 @@ import subprocess
 import sys
 import textwrap
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from .. import problems
@@ -52,6 +52,7 @@ UPDATE_WAIT = 600     # seconds: greenboot's checks can take minutes, and its no
 SHOWN = 30 * 60       # how long a click on the notice can open the dashboard
 HELD = 6 * 60 * 60    # how long a notice waits for a program that fills the screen; tgos-game-check@.service has the time for it
 LOOK = 2              # seconds between two looks at that
+LATE = 10 * 60        # after so long nobody knows any more what "crashed" is about
 TRIES = 7             # attempts to reach the desktop's notification service, STEP * 2 seconds apart
 OPEN = ("default", "open")
 APP = "TGOS"
@@ -80,6 +81,7 @@ class LoginNotice:
     body: str
     page: str = "overview"            # the dashboard's page that a click opens
     on_screen: int = 60               # seconds on the screen (the desktop's own 5 are too short to read it), or STAYS
+    late: str = ""                    # what it says in place of `body` if it had to wait for more than LATE seconds: then it names the time
     urgent: bool = False              # also over a program that fills the screen, where Plasma keeps every other notice back. Such a notice has no time of its own there
 
 
@@ -279,7 +281,7 @@ def wait_for_the_desktop(held, sleep=time.sleep) -> bool:
     return False
 
 
-def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=None, on_sent=None, still=None, sleep=time.sleep) -> bool:
+def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=None, on_sent=None, still=None, sleep=time.sleep, clock=time.monotonic) -> bool:
     """Send the notice over the desktop's notification service (org.freedesktop.Notifications) and open the dashboard if it is
     clicked, or its button pressed, within `seconds`, on the notice's page. False if it could not be sent (no PyGObject, no service yet).
     One that isn't urgent first waits until the desktop shows it. Then `still()`, if given, says whether it is still news. `on_sent()` is called as soon as it
@@ -299,7 +301,10 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
             with contextlib.suppress(Exception):            # no such property: another desktop than Plasma, or none yet
                 return bus.call_sync(name, path, "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", (name, "Inhibited")), GLib.VariantType("(v)"),
                                      Gio.DBusCallFlags.NONE, 10000, None).unpack()[0]
+        began = clock()
         seen = notice.urgent or wait_for_the_desktop(held, sleep)
+        if notice.late and clock() - began > LATE:
+            notice = replace(notice, body=notice.late)
         if still and not still():
             return True
         loop, sent = GLib.MainLoop(), []
