@@ -6847,6 +6847,7 @@ def leaves_the_screen(v: Edge, before: tuple[int, int, bytes], high: int) -> flo
 
 def page_problems(v: Edge, name: str) -> list[dict]:
     """The dashboard's page Problems on the screen, for the picture NAME, and the reports that it shows, newest first: `tgos why --list` reads them in the same way."""
+    keys(v, 0.2, "shift")                                  # the screen goes dark after ten minutes
     v.out("systemd-run --user --quiet --collect --unit=lab-page tgos-dashboard --page problems")
     wait(25)
     v.picture(name)
@@ -7520,6 +7521,95 @@ def logged_out_and_in_again(v: Edge):
     v.r.check(now == ['TGOS: "Lab Tool crashes" crashed'], f"a program that crashes in the new session is told: {now}")
     page = [p["title"] for p in page_problems(v, "logged-in-again-on-the-page-problems")]
     v.r.check(page == ['"Lab Tool crashes" crashed'], f"the page Problems has that one alone: {page}")
+    v.verdict()
+
+
+WAITING = "ls ~/.local/state/tgos/waiting 2>/dev/null | wc -l"          # the notices that nobody has seen yet
+LATER = r"^That was (yesterday )?at \d\d:\d\d\. "
+
+
+def words_of(v: Edge, title: str) -> list[str]:
+    """What stood below this title, each time that TGOS sent it in this start of the PC."""
+    return [body for name, body in re.findall(r'^ *string "TGOS"\n *uint32 \d+\n *string ".*"\n *string "(.*)"\n *string "(.*)"$', v.answer(EVERY_NOTICE), re.M) if name == title]
+
+
+def one_waits(v: Edge, before: list[str], many: int, why: str) -> None:
+    """The lab's program has crashed for the MANY-th time, and the notice about it waits: none is sent, and the file about it is there."""
+    record_of(v, "lab-tool", many)
+    nothing_more(v, before, why)
+    v.r.check((n := v.answer(WAITING)) == "1", f"its notice is kept: {n}")
+
+
+@case("D-408", 25)
+def a_notice_that_nobody_saw(v: Edge):
+    """A program crashes while the screen is locked: nothing is sent, and once the screen is open the notice comes. Another one crashes behind a window that fills the screen, and the person logs out: the next login has the notice, and it says when
+    that was. A third one crashes behind such a window, and the PC restarts: the login after it has that one. Each comes once, and nothing is left waiting."""
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\nRelogin=true\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    listen(v)
+    lab_tool(v, "crashes")
+    menu = "~/.local/share/applications/lab-tool-"
+    v.out("; ".join(f"sed 's/^Name=.*/Name=Lab Tool {w}/' {menu}crashes.desktop >{menu}{w}.desktop" for w in ("second", "third")))
+    v.restart()
+    desktop_is_open(v)
+    keys(v, 0.2, "shift")
+    fills = f"systemd-run --user --quiet --collect --unit=lab-game bash -c 'base64 -d <<<{base64.b64encode(FILLS_THE_SCREEN.encode()).decode()} | python3 -I -'"
+    filled = f"for i in $(seq 30); do [ \"$({HOLDS_BACK})\" = 'b true' ] && break; sleep 1; done; {HOLDS_BACK}"
+    before = everybody_told(v)
+
+    screen(v, "lock-sessions", "Class=user LockedHint=yes")
+    from_the_menu(v, f"{menu}crashes.desktop")
+    one_waits(v, before, 1, "a program crashes while the screen is locked")
+    v.picture("a-program-crashed-while-the-screen-was-locked")
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    keys(v, 0.2, "shift")                                  # a locked screen goes dark
+    wait(20)
+    v.picture("the-screen-is-open-again")
+    now = [x for x in everybody_told(v)[len(before):] if "crash" in x]
+    v.r.check(now == ['TGOS: "Lab Tool crashes" crashed'], f"once the screen is open the notice comes: {now}")
+    wait(15)
+    v.r.check((n := v.answer(WAITING)) == "0", f"it has been on the screen, so nothing waits any more: {n}")
+
+    v.out(fills)
+    v.r.check((held := v.answer(filled)) == "b true", f"a window fills the screen: {held}")
+    before = everybody_told(v)
+    from_the_menu(v, f"{menu}second.desktop")
+    one_waits(v, before, 2, "a second program crashes behind a window that fills the screen")
+    old = v.answer("pgrep -u tgos -x plasmashell | xargs")
+    v.out("qdbus-qt6 org.kde.Shutdown /Shutdown org.kde.Shutdown.logout")
+    new = v.answer(f"for i in $(seq 120); do p=$(pgrep -u tgos -x plasmashell | xargs); [ -n \"$p\" ] && [ \"$p\" != '{old}' ] && break; sleep 1; done; echo $p")
+    v.r.check(new.isdigit() and new != old, f"the person has logged out and in again: the desktop was {old} and is {new}")
+    title = '"Lab Tool second" crashed'
+    said = v.answer(f"for i in $(seq 120); do journalctl --user -b -o cat --no-pager -u lab-notices.service | grep -q 'Lab Tool second' && break; sleep 1; done; {WAITING}")
+    v.picture("after-the-login-the-notice-of-the-last-session")
+    wait(15)
+    now, words = [x for x in everybody_told(v)[len(before):] if "crash" in x], words_of(v, title)
+    v.r.check(now == [f"TGOS: {title}"] and len(words) == 1 and bool(re.match(LATER, words[0])), f"the next login has the notice, and it says when that was: {now} {words}")
+    v.r.check((n := v.answer(WAITING)) == "0", f"nothing waits any more ({said} when it came, {n} now)")
+
+    v.out(fills)
+    v.r.check((held := v.answer(filled)) == "b true", f"a window fills the screen again: {held}")
+    before = everybody_told(v)
+    from_the_menu(v, f"{menu}third.desktop")
+    one_waits(v, before, 3, "a third program crashes behind it")
+    v.restart()
+    desktop_is_open(v)
+    keys(v, 0.2, "shift")
+    title = '"Lab Tool third" crashed'
+    v.answer(f"for i in $(seq 120); do journalctl --user -b -o cat --no-pager -u lab-notices.service | grep -q 'Lab Tool third' && break; sleep 1; done; true")
+    v.picture("after-the-restart-the-notice-of-the-last-session")
+    wait(15)
+    crashed, words = [x for x in everybody_told(v) if "crashed" in x], words_of(v, title)
+    v.r.check(crashed == [f"TGOS: {title}"] and len(words) == 1 and bool(re.match(LATER, words[0])), f"the login after the restart has the notice: {crashed} {words}")
+    v.r.check((n := v.answer(WAITING)) == "0", f"nothing waits any more: {n}")
+    v.r.say("==> what the checks wrote <==\n" + v.answer(CHECKED) + "\n" + v.answer("journalctl --user -b -o cat --no-pager -u 'tgos-game-check@waiting-*' | tail -n 5"))
+    page = [p["title"] for p in page_problems(v, "the-kept-notices-on-the-page-problems")]
+    v.r.check(page == ['"Lab Tool third" crashed', '"Lab Tool second" crashed', '"Lab Tool crashes" crashed'], f"the page Problems has all three: {page}")
+    v.r.say("==> a time in seconds, as the check asks for it <==\n" + (said := v.answer("systemctl --user show --timestamp=unix --property=InactiveExitTimestamp -- tgos-game-watch.service")))
+    v.r.check(bool(re.fullmatch(r"InactiveExitTimestamp=@\d{10}", said)), "systemd gives the start of a unit in seconds")
+    v.restart()
+    desktop_is_open(v)
+    wait(60)
+    v.r.check(not (again := [x for x in everybody_told(v) if "crashed" in x]), f"after one more restart nothing is told again: {again}")
     v.verdict()
 
 

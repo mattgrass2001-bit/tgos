@@ -26,6 +26,7 @@ lines that no program is known to be able to write, and the public file (0644) n
 twice: whole for root (.raw, 0600), and for administrators (.txt, 0640) only the lines of the crash and of the hardware's drivers, by a list of
 what may stay. Program names, users and numbers of processes are taken out of those too.
 """
+import contextlib
 import datetime as dt
 import grp
 import json
@@ -563,6 +564,10 @@ HELP = {"machine_check": ["That's usually an overclock or undervolt, a memory pr
 THREE_KEYS = ("Next time it freezes, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once, and wait two minutes: the PC should close everything and "
               "restart. If that does nothing, hold the power button.")       # D-290
 ENDS = "froze, didn't wake up from sleep, lost its power or was turned off with the power button"
+# What gets around a fault in one driver until it is repaired. Not for the graphics driver, which the picture needs, and not for a driver whose device the PC can't do without.
+AROUND_IT = {"the Wi-Fi driver": "use a network cable or another Wi-Fi adapter for now", "the network driver": "use Wi-Fi or another network adapter for now",
+             "the Bluetooth driver": "turn Bluetooth off for now, and connect your devices by cable", "the sound driver": "use another sound output for now, for example a USB headset",
+             "a USB driver": "unplug the USB devices that you can do without for now, and plug the others into different ports"}
 FREEZE_HELP = [f"If the PC froze or went off by itself and that happens again, check that it doesn't get too hot. {OVERCLOCK}", THREE_KEYS]
 
 
@@ -629,11 +634,19 @@ def seen(f: dict) -> list[str]:
     return [REASONS[f["reason"]], *([f"The error showed up in {f['driver']}. The cause can still be somewhere else."] if f["driver"] else [])]
 
 
+def help_for(f: dict, cause: str) -> list[str]:
+    """What to do after a crash with this cause. The driver in which it showed up is only a likely reason, so what gets around it stands beside the rest."""
+    if cause in HELP:
+        return HELP[cause]
+    around = AROUND_IT.get(f["driver"].rpartition(" (")[0])
+    return [SOFTWARE_HELP[0], *([f"If it keeps happening, {around}. TGOS's updates bring new drivers."] if around else []), *SOFTWARE_HELP[1:]]
+
+
 def crash_report(f: dict, when: float, crashed: dict, ends: int, off: list[str]) -> dict:
     """The public part: it can be read by every user of the PC. `crashed`: the note about the start that the dump is about; {} where TGOS does not know it.
     `off`: why the PC went off after an error that did not stop it."""
     cause = next((why for why in off if why in TITLES), f["reason"])
-    known, todo = seen(f), HELP.get(cause, SOFTWARE_HELP)
+    known, todo = seen(f), help_for(f, cause)
     late, state = in_the_shutdown(when, crashed), crashed.get("state", "")
     if f["panic"] and state == "stopping":
         title, summary = "This PC crashed while it was shutting down", "The system hit an error during the shutdown and stopped."
@@ -734,8 +747,10 @@ def save(report: dict, log: list[str], raw: bytes | None) -> None:
 
 def tidy(now: float, new: dict) -> None:
     """Keep the newest reports of each kind. The one written now always stays, whatever the clock says. Their age counts from this report or from now, whichever is earlier: one start
-    with a clock far ahead deletes nothing."""
-    now, new = min(now, time_of(new["time"])), new["id"]
+    with a clock far ahead deletes nothing. A report from such a start counts by the time at which its file was written, or it would be the newest for years; if the clock was ahead then too, it comes last.
+    Where the clock is behind now, as with an empty battery, the reports are the ones that are right."""
+    clock, when, new = now, time_of(new["time"]), new["id"]
+    behind, now = when > clock, min(clock, when)
     folder = at("/var/lib/tgos/problems")
     try:
         names = os.listdir(folder)
@@ -744,13 +759,23 @@ def tidy(now: float, new: dict) -> None:
     for name in names:
         if name.endswith(".new"):
             (folder / name).unlink(missing_ok=True)
+    ahead = stamp(now + 86400)
+
+    def order(name: str) -> str:
+        kind, _, when = name.rpartition("-")
+        if when <= ahead or behind:
+            return name
+        written = ""
+        with contextlib.suppress(OSError, ValueError, OverflowError):
+            written = stamp((folder / f"{name}.json").stat().st_mtime)
+        return f"{kind}-{written if written <= stamp(clock + 86400) else ''}"
     for kind in ("system-crash", "unclean-end"):
-        ids = sorted({m[1] for n in names if (m := re.fullmatch(rf"({kind}-[0-9]{{8}}T[0-9]{{6}}Z)\.(json|txt|raw)", n))}, reverse=True)
+        ids = sorted({m[1] for n in names if (m := re.fullmatch(rf"({kind}-[0-9]{{8}}T[0-9]{{6}}Z)\.(json|txt|raw)", n))}, key=lambda n: (order(n), n), reverse=True)
         oldest = f"{kind}-{stamp(max(now - KEEP_DAYS * 86400, 0))}"
         logs = {n[:-4] for n in names if n.endswith(".raw")}       # counted for themselves: a PC that freezes each day must not lose the logs of its crashes
         extra = {*[x for x in ids if x in logs][KEEP:], *[x for x in ids if x not in logs][KEEP:]}
         for name in ids:
-            if name != new and (name in extra or name < oldest):
+            if name != new and (name in extra or f"{kind}-" < order(name) < oldest):
                 for end in (".json", ".txt", ".raw"):
                     (folder / f"{name}{end}").unlink(missing_ok=True)
 

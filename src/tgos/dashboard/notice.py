@@ -37,6 +37,7 @@ import subprocess
 import sys
 import textwrap
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -51,9 +52,14 @@ UPDATE_WAIT = 600     # seconds: greenboot's checks can take minutes, and its no
 SHOWN = 30 * 60       # how long a click on the notice can open the dashboard
 HELD = 6 * 60 * 60    # how long a notice waits for a program that fills the screen; tgos-game-check@.service has the time for it
 LOOK = 2              # seconds between two looks at that
+ANEW = 5               # seconds that a desktop which has just come back needs until it shows a notice
 LATE = 10 * 60        # after so long nobody knows any more what "crashed" is about
+SEEN = 10             # seconds on the screen after which a notice counts as seen: at the end of a session the full screen goes first, and the desktop a moment later
+AWAY = "away"         # why a notice waits: the screen is locked, or another person's session is in front
+away = [0.0]          # seconds that this program's notice has waited for that
 TRIES = 7             # attempts to reach the desktop's notification service, STEP * 2 seconds apart
 OPEN = ("default", "open")
+CLOSED = 2                        # NotificationClosed: by the person. 1: its time was over, 3: a program took it back
 APP = "TGOS"
 ICON = "org.tgos.Dashboard"
 UPDATE_NOTE = sources.RUN_DIR / "update-notice.json"      # tgos-failed-updates record, under greenboot after a healthy start
@@ -80,7 +86,7 @@ class LoginNotice:
     body: str
     page: str = "overview"            # the dashboard's page that a click opens
     on_screen: int = 60               # seconds on the screen (the desktop's own 5 are too short to read it), or STAYS
-    late: str = ""                    # what it says in place of `body` if it had to wait for more than LATE seconds: then it names the time
+    late: Callable[[], str] | None = None      # what it says in place of `body` if it had to wait for more than LATE seconds: then it names the time
     urgent: bool = False              # also over a program that fills the screen, where Plasma keeps every other notice back. Such a notice has no time of its own there
 
 
@@ -259,24 +265,38 @@ def open_dashboard(page: str = "overview") -> None:
                      start_new_session=True)
 
 
-def wait_for_the_desktop(held, sleep=time.sleep) -> bool:
-    """Wait while `held()` is true: a program fills the screen, or "Do Not Disturb" is on. False if it still is after HELD seconds."""
-    if held() is not True:
+def boot_clock() -> float:
+    """A clock that nobody can set, and that goes on while the PC sleeps."""
+    return time.clock_gettime(time.CLOCK_BOOTTIME)
+
+
+def wait_for_the_desktop(held, sleep=time.sleep, still=None, clock=boot_clock) -> bool | None:
+    """Wait while `held()` is true: a program fills the screen, "Do Not Disturb" is on, or nobody sees this desktop (AWAY). False if it still is after HELD seconds, None if it's no news any more by `still()`, asked once a
+    minute."""
+    why = held()
+    if why is not True and why != AWAY:
         return True
-    free = 0
-    for _ in range(HELD // LOOK):
+    free, at = 0, clock()
+    for n in range(1, HELD // LOOK + 1):
         sleep(LOOK)
-        free = free + 1 if held() is False else 0           # None: the desktop is starting anew
+        was, why, before, at = why, held(), at, clock()
+        if AWAY in (was, why):
+            away[0] += at - before                          # the PC can have slept meanwhile
+        if still and n % (60 // LOOK) == 0 and not still():
+            return None
+        free = free + 1 if why is False else 0              # None: the desktop is starting anew
         if free == 2:                                       # not for the moment between a game and the launcher behind it
             return True
     return False
 
 
-def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=None, on_sent=None, still=None, sleep=time.sleep, clock=time.monotonic) -> bool:
+def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=None, on_sent=None, still=None, sleep=time.sleep, clock=boot_clock, since: float | None = None, on_seen=None) -> bool:
     """Send the notice over the desktop's notification service (org.freedesktop.Notifications) and open the dashboard if it is
     clicked, or its button pressed, within `seconds`, on the notice's page. False if it could not be sent (no PyGObject, no service yet).
-    One that isn't urgent first waits until the desktop shows it. Then `still()`, if given, says whether it is still news. `on_sent()` is called as soon as it
-    is on the screen; not after a wait of HELD seconds in vain, for then it goes only into the desktop's list ("Do Not Disturb" may be on for good)."""
+    It first waits until the desktop shows it and somebody sees this desktop; an urgent one waits only for the second. Then `still()`, if given, says whether it is still news. `on_sent()` is called as soon as it
+    is on the screen; not after a wait of HELD seconds in vain, for then it goes only into the desktop's list ("Do Not Disturb" may be on for good). If the service ends while
+    it should still be on the screen, the one that takes its place gets it once more: the desktop's taskbar, which shows it, had crashed. SINCE: when the wait began, by CLOCK, if this isn't the first try.
+    `on_seen()` is called once somebody can have read it: after SEEN seconds, or when it's clicked or closed."""
     on_open = on_open or (lambda: open_dashboard(notice.page))
     name, path = "org.freedesktop.Notifications", "/org/freedesktop/Notifications"
     try:
@@ -288,22 +308,39 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
             Gio, GLib = gi_modules
         bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
 
-        def held() -> bool | None:
+        def ask(where, *what):
             with contextlib.suppress(Exception):            # no such property: another desktop than Plasma, or none yet
-                return bus.call_sync(name, path, "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", (name, "Inhibited")), GLib.VariantType("(v)"),
-                                     Gio.DBusCallFlags.NONE, 10000, None).unpack()[0]
-        began = clock()
-        seen = notice.urgent or wait_for_the_desktop(held, sleep)
+                return where().call_sync(*what, Gio.DBusCallFlags.NONE, 10000, None).unpack()[0]
+
+        def held() -> bool | None:
+            get = "org.freedesktop.DBus.Properties", "Get"
+            if ask(lambda: bus, "org.freedesktop.ScreenSaver", "/org/freedesktop/ScreenSaver", "org.freedesktop.ScreenSaver", "GetActive", None, GLib.VariantType("(b)")) is True:
+                return AWAY                                 # the screen is locked
+            if ask(lambda: Gio.bus_get_sync(Gio.BusType.SYSTEM, None), "org.freedesktop.login1", f"/org/freedesktop/login1/user/_{os.getuid()}", *get,
+                   GLib.Variant("(ss)", ("org.freedesktop.login1.User", "State")), GLib.VariantType("(v)")) == "online":
+                return AWAY                                 # another person's session is in front
+            return False if notice.urgent else ask(lambda: bus, name, path, *get, GLib.Variant("(ss)", (name, "Inhibited")), GLib.VariantType("(v)"))
+        began = clock() if since is None else since
+        seen = wait_for_the_desktop(held, sleep, still, clock)
         if notice.late and clock() - began > LATE:
-            notice = replace(notice, body=notice.late)
-        if still and not still():
+            notice = replace(notice, body=notice.late())
+        if seen is None or still and not still():
             return True
         loop, sent = GLib.MainLoop(), []
+
+        def was_seen() -> bool:
+            nonlocal on_seen
+            if on_seen and seen:
+                on_seen()
+            on_seen = None
+            return False
 
         def signal(_conn, _sender, _path, _iface, member, params, *_user):
             values = params.unpack()
             if not sent or not values or values[0] != sent[0]:
                 return                                      # another program's notice
+            if member == "ActionInvoked" or values[1] == CLOSED:
+                was_seen()
             if member == "ActionInvoked" and values[1] in OPEN:
                 on_open()
             loop.quit()
@@ -321,17 +358,34 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
         actions = ["default", "Open the dashboard", "open", "Open the dashboard"]
         args = GLib.Variant("(susssasa{sv}i)", (APP, 0, ICON, notice.title, body, actions, hints,
                                                   0 if notice.on_screen == STAYS else notice.on_screen * 1000))
-        sent.append(bus.call_sync(name, path, name, "Notify", args, GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, 10000,
-                                  None).unpack()[0])
+        send = lambda: bus.call_sync(name, path, name, "Notify", args, GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, 10000, None).unpack()[0]  # noqa: E731
+        sent.append(send())
+        shown, again, calmed = clock(), [], []
+
+        def once_more() -> bool:
+            with contextlib.suppress(Exception):
+                if not calmed:                              # else the new one has the ordinary notice already, and nothing would take the urgent one away
+                    sent[0] = send()
+            return False
+
+        def owner(_conn, _sender, _path, _iface, _member, params, *_user):
+            if params.unpack()[2] and not again and (notice.on_screen == STAYS or clock() - shown <= notice.on_screen):
+                again.append(True)
+                GLib.timeout_add_seconds(ANEW, once_more)
+        with contextlib.suppress(Exception):
+            bus.signal_subscribe("org.freedesktop.DBus", "org.freedesktop.DBus", "NameOwnerChanged", "/org/freedesktop/DBus", name, Gio.DBusSignalFlags.NONE, owner)
     except Exception as exc:  # noqa: BLE001 - no PyGObject or no notification service: nothing to show, nothing to break
         print(f"tgos login notice: couldn't show the notice ({exc})", file=sys.stderr)
         return False
     if on_sent and seen:
         on_sent()
+    if on_seen:
+        GLib.timeout_add_seconds(SEEN, was_seen)
     if notice.urgent and notice.on_screen > 0:
         # Plasma 6.8.4 shows an urgent one until it is closed, whatever time was asked for (libnotificationmanager), and one that a program closes is gone from its history too. So the same
         # notice takes its place as an ordinary one: that is hidden behind a full screen, leaves the screen by itself, and stays in the history, where its button still works.
         def calm():
+            calmed.append(True)
             hints["urgency"] = GLib.Variant("y", 1)
             with contextlib.suppress(Exception):
                 bus.call_sync(name, path, name, "Notify", GLib.Variant("(susssasa{sv}i)", (APP, sent[0], ICON, notice.title, body, actions, hints, 1000)), None, Gio.DBusCallFlags.NONE, 10000, None)
@@ -561,7 +615,9 @@ def crash_main(home: Path | None = None, env=os.environ, sleep=time.sleep, now=t
         ids = [*told, *(c["id"] for c in reversed(reports) if c["id"] not in told)]
         try:
             path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-            path.write_text("\n".join(ids[-TOLD_KEPT:]) + "\n", "ascii")
+            new = path.with_name(".crash-told.new")            # a full disk must not take the old list
+            new.write_text("\n".join(ids[-TOLD_KEPT:]) + "\n", "ascii")
+            os.replace(new, path)
         except OSError as exc:
             print(f"tgos crash notice: not noted, so the next login says it again ({exc})", file=sys.stderr)
 

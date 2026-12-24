@@ -313,6 +313,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-405](#d-405) | Any program that a person started and that crashes gets one notice in plain words; what only looks like a crash gets none | accepted, for version 0.9, changes [D-257](#d-257) and [D-385](#d-385); UNIT, VIRTUAL | 2026-12-24 |
 | [D-406](#d-406) | When a launcher changes its log, systemd's own records of the game's unit take its place, and what can't be read is said to be unknown | accepted, for version 0.9; UNIT, VIRTUAL | 2026-12-24 |
 | [D-407](#d-407) | Once a week a workflow looks whether today's Steam and today's Epic launcher still write the lines that TGOS reads | accepted; one run against both launchers | 2026-12-24 |
+| [D-408](#d-408) | A crash notice that nobody could see is kept: it waits behind a locked screen, and what the session left over comes at the next login, if it is still news | accepted, for version 0.9, adds to [D-386](#d-386) and [D-405](#d-405); UNIT | 2026-12-24 |
 | [D-420](#d-420) | What the system says about itself says TGOS; Bazzite is named where it is the credit and where a program goes by the name; the names in the start wait until after 0.9 | accepted, for version 0.9; VIRTUAL (the first login), the rest UNIT | 2026-12-24 |
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
@@ -8168,7 +8169,7 @@ does (2026-12-22)**
   and at a login the desktop is often not ready yet.
 - **Decision:**
   1. **An ordinary notice waits.** The desktop says itself whether it holds notices back (`Inhibited` of `org.freedesktop.Notifications`). TGOS looks every two seconds, for six hours at most, and shows the notice after two free looks in a row. After six hours it goes into the desktop's list and is not noted as told.
-  2. **It counts as told when it was on the screen.** Until then the next login tries again. After the wait TGOS asks once more whether the news is still true, for example whether the game runs again or the check has a result by now.
+  2. **It counts as told when it was on the screen.** Until then the next login tries again (for crashes: [D-408](#d-408)). After the wait TGOS asks once more whether the news is still true, for example whether the game runs again or the check has a result by now.
      A notice about an update that waited until the PC was switched off comes at the next start that runs the same version and has no news of its own.
   3. **Urgent ones do not wait:** the graphics card that stops during a game, the failing disk, two equal disks, a keyboard that came while the PC was locked. That is as before.
   4. **How long:** a notice at the login or about an update stays for a minute, and one about a crash until it is closed.
@@ -8318,7 +8319,7 @@ does (2026-12-22)**
   3. **No crash is made of what is none:** a signal that another program sent (systemd's end of a program that doesn't close, KWin's of one that doesn't respond), a unit that systemd was stopping, KDE's "Terminate", a program that loses its screen because KWin was asked to stop at a logout, and a crash after the program had finished its work, which the recorded calls show. The last one is saved without a notice.
   4. **One notice for one event.** What crashes within seconds is one notice; the desktop's own part leads, because it takes others with it. A crash that belongs to a game is in the game's report. Epic's launcher can write a game's end long after the crash, so that line is awaited for two minutes, and a report that was saved before it is replaced. A program closed for lack of memory stays KDE's ([D-282](#d-282)).
      KWin's own message about Xwayland is switched off in `/etc/xdg/kwin.notifyrc`.
-  5. **Not more often than it helps:** the same program with the same signal once an hour and three times a day, four notices about programs in ten minutes, and none after a notice on the third day with crashes in two weeks, or on a later one, that says so. The desktop's own parts are told on every day, because KWin's own message is off. While the disk is full, what was told is kept in memory. Of several notices that waited behind a full screen only the last is shown, and none after an hour.
+  5. **Not more often than it helps:** the same program with the same signal once an hour and three times a day, four notices about programs in ten minutes, and none for two weeks after a notice on the third day with crashes, or on a later one, that says so, whatever the signal. A crash with a stopped graphics card, a full disk or a full memory behind it is told even then, because there is something to do. The desktop's own parts are told on every day, because KWin's own message is off. While the disk is full, what was told is kept in memory. Of several notices that waited behind a full screen only the last is shown, and none after an hour ([D-408](#d-408) has what is kept for the next login).
      Reports about programs have places of their own on the page Problems (15, and 3 of one program), so that they push none about a game out.
   6. **A cause only with evidence:** the graphics card, a full memory, a wake-up, a full disk, or a crash inside the graphics driver. Else the notice says what happened and what to do.
   7. **Only systemd's own records count.** Any program can write a line into the journal with any words, but not the journal's own fields about who wrote it. So a record of a crash has to come from `systemd-coredump`, and the end of a unit from the person's systemd.
@@ -8361,6 +8362,23 @@ does (2026-12-22)**
   2. A report from players' PCs. TGOS sends nothing home.
 - **Consequences:** how Epic's launcher puts a whole line together can't be read out of the program, so only its words and names of fields are checked.
 - **Evidence:** E-813, `tests/test_launcher_news.py`.
+
+### D-408
+
+**A crash notice that nobody could see is kept: it waits behind a locked screen, and what the session left over comes at the next login, if it is still news (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-815, E-817, E-818). UNIT. It adds to [D-386](#d-386) and [D-405](#d-405).
+- **Context:** a notice waited behind a program that fills the screen. If the player switched the PC off from there, it was gone, and only the page Problems had it. Behind a locked screen it wasn't held back at all and ran out unseen. What was never seen still counted as told, so the next crashes of that program were silent.
+- **Decision:**
+  1. **A locked screen and another person's session in front count like a full screen,** and for these two an urgent notice waits as well: a stop of the graphics card, too, helps nobody who isn't there. The time that a program's notice waits for them doesn't make it old: whoever wasn't there knows the least.
+  2. **What a notice is about is on the disk before it waits.** `~/.local/state/tgos/waiting` has an empty place for each, with the start of the game, the stop of the graphics card and what counts as told once it was seen. It goes away when the notice was on the screen for ten seconds, or was clicked or closed. The program that shows the notice holds a lock on it, so that a login never takes a notice of its own session for one that was left over.
+  3. **The next login tells the newest one that is still news,** and says when it was. Not a program's after an hour or a game's after a day; not if the game was started again since; and not if the PC was restarted and the notice asks for that, or if it's about the taskbar, which the new session has started afresh. These questions are asked once more after the wait.
+  4. **The graphics card's own look at the login goes first** ([D-291](#d-291)), and a notice that was left over about the same stop is dropped.
+  5. **Only what was seen counts as told,** for the rules about how often the same crash is told too. The third day's notice about a game's crashes is now the last one for two weeks, as for any other program.
+- **Rejected alternatives and why:**
+  1. To send it to the desktop's list when the session ends. The list is empty after the next login.
+  2. To tell all that was left over. Somebody who switches the PC on wants to know the last thing, and the page Problems has the rest.
+- **Evidence:** E-815, E-817, E-818, [record](../evidence/any-program-crash/README.md#the-second-round-of-edge-cases-e-815-unit), `tests/test_login_notice.py`, `tests/test_why_game.py`, `tests/test_why_program.py`, `tests/test_why_limits.py`, `tests/test_why_review.py`.
 
 ### D-420
 
