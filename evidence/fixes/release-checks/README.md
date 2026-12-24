@@ -4,21 +4,22 @@
 
 | What went wrong | Now |
 |---|---|
-| A version in which a service of the system fails at each start passed the release run. "degraded" stood in the log, and nothing read it | Each start in the release run is judged ([D-485](../../../docs/decisions.md#d-485)) |
+| A version in which a service of the system fails at each start passed the release run. "degraded" stood in the log, and nothing read it | Each start of the new version in the release run is judged ([D-485](../../../docs/decisions.md#d-485)) |
 | 25 unit tests left themselves out in the release build of 0.1.10, because four programs were missing in the lab, and the build passed | A test may be left out only for a reason that stands in a list ([D-487](../../../docs/decisions.md#d-487)) |
 | The NVIDIA edition was started once. Its failed units, its services that start again and again and its rule for signed updates were not judged, and nobody updated the published one | They are judged, and a new stage updates it and goes back ([D-486](../../../docs/decisions.md#d-486)) |
 | "Re-run" on the run that made an older version `stable` gave that version to all PCs again | It moves nothing. The way back needs the name of the version that is taken back ([D-488](../../../docs/decisions.md#d-488)) |
 | "Re-run" on an older run of `dev` made that build the newest again | Only the newest commit of `dev` is published (D-488) |
 | When the registry did not say what `stable` gives, the comparison with it was left out | The run stops (D-488) |
-| When the registry failed between the two editions, nothing said that they were different now | The message names the edition that moved, and the next run finishes it (D-488) |
+| When the registry failed between the two editions, nothing said that they were different now | The message says which version each edition gives now, and the next run finishes the move (D-488) |
 | A second newer Bazzite changed the text of the open issue on GitHub, and nobody got a message, also when it had an urgent repair of the kernel | Each newer base gets a comment, which GitHub sends as a message |
 | The documented search for personal data found 3 of 23 kinds | `tools/personal-data.py` finds 23 of 23 ([D-489](../../../docs/decisions.md#d-489)). It read the whole repository, 12,873 files, and found no person's data that was not known before |
-| Nothing noticed when the README, the guide or the help page did not name the newest version | `tools/newest-version.py`, and a test that fails on `dev` as soon as the number there is a later one |
+| Nothing noticed when the README, the guide or the help page did not name the newest version | `tools/newest-version.py`: a test that fails as soon as one of the pages names the new version and another does not, and the last step of a release, which wants all of them. The steps for publishing name each place, and now fit each other |
 
 ## What was run
 
 - [old-code.txt](old-code.txt): the changed tests on the code from before. 35 of them fail there. The tests of the three new tools cannot run there at all.
-- [github-scripts.txt](github-scripts.txt): `lab/github-scripts-test.sh`, the publishing scripts with the base's own `skopeo` against a registry of the lab, with throw-away keys.
+- [github-scripts.txt](github-scripts.txt): `lab/github-scripts-test.sh`, the publishing scripts with the base's own `skopeo` against a registry of the lab, with throw-away keys. A registry that answers some requests with an error is among its 88 checks.
+- A second review tried to break the change before it was merged. It found 44 things to repair, among them a repeated run that could still move `stable` back after a later move had stopped halfway, and starts of the release run that nobody judged. The tests for these repairs fail on the code from before them.
 - [tests/test_together_releases.py](../../../tests/test_together_releases.py) runs the whole scripts of the release run with stand-ins for VMs and images: a version with a service that fails, and one whose NVIDIA edition does not update, do not get past step 2.
 
 ## What this does not show
