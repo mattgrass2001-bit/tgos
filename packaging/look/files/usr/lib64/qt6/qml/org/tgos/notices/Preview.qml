@@ -31,7 +31,7 @@ Item {
         anchors { left: parent.left; leftMargin: -10; right: more.left }
         visible: !thumbnail.busy && !shown.visible
         iconName: thumbnail.iconName
-        text: decodeURIComponent(String(thumbnail.url).replace(/^.*\//, ""))
+        text: decodeURIComponent(String(thumbnail.url).split("/").pop())
         onClicked: preview.card.show(thumbnail.url)
     }
     MouseArea {

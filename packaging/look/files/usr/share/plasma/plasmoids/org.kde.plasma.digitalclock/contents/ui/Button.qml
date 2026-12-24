@@ -1,6 +1,7 @@
 // The time in the bar, with the date beside it, below it, or without it, as a person set it. A bell stands before it while there is something that nobody has seen.
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
@@ -44,7 +45,8 @@ MouseArea {
     acceptedButtons: Qt.LeftButton | (Zones.ApplicationIntegration.calendarInstalled ? Qt.MiddleButton : 0)
     Accessible.role: Accessible.Button
     Accessible.name: clock.toolTipSubText + ", " + clock.toolTipMainText
-    Accessible.description: Store.unread > 0 ? i18ndp("plasma_applet_org.kde.plasma.notifications", "%1 unread notification", "%1 unread notifications", Store.unread) : ""
+    Accessible.description: [Store.unread > 0 ? i18ndp("plasma_applet_org.kde.plasma.notifications", "%1 unread notification", "%1 unread notifications", Store.unread) : "",
+                             Store.away > 0 ? i18ndp("plasma_applet_org.kde.plasma.notifications", "%1 running job (%2%)", "%1 running jobs (%2%)", Store.away, Store.percent) : ""].filter(t => t).join(", ")
     Accessible.onPressAction: clock.expanded = !clock.expanded
     Keys.onReturnPressed: clock.expanded = !clock.expanded
     Keys.onEnterPressed: clock.expanded = !clock.expanded
@@ -110,6 +112,26 @@ MouseArea {
             source: Store.quiet ? "notifications-disabled-symbolic" : "notification-active-symbolic"
             implicitWidth: size
             implicitHeight: size
+        }
+        // how far a copy job is whose card was put away
+        Shape {
+            id: ring
+            readonly property int size: button.thick >= 40 ? 22 : 16
+            Layout.alignment: Qt.AlignCenter
+            visible: !button.free && Store.away > 0
+            implicitWidth: size
+            implicitHeight: size
+            preferredRendererType: Shape.CurveRenderer
+            component Arc: ShapePath {
+                id: arc
+                property real part: 1
+                strokeWidth: 2
+                fillColor: "transparent"
+                capStyle: ShapePath.RoundCap
+                PathAngleArc { centerX: ring.size / 2; centerY: ring.size / 2; radiusX: ring.size / 2 - 3; radiusY: radiusX; startAngle: -90; sweepAngle: 360 * arc.part }
+            }
+            Arc { strokeColor: Qt.alpha(Kirigami.Theme.textColor, 0.2) }
+            Arc { strokeColor: Kirigami.Theme.highlightColor; part: Math.max(0.02, Store.percent / 100) }
         }
         Words {
             visible: button.beside && button.date !== ""

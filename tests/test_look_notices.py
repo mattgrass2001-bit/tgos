@@ -1,0 +1,181 @@
+"""The notices, their list and the clock's panel of the look (packaging/look). There is no Plasma here: the real thing is tried in the lab. These find what can be found by reading,
+and each one holds a fault that was made or that a second look found."""
+import configparser
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from test_look import LOOK, SHARE, check, contrast, without_words
+
+FILES = LOOK / "files"
+NOTICES = FILES / "usr/lib64/qt6/qml/org/tgos/notices"
+POPUP, CLOCK = SHARE / "plasma/plasmoids/org.kde.plasma.notifications", SHARE / "plasma/plasmoids/org.kde.plasma.digitalclock"
+APPLETS = FILES / check.APPLETS
+QMLS = sorted([*NOTICES.glob("*.qml"), *POPUP.rglob("*.qml"), *CLOCK.rglob("*.qml")])
+
+
+def text(name):
+    return next(f for f in QMLS if f.name == name).read_text()
+
+
+@pytest.mark.parametrize("link", sorted(APPLETS.glob("org.tgos.*.so")), ids=lambda p: p.name)
+def test_an_item_of_ours_stands_before_kdes_and_has_its_program_behind_it(link):
+    """Without the second name Plasma takes KDE's item; without the link our file has none of KDE's types, and the item is a red cross."""
+    name = link.name.removeprefix("org.tgos.").removesuffix(".so")
+    assert link.is_symlink() and os.readlink(link) == f"org.kde.plasma.{name}.so"
+    about = json.loads((SHARE / f"plasma/plasmoids/org.kde.plasma.{name}/metadata.json").read_text())
+    assert about["KPlugin"]["Id"] == f"org.kde.plasma.{name}" and about["X-Plasma-RootPath"] == f"org.tgos.{name}"
+    assert about["KPackageStructure"] == "Plasma/Applet" and (SHARE / f"plasma/plasmoids/org.kde.plasma.{name}/contents/ui/main.qml").is_file()
+
+
+def test_every_package_of_ours_with_a_second_name_has_the_link():
+    for about in (SHARE / "plasma/plasmoids").glob("*/metadata.json"):
+        second = json.loads(about.read_text()).get("X-Plasma-RootPath")
+        assert not second or (APPLETS / f"{second}.so").is_symlink() or "import plasma.applet." not in "".join(f.read_text() for f in about.parent.rglob("*.qml")), about.parent.name
+
+
+def test_the_texts_of_kde_are_found_under_the_second_name(tmp_path):
+    """Plasma looks for the translations of an item under its second name: without the links the notices are English in every language."""
+    words = tmp_path / "usr/share/locale/de/LC_MESSAGES"
+    words.mkdir(parents=True)
+    for name in "digitalclock", "notifications", "kickoff":
+        (words / f"plasma_applet_org.kde.plasma.{name}.mo").write_text(name)
+    for _ in range(2):
+        subprocess.run(["bash", LOOK / "install.sh", tmp_path], check=True, capture_output=True)
+    assert {p.name: p.read_text() for p in words.glob("*.tgos.*")} == {f"plasma_applet_org.tgos.{n}.mo": n for n in ("digitalclock", "notifications")}
+
+
+def test_notices_come_at_the_top_and_a_persons_choice_wins(tmp_path):
+    """Plasma would put them beside the clock, over the taskbar's panels. The place is a default in /etc/xdg: the settings page still changes it."""
+    file = tmp_path / "etc/xdg/plasmanotifyrc"
+    file.parent.mkdir(parents=True)
+    file.write_text("[Applications][@other]\nShowInHistory=false\n")
+    subprocess.run(["bash", LOOK / "install.sh", tmp_path], check=True, capture_output=True)
+    said = file.read_text()
+    assert "[Notifications]\nPopupPosition=TopRight\n" in said and "ShowInHistory=false\n" in said
+
+
+def test_a_module_that_has_a_file_of_ours_takes_it(tmp_path):
+    """As long as a module's list has the line "prefer", Qt takes KDE's file inside the program, and ours is never seen."""
+    folders = {f.parent.relative_to(FILES) for f in (FILES / "usr/lib64/qt6/qml/org/kde").rglob("*.qml")}
+    assert folders
+    for folder in [*folders, Path("usr/lib64/qt6/qml/org/kde/other")]:
+        (tmp_path / folder).mkdir(parents=True)
+        (tmp_path / folder / "qmldir").write_text(f"module a\nprefer :/qt/qml/{folder}/\nplugin b\n")
+    subprocess.run(["bash", LOOK / "install.sh", tmp_path], check=True, capture_output=True)
+    assert all((tmp_path / f / "qmldir").read_text() == "module a\nplugin b\n" for f in folders)
+    assert "prefer" in (tmp_path / "usr/lib64/qt6/qml/org/kde/other/qmldir").read_text(), "a module without a file of ours was changed"
+
+
+def test_the_module_names_its_files():
+    said = (NOTICES / "qmldir").read_text()
+    named = dict(re.findall(r"^(?:singleton )?(\w+) 1\.0 (\w+\.qml)$", said, re.M))
+    # the preview needs types of KDE's item, which a clock without the notices does not have: it is only loaded where a notice has a file
+    assert named == {p.stem: p.name for p in NOTICES.glob("*.qml") if p.name != "Preview.qml"} and "singleton Store 1.0 Store.qml" in said
+    assert 'source: "Preview.qml"' in text("Card.qml")
+    assert [f.name for f in NOTICES.glob("*.qml") if f.name != "Preview.qml" and "import plasma.applet." in f.read_text()] == []
+
+
+@pytest.mark.parametrize("file", QMLS, ids=lambda f: f"{f.parts[-4][-12:]}-{f.stem}")
+def test_a_file_is_whole_and_keeps_the_rules_of_the_look(file):
+    body = without_words(file.read_text())
+    for one, two in "()", "[]", "{}":
+        assert body.count(one) == body.count(two), f"{one} and {two}"
+    ids = re.findall(r"\bid: (\w+)", body)
+    assert len(ids) == len(set(ids)), "two things have one name"
+    raw = file.read_text()
+    assert not re.search(r'color: "(?!transparent)|#[0-9a-fA-F]{6}', raw), "a color that is no color of the scheme"
+    assert not re.search(r"duration: \d|Animator\b|SpringAnimation|SmoothedAnimation|Screen\.devicePixelRatio", body), "movements follow the system's speed"
+    assert not re.search(r"\bMouseArea \{", body) or re.search(r"\bPress \{|\bpressed\b", body), "a place that can be pressed and shows nothing"
+    lines = [line for line in re.findall(r"(?m)^\s*(import [\w.]+).*$", raw)]
+    assert len(lines) == len(set(lines)), "a module is imported twice"
+
+
+def test_no_words_of_a_notice_are_cut_off():
+    """Its title and its words get as many lines as they need, and what is longer than the screen can be scrolled, with a mark that says so."""
+    card = text("Card.qml")
+    assert "maximumLineCount" not in card and re.findall(r"elide: (\S+)", card) == ["Text.ElideNone"]
+    assert len(re.findall(r"wrapMode: Text\.Wrap\b", card)) >= 4 and "Bar { view: view; opacity: wanted ? 1 : 0 }" in card
+    act = text("Act.qml")
+    assert "wrapMode: Text.Wrap" in act and "elide" not in act, "the words of a button come from other programs"
+
+
+def test_text_of_other_programs_is_no_markup_where_none_is_meant():
+    """A title or a name such as "<b>" stands there as it was written. Only the words of a notice have markup, as the standard says, and only the small kind."""
+    for name in "Card.qml", "List.qml", "Act.qml", "Field.qml":
+        blocks = re.findall(r"(?s)\bText \{.*?\n\s*\}", text(name))
+        assert all("textFormat: Text." in block for block in blocks), name
+        assert "RichText" not in text(name) and "AutoText" not in text(name), name
+    assert text("Card.qml").count("StyledText") == 1
+
+
+def test_a_press_that_was_meant_for_something_else_does_nothing():
+    """A notice that comes under the pointer took a click that was meant for the window below it (UI-16). For its first half second it takes none."""
+    card, popup = without_words(text("Card.qml")), text("Popup.qml")
+    assert re.search(r"MouseArea \{ anchors \{[^}]*\} enabled: !card\.ready;[^}]*acceptedButtons: Qt\.AllButtons[^}]*\}\s*\}\s*$", card), "it has to lie above everything else"
+    assert "ready: false" in popup and re.search(r"interval: 500; onTriggered: card\.ready = true", popup) and "awake.restart()" in popup
+    assert re.search(r"onVisibleChanged: \{[^}]*card\.ready = false;", popup), "it counts from the moment in which it is seen"
+
+
+def test_an_answer_that_is_being_written_is_not_lost():
+    popup = text("Popup.qml")
+    assert re.search(r"running: place\.visible && place\.stays > 0 && !card\.touched && !holding\.running && !\(card\.answering && \(window\.active \|\| card\.unsent\)\)", popup)
+    assert "takeFocus: card.answering" in popup, "a notice never takes the keyboard by itself"
+
+
+def test_a_notice_is_seen_above_a_game_on_the_other_screen():
+    """UI-04: with two screens an ordinary notice lay behind the game that fills the first one, and counted as told."""
+    popup = text("Popup.qml")
+    assert "isCritical: place.critical || place.lifted ||" in popup and "IsFullScreen" in popup and "IsMinimized" in popup and "ScreenGeometry" in popup
+
+
+def test_the_clock_counts_what_nobody_has_seen():
+    """KDE's own number stops at the first notice that is still on the screen: with one that stays, the bell in the bar never came."""
+    assert "unreadNotificationsCount" not in "".join(f.read_text() for f in QMLS)
+
+
+def test_a_notice_is_closed_from_the_keyboard_and_the_list_goes_on():
+    """The panel closed with the first notice that was closed, and after a deletion the keyboard was nowhere."""
+    card, list_ = text("Card.qml"), text("List.qml")
+    assert "Keys.onDeletePressed: if (note.closable) { close() }" in card
+    assert "function close(): void { closed(); model.close(at) }" in card
+    assert "onClosed: if (activeFocus) { gone.row = line.index; gone.restart() }" in list_ and "onTriggered: board.near(row)" in list_
+
+
+def test_the_bell_is_in_the_tray_only_without_our_clock():
+    main, clock = text("Popup.qml") and (POPUP / "contents/ui/main.qml").read_text(), (CLOCK / "contents/ui/main.qml").read_text()
+    assert "Plasmoid.status: Store.places > 0 ? PlasmaCore.Types.HiddenStatus" in main
+    assert "Component.onDestruction: count(false)" in clock and "onInBarChanged: count(inBar)" in clock, "a clock that was taken away still counts, and no bell comes back"
+
+
+def test_the_settings_of_a_clock_stay_the_same():
+    """KDE's pages write them and old accounts have them: a name that is missing here would lose what a person chose."""
+    kept = (CLOCK / "contents/config/main.xml").read_text()
+    names = set(re.findall(r'<entry name="(\w+)"', kept))
+    assert {"showLocalTimezone", "displayTimezoneFormat", "showDate", "showSeconds", "customDateFormat", "dateFormat", "enabledCalendarPlugins", "autoFontAndSize", "fontFamily", "boldText", "italicText",
+            "fontWeight", "fontStyleName", "fontSize", "selectedTimeZones", "lastSelectedTimezone", "wheelChangesTimezone", "showWeekNumbers", "firstDayOfWeek", "use24hFormat", "dateDisplayFormat", "pin"} <= names
+    used = set(re.findall(r"\bchosen\.(\w+)", "".join(f.read_text() for f in CLOCK.rglob("*.qml"))))
+    assert used <= names, "a setting that nobody writes"
+
+
+def test_every_language_has_every_word():
+    words = (NOTICES / "words.js").read_text()
+    keys = re.findall(r'"(\w+)"', words.split("const KEYS")[1].split("]")[0])
+    lists = re.findall(r"^    (\w+): (\[.*\]),$", words, re.M)
+    menu = re.findall(r"^    (\w+): \[", (SHARE / "plasma/plasmoids/org.kde.plasma.kickoff/contents/ui/words.js").read_text(), re.M)
+    assert sorted(name for name, _ in lists) == sorted(menu), "the languages of the start menu"
+    assert all(len(json.loads(said)) == len(keys) and all(json.loads(said)) for _, said in lists)
+    assert [k for k in keys if not re.search(rf"\bwords\.{k}\b", "".join(f.read_text() for f in QMLS))] == [], "a word that nobody shows"
+
+
+def test_the_colors_of_a_reply_can_be_read():
+    """The words of a field that is empty, and those on the filled button, in both schemes."""
+    for scheme in "TGOSDark", "TGOSLight":
+        said = configparser.ConfigParser(interpolation=None)
+        said.read(FILES / f"usr/share/color-schemes/{scheme}.colors")
+        for group, words in ("Colors:Selection", "ForegroundNormal"), ("Colors:Window", "ForegroundInactive"):
+            assert contrast(said[group][words], said[group]["BackgroundNormal"]) >= 4.5, (scheme, group)

@@ -14,7 +14,8 @@ QtObject {
     property int unread: 0
     readonly property int kept: list.count
     readonly property int running: list.activeJobsCount
-    readonly property int percent: list.jobsPercentage
+    property int away: 0                 // copy jobs that go on and whose card somebody has put away, and how far they are
+    property int percent: 0
     readonly property bool works: Notices.Server.valid
     readonly property bool quiet: Notices.Server.inhibited
 
@@ -35,7 +36,16 @@ QtObject {
 
     function count(): void {
         const role = Notices.Notifications, since = list.lastRead, rows = list.count;
-        let found = 0;
+        let found = 0, jobs = 0, sum = 0;
+        for (let i = 0; i < rows && running > jobs; ++i) {
+            const at = list.index(i, 0);
+            if (!list.data(at, role.IsGroupRole) && list.data(at, role.TypeRole) === role.JobType && list.data(at, role.JobStateRole) !== role.JobStateStopped && list.data(at, role.DismissedRole)) {
+                ++jobs;
+                sum += list.data(at, role.PercentageRole) ?? 0;
+            }
+        }
+        away = jobs;
+        percent = jobs > 0 ? Math.round(sum / jobs) : 0;
         for (let i = 0; i < rows && found < 99; ++i) {
             const at = list.index(i, 0), updated = list.data(at, role.UpdatedRole), when = updated && !isNaN(updated) ? updated : list.data(at, role.CreatedRole);
             if (when > since) {
