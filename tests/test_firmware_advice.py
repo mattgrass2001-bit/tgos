@@ -17,7 +17,7 @@ from tgos.policy.checks import FAIL, EvalContext, RuntimeState, evaluate
 from tgos.policy.wellknown import WellKnownKeys
 
 WK = WellKnownKeys.load()
-NOTE = "If Windows with BitLocker is on this PC, have its recovery key ready first."     # checks.BITLOCKER_NOTE, as the guide says it
+NOTE = "With BitLocker or an encrypted disk, have the recovery key or passphrase ready first."     # checks.BITLOCKER_NOTE, as the guide says it
 
 
 def firmware_texts() -> dict[str, str]:
