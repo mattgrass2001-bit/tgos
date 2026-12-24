@@ -4,11 +4,15 @@
 export LC_ALL=C
 service=org.freedesktop.Notifications
 # While a program fills the screen, or "Do Not Disturb" is on, Plasma hides a notice that isn't urgent and never shows it later. So it waits, six hours at most, until two looks in a row
-# find the screen free, as in tgos.dashboard.notice: between a game and its launcher the screen is free for a moment.
+# find the screen free, as in tgos.dashboard.notice: between a game and its launcher the screen is free for a moment. With two screens a game can fill the one with the notices while the
+# person works on the other: Plasma doesn't hold anything back then, so tgos.dashboard.covered is asked too. After its "yes" (0) the next look comes later, because it asks KWin while a game runs.
 hidden=0
+covered() { timeout 30 python3 -I /usr/lib/tgos/src/tgos/dashboard/covered.py 2>/dev/null; }
 if [[ $1 != --urgency=critical ]]; then
   for ((i = free = 0; i < 4320; i++)); do
-    if [[ $(busctl --user get-property $service /org/freedesktop/Notifications $service Inhibited 2>/dev/null) == "b true" ]]; then free=0; else ((++free < 2)) || break; fi
+    if [[ $(busctl --user get-property $service /org/freedesktop/Notifications $service Inhibited 2>/dev/null) == "b true" ]]; then free=0
+    elif covered; then free=0; sleep 10; ((i += 2))
+    else ((++free < 2)) || break; fi
     sleep 5
   done
   ((free == 2)) || hidden=1
