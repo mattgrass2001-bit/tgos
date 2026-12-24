@@ -11,15 +11,15 @@ The first start of 0.1.10 on the development PC (2026-12-23, PHYSICAL, [record](
 | K-11, red: which system files were started is not proven | No lab run has shown yet that the initrd measures them ([KI-314](../../docs/known-issues.md)). It holds for every PC | `unknown` and no failure (D-380). Grey in the Advanced view; the simple view does not name it. Any other problem of K-11 is red as before |
 | K-13, question mark: the settings recorded at the start | The same missing lab run | Passes: since [D-331](../../docs/decisions.md#d-331) it needs only an initrd that writes the record |
 | SB-5, warning: fixes of the boot loader | The PC still started with the older GRUB. The newer one was already written, and the next start uses it ([D-230](../../docs/decisions.md#d-230)) | Gone after the next restart (not seen yet on that PC) |
-| K-14, new in 0.9: changed settings | The same missing lab run as K-11 | Grey in the Advanced view; the simple view does not name it. A change of the settings is a note as before |
+| K-14, new in 0.9: changed settings | The same missing lab run as K-11 | Grey in the Advanced view; the simple view does not name it. That holds with changed settings too, until an initrd is marked as shown by such a run: only the technical details and `/run/tgos-settings/changed` name them |
 | K-15, new in 0.9: fixes of the kernel | A newer Linux comes out every few days, and Bazzite and TGOS need some time | A calm grey line for the first 30 days, then a warning (D-381) |
-| K-11, warning: the files are not sealed yet. Seen on the virtual PC below, a new installation | TGOS seals its files (fs-verity) by itself, beginning two minutes into a start, and the next start uses the seal | A calm grey line while the seal is on its way; a warning when it was there before the start and was not used, or is not there after three days (D-383) |
+| K-11, warning: the files are not sealed yet. Seen on the virtual PC below, a new installation | TGOS seals its files (fs-verity) by itself, beginning two minutes into a start, and the next start uses the seal | A calm grey line while the seal is on its way; a warning when it was there before the start and was not used, when TGOS tried in this start and could not, or when a version waits for longer than three days (D-383) |
 
 [Pictures and all sentences](../simple-dashboard/README.md) of the simple view.
 
 ## The log of a start
 
-We read every line with the level "warning" or worse, for two PCs on which nothing was wrong: no service had failed on either.
+We read every line with the level "warning" or worse, for two PCs on which nothing was wrong: at the end no service of the system or of the person was in the failed state on either.
 
 | Start | Level | Lines | Critical, errors, warnings |
 |---|---|---|---|
@@ -28,14 +28,14 @@ We read every line with the level "warning" or worse, for two PCs on which nothi
 | The same with the repairs below | VIRTUAL | AFTER | AFTER |
 
 Whose the 531 lines of the development PC were: 233 came from programs and a theme that were installed there by hand, 126 from TGOS or from something in its base that TGOS could repair, and 172 from KDE, the kernel, the BIOS, or a protection at work (58 of them from `sudo` calls, mostly our own while we looked).
-Of the 126 the repairs below end 106, and one more was repaired on `dev` before ([D-244](../../docs/decisions.md#d-244)). No text of the kernel reached the screen in the five starts that we looked at, by the log.
+Of the 126 the repairs below end 104, two more only on a new installation, and one was repaired on `dev` before ([D-244](../../docs/decisions.md#d-244)).
 
 ### What TGOS repairs (D-384)
 
 | Lines on the development PC | In the virtual PC | What the log said | Cause | Repair |
 |---|---|---|---|---|
-| 62 | 62 | `Failed to resolve group 'disk'` and others, `Failed to parse ACL` | TGOS's initramfs had no `/etc/nsswitch.conf`, so udev and `systemd-tmpfiles` did not find the groups that stand in `/usr/lib/group` | `99tgos-pin/tgos-nsswitch.conf` |
-| 32 | 5 | `input-remapper-control --command autoload ... failed` | Bazzite's rule runs it for every input device before the bus is there. The program itself says that it has nothing to do before somebody logs in; the login loads the key maps | The rule asks for the bus first |
+| 62 | 62 | `Failed to resolve group 'disk'` and others, `Failed to parse ACL` | The initramfs had no `/etc/nsswitch.conf`: Bazzite's own, and since 0.1.9 also the one that TGOS builds. So udev and `systemd-tmpfiles` did not find the groups that stand in `/usr/lib/group` | `99tgos-pin/tgos-nsswitch.conf` |
+| 32 | 5 | `input-remapper-control --command autoload ... failed` | Bazzite's rule runs it for every input device, at a start before its service is there. There is nothing to load before somebody logs in, and the login loads the key maps | The rule runs it only while the service is there, which makes a file in `/run` for that |
 | 1, then every ten minutes | - | `Error updating SMART data ... Operation not permitted` | Protected Gaming Mode lets no program read the health of SATA disks ([KI-34](../../docs/known-issues.md)); TGOS reads it once at every start, before that | `61-tgos-disk-health.rules` tells udisks not to ask, in that mode only |
 | 3 | 3 | `"/home" already exists and is not a directory`, the same for `/srv` and `/root` | They are links into `/var` on this kind of system | The three lines are gone from `tmpfiles.d` |
 | 1 | 1 | `fchmod() of / failed: Read-only file system` | `/` cannot be changed | The line is gone from `tmpfiles.d` |
@@ -43,14 +43,14 @@ Of the 126 the repairs below end 106, and one more was repaired on `dev` before 
 | 1 | - | `Conflict with earlier configuration for group 'plugdev'` | Two files, one with the group's number and one without | The same number in both |
 | 1 | 1 | `lm_sensors.service: Referenced but unset environment variable` | Two words that nobody has to set | They are set, and empty |
 | 2 | 2 | `No limit for Set-Printer-Attributes` | CUPS's settings lack a word, and CUPS then takes the limits that we wrote down now | `cupsd.conf` |
-| 2 | 2 | `Detected locale "C"` | KDE's login screen reads the quotes in `/etc/locale.conf` as a part of the language's name (plasma-login-manager 6.8.4, `src/auth/Auth.cpp`) | The installer writes the line without them **[UNTESTED]**. An installed PC keeps the line until its language is set again; the lab's own installation has the quotes, too |
+| 2 | 2 | `Detected locale "C"` | KDE's login screen reads the quotes in `/etc/locale.conf` as a part of the language's name (plasma-login-manager 6.8.4, `src/auth/Auth.cpp`) | The installer writes the line without them **[UNTESTED]**. An installed PC keeps the line until the quotes are taken out ([KI-420](../../docs/known-issues.md) has the command); to set the same language again does not do it. The lab's own installation has the quotes, too |
 
 ### What stays, and why
 
 - **The kernel and the BIOS** (some ten lines): the BIOS describes a timer, a power button or a card's power saving in a way that Linux does not use, or the processor lacks something. The kernel says so once. Nothing on the PC is broken by it, and only a new BIOS or kernel changes it.
 - **Protections at work:** `Lockdown: ... is restricted` and `lockdown_is_locked_down: ... suppressed` say that the kernel refused a program something. Without them nobody could see it.
 - **Home areas:** `couldn't list homed users`, three lines. `accounts-daemon` asks for systemd's home areas, which are off until somebody makes one ([D-266](../../docs/decisions.md#d-266)). A filter could hide the line, but it would hide it on the day when home areas are used and broken, too.
-- **KDE and Fedora's programs** (most of the rest): notes for developers, functions of laptops that a desktop PC does not have, key names that the keyboard library does not know yet. They come from inside those programs.
+- **KDE and Fedora's programs** (most of the rest): notes for developers, functions of laptops that a desktop PC does not have, key names that the keyboard library does not know yet. They come from inside those programs. Two of KDE's helpers end with an error on the virtual PC and are gone after it: one when the login screen closes, one of the splash screen about a minute after the login.
 - **Not repaired here, although it could be done** (19 lines on the development PC): the heat control for laptops (`thermald`) starts on a desktop PC, finds nothing to do and ends, 8 lines; a system extension that brings a folder `/usr/local/bin` of its own hides the link behind which seven other folders would be made; Fedora's installer named the
   router as the source of the time twice, 2 lines; Bazzite's program for televisions fails once for a Bluetooth device on a PC without such a connection; and a chip's driver in the initramfs works without its faster helper. Each needs a test on hardware that we do not have, or would take a folder or a setting away that another PC needs.
 
@@ -58,7 +58,7 @@ The case `a-start-without-warnings` of `lab/edge-cases.py` reads the log of such
 
 ## How long a repair takes
 
-The day of each version of Linux is the one on kernel.org's page. The image is the first of Bazzite's stable images that has this version or a newer one, by the label `ostree.linux` in GitHub's registry (`ghcr.io/ublue-os/bazzite`), read on 2026-12-24.
+The day of each version of Linux is the one on kernel.org's page. The image is the first of Bazzite's stable images that has this version or a newer one, by the label `ostree.linux` in GitHub's registry (`ghcr.io/ublue-os/bazzite`), read on 2026-12-24. `stable-44.20260921` is the oldest stable image that is still there, so 7.2.4 may have come sooner than the table says.
 
 | Linux | Came out | First stable Bazzite image with it or a newer one | Days |
 |---|---|---|---|
@@ -79,7 +79,7 @@ The day of each version of Linux is the one on kernel.org's page. The image is t
 | 7.3.2 | 2026-11-06 | `stable-45.20261111` | 5 |
 | 7.3.3 | 2026-11-06 | `stable-45.20261111` | 5 |
 | 7.3.4 | 2026-11-10 | `stable-45.20261115` | 5 |
-| 7.3.5 | 2026-11-17 | `stable-45.20261125` | 8 |
+| 7.3.5 | 2026-11-17 | `stable-45.20261123.1` | 6 |
 | 7.3.6 | 2026-11-23 | `stable-45.20261203` | 10 |
 | 7.3.7 | 2026-11-30 | `stable-45.20261216` | 16 |
 | 7.3.8 | 2026-12-06 | `stable-45.20261216` | 10 |

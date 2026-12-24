@@ -1837,7 +1837,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   left-behind `smartctl` (`KillMode=process`). Such a `smartctl`, stuck in the kernel on a disk that does not answer
   (smartctl's own command timeout is 60 s), still holds the capability at the drop: it is recorded as a holder and PM-2
   fails until it ends (fails closed, INV-13). A disk that did not answer is shown as a warning. USB disks are not read
-  (their bridges vary). udisks still logs its failures every 10 minutes.
+  (their bridges vary). udisks still logs its failures every 10 minutes (up to 0.1.10; after it udisks is told not to ask, [D-384](#d-384)).
 - **Later:** since [D-129](#d-129) (E-264, `dev`) TGOS's initramfs takes the capability from PID 1's bounding set before
   udev, so no process in the real root has it. The initramfs then reads the SATA disks itself just before
   (`tgos-initrd-smart.service` in `99tgos-pin`, the same command, limits and sandbox), and `tgos-disk-health` in the real
@@ -8622,13 +8622,14 @@ does (2026-12-22)**
 - **Context:** TGOS seals the files of a version with fs-verity after its first start; an update is normally sealed before its first start ([D-214](#d-214)). So on a new installation the first start always runs with files that are not sealed yet, and the page showed an amber note for K-11 (seen on a virtual PC, E-750). Nothing was wrong, and
   there was nothing to do but restart some time.
 - **Decision:** `tgos status` looks at the running version's `.ostree.cfs` on the PC itself and says in K-11's evidence whether the seal is on its way (`seal_coming`):
-  1. Yes, when the version was marked as sealed after this start: the next start uses the seal.
-  2. Yes, when it is not marked and is younger than three days: `tgos-verity-migrate` begins two minutes into every start.
-  3. No in every other case: it was sealed before this start and the initramfs did not use it, it is still not sealed after three days, or the clock is wrong. Then the amber note stays, with the command that says why.
+  1. `tgos-verity-migrate`, the program that seals, leaves a note in `/run` for each version: sealed in this start, or left without the seal, whatever the reason was. `/run` is empty after a restart, so no clock is compared.
+  2. Yes, when the note says that the running version was sealed in this start: the next start uses the seal.
+  3. Yes, when the version is not sealed, nothing was tried in this start yet (the program begins two minutes into every start), the file system has fs-verity, and the version is younger than three days. The days count for each version.
+  4. No in every other case: the version was sealed before this start and the initramfs did not use it, the program could not seal it, or it waits for longer than three days. Then the amber note stays, with the command that says why.
 
-  The dashboard shows the row in grey only with a yes and when nothing else is wrong with K-11, and the simple view keeps the line. K-11 itself stays `fail`, for the PC and for a verifier.
-- **Rejected alternative and why:** to seal the files during the installation. The installer would take minutes longer on a hard disk, and it is not TGOS's program that writes them there.
-- **Limit:** root can change the file's marks, and so the colour of this line. It proves nothing and does not count.
+  The dashboard shows the row in grey only with a yes and when nothing else is wrong with K-11, and the simple view keeps the line. K-11 itself stays `fail`, for the PC and for a verifier. When the record of the start proves nothing (MB-1 or MB-2), the policy takes this answer back, as it does with the other words that make a row calm (D-258, D-380, D-381).
+- **Rejected alternatives and why:** (1) To seal the files during the installation. The installer would take minutes longer on a hard disk, and it is not TGOS's program that writes them there. (2) To go by the age of the version and the time of its mark alone, as the first form did: a review showed that it went on promising the seal where the program had failed or the file system has no fs-verity, and that a clock that is set during the start turns the answer around.
+- **Limit:** root can change the file's marks and the note, and so the colour of this line. It proves nothing and does not count.
 - **Evidence:** E-752, `tests/test_start_without_warnings.py`, `tests/test_deployment_pin.py`, `tests/test_dashboard_plain.py`, `tests/test_dashboard_simple.py`.
 
 ### D-384
@@ -8636,18 +8637,19 @@ does (2026-12-22)**
 **The log of a start: what TGOS causes is repaired at its cause, and the lab judges the log (2026-12-24)**
 
 - **Status:** accepted, for 0.9 (E-750, E-752). @LEVEL@.
-- **Context:** the first ten minutes of a start of 0.1.10 on the development PC hold 531 errors and warnings although nothing is wrong ([record](../evidence/start-without-warnings/README.md)). Of these 126 came from TGOS or from something in its base that TGOS can change ([KI-420](known-issues.md)). An error that is always there hides the one that matters.
+- **Context:** the first ten minutes of a start of 0.1.10 on the development PC hold 531 errors and warnings although nothing is wrong ([record](../evidence/start-without-warnings/README.md)). Of these 126 came from something in the image that TGOS can change ([KI-420](known-issues.md)). An error that is always there hides the one that matters.
 - **Decision:**
   1. A line goes when its cause goes. No filter, no lower log level and no `quiet` hides one: `LogFilterPatterns=` would hide the same words on the day when they are true.
   2. TGOS's initramfs gets an `/etc/nsswitch.conf` that also reads `/usr/lib/group`. It is one of the module's files that every build compares.
-  3. `image/build/quiet-start.py` changes seven places in files of the base, by their exact text. When a later base no longer has one of them, the build says so and goes on: no protection depends on any of them.
+  3. `image/build/quiet-start.py` makes seven edits (eight lines in six files of the base), by their exact text. When a later base no longer has one of them, the build says so and goes on: no protection depends on any of them.
   4. In Protected Gaming Mode a udev rule tells udisks not to ask SATA disks for their health. The kernel refuses that there in any case, and TGOS reads the health before the refusal begins. In the General mode udisks asks as before.
   5. A kernel parameter, a driver or a service that a person or another PC may need is not removed for a quieter log. What stays is listed with its reason.
   6. The lab's case `a-start-without-warnings` fails when a repaired line comes back, when the kernel or a service says an error that nobody has read, and when the dashboard warns of something on an untouched PC. News among the desktop's messages is only shown, because which of them come depends on the moment.
 - **Rejected alternatives and why:**
   1. *Copy `/etc/nsswitch.conf` of the system into the initramfs.* It names services such as `sss` and `systemd` for the names of users, which the initramfs does not run.
   2. *Only `ID_ATA_SMART_ACCESS=none` for the disks.* That is udisks' own switch, but its version 2.12.0, which the base has, writes an error for it. It asks only disks with `ID_ATA_FEATURE_SET_SMART_ENABLED`, so the rule takes that away as well.
-  3. *Replace input-remapper's rule file.* A change of the base's file would then go unnoticed; `udev-check.py` reads the whole rule and stops at another one.
+  3. *Have the key remapper's rule wait for the bus.* The program asks its service, which starts a little later, and fails until then. So the service itself says when it is there.
+  4. *Replace input-remapper's rule file.* A change of the base's file would then go unnoticed; `udev-check.py` reads the whole rule and stops at another one.
 - **Consequences:** a log without any warning is not possible: the kernel, the BIOS and KDE write some at every start.
 - **Evidence:** E-750, E-752, `tests/test_start_without_warnings.py`, `tests/test_initramfs_contents.py`, `tests/test_base_checks.py`, `tests/test_edge_cases_lab.py`.
 
